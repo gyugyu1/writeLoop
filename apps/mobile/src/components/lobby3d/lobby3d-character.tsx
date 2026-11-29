@@ -1,9 +1,9 @@
 import { useLoader } from "@react-three/fiber/native";
-import { Component, Suspense, useEffect, useMemo, useState, type MutableRefObject, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { characterClipState, locomotionPhaseRate } from "@/lib/lobby3d/character-clips";
+import { characterClipState, footPlanted, footstepGait, locomotionPhaseRate } from "@/lib/lobby3d/character-clips";
 import { outlineAttributes, type OutlineAttributeChoice } from "@/lib/lobby3d/outline-attributes";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import { PLAYER_RATIO, PLAYER_SCALE } from "@/lib/lobby3d/player";
@@ -138,10 +138,15 @@ interface CharacterProps {
   wear?: WearState;
   /** 부위 일곱마다 입은 아이템 종류(⑤). 주면 이 값으로 모델·색을 고르고, 없으면 wear의 넷을 기본 아이템으로 그린다. */
   look?: WearLook | null;
+  /** 걸으며 발을 디딜 때마다(걸음 위상 0·0.5) 부른다. gait는 걷기·달리기, loudness(0.5~1)는 움직이는 몫이다. */
+  onFootstep?: (gait: "walk" | "run", loudness: number) => void;
 }
 
 /** 모델을 불러와 장면에 붙인다. 다 불러올 때까지는 아무것도 그리지 않는다(Suspense). */
-export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null }: CharacterProps) {
+export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null, onFootstep }: CharacterProps) {
+  // 발 디딤 알림은 렌더마다 바뀔 수 있어, 손잡이를 다시 만들지 않게 ref로 읽는다
+  const footstepRef = useRef(onFootstep);
+  footstepRef.current = onFootstep;
   // 모델 자산은 require로 받은 번들 자산 번호다. R3F 네이티브가 expo-asset으로 파일을 찾아 읽는다.
   const gltf = useLoader(GLTFLoader, MODEL_ASSET as string) as GLTF;
   const built = useMemo(() => {
@@ -266,7 +271,12 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         built.actions.get("idle")?.setEffectiveWeight(state.idleWeight * base);
         // 세 이동 클립은 같은 위상에서 꺼내, 섞이는 동안 다리·팔이 엇갈리지 않게 한다.
         // 위상은 이동 거리만큼 나아가 발이 미끄러지지 않는다(한 클립만 쓸 때는 walkTimeScale 등 배속으로 트는 것과 같다).
+        const prevPhase = stepPhase;
         stepPhase = (stepPhase + locomotionPhaseRate(speed, state) * dt) % 1;
+        if (footPlanted(prevPhase, stepPhase)) {
+          const gait = footstepGait(state);
+          if (gait) footstepRef.current?.(gait, (state.walkWeight + state.runWeight + state.sprintWeight) * base);
+        }
         const moves: [string, number][] = [
           ["walk", state.walkWeight],
           ["run", state.runWeight],

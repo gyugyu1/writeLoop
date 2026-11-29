@@ -8,6 +8,7 @@
 // 칩은 shopBalance가 숫자일 때 글 "N룹", 접근 이름 "N룹, 홈쇼핑 열기"인 버튼이다. 방↔마을은 '밖으로'의 '나가기', 라룹이 집의 '들어가기'로 오간다.
 // (로비 메뉴 개편 2026-11-30) '홈쇼핑'은 오른쪽 둥근 버튼 '꾸미기'의 메뉴 줄로 옮기고 위 줄 "N룹" 칩은 없앴다. 잔액은 그 줄 아래 글 "N룹 있어요"로 보인다.
 // '꾸미기' 버튼은 지금처럼 방에서만 보이므로, 방에서만 홈쇼핑·잔액이 보이는 규칙은 그대로다. 카메라 거리는 '옵션' 메뉴에 있다.
+// (2026-11-30 사용자 결정) 위 줄 잔액은 연속 칩 옆 알약(글 "N룹", 이름 "N룹, 홈쇼핑 열기")으로 다시 두고, '홈쇼핑' 줄과 같이 방에서만 보인다.
 // 3D 그리기 가짜와 프레임 넣기는 tests/components/lobby3d-travel-screen.spec.test.tsx와 같다(처음 그려진 뒤 onRoomShown, 마을로 바뀌면 onVillageReady).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
@@ -191,15 +192,18 @@ async function renderLobby(extra: Partial<Lobby3dScreenProps> = {}) {
 }
 
 /**
- * '홈쇼핑' 줄과 잔액 글 "balance룹 있어요"가 몇 개 있는지(숨긴 것까지 센다). '꾸미기' 버튼이 있으면 그 메뉴를 열어 세고 닫는다.
- * 위 줄 잔액 칩(글 "N룹", 이름 "N룹, 홈쇼핑 열기")은 어디서도 없어야 한다.
+ * 위 줄 잔액 알약(글 "balance룹", 이름 "balance룹, 홈쇼핑 열기")과, '꾸미기' 메뉴의 '홈쇼핑' 줄·잔액 글 "balance룹 있어요"가
+ * 몇 개 있는지(숨긴 것까지 센다). '꾸미기' 버튼이 있으면 그 메뉴를 열어 세고 닫는다.
  */
 async function shopCounts(balance: number) {
-  expect(screen.queryAllByText(`${balance}룹`, ALL)).toHaveLength(0);
-  expect(screen.queryAllByLabelText(`${balance}룹, 홈쇼핑 열기`, ALL)).toHaveLength(0);
+  const pill = {
+    pillText: screen.queryAllByText(`${balance}룹`, ALL).length,
+    pillButton: screen.queryAllByLabelText(`${balance}룹, 홈쇼핑 열기`, ALL).length
+  };
   const decorate = screen.queryAllByRole("button", { name: "꾸미기" });
   if (decorate.length > 0) await fireEvent.press(decorate[0]);
   const counts = {
+    ...pill,
     shopButton: screen.queryAllByRole("button", { name: "홈쇼핑", ...ALL }).length,
     shopText: screen.queryAllByText("홈쇼핑", ALL).length,
     balanceText: screen.queryAllByText(`${balance}룹 있어요`, ALL).length
@@ -208,8 +212,8 @@ async function shopCounts(balance: number) {
   return counts;
 }
 
-const SHOWN = { shopButton: 1, shopText: 1, balanceText: 1 };
-const HIDDEN = { shopButton: 0, shopText: 0, balanceText: 0 };
+const SHOWN = { pillText: 1, pillButton: 1, shopButton: 1, shopText: 1, balanceText: 1 };
+const HIDDEN = { pillText: 0, pillButton: 0, shopButton: 0, shopText: 0, balanceText: 0 };
 
 /** '꾸미기' 메뉴에서 '홈쇼핑'을 누른다. */
 async function pressShop() {

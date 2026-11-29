@@ -10,6 +10,8 @@ interface FlipBookProps {
   playing: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** 그림을 칸에 맞추는 방법. 기본은 비율을 지키는 contain, 불꽃처럼 칸 폭에 늘려 맞출 때는 stretch */
+  resizeMode?: "contain" | "stretch";
 }
 
 /** 넘길 때 장 사이 경계(ms). 앞 장이 사라지고 다음 장이 나타나는 사이를 거의 없게 한다. */
@@ -19,7 +21,7 @@ const EDGE_MS = 0.5;
  * 그림 넘기기. 장을 모두 겹쳐 두고 시간 값 하나(네이티브 쪽에서 돈다)로 지금 장만 보이게 한다.
  * 새 네이티브 모듈 없이, 장마다 다시 그리지 않아 3D 로비의 JS 프레임을 쓰지 않는다.
  */
-function FlipBook({ frames, width, height, playing, style, testID }: FlipBookProps) {
+function FlipBook({ frames, width, height, playing, style, testID, resizeMode = "contain" }: FlipBookProps) {
   const time = useRef(new Animated.Value(0)).current;
   const total = useMemo(() => frames.reduce((sum, frame) => sum + frame.ms, 0), [frames]);
   const opacities = useMemo(() => {
@@ -58,7 +60,7 @@ function FlipBook({ frames, width, height, playing, style, testID }: FlipBookPro
         <Animated.Image
           key={index}
           source={frame.source}
-          resizeMode="contain"
+          resizeMode={resizeMode}
           style={[StyleSheet.absoluteFill, { width, height, opacity: opacities[index] ?? 1 }]}
         />
       ))}

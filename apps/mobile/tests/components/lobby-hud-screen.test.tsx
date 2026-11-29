@@ -101,7 +101,47 @@ describe("아래 할 일 팻말", () => {
 });
 
 describe("맨 윗줄", () => {
-  it("연속 칩 하나만 있고 꾸미기·홈쇼핑·돋보기 버튼은 위 줄에 없다. 칩을 누르면 작문 기록으로 간다", async () => {
+  it("룹 잔액 알약: 동전과 '1,234룹'이 보이고, 누르면 홈쇼핑을 연다(화면 읽기 이름 '1,234룹, 홈쇼핑 열기')", async () => {
+    const onOpenShop = jest.fn();
+    await renderLobby({ onSaveLayout: saveLayout, onOpenShop, shopBalance: 1234 });
+
+    const pill = screen.getByRole("button", { name: "1,234룹, 홈쇼핑 열기" });
+    expect(within(pill).getByText("1,234룹")).toBeOnTheScreen();
+    const coin = StyleSheet.flatten(within(pill).getByTestId("lobby-balance-coin").props.style);
+    expect({ width: coin.width, height: coin.height, color: coin.backgroundColor, border: coin.borderColor }).toEqual({
+      width: 13,
+      height: 13,
+      color: "#F2A93B",
+      border: "#D98A1C"
+    });
+    await fireEvent.press(pill);
+    expect(onOpenShop).toHaveBeenCalledTimes(1);
+  });
+
+  it("잔액을 모르면(null) 알약이 없고, 잔액이 오거나 바뀌면 바로 그 값이 보인다", async () => {
+    const props = { onSaveLayout: saveLayout, onOpenShop: jest.fn() };
+    const view = await renderLobby({ ...props, shopBalance: null });
+    expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
+
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} {...props} shopBalance={120} />);
+    expect(screen.getByRole("button", { name: "120룹, 홈쇼핑 열기" })).toBeOnTheScreen();
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} {...props} shopBalance={95} />);
+    expect(within(screen.getByTestId("lobby-balance-pill")).getByText("95룹")).toBeOnTheScreen();
+    expect(screen.queryByText("120룹")).toBeNull();
+  });
+
+  it("홈쇼핑을 쓸 수 없거나(onOpenShop 없음) 꾸미기 중이면 알약이 없다", async () => {
+    const view = await renderLobby({ onSaveLayout: saveLayout, shopBalance: 120 });
+    expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
+
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} onSaveLayout={saveLayout} onOpenShop={jest.fn()} shopBalance={120} />);
+    expect(screen.getByTestId("lobby-balance-pill")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+    await fireEvent.press(screen.getByText("방 꾸미기"));
+    expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
+  });
+
+  it("연속 칩과 잔액 알약만 있고 꾸미기·홈쇼핑·돋보기 버튼은 위 줄에 없다. 칩을 누르면 작문 기록으로 간다", async () => {
     const onStreakPress = jest.fn();
     await renderLobby({
       streak: { date: "2026-12-03", completed: true, streakDays: 4 },
@@ -115,7 +155,8 @@ describe("맨 윗줄", () => {
     expect(screen.getByText("일 연속 이어가는 중")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "카메라 거리 설정" })).toBeNull();
     expect(screen.queryByRole("button", { name: "홈쇼핑" })).toBeNull();
-    expect(screen.queryByText("120룹")).toBeNull();
+    // (2026-11-30) 머리 줄 잔액은 연속 칩 옆 알약으로 다시 둔다
+    expect(screen.getByRole("button", { name: "120룹, 홈쇼핑 열기" })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 4일 연속 이어가는 중" }));
     expect(onStreakPress).toHaveBeenCalledTimes(1);

@@ -4,7 +4,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HangingSignRow, { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
 import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/components/lobby-hud/hud-round-button";
 import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
+import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero, { STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
+import { lobbyTopRowLayout } from "@/lib/lobby-top-row";
 import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
@@ -1719,6 +1721,10 @@ export default function Lobby3dScreen({
     "options"
   ];
   // 열린 메뉴는 그 버튼이 보이는 동안만 둔다(꾸미기를 시작하거나 장소를 옮기거나 다른 화면으로 가면 닫힌다)
+  // 맨 윗줄 오른쪽 룹 잔액 알약: 꾸미기 메뉴의 '홈쇼핑'이 보이는 곳(방, 꾸미기 밖)에서만. 잔액을 모르면 알약은 숨기고
+  // 칩은 알약이 들어갈 자리를 0룹 기준으로 남겨 잔액이 늦게 와도 칩 모양이 바뀌지 않게 한다
+  const balanceSlot = Boolean(onOpenShop) && decorateAvailable && !editing;
+  const topRow = lobbyTopRowLayout(screenWidth, balanceSlot ? (shopBalance ?? 0) : null);
   const openHudMenu = hudMenu && hudColumnShown && !paused && !traveling && hudButtons.includes(hudMenu) ? hudMenu : null;
   useEffect(() => {
     if (hudMenu !== null && openHudMenu === null) setHudMenu(null);
@@ -1898,8 +1904,13 @@ export default function Lobby3dScreen({
             </Pressable>
           </View>
         ) : (
-          // 맨 윗줄은 연속 칩 하나(꾸미기·홈쇼핑은 오른쪽 '꾸미기' 메뉴로, 카메라 거리는 '옵션' 메뉴로 옮겼다)
-          <StreakHero hero={hero} playing={hudPlaying} onPress={onStreakPress} />
+          // 맨 윗줄은 연속 칩과 룹 잔액 알약(꾸미기는 오른쪽 '꾸미기' 메뉴로, 카메라 거리는 '옵션' 메뉴로 옮겼다)
+          <>
+            <StreakHero hero={hero} playing={hudPlaying} onPress={onStreakPress} width={topRow.heroWidth} showWeek={topRow.showWeek} />
+            {balanceSlot && onOpenShop && shopBalance !== null && topRow.balanceText ? (
+              <BalancePill balance={shopBalance} text={topRow.balanceText} onPress={() => chooseHudItem(onOpenShop)} />
+            ) : null}
+          </>
         )}
         {editing ? (
           <View style={styles.headerLeft}>

@@ -167,7 +167,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
               style={
                 {
                   "color": "#A84F00",
-                  "fontFamily": "WriteLoopSans-SemiBold",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                   "textDecorationLine": "underline",
@@ -712,7 +712,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                   style={
                     {
                       "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-SemiBold",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 14,
                       "lineHeight": 20,
                     }
@@ -735,7 +735,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
             style={
               {
                 "color": "#6B4C36",
-                "fontFamily": "WriteLoopSans-SemiBold",
+                "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 14,
                 "lineHeight": 20,
               }
@@ -794,7 +794,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                   style={
                     {
                       "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-SemiBold",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 14,
                       "lineHeight": 20,
                     }
@@ -881,7 +881,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                   style={
                     {
                       "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-SemiBold",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 14,
                       "lineHeight": 20,
                     }
@@ -1220,7 +1220,7 @@ exports[`[spec] 화면 구조 [spec] 다시 쓰기 칸: 불러온 초안 배지�
           style={
             {
               "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-SemiBold",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
               "lineHeight": 20,
             }
@@ -1237,7 +1237,7 @@ exports[`[spec] 화면 구조 [spec] 다시 쓰기 칸: 불러온 초안 배지�
       style={
         {
           "color": "#B3261E",
-          "fontFamily": "WriteLoopSans-SemiBold",
+          "fontFamily": "WriteLoopSans-Medium",
           "fontSize": 14,
           "lineHeight": 20,
         }
@@ -1268,7 +1268,7 @@ exports[`[spec] 화면 구조 [spec] 다시 쓰기 칸: 불러온 초안 배지�
         style={
           {
             "color": "#9B5C17",
-            "fontFamily": "WriteLoopSans-Black",
+            "fontFamily": "WriteLoopSans-ExtraBold",
             "fontSize": 13,
             "lineHeight": 19,
             "textDecorationLine": "underline",
@@ -1449,7 +1449,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
               style={
                 {
                   "color": "#A84F00",
-                  "fontFamily": "WriteLoopSans-SemiBold",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                   "textDecorationLine": "underline",
@@ -2047,7 +2047,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                 style={
                   {
                     "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-SemiBold",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 14,
                     "lineHeight": 20,
                   }
@@ -2106,7 +2106,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -2193,7 +2193,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -2292,7 +2292,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -2379,7 +2379,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -2437,7 +2437,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                 style={
                   {
                     "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-SemiBold",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 14,
                     "lineHeight": 20,
                   }
@@ -2496,7 +2496,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -2595,7 +2595,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -2781,7 +2781,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -3061,7 +3061,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
               style={
                 {
                   "color": "#A84F00",
-                  "fontFamily": "WriteLoopSans-SemiBold",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                   "textDecorationLine": "underline",
@@ -3509,7 +3509,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   style={
                     {
                       "color": "#A84F00",
-                      "fontFamily": "WriteLoopSans-SemiBold",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 14,
                       "lineHeight": 20,
                     }
@@ -3618,7 +3618,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     style={
                       {
                         "color": "#A84F00",
-                        "fontFamily": "WriteLoopSans-SemiBold",
+                        "fontFamily": "WriteLoopSans-Medium",
                         "fontSize": 14,
                         "lineHeight": 20,
                       }
@@ -3732,7 +3732,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     style={
                       {
                         "color": "#A84F00",
-                        "fontFamily": "WriteLoopSans-SemiBold",
+                        "fontFamily": "WriteLoopSans-Medium",
                         "fontSize": 14,
                         "lineHeight": 20,
                       }
@@ -3934,7 +3934,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                       style={
                         {
                           "color": "#A84F00",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -4035,7 +4035,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                       style={
                         {
                           "color": "#A84F00",
-                          "fontFamily": "WriteLoopSans-SemiBold",
+                          "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
                         }
@@ -4303,7 +4303,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   style={
                     {
                       "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-SemiBold",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 14,
                       "lineHeight": 20,
                     }
@@ -5003,7 +5003,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
               style={
                 {
                   "color": "#A84F00",
-                  "fontFamily": "WriteLoopSans-SemiBold",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                   "textDecorationLine": "underline",
@@ -5440,7 +5440,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
               style={
                 {
                   "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-SemiBold",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                 }
@@ -5499,7 +5499,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-SemiBold",
+                        "fontFamily": "WriteLoopSans-Medium",
                         "fontSize": 14,
                         "lineHeight": 20,
                       }
@@ -5586,7 +5586,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-SemiBold",
+                        "fontFamily": "WriteLoopSans-Medium",
                         "fontSize": 14,
                         "lineHeight": 20,
                       }
@@ -5685,7 +5685,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-SemiBold",
+                        "fontFamily": "WriteLoopSans-Medium",
                         "fontSize": 14,
                         "lineHeight": 20,
                       }
@@ -5772,7 +5772,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-SemiBold",
+                        "fontFamily": "WriteLoopSans-Medium",
                         "fontSize": 14,
                         "lineHeight": 20,
                       }
@@ -5936,7 +5936,7 @@ exports[`[spec] 화면 구조 [spec] 저장 중인 넣어볼 표현 칩 1`] = `
       style={
         {
           "color": "#2B1810",
-          "fontFamily": "WriteLoopSans-SemiBold",
+          "fontFamily": "WriteLoopSans-Medium",
           "fontSize": 14,
           "lineHeight": 20,
         }

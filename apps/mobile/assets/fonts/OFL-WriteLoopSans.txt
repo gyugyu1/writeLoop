@@ -7,7 +7,7 @@ with Reserved Font Name Pretendard. It is distributed under the same
 SIL Open Font License, Version 1.1 (full text below).
 
 Modifications made by WriteLoop (scripts/fonts/build-writeloop-sans.py):
-- Kept five weights: Medium, SemiBold, Bold, ExtraBold, Black.
+- Kept three weights: Medium, Bold, ExtraBold.
 - Subset to KS X 1001 Hangul syllables (2,350), Hangul Compatibility Jamo,
   Basic Latin, Latin-1 Supplement, common punctuation and arrows, and the
   characters used in the WriteLoop mobile app's UI text.

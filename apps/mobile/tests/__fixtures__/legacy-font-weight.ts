@@ -2,14 +2,13 @@
 // 글꼴 적용으로 굵기를 fontWeight 대신 굵기마다 다른 글꼴 이름(fontFamily)으로 주게 바뀌었다(src/theme/fonts.ts).
 // - 지금 화면 쪽: 글꼴 이름을 옛 fontWeight 값으로 되돌린다(Medium은 500).
 // - 옛 기록 쪽: 굵기를 주지 않았던 글자 스타일(fontSize는 있고 fontWeight가 없음)은 이제 기본 굵기 글꼴 Medium을 쓰므로 fontWeight 500을 넣는다.
+// - 옛 기록 쪽: 글꼴을 굵기 셋으로 줄여(2026-11-30) 600은 Medium(500), 900은 ExtraBold(800)로 보이므로 옛 값도 그렇게 바꾼다.
 // 굵기 값은 하나씩 그대로 견준다(빼거나 느슨하게 하지 않는다).
 
 const WEIGHT_BY_FAMILY: Record<string, string> = {
   "WriteLoopSans-Medium": "500",
-  "WriteLoopSans-SemiBold": "600",
   "WriteLoopSans-Bold": "700",
-  "WriteLoopSans-ExtraBold": "800",
-  "WriteLoopSans-Black": "900"
+  "WriteLoopSans-ExtraBold": "800"
 };
 
 type Node = { props: Record<string, unknown>; children: (Node | string)[] | null };
@@ -38,7 +37,9 @@ export function withLegacyFontWeight<T>(node: T): T {
 
 /** 옛 기록 글에서 굵기 없는 글자 스타일 묶음에 "fontWeight": "500"을 키 순서 자리에 넣는다 */
 export function withLegacyDefaultWeight(snapshotText: string): string {
-  const lines = snapshotText.split("\n");
+  const lines = snapshotText
+    .split("\n")
+    .map((line) => line.replace(/"fontWeight": "600"/, '"fontWeight": "500"').replace(/"fontWeight": "900"/, '"fontWeight": "800"'));
   const out: string[] = [];
   for (let i = 0; i < lines.length; i += 1) {
     out.push(lines[i]);

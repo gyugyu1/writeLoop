@@ -877,12 +877,12 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       await frameAfter(SLOW_MS, 3);
       const { spinner, text } = indicatorNodes();
       expect({ spinner: spinner !== undefined, text: text !== undefined }).toEqual({ spinner: true, text: true });
-      // 굵기 600은 앱 글꼴 적용(2026-11-30) 뒤로 fontWeight 대신 SemiBold 글꼴 이름으로 준다(src/theme/fonts.ts)
+      // 굵기 600은 앱 글꼴 적용(2026-11-30) 뒤로 fontWeight 대신 글꼴 이름으로 주고, 글꼴 굵기 셋으로 줄여 Medium이다(src/theme/fonts.ts)
       const textStyle = StyleSheet.flatten(text!.props.style) as { fontSize?: unknown; fontFamily?: unknown; fontWeight?: unknown; color?: unknown };
       expect({ spinnerColor: spinner!.props.color, fontSize: textStyle.fontSize, fontFamily: textStyle.fontFamily, fontWeight: textStyle.fontWeight, color: textStyle.color }).toEqual({
         spinnerColor: "#FFFFFF",
         fontSize: 14,
-        fontFamily: "WriteLoopSans-SemiBold",
+        fontFamily: "WriteLoopSans-Medium",
         fontWeight: undefined,
         color: "#FFFFFF"
       });

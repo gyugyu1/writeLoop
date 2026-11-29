@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
 import {
   KeyboardAvoidingView,
@@ -227,6 +227,21 @@ export function CoachSheet({
   setCoachQuestion,
   setIsCoachOpen
 }: CoachSheetProps) {
+  const scrollRef = useRef<ScrollView | null>(null);
+  const [resultsY, setResultsY] = useState<number | null>(null);
+  const scrolledHelpRef = useRef<CoachHelpResponse | null>(null);
+
+  // 답변이 오면 표현 카드가 화면 위쪽에 오게 한 번 올린다(빠른 질문 아래에 가려 스크롤해야 보이던 것)
+  useEffect(() => {
+    if (!coachHelp || resultsY == null || scrolledHelpRef.current === coachHelp) {
+      return;
+    }
+    scrolledHelpRef.current = coachHelp;
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ y: Math.max(resultsY - space.md, 0), animated: true });
+    });
+  }, [coachHelp, resultsY]);
+
   // 질문을 고치거나 빠른 질문을 고르면 앞 답변과 오류를 지운다
   function changeQuestion(value: string) {
     setCoachQuestion(value);
@@ -237,6 +252,7 @@ export function CoachSheet({
   return (
     <SheetFrame visible={isCoachOpen} title="AI 코치" onClose={() => setIsCoachOpen(false)} keyboardAware>
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -291,7 +307,7 @@ export function CoachSheet({
         ) : null}
 
         {coachHelp ? (
-          <View style={styles.expressions}>
+          <View style={styles.expressions} onLayout={(event) => setResultsY(event.nativeEvent.layout.y)}>
             {coachHelp.expressions.map((expression) => {
               const key = normalizeExpressionKey(expression.expression);
               return (

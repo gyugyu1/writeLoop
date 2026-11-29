@@ -29,6 +29,7 @@ import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedb
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
 import { ApiError, completeFeedbackSession, submitFeedback } from "@/lib/api";
+import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { deleteLocalWritingDraft, getLocalWritingDraft, saveLocalWritingDraft } from "@/lib/writing-drafts";
@@ -358,6 +359,7 @@ export default function PracticeFeedbackScreen() {
       const guestId = resolvedUser ? undefined : await getOrCreateGuestId();
       const finished = await completeFeedbackSession(feedbackState.feedback.sessionId, guestId || undefined);
       const loopNotice = loopPointsNotice(finished?.loopPoints);
+      playPointsSfx(finished?.loopPoints);
       const completedState = { ...feedbackState, sessionCompleted: true };
       savePracticeFeedbackState(completedState);
       setFeedbackState(completedState);

@@ -1,16 +1,21 @@
 import { AppState, type AppStateStatus } from "react-native";
 import type { DayPhase } from "@/lib/lobby3d/daylight";
+import { APP_AUDIO_MODE } from "./audio-mode";
 
 // 마을 배경음악을 관리하는 곳(하나). 홈 화면(초점), 로비 화면(구역·하루의 때), 영작 화면(열림), 앱 상태가 이곳에 알린다.
-// - 낮(day·sunset)에는 포근한 곡과 명랑한 곡을 한 곡이 끝날 때마다 번갈아 틀고, 밤(dusk·night·dawn)에는 밤 곡을 되풀이한다.
+// - 구역마다 곡이 다르다: 마을은 하루의 때에 따라 낮 곡·밤 곡, 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡. 가구점·옷가게 곡은 되풀이한다.
+//   구역이 바뀌면(마을↔가게) 낮↔밤처럼 겹쳐 바꾼다. 옷가게 층을 옮겨도 같은 곡이 이어진다.
+// - 마을의 낮(day·sunset)에는 포근한 곡과 명랑한 곡을 한 곡이 끝날 때마다 번갈아 틀고, 밤(dusk·night·dawn)에는 밤 곡을 되풀이한다.
 //   마지막으로 들은 낮 곡을 기기에 저장해, 마을에 다시 들어오면 그 다음 곡부터 튼다.
-// - 마을에 머무는 중 낮↔밤이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
-// - 마을에서 연 영작 화면에서는 재생 위치를 지키고 볼륨을 평소의 40%로 낮춘다. 홈(마을)으로 돌아오면 되돌린다.
-// - 마을과 이어진 화면(마을, 홈 안의 시트, 마을에서 연 영작 화면)을 벗어나면 정리하고, 백그라운드에서는 일시정지한다.
+// - 마을에 머무는 중 낮↔밤이 바뀌거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
+// - 마을·가게에서 연 영작 화면에서는 재생 위치를 지키고 볼륨을 평소의 40%로 낮춘다. 홈으로 돌아오면 되돌린다.
+// - 마을과 이어진 화면(마을·가게, 홈 안의 시트, 거기서 연 영작 화면)을 벗어나면 정리하고, 백그라운드에서는 일시정지한다. 방은 마을이 아니다.
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
-export type VillageBgmGroup = "day" | "night";
-type TrackId = "dayCozy" | "dayCheerful" | "night";
+/** 배경음악이 나오는 로비 구역. 방은 넣지 않는다(틀지 않는다). */
+export type VillageBgmPlace = "village" | "shop" | "clothing";
+export type VillageBgmGroup = "day" | "night" | "shop" | "clothing";
+type TrackId = "dayCozy" | "dayCheerful" | "night" | "shop" | "clothing";
 
 /** 낮 두 곡의 차례(포근한 곡이 먼저). */
 const DAY_TRACKS: readonly TrackId[] = ["dayCozy", "dayCheerful"];
@@ -64,6 +69,8 @@ function storage(): Storage | null {
 }
 
 function trackSource(id: TrackId): number {
+  if (id === "shop") return require("../../../assets/audio/shop_furniture.m4a") as number;
+  if (id === "clothing") return require("../../../assets/audio/shop_clothing.m4a") as number;
   if (id === "dayCozy") return require("../../../assets/audio/village_day.m4a") as number;
   if (id === "dayCheerful") return require("../../../assets/audio/village_day_cheerful.m4a") as number;
   return require("../../../assets/audio/village_night.m4a") as number;
@@ -81,7 +88,7 @@ interface Playing {
 
 const state = {
   homeFocused: false,
-  villageArea: false,
+  place: null as VillageBgmPlace | null,
   phase: null as DayPhase | null,
   writing: 0,
   appActive: AppState.currentState !== "background",
@@ -110,8 +117,7 @@ function prepare(): Promise<void> {
     const module = audioModule();
     if (!module) return;
     try {
-      // 무음 스위치를 켜면 소리를 내지 않고, 다른 앱의 소리는 끊지 않고 섞는다. 백그라운드에서는 틀지 않는다
-      await module.setAudioModeAsync({ playsInSilentMode: false, interruptionMode: "mixWithOthers", shouldPlayInBackground: false });
+      await module.setAudioModeAsync(APP_AUDIO_MODE);
     } catch (error) {
       console.warn("[bgm] 오디오 모드를 정하지 못했습니다", error);
     }
@@ -207,7 +213,8 @@ function startTrack(group: VillageBgmGroup, track: TrackId, volume: number): Pla
   }
   const item: Playing = { player, group, track, volume, ramp: null, finished: null };
   try {
-    player.loop = group === "night";
+    // 낮 곡만 끝나면 다른 곡으로 넘어가고, 밤·가게 곡은 되풀이한다
+    player.loop = group !== "day";
     player.volume = volume;
     player.play();
   } catch (error) {
@@ -231,13 +238,24 @@ function startTrack(group: VillageBgmGroup, track: TrackId, volume: number): Pla
   return item;
 }
 
+/** 마을(가게 포함)에 있는지: 홈이 초점이고 로비가 배경음악 구역이다. */
+function inVillage(): boolean {
+  return state.homeFocused && state.place !== null;
+}
+
+/** 지금 틀어야 할 묶음. 가게 안이면 가게 곡, 마을이면 하루의 때(구역을 모르면 마을 낮). */
+function currentGroup(): VillageBgmGroup {
+  if (state.place === "shop") return "shop";
+  if (state.place === "clothing") return "clothing";
+  return villageBgmGroupOf(state.phase ?? "day");
+}
+
 function targetVolume(): number {
-  const inVillage = state.homeFocused && state.villageArea;
-  return inVillage ? FULL_VOLUME : FULL_VOLUME * VILLAGE_BGM_DUCK_RATIO;
+  return inVillage() ? FULL_VOLUME : FULL_VOLUME * VILLAGE_BGM_DUCK_RATIO;
 }
 
 function trackFor(group: VillageBgmGroup): TrackId {
-  return group === "day" ? nextDayTrack() : "night";
+  return group === "day" ? nextDayTrack() : group;
 }
 
 function stopAll() {
@@ -265,9 +283,9 @@ function pauseAll() {
   }
 }
 
-/** 마을에 있거나 마을에서 연 영작 화면에 있으면 그때 묶음의 곡을 튼다. */
+/** 마을·가게에 있거나 거기서 연 영작 화면에 있으면 그때 묶음의 곡을 튼다. */
 async function play() {
-  const group = villageBgmGroupOf(state.phase ?? "day");
+  const group = currentGroup();
   const volume = targetVolume();
   const resumed = state.resumed;
   state.resumed = false;
@@ -288,7 +306,7 @@ async function play() {
   await prepare();
   // 준비를 기다리는 사이 정리·다른 시작이 있었으면 이 시작은 버린다
   if (token !== startToken || !shouldPlay()) return;
-  const stillGroup = villageBgmGroupOf(state.phase ?? "day");
+  const stillGroup = currentGroup();
   if (current && current.group === stillGroup) return;
   if (!current || resumed) {
     // 처음 시작이거나, 백그라운드에서 돌아왔는데 묶음이 바뀌었으면 겹치지 않고 바로 바꾼다
@@ -298,7 +316,7 @@ async function play() {
     current = startTrack(stillGroup, trackFor(stillGroup), targetVolume());
     return;
   }
-  // 마을에 머무는 중 낮↔밤이 바뀌면 겹쳐 바꾼다. 이미 겹치는 중이었으면 더 먼저 나가던 곡은 바로 놓는다(둘을 넘지 않게)
+  // 마을에 머무는 중 낮↔밤이나 구역이 바뀌면 겹쳐 바꾼다. 이미 겹치는 중이었으면 더 먼저 나가던 곡은 바로 놓는다(둘을 넘지 않게)
   release(fading);
   fading = current;
   const leaving = fading;
@@ -312,20 +330,18 @@ async function play() {
 }
 
 function shouldPlay(): boolean {
-  const inVillage = state.homeFocused && state.villageArea;
-  return state.appActive && state.linked && (inVillage || state.writing > 0);
+  return state.appActive && state.linked && (inVillage() || state.writing > 0);
 }
 
 function evaluate() {
   watchAppState();
-  const inVillage = state.homeFocused && state.villageArea;
-  if (inVillage) state.linked = true;
-  if (!inVillage && state.writing === 0) {
+  if (inVillage()) state.linked = true;
+  if (!inVillage() && state.writing === 0) {
     // 마을도 영작 화면도 아니다: 화면을 넘기는 사이일 수 있어 잠깐 기다렸다가 정리한다
     if (!leaveTimer && (current || fading || state.linked)) {
       leaveTimer = setTimeout(() => {
         leaveTimer = null;
-        if (!(state.homeFocused && state.villageArea) && state.writing === 0) stopAll();
+        if (!inVillage() && state.writing === 0) stopAll();
       }, LEAVE_GRACE_MS);
     }
     return;
@@ -350,10 +366,10 @@ export function setVillageBgmHomeFocused(focused: boolean): void {
   evaluate();
 }
 
-/** 로비 화면의 구역(마을인지)과 하루의 때. 같은 값이 다시 와도 곡은 그대로다. */
-export function setVillageBgmArea(inVillage: boolean, phase: DayPhase): void {
-  if (state.villageArea === inVillage && state.phase === phase) return;
-  state.villageArea = inVillage;
+/** 로비 화면의 구역(마을·가구점·옷가게, 방이나 로비가 닫혔으면 null)과 하루의 때. 같은 값이 다시 와도 곡은 그대로다. */
+export function setVillageBgmArea(place: VillageBgmPlace | null, phase: DayPhase): void {
+  if (state.place === place && state.phase === phase) return;
+  state.place = place;
   state.phase = phase;
   evaluate();
 }
@@ -371,7 +387,7 @@ export function resetVillageBgmForTest(): void {
   leaveTimer = null;
   appStateSubscription?.remove();
   appStateSubscription = null;
-  Object.assign(state, { homeFocused: false, villageArea: false, phase: null, writing: 0, appActive: AppState.currentState !== "background", linked: false, resumed: false });
+  Object.assign(state, { homeFocused: false, place: null, phase: null, writing: 0, appActive: AppState.currentState !== "background", linked: false, resumed: false });
   lastDay = null;
   prepared = null;
   audio = undefined;

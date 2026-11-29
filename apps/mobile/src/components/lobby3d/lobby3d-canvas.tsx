@@ -37,6 +37,8 @@ import type { EditMark, EditWallMark, EditZone } from "@/lib/lobby3d/lobby-edit"
 import type { Daylight } from "@/lib/lobby3d/daylight";
 import { buildPlacements, furniturePlacements, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { BUBBLE_HEIGHT, Character, CharacterErrorBoundary, type CharacterHandle, type ToonKit } from "./lobby3d-character";
+import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
+import { playFootstep, releaseFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
 import { DaylightRig, createDaylightState, type DaylightState } from "./lobby3d-daylight";
 import { BakedFurniture, BakedFurnitureErrorBoundary } from "./lobby3d-furniture";
@@ -963,6 +965,18 @@ function Scene({
   editRef.current = edit;
   const areaRef = useRef(area);
   areaRef.current = area;
+  // 발소리: 발을 디딘 자리의 바닥 재질(구역·계절·방의 깔개)로 소리를 고른다. 로비를 떠나면 플레이어를 놓는다
+  const seasonRef = useRef(daylight.season);
+  seasonRef.current = daylight.season;
+  const onFootstep = useCallback(
+    (gait: FootstepGait, loudness: number) => {
+      const where = areaRef.current;
+      const surface = footstepSurfaceAt({ area: where, x: sim.x, z: sim.z, season: seasonRef.current, layout: where === "room" ? activeLobbyLayout() : null });
+      playFootstep(surface, gait, loudness);
+    },
+    [sim]
+  );
+  useEffect(() => () => releaseFootsteps(), []);
   // 마을에서 누르기 판정을 받는 건물·소품(마을 모델이 채운다)
   const villagePick = useRef<THREE.Object3D[]>([]);
   // 가구점에서 누르기 판정을 받는 실내 부품·버들·진열 상품(가구점 모델이 채운다)과 이름표 자리
@@ -1472,7 +1486,7 @@ function Scene({
       ) : null}
       <CharacterErrorBoundary onFailed={characterSettled}>
         <Suspense fallback={null}>
-          <Character kit={world.kit} outline={toon.outline} handleRef={character} wear={wear} look={look} />
+          <Character kit={world.kit} outline={toon.outline} handleRef={character} wear={wear} look={look} onFootstep={onFootstep} />
           <Settled onSettled={characterSettled} />
         </Suspense>
       </CharacterErrorBoundary>

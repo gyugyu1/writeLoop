@@ -244,17 +244,18 @@ describe("[spec] 입장(S10~S16)", () => {
     expect(textCount("가구점을 불러오지 못했어요")).toBe(1);
   });
 
-  it("S16: 가구점 안에서도 마을 배경음악은 이어서 나온다(마을 아님으로 알리지 않는다)", async () => {
+  // 가게 배경음악(2026-11-29 사용자 요청)으로 바꿈: 가구점 안은 마을 곡이 아니라 가구점 곡이다
+  it("S16: 가구점에 들어가면 배경음악 구역을 가구점으로 알린다(방·없음으로 알리지 않는다)", async () => {
     await renderLobby();
     await toShopDoor();
     const bgm = setVillageBgmArea as jest.Mock;
-    expect(bgm.mock.calls.at(-1)?.[0]).toBe(true);
+    expect(bgm.mock.calls.at(-1)?.[0]).toBe("village");
     bgm.mockClear();
     await press("들어가기");
     await frames(1.2);
     expect(area()).toBe("shop");
-    expect(bgm.mock.calls.filter((call) => call[0] === false)).toHaveLength(0);
-    expect(bgm.mock.calls.at(-1)?.[0] ?? true).toBe(true);
+    expect(bgm.mock.calls.filter((call) => call[0] === null)).toHaveLength(0);
+    expect(bgm.mock.calls.at(-1)?.[0]).toBe("shop");
   });
 });
 

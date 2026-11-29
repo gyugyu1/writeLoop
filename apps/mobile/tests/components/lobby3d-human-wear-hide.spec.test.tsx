@@ -237,7 +237,7 @@ function setCatalog(items: QaItem[]) {
       if (!item.unreadable) mockKinds.set(deviceUri(ref), item.kind);
     }
     const attach = item.attach ?? (item.kind === "skin" ? "skin" : "bone");
-    const draw: Record<string, unknown> = { attach, body: item.body ?? 2 };
+    const draw: Record<string, unknown> = { attach, body: item.body ?? 3 };
     if (attach === "bone") draw.bone = item.bone ?? "head";
     if (item.mirror) draw.mirror = item.mirror;
     if (item.hide !== undefined) draw.hide = item.hide;

@@ -5,7 +5,6 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import {
   ActivityIndicator,
   Alert,
-  AppState,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -22,7 +21,6 @@ import {
   INITIAL_FEEDBACK_LOADING_STAGES,
   REWRITE_FEEDBACK_LOADING_STAGES
 } from "@/components/feedback-loading-overlay";
-import { CoachModal, GuideModal } from "@/components/practice-write/write-sections";
 import {
   getPromptNotFoundMessage,
   type WritingGuideHintCard,
@@ -31,7 +29,6 @@ import {
   normalizeExpressionKey,
   isLikelyCompletePracticeExpression,
   parsePracticeExpressionsParam,
-  formatDraftSavedAt,
   toDraftStatusBadgeLabel,
   pickFirstNonEmpty
 } from "@/components/practice-write/write-helpers";
@@ -43,24 +40,17 @@ import { trimText } from "@/components/practice-feedback/feedback-helpers";
 import {
   ApiError,
   completeFeedbackSession,
-  deleteWritingDraft,
   getDailyPrompts,
   getLoopPoints,
   getPromptHints,
   getPrompts,
   getWritingDraft,
-  saveWritingDraft,
   submitFeedback
 } from "@/lib/api";
 import { playPointsSfx } from "@/lib/audio/sfx";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { getOrCreateGuestId } from "@/lib/guest-id";
-import {
-  buildIncompleteLoopPromptSnapshot,
-  clearIncompleteLoopForPrompt,
-  saveIncompleteLoop,
-  type IncompleteLoopStep
-} from "@/lib/incomplete-loop";
+import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { getPracticeAttempts, recordPracticeAttempt, type PracticeAttemptRecord } from "@/lib/practice-attempt-history";
 import {
@@ -77,17 +67,12 @@ import {
 } from "@/lib/practice";
 import { getPromptHintMeaningFallback } from "@/lib/prompt-hint-meanings";
 import { useSession } from "@/lib/session";
-import {
-  deleteLocalWritingDraft,
-  getLocalWritingDraft,
-  saveLocalWritingDraft
-} from "@/lib/writing-drafts";
+import { getLocalWritingDraft } from "@/lib/writing-drafts";
 import type {
   DailyDifficulty,
   DailyPromptRecommendation,
   Prompt,
   PromptHint,
-  SaveWritingDraftRequest,
   WritingDraft,
   WritingDraftType
 } from "@/lib/types";
@@ -104,7 +89,9 @@ import {
   QuestionStampCard,
   type ChipPhrase
 } from "./stamp-card-parts";
+import { CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
+import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
 import { colors } from "@/theme/loop-card";
 
 /**
@@ -226,8 +213,6 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   const scrollViewRef = useRef<ScrollView | null>(null);
   const latestAnswerRef = useRef(answer);
   const latestSelectedPromptRef = useRef<Prompt | null>(initialFeedbackState?.prompt ?? null);
-  const draftAutosaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingDraftSavesRef = useRef(new Set<Promise<void>>());
   const pendingSubmissionRef = useRef<{ answer: string; submissionId: string } | null>(null);
   // 다시 쓰기 단계에서는 학습자가 직접 고친 뒤에만 임시저장한다. 피드백을 받을 때 채운 글은 저장하지 않는다.
   const hasEditedRewriteRef = useRef(false);
@@ -389,44 +374,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
   // ---------- 불러오기 ----------
 
-  const clearPersistedDraft = useCallback(
-    async (promptId: string, draftType: WritingDraftType) => {
-      try {
-        if (currentUser) {
-          await deleteWritingDraft(promptId, draftType);
-        }
-      } catch {
-        // 서버 지우기가 실패해도 이 기기 초안은 지운다
-      }
-
-      try {
-        await deleteLocalWritingDraft(promptId, draftType);
-      } catch {
-        // 이 기기 지우기 실패도 넘어간다
-      }
-    },
-    [currentUser]
-  );
-
-  const findRewriteDraft = useCallback(
-    async (promptId: string): Promise<WritingDraft | null> => {
-      let restoredDraft: WritingDraft | null = null;
-      if (currentUser) {
-        restoredDraft = await getWritingDraft(promptId, "REWRITE");
-      }
-      if (!restoredDraft) {
-        restoredDraft = await getLocalWritingDraft(promptId, "REWRITE");
-      }
-      return restoredDraft;
-    },
-    [currentUser]
-  );
-
-  const draftSavedMessage = useCallback(
-    (draft: WritingDraft) =>
-      currentUser && draft.updatedAt ? `임시저장됨 · ${formatDraftSavedAt(draft.updatedAt)}` : "이 기기에 임시저장됨",
-    [currentUser]
-  );
+  const { clearPersistedDraft, findRewriteDraft, draftSavedMessage } = useWritingDraftStore(currentUser);
 
   const resetPerPromptUi = useCallback(() => {
     setIsTranslationVisible(false);
@@ -696,213 +644,25 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
   // ---------- 임시저장 ----------
 
-  const cancelDraftAutosave = useCallback(() => {
-    if (draftAutosaveTimeoutRef.current) {
-      clearTimeout(draftAutosaveTimeoutRef.current);
-      draftAutosaveTimeoutRef.current = null;
-    }
-  }, []);
-
-  // 진행 중인 임시저장(서버·이 기기 초안, 이어 쓰기 상태)을 모아 둔다.
-  // 작문 취소·제출은 이 저장이 끝난 뒤 지워야, 늦게 끝난 저장이 지운 것을 다시 남기지 않는다.
-  const trackDraftSave = useCallback((save: Promise<void>) => {
-    const tracked = save
-      .catch(() => undefined)
-      .finally(() => {
-        pendingDraftSavesRef.current.delete(tracked);
-      });
-    pendingDraftSavesRef.current.add(tracked);
-    return tracked;
-  }, []);
-
-  const waitForPendingDraftSaves = useCallback(async () => {
-    while (pendingDraftSavesRef.current.size > 0) {
-      await Promise.all(pendingDraftSavesRef.current);
-    }
-  }, []);
-
-  const saveIncompleteLoopSnapshot = useCallback(
-    async (
-      step: IncompleteLoopStep,
-      prompt: Prompt,
-      updatedAt: string,
-      options?: {
-        draftType?: WritingDraftType | null;
-        sessionId?: string | null;
-      }
-    ) => {
-      await saveIncompleteLoop({
-        promptId: prompt.id,
-        difficulty: requestedDifficulty,
-        step,
-        draftType: options?.draftType ?? null,
-        sessionId: options?.sessionId ?? feedback?.sessionId ?? undefined,
-        updatedAt,
-        promptSnapshot: buildIncompleteLoopPromptSnapshot(prompt)
-      });
-    },
-    [feedback?.sessionId, requestedDifficulty]
-  );
-
-  const buildDraftPayload = useCallback(
-    (currentText: string): SaveWritingDraftRequest => ({
-      draftType: activeDraftType,
-      selectedDifficulty: requestedDifficulty,
-      sessionId: feedback?.sessionId ?? "",
-      answer: activeDraftType === "REWRITE" ? rewriteSeedAnswer : currentText,
-      rewrite: activeDraftType === "REWRITE" ? currentText : "",
-      lastSubmittedAnswer: activeDraftType === "REWRITE" ? rewriteSeedAnswer : "",
-      feedback: null,
-      step: activeDraftType === "REWRITE" ? "rewrite" : "answer"
-    }),
-    [activeDraftType, feedback?.sessionId, requestedDifficulty, rewriteSeedAnswer]
-  );
-
-  // 쓰던 답을 지금 저장한다. 빈 답이면 초안을 지운다. updateStatus가 있으면 배지 문구를 바꾼다.
-  const saveDraftNow = useCallback(
-    async (draftText: string, prompt: Prompt, updateStatus?: (message: string) => void) => {
-      const draftStep: IncompleteLoopStep = activeDraftType === "REWRITE" ? "rewrite" : "answer";
-
-      if (!draftText.trim()) {
-        await clearPersistedDraft(prompt.id, activeDraftType);
-        if (activeDraftType === "REWRITE" && feedback) {
-          await saveIncompleteLoopSnapshot("feedback", prompt, new Date().toISOString(), {
-            sessionId: feedback.sessionId
-          });
-        } else {
-          await clearIncompleteLoopForPrompt(prompt.id, draftStep);
-        }
-        updateStatus?.("");
-        return;
-      }
-
-      const draftPayload = buildDraftPayload(draftText);
-      const saveOnDevice = async () => {
-        const localUpdatedAt = new Date().toISOString();
-        await saveLocalWritingDraft({ promptId: prompt.id, updatedAt: localUpdatedAt, ...draftPayload });
-        await saveIncompleteLoopSnapshot(draftStep, prompt, localUpdatedAt, {
-          draftType: activeDraftType,
-          sessionId: draftPayload.sessionId
-        });
-      };
-
-      try {
-        if (currentUser) {
-          const savedDraft = await saveWritingDraft(prompt.id, draftPayload);
-          await deleteLocalWritingDraft(prompt.id, activeDraftType);
-          await saveIncompleteLoopSnapshot(draftStep, prompt, savedDraft.updatedAt, {
-            draftType: activeDraftType,
-            sessionId: draftPayload.sessionId
-          });
-          updateStatus?.(`임시저장됨 · ${formatDraftSavedAt(savedDraft.updatedAt)}`);
-          return;
-        }
-
-        await saveOnDevice();
-        updateStatus?.("이 기기에 임시저장됨");
-      } catch {
-        try {
-          await saveOnDevice();
-          updateStatus?.(currentUser ? "서버 저장이 불안정해 이 기기에 임시저장했어요." : "이 기기에 임시저장됨");
-        } catch {
-          updateStatus?.(currentUser ? "임시저장에 실패했어요." : "이 기기에 임시저장하지 못했어요.");
-        }
-      }
-    },
-    [activeDraftType, buildDraftPayload, clearPersistedDraft, currentUser, feedback, saveIncompleteLoopSnapshot]
-  );
-
   // 다시 쓰기 단계는 학습자가 고친 뒤에만, 첫 답 단계는 언제나 저장한다(불러온 초안도 새 시각으로 다시 저장)
   const canPersistDraft = !isDraftPersistencePaused && !isLoading && !isSubmitting && !isSessionCompleted;
 
-  const persistDraftSnapshot = useCallback(
-    async (draftText: string, prompt: Prompt | null) => {
-      if (!canPersistDraft || !prompt) {
-        return;
-      }
-      if (activeDraftType === "REWRITE" && !hasEditedRewriteRef.current) {
-        return;
-      }
-      cancelDraftAutosave();
-      await saveDraftNow(draftText, prompt);
-    },
-    [activeDraftType, canPersistDraft, cancelDraftAutosave, saveDraftNow]
-  );
-
-  const flushPendingDraft = useCallback(async () => {
-    cancelDraftAutosave();
-    await trackDraftSave(persistDraftSnapshot(latestAnswerRef.current, latestSelectedPromptRef.current));
-  }, [cancelDraftAutosave, persistDraftSnapshot, trackDraftSave]);
-
-  useEffect(() => {
-    latestAnswerRef.current = answer;
-    latestSelectedPromptRef.current = selectedPrompt;
-  }, [answer, selectedPrompt]);
-
-  useEffect(() => {
-    if (!isFocused || !canPersistDraft || !selectedPrompt) {
-      return;
-    }
-    if (activeDraftType === "REWRITE" && !hasEditedRewriteRef.current) {
-      return;
-    }
-
-    let cancelled = false;
-    cancelDraftAutosave();
-    const timeoutId = setTimeout(() => {
-      void trackDraftSave(
-        saveDraftNow(answer, selectedPrompt, (message) => {
-          if (!cancelled) {
-            setDraftStatusMessage(message);
-          }
-        })
-      );
-    }, 900);
-    draftAutosaveTimeoutRef.current = timeoutId;
-
-    return () => {
-      cancelled = true;
-      if (draftAutosaveTimeoutRef.current === timeoutId) {
-        draftAutosaveTimeoutRef.current = null;
-      }
-      clearTimeout(timeoutId);
-    };
-  }, [
+  const { cancelDraftAutosave, waitForPendingDraftSaves, saveIncompleteLoopSnapshot } = useStampCardDraftAutosave({
+    currentUser,
+    requestedDifficulty,
+    feedback,
     activeDraftType,
-    answer,
+    rewriteSeedAnswer,
     canPersistDraft,
-    cancelDraftAutosave,
     isFocused,
-    saveDraftNow,
+    answer,
     selectedPrompt,
-    trackDraftSave
-  ]);
-
-  // 화면을 떠날 때(언마운트) 한 번만, 그때의 최신 저장 함수로 쓰던 답을 저장한다.
-  // 저장 함수가 바뀔 때마다 돌게 두면 작문 취소·제출 직후 정리 단계에서 옛 함수가 쓰던 답을 다시 저장한다.
-  const flushPendingDraftRef = useRef(flushPendingDraft);
-  useEffect(() => {
-    flushPendingDraftRef.current = flushPendingDraft;
-  }, [flushPendingDraft]);
-  const flushLatestPendingDraft = useCallback(() => flushPendingDraftRef.current(), []);
-
-  useEffect(() => {
-    return () => {
-      void flushLatestPendingDraft();
-    };
-  }, [flushLatestPendingDraft]);
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (nextAppState) => {
-      if (nextAppState !== "active") {
-        void flushPendingDraft();
-      }
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, [flushPendingDraft]);
+    hasEditedRewriteRef,
+    latestAnswerRef,
+    latestSelectedPromptRef,
+    clearPersistedDraft,
+    setDraftStatusMessage
+  });
 
   // ---------- 입력 ----------
 
@@ -1582,7 +1342,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         onClose={() => setViewingAttempt(null)}
       />
 
-      <GuideModal
+      <HintSheet
         answerGuide={answerGuide}
         isGuideOpen={isGuideOpen}
         isLoadingPromptHints={isLoadingPromptHints}
@@ -1591,7 +1351,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         vocabularyWordHintItems={vocabularyWordHintItems}
       />
 
-      <CoachModal
+      <CoachSheet
         appendCoachExpression={appendExpression}
         coachHelp={coachHelp}
         coachHelpError={coachHelpError}

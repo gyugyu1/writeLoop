@@ -8,7 +8,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
   <View
     style={
       {
-        "backgroundColor": "#F7F2EB",
+        "backgroundColor": "#F4E7D0",
         "flex": 1,
         "paddingBottom": 0,
         "paddingTop": 0,
@@ -26,44 +26,37 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
       <View
         style={
           {
-            "alignItems": "flex-start",
+            "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
             "justifyContent": "space-between",
-            "paddingBottom": 14,
-            "paddingHorizontal": 20,
-            "paddingTop": 12,
+            "paddingHorizontal": 16,
+            "paddingVertical": 12,
           }
         }
       >
-        <View
+        <Text
+          accessibilityRole="header"
           style={
             {
-              "flex": 1,
-              "gap": 4,
+              "color": "#2B1810",
+              "flexShrink": 1,
+              "fontSize": 18,
+              "fontWeight": "700",
+              "lineHeight": 24,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#232128",
-                "fontSize": 28,
-                "fontWeight": "900",
-                "letterSpacing": -1.2,
-                "lineHeight": 34,
-              }
-            }
-          >
-            표현 추천 받기
-          </Text>
-        </View>
+          AI 코치
+        </Text>
         <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
           accessibilityState={
             {
-              "busy": undefined,
+              "busy": false,
               "checked": undefined,
-              "disabled": undefined,
+              "disabled": false,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -71,18 +64,24 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
           accessible={true}
           style={
             {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
               "borderRadius": 999,
-              "paddingHorizontal": 4,
-              "paddingVertical": 6,
+              "borderWidth": 2,
+              "justifyContent": "center",
+              "minHeight": 48,
+              "paddingHorizontal": 24,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#7C6545",
-                "fontSize": 14,
-                "fontWeight": "800",
+                "color": "#2B1810",
+                "fontSize": 16,
+                "fontWeight": "700",
+                "lineHeight": 22,
               }
             }
           >
@@ -90,224 +89,186 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
           </Text>
         </View>
       </View>
-      <View
+      <RCTScrollView
+        contentContainerStyle={
+          {
+            "gap": 16,
+            "paddingBottom": 32,
+            "paddingHorizontal": 16,
+            "paddingTop": 4,
+          }
+        }
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         style={
           {
-            "backgroundColor": "#FFF9F2",
-            "borderBottomWidth": 0,
-            "borderColor": "#E8DACB",
-            "borderTopLeftRadius": 32,
-            "borderTopRightRadius": 32,
-            "borderWidth": 1,
-            "elevation": 8,
             "flex": 1,
-            "overflow": "hidden",
-            "shadowColor": "#000000",
-            "shadowOffset": {
-              "height": -4,
-              "width": 0,
-            },
-            "shadowOpacity": 0.08,
-            "shadowRadius": 14,
           }
         }
       >
-        <RCTScrollView
-          contentContainerStyle={
-            {
-              "paddingBottom": 28,
-              "paddingHorizontal": 20,
-              "paddingTop": 20,
+        <View>
+          <View
+            style={
+              {
+                "alignItems": "flex-start",
+                "flexDirection": "row",
+                "gap": 12,
+              }
             }
-          }
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={
-            {
-              "flex": 1,
-            }
-          }
-        >
-          <View>
+          >
             <View
+              accessible={false}
               style={
                 {
-                  "gap": 14,
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 26,
+                  "borderWidth": 2,
+                  "height": 52,
+                  "justifyContent": "center",
+                  "overflow": "hidden",
+                  "width": 52,
                 }
               }
             >
-              <TextInput
-                multiline={true}
-                placeholder="예: "근력을 키우고 싶다"를 어떻게 말해?"
-                placeholderTextColor="#AE9A87"
+              <ViewManagerAdapter_ExpoImage
+                placeholder={[]}
+                source={
+                  [
+                    {
+                      "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                    },
+                  ]
+                }
+                style={
+                  {
+                    "height": 44,
+                    "width": 44,
+                  }
+                }
+              />
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "flex": 1,
+                  "gap": 8,
+                  "paddingHorizontal": 16,
+                  "paddingVertical": 14,
+                }
+              }
+            >
+              <View
                 style={
                   {
                     "backgroundColor": "#FFFFFF",
-                    "borderColor": "#E7D7C4",
-                    "borderRadius": 18,
-                    "borderWidth": 1,
-                    "color": "#232128",
-                    "fontSize": 15,
-                    "minHeight": 88,
-                    "paddingHorizontal": 14,
-                    "paddingVertical": 14,
+                    "borderBottomWidth": 2,
+                    "borderColor": "#3D1B0F",
+                    "borderLeftWidth": 2,
+                    "height": 14,
+                    "left": -8,
+                    "position": "absolute",
+                    "top": 18,
+                    "transform": [
+                      {
+                        "rotate": "45deg",
+                      },
+                    ],
+                    "width": 14,
                   }
                 }
-                textAlignVertical="top"
-                value="근력을 키우고 싶다"
               />
-              <View
+              <Text
                 style={
                   {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 8,
+                    "color": "#2B1810",
+                    "fontSize": 16,
+                    "fontWeight": "500",
+                    "lineHeight": 24,
                   }
                 }
               >
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
+                운동 목표는 이렇게 말해 보세요.
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#76563E",
+                    "fontSize": 13,
+                    "fontWeight": "500",
+                    "lineHeight": 18,
                   }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    Morning 주제에 어울리는 표현 3개 알려줘.
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    첫 문장을 어떻게 시작하면 좋을까?
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    이유를 자연스럽게 붙이는 표현을 알려줘.
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    마무리 문장을 어떻게 쓰면 좋을까?
-                  </Text>
-                </View>
-              </View>
+                }
+              >
+                표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.
+              </Text>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 20,
+                }
+              }
+            >
+              물어볼 것
+            </Text>
+            <TextInput
+              accessibilityLabel="물어볼 것"
+              multiline={true}
+              placeholder="예: "근력을 키우고 싶다"를 어떻게 말해?"
+              placeholderTextColor="#76563E"
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "color": "#2B1810",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "lineHeight": 24,
+                  "minHeight": 96,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 12,
+                  "paddingTop": 12,
+                }
+              }
+              textAlignVertical="top"
+              value="근력을 키우고 싶다"
+            />
+            <View
+              style={
+                {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 8,
+                }
+              }
+            >
               <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
-                    "disabled": false,
+                    "disabled": undefined,
                     "expanded": undefined,
                     "selected": undefined,
                   }
@@ -315,393 +276,530 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 accessible={true}
                 style={
                   {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFD08A",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
                     "borderRadius": 18,
+                    "borderWidth": 2,
                     "justifyContent": "center",
-                    "paddingVertical": 14,
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
                   }
                 }
               >
                 <Text
                   style={
                     {
-                      "color": "#5A3A00",
-                      "fontSize": 15,
-                      "fontWeight": "900",
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
                     }
                   }
                 >
-                  표현 추천받기
+                  Morning 주제에 어울리는 표현 3개 알려줘.
                 </Text>
               </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  첫 문장을 어떻게 시작하면 좋을까?
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이유를 자연스럽게 붙이는 표현을 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  마무리 문장을 어떻게 쓰면 좋을까?
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            accessibilityLabel="표현 추천받기"
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": false,
+                "checked": undefined,
+                "disabled": false,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#E36A00",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 999,
+                "borderWidth": 2,
+                "justifyContent": "center",
+                "minHeight": 56,
+                "paddingHorizontal": 24,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#FFFFFF",
+                  "fontSize": 19,
+                  "fontWeight": "800",
+                  "lineHeight": 24,
+                }
+              }
+            >
+              표현 추천받기
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "gap": 12,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFF6E6",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 20,
+                  "borderWidth": 2,
+                  "gap": 4,
+                  "paddingHorizontal": 16,
+                  "paddingVertical": 14,
+                }
+              }
+            >
               <Text
                 style={
                   {
-                    "color": "#7A6B58",
-                    "fontSize": 13,
+                    "color": "#2B1810",
+                    "fontSize": 17,
+                    "fontWeight": "700",
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                build muscle
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontSize": 14,
+                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
               >
-                표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.
+                근육을 키우다
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontSize": 14,
+                    "fontWeight": "500",
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                운동 목표를 말할 때 써요.
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontSize": 15,
+                    "fontStyle": "italic",
+                    "fontWeight": "500",
+                    "lineHeight": 22,
+                  }
+                }
+              >
+                I want to build muscle.
               </Text>
               <View
                 style={
                   {
-                    "gap": 12,
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "marginTop": 8,
                   }
                 }
               >
                 <View
+                  accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
+                  accessibilityLabel="문장에 넣기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": false,
+                      "checked": undefined,
+                      "disabled": false,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E7D7C4",
-                      "borderRadius": 20,
-                      "borderWidth": 1,
-                      "gap": 8,
-                      "padding": 16,
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flex": 1,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 16,
                     }
                   }
                 >
                   <Text
                     style={
                       {
-                        "alignSelf": "flex-start",
-                        "backgroundColor": "#FFF0D7",
-                        "borderRadius": 999,
-                        "color": "#A76518",
-                        "fontSize": 12,
-                        "fontWeight": "900",
-                        "paddingHorizontal": 10,
-                        "paddingVertical": 6,
+                        "color": "#2B1810",
+                        "fontSize": 16,
+                        "fontWeight": "700",
+                        "lineHeight": 22,
                       }
                     }
                   >
-                    코치 답변
-                  </Text>
-                  <Text
-                    style={
-                      {
-                        "color": "#2F2A23",
-                        "fontSize": 15,
-                        "lineHeight": 23,
-                      }
-                    }
-                  >
-                    운동 목표는 이렇게 말해 보세요.
+                    문장에 넣기
                   </Text>
                 </View>
                 <View
+                  accessibilityLabel="build muscle 저장됨"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": true,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
                   style={
                     {
-                      "gap": 10,
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#2E6B30",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 4,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 16,
                     }
                   }
                 >
-                  <View
+                  <ViewManagerAdapter_SymbolModule
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#E7D7C4",
-                        "borderRadius": 20,
-                        "borderWidth": 1,
-                        "gap": 8,
-                        "padding": 16,
+                        "height": 16,
+                        "width": 16,
+                      }
+                    }
+                  />
+                  <Text
+                    style={
+                      {
+                        "color": "#2E6B30",
+                        "fontSize": 16,
+                        "fontWeight": "700",
+                        "lineHeight": 22,
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "gap": 4,
-                        }
-                      }
-                    >
-                      <Text
-                        style={
-                          {
-                            "color": "#2A2620",
-                            "fontSize": 17,
-                            "fontWeight": "900",
-                            "lineHeight": 24,
-                          }
-                        }
-                      >
-                        build muscle
-                      </Text>
-                      <Text
-                        style={
-                          {
-                            "color": "#8C7355",
-                            "fontSize": 13,
-                            "lineHeight": 19,
-                          }
-                        }
-                      >
-                        근육을 키우다
-                      </Text>
-                    </View>
-                    <Text
-                      style={
-                        {
-                          "color": "#5D5143",
-                          "fontSize": 14,
-                          "lineHeight": 21,
-                        }
-                      }
-                    >
-                      운동 목표를 말할 때 써요.
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#8A775E",
-                          "fontSize": 13,
-                          "lineHeight": 20,
-                        }
-                      }
-                    >
-                      I want to build muscle.
-                    </Text>
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "gap": 10,
-                          "marginTop": 4,
-                        }
-                      }
-                    >
-                      <View
-                        accessibilityState={
-                          {
-                            "busy": undefined,
-                            "checked": undefined,
-                            "disabled": undefined,
-                            "expanded": undefined,
-                            "selected": undefined,
-                          }
-                        }
-                        accessible={true}
-                        style={
-                          {
-                            "alignItems": "center",
-                            "backgroundColor": "#FFF4E2",
-                            "borderColor": "#EBCB97",
-                            "borderRadius": 16,
-                            "borderWidth": 1,
-                            "flex": 1,
-                            "justifyContent": "center",
-                            "paddingVertical": 12,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#8A5A19",
-                              "fontSize": 13,
-                              "fontWeight": "900",
-                            }
-                          }
-                        >
-                          문장에 넣기
-                        </Text>
-                      </View>
-                      <View
-                        accessibilityState={
-                          {
-                            "busy": undefined,
-                            "checked": undefined,
-                            "disabled": true,
-                            "expanded": undefined,
-                            "selected": undefined,
-                          }
-                        }
-                        accessible={true}
-                        style={
-                          {
-                            "alignItems": "center",
-                            "backgroundColor": "#EAF7ED",
-                            "borderColor": "#AFD2B7",
-                            "borderRadius": 16,
-                            "borderWidth": 1,
-                            "justifyContent": "center",
-                            "paddingHorizontal": 16,
-                            "paddingVertical": 12,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2F7A46",
-                              "fontSize": 13,
-                              "fontWeight": "900",
-                            }
-                          }
-                        >
-                          저장됨
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                  <View
+                    저장됨
+                  </Text>
+                </View>
+              </View>
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFF6E6",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 20,
+                  "borderWidth": 2,
+                  "gap": 4,
+                  "paddingHorizontal": 16,
+                  "paddingVertical": 14,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontSize": 17,
+                    "fontWeight": "700",
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                stay in shape
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                몸매를 유지하다
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontSize": 14,
+                    "fontWeight": "500",
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                건강 습관을 말할 때 써요.
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontSize": 15,
+                    "fontStyle": "italic",
+                    "fontWeight": "500",
+                    "lineHeight": 22,
+                  }
+                }
+              >
+                I run to stay in shape.
+              </Text>
+              <View
+                style={
+                  {
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "marginTop": 8,
+                  }
+                }
+              >
+                <View
+                  accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
+                  accessibilityLabel="문장에 넣기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": false,
+                      "checked": undefined,
+                      "disabled": false,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flex": 1,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 16,
+                    }
+                  }
+                >
+                  <Text
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#E7D7C4",
-                        "borderRadius": 20,
-                        "borderWidth": 1,
-                        "gap": 8,
-                        "padding": 16,
+                        "color": "#2B1810",
+                        "fontSize": 16,
+                        "fontWeight": "700",
+                        "lineHeight": 22,
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "gap": 4,
-                        }
+                    문장에 넣기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="stay in shape 저장 중"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": true,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 4,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 16,
+                    }
+                  }
+                >
+                  <ViewManagerAdapter_SymbolModule
+                    style={
+                      {
+                        "height": 16,
+                        "width": 16,
                       }
-                    >
-                      <Text
-                        style={
-                          {
-                            "color": "#2A2620",
-                            "fontSize": 17,
-                            "fontWeight": "900",
-                            "lineHeight": 24,
-                          }
-                        }
-                      >
-                        stay in shape
-                      </Text>
-                      <Text
-                        style={
-                          {
-                            "color": "#8C7355",
-                            "fontSize": 13,
-                            "lineHeight": 19,
-                          }
-                        }
-                      >
-                        몸매를 유지하다
-                      </Text>
-                    </View>
-                    <Text
-                      style={
-                        {
-                          "color": "#5D5143",
-                          "fontSize": 14,
-                          "lineHeight": 21,
-                        }
+                    }
+                  />
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontSize": 16,
+                        "fontWeight": "700",
+                        "lineHeight": 22,
                       }
-                    >
-                      건강 습관을 말할 때 써요.
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#8A775E",
-                          "fontSize": 13,
-                          "lineHeight": 20,
-                        }
-                      }
-                    >
-                      I run to stay in shape.
-                    </Text>
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "gap": 10,
-                          "marginTop": 4,
-                        }
-                      }
-                    >
-                      <View
-                        accessibilityState={
-                          {
-                            "busy": undefined,
-                            "checked": undefined,
-                            "disabled": undefined,
-                            "expanded": undefined,
-                            "selected": undefined,
-                          }
-                        }
-                        accessible={true}
-                        style={
-                          {
-                            "alignItems": "center",
-                            "backgroundColor": "#FFF4E2",
-                            "borderColor": "#EBCB97",
-                            "borderRadius": 16,
-                            "borderWidth": 1,
-                            "flex": 1,
-                            "justifyContent": "center",
-                            "paddingVertical": 12,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#8A5A19",
-                              "fontSize": 13,
-                              "fontWeight": "900",
-                            }
-                          }
-                        >
-                          문장에 넣기
-                        </Text>
-                      </View>
-                      <View
-                        accessibilityState={
-                          {
-                            "busy": undefined,
-                            "checked": undefined,
-                            "disabled": true,
-                            "expanded": undefined,
-                            "selected": undefined,
-                          }
-                        }
-                        accessible={true}
-                        style={
-                          {
-                            "alignItems": "center",
-                            "backgroundColor": "#FFFBF4",
-                            "borderColor": "#E3C39B",
-                            "borderRadius": 16,
-                            "borderWidth": 1,
-                            "justifyContent": "center",
-                            "paddingHorizontal": 16,
-                            "paddingVertical": 12,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#8A5A19",
-                              "fontSize": 13,
-                              "fontWeight": "900",
-                            }
-                          }
-                        >
-                          저장 중
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
+                    }
+                  >
+                    저장 중
+                  </Text>
                 </View>
               </View>
             </View>
           </View>
-        </RCTScrollView>
-      </View>
+        </View>
+      </RCTScrollView>
     </View>
   </View>
 </Modal>
@@ -715,7 +813,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
   <View
     style={
       {
-        "backgroundColor": "#F7F2EB",
+        "backgroundColor": "#F4E7D0",
         "flex": 1,
         "paddingBottom": 0,
         "paddingTop": 0,
@@ -733,44 +831,37 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
       <View
         style={
           {
-            "alignItems": "flex-start",
+            "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
             "justifyContent": "space-between",
-            "paddingBottom": 14,
-            "paddingHorizontal": 20,
-            "paddingTop": 12,
+            "paddingHorizontal": 16,
+            "paddingVertical": 12,
           }
         }
       >
-        <View
+        <Text
+          accessibilityRole="header"
           style={
             {
-              "flex": 1,
-              "gap": 4,
+              "color": "#2B1810",
+              "flexShrink": 1,
+              "fontSize": 18,
+              "fontWeight": "700",
+              "lineHeight": 24,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#232128",
-                "fontSize": 28,
-                "fontWeight": "900",
-                "letterSpacing": -1.2,
-                "lineHeight": 34,
-              }
-            }
-          >
-            표현 추천 받기
-          </Text>
-        </View>
+          AI 코치
+        </Text>
         <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
           accessibilityState={
             {
-              "busy": undefined,
+              "busy": false,
               "checked": undefined,
-              "disabled": undefined,
+              "disabled": false,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -778,18 +869,24 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
           accessible={true}
           style={
             {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
               "borderRadius": 999,
-              "paddingHorizontal": 4,
-              "paddingVertical": 6,
+              "borderWidth": 2,
+              "justifyContent": "center",
+              "minHeight": 48,
+              "paddingHorizontal": 24,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#7C6545",
-                "fontSize": 14,
-                "fontWeight": "800",
+                "color": "#2B1810",
+                "fontSize": 16,
+                "fontWeight": "700",
+                "lineHeight": 22,
               }
             }
           >
@@ -797,250 +894,119 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
           </Text>
         </View>
       </View>
-      <View
+      <RCTScrollView
+        contentContainerStyle={
+          {
+            "gap": 16,
+            "paddingBottom": 32,
+            "paddingHorizontal": 16,
+            "paddingTop": 4,
+          }
+        }
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         style={
           {
-            "backgroundColor": "#FFF9F2",
-            "borderBottomWidth": 0,
-            "borderColor": "#E8DACB",
-            "borderTopLeftRadius": 32,
-            "borderTopRightRadius": 32,
-            "borderWidth": 1,
-            "elevation": 8,
             "flex": 1,
-            "overflow": "hidden",
-            "shadowColor": "#000000",
-            "shadowOffset": {
-              "height": -4,
-              "width": 0,
-            },
-            "shadowOpacity": 0.08,
-            "shadowRadius": 14,
           }
         }
       >
-        <RCTScrollView
-          contentContainerStyle={
-            {
-              "paddingBottom": 28,
-              "paddingHorizontal": 20,
-              "paddingTop": 20,
+        <View>
+          <View
+            style={
+              {
+                "alignItems": "flex-start",
+                "flexDirection": "row",
+                "gap": 12,
+              }
             }
-          }
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={
-            {
-              "flex": 1,
-            }
-          }
-        >
-          <View>
+          >
             <View
+              accessible={false}
               style={
                 {
-                  "gap": 14,
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 26,
+                  "borderWidth": 2,
+                  "height": 52,
+                  "justifyContent": "center",
+                  "overflow": "hidden",
+                  "width": 52,
                 }
               }
             >
-              <TextInput
-                multiline={true}
-                placeholder="예: "근력을 키우고 싶다"를 어떻게 말해?"
-                placeholderTextColor="#AE9A87"
+              <ViewManagerAdapter_ExpoImage
+                placeholder={[]}
+                source={
+                  [
+                    {
+                      "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                    },
+                  ]
+                }
+                style={
+                  {
+                    "height": 44,
+                    "width": 44,
+                  }
+                }
+              />
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "flex": 1,
+                  "gap": 8,
+                  "paddingHorizontal": 16,
+                  "paddingVertical": 14,
+                }
+              }
+            >
+              <View
                 style={
                   {
                     "backgroundColor": "#FFFFFF",
-                    "borderColor": "#E7D7C4",
-                    "borderRadius": 18,
-                    "borderWidth": 1,
-                    "color": "#232128",
-                    "fontSize": 15,
-                    "minHeight": 88,
-                    "paddingHorizontal": 14,
-                    "paddingVertical": 14,
+                    "borderBottomWidth": 2,
+                    "borderColor": "#3D1B0F",
+                    "borderLeftWidth": 2,
+                    "height": 14,
+                    "left": -8,
+                    "position": "absolute",
+                    "top": 18,
+                    "transform": [
+                      {
+                        "rotate": "45deg",
+                      },
+                    ],
+                    "width": 14,
                   }
                 }
-                textAlignVertical="top"
-                value="근력을 키우고 싶다"
               />
-              <View
-                style={
-                  {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 8,
-                  }
-                }
-              >
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    Morning 주제에 어울리는 표현 3개 알려줘.
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    첫 문장을 어떻게 시작하면 좋을까?
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    이유를 자연스럽게 붙이는 표현을 알려줘.
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    마무리 문장을 어떻게 쓰면 좋을까?
-                  </Text>
-                </View>
-              </View>
-              <View
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": true,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFD08A",
-                    "borderRadius": 18,
-                    "justifyContent": "center",
-                    "opacity": 0.7,
-                    "paddingVertical": 14,
-                  }
-                }
-              >
-                <ActivityIndicator
-                  color="#2E2416"
-                />
-              </View>
               <Text
                 style={
                   {
-                    "color": "#7A6B58",
+                    "color": "#2B1810",
+                    "fontSize": 16,
+                    "fontWeight": "500",
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                영어로 어떻게 말할지 막힌 것을 물어보세요.
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#76563E",
                     "fontSize": 13,
-                    "lineHeight": 20,
+                    "fontWeight": "500",
+                    "lineHeight": 18,
                   }
                 }
               >
@@ -1048,8 +1014,252 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
               </Text>
             </View>
           </View>
-        </RCTScrollView>
-      </View>
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 20,
+                }
+              }
+            >
+              물어볼 것
+            </Text>
+            <TextInput
+              accessibilityLabel="물어볼 것"
+              multiline={true}
+              placeholder="예: "근력을 키우고 싶다"를 어떻게 말해?"
+              placeholderTextColor="#76563E"
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "color": "#2B1810",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "lineHeight": 24,
+                  "minHeight": 96,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 12,
+                  "paddingTop": 12,
+                }
+              }
+              textAlignVertical="top"
+              value="근력을 키우고 싶다"
+            />
+            <View
+              style={
+                {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 8,
+                }
+              }
+            >
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  Morning 주제에 어울리는 표현 3개 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  첫 문장을 어떻게 시작하면 좋을까?
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이유를 자연스럽게 붙이는 표현을 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  마무리 문장을 어떻게 쓰면 좋을까?
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            accessibilityLabel="표현 추천받기"
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": true,
+                "checked": undefined,
+                "disabled": true,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#CDBBA3",
+                "borderColor": "#8A6A4F",
+                "borderRadius": 999,
+                "borderWidth": 2,
+                "justifyContent": "center",
+                "minHeight": 56,
+                "paddingHorizontal": 24,
+              }
+            }
+          >
+            <ActivityIndicator
+              color="#FFFFFF"
+            />
+          </View>
+        </View>
+      </RCTScrollView>
     </View>
   </View>
 </Modal>
@@ -1063,7 +1273,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
   <View
     style={
       {
-        "backgroundColor": "#F7F2EB",
+        "backgroundColor": "#F4E7D0",
         "flex": 1,
         "paddingBottom": 0,
         "paddingTop": 0,
@@ -1081,44 +1291,37 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
       <View
         style={
           {
-            "alignItems": "flex-start",
+            "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
             "justifyContent": "space-between",
-            "paddingBottom": 14,
-            "paddingHorizontal": 20,
-            "paddingTop": 12,
+            "paddingHorizontal": 16,
+            "paddingVertical": 12,
           }
         }
       >
-        <View
+        <Text
+          accessibilityRole="header"
           style={
             {
-              "flex": 1,
-              "gap": 4,
+              "color": "#2B1810",
+              "flexShrink": 1,
+              "fontSize": 18,
+              "fontWeight": "700",
+              "lineHeight": 24,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#232128",
-                "fontSize": 28,
-                "fontWeight": "900",
-                "letterSpacing": -1.2,
-                "lineHeight": 34,
-              }
-            }
-          >
-            표현 추천 받기
-          </Text>
-        </View>
+          AI 코치
+        </Text>
         <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
           accessibilityState={
             {
-              "busy": undefined,
+              "busy": false,
               "checked": undefined,
-              "disabled": undefined,
+              "disabled": false,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -1126,18 +1329,24 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
           accessible={true}
           style={
             {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
               "borderRadius": 999,
-              "paddingHorizontal": 4,
-              "paddingVertical": 6,
+              "borderWidth": 2,
+              "justifyContent": "center",
+              "minHeight": 48,
+              "paddingHorizontal": 24,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#7C6545",
-                "fontSize": 14,
-                "fontWeight": "800",
+                "color": "#2B1810",
+                "fontSize": 16,
+                "fontWeight": "700",
+                "lineHeight": 22,
               }
             }
           >
@@ -1145,224 +1354,186 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
           </Text>
         </View>
       </View>
-      <View
+      <RCTScrollView
+        contentContainerStyle={
+          {
+            "gap": 16,
+            "paddingBottom": 32,
+            "paddingHorizontal": 16,
+            "paddingTop": 4,
+          }
+        }
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         style={
           {
-            "backgroundColor": "#FFF9F2",
-            "borderBottomWidth": 0,
-            "borderColor": "#E8DACB",
-            "borderTopLeftRadius": 32,
-            "borderTopRightRadius": 32,
-            "borderWidth": 1,
-            "elevation": 8,
             "flex": 1,
-            "overflow": "hidden",
-            "shadowColor": "#000000",
-            "shadowOffset": {
-              "height": -4,
-              "width": 0,
-            },
-            "shadowOpacity": 0.08,
-            "shadowRadius": 14,
           }
         }
       >
-        <RCTScrollView
-          contentContainerStyle={
-            {
-              "paddingBottom": 28,
-              "paddingHorizontal": 20,
-              "paddingTop": 20,
+        <View>
+          <View
+            style={
+              {
+                "alignItems": "flex-start",
+                "flexDirection": "row",
+                "gap": 12,
+              }
             }
-          }
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={
-            {
-              "flex": 1,
-            }
-          }
-        >
-          <View>
+          >
             <View
+              accessible={false}
               style={
                 {
-                  "gap": 14,
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 26,
+                  "borderWidth": 2,
+                  "height": 52,
+                  "justifyContent": "center",
+                  "overflow": "hidden",
+                  "width": 52,
                 }
               }
             >
-              <TextInput
-                multiline={true}
-                placeholder="예: "근력을 키우고 싶다"를 어떻게 말해?"
-                placeholderTextColor="#AE9A87"
+              <ViewManagerAdapter_ExpoImage
+                placeholder={[]}
+                source={
+                  [
+                    {
+                      "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                    },
+                  ]
+                }
+                style={
+                  {
+                    "height": 44,
+                    "width": 44,
+                  }
+                }
+              />
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "flex": 1,
+                  "gap": 8,
+                  "paddingHorizontal": 16,
+                  "paddingVertical": 14,
+                }
+              }
+            >
+              <View
                 style={
                   {
                     "backgroundColor": "#FFFFFF",
-                    "borderColor": "#E7D7C4",
-                    "borderRadius": 18,
-                    "borderWidth": 1,
-                    "color": "#232128",
-                    "fontSize": 15,
-                    "minHeight": 88,
-                    "paddingHorizontal": 14,
-                    "paddingVertical": 14,
+                    "borderBottomWidth": 2,
+                    "borderColor": "#3D1B0F",
+                    "borderLeftWidth": 2,
+                    "height": 14,
+                    "left": -8,
+                    "position": "absolute",
+                    "top": 18,
+                    "transform": [
+                      {
+                        "rotate": "45deg",
+                      },
+                    ],
+                    "width": 14,
                   }
                 }
-                textAlignVertical="top"
-                value="근력을 키우고 싶다"
               />
-              <View
+              <Text
                 style={
                   {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 8,
+                    "color": "#2B1810",
+                    "fontSize": 16,
+                    "fontWeight": "500",
+                    "lineHeight": 24,
                   }
                 }
               >
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
+                영어로 어떻게 말할지 막힌 것을 물어보세요.
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#76563E",
+                    "fontSize": 13,
+                    "fontWeight": "500",
+                    "lineHeight": 18,
                   }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    Morning 주제에 어울리는 표현 3개 알려줘.
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    첫 문장을 어떻게 시작하면 좋을까?
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    이유를 자연스럽게 붙이는 표현을 알려줘.
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    마무리 문장을 어떻게 쓰면 좋을까?
-                  </Text>
-                </View>
-              </View>
+                }
+              >
+                표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.
+              </Text>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 20,
+                }
+              }
+            >
+              물어볼 것
+            </Text>
+            <TextInput
+              accessibilityLabel="물어볼 것"
+              multiline={true}
+              placeholder="예: "근력을 키우고 싶다"를 어떻게 말해?"
+              placeholderTextColor="#76563E"
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "color": "#2B1810",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "lineHeight": 24,
+                  "minHeight": 96,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 12,
+                  "paddingTop": 12,
+                }
+              }
+              textAlignVertical="top"
+              value="근력을 키우고 싶다"
+            />
+            <View
+              style={
+                {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 8,
+                }
+              }
+            >
               <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
                 accessibilityState={
                   {
                     "busy": undefined,
                     "checked": undefined,
-                    "disabled": false,
+                    "disabled": undefined,
                     "expanded": undefined,
                     "selected": undefined,
                   }
@@ -1370,52 +1541,207 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                 accessible={true}
                 style={
                   {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFD08A",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
                     "borderRadius": 18,
+                    "borderWidth": 2,
                     "justifyContent": "center",
-                    "paddingVertical": 14,
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
                   }
                 }
               >
                 <Text
                   style={
                     {
-                      "color": "#5A3A00",
-                      "fontSize": 15,
-                      "fontWeight": "900",
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
                     }
                   }
                 >
-                  표현 추천받기
+                  Morning 주제에 어울리는 표현 3개 알려줘.
                 </Text>
               </View>
-              <Text
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
                 style={
                   {
-                    "color": "#7A6B58",
-                    "fontSize": 13,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
                   }
                 }
               >
-                표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.
-              </Text>
-              <Text
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  첫 문장을 어떻게 시작하면 좋을까?
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
                 style={
                   {
-                    "color": "#B34A2B",
-                    "fontSize": 14,
-                    "lineHeight": 21,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
                   }
                 }
               >
-                코치가 바빠요
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이유를 자연스럽게 붙이는 표현을 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  마무리 문장을 어떻게 쓰면 좋을까?
+                </Text>
+              </View>
             </View>
           </View>
-        </RCTScrollView>
-      </View>
+          <View
+            accessibilityLabel="표현 추천받기"
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": false,
+                "checked": undefined,
+                "disabled": false,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#E36A00",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 999,
+                "borderWidth": 2,
+                "justifyContent": "center",
+                "minHeight": 56,
+                "paddingHorizontal": 24,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#FFFFFF",
+                  "fontSize": 19,
+                  "fontWeight": "800",
+                  "lineHeight": 24,
+                }
+              }
+            >
+              표현 추천받기
+            </Text>
+          </View>
+          <Text
+            accessibilityRole="alert"
+            style={
+              {
+                "color": "#B3261E",
+                "fontSize": 14,
+                "fontWeight": "600",
+                "lineHeight": 20,
+              }
+            }
+          >
+            코치가 바빠요
+          </Text>
+        </View>
+      </RCTScrollView>
     </View>
   </View>
 </Modal>
@@ -1429,7 +1755,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
   <View
     style={
       {
-        "backgroundColor": "#F7F2EB",
+        "backgroundColor": "#F4E7D0",
         "flex": 1,
         "paddingBottom": 0,
         "paddingTop": 0,
@@ -1447,44 +1773,37 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
       <View
         style={
           {
-            "alignItems": "flex-start",
+            "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
             "justifyContent": "space-between",
-            "paddingBottom": 14,
-            "paddingHorizontal": 20,
-            "paddingTop": 12,
+            "paddingHorizontal": 16,
+            "paddingVertical": 12,
           }
         }
       >
-        <View
+        <Text
+          accessibilityRole="header"
           style={
             {
-              "flex": 1,
-              "gap": 4,
+              "color": "#2B1810",
+              "flexShrink": 1,
+              "fontSize": 18,
+              "fontWeight": "700",
+              "lineHeight": 24,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#232128",
-                "fontSize": 28,
-                "fontWeight": "900",
-                "letterSpacing": -1.2,
-                "lineHeight": 34,
-              }
-            }
-          >
-            표현 추천 받기
-          </Text>
-        </View>
+          AI 코치
+        </Text>
         <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
           accessibilityState={
             {
-              "busy": undefined,
+              "busy": false,
               "checked": undefined,
-              "disabled": undefined,
+              "disabled": false,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -1492,18 +1811,24 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
           accessible={true}
           style={
             {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
               "borderRadius": 999,
-              "paddingHorizontal": 4,
-              "paddingVertical": 6,
+              "borderWidth": 2,
+              "justifyContent": "center",
+              "minHeight": 48,
+              "paddingHorizontal": 24,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#7C6545",
-                "fontSize": 14,
-                "fontWeight": "800",
+                "color": "#2B1810",
+                "fontSize": 16,
+                "fontWeight": "700",
+                "lineHeight": 22,
               }
             }
           >
@@ -1511,257 +1836,119 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
           </Text>
         </View>
       </View>
-      <View
+      <RCTScrollView
+        contentContainerStyle={
+          {
+            "gap": 16,
+            "paddingBottom": 32,
+            "paddingHorizontal": 16,
+            "paddingTop": 4,
+          }
+        }
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         style={
           {
-            "backgroundColor": "#FFF9F2",
-            "borderBottomWidth": 0,
-            "borderColor": "#E8DACB",
-            "borderTopLeftRadius": 32,
-            "borderTopRightRadius": 32,
-            "borderWidth": 1,
-            "elevation": 8,
             "flex": 1,
-            "overflow": "hidden",
-            "shadowColor": "#000000",
-            "shadowOffset": {
-              "height": -4,
-              "width": 0,
-            },
-            "shadowOpacity": 0.08,
-            "shadowRadius": 14,
           }
         }
       >
-        <RCTScrollView
-          contentContainerStyle={
-            {
-              "paddingBottom": 28,
-              "paddingHorizontal": 20,
-              "paddingTop": 20,
+        <View>
+          <View
+            style={
+              {
+                "alignItems": "flex-start",
+                "flexDirection": "row",
+                "gap": 12,
+              }
             }
-          }
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={
-            {
-              "flex": 1,
-            }
-          }
-        >
-          <View>
+          >
             <View
+              accessible={false}
               style={
                 {
-                  "gap": 14,
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 26,
+                  "borderWidth": 2,
+                  "height": 52,
+                  "justifyContent": "center",
+                  "overflow": "hidden",
+                  "width": 52,
                 }
               }
             >
-              <TextInput
-                multiline={true}
-                placeholder="예: "근력을 키우고 싶다"를 어떻게 말해?"
-                placeholderTextColor="#AE9A87"
+              <ViewManagerAdapter_ExpoImage
+                placeholder={[]}
+                source={
+                  [
+                    {
+                      "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                    },
+                  ]
+                }
+                style={
+                  {
+                    "height": 44,
+                    "width": 44,
+                  }
+                }
+              />
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "flex": 1,
+                  "gap": 8,
+                  "paddingHorizontal": 16,
+                  "paddingVertical": 14,
+                }
+              }
+            >
+              <View
                 style={
                   {
                     "backgroundColor": "#FFFFFF",
-                    "borderColor": "#E7D7C4",
-                    "borderRadius": 18,
-                    "borderWidth": 1,
-                    "color": "#232128",
-                    "fontSize": 15,
-                    "minHeight": 88,
-                    "paddingHorizontal": 14,
-                    "paddingVertical": 14,
+                    "borderBottomWidth": 2,
+                    "borderColor": "#3D1B0F",
+                    "borderLeftWidth": 2,
+                    "height": 14,
+                    "left": -8,
+                    "position": "absolute",
+                    "top": 18,
+                    "transform": [
+                      {
+                        "rotate": "45deg",
+                      },
+                    ],
+                    "width": 14,
                   }
                 }
-                textAlignVertical="top"
-                value=""
               />
-              <View
-                style={
-                  {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 8,
-                  }
-                }
-              >
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    Morning 주제에 어울리는 표현 3개 알려줘.
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    첫 문장을 어떻게 시작하면 좋을까?
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    이유를 자연스럽게 붙이는 표현을 알려줘.
-                  </Text>
-                </View>
-                <View
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E0D0BC",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 9,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#6D5A45",
-                        "fontSize": 13,
-                        "fontWeight": "700",
-                      }
-                    }
-                  >
-                    마무리 문장을 어떻게 쓰면 좋을까?
-                  </Text>
-                </View>
-              </View>
-              <View
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": false,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFD08A",
-                    "borderRadius": 18,
-                    "justifyContent": "center",
-                    "paddingVertical": 14,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#5A3A00",
-                      "fontSize": 15,
-                      "fontWeight": "900",
-                    }
-                  }
-                >
-                  표현 추천받기
-                </Text>
-              </View>
               <Text
                 style={
                   {
-                    "color": "#7A6B58",
+                    "color": "#2B1810",
+                    "fontSize": 16,
+                    "fontWeight": "500",
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                영어로 어떻게 말할지 막힌 것을 물어보세요.
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#76563E",
                     "fontSize": 13,
-                    "lineHeight": 20,
+                    "fontWeight": "500",
+                    "lineHeight": 18,
                   }
                 }
               >
@@ -1769,8 +1956,261 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
               </Text>
             </View>
           </View>
-        </RCTScrollView>
-      </View>
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontSize": 14,
+                  "fontWeight": "700",
+                  "lineHeight": 20,
+                }
+              }
+            >
+              물어볼 것
+            </Text>
+            <TextInput
+              accessibilityLabel="물어볼 것"
+              multiline={true}
+              placeholder="예: "근력을 키우고 싶다"를 어떻게 말해?"
+              placeholderTextColor="#76563E"
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "color": "#2B1810",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "lineHeight": 24,
+                  "minHeight": 96,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 12,
+                  "paddingTop": 12,
+                }
+              }
+              textAlignVertical="top"
+              value=""
+            />
+            <View
+              style={
+                {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 8,
+                }
+              }
+            >
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  Morning 주제에 어울리는 표현 3개 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  첫 문장을 어떻게 시작하면 좋을까?
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이유를 자연스럽게 붙이는 표현을 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "maxWidth": "100%",
+                    "minHeight": 40,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontSize": 14,
+                      "fontWeight": "600",
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  마무리 문장을 어떻게 쓰면 좋을까?
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            accessibilityLabel="표현 추천받기"
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": false,
+                "checked": undefined,
+                "disabled": false,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#E36A00",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 999,
+                "borderWidth": 2,
+                "justifyContent": "center",
+                "minHeight": 56,
+                "paddingHorizontal": 24,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#FFFFFF",
+                  "fontSize": 19,
+                  "fontWeight": "800",
+                  "lineHeight": 24,
+                }
+              }
+            >
+              표현 추천받기
+            </Text>
+          </View>
+        </View>
+      </RCTScrollView>
     </View>
   </View>
 </Modal>
@@ -2909,7 +3349,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
   <View
     style={
       {
-        "backgroundColor": "#F7F2EB",
+        "backgroundColor": "#F4E7D0",
         "flex": 1,
         "paddingBottom": 0,
         "paddingTop": 0,
@@ -2919,44 +3359,37 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
     <View
       style={
         {
-          "alignItems": "flex-start",
+          "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
           "justifyContent": "space-between",
-          "paddingBottom": 14,
-          "paddingHorizontal": 20,
-          "paddingTop": 12,
+          "paddingHorizontal": 16,
+          "paddingVertical": 12,
         }
       }
     >
-      <View
+      <Text
+        accessibilityRole="header"
         style={
           {
-            "flex": 1,
-            "gap": 4,
+            "color": "#2B1810",
+            "flexShrink": 1,
+            "fontSize": 18,
+            "fontWeight": "700",
+            "lineHeight": 24,
           }
         }
       >
-        <Text
-          style={
-            {
-              "color": "#232128",
-              "fontSize": 28,
-              "fontWeight": "900",
-              "letterSpacing": -1.2,
-              "lineHeight": 34,
-            }
-          }
-        >
-          작성 가이드
-        </Text>
-      </View>
+        힌트
+      </Text>
       <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
         accessibilityState={
           {
-            "busy": undefined,
+            "busy": false,
             "checked": undefined,
-            "disabled": undefined,
+            "disabled": false,
             "expanded": undefined,
             "selected": undefined,
           }
@@ -2964,18 +3397,24 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
         accessible={true}
         style={
           {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
             "borderRadius": 999,
-            "paddingHorizontal": 4,
-            "paddingVertical": 6,
+            "borderWidth": 2,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 24,
           }
         }
       >
         <Text
           style={
             {
-              "color": "#7C6545",
-              "fontSize": 14,
-              "fontWeight": "800",
+              "color": "#2B1810",
+              "fontSize": 16,
+              "fontWeight": "700",
+              "lineHeight": 22,
             }
           }
         >
@@ -2986,55 +3425,104 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
     <RCTScrollView
       contentContainerStyle={
         {
-          "gap": 14,
-          "paddingBottom": 28,
-          "paddingHorizontal": 20,
-          "paddingTop": 8,
+          "gap": 16,
+          "paddingBottom": 32,
+          "paddingHorizontal": 16,
+          "paddingTop": 4,
         }
       }
       showsVerticalScrollIndicator={false}
-      style={
-        {
-          "flex": 1,
-        }
-      }
     >
       <View>
         <View
           style={
             {
-              "backgroundColor": "#FFFEFC",
-              "borderColor": "#E8DACB",
-              "borderRadius": 28,
-              "borderWidth": 1,
-              "gap": 8,
-              "padding": 20,
+              "alignItems": "flex-start",
+              "flexDirection": "row",
+              "gap": 12,
             }
           }
         >
-          <Text
+          <View
+            accessible={false}
             style={
               {
-                "color": "#A56B1F",
-                "fontSize": 13,
-                "fontWeight": "900",
+                "alignItems": "center",
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 26,
+                "borderWidth": 2,
+                "height": 52,
+                "justifyContent": "center",
+                "overflow": "hidden",
+                "width": 52,
               }
             }
           >
-            최고의 팁!
-          </Text>
-          <Text
+            <ViewManagerAdapter_ExpoImage
+              placeholder={[]}
+              source={
+                [
+                  {
+                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                  },
+                ]
+              }
+              style={
+                {
+                  "height": 44,
+                  "width": 44,
+                }
+              }
+            />
+          </View>
+          <View
             style={
               {
-                "color": "#232128",
-                "fontSize": 22,
-                "fontWeight": "900",
-                "lineHeight": 30,
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 18,
+                "borderWidth": 2,
+                "flex": 1,
+                "gap": 8,
+                "paddingHorizontal": 16,
+                "paddingVertical": 14,
               }
             }
           >
-            완벽하지 않아도 일단 쓰는 것!
-          </Text>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderBottomWidth": 2,
+                  "borderColor": "#3D1B0F",
+                  "borderLeftWidth": 2,
+                  "height": 14,
+                  "left": -8,
+                  "position": "absolute",
+                  "top": 18,
+                  "transform": [
+                    {
+                      "rotate": "45deg",
+                    },
+                  ],
+                  "width": 14,
+                }
+              }
+            />
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontSize": 24,
+                  "fontWeight": "800",
+                  "lineHeight": 32,
+                }
+              }
+            >
+              완벽하지 않아도 일단 쓰는 것!
+            </Text>
+          </View>
         </View>
         <View
           style={
@@ -3046,22 +3534,23 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
           <Text
             style={
               {
-                "color": "#8A6431",
-                "fontSize": 13,
-                "fontWeight": "800",
+                "color": "#2B1810",
+                "fontSize": 14,
+                "fontWeight": "700",
+                "lineHeight": 20,
               }
             }
           >
-            첫 문장 스타터
+            첫 문장 예시
           </Text>
           <View
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#F0DFC8",
+                "borderColor": "#3D1B0F",
                 "borderRadius": 18,
-                "borderWidth": 1,
-                "paddingHorizontal": 14,
+                "borderWidth": 2,
+                "paddingHorizontal": 16,
                 "paddingVertical": 12,
               }
             }
@@ -3069,10 +3558,10 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
             <Text
               style={
                 {
-                  "color": "#2B2620",
-                  "fontSize": 18,
-                  "fontWeight": "900",
-                  "lineHeight": 26,
+                  "color": "#2B1810",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "lineHeight": 24,
                 }
               }
             >
@@ -3083,292 +3572,270 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
         <View
           style={
             {
-              "gap": 12,
+              "gap": 8,
             }
           }
         >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontSize": 14,
+                "fontWeight": "700",
+                "lineHeight": 20,
+              }
+            }
+          >
+            추천 단어
+          </Text>
           <View
             style={
               {
-                "gap": 14,
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": 8,
               }
             }
           >
             <View
               style={
                 {
-                  "gap": 8,
+                  "backgroundColor": "#FFF6E6",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "maxWidth": "100%",
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 6,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#8A6431",
-                    "fontSize": 13,
-                    "fontWeight": "800",
+                    "color": "#2B1810",
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": 20,
                   }
                 }
               >
-                추천 단어
+                <Text
+                  style={
+                    {
+                      "fontWeight": "700",
+                    }
+                  }
+                >
+                  coffee
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontWeight": "500",
+                    }
+                  }
+                >
+                   · 커피
+                </Text>
               </Text>
-              <View
-                style={
-                  {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 8,
-                  }
-                }
-              >
-                <View
-                  style={
-                    {
-                      "alignSelf": "flex-start",
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#F0DFC8",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "maxWidth": "100%",
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 8,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "fontSize": 14,
-                        "lineHeight": 19,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#2B2620",
-                          "fontSize": 14,
-                          "fontWeight": "800",
-                          "lineHeight": 19,
-                        }
-                      }
-                    >
-                      coffee
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#7A6A59",
-                          "fontSize": 12,
-                          "lineHeight": 17,
-                        }
-                      }
-                    >
-                       · 커피
-                    </Text>
-                  </Text>
-                </View>
-                <View
-                  style={
-                    {
-                      "alignSelf": "flex-start",
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#F0DFC8",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "maxWidth": "100%",
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 8,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "fontSize": 14,
-                        "lineHeight": 19,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#2B2620",
-                          "fontSize": 14,
-                          "fontWeight": "800",
-                          "lineHeight": 19,
-                        }
-                      }
-                    >
-                      relax
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#7A6A59",
-                          "fontSize": 12,
-                          "lineHeight": 17,
-                        }
-                      }
-                    >
-                       · 휴식을 취하다
-                    </Text>
-                  </Text>
-                </View>
-                <View
-                  style={
-                    {
-                      "alignSelf": "flex-start",
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#F0DFC8",
-                      "borderRadius": 999,
-                      "borderWidth": 1,
-                      "maxWidth": "100%",
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 8,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "fontSize": 14,
-                        "lineHeight": 19,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#2B2620",
-                          "fontSize": 14,
-                          "fontWeight": "800",
-                          "lineHeight": 19,
-                        }
-                      }
-                    >
-                      alarm
-                    </Text>
-                  </Text>
-                </View>
-              </View>
             </View>
             <View
               style={
                 {
-                  "gap": 8,
+                  "backgroundColor": "#FFF6E6",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "maxWidth": "100%",
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 6,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#8A6431",
-                    "fontSize": 13,
-                    "fontWeight": "800",
+                    "color": "#2B1810",
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": 20,
                   }
                 }
               >
-                추천 표현
+                <Text
+                  style={
+                    {
+                      "fontWeight": "700",
+                    }
+                  }
+                >
+                  relax
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontWeight": "500",
+                    }
+                  }
+                >
+                   · 휴식을 취하다
+                </Text>
               </Text>
-              <View
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFF6E6",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "maxWidth": "100%",
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 6,
+                }
+              }
+            >
+              <Text
                 style={
                   {
-                    "gap": 10,
+                    "color": "#2B1810",
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": 20,
                   }
                 }
               >
-                <View
+                <Text
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#F0DFC8",
-                      "borderRadius": 18,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 14,
-                      "paddingVertical": 12,
+                      "fontWeight": "700",
                     }
                   }
                 >
-                  <Text
-                    style={
-                      {
-                        "fontSize": 15,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#2B2620",
-                          "fontSize": 15,
-                          "fontWeight": "800",
-                          "lineHeight": 22,
-                        }
-                      }
-                    >
-                      in the morning
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#7A6A59",
-                          "fontSize": 13,
-                          "lineHeight": 19,
-                        }
-                      }
-                    >
-                       · 아침에
-                    </Text>
-                  </Text>
-                </View>
-                <View
+                  alarm
+                </Text>
+              </Text>
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "gap": 8,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontSize": 14,
+                "fontWeight": "700",
+                "lineHeight": 20,
+              }
+            }
+          >
+            추천 표현
+          </Text>
+          <View
+            style={
+              {
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": 8,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFF6E6",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "maxWidth": "100%",
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 6,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                <Text
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#F0DFC8",
-                      "borderRadius": 18,
-                      "borderWidth": 1,
-                      "paddingHorizontal": 14,
-                      "paddingVertical": 12,
+                      "fontWeight": "700",
                     }
                   }
                 >
-                  <Text
-                    style={
-                      {
-                        "fontSize": 15,
-                        "lineHeight": 22,
-                      }
+                  in the morning
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontWeight": "500",
                     }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#2B2620",
-                          "fontSize": 15,
-                          "fontWeight": "800",
-                          "lineHeight": 22,
-                        }
-                      }
-                    >
-                      get ready
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#7A6A59",
-                          "fontSize": 13,
-                          "lineHeight": 19,
-                        }
-                      }
-                    >
-                       · 준비하다
-                    </Text>
-                  </Text>
-                </View>
-              </View>
+                  }
+                >
+                   · 아침에
+                </Text>
+              </Text>
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFF6E6",
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "maxWidth": "100%",
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 6,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "fontWeight": "700",
+                    }
+                  }
+                >
+                  get ready
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontWeight": "500",
+                    }
+                  }
+                >
+                   · 준비하다
+                </Text>
+              </Text>
             </View>
           </View>
         </View>
@@ -3386,7 +3853,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
   <View
     style={
       {
-        "backgroundColor": "#F7F2EB",
+        "backgroundColor": "#F4E7D0",
         "flex": 1,
         "paddingBottom": 0,
         "paddingTop": 0,
@@ -3396,44 +3863,37 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
     <View
       style={
         {
-          "alignItems": "flex-start",
+          "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
           "justifyContent": "space-between",
-          "paddingBottom": 14,
-          "paddingHorizontal": 20,
-          "paddingTop": 12,
+          "paddingHorizontal": 16,
+          "paddingVertical": 12,
         }
       }
     >
-      <View
+      <Text
+        accessibilityRole="header"
         style={
           {
-            "flex": 1,
-            "gap": 4,
+            "color": "#2B1810",
+            "flexShrink": 1,
+            "fontSize": 18,
+            "fontWeight": "700",
+            "lineHeight": 24,
           }
         }
       >
-        <Text
-          style={
-            {
-              "color": "#232128",
-              "fontSize": 28,
-              "fontWeight": "900",
-              "letterSpacing": -1.2,
-              "lineHeight": 34,
-            }
-          }
-        >
-          작성 가이드
-        </Text>
-      </View>
+        힌트
+      </Text>
       <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
         accessibilityState={
           {
-            "busy": undefined,
+            "busy": false,
             "checked": undefined,
-            "disabled": undefined,
+            "disabled": false,
             "expanded": undefined,
             "selected": undefined,
           }
@@ -3441,18 +3901,24 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
         accessible={true}
         style={
           {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
             "borderRadius": 999,
-            "paddingHorizontal": 4,
-            "paddingVertical": 6,
+            "borderWidth": 2,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 24,
           }
         }
       >
         <Text
           style={
             {
-              "color": "#7C6545",
-              "fontSize": 14,
-              "fontWeight": "800",
+              "color": "#2B1810",
+              "fontSize": 16,
+              "fontWeight": "700",
+              "lineHeight": 22,
             }
           }
         >
@@ -3463,55 +3929,104 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
     <RCTScrollView
       contentContainerStyle={
         {
-          "gap": 14,
-          "paddingBottom": 28,
-          "paddingHorizontal": 20,
-          "paddingTop": 8,
+          "gap": 16,
+          "paddingBottom": 32,
+          "paddingHorizontal": 16,
+          "paddingTop": 4,
         }
       }
       showsVerticalScrollIndicator={false}
-      style={
-        {
-          "flex": 1,
-        }
-      }
     >
       <View>
         <View
           style={
             {
-              "backgroundColor": "#FFFEFC",
-              "borderColor": "#E8DACB",
-              "borderRadius": 28,
-              "borderWidth": 1,
-              "gap": 8,
-              "padding": 20,
+              "alignItems": "flex-start",
+              "flexDirection": "row",
+              "gap": 12,
             }
           }
         >
-          <Text
+          <View
+            accessible={false}
             style={
               {
-                "color": "#A56B1F",
-                "fontSize": 13,
-                "fontWeight": "900",
+                "alignItems": "center",
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 26,
+                "borderWidth": 2,
+                "height": 52,
+                "justifyContent": "center",
+                "overflow": "hidden",
+                "width": 52,
               }
             }
           >
-            최고의 팁!
-          </Text>
-          <Text
+            <ViewManagerAdapter_ExpoImage
+              placeholder={[]}
+              source={
+                [
+                  {
+                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                  },
+                ]
+              }
+              style={
+                {
+                  "height": 44,
+                  "width": 44,
+                }
+              }
+            />
+          </View>
+          <View
             style={
               {
-                "color": "#232128",
-                "fontSize": 22,
-                "fontWeight": "900",
-                "lineHeight": 30,
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 18,
+                "borderWidth": 2,
+                "flex": 1,
+                "gap": 8,
+                "paddingHorizontal": 16,
+                "paddingVertical": 14,
               }
             }
           >
-            완벽하지 않아도 일단 쓰는 것!
-          </Text>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderBottomWidth": 2,
+                  "borderColor": "#3D1B0F",
+                  "borderLeftWidth": 2,
+                  "height": 14,
+                  "left": -8,
+                  "position": "absolute",
+                  "top": 18,
+                  "transform": [
+                    {
+                      "rotate": "45deg",
+                    },
+                  ],
+                  "width": 14,
+                }
+              }
+            />
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontSize": 24,
+                  "fontWeight": "800",
+                  "lineHeight": 32,
+                }
+              }
+            >
+              완벽하지 않아도 일단 쓰는 것!
+            </Text>
+          </View>
         </View>
         <View
           style={
@@ -3523,22 +4038,23 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
           <Text
             style={
               {
-                "color": "#8A6431",
-                "fontSize": 13,
-                "fontWeight": "800",
+                "color": "#2B1810",
+                "fontSize": 14,
+                "fontWeight": "700",
+                "lineHeight": 20,
               }
             }
           >
-            첫 문장 스타터
+            첫 문장 예시
           </Text>
           <View
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#F0DFC8",
+                "borderColor": "#3D1B0F",
                 "borderRadius": 18,
-                "borderWidth": 1,
-                "paddingHorizontal": 14,
+                "borderWidth": 2,
+                "paddingHorizontal": 16,
                 "paddingVertical": 12,
               }
             }
@@ -3546,10 +4062,10 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
             <Text
               style={
                 {
-                  "color": "#2B2620",
-                  "fontSize": 18,
-                  "fontWeight": "900",
-                  "lineHeight": 26,
+                  "color": "#2B1810",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "lineHeight": 24,
                 }
               }
             >
@@ -3557,25 +4073,18 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
             </Text>
           </View>
         </View>
-        <View
+        <Text
           style={
             {
-              "gap": 12,
+              "color": "#6B4C36",
+              "fontSize": 15,
+              "fontWeight": "500",
+              "lineHeight": 22,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#8B7761",
-                "fontSize": 13,
-                "lineHeight": 20,
-              }
-            }
-          >
-            지금 추천 단어와 표현을 준비하고 있어요.
-          </Text>
-        </View>
+          지금 추천 단어와 표현을 준비하고 있어요.
+        </Text>
       </View>
     </RCTScrollView>
   </View>
@@ -3590,7 +4099,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
   <View
     style={
       {
-        "backgroundColor": "#F7F2EB",
+        "backgroundColor": "#F4E7D0",
         "flex": 1,
         "paddingBottom": 0,
         "paddingTop": 0,
@@ -3600,44 +4109,37 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
     <View
       style={
         {
-          "alignItems": "flex-start",
+          "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
           "justifyContent": "space-between",
-          "paddingBottom": 14,
-          "paddingHorizontal": 20,
-          "paddingTop": 12,
+          "paddingHorizontal": 16,
+          "paddingVertical": 12,
         }
       }
     >
-      <View
+      <Text
+        accessibilityRole="header"
         style={
           {
-            "flex": 1,
-            "gap": 4,
+            "color": "#2B1810",
+            "flexShrink": 1,
+            "fontSize": 18,
+            "fontWeight": "700",
+            "lineHeight": 24,
           }
         }
       >
-        <Text
-          style={
-            {
-              "color": "#232128",
-              "fontSize": 28,
-              "fontWeight": "900",
-              "letterSpacing": -1.2,
-              "lineHeight": 34,
-            }
-          }
-        >
-          작성 가이드
-        </Text>
-      </View>
+        힌트
+      </Text>
       <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
         accessibilityState={
           {
-            "busy": undefined,
+            "busy": false,
             "checked": undefined,
-            "disabled": undefined,
+            "disabled": false,
             "expanded": undefined,
             "selected": undefined,
           }
@@ -3645,18 +4147,24 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
         accessible={true}
         style={
           {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
             "borderRadius": 999,
-            "paddingHorizontal": 4,
-            "paddingVertical": 6,
+            "borderWidth": 2,
+            "justifyContent": "center",
+            "minHeight": 48,
+            "paddingHorizontal": 24,
           }
         }
       >
         <Text
           style={
             {
-              "color": "#7C6545",
-              "fontSize": 14,
-              "fontWeight": "800",
+              "color": "#2B1810",
+              "fontSize": 16,
+              "fontWeight": "700",
+              "lineHeight": 22,
             }
           }
         >
@@ -3667,66 +4175,116 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
     <RCTScrollView
       contentContainerStyle={
         {
-          "gap": 14,
-          "paddingBottom": 28,
-          "paddingHorizontal": 20,
-          "paddingTop": 8,
+          "gap": 16,
+          "paddingBottom": 32,
+          "paddingHorizontal": 16,
+          "paddingTop": 4,
         }
       }
       showsVerticalScrollIndicator={false}
-      style={
-        {
-          "flex": 1,
-        }
-      }
     >
       <View>
         <View
           style={
             {
-              "backgroundColor": "#FFFEFC",
-              "borderColor": "#E8DACB",
-              "borderRadius": 28,
-              "borderWidth": 1,
-              "gap": 8,
-              "padding": 20,
+              "alignItems": "flex-start",
+              "flexDirection": "row",
+              "gap": 12,
             }
           }
         >
-          <Text
+          <View
+            accessible={false}
             style={
               {
-                "color": "#A56B1F",
-                "fontSize": 13,
-                "fontWeight": "900",
+                "alignItems": "center",
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 26,
+                "borderWidth": 2,
+                "height": 52,
+                "justifyContent": "center",
+                "overflow": "hidden",
+                "width": 52,
               }
             }
           >
-            최고의 팁!
-          </Text>
-          <Text
+            <ViewManagerAdapter_ExpoImage
+              placeholder={[]}
+              source={
+                [
+                  {
+                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                  },
+                ]
+              }
+              style={
+                {
+                  "height": 44,
+                  "width": 44,
+                }
+              }
+            />
+          </View>
+          <View
             style={
               {
-                "color": "#232128",
-                "fontSize": 22,
-                "fontWeight": "900",
-                "lineHeight": 30,
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 18,
+                "borderWidth": 2,
+                "flex": 1,
+                "gap": 8,
+                "paddingHorizontal": 16,
+                "paddingVertical": 14,
               }
             }
           >
-            생각, 이유, 예시를 흐름 있게 적어 보세요.
-          </Text>
-          <Text
-            style={
-              {
-                "color": "#6D6050",
-                "fontSize": 15,
-                "lineHeight": 23,
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderBottomWidth": 2,
+                  "borderColor": "#3D1B0F",
+                  "borderLeftWidth": 2,
+                  "height": 14,
+                  "left": -8,
+                  "position": "absolute",
+                  "top": 18,
+                  "transform": [
+                    {
+                      "rotate": "45deg",
+                    },
+                  ],
+                  "width": 14,
+                }
               }
-            }
-          >
-            한 문장씩 차근차근 이어 가면 답이 더 안정적으로 들려요.
-          </Text>
+            />
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontSize": 24,
+                  "fontWeight": "800",
+                  "lineHeight": 32,
+                }
+              }
+            >
+              생각, 이유, 예시를 흐름 있게 적어 보세요.
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontSize": 15,
+                  "fontWeight": "500",
+                  "lineHeight": 22,
+                }
+              }
+            >
+              한 문장씩 차근차근 이어 가면 답이 더 안정적으로 들려요.
+            </Text>
+          </View>
         </View>
         <View
           style={
@@ -3738,22 +4296,23 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
           <Text
             style={
               {
-                "color": "#8A6431",
-                "fontSize": 13,
-                "fontWeight": "800",
+                "color": "#2B1810",
+                "fontSize": 14,
+                "fontWeight": "700",
+                "lineHeight": 20,
               }
             }
           >
-            첫 문장 스타터
+            첫 문장 예시
           </Text>
           <View
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#F0DFC8",
+                "borderColor": "#3D1B0F",
                 "borderRadius": 18,
-                "borderWidth": 1,
-                "paddingHorizontal": 14,
+                "borderWidth": 2,
+                "paddingHorizontal": 16,
                 "paddingVertical": 12,
               }
             }
@@ -3761,10 +4320,10 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
             <Text
               style={
                 {
-                  "color": "#2B2620",
-                  "fontSize": 18,
-                  "fontWeight": "900",
-                  "lineHeight": 26,
+                  "color": "#2B1810",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "lineHeight": 24,
                 }
               }
             >
@@ -3772,25 +4331,18 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
             </Text>
           </View>
         </View>
-        <View
+        <Text
           style={
             {
-              "gap": 12,
+              "color": "#6B4C36",
+              "fontSize": 15,
+              "fontWeight": "500",
+              "lineHeight": 22,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#8B7761",
-                "fontSize": 13,
-                "lineHeight": 20,
-              }
-            }
-          >
-            이 질문에는 아직 추천 단어와 표현이 없어요.
-          </Text>
-        </View>
+          이 질문에는 아직 추천 단어와 표현이 없어요.
+        </Text>
       </View>
     </RCTScrollView>
   </View>

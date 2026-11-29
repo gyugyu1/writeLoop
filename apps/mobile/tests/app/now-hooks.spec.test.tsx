@@ -317,15 +317,17 @@ function reminderSummaryTexts() {
 
 // 알림 설정 창의 조절 칸(알림 주기·시작·종료)의 버튼.
 function stepper(label: "알림 주기" | "시작" | "종료") {
-  const box = within(openModal()).getByText(label).parent!;
+  // 2026-11-29 개편: '-'·'+' 글자 대신 아이콘 버튼이라 접근성 이름으로 찾는다
+  const box = within(openModal()).getByTestId(`now-stepper-${label}`);
+  const names = label === "알림 주기" ? ["알림 주기 줄이기", "알림 주기 늘리기"] : [`${label} 한 시간 앞으로`, `${label} 한 시간 뒤로`];
   return {
-    minus: within(box).getByText("-"),
-    plus: within(box).getByText("+")
+    minus: within(box).getByRole("button", { name: names[0] }),
+    plus: within(box).getByRole("button", { name: names[1] })
   };
 }
 
 function reflectionAiCard() {
-  return screen.getByText("AI 회고").parent!.parent!;
+  return screen.getByTestId("now-reflection-ai");
 }
 
 function reflectionSaveButtons() {
@@ -458,7 +460,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     await press(within(openModal()).getByText("닫기"));
 
     await pressText("달력");
-    await press(within(openModal()).getByText("<"));
+    await press(within(openModal()).getByLabelText("이전 달"));
     await press(within(openModal()).getByText("닫기"));
 
     await advance(60_000);
@@ -535,7 +537,7 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
 describe("[spec] 알림 설정 훅과 화면 사이 값 전달", () => {
   it("[spec] 저장 뒤 목록 갱신(요약 다시 불러오기)이 받은 알림 설정을 요약 버튼과 설정 창에 반영한다", async () => {
     await renderScreen();
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "OFF"]);
+    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "꺼짐"]);
 
     // 다른 곳(알림 화면 등)에서 바뀐 설정이 기기 저장소에 있다고 둔다.
     storedSettings = reminderSettings({
@@ -547,7 +549,7 @@ describe("[spec] 알림 설정 훅과 화면 사이 값 전달", () => {
     await saveText("I am walking.");
 
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", `다음 알림 · ${seoulTime("2026-11-12T06:00:00.000Z")}`, "ON"]);
+    expect(reminderSummaryTexts()).toEqual(["알림 설정", `다음 알림 · ${seoulTime("2026-11-12T06:00:00.000Z")}`, "켜짐"]);
 
     await pressLabel("알림 설정 열기");
     const modal = within(openModal());
@@ -567,7 +569,7 @@ describe("[spec] 알림 설정 훅과 화면 사이 값 전달", () => {
 
     // 꺼져 있으면 1분 시계가 없으므로 30분이 지나도 화면 시계는 처음 그린 때(03:00)에 머문다.
     await advance(30 * 60_000);
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "OFF"]);
+    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "꺼짐"]);
 
     // 설정 시각을 과거로 돌려줘, 다음 알림이 화면 시계(지금 + 2시간)로 정해지게 한다.
     jest.mocked(enableNowInEnglishReminders).mockResolvedValueOnce(reminderSettings({ enabled: true, scheduleMode: "FROM_NOW" }));
@@ -575,7 +577,7 @@ describe("[spec] 알림 설정 훅과 화면 사이 값 전달", () => {
     await press(within(openModal()).getByText("알림 켜기"));
 
     expect(enableNowInEnglishReminders).toHaveBeenCalledWith(2, { enabled: true, startHour: 23, endHour: 8 }, "FROM_NOW");
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", `다음 알림 · ${seoulTime("2026-11-12T05:30:00.000Z")}`, "ON"]);
+    expect(reminderSummaryTexts()).toEqual(["알림 설정", `다음 알림 · ${seoulTime("2026-11-12T05:30:00.000Z")}`, "켜짐"]);
     expect(minuteClocks()).toBe(1);
     const clockIndex = setIntervalSpy.mock.calls.findIndex((call) => call[1] === 60_000);
     const clockId = setIntervalSpy.mock.results[clockIndex].value as unknown;
@@ -585,7 +587,7 @@ describe("[spec] 알림 설정 훅과 화면 사이 값 전달", () => {
     expect(reminderSummaryTexts()[1]).toBe(`다음 알림 · ${seoulTime("2026-11-12T05:31:00.000Z")}`);
 
     await press(within(openModal()).getByText("알림 끄기"));
-    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "OFF"]);
+    expect(reminderSummaryTexts()).toEqual(["알림 설정", "알림이 꺼져 있어요", "꺼짐"]);
     expect(clearIntervalSpy).toHaveBeenCalledWith(clockId);
     expect(minuteClocks()).toBe(1);
     setIntervalSpy.mockRestore();
@@ -646,13 +648,13 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
     expect(within(reflectionAiCard()).getByText(`${TODAY} 회고`)).toBeOnTheScreen();
 
     await pressText("전체");
-    expect(screen.queryByText("AI 회고")).toBeNull();
+    expect(screen.queryByTestId("now-reflection-ai")).toBeNull();
 
     const yesterdayPending = deferred<NowInEnglishReflectionResponse>();
     jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(yesterdayPending.promise);
     await pressText("어제");
 
-    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요."]);
+    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["남긴 문장들을 살펴보고 있어요."]);
     expect(jest.mocked(requestNowInEnglishReflection).mock.calls.at(-1)).toStrictEqual([
       { dateKey: YESTERDAY, forceRefresh: false, entries: [{ text: y1.text, createdAt: y1.createdAt }] }
     ]);
@@ -670,13 +672,13 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
 
     await pressText("달력");
     await press(within(openModal()).getAllByText("10")[0]);
-    expect(screen.queryByText("AI 회고")).toBeNull();
+    expect(screen.queryByTestId("now-reflection-ai")).toBeNull();
 
     jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(new Promise(() => undefined));
     await pressText("달력");
     await press(within(openModal()).getAllByText("5")[0]);
 
-    expect(screen.getByText("2026년 11월 5일 목요일의 영어 조각")).toBeOnTheScreen();
-    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요."]);
+    expect(screen.getByText(/^2026년 11월 5일 목요일 \d+개의 순간을 영어로 남겼어요\.$/)).toBeOnTheScreen();
+    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["남긴 문장들을 살펴보고 있어요."]);
   });
 });

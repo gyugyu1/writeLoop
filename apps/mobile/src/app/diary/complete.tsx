@@ -1,22 +1,26 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BottomBar from "@/components/loop-card/bottom-bar";
+import MascotBubble from "@/components/loop-card/mascot-bubble";
+import Panel from "@/components/loop-card/panel";
+import PillButton from "@/components/loop-card/pill-button";
+import StampRow from "@/components/loop-card/stamp-row";
+import { EmptyStatePanel } from "@/components/stamp-card/stamp-card-parts";
 import { getDiaryEntry } from "@/lib/api";
+import { buildAnswerComparison, type AnswerDiffSegment } from "@/lib/answer-diff";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
 import type { DiaryEntry } from "@/lib/types";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
-const completionMascotImage = require("@/assets/images/complete-excellent-cutout.png");
+// 영어일기 완료 화면. 질문 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판과 받은 룹, 라룹이 말풍선,
+// 처음 쓴 일기와 마지막 일기 비교. 하단 버튼은 '일기 기록'과 '로비로' 둘이다.
+
+const COMPLETION_TITLE = "영어일기를 끝냈어요";
+const DEFAULT_MESSAGE = "오늘의 생각을 영어로 남겼어요. 짧아도 직접 쓴 기록이 쌓이고 있어요.";
 
 function trimText(value?: string | null) {
   return value?.trim() ?? "";
@@ -30,6 +34,11 @@ function countWords(text: string) {
 function getLatestAttemptText(entry: DiaryEntry | null) {
   const latestAttempt = entry?.attempts?.[entry.attempts.length - 1];
   return latestAttempt?.diaryText ?? entry?.content ?? "";
+}
+
+/** 완료로 저장한 본문. 마지막 피드백 뒤에 고쳐 완료했을 수 있어 일기 본문을 먼저 쓴다 */
+function getFinalText(entry: DiaryEntry | null) {
+  return trimText(entry?.content) || trimText(getLatestAttemptText(entry));
 }
 
 function formatDiaryDate(value?: string | null) {
@@ -51,18 +60,89 @@ function getFeedbackSummary(entry: DiaryEntry | null) {
   return latestAttempt?.feedback?.summaryKo || latestAttempt?.feedbackSummary || "";
 }
 
+/** 비교 조각을 원래 띄어쓰기대로 잇는다. 띄어쓰기는 칠하지 않고 낱말만 칠한다 */
+function DiffSegments({
+  segments,
+  changedStyle,
+  changedTestID
+}: {
+  segments: AnswerDiffSegment[];
+  changedStyle: typeof styles.removedText | typeof styles.addedText;
+  changedTestID: string;
+}) {
+  return (
+    <>
+      {segments.map((segment, index) => (
+        <Text key={`${index}-${segment.text}`}>
+          {index > 0 && segment.spaceBefore ? " " : ""}
+          {segment.changed ? (
+            <Text style={changedStyle} testID={changedTestID}>
+              {segment.text}
+            </Text>
+          ) : (
+            segment.text
+          )}
+        </Text>
+      ))}
+    </>
+  );
+}
+
+function DiaryComparisonBlocks({ initialText, finalText }: { initialText: string; finalText: string }) {
+  const comparison = useMemo(() => buildAnswerComparison(initialText, finalText), [finalText, initialText]);
+
+  if (!comparison) {
+    // 처음 쓴 글 그대로 마쳤으면 비교할 것이 없어 마지막 일기만 보인다
+    return finalText ? (
+      <View style={[styles.answerBlock, styles.finalBlock]} testID="diary-complete-final">
+        <Text style={styles.answerLabel}>내 일기</Text>
+        <Text style={styles.answerText}>{finalText}</Text>
+      </View>
+    ) : null;
+  }
+
+  return (
+    <View style={styles.comparison}>
+      <View style={styles.answerBlock} testID="diary-complete-initial">
+        <Text style={styles.answerLabel}>처음 쓴 일기</Text>
+        <Text style={[styles.answerText, styles.initialText]}>
+          <DiffSegments
+            segments={comparison.initialSegments}
+            changedStyle={styles.removedText}
+            changedTestID="answer-diff-removed"
+          />
+        </Text>
+      </View>
+      <View style={[styles.answerBlock, styles.finalBlock]} testID="diary-complete-final">
+        <Text style={styles.answerLabel}>마지막 일기</Text>
+        <Text style={styles.answerText}>
+          <DiffSegments
+            segments={comparison.finalSegments}
+            changedStyle={styles.addedText}
+            changedTestID="answer-diff-added"
+          />
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 export default function DiaryCompleteScreen() {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
-  const params = useLocalSearchParams<{ entryId?: string }>();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ entryId?: string; loopNotice?: string }>();
   const { currentUser, isHydrating } = useSession();
   const entryId = typeof params.entryId === "string" ? params.entryId : "";
+  // 일기 화면에서 이번에 받은 첫 피드백의 룹 적립 안내(서버 응답의 값으로 만든 문구). 없으면 룹 표시를 두지 않는다
+  const loopNotice = typeof params.loopNotice === "string" && params.loopNotice.trim() ? params.loopNotice : null;
   const [entry, setEntry] = useState<DiaryEntry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const diaryText = useMemo(() => getLatestAttemptText(entry), [entry]);
-  const wordCount = useMemo(() => countWords(diaryText), [diaryText]);
+  const finalText = useMemo(() => getFinalText(entry), [entry]);
+  const initialText = trimText(entry?.attempts?.[0]?.diaryText);
+  const wordCount = useMemo(() => countWords(finalText), [finalText]);
   const attemptCount = entry?.attempts?.length ?? 0;
   const feedbackSummary = useMemo(() => getFeedbackSummary(entry), [entry]);
 
@@ -139,311 +219,137 @@ export default function DiaryCompleteScreen() {
 
   if (isHydrating || isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.loadingState}>
-          <ActivityIndicator color="#E38B12" />
-        </View>
-      </SafeAreaView>
+      <View style={[styles.safeArea, styles.centered, { paddingTop: insets.top }]}>
+        <ActivityIndicator color={colors.accent} accessibilityLabel="불러오는 중" />
+      </View>
     );
   }
 
   if (!currentUser) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>로그인이 필요해요</Text>
-          <Text style={styles.emptyBody}>완료한 영어일기는 로그인 후 다시 확인할 수 있어요.</Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.replace(buildLoginHref("/diary"))}>
-            <Text style={styles.primaryButtonText}>로그인하기</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
+      <View style={[styles.safeArea, styles.emptyShell, { paddingTop: insets.top }]}>
+        <EmptyStatePanel
+          title="로그인이 필요해요"
+          body="완료한 영어일기는 로그인 후 다시 확인할 수 있어요."
+          actionLabel="로그인하기"
+          onAction={() => router.replace(buildLoginHref("/diary"))}
+        />
+      </View>
     );
   }
 
   if (error || !entry) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>완료 화면을 찾지 못했어요</Text>
-          <Text style={styles.emptyBody}>{error || "방금 쓴 일기 정보가 초기화됐을 수 있어요."}</Text>
-          <Pressable style={styles.primaryButton} onPress={handleGoDiaryList}>
-            <Text style={styles.primaryButtonText}>일기 기록으로 가기</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
+      <View style={[styles.safeArea, styles.emptyShell, { paddingTop: insets.top }]}>
+        <EmptyStatePanel
+          title="완료 화면을 찾지 못했어요"
+          body={error || "방금 쓴 일기 정보가 초기화됐을 수 있어요."}
+          actionLabel="일기 기록으로 가기"
+          onAction={handleGoDiaryList}
+        />
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={[styles.safeArea, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.storyShell}>
-          <View style={styles.mascotStage}>
-            <View style={[styles.confettiDot, styles.confettiDotOne]} />
-            <View style={[styles.confettiDot, styles.confettiDotTwo]} />
-            <View style={[styles.confettiDot, styles.confettiDotThree]} />
-            <View style={[styles.confettiLine, styles.confettiLineOne]} />
-            <View style={[styles.confettiLine, styles.confettiLineTwo]} />
-            <View style={styles.mascotFrame}>
-              <Image source={completionMascotImage} style={styles.mascotImage} />
+        <Panel testID="diary-complete-card" style={styles.card}>
+          <View style={styles.cardTop}>
+            <View style={styles.cardCopy}>
+              <Text style={styles.date}>{formatDiaryDate(entry.entryDate)}</Text>
+              <Text style={styles.diaryTitle}>{entry.title?.trim() || "오늘의 영어일기"}</Text>
+              <Text style={styles.meta}>{`${wordCount}단어 · 피드백 ${attemptCount}번`}</Text>
             </View>
+            <StampRow slots={[{ kind: "finish", stamped: true }]} justStampedFinish />
           </View>
-
-          <View style={styles.storyCopy}>
-            <Text style={styles.storyHeading}>영어일기 완료!</Text>
-            <Text style={styles.storyBody}>
-              오늘의 생각을 영어로 남겼어요. 짧아도 직접 쓴 기록이 쌓이고 있어요.
-            </Text>
-          </View>
-
-          <View style={styles.summaryPanel}>
-            <Text style={styles.summaryDate}>{formatDiaryDate(entry.entryDate)}</Text>
-            <Text style={styles.summaryTitle}>{entry.title?.trim() || "오늘의 영어일기"}</Text>
-            <View style={styles.summaryMetricRow}>
-              <View style={[styles.summaryMetric, styles.summaryMetricDivider]}>
-                <Text style={styles.summaryMetricValue}>{wordCount}</Text>
-                <Text style={styles.summaryMetricLabel}>단어</Text>
-              </View>
-              <View style={styles.summaryMetric}>
-                <Text style={styles.summaryMetricValue}>{attemptCount}</Text>
-                <Text style={styles.summaryMetricLabel}>피드백</Text>
-              </View>
+          {loopNotice ? (
+            <View accessible accessibilityLabel={loopNotice} style={styles.reward} testID="diary-complete-loop-notice">
+              <Text style={styles.rewardText}>{loopNotice}</Text>
             </View>
-            {feedbackSummary ? <Text style={styles.feedbackSummary}>{feedbackSummary}</Text> : null}
-          </View>
+          ) : null}
+        </Panel>
 
-          <View style={styles.actionStack}>
-            <Pressable style={styles.primaryButton} onPress={handleOpenDiary}>
-              <Text style={styles.primaryButtonText}>방금 쓴 일기 보기</Text>
-            </Pressable>
-            <View style={styles.actionRow}>
-              <Pressable style={styles.ghostButton} onPress={handleGoHome}>
-                <Text style={styles.ghostButtonText}>홈으로</Text>
-              </Pressable>
-              <Pressable style={styles.ghostButton} onPress={handleGoDiaryList}>
-                <Text style={styles.ghostButtonText}>일기 기록</Text>
-              </Pressable>
-              <Pressable style={styles.ghostButton} onPress={handleWriteAnotherDiary}>
-                <Text style={styles.ghostButtonText}>새 일기</Text>
-              </Pressable>
-            </View>
-          </View>
+        <MascotBubble>
+          <Text style={styles.title} accessibilityRole="header">
+            {COMPLETION_TITLE}
+          </Text>
+          <Text style={styles.message}>{feedbackSummary || DEFAULT_MESSAGE}</Text>
+        </MascotBubble>
+
+        <DiaryComparisonBlocks initialText={initialText} finalText={finalText} />
+
+        <View style={styles.links}>
+          <Pressable accessibilityRole="button" onPress={handleOpenDiary} style={styles.link}>
+            <Text style={styles.linkText}>방금 쓴 일기 보기</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={handleWriteAnotherDiary} style={styles.link}>
+            <Text style={styles.linkText}>새 일기 쓰기</Text>
+          </Pressable>
         </View>
       </ScrollView>
-    </SafeAreaView>
+
+      <BottomBar>
+        <PillButton label="일기 기록" size="large" onPress={handleGoDiaryList} />
+        <PillButton label="로비로" variant="primary" size="large" onPress={handleGoHome} style={styles.primary} />
+      </BottomBar>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F2EB"
-  },
+  safeArea: { flex: 1, backgroundColor: colors.ground },
+  centered: { alignItems: "center", justifyContent: "center" },
+  emptyShell: { paddingHorizontal: space.lg, justifyContent: "center" },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 40
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    paddingBottom: space.xxl,
+    gap: space.lg
   },
-  loadingState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center"
+  card: { paddingVertical: space.lg, gap: space.sm },
+  cardTop: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
+  cardCopy: { flex: 1, gap: space.xs },
+  date: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  diaryTitle: { ...type.question, color: colors.ink },
+  meta: { ...type.caption, color: colors.inkSoft },
+  reward: {
+    alignSelf: "flex-start",
+    marginTop: space.xs,
+    paddingVertical: space.xs + 2,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.accent,
+    backgroundColor: colors.paper
   },
-  emptyState: {
-    flex: 1,
-    paddingHorizontal: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 14
+  rewardText: { ...type.title, color: colors.accentInk },
+  title: { ...type.mission, color: colors.ink },
+  message: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  comparison: { gap: space.md },
+  answerBlock: {
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    gap: space.sm
   },
-  emptyTitle: {
-    fontSize: 27,
-    lineHeight: 34,
-    fontWeight: "900",
-    color: "#25211E",
-    textAlign: "center"
+  finalBlock: {
+    backgroundColor: colors.paper,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty
   },
-  emptyBody: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: "#746655",
-    textAlign: "center"
+  answerLabel: { ...type.caption, color: colors.inkSoft, fontWeight: "700" },
+  answerText: { ...type.body, color: colors.ink },
+  initialText: { color: colors.inkSoft },
+  removedText: {
+    color: colors.removed,
+    backgroundColor: colors.highlight,
+    textDecorationLine: "line-through"
   },
-  storyShell: {
-    borderRadius: 34,
-    backgroundColor: "#FFF9EF",
-    borderWidth: 1,
-    borderColor: "#F0D8B0",
-    paddingHorizontal: 20,
-    paddingVertical: 24,
-    gap: 22
-  },
-  mascotStage: {
-    position: "relative",
-    alignSelf: "center",
-    width: 260,
-    alignItems: "center",
-    gap: 10,
-    paddingTop: 8
-  },
-  mascotFrame: {
-    width: 132,
-    height: 132,
-    borderRadius: 66,
-    borderWidth: 4,
-    borderColor: "#F09A28",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#D88A2A",
-    shadowOpacity: 0.16,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 6
-  },
-  mascotImage: {
-    width: 120,
-    height: 120,
-    resizeMode: "contain"
-  },
-  confettiDot: {
-    position: "absolute",
-    width: 10,
-    height: 10,
-    borderRadius: 5
-  },
-  confettiDotOne: {
-    top: 18,
-    left: 36,
-    backgroundColor: "#FF9F1A"
-  },
-  confettiDotTwo: {
-    top: 48,
-    right: 40,
-    backgroundColor: "#2F7CF6"
-  },
-  confettiDotThree: {
-    top: 2,
-    right: 88,
-    backgroundColor: "#FFD166"
-  },
-  confettiLine: {
-    position: "absolute",
-    width: 8,
-    height: 24,
-    borderRadius: 999,
-    backgroundColor: "#FFB347"
-  },
-  confettiLineOne: {
-    top: 42,
-    left: 68,
-    transform: [{ rotate: "-24deg" }]
-  },
-  confettiLineTwo: {
-    top: 20,
-    right: 66,
-    backgroundColor: "#2251A5",
-    transform: [{ rotate: "28deg" }]
-  },
-  storyCopy: {
-    gap: 10,
-    alignItems: "center"
-  },
-  storyHeading: {
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: "900",
-    letterSpacing: -1.3,
-    color: "#2B2114",
-    textAlign: "center"
-  },
-  storyBody: {
-    fontSize: 16,
-    lineHeight: 25,
-    color: "#695845",
-    textAlign: "center"
-  },
-  summaryPanel: {
-    width: "100%",
-    gap: 12
-  },
-  summaryDate: {
-    fontSize: 13,
-    fontWeight: "900",
-    color: "#A76518"
-  },
-  summaryTitle: {
-    fontSize: 24,
-    lineHeight: 31,
-    fontWeight: "900",
-    color: "#2A241D"
-  },
-  summaryMetricRow: {
-    flexDirection: "row",
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: "#E7D2AF",
-    paddingVertical: 12
-  },
-  summaryMetric: {
-    flex: 1,
-    alignItems: "center",
-    gap: 3
-  },
-  summaryMetricDivider: {
-    borderRightWidth: 1,
-    borderRightColor: "#E7D2AF"
-  },
-  summaryMetricValue: {
-    fontSize: 24,
-    fontWeight: "900",
-    color: "#2B2114"
-  },
-  summaryMetricLabel: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#8A6127"
-  },
-  feedbackSummary: {
-    fontSize: 15,
-    lineHeight: 23,
-    color: "#715C43"
-  },
-  actionStack: {
-    gap: 12
-  },
-  actionRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10
-  },
-  primaryButton: {
-    borderRadius: 24,
-    backgroundColor: "#F2A14A",
-    minHeight: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 18
-  },
-  primaryButtonText: {
-    fontSize: 17,
-    fontWeight: "900",
-    color: "#21160A"
-  },
-  ghostButton: {
-    flexGrow: 1,
-    minHeight: 48,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E1C9A8",
-    backgroundColor: "#FFFEFC",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 14
-  },
-  ghostButtonText: {
-    fontSize: 14,
-    fontWeight: "900",
-    color: "#7A5930"
-  }
+  addedText: { color: colors.added, fontWeight: "700", backgroundColor: "#E3F0DD" },
+  links: { flexDirection: "row", justifyContent: "center", gap: space.lg },
+  link: { minHeight: minTouch, justifyContent: "center", paddingHorizontal: space.md },
+  linkText: { ...type.label, color: colors.inkSoft, textDecorationLine: "underline" },
+  primary: { flex: 1 }
 });

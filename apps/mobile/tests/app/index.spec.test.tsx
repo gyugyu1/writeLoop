@@ -163,9 +163,9 @@ jest.mock("@/lib/writing-drafts", () => ({ getLocalWritingDraft: jest.fn() }));
 
 const NOW = new Date("2026-11-12T03:00:00.000Z");
 const TODAY_KEY = "2026-11-12";
-const NOW_BODY = "지금 뭐하고 있나요?, 무슨 생각하고 있나요?";
+const NOW_BODY = "지금 뭐 하고 있나요?";
 const FEATURED_FALLBACK = "오늘의 추천 질문을 준비하고 있어요.";
-const REMINDER_LABEL = "루프 알림 설정 열기";
+const REMINDER_LABEL = "알림 설정 열기";
 const SKIP_LABEL = "홈 사용법 건너뛰기";
 const RESUME_LABEL = "이어 쓰기";
 // 로비 안내 단계(060-03 명세의 문구, 결정 Q4: 단계와 문구·짚는 대상만 바뀌고 규칙은 옛 튜토리얼과 같다).
@@ -785,7 +785,7 @@ describe("[spec] 홈 데이터", () => {
     const diary = await openSheet("diary");
     const diaryIndicators = spinners(diary);
     expect(diaryIndicators).toHaveLength(1);
-    expect(diaryIndicators[0].props.color).toBe("#E38B12");
+    expect(diaryIndicators[0].props.color).toBe("#E36A00");
 
     await act(async () => {
       pending.resolve(homeSnapshot());
@@ -1121,31 +1121,32 @@ describe("[spec] 학습 일지 카드", () => {
 // ---------- 지금 영어로(생각 판) ----------
 
 describe("[spec] 지금 영어로", () => {
-  it("[spec] 안내 문구, 오늘 남긴 조각 수, 루프 알림 ON을 보이고 알림을 누르면 /now 알림 설정을 연다", async () => {
+  // 2026-11-29 모바일 UI 개편: 판 안의 제목('지금 영어로')을 빼고 라룹이 말풍선이 묻는다. 알림은 '켜짐/꺼짐'으로, 내부 용어 '루프'를 뺐다.
+  it("[spec] 안내 문구, 오늘 남긴 조각 수, 알림 켜짐을 보이고 알림을 누르면 /now 알림 설정을 연다", async () => {
     await renderLoaded();
 
     const thought = await openSheet("thought");
-    expect(within(thought).getByText("지금 영어로")).toBeOnTheScreen();
-    expect(within(thought).getByText(NOW_BODY)).toBeOnTheScreen();
+    expect(within(within(thought).getByTestId("lobby-now-bubble")).getByText(NOW_BODY)).toBeOnTheScreen();
     expect(within(thought).getByText("오늘 남긴 조각")).toBeOnTheScreen();
     const reminder = within(thought).getByRole("button", { name: REMINDER_LABEL });
-    expect(within(reminder).getByText("ON")).toBeOnTheScreen();
-    expect(within(reminder).getByText("루프 알림")).toBeOnTheScreen();
-    expect(within(thought).getByText("오늘 남긴 조각").parent!.children[0]).toHaveTextContent("1");
+    expect(within(reminder).getByText("켜짐")).toBeOnTheScreen();
+    expect(within(reminder).getByText("알림")).toBeOnTheScreen();
+    expect(within(thought).queryByText(/루프/)).toBeNull();
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("1개");
 
     await fireEvent.press(reminder);
 
     expect(router.push).toHaveBeenCalledWith({ pathname: "/now", params: { reminder: "open" } });
   });
 
-  it("[spec] 알림이 꺼져 있으면 OFF, 요약을 받기 전에는 0과 OFF를 보인다", async () => {
+  it("[spec] 알림이 꺼져 있으면 꺼짐, 요약을 받기 전에는 0과 꺼짐을 보인다", async () => {
     const pending = deferred<NowInEnglishSummary>();
     jest.mocked(getNowInEnglishSummary).mockReturnValue(pending.promise);
     await renderLoaded();
 
     let thought = await openSheet("thought");
-    expect(within(within(thought).getByRole("button", { name: REMINDER_LABEL })).getByText("OFF")).toBeOnTheScreen();
-    expect(within(thought).getByText("오늘 남긴 조각").parent!.children[0]).toHaveTextContent("0");
+    expect(within(within(thought).getByRole("button", { name: REMINDER_LABEL })).getByText("꺼짐")).toBeOnTheScreen();
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("0개");
     await closeSheet("thought");
     // "총 N개의 영어조각"은 학습 일지 카드(질문 판)의 통계다.
     expect(within(await openSheet("question")).getByText("총 0개의 영어조각")).toBeOnTheScreen();
@@ -1157,8 +1158,8 @@ describe("[spec] 지금 영어로", () => {
     await flushAsync();
 
     thought = await openSheet("thought");
-    expect(within(within(thought).getByRole("button", { name: REMINDER_LABEL })).getByText("OFF")).toBeOnTheScreen();
-    expect(within(thought).getByText("오늘 남긴 조각").parent!.children[0]).toHaveTextContent("3");
+    expect(within(within(thought).getByRole("button", { name: REMINDER_LABEL })).getByText("꺼짐")).toBeOnTheScreen();
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("3개");
   });
 
   it("[spec] 지금 쓰기는 /now로, 기록 보기는 기록 화면의 지금 영어로 탭으로 간다", async () => {
@@ -1321,8 +1322,9 @@ describe("[spec] 영어일기", () => {
   it("[spec] 전체 보기를 누르면 영어일기 목록으로 간다", async () => {
     await renderLoaded();
     const diary = await openSheet("diary");
-    // 판 제목(머리)과 별도로 영어일기 칸의 제목이 있다.
-    expect(within(diary).getAllByText("영어일기").filter((node) => node.props.accessibilityRole !== "header")).toHaveLength(1);
+    // 2026-11-29 모바일 UI 개편: 판 제목(머리)과 겹치던 칸 안의 '영어일기' 제목을 뺐다. 연속 기록 배지는 달력 판 안에 있다.
+    expect(within(diary).getAllByText("영어일기").filter((node) => node.props.accessibilityRole !== "header")).toHaveLength(0);
+    expect(within(within(diary).getByTestId("lobby-diary-card")).getByText("일기 3일 연속")).toBeOnTheScreen();
 
     await fireEvent.press(within(diary).getByText("전체 보기"));
 
@@ -1335,19 +1337,17 @@ describe("[spec] 영어일기", () => {
     const diary = () => within(sheet("diary"));
 
     expect(diary().getByText("2026년 11월")).toBeOnTheScreen();
-    expect(diary().getByText(">")).toBeDisabled();
-    expect(diary().getByText(">")).toHaveStyle({ color: "#BFAE9D" });
-    await fireEvent.press(diary().getByText(">"));
+    expect(diary().getByRole("button", { name: "다음 달" })).toBeDisabled();
+    await fireEvent.press(diary().getByRole("button", { name: "다음 달" }));
     expect(diary().getByText("2026년 11월")).toBeOnTheScreen();
 
-    await fireEvent.press(diary().getByText("<"));
+    await fireEvent.press(diary().getByRole("button", { name: "이전 달" }));
     expect(diary().getByText("2026년 10월")).toBeOnTheScreen();
-    expect(diary().getByText(">")).toBeEnabled();
-    expect(diary().getByText(">")).toHaveStyle({ color: "#8A6431" });
+    expect(diary().getByRole("button", { name: "다음 달" })).toBeEnabled();
     expect(diary().getByRole("button", { name: "2026-09-27 영어일기 보기" })).toBeOnTheScreen();
     expect(diary().getAllByRole("button", { name: /영어일기 보기$/ })).toHaveLength(35);
 
-    await fireEvent.press(diary().getByText(">"));
+    await fireEvent.press(diary().getByRole("button", { name: "다음 달" }));
     expect(diary().getByText("2026년 11월")).toBeOnTheScreen();
     expect(getDiaryCalendarSummary).not.toHaveBeenCalled();
   });
@@ -1376,34 +1376,33 @@ describe("[spec] 영어일기", () => {
     await renderLoaded();
     const diary = await openSheet("diary");
 
+    // 2026-11-29 모바일 UI 개편: 일기 쓴 날은 점 대신 도장(빨간 잉크 원을 기울임), 오늘은 주황 점선 테두리다.
     const withEntry = within(diary).getByRole("button", { name: "2026-11-07 영어일기 보기" });
-    expect(withEntry).toHaveStyle({ backgroundColor: "#FFF0D7" });
-    expect(within(withEntry).getByText("7")).toHaveStyle({ color: "#8A5A1E" });
-    expect(cellHasDot(withEntry)).toBe(true);
+    expect(cellIsStamped(withEntry)).toBe(true);
+    expect(withEntry).toHaveStyle({ backgroundColor: "#C8452F", transform: [{ rotate: "-12deg" }] });
+    expect(within(withEntry).getByText("7")).toHaveStyle({ color: "#FFF6E6" });
 
     const today = within(diary).getByRole("button", { name: "2026-11-12 영어일기 보기" });
-    expect(today).toHaveStyle({ borderWidth: 1, borderColor: "#F2A14A", backgroundColor: "#FFF0D7" });
-    expect(within(today).getByText("12")).toHaveStyle({ color: "#2E2416" });
+    expect(today).toHaveStyle({ borderColor: "#E36A00", borderStyle: "dashed", backgroundColor: "#C8452F" });
+    expect(within(today).getByText("12")).toHaveStyle({ color: "#FFF6E6" });
 
     const empty = within(diary).getByRole("button", { name: "2026-11-08 영어일기 보기" });
-    expect(cellHasDot(empty)).toBe(false);
-    expect(within(empty).getByText("8")).toHaveStyle({ color: "#5E5247" });
+    expect(cellIsStamped(empty)).toBe(false);
+    expect(within(empty).getByText("8")).toHaveStyle({ color: "#2B1810" });
     expect(empty).toBeEnabled();
 
     const future = within(diary).getByRole("button", { name: "2026-11-13 영어일기 보기" });
-    expect(future).toHaveStyle({ opacity: 0.25 });
-    expect(within(future).getByText("13")).toHaveStyle({ color: "#C4B8AC" });
+    expect(future).toHaveStyle({ opacity: 0.3 });
+    expect(cellIsStamped(future)).toBe(false);
     expect(future).toBeDisabled();
 
     const outside = within(diary).getByRole("button", { name: "2026-12-01 영어일기 보기" });
-    expect(outside).toHaveStyle({ opacity: 0.25 });
+    expect(outside).toHaveStyle({ opacity: 0.3 });
     expect(outside).toBeDisabled();
   });
 
-  function cellHasDot(cell: TestInstance) {
-    return cell.queryAll(
-      (node) => node.type === "View" && StyleSheet.flatten(node.props.style)?.backgroundColor === "#A76518"
-    ).length > 0;
+  function cellIsStamped(cell: TestInstance) {
+    return StyleSheet.flatten(cell.props.style)?.backgroundColor === "#C8452F";
   }
 
   it("[spec] 일기가 있는 칸을 누르면 그 일기를 연다", async () => {
@@ -1429,10 +1428,10 @@ describe("[spec] 영어일기", () => {
 
   it("[spec] 지난달의 다른 달 칸(9월)도 일기가 없으면 목록으로, 지난달 일기 칸은 그 일기로 간다", async () => {
     await renderLoaded();
-    await fireEvent.press(within(await openSheet("diary")).getByText("<"));
+    await fireEvent.press(within(await openSheet("diary")).getByRole("button", { name: "이전 달" }));
 
     const september = within(sheet("diary")).getByRole("button", { name: "2026-09-30 영어일기 보기" });
-    expect(september).toHaveStyle({ opacity: 0.45 });
+    expect(september).toHaveStyle({ opacity: 0.4 });
     await fireEvent.press(september);
     expect(router.push).toHaveBeenLastCalledWith("/diary");
 
@@ -1876,21 +1875,23 @@ describe("[spec] 화면 구조", () => {
     return questionSections;
   }
 
+  // 2026-11-29 모바일 UI 개편: 영어일기·지금 영어로 판 안쪽을 새 모양(도장 달력, 라룹이 말풍선)으로 바꿔
+  // 로비 전 기록(__fixtures__)과 비교하지 않고, 판 안쪽 구조를 스냅숏으로 기록한다. 판마다 칸은 하나다.
   async function diaryAndNowSections(prepareDiary?: (diary: TestInstance) => Promise<void>) {
     const diary = await openSheet("diary");
     if (prepareDiary) {
       await prepareDiary(diary);
     }
     const diarySections = sheetSections(sheet("diary"));
-    const diarySection = diarySections.at(-1)!;
-    const result: Record<string, TestInstance[]> = { 영어일기: childrenOf(diarySection) };
+    expect(diarySections).toHaveLength(1);
+    expect(structureOf(diarySections[0])).toMatchSnapshot("영어일기 판");
     await closeSheet("diary");
     const thought = await openSheet("thought");
     const [nowSection, ...rest] = sheetSections(thought);
     expect(rest).toHaveLength(0);
-    result.지금영어로 = childrenOf(nowSection);
+    expect(structureOf(nowSection)).toMatchSnapshot("지금 영어로 판");
     await closeSheet("thought");
-    return result;
+    return {} as Record<string, TestInstance[]>;
   }
 
   it("[spec] 홈 데이터를 불러오는 중 판 안의 칸(로비 전 '홈 데이터를 불러오는 중 화면'의 같은 칸과 같음)", async () => {
@@ -1925,7 +1926,7 @@ describe("[spec] 화면 구조", () => {
     const sections = {
       ...(await sectionsOfAllSheets()),
       ...(await diaryAndNowSections(async (diary) => {
-        await fireEvent.press(within(diary).getByText("<"));
+        await fireEvent.press(within(diary).getByRole("button", { name: "이전 달" }));
       }))
     };
 

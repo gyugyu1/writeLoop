@@ -161,26 +161,45 @@ public class LobbyLayoutService {
      * 배치가 이미 MAX_ITEMS개면 409 LAYOUT_FULL이다. 부르는 쪽의 트랜잭션 안에서 부른다(홈쇼핑 주문).
      */
     public AddedToStorage addToStorage(Long userId, String type) {
+        AddedAllToStorage added = addAllToStorage(userId, List.of(type));
+        return new AddedToStorage(added.layout(), added.itemIds().get(0));
+    }
+
+    /** 주문으로 보관함에 더한 가구 여럿: 그 뒤의 배치와 새 가구 id(types 순서). */
+    public record AddedAllToStorage(LobbyLayoutDto layout, List<String> itemIds) {
+    }
+
+    /**
+     * addToStorage와 같지만 가구 여럿(types 순서)을 한 번에 더해 한 번만 저장한다(가구점 장바구니 주문).
+     * 더한 뒤 배치가 MAX_ITEMS개를 넘으면 아무것도 저장하지 않고 409 LAYOUT_FULL이다.
+     * 저장 문장(upsert)이 영속성 컨텍스트를 비우므로, 한 주문에서 여러 번 부르지 않고 이것을 한 번 부른다.
+     */
+    public AddedAllToStorage addAllToStorage(Long userId, List<String> types) {
         LobbyLayoutDto current = getLayout(userId);
         if (current == null) {
             current = DEFAULT_LAYOUT;
         }
         List<LobbyLayoutDto.StoredItem> stored = current.stored() == null ? new ArrayList<>() : new ArrayList<>(current.stored());
-        if (current.items().size() + stored.size() >= MAX_ITEMS) {
+        if (current.items().size() + stored.size() + types.size() > MAX_ITEMS) {
             throw new ApiException(HttpStatus.CONFLICT, "LAYOUT_FULL", "가구는 40개까지 둘 수 있어요.");
         }
         Set<String> ids = new HashSet<>();
         current.items().forEach(item -> ids.add(item.id()));
         stored.forEach(item -> ids.add(item.id()));
-        int number = 1;
-        while (ids.contains(type + "-" + number)) {
-            number++;
+        List<String> itemIds = new ArrayList<>();
+        for (String type : types) {
+            int number = 1;
+            while (ids.contains(type + "-" + number)) {
+                number++;
+            }
+            String itemId = type + "-" + number;
+            ids.add(itemId);
+            itemIds.add(itemId);
+            stored.add(new LobbyLayoutDto.StoredItem(itemId, type));
         }
-        String itemId = type + "-" + number;
-        stored.add(new LobbyLayoutDto.StoredItem(itemId, type));
         LobbyLayoutDto next = new LobbyLayoutDto(SHAPE_VERSION, current.items(), List.copyOf(stored));
         lobbyLayoutRepository.upsert(userId, SHAPE_VERSION, writeJson(new StoredLayout(next.items(), next.stored())), Instant.now());
-        return new AddedToStorage(next, itemId);
+        return new AddedAllToStorage(next, List.copyOf(itemIds));
     }
 
     /** 배치 본문을 그 방(크기·걸 수 있는 벽) 기준으로 검사해 읽는다. 저장은 지금 방으로 검사한다. */

@@ -34,7 +34,13 @@ skills:
 - 바뀐 줄만 보지 않는다. 바뀐 함수를 부르는 곳과 영향을 받는 곳도 찾아 읽는다.
 - 실행 기록은 번호가 가장 큰 `NN-runner-*/summary.txt`부터 읽는다.
   - 첫 줄의 HEAD가 끝 커밋과 같아야 한다. 다르면 다른 코드로 돌린 기록이니 "미확인"으로 보고한다.
-  - FAIL, NEEDS(돌리지 않았지만 필요할 수 있는 확인), NOTE 줄은 그 항목의 기록 파일을 열어 본다. 실행하지 못한 항목을 통과로 보지 않는다.
+  - FAIL 줄은 그 항목의 기록 파일을 열어 본다. NEEDS(돌리지 않았지만 필요할 수 있는 확인)와 NOTE 줄은 기록 파일이 없으니 그 줄을 읽고 판단한다. 실행하지 못한 항목을 통과로 보지 않는다.
+  - 기록에는 돌린 항목만 적힌다. 검토 범위에서 바뀐 경로에 해당하는 항목이 기록에 없으면 "미확인"으로 보고한다. 일부만 골라 돌린 실행을 통과로 읽지 않으려는 것이다.
+    - `apps/backend`는 `backend-test`, 마이그레이션과 `application*.yml`은 `db-check`도
+    - `apps/frontend`는 `web-test`와 `web-build`, `apps/mobile`은 `mobile-typecheck`·`mobile-lint`·`mobile-test`
+    - `scripts/feedback-quality`는 `rules-test`, `scripts/dev`는 `script-tests`
+    - `.github/workflows`는 `actionlint`, `scripts/ops`는 `ops-syntax`, `docker-compose*.yml`은 `compose-config`, `.claude/hooks`와 `.claude/settings.json`은 `claude-config`
+    - 고친 뒤의 기록(`-runner-fix`)이 일부 항목만 돌렸으면, 고친 커밋이 건드리지 않은 영역은 앞 번호의 기록으로 본다.
 
 ## 확인할 것
 
@@ -99,8 +105,8 @@ skills:
 
 ## 다시 검토
 
-고친 커밋 범위를 받으면 그 변경분만 본다.
+고친 커밋을 받으면 그 커밋의 변경분만 본다(`git show <커밋>`). 메인 세션이 다음 작업을 하다가 고치므로 고친 커밋 사이에 다른 작업의 커밋이 끼어 있을 수 있다. 받지 않은 커밋은 보지 않는다.
 
 - 앞에서 "고쳐야 함"으로 적은 것이 고쳐졌는지, 고친 변경이 새 문제를 만들지 않았는지, 고친 커밋이 테스트를 건드렸는지 본다.
 - 명세 전체를 다시 훑지 않고, 앞에서 적지 않은 "선택" 지적을 새로 더하지 않는다.
-- 고친 변경이 작지 않거나 마이그레이션·운영 설정·LLM 프롬프트·API 모양을 바꿨는데 다시 돌린 실행 기록이 없으면 "미확인"으로 보고한다.
+- 고친 변경이 작지 않거나 마이그레이션·운영 설정·LLM 프롬프트·API 모양을 바꿨는데 다시 돌린 실행 기록이 없으면 "미확인"으로 보고한다. 다시 돌린 기록의 HEAD는 마지막 고친 커밋이거나 그보다 뒤여야 한다.

@@ -1027,7 +1027,8 @@ describe("[spec] 홈에 들어올 때마다 인사(E1~E5)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
     await flushAsync();
     await waitMotion(() => screen.queryByText(featuredPrompt.questionEn) !== null);
-    await fireEvent.press(screen.getByText(featuredPrompt.questionEn));
+    // 2026-11-29 모바일 UI 개편: 질문 카드 자체가 아니라 '이 질문으로 시작' 버튼으로 연습에 간다
+    await fireEvent.press(screen.getByRole("button", { name: "이 질문으로 시작" }));
     expect(router.push).toHaveBeenCalledTimes(1);
     await frames(1);
 

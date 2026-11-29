@@ -11,7 +11,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AuthBackPill, authStyles } from "@/components/auth/auth-parts";
+import { AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { ApiError, completeRegistration, sendRegistrationCode } from "@/lib/api";
 import { leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
@@ -45,7 +45,7 @@ function ConsentToggle({
         accessibilityState={{ checked: active }}
       >
         <View style={[styles.checkbox, active && styles.checkboxActive]}>
-          {active ? <View style={styles.checkboxDot} /> : null}
+          {active ? <AuthCheckMark /> : null}
         </View>
         <View style={styles.consentTextWrap}>
           <Text style={styles.consentLabel}>{label}</Text>
@@ -399,7 +399,6 @@ const styles = StyleSheet.create({
   consentMainRow: { flex: 1, minHeight: 44, flexDirection: "row", alignItems: "flex-start", gap: space.md },
   checkbox: { ...authStyles.checkbox, marginTop: 1 },
   checkboxActive: authStyles.checkboxActive,
-  checkboxDot: authStyles.checkboxDot,
   consentTextWrap: { flex: 1, gap: 2 },
   consentLabel: { ...type.label, color: colors.ink, fontWeight: "700" },
   consentDescription: { ...type.caption, color: colors.inkSoft },

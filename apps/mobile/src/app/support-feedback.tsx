@@ -124,7 +124,7 @@ export default function SupportFeedbackScreen() {
           <>
             <View style={styles.completeWrap}>
               <MascotBubble>
-                <Text style={styles.title} accessibilityRole="header">
+                <Text style={styles.title} accessibilityRole="header" lineBreakStrategyIOS="hangul-word">
                   소중한 의견을 받았어요
                 </Text>
                 <Text style={styles.bubbleBody}>
@@ -150,7 +150,7 @@ export default function SupportFeedbackScreen() {
               showsVerticalScrollIndicator={false}
             >
               <MascotBubble>
-                <Text style={styles.title} accessibilityRole="header">
+                <Text style={styles.title} accessibilityRole="header" lineBreakStrategyIOS="hangul-word">
                   어떤 점을 다듬으면 좋을까요?
                 </Text>
                 <Text style={styles.bubbleBody}>

@@ -14,7 +14,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AuthBackPill, authStyles } from "@/components/auth/auth-parts";
+import { AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { ApiError } from "@/lib/api";
 import { isTopScreen, leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
@@ -83,7 +83,7 @@ function UtilityToggle({ label, active, onPress }: UtilityToggleProps) {
       hitSlop={8}
     >
       <View style={[styles.utilityIndicator, active && styles.utilityIndicatorActive]}>
-        {active ? <View style={styles.utilityIndicatorDot} /> : null}
+        {active ? <AuthCheckMark /> : null}
       </View>
       <Text style={styles.utilityLabel}>{label}</Text>
     </Pressable>
@@ -698,7 +698,6 @@ const styles = StyleSheet.create({
   },
   utilityIndicator: authStyles.checkbox,
   utilityIndicatorActive: authStyles.checkboxActive,
-  utilityIndicatorDot: authStyles.checkboxDot,
   utilityLabel: authStyles.checkboxLabel,
   errorText: authStyles.errorText,
   formSubmitButton: authStyles.primaryButton,

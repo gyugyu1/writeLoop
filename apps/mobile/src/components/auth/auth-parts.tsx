@@ -26,6 +26,18 @@ export function AuthBackPill({ onPress, label = "뒤로" }: { onPress: () => voi
   );
 }
 
+/** 체크 칸 안의 체크 표시(켜졌을 때만 그린다) */
+export function AuthCheckMark() {
+  return (
+    <SymbolView
+      name={{ ios: "checkmark", android: "check", web: "check" }}
+      size={14}
+      weight="bold"
+      tintColor={colors.panel}
+    />
+  );
+}
+
 export const authStyles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.ground },
   pressed: { transform: [{ scale: 0.97 }] },
@@ -112,6 +124,5 @@ export const authStyles = StyleSheet.create({
     backgroundColor: colors.paper
   },
   checkboxActive: { borderColor: colors.line, backgroundColor: colors.line },
-  checkboxDot: { width: 10, height: 10, borderRadius: 3, backgroundColor: colors.panel },
   checkboxLabel: { ...type.label, color: colors.ink }
 });

@@ -1,5 +1,6 @@
 import { AppState, type AppStateStatus } from "react-native";
 import type { DayPhase } from "@/lib/lobby3d/daylight";
+import { APP_AUDIO_MODE } from "./audio-mode";
 
 // 마을 배경음악을 관리하는 곳(하나). 홈 화면(초점), 로비 화면(구역·하루의 때), 영작 화면(열림), 앱 상태가 이곳에 알린다.
 // - 낮(day·sunset)에는 포근한 곡과 명랑한 곡을 한 곡이 끝날 때마다 번갈아 틀고, 밤(dusk·night·dawn)에는 밤 곡을 되풀이한다.
@@ -110,8 +111,7 @@ function prepare(): Promise<void> {
     const module = audioModule();
     if (!module) return;
     try {
-      // 무음 스위치를 켜면 소리를 내지 않고, 다른 앱의 소리는 끊지 않고 섞는다. 백그라운드에서는 틀지 않는다
-      await module.setAudioModeAsync({ playsInSilentMode: false, interruptionMode: "mixWithOthers", shouldPlayInBackground: false });
+      await module.setAudioModeAsync(APP_AUDIO_MODE);
     } catch (error) {
       console.warn("[bgm] 오디오 모드를 정하지 못했습니다", error);
     }

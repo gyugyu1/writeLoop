@@ -261,6 +261,43 @@ export function isShopStockFromServer(): boolean {
   return fromServer;
 }
 
+// 진열·장바구니의 주인(계정)과 진열 요청 차례. 로비 화면이 다시 붙어도(탭을 오가 홈이 새로 그려짐) 이어지게 화면 밖에 둔다.
+let owner: string | number | null | undefined = undefined;
+let ownerGeneration = 0;
+let loadSequence = 0;
+
+/**
+ * 진열·장바구니의 주인을 알린다(홈이 로그인한 계정으로). 주인이 바뀌면 처음 진열로 되돌리고, 앞 계정의 진열 요청과 주문 응답을 버리게 한다.
+ * 같은 계정이면 아무것도 하지 않는다(탭을 오가도 장바구니가 남는다).
+ */
+export function setShopOwner(id: string | number | null): void {
+  if (owner === id) return;
+  owner = id;
+  ownerGeneration += 1;
+  loadSequence += 1;
+  resetShopDisplay();
+}
+
+/** 주인이 바뀐 횟수(주문을 보낼 때 적어 두고, 응답이 왔을 때 같은지 본다). */
+export function shopOwnerGeneration(): number {
+  return ownerGeneration;
+}
+
+/** 진열 요청을 시작한다: 차례 번호를 돌려준다. 응답이 오면 isLatestShopLoad로 가장 나중 요청인지 본다. */
+export function beginShopLoad(): number {
+  loadSequence += 1;
+  return loadSequence;
+}
+
+export function isLatestShopLoad(request: number): boolean {
+  return request === loadSequence;
+}
+
+/** 지금까지 보낸 진열 요청의 응답을 모두 버리게 한다(구매로 진열이 바뀐 뒤). */
+export function invalidateShopLoads(): void {
+  loadSequence += 1;
+}
+
 export function subscribeShopDisplay(listener: () => void): () => void {
   displayListeners.add(listener);
   return () => {

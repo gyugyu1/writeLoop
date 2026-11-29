@@ -50,8 +50,12 @@ import {
   SHOP_SLOTS,
   SHOP_SPAWN_HEADING,
   addSlotToFurnitureCart,
+  beginShopLoad,
   furnitureCart,
+  invalidateShopLoads,
+  isLatestShopLoad,
   isShopStockFromServer,
+  shopOwnerGeneration,
   removeFromFurnitureCart,
   resetShopDisplay,
   setShopSlotVacant,
@@ -709,21 +713,21 @@ export default function Lobby3dScreen({
     setVillageBgmArea(area === "village" || area === "shop" || clothingFloorOf(area) !== null, daylight.phase);
   }, [area, daylight.phase]);
   useEffect(() => () => setVillageBgmArea(false, "day"), []);
-  // 가구점 진열: 마을에 나갈 때(미리 받기)와 가구점에 들어갈 때 서버에서 받는다. 늦게 온 앞 응답(구매 전에 보낸 것 포함)은 버린다.
-  // 받지 못하면 처음 진열(가격 없음, 살 수 없음)로 되돌린다. 개발 화면(받는 함수 없음)은 처음 진열을 쓴다
-  const shopLoadRef = useRef(0);
+  // 가구점 진열: 마을에 나갈 때(미리 받기)와 가구점에 들어갈 때 서버에서 받는다. 가장 나중 요청의 응답만 쓴다(차례는 화면 밖 shop.ts에 있어,
+  // 앞 로비 화면·앞 계정의 요청, 구매 전에 보낸 요청의 응답은 버린다). 받지 못하면 처음 진열(가격 없음, 살 수 없음)로 되돌린다.
+  // 개발 화면(받는 함수 없음)은 처음 진열을 쓴다
   const loadShop = useCallback(() => {
     if (!onFurnitureShopLoad) {
       if (isShopStockFromServer()) resetShopDisplay();
       return;
     }
-    const request = ++shopLoadRef.current;
+    const request = beginShopLoad();
     onFurnitureShopLoad()
       .then((shop) => {
-        if (request === shopLoadRef.current) setShopStock(shop.slots);
+        if (isLatestShopLoad(request)) setShopStock(shop.slots);
       })
       .catch(() => {
-        if (request === shopLoadRef.current) resetShopDisplay();
+        if (isLatestShopLoad(request)) resetShopDisplay();
       });
   }, [onFurnitureShopLoad]);
   useEffect(() => {
@@ -1554,13 +1558,16 @@ export default function Lobby3dScreen({
       return;
     }
     setBuying(true);
+    // 응답이 오기 전에 계정이 바뀌었으면(진열·장바구니는 이미 새 계정 것) 이 주문의 결과를 아무것도 적용하지 않는다
+    const orderedBy = shopOwnerGeneration();
     onFurnitureOrder(items)
       .then((shop) => {
+        if (shopOwnerGeneration() !== orderedBy) return;
         // 산 가구만 뺀다(주문을 기다리는 동안 새로 담은 가구는 남긴다)
         for (const item of items) removeFromFurnitureCart(item.type);
         // 구매 전에 보낸 진열 응답은 버리고 주문 뒤 진열을 쓴다(읽지 못했으면 다시 받는다)
         if (shop) {
-          shopLoadRef.current += 1;
+          invalidateShopLoads();
           setShopStock(shop.slots);
         } else loadShop();
         setCartOpen(false);
@@ -1568,7 +1575,10 @@ export default function Lobby3dScreen({
         sim.greetShopkeeper(Date.now(), SHOPKEEPER_THANKS);
         syncView();
       })
-      .catch((error: unknown) => showToast(error instanceof Error && error.message ? error.message : "사지 못했어요. 다시 시도해 주세요"))
+      .catch((error: unknown) => {
+        if (shopOwnerGeneration() !== orderedBy) return;
+        showToast(error instanceof Error && error.message ? error.message : "사지 못했어요. 다시 시도해 주세요");
+      })
       .finally(() => setBuying(false));
   };
   /**

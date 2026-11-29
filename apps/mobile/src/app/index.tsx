@@ -20,7 +20,7 @@ import {
 import type { LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type LobbyMenuId } from "@/components/lobby3d/lobby3d-screen";
 import type { MarkId } from "@/lib/lobby3d/engine";
-import { resetShopDisplay } from "@/lib/lobby3d/shop";
+import { setShopOwner } from "@/lib/lobby3d/shop";
 import { styles } from "@/components/home/home-styles";
 import {
   type HomeDiaryCalendarCell,
@@ -194,11 +194,12 @@ export default function HomeScreen() {
       setLobbyOwned(result.wardrobe.items.map((item) => item.type));
     }
   }, []);
-  // 가구점 진열·장바구니는 계정마다 다르다: 계정이 바뀌면 처음 진열로 되돌린다(다음에 마을·가구점에 가면 새 계정의 진열을 받는다)
+  // 가구점 진열·장바구니는 계정마다 다르다: 주인 계정이 바뀌면 처음 진열로 되돌린다(다음에 마을·가구점에 가면 새 계정의 진열을 받는다).
+  // 주인은 화면 밖(shop.ts)에 있어, 같은 계정으로 탭을 오가 홈이 다시 그려져도 장바구니가 남는다
   const furnitureUserRef = useRef(homeUserId);
   furnitureUserRef.current = homeUserId;
   useEffect(() => {
-    resetShopDisplay();
+    setShopOwner(homeUserId);
   }, [homeUserId]);
   // 가구점 계산대 구매: 서버에 주문하고 잔액·배치(보관함에 더한 가구)를 응답으로 맞춘다. 주문 뒤 진열을 로비에 돌려준다(실패하면 로비가 서버 안내를 보인다).
   // 응답이 오기 전에 계정이 바뀌었으면 그 계정의 잔액·배치를 지금 홈에 적용하지 않는다

@@ -15,8 +15,13 @@ import {
   furnitureCartOrder,
   removeFromFurnitureCart,
   resetShopDisplay,
+  beginShopLoad,
+  invalidateShopLoads,
+  isLatestShopLoad,
+  setShopOwner,
   setShopSlotMismatch,
   setShopStock,
+  shopOwnerGeneration,
   shopSlotPrice,
   shopVacancy,
   shopDisplay,
@@ -212,6 +217,35 @@ describe("진열", () => {
     // 슬롯이 모자라게 오면 남은 슬롯은 빈다
     setShopStock([{ type: "cloudDesk", price: 220 }]);
     expect(shopDisplay()).toEqual(["cloudDesk", null, null, null, null, null]);
+  });
+
+  it("주인 계정: 같은 계정을 다시 알리면(탭을 오가 홈이 다시 그려짐) 진열·장바구니가 남고, 다른 계정이면 처음 진열로 되돌린다", () => {
+    setShopOwner(1);
+    setShopStock([{ type: "cloudDesk", price: 220 }, null, null, null, null, null]);
+    addSlotToFurnitureCart(0);
+    const generation = shopOwnerGeneration();
+    setShopOwner(1);
+    expect(furnitureCart()).toEqual(["cloudDesk"]);
+    expect(shopSlotPrice(0)).toBe(220);
+    expect(shopOwnerGeneration()).toBe(generation);
+    setShopOwner(2);
+    expect(furnitureCart()).toEqual([]);
+    expect(shopSlotPrice(0)).toBeNull();
+    expect(shopDisplay()).toEqual(DEFAULT_SHOP_DISPLAY);
+    expect(shopOwnerGeneration()).toBe(generation + 1);
+  });
+
+  it("진열 요청 차례: 나중 요청·주인 바뀜·구매 뒤에는 앞 요청이 가장 나중이 아니다", () => {
+    const first = beginShopLoad();
+    expect(isLatestShopLoad(first)).toBe(true);
+    const second = beginShopLoad();
+    expect(isLatestShopLoad(first)).toBe(false);
+    expect(isLatestShopLoad(second)).toBe(true);
+    setShopOwner("other");
+    expect(isLatestShopLoad(second)).toBe(false);
+    const third = beginShopLoad();
+    invalidateShopLoads();
+    expect(isLatestShopLoad(third)).toBe(false);
   });
 
   it("장바구니: 담은 순서로 주문 줄이 되고, 같은 상품은 한 번만, 빈 진열대·가격 모름은 담지 않는다. 진열에서 빠진 상품은 장바구니에서도 빠진다", () => {

@@ -14,7 +14,7 @@ import { setVillageBgmArea } from "@/lib/audio/village-bgm";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
-import { furnitureCart, resetShopDisplay, shopDisplay, shopSlotPrice } from "@/lib/lobby3d/shop";
+import { furnitureCart, resetShopDisplay, setShopOwner, shopDisplay, shopSlotPrice } from "@/lib/lobby3d/shop";
 import type { FurnitureShop } from "@/lib/types";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -333,6 +333,9 @@ describe("[spec] 버들 인사(S37·S38, 로그인하지 않은 손님)", () => 
   });
 });
 
+/** 계정 바꾸기 시험마다 다른 계정(주인은 모듈에 남아 같은 계정이면 바뀌지 않는다). */
+let ownerSwitches = 0;
+
 /** 서버 진열(진열대 6: 구름 책상은 이미 가져서 빈 진열대). */
 const SERVER_SHOP: FurnitureShop = {
   slots: [
@@ -528,6 +531,55 @@ describe("가구 사기(진열대 '담기', 버들 계산대 '계산하기')", (
     await flushAsync();
     await frames(0.5);
     expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
+  });
+
+  it("앞 계정의 진열 응답이 계정이 바뀐 뒤에 오면 버린다", async () => {
+    const pending: ((shop: FurnitureShop) => void)[] = [];
+    const load: jest.Mock<Promise<FurnitureShop>, []> = jest.fn(() => new Promise<FurnitureShop>((resolve) => pending.push(resolve)));
+    await renderLobby({ onFurnitureShopLoad: load });
+    await enterShop();
+    await act(async () => {
+      setShopOwner(`someone-else-${++ownerSwitches}`);
+    });
+    await act(async () => {
+      for (const resolve of pending) resolve(SERVER_SHOP);
+    });
+    await flushAsync();
+    expect([...shopDisplay()]).toEqual(["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
+    expect(shopSlotPrice(0)).toBeNull();
+  });
+
+  it("주문 응답이 계정이 바뀐 뒤에 오면 새 계정의 장바구니·진열을 건드리지 않고 안내도 하지 않는다", async () => {
+    let finish: (shop: FurnitureShop) => void = () => {};
+    const order = jest.fn(() => new Promise<FurnitureShop>((resolve) => (finish = resolve)));
+    await renderLobby({ onFurnitureShopLoad: async () => SERVER_SHOP, onFurnitureOrder: order, shopBalance: 500 });
+    await enterShop();
+    await flushAsync();
+    await goToPlace("shopSlot1");
+    await press("담기");
+    await goToPlace("shopCounter");
+    await press("계산하기");
+    await press("구매");
+    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+    // 다른 계정으로 바뀌고 그 계정의 진열을 받아 같은 상품을 담았다
+    await act(async () => {
+      setShopOwner(`someone-else-${++ownerSwitches}`);
+    });
+    await goToPlace("shopExit");
+    await press("나가기");
+    await frames(1.2);
+    await press("들어가기");
+    await frames(1.2);
+    await flushAsync();
+    await goToPlace("shopSlot1");
+    await press("담기");
+    await act(async () => {
+      finish({ slots: [null, null, null, null, null, null] });
+    });
+    await flushAsync();
+    expect([...furnitureCart()]).toEqual(["rainbootPlanter"]);
+    expect([...shopDisplay()]).toEqual(["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", null]);
+    expect(textCount("가구 1개를 샀어요. 방 보관함에 넣었어요")).toBe(0);
   });
 
   it("로그인하지 않은 손님은 진열대에서 로그인 안내만 보고 '담기'가 없다", async () => {

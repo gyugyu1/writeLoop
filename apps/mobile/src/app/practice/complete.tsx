@@ -27,6 +27,7 @@ import { useSession } from "@/lib/session";
 import { deleteLocalWritingDraft } from "@/lib/writing-drafts";
 import type { DailyDifficulty, Prompt, TodayWritingStatus } from "@/lib/types";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
+import { buildAnswerComparison } from "@/lib/answer-diff";
 
 const completionMascotImage = require("@/assets/images/complete-excellent-cutout.png");
 const CONFETTI_COLORS = ["#FF9F1A", "#FFD166", "#2F7CF6", "#2251A5", "#FFF4CC"] as const;
@@ -163,89 +164,6 @@ function pickFirstNonEmpty(...values: (string | null | undefined)[]) {
   }
 
   return "";
-}
-
-type AnswerDiffSegment = {
-  text: string;
-  changed: boolean;
-};
-
-type AnswerComparison = {
-  initialSegments: AnswerDiffSegment[];
-  finalSegments: AnswerDiffSegment[];
-};
-
-function normalizeAnswerForComparison(value?: string | null) {
-  return trimText(value).replace(/\s+/g, " ");
-}
-
-function splitAnswerTokens(value: string) {
-  return normalizeAnswerForComparison(value).split(/\s+/).filter(Boolean);
-}
-
-function buildDiffSegments(
-  initialTokens: string[],
-  finalTokens: string[]
-): AnswerComparison {
-  const lcsTable = Array.from({ length: initialTokens.length + 1 }, () =>
-    Array(finalTokens.length + 1).fill(0) as number[]
-  );
-
-  for (let initialIndex = initialTokens.length - 1; initialIndex >= 0; initialIndex -= 1) {
-    for (let finalIndex = finalTokens.length - 1; finalIndex >= 0; finalIndex -= 1) {
-      lcsTable[initialIndex][finalIndex] =
-        initialTokens[initialIndex] === finalTokens[finalIndex]
-          ? lcsTable[initialIndex + 1][finalIndex + 1] + 1
-          : Math.max(lcsTable[initialIndex + 1][finalIndex], lcsTable[initialIndex][finalIndex + 1]);
-    }
-  }
-
-  const initialSegments: AnswerDiffSegment[] = [];
-  const finalSegments: AnswerDiffSegment[] = [];
-  let initialIndex = 0;
-  let finalIndex = 0;
-
-  while (initialIndex < initialTokens.length || finalIndex < finalTokens.length) {
-    if (
-      initialIndex < initialTokens.length &&
-      finalIndex < finalTokens.length &&
-      initialTokens[initialIndex] === finalTokens[finalIndex]
-    ) {
-      initialSegments.push({ text: initialTokens[initialIndex], changed: false });
-      finalSegments.push({ text: finalTokens[finalIndex], changed: false });
-      initialIndex += 1;
-      finalIndex += 1;
-      continue;
-    }
-
-    if (
-      initialIndex < initialTokens.length &&
-      (finalIndex >= finalTokens.length ||
-        lcsTable[initialIndex + 1][finalIndex] >= lcsTable[initialIndex][finalIndex + 1])
-    ) {
-      initialSegments.push({ text: initialTokens[initialIndex], changed: true });
-      initialIndex += 1;
-      continue;
-    }
-
-    if (finalIndex < finalTokens.length) {
-      finalSegments.push({ text: finalTokens[finalIndex], changed: true });
-      finalIndex += 1;
-    }
-  }
-
-  return { initialSegments, finalSegments };
-}
-
-function buildAnswerComparison(initialAnswer?: string | null, finalAnswer?: string | null) {
-  const normalizedInitial = normalizeAnswerForComparison(initialAnswer);
-  const normalizedFinal = normalizeAnswerForComparison(finalAnswer);
-
-  if (!normalizedInitial || !normalizedFinal || normalizedInitial === normalizedFinal) {
-    return null;
-  }
-
-  return buildDiffSegments(splitAnswerTokens(normalizedInitial), splitAnswerTokens(normalizedFinal));
 }
 
 function getFeedbackLevelInfo(loopComplete?: boolean | null): FeedbackLevelInfo {

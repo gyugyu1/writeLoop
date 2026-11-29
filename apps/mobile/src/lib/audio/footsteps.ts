@@ -9,8 +9,8 @@ import { APP_AUDIO_MODE } from "./audio-mode";
 
 export type FootstepGait = "walk" | "run";
 
-/** 발소리 볼륨(배경음악은 1). 소리 파일은 걷기 RMS -24dBFS 안팎으로 맞춰 두었다. */
-export const FOOTSTEP_VOLUME = 0.6;
+/** 발소리 볼륨(배경음악은 1). 소리 파일은 걷기 RMS -24dBFS 안팎으로 맞춰 두었다. 0.6에서 폰으로 들어 보고 조금 줄였다(2026-11-29). */
+export const FOOTSTEP_VOLUME = 0.48;
 /** 디딜 때마다 볼륨을 이 비율 안에서 줄인다(1 - 이 값 ~ 1). */
 const VOLUME_JITTER = 0.15;
 /** 플레이어를 남겨 둘 재질·걸음 묶음 수. 마을에서 풀밭·흙길을 걷고 뛰어도 다시 만들지 않는 만큼. */
@@ -34,8 +34,7 @@ const SOURCES: Record<FootstepSurface, Record<FootstepGait, number[]>> = {
     walk: [
       require("../../../assets/audio/footsteps/dirt-walk-1.wav"),
       require("../../../assets/audio/footsteps/dirt-walk-2.wav"),
-      require("../../../assets/audio/footsteps/dirt-walk-3.wav"),
-      require("../../../assets/audio/footsteps/dirt-walk-4.wav")
+      require("../../../assets/audio/footsteps/dirt-walk-3.wav")
     ],
     run: [
       require("../../../assets/audio/footsteps/dirt-run-1.wav"),

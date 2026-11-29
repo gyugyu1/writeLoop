@@ -117,11 +117,12 @@ describe("밟은 바닥 재질", () => {
 describe("발소리 재생", () => {
   const surfaces: FootstepSurface[] = ["grass", "dirt", "snow", "wood", "rug"];
 
-  it("재질마다 걷기 소리 4개, 달리기 소리 3개가 있고 파일이 모두 있다", () => {
+  it("재질마다 걷기 소리 3~4개(흙길만 3개), 달리기 소리 3개가 있고 파일이 모두 있다", () => {
     for (const s of surfaces) {
-      expect(footstepVariantCount(s, "walk")).toBe(4);
+      const walks = s === "dirt" ? 3 : 4;
+      expect(footstepVariantCount(s, "walk")).toBe(walks);
       expect(footstepVariantCount(s, "run")).toBe(3);
-      for (const [gait, count] of [["walk", 4], ["run", 3]] as const) {
+      for (const [gait, count] of [["walk", walks], ["run", 3]] as const) {
         for (let i = 1; i <= count; i += 1) {
           const file = path.join(__dirname, "../../assets/audio/footsteps", `${s}-${gait}-${i}.wav`);
           const head = fs.readFileSync(file).subarray(0, 12).toString("latin1");
@@ -174,11 +175,11 @@ describe("발소리 재생", () => {
     expect(players.some((p) => p.removed)).toBe(false);
     // 풀밭 걷기를 다시 쓰면 가장 오래된 묶음은 흙길 걷기가 된다
     playFootstep("grass", "walk", 1, () => 0.5);
-    expect(players).toHaveLength(4 + 4 + 3 + 3);
+    expect(players).toHaveLength(4 + 3 + 3 + 3);
     playFootstep("snow", "walk", 1, () => 0);
     const removed = players.filter((p) => p.removed);
-    expect(removed).toHaveLength(4);
-    expect(removed.every((p) => players.indexOf(p) >= 4 && players.indexOf(p) < 8)).toBe(true);
+    expect(removed).toHaveLength(3);
+    expect(removed.every((p) => players.indexOf(p) >= 4 && players.indexOf(p) < 7)).toBe(true);
     releaseFootsteps();
     expect(players.every((p) => p.removed)).toBe(true);
   });

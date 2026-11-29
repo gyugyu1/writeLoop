@@ -14,7 +14,7 @@ export const HUD_ROUND_HEIGHT = 55;
 const FACE = 50;
 const PRESS_DROP = 3;
 /** 버튼과 아래 이름까지 한 칸의 높이(세로줄 간격 계산용) */
-export const HUD_ROUND_SLOT_HEIGHT = HUD_ROUND_HEIGHT + 18;
+export const HUD_ROUND_SLOT_HEIGHT = HUD_ROUND_HEIGHT + 21;
 
 interface HudRoundButtonProps {
   label: string;
@@ -68,7 +68,7 @@ export default function HudRoundButton({ label, icon, active, onPress, testID }:
 }
 
 const styles = StyleSheet.create({
-  root: { width: HUD_ROUND_WIDTH + 6, alignItems: "center", gap: 2 },
+  root: { width: HUD_ROUND_WIDTH + 6, alignItems: "center", gap: 5 },
   plate: { width: HUD_ROUND_WIDTH, height: HUD_ROUND_HEIGHT },
   art: { position: "absolute", left: 0, top: 0, width: HUD_ROUND_WIDTH, height: HUD_ROUND_HEIGHT },
   lip: {

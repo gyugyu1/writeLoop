@@ -241,7 +241,7 @@ const HUD_ICONS = {
 } as const satisfies Record<string, HangingSignItem<string>["icon"]>;
 /** 둥근 버튼 줄: 화면 오른쪽 여백, 버튼 사이 간격, 메뉴 판 폭. */
 const HUD_COLUMN_RIGHT = 12;
-const HUD_COLUMN_GAP = 4;
+const HUD_COLUMN_GAP = 12;
 const HUD_MENU_WIDTH = 228;
 /** 메뉴 판 오른쪽 끝: 둥근 버튼 줄 왼쪽에서 꼬리만큼 띄운다. */
 const HUD_MENU_RIGHT = HUD_COLUMN_RIGHT + HUD_ROUND_WIDTH + 6 + 12;

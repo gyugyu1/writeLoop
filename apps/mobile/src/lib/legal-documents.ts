@@ -1,17 +1,53 @@
-export type LegalDocumentId = "privacy-policy" | "privacy-consent";
+import { WRITELOOP_SANS_LICENSE_TEXT, licenseParagraphs } from "./open-source-notices";
+
+export type LegalDocumentId = "privacy-policy" | "privacy-consent" | "open-source-licenses";
 
 type LegalDocumentSection = {
   title: string;
   paragraphs?: string[];
   bullets?: string[];
+  /** 라이선스 원문처럼 길게 옮겨 놓은 글이면 작은 글자로 보인다 */
+  fine?: boolean;
 };
 
 export type LegalDocument = {
   id: LegalDocumentId;
   title: string;
   subtitle: string;
-  effectiveDate: string;
+  /** 시행일. 고지 문서(오픈소스 라이선스)는 없다 */
+  effectiveDate?: string;
   sections: LegalDocumentSection[];
+};
+
+// 앱에 들어 있는 제3자 글꼴·모델의 고지. 출처는 assets/fonts/OFL-WriteLoopSans.txt, assets/models/CREDITS.md에 적힌 것만 옮긴다
+const OPEN_SOURCE_LICENSES: LegalDocument = {
+  id: "open-source-licenses",
+  title: "오픈소스 라이선스",
+  subtitle: "라이트루프 앱에 들어 있는 다른 사람이 만든 글꼴과 3D 모델의 저작권과 라이선스입니다.",
+  sections: [
+    {
+      title: "앱 글꼴: WriteLoop Sans",
+      paragraphs: [
+        "앱의 글자는 Pretendard 1.3.9(Copyright (c) 2021, Kil Hyung-jin, https://github.com/orioncactus/pretendard)를 고쳐 만든 WriteLoop Sans로 보입니다.",
+        "앱에 쓰는 글자와 굵기 셋(Medium, Bold, ExtraBold)만 남기고, 예약된 글꼴 이름 Pretendard를 쓰지 않도록 이름을 바꿨습니다. 원본과 같은 SIL Open Font License 1.1을 따르며, 전문은 아래에 있습니다.",
+        "Pretendard의 라틴 글자는 Inter(Rasmus Andersson), 한글은 Noto Sans CJK(Source Han Sans)에서 왔고, 둘 다 SIL Open Font License 1.1을 따릅니다."
+      ]
+    },
+    {
+      title: "3D 모델과 동작",
+      bullets: [
+        "방의 가구 일부: Kenney Furniture Kit 2.0(https://kenney.nl/assets/furniture-kit), CC0 1.0",
+        "마을의 바위와 길: Kenney Fantasy Town Kit 2.0(https://kenney.nl/assets/fantasy-town-kit), CC0 1.0",
+        "플레이어의 걷기·달리기 동작: Adobe Mixamo의 동작을 옮겨 다듬었고, Adobe Mixamo 이용 약관에 따라 씁니다.",
+        "그 밖의 캐릭터, 건물, 가구, 마을 소품 모델은 라이트루프가 만들었습니다."
+      ]
+    },
+    {
+      title: "WriteLoop Sans 라이선스 원문(SIL Open Font License 1.1)",
+      paragraphs: licenseParagraphs(WRITELOOP_SANS_LICENSE_TEXT),
+      fine: true
+    }
+  ]
 };
 
 const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
@@ -173,7 +209,8 @@ const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
         ]
       }
     ]
-  }
+  },
+  "open-source-licenses": OPEN_SOURCE_LICENSES
 };
 
 export function getLegalDocument(id?: string | string[] | null) {

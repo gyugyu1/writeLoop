@@ -75,7 +75,7 @@ flowchart TD
 | 도구 | 하는 일 |
 |---|---|
 | 훅(`.claude/hooks/writeloop_guard.py`) | 공유된 마이그레이션 수정, 자동 DDL 설정, 엔티티를 바꾸고 마이그레이션을 빠뜨린 경우를 막는다 |
-| 권한 설정(`.claude/settings.json`) | push는 승인을 받고, 비밀 파일은 읽지 못한다 |
+| 권한 설정(`.claude/settings.json`) | push는 허락 요청 없이 실행된다(사용자가 "푸시해"라고 할 때만 하는 것은 CLAUDE.md 규칙). 비밀 파일은 읽지 못한다 |
 | `scripts/dev/work.sh run` | 기준 커밋부터 바뀐 경로로 확인(테스트, 빌드, 마이그레이션 확인, 문법 검사)을 골라 돌리고 `private/runs/` 아래에 기록한다. `new`, `next`, `diff`는 지침 검토 자료를 만들 때만 쓴다 |
 | `scripts/dev/ensure-docker.sh` | Docker가 꺼져 있으면 켠다. 실행 도구와 확인 스크립트가 알아서 부른다 |
 | CI(`.github/workflows/ci.yml`) | push 뒤 테스트(실제 DB 통합 테스트 포함), 빌드, 마이그레이션 확인, 문법 검사를 돌리고, 모두 통과해야 운영에 배포한다. 마지막 배포 뒤로 개발 도구·채점 규칙·모바일·문서만 바뀌었으면 배포는 건너뛴다 |

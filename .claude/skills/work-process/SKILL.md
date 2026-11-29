@@ -96,7 +96,10 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
 ## 하위 작업 에이전트로 나눠 하기
 
 - 서로 기대지 않는 일(백엔드와 화면, 따로 떨어진 기능, 애셋 제작, 앞 작업의 검토)은 Paseo의 에이전트 여럿으로 동시에 한다. 같은 파일을 고치거나 한쪽 결과를 다른 쪽이 써야 하면 차례로 한다. 나누고 합치는 수고가 아끼는 시간보다 크면 메인 세션이 혼자 한다.
-- 같은 저장소를 동시에 고치는 에이전트에는 작업 사본(`git worktree`)을 따로 준다. 작업 사본에는 `private/`와 `node_modules`가 없다. `node_modules`는 저장소의 것을 junction으로 잇고, 사본을 지울 때는 junction을 먼저 지운 뒤 `git worktree remove`를 한다.
+- 같은 저장소를 동시에 고치는 에이전트에는 작업 사본(`git worktree`)을 따로 준다. 작업 사본에는 `private/`와 `node_modules`가 없다. `node_modules`는 저장소의 것을 junction으로 잇는다(사용자가 링크를 유지하기로 함 2026-11-29).
+  - 작업 사본을 지우기 전에는(`git worktree remove`, Paseo 워크스페이스 보관·삭제, 폴더 삭제 모두) 남은 junction이 없는지 먼저 확인하고 지운다. junction이 남은 채 지우면 링크를 따라 저장소의 `node_modules`까지 지워진다(2026-11-29, `C:\WriteLoop\apps\mobile\node_modules`의 패키지 180개가 지워짐).
+  - 찾기(PowerShell): `Get-ChildItem <사본> -Recurse -Depth 3 -Force -Attributes ReparsePoint | Where-Object { $_.FullName -notmatch '\\node_modules\\.+' }`
+  - 링크만 지우기: `cmd /c rmdir <링크 경로>`(대상 폴더는 남는다). 다 지운 뒤 다시 찾아 아무것도 없을 때 사본을 지운다.
 - 넘기는 것: 명세의 절대경로와 맡을 범위, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, 이 스킬, `code-rules`), 커밋은 하되 push하지 않는다는 것.
 - 명세는 메인 세션만 고친다. 하위 작업 에이전트는 명세에 적을 것(정한 기술 결정, 가정)을 보고로 돌려주고, 메인 세션이 옮겨 적는다.
 - 하위 작업 에이전트의 결과는 완료 보고만 믿지 않고, 메인 세션이 변경분을 읽고 확인을 돌린 뒤 합친다. 일반 작업이면 합친 뒤 독립 검토를 받는다.

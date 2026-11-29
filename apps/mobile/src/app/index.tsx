@@ -20,6 +20,8 @@ import {
 import type { LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type LobbyMenuId } from "@/components/lobby3d/lobby3d-screen";
 import type { MarkId } from "@/lib/lobby3d/engine";
+import { setShopOwner } from "@/lib/lobby3d/shop";
+import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
 import { styles } from "@/components/home/home-styles";
 import {
   type HomeDiaryCalendarCell,
@@ -37,7 +39,7 @@ import { useHomeMonthCalendar } from "@/components/home/use-home-month-calendar"
 import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
 import { useLobbyLayout } from "@/components/home/use-lobby-layout";
 import { useLobbyTutorial } from "@/components/home/use-lobby-tutorial";
-import { getLoopPoints, getWardrobe, orderClothingShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
+import { getFurnitureShop, getLoopPoints, getWardrobe, orderClothingShop, orderFurnitureShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
 import { playSfx } from "@/lib/audio/sfx";
 import { refreshItemCatalog } from "@/lib/item-catalog";
 import { useItemCatalog } from "@/lib/item-catalog-store";
@@ -195,6 +197,28 @@ export default function HomeScreen() {
       setLobbyOwned(result.wardrobe.items.map((item) => item.type));
     }
   }, []);
+  // 가구점 진열·장바구니는 계정마다 다르다: 주인 계정이 바뀌면 처음 진열로 되돌린다(다음에 마을·가구점에 가면 새 계정의 진열을 받는다).
+  // 주인은 화면 밖(shop.ts)에 있어, 같은 계정으로 탭을 오가 홈이 다시 그려져도 장바구니가 남는다
+  const furnitureUserRef = useRef(homeUserId);
+  furnitureUserRef.current = homeUserId;
+  useEffect(() => {
+    setShopOwner(homeUserId);
+  }, [homeUserId]);
+  // 가구점 계산대 구매: 서버에 주문하고 잔액·배치(보관함에 더한 가구)를 응답으로 맞춘다. 주문 뒤 진열을 로비에 돌려준다(실패하면 로비가 서버 안내를 보인다).
+  // 응답이 오기 전에 계정이 바뀌었으면(이 홈이 빠진 뒤 로그아웃한 것까지: 세션이 정한 저장소 주인으로 본다) 그 잔액·배치를 적용하지 않는다
+  const handleFurnitureOrder = useCallback(
+    async (items: { type: string; price: number }[]) => {
+      const orderedBy = furnitureUserRef.current;
+      const orderedScope = activeStorageOwnerScopeNow();
+      const result = await orderFurnitureShop(items);
+      if (furnitureUserRef.current !== orderedBy || activeStorageOwnerScopeNow() !== orderedScope) return null;
+      loopBalanceRequest.current += 1;
+      setLoopBalance(result.balance);
+      if (result.layout) applyLobbyLayoutForHome(result.layout);
+      return result.shop;
+    },
+    [applyLobbyLayoutForHome]
+  );
   const handleShopBalance = useCallback((balance: number) => {
     loopBalanceRequest.current += 1;
     setLoopBalance(balance);
@@ -558,6 +582,8 @@ export default function HomeScreen() {
           ownedItems={lobbyOwned}
           onSaveLook={handleSaveLook}
           onClothingOrder={handleClothingOrder}
+          onFurnitureShopLoad={getFurnitureShop}
+          onFurnitureOrder={handleFurnitureOrder}
         />
       </View>
       {isEditingLobby ? null : <MobileNavBar activeTab="home" />}

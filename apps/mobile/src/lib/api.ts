@@ -9,6 +9,9 @@ import { parseLobbyLayoutPayload, toLobbyLayoutPayload } from "./lobby3d/lobby-l
 import { normalizeDailyDifficulty } from "./practice";
 import type {
   ClothingShopOrderResult,
+  FurnitureShop,
+  FurnitureShopOrderResult,
+  FurnitureShopSlot,
   AdminPrompt,
   AdminPromptHint,
   AdminPromptHintRequest,
@@ -1760,6 +1763,59 @@ export async function orderClothingShop(items: { type: string; price: number }[]
   const wardrobe = payload.wardrobe && typeof payload.wardrobe === "object" && !Array.isArray(payload.wardrobe) ? (payload.wardrobe as Wardrobe) : null;
   const bought = Array.isArray(payload.items) ? (payload.items as { type: string; price: number }[]) : [];
   return { items: bought, total: Number(payload.total) || 0, balance: Number(payload.balance) || 0, wardrobe };
+}
+
+/** 진열 응답을 읽는다: 진열대마다 {type, price} 또는 null. 모양이 맞지 않으면 null. */
+function parseFurnitureShop(value: unknown): FurnitureShop | null {
+  if (!value || typeof value !== "object" || !Array.isArray((value as { slots?: unknown }).slots)) return null;
+  const slots: (FurnitureShopSlot | null)[] = [];
+  for (const slot of (value as { slots: unknown[] }).slots) {
+    if (slot === null) {
+      slots.push(null);
+      continue;
+    }
+    const { type, price } = (slot ?? {}) as { type?: unknown; price?: unknown };
+    if (typeof type !== "string" || typeof price !== "number") return null;
+    slots.push({ type, price });
+  }
+  return { slots };
+}
+
+/** 마을 가구점 진열(로그인하지 않아도 본다. 로그인했으면 이미 가진 가구가 빠진다). */
+export async function getFurnitureShop(): Promise<FurnitureShop> {
+  const response = await apiFetch("/api/furniture-shop");
+  if (!response.ok) {
+    throw await parseApiError(response, "가구점 진열을 불러오지 못했어요");
+  }
+  const shop = parseFurnitureShop(await response.json());
+  if (!shop) throw new Error("가구점 진열을 불러오지 못했어요");
+  return shop;
+}
+
+/**
+ * 가구점 계산대 주문(장바구니를 한 번에). price는 화면에 보인 가구점 가격이다.
+ * 성공하면 룹은 이미 쓰였으므로, 배치·진열을 읽지 못해도 던지지 않고 null로 돌려준다.
+ */
+export async function orderFurnitureShop(items: { type: string; price: number }[]): Promise<FurnitureShopOrderResult> {
+  const response = await apiFetch("/api/furniture-shop/orders", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ items })
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, "사지 못했어요. 다시 시도해 주세요");
+  }
+  const payload = (await response.json()) as { items?: unknown; total?: unknown; balance?: unknown; layout?: unknown; shop?: unknown };
+  const bought = Array.isArray(payload.items) ? (payload.items as { type: string; price: number; itemId: string }[]) : [];
+  return {
+    items: bought,
+    total: Number(payload.total) || 0,
+    balance: Number(payload.balance) || 0,
+    layout: parseLobbyLayoutPayload(payload.layout),
+    shop: parseFurnitureShop(payload.shop)
+  };
 }
 
 export async function getTodayWritingStatus(): Promise<TodayWritingStatus | null> {

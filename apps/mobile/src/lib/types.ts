@@ -465,6 +465,26 @@ export interface ClothingShopOrderResult {
   wardrobe: Wardrobe | null;
 }
 
+/** GET /api/furniture-shop의 진열대 하나: 가구 종류와 가구점 가격. */
+export interface FurnitureShopSlot {
+  type: string;
+  price: number;
+}
+
+/** GET /api/furniture-shop: 진열대마다(가구점 슬롯 순서) 그 계정에 보이는 가구. 놓을 가구가 없는 진열대는 null이다. */
+export interface FurnitureShop {
+  slots: (FurnitureShopSlot | null)[];
+}
+
+/** POST /api/furniture-shop/orders 결과: 산 가구(보관함에 더한 id), 합계, 주문 뒤 잔액, 주문 뒤 배치(읽지 못했으면 null), 주문 뒤 진열(읽지 못했으면 null). */
+export interface FurnitureShopOrderResult {
+  items: { type: string; price: number; itemId: string }[];
+  total: number;
+  balance: number;
+  layout: LobbyLayout | null;
+  shop: FurnitureShop | null;
+}
+
 /** 라룹이 착용 부위(캐릭터 꾸미기). 부위마다 한 번에 하나만 입는다. */
 export type WardrobeSlot = "hat" | "top" | "bottom" | "shoes" | "face" | "back" | "accessory";
 

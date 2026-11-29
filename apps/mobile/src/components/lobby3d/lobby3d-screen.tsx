@@ -49,15 +49,24 @@ import {
   SHOP_NODES,
   SHOP_SLOTS,
   SHOP_SPAWN_HEADING,
-  SHOP_SWAP_FAILED,
-  onShopSwapFailed,
+  addSlotToFurnitureCart,
+  beginShopLoad,
+  furnitureCart,
+  invalidateShopLoads,
+  isLatestShopLoad,
+  isShopStockFromServer,
+  shopOwnerGeneration,
+  removeFromFurnitureCart,
+  resetShopDisplay,
   setShopSlotVacant,
+  setShopStock,
   shopSlotIndex,
   shopVacancy,
+  subscribeFurnitureCart,
   subscribeShopVacancy
 } from "@/lib/lobby3d/shop";
 import { retryShopFiles } from "@/lib/lobby3d/shop-files";
-import ShopDisplaySheet from "@/components/lobby3d/shop-display-sheet";
+import FurnitureCartSheet from "@/components/lobby3d/furniture-cart-sheet";
 import ClothingProductSheet, { clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
 import ClothingFittingSheet, { fittingItemId, outfitPieces, ownsWearable } from "@/components/lobby3d/clothing-fitting-sheet";
 import ClothingCartSheet from "@/components/lobby3d/clothing-cart-sheet";
@@ -75,7 +84,7 @@ import {
   subscribeClothingDisplay
 } from "@/lib/lobby3d/clothing-stock";
 import { DEFAULT_LOOK, EXTRA_WEAR_SLOTS, NO_LOOK, NO_WEAR, WEAR_SLOTS, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook, type WearState } from "@/lib/lobby3d/wear";
-import type { WardrobeSlot } from "@/lib/types";
+import type { FurnitureShop, WardrobeSlot } from "@/lib/types";
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import { LobbyEditor } from "@/lib/lobby3d/lobby-edit";
 import { catalogItem, useItemCatalog } from "@/lib/item-catalog-store";
@@ -113,6 +122,8 @@ const ALL_PLACE_IDS: readonly PlaceId[] = [...ROOM_MARK_IDS, ...VILLAGE_MARK_IDS
 const TRAVEL_FADE_MS = 300;
 const VILLAGE_LOADING = "마을로 나가는 중…";
 const SHOP_LOADING = "가구점에 들어가는 중…";
+/** 가구점에서 산 뒤 버들의 말. */
+const SHOPKEEPER_THANKS = "고마워! 예쁘게 꾸며 보렴.";
 /** 마을·가구점 모델을 이만큼 넘게 기다릴 때만 "…중"을 보인다(이미 읽었으면 바로 떠서 보이지 않는다. 어두워진 뒤 0.15초라 누른 뒤 약 0.45초). */
 const VILLAGE_LOADING_DELAY_MS = 150;
 const VILLAGE_FAILED = "마을을 불러오지 못했어요. 잠시 뒤 다시 나가 주세요";
@@ -526,6 +537,13 @@ export interface Lobby3dScreenProps {
   onSaveLook?: (look: WearLook) => Promise<void>;
   /** 홈: 옷집 계산대 구매(장바구니를 한 번에 서버에 주문하고 잔액·옷장을 맞춘다). 실패하면 서버 안내 글로 거부. 개발 화면은 주지 않는다. */
   onClothingOrder?: (items: { type: string; price: number }[]) => Promise<void>;
+  /** 홈: 가구점 진열을 서버에서 받는다(마을에 나갈 때·가구점에 들어갈 때). 개발 화면은 주지 않는다(처음 진열을 가격 없이 보인다). */
+  onFurnitureShopLoad?: () => Promise<FurnitureShop>;
+  /**
+   * 홈: 가구점 계산대 구매(장바구니를 한 번에 서버에 주문하고 잔액·배치를 맞춘다). 주문 뒤 진열(읽지 못했으면 null)을 돌려준다.
+   * 실패하면 서버 안내 글로 거부. 개발 화면은 주지 않는다.
+   */
+  onFurnitureOrder?: (items: { type: string; price: number }[]) => Promise<FurnitureShop | null>;
 }
 
 /** 꾸미기 보관함 줄의 가구 한 칸: 가구 모양 그림(없으면 이름 첫 글자)과 이름. 보관함은 가구 하나마다 한 칸이다. */
@@ -574,7 +592,9 @@ export default function Lobby3dScreen({
   signedIn = true,
   ownedItems = null,
   onSaveLook,
-  onClothingOrder
+  onClothingOrder,
+  onFurnitureShopLoad,
+  onFurnitureOrder
 }: Lobby3dScreenProps = {}) {
   // 옷장 말풍선(로그인 안내인지)은 그리기 전에 맞춘다
   setClosetSignedIn(signedIn);
@@ -641,8 +661,6 @@ export default function Lobby3dScreen({
     loadingTimer.current = null;
     setLoadingText(null);
   };
-  // 가구점 진열대의 진열 목록 시트(연 진열대 번호 0~2, 닫혀 있으면 null). 연 동안 로비를 누르지 못한다
-  const [displaySlot, setDisplaySlot] = useState<number | null>(null);
   // 옷집: 선택한 진열 상품(이름표·명패), 연 상품 창, 상품을 누르고 걸어가는 중인 상품
   // 진열대 앞 상호작용 칸의 상품(= 선택한 상품: 이름표·명패). 멈춰 서 있을 때 누른 상품(멀어질 때까지) 또는 가장 가까운 상품
   const [clothingSelected, setClothingSelected] = useState<string | null>(null);
@@ -653,7 +671,7 @@ export default function Lobby3dScreen({
   const [curtainFloor, setCurtainFloor] = useState<ClothingFloor | null>(null);
   // 피팅 회전판 안내(들어갈 때마다 보이고, 한 번 돌리면 사라진다)
   const [rotateHint, setRotateHint] = useState(false);
-  // 옷집 계산대 장바구니 창과 주문 중
+  // 옷집·가구점 계산대 장바구니 창(지금 구역의 창이 뜬다)과 주문 중. 연 동안 로비를 누르지 못한다
   const [cartOpen, setCartOpen] = useState(false);
   const [buying, setBuying] = useState(false);
   const cartOpenRef = useRef(false);
@@ -663,8 +681,7 @@ export default function Lobby3dScreen({
   const ownedSet = useMemo(() => new Set(devPanel ? [] : ownedItems ?? []), [devPanel, ownedItems]);
   const clothingDisplayedNow = useSyncExternalStore(subscribeClothingDisplay, clothingDisplayed, clothingDisplayed);
   const clothingCartNow = useSyncExternalStore(subscribeClothingCart, clothingCart, clothingCart);
-  const displayOpenRef = useRef(false);
-  displayOpenRef.current = displaySlot !== null;
+  const furnitureCartNow = useSyncExternalStore(subscribeFurnitureCart, furnitureCart, furnitureCart);
   useEffect(
     () => () => {
       if (loadingTimer.current) clearTimeout(loadingTimer.current);
@@ -699,6 +716,28 @@ export default function Lobby3dScreen({
   useEffect(() => () => setVillageBgmArea(null, "day"), []);
   // 효과음(문·계단·커튼) 플레이어는 로비가 닫히면 놓는다
   useEffect(() => () => releaseSfx(), []);
+  // 가구점 진열: 마을에 나갈 때(미리 받기)와 가구점에 들어갈 때 서버에서 받는다. 가장 나중 요청의 응답만 쓴다(차례는 화면 밖 shop.ts에 있어,
+  // 앞 로비 화면·앞 계정의 요청, 구매 전에 보낸 요청의 응답은 버린다). 받지 못하면 처음 진열(가격 없음, 살 수 없음)로 되돌린다.
+  // 개발 화면(받는 함수 없음)은 처음 진열을 쓴다
+  const loadShop = useCallback(() => {
+    if (!onFurnitureShopLoad) {
+      if (isShopStockFromServer()) resetShopDisplay();
+      return;
+    }
+    const request = beginShopLoad();
+    onFurnitureShopLoad()
+      .then((shop) => {
+        if (isLatestShopLoad(request)) setShopStock(shop.slots);
+      })
+      .catch(() => {
+        if (isLatestShopLoad(request)) resetShopDisplay();
+      });
+  }, [onFurnitureShopLoad]);
+  useEffect(() => {
+    if (area === "village" || area === "shop") loadShop();
+  }, [area, loadShop]);
+  // 로비 화면이 빠지면(탭을 오감) 이 화면이 보낸 진열 요청의 응답을 버린다(늦은 실패가 장바구니를 비우지 않게)
+  useEffect(() => () => invalidateShopLoads(), []);
   // 옷집: 층을 옮기거나 나가면 선택한 상품과 상품 창, 걸어가던 상품을 잊는다
   useEffect(() => {
     setClothingSelected(null);
@@ -815,12 +854,13 @@ export default function Lobby3dScreen({
   // 꾸미기 '완료'로 저장한 배치는 3D를 다시 짓지 않는다(keepScene). 꾸미던 3D가 이미 그 배치로 그려져 있어, 3D 그리기가 가구 자리·이름표만 맞춘다.
   const [layoutKey, setLayoutKey] = useState(0);
   const applyLayout = useCallback(
-    (received: LobbyLayout, keepScene = false) => {
+    (received: LobbyLayout, keepScene = false, storedOnly = false) => {
       // 붙박이(창문)는 늘 제자리다(다른 자리로 저장된 옛 배치를 받아도 제자리에 둔다)
       const next = withFixedPlacements(received);
       if (sameLobbyLayout(next, activeLobbyLayout())) return;
       applyLobbyLayout(next);
-      sim.relayout(Date.now());
+      // 보관함만 바뀌었으면(구매로 보관함에 가구가 더해짐) 방 자리가 그대로라 라룹이·버들의 동작을 멈추지 않는다
+      if (!storedOnly) sim.relayout(Date.now());
       syncView();
       if (!keepScene) setLayoutKey((key) => key + 1);
     },
@@ -830,7 +870,8 @@ export default function Lobby3dScreen({
     if (!layout || editing) return;
     // 보관함만 바뀐 배치(예: 홈쇼핑 주문으로 보관함에 가구가 더해짐)는 3D를 다시 짓지 않는다. 보관함 가구는 꺼낼 때 3D를 붙인다
     const current = activeLobbyLayout();
-    applyLayout(layout, sameLobbyLayout({ ...layout, stored: storedItems(current) }, current));
+    const storedOnly = sameLobbyLayout({ ...layout, stored: storedItems(current) }, current);
+    applyLayout(layout, storedOnly, storedOnly);
   }, [layout, editing, applyLayout]);
   // 3D 방은 처음 지을 배치가 정해진 뒤 그린다. 정해진 배치를 먼저 적용하고(위 효과) 다음 그리기에서 짓게 해, 기본 배치로 먼저 짓지 않는다
   const [roomReady, setRoomReady] = useState(layoutReady);
@@ -884,7 +925,6 @@ export default function Lobby3dScreen({
   }, []);
 
   // 가구점 진열 교체에 실패하면(목록에 없음·받기/읽기 실패·크기 초과) 안내한다(3D 그리기가 진열을 이전 상품으로 되돌린다)
-  useEffect(() => onShopSwapFailed(() => showToast(SHOP_SWAP_FAILED)), [showToast]);
 
   // 화면에 들어오면 손을 한 번 흔든다. "동작 줄이기"는 큰 동작만 막는다.
   useEffect(() => {
@@ -1305,7 +1345,7 @@ export default function Lobby3dScreen({
       }
       // 시트를 연 동안에는 로비를 누르지 못한다. 막는 중에 누른 것이 남지 않게 지금 누르기도 거둔다.
       // 시트를 연 동안과 '들어가기' 동작을 하는 동안에는 로비를 누르지 못한다
-      if (inputBlockedRef.current || sim.scene || travelingRef.current || displayOpenRef.current || fittingRef.current || cartOpenRef.current) {
+      if (inputBlockedRef.current || sim.scene || travelingRef.current || fittingRef.current || cartOpenRef.current) {
         if (phase !== "move") sim.pointerCancel();
         return;
       }
@@ -1435,7 +1475,7 @@ export default function Lobby3dScreen({
     };
     // 마을·가구점에 있으면 방으로 돌아온 뒤(어두워졌다 밝아진 뒤) 꾸미기를 연다
     if (areaRef.current !== "room") {
-      setDisplaySlot(null);
+      setCartOpen(false);
       travelRef.current("room", place);
     }
     else place();
@@ -1515,6 +1555,40 @@ export default function Lobby3dScreen({
         else void onSaveLook(saved).catch(() => showToast("산 옷을 입혀 두지 못했어요. 옷장에서 입어 주세요"));
       })
       .catch((error: unknown) => showToast(error instanceof Error && error.message ? error.message : "사지 못했어요. 다시 시도해 주세요"))
+      .finally(() => setBuying(false));
+  };
+  /**
+   * 가구점 계산대 '구매': 홈이 서버에 주문한다. 성공하면 장바구니를 비우고 창을 닫고, 주문 뒤 진열(산 가구는 빠진다)을 적용하고,
+   * 버들이 고맙다고 말한다. 실패하면 서버 안내를 보이고 장바구니·창은 둔다.
+   */
+  const buyFurniture = (items: { type: string; price: number }[]) => {
+    if (buying || items.length === 0) return;
+    if (!onFurnitureOrder) {
+      showToast("홈 화면에서 살 수 있어요");
+      return;
+    }
+    setBuying(true);
+    // 응답이 오기 전에 계정이 바뀌었으면(진열·장바구니는 이미 새 계정 것) 이 주문의 결과를 아무것도 적용하지 않는다
+    const orderedBy = shopOwnerGeneration();
+    onFurnitureOrder(items)
+      .then((shop) => {
+        if (shopOwnerGeneration() !== orderedBy) return;
+        // 산 가구만 뺀다(주문을 기다리는 동안 새로 담은 가구는 남긴다)
+        for (const item of items) removeFromFurnitureCart(item.type);
+        // 구매 전에 보낸 진열 응답은 버리고 주문 뒤 진열을 쓴다(읽지 못했으면 다시 받는다)
+        if (shop) {
+          invalidateShopLoads();
+          setShopStock(shop.slots);
+        } else loadShop();
+        setCartOpen(false);
+        showToast(`가구 ${items.length}개를 샀어요. 방 보관함에 넣었어요`);
+        sim.greetShopkeeper(Date.now(), SHOPKEEPER_THANKS);
+        syncView();
+      })
+      .catch((error: unknown) => {
+        if (shopOwnerGeneration() !== orderedBy) return;
+        showToast(error instanceof Error && error.message ? error.message : "사지 못했어요. 다시 시도해 주세요");
+      })
       .finally(() => setBuying(false));
   };
   /**
@@ -1625,17 +1699,21 @@ export default function Lobby3dScreen({
       }
       return;
     }
-    // 계산대의 '인사하기': 라룹이가 손을 흔들고 버들 머리 위에 인사 말풍선이 뜬다
+    // 가구점 계산대: 로그인했으면 '계산하기'(장바구니 창), 손님이면 '인사하기'(라룹이가 손을 흔들고 버들 머리 위에 인사 말풍선이 뜬다)
     if (id === "shopCounter") {
+      if (signedIn) {
+        sim.pointerCancel();
+        setCartOpen(true);
+        return;
+      }
       sim.greetShopkeeper(Date.now());
       syncView();
       return;
     }
-    // 진열대의 '바꾸기': 그 진열대의 진열 목록 시트를 연다
+    // 진열대의 '담기': 그 진열대 상품을 장바구니에 담는다(담을 수 있을 때만 버튼이 있다)
     const slot = shopSlotIndex(id);
     if (slot >= 0) {
-      sim.pointerCancel();
-      setDisplaySlot(slot);
+      if (addSlotToFurnitureCart(slot)) showToast("장바구니에 담았어요");
       return;
     }
     // 장소마다 동작(생각하기·의자에 앉기·책 꺼내기)을 한 뒤 들어간다. 동작이 없거나 "동작 줄이기"면 바로 들어간다
@@ -1826,10 +1904,15 @@ export default function Lobby3dScreen({
                 <Text style={styles.decorText}>홈쇼핑</Text>
               </Pressable>
             ) : null}
-            {/* 옷집 안에서는 장바구니에 담은 개수(0이면 숨김) */}
+            {/* 옷집·가구점 안에서는 그 가게 장바구니에 담은 개수(0이면 숨김) */}
             {clothingFloorOf(area) && clothingCartNow.length > 0 ? (
               <View style={styles.chip} accessibilityLabel={`장바구니 ${clothingCartNow.length}`}>
                 <Text style={styles.chipText}>장바구니 {clothingCartNow.length}</Text>
+              </View>
+            ) : null}
+            {area === "shop" && furnitureCartNow.length > 0 ? (
+              <View style={styles.chip} accessibilityLabel={`장바구니 ${furnitureCartNow.length}`}>
+                <Text style={styles.chipText}>장바구니 {furnitureCartNow.length}</Text>
               </View>
             ) : null}
             {onSaveLayout && onOpenShop && area === "room" && shopBalance !== null ? (
@@ -2163,8 +2246,13 @@ export default function Lobby3dScreen({
           </View>
         ) : null}
       </Animated.View>
-      {/* 가구점 진열대의 진열 목록. 고르면 그 진열대만 바뀌고 닫힌다 */}
-      <ShopDisplaySheet slot={displaySlot} onClose={() => setDisplaySlot(null)} />
+      <FurnitureCartSheet
+        visible={cartOpen && area === "shop"}
+        balance={shopBalance}
+        buying={buying}
+        onClose={() => setCartOpen(false)}
+        onBuy={buyFurniture}
+      />
       <ClothingCartSheet
         visible={cartOpen && clothingFloorOf(area) !== null}
         worn={wornToBuy}

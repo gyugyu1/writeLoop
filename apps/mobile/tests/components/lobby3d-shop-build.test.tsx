@@ -5,6 +5,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { putShopSlot } from "../__fixtures__/shop-slot";
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -186,7 +187,7 @@ describe("가구점 장면 짓기", () => {
     const built = withTextures(buildShop(interior, keeper, products, kit()));
     built.setStock(shop.shopDisplay());
     const before = [...built.slotItems];
-    shop.setShopDisplay(3, "catPostDesk");
+    putShopSlot(3, "catPostDesk");
     expect(built.setStock(shop.shopDisplay())).toEqual([3]);
     before.forEach((item, i) => {
       if (i !== 3) expect(built.slotItems[i]).toBe(item);
@@ -208,7 +209,7 @@ describe("가구점 장면 짓기", () => {
     expect(built.canPlace(1, "catPostDesk")).toBe("no-model");
     // 01(장화 화분) 자리에 아직 받지 않은 구름 책상으로 바꾸면 그대로 둔다
     const planter = built.slotItems[0];
-    shop.setShopDisplay(0, "cloudDesk");
+    putShopSlot(0, "cloudDesk");
     expect(built.setStock(shop.shopDisplay())).toEqual([]);
     expect(built.slotItems[0]).toBe(planter);
     expect(built.slotProducts[0]).toBe("rainbootPlanter");
@@ -226,7 +227,7 @@ describe("가구점 장면 짓기", () => {
     const k = kit();
     const first = buildShop(interior, keeper, products, k);
     first.setStock(shop.shopDisplay());
-    shop.setShopDisplay(0, "grandmasFloorBedding");
+    putShopSlot(0, "grandmasFloorBedding");
     first.setStock(shop.shopDisplay());
     first.dispose();
     expect(k.toonMaterials).toHaveLength(0);

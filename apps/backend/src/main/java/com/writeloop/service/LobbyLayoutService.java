@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 /**
@@ -122,16 +123,14 @@ public class LobbyLayoutService {
             loopPointService.lockAccount(userId);
         }
         requireOwned(userId, layout);
+        layout = withMissingOwnedStored(userId, layout);
         String layoutJson = writeJson(new StoredLayout(layout.items(), layout.stored()));
         lobbyLayoutRepository.upsert(userId, layout.version(), layoutJson, Instant.now());
         return layout;
     }
 
-    /** 치울 수 있는 종류마다 (방에 놓인 것 + 보관함) 개수가 가진 개수를 넘지 않아야 한다. */
-    private void requireOwned(Long userId, LobbyLayoutDto layout) {
-        if (furnitureOwnershipService == null) {
-            return;
-        }
+    /** 치울 수 있는 종류마다 (방에 놓인 것 + 보관함) 개수. */
+    private static Map<String, Integer> removableCounts(LobbyLayoutDto layout) {
         Map<String, Integer> counts = new HashMap<>();
         for (LobbyLayoutDto.Item item : layout.items()) {
             if (!KINDS.get(item.type()).place()) {
@@ -143,6 +142,72 @@ public class LobbyLayoutService {
                 counts.merge(item.type(), 1, Integer::sum);
             }
         }
+        return counts;
+    }
+
+    /**
+     * 산 가구(홈쇼핑·가구점 구매 기록)가 저장하려는 배치(방 + 보관함)에 빠져 있으면 산 때의 id 그대로 보관함 맨 뒤에 되돌려 둔다(종류 이름 순, 산 차례).
+     * 빠진 것은 그 id가 배치에 없고, 그 종류의 개수도 가진 개수보다 모자란 것이다(처음 배치 몫은 되돌리지 않는다. 저장한 배치 그대로).
+     * 가구를 버리는 기능이 없으므로 빠진 가구는 오래된 배치를 저장한 것이다(다른 기기에서 꾸미기를 연 뒤 이 기기에서 사거나, 보관함을 모르는 옛 앱이 저장함).
+     * 되돌리면 MAX_ITEMS개를 넘으면 저장하지 않고 409 LAYOUT_STALE이다(지금 저장된 배치를 둔다). 2026-11-29 사용자 결정 "저장 때 서버가 되돌림".
+     */
+    private LobbyLayoutDto withMissingOwnedStored(Long userId, LobbyLayoutDto layout) {
+        if (furnitureOwnershipService == null) {
+            return layout;
+        }
+        Map<String, Integer> counts = removableCounts(layout);
+        Map<String, Integer> owned = furnitureOwnershipService.ownedCounts(userId);
+        Map<String, List<String>> bought = furnitureOwnershipService.boughtItemIds(userId);
+        List<LobbyLayoutDto.StoredItem> stored = layout.stored() == null ? new ArrayList<>() : new ArrayList<>(layout.stored());
+        Set<String> ids = new HashSet<>();
+        layout.items().forEach(item -> ids.add(item.id()));
+        stored.forEach(item -> ids.add(item.id()));
+        List<LobbyLayoutDto.StoredItem> restored = new ArrayList<>();
+        // 구매 기록끼리 같은 id(예전 서버가 오래된 배치 저장 뒤 같은 id를 다시 줌)는 뒤의 것을 다른 구매로 본다
+        Set<String> recordIds = new HashSet<>();
+        for (Map.Entry<String, List<String>> entry : new TreeMap<>(bought).entrySet()) {
+            String type = entry.getKey();
+            FurnitureKind kind = KINDS.get(type);
+            if (kind == null || kind.place() || kind.fixed()) {
+                continue;
+            }
+            int room = owned.getOrDefault(type, 0) - counts.getOrDefault(type, 0);
+            for (String recordId : entry.getValue()) {
+                if (room <= 0) {
+                    break;
+                }
+                String itemId = recordId;
+                if (itemId == null || !recordIds.add(itemId)) {
+                    // id가 없거나 앞 구매 기록과 겹치면 배치에서 그 구매를 찾을 수 없다: 겹치지 않는 새 "종류-수" id로 되돌린다
+                    int number = 1;
+                    while (ids.contains(type + "-" + number)) {
+                        number++;
+                    }
+                    itemId = type + "-" + number;
+                } else if (ids.contains(itemId)) {
+                    continue;
+                }
+                ids.add(itemId);
+                restored.add(new LobbyLayoutDto.StoredItem(itemId, type));
+                room--;
+            }
+        }
+        if (restored.isEmpty()) {
+            return layout;
+        }
+        if (layout.items().size() + stored.size() + restored.size() > MAX_ITEMS) {
+            throw new ApiException(HttpStatus.CONFLICT, "LAYOUT_STALE", "다른 곳에서 바뀐 배치예요. 다시 불러온 뒤 꾸며 주세요.");
+        }
+        stored.addAll(restored);
+        return new LobbyLayoutDto(layout.version(), layout.items(), List.copyOf(stored));
+    }
+
+    /** 치울 수 있는 종류마다 (방에 놓인 것 + 보관함) 개수가 가진 개수를 넘지 않아야 한다. */
+    private void requireOwned(Long userId, LobbyLayoutDto layout) {
+        if (furnitureOwnershipService == null) {
+            return;
+        }
+        Map<String, Integer> counts = removableCounts(layout);
         Map<String, Integer> owned = furnitureOwnershipService.ownedCounts(userId);
         for (Map.Entry<String, Integer> count : counts.entrySet()) {
             if (count.getValue() > owned.getOrDefault(count.getKey(), 0)) {
@@ -161,26 +226,45 @@ public class LobbyLayoutService {
      * 배치가 이미 MAX_ITEMS개면 409 LAYOUT_FULL이다. 부르는 쪽의 트랜잭션 안에서 부른다(홈쇼핑 주문).
      */
     public AddedToStorage addToStorage(Long userId, String type) {
+        AddedAllToStorage added = addAllToStorage(userId, List.of(type));
+        return new AddedToStorage(added.layout(), added.itemIds().get(0));
+    }
+
+    /** 주문으로 보관함에 더한 가구 여럿: 그 뒤의 배치와 새 가구 id(types 순서). */
+    public record AddedAllToStorage(LobbyLayoutDto layout, List<String> itemIds) {
+    }
+
+    /**
+     * addToStorage와 같지만 가구 여럿(types 순서)을 한 번에 더해 한 번만 저장한다(가구점 장바구니 주문).
+     * 더한 뒤 배치가 MAX_ITEMS개를 넘으면 아무것도 저장하지 않고 409 LAYOUT_FULL이다.
+     * 저장 문장(upsert)이 영속성 컨텍스트를 비우므로, 한 주문에서 여러 번 부르지 않고 이것을 한 번 부른다.
+     */
+    public AddedAllToStorage addAllToStorage(Long userId, List<String> types) {
         LobbyLayoutDto current = getLayout(userId);
         if (current == null) {
             current = DEFAULT_LAYOUT;
         }
         List<LobbyLayoutDto.StoredItem> stored = current.stored() == null ? new ArrayList<>() : new ArrayList<>(current.stored());
-        if (current.items().size() + stored.size() >= MAX_ITEMS) {
+        if (current.items().size() + stored.size() + types.size() > MAX_ITEMS) {
             throw new ApiException(HttpStatus.CONFLICT, "LAYOUT_FULL", "가구는 40개까지 둘 수 있어요.");
         }
         Set<String> ids = new HashSet<>();
         current.items().forEach(item -> ids.add(item.id()));
         stored.forEach(item -> ids.add(item.id()));
-        int number = 1;
-        while (ids.contains(type + "-" + number)) {
-            number++;
+        List<String> itemIds = new ArrayList<>();
+        for (String type : types) {
+            int number = 1;
+            while (ids.contains(type + "-" + number)) {
+                number++;
+            }
+            String itemId = type + "-" + number;
+            ids.add(itemId);
+            itemIds.add(itemId);
+            stored.add(new LobbyLayoutDto.StoredItem(itemId, type));
         }
-        String itemId = type + "-" + number;
-        stored.add(new LobbyLayoutDto.StoredItem(itemId, type));
         LobbyLayoutDto next = new LobbyLayoutDto(SHAPE_VERSION, current.items(), List.copyOf(stored));
         lobbyLayoutRepository.upsert(userId, SHAPE_VERSION, writeJson(new StoredLayout(next.items(), next.stored())), Instant.now());
-        return new AddedToStorage(next, itemId);
+        return new AddedAllToStorage(next, List.copyOf(itemIds));
     }
 
     /** 배치 본문을 그 방(크기·걸 수 있는 벽) 기준으로 검사해 읽는다. 저장은 지금 방으로 검사한다. */

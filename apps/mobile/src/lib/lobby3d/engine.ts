@@ -12,8 +12,13 @@ import {
   SHOP_SOLID_CELLS,
   SHOPKEEPER_GREETING,
   SHOPKEEPER_GREETING_MS,
+  furnitureCart,
+  furnitureCartBlock,
+  isShopSlotMismatched,
+  isShopSlotVacant,
   shopDisplay,
   shopProduct,
+  shopSlotPrice,
   type ShopPlaceId
 } from "./shop";
 import {
@@ -174,7 +179,20 @@ function endsWithBatchim(word: string): boolean {
   return code >= 0 && code <= 11171 && code % 28 !== 0;
 }
 
-/** 가구점 진열대 장소(index 0~5). 말풍선은 지금 진열 상품 이름으로 만든다(진열을 바꾸면 바로 바뀐다). */
+/** 가구점 진열대 말풍선 글(진열·가격·장바구니·로그인에 따라). 서버 진열을 받기 전(가격 모름)에는 이름만 말한다. */
+export function shopSlotPrompt(index: number, signedIn: boolean): string {
+  const id = shopDisplay()[index];
+  if (!id || isShopSlotVacant(index) || isShopSlotMismatched(index)) return "다음 가구를 준비하고 있어.";
+  const name = shopProduct(id).name;
+  const head = `${name}${endsWithBatchim(name) ? "이야" : "야"}.`;
+  const price = shopSlotPrice(index);
+  if (price === null) return head;
+  if (!signedIn) return `${head} ${price}룹.\n로그인하면 살 수 있어`;
+  if (furnitureCart().includes(id)) return `${head} ${price}룹.\n장바구니에 담았어`;
+  return `${head} ${price}룹.\n장바구니에 담을까?`;
+}
+
+/** 가구점 진열대 장소(index 0~5). 말풍선은 지금 진열 상품 이름·가격으로 만들고, 담을 수 있을 때만 '담기' 버튼이 있다. */
 function slotMark(index: number): MarkInfo<ShopPlaceId> {
   const slot = SHOP_SLOTS[index];
   return {
@@ -183,13 +201,18 @@ function slotMark(index: number): MarkInfo<ShopPlaceId> {
     faceTo: slot.center,
     approach: [slot.approach],
     get prompt() {
-      const name = shopProduct(shopDisplay()[index]).name;
-      return `${name}${endsWithBatchim(name) ? "이야" : "야"}.\n다른 가구로 바꿔 볼까?`;
+      return shopSlotPrompt(index, closetSignedIn);
     },
-    buttonLabel: "바꾸기",
+    get buttonLabel() {
+      return closetSignedIn && furnitureCartBlock(index) === null ? "담기" : "";
+    },
     enterMessage: ""
   };
 }
+
+/** 가구점 계산대(버들) 말풍선(로그인했는지에 따라). 손님은 전처럼 버들에게 인사한다. */
+export const SHOP_CHECKOUT_PROMPT = { prompt: "계산할까?", buttonLabel: "계산하기" } as const;
+export const SHOP_GREET_PROMPT = { prompt: "버들에게 인사할까?", buttonLabel: "인사하기" } as const;
 
 /** 가구점 실내의 장소: 출입문, 버들(계산대), 진열대 여섯. */
 export const SHOP_MARKS: Record<ShopPlaceId, MarkInfo<ShopPlaceId>> = {
@@ -207,8 +230,7 @@ export const SHOP_MARKS: Record<ShopPlaceId, MarkInfo<ShopPlaceId>> = {
     label: "버들",
     faceTo: SHOP_NODES.checkoutNpc,
     approach: [SHOP_NODES.checkoutInteract],
-    prompt: "버들에게 인사할까?",
-    buttonLabel: "인사하기",
+    ...SHOP_CHECKOUT_PROMPT,
     enterMessage: ""
   },
   ...(Object.fromEntries(SHOP_SLOTS.map((_, i) => [`shopSlot${i + 1}`, slotMark(i)])) as Record<
@@ -290,8 +312,9 @@ let closetSignedIn = true;
 /** 옷장 말풍선을 로그인한 사용자용으로 할지(손님이면 false). 홈이 로그인 상태가 바뀔 때 알린다. */
 export function setClosetSignedIn(signedIn: boolean): void {
   closetSignedIn = signedIn;
-  // 옷집 계산대도 로그인했는지에 따라 안내가 다르다
+  // 옷집·가구점 계산대도 로그인했는지에 따라 안내가 다르다(가구점 진열대 말풍선은 그릴 때 closetSignedIn을 본다)
   Object.assign(CLOTHING_MARKS.clothingCheckout, signedIn ? CLOTHING_CHECKOUT_PROMPT : CLOTHING_CHECKOUT_GUEST_PROMPT);
+  Object.assign(SHOP_MARKS.shopCounter, signedIn ? SHOP_CHECKOUT_PROMPT : SHOP_GREET_PROMPT);
   for (const mark of closetMarks.values()) Object.assign(mark, signedIn ? CLOSET_PROMPT : CLOSET_GUEST_PROMPT);
 }
 
@@ -1205,6 +1228,8 @@ export class LobbySim {
   private greeting: string | null = null;
   /** 가구점 버들의 인사 말풍선이 보이는 끝 시각(밀리초). 이때까지 라룹이의 장소 말풍선은 거둔다. */
   private npcUntilMs = 0;
+  /** 버들 머리 위 말풍선 글(인사, 산 뒤 고맙다는 말). */
+  private npcLine: string = SHOPKEEPER_GREETING;
   /** 마지막으로 무언가 한 때(밀리초). 이때부터 SIT_AFTER_MS가 지나면 앉는다. null이면 다음 프레임에 지금으로 잡는다. */
   private idleSinceMs: number | null = null;
   /** 끌기를 마친 뒤 멈추면 장소 구역 안인지 본다. */
@@ -1257,7 +1282,8 @@ export class LobbySim {
    * 가구점 계산대에서 '인사하기': 라룹이가 멈춰 손을 흔들고("동작 줄이기"면 흔들지 않는다), 버들 머리 위에 인사 말풍선이 잠시 뜬다.
    * 그동안 라룹이의 장소 말풍선은 거둔다. 몇 번이든 다시 할 수 있다(누를 때마다 처음부터 다시 보인다).
    */
-  greetShopkeeper(nowMs: number): void {
+  greetShopkeeper(nowMs: number, line: string = SHOPKEEPER_GREETING): void {
+    this.npcLine = line;
     this.wake(nowMs);
     this.greeting = null;
     this.quipUntilMs = 0;
@@ -1714,7 +1740,7 @@ export class LobbySim {
     // 서 있으면 짧은 말 → 로비 인사 → 장소 안내 순서이고, 셋 다 없으면 말풍선이 없다(기본 말은 없앴다).
     // 장소에서 '들어가기'를 누른 뒤에는 말풍선을 거둔다
     // 버들이 인사하는 동안은 라룹이의 장소 말풍선을 거둔다
-    const npcText = nowMs < this.npcUntilMs ? SHOPKEEPER_GREETING : "";
+    const npcText = nowMs < this.npcUntilMs ? this.npcLine : "";
     const place = this.scene || npcText ? null : this.currentPlace();
     if (this.scene) bubbleText = "";
     else if (moving && !place) bubbleText = "";

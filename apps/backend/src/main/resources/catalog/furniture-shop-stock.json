@@ -1,0 +1,19 @@
+{
+  "_comment": "마을 가구점 진열: 진열대(앱 shop-layout.json의 슬롯 순서)마다 놓을 수 있는 가구 후보(앞에 적은 것부터)와 가구점 가격(룹). 계정마다 이미 가진 가구는 빼고 후보의 첫 가구를 놓는다. 남는 후보가 없으면 그 진열대는 빈다. 후보는 그 진열대 크기(safeRadius·maxHeight)에 들어가는 가구만 적는다. 가구점 가격은 아이템 목록(items.json)의 price와 따로다(홈쇼핑에서 팔지 않는다).",
+  "products": [
+    { "id": "rainbootPlanter", "price": 60 },
+    { "id": "catPostDesk", "price": 220 },
+    { "id": "stargazerBed", "price": 320 },
+    { "id": "walnutBed", "price": 320 },
+    { "id": "grandmasFloorBedding", "price": 200 },
+    { "id": "cloudDesk", "price": 220 }
+  ],
+  "slots": [
+    ["rainbootPlanter"],
+    ["catPostDesk"],
+    ["stargazerBed"],
+    ["walnutBed"],
+    ["grandmasFloorBedding"],
+    ["cloudDesk"]
+  ]
+}

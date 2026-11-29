@@ -1,9 +1,9 @@
-// 로비 효과음(문·계단·커튼). expo-audio는 가짜 플레이어로 대신한다.
+// 앱 효과음(문·계단·커튼·구매·룹 적립). expo-audio는 가짜 플레이어로 대신한다.
 import fs from "node:fs";
 import path from "node:path";
 
 import { APP_AUDIO_MODE } from "@/lib/audio/audio-mode";
-import { LOBBY_SFX_VOLUME, playLobbySfx, releaseLobbySfx, resetLobbySfxForTest, travelSfx } from "@/lib/audio/lobby-sfx";
+import { SFX_VOLUME, playPointsSfx, playSfx, releaseSfx, resetSfxForTest, travelSfx } from "@/lib/audio/sfx";
 
 class FakePlayer {
   volume = 1;
@@ -29,7 +29,7 @@ let players: FakePlayer[] = [];
 const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
 
 beforeEach(() => {
-  resetLobbySfxForTest();
+  resetSfxForTest();
   players = [];
   warn.mockClear();
   audio.createAudioPlayer.mockReset();
@@ -42,9 +42,9 @@ beforeEach(() => {
   audio.setAudioModeAsync.mockResolvedValue(undefined);
 });
 
-describe("로비 효과음", () => {
-  it("소리 파일 여섯이 모두 WAV로 있다", () => {
-    for (const name of ["door-open", "door-close", "stairs-up", "stairs-down", "curtain-close", "curtain-open"]) {
+describe("효과음", () => {
+  it("소리 파일 여덟이 모두 WAV로 있다", () => {
+    for (const name of ["door-open", "door-close", "stairs-up", "stairs-down", "curtain-close", "curtain-open", "purchase", "points"]) {
       const head = fs.readFileSync(path.join(__dirname, "../../../assets/audio/sfx", `${name}.wav`)).subarray(0, 12).toString("latin1");
       expect(head.startsWith("RIFF") && head.endsWith("WAVE")).toBe(true);
     }
@@ -59,17 +59,17 @@ describe("로비 효과음", () => {
   });
 
   it("소리마다 처음 낼 때 플레이어를 하나 만들고, 다시 낼 때는 같은 플레이어를 처음부터 튼다", () => {
-    playLobbySfx("doorOpen");
-    playLobbySfx("doorOpen");
-    playLobbySfx("doorClose");
+    playSfx("doorOpen");
+    playSfx("doorOpen");
+    playSfx("doorClose");
     expect(players).toHaveLength(2);
     expect(players[0].playCalls).toBe(2);
     expect(players[0].seekCalls).toEqual([0, 0]);
-    expect(players[0].volume).toBe(LOBBY_SFX_VOLUME);
+    expect(players[0].volume).toBe(SFX_VOLUME);
     expect(audio.setAudioModeAsync).toHaveBeenCalledWith(APP_AUDIO_MODE);
-    releaseLobbySfx();
+    releaseSfx();
     expect(players.every((p) => p.removed)).toBe(true);
-    playLobbySfx("doorOpen");
+    playSfx("doorOpen");
     expect(players).toHaveLength(3);
   });
 
@@ -77,7 +77,17 @@ describe("로비 효과음", () => {
     audio.createAudioPlayer.mockImplementation(() => {
       throw new Error("no native module");
     });
-    expect(() => playLobbySfx("curtainClose")).not.toThrow();
-    expect(() => playLobbySfx("curtainClose")).not.toThrow();
+    expect(() => playSfx("curtainClose")).not.toThrow();
+    expect(() => playSfx("curtainClose")).not.toThrow();
+  });
+
+  it("룹 적립 소리는 적립한 룹이 있을 때만 낸다(한도에 닿았거나 없으면 내지 않는다)", () => {
+    playPointsSfx(null);
+    playPointsSfx(undefined);
+    playPointsSfx({ earned: 0 });
+    expect(players).toHaveLength(0);
+    playPointsSfx({ earned: 3 });
+    expect(players).toHaveLength(1);
+    expect(players[0].playCalls).toBe(1);
   });
 });

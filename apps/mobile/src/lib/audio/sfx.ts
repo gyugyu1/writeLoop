@@ -1,22 +1,26 @@
 import { APP_AUDIO_MODE } from "./audio-mode";
 
-// 로비 효과음: 문 열기·닫기(방↔마을, 마을↔가게), 옷가게 계단 오르기·내리기, 피팅룸 커튼 닫기·열기.
-// - 소리 파일은 assets/audio/sfx(만든 방법은 그 폴더의 SOURCE.md). 한 번 울리는 짧은 소리다.
-// - 소리마다 플레이어를 처음 낼 때 만들어 두고 다시 쓴다(처음부터 다시 튼다). 로비를 떠나면 모두 놓는다.
+// 앱 효과음(한 번 울리는 짧은 소리).
+// - 로비: 문 열기·닫기(방↔마을, 마을↔가게), 옷가게 계단 오르기·내리기, 피팅룸 커튼 닫기·열기.
+// - 구매(옷가게 계산대, 홈쇼핑 주문이 끝났을 때. 새 옷·가구가 생기는 때와 같다), 룹 적립(완료 응답에 적립한 룹이 있을 때).
+// - 소리 파일은 assets/audio/sfx(만든 방법은 그 폴더의 SOURCE.md).
+// - 소리마다 플레이어를 처음 낼 때 만들어 두고 다시 쓴다(처음부터 다시 튼다). 로비가 닫히면 모두 놓는다(다음에 낼 때 다시 만든다).
 // 재생 모듈(expo-audio)은 처음 낼 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
-export type LobbySfx = "doorOpen" | "doorClose" | "stairsUp" | "stairsDown" | "curtainClose" | "curtainOpen";
+export type SfxId = "doorOpen" | "doorClose" | "stairsUp" | "stairsDown" | "curtainClose" | "curtainOpen" | "purchase" | "points";
 
 /** 효과음 볼륨(배경음악은 1, 발소리는 0.48). 파일은 RMS -21~-27dBFS로 맞춰 두었다. */
-export const LOBBY_SFX_VOLUME = 0.7;
+export const SFX_VOLUME = 0.7;
 
-const SOURCES: Record<LobbySfx, number> = {
+const SOURCES: Record<SfxId, number> = {
   doorOpen: require("../../../assets/audio/sfx/door-open.wav"),
   doorClose: require("../../../assets/audio/sfx/door-close.wav"),
   stairsUp: require("../../../assets/audio/sfx/stairs-up.wav"),
   stairsDown: require("../../../assets/audio/sfx/stairs-down.wav"),
   curtainClose: require("../../../assets/audio/sfx/curtain-close.wav"),
-  curtainOpen: require("../../../assets/audio/sfx/curtain-open.wav")
+  curtainOpen: require("../../../assets/audio/sfx/curtain-open.wav"),
+  purchase: require("../../../assets/audio/sfx/purchase.wav"),
+  points: require("../../../assets/audio/sfx/points.wav")
 };
 
 type AudioModule = typeof import("expo-audio");
@@ -38,10 +42,10 @@ function audioModule(): AudioModule | null {
   return audio;
 }
 
-const players = new Map<LobbySfx, Player | null>();
+const players = new Map<SfxId, Player | null>();
 
 /** 효과음 하나를 처음부터 낸다. */
-export function playLobbySfx(id: LobbySfx): void {
+export function playSfx(id: SfxId): void {
   const module = audioModule();
   if (!module) return;
   let player = players.get(id);
@@ -56,7 +60,7 @@ export function playLobbySfx(id: LobbySfx): void {
   }
   if (!player) return;
   try {
-    player.volume = LOBBY_SFX_VOLUME;
+    player.volume = SFX_VOLUME;
     Promise.resolve(player.seekTo(0)).catch(() => undefined);
     player.play();
   } catch (error) {
@@ -64,8 +68,8 @@ export function playLobbySfx(id: LobbySfx): void {
   }
 }
 
-/** 로비를 떠날 때 플레이어를 모두 놓는다. */
-export function releaseLobbySfx(): void {
+/** 플레이어를 모두 놓는다(로비가 닫힐 때). */
+export function releaseSfx(): void {
   for (const player of players.values()) {
     try {
       player?.remove();
@@ -77,8 +81,8 @@ export function releaseLobbySfx(): void {
 }
 
 /** 테스트용: 플레이어와 불러온 모듈을 처음으로 되돌린다. */
-export function resetLobbySfxForTest(): void {
-  releaseLobbySfx();
+export function resetSfxForTest(): void {
+  releaseSfx();
   audio = undefined;
 }
 
@@ -86,8 +90,13 @@ export function resetLobbySfxForTest(): void {
  * 구역을 옮길 때 낼 소리. 옷가게 층 사이는 계단(오르기·내리기), 그 밖(방↔마을, 마을↔가게)은 문이다.
  * 문은 어두워질 때 열고 밝아질 때 닫는다. 계단은 어두워질 때 한 번(세 걸음)이다.
  */
-export function travelSfx(from: string, to: string): { start: LobbySfx; end: LobbySfx | null } {
+export function travelSfx(from: string, to: string): { start: SfxId; end: SfxId | null } {
   if (from === "clothing1" && to === "clothing2") return { start: "stairsUp", end: null };
   if (from === "clothing2" && to === "clothing1") return { start: "stairsDown", end: null };
   return { start: "doorOpen", end: "doorClose" };
+}
+
+/** 완료 응답의 룹 적립 결과에 적립한 룹이 있으면 룹 적립 소리를 낸다. */
+export function playPointsSfx(reward: { earned: number } | null | undefined): void {
+  if (reward && reward.earned > 0) playSfx("points");
 }

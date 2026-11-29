@@ -83,6 +83,22 @@ class LobbyLayoutServiceRestoreBoughtTest {
     }
 
     @Test
+    void twoPurchaseRecordsWithTheSameIdRestoreTwoPieces() {
+        // 예전 서버가 오래된 배치 저장 뒤 같은 id를 다시 준 구매 기록 둘(books-1, books-1): 빈 보관함으로 저장하면 책 두 권을 되돌린다
+        owns(Map.of("books", List.of("books-1", "books-1")));
+
+        LobbyLayoutDto saved = service.saveLayout(USER, p0(true, List.of()));
+        assertThat(storedIds(saved)).containsExactly("books-1", "books-2");
+
+        // 되돌린 배치를 다시 저장해도 두 권 그대로다
+        List<String> again = new ArrayList<>();
+        for (LobbyLayoutDto.StoredItem item : saved.stored()) {
+            again.add(item.id() + ":" + item.type());
+        }
+        assertThat(storedIds(service.saveLayout(USER, p0(true, again)))).containsExactly("books-1", "books-2");
+    }
+
+    @Test
     void restoringPastFortyRejectsTheSaveAndKeepsTheStoredLayout() {
         // 가진 책 33권(산 것)과 산 구름 책상: 처음 배치 7개 + 책 33권 = 40개인 오래된 배치에는 구름 책상이 없다
         List<String> books = new ArrayList<>();

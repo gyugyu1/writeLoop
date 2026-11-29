@@ -163,6 +163,8 @@ public class LobbyLayoutService {
         layout.items().forEach(item -> ids.add(item.id()));
         stored.forEach(item -> ids.add(item.id()));
         List<LobbyLayoutDto.StoredItem> restored = new ArrayList<>();
+        // 구매 기록끼리 같은 id(예전 서버가 오래된 배치 저장 뒤 같은 id를 다시 줌)는 뒤의 것을 다른 구매로 본다
+        Set<String> recordIds = new HashSet<>();
         for (Map.Entry<String, List<String>> entry : new TreeMap<>(bought).entrySet()) {
             String type = entry.getKey();
             FurnitureKind kind = KINDS.get(type);
@@ -170,11 +172,19 @@ public class LobbyLayoutService {
                 continue;
             }
             int room = owned.getOrDefault(type, 0) - counts.getOrDefault(type, 0);
-            for (String itemId : entry.getValue()) {
+            for (String recordId : entry.getValue()) {
                 if (room <= 0) {
                     break;
                 }
-                if (itemId == null || ids.contains(itemId)) {
+                String itemId = recordId;
+                if (itemId == null || !recordIds.add(itemId)) {
+                    // id가 없거나 앞 구매 기록과 겹치면 배치에서 그 구매를 찾을 수 없다: 겹치지 않는 새 "종류-수" id로 되돌린다
+                    int number = 1;
+                    while (ids.contains(type + "-" + number)) {
+                        number++;
+                    }
+                    itemId = type + "-" + number;
+                } else if (ids.contains(itemId)) {
                     continue;
                 }
                 ids.add(itemId);

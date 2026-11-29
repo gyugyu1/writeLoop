@@ -76,7 +76,7 @@ const ANY_LIMIT = /룹은 다 모았어요/;
 
 // 첫 피드백: 제목 문구(DIARY_FLOW_THIN의 제목), 점수 84, 요약.
 const FIRST_HEADLINE = "일기의 흐름을 더 살릴 수 있어요";
-const FIRST_SCORE = "84";
+const FIRST_SCORE = "84점";
 const FIRST_SUMMARY = "하루의 흐름이 잘 보여요.";
 // 두 번째 피드백(다시 쓰기)
 const SECOND_SUMMARY = "다시 쓴 일기가 더 자연스러워요.";
@@ -295,7 +295,7 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     jest
       .mocked(requestDiaryFeedback)
       .mockResolvedValueOnce(makeFeedback({ attemptNo: 2, summaryKo: SECOND_SUMMARY, loopPoints: null }));
-    await pressText("다시 쓴 일기 피드백 받기");
+    await pressText("다시 피드백 받기");
 
     expect(requestDiaryFeedback).toHaveBeenLastCalledWith("entry-new", {
       bodyText: "I went to the park and felt calm.",

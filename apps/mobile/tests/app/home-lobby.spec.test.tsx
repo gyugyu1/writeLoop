@@ -875,8 +875,9 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
     const diary = await openSheet("diary");
     expect(within(diary).getByText("전체 보기")).toBeOnTheScreen();
     expect(within(diary).getByText("2026년 11월")).toBeOnTheScreen();
-    expect(within(diary).getByText(">")).toBeDisabled();
-    expect(within(diary).getByText("<")).toBeOnTheScreen();
+    // 2026-11-29 모바일 UI 개편: 달을 넘기는 버튼은 '<'·'>' 글자 대신 아이콘 버튼(이름 '이전 달'·'다음 달')이다
+    expect(within(diary).getByRole("button", { name: "다음 달" })).toBeDisabled();
+    expect(within(diary).getByRole("button", { name: "이전 달" })).toBeOnTheScreen();
     const cells = within(diary).getAllByRole("button", { name: /영어일기 보기$/ });
     expect(cells).toHaveLength(35);
     expect(cells[0]).toHaveAccessibleName("2026-11-01 영어일기 보기");
@@ -887,12 +888,13 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
   it("S18: 생각 판에 지금 영어로 칸이 있고, 알림·지금 쓰기·기록 보기가 지금 홈과 같은 곳으로 간다", async () => {
     await renderHome();
 
+    // 2026-11-29 모바일 UI 개편: 판 안 제목('지금 영어로')을 빼고 라룹이 말풍선이 묻는다. 알림은 '켜짐/꺼짐', '루프'라는 말은 뺐다
     const thought = await openSheet("thought");
-    expect(within(thought).getByText("지금 영어로")).toBeOnTheScreen();
-    expect(within(thought).getByText("지금 뭐하고 있나요?, 무슨 생각하고 있나요?")).toBeOnTheScreen();
-    expect(within(thought).getByText("오늘 남긴 조각").parent!.children[0]).toHaveTextContent("1");
-    const reminder = within(thought).getByRole("button", { name: "루프 알림 설정 열기" });
-    expect(within(reminder).getByText("ON")).toBeOnTheScreen();
+    expect(within(within(thought).getByTestId("lobby-now-bubble")).getByText("지금 뭐 하고 있나요?")).toBeOnTheScreen();
+    expect(within(thought).getByText("오늘 남긴 조각")).toBeOnTheScreen();
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("1개");
+    const reminder = within(thought).getByRole("button", { name: "알림 설정 열기" });
+    expect(within(reminder).getByText("켜짐")).toBeOnTheScreen();
 
     await fireEvent.press(reminder);
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/now", params: { reminder: "open" } });

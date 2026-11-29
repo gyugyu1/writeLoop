@@ -624,17 +624,13 @@ export default function HomeScreen() {
       </LobbySheet>
 
       <LobbySheet visible={isFocused && openSheet === "diary"} title="영어일기" onClose={closeSheet}>
-        <View style={styles.statusBadgeRow}>
-          <View style={[styles.statusBadge, styles.statusBadgeSecondary]}>
-            <Text style={styles.statusBadgeText}>{diaryStreakBadgeLabel}</Text>
-          </View>
-        </View>
         <View style={styles.homeDiarySection}>
           <HomeDiarySectionContent
             canGoToNextDiaryMonth={canGoToNextDiaryMonth}
             diaryCalendarError={diaryCalendarError}
             diaryMonthLabel={diaryMonthLabel}
             diaryOverviewRoute={diaryOverviewRoute}
+            diaryStreakBadgeLabel={diaryStreakBadgeLabel}
             handleChangeDiaryMonth={handleChangeDiaryMonth}
             handleOpenDiaryDate={handleOpenDiaryDate}
             handleWriteTodayDiary={handleWriteTodayDiary}

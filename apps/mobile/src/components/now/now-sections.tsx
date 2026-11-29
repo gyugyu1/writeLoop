@@ -1,19 +1,14 @@
 import { router } from "expo-router";
-import {
-  ActivityIndicator,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { SymbolView } from "expo-symbols";
+import { ActivityIndicator, Modal, Pressable, Switch, Text, TextInput, View } from "react-native";
+import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
+import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
+import Panel from "@/components/loop-card/panel";
+import PillButton from "@/components/loop-card/pill-button";
+import TopPillBar from "@/components/loop-card/top-pill-bar";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { formatNowInEnglishQuietHours } from "@/lib/now-in-english";
-import type { CoachExpression } from "@/lib/types";
+import { colors } from "@/theme/loop-card";
 import {
   EntryTimeline,
   YesterdayReflectionCard,
@@ -23,7 +18,6 @@ import {
 } from "./now-cards";
 import {
   HISTORY_FILTERS,
-  WEEK_LABELS,
   NOW_IN_ENGLISH_TEXT_LIMIT,
   normalizeExpressionKey,
   getScheduleModeBody,
@@ -33,7 +27,10 @@ import {
 import type { NowScreenValues } from "./now-screen-values";
 import { styles } from "./now-styles";
 
-const coachMascotImage = require("@/assets/images/coach-mascote-face.png");
+export const NOW_SCREEN_TITLE = "지금 영어로";
+export const NOW_HERO_TITLE = "지금 뭐 하고 있나요?";
+export const NOW_HERO_BODY = "무슨 생각을 하고 있나요? 영어 한 줄이면 충분해요.";
+export const NOW_COACH_HINT = "막히면 AI 코치에게 물어봐요.";
 
 type NowComposerCardProps = Pick<
   NowScreenValues,
@@ -131,20 +128,18 @@ type NowCalendarModalProps = Pick<
   | "setIsCalendarOpen"
 >;
 
-// 머리 줄(뒤로 가기)
+// 위 알약 줄(뒤로 가기)
 export function NowHeaderRow() {
   return (
-    <View style={styles.headerRow}>
-      <Pressable style={styles.backButton} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
-        <Text style={styles.backButtonText}>{"<"}</Text>
-      </Pressable>
-      <Text style={styles.headerTitle}>지금 영어로</Text>
-      <View style={styles.headerSpacer} />
-    </View>
+    <TopPillBar
+      title={NOW_SCREEN_TITLE}
+      leading="back"
+      onPressLeading={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+    />
   );
 }
 
-// 불러오는 중 표시와 쓰기 카드(입력칸, AI 코치 열기)
+// 쓰기 판: 큰 질문 하나, 다듬기 표시, 쓰기 칸(글자 수, AI 코치 열기)
 export function NowComposerCard({
   handleCancelPolish,
   inputRef,
@@ -156,27 +151,26 @@ export function NowComposerCard({
   text
 }: NowComposerCardProps) {
   return (
-    <>
+    <Panel testID="now-composer" style={styles.composerCard}>
+      <Text style={styles.heroTitle} accessibilityRole="header">
+        {NOW_HERO_TITLE}
+      </Text>
+      <Text style={styles.heroBody}>{NOW_HERO_BODY}</Text>
       {isLoading ? (
-        <View style={styles.writeHeader}>
-          <ActivityIndicator color="#EA920D" />
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={colors.accent} accessibilityLabel="기록을 불러오는 중" />
         </View>
       ) : null}
-
-      <View style={styles.composerCard}>
-        <Text style={styles.heroTitle}>지금 뭐하고 있나요?, 무슨 생각하고 있나요?</Text>
-        <View style={styles.composerDivider} />
-        {isPolishingEntry ? (
-          <View style={styles.polishModeBanner}>
-            <View style={styles.polishModeCopy}>
-              <Text style={styles.polishModeLabel}>기존 기록 수정 중</Text>
-              <Text style={styles.polishModeBody}>저장하면 방금 남긴 문장이 수정되고 전후 비교가 남아요.</Text>
-            </View>
-            <Pressable style={styles.polishCancelButton} onPress={handleCancelPolish}>
-              <Text style={styles.polishCancelButtonText}>취소</Text>
-            </Pressable>
+      {isPolishingEntry ? (
+        <View style={styles.polishModeBanner}>
+          <View style={styles.polishModeCopy}>
+            <Text style={styles.polishModeLabel}>기존 기록 수정 중</Text>
+            <Text style={styles.polishModeBody}>저장하면 방금 남긴 문장이 수정되고 전후 비교가 남아요.</Text>
           </View>
-        ) : null}
+          <PillButton label="취소" onPress={handleCancelPolish} />
+        </View>
+      ) : null}
+      <View style={styles.inputFrame}>
         <TextInput
           ref={inputRef}
           value={text}
@@ -186,38 +180,40 @@ export function NowComposerCard({
           textAlignVertical="top"
           autoCapitalize="sentences"
           autoCorrect
+          accessibilityLabel="지금 영어로 한 줄"
           placeholder="I’m doing something small right now."
-          placeholderTextColor="#B7A693"
+          placeholderTextColor={colors.inkMute}
           style={styles.input}
         />
-
-        {!isCoachOpen ? (
-          <Pressable
-            style={[styles.coachTriggerDock, !text.trim() && styles.coachTriggerDockWithBubble]}
-            accessibilityRole="button"
-            accessibilityLabel="AI 코치 열기"
-            accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
-            onPress={() => setIsCoachOpen(true)}
-          >
-            {!text.trim() ? (
-              <View style={styles.coachTriggerBubble}>
-                <Text style={styles.coachTriggerBubbleText}>막히면 AI 코치에게 물어봐요.</Text>
-                <View style={styles.coachTriggerBubbleTail} />
-              </View>
-            ) : null}
-
-            <View style={styles.coachTriggerMascotFrame}>
-              <Image source={coachMascotImage} style={styles.coachTriggerMascot} />
-            </View>
-          </Pressable>
-        ) : null}
-        <Text style={styles.inputCounter}>{text.length}/{NOW_IN_ENGLISH_TEXT_LIMIT}</Text>
+        <View style={styles.inputFooter}>
+          <Text style={styles.inputCounter}>
+            {text.length}/{NOW_IN_ENGLISH_TEXT_LIMIT}
+          </Text>
+          {!isCoachOpen ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="AI 코치 열기"
+              accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+              onPress={() => setIsCoachOpen(true)}
+              style={({ pressed }) => [styles.coachButton, pressed && styles.pressed]}
+            >
+              <SymbolView
+                name={{ ios: "sparkles", android: "auto_awesome", web: "auto_awesome" }}
+                size={16}
+                weight="semibold"
+                tintColor={colors.accentInk}
+              />
+              <Text style={styles.coachButtonText}>AI 코치</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
-    </>
+      {!text.trim() ? <Text style={styles.coachHint}>{NOW_COACH_HINT}</Text> : null}
+    </Panel>
   );
 }
 
-// 상태 문구, 저장 버튼, 바로 코치 피드백 카드
+// 상태 문구, 저장 버튼(이 화면의 주 버튼), 방금 문장 코치
 export function NowSaveArea({
   handleAskCoachAboutInstantEntry,
   handleKeepInstantEntry,
@@ -234,15 +230,19 @@ export function NowSaveArea({
 }: NowSaveAreaProps) {
   return (
     <>
-      {statusMessage ? <Text style={styles.statusText}>{statusMessage}</Text> : null}
+      {statusMessage ? (
+        <Text style={styles.statusText} accessibilityLiveRegion="polite">
+          {statusMessage}
+        </Text>
+      ) : null}
 
-      <Pressable
-        style={[styles.primaryButton, isSaveDisabled && styles.buttonDisabled]}
-        onPress={() => void handleSave()}
+      <PillButton
+        label={saveButtonLabel}
+        variant="primary"
+        size="large"
         disabled={isSaveDisabled}
-      >
-        <Text style={styles.primaryButtonText}>{saveButtonLabel}</Text>
-      </Pressable>
+        onPress={() => void handleSave()}
+      />
 
       {instantCoachEntry ? (
         <InstantCoachFeedbackCard
@@ -260,7 +260,7 @@ export function NowSaveArea({
   );
 }
 
-// 알림 요약 버튼
+// 알림 요약 줄: 누르면 알림 설정 창
 export function NowReminderSummaryButton({
   isLoading,
   isScheduling,
@@ -268,28 +268,34 @@ export function NowReminderSummaryButton({
   remindersEnabled,
   setIsReminderSettingsOpen
 }: NowReminderSummaryButtonProps) {
+  const disabled = isScheduling || isLoading;
   return (
     <Pressable
-      style={[styles.reminderSummaryButton, (isScheduling || isLoading) && styles.buttonDisabled]}
+      style={({ pressed }) => [styles.reminderRow, disabled && styles.buttonDisabled, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel="알림 설정 열기"
+      accessibilityState={{ disabled }}
       onPress={() => setIsReminderSettingsOpen(true)}
-      disabled={isScheduling || isLoading}
+      disabled={disabled}
     >
-      <View style={styles.reminderSummaryCopy}>
-        <Text style={styles.reminderSummaryTitle}>알림 설정</Text>
-        <Text style={styles.reminderSummaryMeta}>{reminderLabel}</Text>
+      <View style={styles.reminderCopy}>
+        <Text style={styles.reminderTitle}>알림 설정</Text>
+        <Text style={styles.reminderMeta}>{reminderLabel}</Text>
       </View>
-      <View style={[styles.reminderBadge, remindersEnabled && styles.reminderBadgeOn]}>
-        <Text style={[styles.reminderBadgeText, remindersEnabled && styles.reminderBadgeTextOn]}>
-          {remindersEnabled ? "ON" : "OFF"}
-        </Text>
-      </View>
+      <StatePill on={remindersEnabled} />
     </Pressable>
   );
 }
 
-// 기록 보기: 머리와 달력 버튼, 보기 탭, 돌아보기 카드, 타임라인
+function StatePill({ on }: { on: boolean }) {
+  return (
+    <View style={[styles.statePill, on && styles.statePillOn]}>
+      <Text style={[styles.statePillText, on && styles.statePillTextOn]}>{on ? "켜짐" : "꺼짐"}</Text>
+    </View>
+  );
+}
+
+// 기록 보기: 제목·개수와 달력 버튼, 보기 탭, 돌아보기, 타임라인
 export function NowHistorySection({
   emptyTimelineCopy,
   entryGroups,
@@ -311,27 +317,39 @@ export function NowHistorySection({
 }: NowHistorySectionProps) {
   return (
     <View style={styles.listSection}>
-      <View style={styles.listHeaderRow}>
+      <View style={styles.listHeaderRow} testID="now-history-header">
         <View style={styles.listHeaderCopy}>
           <Text style={styles.sectionTitle}>{historyTitle}</Text>
           <Text style={styles.listMeta}>{historyMeta}</Text>
         </View>
-        <Pressable style={styles.calendarOpenButton} onPress={handleOpenCalendar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="달력"
+          accessibilityHint="날짜를 골라 그날 남긴 영어 조각을 봐요."
+          style={({ pressed }) => [styles.calendarOpenButton, pressed && styles.pressed]}
+          onPress={handleOpenCalendar}
+        >
+          <SymbolView
+            name={{ ios: "calendar", android: "calendar_month", web: "calendar_month" }}
+            size={16}
+            weight="semibold"
+            tintColor={colors.ink}
+          />
           <Text style={styles.calendarOpenButtonText}>달력</Text>
         </Pressable>
       </View>
-      <View style={styles.historyTabs}>
+      <View style={styles.historyTabs} accessibilityRole="tablist">
         {HISTORY_FILTERS.map((filter) => {
           const isActive = historyFilter === filter.key;
           return (
             <Pressable
               key={filter.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
               style={[styles.historyTab, isActive && styles.historyTabActive]}
               onPress={() => handleSelectHistoryFilter(filter.key)}
             >
-              <Text style={[styles.historyTabText, isActive && styles.historyTabTextActive]}>
-                {filter.label}
-              </Text>
+              <Text style={[styles.historyTabText, isActive && styles.historyTabTextActive]}>{filter.label}</Text>
             </Pressable>
           );
         })}
@@ -349,11 +367,7 @@ export function NowHistorySection({
           isSavingExpression={(expression) => savingExpressionKeys.includes(normalizeExpressionKey(expression))}
         />
       ) : null}
-      <EntryTimeline
-        groups={entryGroups}
-        emptyTitle={emptyTimelineCopy.title}
-        emptyBody={emptyTimelineCopy.body}
-      />
+      <EntryTimeline groups={entryGroups} emptyTitle={emptyTimelineCopy.title} emptyBody={emptyTimelineCopy.body} />
     </View>
   );
 }
@@ -375,134 +389,87 @@ export function NowReminderSettingsModal({
   shiftQuietHour,
   shiftReminderInterval
 }: NowReminderSettingsModalProps) {
+  const close = () => setIsReminderSettingsOpen(false);
   return (
-    <Modal
-      visible={isReminderSettingsOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={() => setIsReminderSettingsOpen(false)}
-    >
-      <View style={styles.reminderSettingsOverlay}>
-        <Pressable style={styles.reminderSettingsBackdrop} onPress={() => setIsReminderSettingsOpen(false)} />
-        <ModalSafeAreaView style={styles.reminderSettingsFrame}>
-          <View style={styles.reminderSettingsCard}>
-            <View style={styles.reminderSettingsHeader}>
-              <View style={styles.reminderSettingsHeaderCopy}>
-                <Text style={styles.reminderSettingsTitle}>언제마다 알려드릴까요?</Text>
-              </View>
-              <Pressable
-                style={styles.reminderSettingsCloseButton}
-                onPress={() => setIsReminderSettingsOpen(false)}
-              >
-                <Text style={styles.reminderSettingsCloseText}>닫기</Text>
-              </Pressable>
+    <Modal visible={isReminderSettingsOpen} transparent animationType="fade" onRequestClose={close}>
+      <View style={styles.overlay}>
+        <Pressable accessibilityRole="button" accessibilityLabel="알림 설정 닫기" style={styles.backdrop} onPress={close} />
+        <ModalSafeAreaView style={styles.modalFrame}>
+          <Panel style={styles.modalCard} testID="now-reminder-settings">
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle} accessibilityRole="header">
+                언제마다 알려드릴까요?
+              </Text>
+              <PillButton label="닫기" onPress={close} />
             </View>
 
-            <Text style={styles.reminderSettingsBody}>
+            <Text style={styles.modalBody}>
               지금 하고 있는 일이나 떠오른 생각을 영어로 남길 수 있게 가볍게 알려드릴게요.
             </Text>
-            <Text style={styles.reminderMeta}>{reminderLabel}</Text>
+            <Text style={styles.modalMeta}>{reminderLabel}</Text>
 
-            <View style={styles.reminderSettingsActions}>
+            <View style={styles.settingBlock}>
               <ReminderIntervalStepper
                 intervalHours={intervalHours}
                 onDecrease={() => shiftReminderInterval(-1)}
                 onIncrease={() => shiftReminderInterval(1)}
                 disabled={isScheduling}
               />
-              <Pressable
-                style={[
-                  styles.reminderPowerButton,
-                  !remindersEnabled && styles.reminderPowerButtonOn,
-                  isScheduling && styles.buttonDisabled
-                ]}
-                onPress={() => void (remindersEnabled ? handleDisableReminder() : handleEnableReminder(intervalHours))}
-                disabled={isScheduling}
-              >
-                <Text
-                  style={[
-                    styles.reminderPowerButtonText,
-                    !remindersEnabled && styles.reminderPowerButtonTextOn
-                  ]}
-                >
-                  {remindersEnabled ? "알림 끄기" : "알림 켜기"}
-                </Text>
-              </Pressable>
             </View>
 
-            <View style={styles.scheduleModeCard}>
-              <View style={styles.scheduleModeHeader}>
-                <View style={styles.scheduleModeCopy}>
-                  <Text style={styles.scheduleModeTitle}>알림 기준</Text>
-                  <Text style={styles.scheduleModeBody}>{getScheduleModeBody(scheduleMode)}</Text>
-                </View>
+            <View style={styles.settingBlock}>
+              <View style={styles.settingCopy}>
+                <Text style={styles.settingTitle}>알림 기준</Text>
+                <Text style={styles.settingBody}>{getScheduleModeBody(scheduleMode)}</Text>
               </View>
-              <View style={styles.scheduleModeOptions}>
-                <Pressable
-                  style={[
-                    styles.scheduleModeOption,
-                    scheduleMode === "HOURLY_ANCHOR" && styles.scheduleModeOptionActive
-                  ]}
-                  onPress={() => void handleUpdateScheduleMode("HOURLY_ANCHOR")}
-                  disabled={isScheduling}
-                >
-                  <Text
-                    style={[
-                      styles.scheduleModeOptionText,
-                      scheduleMode === "HOURLY_ANCHOR" && styles.scheduleModeOptionTextActive
-                    ]}
-                  >
-                    정각 기준
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[
-                    styles.scheduleModeOption,
-                    scheduleMode === "FROM_NOW" && styles.scheduleModeOptionActive
-                  ]}
-                  onPress={() => void handleUpdateScheduleMode("FROM_NOW")}
-                  disabled={isScheduling}
-                >
-                  <Text
-                    style={[
-                      styles.scheduleModeOptionText,
-                      scheduleMode === "FROM_NOW" && styles.scheduleModeOptionTextActive
-                    ]}
-                  >
-                    지금부터
-                  </Text>
-                </Pressable>
+              <View style={styles.segment}>
+                {(
+                  [
+                    { mode: "HOURLY_ANCHOR", label: "정각 기준" },
+                    { mode: "FROM_NOW", label: "지금부터" }
+                  ] as const
+                ).map((option) => {
+                  const active = scheduleMode === option.mode;
+                  return (
+                    <Pressable
+                      key={option.mode}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active, disabled: isScheduling }}
+                      style={[styles.segmentOption, active && styles.segmentOptionActive]}
+                      onPress={() => void handleUpdateScheduleMode(option.mode)}
+                      disabled={isScheduling}
+                    >
+                      <Text style={[styles.segmentOptionText, active && styles.segmentOptionTextActive]}>
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
 
-            <View style={styles.quietHoursCard}>
-              <View style={styles.quietHoursHeader}>
-                <View style={styles.quietHoursCopy}>
-                  <Text style={styles.quietHoursTitle}>방해금지 시간</Text>
-                  <Text style={styles.quietHoursBody}>
+            <View style={styles.settingBlock}>
+              <View style={styles.settingRow}>
+                <View style={styles.settingCopy}>
+                  <Text style={styles.settingTitle}>방해금지 시간</Text>
+                  <Text style={styles.settingBody}>
                     {quietHours.enabled
                       ? `${formatNowInEnglishQuietHours(quietHours)}에는 알림을 쉬어요.`
                       : "밤에도 알림을 받을 수 있어요."}
                   </Text>
                 </View>
-                <Pressable
-                  style={[styles.quietHoursToggle, quietHours.enabled && styles.quietHoursToggleActive]}
-                  onPress={() => void handleUpdateQuietHours({ ...quietHours, enabled: !quietHours.enabled })}
+                <Switch
+                  accessibilityLabel="방해금지 시간"
+                  value={quietHours.enabled}
+                  onValueChange={(enabled) => void handleUpdateQuietHours({ ...quietHours, enabled })}
                   disabled={isScheduling}
-                >
-                  <Text
-                    style={[
-                      styles.quietHoursToggleText,
-                      quietHours.enabled && styles.quietHoursToggleTextActive
-                    ]}
-                  >
-                    {quietHours.enabled ? "ON" : "OFF"}
-                  </Text>
-                </Pressable>
+                  trackColor={{ false: colors.disabled, true: colors.accent }}
+                  thumbColor={colors.paper}
+                  ios_backgroundColor={colors.disabled}
+                />
               </View>
-
               {quietHours.enabled ? (
-                <View style={styles.quietHourStepperRow}>
+                <View style={styles.stepperRow}>
                   <QuietHourStepper
                     label="시작"
                     hour={quietHours.startHour}
@@ -520,7 +487,15 @@ export function NowReminderSettingsModal({
                 </View>
               ) : null}
             </View>
-          </View>
+
+            <PillButton
+              label={remindersEnabled ? "알림 끄기" : "알림 켜기"}
+              variant={remindersEnabled ? "secondary" : "primary"}
+              size="large"
+              disabled={isScheduling}
+              onPress={() => void (remindersEnabled ? handleDisableReminder() : handleEnableReminder(intervalHours))}
+            />
+          </Panel>
         </ModalSafeAreaView>
       </View>
     </Modal>
@@ -542,109 +517,30 @@ export function NowCoachModal({
   setCoachQuestion,
   setIsCoachOpen
 }: NowCoachModalProps) {
+  function changeQuestion(value: string) {
+    setCoachQuestion(value);
+    setCoachHelp(null);
+    setCoachHelpError("");
+  }
+
   return (
-    <Modal visible={isCoachOpen} animationType="slide" onRequestClose={() => setIsCoachOpen(false)}>
-      <ModalSafeAreaView style={styles.coachModalRoot}>
-        <KeyboardAvoidingView
-          style={styles.coachModalKeyboardFrame}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
-        >
-          <View style={styles.coachModalHeader}>
-            <Text style={styles.coachModalTitle}>AI 코치</Text>
-            <Pressable style={styles.coachModalCloseButton} onPress={() => setIsCoachOpen(false)}>
-              <Text style={styles.coachCloseText}>닫기</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.coachModalBody}>
-            <ScrollView
-              style={styles.coachModalScroll}
-              contentContainerStyle={styles.coachModalScrollContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={styles.coachPanel}>
-                <Text style={styles.coachPanelTitle}>지금 상황을 영어로 쓰는 걸 도와드릴게요.</Text>
-                <TextInput
-                  style={styles.coachInput}
-                  multiline
-                  textAlignVertical="top"
-                  placeholder='예: "퇴근길에 피곤해"를 영어로 어떻게 말해?'
-                  placeholderTextColor="#AE9A87"
-                  value={coachQuestion}
-                  onChangeText={(value) => {
-                    setCoachQuestion(value);
-                    setCoachHelp(null);
-                    setCoachHelpError("");
-                  }}
-                />
-
-                <View style={styles.coachQuickActionWrap}>
-                  {coachQuickQuestions.map((question) => (
-                    <Pressable
-                      key={question}
-                      style={styles.coachQuickChip}
-                      onPress={() => {
-                        setCoachQuestion(question);
-                        setCoachHelp(null);
-                        setCoachHelpError("");
-                      }}
-                    >
-                      <Text style={styles.coachQuickChipText}>{question}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-
-                <Pressable
-                  style={[styles.coachPrimaryButton, isLoadingCoachHelp && styles.buttonDisabled]}
-                  onPress={() => void handleRequestCoachHelp()}
-                  disabled={isLoadingCoachHelp}
-                >
-                  {isLoadingCoachHelp ? (
-                    <ActivityIndicator color="#24180B" />
-                  ) : (
-                    <Text style={styles.coachPrimaryButtonText}>코치에게 물어보기</Text>
-                  )}
-                </Pressable>
-
-                <Text style={styles.coachMetaText}>
-                  코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요.
-                </Text>
-
-                {coachHelpError ? <Text style={styles.coachErrorText}>{coachHelpError}</Text> : null}
-
-                {coachHelp ? (
-                  <View style={styles.coachResultStack}>
-                    <View style={styles.coachReplyCard}>
-                      <Text style={styles.coachReplyBadge}>코치 답변</Text>
-                      <Text style={styles.coachReplyText}>{coachHelp.coachReply}</Text>
-                    </View>
-
-                    <View style={styles.coachExpressionList}>
-                      {coachHelp.expressions.map((expression: CoachExpression) => (
-                        <View key={expression.id} style={styles.coachExpressionCard}>
-                          <Text style={styles.coachExpressionText}>{expression.expression}</Text>
-                          <Text style={styles.coachExpressionMeaning}>{expression.meaningKo}</Text>
-                          <Text style={styles.coachExpressionTip}>{expression.usageTip}</Text>
-                          <Text style={styles.coachExpressionExample}>{expression.example}</Text>
-                          <Pressable
-                            style={styles.coachExpressionInsertButton}
-                            onPress={() => appendCoachExpression(expression.expression)}
-                          >
-                            <Text style={styles.coachExpressionInsertButtonText}>한 줄에 넣기</Text>
-                          </Pressable>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
-              </View>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </ModalSafeAreaView>
-    </Modal>
+    <FreeWritingCoachSheet
+      visible={isCoachOpen}
+      onClose={() => setIsCoachOpen(false)}
+      intro="지금 상황을 영어로 쓰는 걸 도와드릴게요."
+      placeholder='예: "퇴근길에 피곤해"를 영어로 어떻게 말해?'
+      question={coachQuestion}
+      onChangeQuestion={changeQuestion}
+      quickQuestions={coachQuickQuestions}
+      onPickQuickQuestion={changeQuestion}
+      onAsk={() => void handleRequestCoachHelp()}
+      isLoading={isLoadingCoachHelp}
+      metaText="코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요."
+      error={coachHelpError}
+      help={coachHelp}
+      insertLabel="한 줄에 넣기"
+      onInsert={appendCoachExpression}
+    />
   );
 }
 
@@ -657,84 +553,31 @@ export function NowCalendarModal({
   setCalendarMonthCursor,
   setIsCalendarOpen
 }: NowCalendarModalProps) {
+  const close = () => setIsCalendarOpen(false);
+  const shiftMonth = (direction: -1 | 1) =>
+    setCalendarMonthCursor((current) =>
+      getCalendarMonthStart(new Date(current.getFullYear(), current.getMonth() + direction, 1, 12))
+    );
   return (
-    <Modal
-      visible={isCalendarOpen}
-      transparent
-      animationType="fade"
-      onRequestClose={() => setIsCalendarOpen(false)}
-    >
-      <View style={styles.calendarModalOverlay}>
-        <Pressable style={styles.calendarModalBackdrop} onPress={() => setIsCalendarOpen(false)} />
-        <ModalSafeAreaView style={styles.calendarModalFrame}>
-          <View style={styles.calendarModalCard}>
-            <View style={styles.calendarModalHeader}>
-              <Pressable
-                style={styles.monthButton}
-                onPress={() =>
-                  setCalendarMonthCursor((current) =>
-                    getCalendarMonthStart(new Date(current.getFullYear(), current.getMonth() - 1, 1, 12))
-                  )
-                }
-              >
-                <Text style={styles.monthButtonText}>{"<"}</Text>
-              </Pressable>
-              <Text style={styles.monthTitle}>{formatCalendarMonthLabel(calendarMonthCursor)}</Text>
-              <Pressable
-                style={styles.monthButton}
-                onPress={() =>
-                  setCalendarMonthCursor((current) =>
-                    getCalendarMonthStart(new Date(current.getFullYear(), current.getMonth() + 1, 1, 12))
-                  )
-                }
-              >
-                <Text style={styles.monthButtonText}>{">"}</Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.calendarWeekHeader}>
-              {WEEK_LABELS.map((label) => (
-                <Text key={label} style={styles.calendarWeekLabel}>
-                  {label}
-                </Text>
-              ))}
-            </View>
-
-            <View style={styles.calendarGrid}>
-              {calendarCells.map((cell) => (
-                <View key={cell.key} style={styles.calendarCellWrap}>
-                  <Pressable
-                    style={[
-                      styles.calendarCell,
-                      cell.hasEntries && styles.calendarCellHasEntries,
-                      cell.isToday && styles.calendarCellToday,
-                      cell.isSelected && styles.calendarCellSelected,
-                      !cell.isCurrentMonth && styles.calendarCellOutside
-                    ]}
-                    onPress={() => handleSelectCalendarDate(cell.key)}
-                  >
-                    <Text
-                      style={[
-                        styles.calendarCellText,
-                        cell.hasEntries && styles.calendarCellTextHasEntries,
-                        cell.isToday && styles.calendarCellTextToday,
-                        cell.isSelected && styles.calendarCellTextSelected,
-                        !cell.isCurrentMonth && styles.calendarCellTextOutside
-                      ]}
-                    >
-                      {cell.day}
-                    </Text>
-                    {cell.hasEntries ? <View style={styles.calendarDot} /> : null}
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-
+    <Modal visible={isCalendarOpen} transparent animationType="fade" onRequestClose={close}>
+      <View style={styles.overlay}>
+        <Pressable accessibilityRole="button" accessibilityLabel="달력 닫기" style={styles.backdrop} onPress={close} />
+        <ModalSafeAreaView style={styles.modalFrame}>
+          <Panel style={styles.modalCard} testID="now-calendar">
+            <MonthStampCalendar
+              monthLabel={formatCalendarMonthLabel(calendarMonthCursor)}
+              cells={calendarCells}
+              onPressCell={(cell) => handleSelectCalendarDate(cell.key)}
+              onPrevMonth={() => shiftMonth(-1)}
+              onNextMonth={() => shiftMonth(1)}
+              cellAccessibilityLabel={(cell) => {
+                const found = calendarCells.find((item) => item.key === cell.key);
+                return found && found.entryCount > 0 ? `${cell.key}, ${found.entryCount}개 남김` : cell.key;
+              }}
+            />
             <Text style={styles.calendarFooterMeta}>날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.</Text>
-            <Pressable style={styles.calendarCloseButton} onPress={() => setIsCalendarOpen(false)}>
-              <Text style={styles.calendarCloseButtonText}>닫기</Text>
-            </Pressable>
-          </View>
+            <PillButton label="닫기" onPress={close} />
+          </Panel>
         </ModalSafeAreaView>
       </View>
     </Modal>

@@ -105,7 +105,7 @@ const YESTERDAY = "2026-11-11";
 const MAIN_PLACEHOLDER = "I’m doing something small right now.";
 const COACH_PLACEHOLDER = '예: "퇴근길에 피곤해"를 영어로 어떻게 말해?';
 const PROBLEM_LINK_TEXT = "문제가 반복되나요? 문제 보내기";
-const HERO_TITLE = "지금 뭐하고 있나요?, 무슨 생각하고 있나요?";
+const HERO_TITLE = "지금 뭐 하고 있나요?";
 const COACH_BUBBLE = "막히면 AI 코치에게 물어봐요.";
 const QUICK_QUESTIONS = [
   "지금 하고 있는 일을 영어 한 줄로 어떻게 말해?",
@@ -382,18 +382,18 @@ async function saveText(value: string) {
 }
 
 function instantCard() {
-  return screen.getByText("방금 문장 AI 코치").parent!.parent!;
+  return screen.getByTestId("now-instant-coach");
 }
 
-// 돌아보기 카드 머리 글자("오늘의 영어 조각" 같은 것). 기록 보기의 "총 N개의 영어 조각"과 가린다.
-const REFLECTION_KICKER = /^(오늘|어제|\d{4}년 \d{1,2}월 \d{1,2}일 \S+요일)의 영어 조각$/;
+// 돌아보기 카드 제목("어제 2개의 순간을 영어로 남겼어요." 같은 것). 2026-11-29 개편으로 제목 위 작은 라벨("어제의 영어 조각")을 빼고 제목이 날짜를 말한다.
+const REFLECTION_KICKER = /^(오늘|어제|\d{4}년 \d{1,2}월 \d{1,2}일 \S+요일) \d+개의 순간을 영어로 남겼어요\.$/;
 
 function reflectionCard() {
-  return screen.getByText(REFLECTION_KICKER).parent!;
+  return screen.getByTestId("now-reflection-card");
 }
 
 function reflectionAiCard() {
-  return screen.getByText("AI 회고").parent!.parent!;
+  return screen.getByTestId("now-reflection-ai");
 }
 
 function reflectionSaveButtons() {
@@ -416,23 +416,34 @@ function timelineGroups() {
 
 // 돌아보기 카드의 "남긴 문장" 목록 글자.
 function reflectionSentences() {
-  const label = screen.getByText("남긴 문장");
-  return findHost(label.parent!, "Text").map(textOf).slice(1);
+  return findHost(screen.getByTestId("now-reflection-sentences"), "Text").map(textOf);
 }
 
 function historyHeader() {
-  const title = screen.getByText("달력").parent!.parent!;
-  return findHost(title, "Text").map(textOf);
+  return findHost(screen.getByTestId("now-history-header"), "Text").map(textOf);
 }
 
 // 알림 설정 창의 조절 칸(알림 주기·시작·종료)의 버튼과 값.
 function stepper(label: "알림 주기" | "시작" | "종료") {
-  const box = within(openModal()).getByText(label).parent!;
+  // 2026-11-29 개편: '-'·'+' 글자 대신 아이콘 버튼이라 접근성 이름으로 찾는다
+  const box = within(openModal()).getByTestId(`now-stepper-${label}`);
+  const names = label === "알림 주기" ? ["알림 주기 줄이기", "알림 주기 늘리기"] : [`${label} 한 시간 앞으로`, `${label} 한 시간 뒤로`];
   return {
-    minus: within(box).getByText("-"),
-    plus: within(box).getByText("+"),
+    minus: within(box).getByRole("button", { name: names[0] }),
+    plus: within(box).getByRole("button", { name: names[1] }),
     value: textOf(within(box).getByText(/(시간마다|:00)$/))
   };
+}
+
+// 2026-11-29 개편: 방해금지 시간 켜고 끄기는 'ON/OFF' 글자 버튼 대신 시스템 스위치다
+function quietSwitch() {
+  return within(openModal()).getByLabelText("방해금지 시간");
+}
+
+async function toggleQuietSwitch() {
+  const control = quietSwitch();
+  await fireEvent(control, "valueChange", !control.props.value);
+  await flushAsync();
 }
 
 function calendarDays() {
@@ -445,8 +456,9 @@ function calendarCell(day: number, index = 0) {
   return within(openModal()).getAllByText(String(day))[index].parent!;
 }
 
+// 2026-11-29 개편: 기록 있는 날은 점 대신 도장(빨간 잉크로 채운 원)이다
 function hasDot(cell: TestInstance) {
-  return cell.children.length === 2;
+  return StyleSheet.flatten(cell.props.style)?.backgroundColor === "#C8452F";
 }
 
 function lastAlert() {
@@ -607,11 +619,11 @@ describe("[spec] 진입과 불러오기", () => {
 
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
     expect(spinners()).toHaveLength(1);
-    expect(spinners()[0].props.color).toBe("#EA920D");
+    expect(spinners()[0].props.color).toBe("#E36A00");
     expect(screen.getByText("저장하기")).toBeDisabled();
     expect(screen.getByLabelText("알림 설정 열기")).toBeDisabled();
     expect(screen.getByText("알림이 꺼져 있어요")).toBeOnTheScreen();
-    expect(screen.getByText("OFF")).toBeOnTheScreen();
+    expect(screen.getByText("꺼짐")).toBeOnTheScreen();
     expect(screen.getByText("오늘의 첫 영어 조각을 남겨보세요.")).toBeOnTheScreen();
     expect(screen.queryByText(REFLECTION_KICKER)).toBeNull();
     expect(getNowInEnglishAiReflection).not.toHaveBeenCalled();
@@ -645,7 +657,7 @@ describe("[spec] 진입과 불러오기", () => {
       t1.text
     ]);
     expect(screen.getByText(`다음 알림 · ${seoulTime("2026-11-12T05:00:00.000Z")}`)).toBeOnTheScreen();
-    expect(screen.getByText("ON")).toBeOnTheScreen();
+    expect(screen.getByText("켜짐")).toBeOnTheScreen();
     expect(screen.queryByText("기록을 불러오지 못했어요. 잠시 후 다시 열어 확인해 주세요.")).toBeNull();
   });
 
@@ -746,7 +758,7 @@ describe("[spec] 머리 줄", () => {
     await renderScreen();
 
     expect(screen.getByText("지금 영어로")).toBeOnTheScreen();
-    await pressText("<");
+    await pressLabel("뒤로 가기");
 
     expect(router.back).toHaveBeenCalledTimes(1);
     expect(router.replace).not.toHaveBeenCalled();
@@ -755,7 +767,7 @@ describe("[spec] 머리 줄", () => {
   it("[spec] 뒤로 갈 곳이 없으면 홈('/')으로 바꾼다", async () => {
     jest.mocked(router.canGoBack).mockReturnValue(false);
     await renderScreen();
-    await pressText("<");
+    await pressLabel("뒤로 가기");
 
     expect(router.replace).toHaveBeenCalledWith("/");
     expect(router.back).not.toHaveBeenCalled();
@@ -876,7 +888,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(screen.getByText("저장하기")).not.toBeDisabled();
     expect(requestNowInEnglishCoachFeedback).not.toHaveBeenCalled();
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("방금 문장 AI 코치")).toBeNull();
+    expect(screen.queryByTestId("now-instant-coach")).toBeNull();
   });
 
   it("[spec] 바로 코치 카드: 불러오는 중에는 원문·표시·안내만 있고 버튼이 없다가, 결과가 오면 모든 칸과 버튼을 보인다", async () => {
@@ -887,12 +899,12 @@ describe("[spec] 쓰기와 저장", () => {
 
     let card = instantCard();
     expect(findHost(card, "Text").map(textOf)).toEqual([
-      "방금 문장 AI 코치",
-      "I am walking.",
-      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요."
+      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.",
+      "방금 남긴 문장",
+      "I am walking."
     ]);
     expect(spinners(card)).toHaveLength(1);
-    expect(spinners(card)[0].props.color).toBe("#EA920D");
+    expect(spinners(card)[0].props.color).toBe("#E36A00");
 
     await act(async () => {
       feedback.resolve(coachFeedback());
@@ -902,10 +914,10 @@ describe("[spec] 쓰기와 저장", () => {
     card = instantCard();
     expect(spinners(card)).toHaveLength(0);
     expect(findHost(card, "Text").map(textOf)).toEqual([
-      "방금 문장 AI 코치",
-      "I am walking.",
       "산책 장면이 잘 보여요",
       "현재진행형으로 지금을 잘 담았어요.",
+      "방금 남긴 문장",
+      "I am walking.",
       "이렇게도 말해요",
       "I'm taking a walk.",
       "산책하고 있어요.",
@@ -950,10 +962,10 @@ describe("[spec] 쓰기와 저장", () => {
     await saveText("I am walking.");
 
     expect(findHost(instantCard(), "Text").map(textOf)).toEqual([
-      "방금 문장 AI 코치",
-      "I am walking.",
       "산책 장면이 잘 보여요",
       "현재진행형으로 지금을 잘 담았어요.",
+      "방금 남긴 문장",
+      "I am walking.",
       "이렇게도 말해요",
       "I'm taking a walk.",
       "수정해보기",
@@ -981,9 +993,9 @@ describe("[spec] 쓰기와 저장", () => {
     await saveText("I am walking.");
 
     expect(findHost(instantCard(), "Text").map(textOf)).toEqual([
-      "방금 문장 AI 코치",
-      "I am walking.",
       "저장은 완료됐어요.",
+      "방금 남긴 문장",
+      "I am walking.",
       "코치 서버 오류",
       PROBLEM_LINK_TEXT,
       "AI 코치 다시 시도",
@@ -1007,9 +1019,9 @@ describe("[spec] 쓰기와 저장", () => {
       { text: "I am walking.", createdAt: NOW.toISOString() }
     ]);
     expect(findHost(instantCard(), "Text").map(textOf)).toEqual([
-      "방금 문장 AI 코치",
-      "I am walking.",
-      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요."
+      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.",
+      "방금 남긴 문장",
+      "I am walking."
     ]);
 
     await act(async () => {
@@ -1043,9 +1055,9 @@ describe("[spec] 쓰기와 저장", () => {
     await flushAsync();
 
     expect(findHost(instantCard(), "Text").map(textOf)).toEqual([
-      "방금 문장 AI 코치",
-      "I am running.",
-      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요."
+      "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.",
+      "방금 남긴 문장",
+      "I am running."
     ]);
     expect(spinners(instantCard())).toHaveLength(1);
 
@@ -1079,7 +1091,7 @@ describe("[spec] 쓰기와 저장", () => {
     await saveText("I am walking.");
     await pressText("이대로 남기기");
 
-    expect(screen.queryByText("방금 문장 AI 코치")).toBeNull();
+    expect(screen.queryByTestId("now-instant-coach")).toBeNull();
     expect(screen.getByText("좋아요. 이 문장은 그대로 남겨둘게요.")).toBeOnTheScreen();
   });
 
@@ -1106,7 +1118,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(textInputFocus).toHaveBeenCalledTimes(1);
     expect((textInputFocus.mock.contexts[0] as { props: { placeholder: string } }).props.placeholder).toBe(MAIN_PLACEHOLDER);
     // 카드는 그대로 남는다.
-    expect(screen.getByText("방금 문장 AI 코치")).toBeOnTheScreen();
+    expect(screen.getByTestId("now-instant-coach")).toBeOnTheScreen();
   });
 
   it("[spec] 쓰기 구역 위치를 모르면(0) 맨 위(0)로 스크롤한다", async () => {
@@ -1188,7 +1200,7 @@ describe("[spec] 쓰기와 저장", () => {
     expect(screen.queryByText("기존 기록 수정 중")).toBeNull();
     expect(screen.getByText("저장하기")).toBeOnTheScreen();
     expect(screen.getByText("수정을 취소했어요. 새 영어 조각을 남겨볼까요?")).toBeOnTheScreen();
-    expect(screen.getByText("방금 문장 AI 코치")).toBeOnTheScreen();
+    expect(screen.getByTestId("now-instant-coach")).toBeOnTheScreen();
   });
 
   it("[spec] 다듬는 중 이대로 남기기: 다듬기 표시를 끄지만 입력칸의 문장은 남긴다", async () => {
@@ -1198,7 +1210,7 @@ describe("[spec] 쓰기와 저장", () => {
     await pressText("이대로 남기기");
 
     expect(screen.queryByText("기존 기록 수정 중")).toBeNull();
-    expect(screen.queryByText("방금 문장 AI 코치")).toBeNull();
+    expect(screen.queryByTestId("now-instant-coach")).toBeNull();
     expect(mainInput().props.value).toBe("I am walking.");
     expect(screen.getByText("저장하기")).toBeOnTheScreen();
     expect(screen.getByText("좋아요. 이 문장은 그대로 남겨둘게요.")).toBeOnTheScreen();
@@ -1290,7 +1302,7 @@ describe("[spec] AI 코치 창", () => {
     ]);
     const modalSpinners = spinners(openModal());
     expect(modalSpinners).toHaveLength(1);
-    expect(modalSpinners[0].props.color).toBe("#24180B");
+    expect(modalSpinners[0].props.color).toBe("#FFFFFF");
     expect(modalSpinners[0].parent!).toBeDisabled();
     expect(within(openModal()).queryByText("코치에게 물어보기")).toBeNull();
 
@@ -1406,22 +1418,22 @@ describe("[spec] AI 코치 창", () => {
 // ---------- 알림 ----------
 
 describe("[spec] 알림", () => {
-  it("[spec] 요약 버튼(역할·이름): 꺼져 있으면 '알림이 꺼져 있어요'와 OFF", async () => {
+  it("[spec] 요약 버튼(역할·이름): 꺼져 있으면 '알림이 꺼져 있어요'와 꺼짐", async () => {
     await renderScreen();
 
     const button = screen.getByLabelText("알림 설정 열기");
     expect(button.props.accessibilityRole).toBe("button");
-    expect(findHost(button, "Text").map(textOf)).toEqual(["알림 설정", "알림이 꺼져 있어요", "OFF"]);
+    expect(findHost(button, "Text").map(textOf)).toEqual(["알림 설정", "알림이 꺼져 있어요", "꺼짐"]);
   });
 
-  it("[spec] 요약 버튼: 켜져 있으면 다음 알림 시각(정각 기준 2시간: 서울 14:00)과 ON", async () => {
+  it("[spec] 요약 버튼: 켜져 있으면 다음 알림 시각(정각 기준 2시간: 서울 14:00)과 켜짐", async () => {
     storedSettings = reminderSettings({ enabled: true });
     await renderScreen();
 
     expect(findHost(screen.getByLabelText("알림 설정 열기"), "Text").map(textOf)).toEqual([
       "알림 설정",
       `다음 알림 · ${seoulTime("2026-11-12T05:00:00.000Z")}`,
-      "ON"
+      "켜짐"
     ]);
   });
 
@@ -1480,26 +1492,22 @@ describe("[spec] 알림", () => {
       "지금 하고 있는 일이나 떠오른 생각을 영어로 남길 수 있게 가볍게 알려드릴게요.",
       "알림이 꺼져 있어요",
       "알림 주기",
-      "-",
       "2시간마다",
-      "+",
-      "알림 켜기",
       "알림 기준",
       "정각 기준으로 알림을 맞춰요.",
       "정각 기준",
       "지금부터",
       "방해금지 시간",
       "23:00-08:00에는 알림을 쉬어요.",
-      "ON",
       "시작",
-      "-",
       "23:00",
-      "+",
       "종료",
-      "-",
       "08:00",
-      "+"
+      "알림 켜기"
     ]);
+    expect(quietSwitch().props.value).toBe(true);
+    expect(stepper("알림 주기").minus).toBeEnabled();
+    expect(stepper("시작").plus).toBeEnabled();
 
     await press(within(openModal()).getByText("닫기"));
     expect(modalHosts()).toHaveLength(0);
@@ -1527,7 +1535,8 @@ describe("[spec] 알림", () => {
     expect(stepper("알림 주기").plus).toBeDisabled();
     expect(modal.getByText("정각 기준")).toBeDisabled();
     expect(modal.getByText("지금부터")).toBeDisabled();
-    expect(modal.getByText("ON")).toBeDisabled();
+    // 시스템 스위치는 막힘을 disabled 속성으로 받는다
+    expect(quietSwitch().props.disabled).toBe(true);
     expect(stepper("시작").minus).toBeDisabled();
     expect(stepper("시작").plus).toBeDisabled();
     expect(stepper("종료").minus).toBeDisabled();
@@ -1542,7 +1551,7 @@ describe("[spec] 알림", () => {
     expect(within(openModal()).getByText("알림 끄기")).not.toBeDisabled();
     expect(within(openModal()).getByText(`다음 알림 · ${seoulTime("2026-11-12T05:00:00.000Z")}`)).toBeOnTheScreen();
     expect(screen.getByText("2시간마다 지금 영어로 알림을 보내드릴게요.")).toBeOnTheScreen();
-    expect(findHost(screen.getByLabelText("알림 설정 열기"), "Text").map(textOf)[2]).toBe("ON");
+    expect(findHost(screen.getByLabelText("알림 설정 열기"), "Text").map(textOf)[2]).toBe("켜짐");
     expect(screen.getByLabelText("알림 설정 열기")).not.toBeDisabled();
   });
 
@@ -1620,16 +1629,17 @@ describe("[spec] 알림", () => {
     await renderScreen();
     await pressLabel("알림 설정 열기");
 
-    await press(within(openModal()).getByText("ON"));
+    await toggleQuietSwitch();
     expect(updateNowInEnglishQuietHours).toHaveBeenLastCalledWith({ enabled: false, startHour: 23, endHour: 8 });
     expect(within(openModal()).getByText("밤에도 알림을 받을 수 있어요.")).toBeOnTheScreen();
-    expect(within(openModal()).getByText("OFF")).toBeOnTheScreen();
+    expect(quietSwitch().props.value).toBe(false);
     expect(within(openModal()).queryByText("시작")).toBeNull();
     expect(within(openModal()).queryByText("종료")).toBeNull();
     expect(screen.getByText("방해금지 시간을 껐어요.")).toBeOnTheScreen();
 
-    await press(within(openModal()).getByText("OFF"));
+    await toggleQuietSwitch();
     expect(updateNowInEnglishQuietHours).toHaveBeenLastCalledWith({ enabled: true, startHour: 23, endHour: 8 });
+    expect(quietSwitch().props.value).toBe(true);
     expect(within(openModal()).getByText("23:00-08:00에는 알림을 쉬어요.")).toBeOnTheScreen();
     expect(screen.getByText("방해금지 시간을 23:00-08:00로 설정했어요.")).toBeOnTheScreen();
   });
@@ -1660,24 +1670,27 @@ describe("[spec] 알림", () => {
     ["알림 켜기", "알림을 켜지 못했어요", false],
     ["알림 끄기", "알림을 끄지 못했어요", true],
     ["지금부터", "알림 기준을 바꾸지 못했어요", false],
-    ["ON", "방해금지 시간을 바꾸지 못했어요", false]
+    ["방해금지 시간", "방해금지 시간을 바꾸지 못했어요", false]
   ] as const)("[spec] '%s'에 실패하면 '%s' Alert를 띄우고(Error는 그 문구, 아니면 기본 문구) 조절을 다시 연다", async (buttonText, title, enabled) => {
     storedSettings = reminderSettings({ enabled });
     const failing = {
       "알림 켜기": enableNowInEnglishReminders,
       "알림 끄기": disableNowInEnglishReminders,
       지금부터: updateNowInEnglishScheduleMode,
-      ON: updateNowInEnglishQuietHours
+      "방해금지 시간": updateNowInEnglishQuietHours
     }[buttonText] as unknown as jest.Mock;
     failing.mockRejectedValueOnce(new Error("알림 권한이 필요해요")).mockRejectedValueOnce("문자열 오류");
     await renderScreen();
     await pressLabel("알림 설정 열기");
 
-    await press(within(openModal()).getByText(buttonText));
+    // 방해금지 시간은 시스템 스위치라 값 바꾸기로, 나머지는 버튼 글자를 눌러 바꾼다
+    const control = () => (buttonText === "방해금지 시간" ? quietSwitch() : within(openModal()).getByText(buttonText));
+    const pressControl = () => (buttonText === "방해금지 시간" ? toggleQuietSwitch() : press(control()));
+    await pressControl();
     expect(alertSpy).toHaveBeenLastCalledWith(title, "알림 권한이 필요해요");
-    expect(within(openModal()).getByText(buttonText)).not.toBeDisabled();
+    expect(control()).not.toBeDisabled();
 
-    await press(within(openModal()).getByText(buttonText));
+    await pressControl();
     expect(alertSpy).toHaveBeenLastCalledWith(title, "잠시 후 다시 시도해 주세요.");
     expect(alertSpy).toHaveBeenCalledTimes(2);
     expect(within(openModal()).getByText(enabled ? "알림 끄기" : "알림 켜기")).toBeOnTheScreen();
@@ -1777,14 +1790,14 @@ describe("[spec] 기록 보기", () => {
     expect(hasDot(calendarCell(5, 1))).toBe(false);
     expect(within(modal).getByText("날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.")).toBeOnTheScreen();
 
-    await press(within(openModal()).getByText("<"));
+    await press(within(openModal()).getByLabelText("이전 달"));
     expect(within(openModal()).getByText(monthLabel(2026, 9))).toBeOnTheScreen();
     expect(calendarDays()).toEqual([27, 28, 29, 30, ...Array.from({ length: 31 }, (_, index) => index + 1)]);
     expect(hasDot(calendarCell(20))).toBe(true);
     expect(hasDot(calendarCell(21))).toBe(false);
 
-    await press(within(openModal()).getByText(">"));
-    await press(within(openModal()).getByText(">"));
+    await press(within(openModal()).getByLabelText("다음 달"));
+    await press(within(openModal()).getByLabelText("다음 달"));
     expect(within(openModal()).getByText(monthLabel(2026, 11))).toBeOnTheScreen();
     expect(calendarDays()).toEqual([29, 30, ...Array.from({ length: 31 }, (_, index) => index + 1), 1, 2]);
   });
@@ -1825,7 +1838,7 @@ describe("[spec] 기록 보기", () => {
         o1.text
       ]
     ]);
-    expect(screen.getByText(`${LABEL_1105}의 영어 조각`)).toBeOnTheScreen();
+    expect(screen.getByText(`${LABEL_1105} 2개의 순간을 영어로 남겼어요.`)).toBeOnTheScreen();
     expect(getNowInEnglishAiReflection).toHaveBeenLastCalledWith("2026-11-05");
     const tabs = screen.getByText("전체").parent!.parent!.children.map((tab) => findHost(tab as TestInstance, "Text")[0]);
     const colors = tabs.map((node) => StyleSheet.flatten(node.props.style).color);
@@ -1835,7 +1848,7 @@ describe("[spec] 기록 보기", () => {
   it("[spec] 고른 날짜가 있으면 달력을 그 달로 열고, 탭을 누르면 고른 날짜를 지워 이번 달로 연다", async () => {
     await renderScreen();
     await pressText("달력");
-    await press(within(openModal()).getByText("<"));
+    await press(within(openModal()).getByLabelText("이전 달"));
     await press(calendarCell(20));
 
     expect(historyHeader()).toEqual([LABEL_1020, "1개를 남겼어요", "달력"]);
@@ -1852,7 +1865,7 @@ describe("[spec] 기록 보기", () => {
   it("[spec] 달력을 넘긴 뒤 닫았다 다시 열면 이번 달로 연다", async () => {
     await renderScreen();
     await pressText("달력");
-    await press(within(openModal()).getByText(">"));
+    await press(within(openModal()).getByLabelText("다음 달"));
     await press(modalBackdrop());
     expect(modalHosts()).toHaveLength(0);
 
@@ -1867,12 +1880,12 @@ describe("[spec] 기록 보기", () => {
     await pressText("달력");
     await press(calendarCell(12));
     expect(historyHeader()).toEqual(["오늘", "2개를 남겼어요", "달력"]);
-    expect(screen.getByText("오늘의 영어 조각")).toBeOnTheScreen();
+    expect(screen.getByText(/^오늘 \d+개의 순간을 영어로 남겼어요\.$/)).toBeOnTheScreen();
 
     await pressText("달력");
     await press(calendarCell(11));
     expect(historyHeader()).toEqual(["어제", "1개를 남겼어요", "달력"]);
-    expect(screen.getByText("어제의 영어 조각")).toBeOnTheScreen();
+    expect(screen.getByText(/^어제 \d+개의 순간을 영어로 남겼어요\.$/)).toBeOnTheScreen();
   });
 
   it("[spec] 기록 없는 날(다른 달 칸 포함)을 고르면 그 날짜 빈 상태 문구를 보인다", async () => {
@@ -1894,8 +1907,7 @@ describe("[spec] 돌아보기 카드", () => {
     jest.mocked(getNowInEnglishAiReflection).mockResolvedValue(cachedReflection(TODAY, TODAY_SIGNATURE));
     await renderScreen();
 
-    expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 3)).toEqual([
-      "오늘의 영어 조각",
+    expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 2)).toEqual([
       "오늘 2개의 순간을 영어로 남겼어요.",
       "그날의 생각이 이렇게 남아 있어요."
     ]);
@@ -1923,9 +1935,10 @@ describe("[spec] 돌아보기 카드", () => {
         ]
       }
     ]);
-    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["AI 회고", "남긴 문장들을 살펴보고 있어요."]);
+    expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
+"남긴 문장들을 살펴보고 있어요."]);
     expect(spinners(reflectionAiCard())).toHaveLength(1);
-    expect(spinners(reflectionAiCard())[0].props.color).toBe("#EA920D");
+    expect(spinners(reflectionAiCard())[0].props.color).toBe("#E36A00");
 
     const response = reflectionResponse(TODAY, 2);
     await act(async () => {
@@ -1939,7 +1952,6 @@ describe("[spec] 돌아보기 카드", () => {
     ]);
     expect(spinners(reflectionAiCard())).toHaveLength(0);
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
-      "AI 회고",
       "점심과 책으로 채운 하루",
       "짧은 문장으로 하루의 장면을 잘 남겼어요.",
       "잘 남긴 점",
@@ -1981,7 +1993,6 @@ describe("[spec] 돌아보기 카드", () => {
     await renderScreen();
 
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
-      "AI 회고",
       "점심과 책으로 채운 하루",
       "짧은 문장으로 하루의 장면을 잘 남겼어요."
     ]);
@@ -2006,7 +2017,6 @@ describe("[spec] 돌아보기 카드", () => {
     expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(2);
     expect(spinners(reflectionAiCard())).toHaveLength(0);
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual([
-      "AI 회고",
       "이 날의 기록을 AI가 짧게 돌아봐 줄 수 있어요.",
       message,
       PROBLEM_LINK_TEXT
@@ -2043,16 +2053,13 @@ describe("[spec] 돌아보기 카드", () => {
     expect(jest.mocked(requestNowInEnglishReflection).mock.calls.at(-1)).toStrictEqual([
       { dateKey: YESTERDAY, forceRefresh: false, entries: [{ text: y1.text, createdAt: y1.createdAt }] }
     ]);
-    expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 2)).toEqual([
-      "어제의 영어 조각",
-      "어제 1개의 순간을 영어로 남겼어요."
-    ]);
+    expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 1)).toEqual(["어제 1개의 순간을 영어로 남겼어요."]);
     expect(within(reflectionAiCard()).getByText(`${YESTERDAY} 회고`)).toBeOnTheScreen();
 
     const callsBeforeAll = jest.mocked(getNowInEnglishAiReflection).mock.calls.length;
     await pressText("전체");
     expect(screen.queryByText(REFLECTION_KICKER)).toBeNull();
-    expect(screen.queryByText("AI 회고")).toBeNull();
+    expect(screen.queryByTestId("now-reflection-ai")).toBeNull();
     expect(getNowInEnglishAiReflection).toHaveBeenCalledTimes(callsBeforeAll);
 
     await pressText("오늘", 0);
@@ -2111,7 +2118,7 @@ describe("[spec] 돌아보기 카드", () => {
     jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(yesterdayPending.promise);
     await pressText("어제");
 
-    expect(screen.getByText("어제의 영어 조각")).toBeOnTheScreen();
+    expect(screen.getByText(/^어제 \d+개의 순간을 영어로 남겼어요\.$/)).toBeOnTheScreen();
     expect(within(reflectionAiCard()).getByText("점심과 책으로 채운 하루")).toBeOnTheScreen();
     expect(spinners(reflectionAiCard())).toHaveLength(1);
 
@@ -2416,8 +2423,47 @@ describe("[spec] 화면 구조(문구·구조·접근성 속성)", () => {
   it("[spec] 월 달력 창(이전 달)", async () => {
     await renderScreen();
     await pressText("달력");
-    await press(within(openModal()).getByText("<"));
+    await press(within(openModal()).getByLabelText("이전 달"));
 
     expect(structureOf(openModal())).toMatchSnapshot();
+  });
+});
+
+// ---------- 2026-11-29 모바일 UI 개편 ----------
+
+describe("지금 영어로 화면 개편(도장 카드 세계)", () => {
+  it("쓰기 판에 큰 질문 하나와 쓰기 칸이 있고, 저장하기가 화면의 주 버튼이며 '루프'라는 말이 없다", async () => {
+    await renderScreen();
+
+    const composer = screen.getByTestId("now-composer");
+    expect(within(composer).getByRole("header")).toHaveTextContent(HERO_TITLE);
+    expect(within(composer).getByPlaceholderText(MAIN_PLACEHOLDER)).toBeOnTheScreen();
+    expect(within(composer).getByRole("button", { name: "AI 코치 열기" })).toBeOnTheScreen();
+    expect(screen.getAllByRole("header").map((node) => node.props.children)).toEqual(["지금 영어로", HERO_TITLE]);
+    expect(StyleSheet.flatten(screen.getByRole("button", { name: "저장하기" }).props.style)).toMatchObject({
+      backgroundColor: "#E36A00"
+    });
+    expect(screen.queryByText(/루프/)).toBeNull();
+  });
+
+  it("방금 문장 코치는 라룹이 말풍선이 먼저 답하고, 그 아래 방금 남긴 문장을 인용한다", async () => {
+    await renderScreen();
+    await saveText("I am walking.");
+
+    const coach = screen.getByTestId("now-instant-coach");
+    expect(within(within(coach).getByTestId("now-instant-bubble")).getByText("산책 장면이 잘 보여요")).toBeOnTheScreen();
+    expect(within(coach).getByText("방금 남긴 문장")).toBeOnTheScreen();
+    expect(within(coach).getByRole("button", { name: "수정해보기" })).toBeOnTheScreen();
+  });
+
+  it("알림 설정 창의 방해금지 시간은 시스템 스위치이고, 알림 켜기는 창 아래 주 버튼이다", async () => {
+    await renderScreen();
+    await pressLabel("알림 설정 열기");
+
+    expect(quietSwitch().type).toBe("RCTSwitch");
+    expect(quietSwitch().props.value).toBe(true);
+    expect(StyleSheet.flatten(within(openModal()).getByRole("button", { name: "알림 켜기" }).props.style)).toMatchObject({
+      backgroundColor: "#E36A00"
+    });
   });
 });

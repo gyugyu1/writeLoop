@@ -1,4 +1,9 @@
+import type { ComponentProps } from "react";
+import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import MascotBubble from "@/components/loop-card/mascot-bubble";
+import Panel from "@/components/loop-card/panel";
+import PillButton from "@/components/loop-card/pill-button";
 import ProblemReportLink from "@/components/problem-report-link";
 import {
   formatNowInEnglishTime,
@@ -8,10 +13,15 @@ import {
   type NowInEnglishIntervalHours
 } from "@/lib/now-in-english";
 import type { NowInEnglishCoachFeedbackResponse } from "@/lib/types";
+import { colors } from "@/theme/loop-card";
 import { type NowInEnglishEntryGroup, hasUsefulCoachSuggestion } from "./now-helpers";
 import { styles } from "./now-styles";
 
-// Now in English 화면의 카드와 조절 버튼: 기록 타임라인, 돌아보기 카드, 바로 코치 피드백 카드, 조용한 시간·알림 간격 조절.
+type SymbolName = ComponentProps<typeof SymbolView>["name"];
+const MINUS_ICON: SymbolName = { ios: "minus", android: "remove", web: "remove" };
+const PLUS_ICON: SymbolName = { ios: "plus", android: "add", web: "add" };
+
+// 지금 영어로 화면의 카드와 조절 버튼: 기록 타임라인, 돌아보기, 방금 문장 코치, 방해금지·알림 간격 조절.
 export function EntryTimeline({
   groups,
   emptyTitle,
@@ -23,17 +33,17 @@ export function EntryTimeline({
 }) {
   if (groups.length === 0) {
     return (
-      <View style={styles.emptyListCard}>
+      <MascotBubble testID="now-timeline-empty">
         <Text style={styles.emptyListTitle}>{emptyTitle}</Text>
         <Text style={styles.emptyListBody}>{emptyBody}</Text>
-      </View>
+      </MascotBubble>
     );
   }
 
   return (
     <View style={styles.timelineList}>
       {groups.map((group) => (
-        <View key={group.dateKey} style={styles.timelineGroup}>
+        <View key={group.dateKey} style={styles.timelineGroup} testID="now-timeline-group">
           <View style={styles.timelineGroupHeader}>
             <Text style={styles.timelineDateLabel}>{group.label}</Text>
             <Text style={styles.timelineCount}>{group.entries.length}개 남겼어요</Text>
@@ -90,42 +100,38 @@ export function YesterdayReflectionCard({
   const hasReflectionExpressions = (aiReflection?.expressions.length ?? 0) > 0;
 
   return (
-    <View style={styles.reflectionStack}>
-      <View style={styles.reflectionCard}>
-        <Text style={styles.reflectionKicker}>{dateLabel}의 영어 조각</Text>
-        <Text style={styles.reflectionTitle}>{dateLabel} {entries.length}개의 순간을 영어로 남겼어요.</Text>
+    <View style={styles.reflectionStack} testID="now-reflection">
+      <Panel tone="flat" style={styles.reflectionCard} testID="now-reflection-card">
+        <Text style={styles.reflectionTitle}>
+          {dateLabel} {entries.length}개의 순간을 영어로 남겼어요.
+        </Text>
         <Text style={styles.reflectionBody}>그날의 생각이 이렇게 남아 있어요.</Text>
-
-        <View style={styles.reflectionHighlight}>
-          <Text style={styles.reflectionHighlightLabel}>남긴 문장</Text>
-          <View style={styles.reflectionSentenceList}>
-            {entries.map((entry, index) => (
-              <View
-                key={entry.id}
-                style={[styles.reflectionSentenceItem, index > 0 && styles.reflectionSentenceItemWithBorder]}
-              >
-                <Text style={styles.reflectionTime}>{formatNowInEnglishTime(entry.createdAt)}</Text>
-                <Text style={styles.reflectionEntryText}>{entry.text}</Text>
-              </View>
-            ))}
-          </View>
+        <View style={styles.reflectionSentenceList} testID="now-reflection-sentences">
+          {entries.map((entry, index) => (
+            <View
+              key={entry.id}
+              style={[styles.reflectionSentenceItem, index > 0 && styles.reflectionSentenceItemWithBorder]}
+            >
+              <Text style={styles.reflectionTime}>{formatNowInEnglishTime(entry.createdAt)}</Text>
+              <Text style={styles.reflectionEntryText}>{entry.text}</Text>
+            </View>
+          ))}
         </View>
-      </View>
+      </Panel>
 
-      <View style={styles.reflectionAiCard}>
-        <View style={styles.reflectionAiHeader}>
-          <Text style={styles.reflectionAiKicker}>AI 회고</Text>
-          {isLoadingAiReflection ? <ActivityIndicator size="small" color="#EA920D" /> : null}
-        </View>
+      <MascotBubble testID="now-reflection-ai">
+        {isLoadingAiReflection ? (
+          <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="돌아보기를 만드는 중" />
+        ) : null}
 
         {aiReflection ? (
           <>
-            <Text style={styles.reflectionAiTitle}>{aiReflection.headlineKo}</Text>
-            <Text style={styles.reflectionAiBody}>{aiReflection.summaryKo}</Text>
+            <Text style={styles.instantTitle}>{aiReflection.headlineKo}</Text>
+            <Text style={styles.instantBody}>{aiReflection.summaryKo}</Text>
 
             {aiReflection.highlightsKo.length > 0 ? (
-              <View style={styles.reflectionFeedbackBox}>
-                <Text style={styles.reflectionInsightLabel}>잘 남긴 점</Text>
+              <View style={styles.plainSection}>
+                <Text style={styles.blockLabel}>잘 남긴 점</Text>
                 {aiReflection.highlightsKo.map((highlight, index) => (
                   <View key={`${highlight}-${index}`} style={styles.reflectionHighlightItem}>
                     <Text style={styles.reflectionHighlightBullet}>{index + 1}</Text>
@@ -136,106 +142,84 @@ export function YesterdayReflectionCard({
             ) : null}
 
             {aiReflection.patternKo ? (
-              <View style={styles.reflectionPlainSection}>
-                <Text style={styles.reflectionInsightLabel}>오늘의 흐름</Text>
-                <Text style={styles.reflectionInsightText}>{aiReflection.patternKo}</Text>
+              <View style={styles.plainSection}>
+                <Text style={styles.blockLabel}>오늘의 흐름</Text>
+                <Text style={styles.sectionBody}>{aiReflection.patternKo}</Text>
               </View>
             ) : null}
 
             {aiReflection.gentleCorrectionKo ? (
-              <View style={styles.reflectionPlainSection}>
-                <Text style={styles.reflectionInsightLabel}>가볍게 다듬기</Text>
-                <Text style={styles.reflectionInsightText}>{aiReflection.gentleCorrectionKo}</Text>
+              <View style={styles.plainSection}>
+                <Text style={styles.blockLabel}>가볍게 다듬기</Text>
+                <Text style={styles.sectionBody}>{aiReflection.gentleCorrectionKo}</Text>
               </View>
             ) : null}
 
             {aiReflection.nextActionKo ? (
-              <View style={styles.reflectionPlainSection}>
-                <Text style={styles.reflectionInsightLabel}>다음에 살 붙여보기</Text>
-                <Text style={styles.reflectionInsightText}>{aiReflection.nextActionKo}</Text>
+              <View style={styles.plainSection}>
+                <Text style={styles.blockLabel}>다음에 살 붙여보기</Text>
+                <Text style={styles.sectionBody}>{aiReflection.nextActionKo}</Text>
                 {aiReflection.nextActionExampleEn ? (
-                  <Text style={styles.reflectionNextActionExample}>{aiReflection.nextActionExampleEn}</Text>
+                  <Text style={styles.expressionExample}>{aiReflection.nextActionExampleEn}</Text>
                 ) : null}
               </View>
             ) : null}
 
             {hasReflectionExpressions ? (
               <View style={styles.reflectionExpressionList}>
-                <Text style={styles.reflectionExpressionTitle}>다음에 써먹을 표현</Text>
-                {aiReflection.expressions.map((expression, index) => (
-                  <View
-                    key={`${expression.expression}-${index}`}
-                    style={[
-                      styles.reflectionExpressionCard,
-                      index > 0 && styles.reflectionExpressionItemWithBorder
-                    ]}
-                  >
-                    <View style={styles.reflectionExpressionHeader}>
-                      <Text style={styles.reflectionExpressionText}>{expression.expression}</Text>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          isExpressionSaved(expression.expression) ? "저장한 표현 취소" : "표현 저장"
-                        }
-                        style={[
-                          styles.reflectionExpressionSaveButton,
-                          isExpressionSaved(expression.expression) && styles.reflectionExpressionSaveButtonSaved
-                        ]}
-                        onPress={() => onToggleExpression(expression)}
-                        disabled={isSavingExpression(expression.expression)}
-                      >
-                        <Text
-                          style={[
-                            styles.reflectionExpressionSaveText,
-                            isExpressionSaved(expression.expression) && styles.reflectionExpressionSaveTextSaved
-                          ]}
+                <Text style={styles.blockLabel}>다음에 써먹을 표현</Text>
+                {aiReflection.expressions.map((expression, index) => {
+                  const saved = isExpressionSaved(expression.expression);
+                  const saving = isSavingExpression(expression.expression);
+                  return (
+                    <View key={`${expression.expression}-${index}`} style={styles.reflectionExpressionCard}>
+                      <View style={styles.reflectionExpressionHeader}>
+                        <Text style={styles.reflectionExpressionText}>{expression.expression}</Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={saved ? "저장한 표현 취소" : "표현 저장"}
+                          accessibilityState={{ disabled: saving, selected: saved }}
+                          style={[styles.reflectionSaveButton, saved && styles.reflectionSaveButtonSaved]}
+                          onPress={() => onToggleExpression(expression)}
+                          disabled={saving}
                         >
-                          {isSavingExpression(expression.expression)
-                            ? "저장 중"
-                            : isExpressionSaved(expression.expression)
-                              ? "저장됨"
-                              : "저장"}
-                        </Text>
-                      </Pressable>
+                          <Text style={[styles.reflectionSaveText, saved && styles.reflectionSaveTextSaved]}>
+                            {saving ? "저장 중" : saved ? "저장됨" : "저장"}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      {expression.meaningKo ? (
+                        <Text style={styles.expressionMeaning}>{expression.meaningKo}</Text>
+                      ) : null}
+                      {expression.example ? <Text style={styles.expressionExample}>{expression.example}</Text> : null}
                     </View>
-                    {expression.meaningKo ? (
-                      <Text style={styles.reflectionExpressionMeaning}>{expression.meaningKo}</Text>
-                    ) : null}
-                    {expression.example ? (
-                      <Text style={styles.reflectionExpressionExample}>{expression.example}</Text>
-                    ) : null}
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             ) : null}
 
-            {aiReflection.closingKo ? (
-              <Text style={styles.reflectionAiClosing}>{aiReflection.closingKo}</Text>
-            ) : null}
+            {aiReflection.closingKo ? <Text style={styles.reflectionClosing}>{aiReflection.closingKo}</Text> : null}
           </>
         ) : (
-          <Text style={styles.reflectionAiBody}>
-            {isLoadingAiReflection
-              ? "남긴 문장들을 살펴보고 있어요."
-              : "이 날의 기록을 AI가 짧게 돌아봐 줄 수 있어요."}
+          <Text style={styles.instantBody}>
+            {isLoadingAiReflection ? "남긴 문장들을 살펴보고 있어요." : "이 날의 기록을 AI가 짧게 돌아봐 줄 수 있어요."}
           </Text>
         )}
 
         {aiReflectionError ? (
           <View>
-            <Text style={styles.reflectionAiError}>{aiReflectionError}</Text>
+            <Text style={styles.errorText}>{aiReflectionError}</Text>
             <ProblemReportLink source="now_reflection" errorCode="NOW_REFLECTION_ERROR" />
           </View>
         ) : null}
-      </View>
+      </MascotBubble>
 
-      <Pressable style={styles.reflectionButton} onPress={onWriteToday}>
-        <Text style={styles.reflectionButtonText}>오늘도 한 줄 남기기</Text>
-      </Pressable>
+      <PillButton label="오늘도 한 줄 남기기" onPress={onWriteToday} />
     </View>
   );
 }
 
+// 방금 남긴 문장에 라룹이가 말풍선으로 답한다. 버튼은 고쳐 쓰기·이대로 남기기, 코치에게 더 묻기는 글자 버튼
 export function InstantCoachFeedbackCard({
   entry,
   feedback,
@@ -258,87 +242,108 @@ export function InstantCoachFeedbackCard({
   const hasUsefulSuggestion = feedback ? hasUsefulCoachSuggestion(entry.text, feedback.suggestionEn) : false;
 
   return (
-    <View style={styles.instantCoachCard}>
-      <View style={styles.instantCoachHeader}>
-        <Text style={styles.instantCoachKicker}>방금 문장 AI 코치</Text>
-        {isLoading ? <ActivityIndicator size="small" color="#EA920D" /> : null}
+    <View style={styles.instantStack} testID="now-instant-coach">
+      <MascotBubble testID="now-instant-bubble">
+        {isLoading ? (
+          <View style={styles.instantLoadingRow} accessible accessibilityRole="progressbar" accessibilityLabel="방금 문장을 살펴보는 중">
+            <ActivityIndicator size="small" color={colors.accent} />
+            <Text style={styles.instantBody}>저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.</Text>
+          </View>
+        ) : feedback ? (
+          <>
+            <Text style={styles.instantTitle}>{feedback.headlineKo}</Text>
+            <Text style={styles.instantBody}>{feedback.praiseKo}</Text>
+          </>
+        ) : (
+          <Text style={styles.instantBody}>저장은 완료됐어요.</Text>
+        )}
+      </MascotBubble>
+
+      <View style={styles.quote}>
+        <Text style={styles.quoteLabel}>방금 남긴 문장</Text>
+        <Text style={styles.quoteText}>{entry.text}</Text>
       </View>
 
-      <Text style={styles.instantCoachOriginal}>{entry.text}</Text>
-
-      {feedback ? (
-        <>
-          <Text style={styles.instantCoachTitle}>{feedback.headlineKo}</Text>
-          <Text style={styles.instantCoachBody}>{feedback.praiseKo}</Text>
-
-          {hasUsefulSuggestion ? (
-            <View style={styles.instantCoachSuggestionBox}>
-              <Text style={styles.instantCoachLabel}>이렇게도 말해요</Text>
-              <Text style={styles.instantCoachSuggestion}>{feedback.suggestionEn}</Text>
-              {feedback.suggestionTranslationKo ? (
-                <Text style={styles.instantCoachSuggestionTranslation}>{feedback.suggestionTranslationKo}</Text>
-              ) : null}
+      {feedback && hasUsefulSuggestion ? (
+        <View style={styles.suggestionBox}>
+          <Text style={styles.blockLabel}>이렇게도 말해요</Text>
+          <Text style={styles.suggestionText}>{feedback.suggestionEn}</Text>
+          {feedback.suggestionTranslationKo ? (
+            <Text style={styles.suggestionTranslation}>{feedback.suggestionTranslationKo}</Text>
+          ) : null}
+          {feedback.suggestionKo ? (
+            <View style={styles.plainSection}>
+              <Text style={styles.blockLabel}>왜 이렇게 말하나요</Text>
+              <Text style={styles.sectionBody}>{feedback.suggestionKo}</Text>
             </View>
           ) : null}
+        </View>
+      ) : null}
 
-          {hasUsefulSuggestion && feedback.suggestionKo ? (
-            <View style={styles.instantCoachSection}>
-              <Text style={styles.instantCoachSectionLabel}>왜 이렇게 말하나요</Text>
-              <Text style={styles.instantCoachSectionBody}>{feedback.suggestionKo}</Text>
-            </View>
-          ) : null}
+      {feedback?.nextQuestionKo ? (
+        <View style={styles.plainSection}>
+          <Text style={styles.blockLabel}>살 더 붙여보기</Text>
+          <Text style={styles.sectionBody}>{feedback.nextQuestionKo}</Text>
+        </View>
+      ) : null}
 
-          {feedback.nextQuestionKo ? (
-            <View style={styles.instantCoachSection}>
-              <Text style={styles.instantCoachSectionLabel}>살 더 붙여보기</Text>
-              <Text style={styles.instantCoachInstruction}>{feedback.nextQuestionKo}</Text>
-            </View>
+      {feedback?.expression ? (
+        <View style={styles.expressionBox}>
+          <Text style={styles.expressionText}>{feedback.expression}</Text>
+          {feedback.expressionMeaningKo ? (
+            <Text style={styles.expressionMeaning}>{feedback.expressionMeaningKo}</Text>
           ) : null}
-
-          {feedback.expression ? (
-            <View style={styles.instantCoachExpression}>
-              <Text style={styles.instantCoachExpressionText}>{feedback.expression}</Text>
-              {feedback.expressionMeaningKo ? (
-                <Text style={styles.instantCoachExpressionMeaning}>{feedback.expressionMeaningKo}</Text>
-              ) : null}
-              {feedback.expressionExampleEn ? (
-                <Text style={styles.instantCoachExpressionExample}>{feedback.expressionExampleEn}</Text>
-              ) : null}
-            </View>
+          {feedback.expressionExampleEn ? (
+            <Text style={styles.expressionExample}>{feedback.expressionExampleEn}</Text>
           ) : null}
-        </>
-      ) : (
-        <Text style={styles.instantCoachBody}>
-          {isLoading ? "저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요." : "저장은 완료됐어요."}
-        </Text>
-      )}
+        </View>
+      ) : null}
 
       {error ? (
         <View>
-          <Text style={styles.instantCoachError}>{error}</Text>
+          <Text style={styles.errorText}>{error}</Text>
           <ProblemReportLink source="now_coach" errorCode="NOW_COACH_ERROR" />
         </View>
       ) : null}
 
       {!isLoading ? (
-        <View style={styles.instantCoachActions}>
-          {error ? (
-            <Pressable style={styles.instantCoachRetryButton} onPress={onRetry}>
-              <Text style={styles.instantCoachRetryButtonText}>AI 코치 다시 시도</Text>
-            </Pressable>
-          ) : null}
-          <Pressable style={styles.instantCoachReviseButton} onPress={onRevise}>
-            <Text style={styles.instantCoachReviseButtonText}>수정해보기</Text>
+        <>
+          <View style={styles.instantActions}>
+            {error ? <PillButton label="AI 코치 다시 시도" onPress={onRetry} style={styles.instantActionButton} /> : null}
+            <PillButton label="수정해보기" onPress={onRevise} style={styles.instantActionButton} />
+            <PillButton label="이대로 남기기" onPress={onKeep} style={styles.instantActionButton} />
+          </View>
+          <Pressable accessibilityRole="button" onPress={onAskCoach} style={styles.textAction}>
+            <Text style={styles.textActionText}>AI 코치에게 더 물어보기</Text>
           </Pressable>
-          <Pressable style={styles.instantCoachKeepButton} onPress={onKeep}>
-            <Text style={styles.instantCoachKeepButtonText}>이대로 남기기</Text>
-          </Pressable>
-          <Pressable style={styles.instantCoachAskButton} onPress={onAskCoach}>
-            <Text style={styles.instantCoachAskButtonText}>AI 코치에게 더 물어보기</Text>
-          </Pressable>
-        </View>
+        </>
       ) : null}
     </View>
+  );
+}
+
+function StepButton({
+  icon,
+  label,
+  onPress,
+  disabled
+}: {
+  icon: SymbolName;
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={[styles.stepperButton, disabled && styles.stepperButtonDisabled]}
+      onPress={onPress}
+      disabled={disabled}
+    >
+      <SymbolView name={icon} size={18} weight="bold" tintColor={disabled ? colors.stampEmpty : colors.ink} />
+    </Pressable>
   );
 }
 
@@ -356,24 +361,12 @@ export function QuietHourStepper({
   disabled: boolean;
 }) {
   return (
-    <View style={styles.quietHourStepper}>
-      <Text style={styles.quietHourLabel}>{label}</Text>
-      <View style={styles.quietHourControl}>
-        <Pressable
-          style={[styles.quietHourButton, disabled && styles.buttonDisabled]}
-          onPress={onDecrease}
-          disabled={disabled}
-        >
-          <Text style={styles.quietHourButtonText}>-</Text>
-        </Pressable>
-        <Text style={styles.quietHourValue}>{hour.toString().padStart(2, "0")}:00</Text>
-        <Pressable
-          style={[styles.quietHourButton, disabled && styles.buttonDisabled]}
-          onPress={onIncrease}
-          disabled={disabled}
-        >
-          <Text style={styles.quietHourButtonText}>+</Text>
-        </Pressable>
+    <View style={styles.stepper} testID={`now-stepper-${label}`}>
+      <Text style={styles.stepperLabel}>{label}</Text>
+      <View style={styles.stepperControl}>
+        <StepButton icon={MINUS_ICON} label={`${label} 한 시간 앞으로`} onPress={onDecrease} disabled={disabled} />
+        <Text style={styles.stepperValue}>{hour.toString().padStart(2, "0")}:00</Text>
+        <StepButton icon={PLUS_ICON} label={`${label} 한 시간 뒤로`} onPress={onIncrease} disabled={disabled} />
       </View>
     </View>
   );
@@ -391,24 +384,22 @@ export function ReminderIntervalStepper({
   disabled: boolean;
 }) {
   return (
-    <View style={styles.intervalStepper}>
-      <Text style={styles.intervalStepperLabel}>알림 주기</Text>
-      <View style={styles.intervalStepperControl}>
-        <Pressable
-          style={[styles.intervalStepperButton, disabled && styles.buttonDisabled]}
+    <View style={styles.stepper} testID="now-stepper-알림 주기">
+      <Text style={styles.stepperLabel}>알림 주기</Text>
+      <View style={styles.stepperControl}>
+        <StepButton
+          icon={MINUS_ICON}
+          label="알림 주기 줄이기"
           onPress={onDecrease}
           disabled={disabled || intervalHours <= 1}
-        >
-          <Text style={styles.intervalStepperButtonText}>-</Text>
-        </Pressable>
-        <Text style={styles.intervalStepperValue}>{intervalHours}시간마다</Text>
-        <Pressable
-          style={[styles.intervalStepperButton, disabled && styles.buttonDisabled]}
+        />
+        <Text style={styles.stepperValue}>{intervalHours}시간마다</Text>
+        <StepButton
+          icon={PLUS_ICON}
+          label="알림 주기 늘리기"
           onPress={onIncrease}
           disabled={disabled || intervalHours >= 12}
-        >
-          <Text style={styles.intervalStepperButtonText}>+</Text>
-        </Pressable>
+        />
       </View>
     </View>
   );

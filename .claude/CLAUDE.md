@@ -54,7 +54,8 @@
 - 빠른 출시가 먼저다(2026-11-29 사용자 결정). 공정은 명세 → 구현하며 명세 보완 → 일반 작업만 독립 검토다(`work-process` 스킬).
   - 기술 세부는 메인 세션이 묻지 않고 정한다. 사용자에게 묻는 때는 `work-process`의 "묻지 않고 정하는 것, 물어야 하는 것"에 있다.
   - 독립 검토는 뒤에서 돌고, 메인 세션은 기다리지 않고 다음 작업을 한다. 검토가 끝나지 않은 커밋은 push하지 않는다. 사용자가 알고도 push하라고 하면 한다(`deploy-ops` 스킬).
-  - 역할(메인 세션, 검토 에이전트, 전문 작업 에이전트)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
+  - 수석 자문(`.claude/agents/advisor.md`)은 막힌 문제의 원인 분석을 맡는 선택 역할이다. 늘 사용자 승인 뒤에 투입한다(2026-11-29 사용자 결정. `work-process`의 "수석 자문").
+  - 역할(메인 세션, 검토 에이전트, 전문 작업 에이전트, 수석 자문)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
 - Paseo(`mcp__paseo__*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항과 관련 지침 파일은 `initialPrompt`로 따로 넘긴다(2026-11-23 사용자 결정).
 - 3D 모델·그림 같은 그래픽 작업은 메인 세션이 직접 하지 않고 Codex에 맡긴다(2026-11-18 사용자 결정). 2026-11-23부터는 Paseo의 `Codex - 3D modeler` 프로필(지금은 Codex 아스트라 6.2, Thinking ultra, Mode full-access)을 우선 쓴다.
   - 저장소 밖 결과 폴더 `C:\WriteLoop-asset\<주제>\`에 영어 지시서 `prompt.md`를 쓰고, `create_agent`의 `initialPrompt`에서 그 폴더와 지시서를 읽고 따르라고 넘긴다. 결과 폴더 밖에 쓰지 말라는 것도 지시서에 적는다.

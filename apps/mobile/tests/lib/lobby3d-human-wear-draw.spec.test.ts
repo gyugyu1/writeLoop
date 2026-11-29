@@ -164,7 +164,8 @@ const SHOES = ["shoe_canvas_l", "shoe_canvas_r"];
 for (const id of ["tshirtOrange", "tshirtWhite", "tshirtYellow", "wear-top-kiln-jacket", "wear-top-tide-sailor", "wear-top-field-blouse", "wear-top-quilted-liner", "wear-top-henley-oatmeal"]) ENTRY[id] = { attach: "skin", hide: TEE };
 for (const id of ["shortsNavy", "shortsBrown", "shortsRed", "wear-bottom-sage-cargo", "wear-bottom-jetty-denim", "wear-bottom-field-trousers", "wear-bottom-chino-graphite"]) ENTRY[id] = { attach: "skin", hide: SHORTS };
 for (const id of ["shoesBrown", "shoesRed", "shoesWhite", "wear-shoe-strap-sneaker"]) ENTRY[id] = { attach: "bone", bone: "foot_l", mirror: "foot_r", hide: SHOES };
-ENTRY["wear-shoe-combat-boot"] = { attach: "bone", bone: "foot_l", mirror: "foot_r", hide: [...SHOES, "socks"] };
+// 2026-11-29: 전투화는 새 몸에서 신발 목이 정강이를 따르게 뼈대로 휘는 옷(두 짝 한 메시)이 됐다
+ENTRY["wear-shoe-combat-boot"] = { attach: "skin", hide: [...SHOES, "socks"] };
 for (const id of ["capOrange", "capBlue", "capGreen", "wear-hat-breakwater-bucket", "wear-hat-peddler-straw", "wear-hat-bramble-beret", "wear-hat-field-cap", "wear-hat-newsboy-walnut", "wear-hat-pawprint-cap", "sunglassesBlack", "wear-face-honey-panto"])
   ENTRY[id] = { attach: "bone", bone: "head", hide: [] };
 for (const id of ["mufflerRed", "necklaceGold", "backpackRed"]) ENTRY[id] = { attach: "bone", bone: "spine", hide: [] };

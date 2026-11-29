@@ -61,7 +61,8 @@ public class ItemCatalogHumanWearablesSpecTest {
             new Human("wear-bottom-jetty-denim", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "3358c1cbff5c40316e633944c63ea8a6c2f6788ed98a70124a1ad822e6026eb9", 105172, false),
             new Human("wear-top-field-blouse", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "33e38802a39d97cfd395f0e18380de3d033397fc4ebb72d49f797a08f8afe7cd", 570812, false),
             new Human("wear-bottom-field-trousers", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "930061c3f1109ed0e04d8d628938354ef80b005c6cb1923c72bf41927400f6e6", 127072, false),
-            new Human("wear-shoe-combat-boot", "shoes", "bone", "foot_l", "foot_r", null, List.of("shoe_canvas_l", "shoe_canvas_r", "socks"), "01bca3d9a4f659a133140b761657565d0740335a385acd94360a182726ed7d6a", 167044, false),
+            // 2026-11-29: 새 몸에서 앉을 때 정강이가 단단한 신발 목을 뚫어, 신발 목이 정강이를 따르는 뼈대로 휘는 옷(두 짝 한 메시)으로 바꿨다
+            new Human("wear-shoe-combat-boot", "shoes", "skin", null, null, null, List.of("shoe_canvas_l", "shoe_canvas_r", "socks"), "029b9bef33ca99460aaf9b50c179d57b0e9486d7af7dff123383249e36114007", 363360, false),
             new Human("wear-top-quilted-liner", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "7c122fc7dad041236e0f1bf721e6fcaaf8138bd7355032378b456bfc246eb518", 298704, false),
             new Human("wear-hat-peddler-straw", "hat", "bone", "head", null, null, List.of(), "c601b99585ae2cdde60d62d179c7fa77092b22a868d6e444f5810dc88e75322b", 639128, false),
             new Human("wear-hat-bramble-beret", "hat", "bone", "head", null, null, List.of(), "e1c9791923b2c77349a6e7d837f95a6c4f51703ffc0059383da32467d35822fe", 123240, false),

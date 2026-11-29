@@ -85,7 +85,7 @@ describe("영어일기 완료 화면", () => {
     const card = screen.getByTestId("diary-complete-card");
     expect(within(card).getByText("2026년 11월 3일")).toBeOnTheScreen();
     expect(within(card).getByText("Rainy Tuesday")).toBeOnTheScreen();
-    expect(within(card).getByText("5단어 · 피드백 2번")).toBeOnTheScreen();
+    expect(within(card).getByText("6단어 · 피드백 2번")).toBeOnTheScreen();
     expect(within(card).getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
     expect(screen.getAllByRole("header")).toHaveLength(1);
     expect(screen.getByRole("header")).toHaveTextContent("영어일기를 끝냈어요");

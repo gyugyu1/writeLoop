@@ -2359,3 +2359,76 @@ describe("[spec] 화면 구조", () => {
     expect(structureOf(openModal())).toMatchSnapshot();
   });
 });
+
+// ---------- 2026-11-29 모바일 UI 개편 ----------
+
+describe("영어일기 화면 개편(도장 카드 세계)", () => {
+  it("이번에 받은 첫 피드백의 룹 안내를 완료 화면에 넘긴다", async () => {
+    jest
+      .mocked(requestDiaryFeedback)
+      .mockResolvedValueOnce(makeFeedback({ loopPoints: { activity: "diary", earned: 30, balance: 130, dailyLimitReached: false } }))
+      .mockResolvedValueOnce(makeFeedback({ loopPoints: null }));
+    await renderNew();
+    await typeInto(bodyInput(), "I went home.");
+    await pressText("AI 피드백 받기");
+    expect(screen.getByLabelText("+30룹 쌓였어요")).toBeOnTheScreen();
+
+    // 다시 써서 받은 피드백에 적립이 없어도, 처음 받은 룹 안내를 넘긴다
+    await pressText("다시 써보기");
+    await advance(80);
+    await typeInto(bodyInput(), "I went home early.");
+    await pressText("다시 피드백 받기");
+    await pressText("완료하기");
+
+    expect(router.replace).toHaveBeenLastCalledWith({
+      pathname: "/diary/complete",
+      params: { entryId: "entry-new", loopNotice: "+30룹 쌓였어요" }
+    });
+  });
+
+  it("피드백 단계의 말풍선은 피드백 제목·요약·점수를 보이고, 패널은 그 머리글 없이 미션까지 보인다", async () => {
+    await renderFeedbackStep();
+
+    const bubble = screen.getByTestId("diary-guide-bubble");
+    expect(within(bubble).getByRole("header")).toHaveTextContent("일기의 흐름을 더 살릴 수 있어요");
+    expect(within(bubble).getByText("하루의 흐름이 잘 보여요.")).toBeOnTheScreen();
+    expect(within(bubble).getByText("84점")).toBeOnTheScreen();
+    const panel = screen.getByTestId("diary-feedback-panel");
+    expect(within(panel).queryByText("일기의 흐름을 더 살릴 수 있어요")).toBeNull();
+    expect(within(panel).getByText("다시 써보기 미션")).toBeOnTheScreen();
+  });
+
+  it("다시 쓰는 동안 말풍선이 미션과 시작 문장을 건네고, 패널은 미션 대신 피드백 머리글을 보인다", async () => {
+    await renderFeedbackStep();
+    await pressText("다시 써보기");
+
+    const bubble = screen.getByTestId("diary-guide-bubble");
+    expect(within(bubble).getByRole("header")).toHaveTextContent("피드백을 반영해 다시 써 보세요");
+    expect(within(bubble).getByText("기분이 바뀐 순간을 한 문장 더 써 보세요.")).toBeOnTheScreen();
+    expect(within(bubble).getByText("At first, I felt ...")).toBeOnTheScreen();
+    const panel = screen.getByTestId("diary-feedback-panel");
+    expect(within(panel).queryByText("다시 써보기 미션")).toBeNull();
+    expect(within(panel).getByText("일기의 흐름을 더 살릴 수 있어요")).toBeOnTheScreen();
+    // 하단 줄은 주 버튼 하나다
+    expect(screen.queryByText("완료하기")).toBeNull();
+    expect(screen.getByRole("button", { name: "다시 피드백 받기" })).toBeEnabled();
+  });
+
+  it("피드백 단계에서도 글자 버튼 '임시저장'으로 고친 본문을 서버에 저장한다", async () => {
+    await renderFeedbackStep();
+    await typeInto(bodyInput(), "I walked in the rain and smiled.");
+    await pressText("임시저장");
+
+    expect(updateDiaryEntry).toHaveBeenLastCalledWith(
+      "entry-1",
+      expect.objectContaining({ content: "I walked in the rain and smiled.", draft: true })
+    );
+    expect(alertSpy).toHaveBeenCalledWith("저장됐어요", "영어일기 초안을 저장했어요.");
+  });
+
+  it("편집 화면의 큰 제목은 말풍선 안 하나이고, 화면 문구에 '루프'가 없다", async () => {
+    await renderNew();
+    expect(screen.getAllByRole("header").map((node) => node.props.children)).toEqual(["영어일기", "오늘을 영어로 남겨보세요."]);
+    expect(screen.queryByText(/루프/)).toBeNull();
+  });
+});

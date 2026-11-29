@@ -18,6 +18,7 @@ import { leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
 import { resolvePostLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
 import { colors, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type ConsentToggleProps = {
   label: string;
@@ -383,7 +384,7 @@ const styles = StyleSheet.create({
   disabledButton: authStyles.disabledButton,
   noticeText: authStyles.noticeText,
   consentSection: { gap: space.sm + 2 },
-  consentSectionTitle: { ...type.label, fontSize: 15, color: colors.ink, fontWeight: "800" },
+  consentSectionTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("800") },
   consentCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
   checkbox: { ...authStyles.checkbox, marginTop: 1 },
   checkboxActive: authStyles.checkboxActive,
   consentTextWrap: { flex: 1, gap: 2 },
-  consentLabel: { ...type.label, color: colors.ink, fontWeight: "700" },
+  consentLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   consentDescription: { ...type.caption, color: colors.inkSoft },
   viewButton: {
     minHeight: 40,
@@ -411,7 +412,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     paddingHorizontal: space.md
   },
-  viewButtonText: { ...type.label, fontSize: 13, color: colors.ink, fontWeight: "700" },
+  viewButtonText: { ...type.label, fontSize: 13, color: colors.ink, fontFamily: fontFamilyFor("700") },
   errorText: authStyles.errorText,
   helperText: authStyles.helperText
 });

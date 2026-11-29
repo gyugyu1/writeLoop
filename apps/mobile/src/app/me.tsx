@@ -27,6 +27,7 @@ import { requestHomeTutorialReplay } from "@/lib/home-tutorial";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "0.0.0";
 
@@ -622,7 +623,7 @@ const styles = StyleSheet.create({
   },
   pressed: { transform: [{ scale: 0.97 }] },
   guestBlock: { gap: space.md },
-  bubbleTitle: { ...type.title, fontSize: 17, lineHeight: 24, fontWeight: "800", color: colors.ink },
+  bubbleTitle: { ...type.title, fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   sectionCard: {
     backgroundColor: colors.panel,
@@ -633,7 +634,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.md
   },
-  sectionTitle: { ...type.title, fontSize: 18, lineHeight: 24, fontWeight: "800", color: colors.ink },
+  sectionTitle: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
   sectionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   alignStart: { alignSelf: "flex-start" },
   infoList: {
@@ -652,9 +653,9 @@ const styles = StyleSheet.create({
   },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.sunken },
   infoLabel: { ...type.label, color: colors.inkSoft },
-  infoValue: { ...type.body, fontSize: 15, color: colors.ink, fontWeight: "700", flexShrink: 1, textAlign: "right" },
+  infoValue: { ...type.body, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1, textAlign: "right" },
   fieldGroup: { gap: space.xs + 2 },
-  fieldLabel: { ...type.label, color: colors.ink, fontWeight: "700" },
+  fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   input: {
     ...type.body,
     minHeight: minTouch + 4,
@@ -673,10 +674,10 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
-  noticeCardTitle: { ...type.label, color: colors.ink, fontWeight: "700" },
+  noticeCardTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   noticeCardBody: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   noticeText: { ...type.label, color: colors.added },
-  errorText: { ...type.label, fontWeight: "600", color: colors.removed },
+  errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
   menuList: {
     borderRadius: radius.field,
     backgroundColor: colors.paper,
@@ -729,7 +730,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.removed,
     paddingHorizontal: space.xl
   },
-  dangerButtonText: { ...type.button, fontWeight: "800", color: colors.onAccent },
+  dangerButtonText: { ...type.button, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
   disabledButton: { opacity: 0.6 },
   appVersionText: { ...type.caption, color: colors.inkMute, textAlign: "center" }
 });

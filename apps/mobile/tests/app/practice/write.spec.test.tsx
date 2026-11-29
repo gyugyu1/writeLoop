@@ -206,7 +206,7 @@ const LIST_ROUTE_A = { pathname: "/practice/[difficulty]", params: { difficulty:
 
 // 배지 모양(스타일 값): 보통과 실패(도장 카드 공통 값의 설명 글자색과 지운 부분 빨강)
 const BADGE_NORMAL = { color: "#6B4C36" };
-const BADGE_ERROR = { color: "#B3261E", fontWeight: "700" } as const;
+const BADGE_ERROR = { color: "#B3261E", fontFamily: "WriteLoopSans-Bold" } as const;
 
 function recommendation(prompts: Prompt[] = [prompt, prompt2, prompt3]): DailyPromptRecommendation {
   return { recommendedDate: "2026-11-01", difficulty: "A", prompts };

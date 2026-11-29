@@ -23,6 +23,7 @@ import { useSession } from "@/lib/session";
 import type { DiaryEntry } from "@/lib/types";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기 기록: 일기를 쓴 날에 도장이 찍힌 달력과 고른 날의 일기 목록, 하단 '오늘의 일기 쓰기'.
 
@@ -424,7 +425,7 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     backgroundColor: colors.paper
   },
-  todayBadgeText: { ...type.label, color: colors.accentInk, fontWeight: "700" },
+  todayBadgeText: { ...type.label, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
   emptyTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
   emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   entryList: { gap: space.md },
@@ -447,7 +448,7 @@ const styles = StyleSheet.create({
   entryMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginTop: 2 },
   entryBadge: {
     ...type.caption,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: colors.inkSoft,
     paddingHorizontal: space.sm + 2,
     paddingVertical: 2,

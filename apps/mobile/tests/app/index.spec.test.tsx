@@ -24,6 +24,7 @@ import { type ComponentProps } from "react";
 import { StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import HomeScreen from "@/app/index";
+import { withLegacyDefaultWeight, withLegacyFontWeight } from "../__fixtures__/legacy-font-weight";
 import type HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import type { Lobby3dCanvasProps, LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
 import {
@@ -605,13 +606,14 @@ const BEFORE_LOBBY = (() => {
   const pattern = /exports\[`([^`]+)`\] = `\n([\s\S]*?)\n`;\n/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text))) {
-    entries[match[1]] = match[2].replace(/\\(`|\\|\$\{)/g, "$1");
+    entries[match[1]] = withLegacyDefaultWeight(match[2].replace(/\\(`|\\|\$\{)/g, "$1"));
   }
   return entries;
 })();
 
+// 글꼴 적용(2026-11-30)으로 굵기를 글꼴 이름으로 주게 바뀌어, 옛 기록과는 굵기 값으로 바꿔 견준다(tests/__fixtures__/legacy-font-weight.ts).
 function serializeStructure(node: TestInstance) {
-  return format(structureOf(node), {
+  return format(withLegacyFontWeight(structureOf(node)), {
     escapeRegex: true,
     escapeString: false,
     indent: 2,

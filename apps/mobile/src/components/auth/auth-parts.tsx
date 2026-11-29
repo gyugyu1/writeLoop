@@ -1,6 +1,7 @@
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { colors, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 로그인·회원가입·소셜 가입·비밀번호 찾기 화면이 함께 쓰는 모양(도장 카드 세계: 크림 판, 진갈색 테두리, 알약 버튼).
 // 카카오·네이버·구글·Apple 버튼은 각 회사 지침의 모양을 지켜야 하므로 여기서 다루지 않는다(각 화면의 값 그대로).
@@ -69,7 +70,7 @@ export const authStyles = StyleSheet.create({
     ...panelShadow
   },
   fieldGroup: { gap: space.xs + 2 },
-  fieldLabel: { ...type.label, color: colors.ink, fontWeight: "700" },
+  fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   input: {
     ...type.body,
     minHeight: minTouch + 4,
@@ -83,8 +84,8 @@ export const authStyles = StyleSheet.create({
   },
   inputLocked: { backgroundColor: colors.sunken, borderColor: colors.stampEmpty, color: colors.inkSoft },
   helperText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
-  noticeText: { ...type.label, fontWeight: "600", color: colors.added },
-  errorText: { ...type.label, fontWeight: "600", color: colors.removed },
+  noticeText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.added },
+  errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
   /** 주 버튼(주황 알약). 흰 글자는 큰 글자 대비만 넘으므로 19pt 굵게 */
   primaryButton: {
     minHeight: 56,
@@ -110,7 +111,7 @@ export const authStyles = StyleSheet.create({
   },
   secondaryButtonText: { ...type.button, color: colors.ink },
   disabledButton: { opacity: 0.55 },
-  textLink: { ...type.label, color: colors.ink, fontWeight: "700", textDecorationLine: "underline" },
+  textLink: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700"), textDecorationLine: "underline" },
   legalLinkText: { ...type.caption, color: colors.inkMute },
   legalLinkDivider: { ...type.caption, color: colors.stampEmpty },
   checkbox: {

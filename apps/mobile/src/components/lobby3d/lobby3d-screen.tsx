@@ -8,6 +8,8 @@ import StreakHero, { STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-he
 import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
+import { fontFamilyFor } from "@/theme/fonts";
+import { type } from "@/theme/loop-card";
 import Lobby3dCanvas, {
   type LobbyCanvasEdit,
   type LobbyPointerPhase,
@@ -2663,6 +2665,6 @@ const styles = StyleSheet.create({
   signs: { marginHorizontal: -12 },
   hudColumn: { position: "absolute", right: HUD_COLUMN_RIGHT, alignItems: "center", gap: HUD_COLUMN_GAP },
   hudSlider: { paddingHorizontal: 10, paddingBottom: 6, gap: 2 },
-  hudResetText: { fontSize: 12, fontWeight: "700", color: "#A84F00", textDecorationLine: "underline" },
+  hudResetText: { ...type.caption, fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("700"), color: "#A84F00", textDecorationLine: "underline" },
   cartChip: { position: "absolute", left: 12 }
 });

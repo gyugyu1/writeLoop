@@ -3,7 +3,7 @@
 // "루프 완료하기"를 누른 뒤의 완료 화면(src/app/practice/complete.tsx)에는 두지 않는다.
 // 그래서 4절의 기대값을 "카드가 없다"로 바꿔 옮겼다(C1~C4, C8이 바뀜. C5~C7은 원래도 카드 없음).
 // 서버가 마지막 피드백에 previousMissionResult를 담아 보내도 완료 화면에는 "지난 미션" 글자와 판정 한 줄이 없고,
-// 완료 화면은 지금처럼 그려진다("SUCCESS!"가 화면 내용의 맨 처음).
+// 완료 화면은 지금처럼 그려진다(2026-11-29 개편 뒤로는 영어 질문이 화면 내용의 맨 처음. 그 전에는 "SUCCESS!").
 // 가짜로 두는 것: API(@/lib/api), 기기 저장소(expo-secure-store, @/lib/writing-drafts, @/lib/incomplete-loop,
 // 저장된 피드백 상태 불러오기, 게스트 아이디), 로그인 상태(@/lib/session), 라우터.
 import { act, render, screen } from "@testing-library/react-native";
@@ -67,7 +67,9 @@ const signedInUser: AuthUser = { id: 54, email: "previous-mission@example.com", 
 const INITIAL_ANSWER = "I like read book.";
 const FINAL_ANSWER = "I like to read books on weekends because they relax me.";
 const NO_CARD = /지난 미션/;
-const COMPLETION_HEADING = "루프를 완주했어요!";
+// 2026-11-29 완료 화면 개편: 제목이 "루프를 완주했어요!"에서, 처음 답 라벨이 "최초 답안"에서 바뀜
+const COMPLETION_HEADING = "질문 하나를 끝냈어요";
+const INITIAL_ANSWER_LABEL = "처음 답";
 
 type Case = { id: string; result: PreviousMissionResult; message: string };
 
@@ -271,17 +273,18 @@ describe("[spec] 지난 미션 결과 카드: 완료 화면(practice/complete.ts
     }
   );
 
-  it("[spec] C2(바뀜): P5가 있어도 화면 내용의 맨 처음은 그대로 'SUCCESS!'이고, 순서는 SUCCESS! < 루프를 완주했어요! < 최초 답안이다", async () => {
+  // 2026-11-29 완료 화면 개편: 'SUCCESS!' 배지를 빼고 도장 카드(영어 질문)가 맨 위에 온다. 카드가 끼지 않는 순서를 같은 강도로 본다.
+  it("[spec] C2(바뀜): P5가 있어도 화면 내용의 맨 처음은 영어 질문이고, 순서는 질문 < 질문 하나를 끝냈어요 < 처음 답이다", async () => {
     const p5 = caseOf("P5");
     await renderScreen(makeState(lastFeedback({ previousMissionResult: p5.result })));
 
     expectNoCard(p5.message);
     const texts = textsInOrder();
-    expect(texts[0]).toBe("SUCCESS!");
-    const success = texts.indexOf("SUCCESS!");
+    expect(texts[0]).toBe(prompt.questionEn);
+    const question = texts.indexOf(prompt.questionEn);
     const heading = texts.indexOf(COMPLETION_HEADING);
-    const initial = texts.indexOf("최초 답안");
-    expect(heading).toBeGreaterThan(success);
+    const initial = texts.indexOf(INITIAL_ANSWER_LABEL);
+    expect(heading).toBeGreaterThan(question);
     expect(initial).toBeGreaterThan(heading);
   });
 
@@ -304,7 +307,7 @@ describe("[spec] 지난 미션 결과 카드: 완료 화면(practice/complete.ts
     }
   });
 
-  it("[spec] C5: 첫 답에 바로 완료(attemptNo 1), 필드 없음이면 카드가 없고 '루프를 완주했어요!'는 보인다", async () => {
+  it("[spec] C5: 첫 답에 바로 완료(attemptNo 1), 필드 없음이면 카드가 없고 완료 제목은 보인다", async () => {
     await renderScreen(makeState(lastFeedback({ attemptNo: 1 }), { initialAnswer: undefined }));
 
     expect(screen.getByText(COMPLETION_HEADING)).toBeOnTheScreen();

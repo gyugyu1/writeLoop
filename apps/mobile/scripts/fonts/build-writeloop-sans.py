@@ -127,7 +127,8 @@ def build(src_dir: Path) -> None:
     missing_in_source: set[int] = set()
     for style, weight in WEIGHTS.items():
         src_file = src_dir / f"Pretendard-{style}.otf"
-        font = TTFont(src_file)
+        # 만든 시각을 원본 그대로 두어, 같은 원본·같은 글자면 같은 파일이 나오게 한다
+        font = TTFont(src_file, recalcTimestamp=False)
         if font["OS/2"].usWeightClass != weight:
             raise SystemExit(f"{src_file.name}: 굵기 {font['OS/2'].usWeightClass}, 기대 {weight}")
         cmap = font.getBestCmap()

@@ -172,10 +172,12 @@ const SUBMIT_REWRITE = "다시 제출";
 const STAMP_1 = "1차 제출함";
 const ATTEMPT_SHEET_1 = "1차 답과 피드백";
 const GUIDE_OPEN = "힌트";
-const COACH_TITLE = "표현 추천 받기";
+// 창 제목은 화면의 'AI 코치' 버튼 이름과 맞췄다(옛 제목 '표현 추천 받기'가 '표현 추천받기' 버튼과 띄어쓰기만 달랐음, 2026-11-29 개편).
+const COACH_TITLE = "AI 코치";
 const COACH_REQUEST = "표현 추천받기";
 const COACH_META = "표현을 그대로 붙이지 말고, 내 문장 안에서 자연스럽게 풀어 써 보세요.";
-const COACH_REPLY_BADGE = "코치 답변";
+// 코치 답변은 '코치 답변' 라벨 없이 라룹이 말풍선에 보인다(2026-11-29 개편). 답변이 있는지는 답변 문구로 본다.
+const COACH_REPLY = "운동 목표는 이렇게 말해 보세요.";
 // 다시 쓰기 단계의 표시: 지난 답 인용(1차에 쓴 답)
 const REWRITE_EYEBROW = "1차에 쓴 답";
 const TAG_EYEBROW = "태그 연습";
@@ -188,7 +190,8 @@ const REWRITE_OVERLAY_NAME =
 const CANCEL_TITLE = "작문을 취소할까요?";
 const CANCEL_BODY = "작성 중인 내용과 임시저장이 삭제되고 질문 목록으로 돌아가요.";
 const PROBLEM_REPORT = "반복되는 문제 보내기";
-const GUIDE_TITLE = "작성 가이드";
+// 창 제목은 여는 버튼 이름 '힌트'와 같다(2026-11-29 개편).
+const GUIDE_TITLE = "힌트";
 const HINTS_LOADING = "지금 추천 단어와 표현을 준비하고 있어요.";
 const HINTS_EMPTY = "이 질문에는 아직 추천 단어와 표현이 없어요.";
 const LOCAL_SAVED_BADGE = "이 기기에 저장됨";
@@ -2067,9 +2070,10 @@ describe("[spec] 작성 가이드 창", () => {
 
     const modal = openModal();
     expect(within(modal).getByText(GUIDE_TITLE)).toBeOnTheScreen();
-    expect(within(modal).getByText("최고의 팁!")).toBeOnTheScreen();
+    // 제목 위 작은 라벨(최고의 팁!)은 개편 디자인에서 쓰지 않는다
+    expect(within(modal).queryByText("최고의 팁!")).toBeNull();
     expect(within(modal).getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
-    expect(within(modal).getByText("첫 문장 스타터")).toBeOnTheScreen();
+    expect(within(modal).getByText("첫 문장 예시")).toBeOnTheScreen();
     expect(within(modal).getByText("I think ... because ...")).toBeOnTheScreen();
     expect(within(modal).getByText(HINTS_LOADING)).toBeOnTheScreen();
     expect(within(modal).queryByText(HINTS_EMPTY)).toBeNull();
@@ -2169,7 +2173,7 @@ describe("[spec] AI 코치 창", () => {
     expect(within(modal).getByText("마무리 문장을 어떻게 쓰면 좋을까?")).toBeOnTheScreen();
     expect(within(modal).getByText(COACH_REQUEST)).toBeOnTheScreen();
     expect(within(modal).getByText(COACH_META)).toBeOnTheScreen();
-    expect(within(modal).queryByText(COACH_REPLY_BADGE)).toBeNull();
+    expect(within(modal).queryByText(COACH_REPLY)).toBeNull();
 
     await fireEvent.press(within(modal).getByText("닫기"));
     expect(modalHosts()).toHaveLength(0);
@@ -2236,7 +2240,8 @@ describe("[spec] AI 코치 창", () => {
     expect(screen.queryByText(COACH_REQUEST)).toBeNull();
     const spinners = findHost(openModal(), "ActivityIndicator");
     expect(spinners).toHaveLength(1);
-    expect(spinners[0].props.color).toBe("#2E2416");
+    // 추천받기는 주황 주 버튼이라 불러오는 중 표시는 흰색이다(2026-11-29 개편)
+    expect(spinners[0].props.color).toBe("#FFFFFF");
     expect(spinners[0]).toBeDisabled();
 
     await act(async () => {
@@ -2246,7 +2251,7 @@ describe("[spec] AI 코치 창", () => {
 
     const modal = openModal();
     expect(within(modal).getByText(COACH_REQUEST)).toBeOnTheScreen();
-    expect(within(modal).getByText(COACH_REPLY_BADGE)).toBeOnTheScreen();
+    expect(within(screen.getByTestId("coach-bubble")).getByText(COACH_REPLY)).toBeOnTheScreen();
     expect(within(modal).getByText("운동 목표는 이렇게 말해 보세요.")).toBeOnTheScreen();
     expect(within(modal).getByText("build muscle")).toBeOnTheScreen();
     expect(within(modal).getByText("근육을 키우다")).toBeOnTheScreen();
@@ -2284,7 +2289,7 @@ describe("[spec] AI 코치 창", () => {
 
     await askCoach("근력을 키우고 싶다");
     expect(screen.getByText("코치가 바빠요")).toBeOnTheScreen();
-    expect(screen.queryByText(COACH_REPLY_BADGE)).toBeNull();
+    expect(screen.queryByText(COACH_REPLY)).toBeNull();
 
     await askCoach("근력을 키우고 싶어");
     expect(screen.getByText("AI 코치를 불러오지 못했어요.")).toBeOnTheScreen();
@@ -2298,16 +2303,16 @@ describe("[spec] AI 코치 창", () => {
     await renderLoaded();
     await openCoach();
     await askCoach("근력을 키우고 싶다");
-    expect(screen.getByText(COACH_REPLY_BADGE)).toBeOnTheScreen();
+    expect(screen.getByText(COACH_REPLY)).toBeOnTheScreen();
 
     await fireEvent.changeText(coachInput(), "근력을 키우고 싶어");
-    expect(screen.queryByText(COACH_REPLY_BADGE)).toBeNull();
+    expect(screen.queryByText(COACH_REPLY)).toBeNull();
 
     await pressText(COACH_REQUEST);
     await flushAsync();
-    expect(screen.getByText(COACH_REPLY_BADGE)).toBeOnTheScreen();
+    expect(screen.getByText(COACH_REPLY)).toBeOnTheScreen();
     await pressText("마무리 문장을 어떻게 쓰면 좋을까?");
-    expect(screen.queryByText(COACH_REPLY_BADGE)).toBeNull();
+    expect(screen.queryByText(COACH_REPLY)).toBeNull();
     expect(coachInput()).toHaveDisplayValue("마무리 문장을 어떻게 쓰면 좋을까?");
   });
 
@@ -2493,7 +2498,7 @@ describe("[spec] AI 코치 창", () => {
     expect(modalHosts()).toHaveLength(0);
     await openCoach();
     expect(coachInput()).toHaveDisplayValue("");
-    expect(screen.queryByText(COACH_REPLY_BADGE)).toBeNull();
+    expect(screen.queryByText(COACH_REPLY)).toBeNull();
     expect(screen.getByText("Food 주제에 어울리는 표현 3개 알려줘.")).toBeOnTheScreen();
 
     await askCoach("근력을 키우고 싶다");

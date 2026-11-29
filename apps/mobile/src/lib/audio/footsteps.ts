@@ -1,5 +1,6 @@
 import type { FootstepSurface } from "@/lib/lobby3d/footstep-surface";
 import { APP_AUDIO_MODE } from "./audio-mode";
+import { isSfxEnabled } from "./sound-settings";
 
 // 플레이어 발소리. 로비 캐릭터가 발을 디딜 때마다(걸음 위상 0·0.5) 밟은 바닥 재질과 걸음(걷기·달리기)에 맞는 소리 하나를 낸다.
 // - 재질·걸음마다 소리가 3~4개 있고, 바로 앞에 낸 소리는 피해 고른다(같은 소리가 연달아 나지 않게). 볼륨도 조금씩 흔든다.
@@ -165,6 +166,8 @@ export function pickFootstepVariant(count: number, last: number, random: number)
  * random은 테스트에서 고를 소리와 볼륨 흔들림을 정하려고 받는다.
  */
 export function playFootstep(surface: FootstepSurface, gait: FootstepGait, loudness = 1, random: () => number = Math.random): void {
+  // 옵션 메뉴에서 효과음을 끄면 발소리도 내지 않는다
+  if (!isSfxEnabled()) return;
   const module = audioModule();
   if (!module) return;
   const group = groupFor(surface, gait, module);

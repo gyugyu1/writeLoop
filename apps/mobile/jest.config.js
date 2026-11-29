@@ -16,6 +16,8 @@ const testsDir = path.join(__dirname, "tests").split(path.sep).join("/");
 module.exports = {
   preset: "jest-expo",
   testMatch: [`${testsDir}/**/*.test.{ts,tsx}`],
+  // 로비 버튼의 쉬는 동안 움직임을 끈다(까닭은 그 파일에)
+  setupFiles: ["<rootDir>/tests/setup/lobby-hud-motion.js"],
   transform: {
     "^.+\\.(bmp|gif|jpg|jpeg|mp4|png|psd|svg|webp)$": "<rootDir>/tests/jest-asset-transformer.js"
   },

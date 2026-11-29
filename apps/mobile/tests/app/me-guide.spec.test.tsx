@@ -15,7 +15,9 @@ import type { AuthUser } from "@/lib/types";
 import { withLegacyDefaultWeight, withLegacyFontWeight } from "../__fixtures__/legacy-font-weight";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() }
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  // 내정보 화면이 로비 '이용 안내'(section=help)를 읽는다
+  useLocalSearchParams: jest.fn(() => ({}))
 }));
 // 옛 홈 기록과 같은 모양으로 비교하려고, 아이콘은 받은 속성을 가진 호스트 요소로 둔다(옛 홈 테스트와 같음).
 jest.mock("expo-symbols", () => {

@@ -2,7 +2,6 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, ScrollView, TextInput, View } from "react-native";
 import { KeyboardFrame } from "@/components/keyboard-frame";
-import MobileNavBar from "@/components/mobile-nav-bar";
 import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice } from "@/lib/loop-points";
 import {
@@ -379,7 +378,6 @@ export default function NowInEnglishScreen() {
             yesterdayEntries={yesterdayEntries}
           />
         </ScrollView>
-        <MobileNavBar activeTab="home" />
       </KeyboardFrame>
 
       <NowReminderSettingsModal

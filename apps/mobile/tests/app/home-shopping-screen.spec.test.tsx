@@ -304,6 +304,8 @@ async function pressButton(label: string) {
 
 async function enterEdit() {
   await fireEvent.press(screen.getByText("꾸미기"));
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
 }
 
@@ -442,6 +444,8 @@ const ORDER_NAMES = ["책", "작은 화분", "탁상 스탠드", "액자", "큰 
 const CARD_LABEL = /^(.+), (\d+)룹, (20% 할인, )?자세히 보기$/;
 
 async function openShop() {
+  // 홈쇼핑은 오른쪽 둥근 버튼 '꾸미기'의 메뉴에 있다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   await fireEvent.press(shopButtons()[0]);
   await flushAsync();
 }
@@ -930,6 +934,8 @@ describe("[spec] 086-③ 홈쇼핑 화면(S)", () => {
 
     expect(shopOpen()).toBe(false);
     expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
+    // (로비 메뉴 개편) '홈쇼핑'은 '꾸미기' 메뉴를 열면 보인다
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
     expect(shopButtons()).toHaveLength(1);
   });
 
@@ -1349,5 +1355,7 @@ describe("[spec] 086-③ 바로 놓기(P)", () => {
 
     expect(shopButtons()).toHaveLength(0);
     expect(chips()).toHaveLength(0);
+    // (로비 메뉴 개편) 홈쇼핑은 '꾸미기' 메뉴 안에 있으므로 꾸미기 중에는 그 버튼도 없다
+    expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(0);
   });
 });

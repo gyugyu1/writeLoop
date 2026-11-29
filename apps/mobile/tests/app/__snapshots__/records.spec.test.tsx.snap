@@ -2116,7 +2116,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -2134,6 +2134,54 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -2803,195 +2851,6 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 영어조각 탭 1`] = `
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -3026,7 +2885,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -3044,6 +2903,54 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -3226,195 +3133,6 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -3458,195 +3176,6 @@ exports[`[spec] 화면 구조 [spec] 세션 확인 중 화면 1`] = `
           color="#E36A00"
         />
       </View>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -3681,7 +3210,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -3699,6 +3228,54 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -4403,195 +3980,6 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -4626,7 +4014,7 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -4644,6 +4032,54 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -5565,195 +5001,6 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -5788,7 +5035,7 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -5806,6 +5053,54 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -6423,195 +5718,6 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -6646,7 +5752,7 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -6664,6 +5770,54 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -7392,195 +6546,6 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
           </Text>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -11710,7 +10675,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -11728,6 +10693,54 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -13127,195 +12140,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -13350,7 +12174,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -13368,6 +12192,54 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -14096,195 +12968,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
           </Text>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -14319,7 +13002,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -14337,6 +13020,54 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -16442,195 +15173,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -16665,7 +15207,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -16683,6 +15225,54 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -18788,195 +17378,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -19011,7 +17412,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -19029,6 +17430,54 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -19646,195 +18095,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -19869,7 +18129,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -19887,6 +18147,54 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -20967,195 +19275,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -21190,7 +19309,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -21208,6 +19327,54 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -23328,195 +21495,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -23551,7 +21529,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -23569,6 +21547,54 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -26304,195 +24330,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -26527,7 +24364,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -26545,6 +24382,54 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -29123,195 +27008,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -29346,7 +27042,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -29364,6 +27060,54 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -29928,195 +27672,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
           </View>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>
@@ -30151,7 +27706,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
         contentContainerStyle={
           {
             "gap": 16,
-            "paddingBottom": 104,
+            "paddingBottom": 64,
             "paddingHorizontal": 16,
             "paddingTop": 8,
           }
@@ -30169,6 +27724,54 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               }
             }
           >
+            <View
+              style={
+                {
+                  "flexShrink": 0,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="뒤로 가기"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 999,
+                    "borderWidth": 2,
+                    "height": 48,
+                    "justifyContent": "center",
+                    "width": 48,
+                  }
+                }
+              >
+                <ExpoSymbolView
+                  name={
+                    {
+                      "android": "arrow_back",
+                      "ios": "chevron.left",
+                      "web": "arrow_back",
+                    }
+                  }
+                  size={20}
+                  tintColor="#2B1810"
+                  weight="bold"
+                />
+              </View>
+            </View>
             <View
               style={
                 {
@@ -30844,195 +28447,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
           </Text>
         </View>
       </RCTScrollView>
-      <View
-        pointerEvents="box-none"
-        style={
-          {
-            "bottom": 0,
-            "left": 0,
-            "paddingBottom": 8,
-            "paddingHorizontal": 16,
-            "position": "absolute",
-            "right": 0,
-          }
-        }
-      >
-        <View
-          accessibilityRole="tablist"
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "elevation": 4,
-              "flexDirection": "row",
-              "gap": 4,
-              "padding": 4,
-              "shadowColor": "#3D1B0F",
-              "shadowOffset": {
-                "height": 6,
-                "width": 0,
-              },
-              "shadowOpacity": 0.16,
-              "shadowRadius": 12,
-            }
-          }
-        >
-          <View
-            accessibilityLabel="홈"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "home",
-                  "ios": "house.fill",
-                  "web": "home",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              홈
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="기록"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": true,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "article",
-                  "ios": "doc.text.fill",
-                  "web": "description",
-                }
-              }
-              size={20}
-              tintColor="#2B1810"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontSize": 12,
-                  "fontWeight": "800",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              기록
-            </Text>
-          </View>
-          <View
-            accessibilityLabel="내정보"
-            accessibilityRole="tab"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": false,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            style={
-              {
-                "alignItems": "center",
-                "borderRadius": 999,
-                "flex": 1,
-                "gap": 2,
-                "justifyContent": "center",
-                "minHeight": 52,
-              }
-            }
-          >
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "person",
-                  "ios": "person.crop.circle.fill",
-                  "web": "person",
-                }
-              }
-              size={20}
-              tintColor="#76563E"
-              weight="semibold"
-            />
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontSize": 12,
-                  "fontWeight": "600",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              내정보
-            </Text>
-          </View>
-        </View>
-      </View>
     </View>
   </RNCSafeAreaView>
 </>

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MobileNavBar from "@/components/mobile-nav-bar";
+import { BackToLobbyButton } from "@/components/loop-card/round-icon-button";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import {
   RecordsContentTabRow,
@@ -454,7 +454,7 @@ export default function RecordsScreen() {
               <RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />
             }
           >
-            <MobileScreenHeader title="기록" />
+            <MobileScreenHeader title="기록" leftAccessory={<BackToLobbyButton />} />
 
             {!currentUser && activeTab !== "now" ? (
               <RecordsLoginCard activeTab={activeTab} />
@@ -535,8 +535,6 @@ export default function RecordsScreen() {
               </>
             )}
           </ScrollView>
-
-          <MobileNavBar activeTab="records" />
         </View>
       </SafeAreaView>
 

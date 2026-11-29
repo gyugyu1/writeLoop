@@ -1,6 +1,15 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
 import { AccessibilityInfo, ActivityIndicator, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import HangingSignRow, { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
+import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/components/lobby-hud/hud-round-button";
+import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
+import StreakHero, { STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
+import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
+import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
+import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
+import { fontFamilyFor } from "@/theme/fonts";
+import { type } from "@/theme/loop-card";
 import Lobby3dCanvas, {
   type LobbyCanvasEdit,
   type LobbyPointerPhase,
@@ -197,14 +206,47 @@ interface EditView extends LobbyCanvasEdit {
 /** 보관함 줄 머리의 돌리기·치우기 아이콘 버튼 크기. */
 const TRAY_ACTION_SIZE = 44;
 
+/** 로비 할 일. records는 아래 팻말에는 없고 책장 장소(학습 기록 책장)의 말풍선 버튼이 쓴다. */
 export type LobbyMenuId = "question" | "diary" | "thought" | "records";
 
-const MENU = [
-  { id: "question", label: "질문에 답하기", primary: true },
-  { id: "diary", label: "영어일기", primary: false },
-  { id: "thought", label: "지금 생각나는대로", primary: false },
-  { id: "records", label: "학습 기록", primary: false }
-] as const;
+type SignMenuId = Exclude<LobbyMenuId, "records">;
+
+/** 아래 할 일 팻말 셋(같은 크기). 질문에 답하기만 주황 팻말이다. */
+const MENU: readonly HangingSignItem<SignMenuId>[] = [
+  { id: "question", label: "질문에 답하기", primary: true, icon: { ios: "questionmark.bubble", android: "contact_support", web: "contact_support" } },
+  { id: "diary", label: "영어일기", icon: { ios: "book.closed", android: "menu_book", web: "menu_book" } },
+  { id: "thought", label: "지금 영어로", icon: { ios: "cloud", android: "cloud", web: "cloud" } }
+];
+
+/** 오른쪽 세로줄 둥근 버튼이 여는 메뉴. */
+type HudMenuId = "profile" | "decorate" | "options";
+
+/** 내정보 메뉴 한 줄(홈이 정한다: 작문 기록·내 계정(손님이면 로그인)·의견 보내기·이용 안내). */
+export interface LobbyProfileMenuItem {
+  key: string;
+  label: string;
+  icon: HangingSignItem<string>["icon"];
+  onPress: () => void;
+}
+
+const HUD_ICONS = {
+  profile: { ios: "person.fill", android: "person", web: "person" },
+  decorate: { ios: "house.fill", android: "home", web: "home" },
+  options: { ios: "gearshape.fill", android: "settings", web: "settings" },
+  brush: { ios: "paintbrush.fill", android: "brush", web: "brush" },
+  bag: { ios: "bag.fill", android: "shopping_bag", web: "shopping_bag" },
+  camera: { ios: "camera.fill", android: "photo_camera", web: "photo_camera" },
+  music: { ios: "music.note", android: "music_note", web: "music_note" },
+  sfx: { ios: "speaker.wave.2.fill", android: "volume_up", web: "volume_up" }
+} as const satisfies Record<string, HangingSignItem<string>["icon"]>;
+/** 둥근 버튼 줄: 화면 오른쪽 여백, 버튼 사이 간격, 메뉴 판 폭. */
+const HUD_COLUMN_RIGHT = 12;
+const HUD_COLUMN_GAP = 4;
+const HUD_MENU_WIDTH = 228;
+/** 메뉴 판 오른쪽 끝: 둥근 버튼 줄 왼쪽에서 꼬리만큼 띄운다. */
+const HUD_MENU_RIGHT = HUD_COLUMN_RIGHT + HUD_ROUND_WIDTH + 6 + 12;
+/** 연속 칩 아래 둥근 버튼 줄까지 띄우는 높이(칩 아래 말풍선 자리). */
+const HUD_BELOW_HERO = 14;
 
 interface ViewState {
   bubbleText: string;
@@ -437,36 +479,32 @@ const LobbyBubbles = memo(function LobbyBubbles({
   );
 });
 
-/** 아래 메뉴. 지금 장소에 맞는 메뉴를 강조한다(강조 테두리는 로비 화면이 네이티브 쪽 투명도로 바로 바꾸고, 화면 읽기의 선택 상태는 여기서 그린다). */
-const LobbyMenu = memo(function LobbyMenu({
+/** 아래 할 일 팻말 줄. 지금 장소에 맞는 팻말을 강조한다(강조 테두리는 로비 화면이 네이티브 쪽 투명도로 바로 바꾸고, 화면 읽기의 선택 상태는 여기서 그린다). */
+const LobbySigns = memo(function LobbySigns({
   viewStore,
   menuLitOpacity,
+  width,
+  swaying,
   onPress
 }: {
   viewStore: Store<ViewState>;
-  menuLitOpacity: Record<LobbyMenuId, Animated.Value>;
-  onPress: (item: (typeof MENU)[number]) => void;
+  menuLitOpacity: Record<SignMenuId, Animated.Value>;
+  width: number;
+  swaying: boolean;
+  onPress: (item: HangingSignItem<SignMenuId>) => void;
 }) {
   const place = useStore(viewStore).place;
   const litMenu = place ? MENU_FOR_MARK[place] ?? null : null;
   return (
-    <View style={styles.menu}>
-      {MENU.map((item) => {
-        const lit = litMenu === item.id;
-        return (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: lit }}
-            style={[styles.menuButton, item.primary && styles.menuPrimary]}
-            onPress={() => onPress(item)}
-          >
-            {/* 강조 테두리. 끄는 중에도 바로 따라가게 네이티브 쪽 투명도로 보인다 */}
-            <Animated.View pointerEvents="none" style={[styles.menuLitRing, { opacity: menuLitOpacity[item.id] }]} />
-            <Text style={[styles.menuText, item.primary && styles.menuPrimaryText]}>{item.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={styles.signs}>
+      <HangingSignRow
+        items={MENU}
+        width={width}
+        swaying={swaying}
+        onPress={onPress}
+        litOpacity={menuLitOpacity}
+        litId={litMenu === "records" ? null : litMenu}
+      />
     </View>
   );
 });
@@ -476,10 +514,13 @@ export interface Lobby3dScreenProps {
   devPanel?: boolean;
   /** 초당 프레임·동작 표시. 기본은 시험판과 같다(홈은 개발 빌드에서만 켠다). */
   showFps?: boolean;
-  /** 머리 줄 왼쪽 칩 글. 기본은 시험판의 고정 글. */
-  streakLabel?: string;
+  /** 맨 윗줄 연속 칩의 오늘 작문 상태(연속 일수·오늘 썼는지·서울 날짜). 기본은 시험판의 고정 값(1일, 오늘 씀). */
+  streak?: StreakStatusInput | null;
+  /** 연속 칩을 눌렀을 때(홈: 작문 기록). */
   onStreakPress?: () => void;
-  /** 아래 메뉴를 눌렀을 때. 없으면 시험판처럼 짧은 안내만 띄운다. */
+  /** 오른쪽 세로줄 '내정보' 메뉴의 줄. 없으면 '내정보' 버튼이 없다(개발 화면). */
+  profileMenu?: readonly LobbyProfileMenuItem[];
+  /** 아래 할 일 팻말을 눌렀을 때. 없으면 시험판처럼 짧은 안내만 띄운다. */
   onMenu?: (id: LobbyMenuId) => void;
   /** 장소에 도착해 말풍선 버튼을 눌렀을 때. true를 돌려주면 처리한 것이고, 아니면 장소 안내(enterMessage)를 띄운다. */
   onEnterMark?: (mark: MarkId) => boolean;
@@ -499,13 +540,13 @@ export interface Lobby3dScreenProps {
   layout?: LobbyLayout;
   /** 처음 지을 배치가 정해졌는지(홈이 기억해 둔 배치를 읽는 동안 false). false인 동안은 3D 방을 짓지 않고 기다린다. 없으면 true다. */
   layoutReady?: boolean;
-  /** 편집 모드('꾸미기')의 저장. 있으면 머리 줄에 '꾸미기' 버튼이 보인다. 저장한 배치를 돌려주고, 실패하면 던진다. */
+  /** 편집 모드('꾸미기')의 저장. 있으면 방에서 오른쪽 '꾸미기' 버튼(방 꾸미기)이 보인다. 저장한 배치를 돌려주고, 실패하면 던진다. */
   onSaveLayout?: (layout: LobbyLayout) => Promise<LobbyLayout>;
   /** 편집 모드에 들어가고 나올 때(홈이 아래 탭바를 숨긴다). */
   onEditingChange?: (editing: boolean) => void;
-  /** 라룹 홈쇼핑을 연다. 있고 꾸미기를 쓸 수 있으면 머리 줄 '꾸미기' 옆에 '홈쇼핑' 버튼이 보인다. */
+  /** 라룹 홈쇼핑을 연다. 있고 꾸미기를 쓸 수 있으면 '꾸미기' 메뉴에 '홈쇼핑'이 보인다. */
   onOpenShop?: () => void;
-  /** 룹 잔액. 숫자면 '홈쇼핑' 옆에 "N룹" 칩이 보인다(누르면 홈쇼핑). null이면 칩을 숨긴다(불러오는 중·실패). */
+  /** 룹 잔액. 숫자면 '꾸미기' 메뉴의 '홈쇼핑' 아래에 "N룹 있어요"가 보이고, 옷집 계산 창이 쓴다. null이면 모른다(불러오는 중·실패). */
   shopBalance?: number | null;
   /**
    * 홈쇼핑 '바로 놓기': key가 바뀌면 꾸미기를 열고 그 가구(보관함의 itemId)를 꺼낸 채로 시작한다.
@@ -548,11 +589,15 @@ function FurnitureTile({ type, label, onPress }: { type: string; label?: string;
   );
 }
 
+/** 개발 화면(시험판)의 연속 칩: 1일, 오늘 씀. */
+const DEV_STREAK: StreakStatusInput = { completed: true, streakDays: 1 };
+
 export default function Lobby3dScreen({
   devPanel = true,
   showFps = devPanel,
-  streakLabel = "연속 1일",
+  streak = DEV_STREAK,
   onStreakPress,
+  profileMenu,
   onMenu,
   onEnterMark,
   idleButton = null,
@@ -673,7 +718,7 @@ export default function Lobby3dScreen({
   );
 
   // 말풍선·장소 안내·메뉴 강조의 상태. 화면 상태로 두면 바뀔 때마다 로비 화면 전체가 다시 그려져(개발 빌드에서 한 번 26~34ms) 한 프레임이 끊겼다.
-  // 그래서 화면 밖 저장소에 두고, 그 상태를 쓰는 말풍선 묶음(LobbyBubbles)과 아래 메뉴(LobbyMenu)만 구독해 다시 그린다
+  // 그래서 화면 밖 저장소에 두고, 그 상태를 쓰는 말풍선 묶음(LobbyBubbles)과 아래 팻말 줄(LobbySigns)만 구독해 다시 그린다
   const viewStore = useRef(createStore<ViewState>({ bubbleText: "", bubbleButton: null, place: null, idleBubble: false, npcText: "" })).current;
   // 초당 프레임 표시. 값이 바뀔 때만 다시 그린다(이름표·말풍선 자리는 아래 Animated 값으로 옮긴다).
   // 초당 프레임 수는 작은 표시(FpsText)만 다시 그린다(로비 화면 전체를 1초마다 다시 그리면 그때마다 프레임이 끊겼다)
@@ -684,7 +729,12 @@ export default function Lobby3dScreen({
   const [toon, setToon] = useState<ToonSettings>(HOME_TOON);
   const [speed, setSpeed] = useState(sim.settings.speed);
   const [turn, setTurn] = useState(sim.settings.turn);
+  // 꾸미기 중 위 줄 돋보기의 카메라 거리 판(꾸미기가 아닐 때는 옵션 메뉴 안에 있다)
   const [cameraOpen, setCameraOpen] = useState(false);
+  // 오른쪽 세로줄 둥근 버튼이 연 메뉴(내정보·꾸미기·옵션). 한 번에 하나만 연다
+  const [hudMenu, setHudMenu] = useState<HudMenuId | null>(null);
+  const sound = useSoundSettings();
+  const reduceMotion = useReduceMotion();
   const [panelOpen, setPanelOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   // 방의 시각: 폰의 지금 시각. 시험판에서 시각·달을 고르면 "지금 시각으로"를 누르기 전까지 그 시각으로 본다.
@@ -932,7 +982,7 @@ export default function Lobby3dScreen({
   // 몇 초 뒤에야 반영됐다), 다시 그리기를 기다리지 않고 바꿀 수 있게 한다.
   const placeOpacity = useRef(placeValues(() => nativeValue(0))).current;
   const menuLitOpacity = useRef(
-    Object.fromEntries(MENU.map((item) => [item.id, nativeValue(0)])) as Record<LobbyMenuId, Animated.Value>
+    Object.fromEntries(MENU.map((item) => [item.id, nativeValue(0)])) as Record<SignMenuId, Animated.Value>
   ).current;
   // 화면에 그려 둔 인사·짧은 말 말풍선의 글. 다시 그리기가 밀려 글이 지금 말과 다르면 그 말풍선을 보이지 않는다.
   const renderedLine = useRef("");
@@ -1656,6 +1706,50 @@ export default function Lobby3dScreen({
   const pressMenu = useCallback((item: (typeof MENU)[number]) => pressMenuRef.current(item), []);
   // 옷집 피팅 창이 떠 있는 동안
   const fittingShown = fittingLook !== null && clothingFloorOf(area) !== null;
+  // ---------- 위·오른쪽·아래 버튼(연속 칩, 둥근 버튼 줄, 할 일 팻말) ----------
+  // 움직임(불꽃·얼굴·흔들림)은 로비가 보이고 앱이 앞에 있고 동작 줄이기가 꺼져 있을 때만 돈다
+  const hudPlaying = useHudIdleMotion(paused, reduceMotion);
+  const hero = useMemo(() => buildStreakHero(streak), [streak]);
+  // 둥근 버튼 줄은 꾸미기·피팅 중에는 숨는다. '꾸미기'는 방에서만(전에 위 줄 '꾸미기'·'홈쇼핑'이 보이던 조건과 같다)
+  const hudColumnShown = !editing && !fittingShown;
+  const decorateAvailable = Boolean(onSaveLayout) && area === "room";
+  const hudButtons: HudMenuId[] = [
+    ...(profileMenu && profileMenu.length > 0 ? (["profile"] as const) : []),
+    ...(decorateAvailable ? (["decorate"] as const) : []),
+    "options"
+  ];
+  // 열린 메뉴는 그 버튼이 보이는 동안만 둔다(꾸미기를 시작하거나 장소를 옮기거나 다른 화면으로 가면 닫힌다)
+  const openHudMenu = hudMenu && hudColumnShown && !paused && !traveling && hudButtons.includes(hudMenu) ? hudMenu : null;
+  useEffect(() => {
+    if (hudMenu !== null && openHudMenu === null) setHudMenu(null);
+  }, [hudMenu, openHudMenu]);
+  useEffect(() => {
+    setHudMenu(null);
+  }, [area]);
+  // 안드로이드 뒤로 가기는 열린 메뉴를 닫는다
+  useEffect(() => {
+    if (!openHudMenu) return undefined;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setHudMenu(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [openHudMenu]);
+  const hudColumnTop = insets.top + 10 + STREAK_HERO_HEIGHT + HUD_BELOW_HERO;
+  const hudSlotTop = (id: HudMenuId) => hudColumnTop + hudButtons.indexOf(id) * (HUD_ROUND_SLOT_HEIGHT + HUD_COLUMN_GAP);
+  const toggleHudMenu = (id: HudMenuId) => setHudMenu((current) => (current === id ? null : id));
+  /** 메뉴에서 고르면 메뉴를 닫고, '들어가기' 동작 중이면 거둔 뒤 그 일을 한다(아래 팻말과 같다). */
+  const chooseHudItem = (run: () => void) => {
+    setHudMenu(null);
+    sim.cancelScene();
+    run();
+  };
+  const resetCameraDistance = () => {
+    setViewWidth(VIEW_WIDTH_DEFAULT);
+    // 편집 중이면 슬라이더처럼 편집 카메라도 이 거리를 따른다
+    setEditViewWidth(null);
+    void resetLobbyViewWidth();
+  };
   // 계산 창의 '지금 입고 있는 옷': 옷집 임시 착장 중 가지지 않았고 장바구니에 없는 진열 상품(같은 옷은 한 번)
   const wornToBuy = useMemo(() => {
     const ids: string[] = [];
@@ -1804,48 +1898,11 @@ export default function Lobby3dScreen({
             </Pressable>
           </View>
         ) : (
-          <View style={styles.headerLeft}>
-            {onStreakPress ? (
-              <Pressable accessibilityRole="button" style={styles.chip} onPress={onStreakPress}>
-                <Text style={styles.chipText}>{streakLabel}</Text>
-              </Pressable>
-            ) : (
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>{streakLabel}</Text>
-              </View>
-            )}
-            {/* 꾸미기는 방에서만 한다 */}
-            {onSaveLayout && area === "room" ? (
-              <Pressable accessibilityRole="button" style={styles.decorButton} onPress={startEdit}>
-                <Text style={styles.decorText}>꾸미기</Text>
-              </Pressable>
-            ) : null}
-            {/* 홈쇼핑(버튼과 룹 잔액 칩)도 방에서만 쓴다 */}
-            {onSaveLayout && onOpenShop && area === "room" ? (
-              <Pressable accessibilityRole="button" style={styles.decorButton} onPress={onOpenShop}>
-                <Text style={styles.decorText}>홈쇼핑</Text>
-              </Pressable>
-            ) : null}
-            {/* 옷집 안에서는 장바구니에 담은 개수(0이면 숨김) */}
-            {clothingFloorOf(area) && clothingCartNow.length > 0 ? (
-              <View style={styles.chip} accessibilityLabel={`장바구니 ${clothingCartNow.length}`}>
-                <Text style={styles.chipText}>장바구니 {clothingCartNow.length}</Text>
-              </View>
-            ) : null}
-            {onSaveLayout && onOpenShop && area === "room" && shopBalance !== null ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${shopBalance}룹, 홈쇼핑 열기`}
-                style={styles.chip}
-                onPress={onOpenShop}
-              >
-                <Text style={styles.chipText}>{shopBalance}룹</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          // 맨 윗줄은 연속 칩 하나(꾸미기·홈쇼핑은 오른쪽 '꾸미기' 메뉴로, 카메라 거리는 '옵션' 메뉴로 옮겼다)
+          <StreakHero hero={hero} playing={hudPlaying} onPress={onStreakPress} />
         )}
-        <View style={styles.headerLeft}>
-          {editing ? (
+        {editing ? (
+          <View style={styles.headerLeft}>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: saving || !editView?.canFinish }}
@@ -1855,19 +1912,30 @@ export default function Lobby3dScreen({
             >
               <Text style={[styles.editButtonText, styles.editDoneText]}>{saving ? "저장 중…" : "완료"}</Text>
             </Pressable>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="카메라 거리 설정"
-            accessibilityState={{ expanded: cameraOpen }}
-            style={styles.iconButton}
-            onPress={() => setCameraOpen((open) => !open)}
-          >
-            <Text style={styles.iconText}>⌕</Text>
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="카메라 거리 설정"
+              accessibilityState={{ expanded: cameraOpen }}
+              style={styles.iconButton}
+              onPress={() => setCameraOpen((open) => !open)}
+            >
+              <Text style={styles.iconText}>⌕</Text>
+            </Pressable>
+          </View>
+        ) : null}
         </View>
       )}
+
+      {/* 옷집 안에서는 장바구니에 담은 개수(0이면 숨김). 연속 칩 아래 왼쪽에 둔다 */}
+      {!editing && !fittingShown && clothingFloorOf(area) && clothingCartNow.length > 0 ? (
+        <View
+          pointerEvents="none"
+          style={[styles.chip, styles.cartChip, { top: insets.top + 10 + STREAK_HERO_HEIGHT + 8 }]}
+          accessibilityLabel={`장바구니 ${clothingCartNow.length}`}
+        >
+          <Text style={styles.chipText}>장바구니 {clothingCartNow.length}</Text>
+        </View>
+      ) : null}
 
       {/* 안내 문구는 같은 높이의 알림(토스트)이나 카메라 거리 판이 떠 있는 동안 숨긴다 */}
       {editing && !toast && !cameraOpen ? (
@@ -1878,7 +1946,7 @@ export default function Lobby3dScreen({
         </View>
       ) : null}
 
-      {cameraOpen && !fittingShown ? (
+      {editing && cameraOpen && !fittingShown ? (
         <View accessibilityLabel="카메라 거리" style={[styles.popover, { top: insets.top + 62 }]}>
           <View style={styles.rowBetween}>
             <Text style={styles.popTitle}>카메라 거리</Text>
@@ -1902,12 +1970,7 @@ export default function Lobby3dScreen({
             <Pressable
               accessibilityRole="button"
               style={[styles.popButton, styles.popGhost]}
-              onPress={() => {
-                setViewWidth(VIEW_WIDTH_DEFAULT);
-                // 편집 중이면 슬라이더처럼 편집 카메라도 이 거리를 따른다
-                setEditViewWidth(null);
-                void resetLobbyViewWidth();
-              }}
+              onPress={resetCameraDistance}
             >
               <Text style={styles.popGhostText}>기본값</Text>
             </Pressable>
@@ -1919,18 +1982,18 @@ export default function Lobby3dScreen({
       ) : null}
 
       {showFps && !fittingShown ? (
-        <View pointerEvents="none" style={[styles.fps, { top: insets.top + 60 }]}>
+        <View pointerEvents="none" style={[styles.fps, { top: editing ? insets.top + 60 : hudColumnTop + 36 }]}>
           <FpsText fpsListener={fpsListener} actionListener={actionListener} sim={sim} />
         </View>
       ) : null}
 
       {toast ? (
-        <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: insets.top + 62 }]}>
+        <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: editing ? insets.top + 62 : hudColumnTop }]}>
           <Text style={styles.toastText}>{toast}</Text>
         </View>
       ) : null}
 
-      {/* 꾸미기 중에는 아래 탭 막대가 숨으므로, 보관함 줄을 화면 아래·좌우 끝까지 붙인다 */}
+      {/* 꾸미기 중에는 보관함 줄을 화면 아래·좌우 끝까지 붙인다 */}
       <View pointerEvents="box-none" style={editing ? styles.bottomEdit : [styles.bottom, { bottom: bottomPad + 12 }]}>
         {devPanel && panelOpen ? (
           <View style={styles.panel}>
@@ -2144,11 +2207,87 @@ export default function Lobby3dScreen({
             )}
           </View>
         ) : null}
-        {/* 진열대 앞 상호작용 칸이 떠 있으면 작문 메뉴를 숨기고 그 자리에 칸을 둔다 */}
+        {/* 진열대 앞 상호작용 칸이 떠 있으면 할 일 팻말을 숨기고 그 자리에 칸을 둔다 */}
         {editing || productPanelId !== null ? null : (
-        <LobbyMenu viewStore={viewStore} menuLitOpacity={menuLitOpacity} onPress={pressMenu} />
+          <LobbySigns viewStore={viewStore} menuLitOpacity={menuLitOpacity} width={screenWidth} swaying={hudPlaying} onPress={pressMenu} />
         )}
       </View>
+      {/* 메뉴가 열리면 어두운 막(바깥을 누르면 닫힘) 위에 둥근 버튼 줄과 메뉴 판을 그린다 */}
+      {openHudMenu ? <HudMenuBackdrop onClose={() => setHudMenu(null)} /> : null}
+      {hudColumnShown ? (
+        <View pointerEvents="box-none" style={[styles.hudColumn, { top: hudColumnTop }]}>
+          {profileMenu && profileMenu.length > 0 ? (
+            <HudRoundButton label="내정보" icon={HUD_ICONS.profile} active={openHudMenu === "profile"} onPress={() => toggleHudMenu("profile")} />
+          ) : null}
+          {decorateAvailable ? (
+            <HudRoundButton label="꾸미기" icon={HUD_ICONS.decorate} active={openHudMenu === "decorate"} onPress={() => toggleHudMenu("decorate")} />
+          ) : null}
+          <HudRoundButton label="옵션" icon={HUD_ICONS.options} active={openHudMenu === "options"} onPress={() => toggleHudMenu("options")} />
+        </View>
+      ) : null}
+      {openHudMenu === "profile" && profileMenu ? (
+        <HudMenuPanel label="내정보 메뉴" top={hudSlotTop("profile")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
+          {profileMenu.map((item, index) => (
+            <View key={item.key}>
+              {/* 작문 기록·내 계정과 의견 보내기·이용 안내 사이를 나눈다(시안 v3) */}
+              {index === 2 ? <HudMenuSeparator /> : null}
+              <HudMenuRow
+                icon={item.icon}
+                label={item.label}
+                onPress={() => chooseHudItem(item.onPress)}
+              />
+            </View>
+          ))}
+        </HudMenuPanel>
+      ) : null}
+      {openHudMenu === "decorate" ? (
+        <HudMenuPanel label="꾸미기 메뉴" top={hudSlotTop("decorate")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
+          <HudMenuRow
+            icon={HUD_ICONS.brush}
+            label="방 꾸미기"
+            sub="가구를 옮기고 놓아요"
+            onPress={() => chooseHudItem(startEdit)}
+          />
+          {onOpenShop ? (
+            <>
+              <HudMenuSeparator />
+              <HudMenuRow
+                icon={HUD_ICONS.bag}
+                label="홈쇼핑"
+                sub={shopBalance !== null ? `${shopBalance.toLocaleString("ko-KR")}룹 있어요` : "룹으로 가구·옷을 사요"}
+                onPress={() => chooseHudItem(onOpenShop)}
+              />
+            </>
+          ) : null}
+        </HudMenuPanel>
+      ) : null}
+      {openHudMenu === "options" ? (
+        <HudMenuPanel label="옵션 메뉴" top={hudSlotTop("options")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
+          <HudMenuHeading icon={HUD_ICONS.camera} label="카메라 거리" value={`${closenessPercent}%`} />
+          <View style={styles.hudSlider}>
+            <SimpleSlider
+              testID="lobby3d-zoom-slider"
+              label="카메라 거리"
+              value={closeness}
+              min={VIEW_WIDTH_MIN}
+              max={VIEW_WIDTH_MAX}
+              step={0.1}
+              valueText={`${closenessPercent}%`}
+              onChange={(value) => changeViewWidth(VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - value)}
+            />
+            <View style={styles.rowBetween}>
+              <Text style={styles.smallMuted}>멀리</Text>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={resetCameraDistance}>
+                <Text style={styles.hudResetText}>기본값</Text>
+              </Pressable>
+              <Text style={styles.smallMuted}>가까이</Text>
+            </View>
+          </View>
+          <HudMenuSeparator />
+          <HudMenuSwitchRow icon={HUD_ICONS.music} label="배경음악" value={sound.bgm} onChange={(next) => setSoundSetting("bgm", next)} />
+          <HudMenuSwitchRow icon={HUD_ICONS.sfx} label="효과음" value={sound.sfx} onChange={(next) => setSoundSetting("sfx", next)} />
+        </HudMenuPanel>
+      ) : null}
       {/* 방↔마을 전환: 검게 어두워졌다 밝아진다. 로비의 맨 위에 덮여, 전환 중에는 3D·위 줄·아래 메뉴 모두 누르기가 닿지 않는다 */}
       <Animated.View
         pointerEvents={traveling ? "auto" : "none"}
@@ -2348,16 +2487,6 @@ const styles = StyleSheet.create({
   },
   header: { position: "absolute", left: 12, right: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
-  decorButton: {
-    height: 40,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: LINE,
-    backgroundColor: "rgba(255,255,255,0.94)",
-    justifyContent: "center"
-  },
-  decorText: { color: "#2B1810", fontSize: 13, fontWeight: "700" },
   editGuide: {
     flexShrink: 1,
     minHeight: 40,
@@ -2530,20 +2659,9 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   panelToggleText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
-  menu: { flexDirection: "row", gap: 6 },
-  menuButton: {
-    flex: 1,
-    height: 72,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: LINE,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    justifyContent: "center",
-    paddingHorizontal: 6
-  },
-  menuPrimary: { flex: 1.15, backgroundColor: ACCENT },
-  menuLitRing: { position: "absolute", top: -2, left: -2, right: -2, bottom: -2, borderRadius: 20, borderWidth: 4, borderColor: "#FFC23D" },
-  // 메뉴 넷이 한 줄에 들어가게 글을 조금 줄이고 가운데 맞춘다
-  menuText: { fontSize: 13, lineHeight: 17, fontWeight: "700", color: "#2B1810", textAlign: "center" },
-  menuPrimaryText: { color: "#FFFFFF" }
+  signs: { marginHorizontal: -12 },
+  hudColumn: { position: "absolute", right: HUD_COLUMN_RIGHT, alignItems: "center", gap: HUD_COLUMN_GAP },
+  hudSlider: { paddingHorizontal: 10, paddingBottom: 6, gap: 2 },
+  hudResetText: { ...type.caption, fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("700"), color: "#A84F00", textDecorationLine: "underline" },
+  cartChip: { position: "absolute", left: 12 }
 });

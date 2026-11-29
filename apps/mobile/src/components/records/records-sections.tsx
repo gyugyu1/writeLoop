@@ -15,7 +15,6 @@ import { SymbolView } from "expo-symbols";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import PillButton from "@/components/loop-card/pill-button";
 import StampRow from "@/components/loop-card/stamp-row";
-import MobileNavBar from "@/components/mobile-nav-bar";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishTime } from "@/lib/now-in-english";
@@ -248,7 +247,6 @@ export function RecordsLoadingState() {
         <View style={styles.loadingState}>
           <ActivityIndicator color={colors.accent} />
         </View>
-        <MobileNavBar activeTab="records" />
       </View>
     </SafeAreaView>
   );

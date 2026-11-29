@@ -39,7 +39,8 @@ function viewWidth() {
 }
 
 async function openCameraWindow() {
-  await fireEvent.press(screen.getByRole("button", { name: /카메라 거리/ }));
+  // (로비 메뉴 개편) 카메라 거리 창은 옵션 메뉴에 있다
+  await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
 }
 
 function zoomSlider() {

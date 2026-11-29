@@ -1,5 +1,4 @@
 import { StyleSheet } from "react-native";
-import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import { colors, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
@@ -13,7 +12,8 @@ const baseStyles = StyleSheet.create({
   content: {
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + space.xxl,
+    // 아래 탭바가 없어져, 기기 아래 막대(안전 영역)를 넉넉히 비운다
+    paddingBottom: space.xxl * 2,
     gap: space.lg
   },
   pressed: { transform: [{ scale: 0.97 }] },

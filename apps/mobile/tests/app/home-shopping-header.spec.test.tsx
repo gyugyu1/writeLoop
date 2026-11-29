@@ -264,22 +264,49 @@ async function pressButton(label: string) {
 
 async function enterEdit() {
   await fireEvent.press(screen.getByText("꾸미기"));
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
 }
 
-function shopButtons(): UiNode[] {
-  return screen.queryAllByRole("button", { name: "홈쇼핑" });
+// (로비 메뉴 개편 2026-11-30) '홈쇼핑'은 머리 줄 버튼에서 오른쪽 둥근 버튼 '꾸미기'의 메뉴 줄로 옮겼고, 머리 줄의 룹 잔액 칩은 없어졌다.
+// 잔액은 그 메뉴 '홈쇼핑' 줄 아래 글("N룹 있어요")로 보인다. 그래서 아래 도우미는 메뉴를 열어 보고 닫는다(단언하는 값은 그대로다).
+async function withDecorateMenu<T>(read: () => T, empty: T): Promise<T> {
+  const decor = screen.queryAllByRole("button", { name: "꾸미기" });
+  if (decor.length === 0) return empty;
+  await fireEvent.press(decor[0]);
+  const value = read();
+  await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
+  return value;
 }
 
-/** 잔액 칩: "N룹"과 똑같은 글을 가진 버튼(자신이나 조상이 버튼). 홈쇼핑 화면이 닫혀 있을 때 부른다. */
-function chips(): UiNode[] {
-  return screen.queryAllByText(/^\d+룹$/).filter((node) => buttonOf(node) !== null);
+/** '꾸미기' 메뉴의 '홈쇼핑' 줄 수(꾸미기 버튼이 없으면 0). */
+async function shopButtons(): Promise<UiNode[]> {
+  return withDecorateMenu(() => screen.queryAllByRole("button", { name: "홈쇼핑" }), []);
 }
 
-function chipText(): string | null {
-  const found = chips();
+/** '꾸미기' 메뉴에서 '홈쇼핑'을 누른다. */
+async function pressShop() {
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑" }));
+  await flushAsync();
+}
+
+/** 보이는 잔액("N룹" 꼴로 돌려준다): '꾸미기' 메뉴 '홈쇼핑' 줄 아래 글 "N룹 있어요". 모르면 없다. */
+async function chips(): Promise<string[]> {
+  return withDecorateMenu(
+    () =>
+      screen
+        .queryAllByText(/^[\d,]+룹 있어요$/)
+        .map((node) => textOf(node).replace(" 있어요", "")),
+    [] as string[]
+  );
+}
+
+async function chipText(): Promise<string | null> {
+  const found = await chips();
   expect(found.length).toBeLessThanOrEqual(1);
-  return found.length === 0 ? null : textOf(found[0]);
+  return found.length === 0 ? null : found[0];
 }
 
 function buttonOf(node: UiNode): UiNode | null {
@@ -414,41 +441,39 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await renderHome(N0);
 
     expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
-    expect(shopButtons()).toHaveLength(1);
-    expect(chipText()).toBe("260룹");
+    expect(await shopButtons()).toHaveLength(1);
+    expect(await chipText()).toBe("260룹");
     expect(getLoopPoints).toHaveBeenCalled();
   });
 
-  test("H2 머리 줄에서 '꾸미기' 다음이 '홈쇼핑', 그 다음이 '260룹' 칩이고 셋은 한 가로 줄에 있다", async () => {
+  test("H2 (로비 메뉴 개편) '꾸미기' 메뉴에서 '방 꾸미기' 다음이 '홈쇼핑'이고, '홈쇼핑' 줄 아래에 잔액 '260룹 있어요'가 보인다", async () => {
     await renderHome(N0);
 
-    const decor = screen.getByRole("button", { name: "꾸미기" });
-    const shopButton = shopButtons()[0];
-    const chip = buttonOf(chips()[0])!;
-    expect(orderOf(decor)).toBeLessThan(orderOf(shopButton));
-    expect(orderOf(shopButton)).toBeLessThan(orderOf(chip));
-    expect(flexDirectionOf(commonAncestor(decor, shopButton, chip))).toBe("row");
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+    const panel = screen.getByTestId("lobby-hud-menu");
+    expect(within(panel).getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual(["방 꾸미기", "홈쇼핑"]);
+    expect(within(panel).getByText("260룹 있어요")).toBeTruthy();
   });
 
   test("H3 잔액을 불러오는 동안 '홈쇼핑' 버튼은 보이고 잔액 칩은 없다", async () => {
     jest.mocked(getLoopPoints).mockReturnValue(new Promise(() => undefined));
     await renderHome(N0);
 
-    expect(shopButtons()).toHaveLength(1);
-    expect(chips()).toHaveLength(0);
+    expect(await shopButtons()).toHaveLength(1);
+    expect(await chips()).toHaveLength(0);
   });
 
   test("H4 잔액 불러오기가 실패하면 '홈쇼핑' 버튼은 보이고 잔액 칩은 없다", async () => {
     jest.mocked(getLoopPoints).mockRejectedValue(new Error("boom"));
     await renderHome(N0);
 
-    expect(shopButtons()).toHaveLength(1);
-    expect(chips()).toHaveLength(0);
+    expect(await shopButtons()).toHaveLength(1);
+    expect(await chips()).toHaveLength(0);
   });
 
   test("H5 다른 화면에 갔다가 돌아오면 잔액을 한 번 더 불러(모두 2번) 칩이 '290룹'이 된다", async () => {
     await renderHome(N0);
-    expect(chipText()).toBe("260룹");
+    expect(await chipText()).toBe("260룹");
     expect(getLoopPoints).toHaveBeenCalledTimes(1);
     jest.mocked(getLoopPoints).mockResolvedValue(loopPoints(290));
 
@@ -456,58 +481,52 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await setFocused(true);
 
     expect(getLoopPoints).toHaveBeenCalledTimes(2);
-    expect(chipText()).toBe("290룹");
+    expect(await chipText()).toBe("290룹");
   });
 
   test("H6 '홈쇼핑'을 누르면 홈쇼핑 화면이 열린다(제목 '라룹 홈쇼핑')", async () => {
     await renderHome(N0);
     expect(shopOpen()).toBe(false);
 
-    await fireEvent.press(shopButtons()[0]);
-    await flushAsync();
+    await pressShop();
 
     expect(shopOpen()).toBe(true);
   });
 
-  test("H7 '260룹' 칩을 누르면 홈쇼핑 화면이 열린다", async () => {
+  test("H7 (로비 메뉴 개편) 머리 줄에는 잔액 칩이 없다('N룹' 글을 가진 버튼이 없다)", async () => {
     await renderHome(N0);
 
-    await fireEvent.press(buttonOf(chips()[0])!);
-    await flushAsync();
-
-    expect(shopOpen()).toBe(true);
+    expect(screen.queryAllByText(/^\d+룹$/).filter((node) => buttonOf(node) !== null)).toHaveLength(0);
   });
 
   test("H8 꾸미기 중에는 '홈쇼핑' 버튼과 잔액 칩이 없고, '취소'로 나오면 둘 다 다시 보인다", async () => {
     await renderHome(N0);
 
     await enterEdit();
-    expect(shopButtons()).toHaveLength(0);
-    expect(chips()).toHaveLength(0);
+    expect(await shopButtons()).toHaveLength(0);
+    expect(await chips()).toHaveLength(0);
 
     await pressButton("취소");
-    expect(shopButtons()).toHaveLength(1);
-    expect(chipText()).toBe("260룹");
+    expect(await shopButtons()).toHaveLength(1);
+    expect(await chipText()).toBe("260룹");
   });
 
   test("H9 홈쇼핑 목록의 잔액이 300이면, 홈쇼핑을 닫은 뒤 로비 칩이 '300룹'이다", async () => {
     jest.mocked(getHomeShopping).mockResolvedValue(shop(300));
     await renderHome(N0);
-    expect(chipText()).toBe("260룹");
+    expect(await chipText()).toBe("260룹");
 
-    await fireEvent.press(shopButtons()[0]);
-    await flushAsync();
+    await pressShop();
     await fireEvent.press(screen.getByText("✕"));
     await flushAsync();
 
     expect(shopOpen()).toBe(false);
-    expect(chipText()).toBe("300룹");
+    expect(await chipText()).toBe("300룹");
   });
 
   test("H10 침대를 주문(OK-BED)한 뒤 홈쇼핑을 닫으면 로비 칩이 '20룹'이다", async () => {
     await renderHome(N0);
-    await fireEvent.press(shopButtons()[0]);
-    await flushAsync();
+    await pressShop();
     // (087 결정 1) 조작만 새 홈쇼핑 화면으로: 침대 카드 → 상세창 '240룹에 주문하기' → 완료 판 '계속 구경하기'. 아래 로비 칩 단언은 그대로다
     await pressButton("침대, 240룹, 20% 할인, 자세히 보기");
     await pressButton("240룹에 주문하기");
@@ -518,7 +537,7 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await flushAsync();
 
     expect(shopOpen()).toBe(false);
-    expect(chipText()).toBe("20룹");
+    expect(await chipText()).toBe("20룹");
   });
 
   test("H11 로그인하지 않은 홈은 로그인 화면으로 보내고(Redirect /login) '홈쇼핑' 버튼과 잔액 칩이 없다", async () => {
@@ -527,8 +546,8 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
 
     const redirects = screen.container.queryAll((node) => (node.type as unknown) === "Redirect");
     expect(redirects.map((node) => (node.props as { href?: unknown }).href)).toEqual(["/login"]);
-    expect(shopButtons()).toHaveLength(0);
-    expect(chips()).toHaveLength(0);
+    expect(await shopButtons()).toHaveLength(0);
+    expect(await chips()).toHaveLength(0);
   });
 
   test("H12 배치 저장이 없는 로비(개발 화면처럼 Lobby3dScreen만)에는 '꾸미기'·'홈쇼핑' 버튼과 잔액 칩이 없다", async () => {
@@ -536,23 +555,25 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await flushAsync();
 
     expect(screen.queryByText("꾸미기")).toBeNull();
-    expect(shopButtons()).toHaveLength(0);
-    expect(chips()).toHaveLength(0);
+    expect(await shopButtons()).toHaveLength(0);
+    expect(await chips()).toHaveLength(0);
   });
 
-  test("H13 그대로 둘 동작: 연속 칩(누르면 기록 화면), 카메라 거리 버튼, 아래 메뉴 4개가 있다", async () => {
+  test("H13 그대로 둘 동작: 연속 칩(누르면 기록 화면), 카메라 거리(옵션 메뉴), 아래 할 일 3개가 있다", async () => {
     await renderHome(N0);
 
-    expect(screen.getByRole("button", { name: "카메라 거리 설정" })).toBeTruthy();
-    for (const label of ["질문에 답하기", "영어일기", "지금 생각나는대로", "학습 기록"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    await fireEvent.press(screen.getByText("연속 2일"));
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
+    expect(screen.getByRole("adjustable", { name: "카메라 거리" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
+    for (const label of ["질문에 답하기", "영어일기", "지금 영어로"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByRole("button", { name: "작문 2일 연속 이어가는 중" }));
     await flushAsync();
     expect(router.push).toHaveBeenCalledWith("/records");
   });
 
   test("H14 (03 결정 4) 홈에 돌아와 잔액을 다시 부르는 동안에는 앞 값 '260룹'을 그대로 보이고, 끝나면 '290룹'이 된다", async () => {
     await renderHome(N0);
-    expect(chipText()).toBe("260룹");
+    expect(await chipText()).toBe("260룹");
     let resolveSecond: (value: LoopPointsSummary) => void = () => undefined;
     jest.mocked(getLoopPoints).mockReturnValue(
       new Promise<LoopPointsSummary>((resolve) => {
@@ -564,25 +585,25 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await setFocused(true);
 
     expect(getLoopPoints).toHaveBeenCalledTimes(2);
-    expect(chipText()).toBe("260룹");
+    expect(await chipText()).toBe("260룹");
     await act(async () => {
       resolveSecond(loopPoints(290));
     });
     await flushAsync();
-    expect(chipText()).toBe("290룹");
+    expect(await chipText()).toBe("290룹");
   });
 
   test("H15 (03 결정 4) 홈에 돌아와 다시 부르기가 실패하면 칩을 숨긴다('홈쇼핑' 버튼은 보인다)", async () => {
     await renderHome(N0);
-    expect(chipText()).toBe("260룹");
+    expect(await chipText()).toBe("260룹");
     jest.mocked(getLoopPoints).mockRejectedValue(new Error("boom"));
 
     await setFocused(false);
     await setFocused(true);
 
     expect(getLoopPoints).toHaveBeenCalledTimes(2);
-    expect(chips()).toHaveLength(0);
-    expect(shopButtons()).toHaveLength(1);
+    expect(await chips()).toHaveLength(0);
+    expect(await shopButtons()).toHaveLength(1);
   });
 });
 

@@ -173,11 +173,11 @@ const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으
 const MENU: { label: string; id: string }[] = [
   { label: "질문에 답하기", id: "question" },
   { label: "영어일기", id: "diary" },
-  { label: "지금 생각나는대로", id: "thought" },
-  { label: "학습 기록", id: "records" }
+  { label: "지금 영어로", id: "thought" }
 ];
 const GREETING_LINE = "오늘도 해냈어!";
-const STREAK = "연속 3일";
+// (로비 메뉴 개편) 아래 할 일은 팻말 셋('학습 기록'은 뺌)이고, 위 줄은 연속 칩 하나, 꾸미기·카메라 거리(옵션)는 오른쪽 둥근 버튼이다
+const STREAK = "작문 3일 연속 이어가는 중";
 const ROOM_FILE = "lobby-room.glb";
 const CHARACTER_FILE = "player-human.glb";
 // 090-② 05 결정 3: 가구 묶음(lobby-furniture.glb) 대신 앱에 든 처음 방 가구 일곱 파일(목록)이다. 그 목록을 이 이름 하나로 본다
@@ -350,7 +350,7 @@ function lobby(props: Partial<Lobby3dScreenProps> = {}) {
   return (
     <Lobby3dScreen
       devPanel={false}
-      streakLabel={STREAK}
+      streak={{ completed: true, streakDays: 3 }}
       onStreakPress={onStreakPress}
       onMenu={onMenu}
       greeting={{ line: GREETING_LINE, action: "wave", key: 1 }}
@@ -585,6 +585,8 @@ describe("[spec] 079 바뀌는 동작: 방이 처음 보일 때까지 준비 표
       expect(afterRoomView()).toEqual(AFTER_ROOM);
 
       await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+      // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+      await fireEvent.press(screen.getByRole("button", { name: "방 꾸미기" }));
       await flushAsync();
       expect(buttonShown("취소")).toBe(true);
       expect(indicatorShown()).toBe(false);
@@ -605,7 +607,7 @@ describe("[spec] 079 바뀌는 동작: 방이 처음 보일 때까지 준비 표
 
 describe("[spec] 079 그대로여야 할 동작: 방을 준비하는 동안에도 위아래 버튼은 보이고 누를 수 있다", () => {
   test(
-    "[그대로] K1 모델을 읽는 동안 아래 메뉴 넷이 보이고, 누르면 그 메뉴로 간다(onMenu)",
+    "[그대로] K1 모델을 읽는 동안 아래 할 일 셋이 보이고, 누르면 그 메뉴로 간다(onMenu)",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
@@ -620,12 +622,12 @@ describe("[spec] 079 그대로여야 할 동작: 방을 준비하는 동안에�
   );
 
   test(
-    "[그대로] K2 모델을 읽는 동안 머리 줄의 연속 칩·'꾸미기'·카메라 거리 버튼이 보이고 누를 수 있다(칩은 onStreakPress, 카메라는 거리 판을 열고, '꾸미기'는 편집 모드로 들어간다)",
+    "[그대로] K2 모델을 읽는 동안 연속 칩·'꾸미기'·'옵션' 버튼이 보이고 누를 수 있다(칩은 onStreakPress, 옵션은 카메라 거리 판을 열고, '꾸미기'는 편집 모드로 들어간다)",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
       await frame(3);
-      expect({ chip: buttonShown(STREAK), decorate: buttonShown("꾸미기"), camera: buttonShown("카메라 거리 설정") }).toEqual({
+      expect({ chip: buttonShown(STREAK), decorate: buttonShown("꾸미기"), camera: buttonShown("옵션") }).toEqual({
         chip: true,
         decorate: true,
         camera: true
@@ -634,12 +636,14 @@ describe("[spec] 079 그대로여야 할 동작: 방을 준비하는 동안에�
       await fireEvent.press(screen.getByRole("button", { name: STREAK }));
       expect(onStreakPress).toHaveBeenCalledTimes(1);
 
-      await fireEvent.press(screen.getByRole("button", { name: "카메라 거리 설정" }));
+      await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
       expect(textShown("카메라 거리")).toBe(true);
-      await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+      await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
       expect(textShown("카메라 거리")).toBe(false);
 
       await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+      // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+      await fireEvent.press(screen.getByRole("button", { name: "방 꾸미기" }));
       await flushAsync();
       expect({ cancel: buttonShown("취소"), done: buttonShown("완료") }).toEqual({ cancel: true, done: true });
     },

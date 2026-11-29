@@ -7,15 +7,8 @@ import { type } from "@/theme/loop-card";
 
 const SRC_DIR = join(__dirname, "..", "src");
 
-// 이번 글꼴 적용에서 뺀 곳: 3D 로비(그 위 글자와 로비 화면은 따로 바꾼다), 관리자 화면, 로비 메뉴 개편 중인 파일
-const NOT_YET = [
-  "components/lobby3d/",
-  "components/lobby-hud/",
-  "app/admin.tsx",
-  "components/admin-feedback-metrics-card.tsx",
-  "app/index.tsx",
-  "components/mobile-nav-bar.tsx"
-];
+// 이번 글꼴 적용에서 뺀 곳: 3D 로비(그 위 글자는 따로 바꾼다), 관리자 화면
+const NOT_YET = ["components/lobby3d/", "app/admin.tsx", "components/admin-feedback-metrics-card.tsx"];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

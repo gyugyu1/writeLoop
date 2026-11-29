@@ -1,5 +1,4 @@
 import { StyleSheet } from "react-native";
-import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 홈 화면(src/app/index.tsx)과 그 화면 조각이 함께 쓰는 스타일.
@@ -28,7 +27,7 @@ export const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 20,
     paddingTop: 6,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + 4,
+    paddingBottom: 76,
     gap: 20
   },
   homeUtilityRow: {

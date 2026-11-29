@@ -63,12 +63,12 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 const BOOK_LABEL = "학습 기록";
 const BOOK_PROMPT = "지금까지 쓴 기록이 모여 있어.\n기록을 볼까?";
 const BOOK_BUTTON = "들어가기";
-/** 명세 4: 아래 메뉴는 한 줄에 넷, 이 순서. */
-const MENU_ORDER = ["질문에 답하기", "영어일기", "지금 생각나는대로", "학습 기록"];
-/** 장소와 짝인 아래 메뉴(기존 셋은 지금 그대로, 책장은 명세 2의 '학습 기록'). 밖으로는 짝이 없다. */
+/** (로비 메뉴 개편 2026-11-30) 아래 할 일은 한 줄(들보)에 팻말 셋, 이 순서. '학습 기록' 메뉴는 뺐다(책장 장소는 그대로 기록으로 간다). */
+const MENU_ORDER = ["질문에 답하기", "영어일기", "지금 영어로"];
+/** 장소와 짝인 아래 팻말(창가의 짝은 이름이 '지금 영어로'로 바뀜). 책장과 밖으로는 짝이 없다. */
 const OLD_MENU: Record<"board" | "window" | "desk" | "door", string | null> = {
   board: "질문에 답하기",
-  window: "지금 생각나는대로",
+  window: "지금 영어로",
   desk: "영어일기",
   door: null
 };
@@ -97,7 +97,7 @@ function bookcase(): MarkInfo {
 }
 
 function menuFor(id: MarkId): string | null {
-  if (id === bookcase().id) return BOOK_LABEL;
+  if (id === bookcase().id) return null;
   return OLD_MENU[id as keyof typeof OLD_MENU] ?? null;
 }
 
@@ -333,16 +333,23 @@ function routerCalls() {
 // ---------- 바뀔 동작 ----------
 
 describe("[spec] 작업 062 바뀔 동작: 아래 메뉴는 한 줄에 넷(명세 4)과 책장 이름표(명세 1)", () => {
-  it("C1: 아래 메뉴 버튼은 질문에 답하기, 영어일기, 지금 생각나는대로, 학습 기록 넷이 이 순서로 한 줄(가로, 줄바꿈 없음)에 있다", async () => {
+  it("C1: (로비 메뉴 개편) 아래 할 일 팻말은 질문에 답하기, 영어일기, 지금 영어로 셋이 이 순서로 한 줄(같은 높이, 왼쪽부터)에 있고 '학습 기록' 버튼은 없다", async () => {
     await enter({ onEnterMark: jest.fn(() => true), onMenu: jest.fn() });
 
-    const row = screen.getByRole("button", { name: "질문에 답하기" }).parent!;
-    const buttons = row.children.filter((child): child is TestInstance => typeof child !== "string");
-    expect(buttons.map((button) => ({ role: button.props.accessibilityRole, text: textOf(button) }))).toEqual(
-      MENU_ORDER.map((text) => ({ role: "button", text }))
-    );
-    const style = StyleSheet.flatten(row.props.style) ?? {};
-    expect({ flexDirection: style.flexDirection, wraps: style.flexWrap === "wrap" }).toEqual({ flexDirection: "row", wraps: false });
+    const row = screen.getByTestId("lobby-hanging-signs");
+    const buttons = within(row).getAllByRole("button");
+    expect(buttons.map((button) => button.props.accessibilityLabel)).toEqual(MENU_ORDER);
+    // 팻말마다 절대 위치 상자에 걸려 있다: 위 끝이 같고 왼쪽 끝은 차례로 커진다
+    const boxes = buttons.map((button) => {
+      for (let node: TestInstance | null = button.parent; node; node = node.parent) {
+        const style = StyleSheet.flatten(node.props.style) ?? {};
+        if (style.position === "absolute" && typeof style.left === "number") return { left: style.left, top: style.top };
+      }
+      throw new Error("팻말 상자를 찾지 못했다");
+    });
+    expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+    expect(boxes.map((box) => box.left)).toEqual([...boxes.map((box) => box.left)].sort((x, y) => x - y));
+    expect(screen.queryAllByRole("button", { name: BOOK_LABEL })).toHaveLength(0);
   });
 
   it("C2(03 결정): 방에 책장 이름표 '학습 기록'이 있고(메뉴 버튼 글과 별도), 다른 장소 이름표처럼 누르기를 받지 않는다(감싸개 pointerEvents \"none\")", async () => {
@@ -366,8 +373,9 @@ describe("[spec] 작업 062 그대로 둘 동작: 장소 이름표는 누르기�
   });
 });
 
-describe("[spec] 작업 062 바뀔 동작: 책장도 다른 장소와 똑같이 움직이고 짝인 '학습 기록' 메뉴가 강조된다(명세 2)", () => {
-  it("C3: 책장을 누르면 걸어가 도착해 말풍선에 책장 안내와 '들어가기'가 나오고 '학습 기록' 메뉴만 강조되며, '들어가기'를 누르면 책장 장소로 들어간다", async () => {
+// (로비 메뉴 개편) 책장과 짝인 '학습 기록' 메뉴를 뺐으므로 책장에서는 강조되는 팻말이 없다(장소 안내·버튼·들어가기는 그대로)
+describe("[spec] 작업 062 바뀔 동작: 책장도 다른 장소와 똑같이 움직인다(명세 2)", () => {
+  it("C3: 책장을 누르면 걸어가 도착해 말풍선에 책장 안내와 '들어가기'가 나오고 강조되는 팻말이 없으며, '들어가기'를 누르면 책장 장소로 들어간다", async () => {
     const book = bookcase();
     const onEnterMark = jest.fn(() => true);
     await enter({ onEnterMark, onMenu: jest.fn() });
@@ -376,7 +384,7 @@ describe("[spec] 작업 062 바뀔 동작: 책장도 다른 장소와 똑같이 
 
     expect(shownPrompts()).toEqual([book.id]);
     expect(screen.getByText(BOOK_PROMPT)).toBeOnTheScreen();
-    expect(selectedMenus()).toEqual([BOOK_LABEL]);
+    expect(selectedMenus()).toEqual([]);
     const button = shownButton(book.id);
     expect(button).not.toBeNull();
     expect(textOf(button!)).toBe(BOOK_BUTTON);
@@ -386,7 +394,7 @@ describe("[spec] 작업 062 바뀔 동작: 책장도 다른 장소와 똑같이 
     expect(onEnterMark).toHaveBeenCalledWith(book.id);
   });
 
-  it("C4: 바닥을 눌러 책장 구역 안에 멈추면 책장 안내와 '들어가기'가 나오고 '학습 기록' 메뉴만 강조된다", async () => {
+  it("C4: 바닥을 눌러 책장 구역 안에 멈추면 책장 안내와 '들어가기'가 나오고 강조되는 팻말이 없다", async () => {
     const book = bookcase();
     await enter({ onEnterMark: jest.fn(() => true), onMenu: jest.fn() });
 
@@ -394,10 +402,10 @@ describe("[spec] 작업 062 바뀔 동작: 책장도 다른 장소와 똑같이 
 
     expect(shownPrompts()).toEqual([book.id]);
     expect(shownButton(book.id)).not.toBeNull();
-    expect(selectedMenus()).toEqual([BOOK_LABEL]);
+    expect(selectedMenus()).toEqual([]);
   }, SLOW_TEST_MS);
 
-  it("C5: 책장 쪽으로 손을 떼지 않고 끄는 동안, 구역 밖에서는 말풍선·강조가 없고, 책장 구역에 들어서면 책장 안내·버튼이 보이고 '학습 기록'만 강조된다", async () => {
+  it("C5: 책장 쪽으로 손을 떼지 않고 끄는 동안, 구역 밖에서는 말풍선·강조가 없고, 책장 구역에 들어서면 책장 안내·버튼이 보인다(강조되는 팻말 없음)", async () => {
     const book = bookcase();
     const onEnterMark = jest.fn(() => true);
     await enter({ onEnterMark, onMenu: jest.fn() });
@@ -428,7 +436,7 @@ describe("[spec] 작업 062 바뀔 동작: 책장도 다른 장소와 똑같이 
     expect(canvas().sim.dragging).toBe(true);
     expect(inBook).toBeGreaterThan(0);
     expect(problems).toEqual([]);
-    expect({ prompts: shownPrompts(), menus: selectedMenus() }).toEqual({ prompts: [book.id], menus: [BOOK_LABEL] });
+    expect({ prompts: shownPrompts(), menus: selectedMenus() }).toEqual({ prompts: [book.id], menus: [] });
     const button = shownButton(book.id);
     expect(button).not.toBeNull();
     await fireEvent.press(button!);
@@ -447,7 +455,8 @@ describe("[spec] 작업 062 바뀔 동작: 게시판·책장 구역이 겹치는
 
     await walkToFloor(overlapPoint(nearer));
 
-    expect({ prompts: shownPrompts(), menus: selectedMenus() }).toEqual({ prompts: [id], menus: [menuFor(id)] });
+    const menu = menuFor(id);
+    expect({ prompts: shownPrompts(), menus: selectedMenus() }).toEqual({ prompts: [id], menus: menu ? [menu] : [] });
   }, SLOW_TEST_MS);
 });
 
@@ -467,11 +476,13 @@ describe("[spec] 작업 062 바뀔 동작: 개발 화면(/dev/lobby-3d)에서는
     });
   }
 
-  it("C7: 개발 화면에서 '학습 기록' 메뉴를 누르면 짧은 안내(alert)가 뜨고 다른 화면으로 가지 않는다", async () => {
+  // (로비 메뉴 개편) '학습 기록' 메뉴는 뺐으므로, 남은 할 일 팻말이 개발 화면에서 짧은 안내만 띄우는지 본다
+  it("C7: 개발 화면에서 아래 '지금 영어로' 팻말을 누르면 짧은 안내(alert)가 뜨고 다른 화면으로 가지 않는다('학습 기록' 버튼은 없다)", async () => {
     await enterDev();
     expect(alerts()).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: BOOK_LABEL })).toHaveLength(0);
 
-    await fireEvent.press(screen.getByRole("button", { name: BOOK_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: "지금 영어로" }));
 
     const shown = alerts();
     expect(shown).toHaveLength(1);

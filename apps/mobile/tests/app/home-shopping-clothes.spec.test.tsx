@@ -519,6 +519,8 @@ function shopOpen(): boolean {
 }
 
 async function openShop() {
+  // 홈쇼핑은 오른쪽 둥근 버튼 '꾸미기'의 메뉴에 있다(로비 메뉴 개편)
+  await pressNode(screen.getByRole("button", { name: "꾸미기" }));
   await pressNode(screen.getAllByRole("button", { name: "홈쇼핑" })[0]);
 }
 
@@ -652,13 +654,6 @@ function orderButton(price: number): UiNode {
 }
 
 /** 홈쇼핑을 닫고 머리 줄의 잔액 칩들("N룹" 글을 가진 버튼). */
-function chips(): string[] {
-  return screen
-    .queryAllByText(/^\d+룹$/)
-    .filter((node) => buttonOf(node) !== null)
-    .map(textOf);
-}
-
 function wearableOrders(): unknown[] {
   return jest.mocked(orderHomeShoppingWearable).mock.calls.map((call) => call[0]);
 }
@@ -1151,7 +1146,10 @@ describe("[spec] 089-④ O: 옷 주문과 완료 판", () => {
     await pressNode(button(KEEP_BROWSING));
     await pressNode(button(SHOP_CLOSE));
     expect(shopOpen()).toBe(false);
-    expect(chips()).toEqual(["140룹"]);
+    // (로비 메뉴 개편) 머리 줄 잔액 칩이 없어져, 잔액은 '꾸미기' 메뉴 '홈쇼핑' 줄 아래 글로 본다
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+    expect(screen.getByRole("button", { name: "홈쇼핑" }).props.accessibilityHint).toBe("140룹 있어요");
+    await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
   });
 
   test("O6 산 직후(바로 입기 전) 홈 착용 목록은 [top, shoes] 그대로이고 바로 입기 저장은 불리지 않았다", async () => {

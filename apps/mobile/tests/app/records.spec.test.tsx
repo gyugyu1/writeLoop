@@ -729,14 +729,15 @@ afterEach(() => {
 // ---------- 진입 ----------
 
 describe("[spec] 진입", () => {
-  it("[spec] 세션을 확인하는 동안에는 불러오는 중 표시와 아래 내비게이션만 보인다", async () => {
+  it("[spec] 세션을 확인하는 동안에는 불러오는 중 표시만 보인다(로비 메뉴 개편으로 아래 내비게이션은 없앰)", async () => {
     setSessionUser(null, true);
     await renderScreen();
 
     expect(spinners()).toHaveLength(1);
     expect(spinners()[0].props.color).toBe("#E36A00");
-    // "기록"은 아래 내비게이션의 이름 하나뿐이다(머리 제목 없음).
-    expect(screen.getAllByText("기록")).toHaveLength(1);
+    // 머리 제목이 없고, 아래 내비게이션도 없어 "기록" 글이 없다.
+    expect(screen.queryAllByText("기록")).toHaveLength(0);
+    expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByText("로그인이 필요해요")).toBeNull();
     expect(screen.queryByText("영어 답변")).toBeNull();
     // 세션 확인 중에도 Now in English 기록은 불러오고, 로그인 전이라 작문 기록·표현은 부르지 않는다.
@@ -748,7 +749,8 @@ describe("[spec] 진입", () => {
   it("[spec] 경로 값이 없으면 작문 기록 탭으로 열고, 작문 기록과 저장 표현과 Now in English 기록을 한 번씩 부른다", async () => {
     await renderScreen();
 
-    expect(screen.getAllByText("기록")).toHaveLength(2);
+    // 머리 제목 하나(아래 내비게이션은 없앰)
+    expect(screen.getAllByText("기록")).toHaveLength(1);
     expect(screen.getByText("날짜별 기록")).toBeOnTheScreen();
     expect(getAnswerHistory).toHaveBeenCalledTimes(1);
     expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });

@@ -12,7 +12,6 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import { AdminFeedbackMetricsCard } from "@/components/admin-feedback-metrics-card";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import {
@@ -679,7 +678,6 @@ export default function AdminScreen() {
           <View style={styles.loadingState}>
             <ActivityIndicator color="#E38B12" />
           </View>
-          <MobileNavBar activeTab="me" />
         </View>
       </SafeAreaView>
     );
@@ -2005,8 +2003,6 @@ export default function AdminScreen() {
             </>
           )}
         </ScrollView>
-
-        <MobileNavBar activeTab="me" />
       </View>
     </SafeAreaView>
   );
@@ -2023,7 +2019,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 14,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + 28,
+    paddingBottom: 64,
     gap: 18
   },
   loadingState: {

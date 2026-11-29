@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import LegalDocumentScreen from "@/app/legal/[document]";
 import MeScreen from "@/app/me";
@@ -67,14 +68,44 @@ beforeEach(() => {
 });
 
 describe("내정보", () => {
-  it("머리는 탭 이름과 같은 '내정보'다", async () => {
+  it("머리는 '내정보'이고 아래 탭바는 없다(로비 메뉴 개편으로 탭바를 없앰)", async () => {
     mockSession(user());
     await render(<MeScreen />);
 
-    // 화면 머리 하나와 아래 탭바의 탭 이름 하나
-    expect(screen.getAllByText("내정보")).toHaveLength(2);
-    expect(screen.getByRole("tab", { name: "내정보" })).toBeSelected();
+    // 화면 머리 하나뿐이다(전에는 아래 탭바의 탭 이름이 하나 더 있었다)
+    expect(screen.getAllByText("내정보")).toHaveLength(1);
+    expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByText("계정 설정")).toBeNull();
+  });
+
+  it("머리 왼쪽 '뒤로 가기'는 앞 화면이 있으면 돌아가고, 없으면 로비로 바꾼다", async () => {
+    mockSession(user());
+    await render(<MeScreen />);
+
+    jest.mocked(router.canGoBack).mockReturnValue(true);
+    await fireEvent.press(screen.getByRole("button", { name: "뒤로 가기" }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
+
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+    await fireEvent.press(screen.getByRole("button", { name: "뒤로 가기" }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("로비 '이용 안내'로 열면(section=help) '도움말과 의견' 칸까지 내려 준다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ section: "help" });
+    mockSession(user());
+    await render(<MeScreen />);
+    // 시험용 ScrollView는 scrollTo를 가짜 함수로 둔다
+    const scroll = ScrollView.prototype as unknown as { scrollTo: jest.Mock };
+    scroll.scrollTo.mockClear();
+
+    await fireEvent(screen.getByTestId("me-help-section"), "layout", { nativeEvent: { layout: { x: 0, y: 640, width: 360, height: 200 } } });
+
+    expect(screen.getByText("도움말과 의견")).toBeOnTheScreen();
+    expect(scroll.scrollTo).toHaveBeenCalledTimes(1);
+    expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 624, animated: false });
   });
 
   it("로그인 전에는 라룹이 말풍선으로 안내하고, 로그인하러 가기와 의견·문제 보내기가 각자 갈 곳으로 간다", async () => {

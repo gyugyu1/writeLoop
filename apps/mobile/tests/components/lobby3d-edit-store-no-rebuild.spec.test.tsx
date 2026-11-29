@@ -498,6 +498,8 @@ async function pressButton(label: string) {
 
 async function enterEdit() {
   await pressText("꾸미기");
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await pressText("방 꾸미기");
   await frames();
 }
 

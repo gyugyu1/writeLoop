@@ -293,10 +293,6 @@ function shopButtons(): UiNode[] {
 }
 
 /** 잔액 칩: "N룹"과 똑같은 글을 가진 버튼(자신이나 조상이 버튼). 홈쇼핑 화면이 닫혀 있을 때 부른다. */
-function chips(): UiNode[] {
-  return screen.queryAllByText(/^\d+룹$/).filter((node) => buttonOf(node) !== null);
-}
-
 function buttonOf(node: UiNode): UiNode | null {
   for (let n: UiNode | null = node; n; n = n.parent) {
     const props = n.props as { accessibilityRole?: unknown; role?: unknown };
@@ -395,6 +391,8 @@ const ORDER_NAMES = ["책", "작은 화분", "탁상 스탠드", "액자", "큰 
 const CARD_LABEL = /^(.+), (\d+)룹, (20% 할인, )?자세히 보기$/;
 
 async function openShop() {
+  // 홈쇼핑은 오른쪽 둥근 버튼 '꾸미기'의 메뉴에 있다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   await fireEvent.press(shopButtons()[0]);
   await flushAsync();
 }
@@ -659,12 +657,6 @@ async function backFrom(text: string) {
 
 function okRug(): HomeShoppingOrderResult {
   return { type: "rug", price: 150, balance: 110, owned: 2, itemId: "rug-1", layout: withStored([{ id: "rug-1", type: "rug" }]) };
-}
-
-function chipText(): string | null {
-  const found = chips();
-  expect(found.length).toBeLessThanOrEqual(1);
-  return found.length === 0 ? null : textOf(found[0]);
 }
 
 /**
@@ -1068,7 +1060,10 @@ describe("[spec] 087 그대로 둘 동작: 늦은 주문 응답(K)", () => {
     });
     await flushAsync();
 
-    expect(chipText()).toBe("20룹");
+    // (로비 메뉴 개편) 머리 줄 잔액 칩이 없어져, 잔액은 '꾸미기' 메뉴 '홈쇼핑' 줄 아래 글로 본다
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+    expect(screen.getByRole("button", { name: "홈쇼핑" }).props.accessibilityHint).toBe("20룹 있어요");
+    await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
     expect(storedIds(activeLobbyLayout())).toEqual(["bed-1"]);
     await openShop();
     expect(deliveredShown()).toBe(false);

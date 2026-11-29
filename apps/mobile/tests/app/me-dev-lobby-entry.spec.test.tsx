@@ -10,7 +10,9 @@ import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() }
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  // 내정보 화면이 로비 '이용 안내'(section=help)를 읽는다
+  useLocalSearchParams: jest.fn(() => ({}))
 }));
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");

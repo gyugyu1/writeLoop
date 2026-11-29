@@ -1,4 +1,5 @@
 import { APP_AUDIO_MODE } from "./audio-mode";
+import { isSfxEnabled } from "./sound-settings";
 
 // 앱 효과음(한 번 울리는 짧은 소리).
 // - 로비: 문 열기·닫기(방↔마을, 마을↔가게), 옷가게 계단 오르기·내리기, 피팅룸 커튼 닫기·열기.
@@ -6,6 +7,7 @@ import { APP_AUDIO_MODE } from "./audio-mode";
 // - 소리 파일은 assets/audio/sfx(만든 방법은 그 폴더의 SOURCE.md).
 // - 소리마다 플레이어를 처음 낼 때 만들어 두고 다시 쓴다(처음부터 다시 튼다). 로비가 닫히면 모두 놓는다(다음에 낼 때 다시 만든다).
 // 재생 모듈(expo-audio)은 처음 낼 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
+// 옵션 메뉴에서 효과음을 끄면(sound-settings) 아무 소리도 내지 않는다.
 
 export type SfxId = "doorOpen" | "doorClose" | "stairsUp" | "stairsDown" | "curtainClose" | "curtainOpen" | "purchase" | "points";
 
@@ -46,6 +48,7 @@ const players = new Map<SfxId, Player | null>();
 
 /** 효과음 하나를 처음부터 낸다. */
 export function playSfx(id: SfxId): void {
+  if (!isSfxEnabled()) return;
   const module = audioModule();
   if (!module) return;
   let player = players.get(id);

@@ -48,7 +48,8 @@ describe("[spec] /dev/lobby-3d 진입(S1, S2)", () => {
     expect(router.replace).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
     expect(findHost("Lobby3dCanvasMock")).toHaveLength(1);
-    expect(screen.getByText("연속 1일")).toBeTruthy();
+    // (로비 메뉴 개편) 연속 칩은 숫자 도장과 '일 연속 이어가는 중'. 개발 화면은 고정 1일
+    expect(screen.getByRole("button", { name: "작문 1일 연속 이어가는 중" })).toBeTruthy();
   });
 
   it("S2: 운영 빌드에서는 화면을 그리지 않고 홈(/)으로 바꿔치기해 보낸다", async () => {
@@ -60,7 +61,7 @@ describe("[spec] /dev/lobby-3d 진입(S1, S2)", () => {
     expect(redirects.length === 1 ? redirects[0].props.href : replacedHome ? "/" : null).toBe("/");
     expect(router.push).not.toHaveBeenCalled();
     expect(findHost("Lobby3dCanvasMock")).toHaveLength(0);
-    for (const text of ["연속 1일", "질문에 답하기", "영어일기", "지금 생각나는대로"]) {
+    for (const text of ["일 연속 이어가는 중", "질문에 답하기", "영어일기", "지금 영어로"]) {
       expect(screen.queryByText(text)).toBeNull();
     }
     expect(screen.queryByText(/오늘은 뭘 해 볼까/)).toBeNull();

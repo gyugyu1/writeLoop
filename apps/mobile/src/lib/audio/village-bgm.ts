@@ -10,6 +10,8 @@ import { APP_AUDIO_MODE } from "./audio-mode";
 // - 마을에 머무는 중 낮↔밤이 바뀌거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
 // - 마을·가게에서 연 영작 화면에서는 재생 위치를 지키고 볼륨을 평소의 40%로 낮춘다. 홈으로 돌아오면 되돌린다.
 // - 마을과 이어진 화면(마을·가게, 홈 안의 시트, 거기서 연 영작 화면)을 벗어나면 정리하고, 백그라운드에서는 일시정지한다. 방은 마을이 아니다.
+// - 마을 밖(가게 안 제외)에 서 있는 동안에는 배경음악 밑에 환경음을 작게 되풀이한다: 낮(day·sunset)은 초원(새·풀벌레·바람), 밤(dusk·night·dawn)은 숲의 풀벌레.
+//   마을을 벗어나거나(가게·방) 영작 화면을 열면 줄여 끄고, 낮↔밤이 바뀌면 겹쳐 바꾼다. 백그라운드로 가면 바로 끈다.
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
 /** 배경음악이 나오는 로비 구역. 방은 넣지 않는다(틀지 않는다). */
@@ -29,6 +31,8 @@ export const VILLAGE_BGM_DUCK_RATIO = 0.4;
 const FULL_VOLUME = 1;
 /** 마을도 영작 화면도 아니게 된 뒤 정리하기까지 기다리는 시간(ms). 화면을 넘길 때 초점이 잠깐 비는 사이에 끊지 않으려고. */
 const LEAVE_GRACE_MS = 400;
+/** 마을 환경음 볼륨(배경음악은 1). 파일은 배경음악과 같은 -20 LUFS로 맞춰 두었다. */
+export const VILLAGE_AMBIENCE_VOLUME = 0.35;
 /** 볼륨을 바꿀 때 한 걸음 간격(ms). */
 const RAMP_STEP_MS = 50;
 /** 마지막으로 들은 낮 곡을 저장하는 열쇠. */
@@ -76,14 +80,28 @@ function trackSource(id: TrackId): number {
   return require("../../../assets/audio/village_night.m4a") as number;
 }
 
-interface Playing {
+/** 플레이어 하나와 그 볼륨(배경음악 곡, 환경음). */
+interface Voice {
   player: Player;
-  group: VillageBgmGroup;
-  track: TrackId;
   /** 지금 볼륨(바꾸는 중이면 바뀌고 있는 값). */
   volume: number;
   ramp: ReturnType<typeof setInterval> | null;
   finished: { remove(): void } | null;
+}
+
+interface Playing extends Voice {
+  group: VillageBgmGroup;
+  track: TrackId;
+}
+
+type AmbienceId = "day" | "night";
+interface Ambience extends Voice {
+  id: AmbienceId;
+}
+
+function ambienceSource(id: AmbienceId): number {
+  if (id === "day") return require("../../../assets/audio/village_ambience_day.m4a") as number;
+  return require("../../../assets/audio/village_ambience_night.m4a") as number;
 }
 
 const state = {
@@ -99,6 +117,8 @@ const state = {
 };
 let current: Playing | null = null;
 let fading: Playing | null = null;
+let ambience: Ambience | null = null;
+let ambienceFading: Ambience | null = null;
 let leaveTimer: ReturnType<typeof setTimeout> | null = null;
 /** 시작할 때마다 늘린다. 준비를 기다린 시작이 끝났을 때 번호가 다르면 그 사이 다른 일이 있었던 것이라 버린다. */
 let startToken = 0;
@@ -136,12 +156,12 @@ function watchAppState() {
   });
 }
 
-function stopRamp(item: Playing) {
+function stopRamp(item: Voice) {
   if (item.ramp) clearInterval(item.ramp);
   item.ramp = null;
 }
 
-function setVolume(item: Playing, volume: number) {
+function setVolume(item: Voice, volume: number) {
   item.volume = volume;
   try {
     item.player.volume = volume;
@@ -151,7 +171,7 @@ function setVolume(item: Playing, volume: number) {
 }
 
 /** item의 볼륨을 ms 동안 to로 바꾼다(0이면 바로). 다 바꾸면 done. */
-function rampTo(item: Playing, to: number, ms: number, done?: () => void) {
+function rampTo(item: Voice, to: number, ms: number, done?: () => void) {
   stopRamp(item);
   if (ms <= 0 || Math.abs(item.volume - to) < 1e-3) {
     setVolume(item, to);
@@ -171,7 +191,7 @@ function rampTo(item: Playing, to: number, ms: number, done?: () => void) {
   }, RAMP_STEP_MS);
 }
 
-function release(item: Playing | null) {
+function release(item: Voice | null) {
   if (!item) return;
   stopRamp(item);
   item.finished?.remove();
@@ -258,12 +278,72 @@ function trackFor(group: VillageBgmGroup): TrackId {
   return group === "day" ? nextDayTrack() : group;
 }
 
+function stopAmbience() {
+  release(ambienceFading);
+  ambienceFading = null;
+  release(ambience);
+  ambience = null;
+}
+
+/** 지금 틀어야 할 환경음: 앱이 앞에 있고 홈 초점으로 마을(가게 안 제외)에 서 있을 때만. */
+function wantedAmbience(): AmbienceId | null {
+  if (!state.appActive || !state.homeFocused || state.place !== "village") return null;
+  return villageBgmGroupOf(state.phase ?? "day") === "day" ? "day" : "night";
+}
+
+/** 환경음을 지금 상태에 맞춘다(같으면 그대로, 바뀌면 겹쳐 바꾸고, 필요 없으면 줄여 끈다). */
+function updateAmbience() {
+  if (!state.appActive) {
+    stopAmbience();
+    return;
+  }
+  const want = wantedAmbience();
+  if (ambience && ambience.id === want) {
+    rampTo(ambience, VILLAGE_AMBIENCE_VOLUME, VILLAGE_BGM_DUCK_MS);
+    return;
+  }
+  if (ambience) {
+    // 더 먼저 나가던 것은 바로 놓는다(둘을 넘지 않게)
+    release(ambienceFading);
+    const leaving = ambience;
+    ambienceFading = leaving;
+    ambience = null;
+    rampTo(leaving, 0, VILLAGE_BGM_CROSSFADE_MS, () => {
+      if (ambienceFading === leaving) ambienceFading = null;
+      release(leaving);
+    });
+  }
+  if (!want) return;
+  const module = audioModule();
+  if (!module) return;
+  let player: Player;
+  try {
+    player = module.createAudioPlayer(ambienceSource(want));
+  } catch (error) {
+    console.warn("[bgm] 환경음 플레이어를 만들지 못했습니다", error);
+    return;
+  }
+  const item: Ambience = { player, id: want, volume: 0, ramp: null, finished: null };
+  try {
+    player.loop = true;
+    player.volume = 0;
+    player.play();
+  } catch (error) {
+    console.warn("[bgm] 환경음을 틀지 못했습니다", error);
+    release(item);
+    return;
+  }
+  ambience = item;
+  rampTo(item, VILLAGE_AMBIENCE_VOLUME, VILLAGE_BGM_CROSSFADE_MS);
+}
+
 function stopAll() {
   startToken += 1;
   release(fading);
   fading = null;
   release(current);
   current = null;
+  stopAmbience();
   state.linked = false;
   // 정리했으면 '백그라운드에서 막 돌아옴'도 지운다(다음 시작은 어차피 겹치지 않는다)
   state.resumed = false;
@@ -334,6 +414,11 @@ function shouldPlay(): boolean {
 }
 
 function evaluate() {
+  evaluateMusic();
+  updateAmbience();
+}
+
+function evaluateMusic() {
   watchAppState();
   if (inVillage()) state.linked = true;
   if (!inVillage() && state.writing === 0) {

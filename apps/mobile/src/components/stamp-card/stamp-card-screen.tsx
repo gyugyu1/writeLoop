@@ -22,7 +22,6 @@ import {
   INITIAL_FEEDBACK_LOADING_STAGES,
   REWRITE_FEEDBACK_LOADING_STAGES
 } from "@/components/feedback-loading-overlay";
-import { CoachModal, GuideModal } from "@/components/practice-write/write-sections";
 import {
   getPromptNotFoundMessage,
   type WritingGuideHintCard,
@@ -104,6 +103,7 @@ import {
   QuestionStampCard,
   type ChipPhrase
 } from "./stamp-card-parts";
+import { CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
 import { colors } from "@/theme/loop-card";
 
@@ -1582,7 +1582,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         onClose={() => setViewingAttempt(null)}
       />
 
-      <GuideModal
+      <HintSheet
         answerGuide={answerGuide}
         isGuideOpen={isGuideOpen}
         isLoadingPromptHints={isLoadingPromptHints}
@@ -1591,7 +1591,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         vocabularyWordHintItems={vocabularyWordHintItems}
       />
 
-      <CoachModal
+      <CoachSheet
         appendCoachExpression={appendExpression}
         coachHelp={coachHelp}
         coachHelpError={coachHelpError}

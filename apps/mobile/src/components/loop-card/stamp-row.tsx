@@ -17,6 +17,8 @@ type StampRowProps = {
   slots: StampSlot[];
   /** 찍힌 차수를 누르면 그때 답과 피드백을 다시 본다. 없으면 누를 수 없다 */
   onPressAttempt?: (attempt: number) => void;
+  /** 다시 볼 기록이 있는 차수만 누를 수 있게 한다. 없으면 찍힌 차수 모두 누를 수 있다 */
+  canPressAttempt?: (attempt: number) => boolean;
   /** 방금 찍힌 차수. 이 칸만 도장 찍는 움직임을 한 번 보인다 */
   justStampedAttempt?: number | null;
   /** 완료 칸 아래 보상 안내(예: "+30룹", "오늘 룹은 다 받았어요") */
@@ -25,7 +27,13 @@ type StampRowProps = {
 
 const STAMP = 40;
 
-export default function StampRow({ slots, onPressAttempt, justStampedAttempt = null, rewardLabel }: StampRowProps) {
+export default function StampRow({
+  slots,
+  onPressAttempt,
+  canPressAttempt,
+  justStampedAttempt = null,
+  rewardLabel
+}: StampRowProps) {
   return (
     <View style={styles.row}>
       <View style={styles.slots}>
@@ -34,12 +42,14 @@ export default function StampRow({ slots, onPressAttempt, justStampedAttempt = n
             key={slot.kind === "finish" ? "finish" : `${slot.kind}-${slot.attempt}`}
             slot={slot}
             animate={slot.kind === "done" && slot.attempt === justStampedAttempt}
-            onPressAttempt={onPressAttempt}
+            onPressAttempt={
+              slot.kind === "done" && canPressAttempt && !canPressAttempt(slot.attempt) ? undefined : onPressAttempt
+            }
           />
         ))}
       </View>
       {rewardLabel ? (
-        <Text style={styles.reward} numberOfLines={2}>
+        <Text style={styles.reward}>
           {rewardLabel}
         </Text>
       ) : null}
@@ -161,16 +171,14 @@ function useStampProgress(animate: boolean) {
 }
 
 const styles = StyleSheet.create({
+  // 도장 칸이 늘어 줄이 바뀌어도 보상 안내가 칸 사이에 끼지 않게, 안내는 칸 줄 아래에 둔다
   row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md
+    gap: space.sm
   },
   slots: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: space.sm + 2,
-    flexShrink: 1
+    gap: space.sm + 2
   },
   cell: {
     width: STAMP,
@@ -195,10 +203,6 @@ const styles = StyleSheet.create({
   cellTextNow: { color: colors.accentInk },
   reward: {
     ...type.caption,
-    marginLeft: "auto",
-    color: colors.inkMute,
-    textAlign: "right",
-    flexShrink: 0,
-    maxWidth: 96
+    color: colors.inkMute
   }
 });

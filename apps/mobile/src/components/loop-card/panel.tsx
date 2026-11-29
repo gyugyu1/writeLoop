@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import { colors, lineWidth, panelShadow, radius, space } from "@/theme/loop-card";
 
 type PanelProps = {
@@ -8,12 +8,13 @@ type PanelProps = {
   tone?: "raised" | "flat";
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 /** 진갈색 테두리를 두른 크림 판. 판 안에 판을 다시 넣지 않는다 */
-export default function Panel({ children, tone = "raised", style, testID }: PanelProps) {
+export default function Panel({ children, tone = "raised", style, testID, onLayout }: PanelProps) {
   return (
-    <View testID={testID} style={[styles.base, tone === "raised" && panelShadow, style]}>
+    <View testID={testID} onLayout={onLayout} style={[styles.base, tone === "raised" && panelShadow, style]}>
       {children}
     </View>
   );

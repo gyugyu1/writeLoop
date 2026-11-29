@@ -49,6 +49,26 @@ describe("도장 칸 줄", () => {
     expect(screen.queryByRole("button", { name: "3차, 지금 쓰는 중" })).toBeNull();
   });
 
+  it("다시 볼 기록이 없는 찍힌 차수는 누를 수 없고, 기록이 있는 차수만 누를 수 있다", async () => {
+    const onPressAttempt = jest.fn();
+    await render(
+      <StampRow
+        slots={[
+          { kind: "done", attempt: 1 },
+          { kind: "done", attempt: 2 },
+          { kind: "finish", stamped: false }
+        ]}
+        onPressAttempt={onPressAttempt}
+        canPressAttempt={(attempt) => attempt === 2}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: "1차 제출함" })).toBeNull();
+    expect(screen.getByLabelText("1차 제출함")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "2차 제출함" }));
+    expect(onPressAttempt).toHaveBeenCalledWith(2);
+  });
+
   it("완료 칸이 찍히면 완료 도장으로 읽어 준다", async () => {
     await render(
       <StampRow

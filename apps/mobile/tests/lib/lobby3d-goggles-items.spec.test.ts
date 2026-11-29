@@ -61,8 +61,9 @@ describe("[spec] 089-⑤ 10 GC1~GC4: 앱 목록과 그릴 값", () => {
 });
 
 describe("[spec] 089-⑤ 23 NF2·NF8: 새 옷 파일을 앱이 읽을 때", () => {
-  it("NF2 134 ①: 앱의 WEAR_BODY는 2다(사람형)", () => {
-    expect(WEAR_BODY).toBe(2);
+  // 2026-11-29: 플레이어 새 몸에 옷을 다시 맞추며 몸판을 3으로 올렸다
+  it("NF2 134 ①: 앱의 WEAR_BODY는 3이다(사람형 새 몸)", () => {
+    expect(WEAR_BODY).toBe(3);
   });
 
   it("NF8 지금 서버 목록 파일의 옷을 응답 모양으로 앱에 넣으면 열여섯과 조끼 모두 그릴 수 있는 옷(wearDraw가 null 아님)이다", () => {

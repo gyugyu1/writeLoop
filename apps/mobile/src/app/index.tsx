@@ -37,6 +37,7 @@ import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
 import { useLobbyLayout } from "@/components/home/use-lobby-layout";
 import { useLobbyTutorial } from "@/components/home/use-lobby-tutorial";
 import { getLoopPoints, getWardrobe, orderClothingShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
+import { playSfx } from "@/lib/audio/sfx";
 import { refreshItemCatalog } from "@/lib/item-catalog";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { retryFailedItemFiles } from "@/lib/item-files";
@@ -184,6 +185,7 @@ export default function HomeScreen() {
   // 옷집 계산대 구매: 서버에 주문하고 잔액·옷장(가진 옷·착장)을 응답으로 맞춘다(실패하면 로비가 서버 안내를 보인다)
   const handleClothingOrder = useCallback(async (items: { type: string; price: number }[]) => {
     const result = await orderClothingShop(items);
+    playSfx("purchase");
     loopBalanceRequest.current += 1;
     setLoopBalance(result.balance);
     if (result.wardrobe) {
@@ -198,6 +200,7 @@ export default function HomeScreen() {
   }, []);
   const handleShopOrdered = useCallback(
     (result: HomeShoppingAnyOrderResult) => {
+      playSfx("purchase");
       // 옷 주문은 방 배치를 바꾸지 않는다(배치가 null). 옷 주문 뒤 옷장을 받았으면 가진 옷을 맞춘다
       if (result.layout) applyLobbyLayoutForHome(result.layout);
       else if (result.wardrobe) setLobbyOwned(result.wardrobe.items.map((item) => item.type));

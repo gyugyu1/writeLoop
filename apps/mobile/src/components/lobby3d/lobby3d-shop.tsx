@@ -181,7 +181,9 @@ export interface BuiltShop {
   hasNameplateTexture(id: ShopProductId): boolean;
   /** 외곽선 굵기(배율). */
   setOutline(outline: number): void;
-  /** 만든 재질을 버린다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
+  /** 버들 동작을 delta초만큼 진행한다(가게에 있는 동안 프레임마다 부른다). */
+  updateShopkeeper(delta: number): void;
+  /** 만든 재질을 버리고 버들 동작을 멈춘다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
   dispose(): void;
 }
 
@@ -240,7 +242,7 @@ export function buildShop(
     pickTargets.push(child);
   }
 
-  // 버들: 뼈대째 복제해 기본 자세 그대로 둔다(애니메이션 없음). 라룹이와 같은 카툰 명암·갈색 외곽선
+  // 버들: 뼈대째 복제해 Idle을 되풀이한다. 라룹이와 같은 카툰 명암·갈색 외곽선
   const shopkeeper = new THREE.Group();
   shopkeeper.name = "shopkeeper";
   const npcNode = interior.getObjectByName("CheckoutNPC");
@@ -272,15 +274,29 @@ export function buildShop(
     // 뼈대로 휘는 메시는 누르기 판정에 쓰지 않는다(아래 보이지 않는 통이 맡는다)
     mesh.raycast = () => {};
     if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals();
-    const shellMaterial = characterOutlineMaterial(uniforms);
+    // 모델에 구워 넣은 외곽선 속성을 쓴다(없으면 법선 방향). 기본 방향으로 부풀리면 안경·눈썹·입가에 짙은 선이 겹친다
+    const shellMaterial = characterOutlineMaterial(uniforms, mesh.geometry);
     owned.push(shellMaterial);
     const shell = new THREE.SkinnedMesh(mesh.geometry, shellMaterial);
     shell.bind(mesh.skeleton, mesh.bindMatrix);
+    // 표정(눈 깜빡임·입·손가락 굽힘)은 동작이 본체의 모양 변형 값을 바꾼다. 껍질도 같은 값을 써야 선이 얼굴을 따라간다
+    if (mesh.morphTargetInfluences) {
+      shell.morphTargetInfluences = mesh.morphTargetInfluences;
+      shell.morphTargetDictionary = mesh.morphTargetDictionary;
+    }
     shell.frustumCulled = false;
     shell.raycast = () => {};
     mesh.parent?.add(shell);
   }
   kit.toonMaterials.push(...toonMaterials);
+  // 동작: 모델에 든 Idle을 되풀이한다. 장면에 붙기 전에 첫 프레임을 적용해 T포즈가 한 프레임도 보이지 않게 한다.
+  // 걷기(Walk)는 버들이 걸을 때 쓰려고 믹서에 붙여만 둔다(지금은 늘 계산대에 서 있다)
+  const mixer = new THREE.AnimationMixer(model);
+  const idleClip = shopkeeperGltf.animations.find((clip) => clip.name === "Idle");
+  if (idleClip) mixer.clipAction(idleClip).play();
+  const walkClip = shopkeeperGltf.animations.find((clip) => clip.name === "Walk");
+  if (walkClip) mixer.clipAction(walkClip).setLoop(THREE.LoopRepeat, Infinity);
+  mixer.update(0);
   const hitMaterial = new THREE.MeshBasicMaterial();
   owned.push(hitMaterial);
   const hitGeometry = new THREE.CapsuleGeometry(0.45, 1.3, 4, 10);
@@ -484,7 +500,12 @@ export function buildShop(
     setOutline(outline) {
       uniforms.thickness.value = OUTLINE_THICKNESS * outline;
     },
+    updateShopkeeper(delta) {
+      mixer.update(delta);
+    },
     dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(model);
       for (const m of toonMaterials) {
         const at = kit.toonMaterials.indexOf(m);
         if (at >= 0) kit.toonMaterials.splice(at, 1);
@@ -606,7 +627,8 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets }: Sho
       scene.background = new THREE.Color(0x000000);
     };
   }, [scene, outside]);
-  useFrame(() => {
+  useFrame((_, delta) => {
+    built.updateShopkeeper(delta);
     const a = daylight.ambience;
     lights.ambient.color.setHex(a.ambientColor);
     lights.ambient.intensity = a.ambientIntensity;

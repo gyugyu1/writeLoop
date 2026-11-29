@@ -21,13 +21,17 @@ function setCatalogWithBody(body: number, version: string) {
   return items.map((item) => item.id as string);
 }
 
-describe("[spec] 134-① 앱의 몸판은 사람형(2)이다", () => {
-  it("[바뀔] WEAR_BODY는 2다", () => {
-    expect(WEAR_BODY).toBe(2);
+// 2026-11-29: 플레이어 새 몸에 옷을 다시 맞추며 몸판을 3으로 올렸다(사용자 결정 2026-11-23 "몸 먼저, 옷은 이어서"). 첫 사람형 몸(2)의 옷도 그릴 줄 모르는 옷이 된다
+describe("[spec] 134-① 앱의 몸판은 사람형 새 몸(3)이다", () => {
+  it("[바뀔] WEAR_BODY는 3이다", () => {
+    expect(WEAR_BODY).toBe(3);
   });
 
-  it("[바뀔] 그리기 정보 body가 1인 옷(라룹이 몸 옷)은 그릴 줄 모르는 옷이다: wearDraw가 null, 그릴 수 없고, 부위 차례에서 빠진다", () => {
-    const ids = setCatalogWithBody(1, "qa-134-body1");
+  it.each([
+    [1, "라룹이 몸 옷"],
+    [2, "첫 사람형 몸 옷"]
+  ])("[바뀔] 그리기 정보 body가 %i인 옷(%s)은 그릴 줄 모르는 옷이다: wearDraw가 null, 그릴 수 없고, 부위 차례에서 빠진다", (body) => {
+    const ids = setCatalogWithBody(body, `qa-134-body${body}`);
     expect(ids.length).toBeGreaterThan(0);
     const result = ids.map((id) => ({ id, draw: wearDraw(id), drawable: isWearableDrawable(id) }));
     expect(result.filter((r) => r.draw !== null || r.drawable)).toEqual([]);
@@ -35,8 +39,8 @@ describe("[spec] 134-① 앱의 몸판은 사람형(2)이다", () => {
     expect(itemsInSlot("shoes").filter((id) => ids.includes(id))).toEqual([]);
   });
 
-  it("[바뀔] 그리기 정보 body가 2인 옷(사람형 옷)은 그릴 수 있다: wearDraw가 있고, 부위 차례에 든다", () => {
-    const ids = setCatalogWithBody(2, "qa-134-body2");
+  it("[바뀔] 그리기 정보 body가 3인 옷(사람형 새 몸 옷)은 그릴 수 있다: wearDraw가 있고, 부위 차례에 든다", () => {
+    const ids = setCatalogWithBody(3, "qa-134-body3");
     expect(ids.length).toBeGreaterThan(0);
     const result = ids.map((id) => ({ id, draw: wearDraw(id) !== null, drawable: isWearableDrawable(id) }));
     expect(result.filter((r) => !r.draw || !r.drawable)).toEqual([]);
@@ -47,7 +51,7 @@ describe("[spec] 134-① 앱의 몸판은 사람형(2)이다", () => {
 // 작업 134 ② 결정(사용자 2026-11-22 "새 목록대로 고침"): ①에서 빠졌던 고글이 사람형 고글과 함께 그릴 수 있는 옷으로 돌아와 얼굴장식 차례에 나온다(기본으로 씌우지는 않는다).
 describe("[spec] 134-② 사람형 고글(goggles)은 그릴 수 있는 옷이라 얼굴장식 목록에 나온다(04-main-decision.md 사용자 결정)", () => {
   it("[바뀔] isWearableDrawable(\"goggles\")는 참이다(받은 목록이 있든 없든)", () => {
-    setCatalogWithBody(2, "qa-134-goggles-drawable");
+    setCatalogWithBody(3, "qa-134-goggles-drawable");
     expect(isWearableDrawable("goggles")).toBe(true);
     let fresh!: typeof import("@/lib/lobby3d/wear");
     jest.isolateModules(() => {
@@ -57,7 +61,7 @@ describe("[spec] 134-② 사람형 고글(goggles)은 그릴 수 있는 옷이�
   });
 
   it("[바뀔] 얼굴장식 차례(itemsInSlot(\"face\"))에 goggles가 든다(받은 목록이 있을 때와 없을 때. 목록이 없으면 [goggles, sunglassesBlack])", () => {
-    setCatalogWithBody(2, "qa-134-goggles-face");
+    setCatalogWithBody(3, "qa-134-goggles-face");
     expect(itemsInSlot("face")).toContain("goggles");
     let fresh!: typeof import("@/lib/lobby3d/wear");
     jest.isolateModules(() => {
@@ -74,7 +78,7 @@ describe("[spec] 134-① 라룹이 고글을 기본으로 씌우지 않는다", 
   });
 
   it("[바뀔] 입은 것을 모를 때(look 없음) 그릴 모습의 얼굴장식은 없음이다", () => {
-    setCatalogWithBody(2, "qa-134-shown");
+    setCatalogWithBody(3, "qa-134-shown");
     expect(shownLook(NO_WEAR, null).face).toBeNull();
     expect(shownLook(NO_WEAR, undefined).face).toBeNull();
   });

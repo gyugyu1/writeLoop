@@ -309,7 +309,7 @@ describe("[spec] 089-⑤ 23 NF1~NF5: 서버 옷 모델 파일 교체", () => {
     expect(readdirSync(SERVER_FILES).filter((f) => /^wear-.*\.glb$/.test(f) && !CLOTHING_UNREGISTERED.includes(f.replace(/\.glb$/, ""))).sort()).toEqual([...ELEVEN, ...NEW_HUMAN_FIVE.map((id) => `${id}.glb`)].sort());
   });
 
-  it("NF2 134 ②: 목록 파일의 옷 열일곱은 slot·draw의 attach·bone·mirror·color·files.model 이름·files.icon이 B와 같고, draw.body는 조끼만 1이고 나머지는 2이며(사람형), 새 사람형 옷 다섯이 더해진다", () => {
+  it("NF2 134 ②: 목록 파일의 옷 열일곱은 slot·draw의 attach·bone·mirror·color·files.model 이름·files.icon이 B와 같고, draw.body는 조끼만 1이고 나머지는 3이며(사람형 새 몸, 2026-11-29), 새 사람형 옷 다섯이 더해진다", () => {
     type Item = { id: string; kind: string; slot?: string; draw?: Record<string, unknown>; files?: { model?: string; icon?: string } };
     const pick = (items: Item[], ids: readonly string[]) =>
       Object.fromEntries(
@@ -330,11 +330,11 @@ describe("[spec] 089-⑤ 23 NF1~NF5: 서버 옷 모델 파일 교체", () => {
     expect(Object.keys(pick(nowItems, SEVENTEEN)).sort()).toEqual(SEVENTEEN.slice().sort());
     for (const id of SEVENTEEN) {
       const item = nowItems.find((i) => i.id === id)!;
-      expect({ id, body: item.draw?.body, hasModel: Boolean(item.files?.model) }).toEqual({ id, body: id === "vestGreen" ? 1 : 2, hasModel: true });
+      expect({ id, body: item.draw?.body, hasModel: Boolean(item.files?.model) }).toEqual({ id, body: id === "vestGreen" ? 1 : 3, hasModel: true });
     }
     for (const id of NEW_HUMAN_FIVE) {
       const item = nowItems.find((i) => i.id === id);
-      expect({ id, kind: item?.kind, body: item?.draw?.body }).toEqual({ id, kind: "wearable", body: 2 });
+      expect({ id, kind: item?.kind, body: item?.draw?.body }).toEqual({ id, kind: "wearable", body: 3 });
     }
   });
 

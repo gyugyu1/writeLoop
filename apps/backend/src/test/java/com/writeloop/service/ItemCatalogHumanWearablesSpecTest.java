@@ -36,41 +36,43 @@ public class ItemCatalogHumanWearablesSpecTest {
     }
 
     /** 기존 옷 29(라룹이 몸 16 + 옷집 13)와 새 사람형 옷 5. */
+    // 2026-11-29: 옷을 플레이어 새 몸에 다시 맞춰 sha256·bytes를 새 몸 맞춤 결과(C:\WriteLoop-asset\플레이어\옷_새몸_맞춤\out\manifest.json) 값으로 고쳤다. 부착·뼈·좌우·숨김은 그대로다
     public static final List<Human> HUMANS = List.of(
-            new Human("capOrange", "hat", "bone", "head", null, null, List.of(), "839e3797d0d78a42a73d6d686088d249c2b07eee94e183aaa9a7eda57a67a248", 108692, false),
-            new Human("capBlue", "hat", "bone", "head", null, null, List.of(), "3c61af74f692163ad0ce31efede577d8307594bb9a49e0857b1b2874a6f2e047", 111920, false),
-            new Human("capGreen", "hat", "bone", "head", null, null, List.of(), "ffd072cea2264cdcfc7ce3c8b5d5ec7704252a67a3d188ce2625abc7266f9c2b", 109320, false),
-            new Human("shortsNavy", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "0fada58cdcfd6bf28761b0cf1b2036e0ad73c2df4b5bd3082e1d1bdff6b031d2", 29132, false),
-            new Human("shortsBrown", "bottom", "skin", null, null, "#8A5A3B", List.of("bottom_charcoal_cuffs"), "0fada58cdcfd6bf28761b0cf1b2036e0ad73c2df4b5bd3082e1d1bdff6b031d2", 29132, false),
-            new Human("shortsRed", "bottom", "skin", null, null, "#C8443A", List.of("bottom_charcoal_cuffs"), "0fada58cdcfd6bf28761b0cf1b2036e0ad73c2df4b5bd3082e1d1bdff6b031d2", 29132, false),
-            new Human("tshirtOrange", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "8f96d2154e390f6cbb822ffc9f226601bf7919115d43cdf99c49fefc66937494", 67692, false),
-            new Human("tshirtWhite", "top", "skin", null, null, "#F4F0E8", List.of("top_white_pocket_tee"), "8f96d2154e390f6cbb822ffc9f226601bf7919115d43cdf99c49fefc66937494", 67692, false),
-            new Human("tshirtYellow", "top", "skin", null, null, "#F2C440", List.of("top_white_pocket_tee"), "8f96d2154e390f6cbb822ffc9f226601bf7919115d43cdf99c49fefc66937494", 67692, false),
-            new Human("shoesBrown", "shoes", "bone", "foot_l", "foot_r", null, List.of("shoe_canvas_l", "shoe_canvas_r"), "8d9c4d69efefc0b0dd75a1a016f70f74d39bf5091c8c430f18a0ccc6fb2f8f2e", 6544, false),
-            new Human("shoesRed", "shoes", "bone", "foot_l", "foot_r", "#C8443A", List.of("shoe_canvas_l", "shoe_canvas_r"), "8d9c4d69efefc0b0dd75a1a016f70f74d39bf5091c8c430f18a0ccc6fb2f8f2e", 6544, false),
-            new Human("shoesWhite", "shoes", "bone", "foot_l", "foot_r", "#DCD8CF", List.of("shoe_canvas_l", "shoe_canvas_r"), "8d9c4d69efefc0b0dd75a1a016f70f74d39bf5091c8c430f18a0ccc6fb2f8f2e", 6544, false),
-            new Human("mufflerRed", "accessory", "bone", "spine", null, null, List.of(), "29777d25e01d67df2671e7dae8e29b1c345cc3a6d80266cdc18763847bc38e7c", 18936, false),
-            new Human("sunglassesBlack", "face", "bone", "head", null, null, List.of(), "9a9dcca7594533b48a2192cea25bf51540b8468c7e87505fa2a15357330c3f10", 35408, false),
-            new Human("necklaceGold", "accessory", "bone", "spine", null, null, List.of(), "2cebfcf74d64d107b197811ffe1bd6fe4d218ee52c56132c2ddd6886252c9489", 32836, false),
-            new Human("backpackRed", "back", "bone", "spine", null, null, List.of(), "996b0939ae5e9449cb68d4134fd5dd400d8b208dc4adcc376d12a2493520fba0", 48360, false),
-            new Human("wear-top-kiln-jacket", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "18f36a32c493ff1168e7c47cfbd729acb8e64d3fada87da9ce3daf6ab0df9566", 151564, false),
-            new Human("wear-bottom-sage-cargo", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "60e5167ab2205c5200b90fbdeb519324d7a71264da50e3538b3d310cd2cfe650", 79888, false),
-            new Human("wear-hat-breakwater-bucket", "hat", "bone", "head", null, null, List.of(), "55eb53862c91fff8edb799879eb74221e4efb7aec10c81bad2ad02336fe1fa98", 145764, false),
-            new Human("wear-top-tide-sailor", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "3d570046102e1a3578090dc891aab7f58de39b7541ae69e5d6c5faf912dc10f2", 134984, false),
-            new Human("wear-bottom-jetty-denim", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "ba704d8e447e23daf943edba48ce4dc660a3280f7f7cca836f5002cd6130bcda", 104716, false),
-            new Human("wear-top-field-blouse", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "4e7621c09b360842329960b9579c3f2fb2e6cd39fab093a2d78b64ef1e0f77e2", 552732, false),
-            new Human("wear-bottom-field-trousers", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "f7061bfa8249d837dd2545ea143d271dd22f241f3b466055432bdb478540389e", 126616, false),
-            new Human("wear-shoe-combat-boot", "shoes", "bone", "foot_l", "foot_r", null, List.of("shoe_canvas_l", "shoe_canvas_r", "socks"), "01bca3d9a4f659a133140b761657565d0740335a385acd94360a182726ed7d6a", 167044, false),
-            new Human("wear-top-quilted-liner", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "5f05b60df4187fb55ffa8df5c7c511da19f776fb6dd7678ba7d278ec81aeb546", 298244, false),
-            new Human("wear-hat-peddler-straw", "hat", "bone", "head", null, null, List.of(), "1627a1d278adc36bf024e0d8facba57160b3a8a2dbf2d8ecc9f9f13bac1ffb39", 639128, false),
-            new Human("wear-hat-bramble-beret", "hat", "bone", "head", null, null, List.of(), "bdc10ca83de1c3e87494152d605caa14b612ecf7e3334a00e19fd8b5549c8f3d", 123236, false),
-            new Human("wear-face-honey-panto", "face", "bone", "head", null, null, List.of(), "c1845db2cd86dcde9953448e0c1b845781d82d3a86b0b5e6fe836cd19441588a", 110084, false),
-            new Human("wear-hat-field-cap", "hat", "bone", "head", null, null, List.of(), "075db3a7d3092c3eff0c909cf737604db6ece0d2b57d3985d3f153df7e3688dc", 125664, false),
-            new Human("wear-top-henley-oatmeal", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "6de2d194af2b8717937592a366d268fe19d1c999de9568f326cb3975adf7f129", 105428, true),
-            new Human("wear-bottom-chino-graphite", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "bb04bfef1c49e05c45b41c0f89578ccdeb635f913eb21a9f24551b2c54804522", 42512, true),
-            new Human("wear-shoe-strap-sneaker", "shoes", "bone", "foot_l", "foot_r", null, List.of("shoe_canvas_l", "shoe_canvas_r"), "c7a0ad05fd08c7bc43860cdbb70e16294b48096b0256a00a33c89b9848860bea", 60864, true),
-            new Human("wear-hat-newsboy-walnut", "hat", "bone", "head", null, null, List.of(), "e2e7661fae52cba6430d844c9cc3f26b815bea4a0aaf2a2b3f61d2bd2bee515d", 145860, true),
-            new Human("wear-hat-pawprint-cap", "hat", "bone", "head", null, null, List.of(), "1d8ebd47e45a15955264fd2c8081d0bc51c6d19bceea3df117f93e7288119dc7", 248448, true)
+            new Human("capOrange", "hat", "bone", "head", null, null, List.of(), "4fbd5057e695ef75399996636fb021555f3f63b8045ec1379dc7e966bae3b4d1", 108692, false),
+            new Human("capBlue", "hat", "bone", "head", null, null, List.of(), "a6b7bfd427cdf7e49cbb999b9819a528db580c6b3054e207a69151e6dcf7657b", 111916, false),
+            new Human("capGreen", "hat", "bone", "head", null, null, List.of(), "e9ae362e6799aac98f1773f27595a7a0867b531a8eea7d5e715e1ca6ba213d23", 109316, false),
+            new Human("shortsNavy", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb", 29584, false),
+            new Human("shortsBrown", "bottom", "skin", null, null, "#8A5A3B", List.of("bottom_charcoal_cuffs"), "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb", 29584, false),
+            new Human("shortsRed", "bottom", "skin", null, null, "#C8443A", List.of("bottom_charcoal_cuffs"), "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb", 29584, false),
+            new Human("tshirtOrange", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "a84f9db4a9461900483635c484d1a423d6591fed7cf93a84475af3d0e19351dd", 68148, false),
+            new Human("tshirtWhite", "top", "skin", null, null, "#F4F0E8", List.of("top_white_pocket_tee"), "a84f9db4a9461900483635c484d1a423d6591fed7cf93a84475af3d0e19351dd", 68148, false),
+            new Human("tshirtYellow", "top", "skin", null, null, "#F2C440", List.of("top_white_pocket_tee"), "a84f9db4a9461900483635c484d1a423d6591fed7cf93a84475af3d0e19351dd", 68148, false),
+            new Human("shoesBrown", "shoes", "bone", "foot_l", "foot_r", null, List.of("shoe_canvas_l", "shoe_canvas_r"), "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8", 6548, false),
+            new Human("shoesRed", "shoes", "bone", "foot_l", "foot_r", "#C8443A", List.of("shoe_canvas_l", "shoe_canvas_r"), "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8", 6548, false),
+            new Human("shoesWhite", "shoes", "bone", "foot_l", "foot_r", "#DCD8CF", List.of("shoe_canvas_l", "shoe_canvas_r"), "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8", 6548, false),
+            new Human("mufflerRed", "accessory", "bone", "spine", null, null, List.of(), "47f7eacdd0bc23f486f6f6d66f0b0e4cc5bab2106054312aea386faaa1df00c3", 18936, false),
+            new Human("sunglassesBlack", "face", "bone", "head", null, null, List.of(), "b609717566b96bf52a5e469eb7776d262d495ca819a83bd62fabc04b5e4d4b30", 35412, false),
+            new Human("necklaceGold", "accessory", "bone", "spine", null, null, List.of(), "d12d8ae09a5f0342a5505fd3eb2d134aa6dc21ac77a94beb971fb711b802480c", 32836, false),
+            new Human("backpackRed", "back", "bone", "spine", null, null, List.of(), "cb6c8eef2a3d068c6f6a85d9f0f0cf874dc94469d5dc145aff1fc1a2ac96e331", 48364, false),
+            new Human("wear-top-kiln-jacket", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "0dceebd3e6f1e5e6e90d746043450d7a4b29b2d7f822c5411eb3355783f389dd", 152016, false),
+            new Human("wear-bottom-sage-cargo", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "d465a502517983330b89225fc11af314a4c22362f3cfa3bfb8049d50b0cb971a", 80344, false),
+            new Human("wear-hat-breakwater-bucket", "hat", "bone", "head", null, null, List.of(), "51e8f7c014ae6a5bc6623ec6c9d3b7d3313092646a3c8289fadc18afbfa62b72", 145760, false),
+            new Human("wear-top-tide-sailor", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "4834c44898b7dbdbb83f8c55a3919ceb9f8624e215aa126e8b3557e8077b1c73", 135440, false),
+            new Human("wear-bottom-jetty-denim", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "3358c1cbff5c40316e633944c63ea8a6c2f6788ed98a70124a1ad822e6026eb9", 105172, false),
+            new Human("wear-top-field-blouse", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "33e38802a39d97cfd395f0e18380de3d033397fc4ebb72d49f797a08f8afe7cd", 570812, false),
+            new Human("wear-bottom-field-trousers", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "930061c3f1109ed0e04d8d628938354ef80b005c6cb1923c72bf41927400f6e6", 127072, false),
+            // 2026-11-29: 새 몸에서 앉을 때 정강이가 단단한 신발 목을 뚫어, 신발 목이 정강이를 따르는 뼈대로 휘는 옷(두 짝 한 메시)으로 바꿨다
+            new Human("wear-shoe-combat-boot", "shoes", "skin", null, null, null, List.of("shoe_canvas_l", "shoe_canvas_r", "socks"), "029b9bef33ca99460aaf9b50c179d57b0e9486d7af7dff123383249e36114007", 363360, false),
+            new Human("wear-top-quilted-liner", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "7c122fc7dad041236e0f1bf721e6fcaaf8138bd7355032378b456bfc246eb518", 298704, false),
+            new Human("wear-hat-peddler-straw", "hat", "bone", "head", null, null, List.of(), "c601b99585ae2cdde60d62d179c7fa77092b22a868d6e444f5810dc88e75322b", 639128, false),
+            new Human("wear-hat-bramble-beret", "hat", "bone", "head", null, null, List.of(), "e1c9791923b2c77349a6e7d837f95a6c4f51703ffc0059383da32467d35822fe", 123240, false),
+            new Human("wear-face-honey-panto", "face", "bone", "head", null, null, List.of(), "994b08a8c474b10cd8de34e16645055ae6e774dccfc4f824a7d2a160adf5d51b", 110088, false),
+            new Human("wear-hat-field-cap", "hat", "bone", "head", null, null, List.of(), "c62564445e49bb0531cb92fe41f7da88093428e5a8d9a5268143dbd71e3cc5a9", 125664, false),
+            new Human("wear-top-henley-oatmeal", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "119abd4b5f686ce45b7763cd935e1b31a5061ba75f9964319258a9645b21e3a3", 105884, true),
+            new Human("wear-bottom-chino-graphite", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "b1fa9613b3b2ebc2a784b367db08fdd2aacc56ee524005dee141dc255996097e", 42964, true),
+            new Human("wear-shoe-strap-sneaker", "shoes", "bone", "foot_l", "foot_r", null, List.of("shoe_canvas_l", "shoe_canvas_r"), "d9e68014be06eba8802a9cffb8dae9d3a50eaa2d99384e2127041544861be483", 60864, true),
+            new Human("wear-hat-newsboy-walnut", "hat", "bone", "head", null, null, List.of(), "61dc2363542091212d322b1d5278f81cec64aee5267e0b27051681a22bea8f9a", 145860, true),
+            new Human("wear-hat-pawprint-cap", "hat", "bone", "head", null, null, List.of(), "e8f6c698e5525279fae63923b313c96a565a49df2f8c5f9e540bc39a3d84110c", 248448, true)
     );
 
     /** 새 사람형 옷 5의 이름(품목 안내의 이름). */
@@ -155,7 +157,7 @@ public class ItemCatalogHumanWearablesSpecTest {
             assertThat(text(draw, "bone")).as("H1 %s bone", h.id()).isEqualTo(h.bone());
             assertThat(text(draw, "mirror")).as("H1 %s mirror", h.id()).isEqualTo(h.mirror());
             assertThat(draw.path("body").isIntegralNumber()).as("H1 %s body is an integer: %s", h.id(), draw).isTrue();
-            assertThat(draw.path("body").asInt()).as("H1 %s body", h.id()).isEqualTo(2);
+            assertThat(draw.path("body").asInt()).as("H1 %s body", h.id()).isEqualTo(3); // 2026-11-29: 플레이어 새 몸(몸판 3)
             assertThat(text(draw, "color")).as("H1 %s color", h.id()).isEqualTo(h.color());
             assertThat(hide(draw)).as("H1 %s hide", h.id()).isEqualTo(h.hide());
         }

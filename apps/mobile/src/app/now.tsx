@@ -4,6 +4,7 @@ import { Alert, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import MobileNavBar from "@/components/mobile-nav-bar";
+import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice } from "@/lib/loop-points";
 import {
   NowCalendarModal,
@@ -255,6 +256,7 @@ export default function NowInEnglishScreen() {
       setEntries((current) => mergeSavedNowInEnglishEntry(current, savedEntry));
       const savedMessage = polishSource ? "좋아요. 다듬은 문장의 전후를 기록했어요." : "좋아요. 오늘의 영어 조각이 하나 쌓였어요.";
       const loopNotice = loopPointsNotice(savedEntry.loopPoints);
+      playPointsSfx(savedEntry.loopPoints);
       setStatusMessage(loopNotice ? `${savedMessage} ${loopNotice}` : savedMessage);
       void loadInstantCoachFeedback(savedEntry);
       try {

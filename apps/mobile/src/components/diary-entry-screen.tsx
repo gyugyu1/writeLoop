@@ -1,3 +1,4 @@
+import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -380,6 +381,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       setEntryId(saved.entryId);
       setContent(targetText);
       setFeedback(nextFeedback);
+      playPointsSfx(nextFeedback.loopPoints);
       setRewriteText(targetText);
       setStep("feedback");
       markDiarySaved(saved.entryId, currentEditableState({ content: targetText, rewriteText: targetText }));

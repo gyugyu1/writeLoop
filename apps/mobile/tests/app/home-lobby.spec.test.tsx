@@ -394,8 +394,8 @@ function canvas() {
   return mockCanvas.props!;
 }
 
-// (로비 메뉴 개편) 아래 팻말 이름. '지금 생각나는대로' 판은 팻말 이름이 '지금 영어로'다(판 제목은 그대로)
-const MENU_LABELS: Record<SheetKind, string> = { question: "질문에 답하기", diary: "영어일기", thought: "지금 영어로" };
+// (로비 메뉴 개편) 아래 팻말 이름. '지금 생각나는대로' 판은 팻말 이름도 '지금 생각나는대로'다(2026-11-30 판 제목에 맞춤)
+const MENU_LABELS: Record<SheetKind, string> = { question: "질문에 답하기", diary: "영어일기", thought: "지금 생각나는대로" };
 
 function sheetIfOpen(kind: SheetKind): TestInstance | null {
   const sheets = findHost(screen.root!, "Modal").filter(
@@ -544,8 +544,9 @@ describe("[spec] 화면 구성(S1~S4)", () => {
     expect(indicators).toHaveLength(1);
     expect(indicators[0].props.color).toBe("#E38B12");
     expect(canvases()).toHaveLength(0);
-    for (const label of ["질문에 답하기", "영어일기", "지금 영어로", "내정보", "꾸미기", "옵션"]) {
-      expect(screen.queryByText(label)).toBeNull();
+    // 둥근 버튼은 이름 글자가 없어(2026-11-30) 버튼 이름으로도 없는지 본다
+    for (const label of ["질문에 답하기", "영어일기", "지금 생각나는대로", "내정보", "꾸미기", "옵션"]) {
+      expect({ label, text: screen.queryByText(label), button: screen.queryByRole("button", { name: label }) }).toEqual({ label, text: null, button: null });
     }
     expect(getMobileHomeSnapshot).not.toHaveBeenCalled();
   });
@@ -569,7 +570,7 @@ describe("[spec] 화면 구성(S1~S4)", () => {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
     expect(screen.getByText(DONE_GREETING)).toBeOnTheScreen();
-    for (const menu of ["질문에 답하기", "영어일기", "지금 영어로"]) {
+    for (const menu of ["질문에 답하기", "영어일기", "지금 생각나는대로"]) {
       expect(screen.getByRole("button", { name: menu })).toBeOnTheScreen();
     }
     for (const round of ["내정보", "꾸미기", "옵션"]) {

@@ -173,7 +173,7 @@ const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으
 const MENU: { label: string; id: string }[] = [
   { label: "질문에 답하기", id: "question" },
   { label: "영어일기", id: "diary" },
-  { label: "지금 영어로", id: "thought" }
+  { label: "지금 생각나는대로", id: "thought" }
 ];
 const GREETING_LINE = "오늘도 해냈어!";
 // (로비 메뉴 개편) 아래 할 일은 팻말 셋('학습 기록'은 뺌)이고, 위 줄은 연속 칩 하나, 꾸미기·카메라 거리(옵션)는 오른쪽 둥근 버튼이다

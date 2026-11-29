@@ -565,7 +565,7 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
     expect(screen.getByRole("adjustable", { name: "카메라 거리" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
-    for (const label of ["질문에 답하기", "영어일기", "지금 영어로"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    for (const label of ["질문에 답하기", "영어일기", "지금 생각나는대로"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole("button", { name: "작문 2일 연속 이어가는 중" }));
     await flushAsync();
     expect(router.push).toHaveBeenCalledWith("/records");

@@ -65,14 +65,14 @@ const PROMPTS: Record<PlaceId, string> = {
   door: "밖으로 나가 볼까?"
 };
 const BUTTONS: Record<PlaceId, string> = { board: "들어가기", window: "들어가기", desk: "들어가기", door: "나가기" };
-/** 장소와 아래 메뉴의 짝(지금 그대로). 밖으로는 짝이 없다. (로비 메뉴 개편) 창가의 짝 팻말 이름은 '지금 영어로'다 */
+/** 장소와 아래 메뉴의 짝(지금 그대로). 밖으로는 짝이 없다. 창가의 짝 팻말 이름은 '지금 생각나는대로'다 */
 const MENU_LABEL: Record<PlaceId, string | null> = {
   board: "질문에 답하기",
-  window: "지금 영어로",
+  window: "지금 생각나는대로",
   desk: "영어일기",
   door: null
 };
-const ALL_MENUS = ["질문에 답하기", "영어일기", "지금 영어로"];
+const ALL_MENUS = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
 const GREETING_LINE = "오늘도 해냈어!";
 
 /**
@@ -509,7 +509,7 @@ describe("[spec] 작업 061 13 결정(바뀔 동작): 손을 떼지 않고 끄�
     expect({ window: bubbleShown(PROMPTS.window), board: bubbleShown(PROMPTS.board), menus: selectedMenus() }).toEqual({
       window: true,
       board: false,
-      menus: ["지금 영어로"]
+      menus: ["지금 생각나는대로"]
     });
     const button = shownButton("window");
     expect(button).not.toBeNull();

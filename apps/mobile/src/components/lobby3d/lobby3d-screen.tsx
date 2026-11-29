@@ -215,7 +215,7 @@ type SignMenuId = Exclude<LobbyMenuId, "records">;
 const MENU: readonly HangingSignItem<SignMenuId>[] = [
   { id: "question", label: "질문에 답하기", primary: true, icon: { ios: "questionmark.bubble", android: "contact_support", web: "contact_support" } },
   { id: "diary", label: "영어일기", icon: { ios: "book.closed", android: "menu_book", web: "menu_book" } },
-  { id: "thought", label: "지금 영어로", icon: { ios: "cloud", android: "cloud", web: "cloud" } }
+  { id: "thought", label: "지금 생각나는대로", icon: { ios: "cloud", android: "cloud", web: "cloud" } }
 ];
 
 /** 오른쪽 세로줄 둥근 버튼이 여는 메뉴. */

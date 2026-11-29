@@ -494,6 +494,18 @@ run run "$DX" --name stale --only backend-test
 expect "run: 잡은 프로세스가 없는 잠금은 치우고 돌린다, 끝나면 잠금을 푼다" \
   "$([ "$RC" = 0 ] && [ -d "$R/$DX/07-runner-stale" ] && ! [ -e "$R/.git/work-run.lock" ]; echo $?)" "rc=$RC out=$OUT"
 
+# ---------------------------------------------------------------- run --base (2026-11-29: 작업 폴더 없이 기준 커밋을 직접 준다)
+B=$(git -C "$R" rev-parse HEAD)
+echo base >> "$R/apps/backend/src/main/A.java"; g -C "$R" commit -q -am "base 뒤"
+H=$(git -C "$R" rev-parse HEAD)
+run run private/runs/기록 --base "$B" --name impl
+S="$R/private/runs/기록/01-runner-impl/summary.txt"
+expect "run --base: 01 파일 없이 기준 커밋을 받아 없는 기록 폴더를 만들고 바뀐 경로의 확인을 돌린다"   "$([ "$RC" = 0 ] && [ "$(head -1 "$S")" = "HEAD $H | uncommitted 0" ] && grep -qx "OK backend-test backend-test.txt" "$S" && ! grep -q "^NEEDS" "$S"; echo $?)" "rc=$RC out=$OUT"
+run run private/runs/기록 --base "$B" --name fix --only backend-test
+expect "run --base: 같은 기록 폴더에 다음 번호로 이어 남긴다" "$([ "$RC" = 0 ] && [ -f "$R/private/runs/기록/02-runner-fix/summary.txt" ]; echo $?)" "rc=$RC out=$OUT"
+run run private/runs/없는커밋 --base 0000000 --name impl
+expect "run --base: 없는 커밋이면 거부하고 폴더를 만들지 않는다"   "$([ "$RC" = 2 ] && echo "$OUT" | grep -q "base commit not found" && ! [ -e "$R/private/runs/없는커밋" ]; echo $?)" "rc=$RC out=$OUT"
+
 R=$TMP/r14
 make_repo "$R"
 mkdir -p "$R/scripts/feedback-quality"; echo x > "$R/scripts/feedback-quality/x.mjs"

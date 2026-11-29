@@ -6,7 +6,7 @@
 #   bash scripts/dev/work.sh next <폴더>
 #   bash scripts/dev/work.sh diff <폴더> [--guide <경로>]... [--drop-guide <경로>]... [--no-guides] [--head <커밋>]
 #   bash scripts/dev/work.sh status [--all]
-#   bash scripts/dev/work.sh run <폴더> --name <이름> [--only <항목>[,<항목>...]] [--tests <패턴>]... [--db-tables <a,b>] [--db-api <파일>] [--llm-approved <요청 수>] [--llm-cases <파일>]...
+#   bash scripts/dev/work.sh run <폴더> --name <이름> [--base <커밋>] [--only <항목>[,<항목>...]] [--tests <패턴>]... [--db-tables <a,b>] [--db-api <파일>] [--llm-approved <요청 수>] [--llm-cases <파일>]...
 #   bash scripts/dev/work.sh check <폴더>
 #
 # new     private/work/에 <다음 세 자리 순번>-<오늘 날짜>-<이름>/ 폴더와 01 뼈대를 만들고 경로를 출력한다.
@@ -29,6 +29,8 @@
 #         Docker가 필요한 항목이 있으면 먼저 ensure-docker.sh로 켠다. LLM 회귀는 --llm-approved를 줄 때만 돌린다.
 #         마이그레이션 확인이나 LLM 회귀를 돌렸으면 끝에 wl-check- 컨테이너와 18080 포트가 남았는지 보고, 남았으면 FAIL cleanup.
 #         종료 코드: 모두 OK 0, FAIL이 있으면 1, FAIL 없이 NEEDS(돌리지 않은 필요 확인)가 있으면 3, 쓰임 잘못 2.
+#         --base <커밋>을 주면 폴더의 01 파일 대신 그 커밋을 기준 커밋으로 쓰고, 폴더가 없으면 만든다
+#         (2026-11-29부터의 작업 공정: 기록 폴더는 private/runs/<날짜>-<작업 이름>, .claude/skills/work-process).
 # check   기록 대조: qa 시나리오·겨냥 케이스가 첫 공개 커밋보다 먼저 한 번만 커밋됐는지, 기존 코드 흐름의 고치기 전 기록
 #         (NN-runner-test)보다 먼저 테스트·문서 밖의 경로가 바뀌지 않았는지, 겨냥 케이스 sha256이 보고·기록과
 #         같은지, 실행 기록마다 커밋하지 않은 변경이 0인지, 가장 큰 실행 기록의 커밋이 가장 최근 변경분의 HEAD인지.
@@ -578,16 +580,18 @@ run_cleanup_check() {
 
 cmd_run() {
   [ $# -ge 1 ] || { usage >&2; exit 2; }
-  local d name="" only="" tables="" api="" t it p its x
+  local d dir_arg=$1 base="" name="" only="" tables="" api="" t it p its x
   RUN_TESTS=() RUN_DB_ARGS=() RUN_LLM_ARGS=() RUN_APPROVED=""
-  d=$(abs_dir "$1") || exit 2
+  # --base를 주면 폴더가 아직 없어도 된다(기록을 남길 때 만든다).
+  case " $* " in *" --base "*) ;; *) d=$(abs_dir "$1") || exit 2 ;; esac
   shift
   while [ $# -gt 0 ]; do
     case "$1" in
-      --name | --only | --tests | --db-tables | --db-api | --llm-approved | --llm-cases)
+      --name | --base | --only | --tests | --db-tables | --db-api | --llm-approved | --llm-cases)
         [ -n "${2:-}" ] || die "$1 needs a value"
         case "$1" in
           --name) name=$2 ;;
+          --base) base=$2 ;;
           --only) only=$2 ;;
           --tests) RUN_TESTS+=(--tests "$2") ;;
           --db-tables) tables=$2 ;;
@@ -607,7 +611,12 @@ cmd_run() {
   else
     [ ${#RUN_LLM_ARGS[@]} = 0 ] || die "--llm-cases needs --llm-approved"
   fi
-  read_base "$d"
+  if [ -n "$base" ]; then
+    BASE=$(git -C "$ROOT" rev-parse --verify -q "$base^{commit}") || die "base commit not found: $base"
+    case "$dir_arg" in /* | [A-Za-z]:*) ;; *) dir_arg="$ROOT/$dir_arg" ;; esac
+  else
+    read_base "$d"
+  fi
   [ -z "$(git -C "$ROOT" status --short)" ] || die "uncommitted changes in the repository; commit them before run"
 
   RUN_LOCK=$(lock_path work-run.lock) || exit 2
@@ -653,6 +662,10 @@ cmd_run() {
   fi
 
   # 기록 폴더
+  if [ -n "$base" ]; then
+    mkdir -p "$dir_arg" || die "cannot create $dir_arg"
+    d=$(abs_dir "$dir_arg") || exit 2
+  fi
   RUN_DIR="$d/$(next_no "$d")-runner-$name"
   mkdir "$RUN_DIR" || die "cannot create $RUN_DIR"
   RUN_HEAD=$(git -C "$ROOT" rev-parse HEAD)

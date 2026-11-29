@@ -533,6 +533,29 @@ describe("가구 사기(진열대 '담기', 버들 계산대 '계산하기')", (
     expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
   });
 
+  it("로비 화면이 빠진 뒤(탭을 오감) 앞 화면의 진열 조회가 늦게 실패해도 장바구니·진열이 그대로다", async () => {
+    let fail: (error: Error) => void = () => {};
+    const load: jest.Mock<Promise<FurnitureShop>, []> = jest.fn(() =>
+      load.mock.calls.length <= 2 ? Promise.resolve(SERVER_SHOP) : new Promise<FurnitureShop>((_, reject) => (fail = reject))
+    );
+    const view = await renderLobby({ onFurnitureShopLoad: load });
+    await enterShop();
+    await flushAsync();
+    await goToPlace("shopSlot1");
+    await press("담기");
+    // 마을로 나가 진열 조회가 시작되고, 답이 오기 전에 화면이 빠진다
+    await goToPlace("shopExit");
+    await press("나가기");
+    await frames(1.2);
+    await view.unmount();
+    await act(async () => {
+      fail(new Error("network"));
+    });
+    await flushAsync();
+    expect([...furnitureCart()]).toEqual(["rainbootPlanter"]);
+    expect(shopSlotPrice(0)).toBe(60);
+  });
+
   it("앞 계정의 진열 응답이 계정이 바뀐 뒤에 오면 버린다", async () => {
     const pending: ((shop: FurnitureShop) => void)[] = [];
     const load: jest.Mock<Promise<FurnitureShop>, []> = jest.fn(() => new Promise<FurnitureShop>((resolve) => pending.push(resolve)));

@@ -60,6 +60,11 @@ export function resolveStoredOwnership(
   return "other";
 }
 
+/** 지금 기기 저장소의 주인 범위(세션이 정한 값, 아직 모르면 null). 화면 밖에서 늦게 온 응답이 다른 계정 것인지 볼 때 쓴다. */
+export function activeStorageOwnerScopeNow(): string | null {
+  return activeOwnerScopeCache;
+}
+
 export function setActiveStorageOwnerScope(userId?: number | null) {
   activeOwnerScopeCache =
     typeof userId === "number" && Number.isFinite(userId) && userId > 0

@@ -733,6 +733,8 @@ export default function Lobby3dScreen({
   useEffect(() => {
     if (area === "village" || area === "shop") loadShop();
   }, [area, loadShop]);
+  // 로비 화면이 빠지면(탭을 오감) 이 화면이 보낸 진열 요청의 응답을 버린다(늦은 실패가 장바구니를 비우지 않게)
+  useEffect(() => () => invalidateShopLoads(), []);
   // 옷집: 층을 옮기거나 나가면 선택한 상품과 상품 창, 걸어가던 상품을 잊는다
   useEffect(() => {
     setClothingSelected(null);

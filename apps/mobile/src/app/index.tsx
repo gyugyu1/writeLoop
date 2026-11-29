@@ -21,6 +21,7 @@ import type { LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type LobbyMenuId } from "@/components/lobby3d/lobby3d-screen";
 import type { MarkId } from "@/lib/lobby3d/engine";
 import { setShopOwner } from "@/lib/lobby3d/shop";
+import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
 import { styles } from "@/components/home/home-styles";
 import {
   type HomeDiaryCalendarCell,
@@ -202,12 +203,13 @@ export default function HomeScreen() {
     setShopOwner(homeUserId);
   }, [homeUserId]);
   // 가구점 계산대 구매: 서버에 주문하고 잔액·배치(보관함에 더한 가구)를 응답으로 맞춘다. 주문 뒤 진열을 로비에 돌려준다(실패하면 로비가 서버 안내를 보인다).
-  // 응답이 오기 전에 계정이 바뀌었으면 그 계정의 잔액·배치를 지금 홈에 적용하지 않는다
+  // 응답이 오기 전에 계정이 바뀌었으면(이 홈이 빠진 뒤 로그아웃한 것까지: 세션이 정한 저장소 주인으로 본다) 그 잔액·배치를 적용하지 않는다
   const handleFurnitureOrder = useCallback(
     async (items: { type: string; price: number }[]) => {
       const orderedBy = furnitureUserRef.current;
+      const orderedScope = activeStorageOwnerScopeNow();
       const result = await orderFurnitureShop(items);
-      if (furnitureUserRef.current !== orderedBy) return null;
+      if (furnitureUserRef.current !== orderedBy || activeStorageOwnerScopeNow() !== orderedScope) return null;
       loopBalanceRequest.current += 1;
       setLoopBalance(result.balance);
       if (result.layout) applyLobbyLayoutForHome(result.layout);

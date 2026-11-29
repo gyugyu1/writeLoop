@@ -38,7 +38,7 @@ class CatalogHumanWearablesApiSpecTest extends IntegrationTestSupport {
             assertThat(text(draw, "bone")).as("A1 %s bone", h.id()).isEqualTo(h.bone());
             assertThat(text(draw, "mirror")).as("A1 %s mirror", h.id()).isEqualTo(h.mirror());
             assertThat(text(draw, "color")).as("A1 %s color", h.id()).isEqualTo(h.color());
-            assertThat(draw.path("body").asInt()).as("A1 %s body", h.id()).isEqualTo(2);
+            assertThat(draw.path("body").asInt()).as("A1 %s body", h.id()).isEqualTo(3);
             assertThat(ItemCatalogHumanWearablesSpecTest.hide(draw)).as("A1 %s hide", h.id()).isEqualTo(h.hide());
         }
     }

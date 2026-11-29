@@ -39,8 +39,8 @@ function drawOf(draw: Draw | undefined) {
 
 describe("[spec] 134-② 그리기 정보의 hide(숨길 기본 메시 이름)를 읽는다", () => {
   it("[바뀔] hide 배열의 이름을 그대로 읽는다", () => {
-    expect(drawOf({ attach: "skin", body: 2, hide: ["top_white_pocket_tee"] })!.hide).toEqual(["top_white_pocket_tee"]);
-    expect(drawOf({ attach: "bone", bone: "foot_l", mirror: "foot_r", body: 2, hide: ["shoe_canvas_l", "shoe_canvas_r", "socks"] })!.hide).toEqual([
+    expect(drawOf({ attach: "skin", body: 3, hide: ["top_white_pocket_tee"] })!.hide).toEqual(["top_white_pocket_tee"]);
+    expect(drawOf({ attach: "bone", bone: "foot_l", mirror: "foot_r", body: 3, hide: ["shoe_canvas_l", "shoe_canvas_r", "socks"] })!.hide).toEqual([
       "shoe_canvas_l",
       "shoe_canvas_r",
       "socks"
@@ -48,23 +48,23 @@ describe("[spec] 134-② 그리기 정보의 hide(숨길 기본 메시 이름)�
   });
 
   it("[바뀔] hide가 없으면 빈 목록이고, 그려지는 옷이다", () => {
-    const draw = drawOf({ attach: "skin", body: 2 });
+    const draw = drawOf({ attach: "skin", body: 3 });
     expect(draw).not.toBeNull();
     expect(draw!.hide).toEqual([]);
   });
 
   it("[바뀔] hide가 빈 배열이면 빈 목록이다", () => {
-    expect(drawOf({ attach: "bone", bone: "head", body: 2, hide: [] })!.hide).toEqual([]);
+    expect(drawOf({ attach: "bone", bone: "head", body: 3, hide: [] })!.hide).toEqual([]);
   });
 
   it("[바뀔] hide에 문자열이 아닌 값이 섞이면 그 값만 무시하고 나머지 문자열을 읽는다(옷은 그대로 그려진다)", () => {
-    const draw = drawOf({ attach: "skin", body: 2, hide: ["socks", 3, null, { a: 1 }, ["x"], true, "shoe_canvas_l"] });
+    const draw = drawOf({ attach: "skin", body: 3, hide: ["socks", 3, null, { a: 1 }, ["x"], true, "shoe_canvas_l"] });
     expect(draw).not.toBeNull();
     expect(draw!.hide).toEqual(["socks", "shoe_canvas_l"]);
   });
 
   it("[그대로] 부착·뼈·좌우·색 읽기는 바뀌지 않는다(hide를 더해도)", () => {
-    const draw = drawOf({ attach: "bone", bone: "foot_l", mirror: "foot_r", color: "#C8443A", body: 2, hide: ["shoe_canvas_l"] })!;
+    const draw = drawOf({ attach: "bone", bone: "foot_l", mirror: "foot_r", color: "#C8443A", body: 3, hide: ["shoe_canvas_l"] })!;
     expect({ attach: draw.attach, bone: draw.bone, mirror: draw.mirror, color: draw.color }).toEqual({
       attach: "bone",
       bone: "foot_l",
@@ -100,7 +100,7 @@ describe("[spec] 134-② 사람형 고글은 다시 그릴 수 있는 옷이다(
         version: "qa134-2-goggles",
         items: [
           { id: "goggles", kind: "wearable", name: "라룹이 고글", shopName: "라룹이 고글", description: "", category: null, slot: "face", price: null, assets: null },
-          { id: "sunglassesBlack", kind: "wearable", name: "검정 선글라스", shopName: "검정 선글라스", description: "", category: "clothes", slot: "face", price: 100, draw: { attach: "bone", bone: "head", body: 2 }, assets: { model: fakeRef("qa134-2-sg", "glb"), icon: null } }
+          { id: "sunglassesBlack", kind: "wearable", name: "검정 선글라스", shopName: "검정 선글라스", description: "", category: "clothes", slot: "face", price: 100, draw: { attach: "bone", bone: "head", body: 3 }, assets: { model: fakeRef("qa134-2-sg", "glb"), icon: null } }
         ]
       })!
     );
@@ -138,8 +138,9 @@ describe("[spec] 134-② 앱 파일: 사람형 고글을 새 파일로 넣고 �
     expect(readFileSync(path).subarray(0, 4).toString("ascii")).toBe("glTF");
   });
 
-  it("[바뀔] wear-goggles-human.glb는 사람형 고글 원본(꾸미기/기본/라룹이 고글/사람형/wear-goggles.glb)과 같은 파일이다(원본이 이 컴퓨터에 있을 때)", () => {
-    const original = "C:\\WriteLoop-asset\\꾸미기\\기본\\라룹이 고글\\사람형\\wear-goggles.glb";
+  // 2026-11-29: 고글을 플레이어 새 몸에 다시 맞춰, 원본은 새 몸 맞춤 결과 폴더의 파일이다
+  it("[바뀔] wear-goggles-human.glb는 새 몸에 맞춘 사람형 고글 원본(플레이어/옷_새몸_맞춤/out/wear-goggles-human.glb)과 같은 파일이다(원본이 이 컴퓨터에 있을 때)", () => {
+    const original = "C:\\WriteLoop-asset\\플레이어\\옷_새몸_맞춤\\out\\wear-goggles-human.glb";
     if (!existsSync(original)) return;
     expect(sha(join(MODELS, "wear-goggles-human.glb"))).toBe(sha(original));
   });

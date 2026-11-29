@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { filterSuggestedRefinementExpressions } from "@/lib/refinement-recommendations";
 import type { FeedbackCoachMove, VisibleFeedbackSnapshot } from "@/lib/types";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 // 그때 화면에 보였던 피드백(스냅샷)을 다시 그린다. 기록 화면과 다시쓰기 화면의 "이전 피드백"이 함께 쓴다.
 // 다시 쓰는 중(hideLanguageFixAnswers)에는 문장 교정 미션의 고친 표현과 고친 문장을 눌러야 보이게 가린다. 기록 화면은 다 보인다.
@@ -61,7 +63,7 @@ function Skeleton({ move }: { move: FeedbackCoachMove }) {
   }
   return (
     <View style={styles.instruction}>
-      <Text style={styles.eyebrow}>문장 틀</Text>
+      <Text style={styles.sectionLabel}>문장 틀</Text>
       <Text style={styles.body}>{move.skeletonEn}</Text>
       {trimText(move.skeletonKo) ? <Text style={styles.expressionMeaning}>{move.skeletonKo}</Text> : null}
     </View>
@@ -165,6 +167,7 @@ export function VisiblePracticeFeedbackContent({
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`${index + 1}번째 교정${trimText(correction.before) ? ` ${trimText(correction.before)}` : ""}의 고친 표현 보기`}
+                        hitSlop={(minTouch - 36) / 2}
                         onPress={() =>
                           setRevealedLanguageCorrectionIndexes((current) =>
                             current.includes(index) ? current : [...current, index]
@@ -211,7 +214,7 @@ export function VisiblePracticeFeedbackContent({
           {trimText(coachMove.why) ? <Text style={styles.body}>{coachMove.why}</Text> : null}
           {shouldHideAnswers || trimText(coachMove.instruction) ? (
             <View style={styles.instruction}>
-              <Text style={styles.eyebrow}>다시 쓸 때</Text>
+              <Text style={styles.sectionLabel}>다시 쓸 때</Text>
               <Text style={styles.body}>
                 {shouldHideAnswers ? LANGUAGE_FIX_INSTRUCTION : coachMove.instruction}
               </Text>
@@ -224,12 +227,19 @@ export function VisiblePracticeFeedbackContent({
 
       {snapshot.state === "READY_TO_FINISH" ? (
         <View style={styles.readyCard}>
-          <Text style={styles.eyebrow}>완료할 준비가 됐어요</Text>
-          <Text style={styles.title}>
-            {trimText(snapshot.completion?.headline) ||
-              trimText(snapshot.completion?.improvedPoint) ||
-              "이 답변으로 루프를 마칠 수 있어요."}
-          </Text>
+          <View style={styles.readyHeader}>
+            <View style={styles.readyStamp} accessible={false} importantForAccessibility="no-hide-descendants">
+              <Text style={styles.readyStampText}>완료</Text>
+            </View>
+            <View style={styles.readyCopy}>
+              <Text style={styles.title}>완료할 준비가 됐어요</Text>
+              <Text style={styles.headline}>
+                {trimText(snapshot.completion?.headline) ||
+                  trimText(snapshot.completion?.improvedPoint) ||
+                  "이 답으로 질문을 완료할 수 있어요."}
+              </Text>
+            </View>
+          </View>
 
           <PhraseList phrases={expressions} />
 
@@ -239,10 +249,21 @@ export function VisiblePracticeFeedbackContent({
                 accessibilityRole="button"
                 accessibilityState={{ expanded: isModelAnswerOpen }}
                 onPress={() => setIsModelAnswerOpen((current) => !current)}
+                style={styles.modelAnswerToggleRow}
               >
                 <Text style={styles.modelAnswerToggle}>
                   {isModelAnswerOpen ? "모범답안 접기" : "모범답안 펼쳐보기"}
                 </Text>
+                <SymbolView
+                  name={
+                    isModelAnswerOpen
+                      ? { ios: "chevron.up", android: "expand_less", web: "expand_less" }
+                      : { ios: "chevron.down", android: "expand_more", web: "expand_more" }
+                  }
+                  size={18}
+                  weight="bold"
+                  tintColor={colors.ink}
+                />
               </Pressable>
               {isModelAnswerOpen ? (
                 <View style={styles.modelAnswerBody}>
@@ -259,12 +280,12 @@ export function VisiblePracticeFeedbackContent({
 
       {snapshot.state === "READY_TO_FINISH" && enrichment && hasEnrichment ? (
         <View style={styles.coachCard}>
-          <Text style={styles.eyebrow}>더 풍부하게 써 보기 · 선택</Text>
-          <Text style={styles.title}>{enrichment.focus}</Text>
+          <Text style={styles.title}>더 풍부하게 써 보기 · 선택</Text>
+          <Text style={styles.focusText}>{enrichment.focus}</Text>
           {trimText(enrichment.why) ? <Text style={styles.body}>{enrichment.why}</Text> : null}
           {trimText(enrichment.instruction) ? (
             <View style={styles.instruction}>
-              <Text style={styles.eyebrow}>다시 쓸 때</Text>
+              <Text style={styles.sectionLabel}>다시 쓸 때</Text>
               <Text style={styles.body}>{enrichment.instruction}</Text>
             </View>
           ) : null}
@@ -276,202 +297,247 @@ export function VisiblePracticeFeedbackContent({
   );
 }
 
+// 모양은 도장 카드 화면의 공통 값(src/theme/loop-card.ts)만 쓴다. 지난 차수를 다시 보는 곳이라 주황(지금 할 일)은 쓰지 않는다.
+// 큰 제목은 두지 않는다: 판 제목은 17pt 굵게, 칸 이름은 13pt 라벨, 본문은 16pt.
 const styles = StyleSheet.create({
   stack: {
-    gap: 14
+    gap: space.md
   },
   notice: {
-    borderRadius: 18,
-    backgroundColor: "#fff8ef",
-    padding: 18
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
   },
   noticeText: {
-    color: "#756858",
-    fontSize: 15,
-    lineHeight: 23
-  },
-  strengthCard: {
-    gap: 14,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: "#e9d9c6",
-    backgroundColor: "#fffefc",
-    padding: 20,
-    shadowColor: "#c58a43",
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: {
-      width: 0,
-      height: 7
-    },
-    elevation: 2
-  },
-  strengthTitle: {
-    color: "#232128",
-    fontSize: 26,
-    fontWeight: "900",
-    letterSpacing: -1.2,
-    lineHeight: 34
-  },
-  coachCard: {
-    gap: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#e8b168",
-    backgroundColor: "#fff8ef",
-    padding: 18
-  },
-  readyCard: {
-    gap: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#bfd4ca",
-    backgroundColor: "#edf6f1",
-    padding: 18
-  },
-  eyebrow: {
-    color: "#9a5c16",
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  title: {
-    color: "#302820",
-    fontSize: 18,
-    fontWeight: "800",
-    lineHeight: 26
-  },
-  body: {
-    color: "#564a3f",
-    fontSize: 16,
-    lineHeight: 24
-  },
-  swapStack: {
-    gap: 8
-  },
-  swapBefore: {
-    gap: 5,
-    borderRadius: 14,
-    backgroundColor: "#fae9e5",
-    padding: 13
-  },
-  swapAfter: {
-    gap: 5,
-    borderRadius: 14,
-    backgroundColor: "#e8f4e9",
-    padding: 13
-  },
-  swapLabel: {
-    color: "#8b6138",
-    fontSize: 13,
-    fontWeight: "800"
-  },
-  correctionList: {
-    gap: 9
-  },
-  correctionItem: {
-    gap: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#eadbc8",
-    backgroundColor: "#ffffff",
-    padding: 12
-  },
-  correctionLabel: {
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    backgroundColor: "#f3e4cf",
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    color: "#704914",
-    fontSize: 12,
-    fontWeight: "900"
-  },
-  correctionSwap: {
-    color: "#3f342a",
+    ...type.body,
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: "800"
+    color: colors.inkSoft
   },
-  correctionReason: {
-    color: "#756858",
-    fontSize: 14,
-    lineHeight: 21
+  strengthCard: {
+    gap: space.xs,
+    borderRadius: radius.field,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
   },
-  correctionToggle: {
+  strengthTitle: {
+    ...type.caption,
+    color: colors.added,
+    fontWeight: "700"
+  },
+  coachCard: {
+    gap: space.md,
+    borderRadius: radius.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingVertical: space.md + 2,
+    paddingHorizontal: space.lg
+  },
+  readyCard: {
+    gap: space.md,
+    borderRadius: radius.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingVertical: space.md + 2,
+    paddingHorizontal: space.lg
+  },
+  readyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md
+  },
+  // 완료 칸과 같은 잉크로 찍은 작은 도장. 이 차수에서 완료할 수 있었다는 표시
+  readyStamp: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.stamp,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#dfbd91",
-    backgroundColor: "#fff9f0",
-    paddingHorizontal: 13,
-    paddingVertical: 11
+    transform: [{ rotate: "-12deg" }]
+  },
+  readyStampText: {
+    fontSize: 11,
+    lineHeight: 14,
+    color: colors.panel,
+    fontWeight: "700"
+  },
+  readyCopy: {
+    flex: 1,
+    gap: 2
+  },
+  sectionLabel: {
+    ...type.caption,
+    color: colors.inkSoft,
+    fontWeight: "700"
+  },
+  title: {
+    ...type.title,
+    fontSize: 17,
+    lineHeight: 24,
+    color: colors.ink
+  },
+  headline: {
+    ...type.body,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.inkSoft
+  },
+  focusText: {
+    ...type.body,
+    color: colors.ink,
+    fontWeight: "700"
+  },
+  body: {
+    ...type.body,
+    color: colors.ink
+  },
+  swapStack: {
+    gap: space.sm
+  },
+  swapBefore: {
+    gap: space.xs,
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
+  },
+  swapAfter: {
+    gap: space.xs,
+    borderRadius: radius.field,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
+  },
+  swapLabel: {
+    ...type.caption,
+    color: colors.inkSoft,
+    fontWeight: "700"
+  },
+  correctionList: {
+    gap: space.sm
+  },
+  correctionItem: {
+    gap: space.xs,
+    borderRadius: radius.field,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
+  },
+  correctionLabel: {
+    ...type.caption,
+    color: colors.inkSoft,
+    fontWeight: "700"
+  },
+  correctionSwap: {
+    ...type.body,
+    color: colors.ink,
+    fontWeight: "700"
+  },
+  correctionReason: {
+    ...type.caption,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.inkSoft
+  },
+  correctionToggle: {
+    minHeight: minTouch,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.xl
   },
   correctionTogglePressed: {
-    opacity: 0.72
+    transform: [{ scale: 0.97 }]
   },
   correctionHiddenRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 6
+    gap: space.sm
   },
   correctionReveal: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#dfbd91",
-    backgroundColor: "#fff9f0",
-    paddingHorizontal: 12,
-    paddingVertical: 4
+    minHeight: 36,
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.md
   },
   correctionToggleText: {
-    color: "#8d5617",
-    fontSize: 14,
-    fontWeight: "900"
+    ...type.button,
+    fontSize: 15,
+    color: colors.ink
   },
   instruction: {
-    gap: 7,
-    borderTopWidth: 1,
-    borderTopColor: "#ecd8bd",
-    paddingTop: 12
+    gap: space.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty,
+    paddingTop: space.md
   },
   expressionList: {
-    gap: 8
+    gap: space.sm
   },
   expressionChip: {
-    gap: 3,
-    borderRadius: 14,
-    backgroundColor: "#ffffff",
-    paddingHorizontal: 13,
-    paddingVertical: 10
+    gap: 2,
+    borderRadius: radius.chip,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm + 2
   },
   expressionText: {
-    color: "#302820",
+    ...type.body,
     fontSize: 15,
-    fontWeight: "800"
+    lineHeight: 22,
+    color: colors.ink,
+    fontWeight: "700"
   },
   expressionMeaning: {
-    color: "#756858",
-    fontSize: 13,
-    lineHeight: 19
+    ...type.caption,
+    color: colors.inkMute
   },
   modelAnswer: {
-    gap: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#cfe0d7",
-    paddingTop: 12
+    gap: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty,
+    paddingTop: space.xs
+  },
+  modelAnswerToggleRow: {
+    minHeight: minTouch,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm
   },
   modelAnswerToggle: {
-    color: "#2f6d5b",
+    ...type.label,
     fontSize: 15,
-    fontWeight: "800"
+    color: colors.ink,
+    fontWeight: "700"
   },
   modelAnswerBody: {
-    gap: 8
+    gap: space.sm
   },
   translation: {
-    color: "#756858",
+    ...type.caption,
     fontSize: 14,
-    lineHeight: 21
+    lineHeight: 20,
+    color: colors.inkMute
   }
 });

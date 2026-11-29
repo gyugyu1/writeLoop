@@ -5083,38 +5083,30 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
         <View
           style={
             {
-              "gap": 14,
+              "gap": 12,
             }
           }
         >
           <View
             style={
               {
-                "backgroundColor": "#fffefc",
-                "borderColor": "#e9d9c6",
-                "borderRadius": 24,
-                "borderWidth": 1,
-                "elevation": 2,
-                "gap": 14,
-                "padding": 20,
-                "shadowColor": "#c58a43",
-                "shadowOffset": {
-                  "height": 7,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.08,
-                "shadowRadius": 12,
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#8A6A4F",
+                "borderRadius": 18,
+                "borderWidth": 0.5,
+                "gap": 4,
+                "paddingHorizontal": 16,
+                "paddingVertical": 12,
               }
             }
           >
             <Text
               style={
                 {
-                  "color": "#232128",
-                  "fontSize": 26,
-                  "fontWeight": "900",
-                  "letterSpacing": -1.2,
-                  "lineHeight": 34,
+                  "color": "#2E6B30",
+                  "fontSize": 13,
+                  "fontWeight": "700",
+                  "lineHeight": 18,
                 }
               }
             >
@@ -5123,8 +5115,9 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
             <Text
               style={
                 {
-                  "color": "#564a3f",
+                  "color": "#2B1810",
                   "fontSize": 16,
+                  "fontWeight": "500",
                   "lineHeight": 24,
                 }
               }
@@ -5135,22 +5128,23 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
           <View
             style={
               {
-                "backgroundColor": "#fff8ef",
-                "borderColor": "#e8b168",
-                "borderRadius": 18,
-                "borderWidth": 1,
+                "backgroundColor": "#FFF6E6",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 20,
+                "borderWidth": 2,
                 "gap": 12,
-                "padding": 18,
+                "paddingHorizontal": 16,
+                "paddingVertical": 14,
               }
             }
           >
             <Text
               style={
                 {
-                  "color": "#302820",
-                  "fontSize": 18,
-                  "fontWeight": "800",
-                  "lineHeight": 26,
+                  "color": "#2B1810",
+                  "fontSize": 17,
+                  "fontWeight": "700",
+                  "lineHeight": 24,
                 }
               }
             >
@@ -5166,19 +5160,21 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               <View
                 style={
                   {
-                    "backgroundColor": "#fae9e5",
-                    "borderRadius": 14,
-                    "gap": 5,
-                    "padding": 13,
+                    "backgroundColor": "#EAD8BB",
+                    "borderRadius": 18,
+                    "gap": 4,
+                    "paddingHorizontal": 16,
+                    "paddingVertical": 12,
                   }
                 }
               >
                 <Text
                   style={
                     {
-                      "color": "#8b6138",
+                      "color": "#6B4C36",
                       "fontSize": 13,
-                      "fontWeight": "800",
+                      "fontWeight": "700",
+                      "lineHeight": 18,
                     }
                   }
                 >
@@ -5187,8 +5183,9 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                 <Text
                   style={
                     {
-                      "color": "#564a3f",
+                      "color": "#2B1810",
                       "fontSize": 16,
+                      "fontWeight": "500",
                       "lineHeight": 24,
                     }
                   }
@@ -5199,19 +5196,23 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               <View
                 style={
                   {
-                    "backgroundColor": "#e8f4e9",
-                    "borderRadius": 14,
-                    "gap": 5,
-                    "padding": 13,
+                    "backgroundColor": "#FFFFFF",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 0.5,
+                    "gap": 4,
+                    "paddingHorizontal": 16,
+                    "paddingVertical": 12,
                   }
                 }
               >
                 <Text
                   style={
                     {
-                      "color": "#8b6138",
+                      "color": "#6B4C36",
                       "fontSize": 13,
-                      "fontWeight": "800",
+                      "fontWeight": "700",
+                      "lineHeight": 18,
                     }
                   }
                 >
@@ -5220,8 +5221,9 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                 <Text
                   style={
                     {
-                      "color": "#564a3f",
+                      "color": "#2B1810",
                       "fontSize": 16,
+                      "fontWeight": "500",
                       "lineHeight": 24,
                     }
                   }
@@ -5233,9 +5235,9 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
             <View
               style={
                 {
-                  "borderTopColor": "#ecd8bd",
-                  "borderTopWidth": 1,
-                  "gap": 7,
+                  "borderTopColor": "#8A6A4F",
+                  "borderTopWidth": 0.5,
+                  "gap": 4,
                   "paddingTop": 12,
                 }
               }
@@ -5243,9 +5245,10 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               <Text
                 style={
                   {
-                    "color": "#9a5c16",
-                    "fontSize": 14,
-                    "fontWeight": "800",
+                    "color": "#6B4C36",
+                    "fontSize": 13,
+                    "fontWeight": "700",
+                    "lineHeight": 18,
                   }
                 }
               >
@@ -5254,8 +5257,9 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               <Text
                 style={
                   {
-                    "color": "#564a3f",
+                    "color": "#2B1810",
                     "fontSize": 16,
+                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }

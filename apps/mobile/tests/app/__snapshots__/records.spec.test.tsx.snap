@@ -377,38 +377,30 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                 <View
                   style={
                     {
-                      "gap": 14,
+                      "gap": 12,
                     }
                   }
                 >
                   <View
                     style={
                       {
-                        "backgroundColor": "#fffefc",
-                        "borderColor": "#e9d9c6",
-                        "borderRadius": 24,
-                        "borderWidth": 1,
-                        "elevation": 2,
-                        "gap": 14,
-                        "padding": 20,
-                        "shadowColor": "#c58a43",
-                        "shadowOffset": {
-                          "height": 7,
-                          "width": 0,
-                        },
-                        "shadowOpacity": 0.08,
-                        "shadowRadius": 12,
+                        "backgroundColor": "#FFFFFF",
+                        "borderColor": "#8A6A4F",
+                        "borderRadius": 18,
+                        "borderWidth": 0.5,
+                        "gap": 4,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 12,
                       }
                     }
                   >
                     <Text
                       style={
                         {
-                          "color": "#232128",
-                          "fontSize": 26,
-                          "fontWeight": "900",
-                          "letterSpacing": -1.2,
-                          "lineHeight": 34,
+                          "color": "#2E6B30",
+                          "fontSize": 13,
+                          "fontWeight": "700",
+                          "lineHeight": 18,
                         }
                       }
                     >
@@ -417,8 +409,9 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                     <Text
                       style={
                         {
-                          "color": "#564a3f",
+                          "color": "#2B1810",
                           "fontSize": 16,
+                          "fontWeight": "500",
                           "lineHeight": 24,
                         }
                       }
@@ -429,45 +422,97 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                   <View
                     style={
                       {
-                        "backgroundColor": "#edf6f1",
-                        "borderColor": "#bfd4ca",
-                        "borderRadius": 18,
-                        "borderWidth": 1,
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#3D1B0F",
+                        "borderRadius": 20,
+                        "borderWidth": 2,
                         "gap": 12,
-                        "padding": 18,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 14,
                       }
                     }
                   >
-                    <Text
-                      style={
-                        {
-                          "color": "#9a5c16",
-                          "fontSize": 14,
-                          "fontWeight": "800",
-                        }
-                      }
-                    >
-                      완료할 준비가 됐어요
-                    </Text>
-                    <Text
-                      style={
-                        {
-                          "color": "#302820",
-                          "fontSize": 18,
-                          "fontWeight": "800",
-                          "lineHeight": 26,
-                        }
-                      }
-                    >
-                      점심 이야기를 잘 마쳤어요.
-                    </Text>
                     <View
                       style={
                         {
-                          "borderTopColor": "#cfe0d7",
-                          "borderTopWidth": 1,
-                          "gap": 10,
-                          "paddingTop": 12,
+                          "alignItems": "center",
+                          "flexDirection": "row",
+                          "gap": 12,
+                        }
+                      }
+                    >
+                      <View
+                        accessible={false}
+                        style={
+                          {
+                            "alignItems": "center",
+                            "backgroundColor": "#C8452F",
+                            "borderRadius": 18,
+                            "height": 36,
+                            "justifyContent": "center",
+                            "transform": [
+                              {
+                                "rotate": "-12deg",
+                              },
+                            ],
+                            "width": 36,
+                          }
+                        }
+                      >
+                        <Text
+                          style={
+                            {
+                              "color": "#FFF6E6",
+                              "fontSize": 11,
+                              "fontWeight": "700",
+                              "lineHeight": 14,
+                            }
+                          }
+                        >
+                          완료
+                        </Text>
+                      </View>
+                      <View
+                        style={
+                          {
+                            "flex": 1,
+                            "gap": 2,
+                          }
+                        }
+                      >
+                        <Text
+                          style={
+                            {
+                              "color": "#2B1810",
+                              "fontSize": 17,
+                              "fontWeight": "700",
+                              "lineHeight": 24,
+                            }
+                          }
+                        >
+                          완료할 준비가 됐어요
+                        </Text>
+                        <Text
+                          style={
+                            {
+                              "color": "#6B4C36",
+                              "fontSize": 15,
+                              "fontWeight": "500",
+                              "lineHeight": 22,
+                            }
+                          }
+                        >
+                          점심 이야기를 잘 마쳤어요.
+                        </Text>
+                      </View>
+                    </View>
+                    <View
+                      style={
+                        {
+                          "borderTopColor": "#8A6A4F",
+                          "borderTopWidth": 0.5,
+                          "gap": 8,
+                          "paddingTop": 4,
                         }
                       }
                     >
@@ -484,18 +529,40 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                         }
                         accessible={true}
                         collapsable={false}
+                        style={
+                          {
+                            "alignItems": "center",
+                            "flexDirection": "row",
+                            "gap": 8,
+                            "justifyContent": "space-between",
+                            "minHeight": 48,
+                          }
+                        }
                       >
                         <Text
                           style={
                             {
-                              "color": "#2f6d5b",
+                              "color": "#2B1810",
                               "fontSize": 15,
-                              "fontWeight": "800",
+                              "fontWeight": "700",
+                              "lineHeight": 20,
                             }
                           }
                         >
                           모범답안 펼쳐보기
                         </Text>
+                        <ExpoSymbolView
+                          name={
+                            {
+                              "android": "expand_more",
+                              "ios": "chevron.down",
+                              "web": "expand_more",
+                            }
+                          }
+                          size={18}
+                          tintColor="#2B1810"
+                          weight="bold"
+                        />
                       </View>
                     </View>
                   </View>
@@ -923,18 +990,20 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(이전 형식 피드�
                 <View
                   style={
                     {
-                      "backgroundColor": "#fff8ef",
+                      "backgroundColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "padding": 18,
+                      "paddingHorizontal": 16,
+                      "paddingVertical": 12,
                     }
                   }
                 >
                   <Text
                     style={
                       {
-                        "color": "#756858",
+                        "color": "#6B4C36",
                         "fontSize": 15,
-                        "lineHeight": 23,
+                        "fontWeight": "500",
+                        "lineHeight": 22,
                       }
                     }
                   >
@@ -1306,38 +1375,30 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                 <View
                   style={
                     {
-                      "gap": 14,
+                      "gap": 12,
                     }
                   }
                 >
                   <View
                     style={
                       {
-                        "backgroundColor": "#fffefc",
-                        "borderColor": "#e9d9c6",
-                        "borderRadius": 24,
-                        "borderWidth": 1,
-                        "elevation": 2,
-                        "gap": 14,
-                        "padding": 20,
-                        "shadowColor": "#c58a43",
-                        "shadowOffset": {
-                          "height": 7,
-                          "width": 0,
-                        },
-                        "shadowOpacity": 0.08,
-                        "shadowRadius": 12,
+                        "backgroundColor": "#FFFFFF",
+                        "borderColor": "#8A6A4F",
+                        "borderRadius": 18,
+                        "borderWidth": 0.5,
+                        "gap": 4,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 12,
                       }
                     }
                   >
                     <Text
                       style={
                         {
-                          "color": "#232128",
-                          "fontSize": 26,
-                          "fontWeight": "900",
-                          "letterSpacing": -1.2,
-                          "lineHeight": 34,
+                          "color": "#2E6B30",
+                          "fontSize": 13,
+                          "fontWeight": "700",
+                          "lineHeight": 18,
                         }
                       }
                     >
@@ -1346,8 +1407,9 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                     <Text
                       style={
                         {
-                          "color": "#564a3f",
+                          "color": "#2B1810",
                           "fontSize": 16,
+                          "fontWeight": "500",
                           "lineHeight": 24,
                         }
                       }
@@ -1358,22 +1420,23 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                   <View
                     style={
                       {
-                        "backgroundColor": "#fff8ef",
-                        "borderColor": "#e8b168",
-                        "borderRadius": 18,
-                        "borderWidth": 1,
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#3D1B0F",
+                        "borderRadius": 20,
+                        "borderWidth": 2,
                         "gap": 12,
-                        "padding": 18,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 14,
                       }
                     }
                   >
                     <Text
                       style={
                         {
-                          "color": "#302820",
-                          "fontSize": 18,
-                          "fontWeight": "800",
-                          "lineHeight": 26,
+                          "color": "#2B1810",
+                          "fontSize": 17,
+                          "fontWeight": "700",
+                          "lineHeight": 24,
                         }
                       }
                     >
@@ -1382,9 +1445,9 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                     <View
                       style={
                         {
-                          "borderTopColor": "#ecd8bd",
-                          "borderTopWidth": 1,
-                          "gap": 7,
+                          "borderTopColor": "#8A6A4F",
+                          "borderTopWidth": 0.5,
+                          "gap": 4,
                           "paddingTop": 12,
                         }
                       }
@@ -1392,9 +1455,10 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                       <Text
                         style={
                           {
-                            "color": "#9a5c16",
-                            "fontSize": 14,
-                            "fontWeight": "800",
+                            "color": "#6B4C36",
+                            "fontSize": 13,
+                            "fontWeight": "700",
+                            "lineHeight": 18,
                           }
                         }
                       >
@@ -1403,8 +1467,9 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                       <Text
                         style={
                           {
-                            "color": "#564a3f",
+                            "color": "#2B1810",
                             "fontSize": 16,
+                            "fontWeight": "500",
                             "lineHeight": 24,
                           }
                         }
@@ -1525,38 +1590,30 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                 <View
                   style={
                     {
-                      "gap": 14,
+                      "gap": 12,
                     }
                   }
                 >
                   <View
                     style={
                       {
-                        "backgroundColor": "#fffefc",
-                        "borderColor": "#e9d9c6",
-                        "borderRadius": 24,
-                        "borderWidth": 1,
-                        "elevation": 2,
-                        "gap": 14,
-                        "padding": 20,
-                        "shadowColor": "#c58a43",
-                        "shadowOffset": {
-                          "height": 7,
-                          "width": 0,
-                        },
-                        "shadowOpacity": 0.08,
-                        "shadowRadius": 12,
+                        "backgroundColor": "#FFFFFF",
+                        "borderColor": "#8A6A4F",
+                        "borderRadius": 18,
+                        "borderWidth": 0.5,
+                        "gap": 4,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 12,
                       }
                     }
                   >
                     <Text
                       style={
                         {
-                          "color": "#232128",
-                          "fontSize": 26,
-                          "fontWeight": "900",
-                          "letterSpacing": -1.2,
-                          "lineHeight": 34,
+                          "color": "#2E6B30",
+                          "fontSize": 13,
+                          "fontWeight": "700",
+                          "lineHeight": 18,
                         }
                       }
                     >
@@ -1565,8 +1622,9 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                     <Text
                       style={
                         {
-                          "color": "#564a3f",
+                          "color": "#2B1810",
                           "fontSize": 16,
+                          "fontWeight": "500",
                           "lineHeight": 24,
                         }
                       }
@@ -1577,22 +1635,23 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                   <View
                     style={
                       {
-                        "backgroundColor": "#fff8ef",
-                        "borderColor": "#e8b168",
-                        "borderRadius": 18,
-                        "borderWidth": 1,
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#3D1B0F",
+                        "borderRadius": 20,
+                        "borderWidth": 2,
                         "gap": 12,
-                        "padding": 18,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 14,
                       }
                     }
                   >
                     <Text
                       style={
                         {
-                          "color": "#302820",
-                          "fontSize": 18,
-                          "fontWeight": "800",
-                          "lineHeight": 26,
+                          "color": "#2B1810",
+                          "fontSize": 17,
+                          "fontWeight": "700",
+                          "lineHeight": 24,
                         }
                       }
                     >
@@ -1601,9 +1660,9 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                     <View
                       style={
                         {
-                          "borderTopColor": "#ecd8bd",
-                          "borderTopWidth": 1,
-                          "gap": 7,
+                          "borderTopColor": "#8A6A4F",
+                          "borderTopWidth": 0.5,
+                          "gap": 4,
                           "paddingTop": 12,
                         }
                       }
@@ -1611,9 +1670,10 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                       <Text
                         style={
                           {
-                            "color": "#9a5c16",
-                            "fontSize": 14,
-                            "fontWeight": "800",
+                            "color": "#6B4C36",
+                            "fontSize": 13,
+                            "fontWeight": "700",
+                            "lineHeight": 18,
                           }
                         }
                       >
@@ -1622,8 +1682,9 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                       <Text
                         style={
                           {
-                            "color": "#564a3f",
+                            "color": "#2B1810",
                             "fontSize": 16,
+                            "fontWeight": "500",
                             "lineHeight": 24,
                           }
                         }

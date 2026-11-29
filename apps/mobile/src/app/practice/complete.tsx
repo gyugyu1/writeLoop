@@ -619,8 +619,8 @@ export default function PracticeCompleteScreen() {
                       key={`${segment.text}-${index}-initial`}
                       style={segment.changed ? styles.answerComparisonRemovedText : undefined}
                     >
+                      {index > 0 && segment.spaceBefore ? " " : ""}
                       {segment.text}
-                      {index < answerComparison.initialSegments.length - 1 ? " " : ""}
                     </Text>
                   ))}
                 </Text>
@@ -636,8 +636,8 @@ export default function PracticeCompleteScreen() {
                       key={`${segment.text}-${index}-final`}
                       style={segment.changed ? styles.answerComparisonAddedText : undefined}
                     >
+                      {index > 0 && segment.spaceBefore ? " " : ""}
                       {segment.text}
-                      {index < answerComparison.finalSegments.length - 1 ? " " : ""}
                     </Text>
                   ))}
                 </Text>

@@ -69,7 +69,7 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
 
 - 구현을 커밋하고 자체 검증을 마치면 검토를 요청하고, 결과를 기다리지 않고 다음 작업을 한다. 다만 다음 작업이 검토 중인 작업 위에 그대로 얹히면(같은 API나 같은 테이블을 이어 쓴다) 결과를 먼저 받는다. 메인 세션이 판단한다.
 - 요청할 때 `private/backlog.md`의 "검토 대기"에 한 줄을 적는다(모양은 그 파일 머리말. 검토 에이전트의 id를 넣는다). 이 줄이 push 관문이다(`deploy-ops`의 "push"). 검토를 통과하면 줄을 지운다. 실행 기록(`summary.txt`, LLM 회귀 결과)과 명세도 이때 `private`에서 커밋한다.
-- 검토 에이전트는 Paseo로 만든다. `list_profiles`에서 검토용 프로필을 골라 `create_agent`로 만들고(CLAUDE.md의 Paseo 규칙), `initialPrompt`로 아래만 넘긴다.
+- 검토 에이전트는 Paseo로 만든다. `list_profiles`에서 검토용 프로필(2026-11-29부터 `Codex - reviewer`: Astra, Thinking high, Mode auto)을 골라 `create_agent`로 만들고(CLAUDE.md의 Paseo 규칙), `initialPrompt`로 아래만 넘긴다.
   - `.claude/agents/reviewer.md`를 읽고 따르라는 말
   - 검토 범위: 공개 저장소의 `<기준 커밋>..<끝 커밋>`. 명세가 있으면 비공개 저장소의 끝 커밋도 늘 넘긴다(명세가 바뀌었으면 비공개 범위로). 메인 세션이 다음 작업에서 명세를 고쳐도 검토자가 그 커밋의 명세를 읽게 하려는 것이다.
   - 명세 파일과 실행 기록 폴더의 절대경로(없으면 없다고). 명세가 없으면(버그 수정 등) 사용자의 원래 요청과 기대 결과(버그면 재현 조건과 고친 뒤의 동작)를 그대로 넘긴다. 메인 세션의 해석은 넘기지 않는다.

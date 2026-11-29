@@ -15,6 +15,7 @@ import { useSession } from "@/lib/session";
 import type { DiaryEntry } from "@/lib/types";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기 완료 화면. 질문 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판과 받은 룹, 라룹이 말풍선,
 // 처음 쓴 일기와 마지막 일기 비교. 하단 버튼은 '일기 기록'과 '로비로' 둘이다.
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
   card: { paddingVertical: space.lg, gap: space.sm },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
   cardCopy: { flex: 1, gap: space.xs },
-  date: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  date: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   diaryTitle: { ...type.question, color: colors.ink },
   meta: { ...type.caption, color: colors.inkSoft },
   reward: {
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.stampEmpty
   },
-  answerLabel: { ...type.caption, color: colors.inkSoft, fontWeight: "700" },
+  answerLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   answerText: { ...type.body, color: colors.ink },
   initialText: { color: colors.inkSoft },
   removedText: {
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
     textDecorationLine: "line-through"
   },
-  addedText: { color: colors.added, fontWeight: "700", backgroundColor: "#E3F0DD" },
+  addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
   links: { flexDirection: "row", justifyContent: "center", gap: space.lg },
   link: { minHeight: minTouch, justifyContent: "center", paddingHorizontal: space.md },
   linkText: { ...type.label, color: colors.inkSoft, textDecorationLine: "underline" },

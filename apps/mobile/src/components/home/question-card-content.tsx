@@ -5,6 +5,7 @@ import StampRow from "@/components/loop-card/stamp-row";
 import { difficultyDeck } from "@/lib/difficulty";
 import type { DailyDifficulty, Prompt } from "@/lib/types";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type QuestionCardContentProps = {
   selectedDifficulty: DailyDifficulty;
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
   },
   tabSelected: { backgroundColor: colors.ink },
   tabText: { ...type.label, color: colors.inkSoft },
-  tabTextSelected: { color: colors.panel, fontWeight: "700" },
+  tabTextSelected: { color: colors.panel, fontFamily: fontFamilyFor("700") },
   card: { paddingVertical: space.lg, gap: space.sm },
   cardLabel: { ...type.caption, color: colors.inkMute },
   question: { ...type.question, fontSize: 20, lineHeight: 28, color: colors.ink },

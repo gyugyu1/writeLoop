@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, minTouch, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 /**
  * 도장 칸 하나의 상태. 색만이 아니라 모양으로도 구별한다.
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
     borderWidth: 2.5
   },
-  cellText: { ...type.caption, fontSize: 12, color: colors.stampEmpty, fontWeight: "700" },
+  cellText: { ...type.caption, fontSize: 12, color: colors.stampEmpty, fontFamily: fontFamilyFor("700") },
   cellTextStamped: { color: colors.panel },
   cellTextNow: { color: colors.accentInk },
   reward: {

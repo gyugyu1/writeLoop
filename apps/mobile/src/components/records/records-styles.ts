@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import { colors, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 기록 화면(src/app/records.tsx)과 그 조각·상세 창이 함께 쓰는 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
 // 크림 바탕에 진갈색 테두리 판, 알약 버튼. 주황은 빈 화면의 주 버튼과 상세 창의 이어 쓰기에만 쓴다.
@@ -29,7 +30,7 @@ const baseStyles = StyleSheet.create({
     ...panelShadow
   },
   profileIdentity: { gap: 2 },
-  name: { ...type.title, fontSize: 18, lineHeight: 24, fontWeight: "800", color: colors.ink },
+  name: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
   email: { ...type.caption, color: colors.inkMute },
   metricRow: {
     flexDirection: "row",
@@ -40,8 +41,8 @@ const baseStyles = StyleSheet.create({
   },
   metricCard: { flex: 1, alignItems: "center", gap: 2 },
   metricDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.stampEmpty },
-  metricValue: { fontSize: 20, lineHeight: 26, fontWeight: "800", color: colors.ink },
-  metricLabel: { ...type.caption, color: colors.inkSoft, fontWeight: "600" },
+  metricValue: { fontSize: 20, lineHeight: 26, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  metricLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("600") },
   diaryShortcutButton: {
     minHeight: minTouch,
     flexDirection: "row",
@@ -69,9 +70,9 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: space.lg
   },
   emptyCopy: { flex: 1, gap: 2 },
-  emptyTitle: { ...type.title, fontSize: 17, lineHeight: 24, fontWeight: "800", color: colors.ink },
+  emptyTitle: { ...type.title, fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
   emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  errorText: { ...type.label, fontWeight: "600", color: colors.removed },
+  errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
 
   // 탭 줄
   contentTabRow: {
@@ -93,7 +94,7 @@ const baseStyles = StyleSheet.create({
   },
   contentTabButtonActive: { backgroundColor: colors.sunken },
   contentTabButtonText: { ...type.label, color: colors.inkMute },
-  contentTabButtonTextActive: { color: colors.ink, fontWeight: "800" },
+  contentTabButtonTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
 
   // 탭 안 머리
   historyBoard: { gap: space.md },
@@ -105,7 +106,7 @@ const baseStyles = StyleSheet.create({
     gap: space.md
   },
   sectionHeaderCopy: { flex: 1, gap: 2 },
-  sectionTitle: { ...type.title, fontSize: 18, lineHeight: 24, fontWeight: "800", color: colors.ink },
+  sectionTitle: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
   sectionMeta: { ...type.caption, color: colors.inkMute },
   calendarOpenButton: {
     minHeight: minTouch,
@@ -164,14 +165,14 @@ const listStyles = StyleSheet.create({
     paddingHorizontal: space.sm + 2,
     paddingVertical: 3
   },
-  topicChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.ink, fontWeight: "700" },
+  topicChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.ink, fontFamily: fontFamilyFor("700") },
   neutralChip: {
     borderRadius: radius.pill,
     backgroundColor: colors.sunken,
     paddingHorizontal: space.sm + 2,
     paddingVertical: 3
   },
-  neutralChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontWeight: "700" },
+  neutralChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   questionEn: { ...type.question, fontSize: 16, lineHeight: 23, color: colors.ink },
   questionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   cardStamps: { marginTop: space.xs },
@@ -196,7 +197,7 @@ const listStyles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.sunken
   },
-  nowRecordTime: { ...type.caption, color: colors.inkMute, fontWeight: "600" },
+  nowRecordTime: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("600") },
   nowRecordText: { ...type.body, color: colors.ink },
 
   // 저장 표현
@@ -226,8 +227,8 @@ const listStyles = StyleSheet.create({
   },
   savedExpressionFilterChipActive: { backgroundColor: colors.sunken, borderColor: colors.line },
   savedExpressionFilterChipText: { ...type.label, color: colors.inkSoft },
-  savedExpressionFilterChipTextActive: { color: colors.ink, fontWeight: "800" },
-  savedExpressionFilterChipCount: { ...type.caption, fontSize: 12, color: colors.inkMute, fontWeight: "700" },
+  savedExpressionFilterChipTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
+  savedExpressionFilterChipCount: { ...type.caption, fontSize: 12, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   savedExpressionFilterChipCountActive: { color: colors.ink },
   savedExpressionFilterSummaryGroup: { gap: space.sm },
   savedExpressionFilterSummaryRow: {
@@ -240,7 +241,7 @@ const listStyles = StyleSheet.create({
   savedExpressionFilterClearText: {
     ...type.label,
     color: colors.ink,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     textDecorationLine: "underline"
   },
   savedExpressionTagPracticeLink: {
@@ -254,7 +255,7 @@ const listStyles = StyleSheet.create({
     paddingHorizontal: space.lg
   },
   savedExpressionTagPracticeLinkDisabled: { borderColor: colors.disabled },
-  savedExpressionTagPracticeLinkText: { ...type.label, color: colors.ink, fontWeight: "700" },
+  savedExpressionTagPracticeLinkText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   savedExpressionTagPracticeLinkTextDisabled: { color: colors.inkMute, textDecorationLine: "none" },
   savedExpressionList: { gap: space.md },
   savedExpressionCard: {
@@ -269,8 +270,8 @@ const listStyles = StyleSheet.create({
   savedExpressionHeaderRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
   savedExpressionHeaderAside: { alignItems: "flex-end", gap: 2 },
   savedExpressionMetaWrap: { flex: 1, gap: space.sm },
-  savedExpressionText: { ...type.question, fontSize: 18, lineHeight: 25, fontWeight: "800", color: colors.ink },
-  savedExpressionSaveCount: { ...type.caption, fontSize: 12, color: colors.inkMute, fontWeight: "700" },
+  savedExpressionText: { ...type.question, fontSize: 18, lineHeight: 25, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  savedExpressionSaveCount: { ...type.caption, fontSize: 12, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   savedExpressionDeleteButton: {
     width: minTouch,
     height: minTouch,
@@ -290,8 +291,8 @@ const listStyles = StyleSheet.create({
     paddingVertical: 3
   },
   savedExpressionTagChipActive: { borderColor: colors.line, backgroundColor: colors.paper },
-  savedExpressionTagChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontWeight: "700" },
-  savedExpressionTagChipTextActive: { color: colors.ink, fontWeight: "800" },
+  savedExpressionTagChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  savedExpressionTagChipTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
   savedExpressionExample: {
     ...type.caption,
     fontSize: 14,
@@ -303,7 +304,7 @@ const listStyles = StyleSheet.create({
     paddingVertical: space.sm,
     overflow: "hidden"
   },
-  savedExpressionExampleHighlight: { fontWeight: "800", color: colors.ink },
+  savedExpressionExampleHighlight: { fontFamily: fontFamilyFor("800"), color: colors.ink },
   savedExpressionActionRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -315,7 +316,7 @@ const listStyles = StyleSheet.create({
     ...type.label,
     fontSize: 13,
     color: colors.inkSoft,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     textDecorationLine: "underline"
   },
   savedExpressionPracticeButton: { minHeight: 40, justifyContent: "center", alignSelf: "flex-start" },
@@ -325,7 +326,7 @@ const listStyles = StyleSheet.create({
     ...type.label,
     fontSize: 13,
     color: colors.ink,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     textDecorationLine: "underline"
   },
   savedExpressionHistoryButton: {
@@ -339,7 +340,7 @@ const listStyles = StyleSheet.create({
     paddingHorizontal: space.lg
   },
   savedExpressionHistoryButtonDisabled: { borderColor: colors.disabled, backgroundColor: colors.ground },
-  savedExpressionHistoryButtonText: { ...type.label, color: colors.ink, fontWeight: "700" },
+  savedExpressionHistoryButtonText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   savedExpressionHistoryButtonTextDisabled: { color: colors.inkMute },
   savedExpressionPrompt: {
     ...type.caption,
@@ -389,7 +390,7 @@ const listStyles = StyleSheet.create({
   calendarModalTitle: {
     ...type.title,
     fontSize: 17,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: colors.ink,
     minWidth: 92,
     textAlign: "center"
@@ -400,7 +401,7 @@ const listStyles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     color: colors.inkMute,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   calendarGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: space.xs },
   calendarCellWrap: { width: `${100 / 7}%`, alignItems: "center" },
@@ -419,8 +420,8 @@ const listStyles = StyleSheet.create({
   calendarCellSelected: { borderColor: colors.line, borderWidth: 3 },
   calendarCellOutside: { opacity: 0.4 },
   calendarCellText: { ...type.label, color: colors.inkMute },
-  calendarCellTextHasRecords: { color: colors.panel, fontWeight: "800" },
-  calendarCellTextSelected: { color: colors.panel, fontWeight: "800" },
+  calendarCellTextHasRecords: { color: colors.panel, fontFamily: fontFamilyFor("800") },
+  calendarCellTextSelected: { color: colors.panel, fontFamily: fontFamilyFor("800") },
   calendarCellTextOutside: { color: colors.stampEmpty },
   calendarFooterMeta: { ...type.caption, color: colors.inkMute, textAlign: "center" }
 });
@@ -456,7 +457,7 @@ const detailStyles = StyleSheet.create({
   attemptHeader: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
   attemptHeaderCopy: { flex: 1, gap: 2 },
   attemptChipRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  attemptTypeChipText: { ...type.label, color: colors.ink, fontWeight: "800" },
+  attemptTypeChipText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("800") },
   latestChip: {
     borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
@@ -465,7 +466,7 @@ const detailStyles = StyleSheet.create({
     paddingHorizontal: space.sm + 2,
     paddingVertical: 2
   },
-  latestChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontWeight: "700" },
+  latestChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   attemptMeta: { ...type.caption, color: colors.inkMute },
   attemptAnswerBlock: {
     borderRadius: radius.field,

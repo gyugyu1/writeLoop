@@ -41,8 +41,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
             {
               "color": "#2B1810",
               "flexShrink": 1,
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "fontWeight": "700",
               "lineHeight": 24,
             }
           }
@@ -79,8 +79,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -187,8 +187,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -199,8 +199,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 13,
-                    "fontWeight": "500",
                     "lineHeight": 18,
                   }
                 }
@@ -220,8 +220,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 14,
-                  "fontWeight": "700",
                   "lineHeight": 20,
                 }
               }
@@ -240,8 +240,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                   "borderRadius": 18,
                   "borderWidth": 2,
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                   "minHeight": 96,
                   "paddingBottom": 12,
@@ -292,8 +292,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -332,8 +332,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -372,8 +372,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -412,8 +412,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -453,8 +453,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
               style={
                 {
                   "color": "#FFFFFF",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 19,
-                  "fontWeight": "800",
                   "lineHeight": 24,
                 }
               }
@@ -486,8 +486,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 17,
-                    "fontWeight": "700",
                     "lineHeight": 24,
                   }
                 }
@@ -498,8 +498,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 14,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -510,8 +510,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 14,
-                    "fontWeight": "500",
                     "lineHeight": 20,
                   }
                 }
@@ -522,9 +522,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
                     "fontStyle": "italic",
-                    "fontWeight": "500",
                     "lineHeight": 22,
                   }
                 }
@@ -573,8 +573,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     style={
                       {
                         "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 16,
-                        "fontWeight": "700",
                         "lineHeight": 22,
                       }
                     }
@@ -622,8 +622,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     style={
                       {
                         "color": "#2E6B30",
+                        "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 16,
-                        "fontWeight": "700",
                         "lineHeight": 22,
                       }
                     }
@@ -650,8 +650,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 17,
-                    "fontWeight": "700",
                     "lineHeight": 24,
                   }
                 }
@@ -662,8 +662,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 14,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -674,8 +674,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 14,
-                    "fontWeight": "500",
                     "lineHeight": 20,
                   }
                 }
@@ -686,9 +686,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
                     "fontStyle": "italic",
-                    "fontWeight": "500",
                     "lineHeight": 22,
                   }
                 }
@@ -737,8 +737,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     style={
                       {
                         "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 16,
-                        "fontWeight": "700",
                         "lineHeight": 22,
                       }
                     }
@@ -786,8 +786,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     style={
                       {
                         "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Bold",
                         "fontSize": 16,
-                        "fontWeight": "700",
                         "lineHeight": 22,
                       }
                     }
@@ -846,8 +846,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
             {
               "color": "#2B1810",
               "flexShrink": 1,
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "fontWeight": "700",
               "lineHeight": 24,
             }
           }
@@ -884,8 +884,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -992,8 +992,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -1004,8 +1004,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 13,
-                    "fontWeight": "500",
                     "lineHeight": 18,
                   }
                 }
@@ -1025,8 +1025,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 14,
-                  "fontWeight": "700",
                   "lineHeight": 20,
                 }
               }
@@ -1045,8 +1045,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                   "borderRadius": 18,
                   "borderWidth": 2,
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                   "minHeight": 96,
                   "paddingBottom": 12,
@@ -1097,8 +1097,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -1137,8 +1137,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -1177,8 +1177,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -1217,8 +1217,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -1306,8 +1306,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             {
               "color": "#2B1810",
               "flexShrink": 1,
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "fontWeight": "700",
               "lineHeight": 24,
             }
           }
@@ -1344,8 +1344,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -1452,8 +1452,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -1464,8 +1464,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 13,
-                    "fontWeight": "500",
                     "lineHeight": 18,
                   }
                 }
@@ -1485,8 +1485,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 14,
-                  "fontWeight": "700",
                   "lineHeight": 20,
                 }
               }
@@ -1505,8 +1505,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                   "borderRadius": 18,
                   "borderWidth": 2,
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                   "minHeight": 96,
                   "paddingBottom": 12,
@@ -1557,8 +1557,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -1597,8 +1597,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -1637,8 +1637,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -1677,8 +1677,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -1718,8 +1718,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
               style={
                 {
                   "color": "#FFFFFF",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 19,
-                  "fontWeight": "800",
                   "lineHeight": 24,
                 }
               }
@@ -1732,8 +1732,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             style={
               {
                 "color": "#B3261E",
+                "fontFamily": "WriteLoopSans-SemiBold",
                 "fontSize": 14,
-                "fontWeight": "600",
                 "lineHeight": 20,
               }
             }
@@ -1788,8 +1788,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
             {
               "color": "#2B1810",
               "flexShrink": 1,
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "fontWeight": "700",
               "lineHeight": 24,
             }
           }
@@ -1826,8 +1826,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -1934,8 +1934,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -1946,8 +1946,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 13,
-                    "fontWeight": "500",
                     "lineHeight": 18,
                   }
                 }
@@ -1967,8 +1967,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 14,
-                  "fontWeight": "700",
                   "lineHeight": 20,
                 }
               }
@@ -1987,8 +1987,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                   "borderRadius": 18,
                   "borderWidth": 2,
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                   "minHeight": 96,
                   "paddingBottom": 12,
@@ -2039,8 +2039,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -2079,8 +2079,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -2119,8 +2119,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -2159,8 +2159,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -2200,8 +2200,8 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
               style={
                 {
                   "color": "#FFFFFF",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 19,
-                  "fontWeight": "800",
                   "lineHeight": 24,
                 }
               }
@@ -2291,8 +2291,8 @@ exports[`[spec] 화면 구조 [spec] 불러오는 중 화면 1`] = `
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -2433,8 +2433,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -2490,8 +2490,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
-                "fontWeight": "700",
                 "lineHeight": 24,
               }
             }
@@ -2522,8 +2522,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
               style={
                 {
                   "color": "#A84F00",
+                  "fontFamily": "WriteLoopSans-SemiBold",
                   "fontSize": 14,
-                  "fontWeight": "600",
                   "lineHeight": 20,
                   "textDecorationLine": "underline",
                 }
@@ -2597,8 +2597,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                       style={
                         {
                           "color": "#FFF6E6",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -2629,8 +2629,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                       style={
                         {
                           "color": "#A84F00",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -2660,8 +2660,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                       style={
                         {
                           "color": "#8A6A4F",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -2675,8 +2675,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 13,
-                    "fontWeight": "500",
                     "lineHeight": 18,
                   }
                 }
@@ -2767,8 +2767,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 24,
-                  "fontWeight": "800",
                   "lineHeight": 32,
                 }
               }
@@ -2779,8 +2779,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
               style={
                 {
                   "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 15,
-                  "fontWeight": "500",
                   "lineHeight": 22,
                 }
               }
@@ -2804,8 +2804,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             style={
               {
                 "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
               }
             }
@@ -2816,8 +2816,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
-                "fontWeight": "500",
                 "lineHeight": 24,
               }
             }
@@ -2844,8 +2844,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 14,
-                    "fontWeight": "700",
                     "lineHeight": 20,
                   }
                 }
@@ -2857,8 +2857,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   {
                     "color": "#6B4C36",
                     "flex": 1,
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 14,
-                    "fontWeight": "500",
                     "lineHeight": 20,
                   }
                 }
@@ -2899,8 +2899,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 13,
-                    "fontWeight": "700",
                     "lineHeight": 18,
                   }
                 }
@@ -2911,8 +2911,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -2935,8 +2935,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 13,
-                    "fontWeight": "700",
                     "lineHeight": 18,
                   }
                 }
@@ -2947,8 +2947,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -2969,8 +2969,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -2999,8 +2999,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                   "minHeight": 132,
                   "padding": 0,
@@ -3034,8 +3034,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   style={
                     {
                       "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 13,
-                      "fontWeight": "500",
                       "lineHeight": 18,
                     }
                   }
@@ -3046,8 +3046,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   style={
                     {
                       "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 13,
-                      "fontWeight": "500",
                       "lineHeight": 18,
                     }
                   }
@@ -3096,8 +3096,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -3113,8 +3113,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
               style={
                 {
                   "color": "#B3261E",
+                  "fontFamily": "WriteLoopSans-SemiBold",
                   "fontSize": 14,
-                  "fontWeight": "600",
                   "lineHeight": 20,
                 }
               }
@@ -3145,8 +3145,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 style={
                   {
                     "color": "#9B5C17",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 13,
-                    "fontWeight": "900",
                     "lineHeight": 19,
                     "textDecorationLine": "underline",
                   }
@@ -3189,8 +3189,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -3247,8 +3247,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -3287,8 +3287,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
           style={
             {
               "color": "#FFFFFF",
+              "fontFamily": "WriteLoopSans-ExtraBold",
               "fontSize": 19,
-              "fontWeight": "800",
               "lineHeight": 24,
             }
           }
@@ -3317,8 +3317,8 @@ exports[`[spec] 화면 구조 [spec] 임시저장 실패 배지 1`] = `
     style={
       {
         "color": "#B3261E",
+        "fontFamily": "WriteLoopSans-Bold",
         "fontSize": 13,
-        "fontWeight": "700",
         "lineHeight": 18,
       }
     }
@@ -3329,8 +3329,8 @@ exports[`[spec] 화면 구조 [spec] 임시저장 실패 배지 1`] = `
     style={
       {
         "color": "#76563E",
+        "fontFamily": "WriteLoopSans-Medium",
         "fontSize": 13,
-        "fontWeight": "500",
         "lineHeight": 18,
       }
     }
@@ -3374,8 +3374,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
           {
             "color": "#2B1810",
             "flexShrink": 1,
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 18,
-            "fontWeight": "700",
             "lineHeight": 24,
           }
         }
@@ -3412,8 +3412,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -3514,8 +3514,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 24,
-                  "fontWeight": "800",
                   "lineHeight": 32,
                 }
               }
@@ -3535,8 +3535,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -3559,8 +3559,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                 }
               }
@@ -3580,8 +3580,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -3614,8 +3614,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 14,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3623,7 +3623,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 <Text
                   style={
                     {
-                      "fontWeight": "700",
+                      "fontFamily": "WriteLoopSans-Bold",
                     }
                   }
                 >
@@ -3633,7 +3633,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                   style={
                     {
                       "color": "#6B4C36",
-                      "fontWeight": "500",
+                      "fontFamily": "WriteLoopSans-Medium",
                     }
                   }
                 >
@@ -3658,8 +3658,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 14,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3667,7 +3667,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 <Text
                   style={
                     {
-                      "fontWeight": "700",
+                      "fontFamily": "WriteLoopSans-Bold",
                     }
                   }
                 >
@@ -3677,7 +3677,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                   style={
                     {
                       "color": "#6B4C36",
-                      "fontWeight": "500",
+                      "fontFamily": "WriteLoopSans-Medium",
                     }
                   }
                 >
@@ -3702,8 +3702,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 14,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3711,7 +3711,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 <Text
                   style={
                     {
-                      "fontWeight": "700",
+                      "fontFamily": "WriteLoopSans-Bold",
                     }
                   }
                 >
@@ -3732,8 +3732,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -3766,8 +3766,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 14,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3775,7 +3775,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 <Text
                   style={
                     {
-                      "fontWeight": "700",
+                      "fontFamily": "WriteLoopSans-Bold",
                     }
                   }
                 >
@@ -3785,7 +3785,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                   style={
                     {
                       "color": "#6B4C36",
-                      "fontWeight": "500",
+                      "fontFamily": "WriteLoopSans-Medium",
                     }
                   }
                 >
@@ -3810,8 +3810,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 14,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3819,7 +3819,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 <Text
                   style={
                     {
-                      "fontWeight": "700",
+                      "fontFamily": "WriteLoopSans-Bold",
                     }
                   }
                 >
@@ -3829,7 +3829,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                   style={
                     {
                       "color": "#6B4C36",
-                      "fontWeight": "500",
+                      "fontFamily": "WriteLoopSans-Medium",
                     }
                   }
                 >
@@ -3878,8 +3878,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
           {
             "color": "#2B1810",
             "flexShrink": 1,
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 18,
-            "fontWeight": "700",
             "lineHeight": 24,
           }
         }
@@ -3916,8 +3916,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -4018,8 +4018,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 24,
-                  "fontWeight": "800",
                   "lineHeight": 32,
                 }
               }
@@ -4039,8 +4039,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -4063,8 +4063,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                 }
               }
@@ -4077,8 +4077,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
           style={
             {
               "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 15,
-              "fontWeight": "500",
               "lineHeight": 22,
             }
           }
@@ -4124,8 +4124,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
           {
             "color": "#2B1810",
             "flexShrink": 1,
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 18,
-            "fontWeight": "700",
             "lineHeight": 24,
           }
         }
@@ -4162,8 +4162,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -4264,8 +4264,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 24,
-                  "fontWeight": "800",
                   "lineHeight": 32,
                 }
               }
@@ -4276,8 +4276,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
               style={
                 {
                   "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 15,
-                  "fontWeight": "500",
                   "lineHeight": 22,
                 }
               }
@@ -4297,8 +4297,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -4321,8 +4321,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                 }
               }
@@ -4335,8 +4335,8 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
           style={
             {
               "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 15,
-              "fontWeight": "500",
               "lineHeight": 22,
             }
           }
@@ -4453,8 +4453,8 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 주 버튼 1`] =
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "fontWeight": "700",
               "lineHeight": 24,
             }
           }
@@ -4465,8 +4465,8 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 주 버튼 1`] =
           style={
             {
               "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
-              "fontWeight": "500",
               "lineHeight": 20,
             }
           }
@@ -4588,8 +4588,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -4645,8 +4645,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
-                "fontWeight": "700",
                 "lineHeight": 24,
               }
             }
@@ -4677,8 +4677,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
               style={
                 {
                   "color": "#A84F00",
+                  "fontFamily": "WriteLoopSans-SemiBold",
                   "fontSize": 14,
-                  "fontWeight": "600",
                   "lineHeight": 20,
                   "textDecorationLine": "underline",
                 }
@@ -4752,8 +4752,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                       style={
                         {
                           "color": "#FFF6E6",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -4784,8 +4784,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                       style={
                         {
                           "color": "#A84F00",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -4815,8 +4815,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                       style={
                         {
                           "color": "#8A6A4F",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -4830,8 +4830,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 13,
-                    "fontWeight": "500",
                     "lineHeight": 18,
                   }
                 }
@@ -4922,8 +4922,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 24,
-                  "fontWeight": "800",
                   "lineHeight": 32,
                 }
               }
@@ -4934,8 +4934,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
               style={
                 {
                   "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 15,
-                  "fontWeight": "500",
                   "lineHeight": 22,
                 }
               }
@@ -4959,8 +4959,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             style={
               {
                 "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
               }
             }
@@ -4971,8 +4971,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
-                "fontWeight": "500",
                 "lineHeight": 24,
               }
             }
@@ -4999,8 +4999,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 14,
-                    "fontWeight": "700",
                     "lineHeight": 20,
                   }
                 }
@@ -5012,8 +5012,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                   {
                     "color": "#6B4C36",
                     "flex": 1,
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 14,
-                    "fontWeight": "500",
                     "lineHeight": 20,
                   }
                 }
@@ -5034,8 +5034,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -5064,8 +5064,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                   "minHeight": 132,
                   "padding": 0,
@@ -5099,8 +5099,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                   style={
                     {
                       "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 13,
-                      "fontWeight": "500",
                       "lineHeight": 18,
                     }
                   }
@@ -5149,8 +5149,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -5193,8 +5193,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -5251,8 +5251,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -5291,8 +5291,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
           style={
             {
               "color": "#FFFFFF",
+              "fontFamily": "WriteLoopSans-ExtraBold",
               "fontSize": 19,
-              "fontWeight": "800",
               "lineHeight": 24,
             }
           }
@@ -5380,8 +5380,8 @@ exports[`[spec] 화면 구조 [spec] 질문을 찾지 못한 화면 1`] = `
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -5438,8 +5438,8 @@ exports[`[spec] 화면 구조 [spec] 질문을 찾지 못한 화면 1`] = `
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -5450,8 +5450,8 @@ exports[`[spec] 화면 구조 [spec] 질문을 찾지 못한 화면 1`] = `
             style={
               {
                 "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 15,
-                "fontWeight": "500",
                 "lineHeight": 22,
               }
             }
@@ -5488,8 +5488,8 @@ exports[`[spec] 화면 구조 [spec] 질문을 찾지 못한 화면 1`] = `
               style={
                 {
                   "color": "#FFFFFF",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 19,
-                  "fontWeight": "800",
                   "lineHeight": 24,
                 }
               }
@@ -5537,8 +5537,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
           {
             "color": "#2B1810",
             "flexShrink": 1,
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 18,
-            "fontWeight": "700",
             "lineHeight": 24,
           }
         }
@@ -5575,8 +5575,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -5611,8 +5611,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
             style={
               {
                 "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
               }
             }
@@ -5623,8 +5623,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
-                "fontWeight": "500",
                 "lineHeight": 24,
               }
             }
@@ -5656,8 +5656,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               style={
                 {
                   "color": "#2E6B30",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 13,
-                  "fontWeight": "700",
                   "lineHeight": 18,
                 }
               }
@@ -5668,8 +5668,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                 }
               }
@@ -5694,8 +5694,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 17,
-                  "fontWeight": "700",
                   "lineHeight": 24,
                 }
               }
@@ -5724,8 +5724,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                   style={
                     {
                       "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Bold",
                       "fontSize": 13,
-                      "fontWeight": "700",
                       "lineHeight": 18,
                     }
                   }
@@ -5736,8 +5736,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 16,
-                      "fontWeight": "500",
                       "lineHeight": 24,
                     }
                   }
@@ -5762,8 +5762,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                   style={
                     {
                       "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Bold",
                       "fontSize": 13,
-                      "fontWeight": "700",
                       "lineHeight": 18,
                     }
                   }
@@ -5774,8 +5774,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 16,
-                      "fontWeight": "500",
                       "lineHeight": 24,
                     }
                   }
@@ -5798,8 +5798,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                 style={
                   {
                     "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 13,
-                    "fontWeight": "700",
                     "lineHeight": 18,
                   }
                 }
@@ -5810,8 +5810,8 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -5902,8 +5902,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -5959,8 +5959,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
-                "fontWeight": "700",
                 "lineHeight": 24,
               }
             }
@@ -5991,8 +5991,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
               style={
                 {
                   "color": "#A84F00",
+                  "fontFamily": "WriteLoopSans-SemiBold",
                   "fontSize": 14,
-                  "fontWeight": "600",
                   "lineHeight": 20,
                   "textDecorationLine": "underline",
                 }
@@ -6046,8 +6046,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                       style={
                         {
                           "color": "#A84F00",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -6077,8 +6077,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                       style={
                         {
                           "color": "#8A6A4F",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -6092,8 +6092,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 13,
-                    "fontWeight": "500",
                     "lineHeight": 18,
                   }
                 }
@@ -6184,8 +6184,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 24,
-                  "fontWeight": "800",
                   "lineHeight": 32,
                 }
               }
@@ -6208,8 +6208,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 13,
-                    "fontWeight": "700",
                     "lineHeight": 18,
                   }
                 }
@@ -6220,8 +6220,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -6233,8 +6233,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
               style={
                 {
                   "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 13,
-                  "fontWeight": "500",
                   "lineHeight": 18,
                 }
               }
@@ -6254,8 +6254,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -6284,8 +6284,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                   "minHeight": 132,
                   "padding": 0,
@@ -6319,8 +6319,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                   style={
                     {
                       "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 13,
-                      "fontWeight": "500",
                       "lineHeight": 18,
                     }
                   }
@@ -6369,8 +6369,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -6413,8 +6413,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -6471,8 +6471,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -6511,8 +6511,8 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
           style={
             {
               "color": "#FFFFFF",
+              "fontFamily": "WriteLoopSans-ExtraBold",
               "fontSize": 19,
-              "fontWeight": "800",
               "lineHeight": 24,
             }
           }
@@ -6600,8 +6600,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -6657,8 +6657,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
-                "fontWeight": "700",
                 "lineHeight": 24,
               }
             }
@@ -6669,8 +6669,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             style={
               {
                 "color": "#76563E",
+                "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 13,
-                "fontWeight": "500",
                 "lineHeight": 18,
               }
             }
@@ -6701,8 +6701,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
               style={
                 {
                   "color": "#A84F00",
+                  "fontFamily": "WriteLoopSans-SemiBold",
                   "fontSize": 14,
-                  "fontWeight": "600",
                   "lineHeight": 20,
                   "textDecorationLine": "underline",
                 }
@@ -6756,8 +6756,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                       style={
                         {
                           "color": "#A84F00",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -6787,8 +6787,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                       style={
                         {
                           "color": "#8A6A4F",
+                          "fontFamily": "WriteLoopSans-Bold",
                           "fontSize": 12,
-                          "fontWeight": "700",
                           "lineHeight": 18,
                         }
                       }
@@ -6802,8 +6802,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 13,
-                    "fontWeight": "500",
                     "lineHeight": 18,
                   }
                 }
@@ -6830,8 +6830,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -6842,8 +6842,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             style={
               {
                 "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 13,
-                "fontWeight": "500",
                 "lineHeight": 18,
               }
             }
@@ -6861,8 +6861,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
               style={
                 {
                   "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-SemiBold",
                   "fontSize": 14,
-                  "fontWeight": "600",
                   "lineHeight": 20,
                 }
               }
@@ -6922,8 +6922,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                     style={
                       {
                         "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-SemiBold",
                         "fontSize": 14,
-                        "fontWeight": "600",
                         "lineHeight": 20,
                       }
                     }
@@ -6976,8 +6976,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                     style={
                       {
                         "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-SemiBold",
                         "fontSize": 14,
-                        "fontWeight": "600",
                         "lineHeight": 20,
                       }
                     }
@@ -7070,8 +7070,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 24,
-                  "fontWeight": "800",
                   "lineHeight": 32,
                 }
               }
@@ -7094,8 +7094,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 13,
-                    "fontWeight": "700",
                     "lineHeight": 18,
                   }
                 }
@@ -7106,8 +7106,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
-                    "fontWeight": "500",
                     "lineHeight": 24,
                   }
                 }
@@ -7128,8 +7128,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 14,
-                "fontWeight": "700",
                 "lineHeight": 20,
               }
             }
@@ -7158,8 +7158,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
               style={
                 {
                   "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
-                  "fontWeight": "500",
                   "lineHeight": 24,
                   "minHeight": 132,
                   "padding": 0,
@@ -7193,8 +7193,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                   style={
                     {
                       "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 13,
-                      "fontWeight": "500",
                       "lineHeight": 18,
                     }
                   }
@@ -7243,8 +7243,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-SemiBold",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "lineHeight": 20,
                     }
                   }
@@ -7287,8 +7287,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 16,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -7345,8 +7345,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -7385,8 +7385,8 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
           style={
             {
               "color": "#FFFFFF",
+              "fontFamily": "WriteLoopSans-ExtraBold",
               "fontSize": 19,
-              "fontWeight": "800",
               "lineHeight": 24,
             }
           }

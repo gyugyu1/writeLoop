@@ -954,7 +954,7 @@ describe("[spec] 탭 줄", () => {
     const row = tabTexts[0].parent!.parent!;
     expect(row.children.map((child) => (child as TestInstance).children.map((text) => (text as TestInstance).children.join("")).join(""))).toEqual(labels);
 
-    expect(tabTexts[0]).toHaveStyle({ color: "#2B1810", fontWeight: "800" });
+    expect(tabTexts[0]).toHaveStyle({ color: "#2B1810", fontFamily: "WriteLoopSans-ExtraBold" });
     expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#EAD8BB" });
     expect(screen.getByRole("tab", { name: "영어 답변" })).toBeSelected();
     for (const [index, text] of tabTexts.slice(1).entries()) {
@@ -1653,7 +1653,7 @@ describe("[spec] 저장 표현 탭", () => {
     expect(filterChipLabel).toHaveStyle({ color: "#2B1810" });
     expect(filterChipLabel.parent).toHaveStyle({ backgroundColor: "#EAD8BB", borderColor: "#3D1B0F" });
     // 카드의 같은 태그 칩도 선택 모양이다.
-    expect(screen.getAllByText("동사 표현")[1]).toHaveStyle({ color: "#2B1810", fontWeight: "800" });
+    expect(screen.getAllByText("동사 표현")[1]).toHaveStyle({ color: "#2B1810", fontFamily: "WriteLoopSans-ExtraBold" });
     expect(screen.getByText(TAG_PRACTICE_TEXT)).toBeOnTheScreen();
 
     await pressText("동사 표현", 0);
@@ -1765,10 +1765,10 @@ describe("[spec] 저장 표현 탭", () => {
 
     // 대소문자를 가리지 않고 예문 안의 표현을 굵게 보인다.
     const highlight = screen.getByText("On the way to");
-    expect(highlight).toHaveStyle({ fontWeight: "800", color: "#2B1810" });
+    expect(highlight).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold", color: "#2B1810" });
     expect(screen.getByText("On the way to work, I listen to music.")).toHaveStyle({ fontSize: 14, color: "#6B4C36" });
-    expect(screen.getByText("feel refreshed")).toHaveStyle({ fontWeight: "800" });
-    expect(screen.getByText("By the way")).toHaveStyle({ fontWeight: "800" });
+    expect(screen.getByText("feel refreshed")).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold" });
+    expect(screen.getByText("By the way")).toHaveStyle({ fontFamily: "WriteLoopSans-ExtraBold" });
     // 표현이 없는 예문은 강조 없이 그대로.
     expect(screen.getByText("I usually get up at six.")).toHaveStyle({ fontSize: 14 });
 

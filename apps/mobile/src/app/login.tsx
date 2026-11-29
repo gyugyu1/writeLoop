@@ -22,6 +22,7 @@ import { resolvePostLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
 import type { SocialProvider } from "@/lib/types";
 import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type SocialButtonConfig = {
   provider: SocialProvider;
@@ -611,7 +612,7 @@ const styles = StyleSheet.create({
     ...type.title,
     fontSize: 20,
     lineHeight: 26,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: colors.ink,
     textAlign: "center"
   },
@@ -724,7 +725,7 @@ const styles = StyleSheet.create({
   },
   socialButtonText: {
     fontSize: 16,
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   },
   appleButtonWrap: {
     height: 58,
@@ -749,7 +750,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingTop: 2
   },
-  signupHint: { ...type.label, fontWeight: "500", color: colors.inkSoft },
+  signupHint: { ...type.label, fontFamily: fontFamilyFor("500"), color: colors.inkSoft },
   signupLink: authStyles.textLink,
   legalLinksRow: {
     flexDirection: "row",

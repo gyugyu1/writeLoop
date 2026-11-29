@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { filterSuggestedRefinementExpressions } from "@/lib/refinement-recommendations";
 import type { FeedbackCoachMove, VisibleFeedbackSnapshot } from "@/lib/types";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 그때 화면에 보였던 피드백(스냅샷)을 다시 그린다. 기록 화면과 다시쓰기 화면의 "이전 피드백"이 함께 쓴다.
 // 다시 쓰는 중(hideLanguageFixAnswers)에는 문장 교정 미션의 고친 표현과 고친 문장을 눌러야 보이게 가린다. 기록 화면은 다 보인다.
@@ -327,7 +328,7 @@ const styles = StyleSheet.create({
   strengthTitle: {
     ...type.caption,
     color: colors.added,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   coachCard: {
     gap: space.md,
@@ -366,7 +367,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 14,
     color: colors.panel,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   readyCopy: {
     flex: 1,
@@ -375,7 +376,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     ...type.caption,
     color: colors.inkSoft,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   title: {
     ...type.title,
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
   focusText: {
     ...type.body,
     color: colors.ink,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   body: {
     ...type.body,
@@ -420,7 +421,7 @@ const styles = StyleSheet.create({
   swapLabel: {
     ...type.caption,
     color: colors.inkSoft,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   correctionList: {
     gap: space.sm
@@ -437,12 +438,12 @@ const styles = StyleSheet.create({
   correctionLabel: {
     ...type.caption,
     color: colors.inkSoft,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   correctionSwap: {
     ...type.body,
     color: colors.ink,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   correctionReason: {
     ...type.caption,
@@ -506,7 +507,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: colors.ink,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   expressionMeaning: {
     ...type.caption,
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
     ...type.label,
     fontSize: 15,
     color: colors.ink,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   modelAnswerBody: {
     gap: space.sm

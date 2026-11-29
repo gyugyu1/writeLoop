@@ -139,7 +139,7 @@ const REWRITE_OVERLAY_NAME =
   "다시 쓴 답변을 읽고 있어요. 이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요.";
 // 모양(도장 카드 공통 값): 지운 부분과 고친 부분, 이번 미션 교정·덤 교정의 이름 색, 저장한 칩 테두리, 막힌 주 버튼
 const REMOVED_LOOK = { color: "#B3261E", backgroundColor: "#FFE2C2", textDecorationLine: "line-through" } as const;
-const ADDED_LOOK = { color: "#2E6B30", backgroundColor: "#E3F0DD", fontWeight: "700" } as const;
+const ADDED_LOOK = { color: "#2E6B30", backgroundColor: "#E3F0DD", fontFamily: "WriteLoopSans-Bold" } as const;
 const FOCUS_BADGE_COLOR = "#A84F00";
 const OTHER_BADGE_COLOR = "#6B4C36";
 const SAVED_CHIP_LOOK = { borderColor: "#2E6B30" };
@@ -782,7 +782,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
 
     const headers = screen.getAllByRole("header");
     expect(headers.map((header) => header.props.children)).toEqual([SCREEN_TITLE, "이유를 한 문장 더해 보세요"]);
-    expect(screen.getByText("이유를 한 문장 더해 보세요")).toHaveStyle({ fontSize: 24, fontWeight: "800" });
+    expect(screen.getByText("이유를 한 문장 더해 보세요")).toHaveStyle({ fontSize: 24, fontFamily: "WriteLoopSans-ExtraBold" });
   });
 
   it("[spec] 목표 칸 문구가 있으면 제목은 그 문구, 문장 틀이 없으면 그 칸의 문장 틀과 뜻을 쓴다", async () => {

@@ -1514,10 +1514,8 @@
       "price": null,
       "slot": "shoes",
       "draw": {
-        "attach": "bone",
-        "bone": "foot_l",
-        "mirror": "foot_r",
-        "body": 2,
+        "attach": "skin",
+        "body": 3,
         "hide": [
           "shoe_canvas_l",
           "shoe_canvas_r",

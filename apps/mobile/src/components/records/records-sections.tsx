@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import type { ComponentProps, ReactNode } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -11,16 +12,20 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { SymbolView } from "expo-symbols";
+import MascotBubble from "@/components/loop-card/mascot-bubble";
+import PillButton from "@/components/loop-card/pill-button";
+import StampRow from "@/components/loop-card/stamp-row";
 import MobileNavBar from "@/components/mobile-nav-bar";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishTime } from "@/lib/now-in-english";
+import { colors } from "@/theme/loop-card";
 import {
   INITIAL_VISIBLE_DATE_GROUPS,
   CALENDAR_WEEKDAY_LABELS,
+  buildSessionStampSlots,
   getLatestAttempt,
   formatHistoryDateHeading,
-  getAttemptLabel,
   formatSavedExpressionDate,
   formatSavedExpressionTagLabel,
   getVisibleSavedExpressionTags,
@@ -30,6 +35,15 @@ import {
 } from "./records-helpers";
 import type { RecordsScreenValues } from "./records-screen-values";
 import { styles } from "./records-styles";
+
+type SymbolName = ComponentProps<typeof SymbolView>["name"];
+
+const CHEVRON_DOWN: SymbolName = { ios: "chevron.down", android: "expand_more", web: "expand_more" };
+const CHEVRON_UP: SymbolName = { ios: "chevron.up", android: "expand_less", web: "expand_less" };
+const CHEVRON_LEFT: SymbolName = { ios: "chevron.left", android: "chevron_left", web: "chevron_left" };
+const CHEVRON_RIGHT: SymbolName = { ios: "chevron.right", android: "chevron_right", web: "chevron_right" };
+const CALENDAR_ICON: SymbolName = { ios: "calendar", android: "calendar_month", web: "calendar_month" };
+const PENCIL_ICON: SymbolName = { ios: "square.and.pencil", android: "edit", web: "edit" };
 
 type RecordsProfileCardProps = Pick<
   RecordsScreenValues,
@@ -146,13 +160,93 @@ function renderSavedExpressionExample(exampleEn?: string | null, expression?: st
   );
 }
 
+// 탭 안 머리: 칸 이름과 개수, 오른쪽 알약 버튼(있으면)
+function SectionHeader({
+  title,
+  meta,
+  actionLabel,
+  actionIcon,
+  onAction
+}: {
+  title: string;
+  meta?: string;
+  actionLabel?: string;
+  actionIcon?: SymbolName;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <View style={styles.sectionHeaderRow}>
+        <View style={styles.sectionHeaderCopy}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {title}
+          </Text>
+          {meta ? <Text style={styles.sectionMeta}>{meta}</Text> : null}
+        </View>
+        {actionLabel && onAction ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel}
+            style={({ pressed }) => [styles.calendarOpenButton, pressed && styles.pressed]}
+            onPress={onAction}
+          >
+            {actionIcon ? <SymbolView name={actionIcon} size={16} weight="semibold" tintColor={colors.ink} /> : null}
+            <Text style={styles.calendarOpenButtonText}>{actionLabel}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+// 불러오는 중 판
+function LoadingPanel({ title }: { title: string }) {
+  return (
+    <View style={styles.emptyCard}>
+      <ActivityIndicator color={colors.accent} importantForAccessibility="no" accessibilityElementsHidden />
+      <View style={styles.emptyCopy}>
+        <Text style={styles.emptyTitle}>{title}</Text>
+        <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
+      </View>
+    </View>
+  );
+}
+
+// 라룹이가 건네는 빈 화면 안내. 할 일이 있으면 그 아래 주 버튼 하나
+function MascotEmpty({
+  title,
+  body,
+  actionLabel,
+  onAction,
+  children
+}: {
+  title: string;
+  body: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.mascotEmpty}>
+      <MascotBubble>
+        <Text style={styles.emptyTitle}>{title}</Text>
+        <Text style={styles.emptyBody}>{body}</Text>
+      </MascotBubble>
+      {actionLabel && onAction ? (
+        <PillButton label={actionLabel} variant="primary" size="large" onPress={onAction} />
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
 // 세션 확인 중 표시
 export function RecordsLoadingState() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <View style={styles.screen}>
         <View style={styles.loadingState}>
-          <ActivityIndicator color="#E38B12" />
+          <ActivityIndicator color={colors.accent} />
         </View>
         <MobileNavBar activeTab="records" />
       </View>
@@ -160,28 +254,22 @@ export function RecordsLoadingState() {
   );
 }
 
-// 로그인 안내 카드
+// 로그인 안내: 라룹이 말풍선과 로그인 버튼
 export function RecordsLoginCard({ activeTab }: Pick<RecordsScreenValues, "activeTab">) {
   // 로그인 뒤 누른 탭으로 돌아온다. 작문 기록 탭은 탭 없는 주소(기본 탭)로 돌아온다.
   const redirectTo = activeTab === "history" ? "/records" : `/records?tab=${activeTab}`;
 
   return (
-    <View style={styles.emptyCard}>
-      <Text style={styles.emptyTitle}>로그인이 필요해요</Text>
-      <Text style={styles.emptyBody}>
-        작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요.
-      </Text>
-      <Pressable
-        style={styles.primaryButton}
-        onPress={() => router.push(buildLoginHref(redirectTo))}
-      >
-        <Text style={styles.primaryButtonText}>로그인 하기</Text>
-      </Pressable>
-    </View>
+    <MascotEmpty
+      title="로그인이 필요해요"
+      body="작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요."
+      actionLabel="로그인 하기"
+      onAction={() => router.push(buildLoginHref(redirectTo))}
+    />
   );
 }
 
-// 프로필 카드: 이름, 연속·질문·문장 수, 일기 쓰기
+// 프로필 판: 이름, 연속 학습·질문·문장 수, 일기 쓰기
 export function RecordsProfileCard({
   currentUser,
   history,
@@ -191,17 +279,25 @@ export function RecordsProfileCard({
     <>
       {currentUser ? (
         <View style={styles.profileCard}>
-          <Text style={styles.name}>{currentUser.displayName}</Text>
-          <Text style={styles.email}>{currentUser.email}</Text>
+          <View style={styles.profileIdentity}>
+            <Text style={styles.name} numberOfLines={1}>
+              {currentUser.displayName}
+            </Text>
+            <Text style={styles.email} numberOfLines={1}>
+              {currentUser.email}
+            </Text>
+          </View>
           <View style={styles.metricRow}>
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>{todayStatus?.streakDays ?? 0}</Text>
-              <Text style={styles.metricLabel}>연속 루프</Text>
+              <Text style={styles.metricLabel}>연속 학습</Text>
             </View>
+            <View style={styles.metricDivider} />
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>{todayStatus?.totalAnswerSessions ?? history.length}</Text>
               <Text style={styles.metricLabel}>질문 기록</Text>
             </View>
+            <View style={styles.metricDivider} />
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>
                 {(todayStatus?.totalWrittenSentences ?? 0).toLocaleString("ko-KR")}
@@ -210,9 +306,15 @@ export function RecordsProfileCard({
             </View>
           </View>
 
-          <Pressable style={styles.diaryShortcutButton} onPress={() => router.push("/diary/write" as never)}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="오늘 일기 쓰기"
+            style={({ pressed }) => [styles.diaryShortcutButton, pressed && styles.pressed]}
+            onPress={() => router.push("/diary/write" as never)}
+          >
+            <SymbolView name={PENCIL_ICON} size={18} weight="semibold" tintColor={colors.ink} />
             <Text style={styles.diaryShortcutButtonText}>오늘 일기 쓰기</Text>
-            <Text style={styles.diaryShortcutButtonArrow}>{">"}</Text>
+            <SymbolView name={CHEVRON_RIGHT} size={16} weight="bold" tintColor={colors.inkSoft} />
           </Pressable>
         </View>
       ) : null}
@@ -220,78 +322,63 @@ export function RecordsProfileCard({
   );
 }
 
-// 탭 줄: 영어 답변, 영어조각, 일기, 저장 표현
+const CONTENT_TABS: { key: RecordsContentTabRowProps["activeTab"]; label: string }[] = [
+  { key: "history", label: "영어 답변" },
+  { key: "now", label: "영어조각" },
+  { key: "diary", label: "일기" },
+  { key: "expressions", label: "저장 표현" }
+];
+
+// 탭 줄: 영어 답변, 영어조각, 일기, 저장 표현. 알약 안에 나눈 칸으로, 고른 칸은 가라앉은 크림
 export function RecordsContentTabRow({
   activeTab,
   setActiveTab
 }: RecordsContentTabRowProps) {
   return (
-    <View style={styles.contentTabRow}>
-      <Pressable
-        style={[
-          styles.contentTabButton,
-          activeTab === "history" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("history")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "history" && styles.contentTabButtonTextActive
-          ]}
-        >
-          영어 답변
-        </Text>
-      </Pressable>
-      <Pressable
-        style={[
-          styles.contentTabButton,
-          activeTab === "now" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("now")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "now" && styles.contentTabButtonTextActive
-          ]}
-        >
-          영어조각
-        </Text>
-      </Pressable>
-      <Pressable
-        style={[
-          styles.contentTabButton,
-          activeTab === "diary" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("diary")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "diary" && styles.contentTabButtonTextActive
-          ]}
-        >
-          일기
-        </Text>
-      </Pressable>
-      <Pressable
-        style={[
-          styles.contentTabButton,
-          activeTab === "expressions" && styles.contentTabButtonActive
-        ]}
-        onPress={() => setActiveTab("expressions")}
-      >
-        <Text
-          style={[
-            styles.contentTabButtonText,
-            activeTab === "expressions" && styles.contentTabButtonTextActive
-          ]}
-        >
-          저장 표현
-        </Text>
-      </Pressable>
+    <View style={styles.contentTabRow} accessibilityRole="tablist">
+      {CONTENT_TABS.map((tab) => {
+        const isActive = activeTab === tab.key;
+        return (
+          <Pressable
+            key={tab.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+            style={[styles.contentTabButton, isActive && styles.contentTabButtonActive]}
+            onPress={() => setActiveTab(tab.key)}
+          >
+            <Text
+              numberOfLines={1}
+              style={[styles.contentTabButtonText, isActive && styles.contentTabButtonTextActive]}
+            >
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
+  );
+}
+
+// 더 보기 알약(전체 보기, 이전 기록 더 보기)
+function MoreButton({
+  label,
+  onPress,
+  busy
+}: {
+  label: string;
+  onPress: () => void;
+  busy?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={busy === undefined ? undefined : { disabled: busy, busy }}
+      disabled={busy}
+      style={({ pressed }) => [styles.showMoreButton, busy && styles.showMoreButtonBusy, pressed && styles.pressed]}
+      onPress={onPress}
+    >
+      <Text style={styles.showMoreButtonText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -318,48 +405,37 @@ export function RecordsHistoryTab({
 }: RecordsHistoryTabProps) {
   return (
     <View style={styles.historyBoard} onLayout={handleHistoryBoardLayout}>
-      <View style={styles.sectionHeader}>
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionHeaderCopy}>
-            <Text style={styles.sectionTitle}>날짜별 기록</Text>
-            <Text style={styles.sectionMeta}>
-              {todayStatus?.totalAnswerSessions ?? history.length}개의 질문
-            </Text>
-          </View>
-          <Pressable style={styles.calendarOpenButton} onPress={handleOpenCalendar}>
-            <Text style={styles.calendarOpenButtonText}>달력</Text>
-          </Pressable>
-        </View>
-      </View>
+      <SectionHeader
+        title="날짜별 기록"
+        meta={`${todayStatus?.totalAnswerSessions ?? history.length}개의 질문`}
+        actionLabel="달력"
+        actionIcon={CALENDAR_ICON}
+        onAction={handleOpenCalendar}
+      />
 
       {isHistoryLoading ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>작문 기록을 불러오고 있어요</Text>
-          <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
-        </View>
+        <LoadingPanel title="작문 기록을 불러오고 있어요" />
       ) : groupedHistoryEntries.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>아직 기록이 없어요</Text>
-          <Text style={styles.emptyBody}>오늘의 질문으로 첫 작문을 시작해 보세요.</Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.replace("/")}>
-            <Text style={styles.primaryButtonText}>홈으로 가기</Text>
-          </Pressable>
-        </View>
+        <MascotEmpty
+          title="아직 기록이 없어요"
+          body="오늘의 질문으로 첫 작문을 시작해 보세요."
+          actionLabel="홈으로 가기"
+          onAction={() => router.replace("/")}
+        />
       ) : (
         <View style={styles.dateFeed} onLayout={handleDateFeedLayout}>
-          {visibleGroupedHistoryEntries.map(({ dateKey, sessions }, groupIndex) => {
+          {visibleGroupedHistoryEntries.map(({ dateKey, sessions }) => {
             const isOpen = openDates[dateKey] ?? false;
 
             return (
               <View
                 key={dateKey}
                 onLayout={(event) => handleDateGroupLayout(dateKey, event)}
-                style={[
-                  styles.dateGroup,
-                  groupIndex > 0 && styles.dateGroupSeparated
-                ]}
+                style={styles.dateGroup}
               >
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isOpen }}
                   style={styles.dateHeading}
                   onPress={() =>
                     setOpenDates((current) => ({
@@ -372,21 +448,27 @@ export function RecordsHistoryTab({
                     <Text style={styles.dateTitle}>{formatHistoryDateHeading(dateKey)}</Text>
                     <Text style={styles.dateMeta}>{`${sessions.length}개 질문`}</Text>
                   </View>
-                  <Text style={styles.dateToggle}>{isOpen ? "-" : "+"}</Text>
+                  <SymbolView
+                    name={isOpen ? CHEVRON_UP : CHEVRON_DOWN}
+                    size={18}
+                    weight="bold"
+                    tintColor={colors.ink}
+                  />
                 </Pressable>
 
                 {isOpen ? (
                   <View style={styles.questionStack}>
-                    {sessions.map((session, sessionIndex) => {
+                    {sessions.map((session) => {
                       const latestAttempt = getLatestAttempt(session);
+                      const stampSlots = buildSessionStampSlots(session);
 
                       return (
                         <Pressable
                           key={session.sessionId}
+                          accessibilityRole={latestAttempt ? "button" : undefined}
+                          accessibilityHint={latestAttempt ? "이 질문에 쓴 답과 피드백을 봐요" : undefined}
                           style={({ pressed }) => [
                             styles.questionCard,
-                            sessionIndex > 0 && styles.questionCardSeparated,
-                            latestAttempt && styles.questionCardInteractive,
                             pressed && latestAttempt && styles.questionCardPressed
                           ]}
                           disabled={!latestAttempt}
@@ -403,17 +485,15 @@ export function RecordsHistoryTab({
                                 {getDifficultyLabel(session.difficulty)}
                               </Text>
                             </View>
-                            {latestAttempt ? (
-                              <View style={styles.neutralChip}>
-                                <Text style={styles.neutralChipText}>
-                                  {getAttemptLabel(latestAttempt.attemptType)}
-                                </Text>
-                              </View>
-                            ) : null}
                           </View>
 
                           <Text style={styles.questionEn}>{session.questionEn}</Text>
                           <Text style={styles.questionKo}>{session.questionKo}</Text>
+                          {stampSlots.length > 0 ? (
+                            <View style={styles.cardStamps}>
+                              <StampRow slots={stampSlots} />
+                            </View>
+                          ) : null}
                         </Pressable>
                       );
                     })}
@@ -426,29 +506,21 @@ export function RecordsHistoryTab({
       )}
 
       {groupedHistoryEntries.length > INITIAL_VISIBLE_DATE_GROUPS ? (
-        <Pressable
-          style={styles.showMoreButton}
-          onPress={() => setShowAllDateGroups((current) => !current)}
-        >
-          <Text style={styles.showMoreButtonText}>
-            {showAllDateGroups
+        <MoreButton
+          label={
+            showAllDateGroups
               ? "최근 기록만 보기"
-              : `전체 보기${hiddenDateGroupCount > 0 ? ` (${hiddenDateGroupCount}일 더)` : ""}`}
-          </Text>
-        </Pressable>
+              : `전체 보기${hiddenDateGroupCount > 0 ? ` (${hiddenDateGroupCount}일 더)` : ""}`
+          }
+          onPress={() => setShowAllDateGroups((current) => !current)}
+        />
       ) : null}
       {hasMoreHistory ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isLoadingMoreHistory, busy: isLoadingMoreHistory }}
-          disabled={isLoadingMoreHistory}
-          style={styles.showMoreButton}
+        <MoreButton
+          label={isLoadingMoreHistory ? "불러오는 중" : "이전 기록 더 보기"}
+          busy={isLoadingMoreHistory}
           onPress={() => void loadMoreHistory()}
-        >
-          <Text style={styles.showMoreButtonText}>
-            {isLoadingMoreHistory ? "불러오는 중" : "이전 기록 더 보기"}
-          </Text>
-        </Pressable>
+        />
       ) : null}
     </View>
   );
@@ -458,33 +530,16 @@ export function RecordsHistoryTab({
 export function RecordsDiaryTab() {
   return (
     <View style={styles.historyBoard}>
-      <View style={styles.sectionHeader}>
-        <View style={styles.sectionHeaderCopy}>
-          <Text style={styles.sectionTitle}>영어일기 기록</Text>
-          <Text style={styles.sectionMeta}>일기는 날짜별 달력에서 이어서 볼 수 있어요.</Text>
-        </View>
-      </View>
+      <SectionHeader title="영어일기 기록" meta="일기는 날짜별 달력에서 이어서 볼 수 있어요." />
 
-      <View style={styles.emptyCard}>
-        <Text style={styles.emptyTitle}>일기 기록은 일기 달력에 모아둘게요</Text>
-        <Text style={styles.emptyBody}>
-          긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요.
-        </Text>
-        <View style={styles.recordActionRow}>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => router.push("/diary" as never)}
-          >
-            <Text style={styles.primaryButtonText}>일기 기록 보기</Text>
-          </Pressable>
-          <Pressable
-            style={styles.outlineButton}
-            onPress={() => router.push("/diary/write" as never)}
-          >
-            <Text style={styles.outlineButtonText}>오늘 일기 쓰기</Text>
-          </Pressable>
-        </View>
-      </View>
+      <MascotEmpty
+        title="일기 기록은 일기 달력에 모아둘게요"
+        body="긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요."
+        actionLabel="일기 기록 보기"
+        onAction={() => router.push("/diary" as never)}
+      >
+        <PillButton label="오늘 일기 쓰기" onPress={() => router.push("/diary/write" as never)} />
+      </MascotEmpty>
     </View>
   );
 }
@@ -497,43 +552,27 @@ export function RecordsNowTab({
 }: RecordsNowTabProps) {
   return (
     <View style={styles.historyBoard}>
-      <View style={styles.sectionHeader}>
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionHeaderCopy}>
-            <Text style={styles.sectionTitle}>영어조각 기록</Text>
-            <Text style={styles.sectionMeta}>{nowEnglishEntries.length}개의 한 줄</Text>
-          </View>
-          <Pressable style={styles.calendarOpenButton} onPress={() => router.push("/now" as never)}>
-            <Text style={styles.calendarOpenButtonText}>지금 쓰기</Text>
-          </Pressable>
-        </View>
-      </View>
+      <SectionHeader
+        title="영어조각 기록"
+        meta={`${nowEnglishEntries.length}개의 한 줄`}
+        actionLabel="지금 쓰기"
+        actionIcon={PENCIL_ICON}
+        onAction={() => router.push("/now" as never)}
+      />
 
       {isNowEnglishLoading ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>영어조각 기록을 불러오고 있어요</Text>
-          <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
-        </View>
+        <LoadingPanel title="영어조각 기록을 불러오고 있어요" />
       ) : nowEnglishRecordGroups.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>아직 남긴 영어조각이 없어요</Text>
-          <Text style={styles.emptyBody}>
-            지금 하고 있는 일이나 떠오른 생각을 한 줄로 먼저 남겨보세요.
-          </Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.push("/now" as never)}>
-            <Text style={styles.primaryButtonText}>지금 쓰기</Text>
-          </Pressable>
-        </View>
+        <MascotEmpty
+          title="아직 남긴 영어조각이 없어요"
+          body="지금 하고 있는 일이나 떠오른 생각을 한 줄로 먼저 남겨보세요."
+          actionLabel="지금 쓰기"
+          onAction={() => router.push("/now" as never)}
+        />
       ) : (
         <View style={styles.dateFeed}>
-          {nowEnglishRecordGroups.map((group, groupIndex) => (
-            <View
-              key={group.dateKey}
-              style={[
-                styles.dateGroup,
-                groupIndex > 0 && styles.dateGroupSeparated
-              ]}
-            >
+          {nowEnglishRecordGroups.map((group) => (
+            <View key={group.dateKey} style={styles.dateGroup}>
               <View style={styles.dateHeading}>
                 <View style={styles.dateHeadingCopy}>
                   <Text style={styles.dateTitle}>{group.label}</Text>
@@ -542,14 +581,8 @@ export function RecordsNowTab({
               </View>
 
               <View style={styles.questionStack}>
-                {group.entries.map((entry, entryIndex) => (
-                  <View
-                    key={entry.id}
-                    style={[
-                      styles.nowRecordCard,
-                      entryIndex > 0 && styles.questionCardSeparated
-                    ]}
-                  >
+                {group.entries.map((entry) => (
+                  <View key={entry.id} style={styles.nowRecordCard}>
                     <Text style={styles.nowRecordTime}>{formatNowInEnglishTime(entry.createdAt)}</Text>
                     <Text style={styles.nowRecordText}>{entry.text}</Text>
                   </View>
@@ -589,12 +622,7 @@ export function RecordsSavedExpressionsTab({
 }: RecordsSavedExpressionsTabProps) {
   return (
     <View style={styles.historyBoard}>
-      <View style={styles.sectionHeader}>
-        <View style={styles.sectionHeaderCopy}>
-          <Text style={styles.sectionTitle}>저장한 표현</Text>
-          <Text style={styles.sectionMeta}>{savedExpressionSectionMeta}</Text>
-        </View>
-      </View>
+      <SectionHeader title="저장한 표현" meta={savedExpressionSectionMeta} />
 
       {savedExpressions.length > 0 ? (
         <View style={styles.savedExpressionControls}>
@@ -602,7 +630,7 @@ export function RecordsSavedExpressionsTab({
             value={savedExpressionSearchQuery}
             onChangeText={setSavedExpressionSearchQuery}
             placeholder="표현, 뜻, 예문, 질문, 태그 검색"
-            placeholderTextColor="#B9A58C"
+            placeholderTextColor={colors.inkMute}
             style={styles.savedExpressionSearchInput}
             autoCapitalize="none"
             autoCorrect={false}
@@ -621,6 +649,8 @@ export function RecordsSavedExpressionsTab({
                 return (
                   <Pressable
                     key={tagOption.tag}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
                     style={[
                       styles.savedExpressionFilterChip,
                       isSelected && styles.savedExpressionFilterChipActive
@@ -664,16 +694,25 @@ export function RecordsSavedExpressionsTab({
                     .filter(Boolean)
                     .join(" · ")}
                 </Text>
-                <Pressable onPress={handleResetSavedExpressionControls}>
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={12}
+                  onPress={handleResetSavedExpressionControls}
+                >
                   <Text style={styles.savedExpressionFilterClearText}>초기화</Text>
                 </Pressable>
               </View>
 
               {selectedSavedExpressionTag ? (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !selectedTagPracticeCandidate }}
                   onPress={handlePracticeSelectedSavedExpressionTag}
                   disabled={!selectedTagPracticeCandidate}
-                  style={styles.savedExpressionTagPracticeLink}
+                  style={[
+                    styles.savedExpressionTagPracticeLink,
+                    !selectedTagPracticeCandidate && styles.savedExpressionTagPracticeLinkDisabled
+                  ]}
                 >
                   <Text
                     style={[
@@ -692,33 +731,21 @@ export function RecordsSavedExpressionsTab({
       ) : null}
 
       {isSavedExpressionsLoading ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>표현 목록을 불러오고 있어요</Text>
-          <Text style={styles.emptyBody}>잠시만 기다려 주세요.</Text>
-        </View>
+        <LoadingPanel title="표현 목록을 불러오고 있어요" />
       ) : savedExpressions.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>아직 저장한 표현이 없어요</Text>
-          <Text style={styles.emptyBody}>
-            피드백 화면이나 AI 코치 추천 카드에서 마음에 드는 표현을 저장해 보세요.
-          </Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.replace("/")}>
-            <Text style={styles.primaryButtonText}>질문 풀러 가기</Text>
-          </Pressable>
-        </View>
+        <MascotEmpty
+          title="아직 저장한 표현이 없어요"
+          body="피드백 화면이나 AI 코치 추천 카드에서 마음에 드는 표현을 저장해 보세요."
+          actionLabel="질문 풀러 가기"
+          onAction={() => router.replace("/")}
+        />
       ) : visibleSavedExpressions.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>검색 결과가 없어요</Text>
-          <Text style={styles.emptyBody}>
-            다른 검색어로 다시 찾아보거나 태그 정렬을 초기화해 보세요.
-          </Text>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={handleResetSavedExpressionControls}
-          >
-            <Text style={styles.primaryButtonText}>검색 초기화</Text>
-          </Pressable>
-        </View>
+        <MascotEmpty
+          title="검색 결과가 없어요"
+          body="다른 검색어로 다시 찾아보거나 태그 정렬을 초기화해 보세요."
+          actionLabel="검색 초기화"
+          onAction={handleResetSavedExpressionControls}
+        />
       ) : (
         <View style={styles.savedExpressionList}>
           {visibleSavedExpressions.map((item) => {
@@ -731,6 +758,7 @@ export function RecordsSavedExpressionsTab({
             const savedExpressionTags = getVisibleSavedExpressionTags(item);
             const isPromptOpen = Boolean(openSavedExpressionPrompts[item.id]);
             const hasLinkedHistory = Boolean(linkedHistorySession);
+            const isDeleting = deletingSavedExpressionIds[item.id] === true;
 
             return (
               <View key={item.id} style={styles.savedExpressionCard}>
@@ -744,6 +772,9 @@ export function RecordsSavedExpressionsTab({
                           return (
                             <Pressable
                               key={`${item.id}-${tag}`}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: isSelected }}
+                              hitSlop={8}
                               style={[
                                 styles.savedExpressionTagChip,
                                 isSelected && styles.savedExpressionTagChipActive
@@ -776,18 +807,21 @@ export function RecordsSavedExpressionsTab({
                       {formatSavedExpressionDate(item.lastSavedAt)}
                     </Text>
                     <Pressable
-                      style={styles.savedExpressionDeleteButton}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${item.expression} 삭제`}
+                      accessibilityState={{ disabled: isDeleting, busy: isDeleting }}
+                      style={({ pressed }) => [styles.savedExpressionDeleteButton, pressed && styles.pressed]}
                       onPress={() => handleDeleteSavedExpression(item)}
-                      disabled={deletingSavedExpressionIds[item.id] === true}
+                      disabled={isDeleting}
                     >
-                      {deletingSavedExpressionIds[item.id] === true ? (
-                        <ActivityIndicator color="#A3371A" size="small" />
+                      {isDeleting ? (
+                        <ActivityIndicator color={colors.removed} size="small" />
                       ) : (
                         <SymbolView
                           name={{ ios: "trash", android: "delete", web: "delete" }}
-                          size={16}
+                          size={18}
                           weight="semibold"
-                          tintColor="#B95A36"
+                          tintColor={colors.removed}
                           type="hierarchical"
                         />
                       )}
@@ -801,6 +835,7 @@ export function RecordsSavedExpressionsTab({
                 {renderSavedExpressionExample(item.exampleEn, item.expression)}
                 {practiceTarget ? (
                   <Pressable
+                    accessibilityRole="button"
                     style={[
                       styles.savedExpressionPracticeButton,
                       promptText && styles.savedExpressionPracticeButtonHidden
@@ -815,18 +850,21 @@ export function RecordsSavedExpressionsTab({
                 {promptText ? (
                   <>
                     <View style={styles.savedExpressionActionRow}>
-                    <Pressable
-                      style={styles.savedExpressionPromptLink}
-                      onPress={() => toggleSavedExpressionPrompt(item.id)}
-                    >
-                      <Text style={styles.savedExpressionPromptLinkText}>
-                        {isPromptOpen
-                          ? "질문 숨기기"
-                          : "어떤 질문에서 저장했는지 보기"}
-                      </Text>
-                    </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: isPromptOpen }}
+                        style={styles.savedExpressionPromptLink}
+                        onPress={() => toggleSavedExpressionPrompt(item.id)}
+                      >
+                        <Text style={styles.savedExpressionPromptLinkText}>
+                          {isPromptOpen
+                            ? "질문 숨기기"
+                            : "어떤 질문에서 저장했는지 보기"}
+                        </Text>
+                      </Pressable>
                       {practiceTarget ? (
                         <Pressable
+                          accessibilityRole="button"
                           style={styles.savedExpressionPracticeButtonInline}
                           onPress={() => handlePracticeSavedExpression(item)}
                         >
@@ -840,6 +878,8 @@ export function RecordsSavedExpressionsTab({
                       <>
                         <Text style={styles.savedExpressionPrompt}>{promptText}</Text>
                         <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{ disabled: !hasLinkedHistory }}
                           style={[
                             styles.savedExpressionHistoryButton,
                             !hasLinkedHistory && styles.savedExpressionHistoryButtonDisabled
@@ -860,7 +900,6 @@ export function RecordsSavedExpressionsTab({
                     ) : null}
                   </>
                 ) : null}
-
               </View>
             );
           })}
@@ -880,19 +919,19 @@ export function RecordsErrorMessages({
   return (
     <>
       {activeTab === "history" && historyError ? (
-        <Text style={styles.errorText}>{historyError}</Text>
+        <Text style={styles.errorText} accessibilityLiveRegion="polite">{historyError}</Text>
       ) : null}
       {activeTab === "expressions" && savedExpressionError ? (
-        <Text style={styles.errorText}>{savedExpressionError}</Text>
+        <Text style={styles.errorText} accessibilityLiveRegion="polite">{savedExpressionError}</Text>
       ) : null}
       {activeTab === "now" && nowEnglishError ? (
-        <Text style={styles.errorText}>{nowEnglishError}</Text>
+        <Text style={styles.errorText} accessibilityLiveRegion="polite">{nowEnglishError}</Text>
       ) : null}
     </>
   );
 }
 
-// 월 달력 모달
+// 월 달력 창. 기록이 있는 날은 도장이 찍힌 칸으로 보인다
 export function RecordsMonthCalendarModal({
   canGoToNextCalendarMonth,
   canGoToPreviousCalendarMonth,
@@ -905,12 +944,19 @@ export function RecordsMonthCalendarModal({
   return (
     <Modal visible={isCalendarOpen} transparent animationType="fade" onRequestClose={handleCloseCalendar}>
       <View style={styles.calendarModalOverlay}>
-        <Pressable style={styles.calendarModalBackdrop} onPress={handleCloseCalendar} />
+        <Pressable
+          style={styles.calendarModalBackdrop}
+          accessibilityLabel="달력 닫기"
+          onPress={handleCloseCalendar}
+        />
         <ModalSafeAreaView style={styles.calendarModalFrame}>
           <View style={styles.calendarModalCard}>
             <View style={styles.calendarModalHeader}>
               <View style={styles.calendarMonthNavRow}>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="이전 달"
+                  accessibilityState={{ disabled: !canGoToPreviousCalendarMonth }}
                   style={[
                     styles.calendarMonthNavButton,
                     !canGoToPreviousCalendarMonth && styles.calendarMonthNavButtonDisabled
@@ -922,17 +968,20 @@ export function RecordsMonthCalendarModal({
                     )
                   }
                 >
-                  <Text
-                    style={[
-                      styles.calendarMonthNavButtonText,
-                      !canGoToPreviousCalendarMonth && styles.calendarMonthNavButtonTextDisabled
-                    ]}
-                  >
-                    {"<"}
-                  </Text>
+                  <SymbolView
+                    name={CHEVRON_LEFT}
+                    size={18}
+                    weight="bold"
+                    tintColor={canGoToPreviousCalendarMonth ? colors.ink : colors.stampEmpty}
+                  />
                 </Pressable>
-                <Text style={styles.calendarModalTitle}>{monthCalendar.monthLabel}</Text>
+                <Text style={styles.calendarModalTitle} accessibilityRole="header">
+                  {monthCalendar.monthLabel}
+                </Text>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="다음 달"
+                  accessibilityState={{ disabled: !canGoToNextCalendarMonth }}
                   style={[
                     styles.calendarMonthNavButton,
                     !canGoToNextCalendarMonth && styles.calendarMonthNavButtonDisabled
@@ -944,19 +993,15 @@ export function RecordsMonthCalendarModal({
                     )
                   }
                 >
-                  <Text
-                    style={[
-                      styles.calendarMonthNavButtonText,
-                      !canGoToNextCalendarMonth && styles.calendarMonthNavButtonTextDisabled
-                    ]}
-                  >
-                    {">"}
-                  </Text>
+                  <SymbolView
+                    name={CHEVRON_RIGHT}
+                    size={18}
+                    weight="bold"
+                    tintColor={canGoToNextCalendarMonth ? colors.ink : colors.stampEmpty}
+                  />
                 </Pressable>
               </View>
-              <Pressable style={styles.calendarModalCloseButton} onPress={handleCloseCalendar}>
-                <Text style={styles.calendarModalCloseText}>닫기</Text>
-              </Pressable>
+              <PillButton label="닫기" onPress={handleCloseCalendar} />
             </View>
 
             <View style={styles.calendarWeekHeader}>
@@ -971,6 +1016,9 @@ export function RecordsMonthCalendarModal({
               {monthCalendar.cells.map((cell) => (
                 <View key={cell.key} style={styles.calendarCellWrap}>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${cell.dayNumber}일${cell.hasRecords ? ", 기록 있음" : ""}`}
+                    accessibilityState={{ disabled: !cell.hasRecords, selected: cell.isSelected }}
                     style={[
                       styles.calendarCell,
                       cell.hasRecords && styles.calendarCellHasRecords,
@@ -995,10 +1043,11 @@ export function RecordsMonthCalendarModal({
               ))}
             </View>
 
-            <Text style={styles.calendarFooterMeta}>기록이 있는 날짜만 바로 이동할 수 있어요.</Text>
+            <Text style={styles.calendarFooterMeta}>도장이 찍힌 날을 누르면 그날 기록으로 가요.</Text>
           </View>
         </ModalSafeAreaView>
       </View>
     </Modal>
   );
 }
+

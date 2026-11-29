@@ -303,7 +303,7 @@ function expectSentenceHidden() {
 function expectSentenceRevealed() {
   expect(screen.getByText("이번에 고친 문장")).toBeOnTheScreen();
   expect(screen.getByText(REVISED_SENTENCE)).toBeOnTheScreen();
-  expect(screen.getByText("went")).toHaveStyle({ backgroundColor: "#E3F0DD", color: "#2E6B30", fontWeight: "700" });
+  expect(screen.getByText("went")).toHaveStyle({ backgroundColor: "#E3F0DD", color: "#2E6B30", fontFamily: "WriteLoopSans-Bold" });
 }
 
 beforeEach(() => {

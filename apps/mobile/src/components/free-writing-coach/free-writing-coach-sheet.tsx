@@ -14,6 +14,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import type { CoachExpression, CoachHelpResponse } from "@/lib/types";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기와 지금 영어로가 함께 쓰는 AI 코치 창(자유 쓰기 코치, 질문 id diary-free-writing).
 // 라룹이 말풍선이 무엇을 물을지 안내하고, 답도 말풍선으로 돌려준다. 주 버튼은 '코치에게 물어보기' 하나다.
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
   meta: { ...type.caption, color: colors.inkMute },
   error: { ...type.label, color: colors.removed },
   result: { gap: space.md },
-  replyLabel: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  replyLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   replyText: { ...type.body, color: colors.ink },
   expressionCard: {
     borderRadius: radius.field,
@@ -223,8 +224,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.xs
   },
-  expressionText: { ...type.body, color: colors.ink, fontWeight: "700" },
-  expressionMeaning: { ...type.label, color: colors.inkSoft, fontWeight: "500" },
+  expressionText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  expressionMeaning: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("500") },
   expressionTip: { ...type.caption, color: colors.inkMute },
   expressionExample: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink },
   expressionActions: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.sm },

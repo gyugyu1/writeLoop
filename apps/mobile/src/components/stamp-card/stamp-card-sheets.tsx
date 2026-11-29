@@ -22,6 +22,7 @@ import {
 } from "@/components/practice-write/write-helpers";
 import type { CoachHelpResponse } from "@/lib/types";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 도장 카드 화면에서 여는 창 둘: 힌트(작성 가이드)와 AI 코치.
 // 찍힌 차수 다시 보기 창과 같은 틀(크림 바탕, 제목과 '닫기' 알약)을 쓰고, 안내는 라룹이 말풍선이 건넨다.
@@ -364,7 +365,7 @@ const styles = StyleSheet.create({
 
   // 묶음
   group: { gap: space.sm },
-  groupLabel: { ...type.label, color: colors.ink, fontWeight: "700" },
+  groupLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   note: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
 
   // 힌트
@@ -388,8 +389,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md
   },
   wordLine: { ...type.label, color: colors.ink },
-  wordContent: { fontWeight: "700" },
-  wordMeaning: { color: colors.inkSoft, fontWeight: "500" },
+  wordContent: { fontFamily: fontFamilyFor("700") },
+  wordMeaning: { color: colors.inkSoft, fontFamily: fontFamilyFor("500") },
 
   // AI 코치
   input: {
@@ -420,7 +421,7 @@ const styles = StyleSheet.create({
   error: { ...type.label, color: colors.removed },
   expressions: { gap: space.md },
   expression: { gap: space.xs },
-  expressionText: { ...type.body, fontSize: 17, fontWeight: "700", color: colors.ink },
+  expressionText: { ...type.body, fontSize: 17, fontFamily: fontFamilyFor("700"), color: colors.ink },
   expressionMeaning: { ...type.label, color: colors.inkSoft },
   expressionTip: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   expressionExample: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontStyle: "italic" },

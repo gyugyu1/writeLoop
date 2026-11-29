@@ -19,6 +19,7 @@ import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { submitUserFeedback } from "@/lib/api";
 import type { UserFeedbackCategory } from "@/lib/types";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 const MAX_MESSAGE_LENGTH = 2_000;
 
@@ -272,7 +273,7 @@ const styles = StyleSheet.create({
   title: { ...type.mission, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   section: { gap: space.sm + 2 },
-  sectionTitle: { ...type.label, fontSize: 15, color: colors.ink, fontWeight: "700" },
+  sectionTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700") },
   labelRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
   optionalLabel: { ...type.caption, color: colors.inkMute },
   counter: { ...type.caption, color: colors.inkMute },
@@ -303,7 +304,7 @@ const styles = StyleSheet.create({
   radioDotCenter: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.line },
   categoryCopy: { flex: 1, gap: 2 },
   categoryLabel: { ...type.button, color: colors.inkSoft },
-  categoryLabelSelected: { color: colors.ink, fontWeight: "800" },
+  categoryLabelSelected: { color: colors.ink, fontFamily: fontFamilyFor("800") },
   categoryDescription: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   messageInput: {
     ...type.body,
@@ -335,8 +336,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
-  privacyTitle: { ...type.label, color: colors.ink, fontWeight: "700" },
+  privacyTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   privacyBody: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
-  errorText: { ...type.label, fontWeight: "600", color: colors.removed },
+  errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
   completeWrap: { flex: 1, justifyContent: "center", paddingHorizontal: space.lg }
 });

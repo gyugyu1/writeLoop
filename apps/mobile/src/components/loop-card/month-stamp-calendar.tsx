@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
 
@@ -175,7 +176,7 @@ const styles = StyleSheet.create({
   loadingRow: { minHeight: 32, alignItems: "center", justifyContent: "center" },
   errorText: { ...type.label, color: colors.removed },
   weekRow: { flexDirection: "row" },
-  weekLabel: { flex: 1, textAlign: "center", ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  weekLabel: { flex: 1, textAlign: "center", ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: space.xs },
   cellWrap: { width: "14.285%", alignItems: "center", paddingVertical: 2 },
   cell: {
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
   cellOutside: { opacity: 0.4 },
   cellFuture: { opacity: 0.3 },
   cellText: { ...type.label, fontSize: 15, color: colors.ink },
-  cellTextToday: { color: colors.accentInk, fontWeight: "800" },
-  cellTextStamped: { color: colors.panel, fontWeight: "800" },
+  cellTextToday: { color: colors.accentInk, fontFamily: fontFamilyFor("800") },
+  cellTextStamped: { color: colors.panel, fontFamily: fontFamilyFor("800") },
   cellTextOutside: { color: colors.inkMute }
 });

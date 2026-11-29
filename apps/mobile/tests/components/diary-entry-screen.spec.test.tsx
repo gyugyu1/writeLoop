@@ -948,13 +948,13 @@ describe("[spec] 편집 화면", () => {
         borderColor: "#8A6A4F",
         backgroundColor: "#FFFFFF"
       },
-      text: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: "#6B4C36" }
+      text: { fontSize: 14, lineHeight: 20, fontFamily: "WriteLoopSans-SemiBold", color: "#6B4C36" }
     });
     expect(screen.getByText("happy").parent!.props.accessibilityState).toEqual({ selected: false });
 
     await pressText("happy");
     expect(moodChipStyles("happy").chip).toMatchObject({ borderColor: "#3D1B0F", backgroundColor: "#2B1810" });
-    expect(moodChipStyles("happy").text).toMatchObject({ color: "#FFF6E6", fontWeight: "700" });
+    expect(moodChipStyles("happy").text).toMatchObject({ color: "#FFF6E6", fontFamily: "WriteLoopSans-Bold" });
     expect(screen.getByText("happy").parent!.props.accessibilityState).toEqual({ selected: true });
 
     await pressText("happy");
@@ -1430,7 +1430,7 @@ describe("[spec] 피드백 패널", () => {
     });
     expect(styleOf(added[0])).toEqual({
       color: "#2E6B30",
-      fontWeight: "700",
+      fontFamily: "WriteLoopSans-Bold",
       backgroundColor: "#E3F0DD"
     });
     // 고친 문장만 있으면 조각 없이 그대로 보인다.
@@ -2021,7 +2021,7 @@ describe("[spec] 삭제", () => {
     expect(styleOf(deleteText)).toEqual({
       fontSize: 14,
       lineHeight: 20,
-      fontWeight: "600",
+      fontFamily: "WriteLoopSans-SemiBold",
       color: "#B3261E"
     });
     await pressButton("일기 삭제");

@@ -23,6 +23,7 @@ import { useSession } from "@/lib/session";
 import type { DailyDifficulty } from "@/lib/types";
 import { deleteLocalWritingDraft } from "@/lib/writing-drafts";
 import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 질문 답하기 완료 화면. 도장 카드의 완료 칸이 찍히는 화면이다.
 // 보이는 것: 완료 도장과 받은 룹(서버 응답), 처음 답과 마지막 답 비교, 접어 둔 모범답안. 버튼은 '다른 질문'과 '로비로' 둘.
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.stampEmpty
   },
-  answerLabel: { ...type.caption, color: colors.inkSoft, fontWeight: "700" },
+  answerLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   answerText: { ...type.body, color: colors.ink },
   initialText: { color: colors.inkSoft },
   removedText: {
@@ -329,7 +330,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
     textDecorationLine: "line-through"
   },
-  addedText: { color: colors.added, fontWeight: "700", backgroundColor: "#E3F0DD" },
+  addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
   modelAnswer: { ...type.body, color: colors.ink },
   modelAnswerKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   primary: { flex: 1 }

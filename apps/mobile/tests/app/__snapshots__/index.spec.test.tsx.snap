@@ -53,8 +53,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           style={
             {
               "color": "#C8452F",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 14,
-              "fontWeight": "700",
               "lineHeight": 20,
             }
           }
@@ -124,8 +124,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -185,8 +185,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -199,8 +199,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -213,8 +213,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -227,8 +227,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -241,8 +241,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -255,8 +255,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -269,8 +269,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -327,8 +327,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -376,8 +376,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -425,8 +425,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -474,8 +474,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -523,8 +523,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -572,8 +572,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -627,8 +627,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#FFF6E6",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "800",
                     "lineHeight": 20,
                   }
                 }
@@ -676,8 +676,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -725,8 +725,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -780,8 +780,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#FFF6E6",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "800",
                     "lineHeight": 20,
                   }
                 }
@@ -835,8 +835,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#FFF6E6",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "800",
                     "lineHeight": 20,
                   }
                 }
@@ -891,8 +891,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#FFF6E6",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "800",
                     "lineHeight": 20,
                   }
                 }
@@ -941,8 +941,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -991,8 +991,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1041,8 +1041,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1091,8 +1091,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1141,8 +1141,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1191,8 +1191,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1241,8 +1241,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1291,8 +1291,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1341,8 +1341,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1391,8 +1391,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1441,8 +1441,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1491,8 +1491,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1541,8 +1541,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1591,8 +1591,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1641,8 +1641,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1691,8 +1691,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1741,8 +1741,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1791,8 +1791,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1841,8 +1841,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1891,8 +1891,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1941,8 +1941,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -1991,8 +1991,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -2041,8 +2041,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -2085,8 +2085,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
         style={
           {
             "color": "#FFFFFF",
+            "fontFamily": "WriteLoopSans-ExtraBold",
             "fontSize": 19,
-            "fontWeight": "800",
             "lineHeight": 24,
           }
         }
@@ -2125,8 +2125,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -2232,8 +2232,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "fontWeight": "700",
               "lineHeight": 24,
             }
           }
@@ -2244,8 +2244,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           style={
             {
               "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 15,
-              "fontWeight": "500",
               "lineHeight": 22,
             }
           }
@@ -2282,8 +2282,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-SemiBold",
               "fontSize": 14,
-              "fontWeight": "600",
               "lineHeight": 20,
             }
           }
@@ -2294,8 +2294,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -2333,8 +2333,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-SemiBold",
               "fontSize": 14,
-              "fontWeight": "600",
               "lineHeight": 20,
             }
           }
@@ -2366,8 +2366,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
               style={
                 {
                   "color": "#2E6B30",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 14,
-                  "fontWeight": "700",
                   "lineHeight": 20,
                 }
               }
@@ -2421,8 +2421,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
         style={
           {
             "color": "#FFFFFF",
+            "fontFamily": "WriteLoopSans-ExtraBold",
             "fontSize": 19,
-            "fontWeight": "800",
             "lineHeight": 24,
           }
         }
@@ -2461,8 +2461,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -2560,8 +2560,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           style={
             {
               "color": "#C8452F",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 14,
-              "fontWeight": "700",
               "lineHeight": 20,
             }
           }
@@ -2631,8 +2631,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -2685,8 +2685,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           style={
             {
               "color": "#B3261E",
+              "fontFamily": "WriteLoopSans-SemiBold",
               "fontSize": 14,
-              "fontWeight": "600",
               "lineHeight": 20,
             }
           }
@@ -2705,8 +2705,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -2719,8 +2719,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -2733,8 +2733,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -2747,8 +2747,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -2761,8 +2761,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -2775,8 +2775,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -2789,8 +2789,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -2848,8 +2848,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -2898,8 +2898,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -2948,8 +2948,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -2998,8 +2998,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3047,8 +3047,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3096,8 +3096,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3145,8 +3145,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3194,8 +3194,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3243,8 +3243,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3292,8 +3292,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3341,8 +3341,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3390,8 +3390,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3439,8 +3439,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3488,8 +3488,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3537,8 +3537,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3586,8 +3586,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3635,8 +3635,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3684,8 +3684,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3733,8 +3733,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3782,8 +3782,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3831,8 +3831,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3880,8 +3880,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3929,8 +3929,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -3978,8 +3978,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4027,8 +4027,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4076,8 +4076,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4125,8 +4125,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4174,8 +4174,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4223,8 +4223,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4272,8 +4272,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4321,8 +4321,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4370,8 +4370,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4419,8 +4419,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4468,8 +4468,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4517,8 +4517,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -4561,8 +4561,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
         style={
           {
             "color": "#FFFFFF",
+            "fontFamily": "WriteLoopSans-ExtraBold",
             "fontSize": 19,
-            "fontWeight": "800",
             "lineHeight": 24,
           }
         }
@@ -4601,8 +4601,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -4708,8 +4708,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "fontWeight": "700",
               "lineHeight": 24,
             }
           }
@@ -4720,8 +4720,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           style={
             {
               "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 15,
-              "fontWeight": "500",
               "lineHeight": 22,
             }
           }
@@ -4758,8 +4758,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-SemiBold",
               "fontSize": 14,
-              "fontWeight": "600",
               "lineHeight": 20,
             }
           }
@@ -4770,8 +4770,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -4809,8 +4809,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-SemiBold",
               "fontSize": 14,
-              "fontWeight": "600",
               "lineHeight": 20,
             }
           }
@@ -4842,8 +4842,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
               style={
                 {
                   "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 14,
-                  "fontWeight": "700",
                   "lineHeight": 20,
                 }
               }
@@ -4897,8 +4897,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
         style={
           {
             "color": "#FFFFFF",
+            "fontFamily": "WriteLoopSans-ExtraBold",
             "fontSize": 19,
-            "fontWeight": "800",
             "lineHeight": 24,
           }
         }
@@ -4937,8 +4937,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -5067,8 +5067,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                   style={
                     {
                       "color": "#8A6431",
+                      "fontFamily": "WriteLoopSans-Black",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -5081,8 +5081,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                   {
                     "color": "#232128",
                     "flex": 1,
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 28,
-                    "fontWeight": "900",
                     "lineHeight": 34,
                     "textAlign": "center",
                   }
@@ -5119,8 +5119,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                   style={
                     {
                       "color": "#8A6431",
+                      "fontFamily": "WriteLoopSans-Black",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -5133,6 +5133,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#77695A",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                 }
@@ -5168,8 +5169,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#8A6431",
+                  "fontFamily": "WriteLoopSans-Black",
                   "fontSize": 13,
-                  "fontWeight": "900",
                 }
               }
             >
@@ -5202,8 +5203,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5215,8 +5216,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5228,8 +5229,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5241,8 +5242,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5254,8 +5255,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5267,8 +5268,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5280,8 +5281,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -5340,8 +5341,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5391,8 +5392,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5442,8 +5443,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5493,8 +5494,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5543,8 +5544,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5593,8 +5594,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5643,8 +5644,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5693,8 +5694,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5743,8 +5744,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5793,8 +5794,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5843,8 +5844,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5893,8 +5894,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5943,8 +5944,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -5993,8 +5994,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6043,8 +6044,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6093,8 +6094,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6143,8 +6144,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6193,8 +6194,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6243,8 +6244,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6350,8 +6351,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6400,8 +6401,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6450,8 +6451,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6500,8 +6501,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6550,8 +6551,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6600,8 +6601,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6650,8 +6651,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6700,8 +6701,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6750,8 +6751,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6800,8 +6801,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6850,8 +6851,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6900,8 +6901,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -6950,8 +6951,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7000,8 +7001,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7050,8 +7051,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7157,8 +7158,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7204,8 +7205,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -7236,8 +7237,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -7268,8 +7269,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -7281,8 +7282,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
           style={
             {
               "color": "#6D5E4E",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 13,
-              "fontWeight": "700",
               "textAlign": "center",
             }
           }
@@ -7412,8 +7413,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                   style={
                     {
                       "color": "#8A6431",
+                      "fontFamily": "WriteLoopSans-Black",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -7426,8 +7427,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                   {
                     "color": "#232128",
                     "flex": 1,
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 28,
-                    "fontWeight": "900",
                     "lineHeight": 34,
                     "textAlign": "center",
                   }
@@ -7465,8 +7466,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                   style={
                     {
                       "color": "#B7A38A",
+                      "fontFamily": "WriteLoopSans-Black",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -7479,6 +7480,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#77695A",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                 }
@@ -7514,8 +7516,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#8A6431",
+                  "fontFamily": "WriteLoopSans-Black",
                   "fontSize": 13,
-                  "fontWeight": "900",
                 }
               }
             >
@@ -7527,6 +7529,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
           style={
             {
               "color": "#B34A2B",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 12,
               "lineHeight": 18,
             }
@@ -7546,8 +7549,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -7559,8 +7562,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -7572,8 +7575,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -7585,8 +7588,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -7598,8 +7601,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -7611,8 +7614,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -7624,8 +7627,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -7683,8 +7686,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7733,8 +7736,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7783,8 +7786,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7833,8 +7836,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7883,8 +7886,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -7990,8 +7993,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8040,8 +8043,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8147,8 +8150,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8197,8 +8200,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8247,8 +8250,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8366,8 +8369,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8485,8 +8488,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#2E2416",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8616,8 +8619,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8666,8 +8669,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8716,8 +8719,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8766,8 +8769,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8816,8 +8819,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8866,8 +8869,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8916,8 +8919,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -8966,8 +8969,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9016,8 +9019,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9066,8 +9069,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9116,8 +9119,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9166,8 +9169,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9216,8 +9219,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9266,8 +9269,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9316,8 +9319,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9366,8 +9369,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9416,8 +9419,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9466,8 +9469,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9517,8 +9520,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9568,8 +9571,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9619,8 +9622,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9670,8 +9673,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9721,8 +9724,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -9768,8 +9771,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -9800,8 +9803,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -9832,8 +9835,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -9845,8 +9848,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
           style={
             {
               "color": "#6D5E4E",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 13,
-              "fontWeight": "700",
               "textAlign": "center",
             }
           }
@@ -9976,8 +9979,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                   style={
                     {
                       "color": "#8A6431",
+                      "fontFamily": "WriteLoopSans-Black",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -9990,8 +9993,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                   {
                     "color": "#232128",
                     "flex": 1,
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 28,
-                    "fontWeight": "900",
                     "lineHeight": 34,
                     "textAlign": "center",
                   }
@@ -10029,8 +10032,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                   style={
                     {
                       "color": "#B7A38A",
+                      "fontFamily": "WriteLoopSans-Black",
                       "fontSize": 18,
-                      "fontWeight": "900",
                       "lineHeight": 20,
                     }
                   }
@@ -10043,6 +10046,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#77695A",
+                  "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
                 }
@@ -10078,8 +10082,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#8A6431",
+                  "fontFamily": "WriteLoopSans-Black",
                   "fontSize": 13,
-                  "fontWeight": "900",
                 }
               }
             >
@@ -10099,8 +10103,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -10112,8 +10116,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -10125,8 +10129,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -10138,8 +10142,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -10151,8 +10155,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -10164,8 +10168,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -10177,8 +10181,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               {
                 "color": "#A28D78",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Black",
                 "fontSize": 12,
-                "fontWeight": "900",
                 "textAlign": "center",
               }
             }
@@ -10236,8 +10240,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10286,8 +10290,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10336,8 +10340,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10386,8 +10390,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10436,8 +10440,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10543,8 +10547,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10593,8 +10597,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10700,8 +10704,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10750,8 +10754,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10857,8 +10861,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -10976,8 +10980,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11095,8 +11099,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#2E2416",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11226,8 +11230,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11276,8 +11280,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11326,8 +11330,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11376,8 +11380,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11426,8 +11430,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11476,8 +11480,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11526,8 +11530,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11576,8 +11580,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11626,8 +11630,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11676,8 +11680,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11726,8 +11730,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11776,8 +11780,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11826,8 +11830,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11876,8 +11880,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11926,8 +11930,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -11976,8 +11980,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -12026,8 +12030,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -12076,8 +12080,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#5E5247",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -12127,8 +12131,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -12178,8 +12182,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -12229,8 +12233,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -12280,8 +12284,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -12331,8 +12335,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 style={
                   {
                     "color": "#B4A392",
+                    "fontFamily": "WriteLoopSans-Black",
                     "fontSize": 15,
-                    "fontWeight": "900",
                   }
                 }
               >
@@ -12378,8 +12382,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -12410,8 +12414,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -12442,8 +12446,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
               style={
                 {
                   "color": "#7A6856",
+                  "fontFamily": "WriteLoopSans-ExtraBold",
                   "fontSize": 12,
-                  "fontWeight": "800",
                 }
               }
             >
@@ -12455,8 +12459,8 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
           style={
             {
               "color": "#6D5E4E",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 13,
-              "fontWeight": "700",
               "textAlign": "center",
             }
           }
@@ -12522,8 +12526,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           style={
             {
               "color": "#C8452F",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 14,
-              "fontWeight": "700",
               "lineHeight": 20,
             }
           }
@@ -12593,8 +12597,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
             style={
               {
                 "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
-                "fontWeight": "700",
                 "lineHeight": 22,
               }
             }
@@ -12668,8 +12672,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -12682,8 +12686,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -12696,8 +12700,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -12710,8 +12714,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -12724,8 +12728,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -12738,8 +12742,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -12752,8 +12756,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               {
                 "color": "#76563E",
                 "flex": 1,
+                "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 13,
-                "fontWeight": "700",
                 "lineHeight": 18,
                 "textAlign": "center",
               }
@@ -12810,8 +12814,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -12859,8 +12863,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -12908,8 +12912,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -12957,8 +12961,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13006,8 +13010,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13055,8 +13059,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13104,8 +13108,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13153,8 +13157,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13202,8 +13206,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13251,8 +13255,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13300,8 +13304,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13350,8 +13354,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#A84F00",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
-                    "fontWeight": "800",
                     "lineHeight": 20,
                   }
                 }
@@ -13400,8 +13404,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13450,8 +13454,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13500,8 +13504,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13550,8 +13554,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13600,8 +13604,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13650,8 +13654,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13700,8 +13704,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13750,8 +13754,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13800,8 +13804,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13850,8 +13854,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13900,8 +13904,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -13950,8 +13954,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14000,8 +14004,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14050,8 +14054,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14100,8 +14104,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14150,8 +14154,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14200,8 +14204,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14250,8 +14254,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14300,8 +14304,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14350,8 +14354,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14400,8 +14404,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14450,8 +14454,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14500,8 +14504,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
                 style={
                   {
                     "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-SemiBold",
                     "fontSize": 15,
-                    "fontWeight": "600",
                     "lineHeight": 20,
                   }
                 }
@@ -14544,8 +14548,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
         style={
           {
             "color": "#FFFFFF",
+            "fontFamily": "WriteLoopSans-ExtraBold",
             "fontSize": 19,
-            "fontWeight": "800",
             "lineHeight": 24,
           }
         }
@@ -14584,8 +14588,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }
@@ -14691,8 +14695,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 18,
-              "fontWeight": "700",
               "lineHeight": 24,
             }
           }
@@ -14703,8 +14707,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           style={
             {
               "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 15,
-              "fontWeight": "500",
               "lineHeight": 22,
             }
           }
@@ -14741,8 +14745,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-SemiBold",
               "fontSize": 14,
-              "fontWeight": "600",
               "lineHeight": 20,
             }
           }
@@ -14753,8 +14757,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 16,
-              "fontWeight": "700",
               "lineHeight": 22,
             }
           }
@@ -14792,8 +14796,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           style={
             {
               "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-SemiBold",
               "fontSize": 14,
-              "fontWeight": "600",
               "lineHeight": 20,
             }
           }
@@ -14825,8 +14829,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               style={
                 {
                   "color": "#2E6B30",
+                  "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 14,
-                  "fontWeight": "700",
                   "lineHeight": 20,
                 }
               }
@@ -14880,8 +14884,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
         style={
           {
             "color": "#FFFFFF",
+            "fontFamily": "WriteLoopSans-ExtraBold",
             "fontSize": 19,
-            "fontWeight": "800",
             "lineHeight": 24,
           }
         }
@@ -14920,8 +14924,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
         style={
           {
             "color": "#2B1810",
+            "fontFamily": "WriteLoopSans-Bold",
             "fontSize": 16,
-            "fontWeight": "700",
             "lineHeight": 22,
           }
         }

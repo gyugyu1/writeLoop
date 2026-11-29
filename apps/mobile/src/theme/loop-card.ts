@@ -2,6 +2,8 @@
 // 테두리와 주황은 3D 로비 위 버튼(lobby3d-screen.tsx의 LINE, ACCENT)과 같은 값을 써서 로비와 한 앱처럼 보이게 한다.
 // 다크 모드는 지원하지 않는다(밝은 모양 하나로 고정).
 
+import { fontFamilyFor } from "./fonts";
+
 export const colors = {
   /** 화면 바탕 */
   ground: "#F4E7D0",
@@ -61,25 +63,26 @@ export const space = {
 /** 터치 영역 최소 크기. Android 48dp를 지키면 iOS 44pt도 넘는다 */
 export const minTouch = 48;
 
-// 글꼴은 기기 기본 글꼴을 쓴다. 3D 로비 위 버튼도 기본 글꼴이라 같은 앱처럼 보인다.
+// 글꼴은 앱에 넣은 WriteLoop Sans(Pretendard를 줄인 것, theme/fonts.ts)다. 굵기는 fontWeight가 아니라 굵기마다 다른
+// 글꼴 이름(fontFamily)으로 고른다. 이 값을 펼쳐 쓰는 스타일에서 fontWeight를 더하지 말고 fontFamily: fontFamilyFor(굵기)로 바꾼다.
 // 큰 제목은 화면에 하나(미션 제목)만 두고, 나머지는 굵기를 낮춰 위계를 만든다.
 export const type = {
   /** 미션 제목. 화면에 하나 */
-  mission: { fontSize: 24, lineHeight: 32, fontWeight: "800" },
+  mission: { fontSize: 24, lineHeight: 32, fontFamily: fontFamilyFor("800") },
   /** 영어 질문 */
-  question: { fontSize: 17, lineHeight: 24, fontWeight: "700" },
+  question: { fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("700") },
   /** 화면 제목(알약 줄) */
-  title: { fontSize: 16, lineHeight: 22, fontWeight: "700" },
+  title: { fontSize: 16, lineHeight: 22, fontFamily: fontFamilyFor("700") },
   /** 본문, 입력 글자 */
-  body: { fontSize: 16, lineHeight: 24, fontWeight: "500" },
+  body: { fontSize: 16, lineHeight: 24, fontFamily: fontFamilyFor("500") },
   /** 버튼 글자 */
-  button: { fontSize: 16, lineHeight: 22, fontWeight: "700" },
+  button: { fontSize: 16, lineHeight: 22, fontFamily: fontFamilyFor("700") },
   /** 주 버튼 글자. 흰 글자가 주황 위에서 큰 글자 대비(3:1)를 넘게 크고 굵게 */
-  buttonLarge: { fontSize: 19, lineHeight: 24, fontWeight: "800" },
+  buttonLarge: { fontSize: 19, lineHeight: 24, fontFamily: fontFamilyFor("800") },
   /** 라벨, 칩 */
-  label: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
+  label: { fontSize: 14, lineHeight: 20, fontFamily: fontFamilyFor("600") },
   /** 해석, 작은 안내 */
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: "500" }
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("500") }
 } as const;
 
 /** 판이 바탕에서 살짝 떠 보이게 하는 그림자 */

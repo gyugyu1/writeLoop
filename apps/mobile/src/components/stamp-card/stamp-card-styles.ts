@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 도장 카드 화면(질문 하나 = 도장 카드 한 장)의 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
 // 큰 제목은 말풍선 안의 미션 제목 하나다. 나머지 라벨은 14/600, 본문은 16/500으로 낮춘다.
@@ -23,7 +24,7 @@ export const styles = StyleSheet.create({
 
   // 태그 연습
   tagCard: { gap: space.sm },
-  tagTitle: { ...type.label, color: colors.ink, fontWeight: "700" },
+  tagTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   tagBody: { ...type.caption, color: colors.inkSoft },
 
   // 말풍선 안
@@ -38,7 +39,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     gap: 2
   },
-  frameLabel: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  frameLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   frameText: { ...type.body, color: colors.ink },
   frameMeaning: { ...type.caption, color: colors.inkMute },
   loadingRow: { flexDirection: "row", alignItems: "center", gap: space.md },
@@ -54,13 +55,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.sm
   },
-  lastAnswerLabel: { ...type.caption, color: colors.inkSoft, fontWeight: "700" },
+  lastAnswerLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   lastAnswerText: { ...type.body, color: colors.ink },
   resultRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
   resultText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft, flex: 1 },
   resultTextResolved: { color: colors.added },
   resultTextPartial: { color: colors.accentInk },
-  resultLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "700" },
+  resultLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
 
   // 고칠 곳
   fixBlock: { gap: space.md },
@@ -73,14 +74,14 @@ export const styles = StyleSheet.create({
   },
   swapRow: { paddingVertical: space.md, paddingHorizontal: space.lg, gap: 2 },
   swapRowAfter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
-  swapLabel: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  swapLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   swapText: { ...type.body, color: colors.ink },
   removedText: {
     color: colors.removed,
     backgroundColor: colors.highlight,
     textDecorationLine: "line-through"
   },
-  addedText: { color: colors.added, fontWeight: "700", backgroundColor: "#E3F0DD" },
+  addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
   correctionList: { gap: space.sm },
   correction: {
     borderRadius: radius.field,
@@ -91,11 +92,11 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.xs
   },
-  correctionBadge: { ...type.caption, color: colors.inkSoft, fontWeight: "700" },
+  correctionBadge: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   correctionBadgeFocus: { color: colors.accentInk },
   correctionSwap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2 },
   correctionBefore: { ...type.body, color: colors.removed, textDecorationLine: "line-through" },
-  correctionAfter: { ...type.body, color: colors.added, fontWeight: "700" },
+  correctionAfter: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
   correctionReason: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   revealButton: {
     minHeight: 36,
@@ -110,7 +111,7 @@ export const styles = StyleSheet.create({
   textToggle: { alignSelf: "flex-start", minHeight: minTouch - 8, justifyContent: "center" },
   textToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
   whyBox: { gap: 2 },
-  whyLabel: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  whyLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   whyText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   pressed: { opacity: 0.7 },
 
@@ -122,7 +123,7 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space.sm
   },
-  foldTitle: { ...type.label, fontSize: 15, color: colors.ink, fontWeight: "700", flexShrink: 1 },
+  foldTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1 },
   foldBody: { gap: space.md },
   refinePanel: { gap: space.sm },
   fold: { paddingVertical: space.xs },
@@ -131,7 +132,7 @@ export const styles = StyleSheet.create({
 
   // 쓰기 칸
   field: { gap: space.sm },
-  fieldLabel: { ...type.label, color: colors.ink, fontWeight: "700" },
+  fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   inputFrame: {
     borderRadius: radius.field,
     borderWidth: 2.5,
@@ -151,7 +152,7 @@ export const styles = StyleSheet.create({
   inputFooter: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.sm },
   inputMeta: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
   draftBadge: { ...type.caption, color: colors.inkSoft },
-  draftBadgeError: { color: colors.removed, fontWeight: "700" },
+  draftBadgeError: { color: colors.removed, fontFamily: fontFamilyFor("700") },
   wordCount: { ...type.caption, color: colors.inkMute },
   coachButton: {
     minHeight: 40,

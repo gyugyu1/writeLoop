@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text } from "react-native";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type ProblemReportLinkProps = {
   source: string;
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 13,
     lineHeight: 19,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#9B5C17",
     textDecorationLine: "underline"
   }

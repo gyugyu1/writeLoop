@@ -5,6 +5,7 @@ import Panel from "@/components/loop-card/panel";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { getLegalDocument } from "@/lib/legal-documents";
 import { colors, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 약관·개인정보 처리방침 같은 안내 문서. 길게 읽는 화면이라 판 하나에 조항을 구분선으로 잇는다(카드를 쌓지 않는다).
 export default function LegalDocumentScreen() {
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
   heroSection: { gap: space.xs + 2, paddingHorizontal: space.xs },
   pageTitle: { ...type.mission, color: colors.ink },
   subtitle: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  effectiveDate: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  effectiveDate: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   panel: { paddingVertical: space.xs, gap: 0 },
   sectionCard: { paddingVertical: space.lg, gap: space.sm + 2 },
   sectionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },

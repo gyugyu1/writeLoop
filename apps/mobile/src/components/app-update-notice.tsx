@@ -7,6 +7,7 @@ import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { getAppVersionStatus } from "@/lib/api";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
 import type { AppVersionStatus, MobilePlatform } from "@/lib/types";
+import { fontFamilyFor } from "@/theme/fonts";
 
 const DISMISSED_UPDATE_PREFIX = "writeloop_dismissed_update";
 const VERSION_CHECK_DELAY_MS = 900;
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     lineHeight: 32,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -0.8,
     color: "#232128"
   },
@@ -205,7 +206,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6F5A44"
   },
   actions: {
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6A4C"
   },
   primaryButton: {
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#FFFFFF"
   },
   disabledButton: {

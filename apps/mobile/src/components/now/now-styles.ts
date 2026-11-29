@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 지금 영어로 화면의 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
 // 큰 제목은 화면에 하나(쓰기 판의 질문)다. 제목 위 작은 라벨(눈썹 라벨)은 두지 않는다.
@@ -33,7 +34,7 @@ export const styles = StyleSheet.create({
     paddingRight: space.sm
   },
   polishModeCopy: { flex: 1, gap: 2 },
-  polishModeLabel: { ...type.label, color: colors.ink, fontWeight: "700" },
+  polishModeLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   polishModeBody: { ...type.caption, color: colors.inkSoft },
   inputFrame: {
     borderRadius: radius.field,
@@ -59,7 +60,7 @@ export const styles = StyleSheet.create({
     gap: space.xs
   },
   coachButtonText: { ...type.label, color: colors.ink },
-  statusText: { ...type.label, color: colors.inkSoft, fontWeight: "500" },
+  statusText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("500") },
 
   // 방금 문장 코치(라룹이 말풍선)
   instantStack: { gap: space.md },
@@ -73,7 +74,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: 2
   },
-  quoteLabel: { ...type.caption, color: colors.inkSoft, fontWeight: "700" },
+  quoteLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   quoteText: { ...type.body, color: colors.ink },
   suggestionBox: {
     borderRadius: radius.field,
@@ -84,8 +85,8 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.xs
   },
-  blockLabel: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
-  suggestionText: { ...type.body, color: colors.added, fontWeight: "700" },
+  blockLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
+  suggestionText: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
   suggestionTranslation: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   plainSection: { gap: 2 },
   sectionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink },
@@ -98,7 +99,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: 2
   },
-  expressionText: { ...type.body, color: colors.ink, fontWeight: "700" },
+  expressionText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("700") },
   expressionMeaning: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   expressionExample: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontStyle: "italic" },
   errorText: { ...type.label, color: colors.removed },
@@ -121,7 +122,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg
   },
   reminderCopy: { flex: 1, gap: 2 },
-  reminderTitle: { ...type.label, color: colors.ink, fontWeight: "700" },
+  reminderTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   reminderMeta: { ...type.caption, color: colors.inkSoft },
   statePill: {
     paddingVertical: 2,
@@ -132,7 +133,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.paper
   },
   statePillOn: { borderColor: colors.added, backgroundColor: "#E3F0DD" },
-  statePillText: { ...type.label, color: colors.inkSoft, fontWeight: "700" },
+  statePillText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   statePillTextOn: { color: colors.added },
 
   // 기록 보기
@@ -171,7 +172,7 @@ export const styles = StyleSheet.create({
   },
   historyTabActive: { backgroundColor: colors.ink },
   historyTabText: { ...type.label, color: colors.inkSoft },
-  historyTabTextActive: { color: colors.panel, fontWeight: "700" },
+  historyTabTextActive: { color: colors.panel, fontFamily: fontFamilyFor("700") },
 
   // 돌아보기
   reflectionStack: { gap: space.md },
@@ -184,7 +185,7 @@ export const styles = StyleSheet.create({
   reflectionTime: { ...type.caption, color: colors.inkMute },
   reflectionEntryText: { ...type.body, color: colors.ink },
   reflectionHighlightItem: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
-  reflectionHighlightBullet: { ...type.caption, color: colors.accentInk, fontWeight: "800", minWidth: 14 },
+  reflectionHighlightBullet: { ...type.caption, color: colors.accentInk, fontFamily: fontFamilyFor("800"), minWidth: 14 },
   reflectionHighlightItemText: { ...type.body, flex: 1, fontSize: 15, lineHeight: 22, color: colors.ink },
   reflectionClosing: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   reflectionExpressionList: { gap: space.sm },
@@ -198,7 +199,7 @@ export const styles = StyleSheet.create({
     gap: 2
   },
   reflectionExpressionHeader: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  reflectionExpressionText: { ...type.body, flex: 1, color: colors.ink, fontWeight: "700" },
+  reflectionExpressionText: { ...type.body, flex: 1, color: colors.ink, fontFamily: fontFamilyFor("700") },
   reflectionSaveButton: {
     minHeight: 40,
     minWidth: 72,
@@ -211,14 +212,14 @@ export const styles = StyleSheet.create({
     justifyContent: "center"
   },
   reflectionSaveButtonSaved: { borderColor: colors.added, backgroundColor: "#E3F0DD" },
-  reflectionSaveText: { ...type.label, color: colors.ink, fontWeight: "700" },
+  reflectionSaveText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   reflectionSaveTextSaved: { color: colors.added },
 
   // 타임라인
   timelineList: { gap: space.lg },
   timelineGroup: { gap: space.sm },
   timelineGroupHeader: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-  timelineDateLabel: { ...type.label, color: colors.ink, fontWeight: "700" },
+  timelineDateLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   timelineCount: { ...type.caption, color: colors.inkMute },
   entryList: { gap: space.sm },
   entryCard: {
@@ -233,12 +234,12 @@ export const styles = StyleSheet.create({
   entryTime: { ...type.caption, color: colors.inkMute },
   entryText: { ...type.body, color: colors.ink },
   polishedComparison: { gap: space.xs },
-  polishedKicker: { ...type.caption, color: colors.accentInk, fontWeight: "700" },
+  polishedKicker: { ...type.caption, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
   polishedRow: { gap: 2 },
   polishedAfterRow: { paddingTop: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
-  polishedLabel: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  polishedLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   polishedBeforeText: { ...type.body, color: colors.inkSoft, textDecorationLine: "line-through" },
-  polishedAfterText: { ...type.body, color: colors.ink, fontWeight: "600" },
+  polishedAfterText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("600") },
   emptyListTitle: { ...type.title, color: colors.ink },
   emptyListBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
 
@@ -262,7 +263,7 @@ export const styles = StyleSheet.create({
   },
   settingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
   settingCopy: { flex: 1, gap: 2 },
-  settingTitle: { ...type.label, color: colors.ink, fontWeight: "700" },
+  settingTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   settingBody: { ...type.caption, color: colors.inkSoft },
   segment: {
     flexDirection: "row",
@@ -282,10 +283,10 @@ export const styles = StyleSheet.create({
   },
   segmentOptionActive: { backgroundColor: colors.ink },
   segmentOptionText: { ...type.label, color: colors.inkSoft },
-  segmentOptionTextActive: { color: colors.panel, fontWeight: "700" },
+  segmentOptionTextActive: { color: colors.panel, fontFamily: fontFamilyFor("700") },
   stepperRow: { flexDirection: "row", gap: space.md },
   stepper: { flex: 1, gap: space.xs },
-  stepperLabel: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  stepperLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   stepperControl: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   stepperButton: {
     width: minTouch,

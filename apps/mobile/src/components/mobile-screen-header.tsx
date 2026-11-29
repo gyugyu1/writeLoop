@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type MobileScreenHeaderProps = {
   title: string;
@@ -53,5 +54,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 1
   },
-  title: { ...type.title, fontSize: 18, lineHeight: 24, fontWeight: "800", color: colors.ink }
+  title: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink }
 });

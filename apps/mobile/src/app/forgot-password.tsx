@@ -15,6 +15,7 @@ import { AuthBackPill, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { colors, radius, space, type } from "@/theme/loop-card";
 import { ApiError, resetPassword, sendPasswordResetCode, verifyPasswordResetCode } from "@/lib/api";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 서버의 재설정 코드 유효 시간(AuthService.VERIFICATION_CODE_TTL)과 같다.
 const CODE_LIMIT_MS = 3 * 60 * 1000;
@@ -410,7 +411,7 @@ const styles = StyleSheet.create({
     ...type.label,
     fontSize: 13,
     color: colors.ink,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     fontVariant: ["tabular-nums"],
     borderRadius: radius.pill,
     backgroundColor: colors.sunken,
@@ -421,7 +422,7 @@ const styles = StyleSheet.create({
   input: authStyles.input,
   inputDisabled: authStyles.inputLocked,
   hintText: { ...type.caption, color: colors.inkMute },
-  hintTextWarning: { color: colors.removed, fontWeight: "700" },
+  hintTextWarning: { color: colors.removed, fontFamily: fontFamilyFor("700") },
   noticeText: authStyles.noticeText,
   errorText: authStyles.errorText,
   secondaryButton: authStyles.secondaryButton,

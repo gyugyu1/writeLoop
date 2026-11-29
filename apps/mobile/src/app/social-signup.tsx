@@ -22,6 +22,7 @@ import { leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
 import { resolvePostLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
 import { colors, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 function normalizeQueryParam(value?: string | string[] | null) {
   if (Array.isArray(value)) {
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
     ...type.label,
     fontSize: 13,
     color: colors.ink,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     borderRadius: radius.pill,
     backgroundColor: colors.sunken,
     paddingHorizontal: space.md,

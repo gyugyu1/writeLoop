@@ -11,6 +11,7 @@ import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-c
 import { WEEKDAY_LABELS } from "./home-helpers";
 import type { HomeScreenValues } from "./home-screen-values";
 import { styles } from "./home-styles";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type HomeStatusPanelProps = Pick<
   HomeScreenValues,
@@ -294,7 +295,7 @@ const sheetStyles = StyleSheet.create({
     backgroundColor: colors.paper
   },
   reminderPillOn: { borderColor: colors.added, backgroundColor: "#E3F0DD" },
-  reminderPillText: { ...type.label, color: colors.inkSoft, fontWeight: "700" },
+  reminderPillText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   reminderPillTextOn: { color: colors.added },
   diaryCard: { gap: space.md, paddingVertical: space.lg },
   streakPill: {
@@ -306,7 +307,7 @@ const sheetStyles = StyleSheet.create({
     borderWidth: lineWidth,
     borderColor: colors.stamp
   },
-  streakPillText: { ...type.label, color: colors.stamp, fontWeight: "700" }
+  streakPillText: { ...type.label, color: colors.stamp, fontFamily: fontFamilyFor("700") }
 });
 
 // 월 달력 창

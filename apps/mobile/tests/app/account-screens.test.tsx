@@ -71,7 +71,9 @@ describe("내정보", () => {
     mockSession(user());
     await render(<MeScreen />);
 
-    expect(screen.getByText("내정보")).toBeOnTheScreen();
+    // 화면 머리 하나와 아래 탭바의 탭 이름 하나
+    expect(screen.getAllByText("내정보")).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: "내정보" })).toBeSelected();
     expect(screen.queryByText("계정 설정")).toBeNull();
   });
 

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import PillButton from "@/components/loop-card/pill-button";
 import StampRow from "@/components/loop-card/stamp-row";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
@@ -80,6 +81,50 @@ describe("도장 칸 줄", () => {
     );
 
     expect(screen.getByLabelText("완료 도장 찍힘")).toBeTruthy();
+  });
+
+  it("완료 칸이 방금 찍혔으면 완료 칸만 비어 있다가 도장 찍는 움직임(320ms)으로 나타난다", async () => {
+    const timing = jest.spyOn(Animated, "timing");
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(false);
+    await render(
+      <StampRow
+        slots={[
+          { kind: "done", attempt: 1 },
+          { kind: "finish", stamped: true }
+        ]}
+        justStampedFinish
+      />
+    );
+    const opacityOf = (label: string) => StyleSheet.flatten(screen.getByText(label).parent?.props.style).opacity;
+
+    // 앞 차수 도장은 그대로 보이고 완료 칸만 움직임으로 나타난다(시작 투명도 0)
+    expect(opacityOf("1차")).toBe(1);
+    expect(opacityOf("완료")).toBe(0);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 320 }));
+    timing.mockRestore();
+  });
+
+  it("동작 줄이기면 완료 칸은 짧은 페이드(180ms)로 나타난다", async () => {
+    const timing = jest.spyOn(Animated, "timing");
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(true);
+    await render(<StampRow slots={[{ kind: "finish", stamped: true }]} justStampedFinish />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 180 }));
+    timing.mockRestore();
+  });
+
+  it("완료 칸이 방금 찍힌 것이 아니면 움직이지 않고 바로 보인다", async () => {
+    await render(<StampRow slots={[{ kind: "finish", stamped: true }]} />);
+
+    expect(StyleSheet.flatten(screen.getByText("완료").parent?.props.style).opacity).toBe(1);
   });
 });
 

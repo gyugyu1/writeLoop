@@ -21,6 +21,8 @@ type StampRowProps = {
   canPressAttempt?: (attempt: number) => boolean;
   /** 방금 찍힌 차수. 이 칸만 도장 찍는 움직임을 한 번 보인다 */
   justStampedAttempt?: number | null;
+  /** 완료 칸이 방금 찍혔는지. 참이면 완료 칸이 도장 찍는 움직임을 한 번 보인다(완료 화면) */
+  justStampedFinish?: boolean;
   /** 완료 칸 아래 보상 안내(예: "+30룹", "오늘 룹은 다 받았어요") */
   rewardLabel?: string | null;
 };
@@ -32,6 +34,7 @@ export default function StampRow({
   onPressAttempt,
   canPressAttempt,
   justStampedAttempt = null,
+  justStampedFinish = false,
   rewardLabel
 }: StampRowProps) {
   return (
@@ -41,7 +44,10 @@ export default function StampRow({
           <StampCell
             key={slot.kind === "finish" ? "finish" : `${slot.kind}-${slot.attempt}`}
             slot={slot}
-            animate={slot.kind === "done" && slot.attempt === justStampedAttempt}
+            animate={
+              (slot.kind === "done" && slot.attempt === justStampedAttempt) ||
+              (slot.kind === "finish" && slot.stamped && justStampedFinish)
+            }
             onPressAttempt={
               slot.kind === "done" && canPressAttempt && !canPressAttempt(slot.attempt) ? undefined : onPressAttempt
             }

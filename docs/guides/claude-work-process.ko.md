@@ -24,7 +24,7 @@ Claude Code가 이 저장소에서 일하는 순서, 각 에이전트가 하는 
 |---|---|
 | `task-triage` | 고치는 작업을 시작하거나 이어서 할 때 맨 먼저 |
 | `instruction-change` | 지침(`.claude/`)을 바꿀 때. 검토를 요청받으면 같은 폴더의 `review.md`도 |
-| `work-process` | 화면 문구·문서·주석만 바꾸는 것이 아닌 모든 작업 |
+| `work-process` | 지침 변경과 화면 문구·문서·주석만 바꾸는 작업을 뺀 모든 작업 |
 | `code-rules` | 앱 코드(`apps/`)나 운영 설정을 바꿀 때 |
 | `deploy-ops` | "푸시해", 재배포·롤백, 운영 장애, 스토어 빌드 |
 

@@ -44,7 +44,7 @@ ROOT=${WORK_ROOT:-$(dirname "$0")/../..}
 ROOT=$(cd "$ROOT" && pwd -P) || exit 2
 PRIV="$ROOT/private"
 WORK="$PRIV/work"
-# 테스트 변경분 경로. 테스트 코드와 판정 기준(채점 규칙, 검사 도구)이 바뀐 곳을 보는 데 쓴다(qa.md의 "테스트가 바뀐 곳").
+# 테스트 변경분 경로. 테스트 코드와 판정 기준(채점 규칙, 검사 도구)이 바뀐 곳을 보는 데 쓴다(옛 공정의 일반 작업 diff가 테스트 변경분을 만들 때 쓴다).
 TEST_PATHS=(apps/backend/src/test apps/frontend/tests apps/mobile/tests scripts/feedback-quality scripts/run-feedback-quality-check.mjs scripts/dev)
 
 die() { echo "work.sh: $*" >&2; exit 2; }

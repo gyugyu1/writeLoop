@@ -111,7 +111,7 @@ class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
         if (h.color() != null) {
             draw.put("color", h.color());
         }
-        draw.put("body", 2);
+        draw.put("body", 3); // 2026-11-29: 플레이어 새 몸(몸판 3)
         com.fasterxml.jackson.databind.node.ArrayNode hide = draw.putArray("hide");
         h.hide().forEach(hide::add);
         return draw;

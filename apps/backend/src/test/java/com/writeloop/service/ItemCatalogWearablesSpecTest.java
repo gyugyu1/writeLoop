@@ -61,7 +61,8 @@ public class ItemCatalogWearablesSpecTest {
     public static final Set<String> SEVENTEEN = seventeen();
 
     /** 결정 1: 지금 몸 판. 작업 134 ② 결정 04: 옷 열여섯은 사람형 몸 판 2. */
-    public static final int BODY = 2;
+    // 2026-11-29: 플레이어 새 몸에 옷을 다시 맞춰 몸판을 3으로 올렸다
+    public static final int BODY = 3;
 
     /** 조끼(시험 옷)는 라룹이 몸 판 1 그대로다(작업 134 ② 명세). */
     public static final int VEST_BODY = 1;

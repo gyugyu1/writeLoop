@@ -193,7 +193,7 @@ describe("[spec] 090-③ B: 받은·저장한 목록의 draw로만 그릴 수 �
 
   test("05 결정 Q1 draw는 맞는데 assets.model이 없는 옷은 그릴 줄 모르는 옷이다(홈쇼핑에 보이지 않음)", () => {
     const cat = catW(`lib-q1-${round}`);
-    cat.catalog.items.push({ id: "noModelQa", kind: "wearable", name: "QA 모델 없는 모자", shopName: "QA 모델 없는 모자", description: "", category: "clothes", slot: "hat", price: 60, draw: { attach: "bone", bone: "head", body: 2 }, assets: null });
+    cat.catalog.items.push({ id: "noModelQa", kind: "wearable", name: "QA 모델 없는 모자", shopName: "QA 모델 없는 모자", description: "", category: "clothes", slot: "hat", price: 60, draw: { attach: "bone", bone: "head", body: 3 }, assets: null });
     setItemCatalog(parseItemCatalog(cat.catalog)!);
     expect(isShopWearable("noModelQa")).toBe(false);
     expect(wearDraw("noModelQa")).toBeNull();
@@ -204,8 +204,8 @@ describe("[spec] 090-③ B: 받은·저장한 목록의 draw로만 그릴 수 �
     const cat = catW(`lib-q2-${round}`);
     const assets = (cat.catalog.items[0] as { assets: unknown }).assets;
     cat.catalog.items.push(
-      { id: "noBoneQa", kind: "wearable", name: "QA 뼈 없는 모자", shopName: "QA 뼈 없는 모자", description: "", category: "clothes", slot: "hat", price: 60, draw: { attach: "bone", body: 2 }, assets },
-      { id: "oddBoneQa", kind: "wearable", name: "QA 낯선 뼈 모자", shopName: "QA 낯선 뼈 모자", description: "", category: "clothes", slot: "hat", price: 60, draw: { attach: "bone", bone: "antenna", body: 2 }, assets }
+      { id: "noBoneQa", kind: "wearable", name: "QA 뼈 없는 모자", shopName: "QA 뼈 없는 모자", description: "", category: "clothes", slot: "hat", price: 60, draw: { attach: "bone", body: 3 }, assets },
+      { id: "oddBoneQa", kind: "wearable", name: "QA 낯선 뼈 모자", shopName: "QA 낯선 뼈 모자", description: "", category: "clothes", slot: "hat", price: 60, draw: { attach: "bone", bone: "antenna", body: 3 }, assets }
     );
     setItemCatalog(parseItemCatalog(cat.catalog)!);
     expect(isShopWearable("noBoneQa")).toBe(false);
@@ -384,7 +384,7 @@ describe("[spec] 090-③ Z: 실제 서버 목록 파일·모델·그림을 앱�
     setItemCatalog(parseItemCatalog(serverWearCatalog("qa-z1"))!);
     for (const type of SIXTEEN) expect({ type, drawable: wearDraw(type) !== null, shop: isShopWearable(type) }).toEqual({ type, drawable: true, shop: true });
     const raw = rawServerItems();
-    for (const type of SIXTEEN) expect({ type, body: raw.find((item) => item.id === type)!.draw!.body }).toEqual({ type, body: 2 });
+    for (const type of SIXTEEN) expect({ type, body: raw.find((item) => item.id === type)!.draw!.body }).toEqual({ type, body: 3 });
   });
 
   test("Z2 열여섯의 방식·뼈·뒤집을 뼈·색이 지금 앱과 같고, 서로 다른 모델 해시는 열이다(모자 셋은 서로 다르고 티셔츠·반바지·신발 셋은 각각 하나)", () => {
@@ -428,10 +428,11 @@ describe("[spec] 090-③ Z: 실제 서버 목록 파일·모델·그림을 앱�
   // 작업 134 ② 결정(사용자 2026-11-22 "새 목록대로 고침"): 서버 옷 모델 파일이 사람형 GLB로 바뀌었다. 예전에는 새 옷 파일 커밋(057a534)의 같은 모델과 점 자리를 견줬지만
   // 이제 그 파일이 아니라, 사람형 뼈대(player-human.glb)에 맞는지(skin 뼈 이름이 모두 사람형 뼈대에 있고, 상의·하의만 skin 하나, 나머지는 skin 없음)와
   // 사람형 착용물 원본(human-wardrobe.json, 이 컴퓨터에 있을 때)의 sha256과 같은지를 본다.
-  test("Z3 134 ②: 서버 옷 모델 파일의 skin 뼈 이름은 모두 사람형 뼈대에 있고(상의·하의만 skin 하나, 나머지는 skin 없음), 사람형 착용물 원본이 있으면 sha256이 그 원본과 같다", () => {
+  // 2026-11-29: 옷을 플레이어 새 몸에 다시 맞춰, 원본은 새 몸 맞춤 결과 폴더의 manifest.json(파일 이름마다 sha256)이다
+  test("Z3 134 ②: 서버 옷 모델 파일의 skin 뼈 이름은 모두 사람형 뼈대에 있고(상의·하의만 skin 하나, 나머지는 skin 없음), 새 몸 맞춤 원본이 있으면 sha256이 그 원본과 같다", () => {
     const bones = humanBones();
-    const WARDROBE = "C:/WriteLoop-asset/꾸미기/사람형-이관/human-wardrobe.json";
-    const wardrobe = existsSync(WARDROBE) ? (JSON.parse(readFileSync(WARDROBE, "utf8")) as { items: { path: string; sha256: string }[] }).items : [];
+    const MANIFEST = "C:/WriteLoop-asset/플레이어/옷_새몸_맞춤/out/manifest.json";
+    const refit = existsSync(MANIFEST) ? (JSON.parse(readFileSync(MANIFEST, "utf8")) as { items: { name: string; sha256: string }[] }).items : [];
     const pairs: [string, string][] = [
       ["capOrange", "라룹이-착장/모자/사람형/wear-hat.glb"],
       ["capBlue", "라룹이-착장/모자/사람형/wear-hat-blue.glb"],
@@ -444,14 +445,14 @@ describe("[spec] 090-③ Z: 실제 서버 목록 파일·모델·그림을 앱�
       ["mufflerRed", "라룹이-착장/머플러/사람형/wear-muffler.glb"],
       ["necklaceGold", "라룹이-착장/목걸이/사람형/wear-necklace.glb"]
     ];
-    for (const [type, suffix] of pairs) {
+    for (const [type] of pairs) {
       const data = readFileSync(join(SERVER_FILES_DIR, serverModelFile(type)));
       const server = parseGlb(data);
       const now = server.json.nodes.filter((n) => n.skin !== undefined).map((n) => skinOf(server, n.name!)!);
       const wantSkins = type === "tshirtOrange" || type === "shortsNavy" ? 1 : 0;
       expect({ type, skins: now.length }).toEqual({ type, skins: wantSkins });
       for (const skin of now) expect({ type, missing: skin.joints.filter((name) => !bones.has(name)) }).toEqual({ type, missing: [] });
-      const entry = wardrobe.find((item) => item.path.split("\\").join("/").endsWith(suffix));
+      const entry = refit.find((item) => item.name === serverModelFile(type));
       if (entry) expect({ type, sha256: createHash("sha256").update(data).digest("hex") }).toEqual({ type, sha256: entry.sha256 });
     }
   });

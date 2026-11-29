@@ -75,8 +75,8 @@ export const WEARABLE_ITEMS: Readonly<Record<string, WearableItemInfo>> = {
   necklaceGold: { slot: "accessory", label: "금 목걸이" }
 };
 
-/** 이 앱의 플레이어 몸 판. 옷 그리기 정보의 body가 이 값과 같아야 그린다(1: 라룹이, 2: 사람형 플레이어). */
-export const WEAR_BODY = 2;
+/** 이 앱의 플레이어 몸 판. 옷 그리기 정보의 body가 이 값과 같아야 그린다(1: 라룹이, 2: 사람형 플레이어 첫 몸, 3: 사람형 플레이어 새 몸). */
+export const WEAR_BODY = 3;
 
 /**
  * 받은 목록에서 읽은 옷 그리기 정보. bone은 붙일 뼈(뼈에 붙일 때), mirror는 좌우로 뒤집어 하나 더 붙일 뼈, color는 모델 색 대신 칠할 색,

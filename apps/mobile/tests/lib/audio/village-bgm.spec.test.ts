@@ -144,10 +144,10 @@ function walk(dir: string): string[] {
 
 describe("[spec] 자산·의존성 (S01~S06)", () => {
   // 발소리(2026-11-29)를 더하며 바꿈: 발소리 파일은 하위 폴더 footsteps에 둔다. 가게 곡 둘(2026-11-29)을 더하며 바꿈
-  it("S01 오디오 폴더의 파일은 M4A 다섯(마을 셋·가게 둘)이고, 하위 폴더는 발소리(footsteps) 하나다", () => {
+  it("S01 오디오 폴더의 파일은 M4A 다섯(마을 셋·가게 둘)이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
     const entries = fs.readdirSync(assetsDir, { withFileTypes: true });
     expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual(["shop_clothing.m4a", "shop_furniture.m4a", "village_day.m4a", "village_day_cheerful.m4a", "village_night.m4a"]);
-    expect(entries.filter((e) => e.isDirectory()).map((e) => e.name)).toEqual(["footsteps"]);
+    expect(entries.filter((e) => e.isDirectory()).map((e) => e.name).sort()).toEqual(["footsteps", "sfx"]);
   });
   it("S02 원본 폴더의 같은 이름 파일과 바이트가 같다", () => {
     const origin = "C:\\WriteLoop-asset\\BGM\\수노\\app";
@@ -168,10 +168,10 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
       expect(code).toMatch(new RegExp(`require\\(["'][^"']*assets/audio/${name.replace(".", "\\.")}["']\\)`));
     }
   });
-  // 발소리(2026-11-29)를 더하며 바꿈: 발소리 플레이어는 발소리 관리 모듈이 만든다
-  it("S06 플레이어 생성은 관리 모듈(배경음악·발소리)에서만 일어난다", () => {
+  // 발소리·로비 효과음(2026-11-29)을 더하며 바꿈: 그 플레이어는 각 관리 모듈이 만든다
+  it("S06 플레이어 생성은 관리 모듈(배경음악·발소리·로비 효과음)에서만 일어난다", () => {
     const users = walk(srcDir).filter((f) => /\.tsx?$/.test(f)).filter((f) => /createAudioPlayer|useAudioPlayer|new AudioPlayer/.test(fs.readFileSync(f, "utf8")));
-    expect(users.map((f) => path.basename(f)).sort()).toEqual(["footsteps.ts", "village-bgm.ts"]);
+    expect(users.map((f) => path.basename(f)).sort()).toEqual(["footsteps.ts", "lobby-sfx.ts", "village-bgm.ts"]);
   });
 });
 

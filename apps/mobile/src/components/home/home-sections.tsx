@@ -3,7 +3,6 @@ import { ActivityIndicator, Image, Modal, Pressable, Text, View } from "react-na
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import MobileScreenHeader from "@/components/mobile-screen-header";
-import { difficultyDeck } from "@/lib/difficulty";
 import { NOW_IN_ENGLISH_NOTIFICATION_BODY } from "@/lib/now-in-english";
 import { WEEKDAY_LABELS } from "./home-helpers";
 import type { HomeScreenValues } from "./home-screen-values";
@@ -32,18 +31,6 @@ type NowInEnglishSectionContentProps = Pick<
   | "nowInEnglishReminderEnabled"
   | "nowInEnglishTodayCount"
 >;
-type FeaturedRecommendationContentProps = Pick<
-  HomeScreenValues,
-  | "featuredDifficultyMeta"
-  | "featuredRecommendationError"
-  | "featuredRecommendationItem"
-  | "featuredRecommendationPrompt"
-  | "handleStartFeaturedPrompt"
-  | "isFeaturedRecommendationLoading"
-  | "isFeaturedRecommendationTranslationVisible"
-  | "setIsFeaturedRecommendationTranslationVisible"
->;
-type DifficultySectionContentProps = Pick<HomeScreenValues, "handleStart">;
 type HomeDiarySectionContentProps = Pick<
   HomeScreenValues,
   | "canGoToNextDiaryMonth"
@@ -204,119 +191,6 @@ export function NowInEnglishSectionContent({
             <Text style={styles.nowEnglishSecondaryButtonText}>기록 보기</Text>
           </Pressable>
         </View>
-      </View>
-    </>
-  );
-}
-
-// 질문 답하기 머리와 가이드 보기
-// 오늘의 추천 질문 안쪽(바깥 View는 튜토리얼 측정 대상)
-export function FeaturedRecommendationContent({
-  featuredDifficultyMeta,
-  featuredRecommendationError,
-  featuredRecommendationItem,
-  featuredRecommendationPrompt,
-  handleStartFeaturedPrompt,
-  isFeaturedRecommendationLoading,
-  isFeaturedRecommendationTranslationVisible,
-  setIsFeaturedRecommendationTranslationVisible
-}: FeaturedRecommendationContentProps) {
-  return (
-    <>
-      <View style={styles.featuredRecommendationHeader}>
-        <Text style={styles.featuredRecommendationLabel}>오늘의 추천 질문</Text>
-        <View
-          style={[
-            styles.featuredRecommendationDifficultyBadge,
-            {
-              backgroundColor: featuredDifficultyMeta.tint,
-              borderColor: featuredDifficultyMeta.accent
-            }
-          ]}
-        >
-          <Text
-            style={[
-              styles.featuredRecommendationDifficultyText,
-              { color: featuredDifficultyMeta.accent }
-            ]}
-          >
-            {featuredDifficultyMeta.title}
-          </Text>
-        </View>
-      </View>
-
-      {isFeaturedRecommendationLoading ? (
-        <View style={styles.featuredRecommendationLoadingCard}>
-          <ActivityIndicator color="#E38B12" />
-        </View>
-      ) : featuredRecommendationPrompt ? (
-        <Pressable style={styles.featuredRecommendationCard} onPress={handleStartFeaturedPrompt}>
-            <Text style={styles.featuredRecommendationQuestion}>
-              {featuredRecommendationPrompt.questionEn}
-            </Text>
-            {isFeaturedRecommendationTranslationVisible ? (
-              <Text style={styles.featuredRecommendationTranslation}>
-                {featuredRecommendationPrompt.questionKo}
-              </Text>
-            ) : null}
-            {featuredRecommendationItem?.reasonText ? (
-              <Text style={styles.featuredRecommendationReason}>
-                {featuredRecommendationItem.reasonText}
-              </Text>
-            ) : null}
-            <View style={styles.featuredRecommendationFooter}>
-              <Text style={styles.featuredRecommendationMeta}>
-                {featuredRecommendationPrompt.topic}
-              </Text>
-              <View style={styles.featuredRecommendationActions}>
-                <Pressable
-                  style={styles.featuredRecommendationTranslationButton}
-                  onPress={(event) => {
-                    event.stopPropagation();
-                    setIsFeaturedRecommendationTranslationVisible((current) => !current);
-                  }}
-                >
-                  <Text style={styles.featuredRecommendationTranslationButtonText}>
-                    {isFeaturedRecommendationTranslationVisible ? "해석 숨기기" : "해석 보기"}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-        </Pressable>
-      ) : (
-        <View style={styles.featuredRecommendationFallbackCard}>
-          <Text style={styles.featuredRecommendationFallbackText}>
-            {featuredRecommendationError || "오늘의 추천 질문을 준비하고 있어요."}
-          </Text>
-        </View>
-      )}
-    </>
-  );
-}
-
-// 난이도별 질문 안쪽(바깥 View는 튜토리얼 측정 대상)
-export function DifficultySectionContent({
-  handleStart
-}: DifficultySectionContentProps) {
-  return (
-    <>
-      <View style={styles.difficultyChoiceHeader}>
-        <Text style={styles.difficultyChoiceTitle}>난이도별 질문</Text>
-        <Text style={styles.difficultyChoiceDescription}>내 수준에 맞게 골라 보세요.</Text>
-      </View>
-      <View style={styles.stageSection}>
-        {difficultyDeck.map((item) => {
-          return (
-            <Pressable
-              key={item.difficulty}
-              style={styles.difficultyCard}
-              onPress={() => handleStart(item.difficulty)}
-            >
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardDescription}>{item.subtitle}</Text>
-            </Pressable>
-          );
-        })}
       </View>
     </>
   );

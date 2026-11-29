@@ -3,14 +3,13 @@ import { Redirect, router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 import HomeFeatureTutorial from "@/components/home-feature-tutorial";
+import QuestionCardContent from "@/components/home/question-card-content";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import LobbySheet from "@/components/home/lobby-sheet";
 import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
 import ClosetSheet from "@/components/home/closet-sheet";
 import {
-  DifficultySectionContent,
-  FeaturedRecommendationContent,
   HomeDiarySectionContent,
   HomeLoadingState,
   HomeStatusPanel,
@@ -42,7 +41,6 @@ import { refreshItemCatalog } from "@/lib/item-catalog";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { retryFailedItemFiles } from "@/lib/item-files";
 import { NO_WEAR, lookFromEquipped, wearFromEquipped, type WearLook, type WearState } from "@/lib/lobby3d/wear";
-import { getDifficultyMeta } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
 import { useSession } from "@/lib/session";
@@ -70,6 +68,7 @@ export default function HomeScreen() {
     isFeaturedRecommendationTranslationVisible,
     isInitialHomeLoadComplete,
     isResolvingIncompleteLoop,
+    loadFeaturedRecommendation,
     nowInEnglishSummary,
     setIsFeaturedRecommendationTranslationVisible,
     statusError,
@@ -239,8 +238,15 @@ export default function HomeScreen() {
   const [diaryMonthCursor, setDiaryMonthCursor] = useState(() => getMonthStart(new Date()));
   const historyRoute: Href = currentUser ? "/records" : buildLoginHref("/records");
   const diaryOverviewRoute: Href = currentUser ? "/diary" : buildLoginHref("/diary");
-  const featuredDifficultyMeta = getDifficultyMeta(
-    featuredRecommendation?.difficulty ?? featuredRecommendationDifficulty
+  // 질문 판의 난이도 탭. 처음에는 추천 질문의 난이도이고, 탭을 바꾸면 그 난이도의 오늘의 질문을 다시 불러온다.
+  const [pickedDifficulty, setPickedDifficulty] = useState<DailyDifficulty | null>(null);
+  const questionCardDifficulty = pickedDifficulty ?? featuredRecommendation?.difficulty ?? featuredRecommendationDifficulty;
+  const handleSelectQuestionDifficulty = useCallback(
+    (difficulty: DailyDifficulty) => {
+      setPickedDifficulty(difficulty);
+      void loadFeaturedRecommendation(difficulty);
+    },
+    [loadFeaturedRecommendation]
   );
 
   const displayedStreakDays = Math.max(todayStatus?.streakDays ?? 0, todayStatus?.completed ? 1 : 0);
@@ -571,6 +577,18 @@ export default function HomeScreen() {
       />
 
       <LobbySheet visible={isFocused && openSheet === "question"} title="질문에 답하기" onClose={closeSheet}>
+        <QuestionCardContent
+          selectedDifficulty={questionCardDifficulty}
+          onSelectDifficulty={handleSelectQuestionDifficulty}
+          prompt={featuredRecommendationPrompt}
+          reasonText={featuredRecommendationItem?.reasonText ?? null}
+          isLoading={isFeaturedRecommendationLoading}
+          error={featuredRecommendationError}
+          onStart={handleStartFeaturedPrompt}
+          onBrowse={handleStart}
+          isTranslationVisible={isFeaturedRecommendationTranslationVisible}
+          onToggleTranslation={() => setIsFeaturedRecommendationTranslationVisible((current) => !current)}
+        />
         <HomeStatusPanel
           diaryStreakBadgeLabel={diaryStreakBadgeLabel}
           handleOpenCalendar={handleOpenCalendar}
@@ -585,21 +603,6 @@ export default function HomeScreen() {
           weekChips={weekChips}
           writingStreakBadgeLabel={writingStreakBadgeLabel}
         />
-        <View style={styles.featuredRecommendationSection}>
-          <FeaturedRecommendationContent
-            featuredDifficultyMeta={featuredDifficultyMeta}
-            featuredRecommendationError={featuredRecommendationError}
-            featuredRecommendationItem={featuredRecommendationItem}
-            featuredRecommendationPrompt={featuredRecommendationPrompt}
-            handleStartFeaturedPrompt={handleStartFeaturedPrompt}
-            isFeaturedRecommendationLoading={isFeaturedRecommendationLoading}
-            isFeaturedRecommendationTranslationVisible={isFeaturedRecommendationTranslationVisible}
-            setIsFeaturedRecommendationTranslationVisible={setIsFeaturedRecommendationTranslationVisible}
-          />
-        </View>
-        <View style={styles.difficultyTutorialSection}>
-          <DifficultySectionContent handleStart={handleStart} />
-        </View>
         {/* 판 안에서 여는 창이라 판 안에 둔다(판과 나란히 두면 iOS에서 겹쳐 열리지 않는다). */}
         <MonthCalendarModal
           calendarError={calendarError}

@@ -753,7 +753,7 @@ describe("[spec] 카메라 거리(S9)", () => {
 
 describe("[spec] 메뉴와 장소(S10~S14)", () => {
   const MENU_CASES: [string, SheetKind, string][] = [
-    ["S10", "question", "오늘의 추천 질문"],
+    ["S10", "question", "이 질문으로 시작"],
     ["S11", "diary", "전체 보기"],
     ["S12", "thought", "지금 쓰기"]
   ];
@@ -822,7 +822,8 @@ describe("[spec] 메뉴와 장소(S10~S14)", () => {
 // ---------- 판의 내용 ----------
 
 describe("[spec] 판의 내용(S15~S18, S30)", () => {
-  it("S15: 질문 판에 학습 일지 카드·오늘의 추천 질문·난이도 고르기가 있다", async () => {
+  // 2026-11-29 모바일 UI 개편(사용자 결정): 질문 판은 난이도 탭, 오늘의 질문 도장 카드, 시작·다른 질문 버튼으로 바뀌었다.
+  it("S15: 질문 판에 학습 일지 카드·오늘의 질문 카드·난이도 탭이 있다", async () => {
     await renderHome();
 
     const question = await openSheet("question");
@@ -832,22 +833,21 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
       "일기 3일 연속",
       "총 1,234문항 작성 · 총 12개의 일기 작성",
       "총 4개의 영어조각",
-      "오늘의 추천 질문",
+      "오늘의 질문 · Travel",
       featuredPrompt.questionEn,
       "요즘 여행 이야기를 자주 썼어요.",
-      "Travel",
       "해석 보기",
-      "난이도별 질문",
-      "내 수준에 맞게 골라 보세요.",
-      "짧은 한두 문장으로 가볍게 시작해 보세요.",
-      "쉬운 문장으로 부담 없이 이어가 보세요.",
-      "이유와 예시를 붙여 답을 넓혀 보세요.",
-      "비교와 전환 표현으로 더 탄탄하게 써 보세요."
+      "완료하면 룹을 받아요",
+      "이 질문으로 시작",
+      "다른 질문 보기"
     ]) {
       expect(within(question).getByText(text)).toBeOnTheScreen();
     }
-    // "보통"은 추천 질문 배지와 난이도 카드에 하나씩
-    expect(within(question).getAllByText("보통")).toHaveLength(2);
+    // 난이도 탭 넷 가운데 추천 질문의 난이도(보통)가 골라져 있다
+    for (const title of ["입문", "쉬움", "보통", "도전"]) {
+      expect(within(question).getByRole("tab", { name: `${title} 난이도` })).toBeOnTheScreen();
+    }
+    expect(within(question).getByRole("tab", { name: "보통 난이도", selected: true })).toBeOnTheScreen();
     const images = findHost(question, "Image");
     expect(images).toHaveLength(1);
     expect(images[0].props.source).toEqual(require("@/assets/images/streak-mascot/streak-default.png"));

@@ -1,6 +1,6 @@
 ---
 name: code-rules
-description: WriteLoop 코드 규칙. 백엔드(DB 스키마·Flyway, LLM 요청·프롬프트·스키마, 설정·환경 변수)나 웹·모바일(API 응답 구조, 옛 앱 호환)을 바꾸거나 그 변경을 검증할 때 읽는다.
+description: WriteLoop 코드 규칙. 백엔드(DB 스키마·Flyway, LLM 요청·프롬프트·스키마, 설정·환경 변수)나 웹·모바일(API 응답 구조, 옛 앱 호환)을 바꾸거나, 그 테스트를 쓰거나, 그 변경을 검토할 때 읽는다.
 ---
 
 # 코드 규칙
@@ -28,7 +28,7 @@ description: WriteLoop 코드 규칙. 백엔드(DB 스키마·Flyway, LLM 요청
 - 문장 피드백(`CanonicalFeedbackContract`, `FeedbackLearningContractPolicy`, `CanonicalFeedbackAssembler`)을 바꾸기 전에 `.agents/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md`를 읽는다.
   - 사용자가 이 두 문서를 새로 쓰기로 해서, 그때까지는 읽기만 하고 갱신하지 않는다(2026-10-25 사용자 결정).
   - 코드와 문서가 달라진 곳은 보고에 적고, backlog의 6건 회귀 채점 규칙 정리 항목(피드백 로직 스킬 문서를 새로 쓸 때 함께 하는 일)에 덧붙인다. 문서와 확인받은 명세가 다르면 명세를 따른다.
-  - 문서의 검증 절차(Verification 절, `references/regression-workflow.md`) 대신 `work-process` 스킬의 작업 방식을 따른다. 6건 회귀는 `work-process` 스킬의 "변경 종류별로 더 할 것"의 조건(문장 피드백 LLM을 바꿀 때)에만 돌린다.
+  - 문서의 검증 절차(Verification 절, `references/regression-workflow.md`) 대신 `work-process` 스킬의 작업 공정을 따른다. 6건 회귀는 `work-process` 스킬의 "변경 종류별로 더 할 것"의 조건(문장 피드백 LLM을 바꿀 때)에만 돌린다.
 
 ## 설정
 
@@ -43,4 +43,22 @@ description: WriteLoop 코드 규칙. 백엔드(DB 스키마·Flyway, LLM 요청
   - 요청 필드는 선택으로만 추가하고 서버에 기본값을 둔다. 옛 앱은 새 필드를 보내지 않는다.
   - 응답의 enum 값(미션 종류 등)을 추가하면, 옛 앱이 모르는 값을 받았을 때 어떻게 되는지 확인한다. 모르는 필드와 달리 화면이 깨질 수 있다.
   - 필드를 지우거나 이름·의미를 바꾸는 일은, 새 필드를 쓰는 앱을 스토어에 내보내고 최소 지원 버전(`APP_VERSION_*_MINIMUM_SUPPORTED`)을 올린 뒤의 배포에서 한다. 열 삭제를 배포 두 번으로 나누는 것과 같다.
+
+## 테스트
+
+- 기대값을 느슨하게 잡아 아무 결과나 통과하게 만들지 않는다. 요구사항이 "결과는 3"이면 `isEqualTo(3)`이어야 한다.
+- 이름이 `SpecTest`로 끝나는 클래스, `[spec]`으로 시작하는 테스트, `.spec.test.*` 파일은 2026-11-29 전 공정에서 `qa` 에이전트가 쓴 테스트다. 지금은 다른 테스트와 똑같이 다루고, 새 테스트에는 이 이름을 붙이지 않는다.
+- 백엔드: JUnit 5, AssertJ, Mockito(`mock(...)`)를 쓴다. `apps/backend/src/test/java` 아래 대상 클래스와 같은 패키지에 둔다.
+  - 실제 MySQL·Redis를 쓰는 통합 테스트는 `com.writeloop.support.IntegrationTestSupport`를 상속해서 쓴다(실제 HTTP는 `rest`, DB 준비·확인은 `jdbc`). 기반(`support` 패키지의 컨테이너 설정, 부모 클래스)은 고치지 않는다.
+  - 통합 테스트는 DB와 Redis를 함께 쓰고 기반이 테스트 사이에 되돌리지 않는다. 테스트 메서드마다 고유한 데이터(이메일, guestId, Redis 키)를 만들고 자기 데이터만 확인한다. 기준 데이터(마이그레이션이 넣은 질문 등)를 바꾸면 테스트 끝에 되돌린다.
+  - LLM은 인터페이스를 mock하거나(`CoachBatchAuditTest`의 `LlmCoachClient`), `OpenAiFeedbackClientTest`처럼 `com.sun.net.httpserver.HttpServer`로 가짜 서버를 띄우고 `"test-key"`를 넣는다. OpenAI를 실제로 부르는 테스트는 만들지 않는다.
+  - 하나만 돌려 볼 때: `apps/backend`에서 `./gradlew test --rerun --tests '<테스트 클래스>'`. 통합 테스트면 먼저 `bash scripts/dev/ensure-docker.sh`를 돌린다. 첫 컴파일이 오래 걸리니 시간 제한을 넉넉히(300000ms) 준다.
+- 웹(`apps/frontend/tests/`): Vitest와 Testing Library로 쓴다. 화면은 렌더하고 사용자처럼 조작한 뒤 화면이 바뀐 것을 단언한다.
+  - 네트워크(`lib/api.ts`)와 `next/image`·`next/navigation` 같은 Next.js 전용 모듈은 `vi.mock`으로 대신한다.
+  - Testing Library의 조작(`userEvent`)은 Vitest 가짜 타이머에서 멈추므로, 조작 전에 `vi.useRealTimers()`로 돌린다(시각만 고정하려면 `vi.useFakeTimers({ toFake: ["Date"] })`).
+- 모바일(`apps/mobile/tests/`): Jest(`jest-expo`)와 React Native Testing Library로 쓴다. `src/app/` 아래에는 두지 않는다(Expo Router가 화면으로 잡는다).
+  - 네트워크(`@/lib/api`), 라우터(`expo-router`), 기기 저장소(`expo-secure-store`, AsyncStorage) 같은 모듈은 `jest.mock`으로 대신하고, 안전 영역은 `jest.requireActual("react-native-safe-area-context/jest/mock").default`를 쓴다.
+  - Testing Library 14는 `render`와 `fireEvent`가 비동기라 `await`를 붙인다.
+- 채점 규칙: CI가 `scripts/feedback-quality/rules.test.mjs` 하나만 돌리므로 그 파일에 쓴다.
+- 검사 스크립트(`scripts/dev`): `scripts/dev/tests/`에 쓴다. 임시 폴더와 가짜 명령(PATH 앞에 둔 가짜 `docker` 등)으로 시험하고, 실제 Docker나 운영을 건드리지 않는다. 실행은 `bash <파일>`이다.
 

@@ -25,7 +25,7 @@
 | `scripts/feedback-quality` | 문장 피드백 회귀 테스트 케이스와 채점 규칙 |
 | `.agents/skills/writeloop-feedback-logic` | 문장 피드백 계약과 품질 기준 문서 |
 | `docs/` | `decisions/`(ADR), `guides/`(구조·동작 설명), `reports/<주제>/`(날짜가 붙은 실험·회귀·점검 보고서). 규칙은 `docs/README.md` |
-| `private/` | 비공개 저장소의 clone(작업 목록, 비공개 보고서, 작업 폴더). 공개 저장소는 `.gitignore`로 무시한다. 구조는 `private/README.md` |
+| `private/` | 비공개 저장소의 clone(작업 목록 `backlog.md`, 기능 명세 `specs/`, 실행 기록 `runs/`, 비공개 보고서, 2026-11-29 전의 작업 폴더 `work/`). 공개 저장소는 `.gitignore`로 무시한다. 구조는 `private/README.md` |
 
 ## 확인 명령 (Windows)
 
@@ -35,8 +35,8 @@
 - 웹 테스트: 저장소 루트에서 `npm.cmd run test --workspace @english-learning/frontend`(Vitest, 테스트는 `apps/frontend/tests/`)
 - 웹 빌드: 저장소 루트에서 `npm.cmd run build --workspace @english-learning/frontend`
 - 채점 규칙 테스트: `node --test scripts/feedback-quality/rules.test.mjs`
-- 마이그레이션 확인(Docker 필요): `bash scripts/dev/check-db-migrations.sh --out <결과 폴더>`(저장소 밖이나 git이 무시하는 폴더. 작업 중에는 작업 폴더 아래)
-- 문장 피드백 회귀(6건, Docker 필요): `bash scripts/dev/run-llm-smoke.sh --out <결과 폴더> --expect-requests <승인받은 요청 수> [--cases <겨냥 케이스 파일>]`(결과 폴더 조건은 바로 위 마이그레이션 확인과 같다). 작업 폴더에서는 `qa`가 `work.sh run --llm-approved <요청 수>`로 돌린다
+- 마이그레이션 확인(Docker 필요): `bash scripts/dev/check-db-migrations.sh --out <결과 폴더>`(저장소 밖이나 git이 무시하는 폴더. 작업 중에는 `private/runs/` 아래)
+- 문장 피드백 회귀(6건, Docker 필요): `bash scripts/dev/run-llm-smoke.sh --out <결과 폴더> --expect-requests <승인받은 요청 수> [--cases <겨냥 케이스 파일>]`(결과 폴더 조건은 바로 위 마이그레이션 확인과 같다). 작업 중에는 실행 도구(`work.sh run … --llm-approved <요청 수>`, `work-process` 스킬)로 돌린다
   - 임시 DB로 백엔드를 띄우고 `cases.smoke.json`을 실제 OpenAI로 돌린다. 키는 스크립트가 `.env`에서 꺼내 백엔드에만 넘긴다.
   - OpenAI를 실제로 호출하므로 비용이 든다. 돌리기 전에 `--dry-run`으로 요청 수를 보고, "요청 수(요청당 OpenAI 1~3회, 재시도 포함)"로 사용자에게 알려 승인받는다. 승인받은 수를 `--expect-requests`로 주며, 케이스의 요청 수와 다르면 스크립트가 OpenAI를 부르지 않고 멈춘다.
   - 리포트는 케이스 파일마다 `reports/<케이스 파일 이름>/latest.json`에 남는다. `completion` 필드는 줄여서 저장하므로, 스크립트가 피드백 원문(`feedback_diagnosis_logs`)을 결과 폴더에 따로 남긴다.
@@ -51,6 +51,10 @@
 | "푸시해"를 받았을 때, 재배포·롤백, 운영 장애 조사, 스토어 빌드 | `deploy-ops` |
 
 - 질문, 설명, 조사만 할 때는 `task-triage`부터 이어지는 작업 공정과 backlog 확인을 따르지 않는다. 답하다가 고칠 것을 찾으면 고치기 전에 묻는다.
+- 빠른 출시가 먼저다(2026-11-29 사용자 결정). 공정은 명세 → 구현하며 명세 보완 → 일반 작업만 독립 검토다(`work-process` 스킬).
+  - 기술 세부는 메인 세션이 묻지 않고 정한다. 사용자에게 묻는 때는 `work-process`의 "묻지 않고 정하는 것, 물어야 하는 것"에 있다.
+  - 독립 검토는 뒤에서 돌고, 메인 세션은 기다리지 않고 다음 작업을 한다. 검토가 끝나지 않은 커밋은 push하지 않는다(`deploy-ops` 스킬).
+  - 역할(메인 세션, 검토 에이전트, 전문 작업 에이전트)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
 - Paseo(`mcp__paseo__*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항과 관련 지침 파일은 `initialPrompt`로 따로 넘긴다(2026-11-23 사용자 결정).
 - 3D 모델·그림 같은 그래픽 작업은 메인 세션이 직접 하지 않고 Codex에 맡긴다(2026-11-18 사용자 결정). 2026-11-23부터는 Paseo의 `Codex - 3D modeler` 프로필(지금은 Codex 아스트라 6.2, Thinking ultra, Mode full-access)을 우선 쓴다.
   - 저장소 밖 결과 폴더 `C:\WriteLoop-asset\<주제>\`에 영어 지시서 `prompt.md`를 쓰고, `create_agent`의 `initialPrompt`에서 그 폴더와 지시서를 읽고 따르라고 넘긴다. 결과 폴더 밖에 쓰지 말라는 것도 지시서에 적는다.
@@ -72,10 +76,12 @@
   - 저장소 루트의 `private/`는 비공개 저장소 `gyugyu1/writeloop-private`의 clone이다. 이 공개 저장소는 `.gitignore`로 무시한다.
   - 폴더가 없으면 저장소 루트에서 `git clone https://github.com/gyugyu1/writeloop-private.git private`로 받는다.
   - 이 폴더의 내용은 공개되는 파일(ADR, README, 이 저장소의 커밋 메시지)에 옮겨 적지 않는다.
-  - 작업을 시작하기 전에 `private`에서 `git pull`하고 읽는다. 항목을 끝내면 체크하고 날짜와 커밋을 적어 "최근 완료"로 옮긴 뒤, 그 폴더에서 커밋한다(push는 위 규칙대로 요청받았을 때).
+  - 작업을 시작하기 전에 `private`에서 `git pull`하고 읽는다. 항목을 끝내면 체크하고 날짜와 커밋을 적어 "최근 완료"로 옮긴 뒤, 그 폴더에서 커밋한다(push는 위 규칙대로 요청받았을 때). 일반 작업은 독립 검토를 통과한 뒤에 옮긴다.
+  - "검토 대기" 구역에는 독립 검토가 끝나지 않은 일반 작업을 한 줄씩 적는다. 이 구역에 줄이 남아 있으면 그 커밋은 push하지 않는다.
   - 작업 중 새로 발견한 문제나 남은 일은 우선순위에 맞춰 추가한다.
   - 항목마다 번호를 붙인다. 번호 모양, 분류표, 규칙은 `backlog.md` 머리말을 따른다(2026-10-26 사용자 결정).
   - 개선점 보고서(`private/reports/project/writeloop-improvement-review-2026-10-22.ko.md`)에 항목별 근거가 있다.
+- 기능 명세: `private/specs/<기능 이름>.md`. 기능마다 파일 하나를 두고 바뀌면 그 자리에서 고친다(`work-process` 스킬의 "명세").
 - 결정 기록(ADR, MADR 형식): `docs/decisions/`.
   - 기존 결정을 뒤집기 전에 해당 ADR의 이유를 먼저 읽는다.
   - 새로 중요한 결정을 하면 `adr-template.md`로 새 ADR을 쓰고 `README.md` 목록에 추가한다.

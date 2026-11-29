@@ -24,6 +24,8 @@ import { join } from "node:path";
 const MOBILE = join(__dirname, "..", "..");
 const REPO = join(MOBILE, "..", "..");
 const BASE = "a36d70a";
+// 095 작업의 마지막 커밋(2026-11-17). 그 뒤의 다른 작업이 CREDITS.md와 앱 코드를 함께 바꾸면 095 커밋으로 잘못 세지 않게, 095 커밋은 BASE..END에서만 찾는다(2026-11-29)
+const END = "95fc92f";
 const BODY_PATH = "apps/mobile/assets/models/writeloop.glb";
 const GOGGLES_PATH = "apps/mobile/assets/models/wear-goggles.glb";
 const ICON_PATH = "apps/mobile/assets/icons/wearables/goggles.png";
@@ -776,7 +778,7 @@ describe("[spec] 095 그대로: 고글의 크기(앞에서 본 폭·높이), 붙
     expect(shape(gNow.glb)).toEqual(shape(gBase.glb));
     expect(meshNodes(gNow.glb).map((n) => n.name)).toEqual(["wear-goggles"]);
     const ownPaths = [BODY_PATH, GOGGLES_PATH, ICON_PATH, BUILD_PATH, CREDITS_PATH, "apps/mobile/tests/lib/lobby3d-goggles-hug.spec.test.ts"];
-    const log = spawnSync("git", ["log", "--format=%H", `${BASE}..HEAD`, "--", ...ownPaths], { cwd: REPO, encoding: "utf8" });
+    const log = spawnSync("git", ["log", "--format=%H", `${BASE}..${END}`, "--", ...ownPaths], { cwd: REPO, encoding: "utf8" });
     expect(log.status).toBe(0);
     const commits = log.stdout.split(/\s+/).filter(Boolean);
     // 095의 테스트 커밋이 이미 있으므로 095 커밋이 하나도 없으면 찾는 방법이 잘못된 것이다.

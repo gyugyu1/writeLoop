@@ -1,5 +1,6 @@
 import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text } from "react-native";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 개발 빌드에서만 보이는 3D 로비 시험 화면 진입 버튼. 운영 빌드에서는 아무것도 그리지 않는다.
 export default function DevLobbyEntry() {
@@ -31,6 +32,6 @@ const styles = StyleSheet.create({
   text: {
     color: "#5A3A26",
     fontSize: 15,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   }
 });

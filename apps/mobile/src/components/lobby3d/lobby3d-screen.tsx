@@ -2418,7 +2418,7 @@ const styles = StyleSheet.create({
   },
   productLabelText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#3B2A1E",
     textAlign: "center"
   },
@@ -2444,10 +2444,10 @@ const styles = StyleSheet.create({
     borderColor: LINE,
     backgroundColor: "#FFFFFF"
   },
-  labelText: { fontSize: 11, fontWeight: "700", color: "#2B1810" },
+  labelText: { fontSize: 11, fontFamily: fontFamilyFor("700"), color: "#2B1810" },
   // 준비하는 동안 뒤에서 그리는 방이 비쳐 보이지 않게 3D 자리를 불투명한 검정으로 가린다
   preparing: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#000000" },
-  preparingText: { fontSize: 14, fontWeight: "600", color: "#FFFFFF" },
+  preparingText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: "#FFFFFF" },
   returningWrap: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
   returning: {
     flexDirection: "row",
@@ -2458,7 +2458,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "rgba(43, 24, 16, 0.72)"
   },
-  returningText: { fontSize: 14, fontWeight: "600", color: "#FFFFFF" },
+  returningText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: "#FFFFFF" },
   bubbleWrap: { position: "absolute", left: 0, top: 0, width: BUBBLE_WIDTH, alignItems: "center" },
   bubble: {
     maxWidth: BUBBLE_WIDTH,
@@ -2471,10 +2471,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6
   },
-  bubbleText: { fontSize: 13, lineHeight: 18, fontWeight: "500", color: "#2B1810", textAlign: "center" },
-  npcName: { fontSize: 12, lineHeight: 16, fontWeight: "800", color: ACCENT, textAlign: "center" },
+  bubbleText: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("500"), color: "#2B1810", textAlign: "center" },
+  npcName: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("800"), color: ACCENT, textAlign: "center" },
   bubbleButton: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: ACCENT, justifyContent: "center" },
-  bubbleButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  bubbleButtonText: { color: "#FFFFFF", fontSize: 13, fontFamily: fontFamilyFor("700") },
   bubbleTail: {
     width: 10,
     height: 10,
@@ -2497,7 +2497,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(43,24,16,0.82)",
     justifyContent: "center"
   },
-  editGuideText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
+  editGuideText: { color: "#FFFFFF", fontSize: 13, fontFamily: fontFamilyFor("600") },
   trayActionSlot: { width: TRAY_ACTION_SIZE, height: TRAY_ACTION_SIZE },
   trayAction: {
     width: TRAY_ACTION_SIZE,
@@ -2509,8 +2509,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  rotateText: { fontSize: 26, color: LINE, fontWeight: "700" },
-  storeText: { fontSize: 24 },
+  rotateText: { fontSize: 26, color: LINE, fontFamily: fontFamilyFor("700") },
+  storeText: { fontSize: 24, fontFamily: fontFamilyFor("500") },
   // 꾸미기 위 줄 버튼(취소·처음 배치로·완료)
   editTopButton: {
     minHeight: 40,
@@ -2545,14 +2545,14 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   tileImage: { width: 56, height: 56 },
-  tileInitial: { fontSize: 22, fontWeight: "800", color: "#A64B00" },
-  tileName: { fontSize: 12, fontWeight: "700", color: "#2B1810", textAlign: "center" },
-  storageTitle: { fontSize: 16, fontWeight: "700", color: "#2B1810" },
-  storageEmpty: { fontSize: 14, color: "#7A5A48", paddingVertical: 8 },
+  tileInitial: { fontSize: 22, fontFamily: fontFamilyFor("800"), color: "#A64B00" },
+  tileName: { fontSize: 12, fontFamily: fontFamilyFor("700"), color: "#2B1810", textAlign: "center" },
+  storageTitle: { fontSize: 16, fontFamily: fontFamilyFor("700"), color: "#2B1810" },
+  storageEmpty: { fontSize: 14, color: "#7A5A48", paddingVertical: 8, fontFamily: fontFamilyFor("500") },
   storageList: { gap: 10 },
   editDone: { backgroundColor: ACCENT },
   editButtonBusy: { opacity: 0.45 },
-  editButtonText: { fontSize: 14, fontWeight: "700", color: "#2B1810", textAlign: "center" },
+  editButtonText: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: "#2B1810", textAlign: "center" },
   editDoneText: { color: "#FFFFFF" },
   chip: {
     height: 40,
@@ -2563,7 +2563,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF0E0",
     justifyContent: "center"
   },
-  chipText: { color: "#A64B00", fontSize: 13, fontWeight: "700" },
+  chipText: { color: "#A64B00", fontSize: 13, fontFamily: fontFamilyFor("700") },
   iconButton: {
     width: 44,
     height: 44,
@@ -2574,7 +2574,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  iconText: { fontSize: 22, color: LINE, fontWeight: "700" },
+  iconText: { fontSize: 22, color: LINE, fontFamily: fontFamilyFor("700") },
   popover: {
     position: "absolute",
     right: 12,
@@ -2586,17 +2586,17 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     gap: 6
   },
-  popTitle: { fontSize: 15, fontWeight: "700", color: "#2B1810" },
-  popValue: { fontSize: 13, color: "#5B6472" },
-  smallMuted: { fontSize: 12, color: "#5B6472" },
+  popTitle: { fontSize: 15, fontFamily: fontFamilyFor("700"), color: "#2B1810" },
+  popValue: { fontSize: 13, color: "#5B6472", fontFamily: fontFamilyFor("500") },
+  smallMuted: { fontSize: 12, color: "#5B6472", fontFamily: fontFamilyFor("500") },
   row: { flexDirection: "row", gap: 8 },
   rowWrap: { flexWrap: "wrap" },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   popButton: { flex: 1, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   popGhost: { borderWidth: 1.5, borderColor: "#D3DAE3", backgroundColor: "#F7F9FB" },
-  popGhostText: { fontSize: 14, color: "#2B1810" },
+  popGhostText: { fontSize: 14, color: "#2B1810", fontFamily: fontFamilyFor("500") },
   popSolid: { backgroundColor: ACCENT },
-  popSolidText: { fontSize: 14, color: "#FFFFFF", fontWeight: "700" },
+  popSolidText: { fontSize: 14, color: "#FFFFFF", fontFamily: fontFamilyFor("700") },
   fps: {
     position: "absolute",
     left: 12,
@@ -2605,7 +2605,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "rgba(43,24,16,0.7)"
   },
-  fpsText: { color: "#FFFFFF", fontSize: 11, fontWeight: "600" },
+  fpsText: { color: "#FFFFFF", fontSize: 11, fontFamily: fontFamilyFor("600") },
   toast: {
     position: "absolute",
     alignSelf: "center",
@@ -2615,7 +2615,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "rgba(43,24,16,0.88)"
   },
-  toastText: { color: "#FFFFFF", fontSize: 14, textAlign: "center" },
+  toastText: { color: "#FFFFFF", fontSize: 14, textAlign: "center", fontFamily: fontFamilyFor("500") },
   bottom: { position: "absolute", left: 12, right: 12, gap: 8 },
   bottomEdit: { position: "absolute", left: 0, right: 0, bottom: 0, gap: 8 },
   panel: {
@@ -2636,8 +2636,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF6E6",
     justifyContent: "center"
   },
-  actionText: { fontSize: 13, color: "#2B1810" },
-  panelLabel: { fontSize: 12.5, color: "#4A5260", marginTop: 4 },
+  actionText: { fontSize: 13, color: "#2B1810", fontFamily: fontFamilyFor("500") },
+  panelLabel: { fontSize: 12.5, color: "#4A5260", marginTop: 4, fontFamily: fontFamilyFor("500") },
   stepButton: {
     minHeight: 36,
     paddingHorizontal: 16,
@@ -2647,9 +2647,9 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   stepButtonOn: { borderColor: ACCENT, backgroundColor: "#FFF0E0" },
-  stepText: { fontSize: 13, color: "#2B1810" },
+  stepText: { fontSize: 13, color: "#2B1810", fontFamily: fontFamilyFor("500") },
   clockButton: { alignSelf: "flex-start", marginTop: 6 },
-  stepTextOn: { fontWeight: "700", color: "#A64B00" },
+  stepTextOn: { fontFamily: fontFamilyFor("700"), color: "#A64B00" },
   panelToggle: {
     alignSelf: "flex-start",
     minHeight: 36,
@@ -2658,7 +2658,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(43,24,16,0.75)",
     justifyContent: "center"
   },
-  panelToggleText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
+  panelToggleText: { color: "#FFFFFF", fontSize: 13, fontFamily: fontFamilyFor("600") },
   signs: { marginHorizontal: -12 },
   hudColumn: { position: "absolute", right: HUD_COLUMN_RIGHT, alignItems: "center", gap: HUD_COLUMN_GAP },
   hudSlider: { paddingHorizontal: 10, paddingBottom: 6, gap: 2 },

@@ -7,9 +7,6 @@ import { type } from "@/theme/loop-card";
 
 const SRC_DIR = join(__dirname, "..", "src");
 
-// 이번 글꼴 적용에서 뺀 곳: 3D 로비(그 위 글자는 따로 바꾼다), 관리자 화면
-const NOT_YET = ["components/lobby3d/", "app/admin.tsx", "components/admin-feedback-metrics-card.tsx"];
-
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = join(dir, entry.name);
@@ -54,10 +51,9 @@ test("글자 스타일(type)은 크기·줄간격은 그대로이고 굵기를 �
   });
 });
 
-test("글꼴을 적용한 화면 코드에는 fontWeight가 없다", () => {
+test("화면 코드에는 fontWeight가 없다", () => {
   const found = sourceFiles(SRC_DIR)
     .map((file) => relative(SRC_DIR, file).split(sep).join("/"))
-    .filter((rel) => !NOT_YET.some((prefix) => rel.startsWith(prefix)))
     .flatMap((rel) =>
       readFileSync(join(SRC_DIR, rel), "utf8")
         .split("\n")

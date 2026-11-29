@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import LobbySheet from "@/components/home/lobby-sheet";
 import { SHOP_PRODUCTS, setShopDisplay, shopDisplay, subscribeShopDisplay } from "@/lib/lobby3d/shop";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 가구점 진열대의 진열 목록(아래에서 올라오는 판). 진열대 '바꾸기'로 연다.
 // 상품을 고르면 그 진열대만 바뀌고 닫힌다. 닫기·바깥 누르기·뒤로 가기로 닫으면 아무것도 바뀌지 않는다.
@@ -63,8 +64,8 @@ const styles = StyleSheet.create({
   },
   rowShown: { borderWidth: 2, borderColor: ACCENT, backgroundColor: "#FFF4E8" },
   texts: { flex: 1, gap: 4 },
-  name: { fontSize: 15, fontWeight: "800", color: "#2B1810" },
-  description: { fontSize: 13, lineHeight: 18, color: "#5A4636" },
+  name: { fontSize: 15, fontFamily: fontFamilyFor("800"), color: "#2B1810" },
+  description: { fontSize: 13, lineHeight: 18, color: "#5A4636", fontFamily: fontFamilyFor("500") },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: ACCENT },
-  badgeText: { fontSize: 12, fontWeight: "700", color: "#FFFFFF" }
+  badgeText: { fontSize: 12, fontFamily: fontFamilyFor("700"), color: "#FFFFFF" }
 });

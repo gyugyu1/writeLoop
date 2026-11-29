@@ -1,21 +1,35 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import MascotBubble from "@/components/loop-card/mascot-bubble";
+import Panel from "@/components/loop-card/panel";
+import PillButton from "@/components/loop-card/pill-button";
+import TopPillBar from "@/components/loop-card/top-pill-bar";
 import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import { getDailyPrompts, trackDailyPromptClick } from "@/lib/api";
+import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { getOrCreateGuestId } from "@/lib/guest-id";
-import { getQuestionLabel, isDailyDifficulty } from "@/lib/practice";
+import { isDailyDifficulty } from "@/lib/practice";
 import type { DailyDifficulty, DailyPromptRecommendation } from "@/lib/types";
-import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
+import { colors, minTouch, space, type } from "@/theme/loop-card";
+
+// 질문 목록 화면. 로비 질문 판의 '다른 질문 보기'와 완료 화면의 '다른 질문'이 오는 곳이다.
+// 질문 하나하나를 작은 도장 카드로 보이고, 카드를 누르면 그 질문으로 도장 카드 화면(/practice/write)에 간다.
+
+type ListPrompt = DailyPromptRecommendation["prompts"][number];
+
+const LOAD_ERROR = "오늘의 질문을 불러오지 못했어요.";
+const REFRESH_ERROR = "새 질문을 불러오지 못했어요.";
+const REFRESH_EMPTY_ERROR = "새 질문을 아직 불러오지 못했어요.";
+const EMPTY_MESSAGE = "이 난이도의 질문이 아직 준비되지 않았어요.";
+
+const START_ICON = { ios: "chevron.right", android: "chevron_right", web: "chevron_right" } as const;
+
+function messageOf(caughtError: unknown, fallback: string) {
+  return caughtError instanceof Error && caughtError.message ? caughtError.message : fallback;
+}
 
 export default function PracticeQuestionScreen() {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
@@ -23,27 +37,32 @@ export default function PracticeQuestionScreen() {
   const params = useLocalSearchParams<{ difficulty?: string }>();
   const rawDifficulty = typeof params.difficulty === "string" ? params.difficulty : "";
   const requestedDifficulty: DailyDifficulty = isDailyDifficulty(rawDifficulty) ? rawDifficulty : "I";
+  const difficultyLabel = getDifficultyLabel(requestedDifficulty);
 
   const [recommendation, setRecommendation] = useState<DailyPromptRecommendation | null>(null);
   const [revealedTranslations, setRevealedTranslations] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshingQuestions, setIsRefreshingQuestions] = useState(false);
-  const [error, setError] = useState("");
+  // 처음 불러오기 오류(목록이 없음)와 새 질문 받기 오류(지금 목록은 그대로)를 나눠 둔다.
+  // 처음 불러오기가 실패하면 빈 목록 안내를 함께 띄우지 않고 오류와 다시 불러오기만 보인다.
+  const [loadError, setLoadError] = useState("");
+  const [refreshError, setRefreshError] = useState("");
 
+  const prompts = recommendation?.prompts ?? [];
   const featuredPromptId = recommendation?.featured?.prompt?.id ?? null;
 
   const loadPrompts = useCallback(async () => {
     try {
       setIsLoading(true);
-      setError("");
+      setLoadError("");
+      setRefreshError("");
       const guestId = await getOrCreateGuestId();
       const nextRecommendation = await getDailyPrompts(requestedDifficulty, guestId);
       setRecommendation(nextRecommendation);
       setRevealedTranslations({});
     } catch (caughtError) {
-      setError(
-        caughtError instanceof Error ? caughtError.message : "오늘의 질문을 불러오지 못했어요."
-      );
+      setRecommendation(null);
+      setLoadError(messageOf(caughtError, LOAD_ERROR));
     } finally {
       setIsLoading(false);
     }
@@ -60,7 +79,7 @@ export default function PracticeQuestionScreen() {
     }));
   }
 
-  function handleStartPrompt(prompt: DailyPromptRecommendation["prompts"][number]) {
+  function handleStartPrompt(prompt: ListPrompt) {
     void (async () => {
       const guestId = await getOrCreateGuestId();
       await trackDailyPromptClick(prompt.id, guestId || undefined);
@@ -75,297 +94,204 @@ export default function PracticeQuestionScreen() {
     });
   }
 
-  function handleBackToDifficultySelection() {
+  function handleBackToLobby() {
     router.replace("/");
   }
 
   async function handleRefreshPromptList() {
     try {
       setIsRefreshingQuestions(true);
-      setError("");
+      setRefreshError("");
 
       const guestId = await getOrCreateGuestId();
-      const excludePromptIds = recommendation?.prompts.map((prompt) => prompt.id) ?? [];
-      const nextRecommendation = await getDailyPrompts(
-        requestedDifficulty,
-        guestId,
-        excludePromptIds
-      );
+      const excludePromptIds = prompts.map((prompt) => prompt.id);
+      const nextRecommendation = await getDailyPrompts(requestedDifficulty, guestId, excludePromptIds);
 
       if (!nextRecommendation.prompts.length) {
-        throw new Error("새 질문을 아직 불러오지 못했어요.");
+        throw new Error(REFRESH_EMPTY_ERROR);
       }
 
       setRecommendation(nextRecommendation);
       setRevealedTranslations({});
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "새 질문을 불러오지 못했어요.");
+      setRefreshError(messageOf(caughtError, REFRESH_ERROR));
     } finally {
       setIsRefreshingQuestions(false);
     }
   }
 
+  function renderBody() {
+    if (isLoading) {
+      return (
+        <Panel style={styles.statePanel}>
+          <ActivityIndicator color={colors.accent} accessibilityLabel="질문을 불러오는 중" />
+        </Panel>
+      );
+    }
+
+    if (loadError || prompts.length === 0) {
+      return (
+        <Panel style={styles.statePanel} testID="question-list-state">
+          <Text
+            style={loadError ? styles.stateError : styles.stateText}
+            accessibilityRole={loadError ? "alert" : undefined}
+          >
+            {loadError || EMPTY_MESSAGE}
+          </Text>
+          <PillButton
+            label="다시 불러오기"
+            variant="primary"
+            size="large"
+            onPress={() => void loadPrompts()}
+            style={styles.stateButton}
+          />
+        </Panel>
+      );
+    }
+
+    return (
+      <>
+        <View style={styles.list}>
+          {prompts.map((prompt) => (
+            <QuestionCard
+              key={prompt.id}
+              prompt={prompt}
+              isFeatured={prompt.id === featuredPromptId}
+              isTranslationVisible={Boolean(revealedTranslations[prompt.id])}
+              onToggleTranslation={() => togglePromptTranslation(prompt.id)}
+              onStart={() => handleStartPrompt(prompt)}
+            />
+          ))}
+        </View>
+        <PillButton
+          label="새 질문 보기"
+          onPress={() => void handleRefreshPromptList()}
+          loading={isRefreshingQuestions}
+          accessibilityHint="지금 목록에 없는 질문으로 바꿔요"
+        />
+        {refreshError ? (
+          <Text style={styles.refreshError} accessibilityRole="alert">
+            {refreshError}
+          </Text>
+        ) : null}
+      </>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <View style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.heroSection}>
-            <View style={styles.header}>
-              <Pressable
-                style={styles.headerBackButton}
-                onPress={handleBackToDifficultySelection}
-                accessibilityRole="button"
-                accessibilityLabel="난이도 선택으로 돌아가기"
-              >
-                <Text style={styles.headerBackIcon}>{"<"}</Text>
-              </Pressable>
-              <Text style={styles.headerTitle}>질문 선택</Text>
-              <View style={styles.headerSpacer} />
-            </View>
-
-            <View style={styles.heroToolbar}>
-              <Text style={styles.heroDifficultyLabel}>{getDifficultyLabel(requestedDifficulty)}</Text>
-              <Pressable
-                style={[styles.heroActionButton, isRefreshingQuestions && styles.disabledButton]}
-                onPress={() => void handleRefreshPromptList()}
-                disabled={isRefreshingQuestions}
-              >
-                {isRefreshingQuestions ? (
-                  <ActivityIndicator color="#8A6431" size="small" />
-                ) : (
-                  <Text style={styles.heroActionButtonText}>새 질문</Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
-
-          <View style={styles.promptSection}>
-            {isLoading ? (
-              <ActivityIndicator color="#E38B12" />
-            ) : recommendation?.prompts.length ? (
-              recommendation.prompts.map((prompt, index) => {
-                const isTranslationVisible = Boolean(revealedTranslations[prompt.id]);
-                const isFeaturedPrompt = prompt.id === featuredPromptId;
-
-                return (
-                  <Pressable
-                    key={prompt.id}
-                    style={({ pressed }) => [styles.promptCard, pressed && styles.promptCardPressed]}
-                    onPress={() => handleStartPrompt(prompt)}
-                  >
-                    <View style={styles.promptHeaderRow}>
-                      <Text style={styles.promptIndex}>{getQuestionLabel(index)}</Text>
-                      {isFeaturedPrompt ? (
-                        <View style={styles.featuredBadge}>
-                          <Text style={styles.featuredBadgeText}>오늘의 추천 질문</Text>
-                        </View>
-                      ) : null}
-                    </View>
-                    <View style={styles.promptCopy}>
-                      <Text style={styles.promptQuestionEn}>{prompt.questionEn}</Text>
-                      {isTranslationVisible ? (
-                        <Text style={styles.promptQuestionKo}>{prompt.questionKo}</Text>
-                      ) : null}
-                    </View>
-
-                    <View style={styles.promptActionRow}>
-                      <Text style={styles.promptMeta}>{prompt.topic}</Text>
-                      <Pressable
-                        style={styles.translationButton}
-                        onPress={(event) => {
-                          event.stopPropagation();
-                          togglePromptTranslation(prompt.id);
-                        }}
-                      >
-                        <Text style={styles.translationButtonText}>
-                          {isTranslationVisible ? "해석 숨기기" : "해석 보기"}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </Pressable>
-                );
-              })
-            ) : (
-              <Text style={styles.helperText}>오늘의 질문이 아직 준비되지 않았어요.</Text>
-            )}
-          </View>
-
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        </ScrollView>
-        <MobileNavBar activeTab="home" />
-      </View>
-    </SafeAreaView>
+    <View style={styles.screen}>
+      <TopPillBar title={`${difficultyLabel} 질문`} leading="back" onPressLeading={handleBackToLobby} />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <MascotBubble>
+          <Text style={styles.title} accessibilityRole="header">
+            쓰고 싶은 질문을 골라요
+          </Text>
+          <Text style={styles.body}>카드를 누르면 그 질문으로 바로 시작해요.</Text>
+        </MascotBubble>
+        {renderBody()}
+      </ScrollView>
+      <MobileNavBar activeTab="home" />
+    </View>
   );
 }
 
+/** 질문 하나의 작은 도장 카드. 카드를 누르면 시작하고, 해석 보기는 카드 아래 따로 누르는 버튼이다 */
+function QuestionCard({
+  prompt,
+  isFeatured,
+  isTranslationVisible,
+  onToggleTranslation,
+  onStart
+}: {
+  prompt: ListPrompt;
+  isFeatured: boolean;
+  isTranslationVisible: boolean;
+  onToggleTranslation: () => void;
+  onStart: () => void;
+}) {
+  const topic = prompt.topic?.trim() ?? "";
+  const meta = [topic, isFeatured ? "오늘의 추천" : ""].filter(Boolean).join(" · ");
+
+  return (
+    <Panel testID={`question-card-${prompt.id}`} style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={prompt.questionEn}
+        accessibilityHint="이 질문으로 도장 카드를 시작해요"
+        onPress={onStart}
+        style={({ pressed }) => [styles.cardStart, pressed && styles.pressed]}
+      >
+        <View style={styles.cardCopy}>
+          <Text style={styles.question}>{prompt.questionEn}</Text>
+          {isTranslationVisible ? <Text style={styles.questionKo}>{prompt.questionKo}</Text> : null}
+        </View>
+        <View style={styles.startMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <SymbolView name={START_ICON} size={18} weight="bold" tintColor={colors.accentInk} />
+        </View>
+      </Pressable>
+      <View style={styles.cardFooter}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isTranslationVisible }}
+          onPress={onToggleTranslation}
+          hitSlop={space.sm}
+          style={styles.translationToggle}
+        >
+          <Text style={styles.translationToggleText}>{isTranslationVisible ? "해석 숨기기" : "해석 보기"}</Text>
+        </Pressable>
+        {meta ? (
+          <Text style={styles.meta} numberOfLines={1}>
+            {meta}
+          </Text>
+        ) : null}
+      </View>
+    </Panel>
+  );
+}
+
+const START_MARK = 36;
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F2EB"
-  },
-  screen: {
-    flex: 1
-  },
+  screen: { flex: 1, backgroundColor: colors.ground },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + 24,
-    gap: 18
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + space.xl,
+    gap: space.lg
   },
-  heroSection: {
-    gap: 14
-  },
-  header: {
+  title: { ...type.mission, color: colors.ink },
+  body: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  list: { gap: space.md },
+  card: { paddingVertical: space.md, gap: space.xs },
+  cardStart: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between"
+    gap: space.md,
+    minHeight: minTouch,
+    paddingVertical: space.xs
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    letterSpacing: -0.4,
-    color: "#2F312D"
-  },
-  headerSpacer: {
-    width: 42,
-    height: 42
-  },
-  heroToolbar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  heroDifficultyLabel: {
-    fontSize: 24,
-    lineHeight: 28,
-    fontWeight: "900",
-    letterSpacing: -0.8,
-    color: "#4A454E"
-  },
-  headerBackButton: {
-    width: 42,
-    height: 42,
+  cardCopy: { flex: 1, gap: space.xs },
+  question: { ...type.question, color: colors.ink },
+  questionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
+  // 도장 칸처럼 점선 원 안에 시작 표시. 아직 찍지 않은 첫 칸이라는 뜻이다
+  startMark: {
+    width: START_MARK,
+    height: START_MARK,
+    borderRadius: START_MARK / 2,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: colors.accent,
     alignItems: "center",
     justifyContent: "center"
   },
-  headerBackIcon: {
-    fontSize: 28,
-    lineHeight: 28,
-    fontWeight: "700",
-    color: "#4A4033"
-  },
-  heroActionButton: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E6D2BC",
-    backgroundColor: "#FFF9F2",
-    paddingHorizontal: 14,
-    paddingVertical: 8
-  },
-  heroActionButtonText: {
-    fontSize: 13,
-    fontWeight: "900",
-    color: "#8A6431"
-  },
-  promptSection: {
-    gap: 16
-  },
-  promptCard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 30,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: "#EADDCB",
-    shadowColor: "#D89A51",
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 2
-  },
-  promptCardPressed: {
-    transform: [{ translateY: 1 }],
-    backgroundColor: "#FFF9F1"
-  },
-  promptHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  promptIndex: {
-    fontSize: 12,
-    fontWeight: "900",
-    letterSpacing: 1.1,
-    color: "#8B7457"
-  },
-  featuredBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    backgroundColor: "#FFF1D9",
-    borderWidth: 1,
-    borderColor: "#F2D2A1"
-  },
-  featuredBadgeText: {
-    fontSize: 12,
-    fontWeight: "900",
-    color: "#A56B1F",
-    letterSpacing: -0.2
-  },
-  promptCopy: {
-    gap: 8
-  },
-  promptQuestionEn: {
-    fontSize: 22,
-    lineHeight: 30,
-    fontWeight: "800",
-    color: "#2B2620"
-  },
-  promptQuestionKo: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#756757"
-  },
-  promptActionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  promptMeta: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#857161"
-  },
-  translationButton: {
-    alignItems: "center",
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E0D0BC",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: "#FFF9F2"
-  },
-  translationButtonText: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#7C6545"
-  },
-  disabledButton: {
-    opacity: 0.7
-  },
-  helperText: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#6E6151"
-  },
-  errorText: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#B34A2B"
-  }
+  cardFooter: { flexDirection: "row", alignItems: "center", gap: space.md },
+  translationToggle: { minHeight: 32, justifyContent: "center" },
+  translationToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  meta: { ...type.caption, color: colors.inkMute, flex: 1, textAlign: "right" },
+  pressed: { opacity: 0.7 },
+  statePanel: { minHeight: 140, alignItems: "stretch", justifyContent: "center", gap: space.lg, paddingVertical: space.xl },
+  stateText: { ...type.body, color: colors.inkSoft, textAlign: "center" },
+  stateError: { ...type.body, color: colors.removed, textAlign: "center" },
+  stateButton: { alignSelf: "stretch" },
+  refreshError: { ...type.label, color: colors.removed, textAlign: "center" }
 });

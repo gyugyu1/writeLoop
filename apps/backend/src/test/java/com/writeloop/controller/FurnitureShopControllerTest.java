@@ -156,6 +156,35 @@ class FurnitureShopControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void savingOlderLayoutKeepsBoughtFurnitureInStorage() throws Exception {
+        TestUser u = newUser("stale");
+        setBalance(u, 1000);
+        // 다른 기기가 꾸미기를 열어 둔 배치(처음 배치 7개, 보관함 없음)
+        insertLayout(u.id(), 0);
+        JsonNode older = JSON.readTree(send("GET", u.token(), "/api/lobby-layout", null).body());
+        assertThat(order(u, item("cloudDesk", 220), item("rainbootPlanter", 60)).statusCode()).isEqualTo(200);
+
+        // 그 기기가 산 가구를 모르는 배치를 저장해도 산 가구는 보관함에 남는다(종류 이름 순으로 되돌린다)
+        HttpResponse<String> saved = send("PUT", u.token(), "/api/lobby-layout", older);
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+        assertThat(storedIds(JSON.readTree(saved.body()))).containsExactly("cloudDesk-1", "rainbootPlanter-1");
+        assertThat(storedIds(JSON.readTree(send("GET", u.token(), "/api/lobby-layout", null).body()))).containsExactly("cloudDesk-1", "rainbootPlanter-1");
+        // 방에 놓인 처음 배치는 그대로다
+        assertThat(JSON.readTree(saved.body()).path("items")).isEqualTo(older.path("items"));
+    }
+
+    @Test
+    void savingLayoutWithBoughtFurnitureKeepsItAsIs() throws Exception {
+        TestUser u = newUser("keep");
+        setBalance(u, 1000);
+        insertLayout(u.id(), 0);
+        JsonNode bought = JSON.readTree(order(u, item("cloudDesk", 220)).body()).path("layout");
+        HttpResponse<String> saved = send("PUT", u.token(), "/api/lobby-layout", bought);
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+        assertThat(storedIds(JSON.readTree(saved.body()))).containsExactly("cloudDesk-1");
+    }
+
+    @Test
     void sameOrderTwiceAtOnceBuysOnce() throws Exception {
         TestUser u = newUser("race");
         setBalance(u, 1000);

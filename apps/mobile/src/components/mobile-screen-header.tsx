@@ -1,5 +1,6 @@
-import { type ReactNode, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
+import type { ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 type MobileScreenHeaderProps = {
   title: string;
@@ -7,76 +8,50 @@ type MobileScreenHeaderProps = {
   rightAccessory?: ReactNode;
 };
 
+/**
+ * 탭 화면(기록, 내정보 등)의 머리. 도장 카드 화면 위 알약 줄(TopPillBar)과 같은 모양으로,
+ * 화면 이름을 크림 알약에 담는다. 큰 제목은 화면 안의 한 곳에만 두므로 머리 글자는 크게 키우지 않는다.
+ */
 export default function MobileScreenHeader({
   title,
   leftAccessory,
   rightAccessory
 }: MobileScreenHeaderProps) {
-  const [titleWidth, setTitleWidth] = useState<number | null>(null);
-
-  function handleTitleLayout(event: LayoutChangeEvent) {
-    const nextWidth = Math.ceil(event.nativeEvent.layout.width);
-    setTitleWidth((currentWidth) => (currentWidth === nextWidth ? currentWidth : nextWidth));
-  }
-
   return (
     <View style={styles.container}>
-      <View style={styles.topRow}>
-        <View style={styles.leadingGroup}>
-          {leftAccessory ? <View style={styles.leftAccessory}>{leftAccessory}</View> : null}
-          <View style={styles.titleBlock}>
-            <Text onLayout={handleTitleLayout} style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
-              {title}
-            </Text>
-            <View style={[styles.underline, titleWidth ? { width: titleWidth } : null]} />
-          </View>
-        </View>
-        {rightAccessory ? <View style={styles.accessory}>{rightAccessory}</View> : null}
+      {leftAccessory ? <View style={styles.accessory}>{leftAccessory}</View> : null}
+      <View style={styles.pill}>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
       </View>
+      {rightAccessory ? <View style={[styles.accessory, styles.trailing]}>{rightAccessory}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    width: "100%"
-  },
-  topRow: {
+    width: "100%",
     flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  leadingGroup: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    flex: 1,
-    flexShrink: 1
-  },
-  leftAccessory: {
-    flexShrink: 0,
-    alignSelf: "flex-start"
-  },
-  titleBlock: {
-    alignSelf: "flex-start",
-    flexShrink: 1,
-    gap: 8
-  },
-  title: {
-    fontSize: 40,
-    lineHeight: 46,
-    fontWeight: "900",
-    letterSpacing: -1.8,
-    color: "#232128"
-  },
-  underline: {
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: "#F2A14A"
+    alignItems: "center",
+    gap: space.sm + 2
   },
   accessory: {
-    flexShrink: 0,
-    alignSelf: "flex-start"
-  }
+    flexShrink: 0
+  },
+  trailing: {
+    marginLeft: "auto"
+  },
+  pill: {
+    minHeight: minTouch,
+    paddingHorizontal: space.lg + 2,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    justifyContent: "center",
+    flexShrink: 1
+  },
+  title: { ...type.title, fontSize: 18, lineHeight: 24, fontWeight: "800", color: colors.ink }
 });

@@ -661,6 +661,14 @@ function childrenOf(node: TestInstance) {
   return node.children.filter((child): child is TestInstance => typeof child !== "string");
 }
 
+// 칸 맨 위의 화면 머리(MobileScreenHeader)는 2026-11-29 모바일 UI 개편(7c)에서 알약 모양으로 바뀌어 로비 전 기록과 비교하지 않는다.
+// 머리가 그 칸 맨 위에 있고 제목이 그대로인지는 여기서 따로 본다.
+function withoutScreenHeader(nodes: TestInstance[], title: string) {
+  const [header, ...rest] = nodes;
+  expect(within(header).getByText(title)).toBeOnTheScreen();
+  return rest;
+}
+
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
   mockFocus.focused = true;
@@ -1883,12 +1891,12 @@ describe("[spec] 화면 구조", () => {
     }
     const diarySections = sheetSections(sheet("diary"));
     const diarySection = diarySections.at(-1)!;
-    const result: Record<string, TestInstance[]> = { 영어일기: childrenOf(diarySection) };
+    const result: Record<string, TestInstance[]> = { 영어일기: withoutScreenHeader(childrenOf(diarySection), "영어일기") };
     await closeSheet("diary");
     const thought = await openSheet("thought");
     const [nowSection, ...rest] = sheetSections(thought);
     expect(rest).toHaveLength(0);
-    result.지금영어로 = childrenOf(nowSection);
+    result.지금영어로 = withoutScreenHeader(childrenOf(nowSection), "지금 영어로");
     await closeSheet("thought");
     return result;
   }

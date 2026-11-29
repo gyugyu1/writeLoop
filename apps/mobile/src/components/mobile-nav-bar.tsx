@@ -3,7 +3,9 @@ import { SymbolView } from "expo-symbols";
 import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, lineWidth, panelShadow, radius, space } from "@/theme/loop-card";
 
+/** 탭바가 화면 아래에서 차지하는 높이(안전 영역 제외). 스크롤 내용과 로비 아래 여백이 이 값을 쓴다 */
 export const MOBILE_NAV_BOTTOM_SPACING = 72;
 
 export type MobileNavTab = "home" | "records" | "me";
@@ -54,20 +56,27 @@ const NAV_ITEMS: NavItem[] = [
   }
 ];
 
+/**
+ * 화면 아래 떠 있는 알약 모양 탭바. 로비 위 버튼처럼 크림 판에 진갈색 테두리를 두른다.
+ * 고른 탭은 가라앉은 크림 알약과 진한 글자로, 나머지는 옅은 글자로 보인다(주황은 쓰지 않는다: 주 버튼 전용).
+ */
 export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
   const insets = useSafeAreaInsets();
-  const bottomPadding = insets.bottom > 0 ? Math.max(insets.bottom - 24, 6) : 6;
+  const bottomPadding = insets.bottom > 0 ? Math.max(insets.bottom - 18, space.sm) : space.sm;
 
   return (
-    <View style={styles.shell}>
-      <View style={[styles.bar, { paddingBottom: bottomPadding }]}>
+    <View style={[styles.shell, { paddingBottom: bottomPadding }]} pointerEvents="box-none">
+      <View style={styles.bar} accessibilityRole="tablist">
         {NAV_ITEMS.map((item) => {
           const isActive = item.key === activeTab;
 
           return (
             <Pressable
               key={item.key}
-              style={styles.button}
+              accessibilityRole="tab"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: isActive }}
+              style={({ pressed }) => [styles.button, isActive && styles.buttonActive, pressed && styles.pressed]}
               onPress={() => {
                 if (isActive) {
                   return;
@@ -80,14 +89,12 @@ export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
                 router.replace(item.href);
               }}
             >
-              <View style={[styles.iconFrame, isActive && styles.iconFrameActive]}>
-                <SymbolView
-                  name={item.icon}
-                  size={18}
-                  weight="semibold"
-                  tintColor={isActive ? "#C97A1E" : "#8D8176"}
-                />
-              </View>
+              <SymbolView
+                name={item.icon}
+                size={20}
+                weight="semibold"
+                tintColor={isActive ? colors.ink : colors.inkMute}
+              />
               <Text style={[styles.label, isActive && styles.labelActive]}>{item.label}</Text>
             </Pressable>
           );
@@ -103,50 +110,39 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 0,
-    backgroundColor: "transparent"
+    paddingHorizontal: space.lg
   },
   bar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-evenly",
-    paddingHorizontal: 2,
-    paddingTop: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#EEE2D9",
-    backgroundColor: "#FFFDFC",
-    shadowColor: "#C98F83",
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: -3 },
-    elevation: 8
+    gap: space.xs,
+    padding: space.xs,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    ...panelShadow
   },
   button: {
     flex: 1,
+    minHeight: 52,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
-    paddingVertical: 2
+    gap: 2
   },
-  iconFrame: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "transparent"
+  buttonActive: {
+    backgroundColor: colors.sunken
   },
-  iconFrameActive: {
-    backgroundColor: "#FFE7C2"
-  },
+  pressed: { transform: [{ scale: 0.96 }] },
   label: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: "#8D8176"
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
+    color: colors.inkMute
   },
   labelActive: {
-    color: "#2B2620",
-    fontWeight: "900"
+    color: colors.ink,
+    fontWeight: "800"
   }
 });

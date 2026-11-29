@@ -691,11 +691,11 @@ export default function Lobby3dScreen({
   const clock = useLobbyClock(clockOverride);
   const clockMinute = Math.floor(clock.getTime() / 60_000);
   const daylight = useMemo(() => daylightAt(new Date(clockMinute * 60_000)), [clockMinute]);
-  // 마을 배경음악: 구역(마을인지)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가구점 안에서도 이어서 나온다. 로비가 닫히면 마을이 아니다
+  // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다
   useEffect(() => {
-    setVillageBgmArea(area === "village" || area === "shop" || clothingFloorOf(area) !== null, daylight.phase);
+    setVillageBgmArea(area === "village" ? "village" : area === "shop" ? "shop" : clothingFloorOf(area) !== null ? "clothing" : null, daylight.phase);
   }, [area, daylight.phase]);
-  useEffect(() => () => setVillageBgmArea(false, "day"), []);
+  useEffect(() => () => setVillageBgmArea(null, "day"), []);
   // 옷집: 층을 옮기거나 나가면 선택한 상품과 상품 창, 걸어가던 상품을 잊는다
   useEffect(() => {
     setClothingSelected(null);

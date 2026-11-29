@@ -62,25 +62,30 @@ jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true
 jest.mock("../../../assets/audio/village_day.m4a", () => "A");
 jest.mock("../../../assets/audio/village_day_cheerful.m4a", () => "B");
 jest.mock("../../../assets/audio/village_night.m4a", () => "N");
+jest.mock("../../../assets/audio/shop_furniture.m4a", () => "F");
+jest.mock("../../../assets/audio/shop_clothing.m4a", () => "C");
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 
 const audio = jest.requireMock("expo-audio") as { createAudioPlayer: jest.Mock; setAudioModeAsync: jest.Mock };
 const A = require("../../../assets/audio/village_day.m4a");
 const B = require("../../../assets/audio/village_day_cheerful.m4a");
 const N = require("../../../assets/audio/village_night.m4a");
+const F = require("../../../assets/audio/shop_furniture.m4a");
+const C = require("../../../assets/audio/shop_clothing.m4a");
 
 let players: FakePlayer[] = [];
 let appListener: ((s: string) => void) | null = null;
 const alive = () => players.filter((p) => !p.removed);
 const playingNow = () => alive().filter((p) => p.playing);
 const tick = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
-const nameOf = (p: FakePlayer) => (p.source === A ? "A" : p.source === B ? "B" : p.source === N ? "N" : "?");
+const NAMES = new Map<unknown, string>([[A, "A"], [B, "B"], [N, "N"], [F, "F"], [C, "C"]]);
+const nameOf = (p: FakePlayer) => NAMES.get(p.source) ?? "?";
 const aliveNames = () => alive().map(nameOf);
 const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
 
 async function enter(phase: DayPhase = "day") {
   setVillageBgmHomeFocused(true);
-  setVillageBgmArea(true, phase);
+  setVillageBgmArea("village", phase);
   await tick(0);
 }
 async function leaveHome() {
@@ -138,10 +143,10 @@ function walk(dir: string): string[] {
 }
 
 describe("[spec] 자산·의존성 (S01~S06)", () => {
-  // 발소리(2026-11-29)를 더하며 바꿈: 발소리 파일은 하위 폴더 footsteps에 둔다
-  it("S01 오디오 폴더의 파일은 M4A 셋이고, 하위 폴더는 발소리(footsteps) 하나다", () => {
+  // 발소리(2026-11-29)를 더하며 바꿈: 발소리 파일은 하위 폴더 footsteps에 둔다. 가게 곡 둘(2026-11-29)을 더하며 바꿈
+  it("S01 오디오 폴더의 파일은 M4A 다섯(마을 셋·가게 둘)이고, 하위 폴더는 발소리(footsteps) 하나다", () => {
     const entries = fs.readdirSync(assetsDir, { withFileTypes: true });
-    expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual(["village_day.m4a", "village_day_cheerful.m4a", "village_night.m4a"]);
+    expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual(["shop_clothing.m4a", "shop_furniture.m4a", "village_day.m4a", "village_day_cheerful.m4a", "village_night.m4a"]);
     expect(entries.filter((e) => e.isDirectory()).map((e) => e.name)).toEqual(["footsteps"]);
   });
   it("S02 원본 폴더의 같은 이름 파일과 바이트가 같다", () => {
@@ -157,9 +162,9 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
     expect(pkg.dependencies["expo-audio"]).toBeDefined();
     expect(pkg.dependencies["expo-av"]).toBeUndefined();
   });
-  it("S04 src의 코드가 세 파일을 require로 연결한다", () => {
+  it("S04 src의 코드가 다섯 파일을 require로 연결한다", () => {
     const code = walk(srcDir).filter((f) => /\.tsx?$/.test(f)).map((f) => fs.readFileSync(f, "utf8")).join("\n");
-    for (const name of ["village_day.m4a", "village_day_cheerful.m4a", "village_night.m4a"]) {
+    for (const name of ["village_day.m4a", "village_day_cheerful.m4a", "village_night.m4a", "shop_furniture.m4a", "shop_clothing.m4a"]) {
       expect(code).toMatch(new RegExp(`require\\(["'][^"']*assets/audio/${name.replace(".", "\\.")}["']\\)`));
     }
   });
@@ -177,19 +182,19 @@ describe("[spec] 시작과 곡 고르기 (S07~S14, S52)", () => {
   });
   it("S07 정상 흐름에서는 살아 있는 플레이어가 하나다", async () => {
     await enter("day");
-    setVillageBgmArea(true, "sunset");
+    setVillageBgmArea("village", "sunset");
     await tick(3000);
     expect(alive()).toHaveLength(1);
   });
   it("S09 방이면 틀지 않는다", async () => {
     setVillageBgmHomeFocused(true);
-    setVillageBgmArea(false, "day");
+    setVillageBgmArea(null, "day");
     await tick(3000);
     expect(players).toHaveLength(0);
   });
   it("S09 홈이 초점을 잃었으면 틀지 않는다", async () => {
     setVillageBgmHomeFocused(false);
-    setVillageBgmArea(true, "day");
+    setVillageBgmArea("village", "day");
     await tick(3000);
     expect(players).toHaveLength(0);
   });
@@ -247,7 +252,7 @@ describe("[spec] 시작과 곡 고르기 (S07~S14, S52)", () => {
   });
   it("S52 방에서는 플레이어를 만들지 않는다", async () => {
     setVillageBgmHomeFocused(true);
-    setVillageBgmArea(false, "night");
+    setVillageBgmArea(null, "night");
     await tick(5000);
     expect(audio.createAudioPlayer).not.toHaveBeenCalled();
   });
@@ -283,7 +288,7 @@ describe("[spec] 낮·밤 전환 (S17~S20)", () => {
   it("S17 낮→밤은 1.5초 겹쳐 바꾼 뒤 나간 곡을 해제한다", async () => {
     await enter("sunset");
     const day = alive()[0];
-    setVillageBgmArea(true, "dusk");
+    setVillageBgmArea("village", "dusk");
     await tick(750);
     expect(alive()).toHaveLength(2);
     const night = alive().find((p) => p !== day)!;
@@ -301,7 +306,7 @@ describe("[spec] 낮·밤 전환 (S17~S20)", () => {
     mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
     await enter("dawn");
     const night = alive()[0];
-    setVillageBgmArea(true, "day");
+    setVillageBgmArea("village", "day");
     await tick(750);
     expect(alive()).toHaveLength(2);
     expect(alive().map(nameOf).sort()).toEqual(["B", "N"]);
@@ -315,7 +320,7 @@ describe("[spec] 낮·밤 전환 (S17~S20)", () => {
       players = [];
       await enter(from);
       const p = alive()[0];
-      setVillageBgmArea(true, to);
+      setVillageBgmArea("village", to);
       await tick(3000);
       expect(players).toHaveLength(1);
       expect(alive()[0]).toBe(p);
@@ -329,7 +334,7 @@ describe("[spec] 낮·밤 전환 (S17~S20)", () => {
     const p = alive()[0];
     for (let i = 0; i < 5; i += 1) {
       setVillageBgmHomeFocused(true);
-      setVillageBgmArea(true, "day");
+      setVillageBgmArea("village", "day");
       await tick(500);
     }
     expect(players).toHaveLength(1);
@@ -378,7 +383,7 @@ describe("[spec] 영작 화면 (S22~S27)", () => {
     await enter("day");
     await openWriting();
     const day = alive()[0];
-    setVillageBgmArea(true, "night");
+    setVillageBgmArea("village", "night");
     let max = 0;
     for (let t = 0; t < 1600; t += 50) {
       await tick(50);
@@ -391,7 +396,7 @@ describe("[spec] 영작 화면 (S22~S27)", () => {
     expect(alive()[0].volume).toBeCloseTo(0.4, 2);
     // 같은 묶음 안 변화는 곡을 바꾸지 않는다
     const n = alive()[0];
-    setVillageBgmArea(true, "dawn");
+    setVillageBgmArea("village", "dawn");
     await tick(3000);
     expect(alive()[0]).toBe(n);
     expect(players).toHaveLength(2);
@@ -413,7 +418,7 @@ describe("[spec] 영작 화면 (S22~S27)", () => {
   });
   it("S26 방에서 연 영작 화면은 아무것도 틀지 않는다", async () => {
     setVillageBgmHomeFocused(true);
-    setVillageBgmArea(false, "day");
+    setVillageBgmArea(null, "day");
     await tick(100);
     await openWriting();
     await tick(3000);
@@ -449,7 +454,7 @@ describe("[spec] 마을과 이어진 화면 (S29~S33)", () => {
   it("S30 방으로 들어가면 정리한다", async () => {
     await enter("day");
     const p = alive()[0];
-    setVillageBgmArea(false, "day");
+    setVillageBgmArea(null, "day");
     await tick(1000);
     expect(alive()).toHaveLength(0);
     expect(p.removed).toBe(true);
@@ -502,7 +507,7 @@ describe("[spec] 백그라운드 (S34~S38)", () => {
     await enter("day");
     const day = alive()[0];
     await setApp("background");
-    setVillageBgmArea(true, "night");
+    setVillageBgmArea("village", "night");
     await tick(0);
     await setApp("active");
     expect(alive()).toHaveLength(1);
@@ -542,7 +547,7 @@ describe("[spec] 겹침 방지·경합 (S40~S44)", () => {
     mockStorage.getItem.mockImplementation(() => new Promise((r) => setTimeout(() => r(null), 80)));
     for (let i = 0; i < 4; i += 1) {
       setVillageBgmHomeFocused(true);
-      setVillageBgmArea(true, "day");
+      setVillageBgmArea("village", "day");
       await tick(30);
       setVillageBgmHomeFocused(false);
       await tick(30);
@@ -554,7 +559,7 @@ describe("[spec] 겹침 방지·경합 (S40~S44)", () => {
     mockStorage.getItem.mockImplementation(() => new Promise((r) => setTimeout(() => r(null), 80)));
     for (let i = 0; i < 4; i += 1) {
       setVillageBgmHomeFocused(true);
-      setVillageBgmArea(true, "day");
+      setVillageBgmArea("village", "day");
       await tick(30);
       setVillageBgmHomeFocused(false);
       await tick(30);
@@ -567,9 +572,9 @@ describe("[spec] 겹침 방지·경합 (S40~S44)", () => {
   it("S41 준비가 끝나기 전에 정리가 들어오면 늦게 끝난 시작은 재생하지 않고 남기지 않는다", async () => {
     mockStorage.getItem.mockImplementation(() => new Promise((r) => setTimeout(() => r(null), 1500)));
     setVillageBgmHomeFocused(true);
-    setVillageBgmArea(true, "day");
+    setVillageBgmArea("village", "day");
     await tick(100);
-    setVillageBgmArea(false, "day");
+    setVillageBgmArea(null, "day");
     await tick(3000);
     expect(alive()).toHaveLength(0);
     expect(players.every((p) => p.playCalls === 0)).toBe(true);
@@ -601,23 +606,23 @@ describe("[spec] 겹침 방지·경합 (S40~S44)", () => {
   });
   it("S43 겹침 전환 중에 정리가 들어오면 두 플레이어가 모두 해제된다", async () => {
     await enter("day");
-    setVillageBgmArea(true, "night");
+    setVillageBgmArea("village", "night");
     await tick(700);
     expect(alive()).toHaveLength(2);
-    setVillageBgmArea(false, "night");
+    setVillageBgmArea(null, "night");
     await tick(2000);
     expect(alive()).toHaveLength(0);
   });
   it("S44 겹침 중 또 묶음이 바뀌어도 동시에 둘을 넘지 않고 끝나면 하나다", async () => {
     await enter("day");
-    setVillageBgmArea(true, "night");
+    setVillageBgmArea("village", "night");
     await tick(500);
-    setVillageBgmArea(true, "day");
+    setVillageBgmArea("village", "day");
     for (let t = 0; t < 1500; t += 50) {
       await tick(50);
       expect(alive().length).toBeLessThanOrEqual(2);
     }
-    setVillageBgmArea(true, "night");
+    setVillageBgmArea("village", "night");
     for (let t = 0; t < 700; t += 50) {
       await tick(50);
       expect(alive().length).toBeLessThanOrEqual(2);
@@ -647,7 +652,7 @@ describe("[spec] 실패 처리 (S49, S50)", () => {
     });
     expect(() => {
       setVillageBgmHomeFocused(true);
-      setVillageBgmArea(true, "day");
+      setVillageBgmArea("village", "day");
     }).not.toThrow();
     await expect(tick(3000)).resolves.toBeUndefined();
     expect(playingNow()).toHaveLength(0);
@@ -682,5 +687,79 @@ describe("[spec] 실패 처리 (S49, S50)", () => {
     await tick(100);
     expect(aliveNames()).toEqual(["A"]);
     expect(playingNow()).toHaveLength(1);
+  });
+});
+
+// 가게 배경음악(2026-11-29 사용자 요청: 가구점·옷가게 폴더의 곡을 각 가게의 배경음악으로)
+describe("가게 배경음악", () => {
+  async function enterPlace(place: "shop" | "clothing", phase: DayPhase = "day") {
+    setVillageBgmHomeFocused(true);
+    setVillageBgmArea(place, phase);
+    await tick(0);
+  }
+
+  it("가구점 안에서는 가구점 곡, 옷가게 안에서는 옷가게 곡을 되풀이해 튼다(낮·밤 모두)", async () => {
+    for (const [place, name] of [["shop", "F"], ["clothing", "C"]] as const) {
+      for (const phase of ["day", "night"] as const) {
+        resetVillageBgmForTest();
+        players = [];
+        await enterPlace(place, phase);
+        expect(aliveNames()).toEqual([name]);
+        expect(alive()[0].loop).toBe(true);
+        expect(alive()[0].playing).toBe(true);
+        alive()[0].finish();
+        await tick(0);
+        expect(players).toHaveLength(1);
+      }
+    }
+  });
+
+  it("가게 곡은 마지막으로 들은 낮 곡을 바꾸지 않는다", async () => {
+    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+    await enterPlace("shop");
+    expect([...mockStore.values()]).toEqual(["dayCozy"]);
+  });
+
+  it("마을에서 가구점에 들어가면 1.5초 겹쳐 가구점 곡으로, 나오면 다시 마을 곡으로 바꾼다", async () => {
+    await enter("day");
+    const day = alive()[0];
+    setVillageBgmArea("shop", "day");
+    await tick(750);
+    expect(aliveNames().sort()).toEqual(["A", "F"]);
+    await tick(900);
+    expect(day.removed).toBe(true);
+    expect(aliveNames()).toEqual(["F"]);
+    expect(alive()[0].volume).toBeCloseTo(1, 2);
+    setVillageBgmArea("village", "day");
+    await tick(1600);
+    // 마을 낮 곡은 이어듣기 규칙대로 다음 낮 곡
+    expect(aliveNames()).toEqual(["B"]);
+  });
+
+  it("옷가게 층을 옮겨도(같은 구역 재알림) 곡이 끊기지 않고, 가게 안에서 하루의 때가 바뀌어도 그대로다", async () => {
+    await enterPlace("clothing", "sunset");
+    const p = alive()[0];
+    setVillageBgmArea("clothing", "sunset");
+    setVillageBgmArea("clothing", "dusk");
+    setVillageBgmArea("clothing", "night");
+    await tick(3000);
+    expect(players).toHaveLength(1);
+    expect(p.removed).toBe(false);
+    expect(p.playing).toBe(true);
+  });
+
+  it("가게에서 방으로 가면 정리하고, 가게에서 연 영작 화면에서는 가게 곡을 40%로 낮춰 이어 간다", async () => {
+    await enterPlace("shop");
+    const p = alive()[0];
+    await openWriting();
+    expect(p.removed).toBe(false);
+    expect(p.volume).toBeCloseTo(0.4, 2);
+    setVillageBgmWriting(false);
+    setVillageBgmHomeFocused(true);
+    await tick(1000);
+    expect(p.volume).toBeCloseTo(1, 2);
+    setVillageBgmArea(null, "day");
+    await tick(1000);
+    expect(alive()).toHaveLength(0);
   });
 });

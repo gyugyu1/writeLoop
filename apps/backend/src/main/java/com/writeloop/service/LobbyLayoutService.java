@@ -146,10 +146,10 @@ public class LobbyLayoutService {
     }
 
     /**
-     * 산 가구(홈쇼핑·가구점 구매 기록)가 저장하려는 배치(방 + 보관함)에 모자라면 모자란 만큼 보관함 맨 뒤에 되돌려 둔다(종류 이름 순, 새 id는 addToStorage와 같은 "종류-수").
-     * 처음 배치 몫(starter)은 되돌리지 않는다(저장한 배치 그대로).
-     * 가구를 버리는 기능이 없으므로 모자란 가구는 오래된 배치를 저장한 것이다(다른 기기에서 꾸미기를 연 뒤 이 기기에서 사거나, 보관함을 모르는 옛 앱이 저장함).
-     * 배치가 MAX_ITEMS개가 되면 더 되돌리지 않는다. 되돌린 배치를 저장하고 돌려준다(2026-11-29 사용자 결정 "저장 때 서버가 되돌림").
+     * 산 가구(홈쇼핑·가구점 구매 기록)가 저장하려는 배치(방 + 보관함)에 빠져 있으면 산 때의 id 그대로 보관함 맨 뒤에 되돌려 둔다(종류 이름 순, 산 차례).
+     * 빠진 것은 그 id가 배치에 없고, 그 종류의 개수도 가진 개수보다 모자란 것이다(처음 배치 몫은 되돌리지 않는다. 저장한 배치 그대로).
+     * 가구를 버리는 기능이 없으므로 빠진 가구는 오래된 배치를 저장한 것이다(다른 기기에서 꾸미기를 연 뒤 이 기기에서 사거나, 보관함을 모르는 옛 앱이 저장함).
+     * 되돌리면 MAX_ITEMS개를 넘으면 저장하지 않고 409 LAYOUT_STALE이다(지금 저장된 배치를 둔다). 2026-11-29 사용자 결정 "저장 때 서버가 되돌림".
      */
     private LobbyLayoutDto withMissingOwnedStored(Long userId, LobbyLayoutDto layout) {
         if (furnitureOwnershipService == null) {
@@ -157,33 +157,39 @@ public class LobbyLayoutService {
         }
         Map<String, Integer> counts = removableCounts(layout);
         Map<String, Integer> owned = furnitureOwnershipService.ownedCounts(userId);
+        Map<String, List<String>> bought = furnitureOwnershipService.boughtItemIds(userId);
         List<LobbyLayoutDto.StoredItem> stored = layout.stored() == null ? new ArrayList<>() : new ArrayList<>(layout.stored());
         Set<String> ids = new HashSet<>();
         layout.items().forEach(item -> ids.add(item.id()));
         stored.forEach(item -> ids.add(item.id()));
-        int total = layout.items().size() + stored.size();
-        boolean added = false;
-        for (String type : new TreeMap<>(owned).keySet()) {
+        List<LobbyLayoutDto.StoredItem> restored = new ArrayList<>();
+        for (Map.Entry<String, List<String>> entry : new TreeMap<>(bought).entrySet()) {
+            String type = entry.getKey();
             FurnitureKind kind = KINDS.get(type);
             if (kind == null || kind.place() || kind.fixed()) {
                 continue;
             }
-            // 산 가구만 되돌린다(처음 배치 몫은 저장한 그대로 둔다): 모자란 개수와 산 개수 가운데 작은 쪽
-            int bought = owned.get(type) - FurnitureOwnershipService.STARTER_COUNTS.getOrDefault(type, 0);
-            int missing = Math.min(owned.get(type) - counts.getOrDefault(type, 0), bought);
-            for (int i = 0; i < missing && total < MAX_ITEMS; i++) {
-                int number = 1;
-                while (ids.contains(type + "-" + number)) {
-                    number++;
+            int room = owned.getOrDefault(type, 0) - counts.getOrDefault(type, 0);
+            for (String itemId : entry.getValue()) {
+                if (room <= 0) {
+                    break;
                 }
-                String itemId = type + "-" + number;
+                if (itemId == null || ids.contains(itemId)) {
+                    continue;
+                }
                 ids.add(itemId);
-                stored.add(new LobbyLayoutDto.StoredItem(itemId, type));
-                total++;
-                added = true;
+                restored.add(new LobbyLayoutDto.StoredItem(itemId, type));
+                room--;
             }
         }
-        return added ? new LobbyLayoutDto(layout.version(), layout.items(), List.copyOf(stored)) : layout;
+        if (restored.isEmpty()) {
+            return layout;
+        }
+        if (layout.items().size() + stored.size() + restored.size() > MAX_ITEMS) {
+            throw new ApiException(HttpStatus.CONFLICT, "LAYOUT_STALE", "다른 곳에서 바뀐 배치예요. 다시 불러온 뒤 꾸며 주세요.");
+        }
+        stored.addAll(restored);
+        return new LobbyLayoutDto(layout.version(), layout.items(), List.copyOf(stored));
     }
 
     /** 치울 수 있는 종류마다 (방에 놓인 것 + 보관함) 개수가 가진 개수를 넘지 않아야 한다. */

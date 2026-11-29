@@ -4,7 +4,12 @@ import com.writeloop.persistence.HomeShoppingOrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import com.writeloop.persistence.HomeShoppingOrderEntity;
+
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -27,5 +32,14 @@ public class FurnitureOwnershipService {
             owned.merge(bought.getType(), Math.toIntExact(bought.getCount()), Integer::sum);
         }
         return owned;
+    }
+
+    /** 종류마다 산 가구의 id(산 차례, 주문 때 보관함에 더한 id). 가구가 아닌 종류(옷)도 들어 있으니 부르는 쪽이 가린다. */
+    public Map<String, List<String>> boughtItemIds(Long userId) {
+        Map<String, List<String>> ids = new LinkedHashMap<>();
+        for (HomeShoppingOrderEntity order : orderRepository.findAllByUserIdOrderByIdAsc(userId)) {
+            ids.computeIfAbsent(order.getFurnitureType(), type -> new ArrayList<>()).add(order.getItemId());
+        }
+        return ids;
     }
 }

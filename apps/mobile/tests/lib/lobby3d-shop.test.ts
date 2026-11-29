@@ -15,6 +15,7 @@ import {
   furnitureCartOrder,
   removeFromFurnitureCart,
   resetShopDisplay,
+  setShopSlotMismatch,
   setShopStock,
   shopSlotPrice,
   shopVacancy,
@@ -227,6 +228,14 @@ describe("진열", () => {
       { type: "rainbootPlanter", price: 60, name: "장화 화분" },
       { type: "cloudDesk", price: 220, name: "구름 책상" }
     ]);
+    // 3D 가구점이 그 진열대에 다른 상품이 보인다고 알리면 담을 수 없고 준비 중이라고 말한다
+    setShopSlotMismatch([false, false, true, false, false, false]);
+    expect(furnitureCartBlock(2)).toBe("not-shown");
+    expect(addSlotToFurnitureCart(2)).toBe(false);
+    expect(markInfo("shopSlot3").prompt).toBe("다음 가구를 준비하고 있어.");
+    expect(markInfo("shopSlot3").buttonLabel).toBe("");
+    setShopSlotMismatch([]);
+    expect(furnitureCartBlock(2)).toBe(null);
     removeFromFurnitureCart("rainbootPlanter");
     expect(furnitureCart()).toEqual(["cloudDesk"]);
     setShopStock([null, null, { type: "walnutBed", price: 320 }, null, null, null]);

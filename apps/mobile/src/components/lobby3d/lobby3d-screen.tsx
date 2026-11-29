@@ -50,8 +50,10 @@ import {
   SHOP_SLOTS,
   SHOP_SPAWN_HEADING,
   addSlotToFurnitureCart,
-  clearFurnitureCart,
   furnitureCart,
+  isShopStockFromServer,
+  removeFromFurnitureCart,
+  resetShopDisplay,
   setShopSlotVacant,
   setShopStock,
   shopSlotIndex,
@@ -707,17 +709,26 @@ export default function Lobby3dScreen({
     setVillageBgmArea(area === "village" || area === "shop" || clothingFloorOf(area) !== null, daylight.phase);
   }, [area, daylight.phase]);
   useEffect(() => () => setVillageBgmArea(false, "day"), []);
-  // 가구점 진열: 마을에 나갈 때(미리 받기)와 가구점에 들어갈 때 서버에서 받는다. 늦게 온 앞 응답은 버린다(받지 못하면 지금 진열 그대로)
+  // 가구점 진열: 마을에 나갈 때(미리 받기)와 가구점에 들어갈 때 서버에서 받는다. 늦게 온 앞 응답(구매 전에 보낸 것 포함)은 버린다.
+  // 받지 못하면 처음 진열(가격 없음, 살 수 없음)로 되돌린다. 개발 화면(받는 함수 없음)은 처음 진열을 쓴다
   const shopLoadRef = useRef(0);
-  useEffect(() => {
-    if (!onFurnitureShopLoad || (area !== "village" && area !== "shop")) return;
+  const loadShop = useCallback(() => {
+    if (!onFurnitureShopLoad) {
+      if (isShopStockFromServer()) resetShopDisplay();
+      return;
+    }
     const request = ++shopLoadRef.current;
     onFurnitureShopLoad()
       .then((shop) => {
         if (request === shopLoadRef.current) setShopStock(shop.slots);
       })
-      .catch(() => {});
-  }, [area, onFurnitureShopLoad]);
+      .catch(() => {
+        if (request === shopLoadRef.current) resetShopDisplay();
+      });
+  }, [onFurnitureShopLoad]);
+  useEffect(() => {
+    if (area === "village" || area === "shop") loadShop();
+  }, [area, loadShop]);
   // 옷집: 층을 옮기거나 나가면 선택한 상품과 상품 창, 걸어가던 상품을 잊는다
   useEffect(() => {
     setClothingSelected(null);
@@ -834,12 +845,13 @@ export default function Lobby3dScreen({
   // 꾸미기 '완료'로 저장한 배치는 3D를 다시 짓지 않는다(keepScene). 꾸미던 3D가 이미 그 배치로 그려져 있어, 3D 그리기가 가구 자리·이름표만 맞춘다.
   const [layoutKey, setLayoutKey] = useState(0);
   const applyLayout = useCallback(
-    (received: LobbyLayout, keepScene = false) => {
+    (received: LobbyLayout, keepScene = false, storedOnly = false) => {
       // 붙박이(창문)는 늘 제자리다(다른 자리로 저장된 옛 배치를 받아도 제자리에 둔다)
       const next = withFixedPlacements(received);
       if (sameLobbyLayout(next, activeLobbyLayout())) return;
       applyLobbyLayout(next);
-      sim.relayout(Date.now());
+      // 보관함만 바뀌었으면(구매로 보관함에 가구가 더해짐) 방 자리가 그대로라 라룹이·버들의 동작을 멈추지 않는다
+      if (!storedOnly) sim.relayout(Date.now());
       syncView();
       if (!keepScene) setLayoutKey((key) => key + 1);
     },
@@ -849,7 +861,8 @@ export default function Lobby3dScreen({
     if (!layout || editing) return;
     // 보관함만 바뀐 배치(예: 홈쇼핑 주문으로 보관함에 가구가 더해짐)는 3D를 다시 짓지 않는다. 보관함 가구는 꺼낼 때 3D를 붙인다
     const current = activeLobbyLayout();
-    applyLayout(layout, sameLobbyLayout({ ...layout, stored: storedItems(current) }, current));
+    const storedOnly = sameLobbyLayout({ ...layout, stored: storedItems(current) }, current);
+    applyLayout(layout, storedOnly, storedOnly);
   }, [layout, editing, applyLayout]);
   // 3D 방은 처음 지을 배치가 정해진 뒤 그린다. 정해진 배치를 먼저 적용하고(위 효과) 다음 그리기에서 짓게 해, 기본 배치로 먼저 짓지 않는다
   const [roomReady, setRoomReady] = useState(layoutReady);
@@ -1543,8 +1556,13 @@ export default function Lobby3dScreen({
     setBuying(true);
     onFurnitureOrder(items)
       .then((shop) => {
-        clearFurnitureCart();
-        if (shop) setShopStock(shop.slots);
+        // 산 가구만 뺀다(주문을 기다리는 동안 새로 담은 가구는 남긴다)
+        for (const item of items) removeFromFurnitureCart(item.type);
+        // 구매 전에 보낸 진열 응답은 버리고 주문 뒤 진열을 쓴다(읽지 못했으면 다시 받는다)
+        if (shop) {
+          shopLoadRef.current += 1;
+          setShopStock(shop.slots);
+        } else loadShop();
         setCartOpen(false);
         showToast(`가구 ${items.length}개를 샀어요. 방 보관함에 넣었어요`);
         sim.greetShopkeeper(Date.now(), SHOPKEEPER_THANKS);

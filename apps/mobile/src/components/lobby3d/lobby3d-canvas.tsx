@@ -1574,13 +1574,14 @@ function ShopLayer({
   onFailed?: () => void;
 }) {
   // 목록·받은 파일·진열이 바뀌면 다시 본다(받은 상품이 생기면 그 슬롯에 붙는다. 서버 진열에 새 상품이 오면 그 파일도 받는다)
-  useItemCatalog();
+  const catalog = useItemCatalog();
   useItemFiles();
   const display = useSyncExternalStore(subscribeShopDisplay, shopDisplay, shopDisplay);
   const products = shopProductFiles();
+  // 진열이나 아이템 목록이 바뀌면(목록이 진열보다 늦게 와 파일 주소가 생김) 아직 없는 파일을 받는다
   useEffect(() => {
     prefetchShopFiles();
-  }, [display]);
+  }, [display, catalog]);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const shop = require("./lobby3d-shop") as typeof ShopModule;
   return (

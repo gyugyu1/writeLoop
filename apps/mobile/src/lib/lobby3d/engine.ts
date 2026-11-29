@@ -14,6 +14,7 @@ import {
   SHOPKEEPER_GREETING_MS,
   furnitureCart,
   furnitureCartBlock,
+  isShopSlotMismatched,
   isShopSlotVacant,
   shopDisplay,
   shopProduct,
@@ -181,7 +182,7 @@ function endsWithBatchim(word: string): boolean {
 /** 가구점 진열대 말풍선 글(진열·가격·장바구니·로그인에 따라). 서버 진열을 받기 전(가격 모름)에는 이름만 말한다. */
 export function shopSlotPrompt(index: number, signedIn: boolean): string {
   const id = shopDisplay()[index];
-  if (!id || isShopSlotVacant(index)) return "다음 가구를 준비하고 있어.";
+  if (!id || isShopSlotVacant(index) || isShopSlotMismatched(index)) return "다음 가구를 준비하고 있어.";
   const name = shopProduct(id).name;
   const head = `${name}${endsWithBatchim(name) ? "이야" : "야"}.`;
   const price = shopSlotPrice(index);

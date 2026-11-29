@@ -1,6 +1,7 @@
 // 가구점 3D 진열: 서버 진열이 바뀌어 진열대에 새 상품이 와도, 새 상품을 붙일 수 없으면(목록에 없음, 받기·읽기 실패, 크기 검사 실패)
 // 그 슬롯의 이전 상품과 명패를 그대로 둔다. 받는 중이면 기다렸다가 다 받으면 바꾼다.
 // 작업 130의 교체 실패 시험(진열대 '바꾸기')에서 왔다. '바꾸기'를 없애며(2026-11-29) 진열 되돌림과 안내 글은 빠졌다(진열 상태는 서버 값 그대로다).
+// 새 상품을 붙이지 못한 슬롯은 '보이는 상품이 진열과 다름'으로 알려 그 진열대에서 담지 못하게 한다(isShopSlotMismatched).
 // 3D 그리기 본체(ShopModel)는 3D 라이브러리(react-three-fiber)를 가짜로 바꿔 렌더하고, 상품·명패 파일 읽기(GLTFLoader·TextureLoader의 loadAsync)는 가짜 답으로 바꾼다.
 import { act, render } from "@testing-library/react-native";
 import { readFileSync } from "fs";
@@ -225,6 +226,7 @@ describe("진열 처음 붙이기", () => {
   it("W0: 여섯 상품과 명패 그림을 읽으면 여섯 슬롯에 붙는다", async () => {
     await renderShop(fileMap());
     await settle();
+    for (let i = 0; i < 6; i += 1) expect({ i, mismatch: shop.isShopSlotMismatched(i) }).toEqual({ i, mismatch: false });
     for (let i = 0; i < 6; i += 1) expect({ i, item: slotItem(i) !== null }).toEqual({ i, item: true });
     expect([...shop.shopDisplay()]).toEqual(IDS);
   });
@@ -261,6 +263,9 @@ describe("새 상품을 붙일 수 없으면 이전 상품·명패 유지(진열
     expect(imageShown(0)).toBe(plateBefore);
     expect(glyph(0).visible).toBe(false);
     expect(shop.shopDisplay()[0]).toBe("catPostDesk");
+    // 보이는 것(이전 상품)과 진열(새 상품)이 달라 이 진열대는 담을 수 없다
+    expect(shop.isShopSlotMismatched(0)).toBe(true);
+    expect(shop.furnitureCartBlock(0)).toBe("not-shown");
   };
 
   it("F1: 새 상품이 목록에 없으면(missing) 이전 상품과 명패를 그대로 둔다", async () => {
@@ -365,5 +370,6 @@ describe("새 상품 기다리기와 성공", () => {
     expect(slotItem(0)).not.toBe(before);
     expect(shop.shopDisplay()[0]).toBe("cloudDesk");
     expect(shown(holder(0))).toBe(true);
+    expect(shop.isShopSlotMismatched(0)).toBe(false);
   });
 });

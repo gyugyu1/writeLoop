@@ -12,6 +12,7 @@ import {
   SHOPKEEPER_HEADING,
   SHOPKEEPER_SCALE,
   fitsShopSlot,
+  setShopSlotMismatch,
   shopDisplay,
   shopProduct,
   subscribeShopDisplay,
@@ -554,12 +555,15 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets }: Sho
   useEffect(() => {
     built.setStock(stock, vacancy);
     pickTargets.current = [...built.pickTargets];
+    // 진열의 새 상품을 아직 붙이지 못한 슬롯(이전 상품이 보이거나 빈 슬롯)을 알린다. 그 진열대는 담을 수 없다
+    setShopSlotMismatch(stock.map((id, i) => !vacancy[i] && id !== null && built.slotProducts[i] !== id));
     // fileKey·loadTick은 받은 모델·명패가 들어왔을 때 다시 맞추게 하는 값이다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [built, stock, vacancy, fileKey, loadTick, pickTargets]);
   useEffect(
     () => () => {
       pickTargets.current = [];
+      setShopSlotMismatch([]);
     },
     [pickTargets]
   );

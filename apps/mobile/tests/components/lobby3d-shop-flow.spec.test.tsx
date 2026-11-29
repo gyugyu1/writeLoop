@@ -13,7 +13,8 @@ import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
-import { furnitureCart, resetShopDisplay, shopDisplay } from "@/lib/lobby3d/shop";
+import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
+import { furnitureCart, resetShopDisplay, shopDisplay, shopSlotPrice } from "@/lib/lobby3d/shop";
 import type { FurnitureShop } from "@/lib/types";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -433,6 +434,100 @@ describe("가구 사기(진열대 '담기', 버들 계산대 '계산하기')", (
     expect(textCount("룹이 120 모자라요")).toBe(1);
     await press("구매");
     expect(order).not.toHaveBeenCalled();
+  });
+
+  it("주문을 기다리는 동안 새로 담은 가구는 주문이 끝나도 장바구니에 남는다", async () => {
+    let finish: (shop: FurnitureShop) => void = () => {};
+    const order = jest.fn(() => new Promise<FurnitureShop>((resolve) => (finish = resolve)));
+    await renderLobby({ onFurnitureShopLoad: async () => SERVER_SHOP, onFurnitureOrder: order, shopBalance: 500 });
+    await enterShop();
+    await flushAsync();
+    await goToPlace("shopSlot1");
+    await press("담기");
+    await goToPlace("shopCounter");
+    await press("계산하기");
+    await press("구매");
+    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+    await goToPlace("shopSlot2");
+    await press("담기");
+    await act(async () => {
+      finish({ slots: [null, { type: "catPostDesk", price: 220 }, null, null, null, null] });
+    });
+    await flushAsync();
+    expect(order).toHaveBeenCalledWith([{ type: "rainbootPlanter", price: 60 }]);
+    expect([...furnitureCart()]).toEqual(["catPostDesk"]);
+  });
+
+  it("구매 전에 보낸 진열 응답이 구매 뒤에 오면 버리고 주문 뒤 진열을 쓴다", async () => {
+    const pending: ((shop: FurnitureShop) => void)[] = [];
+    const load: jest.Mock<Promise<FurnitureShop>, []> = jest.fn(() => (load.mock.calls.length <= 2 ? Promise.resolve(SERVER_SHOP) : new Promise<FurnitureShop>((resolve) => pending.push(resolve))));
+    const after: FurnitureShop = { slots: [null, { type: "catPostDesk", price: 220 }, { type: "stargazerBed", price: 320 }, null, null, null] };
+    await renderLobby({ onFurnitureShopLoad: load, onFurnitureOrder: async () => after, shopBalance: 500 });
+    await enterShop();
+    await flushAsync();
+    // 나갔다 들어오며 보낸 진열 요청(아직 답이 없다)
+    await goToPlace("shopExit");
+    await press("나가기");
+    await frames(1.2);
+    await press("들어가기");
+    await frames(1.2);
+    await goToPlace("shopSlot1");
+    await press("담기");
+    await goToPlace("shopCounter");
+    await press("계산하기");
+    await press("구매");
+    await flushAsync();
+    expect([...shopDisplay()]).toEqual([null, "catPostDesk", "stargazerBed", null, null, null]);
+    await act(async () => {
+      for (const resolve of pending) resolve(SERVER_SHOP);
+    });
+    await flushAsync();
+    expect([...shopDisplay()]).toEqual([null, "catPostDesk", "stargazerBed", null, null, null]);
+  });
+
+  it("진열을 받지 못하면 처음 진열(가격 없음)로 되돌아가 앞 진열의 가격이나 장바구니가 남지 않는다", async () => {
+    let fail = false;
+    const load = jest.fn(async () => {
+      if (fail) throw new Error("network");
+      return SERVER_SHOP;
+    });
+    await renderLobby({ onFurnitureShopLoad: load });
+    await enterShop();
+    await flushAsync();
+    await goToPlace("shopSlot1");
+    await press("담기");
+    fail = true;
+    await goToPlace("shopExit");
+    await press("나가기");
+    await frames(1.2);
+    await flushAsync();
+    expect([...shopDisplay()]).toEqual(["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
+    expect([...furnitureCart()]).toEqual([]);
+    expect(shopSlotPrice(0)).toBeNull();
+  });
+
+  it("구매 뒤 보관함만 바뀐 배치를 받아도 버들의 고맙다는 말이 남는다", async () => {
+    const props = {
+      onFurnitureShopLoad: async () => SERVER_SHOP,
+      onFurnitureOrder: async () => SERVER_SHOP,
+      shopBalance: 500,
+      layout: DEFAULT_LOBBY_LAYOUT,
+      layoutReady: true
+    };
+    const view = await renderLobby(props);
+    await enterShop();
+    await flushAsync();
+    await goToPlace("shopSlot1");
+    await press("담기");
+    await goToPlace("shopCounter");
+    await press("계산하기");
+    await press("구매");
+    await flushAsync();
+    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
+    await view.rerender(<Lobby3dScreen devPanel={false} {...props} layout={{ ...DEFAULT_LOBBY_LAYOUT, stored: [{ id: "rainbootPlanter-1", type: "rainbootPlanter" }] }} />);
+    await flushAsync();
+    await frames(0.5);
+    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
   });
 
   it("로그인하지 않은 손님은 진열대에서 로그인 안내만 보고 '담기'가 없다", async () => {

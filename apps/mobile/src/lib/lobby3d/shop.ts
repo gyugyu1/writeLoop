@@ -220,6 +220,8 @@ export interface ShopStockSlot {
 let display: readonly (ShopProductId | null)[] = DEFAULT_SHOP_DISPLAY;
 /** 서버가 내려준 진열 상품의 가구점 가격(서버 진열을 받기 전과 개발 화면은 비어 있어 살 수 없다). */
 let prices: Readonly<Record<ShopProductId, number>> = {};
+/** 지금 진열이 서버에서 받은 것인지(처음 진열이면 false). */
+let fromServer = false;
 const displayListeners = new Set<() => void>();
 
 function notifyDisplay(): void {
@@ -243,6 +245,7 @@ export function setShopStock(slots: readonly (ShopStockSlot | null)[]): void {
   const nextPrices: Record<ShopProductId, number> = {};
   for (const slot of slots) if (slot) nextPrices[slot.type] = slot.price;
   prices = nextPrices;
+  fromServer = true;
   vacancy = SHOP_SLOTS.map((_, i) => !slots[i]);
   notifyDisplay();
   for (const listener of [...vacancyListeners]) listener();
@@ -253,6 +256,11 @@ export function setShopStock(slots: readonly (ShopStockSlot | null)[]): void {
   }
 }
 
+/** 지금 진열이 서버에서 받은 것인지(계정이 바뀌거나 받지 못하면 resetShopDisplay로 처음 진열로 되돌린다). */
+export function isShopStockFromServer(): boolean {
+  return fromServer;
+}
+
 export function subscribeShopDisplay(listener: () => void): () => void {
   displayListeners.add(listener);
   return () => {
@@ -260,10 +268,11 @@ export function subscribeShopDisplay(listener: () => void): () => void {
   };
 }
 
-/** 처음 진열(가격 없음)로 되돌린다(개발 화면, 시험용). 빈 상태와 장바구니도 푼다. */
+/** 처음 진열(가격 없음)로 되돌린다(계정이 바뀔 때, 진열을 받지 못할 때, 개발 화면, 시험용). 빈 상태와 장바구니도 푼다. */
 export function resetShopDisplay(): void {
   display = DEFAULT_SHOP_DISPLAY;
   prices = {};
+  fromServer = false;
   notifyDisplay();
   resetShopVacancy();
   clearFurnitureCart();
@@ -307,6 +316,23 @@ export function resetShopVacancy(): void {
   for (const listener of [...vacancyListeners]) listener();
 }
 
+/**
+ * 슬롯별 '보이는 상품이 진열과 다름'(3D 가구점이 알린다): 진열의 새 상품을 아직 붙이지 못해(받는 중·없음·크기 초과) 이전 상품이 보이거나 빈 슬롯.
+ * 그 진열대는 담을 수 없고 준비 중이라고 말한다(보이는 가구와 담기는 가구가 다르지 않게). 3D 가구점이 없으면(빠졌거나 시험) 모두 false다.
+ */
+const NO_MISMATCH: readonly boolean[] = SHOP_SLOTS.map(() => false);
+let mismatch: readonly boolean[] = NO_MISMATCH;
+
+export function isShopSlotMismatched(slot: number): boolean {
+  return mismatch[slot] === true;
+}
+
+export function setShopSlotMismatch(next: readonly boolean[]): void {
+  if (next.length === mismatch.length && next.every((v, i) => v === mismatch[i])) return;
+  mismatch = SHOP_SLOTS.map((_, i) => next[i] === true);
+  for (const listener of [...displayListeners]) listener();
+}
+
 // ---------- 장바구니 ----------
 // 진열대 '담기'로 담고 버들 계산대 '계산하기'의 장바구니 창에서 한 번에 산다(옷집과 같다). 앱을 켜 둔 동안만 둔다.
 
@@ -322,12 +348,13 @@ export function furnitureCart(): readonly ShopProductId[] {
   return cart;
 }
 
-/** 담을 수 없는 이유(null이면 담을 수 있다): 빈 진열대·가격 모름(서버 진열을 받지 못함)·이미 담음. */
-export type FurnitureCartBlock = "vacant" | "no-price" | "in-cart" | null;
+/** 담을 수 없는 이유(null이면 담을 수 있다): 빈 진열대·보이는 상품이 진열과 다름·가격 모름(서버 진열을 받지 못함)·이미 담음. */
+export type FurnitureCartBlock = "vacant" | "not-shown" | "no-price" | "in-cart" | null;
 
 export function furnitureCartBlock(slot: number): FurnitureCartBlock {
   const id = display[slot];
   if (!id || isShopSlotVacant(slot)) return "vacant";
+  if (isShopSlotMismatched(slot)) return "not-shown";
   if (shopSlotPrice(slot) === null) return "no-price";
   if (cart.includes(id)) return "in-cart";
   return null;

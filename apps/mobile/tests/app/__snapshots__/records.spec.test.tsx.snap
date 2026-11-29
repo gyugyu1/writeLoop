@@ -7597,7 +7597,6 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
       {
         "backgroundColor": "rgba(43, 24, 16, 0.45)",
         "flex": 1,
-        "justifyContent": "center",
       }
     }
   >
@@ -7628,6 +7627,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
       style={
         {
           "flex": 1,
+          "justifyContent": "center",
           "paddingBottom": 0,
           "paddingHorizontal": 16,
           "paddingTop": 0,
@@ -9644,7 +9644,6 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
       {
         "backgroundColor": "rgba(43, 24, 16, 0.45)",
         "flex": 1,
-        "justifyContent": "center",
       }
     }
   >
@@ -9675,6 +9674,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
       style={
         {
           "flex": 1,
+          "justifyContent": "center",
           "paddingBottom": 0,
           "paddingHorizontal": 16,
           "paddingTop": 0,

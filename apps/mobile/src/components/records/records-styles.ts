@@ -355,9 +355,9 @@ const listStyles = StyleSheet.create({
   savedExpressionDate: { ...type.caption, fontSize: 12, color: colors.inkMute },
 
   // 월 달력 창
-  calendarModalOverlay: { flex: 1, backgroundColor: colors.scrim, justifyContent: "center" },
+  calendarModalOverlay: { flex: 1, backgroundColor: colors.scrim },
   calendarModalBackdrop: { ...StyleSheet.absoluteFillObject },
-  calendarModalFrame: { paddingHorizontal: space.lg },
+  calendarModalFrame: { flex: 1, justifyContent: "center", paddingHorizontal: space.lg },
   calendarModalCard: {
     backgroundColor: colors.panel,
     borderWidth: lineWidth,

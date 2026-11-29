@@ -336,28 +336,34 @@ function visibleHeadings() {
   return screen.queryAllByText(/^\d{4}년 \d{1,2}월 \d{1,2}일 [일월화수목금토]$/).map((node) => textOf(node));
 }
 
-// 날짜 묶음 머리의 "+"/"-" 표시와, 접혀 있으면("+") 머리를 눌러 펼치기. 접힌 묶음은 질문 카드를 그리지 않는다.
+// 날짜 묶음 머리(누르면 열고 닫는 버튼). 열림·닫힘은 머리의 펼침 상태(expanded)로 본다.
 function groupToggle(heading: string) {
-  const headingPressable = screen.getByText(heading).parent!.parent!;
-  return within(headingPressable).getByText(/^[-+]$/);
+  let node: TestInstance | null = screen.getByText(heading);
+  while (node && node.props.accessibilityState?.expanded === undefined) {
+    node = node.parent;
+  }
+  if (!node) {
+    throw new Error(`날짜 묶음 머리를 찾지 못함: ${heading}`);
+  }
+  return node;
 }
 
 async function openGroup(heading: string) {
-  if (textOf(groupToggle(heading)) === "+") {
+  if (!groupToggle(heading).props.accessibilityState.expanded) {
     await pressText(heading);
   }
-  expect(groupToggle(heading)).toHaveTextContent("-");
+  expect(groupToggle(heading)).toBeExpanded();
 }
 
-// 프로필 카드의 지표 값: 이름표("연속 루프" 등) 바로 앞의 값 글자.
-function metricValue(label: "연속 루프" | "질문 기록" | "총 문장") {
+// 프로필 카드의 지표 값: 이름표("연속 학습" 등) 바로 앞의 값 글자.
+function metricValue(label: "연속 학습" | "질문 기록" | "총 문장") {
   const labelNode = screen.getByText(label);
   const card = labelNode.parent!;
   const texts = findHost(card, "Text");
   return textOf(texts[0]);
 }
 
-const DELETING_COLOR = "#A3371A";
+const DELETING_COLOR = "#B3261E";
 
 // 표현 카드의 삭제 자리: 표현 글자에서 올라가 삭제 아이콘이나 삭제 중 표시가 들어 있는 가장 가까운 묶음.
 function deleteSlotOf(expression: string) {
@@ -519,7 +525,7 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     expect(screen.queryByText("A question 1?")).toBeNull();
     expect(screen.getByText("B question 51?")).toBeOnTheScreen();
     expect(screen.getByText("사용자B")).toBeOnTheScreen();
-    expect(metricValue("연속 루프")).toBe("9");
+    expect(metricValue("연속 학습")).toBe("9");
     expect(metricValue("질문 기록")).toBe("77");
     expect(metricValue("총 문장")).toBe("5,678");
     await pressText("저장 표현");
@@ -601,7 +607,7 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     await changeUser(userB);
 
     expect(screen.getByText("사용자B")).toBeOnTheScreen();
-    expect(metricValue("연속 루프")).toBe("0");
+    expect(metricValue("연속 학습")).toBe("0");
     expect(metricValue("질문 기록")).toBe("0");
     expect(metricValue("총 문장")).toBe("0");
     expect(screen.queryByText("A question 1?")).toBeNull();
@@ -686,7 +692,7 @@ describe("[spec] A2 '이전 기록 더 보기' 중 당겨서 새로고침", () =
 describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
   it("[spec] 오늘 상태 요청만 실패하면 지금 보이던 연속 학습일·질문 기록 수·총 문장을 그대로 둔다", async () => {
     await renderScreen();
-    expect(metricValue("연속 루프")).toBe("3");
+    expect(metricValue("연속 학습")).toBe("3");
     expect(metricValue("질문 기록")).toBe("42");
     expect(metricValue("총 문장")).toBe("1,234");
 
@@ -695,7 +701,7 @@ describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
     await pullToRefresh();
 
     expect(screen.getByText("R question 901?")).toBeOnTheScreen();
-    expect(metricValue("연속 루프")).toBe("3");
+    expect(metricValue("연속 학습")).toBe("3");
     expect(metricValue("질문 기록")).toBe("42");
     expect(metricValue("총 문장")).toBe("1,234");
   });
@@ -704,7 +710,7 @@ describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
     jest.mocked(getTodayWritingStatus).mockRejectedValueOnce(new Error("오늘 상태 실패"));
     await renderScreen();
 
-    expect(metricValue("연속 루프")).toBe("0");
+    expect(metricValue("연속 학습")).toBe("0");
     expect(metricValue("질문 기록")).toBe("3");
     expect(metricValue("총 문장")).toBe("0");
   });
@@ -744,7 +750,7 @@ describe("[spec] A4 새로고침 한 번에 같은 요청이 두 번", () => {
     expect(screen.getByText("사용자B")).toBeOnTheScreen();
     expect(screen.getByText("B question 51?")).toBeOnTheScreen();
     expect(screen.queryByText("A question 1?")).toBeNull();
-    expect(metricValue("연속 루프")).toBe("9");
+    expect(metricValue("연속 학습")).toBe("9");
   });
 });
 

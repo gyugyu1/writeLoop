@@ -242,9 +242,16 @@ async function pickCalendarDay(day: string) {
   await press(within(openModal()).getByText(day));
 }
 
+// 날짜 묶음 머리(누르면 열고 닫는 버튼). 열림·닫힘은 머리의 펼침 상태(expanded)로 본다.
 function groupToggle(heading: string) {
-  const headingPressable = screen.getByText(heading).parent!.parent!;
-  return within(headingPressable).getByText(/^[-+]$/);
+  let node: TestInstance | null = screen.getByText(heading);
+  while (node && node.props.accessibilityState?.expanded === undefined) {
+    node = node.parent;
+  }
+  if (!node) {
+    throw new Error(`날짜 묶음 머리를 찾지 못함: ${heading}`);
+  }
+  return node;
 }
 
 async function layoutGroup(heading: string, y: number) {
@@ -406,7 +413,7 @@ describe("[spec] 날짜 스크롤(E7·E8)", () => {
 
     setParams({ date: "2026-11-09" });
     await rerenderScreen();
-    expect(groupToggle(HEADING_1109)).toHaveTextContent("-");
+    expect(groupToggle(HEADING_1109)).toBeExpanded();
     await advance(79);
     expect(scrollViewScrollTo).not.toHaveBeenCalled();
     await advance(1);
@@ -419,7 +426,7 @@ describe("[spec] 날짜 스크롤(E7·E8)", () => {
     setParams({ date: "2026-11-11" });
     await renderScreen();
     await pressText(HEADING_1111);
-    expect(groupToggle(HEADING_1111)).toHaveTextContent("+");
+    expect(groupToggle(HEADING_1111)).toBeCollapsed();
     await layoutGroup(HEADING_1111, 640);
     await advance(200);
     expect(scrollViewScrollTo).not.toHaveBeenCalled();
@@ -479,7 +486,7 @@ describe("[spec] 데이터 훅 → 월 달력 훅", () => {
 
     await pressText("달력");
     expect(within(openModal()).getByText("2026년 11월")).toBeOnTheScreen();
-    expect(within(openModal()).getByText("<")).toBeDisabled();
+    expect(within(openModal()).getByRole("button", { name: "이전 달" })).toBeDisabled();
     await press(within(openModal()).getByText("닫기"));
 
     jest.mocked(getAnswerHistory).mockResolvedValue([sessionOn("2026-10-20T03:00:00.000Z", "1020")]);
@@ -487,14 +494,14 @@ describe("[spec] 데이터 훅 → 월 달력 훅", () => {
 
     await pressText("달력");
     expect(within(openModal()).getByText("2026년 11월")).toBeOnTheScreen();
-    expect(within(openModal()).getByText("<")).not.toBeDisabled();
-    await press(within(openModal()).getByText("<"));
+    expect(within(openModal()).getByRole("button", { name: "이전 달" })).not.toBeDisabled();
+    await press(within(openModal()).getByRole("button", { name: "이전 달" }));
     expect(within(openModal()).getByText("2026년 10월")).toBeOnTheScreen();
     expect(within(openModal()).getByText("20")).not.toBeDisabled();
 
     await press(within(openModal()).getByText("20"));
     expect(modalHosts()).toHaveLength(0);
-    expect(groupToggle("2026년 10월 20일 화")).toHaveTextContent("-");
+    expect(groupToggle("2026년 10월 20일 화")).toBeExpanded();
     expect(screen.getByText("Question on 1020?")).toBeOnTheScreen();
   });
 });

@@ -1,3 +1,4 @@
+import type { StampSlot } from "@/components/loop-card/stamp-row";
 import { isDailyDifficulty, normalizeDailyDifficulty } from "@/lib/practice";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { formatNowInEnglishDateLabel, type NowInEnglishEntry } from "@/lib/now-in-english";
@@ -166,6 +167,23 @@ export function getHistoryWordCount(text: string) {
 
 export function getAttemptLabel(value?: string | null) {
   return value === "REWRITE" ? "다시쓰기" : "첫 답변";
+}
+
+/**
+ * 기록 카드와 상세 창의 도장 칸. 연습 화면의 도장 칸 줄과 같은 말로 보인다:
+ * 제출한 차수마다 찍힌 도장 하나, 맨 끝은 완료 칸(완료한 질문이면 찍힘). 시도가 없으면 칸을 보이지 않는다.
+ */
+export function buildSessionStampSlots(session: HistorySession): StampSlot[] {
+  const attemptNumbers = [...new Set(session.attempts.map((attempt) => attempt.attemptNo))]
+    .filter((attemptNo) => Number.isFinite(attemptNo) && attemptNo > 0)
+    .sort((left, right) => left - right);
+  if (attemptNumbers.length === 0) {
+    return [];
+  }
+  return [
+    ...attemptNumbers.map((attempt): StampSlot => ({ kind: "done", attempt })),
+    { kind: "finish", stamped: session.status === "COMPLETED" }
+  ];
 }
 
 export function getAttemptCardLabel(attempt: HistoryAttempt) {

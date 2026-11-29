@@ -1,34 +1,40 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Panel from "@/components/loop-card/panel";
+import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { getLegalDocument } from "@/lib/legal-documents";
+import { colors, radius, space, type } from "@/theme/loop-card";
 
+// 약관·개인정보 처리방침 같은 안내 문서. 길게 읽는 화면이라 판 하나에 조항을 구분선으로 잇는다(카드를 쌓지 않는다).
 export default function LegalDocumentScreen() {
   const params = useLocalSearchParams<{ document?: string | string[] }>();
   const document = getLegalDocument(params.document);
+  const insets = useSafeAreaInsets();
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.topBar}>
-          <Pressable style={styles.ghostButton} onPress={() => router.back()}>
-            <Text style={styles.ghostButtonText}>돌아가기</Text>
-          </Pressable>
-        </View>
-
+    <View style={styles.safeArea}>
+      <TopPillBar title="안내 문서" leading="back" onPressLeading={() => router.back()} />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, space.lg) + space.xl }]}
+        showsVerticalScrollIndicator={false}
+      >
         {document ? (
           <>
             <View style={styles.heroSection}>
-              <Text style={styles.pageTitle}>{document.title}</Text>
-              <View style={styles.pageUnderline} />
+              <Text style={styles.pageTitle} accessibilityRole="header">
+                {document.title}
+              </Text>
               <Text style={styles.subtitle}>{document.subtitle}</Text>
               <Text style={styles.effectiveDate}>시행일 {document.effectiveDate}</Text>
             </View>
 
-            <View style={styles.panel}>
-              {document.sections.map((section) => (
-                <View key={section.title} style={styles.sectionCard}>
-                  <Text style={styles.sectionTitle}>{section.title}</Text>
+            <Panel tone="flat" style={styles.panel}>
+              {document.sections.map((section, index) => (
+                <View key={section.title} style={[styles.sectionCard, index > 0 && styles.sectionDivider]}>
+                  <Text style={styles.sectionTitle} accessibilityRole="header">
+                    {section.title}
+                  </Text>
 
                   {section.paragraphs?.map((paragraph) => (
                     <Text key={paragraph} style={styles.paragraph}>
@@ -44,132 +50,44 @@ export default function LegalDocumentScreen() {
                   ))}
                 </View>
               ))}
-            </View>
+            </Panel>
           </>
         ) : (
-          <View style={styles.emptyCard}>
+          <Panel>
             <Text style={styles.emptyTitle}>문서를 찾지 못했어요</Text>
             <Text style={styles.emptyBody}>요청한 안내 문서가 없어요. 다시 열어 주세요.</Text>
-          </View>
+          </Panel>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F2EB"
-  },
+  safeArea: { flex: 1, backgroundColor: colors.ground },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 36,
-    gap: 18
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    gap: space.lg
   },
-  topBar: {
-    flexDirection: "row",
-    justifyContent: "flex-start"
-  },
-  ghostButton: {
-    borderRadius: 999,
-    backgroundColor: "#FFFDFC",
-    borderWidth: 1,
-    borderColor: "#E7D7C4",
-    paddingHorizontal: 14,
-    paddingVertical: 10
-  },
-  ghostButtonText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#75624B"
-  },
-  heroSection: {
-    gap: 10
-  },
-  pageTitle: {
-    fontSize: 38,
-    lineHeight: 44,
-    fontWeight: "900",
-    letterSpacing: -1.8,
-    color: "#232128"
-  },
-  pageUnderline: {
-    width: 170,
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: "#F2A14A"
-  },
-  subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: "#6E6153"
-  },
-  effectiveDate: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#8E7759"
-  },
-  panel: {
-    gap: 14
-  },
-  sectionCard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 28,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    borderWidth: 1,
-    borderColor: "#E9DACC",
-    gap: 10
-  },
-  sectionTitle: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "900",
-    color: "#2B2620"
-  },
-  paragraph: {
-    fontSize: 14,
-    lineHeight: 22,
-    color: "#5D5042"
-  },
-  bulletRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10
-  },
+  heroSection: { gap: space.xs + 2, paddingHorizontal: space.xs },
+  pageTitle: { ...type.mission, color: colors.ink },
+  subtitle: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  effectiveDate: { ...type.caption, color: colors.inkMute, fontWeight: "700" },
+  panel: { paddingVertical: space.xs, gap: 0 },
+  sectionCard: { paddingVertical: space.lg, gap: space.sm + 2 },
+  sectionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
+  sectionTitle: { ...type.title, fontSize: 17, lineHeight: 24, color: colors.ink },
+  paragraph: { ...type.body, fontSize: 15, lineHeight: 24, color: colors.inkSoft },
+  bulletRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm + 2 },
   bulletDot: {
     width: 6,
     height: 6,
-    borderRadius: 999,
-    backgroundColor: "#E38B12",
-    marginTop: 8
+    borderRadius: radius.pill,
+    backgroundColor: colors.inkSoft,
+    marginTop: 9
   },
-  bulletText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 22,
-    color: "#5D5042"
-  },
-  emptyCard: {
-    marginTop: 20,
-    backgroundColor: "#FFFEFC",
-    borderRadius: 28,
-    paddingHorizontal: 20,
-    paddingVertical: 24,
-    borderWidth: 1,
-    borderColor: "#E9DACC",
-    gap: 8
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: "#2B2620"
-  },
-  emptyBody: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#6E6153"
-  }
+  bulletText: { flex: 1, ...type.body, fontSize: 15, lineHeight: 24, color: colors.inkSoft },
+  emptyTitle: { ...type.title, fontSize: 17, color: colors.ink },
+  emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft }
 });

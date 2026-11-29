@@ -16,7 +16,6 @@ import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import { EmptyStatePanel } from "@/components/stamp-card/stamp-card-parts";
 import { getDiaryEntries } from "@/lib/api";
 import { buildLoginHref } from "@/lib/login-redirect";
@@ -300,7 +299,7 @@ export default function DiaryListScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: 96 + MOBILE_NAV_BOTTOM_SPACING + Math.max(insets.bottom, 0) }
+          { paddingBottom: 96 + Math.max(insets.bottom, 0) }
         ]}
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
         showsVerticalScrollIndicator={false}
@@ -393,7 +392,7 @@ export default function DiaryListScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.bottomBar, { bottom: MOBILE_NAV_BOTTOM_SPACING }]}>
+      <View style={[styles.bottomBar, { bottom: 0, paddingBottom: space.sm + insets.bottom }]}>
         <PillButton
           label={todayEntries.length > 0 ? "오늘 일기 이어보기" : "오늘의 일기 쓰기"}
           variant="primary"
@@ -401,7 +400,6 @@ export default function DiaryListScreen() {
           onPress={handleWriteToday}
         />
       </View>
-      <MobileNavBar activeTab="records" />
     </View>
   );
 }

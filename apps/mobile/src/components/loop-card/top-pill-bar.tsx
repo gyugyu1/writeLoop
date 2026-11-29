@@ -1,13 +1,7 @@
-import type { ComponentProps } from "react";
-import { SymbolView } from "expo-symbols";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
-
-type SymbolName = ComponentProps<typeof SymbolView>["name"];
-
-const CLOSE_ICON: SymbolName = { ios: "xmark", android: "close", web: "close" };
-const BACK_ICON: SymbolName = { ios: "chevron.left", android: "arrow_back", web: "arrow_back" };
+import RoundIconButton, { BACK_ICON, CLOSE_ICON } from "./round-icon-button";
 
 type TopPillBarProps = {
   title: string;
@@ -23,19 +17,11 @@ export default function TopPillBar({ title, leading, onPressLeading, balance }: 
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingTop: insets.top + space.sm }]}>
-      <Pressable
-        accessibilityRole="button"
+      <RoundIconButton
+        icon={leading === "close" ? CLOSE_ICON : BACK_ICON}
         accessibilityLabel={leading === "close" ? "닫기" : "뒤로 가기"}
         onPress={onPressLeading}
-        style={({ pressed }) => [styles.round, pressed && styles.pressed]}
-      >
-        <SymbolView
-          name={leading === "close" ? CLOSE_ICON : BACK_ICON}
-          size={20}
-          weight="bold"
-          tintColor={colors.ink}
-        />
-      </Pressable>
+      />
       <View style={styles.pill}>
         <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
           {title}
@@ -58,17 +44,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingBottom: space.sm
   },
-  round: {
-    width: minTouch,
-    height: minTouch,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.panel,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  pressed: { transform: [{ scale: 0.96 }] },
   pill: {
     minHeight: minTouch,
     paddingHorizontal: space.lg,

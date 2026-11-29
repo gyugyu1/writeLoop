@@ -6,7 +6,6 @@ import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import { getDailyPrompts, trackDailyPromptClick } from "@/lib/api";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { getDifficultyLabel } from "@/lib/difficulty";
@@ -190,7 +189,6 @@ export default function PracticeQuestionScreen() {
         </MascotBubble>
         {renderBody()}
       </ScrollView>
-      <MobileNavBar activeTab="home" />
     </View>
   );
 }
@@ -256,7 +254,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + space.xl,
+    paddingBottom: space.xxl * 2,
     gap: space.lg
   },
   title: { ...type.mission, color: colors.ink },

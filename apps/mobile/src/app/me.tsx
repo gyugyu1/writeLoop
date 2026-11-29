@@ -1,8 +1,8 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -18,7 +18,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import PillButton from "@/components/loop-card/pill-button";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
+import { BackToLobbyButton } from "@/components/loop-card/round-icon-button";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import DevLobbyEntry from "@/components/lobby3d/dev-lobby-entry";
 import { HomeGuideModal } from "@/components/home/home-guide-modal";
@@ -48,6 +48,11 @@ function getLoginMethodLabel(user: AuthUser) {
 export default function MeScreen() {
   const { currentUser, isHydrating, refreshSession, setSessionUser, signOut } = useSession();
   const insets = useSafeAreaInsets();
+  // 로비 '내정보' 메뉴의 '이용 안내'는 section=help로 열어 '도움말과 의견' 칸이 보이게 내려 준다
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const scrollRef = useRef<ScrollView>(null);
+  const [helpCardY, setHelpCardY] = useState<number | null>(null);
+  const scrolledToHelp = useRef(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -158,6 +163,12 @@ export default function MeScreen() {
     }
   }
 
+  useEffect(() => {
+    if (section !== "help" || helpCardY === null || scrolledToHelp.current) return;
+    scrolledToHelp.current = true;
+    scrollRef.current?.scrollTo({ y: Math.max(0, helpCardY - space.lg), animated: false });
+  }, [section, helpCardY]);
+
   async function handleSignOut() {
     try {
       setIsSigningOut(true);
@@ -244,7 +255,6 @@ export default function MeScreen() {
             <ActivityIndicator color={colors.accent} />
             <DevLobbyEntry />
           </View>
-          <MobileNavBar activeTab="me" />
         </View>
       </SafeAreaView>
     );
@@ -255,11 +265,12 @@ export default function MeScreen() {
       <View style={styles.screen}>
         <KeyboardFrame style={styles.keyboardFrame} androidOffset={insets.top}>
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />}
           >
-            <MobileScreenHeader title="내정보" />
+            <MobileScreenHeader title="내정보" leftAccessory={<BackToLobbyButton />} />
 
             {!currentUser ? (
               <View style={styles.guestBlock}>
@@ -379,7 +390,11 @@ export default function MeScreen() {
                   ) : null}
                 </View>
 
-                <View style={styles.sectionCard}>
+                <View
+                  style={styles.sectionCard}
+                  testID="me-help-section"
+                  onLayout={(event) => setHelpCardY(event.nativeEvent.layout.y)}
+                >
                   <Text style={styles.sectionTitle}>도움말과 의견</Text>
                   <Text style={styles.sectionBody}>
                     지금 영어로, 질문 답변, 영어일기를 홈 화면에서 차례로 다시 살펴볼 수 있어요.
@@ -516,8 +531,6 @@ export default function MeScreen() {
             <DevLobbyEntry />
           </ScrollView>
         </KeyboardFrame>
-
-        <MobileNavBar activeTab="me" />
       </View>
       <HomeGuideModal isGuideOpen={isGuideOpen} setIsGuideOpen={setIsGuideOpen} />
     </SafeAreaView>
@@ -603,7 +616,8 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + space.xxl,
+    // 아래 탭바가 없어져, 기기 아래 막대(안전 영역)를 넉넉히 비운다
+    paddingBottom: space.xxl * 2,
     gap: space.lg
   },
   pressed: { transform: [{ scale: 0.97 }] },

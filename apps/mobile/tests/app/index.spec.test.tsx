@@ -458,8 +458,8 @@ const SHEET_TITLES: Record<SheetKind, string> = {
   thought: "지금 생각나는대로"
 };
 
-// (로비 메뉴 개편) 아래 팻말 이름. '지금 생각나는대로' 판은 팻말 이름이 '지금 영어로'다(판 제목은 그대로)
-const MENU_LABELS: Record<SheetKind, string> = { question: "질문에 답하기", diary: "영어일기", thought: "지금 영어로" };
+// (로비 메뉴 개편) 아래 팻말 이름. '지금 생각나는대로' 판은 팻말 이름도 '지금 생각나는대로'다(2026-11-30 판 제목에 맞춤)
+const MENU_LABELS: Record<SheetKind, string> = { question: "질문에 답하기", diary: "영어일기", thought: "지금 생각나는대로" };
 
 function sheetIfOpen(kind: SheetKind): TestInstance | null {
   const sheets = modalHosts().filter(

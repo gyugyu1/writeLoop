@@ -284,13 +284,13 @@ describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
   // (로비 메뉴 개편) 홈쇼핑은 '꾸미기' 메뉴 안에 있고 잔액은 그 줄 아래 "N룹 있어요"로 보인다(위 줄 잔액 칩은 없앰)
   it("S27: 실내에서는 '꾸미기'(그 메뉴의 홈쇼핑·잔액)가 숨겨지고, 방으로 돌아오면 다시 보인다", async () => {
     await renderLobby({ onSaveLayout: jest.fn(async (layout) => layout), onOpenShop: jest.fn(), shopBalance: 120 });
-    expect(textCount("꾸미기")).toBe(1);
+    expect(screen.queryAllByRole("button", { name: "꾸미기", ...ALL })).toHaveLength(1);
     await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
     expect(textCount("홈쇼핑")).toBe(1);
     expect(textCount("120룹 있어요")).toBe(1);
     await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
     await enterShop();
-    expect(textCount("꾸미기")).toBe(0);
+    expect(screen.queryAllByRole("button", { name: "꾸미기", ...ALL })).toHaveLength(0);
     expect(textCount("홈쇼핑")).toBe(0);
     expect(screen.queryAllByLabelText("120룹, 홈쇼핑 열기", ALL)).toHaveLength(0);
   });

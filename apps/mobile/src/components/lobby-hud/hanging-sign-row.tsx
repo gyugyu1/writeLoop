@@ -42,6 +42,15 @@ const SWAY = [
   { ms: 4400, phase: 0.32 },
   { ms: 3800, phase: 0.68 }
 ] as const;
+/** 팻말 글자 크기(pt, 화면 비율을 곱하기 전). 판 안쪽 폭은 108pt다.
+ * 8자 넘는 이름('지금 생각나는대로', Bold 14.5pt에서 약 104pt)은 한 단계 줄여(13pt, 약 93pt) 판 안에 여유 있게 한 줄로 둔다. */
+const LABEL_SIZE = 14.5;
+const LONG_LABEL_SIZE = 13;
+const LONG_LABEL_LENGTH = 8;
+
+export function signLabelSize(label: string) {
+  return label.replace(/\s/g, "").length >= LONG_LABEL_LENGTH ? LONG_LABEL_SIZE : LABEL_SIZE;
+}
 /** 흔들림 곡선을 이 만큼 나눠 사인 모양을 따라가게 한다. */
 const SWAY_SAMPLES = 16;
 
@@ -199,8 +208,10 @@ function SwayingSign<Id extends string>({
                 <View style={[styles.plateContent, { top: plateTop, width: signWidth, height: plateHeight }]}>
                   <SymbolView name={item.icon} size={22 * scale} weight="bold" tintColor={item.primary ? WOOD.labelOnWood : WOOD.iconOnWood} />
                   <Text
-                    style={[styles.label, { fontSize: 14.5 * scale, lineHeight: 19 * scale }, item.primary ? styles.labelPrimary : styles.labelWood]}
+                    style={[styles.label, { fontSize: signLabelSize(item.label) * scale, lineHeight: 19 * scale }, item.primary ? styles.labelPrimary : styles.labelWood]}
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
                   >
                     {item.label}
                   </Text>

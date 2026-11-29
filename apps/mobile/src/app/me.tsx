@@ -296,6 +296,7 @@ export default function MeScreen() {
                     } as never)
                   }
                 />
+                <LegalDocumentsCard />
               </View>
             ) : (
               <>
@@ -427,6 +428,8 @@ export default function MeScreen() {
                   </View>
                   {homeTutorialError ? <Text style={styles.errorText}>{homeTutorialError}</Text> : null}
                 </View>
+
+                <LegalDocumentsCard />
 
                 {currentUser.admin ? (
                   <View style={styles.sectionCard}>
@@ -563,6 +566,31 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // 도움말 목록의 한 줄: 아이콘, 이름(과 설명), 오른쪽 화살표
+/** 안내 문서(개인정보처리방침, 오픈소스 라이선스) 목록 */
+function LegalDocumentsCard() {
+  const open = (document: "privacy-policy" | "open-source-licenses") =>
+    router.push({ pathname: "/legal/[document]", params: { document } });
+  return (
+    <View style={styles.sectionCard} testID="me-legal-section">
+      <Text style={styles.sectionTitle}>안내 문서</Text>
+      <View style={styles.menuList}>
+        <MenuRow
+          label="개인정보처리방침"
+          icon={{ ios: "lock.shield", android: "shield", web: "shield" }}
+          onPress={() => open("privacy-policy")}
+        />
+        <MenuRow
+          label="오픈소스 라이선스"
+          hint="앱 글꼴과 3D 모델의 저작권"
+          icon={{ ios: "doc.text", android: "description", web: "description" }}
+          onPress={() => open("open-source-licenses")}
+          last
+        />
+      </View>
+    </View>
+  );
+}
+
 function MenuRow({
   label,
   hint,

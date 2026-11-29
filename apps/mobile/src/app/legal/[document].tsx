@@ -27,7 +27,7 @@ export default function LegalDocumentScreen() {
                 {document.title}
               </Text>
               <Text style={styles.subtitle}>{document.subtitle}</Text>
-              <Text style={styles.effectiveDate}>시행일 {document.effectiveDate}</Text>
+              {document.effectiveDate ? <Text style={styles.effectiveDate}>시행일 {document.effectiveDate}</Text> : null}
             </View>
 
             <Panel tone="flat" style={styles.panel}>
@@ -38,7 +38,7 @@ export default function LegalDocumentScreen() {
                   </Text>
 
                   {section.paragraphs?.map((paragraph) => (
-                    <Text key={paragraph} style={styles.paragraph}>
+                    <Text key={paragraph} style={section.fine ? styles.fineParagraph : styles.paragraph}>
                       {paragraph}
                     </Text>
                   ))}
@@ -80,6 +80,7 @@ const styles = StyleSheet.create({
   sectionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   sectionTitle: { ...type.title, fontSize: 17, lineHeight: 24, color: colors.ink },
   paragraph: { ...type.body, fontSize: 15, lineHeight: 24, color: colors.inkSoft },
+  fineParagraph: { ...type.caption, lineHeight: 19, color: colors.inkSoft },
   bulletRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm + 2 },
   bulletDot: {
     width: 6,

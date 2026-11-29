@@ -61,8 +61,8 @@ const CLOSET_LABEL = "옷장";
 const CLOSET_BUTTON = "들어가기";
 const GUEST_PROMPT = "로그인하면 라룹이 옷을\n갈아입힐 수 있어";
 const OLD_LABELS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
-// (로비 메뉴 개편) 아래 할 일 팻말은 셋이다('학습 기록'은 뺌, '지금 생각나는대로'는 '지금 영어로')
-const MENU_ORDER = ["질문에 답하기", "영어일기", "지금 영어로"];
+// (로비 메뉴 개편) 아래 할 일 팻말은 셋이다('학습 기록'은 뺌)
+const MENU_ORDER = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
 const VILLAGE_LABEL_COUNT = 3;
 const NOW = new Date("2026-11-13T03:00:00.000Z");
 const SLOW_TEST_MS = 20_000;

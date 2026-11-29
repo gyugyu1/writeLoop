@@ -488,7 +488,7 @@ async function pressTab(name: string) {
 }
 
 async function enterEdit() {
-  await pressNode(screen.getByText("꾸미기"));
+  await pressNode(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await pressNode(screen.getByText("방 꾸미기"));
 }
@@ -910,7 +910,7 @@ describe("[spec] 090-① 모바일: 방 배치의 그릴 줄 모르는 가구", 
     expect(puts[0].stored ?? []).toEqual([STORED_SOFA]);
     // 저장이 성공하면 꾸미기가 끝난다(저장 응답에 모르는 가구가 있어도 실패로 보지 않는다)
     expect(screen.queryByRole("button", { name: "완료" })).toBeNull();
-    expect(screen.getByText("꾸미기")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
     expect(drawnItemIds()).toEqual(["board", "bookcase", "desk", "lamp", "rug", "w2", "wardrobe", "window"]);
   });
 

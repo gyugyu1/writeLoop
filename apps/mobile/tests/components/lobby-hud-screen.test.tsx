@@ -1,7 +1,8 @@
 // 로비 메뉴 개편(시안 v8): 맨 윗줄 연속 칩, 오른쪽 둥근 버튼 줄(내정보·꾸미기·옵션)과 그 메뉴, 아래 할 일 팻말 셋.
 // 3D 그리기는 가짜로 바꾸고, 기기 저장소는 메모리 가짜다. Android 뒤로 가기는 BackHandler에 건 처리기를 늦게 건 것부터 불러 흉내 낸다.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Animated, BackHandler } from "react-native";
+import { AccessibilityInfo, Animated, BackHandler, StyleSheet } from "react-native";
+import { hangingSignLayout } from "@/components/lobby-hud/hanging-sign-row";
 import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-motion";
 import Lobby3dScreen, { type LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
 import { resetSoundSettingsForTest, soundSettings } from "@/lib/audio/sound-settings";
@@ -68,23 +69,79 @@ async function renderLobby(props: Partial<Parameters<typeof Lobby3dScreen>[0]> =
 const saveLayout = jest.fn(async (layout: LobbyLayout) => layout);
 
 describe("아래 할 일 팻말", () => {
-  it("질문에 답하기·영어일기·지금 영어로 셋만 있고 '학습 기록'은 없다. 누르면 그 할 일을 알린다", async () => {
+  it("질문에 답하기·영어일기·지금 생각나는대로 셋만 있고 '학습 기록'은 없다. 누르면 그 할 일을 알린다", async () => {
     const onMenu = jest.fn();
     await renderLobby({ onMenu });
 
     const row = screen.getByTestId("lobby-hanging-signs");
-    expect(within(row).getAllByRole("button").map((button) => button.props.accessibilityLabel)).toEqual(["질문에 답하기", "영어일기", "지금 영어로"]);
+    expect(within(row).getAllByRole("button").map((button) => button.props.accessibilityLabel)).toEqual(["질문에 답하기", "영어일기", "지금 생각나는대로"]);
     expect(screen.queryByRole("button", { name: "학습 기록" })).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "질문에 답하기" }));
     await fireEvent.press(screen.getByRole("button", { name: "영어일기" }));
-    await fireEvent.press(screen.getByRole("button", { name: "지금 영어로" }));
+    await fireEvent.press(screen.getByRole("button", { name: "지금 생각나는대로" }));
     expect(onMenu.mock.calls.map(([id]) => id)).toEqual(["question", "diary", "thought"]);
+  });
+
+  it("팻말 이름은 한 줄이고, 긴 '지금 생각나는대로'만 한 단계 작은 글자(13pt)라 판 안에 들어간다", async () => {
+    await renderLobby();
+    const row = screen.getByTestId("lobby-hanging-signs");
+    const scale = hangingSignLayout(390, 3).scale;
+    const labels = ["질문에 답하기", "영어일기", "지금 생각나는대로"].map((label) => {
+      const text = within(row).getByText(label);
+      const style = StyleSheet.flatten(text.props.style);
+      return { label, fontSize: style.fontSize / scale, lines: text.props.numberOfLines, fit: text.props.adjustsFontSizeToFit };
+    });
+    expect(labels).toEqual([
+      { label: "질문에 답하기", fontSize: 14.5, lines: 1, fit: true },
+      { label: "영어일기", fontSize: 14.5, lines: 1, fit: true },
+      { label: "지금 생각나는대로", fontSize: 13, lines: 1, fit: true }
+    ]);
   });
 });
 
 describe("맨 윗줄", () => {
-  it("연속 칩 하나만 있고 꾸미기·홈쇼핑·돋보기 버튼은 위 줄에 없다. 칩을 누르면 작문 기록으로 간다", async () => {
+  it("룹 잔액 알약: 동전과 '1,234룹'이 보이고, 누르면 홈쇼핑을 연다(화면 읽기 이름 '1,234룹, 홈쇼핑 열기')", async () => {
+    const onOpenShop = jest.fn();
+    await renderLobby({ onSaveLayout: saveLayout, onOpenShop, shopBalance: 1234 });
+
+    const pill = screen.getByRole("button", { name: "1,234룹, 홈쇼핑 열기" });
+    expect(within(pill).getByText("1,234룹")).toBeOnTheScreen();
+    const coin = StyleSheet.flatten(within(pill).getByTestId("lobby-balance-coin").props.style);
+    expect({ width: coin.width, height: coin.height, color: coin.backgroundColor, border: coin.borderColor }).toEqual({
+      width: 13,
+      height: 13,
+      color: "#F2A93B",
+      border: "#D98A1C"
+    });
+    await fireEvent.press(pill);
+    expect(onOpenShop).toHaveBeenCalledTimes(1);
+  });
+
+  it("잔액을 모르면(null) 알약이 없고, 잔액이 오거나 바뀌면 바로 그 값이 보인다", async () => {
+    const props = { onSaveLayout: saveLayout, onOpenShop: jest.fn() };
+    const view = await renderLobby({ ...props, shopBalance: null });
+    expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
+
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} {...props} shopBalance={120} />);
+    expect(screen.getByRole("button", { name: "120룹, 홈쇼핑 열기" })).toBeOnTheScreen();
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} {...props} shopBalance={95} />);
+    expect(within(screen.getByTestId("lobby-balance-pill")).getByText("95룹")).toBeOnTheScreen();
+    expect(screen.queryByText("120룹")).toBeNull();
+  });
+
+  it("홈쇼핑을 쓸 수 없거나(onOpenShop 없음) 꾸미기 중이면 알약이 없다", async () => {
+    const view = await renderLobby({ onSaveLayout: saveLayout, shopBalance: 120 });
+    expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
+
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} onSaveLayout={saveLayout} onOpenShop={jest.fn()} shopBalance={120} />);
+    expect(screen.getByTestId("lobby-balance-pill")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+    await fireEvent.press(screen.getByText("방 꾸미기"));
+    expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
+  });
+
+  it("연속 칩과 잔액 알약만 있고 꾸미기·홈쇼핑·돋보기 버튼은 위 줄에 없다. 칩을 누르면 작문 기록으로 간다", async () => {
     const onStreakPress = jest.fn();
     await renderLobby({
       streak: { date: "2026-12-03", completed: true, streakDays: 4 },
@@ -98,7 +155,8 @@ describe("맨 윗줄", () => {
     expect(screen.getByText("일 연속 이어가는 중")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "카메라 거리 설정" })).toBeNull();
     expect(screen.queryByRole("button", { name: "홈쇼핑" })).toBeNull();
-    expect(screen.queryByText("120룹")).toBeNull();
+    // (2026-11-30) 머리 줄 잔액은 연속 칩 옆 알약으로 다시 둔다
+    expect(screen.getByRole("button", { name: "120룹, 홈쇼핑 열기" })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 4일 연속 이어가는 중" }));
     expect(onStreakPress).toHaveBeenCalledTimes(1);
@@ -135,6 +193,15 @@ describe("오른쪽 둥근 버튼 줄", () => {
     await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} onSaveLayout={saveLayout} />);
     expect(screen.queryByRole("button", { name: "내정보" })).toBeNull();
     expect(screen.getByRole("button", { name: "꾸미기" })).toBeOnTheScreen();
+  });
+
+  it("둥근 버튼은 아이콘만 있고 이름 글자는 없다(이름은 화면 읽기로만 준다)", async () => {
+    await renderLobby({ profileMenu: profileMenu().items, onSaveLayout: saveLayout });
+    for (const name of ["내정보", "꾸미기", "옵션"]) {
+      const button = screen.getByRole("button", { name });
+      expect({ name, texts: within(button).queryAllByText(/./, { includeHiddenElements: true }).length }).toEqual({ name, texts: 0 });
+      expect(screen.queryAllByText(name, { includeHiddenElements: true })).toHaveLength(0);
+    }
   });
 
   it("내정보 메뉴: 네 줄이 보이고, 고르면 그 일을 하고 메뉴가 닫힌다. 열린 버튼은 펼친 상태다", async () => {

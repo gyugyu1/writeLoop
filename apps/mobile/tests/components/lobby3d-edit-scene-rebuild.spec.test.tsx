@@ -402,7 +402,7 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await pressText("꾸미기");
+  await pressButton("꾸미기");
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await pressText("방 꾸미기");
   await frames();
@@ -578,7 +578,7 @@ describe("[spec] 068 고칠 동작 1: 꾸미기 중 방의 가구 목록이 바�
       await pressButton("완료");
       await frames();
       expect(onSaveLayout).toHaveBeenCalledTimes(1);
-      expect(screen.getByText("꾸미기")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
 
       await enterEdit();
       await takeOutWardrobe();
@@ -686,7 +686,7 @@ describe("[spec] 068 그대로 둘 동작: 끌기·돌리기·띄우기는 자�
       await pressButton("취소");
       await frames();
 
-      expect(screen.getByText("꾸미기")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
       expect(visibleMeshesAround(WARDROBE_AT, WARDROBE_AROUND).length).toBeGreaterThan(0);
     },
     SLOW_TEST_MS
@@ -703,7 +703,7 @@ describe("[spec] 068 그대로 둘 동작: 끌기·돌리기·띄우기는 자�
       await pressButton("취소");
       await frames();
 
-      expect(screen.getByText("꾸미기")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
       expect(describeMeshes(visibleMeshesAround(TAKEN_OUT_AT, WARDROBE_AROUND))).toEqual([]);
     },
     SLOW_TEST_MS

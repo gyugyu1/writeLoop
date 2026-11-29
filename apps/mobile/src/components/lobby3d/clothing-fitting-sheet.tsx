@@ -7,6 +7,7 @@ import { wearableIcon } from "@/lib/lobby3d/wearable-icons";
 import { CLOTHING_OUTFITS, CLOTHING_PRODUCTS, clothingDisplayed, subscribeClothingDisplay, type ClothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { BODY_WEARABLES, isWearableDrawable, wearableLabel, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 옷집 피팅 창(아래에서 올라오는 판). 피팅룸에 들어가 커튼이 닫히면 연다. 두 층 피팅룸이 같은 목록을 쓴다.
 // 목록: 양 층에서 지금 진열 중인 상품 + 가진 옷(같은 옷이면 한 번), 부위별 아이콘 칸. 그릴 줄 모르는 옷은 뺀다.
@@ -199,7 +200,8 @@ const styles = StyleSheet.create({
   hint: {
     paddingHorizontal: 16,
     fontSize: 13,
-    color: "#7A6655"
+    color: "#7A6655",
+    fontFamily: fontFamilyFor("500")
   },
   outfits: {
     flexDirection: "row",
@@ -218,7 +220,7 @@ const styles = StyleSheet.create({
   },
   outfitText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#3B2A1E"
   },
   list: {
@@ -229,7 +231,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 4,
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#7A6655"
   },
   grid: {
@@ -264,17 +266,19 @@ const styles = StyleSheet.create({
   },
   tileInitial: {
     fontSize: 22,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#7A6655"
   },
   tileName: {
     marginTop: 4,
     fontSize: 12,
-    color: "#3B2A1E"
+    color: "#3B2A1E",
+    fontFamily: fontFamilyFor("500")
   },
   tileTag: {
     fontSize: 11,
-    color: "#7A6655"
+    color: "#7A6655",
+    fontFamily: fontFamilyFor("500")
   },
   actions: {
     flexDirection: "row",
@@ -292,7 +296,7 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#FFFFFF"
   },
   secondary: {
@@ -305,7 +309,7 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#3B2A1E"
   }
 });

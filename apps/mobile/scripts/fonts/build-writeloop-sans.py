@@ -27,13 +27,12 @@ FAMILY = "WriteLoop Sans"
 PS_FAMILY = "WriteLoopSans"
 
 # 앱이 쓰는 굵기만 넣는다(src/theme/fonts.ts 의 fontFiles 와 같아야 한다).
-# 400(Regular)은 화면에서 일부러 쓰는 곳이 없어 빼고, 굵기를 안 준 글자는 Medium으로 보인다(다섯 굵기 1.7MB, 여섯이면 2MB를 넘는다)
+# 셋만 넣는다(2026-11-30 사용자 결정, 약 1.05MB). 400·600은 Medium으로, 900은 ExtraBold로 보인다(fontFamilyFor).
+# 굵기를 안 준 글자도 Medium으로 보인다.
 WEIGHTS = {
     "Medium": 500,
-    "SemiBold": 600,
     "Bold": 700,
     "ExtraBold": 800,
-    "Black": 900,
 }
 
 SOURCE_GLOBS = ("**/*.ts", "**/*.tsx", "**/*.json")

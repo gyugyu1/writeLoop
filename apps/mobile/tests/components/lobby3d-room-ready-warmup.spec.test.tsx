@@ -224,7 +224,7 @@ const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으
 const MENU: { label: string; id: string }[] = [
   { label: "질문에 답하기", id: "question" },
   { label: "영어일기", id: "diary" },
-  { label: "지금 영어로", id: "thought" }
+  { label: "지금 생각나는대로", id: "thought" }
 ];
 const GREETING_LINE = "오늘도 해냈어!";
 // (로비 메뉴 개편) 아래 할 일은 팻말 셋('학습 기록'은 뺌)이고, 위 줄은 연속 칩 하나, 꾸미기·카메라 거리(옵션)는 오른쪽 둥근 버튼이다
@@ -877,11 +877,13 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       await frameAfter(SLOW_MS, 3);
       const { spinner, text } = indicatorNodes();
       expect({ spinner: spinner !== undefined, text: text !== undefined }).toEqual({ spinner: true, text: true });
-      const textStyle = StyleSheet.flatten(text!.props.style) as { fontSize?: unknown; fontWeight?: unknown; color?: unknown };
-      expect({ spinnerColor: spinner!.props.color, fontSize: textStyle.fontSize, fontWeight: textStyle.fontWeight, color: textStyle.color }).toEqual({
+      // 굵기 600은 앱 글꼴 적용(2026-11-30) 뒤로 fontWeight 대신 글꼴 이름으로 주고, 글꼴 굵기 셋으로 줄여 Medium이다(src/theme/fonts.ts)
+      const textStyle = StyleSheet.flatten(text!.props.style) as { fontSize?: unknown; fontFamily?: unknown; fontWeight?: unknown; color?: unknown };
+      expect({ spinnerColor: spinner!.props.color, fontSize: textStyle.fontSize, fontFamily: textStyle.fontFamily, fontWeight: textStyle.fontWeight, color: textStyle.color }).toEqual({
         spinnerColor: "#FFFFFF",
         fontSize: 14,
-        fontWeight: "600",
+        fontFamily: "WriteLoopSans-Medium",
+        fontWeight: undefined,
         color: "#FFFFFF"
       });
       // 회전 표시와 문구를 함께 담은 가장 가까운 칸

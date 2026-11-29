@@ -4,6 +4,7 @@ import LobbySheet from "@/components/home/lobby-sheet";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { clothingCart, clothingProduct, removeFromClothingCart, subscribeClothingCart } from "@/lib/lobby3d/clothing-stock";
 import { clothingCatalogPrice } from "./clothing-product-sheet";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 옷집 계산대의 장바구니 창(아래에서 올라오는 판). 계산대 '계산하기'로 연다.
 // 담은 상품마다 이름·가격·'빼기', 합계, 잔액(모르면 숨김), '구매'. 비었거나 잔액이 합계보다 적으면 '구매'를 누를 수 없다.
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
   section: {
     marginTop: 4,
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#7A6655"
   },
   check: {
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
   },
   checkMark: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#FFFFFF"
   },
   nameOff: {
@@ -176,12 +177,14 @@ const styles = StyleSheet.create({
   },
   tag: {
     fontSize: 13,
-    color: "#7A6655"
+    color: "#7A6655",
+    fontFamily: fontFamilyFor("500")
   },
   empty: {
     fontSize: 15,
     color: "#7A6655",
-    paddingVertical: 8
+    paddingVertical: 8,
+    fontFamily: fontFamilyFor("500")
   },
   row: {
     flexDirection: "row",
@@ -192,11 +195,12 @@ const styles = StyleSheet.create({
   name: {
     flex: 1,
     fontSize: 15,
-    color: "#3B2A1E"
+    color: "#3B2A1E",
+    fontFamily: fontFamilyFor("500")
   },
   price: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#3B2A1E"
   },
   remove: {
@@ -209,7 +213,8 @@ const styles = StyleSheet.create({
   },
   removeText: {
     fontSize: 14,
-    color: "#3B2A1E"
+    color: "#3B2A1E",
+    fontFamily: fontFamilyFor("500")
   },
   summary: {
     marginTop: 4,
@@ -217,16 +222,18 @@ const styles = StyleSheet.create({
   },
   total: {
     fontSize: 17,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#3B2A1E"
   },
   balance: {
     fontSize: 14,
-    color: "#7A6655"
+    color: "#7A6655",
+    fontFamily: fontFamilyFor("500")
   },
   shortage: {
     fontSize: 14,
-    color: "#B4441C"
+    color: "#B4441C",
+    fontFamily: fontFamilyFor("500")
   },
   primary: {
     marginTop: 8,
@@ -241,7 +248,7 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#FFFFFF"
   }
 });

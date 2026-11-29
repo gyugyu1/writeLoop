@@ -948,7 +948,7 @@ describe("[spec] 편집 화면", () => {
         borderColor: "#8A6A4F",
         backgroundColor: "#FFFFFF"
       },
-      text: { fontSize: 14, lineHeight: 20, fontFamily: "WriteLoopSans-SemiBold", color: "#6B4C36" }
+      text: { fontSize: 14, lineHeight: 20, fontFamily: "WriteLoopSans-Medium", color: "#6B4C36" }
     });
     expect(screen.getByText("happy").parent!.props.accessibilityState).toEqual({ selected: false });
 
@@ -2021,7 +2021,7 @@ describe("[spec] 삭제", () => {
     expect(styleOf(deleteText)).toEqual({
       fontSize: 14,
       lineHeight: 20,
-      fontFamily: "WriteLoopSans-SemiBold",
+      fontFamily: "WriteLoopSans-Medium",
       color: "#B3261E"
     });
     await pressButton("일기 삭제");

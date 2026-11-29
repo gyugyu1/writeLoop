@@ -12,6 +12,7 @@ import {
   subscribeClothingCart,
   type ClothingCartBlock
 } from "@/lib/lobby3d/clothing-stock";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 옷집 진열대 앞 상호작용 칸(로비를 막지 않는 화면 아래 작은 칸). 진열 상품의 서는 자리 가까이 멈춰 서면(또는 상품을 눌러 그 앞에 도착하면) 뜬다.
 // 이름, 이름표와 같은 가격 글, '입어보기'(입고 있으면 '벗기'), '장바구니'. 멀어지면 로비 화면이 칸을 거둔다.
@@ -124,17 +125,18 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2B1810"
   },
   price: {
     fontSize: 18,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#3B2A1E"
   },
   reason: {
     fontSize: 14,
-    color: "#7A6655"
+    color: "#7A6655",
+    fontFamily: fontFamilyFor("500")
   },
   actions: {
     flexDirection: "row",
@@ -154,7 +156,7 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#FFFFFF"
   },
   secondary: {
@@ -170,7 +172,7 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#3B2A1E"
   }
 });

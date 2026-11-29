@@ -204,7 +204,7 @@ async function renderHome(loaded: LobbyLayout | null = null) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
@@ -377,20 +377,20 @@ describe("[spec] 075 그대로여야 할 동작: 꾸미기 밖 아래 메뉴·�
 
     const style = menuBoxStyle();
     expect({ left: style.left, right: style.right, bottom: style.bottom }).toEqual({ left: 12, right: 12, bottom });
-    expect(screen.getByText("내정보")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "내정보" })).toBeTruthy();
   });
 
   test("K2 꾸미기 중에는 '내정보' 버튼이 숨고, 꾸미기를 마치면(취소) 아래 할 일 줄이 제자리(좌우 12, 아래 12)로 돌아온다", async () => {
     await renderHome(WARDROBE_STORED);
     await enterEdit();
-    expect(screen.queryByText("내정보")).toBeNull();
+    expect(screen.queryByRole("button", { name: "내정보" })).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "취소" }));
     await flushAsync();
 
     const style = menuBoxStyle();
     expect({ left: style.left, right: style.right, bottom: style.bottom }).toEqual({ left: 12, right: 12, bottom: 12 });
-    expect(screen.getByText("내정보")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "내정보" })).toBeTruthy();
   });
 
   test("K3 줄 안의 내용은 그대로다: 줄 머리 '보관함 1', 옷장 칸(폭 76) 안의 그림 상자 64×64(둥글기 16)와 이름 '옷장'", async () => {

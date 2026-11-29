@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { getAdminFeedbackMetrics } from "@/lib/api";
 import type { AdminFeedbackMetrics } from "@/lib/types";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 관리자 화면의 AI 피드백 지표(웹 admin-feedback-metrics.tsx와 같은 데이터). 기능별 LLM 호출 수, 실패율, 응답 시간, 토큰.
 const FEATURE_LABELS: Record<string, string> = {
@@ -138,20 +139,21 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: 1.3,
     color: "#B27323"
   },
   title: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   description: {
     fontSize: 13,
     lineHeight: 18,
-    color: "#8B7865"
+    color: "#8B7865",
+    fontFamily: fontFamilyFor("500")
   },
   chipRow: {
     flexDirection: "row",
@@ -172,7 +174,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   chipTextActive: {
@@ -181,7 +183,8 @@ const styles = StyleSheet.create({
   error: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#B34A2B"
+    color: "#B34A2B",
+    fontFamily: fontFamilyFor("500")
   },
   loading: {
     minHeight: 120,
@@ -191,7 +194,8 @@ const styles = StyleSheet.create({
   range: {
     fontSize: 13,
     lineHeight: 18,
-    color: "#8B7865"
+    color: "#8B7865",
+    fontFamily: fontFamilyFor("500")
   },
   row: {
     gap: 4,
@@ -204,17 +208,19 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   rowBody: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#564a3f"
+    color: "#564a3f",
+    fontFamily: fontFamilyFor("500")
   },
   rowMeta: {
     fontSize: 13,
     lineHeight: 18,
-    color: "#7B684F"
+    color: "#7B684F",
+    fontFamily: fontFamilyFor("500")
   }
 });

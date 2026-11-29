@@ -263,7 +263,7 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
@@ -493,10 +493,12 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     expect(shopOpen()).toBe(true);
   });
 
-  test("H7 (로비 메뉴 개편) 머리 줄에는 잔액 칩이 없다('N룹' 글을 가진 버튼이 없다)", async () => {
+  // (2026-11-30 사용자 결정) 로비 메뉴 개편 때 없앴던 머리 줄 잔액을 연속 칩 옆 알약으로 다시 둔다
+  test("H7 머리 줄에 잔액 알약이 하나 있다('260룹' 글을 가진 버튼, 이름 '260룹, 홈쇼핑 열기')", async () => {
     await renderHome(N0);
 
-    expect(screen.queryAllByText(/^\d+룹$/).filter((node) => buttonOf(node) !== null)).toHaveLength(0);
+    const pills = screen.queryAllByText(/^[\d,]+룹$/).map(buttonOf);
+    expect(pills.map((pill) => pill?.props.accessibilityLabel)).toEqual(["260룹, 홈쇼핑 열기"]);
   });
 
   test("H8 꾸미기 중에는 '홈쇼핑' 버튼과 잔액 칩이 없고, '취소'로 나오면 둘 다 다시 보인다", async () => {
@@ -554,7 +556,7 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await render(<Lobby3dScreen />);
     await flushAsync();
 
-    expect(screen.queryByText("꾸미기")).toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
     expect(await shopButtons()).toHaveLength(0);
     expect(await chips()).toHaveLength(0);
   });
@@ -565,7 +567,7 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
     expect(screen.getByRole("adjustable", { name: "카메라 거리" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
-    for (const label of ["질문에 답하기", "영어일기", "지금 영어로"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    for (const label of ["질문에 답하기", "영어일기", "지금 생각나는대로"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole("button", { name: "작문 2일 연속 이어가는 중" }));
     await flushAsync();
     expect(router.push).toHaveBeenCalledWith("/records");

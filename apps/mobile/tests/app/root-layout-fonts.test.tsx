@@ -55,17 +55,11 @@ test("앱을 읽을 때 스플래시가 저절로 닫히지 않게 한다", () =
   expect(preventCallsAtImport).toBe(1);
 });
 
-test("굵기 다섯의 글꼴 파일을 모두 등록한다", async () => {
+test("굵기 셋(Medium·Bold·ExtraBold)의 글꼴 파일을 모두 등록한다", async () => {
   await render(<RootLayout />);
   expect(mockUseFonts).toHaveBeenCalledWith(fontFiles);
   expect(Object.keys(fontFiles).sort()).toEqual(
-    [
-      "WriteLoopSans-Black",
-      "WriteLoopSans-Bold",
-      "WriteLoopSans-ExtraBold",
-      "WriteLoopSans-Medium",
-      "WriteLoopSans-SemiBold"
-    ].sort()
+    ["WriteLoopSans-Bold", "WriteLoopSans-ExtraBold", "WriteLoopSans-Medium"].sort()
   );
 });
 

@@ -222,7 +222,7 @@ async function renderFeedbackStep(feedback: DiaryFeedback) {
   jest.mocked(getDiaryEntry).mockResolvedValue(feedbackEntry(feedback));
   await render(<DiaryEntryScreen initialEntryId="entry-1" />);
   await flushAsync();
-  expect(screen.getByText("일기쓰기 완료")).toBeOnTheScreen();
+  expect(screen.getByText("완료하기")).toBeOnTheScreen();
 }
 
 async function rerenderScreen() {

@@ -176,7 +176,8 @@ describe("[spec] 버들(S33~S36)", () => {
     expect(box.min.y).toBeCloseTo(0, 1);
   });
 
-  it("S35: 리깅된 기본 자세 그대로: 뼈의 자리·회전·크기가 모델 원본과 같고, 뼈대 메시(SkinnedMesh)로 그려진다", () => {
+  // 131 ①(2026-11-20 사용자 확인)부터 버들은 기본 자세가 아니라 Idle을 되풀이한다. 자세는 lobby3d-shop-beodeul-131.spec.test.tsx(I1~I4)가 본다
+  it("S35: 리깅된 뼈대가 모델 원본과 같은 뼈 이름으로 복제되고, 뼈대 메시(SkinnedMesh)로 그려진다", () => {
     const built = buildShop(interior, keeper, products, kit());
     const original = new Map<string, THREE.Bone>();
     keeper.scene.traverse((o) => {
@@ -188,10 +189,6 @@ describe("[spec] 버들(S33~S36)", () => {
       if (!(o as THREE.Bone).isBone) return;
       const src = original.get(o.name);
       expect({ name: o.name, found: Boolean(src) }).toEqual({ name: o.name, found: true });
-      expect(o.position.distanceTo(src!.position)).toBeLessThan(1e-6);
-      // 부동소수점 오차(약 0.01도)는 같은 자세로 본다. 자세가 바뀌면 이보다 훨씬 크다
-      expect(1 - Math.abs(o.quaternion.dot(src!.quaternion))).toBeLessThan(1e-6);
-      expect(o.scale.distanceTo(src!.scale)).toBeLessThan(1e-6);
       seen += 1;
     });
     expect(seen).toBeGreaterThanOrEqual(original.size);

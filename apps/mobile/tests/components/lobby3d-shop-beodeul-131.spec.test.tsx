@@ -66,7 +66,8 @@ const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop"
 
 const MOBILE = join(__dirname, "../..");
 const APP_MODELS = join(MOBILE, "assets/models/shop");
-const ORIGINAL = "C:/WriteLoop-asset/이웃/버들-가구점_주인_사람형/3d/WriteLoop_Beodeul_Human.glb";
+// 2026-11-29: 플레이어 새 몸 스타일로 다시 만든 버들(사용자 결정 2026-11-23)
+const ORIGINAL = "C:/WriteLoop-asset/이웃/버들-새몸/out/beodeul.glb";
 
 function withoutImages(data: Buffer): ArrayBuffer {
   const jsonLength = data.readUInt32LE(12);
@@ -121,7 +122,9 @@ beforeAll(async () => {
 const kit = () => ({ gradient: new THREE.Texture(), toonMaterials: [] as THREE.MeshToonMaterial[] });
 const daylight = { ambience: { ambientColor: 0xffffff, ambientIntensity: 1, sunColor: 0xffffff, sunIntensity: 1 } } as never;
 
-// 믹서 원형을 지켜본다: 누가 갱신됐고, 멈춰 정리됐고, 어떤 클립이 붙었는지
+// 믹서 원형을 지켜본다: 누가 갱신됐고, 멈춰 정리됐고, 어떤 클립이 붙었는지.
+// 기준 자세를 만드는 믹서(referenceIdle. setTime이 안에서 update를 부른다)는 갱신 수에서 뺀다(2026-11-29: 테스트가 제 기준 믹서까지 세던 것을 고침)
+const referenceMixers = new WeakSet<THREE.AnimationMixer>();
 const updated = new Set<THREE.AnimationMixer>();
 const stopped = new Set<THREE.AnimationMixer>();
 const uncached = new Set<THREE.AnimationMixer>();
@@ -138,7 +141,7 @@ beforeEach(() => {
   const uncache = proto.uncacheRoot;
   const clipAction = proto.clipAction;
   jest.spyOn(proto, "update").mockImplementation(function (this: THREE.AnimationMixer, delta: number) {
-    updated.add(this);
+    if (!referenceMixers.has(this)) updated.add(this);
     return update.call(this, delta);
   });
   jest.spyOn(proto, "stopAllAction").mockImplementation(function (this: THREE.AnimationMixer) {
@@ -174,6 +177,7 @@ function referenceIdle(t: number): THREE.Object3D {
   const model = cloneSkinned(keeper.scene);
   const idle = keeper.animations.find((a) => a.name === "Idle")!;
   const mixer = new THREE.AnimationMixer(model);
+  referenceMixers.add(mixer);
   mixer.clipAction(idle).play();
   mixer.setTime(t);
   return model;
@@ -197,12 +201,12 @@ function poseDiff(a: THREE.Object3D, b: THREE.Object3D): { name: string; positio
 const modelOf = (shopkeeper: THREE.Object3D) => shopkeeper.children[0];
 
 describe("[spec] 사람형 버들 모델 파일(명세 1)", () => {
-  it("M1: 앱 beodeul.glb는 사람형 원본(1,624,544바이트, 뼈 16개, 클립 Idle 하나)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
+  it("M1: 앱 beodeul.glb는 새 몸 스타일 원본(1,745,080바이트, 뼈 18개, 클립 Greet·Idle·Surprised·Talk·Walk)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
     const file = join(APP_MODELS, "beodeul.glb");
-    expect(statSync(file).size).toBe(1624544);
+    expect(statSync(file).size).toBe(1745080);
     const json = rawJson(file);
-    expect(json.skins[0].joints).toHaveLength(16);
-    expect(json.animations.map((a) => a.name)).toEqual(["Idle"]);
+    expect(json.skins[0].joints).toHaveLength(18);
+    expect(json.animations.map((a) => a.name)).toEqual(["Greet", "Idle", "Surprised", "Talk", "Walk"]);
     if (existsSync(ORIGINAL)) expect(readFileSync(file).equals(readFileSync(ORIGINAL))).toBe(true);
   });
 
@@ -378,12 +382,12 @@ describe("[spec] 걷기 클립(명세 4)", () => {
     expect(action.loop).toBe(THREE.LoopRepeat);
   });
 
-  it("W2: 걷기 클립은 다리(leg_l·leg_r)와 팔(arm_l·arm_r)을 움직이고, 모델에 없는 뼈를 가리키지 않는다", async () => {
+  // 2026-11-29: 걷기는 모델에 든 Walk 클립이다. 뼈 말고 표정(모양 변형) 트랙이 몸 메시 노드를 가리키므로, 모델에 없는 노드를 가리키지 않는지 본다
+  it("W2: 걷기 클립은 다리(leg_l·leg_r)와 팔(arm_l·arm_r)을 움직이고, 모델에 없는 노드를 가리키지 않는다", async () => {
     const { clip } = await walkClip();
     const targets = new Set(clip.tracks.map((t) => THREE.PropertyBinding.parseTrackName(t.name).nodeName));
     for (const name of ["leg_l", "leg_r", "arm_l", "arm_r"]) expect(targets.has(name)).toBe(true);
-    const names = new Set(bonesOf(keeper.scene).keys());
-    for (const name of targets) expect({ name, exists: names.has(name) }).toEqual({ name, exists: true });
+    for (const name of targets) expect({ name, exists: Boolean(keeper.scene.getObjectByName(name)) }).toEqual({ name, exists: true });
   });
 
   it("W3: 두 다리가 앞뒤로 엇갈리고(왼발이 앞이면 오른발이 뒤, 반 주기 뒤 반대), 팔은 같은 때 다리와 반대로 흔든다", async () => {

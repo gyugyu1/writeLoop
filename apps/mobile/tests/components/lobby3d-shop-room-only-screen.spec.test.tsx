@@ -245,11 +245,11 @@ describe("[spec] 092 홈쇼핑·룹 칩은 방에서만(바뀌는 동작)", () =
     await renderLobby();
     expect(area()).toBe("room");
     expect(await shopCounts(BALANCE)).toEqual(SHOWN);
-    expect(screen.queryAllByText("꾸미기")).toHaveLength(1);
+    expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(1);
 
     await goOut();
     expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
-    expect(screen.queryAllByText("꾸미기", ALL)).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: "꾸미기", ...ALL })).toHaveLength(0);
   });
 
   it("B2: 마을에서 몇 초 지나도 '홈쇼핑'과 칩은 계속 없다", async () => {
@@ -271,7 +271,7 @@ describe("[spec] 092 홈쇼핑·룹 칩은 방에서만(바뀌는 동작)", () =
 
     await goHome();
     expect(await shopCounts(NEXT_BALANCE)).toEqual(SHOWN);
-    expect(screen.queryAllByText("꾸미기")).toHaveLength(1);
+    expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(1);
   });
 
   it("B4: 동작 줄이기면 '나가기'를 누르는 즉시 마을이고 '홈쇼핑'과 칩이 없으며, '들어가기'로 돌아오면 바로 다시 있다", async () => {

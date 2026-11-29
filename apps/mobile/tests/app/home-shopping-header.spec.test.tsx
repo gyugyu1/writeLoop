@@ -263,7 +263,7 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
@@ -554,7 +554,7 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     await render(<Lobby3dScreen />);
     await flushAsync();
 
-    expect(screen.queryByText("꾸미기")).toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
     expect(await shopButtons()).toHaveLength(0);
     expect(await chips()).toHaveLength(0);
   });

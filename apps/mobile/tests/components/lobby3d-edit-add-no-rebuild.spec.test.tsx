@@ -534,7 +534,7 @@ async function renderLobby(loaded: LobbyLayout) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
@@ -765,7 +765,7 @@ describe("[spec] 072 더한 가구는 다른 가구처럼 다뤄지고, 꾸미�
 
       await pressButton("취소");
 
-      expect(screen.getByText("꾸미기")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
       expect(mockCanvas.props?.edit ?? null).toBeNull();
       expect(onSaveLayout).not.toHaveBeenCalled();
       expect(shownFurniture("bed-1").map(describe1)).toEqual([]);
@@ -791,7 +791,7 @@ describe("[spec] 072 더한 가구는 다른 가구처럼 다뤄지고, 꾸미�
       expect(onSaveLayout).toHaveBeenCalledTimes(1);
       const saved = onSaveLayout.mock.calls[0][0];
       expect(floorOf(saved, "bed-1")).toEqual(bedFloor);
-      expect(screen.getByText("꾸미기")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
       const placed = placementOf(saved, "bed-1");
       const shown = shownFurniture("bed-1");
       expect(shown.length).toBeGreaterThan(0);

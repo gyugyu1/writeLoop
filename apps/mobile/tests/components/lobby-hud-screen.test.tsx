@@ -137,6 +137,15 @@ describe("오른쪽 둥근 버튼 줄", () => {
     expect(screen.getByRole("button", { name: "꾸미기" })).toBeOnTheScreen();
   });
 
+  it("둥근 버튼은 아이콘만 있고 이름 글자는 없다(이름은 화면 읽기로만 준다)", async () => {
+    await renderLobby({ profileMenu: profileMenu().items, onSaveLayout: saveLayout });
+    for (const name of ["내정보", "꾸미기", "옵션"]) {
+      const button = screen.getByRole("button", { name });
+      expect({ name, texts: within(button).queryAllByText(/./, { includeHiddenElements: true }).length }).toEqual({ name, texts: 0 });
+      expect(screen.queryAllByText(name, { includeHiddenElements: true })).toHaveLength(0);
+    }
+  });
+
   it("내정보 메뉴: 네 줄이 보이고, 고르면 그 일을 하고 메뉴가 닫힌다. 열린 버튼은 펼친 상태다", async () => {
     const menu = profileMenu();
     await renderLobby({ profileMenu: menu.items });

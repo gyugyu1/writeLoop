@@ -547,7 +547,7 @@ async function pressTab(name: string) {
 }
 
 async function enterEdit() {
-  await pressNode(screen.getByText("꾸미기"));
+  await pressNode(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await pressNode(screen.getByText("방 꾸미기"));
 }

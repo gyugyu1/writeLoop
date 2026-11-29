@@ -303,7 +303,7 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
@@ -1236,13 +1236,13 @@ describe("[spec] 086-③ 바로 놓기(P)", () => {
   test("P1 '바로 놓기'를 누르면 홈쇼핑이 닫히고 꾸미기가 열린다(취소·처음 배치로·완료·보관함 줄, 아래 탭 막대 숨김)", async () => {
     await renderHome(N0);
     await orderBroadcastBed();
-    expect(screen.getByText("내정보")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "내정보" })).toBeTruthy();
 
     await pressButton("바로 놓기");
 
     expect(shopOpen()).toBe(false);
     expectEditing();
-    expect(screen.queryByText("내정보")).toBeNull();
+    expect(screen.queryByRole("button", { name: "내정보" })).toBeNull();
   });
 
   test("P2 꾸미기에서 bed-1이 방에 놓여 있고 보관함은 비었으며, 자리·방향·골라짐이 OK-BED 배치에서 '침대' 칸을 누른 결과와 같다", async () => {

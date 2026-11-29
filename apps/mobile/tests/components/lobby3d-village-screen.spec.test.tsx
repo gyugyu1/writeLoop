@@ -273,12 +273,12 @@ describe("[spec] 개발 화면에서 마을 열기(D1~D8)", () => {
     const onSaveLayout = jest.fn((layout) => Promise.resolve(layout));
     await render(<Lobby3dScreen onSaveLayout={onSaveLayout} />);
     await flushAsync();
-    expect(screen.queryByText("꾸미기")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
     await openPanel();
     await pressArea("마을");
-    expect(screen.queryByText("꾸미기")).toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
     await pressArea("방");
-    expect(screen.queryByText("꾸미기")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
   });
 
   it("D8: 마을에서 고른 시각·달이 마을에 그대로 적용되고, '지금 시각으로'를 누르면 폰 시각으로 돌아간다", async () => {

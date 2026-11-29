@@ -378,7 +378,7 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
@@ -402,13 +402,13 @@ async function storeSelected() {
 /** 편집 모드다(알림이 떠 있을 때): 세 버튼이 보이고 '꾸미기'가 없다(071 03 결정 2: 안내 문구 대신 버튼으로 본다). */
 function expectEditingByButtons() {
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
-  expect(screen.queryByText("꾸미기")).toBeNull();
+  expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
 }
 
 function expectNotEditing() {
   expect(screen.queryByText(GUIDE)).toBeNull();
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.queryByRole("button", { name: label })).toBeNull();
-  expect(screen.getByText("꾸미기")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
 }
 
 function editLayout(): LobbyLayout {

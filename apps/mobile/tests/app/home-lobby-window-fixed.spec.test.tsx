@@ -261,7 +261,7 @@ async function pressButton(label: string) {
 async function startEditing() {
   await render(<HomeScreen />);
   await flushAsync();
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
   await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
@@ -528,7 +528,7 @@ describe("[spec] 093 04 결정 3: 불러온 배치의 창문은 뒷벽 4.8이 �
     await render(<HomeScreen />);
     await flushAsync();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(expected));
-    await fireEvent.press(screen.getByText("꾸미기"));
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
     // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
     await fireEvent.press(screen.getByText("방 꾸미기"));
     await flushAsync();
@@ -555,7 +555,7 @@ describe("[spec] 093 04 결정 3: 불러온 배치의 창문은 뒷벽 4.8이 �
     await render(<HomeScreen />);
     await flushAsync();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(expected));
-    await fireEvent.press(screen.getByText("꾸미기"));
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
     // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
     await fireEvent.press(screen.getByText("방 꾸미기"));
     await flushAsync();

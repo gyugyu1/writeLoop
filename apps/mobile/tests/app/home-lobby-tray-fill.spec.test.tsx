@@ -205,6 +205,8 @@ async function renderHome(loaded: LobbyLayout | null = null) {
 
 async function enterEdit() {
   await fireEvent.press(screen.getByText("꾸미기"));
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
 }
 
@@ -273,9 +275,10 @@ function expectFlushToBottomAndSides() {
 function menuBoxStyle(): Style {
   const buttons = screen.getAllByRole("button", { name: "질문에 답하기" });
   expect(buttons).toHaveLength(1);
+  // (로비 메뉴 개편) 팻말 하나하나도 절대 위치라, 아래 끝(bottom)을 가진 줄 전체 상자를 찾는다
   for (let node: UiNode | null = buttons[0].parent; node; node = node.parent) {
     const style = styleOf(node);
-    if (style.position === "absolute") return style;
+    if (style.position === "absolute" && style.bottom !== undefined) return style;
   }
   throw new Error("아래 메뉴를 감싼 절대 위치 View를 찾지 못했다");
 }
@@ -364,10 +367,11 @@ describe("[spec] 075 바뀌는 동작 2: 꾸미기 중 보관함 줄이 아래 �
 
 describe("[spec] 075 그대로여야 할 동작: 꾸미기 밖 아래 메뉴·탭 막대, 줄 안의 내용", () => {
   // 아래 = 내비게이션 바 자리(72 + 기기 안전 영역에서 24를 뺀 만큼, 0 미만이면 0) + 12. 지금 코드의 값이다.
+  // (로비 메뉴 개편) 아래 탭바(높이 72)를 없애 아래 할 일 줄은 기기 아래 안전 영역 + 12에 붙는다. 탭바 자리의 '내정보'는 오른쪽 둥근 버튼이다
   test.each([
-    { label: "안전 영역 0", inset: 0, bottom: 72 + 12 },
-    { label: "안전 영역 34", inset: 34, bottom: 72 + 10 + 12 }
-  ])("K1 꾸미기 밖($label)에서는 아래 메뉴가 지금처럼 좌우 12, 아래 $bottom에 있고 탭 막대가 보인다", async ({ inset, bottom }) => {
+    { label: "안전 영역 0", inset: 0, bottom: 12 },
+    { label: "안전 영역 34", inset: 34, bottom: 34 + 12 }
+  ])("K1 꾸미기 밖($label)에서는 아래 할 일 줄이 좌우 12, 아래 $bottom에 있고 '내정보' 버튼이 보인다", async ({ inset, bottom }) => {
     deviceBottomInset = inset;
     await renderHome(WARDROBE_STORED);
 
@@ -376,7 +380,7 @@ describe("[spec] 075 그대로여야 할 동작: 꾸미기 밖 아래 메뉴·�
     expect(screen.getByText("내정보")).toBeTruthy();
   });
 
-  test("K2 꾸미기 중에는 아래 탭 막대가 숨고, 꾸미기를 마치면(취소) 아래 메뉴가 지금 자리(좌우 12, 아래 84)로 돌아온다", async () => {
+  test("K2 꾸미기 중에는 '내정보' 버튼이 숨고, 꾸미기를 마치면(취소) 아래 할 일 줄이 제자리(좌우 12, 아래 12)로 돌아온다", async () => {
     await renderHome(WARDROBE_STORED);
     await enterEdit();
     expect(screen.queryByText("내정보")).toBeNull();
@@ -385,7 +389,7 @@ describe("[spec] 075 그대로여야 할 동작: 꾸미기 밖 아래 메뉴·�
     await flushAsync();
 
     const style = menuBoxStyle();
-    expect({ left: style.left, right: style.right, bottom: style.bottom }).toEqual({ left: 12, right: 12, bottom: 84 });
+    expect({ left: style.left, right: style.right, bottom: style.bottom }).toEqual({ left: 12, right: 12, bottom: 12 });
     expect(screen.getByText("내정보")).toBeTruthy();
   });
 

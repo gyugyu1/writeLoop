@@ -341,7 +341,7 @@ describe("[spec] 카메라 거리는 방과 같은 값(C5)", () => {
   it("C5: 방에서 고른 거리가 마을에서 그대로이고, 마을에서 바꾼 거리가 방에서도 그대로이며, 4.0~12.8 밖으로 가지 않는다", async () => {
     await renderDev();
     await openPanel();
-    await fireEvent.press(screen.getByRole("button", { name: /카메라 거리/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
     await flushAsync();
     await nudge("카메라 거리", "increment", 5);
     const inRoom = canvas().viewWidth;
@@ -350,7 +350,7 @@ describe("[spec] 카메라 거리는 방과 같은 값(C5)", () => {
     expect(canvas().viewWidth).toBe(inRoom);
 
     if (!screen.queryByRole("adjustable", { name: "카메라 거리" })) {
-      await fireEvent.press(screen.getByRole("button", { name: /카메라 거리/ }));
+      await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
       await flushAsync();
     }
     await nudge("카메라 거리", "decrement", 12);
@@ -362,7 +362,7 @@ describe("[spec] 카메라 거리는 방과 같은 값(C5)", () => {
 
     await pressArea("마을");
     if (!screen.queryByRole("adjustable", { name: "카메라 거리" })) {
-      await fireEvent.press(screen.getByRole("button", { name: /카메라 거리/ }));
+      await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
       await flushAsync();
     }
     await nudge("카메라 거리", "decrement", 120);

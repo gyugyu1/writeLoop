@@ -613,7 +613,7 @@ describe("[spec] 마을 모델을 읽는 중·못 읽음(L2~L7, 결정 2)", () =
     await steps(2, (elapsed) => {
       const targets: Record<string, UiNode> = {
         "3D": canvasNode(),
-        "카메라 거리 설정": screen.getByRole("button", { name: "카메라 거리 설정", ...ALL }),
+        "옵션": screen.getByRole("button", { name: "옵션", ...ALL }),
         "질문에 답하기": screen.getByRole("button", { name: "질문에 답하기", ...ALL })
       };
       for (const [name, node] of Object.entries(targets)) {
@@ -721,10 +721,11 @@ describe("[spec] 마을 모델을 읽는 중·못 읽음(L2~L7, 결정 2)", () =
 // ---------- B. 전환 중에는 판이 로비를 덮는다(결정 4·5) ----------
 
 describe("[spec] 전환 중에는 3D·위 줄·아래 메뉴 위를 누르기를 받는 판이 덮는다(결정 4·5)", () => {
+  // (로비 메뉴 개편) 위 줄의 카메라 거리 버튼은 오른쪽 둥근 버튼 '옵션'으로 옮겨, 위쪽 버튼으로 '옵션'을 본다
   function targets(): Record<string, UiNode> {
     return {
       "3D": canvasNode(),
-      "카메라 거리 설정": screen.getByRole("button", { name: "카메라 거리 설정", ...ALL }),
+      "옵션": screen.getByRole("button", { name: "옵션", ...ALL }),
       "질문에 답하기": screen.getByRole("button", { name: "질문에 답하기", ...ALL })
     };
   }
@@ -733,8 +734,8 @@ describe("[spec] 전환 중에는 3D·위 줄·아래 메뉴 위를 누르기를
     return Object.fromEntries(Object.entries(targets()).map(([name, node]) => [name, blockersOver(node).length > 0]));
   }
 
-  const ALL_COVERED = { "3D": true, "카메라 거리 설정": true, "질문에 답하기": true };
-  const NONE_COVERED = { "3D": false, "카메라 거리 설정": false, "질문에 답하기": false };
+  const ALL_COVERED = { "3D": true, "옵션": true, "질문에 답하기": true };
+  const NONE_COVERED = { "3D": false, "옵션": false, "질문에 답하기": false };
 
   it("B1: 전환 전에는 덮는 판이 없고, 어두워지는 동안(0.1초)과 밝아지는 동안(바뀐 뒤 0.1초)에는 덮이며, 1.0초 뒤에는 다시 없다", async () => {
     await renderLobby({ onMenu: jest.fn() });

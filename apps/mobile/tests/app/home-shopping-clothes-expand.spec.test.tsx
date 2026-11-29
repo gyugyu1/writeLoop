@@ -449,6 +449,8 @@ function shopOpen(): boolean {
 }
 
 async function openShop() {
+  // 홈쇼핑은 오른쪽 둥근 버튼 '꾸미기'의 메뉴에 있다(로비 메뉴 개편)
+  await pressNode(screen.getByRole("button", { name: "꾸미기" }));
   await pressNode(screen.getAllByRole("button", { name: "홈쇼핑" })[0]);
 }
 

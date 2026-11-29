@@ -290,11 +290,14 @@ afterEach(() => {
 });
 
 describe("[spec] 작업 062 바뀔 동작: 책장의 '들어가기'와 '학습 기록' 메뉴는 기록 화면(/records)으로 간다(명세 3)", () => {
-  it("H1: 로그인한 홈에서 아래 '학습 기록' 메뉴를 누르면 걸어가지 않고 기록 화면(/records)으로 한 번 가며, 판은 열리지 않는다", async () => {
+  // (로비 메뉴 개편) 아래 '학습 기록' 메뉴는 없애고, 기록 화면은 오른쪽 '내정보' 메뉴의 '작문 기록'(과 연속 칩)으로 간다
+  it("H1: 로그인한 홈에서 '내정보' 메뉴의 '작문 기록'을 누르면 걸어가지 않고 기록 화면(/records)으로 한 번 가며, 판은 열리지 않는다. 아래 '학습 기록' 메뉴는 없다", async () => {
     await renderHome();
     const before = { x: canvas().sim.x, z: canvas().sim.z };
+    expect(screen.queryByRole("button", { name: BOOK_LABEL })).toBeNull();
 
-    await fireEvent.press(screen.getByRole("button", { name: BOOK_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: "내정보" }));
+    await fireEvent.press(screen.getByRole("button", { name: "작문 기록" }));
     await flushAsync();
     await frames(10);
 

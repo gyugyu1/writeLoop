@@ -96,7 +96,9 @@ jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
     router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
-    Redirect: (props: object) => React.createElement("Redirect", props)
+    Redirect: (props: object) => React.createElement("Redirect", props),
+    // 내정보 화면이 로비 '이용 안내'(section=help)를 읽는다
+    useLocalSearchParams: jest.fn(() => ({}))
   };
 });
 jest.mock("@react-navigation/native", () => {

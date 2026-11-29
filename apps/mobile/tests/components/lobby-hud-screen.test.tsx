@@ -1,7 +1,8 @@
 // 로비 메뉴 개편(시안 v8): 맨 윗줄 연속 칩, 오른쪽 둥근 버튼 줄(내정보·꾸미기·옵션)과 그 메뉴, 아래 할 일 팻말 셋.
 // 3D 그리기는 가짜로 바꾸고, 기기 저장소는 메모리 가짜다. Android 뒤로 가기는 BackHandler에 건 처리기를 늦게 건 것부터 불러 흉내 낸다.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { BackHandler } from "react-native";
+import { AccessibilityInfo, Animated, BackHandler } from "react-native";
+import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-motion";
 import Lobby3dScreen, { type LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
 import { resetSoundSettingsForTest, soundSettings } from "@/lib/audio/sound-settings";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
@@ -178,7 +179,8 @@ describe("오른쪽 둥근 버튼 줄", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
     expect(screen.getByText("1,234룹 있어요")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑, 1,234룹 있어요" }));
+    expect(screen.getByRole("button", { name: "홈쇼핑" }).props.accessibilityHint).toBe("1,234룹 있어요");
+    await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑" }));
     expect(onOpenShop).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("lobby-hud-menu")).toBeNull();
 
@@ -222,5 +224,58 @@ describe("오른쪽 둥근 버튼 줄", () => {
 
     await fireEvent.press(screen.getByRole("switch", { name: "배경음악" }));
     expect(soundSettings()).toEqual({ bgm: true, sfx: false });
+  });
+});
+
+describe("쉬는 동안 움직임(불꽃·얼굴·팻말 흔들림)", () => {
+  // 시험 설정은 움직임을 꺼 두므로 여기서만 켠다. 끝없는 반복은 가짜로 바꿔 돌고 있는 수만 센다
+  let running = 0;
+  beforeEach(() => {
+    running = 0;
+    setLobbyHudIdleMotionAllowed(true);
+    jest.spyOn(Animated, "loop").mockImplementation(() => {
+      let started = false;
+      return {
+        start: () => {
+          if (!started) running += 1;
+          started = true;
+        },
+        stop: () => {
+          if (started) running -= 1;
+          started = false;
+        },
+        reset: () => undefined
+      } as unknown as Animated.CompositeAnimation;
+    });
+  });
+  afterEach(() => {
+    setLobbyHudIdleMotionAllowed(false);
+    jest.restoreAllMocks();
+  });
+
+  const streak = { date: "2026-12-03", completed: true, streakDays: 4 };
+
+  it("로비가 보이면 돌고, 다른 화면에 가려지면(paused) 모두 멈추며, 돌아오면 다시 돈다", async () => {
+    const view = await renderLobby({ streak });
+    // 팻말 셋, 불꽃, 얼굴 넘기기, 칩 빛
+    expect(running).toBe(6);
+
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} streak={streak} paused />);
+    expect(running).toBe(0);
+
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} streak={streak} />);
+    expect(running).toBe(6);
+  });
+
+  it("오늘 아직 안 썼으면 말풍선이 떠다니고 오늘 칸이 깜빡이며, 얼굴은 졸린 한 장이라 넘기지 않는다", async () => {
+    await renderLobby({ streak: { ...streak, completed: false } });
+    // 팻말 셋, 불꽃, 칩 빛, 말풍선, 오늘 칸
+    expect(running).toBe(7);
+  });
+
+  it("동작 줄이기가 켜져 있으면 아무것도 돌지 않는다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    await renderLobby({ streak });
+    expect(running).toBe(0);
   });
 });

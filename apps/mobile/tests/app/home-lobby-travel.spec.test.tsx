@@ -152,9 +152,11 @@ const HOME_PROMPT = "집으로 들어갈까?";
 const VILLAGE_LABELS = ["라룹이 집", "가구점", "옷집"];
 const ROOM_ONLY_LABELS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로"];
 const ROOM_ENTRY: FloorPoint = { x: 4.0, z: 10.5 };
-const MENUS = ["질문에 답하기", "영어일기", "지금 생각나는대로", "학습 기록"];
+// (로비 메뉴 개편) 아래 할 일은 팻말 셋이고('학습 기록'은 뺌) '지금 생각나는대로' 판의 팻말 이름은 '지금 영어로'다(판 제목은 그대로)
+const MENUS = ["질문에 답하기", "영어일기", "지금 영어로"];
 const SHEET_MENUS = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
-const TABS = ["홈", "기록", "내정보"];
+const MENU_FOR_SHEET: Record<string, string> = { 질문에_답하기: "질문에 답하기", 영어일기: "영어일기", 지금_생각나는대로: "지금 영어로" };
+const menuForSheet = (title: string) => MENU_FOR_SHEET[title.replace(/ /g, "_")];
 /** H1의 잔액(시험이 정한 가짜 응답 값). */
 const BALANCE = 120;
 const ALL = { includeHiddenElements: true } as const;
@@ -447,6 +449,8 @@ async function pressBack(): Promise<number> {
 }
 
 async function orderBed() {
+  // 홈쇼핑은 오른쪽 둥근 버튼 '꾸미기'의 메뉴에 있다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
   await fireEvent.press(screen.getAllByRole("button", { name: "홈쇼핑" })[0]);
   await flushAsync();
   const bedButtons = screen.queryAllByRole("button", { name: /^침대, /, ...ALL });
@@ -589,6 +593,8 @@ describe("[spec] 홈: 방 → 마을(X1·X2·X4·X6)", () => {
     await renderHome();
     await arriveAtDoor();
     await fireEvent.press(screen.getByText("꾸미기"));
+    // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+    await fireEvent.press(screen.getByText("방 꾸미기"));
     await flushAsync();
     expect(screen.queryAllByRole("button", { name: "나가기" })).toHaveLength(0);
     expect(area()).toBe("room");
@@ -635,37 +641,42 @@ describe("[spec] 홈: 마을 → 방(N2·N4)", () => {
 describe("[spec] 홈: 마을의 위 줄과 아래 메뉴(H1~H6)", () => {
   // 092(홈쇼핑은 방에서만, 기능 변경): 명세의 "고칠 기존 테스트"대로 H1을 새 동작(마을에서는 '홈쇼핑'·"N룹" 칩이 없고, 방에 돌아오면 다시 있다)으로 고쳤다.
   // H4·H5(마을에서 홈쇼핑 주문 뒤 '바로 놓기')는 092 결정 파일(02-main-decision.md)의 사용자 결정("테스트만 지움")대로 지웠다.
-  it("H1: 마을에서는 '꾸미기'·'홈쇼핑'·'120룹' 칩이 없고 연속 기록 칩·카메라 거리가 있으며, 방에 돌아오면 '꾸미기'·'홈쇼핑'·'120룹' 칩이 다시 있다", async () => {
+  // (로비 메뉴 개편) '홈쇼핑'은 오른쪽 '꾸미기' 메뉴로 옮기고 머리 줄 "N룹" 칩은 없앴다. 마을에서는 '꾸미기' 버튼이 없어 홈쇼핑도 열 수 없다.
+  // 카메라 거리는 '옵션' 메뉴에 있고, 아래 탭바는 없앴다.
+  it("H1: 마을에서는 '꾸미기'(그 메뉴의 '홈쇼핑'·잔액)가 없고 연속 기록 칩·옵션(카메라 거리)이 있으며, 방에 돌아오면 '꾸미기' 메뉴에 '홈쇼핑'과 '120룹 있어요'가 다시 있다", async () => {
     await renderHome();
     expect(screen.queryByText("꾸미기")).not.toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
     expect(screen.queryAllByRole("button", { name: "홈쇼핑" })).toHaveLength(1);
-    expect(screen.queryAllByText(`${BALANCE}룹`)).toHaveLength(1);
-    expect(screen.queryAllByLabelText(`${BALANCE}룹, 홈쇼핑 열기`)).toHaveLength(1);
+    expect(screen.queryAllByText(`${BALANCE}룹 있어요`)).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
 
     await goOut();
     expect(screen.queryByText("꾸미기")).toBeNull();
     expect(screen.queryAllByRole("button", { name: "홈쇼핑", ...ALL })).toHaveLength(0);
     expect(textCount("홈쇼핑")).toBe(0);
-    expect(textCount(`${BALANCE}룹`)).toBe(0);
-    expect(screen.queryAllByLabelText(`${BALANCE}룹, 홈쇼핑 열기`, ALL)).toHaveLength(0);
-    expect(screen.getByText("연속 2일")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "카메라 거리 설정" })).toBeTruthy();
+    expect(textCount(`${BALANCE}룹 있어요`)).toBe(0);
+    expect(screen.getByRole("button", { name: /^작문 2일 연속 이어가는 중/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
+    expect(screen.getByRole("adjustable", { name: "카메라 거리" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
 
     await arriveAtHome();
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
     await steps(1.2);
     expect(area()).toBe("room");
     expect(screen.queryByText("꾸미기")).not.toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
     expect(screen.queryAllByRole("button", { name: "홈쇼핑" })).toHaveLength(1);
-    expect(screen.queryAllByText(`${BALANCE}룹`)).toHaveLength(1);
-    expect(screen.queryAllByLabelText(`${BALANCE}룹, 홈쇼핑 열기`)).toHaveLength(1);
+    expect(screen.queryAllByText(`${BALANCE}룹 있어요`)).toHaveLength(1);
   });
 
-  it("H2: 마을에서도 아래 메뉴 넷과 아래 탭바(홈·기록·내정보)가 있다", async () => {
+  it("H2: 마을에서도 아래 할 일 셋과 오른쪽 내정보·옵션이 있다(아래 탭바는 없앰)", async () => {
     await renderHome();
     await goOut();
     for (const menu of MENUS) expect({ menu, shown: screen.queryAllByRole("button", { name: menu }).length > 0 }).toEqual({ menu, shown: true });
-    for (const tab of TABS) expect({ tab, shown: screen.queryAllByText(tab).length > 0 }).toEqual({ tab, shown: true });
+    for (const round of ["내정보", "옵션"]) expect({ round, shown: screen.queryAllByRole("button", { name: round }).length > 0 }).toEqual({ round, shown: true });
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 
   it.each(SHEET_MENUS)("H3: 마을에서 '%s'로 판을 열고 닫아도 계속 마을이고 라룹이는 그 자리다", async (menu) => {
@@ -674,7 +685,7 @@ describe("[spec] 홈: 마을의 위 줄과 아래 메뉴(H1~H6)", () => {
     await frames(1);
     const before = pos();
 
-    await pressButton(menu);
+    await pressButton(menuForSheet(menu));
     expect(openSheets()).toEqual([menu]);
     expect(area()).toBe("village");
     await frames(1);

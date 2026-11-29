@@ -85,6 +85,7 @@ import { furnitureIcon } from "@/lib/lobby3d/furniture-icons";
 import { sameLobbyLayout, storedItems, withFixedPlacements, type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
 import { useLobbyClock, type ClockOverride } from "@/lib/lobby3d/use-lobby-clock";
 import { loadLobbyViewWidth, resetLobbyViewWidth, saveLobbyViewWidth } from "@/lib/lobby3d/view-storage";
+import { playSfx, releaseSfx, travelSfx } from "@/lib/audio/sfx";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
 
 // 3D 로비(라이트루프의 방). 3D 그리기(Lobby3dCanvas) 위에 말풍선·이름표·메뉴·설정을 겹친다.
@@ -691,11 +692,13 @@ export default function Lobby3dScreen({
   const clock = useLobbyClock(clockOverride);
   const clockMinute = Math.floor(clock.getTime() / 60_000);
   const daylight = useMemo(() => daylightAt(new Date(clockMinute * 60_000)), [clockMinute]);
-  // 마을 배경음악: 구역(마을인지)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가구점 안에서도 이어서 나온다. 로비가 닫히면 마을이 아니다
+  // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다
   useEffect(() => {
-    setVillageBgmArea(area === "village" || area === "shop" || clothingFloorOf(area) !== null, daylight.phase);
+    setVillageBgmArea(area === "village" ? "village" : area === "shop" ? "shop" : clothingFloorOf(area) !== null ? "clothing" : null, daylight.phase);
   }, [area, daylight.phase]);
-  useEffect(() => () => setVillageBgmArea(false, "day"), []);
+  useEffect(() => () => setVillageBgmArea(null, "day"), []);
+  // 효과음(문·계단·커튼) 플레이어는 로비가 닫히면 놓는다
+  useEffect(() => () => releaseSfx(), []);
   // 옷집: 층을 옮기거나 나가면 선택한 상품과 상품 창, 걸어가던 상품을 잊는다
   useEffect(() => {
     setClothingSelected(null);
@@ -1083,6 +1086,9 @@ export default function Lobby3dScreen({
     travelingRef.current = true;
     setTraveling(true);
     sim.pointerCancel();
+    // 문을 열고(어두워질 때) 밝아질 때 닫는다. 옷가게 층 사이는 계단 소리 한 번
+    const sfx = travelSfx(areaRef.current, next);
+    playSfx(sfx.start);
     const finish = () => {
       travelingRef.current = false;
       setTraveling(false);
@@ -1090,6 +1096,7 @@ export default function Lobby3dScreen({
       after?.();
     };
     const reveal = () => {
+      if (sfx.end) playSfx(sfx.end);
       if (sim.reduceMotion) {
         travelFade.setValue(0);
         finish();
@@ -1218,6 +1225,7 @@ export default function Lobby3dScreen({
             fitting.phase = "inside";
             // 커튼을 닫고, 라룹이가 카메라 쪽(매장 앞쪽 +z)으로 돌아서고, 카메라가 라룹이 앞을 비춘다(피팅룸 앞면은 잘라 낸다)
             sim.placeAt(room.inside, 0, Date.now(), true);
+            playSfx("curtainClose");
             setClothingCurtainClosed(fitting.floor);
             setCurtainFloor(fitting.floor);
             setFittingFocus({ x: room.inside.x, z: room.inside.z });
@@ -1551,6 +1559,7 @@ export default function Lobby3dScreen({
     }
     setFittingFocus(null);
     setFittingLook(null);
+    playSfx("curtainOpen");
     setClothingCurtainClosed(null);
     setCurtainFloor(null);
     fitting.phase = "walk-out";

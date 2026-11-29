@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 작업 폴더(private/work/) 도우미: 손으로 하던 폴더 만들기, 다음 번호, 변경분 만들기, 진행 상태 보기를 한다.
-# 규칙은 .claude/skills/work-folder에 있다. 판단(끝났는지, 무엇을 고칠지)은 하지 않는다.
+# 규칙은 .claude/skills/work-process(run --base, 실행 기록)와 .claude/skills/instruction-change/review.md(지침 검토 자료의 new --instr, next, diff)에 있다. 판단(끝났는지, 무엇을 고칠지)은 하지 않는다.
 #
 #   bash scripts/dev/work.sh new <이름> [--instr] [--parent <폴더>]
 #   bash scripts/dev/work.sh next <폴더>

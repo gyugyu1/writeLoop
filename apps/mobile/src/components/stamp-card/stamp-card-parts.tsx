@@ -1,0 +1,716 @@
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { SymbolView } from "expo-symbols";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import MascotBubble from "@/components/loop-card/mascot-bubble";
+import Panel from "@/components/loop-card/panel";
+import PillButton from "@/components/loop-card/pill-button";
+import StampRow, { type StampSlot } from "@/components/loop-card/stamp-row";
+import ModalSafeAreaView from "@/components/modal-safe-area-view";
+import ProblemReportLink from "@/components/problem-report-link";
+import { VisiblePracticeFeedbackContent } from "@/components/visible-practice-feedback-content";
+import type { FeedbackLoadingStage } from "@/components/feedback-loading-overlay";
+import { canBuildCoachMoveDiff, normalizeExpressionKey, trimText } from "@/components/practice-feedback/feedback-helpers";
+import type { IndexedLanguageCorrection } from "@/components/practice-feedback/feedback-view";
+import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
+import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
+import type { PreviousMissionResult, Prompt } from "@/lib/types";
+import { colors } from "@/theme/loop-card";
+import { styles } from "./stamp-card-styles";
+
+type SymbolName = ComponentProps<typeof SymbolView>["name"];
+
+const CHEVRON_DOWN: SymbolName = { ios: "chevron.down", android: "expand_more", web: "expand_more" };
+const CHEVRON_UP: SymbolName = { ios: "chevron.up", android: "expand_less", web: "expand_less" };
+
+function FoldIcon({ open }: { open: boolean }) {
+  return <SymbolView name={open ? CHEVRON_UP : CHEVRON_DOWN} size={20} weight="semibold" tintColor={colors.inkSoft} />;
+}
+
+// ---------- 도장 카드 ----------
+
+export function QuestionStampCard({
+  prompt,
+  isTranslationVisible,
+  onToggleTranslation,
+  slots,
+  justStampedAttempt,
+  onPressAttempt,
+  canPressAttempt,
+  rewardLabel
+}: {
+  prompt: Prompt;
+  isTranslationVisible: boolean;
+  onToggleTranslation: () => void;
+  slots: StampSlot[];
+  justStampedAttempt: number | null;
+  onPressAttempt: (attempt: number) => void;
+  canPressAttempt: (attempt: number) => boolean;
+  rewardLabel: string;
+}) {
+  return (
+    <Panel testID="stamp-card" style={styles.card}>
+      <Text style={styles.question}>{prompt.questionEn}</Text>
+      {isTranslationVisible ? <Text style={styles.questionKo}>{prompt.questionKo}</Text> : null}
+      <Pressable
+        accessibilityRole="button"
+        onPress={onToggleTranslation}
+        hitSlop={8}
+        style={styles.translationToggle}
+      >
+        <Text style={styles.translationToggleText}>{isTranslationVisible ? "해석 숨기기" : "해석 보기"}</Text>
+      </Pressable>
+      <View style={styles.stamps}>
+        <StampRow
+          slots={slots}
+          justStampedAttempt={justStampedAttempt}
+          onPressAttempt={onPressAttempt}
+          canPressAttempt={canPressAttempt}
+          rewardLabel={rewardLabel}
+        />
+      </View>
+    </Panel>
+  );
+}
+
+// ---------- 라룹이 말풍선 ----------
+
+const STAGE_ROTATION_MS = 2300;
+
+/** 피드백을 기다리는 동안 말풍선 문구를 단계별로 바꾼다. 마지막 단계에서 멈춘다 */
+function useLoadingStage(stages: FeedbackLoadingStage[], active: boolean) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    setIndex(0);
+    if (!active || stages.length <= 1) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setIndex((current) => Math.min(current + 1, stages.length - 1));
+    }, STAGE_ROTATION_MS);
+    return () => clearInterval(timer);
+  }, [active, stages]);
+  return stages[Math.min(index, stages.length - 1)] ?? null;
+}
+
+export function LoadingBubble({ stages }: { stages: FeedbackLoadingStage[] }) {
+  const stage = useLoadingStage(stages, true);
+  const title = stage?.title ?? "피드백을 만들고 있어요";
+  const message = stage?.message ?? "";
+  return (
+    <MascotBubble testID="mission-bubble">
+      <View
+        style={styles.loadingRow}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={message ? `${title}. ${message}` : title}
+        accessibilityLiveRegion="polite"
+      >
+        <ActivityIndicator color={colors.accent} importantForAccessibility="no" accessibilityElementsHidden />
+        <View style={styles.loadingText}>
+          <Text style={styles.loadingTitle}>{title}</Text>
+          {message ? <Text style={styles.loadingMessage}>{message}</Text> : null}
+        </View>
+      </View>
+    </MascotBubble>
+  );
+}
+
+export function MissionBubble({
+  title,
+  body,
+  frame,
+  note
+}: {
+  title: string;
+  body?: string | null;
+  frame?: { label: string; text: string; meaning?: string | null } | null;
+  note?: string | null;
+}) {
+  return (
+    <MascotBubble testID="mission-bubble">
+      <Text style={styles.missionTitle} accessibilityRole="header">
+        {title}
+      </Text>
+      {body ? <Text style={styles.missionBody}>{body}</Text> : null}
+      {frame?.text ? (
+        <View style={styles.frameBox}>
+          <Text style={styles.frameLabel}>{frame.label}</Text>
+          <Text style={styles.frameText}>{frame.text}</Text>
+          {frame.meaning ? <Text style={styles.frameMeaning}>{frame.meaning}</Text> : null}
+        </View>
+      ) : null}
+      {note ? <Text style={styles.bubbleNote}>{note}</Text> : null}
+    </MascotBubble>
+  );
+}
+
+// ---------- 지난 답 ----------
+
+const PREVIOUS_MISSION_ICON: Record<string, SymbolName> = {
+  RESOLVED: { ios: "checkmark.circle.fill", android: "check_circle", web: "check_circle" },
+  PARTIAL: { ios: "circle.lefthalf.filled", android: "contrast", web: "contrast" },
+  UNRESOLVED: { ios: "circle", android: "radio_button_unchecked", web: "radio_button_unchecked" }
+};
+
+function PreviousMissionResultRow({ result }: { result?: PreviousMissionResult | null }) {
+  if (!result?.message) {
+    return null;
+  }
+  const isResolved = result.status === "RESOLVED";
+  const isPartial = result.status === "PARTIAL";
+  const tint = isResolved ? colors.added : isPartial ? colors.accentInk : colors.inkMute;
+  return (
+    <View style={styles.resultRow} testID={`previous-mission-${result.status}`}>
+      <SymbolView
+        name={PREVIOUS_MISSION_ICON[result.status] ?? PREVIOUS_MISSION_ICON.UNRESOLVED}
+        size={18}
+        weight="semibold"
+        tintColor={tint}
+      />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.resultLabel}>{result.title ? `지난 미션: ${result.title}` : "지난 미션"}</Text>
+        <Text
+          style={[
+            styles.resultText,
+            isResolved ? styles.resultTextResolved : null,
+            isPartial ? styles.resultTextPartial : null
+          ]}
+        >
+          {result.message}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** 지난 답 인용, 지난 미션을 해결했는지, 잘한 점. 질문과 내 답을 늘 함께 보이게 한다 */
+export function LastAnswerBlock({
+  attemptNo,
+  answer,
+  previousMissionResult,
+  strength
+}: {
+  attemptNo: number;
+  answer: string;
+  previousMissionResult?: PreviousMissionResult | null;
+  strength: string;
+}) {
+  return (
+    <View style={styles.lastAnswer} testID="last-answer">
+      <Text style={styles.lastAnswerLabel}>{attemptNo > 0 ? `${attemptNo}차에 쓴 답` : "지난 답"}</Text>
+      <Text style={styles.lastAnswerText}>{answer}</Text>
+      <PreviousMissionResultRow result={previousMissionResult} />
+      {strength ? (
+        <View style={styles.resultRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.resultLabel}>잘한 점</Text>
+            <Text style={styles.resultText}>{strength}</Text>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- 고칠 곳 ----------
+
+function DiffText({ before, after, mode }: { before: string; after: string; mode: "original" | "revised" }) {
+  if (before && after && before !== after && canBuildCoachMoveDiff(before, after)) {
+    const segments = buildInlineFeedbackSegments(before, after, null);
+    if (segments.some((segment) => segment.kind !== "equal")) {
+      return (
+        <Text style={styles.swapText}>
+          {segments.map((segment, index) => {
+            const key = `${mode}-${segment.kind}-${index}`;
+            if (segment.kind === "equal") {
+              return <Text key={key}>{segment.text}</Text>;
+            }
+            if (segment.kind === "replace") {
+              return mode === "original" ? (
+                <Text key={key} style={styles.removedText}>
+                  {segment.removed}
+                </Text>
+              ) : (
+                <Text key={key} style={styles.addedText}>
+                  {segment.added}
+                </Text>
+              );
+            }
+            if (segment.kind === "remove") {
+              return mode === "original" ? (
+                <Text key={key} style={styles.removedText}>
+                  {segment.text}
+                </Text>
+              ) : null;
+            }
+            if (segment.kind === "add") {
+              return mode === "revised" ? (
+                <Text key={key} style={styles.addedText}>
+                  {segment.text}
+                </Text>
+              ) : null;
+            }
+            return null;
+          })}
+        </Text>
+      );
+    }
+  }
+  return <Text style={styles.swapText}>{mode === "original" ? before : after}</Text>;
+}
+
+function CorrectionItem({
+  item,
+  isFocus,
+  hideAnswer,
+  onReveal
+}: {
+  item: IndexedLanguageCorrection;
+  isFocus: boolean;
+  hideAnswer: boolean;
+  onReveal: (index: number) => void;
+}) {
+  const { correction, index } = item;
+  const before = trimText(correction.before);
+  const after = trimText(correction.after);
+  return (
+    <View style={styles.correction}>
+      <Text style={[styles.correctionBadge, isFocus ? styles.correctionBadgeFocus : null]}>{correction.label}</Text>
+      {before || after ? (
+        <View style={styles.correctionSwap}>
+          {before ? <Text style={styles.correctionBefore}>{correction.before}</Text> : null}
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <SymbolView
+              name={{ ios: "arrow.right", android: "arrow_forward", web: "arrow_forward" }}
+              size={16}
+              weight="semibold"
+              tintColor={colors.inkMute}
+            />
+          </View>
+          {!after ? null : !hideAnswer ? (
+            <Text style={styles.correctionAfter}>{correction.after}</Text>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${index + 1}번째 교정${before ? ` ${before}` : ""}의 고친 표현 보기`}
+              onPress={() => onReveal(index)}
+              style={({ pressed }) => [styles.revealButton, pressed ? styles.pressed : null]}
+            >
+              <Text style={styles.revealButtonText}>고친 표현 보기</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
+      <Text style={styles.correctionReason}>{correction.reason}</Text>
+    </View>
+  );
+}
+
+/** 이번 미션의 고칠 곳: 지금 문장과 고친 문장, 이번 미션에 걸린 교정, 이유. 나머지 교정은 접어 둔다 */
+export function FixBlock({
+  before,
+  after,
+  showComparison,
+  isLanguageFix,
+  isRevisedSentenceRevealed,
+  onRevealSentence,
+  focusCorrections,
+  hiddenFocusCount,
+  areAllFocusVisible,
+  onToggleAllFocus,
+  otherCorrections,
+  isOtherOpen,
+  onToggleOther,
+  revealedIndexes,
+  onRevealCorrection,
+  why,
+  showWhyLabel
+}: {
+  before: string;
+  after: string;
+  showComparison: boolean;
+  isLanguageFix: boolean;
+  isRevisedSentenceRevealed: boolean;
+  onRevealSentence: () => void;
+  focusCorrections: IndexedLanguageCorrection[];
+  hiddenFocusCount: number;
+  areAllFocusVisible: boolean;
+  onToggleAllFocus: () => void;
+  otherCorrections: IndexedLanguageCorrection[];
+  isOtherOpen: boolean;
+  onToggleOther: () => void;
+  revealedIndexes: number[];
+  onRevealCorrection: (index: number) => void;
+  why: string;
+  showWhyLabel: boolean;
+}) {
+  const hasContent =
+    showComparison || focusCorrections.length > 0 || otherCorrections.length > 0 || Boolean(why);
+  if (!hasContent) {
+    return null;
+  }
+  const isHidden = (index: number) => isLanguageFix && !revealedIndexes.includes(index);
+
+  return (
+    <View style={styles.fixBlock} testID="fix-block">
+      {showComparison ? (
+        <View style={styles.swap}>
+          {before ? (
+            <View style={styles.swapRow}>
+              <Text style={styles.swapLabel}>지금</Text>
+              <DiffText before={before} after={after} mode="original" />
+            </View>
+          ) : null}
+          {after && isLanguageFix && !isRevisedSentenceRevealed ? (
+            <View style={[styles.swapRow, styles.swapRowAfter]}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onRevealSentence}
+                style={({ pressed }) => [styles.revealButton, { alignSelf: "flex-start" }, pressed ? styles.pressed : null]}
+              >
+                <Text style={styles.revealButtonText}>고친 문장 전체 보기</Text>
+              </Pressable>
+            </View>
+          ) : after ? (
+            <View style={[styles.swapRow, styles.swapRowAfter]}>
+              <Text style={styles.swapLabel}>{isLanguageFix ? "이번에 고친 문장" : "적용"}</Text>
+              <DiffText before={before} after={after} mode="revised" />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {focusCorrections.length > 0 ? (
+        <View style={styles.correctionList}>
+          {focusCorrections.map((item) => (
+            <CorrectionItem
+              key={`${item.correction.kind}-${item.correction.before ?? ""}-${item.index}`}
+              item={item}
+              isFocus
+              hideAnswer={isHidden(item.index)}
+              onReveal={onRevealCorrection}
+            />
+          ))}
+          {hiddenFocusCount > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: areAllFocusVisible }}
+              onPress={onToggleAllFocus}
+              style={styles.textToggle}
+            >
+              <Text style={styles.textToggleText}>
+                {areAllFocusVisible ? "추가 교정 접기" : `교정 ${hiddenFocusCount}개 더 보기`}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      {why ? (
+        <View style={styles.whyBox}>
+          {showWhyLabel ? <Text style={styles.whyLabel}>왜 고치나요</Text> : null}
+          <Text style={styles.whyText}>{why}</Text>
+        </View>
+      ) : null}
+
+      {otherCorrections.length > 0 ? (
+        <View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isOtherOpen }}
+            onPress={onToggleOther}
+            style={styles.foldHeader}
+          >
+            <Text style={styles.foldTitle}>{`알아 두면 좋은 것 ${otherCorrections.length}개`}</Text>
+            <FoldIcon open={isOtherOpen} />
+          </Pressable>
+          {isOtherOpen ? (
+            <View style={styles.correctionList}>
+              {otherCorrections.map((item) => (
+                <CorrectionItem
+                  key={`${item.correction.kind}-${item.correction.before ?? ""}-${item.index}`}
+                  item={item}
+                  isFocus={false}
+                  hideAnswer={isHidden(item.index)}
+                  onReveal={onRevealCorrection}
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- 쓰기 칸 ----------
+
+export function AnswerField({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  editable,
+  wordCount,
+  draftBadge,
+  isDraftBadgeError,
+  showCoachButton,
+  onOpenCoach,
+  error
+}: {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+  editable: boolean;
+  wordCount: number;
+  draftBadge: string;
+  isDraftBadgeError: boolean;
+  showCoachButton: boolean;
+  onOpenCoach: () => void;
+  error: string;
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel} nativeID="answer-field-label">
+        {label}
+      </Text>
+      <View style={[styles.inputFrame, !editable ? styles.inputFrameLocked : null]}>
+        <TextInput
+          testID="answer-input"
+          accessibilityLabel={label}
+          style={styles.input}
+          multiline
+          textAlignVertical="top"
+          placeholder={placeholder}
+          placeholderTextColor={colors.inkMute}
+          value={value}
+          onChangeText={onChangeText}
+          editable={editable}
+        />
+        <View style={styles.inputFooter}>
+          <View style={styles.inputMeta}>
+            {draftBadge ? (
+              <Text style={[styles.draftBadge, isDraftBadgeError ? styles.draftBadgeError : null]}>{draftBadge}</Text>
+            ) : null}
+            <Text style={styles.wordCount}>{wordCount}단어</Text>
+          </View>
+          {showCoachButton ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="AI 코치 열기"
+              accessibilityHint="표현 추천 패널을 엽니다."
+              onPress={onOpenCoach}
+              style={({ pressed }) => [styles.coachButton, pressed ? styles.pressed : null]}
+            >
+              <SymbolView
+                name={{ ios: "sparkles", android: "auto_awesome", web: "auto_awesome" }}
+                size={16}
+                weight="semibold"
+                tintColor={colors.accentInk}
+              />
+              <Text style={styles.coachButtonText}>AI 코치</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+      {error ? (
+        <View>
+          <Text style={styles.errorText} accessibilityRole="alert">
+            {error}
+          </Text>
+          <ProblemReportLink source="practice_write" errorCode="PRACTICE_SCREEN_ERROR" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- 표현 칩 ----------
+
+export type ChipPhrase = { phrase: string; meaningKo?: string | null };
+
+/** 칩을 누르면 쓰기 칸에 넣는다. 저장(책갈피)은 칩 오른쪽의 따로 누르는 버튼이다 */
+export function PhraseChips({
+  label,
+  phrases,
+  onInsert,
+  onToggleSave,
+  savedExpressionIdsByKey,
+  savingExpressionKeys,
+  canInsert
+}: {
+  label: string;
+  phrases: ChipPhrase[];
+  onInsert: (phrase: string) => void;
+  onToggleSave?: (phrase: ChipPhrase) => void;
+  savedExpressionIdsByKey?: Record<string, number>;
+  savingExpressionKeys?: string[];
+  canInsert: boolean;
+}) {
+  if (phrases.length === 0) {
+    return null;
+  }
+  return (
+    <View style={styles.chipGroup}>
+      <Text style={styles.chipGroupLabel}>{label}</Text>
+      <View style={styles.chips}>
+        {phrases.map((phrase, index) => {
+          const key = normalizeExpressionKey(phrase.phrase);
+          const isSaved = Boolean(savedExpressionIdsByKey?.[key]);
+          const isSaving = Boolean(savingExpressionKeys?.includes(key));
+          return (
+            <View key={`${phrase.phrase}-${index}`} style={[styles.chip, isSaved ? styles.chipSaved : null]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${phrase.phrase} 넣기`}
+                accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
+                accessibilityState={{ disabled: !canInsert }}
+                disabled={!canInsert}
+                onPress={() => onInsert(phrase.phrase)}
+                style={({ pressed }) => [styles.chipInsert, pressed ? styles.pressed : null]}
+              >
+                <Text style={styles.chipText}>{phrase.phrase}</Text>
+                {phrase.meaningKo ? <Text style={styles.chipMeaning}>{phrase.meaningKo}</Text> : null}
+              </Pressable>
+              {onToggleSave ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={isSaved ? `${phrase.phrase} 저장 취소` : `${phrase.phrase} 저장`}
+                  accessibilityState={{ disabled: isSaving, selected: isSaved }}
+                  disabled={isSaving}
+                  onPress={() => onToggleSave(phrase)}
+                  style={({ pressed }) => [styles.chipSave, pressed ? styles.pressed : null]}
+                >
+                  {isSaving ? (
+                    <ActivityIndicator color={colors.inkSoft} size="small" />
+                  ) : (
+                    <SymbolView
+                      name={{
+                        ios: isSaved ? "bookmark.fill" : "bookmark",
+                        android: isSaved ? "bookmark" : "bookmark_border",
+                        web: isSaved ? "bookmark" : "bookmark_border"
+                      }}
+                      size={16}
+                      weight="semibold"
+                      tintColor={isSaved ? colors.added : colors.inkSoft}
+                    />
+                  )}
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+// ---------- 접는 칸 ----------
+
+export function Fold({
+  title,
+  open,
+  onToggle,
+  openLabel,
+  closedLabel,
+  children,
+  testID,
+  onLayoutY
+}: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  openLabel?: string;
+  closedLabel?: string;
+  children: ReactNode;
+  testID?: string;
+  /** 스크롤 내용 안에서 이 칸의 위치(y). 펼친 뒤 이 칸으로 스크롤할 때 쓴다 */
+  onLayoutY?: (y: number) => void;
+}) {
+  return (
+    <Panel
+      tone="flat"
+      testID={testID}
+      onLayout={onLayoutY ? (event) => onLayoutY(event.nativeEvent.layout.y) : undefined}
+      style={[styles.refinePanel, styles.fold, open ? styles.foldOpen : null]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={open ? openLabel ?? title : closedLabel ?? title}
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        style={styles.foldHeader}
+      >
+        <Text style={styles.foldTitle}>{title}</Text>
+        <FoldIcon open={open} />
+      </Pressable>
+      {open ? <View style={styles.foldBody}>{children}</View> : null}
+    </Panel>
+  );
+}
+
+// ---------- 빈 화면 ----------
+
+export function EmptyStatePanel({
+  title,
+  body,
+  actionLabel,
+  onAction
+}: {
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+}) {
+  return (
+    <Panel>
+      <Text style={styles.emptyTitle} accessibilityRole="header">
+        {title}
+      </Text>
+      <Text style={styles.emptyBody}>{body}</Text>
+      <PillButton label={actionLabel} variant="primary" size="large" onPress={onAction} />
+    </Panel>
+  );
+}
+
+// ---------- 찍힌 차수 다시 보기 ----------
+
+export function AttemptSheet({
+  record,
+  hideLanguageFixAnswers,
+  onClose
+}: {
+  record: PracticeAttemptRecord | null;
+  hideLanguageFixAnswers: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Modal visible={record !== null} animationType="slide" onRequestClose={onClose}>
+      <ModalSafeAreaView style={styles.sheetRoot}>
+        <View style={styles.sheetHeader}>
+          <Text style={styles.sheetTitle} accessibilityRole="header">
+            {record ? `${record.attemptNo}차 답과 피드백` : ""}
+          </Text>
+          <PillButton label="닫기" onPress={onClose} />
+        </View>
+        <ScrollView contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false}>
+          {record ? (
+            <>
+              <View style={styles.lastAnswer}>
+                <Text style={styles.lastAnswerLabel}>{`${record.attemptNo}차에 쓴 답`}</Text>
+                <Text style={styles.lastAnswerText}>{record.answer}</Text>
+              </View>
+              <VisiblePracticeFeedbackContent
+                snapshot={record.feedback.visibleFeedback}
+                learnerAnswer={record.answer}
+                hideLanguageFixAnswers={hideLanguageFixAnswers}
+              />
+            </>
+          ) : null}
+        </ScrollView>
+      </ModalSafeAreaView>
+    </Modal>
+  );
+}
+

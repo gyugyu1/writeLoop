@@ -78,7 +78,11 @@ jest.mock("@/lib/api", () => {
     requestCoachHelp: jest.fn(),
     saveExpression: jest.fn(),
     saveWritingDraft: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    completeFeedbackSession: jest.fn(() => Promise.resolve({ sessionId: "", status: "COMPLETED" })),
+    deleteSavedExpression: jest.fn(() => Promise.resolve()),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getSavedExpressions: jest.fn(() => Promise.resolve([]))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
@@ -148,14 +152,14 @@ const GUEST_ID = "guest-device-0123456789abcdef";
 
 const QUESTION_EN = prompt.questionEn;
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
-const SUBMIT_INITIAL = "피드백 받기";
+// 도장 카드 화면의 첫 제출 버튼(2026-11-29 개편 전 "피드백 받기")
+const SUBMIT_INITIAL = "제출하기";
 const CANCEL_TITLE = "작문을 취소할까요?";
 
 // 서버가 돌려주는 초안 저장 시각(이 기기 시간대의 16:30)
 const DRAFT_SAVED_AT_2 = new Date(2026, 10, 1, 16, 30).toISOString();
 
 const LIST_ROUTE_A = { pathname: "/practice/[difficulty]", params: { difficulty: "A" } };
-const FEEDBACK_ROUTE = { pathname: "/practice/feedback", params: { difficulty: "A", promptId: "prompt-1" } };
 
 function recommendation(prompts: Prompt[] = [prompt, prompt2, prompt3]): DailyPromptRecommendation {
   return { recommendedDate: "2026-11-01", difficulty: "A", prompts };
@@ -333,7 +337,7 @@ async function renderLoaded() {
 }
 
 function answerInput() {
-  return screen.getByPlaceholderText(ANSWER_PLACEHOLDER, { includeHiddenElements: true });
+  return screen.getByTestId("answer-input", { includeHiddenElements: true });
 }
 
 async function typeAnswer(text: string) {
@@ -576,7 +580,8 @@ describe("[spec] 제출할 때 쓰던 답을 한 번 더 저장하지 않는다"
     });
     await flushAsync();
 
-    expect(router.push).toHaveBeenCalledWith(FEEDBACK_ROUTE);
+    // 피드백 화면으로 옮기지 않고 그 자리에서 다시 쓰기 단계가 된다(2026-11-29 개편)
+    expect(router.push).not.toHaveBeenCalled();
     expect(Object.fromEntries(serverDrafts)).toEqual({});
     expect(Object.fromEntries(localDrafts)).toEqual({});
     expect(storedIncompleteLoop).toEqual({

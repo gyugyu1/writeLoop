@@ -40,7 +40,7 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
-jest.mock("@react-navigation/native", () => ({ useNavigation: jest.fn() }));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: jest.fn(() => true), useNavigation: jest.fn() }));
 jest.mock("expo-crypto", () => ({ randomUUID: jest.fn() }));
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual("react");
@@ -78,11 +78,22 @@ jest.mock("@/lib/api", () => {
     getSavedExpressions: jest.fn(),
     getTodayWritingStatus: jest.fn(),
     saveExpression: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getPromptHints: jest.fn(() => Promise.resolve([])),
+    getPrompts: jest.fn(() => Promise.resolve([])),
+    getWritingDraft: jest.fn(() => Promise.resolve(null)),
+    requestCoachHelp: jest.fn(),
+    saveWritingDraft: jest.fn(() => Promise.resolve({ updatedAt: "" }))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
-jest.mock("@/lib/incomplete-loop", () => ({ clearIncompleteLoop: jest.fn() }));
+jest.mock("@/lib/incomplete-loop", () => ({
+  ...jest.requireActual("@/lib/incomplete-loop"),
+  clearIncompleteLoop: jest.fn(),
+  clearIncompleteLoopForPrompt: jest.fn(() => Promise.resolve()),
+  saveIncompleteLoop: jest.fn(() => Promise.resolve())
+}));
 jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
 jest.mock("@/lib/writing-drafts", () => ({
   deleteLocalWritingDraft: jest.fn(),
@@ -199,7 +210,7 @@ async function flushAsync() {
 
 type PushArg = { pathname: string; params: Record<string, string> };
 
-// 피드백 화면에서 '루프 완료하기'를 누르고, 피드백 화면이 넘긴 push 인자를 돌려준다.
+// 피드백 경로(도장 카드 화면의 마무리 단계)에서 '완료하기'(2026-11-29 개편 전 '루프 완료하기')를 누르고, 넘긴 push 인자를 돌려준다.
 async function finishOnFeedbackScreen(prompt: Prompt, sessionId: string, response: unknown): Promise<PushArg> {
   jest.mocked(router.push).mockClear();
   jest.mocked(completeFeedbackSession).mockResolvedValueOnce(response as FeedbackSessionStatus);
@@ -208,7 +219,7 @@ async function finishOnFeedbackScreen(prompt: Prompt, sessionId: string, respons
   const view = await render(<PracticeFeedbackScreen />);
   await flushAsync();
 
-  await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "완료하기" }));
   await flushAsync();
 
   expect(completeFeedbackSession).toHaveBeenCalled();
@@ -372,7 +383,7 @@ describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시
     await render(<PracticeFeedbackScreen />);
     await flushAsync();
 
-    await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "완료하기" }));
     await flushAsync();
 
     expect(alertSpy).toHaveBeenCalledWith("완료하지 못했어요", "세션을 완료하지 못했어요");

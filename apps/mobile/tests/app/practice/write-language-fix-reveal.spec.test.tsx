@@ -62,7 +62,11 @@ jest.mock("@/lib/api", () => {
     requestCoachHelp: jest.fn(),
     saveExpression: jest.fn(),
     saveWritingDraft: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    completeFeedbackSession: jest.fn(() => Promise.resolve({ sessionId: "", status: "COMPLETED" })),
+    deleteSavedExpression: jest.fn(() => Promise.resolve()),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getSavedExpressions: jest.fn(() => Promise.resolve([]))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
@@ -99,7 +103,8 @@ const prompt: Prompt = {
 
 const signedInUser: AuthUser = { id: 52, email: "language-fix-write@example.com", displayName: "학습자", admin: false };
 
-const PREVIOUS_FEEDBACK = "이전 피드백 보기";
+// 작성·피드백 화면을 합친 뒤(2026-11-29) 그때 피드백은 찍힌 차수 도장을 눌러 다시 본다
+const PREVIOUS_FEEDBACK_STAMP = "1차 제출함";
 
 // 명세의 문구.
 const REVEAL_ROW = /고친 표현 보기/;
@@ -193,7 +198,7 @@ async function flushAsync() {
   }
 }
 
-// 다시 쓰기 모드의 작문 화면을 열고 "이전 피드백 보기"를 눌러 이전 피드백 창을 연다. 열린 창(Modal)을 돌려준다.
+// 다시 쓰기 모드의 도장 카드 화면을 열고 찍힌 1차 도장을 눌러 그 차수 다시 보기 창을 연다. 열린 창(Modal)을 돌려준다.
 async function openPreviousFeedback(feedback: Feedback) {
   savePracticeFeedbackState(savedState(feedback));
   setParams({ difficulty: "A", promptId: prompt.id, mode: "rewrite" });
@@ -201,7 +206,7 @@ async function openPreviousFeedback(feedback: Feedback) {
   await flushAsync();
   expect(screen.getByText(prompt.questionEn)).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getAllByText(PREVIOUS_FEEDBACK)[0]);
+  await fireEvent.press(screen.getByRole("button", { name: PREVIOUS_FEEDBACK_STAMP }));
   const modals = screen.root!.queryAll((instance) => instance.type === "Modal");
   expect(modals).toHaveLength(1);
   return modals[0];
@@ -301,7 +306,8 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면�
       expect(within(modal).queryAllByText(correction.after, { exact: false })).toHaveLength(0)
     );
     expect(within(modal).getByText("지금")).toBeOnTheScreen();
-    expect(within(modal).getByText(ORIGINAL_SENTENCE)).toBeOnTheScreen();
+    // 그 차수에 쓴 답(인용)과 피드백의 '지금' 줄 두 곳에 내 원래 답이 보인다
+    expect(within(modal).getAllByText(ORIGINAL_SENTENCE)).toHaveLength(2);
     expect(within(modal).queryByText(REVISED_SENTENCE)).toBeNull();
     expect(within(modal).getAllByRole("button", { name: REVEAL_SENTENCE })).toHaveLength(1);
   });

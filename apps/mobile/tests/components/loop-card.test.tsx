@@ -1,0 +1,106 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import PillButton from "@/components/loop-card/pill-button";
+import StampRow from "@/components/loop-card/stamp-row";
+import TopPillBar from "@/components/loop-card/top-pill-bar";
+
+jest.mock("expo-symbols", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
+});
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+
+describe("도장 칸 줄", () => {
+  it("제출한 차수, 지금 차수, 완료 칸을 각각 다른 이름으로 읽어 준다", async () => {
+    await render(
+      <StampRow
+        slots={[
+          { kind: "done", attempt: 1 },
+          { kind: "now", attempt: 2 },
+          { kind: "finish", stamped: false }
+        ]}
+        rewardLabel="+30룹"
+      />
+    );
+
+    expect(screen.getByLabelText("1차 제출함")).toBeTruthy();
+    expect(screen.getByLabelText("2차, 지금 쓰는 중")).toBeTruthy();
+    expect(screen.getByLabelText("완료 칸, 아직 비어 있음")).toBeTruthy();
+    expect(screen.getByText("+30룹")).toBeTruthy();
+  });
+
+  it("찍힌 차수를 누르면 그 차수 번호를 넘긴다", async () => {
+    const onPressAttempt = jest.fn();
+    await render(
+      <StampRow
+        slots={[
+          { kind: "done", attempt: 1 },
+          { kind: "done", attempt: 2 },
+          { kind: "now", attempt: 3 },
+          { kind: "finish", stamped: false }
+        ]}
+        onPressAttempt={onPressAttempt}
+      />
+    );
+
+    await fireEvent.press(screen.getByRole("button", { name: "2차 제출함" }));
+
+    expect(onPressAttempt).toHaveBeenCalledWith(2);
+    // 지금 차수와 완료 칸은 누를 수 없다
+    expect(screen.queryByRole("button", { name: "3차, 지금 쓰는 중" })).toBeNull();
+  });
+
+  it("완료 칸이 찍히면 완료 도장으로 읽어 준다", async () => {
+    await render(
+      <StampRow
+        slots={[
+          { kind: "done", attempt: 1 },
+          { kind: "finish", stamped: true }
+        ]}
+      />
+    );
+
+    expect(screen.getByLabelText("완료 도장 찍힘")).toBeTruthy();
+  });
+});
+
+describe("알약 버튼", () => {
+  it("누르면 onPress를 부르고, 막히면 부르지 않는다", async () => {
+    const onPress = jest.fn();
+    const { rerender } = await render(<PillButton label="제출" variant="primary" onPress={onPress} />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "제출" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+
+    await rerender(<PillButton label="제출" variant="primary" onPress={onPress} disabled />);
+    await fireEvent.press(screen.getByRole("button", { name: "제출" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("제출 중에는 글자 대신 도는 표시를 보이고 누를 수 없다", async () => {
+    const onPress = jest.fn();
+    await render(<PillButton label="제출" variant="primary" onPress={onPress} loading />);
+
+    expect(screen.queryByText("제출")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "제출" }));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe("위 알약 줄", () => {
+  it("닫기 버튼과 화면 제목, 룹 잔액을 보인다", async () => {
+    const onClose = jest.fn();
+    await render(<TopPillBar title="질문 답하기" leading="close" onPressLeading={onClose} balance={1200} />);
+
+    expect(screen.getByRole("header", { name: "질문 답하기" })).toBeTruthy();
+    expect(screen.getByText("1,200룹")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("잔액을 모르면 룹 칸을 숨긴다", async () => {
+    await render(<TopPillBar title="질문 답하기" leading="back" onPressLeading={() => undefined} balance={null} />);
+
+    expect(screen.queryByText(/룹$/)).toBeNull();
+    expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeTruthy();
+  });
+});

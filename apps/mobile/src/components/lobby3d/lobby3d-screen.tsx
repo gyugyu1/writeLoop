@@ -1738,6 +1738,12 @@ export default function Lobby3dScreen({
   const hudColumnTop = insets.top + 10 + STREAK_HERO_HEIGHT + HUD_BELOW_HERO;
   const hudSlotTop = (id: HudMenuId) => hudColumnTop + hudButtons.indexOf(id) * (HUD_ROUND_SLOT_HEIGHT + HUD_COLUMN_GAP);
   const toggleHudMenu = (id: HudMenuId) => setHudMenu((current) => (current === id ? null : id));
+  /** 메뉴에서 고르면 메뉴를 닫고, '들어가기' 동작 중이면 거둔 뒤 그 일을 한다(아래 팻말과 같다). */
+  const chooseHudItem = (run: () => void) => {
+    setHudMenu(null);
+    sim.cancelScene();
+    run();
+  };
   const resetCameraDistance = () => {
     setViewWidth(VIEW_WIDTH_DEFAULT);
     // 편집 중이면 슬라이더처럼 편집 카메라도 이 거리를 따른다
@@ -2228,10 +2234,7 @@ export default function Lobby3dScreen({
               <HudMenuRow
                 icon={item.icon}
                 label={item.label}
-                onPress={() => {
-                  setHudMenu(null);
-                  item.onPress();
-                }}
+                onPress={() => chooseHudItem(item.onPress)}
               />
             </View>
           ))}
@@ -2243,10 +2246,7 @@ export default function Lobby3dScreen({
             icon={HUD_ICONS.brush}
             label="방 꾸미기"
             sub="가구를 옮기고 놓아요"
-            onPress={() => {
-              setHudMenu(null);
-              startEdit();
-            }}
+            onPress={() => chooseHudItem(startEdit)}
           />
           {onOpenShop ? (
             <>
@@ -2255,10 +2255,7 @@ export default function Lobby3dScreen({
                 icon={HUD_ICONS.bag}
                 label="홈쇼핑"
                 sub={shopBalance !== null ? `${shopBalance.toLocaleString("ko-KR")}룹 있어요` : "룹으로 가구·옷을 사요"}
-                onPress={() => {
-                  setHudMenu(null);
-                  onOpenShop();
-                }}
+                onPress={() => chooseHudItem(onOpenShop)}
               />
             </>
           ) : null}

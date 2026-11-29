@@ -52,11 +52,12 @@ export function HudMenuPanel({ label, top, right, width, reduceMotion, children 
     animation.start();
     return () => animation.stop();
   }, [pop, reduceMotion]);
+  // 커지며 뜬다(투명도는 바꾸지 않아 처음부터 글이 보인다)
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] });
   return (
     <Animated.View
       accessibilityLabel={label}
-      style={[styles.panel, { top, right, width, opacity: pop, transform: [{ scale }] }]}
+      style={[styles.panel, { top, right, width, transform: [{ scale }] }]}
       testID="lobby-hud-menu"
     >
       <View pointerEvents="none" style={styles.tail} />
@@ -78,7 +79,8 @@ export function HudMenuRow({ icon, label, sub, onPress }: { icon: SymbolName; la
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={sub ? `${label}, ${sub}` : label}
+      accessibilityLabel={label}
+      accessibilityHint={sub ?? undefined}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >

@@ -1,21 +1,15 @@
-// [spec] qa 테스트(작업 130 가구점 새 매장·명패, 09 결정으로 구현 뒤에 더함, 모바일): 명세 3-4 교체 실패.
-// 기대값은 private 작업 폴더 130-2026-11-20-가구점-새-매장-명패/01-main-spec.md 3-3·3-4·3-5에서만 가져온다.
-//  - 새 상품을 받는 동안·읽는 동안에는 이전 상품과 명패가 그대로 보이고 안내도 진열 되돌림도 없다.
-//  - 교체 실패(새 상품이 목록에 없음, 받기 실패, 읽기 실패, 크기 검사 실패): 그 슬롯의 이전 상품과 명패를 그대로 두고,
-//    진열 상태도 이전 상품으로 되돌리며, 안내 "이 상품은 지금 진열할 수 없어요"를 띄운다.
-//  - 처음 진열 상품을 못 받는 것은 교체 실패가 아니다(진열 상태는 처음 그대로, 안내 없음. 129와 같다).
-// 구현에서 읽은 것은 부르는 방법뿐이다: ShopModel(products·daylight·kit·outline·pickTargets), 상품마다 {model, nameplate}(주소 | "loading" | "missing"),
-// onShopSwapFailed(알림 받기)·SHOP_SWAP_FAILED(안내 글)·setShopDisplay·shopDisplay.
+// 가구점 3D 진열: 서버 진열이 바뀌어 진열대에 새 상품이 와도, 새 상품을 붙일 수 없으면(목록에 없음, 받기·읽기 실패, 크기 검사 실패)
+// 그 슬롯의 이전 상품과 명패를 그대로 둔다. 받는 중이면 기다렸다가 다 받으면 바꾼다.
+// 작업 130의 교체 실패 시험(진열대 '바꾸기')에서 왔다. '바꾸기'를 없애며(2026-11-29) 진열 되돌림과 안내 글은 빠졌다(진열 상태는 서버 값 그대로다).
 // 3D 그리기 본체(ShopModel)는 3D 라이브러리(react-three-fiber)를 가짜로 바꿔 렌더하고, 상품·명패 파일 읽기(GLTFLoader·TextureLoader의 loadAsync)는 가짜 답으로 바꾼다.
-// 안내가 화면에 뜨는 것은 로비 화면(Lobby3dScreen)에서 알림을 보내 확인한다.
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
 import { readFileSync } from "fs";
 import { join } from "path";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import type { ShopProductId } from "@/lib/lobby3d/shop";
+import { putShopSlot } from "../__fixtures__/shop-slot";
 
 const mockGltf: { interior: GLTF | null; keeper: GLTF | null } = { interior: null, keeper: null };
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
@@ -76,7 +70,6 @@ jest.mock("@react-native-async-storage/async-storage", () => jest.requireActual(
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { GLTFLoader } = require("three/examples/jsm/loaders/GLTFLoader.js") as typeof import("three/examples/jsm/loaders/GLTFLoader.js");
 const { ShopModel } = require("@/components/lobby3d/lobby3d-shop") as typeof import("@/components/lobby3d/lobby3d-shop");
-const Lobby3dScreen = (require("@/components/lobby3d/lobby3d-screen") as typeof import("@/components/lobby3d/lobby3d-screen")).default;
 const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -228,35 +221,25 @@ function imageShown(slot: number): boolean {
   return any;
 }
 
-let failures: number[];
-let unsubscribe: () => void;
-beforeEach(() => {
-  failures = [];
-  unsubscribe = shop.onShopSwapFailed((slot) => failures.push(slot));
-});
-afterEach(() => unsubscribe());
-
-describe("[spec] 진열 처음 붙이기(129 그대로, 130 여섯)", () => {
-  it("W0: 여섯 상품과 명패 그림을 읽으면 여섯 슬롯에 붙고, 진열 되돌림·안내는 없다", async () => {
+describe("진열 처음 붙이기", () => {
+  it("W0: 여섯 상품과 명패 그림을 읽으면 여섯 슬롯에 붙는다", async () => {
     await renderShop(fileMap());
     await settle();
     for (let i = 0; i < 6; i += 1) expect({ i, item: slotItem(i) !== null }).toEqual({ i, item: true });
-    expect(failures).toEqual([]);
     expect([...shop.shopDisplay()]).toEqual(IDS);
   });
 
-  it("W1: 처음 진열 상품을 못 받아도(목록에 없음) 교체 실패가 아니다: 그 슬롯만 비고 진열 상태는 처음 그대로이며 안내가 없다", async () => {
+  it("W1: 처음 진열 상품을 못 받으면(목록에 없음) 그 슬롯만 비고 진열 상태는 처음 그대로다", async () => {
     await renderShop(fileMap({ catPostDesk: { model: "missing" } }));
     await settle();
     expect(slotItem(1)).toBeNull();
     expect(shown(holder(1))).toBe(false);
     for (const i of [0, 2, 3, 4, 5]) expect(slotItem(i)).not.toBeNull();
-    expect(failures).toEqual([]);
     expect([...shop.shopDisplay()]).toEqual(IDS);
   });
 });
 
-describe("[spec] 교체 실패 → 이전 상품·명패 유지, 진열 상태 되돌림, 안내(3-4)", () => {
+describe("새 상품을 붙일 수 없으면 이전 상품·명패 유지(진열 상태는 서버 값 그대로)", () => {
   async function swapToFailing(files: FileMap, after?: () => void) {
     await renderShop(files);
     await settle();
@@ -265,7 +248,7 @@ describe("[spec] 교체 실패 → 이전 상품·명패 유지, 진열 상태 �
     expect(shown(holder(0))).toBe(true);
     const plateBefore = imageShown(0);
     await act(async () => {
-      shop.setShopDisplay(0, "catPostDesk");
+      putShopSlot(0, "catPostDesk");
     });
     after?.();
     await settle();
@@ -277,24 +260,23 @@ describe("[spec] 교체 실패 → 이전 상품·명패 유지, 진열 상태 �
     expect(shown(holder(0))).toBe(true);
     expect(imageShown(0)).toBe(plateBefore);
     expect(glyph(0).visible).toBe(false);
-    expect(shop.shopDisplay()[0]).toBe("rainbootPlanter");
-    expect(failures).toEqual([0]);
+    expect(shop.shopDisplay()[0]).toBe("catPostDesk");
   };
 
-  it("F1: 새 상품이 목록에 없으면(missing) 이전 상품과 명패를 그대로 두고 진열 상태를 되돌리고 안내를 한 번 보낸다", async () => {
+  it("F1: 새 상품이 목록에 없으면(missing) 이전 상품과 명패를 그대로 둔다", async () => {
     const { before, plateBefore } = await swapToFailing(fileMap({ catPostDesk: { model: "missing" } }));
     expect(plateBefore).toBe(true);
     expectKept(before, plateBefore);
   });
 
-  it("F3: 새 상품을 읽지 못하면(받은 파일이 깨짐) 이전 상품·명패 유지, 진열 되돌림, 안내", async () => {
+  it("F3: 새 상품을 읽지 못하면(받은 파일이 깨짐) 이전 상품·명패 유지", async () => {
     const files = fileMap();
     replies.set(files.catPostDesk.model, "fail");
     const { before, plateBefore } = await swapToFailing(files);
     expectKept(before, plateBefore);
   });
 
-  it("F5: 크기 검사에 걸리면(반지름 1.79 밖) 이전 상품·명패 유지, 진열 되돌림, 안내. 줄여 붙이지 않는다", async () => {
+  it("F5: 크기 검사에 걸리면(반지름 1.79 밖) 이전 상품·명패 유지. 줄여 붙이지 않는다", async () => {
     const files = fileMap();
     replies.set(files.catPostDesk.model, boxProduct(8, 8, 1));
     const { before, plateBefore } = await swapToFailing(files);
@@ -302,37 +284,31 @@ describe("[spec] 교체 실패 → 이전 상품·명패 유지, 진열 상태 �
     expect(slotItem(0)!.scale.toArray()).toEqual([1, 1, 1]);
   });
 
-  it("F6: 높이가 2.55를 넘으면 이전 상품·명패 유지, 진열 되돌림, 안내", async () => {
+  it("F6: 높이가 2.55를 넘으면 이전 상품·명패 유지", async () => {
     const files = fileMap();
     replies.set(files.catPostDesk.model, boxProduct(1, 1, 3));
     const { before, plateBefore } = await swapToFailing(files);
     expectKept(before, plateBefore);
   });
 
-  it("F7: 되돌린 진열 상태는 진열대 말풍선 이름과 맞는다(장화 화분이야.)", async () => {
-    await swapToFailing(fileMap({ catPostDesk: { model: "missing" } }));
-    expect(shop.shopDisplay().map((id) => shop.shopProduct(id).name)[0]).toBe("장화 화분");
-  });
-
-  it("F8: 실패한 슬롯만 되돌리고 다른 슬롯의 진열·상품은 건드리지 않는다", async () => {
+  it("F8: 붙이지 못한 슬롯만 이전 상품으로 남고 다른 슬롯은 새 진열대로 바뀐다", async () => {
     await renderShop(fileMap({ catPostDesk: { model: "missing" } }));
     await settle();
     const others = [2, 3, 4, 5].map((i) => slotItem(i));
     await act(async () => {
-      shop.setShopDisplay(0, "catPostDesk");
-      shop.setShopDisplay(2, "cloudDesk");
+      putShopSlot(0, "catPostDesk");
+      putShopSlot(2, "cloudDesk");
     });
     await settle();
-    expect(shop.shopDisplay()[0]).toBe("rainbootPlanter");
+    expect(shop.shopDisplay()[0]).toBe("catPostDesk");
     expect(shop.shopDisplay()[2]).toBe("cloudDesk");
-    expect(failures).toEqual([0]);
     expect(slotItem(2)).not.toBe(others[0]);
     [3, 4, 5].forEach((i, k) => expect(slotItem(i)).toBe(others[k + 1]));
   });
 });
 
-describe("[spec] 교체 기다리기와 성공(3-3)", () => {
-  it("W2: 새 상품을 받는 중(loading)이면 이전 상품·명패가 그대로 보이고 안내·되돌림이 없다. 다 받으면 상품과 명패가 함께 바뀐다", async () => {
+describe("새 상품 기다리기와 성공", () => {
+  it("W2: 새 상품을 받는 중(loading)이면 이전 상품·명패가 그대로 보인다. 다 받으면 상품과 명패가 함께 바뀐다", async () => {
     const files = fileMap({ cloudDesk: { model: "loading", nameplate: "loading" } });
     const { again } = await renderShop(files);
     await settle();
@@ -340,13 +316,12 @@ describe("[spec] 교체 기다리기와 성공(3-3)", () => {
     const before = slotItem(0);
     expect(slotItem(5)).toBeNull();
     await act(async () => {
-      shop.setShopDisplay(0, "cloudDesk");
+      putShopSlot(0, "cloudDesk");
     });
     await settle();
     expect(slotItem(0)).toBe(before);
     expect(shown(holder(0))).toBe(true);
     expect(imageShown(0)).toBe(true);
-    expect(failures).toEqual([]);
     expect(shop.shopDisplay()[0]).toBe("cloudDesk");
     // 구름 책상 모델과 명패 그림이 들어온다
     await act(async () => {
@@ -355,63 +330,40 @@ describe("[spec] 교체 기다리기와 성공(3-3)", () => {
     await settle();
     expect(slotItem(0)).not.toBe(before);
     expect(slotItem(0)!.parent!.name).toBe("DisplaySlot_01");
-    expect(failures).toEqual([]);
     expect(shop.shopDisplay()[0]).toBe("cloudDesk");
     // 01의 새겨진 글자(달토끼 화분)와 이름이 다르니 그림을 쓴다
     expect(glyph(0).visible).toBe(false);
     expect(imageShown(0)).toBe(true);
   });
 
-  it("W3: 받는 중이다가 받기에 실패(missing)하면 그때 교체 실패로 처리한다: 이전 상품·명패 유지, 진열 되돌림, 안내 한 번", async () => {
+  it("W3: 받는 중이다가 받기에 실패(missing)하면 이전 상품·명패가 그대로 남는다", async () => {
     const files = fileMap({ cloudDesk: { model: "loading", nameplate: "loading" } });
     const { again } = await renderShop(files);
     await settle();
     const before = slotItem(0);
     await act(async () => {
-      shop.setShopDisplay(0, "cloudDesk");
+      putShopSlot(0, "cloudDesk");
     });
     await settle();
-    expect(failures).toEqual([]);
     await act(async () => {
       await again(fileMap({ cloudDesk: { model: "missing", nameplate: "missing" } }));
     });
     await settle();
     expect(slotItem(0)).toBe(before);
     expect(shown(holder(0))).toBe(true);
-    expect(shop.shopDisplay()[0]).toBe("rainbootPlanter");
-    expect(failures).toEqual([0]);
+    expect(shop.shopDisplay()[0]).toBe("cloudDesk");
   });
 
-  it("W4: 성공한 교체(받은 상품이 크기 검사를 통과)는 안내도 되돌림도 없다", async () => {
+  it("W4: 받은 새 상품이 크기 검사를 통과하면 그 슬롯이 새 상품으로 바뀐다", async () => {
     await renderShop(fileMap());
     await settle();
     const before = slotItem(0);
     await act(async () => {
-      shop.setShopDisplay(0, "cloudDesk");
+      putShopSlot(0, "cloudDesk");
     });
     await settle();
     expect(slotItem(0)).not.toBe(before);
-    expect(failures).toEqual([]);
     expect(shop.shopDisplay()[0]).toBe("cloudDesk");
     expect(shown(holder(0))).toBe(true);
-  });
-});
-
-describe("[spec] 안내 글(3-4)", () => {
-  it("N1: 교체 실패 알림이 오면 로비 화면에 '이 상품은 지금 진열할 수 없어요'가 뜬다", async () => {
-    await AsyncStorage.clear();
-    const Screen = Lobby3dScreen;
-    await render(<Screen devPanel={false} />);
-    for (let i = 0; i < 8; i += 1) {
-      await act(async () => {
-        await Promise.resolve();
-      });
-    }
-    expect(screen.queryAllByText("이 상품은 지금 진열할 수 없어요", { includeHiddenElements: true })).toHaveLength(0);
-    await act(async () => {
-      shop.notifyShopSwapFailed(0);
-    });
-    expect(screen.queryAllByText("이 상품은 지금 진열할 수 없어요", { includeHiddenElements: true }).length).toBeGreaterThan(0);
-    expect(shop.SHOP_SWAP_FAILED).toBe("이 상품은 지금 진열할 수 없어요");
   });
 });

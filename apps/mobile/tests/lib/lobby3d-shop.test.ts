@@ -9,8 +9,15 @@ import {
   SHOP_SLOTS,
   SHOPKEEPER_GREETING,
   fitsShopSlot,
+  addSlotToFurnitureCart,
+  furnitureCart,
+  furnitureCartBlock,
+  furnitureCartOrder,
+  removeFromFurnitureCart,
   resetShopDisplay,
-  setShopDisplay,
+  setShopStock,
+  shopSlotPrice,
+  shopVacancy,
   shopDisplay,
   shopSolidAt
 } from "@/lib/lobby3d/shop";
@@ -180,16 +187,50 @@ describe("실내 장소와 버들 인사", () => {
 });
 
 describe("진열", () => {
-  it("(130) 처음 진열은 장화 화분·고양이 편지 책상·별지기 침대·호두 침대·이부자리·구름 책상이고, 한 슬롯을 바꾸면 그 슬롯만 바뀐다", () => {
+  it("서버 진열을 받기 전 처음 진열은 여섯 기본 상품이고 가격이 없어 말풍선은 이름만 말하고 '담기'가 없다", () => {
     expect(shopDisplay()).toEqual(["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
     expect(shopDisplay()).toEqual(DEFAULT_SHOP_DISPLAY);
-    expect(markInfo("shopSlot1").prompt).toBe("장화 화분이야.\n다른 가구로 바꿔 볼까?");
-    expect(markInfo("shopSlot4").prompt).toBe("호두 침대야.\n다른 가구로 바꿔 볼까?");
-    setShopDisplay(1, "cloudDesk");
-    expect(shopDisplay()).toEqual(["rainbootPlanter", "cloudDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
-    expect(markInfo("shopSlot2").prompt).toBe("구름 책상이야.\n다른 가구로 바꿔 볼까?");
-    setShopDisplay(0, "grandmasFloorBedding");
-    expect(markInfo("shopSlot1").prompt).toBe("이부자리야.\n다른 가구로 바꿔 볼까?");
+    expect(markInfo("shopSlot1").prompt).toBe("장화 화분이야.");
+    expect(markInfo("shopSlot4").prompt).toBe("호두 침대야.");
+    expect(markInfo("shopSlot1").buttonLabel).toBe("");
+    expect(shopSlotPrice(0)).toBeNull();
+    expect(furnitureCartBlock(0)).toBe("no-price");
+  });
+
+  it("서버 진열을 적용하면 슬롯마다 상품·가격이 바뀌고, 빈 진열대(null)는 빈 상태와 준비 중 안내가 된다", () => {
+    setShopStock([{ type: "cloudDesk", price: 220 }, null, { type: "walnutBed", price: 320 }, null, null, { type: "rainbootPlanter", price: 60 }]);
+    expect(shopDisplay()).toEqual(["cloudDesk", null, "walnutBed", null, null, "rainbootPlanter"]);
+    expect(shopVacancy()).toEqual([false, true, false, true, true, false]);
+    expect(shopSlotPrice(0)).toBe(220);
+    expect(shopSlotPrice(1)).toBeNull();
+    expect(markInfo("shopSlot1").prompt).toBe("구름 책상이야. 220룹.\n장바구니에 담을까?");
+    expect(markInfo("shopSlot1").buttonLabel).toBe("담기");
+    expect(markInfo("shopSlot3").prompt).toBe("호두 침대야. 320룹.\n장바구니에 담을까?");
+    expect(markInfo("shopSlot2").prompt).toBe("다음 가구를 준비하고 있어.");
+    expect(markInfo("shopSlot2").buttonLabel).toBe("");
+    // 슬롯이 모자라게 오면 남은 슬롯은 빈다
+    setShopStock([{ type: "cloudDesk", price: 220 }]);
+    expect(shopDisplay()).toEqual(["cloudDesk", null, null, null, null, null]);
+  });
+
+  it("장바구니: 담은 순서로 주문 줄이 되고, 같은 상품은 한 번만, 빈 진열대·가격 모름은 담지 않는다. 진열에서 빠진 상품은 장바구니에서도 빠진다", () => {
+    expect(addSlotToFurnitureCart(0)).toBe(false);
+    setShopStock([{ type: "cloudDesk", price: 220 }, null, { type: "walnutBed", price: 320 }, null, null, { type: "rainbootPlanter", price: 60 }]);
+    expect(addSlotToFurnitureCart(1)).toBe(false);
+    expect(addSlotToFurnitureCart(5)).toBe(true);
+    expect(addSlotToFurnitureCart(0)).toBe(true);
+    expect(addSlotToFurnitureCart(0)).toBe(false);
+    expect(furnitureCartBlock(0)).toBe("in-cart");
+    expect(markInfo("shopSlot1").prompt).toBe("구름 책상이야. 220룹.\n장바구니에 담았어");
+    expect(markInfo("shopSlot1").buttonLabel).toBe("");
+    expect(furnitureCartOrder()).toEqual([
+      { type: "rainbootPlanter", price: 60, name: "장화 화분" },
+      { type: "cloudDesk", price: 220, name: "구름 책상" }
+    ]);
+    removeFromFurnitureCart("rainbootPlanter");
+    expect(furnitureCart()).toEqual(["cloudDesk"]);
+    setShopStock([null, null, { type: "walnutBed", price: 320 }, null, null, null]);
+    expect(furnitureCart()).toEqual([]);
   });
 
   it("(130) 크기 검사: 가장 먼 바닥 모서리가 1.79 안이고 높이가 2.55 안이면 원본 배율로 진열할 수 있다", () => {

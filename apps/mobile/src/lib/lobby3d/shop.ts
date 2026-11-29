@@ -1,3 +1,4 @@
+import { catalogItem } from "@/lib/item-catalog-store";
 import LAYOUT from "./shop-layout.json";
 
 // 마을 가구점 실내(생활 쇼룸)의 데이터: 크기, 걸을 수 없는 곳, 장소, 라룹이가 들어서는 자리, 진열 상품과 지금 진열.
@@ -173,8 +174,11 @@ export const SHOPKEEPER_GREETING = "어서 와! 천천히 둘러보렴.";
 export const SHOPKEEPER_GREETING_MS = 3000;
 
 // ---------- 진열 상품 ----------
+// 진열은 서버가 계정마다 정해 내려준다(GET /api/furniture-shop, 이미 가진 가구는 빠지고 남는 후보가 없는 진열대는 빈다).
+// 진열대에서 상품을 바꾸는 기능은 없앴다(2026-11-29 사용자 요청). 서버 진열을 받기 전과 개발 화면은 처음 진열(SHOP_PRODUCTS)을 가격 없이 보인다.
 
-export type ShopProductId = "rainbootPlanter" | "catPostDesk" | "stargazerBed" | "walnutBed" | "grandmasFloorBedding" | "cloudDesk";
+/** 상품 id(서버 가구 id). 앱에 든 기본 상품(SHOP_PRODUCTS) 밖의 가구도 서버가 진열하면 그 id로 온다. */
+export type ShopProductId = string;
 
 export interface ShopProduct {
   id: ShopProductId;
@@ -183,6 +187,7 @@ export interface ShopProduct {
   description: string;
 }
 
+/** 앱에 든 기본 상품(처음 진열 순서). 이름은 서버 아이템 목록을 받기 전에 쓴다. */
 export const SHOP_PRODUCTS: readonly ShopProduct[] = [
   { id: "rainbootPlanter", name: "장화 화분", description: "장화 화분과 작은 종 모양 꽃" },
   { id: "catPostDesk", name: "고양이 편지 책상", description: "고양이 귀 실루엣, 편지 표식과 선반" },
@@ -192,28 +197,60 @@ export const SHOP_PRODUCTS: readonly ShopProduct[] = [
   { id: "cloudDesk", name: "구름 책상", description: "구름 모양 상판에 하늘색으로 포인트를 줬어요." }
 ];
 
+/** 상품 정보: 서버 아이템 목록의 이름·설명, 없으면 앱에 든 기본 상품, 그것도 없으면 id를 이름으로. */
 export function shopProduct(id: ShopProductId): ShopProduct {
-  return SHOP_PRODUCTS.find((p) => p.id === id) ?? SHOP_PRODUCTS[0];
+  const item = catalogItem(id);
+  const builtIn = SHOP_PRODUCTS.find((p) => p.id === id);
+  return {
+    id,
+    name: item?.shopName ?? builtIn?.name ?? id,
+    description: item?.description ?? builtIn?.description ?? ""
+  };
 }
 
 /** 처음 진열: 슬롯 01~06. */
 export const DEFAULT_SHOP_DISPLAY: readonly ShopProductId[] = SHOP_PRODUCTS.map((p) => p.id);
 
-let display: readonly ShopProductId[] = DEFAULT_SHOP_DISPLAY;
+/** 서버가 내려준 진열대 하나(빈 진열대는 null). */
+export interface ShopStockSlot {
+  type: ShopProductId;
+  price: number;
+}
+
+let display: readonly (ShopProductId | null)[] = DEFAULT_SHOP_DISPLAY;
+/** 서버가 내려준 진열 상품의 가구점 가격(서버 진열을 받기 전과 개발 화면은 비어 있어 살 수 없다). */
+let prices: Readonly<Record<ShopProductId, number>> = {};
 const displayListeners = new Set<() => void>();
 
-/** 지금 진열(슬롯 순서). 앱을 켜 둔 동안 유지되고 서버에 저장하지 않는다. */
-export function shopDisplay(): readonly ShopProductId[] {
+function notifyDisplay(): void {
+  for (const listener of [...displayListeners]) listener();
+}
+
+/** 지금 진열(슬롯 순서, 빈 진열대는 null). 서버 진열을 받을 때마다 바뀐다. */
+export function shopDisplay(): readonly (ShopProductId | null)[] {
   return display;
 }
 
-/** 슬롯 하나의 상품을 바꾼다(다른 슬롯은 그대로). 같은 상품이면 아무것도 하지 않는다. */
-export function setShopDisplay(slot: number, product: ShopProductId): void {
-  if (slot < 0 || slot >= SHOP_SLOTS.length || display[slot] === product) return;
-  const next = [...display];
-  next[slot] = product;
-  display = next;
-  for (const listener of [...displayListeners]) listener();
+/** 지금 진열에서 그 슬롯 상품의 가구점 가격(서버 진열을 받지 않았거나 빈 진열대면 null). */
+export function shopSlotPrice(slot: number): number | null {
+  const id = display[slot];
+  return id ? (prices[id] ?? null) : null;
+}
+
+/** 서버 진열을 적용한다: 슬롯마다 상품과 가격, 빈 진열대는 '품절' 안내판(빈 상태). 슬롯 수가 다르면 모자란 슬롯은 빈다. 장바구니에서 진열에 없는 상품은 뺀다. */
+export function setShopStock(slots: readonly (ShopStockSlot | null)[]): void {
+  display = SHOP_SLOTS.map((_, i) => slots[i]?.type ?? null);
+  const nextPrices: Record<ShopProductId, number> = {};
+  for (const slot of slots) if (slot) nextPrices[slot.type] = slot.price;
+  prices = nextPrices;
+  vacancy = SHOP_SLOTS.map((_, i) => !slots[i]);
+  notifyDisplay();
+  for (const listener of [...vacancyListeners]) listener();
+  const kept = cart.filter((id) => display.includes(id));
+  if (kept.length !== cart.length) {
+    cart = kept;
+    notifyCart();
+  }
 }
 
 export function subscribeShopDisplay(listener: () => void): () => void {
@@ -223,15 +260,18 @@ export function subscribeShopDisplay(listener: () => void): () => void {
   };
 }
 
-/** 처음 진열로 되돌린다(시험용). */
+/** 처음 진열(가격 없음)로 되돌린다(개발 화면, 시험용). 빈 상태와 장바구니도 푼다. */
 export function resetShopDisplay(): void {
   display = DEFAULT_SHOP_DISPLAY;
-  for (const listener of [...displayListeners]) listener();
+  prices = {};
+  notifyDisplay();
+  resetShopVacancy();
+  clearFurnitureCart();
 }
 
 /**
- * 슬롯별 '빈 상태 확정'(SHOP_SLOTS 순서, 앱을 켜 둔 동안). 확정된 슬롯은 상품을 비우고 가운데 '품절' 안내판을 보인다.
- * 받는 중·파일 없음·읽기 실패·크기 초과는 빈 상태가 아니다(이전 상품·명찰을 둔다). 재고(이번 주 0개)가 채우고, 그 전에는 개발 화면 시험판이 바꾼다.
+ * 슬롯별 '빈 상태 확정'(SHOP_SLOTS 순서). 확정된 슬롯은 상품을 비우고 가운데 '품절' 안내판을 보인다.
+ * 받는 중·파일 없음·읽기 실패·크기 초과는 빈 상태가 아니다(이전 상품·명찰을 둔다). 서버 진열의 빈 진열대가 채우고, 개발 화면 시험판도 바꾼다.
  */
 const NO_VACANCY: readonly boolean[] = SHOP_SLOTS.map(() => false);
 let vacancy: readonly boolean[] = NO_VACANCY;
@@ -267,22 +307,70 @@ export function resetShopVacancy(): void {
   for (const listener of [...vacancyListeners]) listener();
 }
 
-/** 진열 교체에 실패했을 때 알림(3D 그리기가 보내고 로비 화면이 안내를 띄운다). */
-const swapFailedListeners = new Set<(slot: number) => void>();
+// ---------- 장바구니 ----------
+// 진열대 '담기'로 담고 버들 계산대 '계산하기'의 장바구니 창에서 한 번에 산다(옷집과 같다). 앱을 켜 둔 동안만 둔다.
 
-export function onShopSwapFailed(listener: (slot: number) => void): () => void {
-  swapFailedListeners.add(listener);
+let cart: readonly ShopProductId[] = [];
+const cartListeners = new Set<() => void>();
+
+function notifyCart(): void {
+  for (const listener of [...cartListeners]) listener();
+}
+
+/** 장바구니(상품 id, 담은 순서. 바뀔 때마다 새 배열). */
+export function furnitureCart(): readonly ShopProductId[] {
+  return cart;
+}
+
+/** 담을 수 없는 이유(null이면 담을 수 있다): 빈 진열대·가격 모름(서버 진열을 받지 못함)·이미 담음. */
+export type FurnitureCartBlock = "vacant" | "no-price" | "in-cart" | null;
+
+export function furnitureCartBlock(slot: number): FurnitureCartBlock {
+  const id = display[slot];
+  if (!id || isShopSlotVacant(slot)) return "vacant";
+  if (shopSlotPrice(slot) === null) return "no-price";
+  if (cart.includes(id)) return "in-cart";
+  return null;
+}
+
+/** 그 슬롯 상품을 장바구니에 담는다. 담을 수 없으면(furnitureCartBlock) false. */
+export function addSlotToFurnitureCart(slot: number): boolean {
+  if (furnitureCartBlock(slot) !== null) return false;
+  cart = [...cart, display[slot] as ShopProductId];
+  notifyCart();
+  return true;
+}
+
+export function removeFromFurnitureCart(id: ShopProductId): void {
+  if (!cart.includes(id)) return;
+  cart = cart.filter((c) => c !== id);
+  notifyCart();
+}
+
+/** 장바구니를 비운다(산 뒤). */
+export function clearFurnitureCart(): void {
+  if (cart.length === 0) return;
+  cart = [];
+  notifyCart();
+}
+
+export function subscribeFurnitureCart(listener: () => void): () => void {
+  cartListeners.add(listener);
   return () => {
-    swapFailedListeners.delete(listener);
+    cartListeners.delete(listener);
   };
 }
 
-export function notifyShopSwapFailed(slot: number): void {
-  for (const listener of [...swapFailedListeners]) listener(slot);
+/** 장바구니의 주문 줄(종류·가구점 가격·이름, 담은 순서). 지금 진열에 가격이 없는 상품은 뺀다. */
+export function furnitureCartOrder(): { type: ShopProductId; price: number; name: string }[] {
+  const rows: { type: ShopProductId; price: number; name: string }[] = [];
+  for (const id of cart) {
+    const price = prices[id];
+    if (price === undefined) continue;
+    rows.push({ type: id, price, name: shopProduct(id).name });
+  }
+  return rows;
 }
-
-/** 진열 교체에 실패했을 때의 안내. */
-export const SHOP_SWAP_FAILED = "이 상품은 지금 진열할 수 없어요";
 
 /** 상품 모델의 크기(바닥 중앙 기준): 바닥 윤곽 상자와 높이. */
 export interface ProductBox {

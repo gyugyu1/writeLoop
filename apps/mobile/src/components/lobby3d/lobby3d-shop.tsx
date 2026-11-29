@@ -12,8 +12,6 @@ import {
   SHOPKEEPER_HEADING,
   SHOPKEEPER_SCALE,
   fitsShopSlot,
-  notifyShopSwapFailed,
-  setShopDisplay,
   shopDisplay,
   shopProduct,
   subscribeShopDisplay,
@@ -168,7 +166,7 @@ export interface BuiltShop {
    * vacancy[i]가 true(빈 상태 확정)면 그 슬롯의 상품을 떼고 명패를 숨기고 '품절' 안내판을 보인다. 빈 상태가 풀린 슬롯은 상품을 붙인 때에 안내판을 내린다
    * (붙이기 전에는 안내판을 그대로 둔다).
    */
-  setStock(stock: readonly ShopProductId[], vacancy?: readonly boolean[]): number[];
+  setStock(stock: readonly (ShopProductId | null)[], vacancy?: readonly boolean[]): number[];
   /** 그 슬롯에 그 상품을 붙일 수 있는지: ready(붙일 수 있음), no-model(진열용 원본이 아직 없음), too-big(크기 검사 실패). */
   canPlace(slot: number, id: ShopProductId): "ready" | "no-model" | "too-big";
   /** 상품 모델이 들어왔을 때(받아서 읽음): 진열용 원본을 만든다(이미 있으면 새 모델로 바꾼다. 붙어 있는 인스턴스는 그대로). */
@@ -509,8 +507,8 @@ export interface ShopModelProps {
 
 /**
  * 가구점 실내를 읽어 장면에 붙인다. 실내·버들(앱 자산)을 다 읽을 때까지는 아무것도 그리지 않는다(Suspense).
- * 진열 상품은 기다리지 않는다: 받아 둔 상품 모델·명패 그림을 읽는 대로 슬롯을 맞춘다.
- * 진열 목록에서 바꾼 슬롯의 새 상품을 붙일 수 없으면(목록에 없음·받기/읽기 실패·크기 초과) 진열을 이전 상품으로 되돌리고 알린다.
+ * 진열 상품은 기다리지 않는다: 지금 진열(서버가 내려준 것)의 상품 모델·명패 그림을 받아 읽는 대로 슬롯을 맞춘다.
+ * 붙일 수 없는 상품(목록에 없음·받기/읽기 실패·크기 초과)의 슬롯은 그대로 둔다.
  */
 export function ShopModel({ products, daylight, kit, outline, pickTargets }: ShopModelProps) {
   const interiorGltf = useLoader(GLTFLoader, INTERIOR_ASSET as string) as GLTF;
@@ -521,36 +519,28 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets }: Sho
   const vacancy = useSyncExternalStore(subscribeShopVacancy, shopVacancy, shopVacancy);
   // 상품 모델·명패 그림을 다 읽거나 읽지 못하면 슬롯을 다시 맞추게 하는 수
   const [loadTick, setLoadTick] = useState(0);
-  // 읽지 못한 상품 모델(받은 파일이 깨졌을 때). 이번에 들어와 있는 동안 그 상품은 진열할 수 없는 것으로 본다
+  // 읽지 못한 상품 모델(받은 파일이 깨졌을 때). 이번에 들어와 있는 동안 그 상품은 다시 읽지 않는다
   const failedModels = useRef(new Set<ShopProductId>());
-  // 진열 목록에서 사용자가 바꾼 슬롯(교체에 실패하면 되돌리고 알린다). 처음 진열은 사용자가 바꾼 것이 아니다
-  const lastStock = useRef(stock);
-  const userSwaps = useRef(new Set<number>());
-  if (lastStock.current !== stock) {
-    stock.forEach((id, i) => {
-      if (id !== lastStock.current[i] && id !== built.slotProducts[i]) userSwaps.current.add(i);
-    });
-    lastStock.current = stock;
-  }
   // 받아 둔 상품 모델·명패 그림을 읽는다(주소마다 한 번)
-  const fileKey = SHOP_PRODUCTS.map((p) => `${products[p.id].model}|${products[p.id].nameplate}`).join(";");
+  const fileKey = Object.entries(products)
+    .map(([id, files]) => `${id}:${files.model}|${files.nameplate}`)
+    .join(";");
   useEffect(() => {
     let alive = true;
-    for (const product of SHOP_PRODUCTS) {
-      const files = products[product.id];
+    for (const [id, files] of Object.entries(products)) {
       const isUri = (v: string) => v !== "loading" && v !== "missing";
-      if (isUri(files.model) && !built.hasProduct(product.id) && !failedModels.current.has(product.id)) {
+      if (isUri(files.model) && !built.hasProduct(id) && !failedModels.current.has(id)) {
         void loadProductModel(files.model).then((gltf) => {
           if (!alive) return;
-          if (gltf) built.addProduct(product.id, gltf);
-          else failedModels.current.add(product.id);
+          if (gltf) built.addProduct(id, gltf);
+          else failedModels.current.add(id);
           setLoadTick((t) => t + 1);
         });
       }
-      if (isUri(files.nameplate) && !built.hasNameplateTexture(product.id)) {
+      if (isUri(files.nameplate) && !built.hasNameplateTexture(id)) {
         void loadNameplateTexture(files.nameplate).then((texture) => {
           if (!alive || !texture) return;
-          built.addNameplate(product.id, texture);
+          built.addNameplate(id, texture);
         });
       }
     }
@@ -560,26 +550,11 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets }: Sho
     // 파일 상태가 바뀔 때만 다시 본다(products 객체는 그릴 때마다 새로 만들어진다)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [built, fileKey]);
-  // 진열을 맞춘다: 붙일 수 있는 슬롯은 붙이고, 사용자가 바꾼 슬롯의 새 상품을 붙일 수 없으면(목록에 없음·받기/읽기 실패·크기 초과)
-  // 이전 상품으로 되돌리고 알린다. 아직 받는 중이면 기다린다(이전 상품·명패가 그대로 보인다)
+  // 진열을 맞춘다: 붙일 수 있는 슬롯은 붙이고, 빈 진열대는 '품절' 안내판을 보인다. 아직 받는 중이면 기다린다(이전 상품·명패가 그대로 보인다)
   useEffect(() => {
     built.setStock(stock, vacancy);
     pickTargets.current = [...built.pickTargets];
-    stock.forEach((id, i) => {
-      // 빈 상태인 슬롯은 붙이지 않으므로 교체 실패도 아니다(진열 상태는 그대로 둔다)
-      if (vacancy[i] || id === built.slotProducts[i]) {
-        userSwaps.current.delete(i);
-        return;
-      }
-      const placeable = built.canPlace(i, id);
-      const missing = products[id].model === "missing" || failedModels.current.has(id);
-      const failed = placeable === "too-big" || (placeable === "no-model" && missing);
-      if (!failed || !userSwaps.current.has(i)) return;
-      userSwaps.current.delete(i);
-      notifyShopSwapFailed(i);
-      const shown = built.slotProducts[i];
-      if (shown) setShopDisplay(i, shown);
-    });
+    // fileKey·loadTick은 받은 모델·명패가 들어왔을 때 다시 맞추게 하는 값이다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [built, stock, vacancy, fileKey, loadTick, pickTargets]);
   useEffect(

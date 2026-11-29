@@ -9,6 +9,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { putShopSlot } from "../__fixtures__/shop-slot";
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -161,7 +162,7 @@ describe("[spec] 파일 없는 상품의 슬롯(129 명세 2, 130 여섯)", () =
   it("M3: 비어 있는 슬롯의 진열 상태는 그대로다(슬롯 2는 여전히 고양이 편지 책상)", () => {
     const built = buildShop(interior, keeper, without(1), kit());
     built.setStock(shop.shopDisplay());
-    expect(shop.shopDisplay().map((id) => shop.shopProduct(id).name)).toEqual(NAMES);
+    expect(shop.shopDisplay().map((id) => shop.shopProduct(id!).name)).toEqual(NAMES);
   });
 });
 
@@ -170,7 +171,7 @@ describe("[spec] 비어 있는 슬롯에서 바꾸기(129 명세 그대로 둘 �
     const built = buildShop(interior, keeper, without(1), kit());
     built.setStock(shop.shopDisplay());
     const others = [0, 2, 3, 4, 5].map((i) => built.slotItems[i]);
-    shop.setShopDisplay(1, "cloudDesk");
+    putShopSlot(1, "cloudDesk");
     built.setStock(shop.shopDisplay());
     expect(built.slotProducts[1]).toBe("cloudDesk");
     expect(built.slotItems[1]).not.toBeNull();
@@ -184,7 +185,7 @@ describe("[spec] 130 명세 3-4: 파일 없는 상품으로 바꾸면 이전 상
     const built = buildShop(interior, keeper, without(1), kit());
     built.setStock(shop.shopDisplay());
     const before = [...built.slotItems];
-    shop.setShopDisplay(0, "catPostDesk" as never);
+    putShopSlot(0, "catPostDesk" as never);
     built.setStock(shop.shopDisplay());
     expect(built.slotProducts[0]).toBe("rainbootPlanter");
     expect(built.slotItems[0]).toBe(before[0]);
@@ -201,7 +202,7 @@ describe("[spec] 130 명세 3-4: 파일 없는 상품으로 바꾸면 이전 상
     built.setStock(shop.shopDisplay());
     const holder = built.root.getObjectByName("Station_01_Nameplate")!;
     expect(holder.visible).toBe(true);
-    shop.setShopDisplay(0, "catPostDesk" as never);
+    putShopSlot(0, "catPostDesk" as never);
     built.setStock(shop.shopDisplay());
     expect(holder.visible).toBe(true);
     expect(built.root.getObjectByName("Station_01_Nameplate_Default")!.visible).toBe(false);

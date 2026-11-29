@@ -37,7 +37,7 @@ import { useHomeMonthCalendar } from "@/components/home/use-home-month-calendar"
 import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
 import { useLobbyLayout } from "@/components/home/use-lobby-layout";
 import { useLobbyTutorial } from "@/components/home/use-lobby-tutorial";
-import { getLoopPoints, getWardrobe, orderClothingShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
+import { getFurnitureShop, getLoopPoints, getWardrobe, orderClothingShop, orderFurnitureShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
 import { refreshItemCatalog } from "@/lib/item-catalog";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { retryFailedItemFiles } from "@/lib/item-files";
@@ -193,6 +193,17 @@ export default function HomeScreen() {
       setLobbyOwned(result.wardrobe.items.map((item) => item.type));
     }
   }, []);
+  // 가구점 계산대 구매: 서버에 주문하고 잔액·배치(보관함에 더한 가구)를 응답으로 맞춘다. 주문 뒤 진열을 로비에 돌려준다(실패하면 로비가 서버 안내를 보인다)
+  const handleFurnitureOrder = useCallback(
+    async (items: { type: string; price: number }[]) => {
+      const result = await orderFurnitureShop(items);
+      loopBalanceRequest.current += 1;
+      setLoopBalance(result.balance);
+      if (result.layout) applyLobbyLayoutForHome(result.layout);
+      return result.shop;
+    },
+    [applyLobbyLayoutForHome]
+  );
   const handleShopBalance = useCallback((balance: number) => {
     loopBalanceRequest.current += 1;
     setLoopBalance(balance);
@@ -555,6 +566,8 @@ export default function HomeScreen() {
           ownedItems={lobbyOwned}
           onSaveLook={handleSaveLook}
           onClothingOrder={handleClothingOrder}
+          onFurnitureShopLoad={getFurnitureShop}
+          onFurnitureOrder={handleFurnitureOrder}
         />
       </View>
       {isEditingLobby ? null : <MobileNavBar activeTab="home" />}

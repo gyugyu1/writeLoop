@@ -8,6 +8,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { putShopSlot } from "../__fixtures__/shop-slot";
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -265,7 +266,7 @@ describe("[spec] 진열 붙이기(S32·S40~S43)", () => {
     const originalScales = products.map((p) => p.scene.scale.x);
     expect(originalScales).toEqual([1, 1, 1, 1, 1, 1]);
     // 같은 상품을 두 슬롯에 놓으면 서로 다른 인스턴스이고, 한쪽 배율이 다른 쪽을 바꾸지 않는다
-    shop.setShopDisplay(1, idOf("구름 책상"));
+    putShopSlot(1, idOf("구름 책상"));
     built.setStock(shop.shopDisplay());
     expect(built.slotItems[1]).not.toBe(built.slotItems[5]);
     const first = built.slotItems[5]!.scale.x;
@@ -280,7 +281,7 @@ describe("[spec] 진열 붙이기(S32·S40~S43)", () => {
     const built = buildShop(interior, keeper, products, kit());
     built.setStock(shop.shopDisplay());
     const before = [...built.slotItems];
-    shop.setShopDisplay(1, idOf("구름 책상"));
+    putShopSlot(1, idOf("구름 책상"));
     built.setStock(shop.shopDisplay());
     for (const i of [0, 2, 3, 4, 5]) expect(built.slotItems[i]).toBe(before[i]);
     expect(built.slotItems[1]).not.toBe(before[1]);
@@ -309,7 +310,7 @@ describe("[spec] 진열 붙이기(S32·S40~S43)", () => {
     const k = kit();
     const first = buildShop(interior, keeper, products, k);
     first.setStock(shop.shopDisplay());
-    shop.setShopDisplay(0, idOf("구름 책상"));
+    putShopSlot(0, idOf("구름 책상"));
     first.setStock(shop.shopDisplay());
     first.dispose();
     const second = buildShop(interior, keeper, products, k);

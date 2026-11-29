@@ -3,7 +3,7 @@ import "@/lib/lobby3d/hermes-polyfills";
 // 모델 파일을 바이트로 바로 읽게 r3f의 파일 읽기를 바꾼다.
 import "@/lib/lobby3d/model-file-loader";
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
-import { Suspense, useCallback, useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject } from "react";
 import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -24,7 +24,7 @@ import {
   type PointerHit
 } from "@/lib/lobby3d/engine";
 import { VILLAGE_FOUNTAIN, VILLAGE_PLACES } from "@/lib/lobby3d/village";
-import { SHOP_LABEL_POINTS, type ShopPlaceId } from "@/lib/lobby3d/shop";
+import { SHOP_LABEL_POINTS, shopDisplay, subscribeShopDisplay, type ShopPlaceId } from "@/lib/lobby3d/shop";
 import { CLOTHING_LABEL_POINTS, CLOTHING_PLACE_IDS, type ClothingFloor, type ClothingPlaceId } from "@/lib/lobby3d/clothing-shop";
 import { clothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { prefetchShopFiles, shopProductFiles } from "@/lib/lobby3d/shop-files";
@@ -1573,13 +1573,14 @@ function ShopLayer({
   onReady?: () => void;
   onFailed?: () => void;
 }) {
-  // 목록·받은 파일이 바뀌면 다시 본다(받은 상품이 생기면 그 슬롯에 붙는다)
+  // 목록·받은 파일·진열이 바뀌면 다시 본다(받은 상품이 생기면 그 슬롯에 붙는다. 서버 진열에 새 상품이 오면 그 파일도 받는다)
   useItemCatalog();
   useItemFiles();
+  const display = useSyncExternalStore(subscribeShopDisplay, shopDisplay, shopDisplay);
   const products = shopProductFiles();
   useEffect(() => {
     prefetchShopFiles();
-  }, []);
+  }, [display]);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const shop = require("./lobby3d-shop") as typeof ShopModule;
   return (

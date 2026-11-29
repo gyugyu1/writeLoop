@@ -16,6 +16,7 @@ import {
   findPath,
   isFree,
   markInfo,
+  setClosetSignedIn,
   type FloorPoint,
   type PlaceId
 } from "@/lib/lobby3d/engine";
@@ -24,7 +25,7 @@ import {
   SHOP_SLOTS,
   fitsShopSlot,
   resetShopDisplay,
-  setShopDisplay,
+  setShopStock,
   shopDisplay,
   shopProduct
 } from "@/lib/lobby3d/shop";
@@ -314,11 +315,13 @@ describe("[spec] 장소(S22~S26)", () => {
     expect(exit[0].info.buttonLabel).toBe("나가기");
     const keeper = byLabel("버들");
     expect(keeper).toHaveLength(1);
-    expect(keeper[0].info.prompt).toBe("버들에게 인사할까?");
-    expect(keeper[0].info.buttonLabel).toBe("인사하기");
+    // 로그인했으면 버들은 계산대다(손님은 인사, 아래 S37)
+    expect(keeper[0].info.prompt).toBe("계산할까?");
+    expect(keeper[0].info.buttonLabel).toBe("계산하기");
     const slots = byLabel("진열대");
     expect(slots).toHaveLength(6);
-    for (const s of slots) expect(s.info.buttonLabel).toBe("바꾸기");
+    // 서버 진열(가격)을 받기 전에는 '담기'가 없다. '바꾸기'는 없앴다
+    for (const s of slots) expect(s.info.buttonLabel).toBe("");
   });
 
   it("S23: 서는 자리: 버들은 CheckoutInteract (10.75, 12.47), 출입문은 문 안쪽 깔개 위(ExitTrigger 가까이), 진열대는 그 진열대 앞 통로", () => {
@@ -366,38 +369,36 @@ describe("[spec] 장소(S22~S26)", () => {
   });
 
   it("S26: 처음 진열의 상품 이름: 진열대 1 장화 화분, 2 고양이 편지 책상, 3 별지기 침대, 4 호두 침대, 5 이부자리, 6 구름 책상", () => {
-    expect(shopDisplay().map((id) => shopProduct(id).name)).toEqual(["장화 화분", "고양이 편지 책상", "별지기 침대", "호두 침대", "이부자리", "구름 책상"]);
+    expect(shopDisplay().map((id) => shopProduct(id!).name)).toEqual(["장화 화분", "고양이 편지 책상", "별지기 침대", "호두 침대", "이부자리", "구름 책상"]);
   });
 
-  it("S26(06 결정 1): 진열대 말풍선은 받침에 따라 '<상품 이름>이야/야.\n다른 가구로 바꿔 볼까?'다(화분이야, 책상이야, 침대야, 이부자리야)", () => {
+  it("S26(06 결정 1): 진열대 말풍선은 받침에 따라 '<상품 이름>이야/야.'로 시작한다(화분이야, 책상이야, 침대야, 이부자리야)", () => {
     const slots = byLabel("진열대");
-    expect(slots.map((s) => s.info.prompt)).toEqual([
-      "장화 화분이야.\n다른 가구로 바꿔 볼까?",
-      "고양이 편지 책상이야.\n다른 가구로 바꿔 볼까?",
-      "별지기 침대야.\n다른 가구로 바꿔 볼까?",
-      "호두 침대야.\n다른 가구로 바꿔 볼까?",
-      "이부자리야.\n다른 가구로 바꿔 볼까?",
-      "구름 책상이야.\n다른 가구로 바꿔 볼까?"
+    expect(slots.map((s) => s.info.prompt)).toEqual(["장화 화분이야.", "고양이 편지 책상이야.", "별지기 침대야.", "호두 침대야.", "이부자리야.", "구름 책상이야."]);
+  });
+
+  it("S26: 서버 진열이 바뀌면 그 진열대 말풍선의 상품 이름·가격이 따라간다", () => {
+    setShopStock([
+      { type: "cloudDesk", price: 220 },
+      { type: "catPostDesk", price: 220 },
+      { type: "walnutBed", price: 320 },
+      null,
+      null,
+      null
     ]);
-  });
-
-  it("S26: 진열을 바꾸면 그 진열대 말풍선의 상품 이름이 따라가고 다른 진열대는 그대로다", () => {
-    const cloud = SHOP_PRODUCTS.find((p) => p.name === "구름 책상")!;
-    setShopDisplay(0, cloud.id);
     const slots = byLabel("진열대");
-    expect(slots[0].info.prompt).toBe("구름 책상이야.\n다른 가구로 바꿔 볼까?");
-    expect(slots[1].info.prompt).toBe("고양이 편지 책상이야.\n다른 가구로 바꿔 볼까?");
-    expect(slots[5].info.prompt).toBe("구름 책상이야.\n다른 가구로 바꿔 볼까?");
-    // 받침 없는 이름으로 바꾸면 '야'
-    const walnut = SHOP_PRODUCTS.find((p) => p.name === "호두 침대")!;
-    setShopDisplay(2, walnut.id);
-    expect(byLabel("진열대")[2].info.prompt).toBe("호두 침대야.\n다른 가구로 바꿔 볼까?");
+    expect(slots[0].info.prompt).toBe("구름 책상이야. 220룹.\n장바구니에 담을까?");
+    expect(slots[1].info.prompt).toBe("고양이 편지 책상이야. 220룹.\n장바구니에 담을까?");
+    // 받침 없는 이름은 '야'
+    expect(slots[2].info.prompt).toBe("호두 침대야. 320룹.\n장바구니에 담을까?");
   });
 });
 
-describe("[spec] 버들 인사(S37·S38)", () => {
+describe("[spec] 버들 인사(S37·S38, 로그인하지 않은 손님)", () => {
   const GREETING = "어서 와! 천천히 둘러보렴.";
+  afterEach(() => setClosetSignedIn(true));
   function keeperSim(extra: { reduceMotion?: boolean } = {}) {
+    setClosetSignedIn(false);
     applyArea("shop");
     const at = byLabel("버들")[0].info.approach[0];
     return new LobbySim({ x: at.x, z: at.z, random: () => 0.5, ...extra });
@@ -479,26 +480,10 @@ describe("[spec] 진열(S40·S42·S45~S48)", () => {
     expect(fitsShopSlot({ minX: -outside, maxX: outside, minZ: -outside, maxZ: outside, height: maxHeight / 2 }, slotLimits[0])).toBe(false);
   });
 
-  it("S45: 한 진열대의 상품을 바꾸면 그 진열대만 바뀐다", () => {
-    const before = [...shopDisplay()];
-    const target = SHOP_PRODUCTS.find((p) => p.name === "구름 책상")!;
-    setShopDisplay(1, target.id);
-    const after = shopDisplay();
-    expect(after[1]).toBe(target.id);
-    expect(after[0]).toBe(before[0]);
-    expect(after[2]).toBe(before[2]);
-  });
-
-  it("S46: 같은 상품을 여섯 진열대에 모두 놓을 수 있다", () => {
-    const cloud = SHOP_PRODUCTS.find((p) => p.name === "구름 책상")!;
-    for (let i = 0; i < 6; i += 1) setShopDisplay(i, cloud.id);
-    expect(shopDisplay()).toEqual([cloud.id, cloud.id, cloud.id, cloud.id, cloud.id, cloud.id]);
-  });
-
-  it("S48: 진열은 앱을 켜 둔 동안 유지되고, 앱을 새로 켜면(모듈을 새로 읽으면) 처음 진열이다. 네트워크를 부르지 않는다", () => {
+  it("S48: 받은 진열은 앱을 켜 둔 동안 유지되고, 앱을 새로 켜면(모듈을 새로 읽으면) 처음 진열이다. 진열 저장소는 네트워크를 부르지 않는다", () => {
     const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(() => Promise.reject(new Error("no network")));
     const cloud = SHOP_PRODUCTS.find((p) => p.name === "구름 책상")!;
-    setShopDisplay(0, cloud.id);
+    setShopStock([{ type: cloud.id, price: 220 }, null, null, null, null, null]);
     applyArea("shop");
     applyArea("village");
     applyArea("shop");
@@ -506,7 +491,7 @@ describe("[spec] 진열(S40·S42·S45~S48)", () => {
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const fresh = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop");
-      expect(fresh.shopDisplay().map((id) => fresh.shopProduct(id).name)).toEqual(["장화 화분", "고양이 편지 책상", "별지기 침대", "호두 침대", "이부자리", "구름 책상"]);
+      expect(fresh.shopDisplay().map((id) => fresh.shopProduct(id!).name)).toEqual(["장화 화분", "고양이 편지 책상", "별지기 침대", "호두 침대", "이부자리", "구름 책상"]);
     });
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();

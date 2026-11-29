@@ -1,4 +1,4 @@
-// [spec] qa 테스트(작업 128 가구점 실내, 새 기능, 모바일): 로비 화면(Lobby3dScreen) 흐름.
+// [spec] qa 테스트(작업 128 가구점 실내, 새 기능, 모바일): 로비 화면(Lobby3dScreen) 흐름. 2026-11-29 진열 바꾸기를 없애고 가구 사기 흐름으로 고쳤다.
 // 작업 130(새 매장 스폰 (16.01, 14.65), 진열대 여섯, 새 상품 이름)에 맞게 고쳤다(06 결정 1).
 // 기대값은 private 작업 폴더 128-2026-11-19-가구점-실내/01-main-spec.md와 02-qa-scenarios.md에서만 가져온다(S번호는 시나리오 번호).
 // 3D 그리기는 Jest에서 돌지 않으므로 가짜로 바꾼다. 가짜는 구역이 마을이면 onVillageReady, 가구점이면 mockShop.mode에 따라
@@ -13,7 +13,8 @@ import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
-import { resetShopDisplay, shopDisplay, shopProduct } from "@/lib/lobby3d/shop";
+import { furnitureCart, resetShopDisplay, shopDisplay } from "@/lib/lobby3d/shop";
+import type { FurnitureShop } from "@/lib/types";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
@@ -267,17 +268,18 @@ describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
     expect(textCount("진열대")).toBeGreaterThanOrEqual(6);
   });
 
-  it("S24: 이름표를 눌러 버들에게 가면 '버들에게 인사할까?'와 '인사하기'가 뜬다. 진열대에 가면 그 상품 이름 말풍선과 '바꾸기'가 뜬다", async () => {
+  it("S24: 이름표를 눌러 버들에게 가면 '계산할까?'와 '계산하기'가 뜬다. 서버 진열을 받기 전(개발 화면) 진열대는 상품 이름만 말하고 버튼이 없다('바꾸기'는 없앴다)", async () => {
     await renderLobby();
     await enterShop();
     await goToPlace("shopCounter");
-    expect(bubble()).toBe("버들에게 인사할까?");
-    expect(screen.getByRole("button", { name: "인사하기" })).toBeTruthy();
+    expect(bubble()).toBe("계산할까?");
+    expect(screen.getByRole("button", { name: "계산하기" })).toBeTruthy();
     await goToPlace("shopSlot6");
-    expect(bubble()).toBe("구름 책상이야.\n다른 가구로 바꿔 볼까?");
+    expect(bubble()).toBe("구름 책상이야.");
     await goToPlace("shopSlot2");
-    expect(bubble()).toBe("고양이 편지 책상이야.\n다른 가구로 바꿔 볼까?");
-    expect(screen.getByRole("button", { name: "바꾸기" })).toBeTruthy();
+    expect(bubble()).toBe("고양이 편지 책상이야.");
+    expect(screen.queryAllByRole("button", { name: "바꾸기" })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: "담기" })).toHaveLength(0);
   });
 
   it("S27: 실내에서는 '꾸미기'와 홈쇼핑 버튼·잔액 칩이 숨겨지고, 방으로 돌아오면 다시 보인다", async () => {
@@ -301,9 +303,9 @@ describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
   });
 });
 
-describe("[spec] 버들 인사(S37·S38)", () => {
+describe("[spec] 버들 인사(S37·S38, 로그인하지 않은 손님)", () => {
   it("S37: '인사하기'를 누르면 버들 머리 위 말풍선 '어서 와! 천천히 둘러보렴.'이 뜨고 3초쯤 뒤 사라진다. 그동안 장소 말풍선은 거둔다", async () => {
-    await renderLobby();
+    await renderLobby({ signedIn: false });
     await enterShop();
     await goToPlace("shopCounter");
     await press("인사하기");
@@ -318,7 +320,7 @@ describe("[spec] 버들 인사(S37·S38)", () => {
   });
 
   it("S38: 인사는 몇 번이든 다시 할 수 있다", async () => {
-    await renderLobby();
+    await renderLobby({ signedIn: false });
     await enterShop();
     await goToPlace("shopCounter");
     for (let i = 0; i < 3; i += 1) {
@@ -330,70 +332,116 @@ describe("[spec] 버들 인사(S37·S38)", () => {
   });
 });
 
-describe("[spec] 진열 바꾸기(S44~S48)", () => {
-  it("S44: '바꾸기'를 누르면 목록이 열리고 여섯 상품의 이름·설명이 있으며, 이 진열대의 지금 상품에만 '진열 중' 표시가 있다", async () => {
-    await renderLobby();
+/** 서버 진열(진열대 6: 구름 책상은 이미 가져서 빈 진열대). */
+const SERVER_SHOP: FurnitureShop = {
+  slots: [
+    { type: "rainbootPlanter", price: 60 },
+    { type: "catPostDesk", price: 220 },
+    { type: "stargazerBed", price: 320 },
+    { type: "walnutBed", price: 320 },
+    { type: "grandmasFloorBedding", price: 200 },
+    null
+  ]
+};
+
+describe("가구 사기(진열대 '담기', 버들 계산대 '계산하기')", () => {
+  it("마을에 나갈 때와 가구점에 들어갈 때 서버 진열을 받는다. 진열대는 이름·가격과 '담기', 빈 진열대는 준비 중 안내만 있다", async () => {
+    const load = jest.fn(async () => SERVER_SHOP);
+    await renderLobby({ onFurnitureShopLoad: load });
     await enterShop();
+    await flushAsync();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect([...shopDisplay()]).toEqual(["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", null]);
     await goToPlace("shopSlot2");
-    await press("바꾸기");
-    for (const id of ["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"] as const) {
-      const product = shopProduct(id);
-      expect(textCount(product.name)).toBeGreaterThan(0);
-      expect(textCount(product.description)).toBeGreaterThan(0);
-    }
-    expect(textCount("진열 중")).toBe(1);
-    expect(screen.getByRole("button", { name: /고양이 편지 책상.*진열 중/ })).toBeTruthy();
+    expect(bubble()).toBe("고양이 편지 책상이야. 220룹.\n장바구니에 담을까?");
+    expect(screen.getByRole("button", { name: "담기" })).toBeTruthy();
+    await goToPlace("shopSlot6");
+    expect(bubble()).toBe("다음 가구를 준비하고 있어.");
+    expect(screen.queryAllByRole("button", { name: "담기" })).toHaveLength(0);
   });
 
-  it("S45: 다른 상품을 고르면 목록이 닫히고 그 진열대만 바뀐다", async () => {
-    await renderLobby();
+  it("'담기'를 누르면 장바구니에 담기고 '장바구니 1' 칩이 보인다. 담은 진열대는 '담기'가 없다", async () => {
+    await renderLobby({ onFurnitureShopLoad: async () => SERVER_SHOP });
     await enterShop();
+    await flushAsync();
+    await goToPlace("shopSlot1");
+    await press("담기");
+    expect(textCount("장바구니에 담았어요")).toBe(1);
+    expect([...furnitureCart()]).toEqual(["rainbootPlanter"]);
+    expect(screen.getByLabelText("장바구니 1")).toBeTruthy();
+    // 말풍선은 프레임마다 다시 맞춘다
+    await frames(0.1);
+    expect(bubble()).toBe("장화 화분이야. 60룹.\n장바구니에 담았어");
+    expect(screen.queryAllByRole("button", { name: "담기" })).toHaveLength(0);
+  });
+
+  it("'계산하기'의 장바구니 창에서 '구매'하면 담은 순서로 주문하고, 장바구니를 비우고 주문 뒤 진열을 적용하며 버들이 고맙다고 한다", async () => {
+    const after: FurnitureShop = { slots: [null, { type: "catPostDesk", price: 220 }, null, { type: "walnutBed", price: 320 }, { type: "grandmasFloorBedding", price: 200 }, null] };
+    const order = jest.fn(async () => after);
+    await renderLobby({ onFurnitureShopLoad: async () => SERVER_SHOP, onFurnitureOrder: order, shopBalance: 500 });
+    await enterShop();
+    await flushAsync();
+    await goToPlace("shopSlot3");
+    await press("담기");
+    await goToPlace("shopSlot1");
+    await press("담기");
+    await goToPlace("shopCounter");
+    await press("계산하기");
+    expect(textCount("별지기 침대")).toBeGreaterThan(0);
+    expect(textCount("합계 380룹")).toBe(1);
+    expect(textCount("잔액 500룹")).toBe(1);
+    await press("구매");
+    await flushAsync();
+    expect(order).toHaveBeenCalledWith([
+      { type: "stargazerBed", price: 320 },
+      { type: "rainbootPlanter", price: 60 }
+    ]);
+    expect([...furnitureCart()]).toEqual([]);
+    expect(textCount("가구 2개를 샀어요. 방 보관함에 넣었어요")).toBe(1);
+    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
+    expect([...shopDisplay()]).toEqual([null, "catPostDesk", null, "walnutBed", "grandmasFloorBedding", null]);
+    expect(screen.queryAllByLabelText(/^장바구니 \d/)).toHaveLength(0);
+  });
+
+  it("주문이 실패하면 서버 안내를 보이고 장바구니와 창을 그대로 둔다", async () => {
+    const order = jest.fn(async () => {
+      throw new Error("룹이 모자라요.");
+    });
+    await renderLobby({ onFurnitureShopLoad: async () => SERVER_SHOP, onFurnitureOrder: order, shopBalance: 500 });
+    await enterShop();
+    await flushAsync();
+    await goToPlace("shopSlot1");
+    await press("담기");
+    await goToPlace("shopCounter");
+    await press("계산하기");
+    await press("구매");
+    await flushAsync();
+    expect(textCount("룹이 모자라요.")).toBe(1);
+    expect([...furnitureCart()]).toEqual(["rainbootPlanter"]);
+    expect(screen.getByRole("button", { name: "구매" })).toBeTruthy();
+  });
+
+  it("잔액이 합계보다 적으면 모자란 룹을 보이고 '구매'를 누를 수 없다", async () => {
+    const order = jest.fn(async () => SERVER_SHOP);
+    await renderLobby({ onFurnitureShopLoad: async () => SERVER_SHOP, onFurnitureOrder: order, shopBalance: 100 });
+    await enterShop();
+    await flushAsync();
     await goToPlace("shopSlot2");
-    await press("바꾸기");
-    await press("구름 책상");
-    expect(shopDisplay().map((id) => shopProduct(id).name)).toEqual(["장화 화분", "구름 책상", "별지기 침대", "호두 침대", "이부자리", "구름 책상"]);
-    expect(textCount("진열 중")).toBe(0);
-    expect(textCount(shopProduct("catPostDesk").description)).toBe(0);
+    await press("담기");
+    await goToPlace("shopCounter");
+    await press("계산하기");
+    expect(textCount("룹이 120 모자라요")).toBe(1);
+    await press("구매");
+    expect(order).not.toHaveBeenCalled();
   });
 
-  it("S46: 같은 상품을 여러 진열대에 놓을 수 있다(여섯 진열대 모두 구름 책상)", async () => {
-    await renderLobby();
+  it("로그인하지 않은 손님은 진열대에서 로그인 안내만 보고 '담기'가 없다", async () => {
+    await renderLobby({ signedIn: false, onFurnitureShopLoad: async () => SERVER_SHOP });
     await enterShop();
-    for (const slot of ["shopSlot1", "shopSlot2", "shopSlot3", "shopSlot4", "shopSlot5", "shopSlot6"] as const) {
-      await goToPlace(slot);
-      await press("바꾸기");
-      // 이미 구름 책상인 진열대는 '진열 중' 표시가 붙은 이름이다
-      await fireEvent.press(screen.getByRole("button", { name: /^구름 책상/ }));
-    }
-    expect(shopDisplay().map((id) => shopProduct(id).name)).toEqual(Array(6).fill("구름 책상"));
-  });
-
-  it("S47: 닫기로 닫으면 진열이 바뀌지 않는다", async () => {
-    await renderLobby();
-    await enterShop();
+    await flushAsync();
     await goToPlace("shopSlot1");
-    const before = [...shopDisplay()];
-    await press("바꾸기");
-    expect(textCount("진열 중")).toBe(1);
-    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
-    expect(textCount("진열 중")).toBe(0);
-    expect([...shopDisplay()]).toEqual(before);
-  });
-
-  it("S48: 나갔다 다시 들어와도 진열은 그대로다", async () => {
-    await renderLobby();
-    await enterShop();
-    await goToPlace("shopSlot1");
-    await press("바꾸기");
-    await press("구름 책상");
-    await goToPlace("shopExit");
-    await press("나가기");
-    await frames(1.2);
-    expect(area()).toBe("village");
-    await press("들어가기");
-    await frames(1.2);
-    expect(area()).toBe("shop");
-    expect(shopDisplay().map((id) => shopProduct(id).name)).toEqual(["구름 책상", "고양이 편지 책상", "별지기 침대", "호두 침대", "이부자리", "구름 책상"]);
+    expect(bubble()).toBe("장화 화분이야. 60룹.\n로그인하면 살 수 있어");
+    expect(screen.queryAllByRole("button", { name: "담기" })).toHaveLength(0);
   });
 });
 

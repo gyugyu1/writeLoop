@@ -605,13 +605,21 @@ describe("[spec] 079 바뀌는 동작: 방이 처음 보일 때까지 준비 표
 
 // ---------- 그대로 둘 동작 ----------
 
-describe("[spec] 079 그대로여야 할 동작: 방을 준비하는 동안에도 위아래 버튼은 보이고 누를 수 있다", () => {
+// (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") 아래 할 일 팻말은 방을 준비하는 동안 그리지 않는다(K1).
+// 위 줄·오른쪽 버튼(K2)은 그대로 보이고 누를 수 있다.
+describe("[spec] 079 그대로여야 할 동작: 방을 준비하는 동안에도 위·오른쪽 버튼은 보이고 누를 수 있다(아래 팻말은 2026-11-30부터 숨김)", () => {
   test(
-    "[그대로] K1 모델을 읽는 동안 아래 할 일 셋이 보이고, 누르면 그 메뉴로 간다(onMenu)",
+    "[바뀜 2026-11-30] K1 모델을 읽는 동안 아래 할 일 셋이 없고, 방이 보이면 나타나 누르면 그 메뉴로 간다(onMenu)",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
       await frame(3);
+      expect(indicatorShown()).toBe(true);
+      expect(MENU.map(({ label }) => ({ label, shown: buttonShown(label) }))).toEqual(MENU.map(({ label }) => ({ label, shown: false })));
+
+      await settle("loaded", FURNITURE_FILE, CHARACTER_FILE);
+      await framesUntilRoomShown();
+      expect(indicatorShown()).toBe(false);
       expect(MENU.map(({ label }) => ({ label, shown: buttonShown(label) }))).toEqual(MENU.map(({ label }) => ({ label, shown: true })));
       for (const { label } of MENU) {
         await fireEvent.press(screen.getByRole("button", { name: label }));

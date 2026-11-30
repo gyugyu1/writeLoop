@@ -911,13 +911,16 @@ describe("[spec] 082 그대로여야 할 동작", () => {
   );
 
   test(
-    "[그대로] K2 표시가 떠 있는 동안 아래 할 일 셋과 위·오른쪽 버튼 셋(연속 칩·꾸미기·옵션)이 보이고 검은 판보다 위(뒤)에 있으며 누를 수 있다(메뉴는 onMenu, 연속 칩은 onStreakPress). 3D 자리를 가리는 판은 모두 누르기를 받지 않는다",
+    "[바뀜 2026-11-30] K2 표시가 떠 있는 동안 위·오른쪽 버튼 셋(연속 칩·꾸미기·옵션)은 보이고 검은 판보다 위(뒤)에 있으며 누를 수 있고(연속 칩은 onStreakPress), 아래 할 일 셋은 없다. 3D 자리를 가리는 판은 모두 누르기를 받지 않는다. 방이 보이면 아래 할 일 셋이 나타나 누를 수 있다(onMenu)",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
       await frameAfter(SLOW_MS, 3);
       expect(indicatorShown()).toBe(true);
-      const names = [...MENU.map(({ label }) => label), ...HEADER_BUTTONS];
+      // (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") 아래 할 일 팻말은 표시가 떠 있는 동안 그리지 않는다
+      const menuLabels = MENU.map(({ label }) => label);
+      expect(menuLabels.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(menuLabels.map((name) => ({ name, shown: false })));
+      const names = HEADER_BUTTONS;
       expect(names.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(names.map((name) => ({ name, shown: true })));
 
       const order = inOrder();
@@ -927,12 +930,16 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       expect(buttons).toEqual(names.map((name) => ({ name, above: true })));
       expect(panels.map((panel) => ignoresTouches(panel))).toEqual(panels.map(() => true));
 
+      await fireEvent.press(screen.getByRole("button", { name: STREAK }));
+      expect(onStreakPress).toHaveBeenCalledTimes(1);
+
+      await settle("loaded", FURNITURE_FILE, CHARACTER_FILE);
+      expect(await framesUntilShown(FAST_MS, 60)).not.toBeNull();
+      expect(menuLabels.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(menuLabels.map((name) => ({ name, shown: true })));
       for (const { label } of MENU) {
         await fireEvent.press(screen.getByRole("button", { name: label }));
       }
       expect(onMenu.mock.calls.map(([id]) => id)).toEqual(MENU.map(({ id }) => id));
-      await fireEvent.press(screen.getByRole("button", { name: STREAK }));
-      expect(onStreakPress).toHaveBeenCalledTimes(1);
     },
     SLOW_TEST_MS
   );

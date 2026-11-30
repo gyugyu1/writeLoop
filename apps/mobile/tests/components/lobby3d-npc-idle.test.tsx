@@ -1,0 +1,447 @@
+// 메인 세션 테스트(NPC 인사·Idle, 2026-11-30): 버들·여울의 한 번 하는 동작(인사 Greet·딴짓 Fidget) 전환과 시선,
+// 가게 그리기가 인사 신호(npcCue)를 따르는지. 지금 모델에는 Fidget이 없어 가짜 클립을 붙여 본다.
+import { act, render } from "@testing-library/react-native";
+import { readFileSync } from "fs";
+import { join } from "path";
+import * as THREE from "three";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+const mockGltf: Record<string, GLTF | null> = {};
+const mockFrames = new Set<(state: unknown, delta: number) => void>();
+const mockOutlineGeometries: (THREE.BufferGeometry | undefined)[] = [];
+
+jest.mock("three", () => {
+  const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
+  const nodePath = (process as unknown as { getBuiltinModule: (id: string) => typeof import("path") }).getBuiltinModule("path");
+  const file = nodePath.join(nodePath.dirname(require.resolve("three")), "three.module.js");
+  return nodeModule.createRequire(file)(file);
+});
+jest.mock("three/examples/jsm/loaders/GLTFLoader.js", () => {
+  const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
+  const nodePath = (process as unknown as { getBuiltinModule: (id: string) => typeof import("path") }).getBuiltinModule("path");
+  const file = nodePath.join(nodePath.dirname(require.resolve("three")), "..", "examples", "jsm", "loaders", "GLTFLoader.js");
+  return nodeModule.createRequire(file)(file);
+});
+jest.mock("three/examples/jsm/utils/SkeletonUtils.js", () => {
+  const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
+  const nodePath = (process as unknown as { getBuiltinModule: (id: string) => typeof import("path") }).getBuiltinModule("path");
+  const file = nodePath.join(nodePath.dirname(require.resolve("three")), "..", "examples", "jsm", "utils", "SkeletonUtils.js");
+  return nodeModule.createRequire(file)(file);
+});
+jest.mock("@react-three/fiber/native", () => ({
+  useFrame: (callback: (state: unknown, delta: number) => void) => {
+    const React = jest.requireActual<typeof import("react")>("react");
+    const ref = React.useRef(callback);
+    ref.current = callback;
+    React.useEffect(() => {
+      const tick = (state: unknown, delta: number) => ref.current(state, delta);
+      mockFrames.add(tick);
+      return () => {
+        mockFrames.delete(tick);
+      };
+    }, []);
+  },
+  useLoader: Object.assign((_loader: unknown, url: string) => mockGltf[url] ?? null, { clear: () => {} }),
+  useThree: () => ({ scene: {}, gl: {} })
+}));
+jest.mock("../../assets/models/shop/furniture-shop-interior.glb", () => "interior.glb");
+jest.mock("../../assets/models/shop/beodeul.glb", () => "beodeul.glb");
+jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-1f.glb", () => "f1.glb");
+jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-2f.glb", () => "f2.glb");
+jest.mock("../../assets/models/clothing-shop/clothing-display-samples.glb", () => "samples.glb");
+jest.mock("../../assets/models/clothing-shop/yeoul.glb", () => "yeoul.glb");
+jest.mock("@/components/lobby3d/lobby3d-character", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const three = require("three") as typeof import("three");
+  return {
+    OUTLINE_THICKNESS: 0.012,
+    characterOutlineMaterial: (_uniforms: unknown, geometry?: THREE.BufferGeometry) => {
+      mockOutlineGeometries.push(geometry);
+      return new three.MeshBasicMaterial({ side: three.BackSide });
+    }
+  };
+});
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { GLTFLoader } = require("three/examples/jsm/loaders/GLTFLoader.js") as typeof import("three/examples/jsm/loaders/GLTFLoader.js");
+const { clone: cloneSkinned } = require("three/examples/jsm/utils/SkeletonUtils.js") as typeof import("three/examples/jsm/utils/SkeletonUtils.js");
+const { ClothingFloorModel } = require("@/components/lobby3d/lobby3d-clothing-shop") as typeof import("@/components/lobby3d/lobby3d-clothing-shop");
+const { buildShop } = require("@/components/lobby3d/lobby3d-shop") as typeof import("@/components/lobby3d/lobby3d-shop");
+const { NPC_MOTION, buildNpc, followNpcCue } = require("@/components/lobby3d/lobby3d-npc") as typeof import("@/components/lobby3d/lobby3d-npc");
+const engine = require("@/lib/lobby3d/engine") as typeof import("@/lib/lobby3d/engine");
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const MOBILE = join(__dirname, "../..");
+const DEG = Math.PI / 180;
+const FRAME_S = 1 / 30;
+
+/** GLB의 JSON 조각에서 그림 참조를 빼고 다시 GLB로 묶는다(테스트에는 그림 해석기가 없다). */
+function withoutImages(data: Buffer): ArrayBuffer {
+  const jsonLength = data.readUInt32LE(12);
+  const json = JSON.parse(data.toString("utf8", 20, 20 + jsonLength)) as {
+    images?: unknown;
+    textures?: unknown;
+    samplers?: unknown;
+    materials?: { pbrMetallicRoughness?: Record<string, unknown>; normalTexture?: unknown; emissiveTexture?: unknown; occlusionTexture?: unknown }[];
+  };
+  delete json.images;
+  delete json.textures;
+  delete json.samplers;
+  for (const m of json.materials ?? []) {
+    if (m.pbrMetallicRoughness) {
+      delete m.pbrMetallicRoughness.baseColorTexture;
+      delete m.pbrMetallicRoughness.metallicRoughnessTexture;
+    }
+    delete m.normalTexture;
+    delete m.emissiveTexture;
+    delete m.occlusionTexture;
+  }
+  let text = Buffer.from(JSON.stringify(json), "utf8");
+  const pad = (4 - (text.length % 4)) % 4;
+  text = Buffer.concat([text, Buffer.alloc(pad, 0x20)]);
+  const bin = data.subarray(20 + jsonLength);
+  const header = Buffer.alloc(20);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(20 + text.length + bin.length, 8);
+  header.writeUInt32LE(text.length, 12);
+  header.writeUInt32LE(0x4e4f534a, 16);
+  const out = Buffer.concat([header, text, bin]);
+  return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) as ArrayBuffer;
+}
+
+const load = (file: string): Promise<GLTF> => new GLTFLoader().parseAsync(withoutImages(readFileSync(join(MOBILE, "assets/models", file))), "");
+
+let f1: GLTF;
+let f2: GLTF;
+let yeoul: GLTF;
+let beodeul: GLTF;
+let interior: GLTF;
+beforeAll(async () => {
+  [f1, f2, yeoul, beodeul, interior] = await Promise.all([
+    load("clothing-shop/clothing-shop-interior-1f.glb"),
+    load("clothing-shop/clothing-shop-interior-2f.glb"),
+    load("clothing-shop/yeoul.glb"),
+    load("shop/beodeul.glb"),
+    load("shop/furniture-shop-interior.glb")
+  ]);
+  mockGltf["f1.glb"] = f1;
+  mockGltf["f2.glb"] = f2;
+  mockGltf["yeoul.glb"] = yeoul;
+  mockGltf["samples.glb"] = await load("clothing-shop/clothing-display-samples.glb");
+}, 60000);
+
+afterEach(() => {
+  engine.applyArea("room");
+  mockFrames.clear();
+  jest.restoreAllMocks();
+});
+
+const kit = () => ({ gradient: new THREE.Texture(), toonMaterials: [] as THREE.MeshToonMaterial[] });
+
+function bonesOf(root: THREE.Object3D): Map<string, THREE.Bone> {
+  const out = new Map<string, THREE.Bone>();
+  root.traverse((o) => {
+    if ((o as THREE.Bone).isBone) out.set(o.name, o as THREE.Bone);
+  });
+  return out;
+}
+
+/** 모델 원본에 Idle만 시각 t로 적용한 기준 자세. */
+function referenceIdle(gltf: GLTF, t: number): THREE.Object3D {
+  const model = cloneSkinned(gltf.scene);
+  const mixer = new THREE.AnimationMixer(model);
+  mixer.clipAction(gltf.animations.find((a) => a.name === "Idle")!).play();
+  mixer.setTime(t);
+  model.updateMatrixWorld(true);
+  return model;
+}
+
+/** 뼈 자세가 다른 뼈 이름(skip은 빼고 본다). */
+function differentBones(a: THREE.Object3D, b: THREE.Object3D, skip: string[] = []): string[] {
+  const bb = bonesOf(b);
+  const out: string[] = [];
+  for (const [name, bone] of bonesOf(a)) {
+    if (skip.includes(name)) continue;
+    const other = bb.get(name)!;
+    if (bone.position.distanceTo(other.position) > 1e-4 || 1 - Math.abs(bone.quaternion.dot(other.quaternion)) > 1e-9) out.push(name);
+  }
+  return out;
+}
+
+/** 모델 뿌리 기준 머리 회전. */
+function headInModel(model: THREE.Object3D): THREE.Quaternion {
+  model.updateMatrixWorld(true);
+  const head = bonesOf(model).get("head")!;
+  const rootQ = model.getWorldQuaternion(new THREE.Quaternion());
+  return rootQ.invert().multiply(head.getWorldQuaternion(new THREE.Quaternion()));
+}
+
+/** Idle 기준 자세에서 몸 기준으로 머리를 얼마나 돌렸는지(좌우 yaw: +X 쪽 양수, 위아래 pitch: 위 양수, 도). */
+function headTurn(model: THREE.Object3D, reference: THREE.Object3D): { yaw: number; pitch: number } {
+  const turn = headInModel(model).multiply(headInModel(reference).invert());
+  const e = new THREE.Euler().setFromQuaternion(turn, "YXZ");
+  return { yaw: e.y / DEG, pitch: -e.x / DEG };
+}
+
+/** NPC 머리 자리에서 몸 기준 (좌우 각, 위아래 각, 바닥 거리)로 떨어진 세계 좌표. */
+function pointFromHead(group: THREE.Object3D, model: THREE.Object3D, yawDeg: number, pitchDeg: number, distance: number): THREE.Vector3 {
+  group.updateMatrixWorld(true);
+  const head = bonesOf(model).get("head")!.getWorldPosition(new THREE.Vector3());
+  const body = group.getWorldQuaternion(new THREE.Quaternion());
+  const local = new THREE.Vector3(Math.sin(yawDeg * DEG) * distance, Math.tan(pitchDeg * DEG) * distance, Math.cos(yawDeg * DEG) * distance);
+  return head.add(local.applyQuaternion(body));
+}
+
+
+type Npc = ReturnType<typeof buildNpc>;
+
+const clipOf = (gltf: GLTF, name: string) => gltf.animations.find((a) => a.name === name)!;
+
+/** 모델에 가짜 Fidget(왼팔을 들었다 내림, duration초)을 붙인 사본. */
+function withFidget(gltf: GLTF, duration = 2): { gltf: GLTF; clip: THREE.AnimationClip } {
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 40 * DEG);
+  const track = new THREE.QuaternionKeyframeTrack("arm_l.quaternion", [0, duration / 2, duration], [0, 0, 0, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1]);
+  const clip = new THREE.AnimationClip("Fidget", duration, [track]);
+  return { gltf: { ...gltf, animations: [...gltf.animations, clip] } as GLTF, clip };
+}
+
+/** 그 클립 동작의 지금 무게(믹서에 없거나 멈췄으면 0). */
+function weight(npc: Npc, clip: THREE.AnimationClip): number {
+  const action = npc.mixer.existingAction(clip);
+  return action && action.isScheduled() ? action.getEffectiveWeight() : 0;
+}
+
+const make = (gltf: GLTF, random: () => number = () => 0.5) => buildNpc(gltf, kit(), { name: "npc", scale: 1, heading: 0, random });
+
+const STEP = 0.025;
+/** seconds초 동안 STEP마다 갱신한다(바라볼 곳은 그때마다 정한다). 매 프레임 뒤 check를 부른다. */
+function step(npc: Npc, seconds: number, lookAt: () => THREE.Vector3 | null = () => null, check?: () => void) {
+  for (let i = 0; i < Math.round(seconds / STEP); i += 1) {
+    npc.update(STEP, lookAt());
+    check?.();
+  }
+}
+
+describe("한 번 하는 동작 수치", () => {
+  it("인사는 0.25초에 섞어 들어가고 0.3초에 돌아가며, 딴짓 간격은 8~15초, 나갈 때 기다림은 0.6초다", () => {
+    expect(NPC_MOTION.greetIn).toBe(0.25);
+    expect(NPC_MOTION.greetOut).toBe(0.3);
+    expect(NPC_MOTION.fidgetMinGap).toBe(8);
+    expect(NPC_MOTION.fidgetMaxGap).toBe(15);
+    expect(engine.NPC_FAREWELL_MS).toBe(600);
+  });
+});
+
+describe("인사(Greet)", () => {
+  it.each([
+    { who: "버들", gltf: () => beodeul },
+    { who: "여울", gltf: () => yeoul }
+  ])("$who: 한 번 하면 Idle에서 섞어 들어가 끝까지 하고, 끝 0.3초에 Idle로 섞어 돌아간 뒤 Idle만 남는다", ({ gltf }) => {
+    const g = gltf();
+    const greet = clipOf(g, "Greet");
+    const idle = clipOf(g, "Idle");
+    const npc = make(g);
+    expect(npc.motion()).toBe("idle");
+    // 하지 않은 동작은 믹서에 붙이지 않는다
+    expect(npc.mixer.existingAction(greet)).toBeNull();
+    expect(npc.greet()).toBe(true);
+    expect(npc.motion()).toBe("greet");
+    step(npc, 0.125);
+    expect(weight(npc, greet)).toBeCloseTo(0.5, 2);
+    expect(weight(npc, idle)).toBeCloseTo(0.5, 2);
+    step(npc, 0.875);
+    expect(weight(npc, greet)).toBeCloseTo(1, 6);
+    expect(weight(npc, idle)).toBeCloseTo(0, 6);
+    // 손을 흔드는 자세(Idle과 다르다)
+    expect(differentBones(npc.model, referenceIdle(g, Math.round(1 / STEP) * STEP)).length).toBeGreaterThan(0);
+    // 인사 중에 다시 불러도 처음부터 하지 않는다
+    expect(npc.greet()).toBe(false);
+    step(npc, greet.duration - 1 - 0.15);
+    expect(weight(npc, greet)).toBeCloseTo(0.5, 1);
+    expect(weight(npc, greet) + weight(npc, idle)).toBeCloseTo(1, 6);
+    step(npc, 0.2);
+    expect(npc.motion()).toBe("idle");
+    expect(weight(npc, greet)).toBe(0);
+    expect(weight(npc, idle)).toBe(1);
+    // 끝나면 다시 할 수 있다
+    expect(npc.greet()).toBe(true);
+  });
+
+  it("인사하는 동안에도 머리는 라룹이를 따라가고, 다른 뼈는 시선 없이 인사한 것과 같다. 끝나고 정면으로 돌아오면 Idle 그대로다", () => {
+    const looking = make(beodeul);
+    const plain = make(beodeul);
+    looking.greet();
+    plain.greet();
+    const target = () => pointFromHead(looking.group, looking.model, 30, 0, 3);
+    for (let i = 0; i < Math.round(1.5 / STEP); i += 1) {
+      looking.update(STEP, target());
+      plain.update(STEP, null);
+    }
+    expect(differentBones(looking.model, plain.model, ["head"])).toEqual([]);
+    expect(headTurn(looking.model, plain.model).yaw).toBeCloseTo(30, 0);
+    // 인사가 끝나고 라룹이가 없으면 정면으로 돌아와, 돌림이 쌓이지 않고 Idle 그대로가 된다
+    step(looking, 1.5, target);
+    step(looking, 9);
+    const t = Math.round(1.5 / STEP) * STEP * 2 + Math.round(9 / STEP) * STEP;
+    expect(looking.motion()).toBe("idle");
+    expect(differentBones(looking.model, referenceIdle(beodeul, t))).toEqual([]);
+  });
+});
+
+describe("딴짓(Fidget)", () => {
+  it("Idle로 서 있는 시간이 무작위 간격(8~15초)만큼 지나면 한 번 하고 Idle로 돌아간다", () => {
+    const { gltf, clip } = withFidget(beodeul);
+    const idle = clipOf(gltf, "Idle");
+    const rolls = [0, 1];
+    const npc = make(gltf, () => rolls.shift() ?? 0.5);
+    step(npc, 7.9);
+    expect(npc.motion()).toBe("idle");
+    expect(npc.mixer.existingAction(clip)).toBeNull();
+    step(npc, 0.15);
+    expect(npc.motion()).toBe("fidget");
+    step(npc, 0.5);
+    expect(weight(npc, clip)).toBeCloseTo(1, 6);
+    expect(weight(npc, idle)).toBeCloseTo(0, 6);
+    step(npc, 1.5);
+    expect(npc.motion()).toBe("idle");
+    expect(weight(npc, clip)).toBe(0);
+    expect(weight(npc, idle)).toBe(1);
+    // 다음 간격은 새로 뽑은 값(1 → 15초)
+    step(npc, 14.8);
+    expect(npc.motion()).toBe("idle");
+    step(npc, 0.3);
+    expect(npc.motion()).toBe("fidget");
+  });
+
+  it("딴짓 중에 인사하면 인사가 이긴다: 딴짓을 0.25초에 섞어 내리고(무게 합은 늘 1) 인사가 끝나면 간격을 처음부터 다시 잰다", () => {
+    const { gltf, clip } = withFidget(beodeul);
+    const greet = clipOf(gltf, "Greet");
+    const idle = clipOf(gltf, "Idle");
+    const npc = make(gltf, () => 0);
+    step(npc, 9);
+    expect(npc.motion()).toBe("fidget");
+    expect(weight(npc, clip)).toBeCloseTo(1, 6);
+    expect(npc.greet()).toBe(true);
+    expect(npc.motion()).toBe("greet");
+    let last = 1;
+    step(npc, NPC_MOTION.greetIn - STEP, undefined, () => {
+      const f = weight(npc, clip);
+      expect(f).toBeLessThanOrEqual(last + 1e-9);
+      last = f;
+      expect(weight(npc, greet) + f + weight(npc, idle)).toBeCloseTo(1, 6);
+    });
+    step(npc, 0.05);
+    expect(weight(npc, clip)).toBe(0);
+    expect(npc.mixer.existingAction(clip)!.isScheduled()).toBe(false);
+    // 인사가 끝나는 프레임까지
+    let guard = 0;
+    while (npc.motion() === "greet" && guard < 200) {
+      step(npc, STEP);
+      guard += 1;
+    }
+    expect(npc.motion()).toBe("idle");
+    expect(guard * STEP).toBeCloseTo(greet.duration - NPC_MOTION.greetIn - 0.025, 1);
+    // 인사가 끝난 뒤부터 다시 8초
+    step(npc, 7.9);
+    expect(npc.motion()).toBe("idle");
+    step(npc, 0.15);
+    expect(npc.motion()).toBe("fidget");
+  });
+
+  it("인사 중에는 딴짓을 시작하지 않는다", () => {
+    const { gltf } = withFidget(beodeul);
+    const npc = make(gltf, () => 0);
+    step(npc, 7);
+    npc.greet();
+    step(npc, 2, undefined, () => expect(npc.motion()).toBe("greet"));
+  });
+});
+
+describe("클립이 없거나 동작 줄이기", () => {
+  it("Greet·Fidget이 없으면 조용히 건너뛰고 Idle만 한다(Idle도 없으면 그대로 선다)", () => {
+    const onlyIdle = make({ ...beodeul, animations: [clipOf(beodeul, "Idle")] } as GLTF);
+    expect(onlyIdle.greet()).toBe(false);
+    step(onlyIdle, 30);
+    expect(onlyIdle.motion()).toBe("idle");
+    expect(differentBones(onlyIdle.model, referenceIdle(beodeul, Math.round(30 / STEP) * STEP))).toEqual([]);
+    const none = make({ ...beodeul, animations: [] } as GLTF);
+    expect(none.greet()).toBe(false);
+    expect(() => step(none, 1)).not.toThrow();
+    expect(none.motion()).toBe("idle");
+  });
+
+  it("동작 줄이기면 인사를 받지 않고 딴짓을 시작하지 않는다. 끄면 다시 딴짓한다", () => {
+    const { gltf, clip } = withFidget(beodeul);
+    const npc = make(gltf, () => 0);
+    npc.reduceMotion = true;
+    expect(npc.greet()).toBe(false);
+    step(npc, 30);
+    expect(npc.motion()).toBe("idle");
+    expect(npc.mixer.existingAction(clip)).toBeNull();
+    npc.reduceMotion = false;
+    step(npc, 8.1);
+    expect(npc.motion()).toBe("fidget");
+  });
+});
+
+describe("인사 신호(followNpcCue)와 가게 그리기", () => {
+  it("요청 수가 늘면 한 번 인사하고, 같은 수면 다시 하지 않는다. 동작 줄이기를 옮긴다", () => {
+    const npc = make(beodeul);
+    const cue = { npcGreets: 4, reduceMotion: false };
+    expect(followNpcCue(npc, cue, 4)).toBe(4);
+    expect(npc.motion()).toBe("idle");
+    cue.npcGreets = 5;
+    expect(followNpcCue(npc, cue, 4)).toBe(5);
+    expect(npc.motion()).toBe("greet");
+    step(npc, 0.5);
+    const greet = clipOf(beodeul, "Greet");
+    const before = npc.mixer.existingAction(greet)!.time;
+    expect(followNpcCue(npc, cue, 5)).toBe(5);
+    expect(npc.mixer.existingAction(greet)!.time).toBe(before);
+    cue.reduceMotion = true;
+    followNpcCue(npc, cue, 5);
+    expect(npc.reduceMotion).toBe(true);
+    // NPC가 없는 층(2층)이나 신호가 없으면
+    expect(followNpcCue(null, cue, 2)).toBe(5);
+    expect(followNpcCue(npc, undefined, 2)).toBe(2);
+  });
+
+  it("가구점은 버들 NPC를 내보이고, 갱신하면 인사가 진행된다", () => {
+    const shop = buildShop(interior, beodeul, [], kit());
+    expect(shop.keeper.group).toBe(shop.shopkeeper);
+    expect(shop.keeper.greet()).toBe(true);
+    for (let i = 0; i < 40; i += 1) shop.updateShopkeeper(STEP, null);
+    expect(weight(shop.keeper, clipOf(beodeul, "Greet"))).toBeCloseTo(1, 6);
+  });
+
+  it("옷집 1층 그리기는 붙을 때의 요청 수는 넘기고, 그 뒤 늘면 여울이 인사한다. 동작 줄이기면 하지 않는다", async () => {
+    const builtRef = { current: null as import("@/components/lobby3d/lobby3d-clothing-shop").BuiltClothingFloor | null };
+    const daylight = { ambience: { ambientColor: 0xffffff, ambientIntensity: 1, sunColor: 0xffffff, sunIntensity: 1 } } as never;
+    const cue = { npcGreets: 3, reduceMotion: false };
+    const view = await render(
+      <ClothingFloorModel floor={1} daylight={daylight} pickTargets={{ current: [] }} selected={null} builtRef={builtRef} kit={kit()} outline={1} npcCue={cue} />
+    );
+    const staff = builtRef.current!.staff!;
+    const frames = async (n: number) => {
+      await act(async () => {
+        for (let i = 0; i < n; i += 1) for (const frame of mockFrames) frame({}, FRAME_S);
+      });
+    };
+    await frames(5);
+    expect(staff.motion()).toBe("idle");
+    cue.npcGreets = 4;
+    await frames(1);
+    expect(staff.motion()).toBe("greet");
+    await frames(90);
+    expect(staff.motion()).toBe("idle");
+    cue.reduceMotion = true;
+    cue.npcGreets = 5;
+    await frames(1);
+    expect(staff.reduceMotion).toBe(true);
+    expect(staff.motion()).toBe("idle");
+    await act(async () => {
+      view.unmount();
+    });
+  });
+});

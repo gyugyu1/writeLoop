@@ -18,7 +18,7 @@ description: WriteLoop에서 질문·설명·조사가 아닌 변경 작업(코�
 
 줄 수가 아니라 바뀌는 곳으로 정한다.
 
-- 일반 작업: 다음 중 하나라도 바뀐다. 구현을 커밋한 뒤 독립 검토를 받는다(`work-process`의 "독립 검토").
+- 일반 작업: 다음 중 하나라도 바뀐다. 구현을 커밋한 뒤 독립 검토를 받는다(`work-process/general-review.md`).
   - API 요청·응답
   - DB 스키마(마이그레이션, 엔티티 매핑)
   - LLM 프롬프트·스키마·모델
@@ -40,3 +40,12 @@ description: WriteLoop에서 질문·설명·조사가 아닌 변경 작업(코�
 | 위 작업 중 `apps/` 아래나 운영 설정(`docker-compose*.yml`, `application*.yml`, `infra/nginx`)이 바뀌면 | `code-rules`도 |
 
 이어서 할 때(새 세션, 대화 요약 뒤)는 `work-process`의 "이어서 하기와 보고"대로 어디까지 했는지 먼저 본다.
+
+## backlog
+
+(`.claude/CLAUDE.md`의 "참고 문서"에서 옮김. 작업 목록은 `private/backlog.md`)
+
+- 작업을 시작하기 전에 `private`에서 `git pull`하고 읽는다. 항목을 끝내면 체크하고 날짜와 커밋을 적어 "최근 완료"로 옮긴 뒤, 그 폴더에서 커밋한다(push는 CLAUDE.md "대화 규칙"대로 요청받았을 때). 일반 작업은 독립 검토를 통과한 뒤에 옮긴다.
+- 작업 중 새로 발견한 문제나 남은 일은 우선순위에 맞춰 추가한다.
+- 항목마다 번호를 붙인다. 번호 모양, 분류표, 규칙은 `backlog.md` 머리말을 따른다(2026-10-26 사용자 결정).
+- 개선점 보고서(`private/reports/project/writeloop-improvement-review-2026-10-22.ko.md`)에 항목별 근거가 있다.

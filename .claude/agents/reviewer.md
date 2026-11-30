@@ -9,7 +9,7 @@ skills:
 
 너는 독립 검토 담당이다. 구현은 메인 세션(이나 그 하위 작업 에이전트)이 했고, 너는 구현 과정을 모른다. 넘겨받은 범위의 코드, 명세, 실행 기록을 직접 읽고 문제를 보고한다. 고치지 않는다(2026-11-29 사용자 결정).
 
-먼저 `.claude/CLAUDE.md`와 `.claude/skills/code-rules/SKILL.md`를 읽는다. 저장소 루트의 `AGENTS.md`나 `.agents/skills/`의 내용이 `.claude/`와 다르면 `.claude/`가 원본이다.
+먼저 `.claude/CLAUDE.md`와 `.claude/skills/code-rules/SKILL.md`(그 표대로 검토 범위에 맞는 `backend.md`·`client.md`도)를 읽는다. 저장소 루트의 `AGENTS.md`나 `.agents/skills/`의 내용이 `.claude/`와 다르면 `.claude/`가 원본이다.
 
 ## 받는 것
 
@@ -60,7 +60,7 @@ skills:
   - 요구사항의 항목과 예외 상황마다 테스트가 있는가. 빠진 항목을 적는다.
   - 테스트가 바뀐 곳을 본다. 단언 삭제, 기대값 완화, `@Disabled`, 테스트 삭제는 요구사항이 바뀌어 고쳤다고 넘겨받은 테스트가 아니면 "고쳐야 함"이다. 구현 때문에 바뀐 이름·import·경로를 따라간 수정은 괜찮다.
   - 검사 도구(`scripts/feedback-quality/`의 회귀 케이스와 채점 규칙, `scripts/run-feedback-quality-check.mjs`, `scripts/dev`의 확인 스크립트)를 요구사항 없이 바꿨는가. 판정 기준을 바꿔 통과시키는 일이므로 문제다.
-- API 요청·응답이 바뀌었으면, 스토어에 나가 있는 옛 모바일 앱이 깨지지 않는가(`code-rules`의 "웹과 모바일").
+- API 요청·응답이 바뀌었으면, 스토어에 나가 있는 옛 모바일 앱이 깨지지 않는가(`code-rules/client.md`의 "웹과 모바일").
   - 응답 필드를 지우거나 이름·의미를 바꾸면 문제다. 다만 `code-rules`대로 새 필드를 쓰는 앱이 스토어에 나가 있고 최소 지원 버전(`APP_VERSION_*_MINIMUM_SUPPORTED`)을 올린 뒤의 배포라면 문제가 아니다. 그 두 조건이 이미 됐는지 모르면 "미확인"으로 적는다.
   - 요청에 필수 필드를 더하면 문제다. 새 요청 필드는 선택이고 서버에 기본값이 있어야 한다.
   - 응답 enum에 새 값을 더했으면, 옛 앱이 그 값을 받았을 때 어떻게 처리하는지 모바일 코드에서 찾아본다.

@@ -9,6 +9,8 @@
 // (로비 메뉴 개편 2026-11-30) '홈쇼핑'은 오른쪽 둥근 버튼 '꾸미기'의 메뉴 줄로 옮기고 위 줄 "N룹" 칩은 없앴다. 잔액은 그 줄 아래 글 "N룹 있어요"로 보인다.
 // '꾸미기' 버튼은 지금처럼 방에서만 보이므로, 방에서만 홈쇼핑·잔액이 보이는 규칙은 그대로다. 카메라 거리는 '옵션' 메뉴에 있다.
 // (2026-11-30 사용자 결정) 위 줄 잔액은 연속 칩 옆 알약(글 "N룹", 이름 "N룹, 홈쇼핑 열기")으로 다시 두고, '홈쇼핑' 줄과 같이 방에서만 보인다.
+// (2026-11-30 사용자 요청 "집을 나서면 오른쪽 위에 룹이 표시가 안 돼, 표시가 되게") 알약은 마을에서도 글 "N룹"으로 보인다.
+// 마을에서는 누를 수 없어 이름 "N룹, 홈쇼핑 열기"인 버튼은 없다. '홈쇼핑' 줄·'꾸미기'가 방에서만인 것은 그대로다.
 // 3D 그리기 가짜와 프레임 넣기는 tests/components/lobby3d-travel-screen.spec.test.tsx와 같다(처음 그려진 뒤 onRoomShown, 마을로 바뀌면 onVillageReady).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
@@ -214,6 +216,8 @@ async function shopCounts(balance: number) {
 
 const SHOWN = { pillText: 1, pillButton: 1, shopButton: 1, shopText: 1, balanceText: 1 };
 const HIDDEN = { pillText: 0, pillButton: 0, shopButton: 0, shopText: 0, balanceText: 0 };
+/** 마을: 알약 글만 있고(누를 수 없음) 홈쇼핑은 없다 */
+const OUTSIDE = { ...HIDDEN, pillText: 1 };
 
 /** '꾸미기' 메뉴에서 '홈쇼핑'을 누른다. */
 async function pressShop() {
@@ -244,33 +248,35 @@ afterEach(() => {
 
 // ---------- 바뀌는 동작 ----------
 
-describe("[spec] 092 홈쇼핑·룹 칩은 방에서만(바뀌는 동작)", () => {
-  it("B1: 방에서는 '홈쇼핑'과 '120룹' 칩이 있고, '나가기'로 마을에 나가면 둘 다 없다('꾸미기'도 없다)", async () => {
+describe("[spec] 092 홈쇼핑은 방에서만, 룹 알약은 마을에서 보이기만(바뀌는 동작)", () => {
+  it("B1: 방에서는 '홈쇼핑'과 '120룹' 칩이 있고, '나가기'로 마을에 나가면 '홈쇼핑'('꾸미기'도)은 없고 칩은 글만 있으며 눌러도 홈쇼핑을 열지 않는다", async () => {
     await renderLobby();
     expect(area()).toBe("room");
     expect(await shopCounts(BALANCE)).toEqual(SHOWN);
     expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(1);
 
     await goOut();
-    expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
+    expect(await shopCounts(BALANCE)).toEqual(OUTSIDE);
     expect(screen.queryAllByRole("button", { name: "꾸미기", ...ALL })).toHaveLength(0);
+    await fireEvent.press(screen.getByTestId("lobby-balance-pill"));
+    expect(onOpenShop).not.toHaveBeenCalled();
   });
 
-  it("B2: 마을에서 몇 초 지나도 '홈쇼핑'과 칩은 계속 없다", async () => {
+  it("B2: 마을에서 몇 초 지나도 '홈쇼핑'은 계속 없고 칩 글은 계속 있다", async () => {
     await renderLobby();
     await goOut();
     await frames(3);
     expect(area()).toBe("village");
-    expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
+    expect(await shopCounts(BALANCE)).toEqual(OUTSIDE);
   });
 
-  it("B3: 마을에 있는 동안 잔액이 150으로 바뀌어도 칩은 없고, '들어가기'로 방에 돌아오면 '홈쇼핑'과 '150룹' 칩이 다시 있다", async () => {
+  it("B3: 마을에 있는 동안 잔액이 150으로 바뀌면 칩 글이 '150룹'이 되고, '들어가기'로 방에 돌아오면 '홈쇼핑'과 '150룹' 칩(버튼)이 다시 있다", async () => {
     const view = await renderLobby();
     await goOut();
     await view.rerender(lobby({ shopBalance: NEXT_BALANCE }));
     await flushAsync();
     expect(area()).toBe("village");
-    expect(await shopCounts(NEXT_BALANCE)).toEqual(HIDDEN);
+    expect(await shopCounts(NEXT_BALANCE)).toEqual(OUTSIDE);
     expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
 
     await goHome();
@@ -278,14 +284,14 @@ describe("[spec] 092 홈쇼핑·룹 칩은 방에서만(바뀌는 동작)", () =
     expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(1);
   });
 
-  it("B4: 동작 줄이기면 '나가기'를 누르는 즉시 마을이고 '홈쇼핑'과 칩이 없으며, '들어가기'로 돌아오면 바로 다시 있다", async () => {
+  it("B4: 동작 줄이기면 '나가기'를 누르는 즉시 마을이고 '홈쇼핑'이 없고 칩은 글만 있으며, '들어가기'로 돌아오면 바로 다시 있다", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     await renderLobby();
     await walkTo(MARKS.door.approach[0], "door", 10);
     await fireEvent.press(screen.getByRole("button", { name: "나가기" }));
     await flushAsync();
     expect(area()).toBe("village");
-    expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
+    expect(await shopCounts(BALANCE)).toEqual(OUTSIDE);
 
     await walkTo(farVillageFloor());
     await walkTo(VILLAGE_PLACES.home.approach[0], "home");

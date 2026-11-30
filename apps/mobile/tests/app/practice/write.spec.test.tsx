@@ -1871,6 +1871,63 @@ describe("[spec] 임시저장", () => {
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });
 
+  // 계정 전환(2026-11-30 다섯째 회차): 작업을 시작할 때의 로그인 세대를 초안 정리까지 넘기고, 세대가 바뀌면 정리는
+  // '취소됨'을 돌려주며 부른 쪽도 뒤의 저장·삭제·화면 이동을 하지 않는다
+  it("[spec] 빈 답 자동저장이 초안을 지우는 사이 로그인 계정이 바뀌면 이전 세션의 이어 쓰기 상태를 저장하지 않는다", async () => {
+    let finishDelete!: () => void;
+    jest.mocked(deleteWritingDraft).mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishDelete = resolve;
+      })
+    );
+    savePracticeFeedbackState(savedState());
+    setParams(rewriteParams());
+    await renderLoaded();
+
+    await typeAnswer("");
+    await advance(900);
+    expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
+
+    advanceAuthGeneration();
+    await act(async () => {
+      finishDelete();
+    });
+    await flushAsync();
+
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
+    expect(saveIncompleteLoop).not.toHaveBeenCalled();
+    expect(clearIncompleteLoopForPrompt).not.toHaveBeenCalled();
+  });
+
+  it("[spec] 작문 취소가 진행 중인 저장을 기다리는 사이 로그인 계정이 바뀌면 초안을 지우지 않고 화면도 옮기지 않는다", async () => {
+    let finishSave!: (value: WritingDraft) => void;
+    jest.mocked(saveWritingDraft).mockReturnValueOnce(
+      new Promise<WritingDraft>((resolve) => {
+        finishSave = resolve;
+      })
+    );
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await advance(900);
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
+    await act(async () => {
+      lastAlert()[2]![1].onPress!();
+    });
+    // 취소가 진행 중인 저장을 기다리는 사이 다른 계정이 로그인한다
+    advanceAuthGeneration();
+    await act(async () => {
+      finishSave(writingDraft({ updatedAt: DRAFT_SAVED_AT_2 }));
+    });
+    await flushAsync();
+
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalledWith("prompt-1", "ANSWER");
+    expect(clearIncompleteLoopForPrompt).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it("[spec] 로그인 사용자가 화면을 떠나면 서버에 바로 저장한다", async () => {
     await renderLoaded();
     await typeAnswer("I drink coffee.");

@@ -693,6 +693,16 @@ async function getStoredTokenSession(): Promise<TokenSession | null> {
   return tokenSessionCache;
 }
 
+// 기기 저장소의 토큰 저장·삭제를 한 줄로 차례로 한다. 앞 세대의 삭제(로그아웃·만료)가 다음 로그인의 저장보다 늦게 끝나
+// 새 계정의 토큰을 지우는 일을 막는다(2026-11-30). 메모리의 토큰(tokenSessionCache)은 부른 때 바로 바꾼다.
+let tokenStoreQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueTokenStore(task: () => Promise<unknown>) {
+  const run = tokenStoreQueue.then(task, task);
+  tokenStoreQueue = run.catch(() => undefined);
+  return run;
+}
+
 async function writeTokenSession(payload: TokenAuthResponse): Promise<TokenSession> {
   const nextSession = {
     accessToken: payload.accessToken,
@@ -700,10 +710,12 @@ async function writeTokenSession(payload: TokenAuthResponse): Promise<TokenSessi
   };
 
   tokenSessionCache = nextSession;
-  await Promise.all([
-    SecureStore.setItemAsync(ACCESS_TOKEN_KEY, nextSession.accessToken),
-    SecureStore.setItemAsync(REFRESH_TOKEN_KEY, nextSession.refreshToken)
-  ]);
+  await enqueueTokenStore(() =>
+    Promise.all([
+      SecureStore.setItemAsync(ACCESS_TOKEN_KEY, nextSession.accessToken),
+      SecureStore.setItemAsync(REFRESH_TOKEN_KEY, nextSession.refreshToken)
+    ])
+  );
 
   return nextSession;
 }
@@ -712,10 +724,9 @@ export async function clearTokenSession(): Promise<void> {
   // 로그아웃·만료는 로그인 세대를 끝낸다. 그 전에 보낸 요청의 결과는 버린다(auth-expiry.ts)
   advanceAuthGeneration();
   tokenSessionCache = null;
-  await Promise.all([
-    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
-    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)
-  ]);
+  await enqueueTokenStore(() =>
+    Promise.all([SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY), SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)])
+  );
 }
 
 // ---------- 로그인 만료 ----------

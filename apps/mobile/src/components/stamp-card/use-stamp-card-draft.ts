@@ -27,11 +27,16 @@ type CurrentUser = AuthUser | null | undefined;
 
 /** 초안 저장소: 지우기, 다시 쓰기 초안 찾기, 되살린 초안의 배지 문구. 질문 불러오기가 쓰므로 그보다 앞에서 부른다 */
 export function useWritingDraftStore(currentUser: CurrentUser) {
+  /**
+   * 서버·이 기기 초안을 지운다. generation은 이 정리를 부른 작업(취소·완료·제출·빈 답 저장)을 시작한 로그인 세대다.
+   * 그 세대가 지금 세대가 아니면(그사이 계정이 바뀜) 지우지 않고 false(취소됨)를 돌려주고, 부른 쪽도 뒤의 저장·삭제·화면
+   * 이동을 하지 않는다. 새 계정의 같은 질문 초안을 지우지 않으려는 것이다(2026-11-30).
+   */
   const clearPersistedDraft = useCallback(
-    async (promptId: string, draftType: WritingDraftType) => {
-      // 지우기를 시작한 로그인 세대. 서버 지우기를 기다리는 사이 계정이 바뀌면(계정이 바뀜으로 끝남) 같은 질문의
-      // 이 기기 초안(새 계정의 것일 수 있다)을 지우지 않는다
-      const generation = currentAuthGeneration();
+    async (promptId: string, draftType: WritingDraftType, generation = currentAuthGeneration()) => {
+      if (currentAuthGeneration() !== generation) {
+        return false;
+      }
       try {
         if (currentUser) {
           await deleteWritingDraft(promptId, draftType);
@@ -40,7 +45,7 @@ export function useWritingDraftStore(currentUser: CurrentUser) {
         // 서버 지우기가 실패해도 이 기기 초안은 지운다
       }
       if (currentAuthGeneration() !== generation) {
-        return;
+        return false;
       }
 
       try {
@@ -48,6 +53,7 @@ export function useWritingDraftStore(currentUser: CurrentUser) {
       } catch {
         // 이 기기 지우기 실패도 넘어간다
       }
+      return currentAuthGeneration() === generation;
     },
     [currentUser]
   );
@@ -91,7 +97,7 @@ type DraftAutosaveOptions = {
   hasEditedRewriteRef: MutableRefObject<boolean>;
   latestAnswerRef: MutableRefObject<string>;
   latestSelectedPromptRef: MutableRefObject<Prompt | null>;
-  clearPersistedDraft: (promptId: string, draftType: WritingDraftType) => Promise<void>;
+  clearPersistedDraft: (promptId: string, draftType: WritingDraftType, generation?: number) => Promise<boolean>;
   setDraftStatusMessage: Dispatch<SetStateAction<string>>;
 };
 
@@ -189,7 +195,9 @@ export function useStampCardDraftAutosave({
       const accountChanged = () => currentAuthGeneration() !== generation;
 
       if (!draftText.trim()) {
-        await clearPersistedDraft(prompt.id, activeDraftType);
+        if (!(await clearPersistedDraft(prompt.id, activeDraftType, generation))) {
+          return;
+        }
         if (activeDraftType === "REWRITE" && feedback) {
           await saveIncompleteLoopSnapshot("feedback", prompt, new Date().toISOString(), {
             sessionId: feedback.sessionId

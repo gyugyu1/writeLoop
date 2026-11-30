@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { Alert, Keyboard, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
@@ -1840,6 +1841,38 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.queryByTestId("answer-input")).toBeNull();
     expect(screen.getByRole("button", { name: REFINE_LABEL })).toBeCollapsed();
     expect(screen.getByRole("button", { name: "2차 제출함" })).toBeOnTheScreen();
+  });
+
+  // 계정 전환(2026-11-30 다섯째 회차): '완료하기'가 진행 중인 저장을 기다리는 사이 계정이 바뀌면 초안을 지우지 않고,
+  // 세션을 완료하지도, 완료 화면으로 가지도 않는다
+  it("[spec] 완료하기가 진행 중인 저장을 기다리는 사이 로그인 계정이 바뀌면 초안을 지우지 않고 완료하지 않는다", async () => {
+    jest.useFakeTimers();
+    let finishSave!: (value: WritingDraft) => void;
+    jest.mocked(saveWritingDraft).mockReturnValueOnce(
+      new Promise<WritingDraft>((resolve) => {
+        finishSave = resolve;
+      })
+    );
+    await renderScreen(makeState(readyFeedback()));
+    await openRefine();
+    await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    await flushAsync();
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
+    advanceAuthGeneration();
+    await act(async () => {
+      finishSave(rewriteDraft());
+    });
+    await flushAsync();
+
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
+    expect(completeFeedbackSession).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("[spec] 완료를 누르면 완료 중 표시를 보이고, 세션을 완료한 뒤 완료 화면으로 가며 화면은 완료한 질문이 된다", async () => {

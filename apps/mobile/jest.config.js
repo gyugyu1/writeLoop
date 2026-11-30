@@ -24,7 +24,10 @@ module.exports = {
     "<rootDir>/tests/setup/lobby3d-pet.js"
   ],
   transform: {
-    "^.+\\.(bmp|gif|jpg|jpeg|mp4|png|psd|svg|webp)$": "<rootDir>/tests/jest-asset-transformer.js"
+    "^.+\\.(bmp|gif|jpg|jpeg|mp4|png|psd|svg|webp)$": "<rootDir>/tests/jest-asset-transformer.js",
+    // 외모 부품 모델 파일(assets/models/appearance/**.glb)만 앱 폴더 기준 경로 글로 바꾼다(까닭은 그 파일에).
+    // 다른 .glb(플레이어·나무·분수 등)는 지금까지처럼 jest-expo 기본 처리와 테스트마다의 가짜 모듈을 쓴다
+    "^.+[\\\\/]assets[\\\\/]models[\\\\/]appearance[\\\\/].+\\.glb$": "<rootDir>/tests/jest-glb-transformer.js"
   },
   moduleNameMapper: {
     "^@/assets/(.*)$": "<rootDir>/assets/$1",

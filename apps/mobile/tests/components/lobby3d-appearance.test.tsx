@@ -1,27 +1,24 @@
 // 플레이어 외모 입히기(캐릭터 외모 고르기 명세 "진행" 3의 화면 층): 피부색·머리색 칠하기와 부품(머리 모양·눈·코·입) 바꾸기.
-// 진짜 Character를 그리고 react-three-fiber의 useLoader만 가짜로 둔다(파일 이름 → 가짜 모델).
-// 가짜 플레이어: 뼈 넷(root·hips·spine·head), 외모 메시 여섯(body_skin·head_skin·eyes(blink)·mouth(mouth_open)·brows·buzz_cut)과 티셔츠 하나.
-// idle 클립은 눈을 감는다(eyes의 blink = 1). 부품이 표정을 따르는지 이 값으로 본다.
+// 진짜 Character를 그리고 react-three-fiber의 useLoader만 가짜로 둔다(파일 이름 → 가짜 모델). 부품 모델 파일 이름은 jest의 .glb 변환으로
+// 앱 폴더 기준 경로("assets/models/appearance/…")가 된다.
+// 가짜 플레이어(외모 부품 제작물의 색 바꾸기용 본체와 같은 짜임): 뼈 넷(root·hips·spine·head),
+// 외모 메시 일곱(body_skin·head_skin·nose_default: 피부 재질(재질 색 #EFBA99), eyes(blink)·mouth(mouth_open): 정점 색과 피부 자리 표시,
+// brows·buzz_cut)과 티셔츠 하나. idle 클립은 눈을 감는다(eyes의 blink = 1). 부품이 표정을 따르는지 이 값으로 본다.
 import { act, render } from "@testing-library/react-native";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Suspense, type MutableRefObject } from "react";
 import * as THREE from "three";
-import {
-  APPEARANCE_PARTS,
-  applyAppearanceColors,
-  appearancePart,
-  linearOf,
-  patchAppearanceMaterial,
-  PLAYER_SKIN_BASE,
-  type AppearancePart,
-  type AppearanceUniforms
-} from "@/components/lobby3d/lobby3d-appearance";
+import { APPEARANCE_PARTS, appearancePart, type AppearancePart } from "@/components/lobby3d/lobby3d-appearance";
 import { Character, CharacterErrorBoundary, type CharacterHandle, type ToonKit } from "@/components/lobby3d/lobby3d-character";
 import { setItemCatalog } from "@/lib/item-catalog-store";
 import {
   DEFAULT_APPEARANCE,
   fillAppearance,
+  HAIR_COLORS,
   hairColorOf,
   setPlayerAppearance,
+  SKIN_TONES,
   skinToneColor,
   usePlayerAppearance,
   type AppearanceValue
@@ -79,6 +76,9 @@ jest.mock("expo-file-system", () => require("../__fixtures__/wear-files-090").fa
 jest.mock("../../assets/models/player-human.glb", () => "player-human.glb", { virtual: true });
 jest.mock("../../assets/models/wear-goggles-human.glb", () => "wear-goggles-human.glb", { virtual: true });
 
+const MOBILE = join(__dirname, "..", "..");
+const PART_FILE = (slot: string, id: string) => `assets/models/appearance/${slot}/${id}.glb`;
+
 // ---------- 가짜 모델 ----------
 
 const PLAYER_BONES: [string, string | null][] = [
@@ -87,8 +87,11 @@ const PLAYER_BONES: [string, string | null][] = [
   ["spine", "hips"],
   ["head", "spine"]
 ];
-const APPEARANCE_MESHES = ["body_skin", "head_skin", "eyes", "mouth", "brows", "buzz_cut"];
+const SKIN_MESHES = ["body_skin", "head_skin", "nose_default"];
+const MASK_MESHES = ["eyes", "mouth"];
 const MORPHS: Record<string, string[]> = { eyes: ["blink"], mouth: ["mouth_open"] };
+/** 본체 피부 재질의 재질 색(선형). 제작물 player-human-tint-ready.glb의 baseColorFactor와 같다. */
+const MODEL_SKIN = new THREE.Color("#EFBA99");
 
 /** 뼈대로 휘는 상자 메시. 모든 꼭짓점이 bone 번호 뼈를 따른다. morphs가 있으면 그 이름의 모프를 둔다. */
 function skinnedBox(name: string, material: THREE.Material, boneNumber: number, morphs: string[] = []): THREE.SkinnedMesh {
@@ -115,6 +118,22 @@ function skinnedBox(name: string, material: THREE.Material, boneNumber: number, 
   return mesh;
 }
 
+/** 정점 색(모두 color)과, 앞 절반 꼭짓점이 피부 자리(_skin_tint 1)인 표시를 단다. */
+function addSkinMask(geometry: THREE.BufferGeometry, color: THREE.Color) {
+  const count = geometry.attributes.position.count;
+  const colors = new Float32Array(count * 3);
+  const mask = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    colors.set([1, 1, 1], i * 3);
+    if (i < count / 2) {
+      colors.set([color.r, color.g, color.b], i * 3);
+      mask[i] = 1;
+    }
+  }
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("_skin_tint", new THREE.Float32BufferAttribute(mask, 1));
+}
+
 function bonesOf(list: [string, string | null][]) {
   const byName = new Map<string, THREE.Bone>();
   for (const [name, parent] of list) {
@@ -133,9 +152,13 @@ function fakePlayer() {
   scene.add(byName.get("root")!);
   scene.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
-  const material = new THREE.MeshStandardMaterial({ map: new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1) });
-  for (const name of [...APPEARANCE_MESHES, "top_white_pocket_tee"]) {
-    const mesh = skinnedBox(name, material, 3, MORPHS[name]);
+  const map = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  const matte = new THREE.MeshStandardMaterial({ map });
+  const skin = new THREE.MeshStandardMaterial({ map, color: MODEL_SKIN.clone() });
+  const meshes = [...SKIN_MESHES, ...MASK_MESHES, "brows", "buzz_cut", "top_white_pocket_tee"];
+  for (const name of meshes) {
+    const mesh = skinnedBox(name, SKIN_MESHES.includes(name) ? skin : matte, 3, MORPHS[name]);
+    if (MASK_MESHES.includes(name)) addSkinMask(mesh.geometry, MODEL_SKIN);
     scene.add(mesh);
     mesh.bind(skeleton);
   }
@@ -147,7 +170,7 @@ function fakePlayer() {
   return { scene, scenes: [scene], animations: [idle], cameras: [], asset: {}, parser: {}, userData: {} };
 }
 
-/** 부품 모델: 뼈 순서가 플레이어와 다르다(head가 0번). 메시 이름은 칸 이름이다. */
+/** 부품 모델: 뼈 순서가 플레이어와 다르다(head가 0번). 메시 이름은 칸 이름이고 중립 회색 정점 색을 갖는다. */
 function fakePart(slot: string, morphs: string[] = []) {
   const { byName, bones } = bonesOf([
     ["root", null],
@@ -159,8 +182,10 @@ function fakePart(slot: string, morphs: string[] = []) {
   const scene = new THREE.Group();
   scene.add(byName.get("root")!);
   scene.updateMatrixWorld(true);
-  const material = new THREE.MeshStandardMaterial({ map: new THREE.DataTexture(new Uint8Array([200, 150, 120, 255]), 1, 1) });
+  const material = new THREE.MeshStandardMaterial();
   const mesh = skinnedBox(slot, material, 0, morphs);
+  const count = mesh.geometry.attributes.position.count;
+  mesh.geometry.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(count * 3).fill(0.8), 3));
   scene.add(mesh);
   mesh.bind(new THREE.Skeleton(ordered));
   return { scene, scenes: [scene], animations: [], cameras: [], asset: {}, parser: {}, userData: {} };
@@ -213,16 +238,22 @@ async function draw(props: Props = {}) {
   const base = (name: string) => meshes().find((m) => m.name === name && m.material instanceof THREE.MeshToonMaterial)!;
   const shellOf = (name: string) => meshes().find((m) => m.name === "" && m.geometry === base(name).geometry)!;
   const parts = () => meshes().filter((m) => m.name.startsWith("appearance_"));
-  const uniformsOf = (mesh: THREE.Mesh) => ((mesh.material as THREE.Material).userData.appearance as { uniforms: AppearanceUniforms } | undefined)?.uniforms;
+  const toon = (mesh: THREE.Mesh) => mesh.material as THREE.MeshToonMaterial;
   const rerender = async (next: Props) => {
     await view.rerender(element(handleRef, kit, next));
     await flushAsync();
   };
   const tick = () => handle.update(new LobbySim({ x: 0, z: 0, reduceMotion: false }), 1 / 60, 0);
-  return { handle, kit, base, shellOf, parts, uniformsOf, rerender, tick, unmount: view.unmount };
+  return { handle, kit, meshes, base, shellOf, parts, toon, rerender, tick, unmount: view.unmount };
 }
 
-const vec = (v: THREE.Vector3) => [v.x, v.y, v.z];
+const rgb = (c: THREE.Color) => [c.r, c.g, c.b].map((v) => Number(v.toFixed(5)));
+const colorAt = (geometry: THREE.BufferGeometry, i: number) => {
+  const attribute = geometry.attributes.color as THREE.BufferAttribute;
+  return [attribute.getX(i), attribute.getY(i), attribute.getZ(i)].map((v) => Number(v.toFixed(5)));
+};
+/** 상자 하나의 꼭짓점 수(BoxGeometry 24개). */
+const BOX_VERTICES = 24;
 
 const added: AppearancePart[] = [];
 function addPart(part: AppearancePart) {
@@ -246,18 +277,55 @@ afterEach(() => {
 
 // ---------- 외모 값 ----------
 
+/** 외모 부품 제작물(C:\WriteLoop-asset\플레이어\외모_부품\out\colors.json)의 색. */
+const PRODUCED_SKIN = [
+  ["porcelain", "#F8DCC7", "우윳빛"],
+  ["peach", "#EFBA99", "복숭아빛"],
+  ["wheat", "#DBA27B", "밀빛"],
+  ["sand", "#C89265", "모래빛"],
+  ["amber", "#AF774F", "호박빛"],
+  ["umber", "#915B3D", "갈색빛"],
+  ["chestnut", "#75482F", "밤빛"],
+  ["ebony", "#55362B", "짙은 밤빛"]
+];
+const PRODUCED_HAIR = [
+  ["ink", "#232427", "먹빛"],
+  ["espresso", "#392821", "에스프레소"],
+  ["chestnut", "#654334", "밤나무"],
+  ["copper", "#9B5235", "구리빛"],
+  ["honey", "#C08C4E", "꿀빛"],
+  ["silver", "#A8A4A6", "은빛"],
+  ["lavender", "#9576AB", "라벤더"],
+  ["mint", "#659E91", "민트"]
+];
+/** 제작물 manifest.json의 부품 id(모자용 머리 빼고). */
+const PRODUCED_PARTS = {
+  hair: ["buzz-cut", "crop", "side-part", "soft-fringe", "swept", "bob", "curl-cloud", "double-buns", "quiff", "ponytail", "petal-shag", "twin-braids"],
+  eyes: ["button", "pebble", "oval", "mellow", "crescent", "doe", "starry", "tilt"],
+  nose: ["none", "dot", "round", "button", "petal", "bridge"],
+  mouth: ["classic", "smile", "smirk", "pout", "flat", "dimple", "kitty", "grin"]
+};
+
 describe("외모 값", () => {
-  it("비운 칸·빈 글·null은 기본값으로 채운다", () => {
-    expect(fillAppearance(null)).toEqual(DEFAULT_APPEARANCE);
-    expect(fillAppearance({ hair: "", eyes: null, skin: "cocoa" })).toEqual({ ...DEFAULT_APPEARANCE, skin: "cocoa" });
+  it("기본 외모는 제작물의 기본 부품 id와 모델 그대로의 색 id다", () => {
+    expect(DEFAULT_APPEARANCE).toEqual({ hair: "buzz-cut", eyes: "button", nose: "none", mouth: "classic", skin: "peach", hairColor: "ink" });
   });
 
-  it("기본 피부색·머리색과 모르는 id는 모델 그림 그대로(null)이고, 다른 색은 #rrggbb다", () => {
-    expect(skinToneColor(DEFAULT_APPEARANCE.skin)).toBeNull();
-    expect(hairColorOf(DEFAULT_APPEARANCE.hairColor)).toBeNull();
-    expect(skinToneColor("no-such")).toBeNull();
-    expect(skinToneColor("cocoa")).toMatch(/^#[0-9a-f]{6}$/);
-    expect(hairColorOf("blonde")).toMatch(/^#[0-9a-f]{6}$/);
+  it("비운 칸·빈 글·null은 기본값으로 채운다", () => {
+    expect(fillAppearance(null)).toEqual(DEFAULT_APPEARANCE);
+    expect(fillAppearance({ hair: "", eyes: null, skin: "ebony" })).toEqual({ ...DEFAULT_APPEARANCE, skin: "ebony" });
+  });
+
+  it("피부색·머리색은 제작물의 colors.json 여덟 개씩 그대로다(id·색·이름, 순서)", () => {
+    expect(SKIN_TONES.map((t) => [t.id, t.color, t.label])).toEqual(PRODUCED_SKIN);
+    expect(HAIR_COLORS.map((t) => [t.id, t.color, t.label])).toEqual(PRODUCED_HAIR);
+  });
+
+  it("색 id의 색을 돌려주고, 모르는 id는 기본 색이다", () => {
+    expect(skinToneColor("ebony")).toBe("#55362B");
+    expect(hairColorOf("mint")).toBe("#659E91");
+    expect(skinToneColor("no-such")).toBe("#EFBA99");
+    expect(hairColorOf("no-such")).toBe("#232427");
   });
 
   it("저장소 값을 바꾸면 구독한 화면이 새 값으로 다시 그린다", async () => {
@@ -267,84 +335,153 @@ describe("외모 값", () => {
       return null;
     }
     await render(<Probe />);
-    await act(async () => setPlayerAppearance({ hair: "buzz" }));
+    await act(async () => setPlayerAppearance({ hair: "crop" }));
     expect(seen[0]).toBeNull();
-    expect(seen[seen.length - 1]).toEqual({ hair: "buzz" });
+    expect(seen[seen.length - 1]).toEqual({ hair: "crop" });
   });
 
-  it("모르는 부품 id는 그 칸의 기본 부품(지금 모델 메시)이다", () => {
+  it("모르는 부품 id는 그 칸의 기본 부품이다", () => {
     expect(appearancePart("eyes", "no-such").id).toBe(DEFAULT_APPEARANCE.eyes);
     expect(appearancePart("nose", "no-such").model).toBeNull();
+  });
+});
+
+describe("부품 목록", () => {
+  it("칸마다 제작물의 부품 id를 그 순서로 갖고, 첫 줄이 기본이다", () => {
+    for (const [slot, ids] of Object.entries(PRODUCED_PARTS)) {
+      expect({ slot, ids: APPEARANCE_PARTS.filter((p) => p.slot === slot).map((p) => p.id) }).toEqual({ slot, ids });
+    }
+    expect(APPEARANCE_PARTS.filter((p) => p.slot === "hair").map((p) => p.id)[0]).toBe(DEFAULT_APPEARANCE.hair);
+  });
+
+  it("기본 눈·코·입은 모델 메시로 그려 파일이 없고, 짧은 머리만 모델 메시와 같은 모양의 부품 파일을 갖는다", () => {
+    expect(appearancePart("eyes", "button").model).toBeNull();
+    expect(appearancePart("nose", "none").model).toBeNull();
+    expect(appearancePart("mouth", "classic").model).toBeNull();
+    expect(APPEARANCE_PARTS.filter((p) => p.sameAsBase).map((p) => p.id)).toEqual(["buzz-cut"]);
+  });
+
+  it("부품 파일은 칸 폴더의 <id>.glb이고 앱 자산에 있다. 머리는 모두 모자 아래용(<id>-under-hat.glb)을 갖는다", () => {
+    const files: string[] = [];
+    for (const part of APPEARANCE_PARTS) {
+      if (!part.model) continue;
+      expect(part.model()).toBe(PART_FILE(part.slot, part.id));
+      files.push(part.model());
+      if (part.slot === "hair") {
+        expect(part.underHat?.()).toBe(PART_FILE("hair", `${part.id}-under-hat`));
+        files.push(part.underHat!());
+      } else {
+        expect(part.underHat).toBeUndefined();
+      }
+    }
+    // 머리 12 + 모자용 12, 눈 7, 코 5, 입 7(기본 눈·코·입은 파일이 없다)
+    expect(files).toHaveLength(43);
+    expect(files.filter((file) => !existsSync(join(MOBILE, file)))).toEqual([]);
+  });
+
+  it("부품 파일은 제작물처럼 메시 하나가 칸 이름이고, 눈은 blink, 입은 mouth_open 모프를 갖는다", () => {
+    for (const part of APPEARANCE_PARTS) {
+      if (!part.model) continue;
+      const buffer = readFileSync(join(MOBILE, part.model()));
+      const gltf = JSON.parse(buffer.toString("utf8", 20, 20 + buffer.readUInt32LE(12))) as { meshes: { name: string; extras?: { targetNames?: string[] } }[] };
+      const morphs = { eyes: ["blink"], mouth: ["mouth_open"] }[part.slot as "eyes" | "mouth"];
+      expect({ id: part.id, meshes: gltf.meshes.map((m) => m.name), morphs: gltf.meshes[0].extras?.targetNames }).toEqual({
+        id: part.id,
+        meshes: [part.slot],
+        morphs
+      });
+    }
   });
 });
 
 // ---------- 색 ----------
 
 describe("피부색·머리색 칠하기", () => {
-  it("외모 재질은 셰이더 하나를 함께 쓰고, 그림을 읽은 바로 뒤에 색을 바꾼다", () => {
-    const a = new THREE.MeshToonMaterial();
-    const b = new THREE.MeshToonMaterial();
-    patchAppearanceMaterial(a);
-    patchAppearanceMaterial(b, { hair: "#212225" });
-    expect(a.customProgramCacheKey()).toBe(b.customProgramCacheKey());
-    const shader = { uniforms: {} as Record<string, unknown>, fragmentShader: "void main() {\n#include <map_fragment>\n}", vertexShader: "" };
-    a.onBeforeCompile(shader as never, undefined as never);
-    expect(shader.fragmentShader).toContain("#include <map_fragment>\n#ifdef USE_MAP");
-    expect(Object.keys(shader.uniforms).sort()).toEqual(
-      ["appearanceHairBase", "appearanceHairColor", "appearanceHairOn", "appearanceSkinBase", "appearanceSkinTint"].sort()
-    );
-  });
-
-  it("피부색은 기준색에서 고른 색으로 가는 배율(선형)을 넣고, 머리색은 머리 기준색이 있는 재질에만 켠다", () => {
-    const skinOnly = new THREE.MeshToonMaterial();
-    const hair = new THREE.MeshToonMaterial();
-    const u1 = patchAppearanceMaterial(skinOnly);
-    const u2 = patchAppearanceMaterial(hair, { hair: "#212225" });
-    applyAppearanceColors([skinOnly, hair], "#9a6544", "#e2bf72");
-    const target = linearOf("#9a6544");
-    const base = linearOf(PLAYER_SKIN_BASE);
-    vec(u1.skinTint.value).forEach((v, i) => expect(v).toBeCloseTo(target[i] / base[i], 5));
-    expect(u1.hairOn.value).toBe(0);
-    expect(u2.hairOn.value).toBe(1);
-    vec(u2.hairColor.value).forEach((v, i) => expect(v).toBeCloseTo(linearOf("#e2bf72")[i], 5));
-    applyAppearanceColors([skinOnly, hair], null, null);
-    expect(vec(u1.skinTint.value)).toEqual([1, 1, 1]);
-    expect(u2.hairOn.value).toBe(0);
-  });
-
-  it("값이 없으면 플레이어 외모 메시 여섯만 외모 재질이고 색은 그대로다(옷은 그대로의 카툰 재질)", async () => {
-    const { base, uniformsOf } = await draw();
-    for (const name of APPEARANCE_MESHES) {
-      const u = uniformsOf(base(name));
-      expect(u).toBeDefined();
-      expect(vec(u!.skinTint.value)).toEqual([1, 1, 1]);
-      expect(u!.hairOn.value).toBe(0);
+  it("값이 없으면 모델 그대로다: 피부 재질은 모델의 피부색, 눈·입은 정점 색을 켜고 피부 자리도 모델의 피부색이다", async () => {
+    const { base, toon, parts } = await draw();
+    expect(rgb(toon(base("body_skin")).color)).toEqual(rgb(MODEL_SKIN));
+    expect(rgb(toon(base("head_skin")).color)).toEqual(rgb(MODEL_SKIN));
+    for (const name of MASK_MESHES) {
+      expect(toon(base(name)).vertexColors).toBe(true);
+      expect(colorAt(base(name).geometry, 0)).toEqual(rgb(MODEL_SKIN));
+      expect(colorAt(base(name).geometry, BOX_VERTICES - 1)).toEqual([1, 1, 1]);
     }
-    expect(uniformsOf(base("top_white_pocket_tee"))).toBeUndefined();
+    // 정점 색이 없는 메시는 정점 색을 켜지 않고 재질 색이 흰색이다(셰이더가 늘지 않게)
+    for (const name of ["brows", "buzz_cut", "top_white_pocket_tee"]) {
+      expect(toon(base(name)).vertexColors).toBe(false);
+      expect(rgb(toon(base(name)).color)).toEqual([1, 1, 1]);
+      expect(toon(base(name)).map).not.toBeNull();
+    }
+    expect(parts()).toHaveLength(0);
+    expect(mockLoaded).toEqual(["player-human.glb"]);
   });
 
-  it("저장소의 외모를 따르고, prop으로 준 외모가 저장소보다 앞선다", async () => {
-    const { base, uniformsOf, rerender } = await draw();
-    await act(async () => setPlayerAppearance({ skin: "cocoa", hairColor: "blonde" }));
-    expect(uniformsOf(base("head_skin"))!.skinTint.value.x).toBeLessThan(1);
-    expect(uniformsOf(base("head_skin"))!.hairOn.value).toBe(0);
-    expect(uniformsOf(base("buzz_cut"))!.hairOn.value).toBe(1);
-    expect(uniformsOf(base("brows"))!.hairOn.value).toBe(1);
-    await rerender({ appearance: { skin: "ivory" } });
-    expect(uniformsOf(base("head_skin"))!.skinTint.value.x).toBeGreaterThan(1);
-    expect(uniformsOf(base("buzz_cut"))!.hairOn.value).toBe(0);
+  it("기본 코는 머리에 합쳐 한 번에 그린다(코 메시·외곽선이 따로 없다)", async () => {
+    const { base, meshes } = await draw();
+    expect(meshes().some((m) => m.name === "nose_default")).toBe(false);
+    expect(base("head_skin").geometry.attributes.position.count).toBe(BOX_VERTICES * 2);
+    expect(base("head_skin").geometry.index!.count).toBe(36 * 2);
+    // 외곽선 껍질도 합친 기하를 쓴다: 메시 일곱(몸·머리·눈·입·눈썹·머리카락·티셔츠)과 껍질이 하나씩
+    expect(meshes()).toHaveLength(7 * 2);
+  });
+
+  it("고른 피부색은 피부 재질 색과 눈·입의 피부 자리 정점 색에 들어가고, 다른 정점은 그대로다", async () => {
+    const { base, toon, rerender } = await draw({ appearance: { skin: "ebony" } });
+    const ebony = new THREE.Color("#55362B");
+    expect(rgb(toon(base("head_skin")).color)).toEqual(rgb(ebony));
+    expect(rgb(toon(base("body_skin")).color)).toEqual(rgb(ebony));
+    for (const name of MASK_MESHES) {
+      expect(colorAt(base(name).geometry, 0)).toEqual(rgb(ebony));
+      expect(colorAt(base(name).geometry, BOX_VERTICES - 1)).toEqual([1, 1, 1]);
+    }
     await rerender({ appearance: null });
-    expect(vec(uniformsOf(base("head_skin"))!.skinTint.value)).toEqual([1, 1, 1]);
+    expect(rgb(toon(base("head_skin")).color)).toEqual(rgb(MODEL_SKIN));
+    expect(colorAt(base("eyes").geometry, 0)).toEqual(rgb(MODEL_SKIN));
+  });
+
+  it("눈·입의 정점 색은 복제본마다 따로라, 한 플레이어의 피부색이 불러온 모델과 다른 플레이어로 번지지 않는다", async () => {
+    const source = (mockModels.get("player-human.glb") as { scene: THREE.Object3D }).scene.getObjectByName("eyes") as THREE.Mesh;
+    const first = await draw({ appearance: { skin: "ebony" } });
+    const second = await draw({ appearance: { skin: "porcelain" } });
+    expect(first.base("eyes").geometry).not.toBe(source.geometry);
+    expect(colorAt(source.geometry, 0)).toEqual(rgb(MODEL_SKIN));
+    expect(colorAt(first.base("eyes").geometry, 0)).toEqual(rgb(new THREE.Color("#55362B")));
+    expect(colorAt(second.base("eyes").geometry, 0)).toEqual(rgb(new THREE.Color("#F8DCC7")));
+  });
+
+  it("머리색을 바꾸면 짧은 머리를 부품으로 그려 머리색을 곱하고, 눈썹은 머리색보다 어두운 단색 재질로 바꾼다. 먹빛으로 돌리면 모델 메시로 돌아온다", async () => {
+    mockModels.set(PART_FILE("hair", "buzz-cut"), fakePart("hair"));
+    const { base, parts, toon, rerender } = await draw();
+    const drawnBrows = base("brows").material;
+    await act(async () => setPlayerAppearance({ hairColor: "mint" }));
+    await flushAsync();
+    const mint = new THREE.Color("#659E91");
+    expect(mockLoaded).toContain(PART_FILE("hair", "buzz-cut"));
+    expect(base("buzz_cut").visible).toBe(false);
+    const hair = parts().find((m) => m.name === "appearance_hair")!;
+    expect(rgb(toon(hair).color)).toEqual(rgb(mint));
+    expect(toon(hair).vertexColors).toBe(true);
+    const brows = toon(base("brows"));
+    expect(brows).not.toBe(drawnBrows);
+    expect(brows.map).toBeNull();
+    expect(brows.color.g).toBeLessThan(mint.g);
+    expect(brows.color.g).toBeGreaterThan(0);
+
+    // prop으로 준 외모가 저장소보다 앞선다
+    await rerender({ appearance: { hairColor: "ink" } });
+    expect(parts()).toHaveLength(0);
+    expect(base("buzz_cut").visible).toBe(true);
+    expect(base("brows").material).toBe(drawnBrows);
   });
 });
 
 // ---------- 부품 ----------
 
 describe("부품 바꾸기", () => {
-  it("부품을 고르면 그 칸의 기본 메시·외곽선을 숨기고, 부품을 플레이어 뼈대에 뼈 이름으로 다시 묶어 붙인다", async () => {
-    addPart({ id: "round", slot: "eyes", model: () => "eyes-round.glb" });
-    mockModels.set("eyes-round.glb", fakePart("eyes", ["blink"]));
-    const { base, shellOf, parts, rerender, kit } = await draw({ appearance: { eyes: "round" } });
+  it("부품을 고르면 그 칸의 기본 메시·외곽선을 숨기고, 고른 파일만 읽어 플레이어 뼈대에 뼈 이름으로 다시 묶어 붙인다", async () => {
+    mockModels.set(PART_FILE("eyes", "pebble"), fakePart("eyes", ["blink"]));
+    const { base, shellOf, parts, rerender, kit, toon } = await draw({ appearance: { eyes: "pebble" } });
+    expect(mockLoaded).toEqual(["player-human.glb", PART_FILE("eyes", "pebble")]);
     expect(base("eyes").visible).toBe(false);
     expect(shellOf("eyes").visible).toBe(false);
     expect(base("mouth").visible).toBe(true);
@@ -356,10 +493,12 @@ describe("부품 바꾸기", () => {
     expect((mesh.geometry.attributes.skinIndex as THREE.BufferAttribute).getX(0)).toBe(3);
     expect(shell.geometry).toBe(mesh.geometry);
     expect(kit.toonMaterials).toContain(mesh.material);
-    expect((mesh.material as THREE.Material).userData.appearance).toBeDefined();
+    // 부품 색은 정점 색이다(재질 색은 흰색)
+    expect(toon(mesh).vertexColors).toBe(true);
+    expect(rgb(toon(mesh).color)).toEqual([1, 1, 1]);
 
     // 기본으로 돌리면 부품을 떼고 기본 메시를 다시 보인다
-    await rerender({ appearance: { eyes: "basic" } });
+    await rerender({ appearance: { eyes: "button" } });
     expect(parts()).toHaveLength(0);
     expect(base("eyes").visible).toBe(true);
     expect(shellOf("eyes").visible).toBe(true);
@@ -367,12 +506,10 @@ describe("부품 바꾸기", () => {
   });
 
   it("부품의 눈 깜빡임·입 모프는 동작 클립이 기본 메시에 쓴 값을 따른다(모프 순서가 달라도 이름으로)", async () => {
-    addPart({ id: "round", slot: "eyes", model: () => "eyes-round.glb" });
-    addPart({ id: "smile", slot: "mouth", model: () => "mouth-smile.glb" });
-    mockModels.set("eyes-round.glb", fakePart("eyes", ["blink"]));
+    mockModels.set(PART_FILE("eyes", "pebble"), fakePart("eyes", ["blink"]));
     // 입 부품은 다른 모프가 앞에 있어 mouth_open이 1번이다
-    mockModels.set("mouth-smile.glb", fakePart("mouth", ["grin", "mouth_open"]));
-    const { parts, tick } = await draw({ appearance: { eyes: "round", mouth: "smile" } });
+    mockModels.set(PART_FILE("mouth", "smile"), fakePart("mouth", ["grin", "mouth_open"]));
+    const { parts, tick } = await draw({ appearance: { eyes: "pebble", mouth: "smile" } });
     tick();
     const eyes = parts().find((m) => m.name === "appearance_eyes")!;
     const mouth = parts().find((m) => m.name === "appearance_mouth")!;
@@ -384,28 +521,31 @@ describe("부품 바꾸기", () => {
     expect(mouthShell.morphTargetInfluences).toBe(mouth.morphTargetInfluences);
   });
 
-  it("코는 기본 메시가 없어 아무것도 숨기지 않고 더한다", async () => {
-    addPart({ id: "button", slot: "nose", model: () => "nose-button.glb" });
-    mockModels.set("nose-button.glb", fakePart("nose"));
-    const { base, parts } = await draw({ appearance: { nose: "button" } });
+  it("코 부품을 고르면 머리를 코 없는 기하로 그리고 부품을 더한다. 기본 코(none)로 돌리면 코를 합친 머리로 돌아온다", async () => {
+    mockModels.set(PART_FILE("nose", "dot"), fakePart("nose"));
+    const { base, shellOf, parts, rerender } = await draw({ appearance: { nose: "dot" } });
     expect(parts().map((m) => m.name)).toEqual(["appearance_nose", "appearance_nose_outline"]);
-    for (const name of APPEARANCE_MESHES) expect(base(name).visible).toBe(true);
+    expect(base("head_skin").geometry.attributes.position.count).toBe(BOX_VERTICES);
+    expect(shellOf("head_skin").geometry).toBe(base("head_skin").geometry);
+    for (const name of ["body_skin", "head_skin", ...MASK_MESHES, "brows", "buzz_cut"]) expect(base(name).visible).toBe(true);
+    await rerender({ appearance: { nose: "none" } });
+    expect(parts()).toHaveLength(0);
+    expect(base("head_skin").geometry.attributes.position.count).toBe(BOX_VERTICES * 2);
+    expect(shellOf("head_skin").geometry).toBe(base("head_skin").geometry);
   });
 
-  it("부품 재질도 고른 피부색·머리색을 따른다", async () => {
-    addPart({ id: "long", slot: "hair", model: () => "hair-long.glb" });
-    mockModels.set("hair-long.glb", fakePart("hair"));
-    const { parts, uniformsOf, base } = await draw({ appearance: { hair: "long", hairColor: "ginger", skin: "honey" } });
+  it("머리 부품은 고른 머리색을 재질 색으로 곱한다(먹빛이어도 부품이면 먹빛을 곱한다)", async () => {
+    mockModels.set(PART_FILE("hair", "crop"), fakePart("hair"));
+    const { parts, toon, base, rerender } = await draw({ appearance: { hair: "crop", hairColor: "copper" } });
     const hair = parts().find((m) => m.name === "appearance_hair")!;
     expect(base("buzz_cut").visible).toBe(false);
-    expect(uniformsOf(hair)!.hairOn.value).toBe(1);
-    expect(uniformsOf(hair)!.skinTint.value.x).not.toBe(1);
+    expect(rgb(toon(hair).color)).toEqual(rgb(new THREE.Color("#9B5235")));
+    await rerender({ appearance: { hair: "crop" } });
+    expect(rgb(toon(parts().find((m) => m.name === "appearance_hair")!).color)).toEqual(rgb(new THREE.Color("#232427")));
   });
 
-  it("모자를 쓰면 머리 부품은 모자 아래용 모델을 쓴다", async () => {
-    addPart({ id: "long", slot: "hair", model: () => "hair-long.glb", underHat: () => "hair-long-under-hat.glb" });
-    mockModels.set("hair-long.glb", fakePart("hair"));
-    mockModels.set("hair-long-under-hat.glb", fakePart("hair"));
+  it("모자를 쓰면 머리 부품은 모자 아래용 모델을 쓰고, 먹빛 짧은 머리는 모자를 써도 모델 메시 그대로다", async () => {
+    for (const id of ["crop", "crop-under-hat", "buzz-cut-under-hat"]) mockModels.set(PART_FILE("hair", id), fakePart("hair"));
     setItemCatalog({
       version: "appearance-test",
       items: [
@@ -423,11 +563,20 @@ describe("부품 바꾸기", () => {
         }
       ]
     });
-    const { rerender } = await draw({ appearance: { hair: "long" }, look: NO_LOOK });
-    expect(mockLoaded).toContain("hair-long.glb");
-    expect(mockLoaded).not.toContain("hair-long-under-hat.glb");
-    await rerender({ appearance: { hair: "long" }, look: { ...NO_LOOK, hat: "hat-test" } });
-    expect(mockLoaded).toContain("hair-long-under-hat.glb");
+    const hat = { ...NO_LOOK, hat: "hat-test" };
+    const { rerender, base, parts } = await draw({ appearance: null, look: hat });
+    expect(mockLoaded.filter((file) => file.startsWith("assets/models/appearance/"))).toEqual([]);
+    expect(base("buzz_cut").visible).toBe(true);
+    expect(parts()).toHaveLength(0);
+
+    await rerender({ appearance: { hair: "crop" }, look: NO_LOOK });
+    expect(mockLoaded).toContain(PART_FILE("hair", "crop"));
+    expect(mockLoaded).not.toContain(PART_FILE("hair", "crop-under-hat"));
+    await rerender({ appearance: { hair: "crop" }, look: hat });
+    expect(mockLoaded).toContain(PART_FILE("hair", "crop-under-hat"));
+    await rerender({ appearance: { hairColor: "honey" }, look: hat });
+    expect(mockLoaded).toContain(PART_FILE("hair", "buzz-cut-under-hat"));
+    expect(mockLoaded).not.toContain(PART_FILE("hair", "buzz-cut"));
   });
 
   it("부품 모델을 읽지 못하면 그 칸은 기본 메시 그대로다", async () => {

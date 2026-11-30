@@ -960,7 +960,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
             attemptNo: feedback.attemptNo,
             answer: feedbackState.answer,
             answerKo: pickFirstNonEmpty(feedback.answerKo, feedback.visibleFeedback?.answerKo),
-            previousMissionResult: feedback.previousMissionResult ?? null,
+            // 작문 기록에서 이어 쓴 피드백은 지난 미션 결과가 화면 스냅숏에만 있다
+            previousMissionResult: feedback.previousMissionResult ?? feedback.visibleFeedback?.previousMissionResult ?? null,
             strength: visibleStrength
           }
         : null,
@@ -970,7 +971,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     sessionId: feedback?.sessionId,
     latest: latestAnswerView,
     records: attemptRecords,
-    isSignedIn: Boolean(currentUser)
+    isSignedIn: Boolean(currentUser),
+    isFocused
   });
   const canPressAttempt = (attempt: number) => attemptRecords.some((record) => record.attemptNo === attempt);
   const handlePressAttempt = (attempt: number) => {

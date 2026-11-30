@@ -1,0 +1,228 @@
+// 로비 화면의 라룹이 펫(src/components/lobby3d/lobby3d-screen.tsx): 화면이 펫을 3D에 넘겨 매 프레임 플레이어를 따라가게 하고,
+// 펫을 톡 누르면 학습 상태에 맞는 말풍선이 펫 머리 위에 뜨며, 말풍선 버튼으로 쓰기(질문 고르기·이어 쓰기)로 간다.
+// 3D 그리기(lobby3d-canvas)는 가짜로 두고, 가짜가 받은 onFrame·onPointer·onOverlayFrame으로 사용자 조작을 흉내 낸다.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
+import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
+import { isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
+import { PET_TIPS } from "@/lib/lobby3d/pet-lines";
+import { VILLAGE_START } from "@/lib/lobby3d/village";
+
+const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
+
+jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  function MockLobby3dCanvas(props: Lobby3dCanvasProps) {
+    mockCanvas.props = props;
+    const onRoomShown = props.onRoomShown;
+    const sent = React.useRef(false);
+    React.useEffect(() => {
+      if (sent.current || !onRoomShown) return;
+      sent.current = true;
+      onRoomShown();
+    }, [onRoomShown]);
+    return React.createElement("Lobby3dCanvasMock");
+  }
+  return { __esModule: true, default: MockLobby3dCanvas };
+});
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
+);
+
+const NOW = new Date("2026-11-30T03:00:00.000Z");
+const STATUS: LearningStatus = {
+  ready: true,
+  answerSessions: 10,
+  diaryEntries: 2,
+  hasIncomplete: false,
+  completedToday: false,
+  streakDays: 0,
+  lastWritingDate: null,
+  historyKnown: false,
+  today: "2026-11-30"
+};
+const WRITE_LINE = "오늘은 아직 안 썼지? 나랑 한 문장만 써 보자!";
+
+function canvas() {
+  expect(mockCanvas.props).not.toBeNull();
+  return mockCanvas.props!;
+}
+
+function pet() {
+  const p = canvas().pet;
+  expect(p).toBeTruthy();
+  return p!;
+}
+
+async function frames(seconds: number) {
+  for (let index = 0; index < Math.round(seconds / 0.05); index += 1) {
+    await act(async () => {
+      jest.advanceTimersByTime(50);
+      canvas().onFrame(0.05, Date.now());
+    });
+  }
+}
+
+async function enter(props: Partial<Lobby3dScreenProps> = {}) {
+  await render(<Lobby3dScreen devPanel={false} {...props} />);
+  await act(async () => {
+    await Promise.resolve();
+  });
+  await frames(0.25);
+}
+
+async function tap(hit: PointerHit) {
+  await act(async () => {
+    canvas().onPointer("down", hit, 200, 300);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(100);
+    canvas().onPointer("up", null, 200, 300);
+  });
+  await frames(0.1);
+}
+
+const tapPet = () => tap({ point: null, mark: null, onCharacter: false, onPet: true });
+const tapFloor = (point: FloorPoint) => tap({ point, mark: null, onCharacter: false });
+
+const playerToPet = () => Math.hypot(pet().x - canvas().sim.x, pet().z - canvas().sim.z);
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: NOW });
+  await AsyncStorage.clear();
+  mockCanvas.props = null;
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe("라룹이 펫 따라다니기(화면)", () => {
+  it("로비에 들어오면 3D에 펫을 넘기고, 첫 프레임부터 펫이 플레이어 옆 설 수 있는 자리에 선다", async () => {
+    await enter();
+    expect(canvas().petShown).toBe(true);
+    expect(isFree(pet().x, pet().z)).toBe(true);
+    expect(playerToPet()).toBeGreaterThan(0.9);
+    expect(playerToPet()).toBeLessThanOrEqual(1.2);
+  });
+
+  it("바닥을 눌러 플레이어가 걸어가면 펫이 뒤따라와 플레이어 곁(1.25칸 안)에 선다", async () => {
+    await enter();
+    await tapFloor({ x: 6.5, z: 3.5 });
+    await frames(6);
+    expect(canvas().sim.walking).toBe(false);
+    expect(playerToPet()).toBeLessThanOrEqual(1.25);
+    expect(isFree(pet().x, pet().z)).toBe(true);
+  });
+
+  it("시험판에서 구역을 '마을'로 바꾸면 펫도 마을의 플레이어 옆에 다시 선다", async () => {
+    await enter({ devPanel: true });
+    await fireEvent.press(screen.getByText("시험판 펴기"));
+    await fireEvent.press(screen.getByRole("button", { name: "마을" }));
+    await frames(0.1);
+    expect(Math.hypot(canvas().sim.x - VILLAGE_START.x, canvas().sim.z - VILLAGE_START.z)).toBeLessThan(1e-6);
+    expect(isFree(pet().x, pet().z)).toBe(true);
+    expect(playerToPet()).toBeLessThanOrEqual(1.2);
+  });
+
+  it("시험판의 '라룹이 펫' 버튼으로 펫을 숨기고 다시 보인다(초당 프레임 견주기)", async () => {
+    await enter({ devPanel: true });
+    await fireEvent.press(screen.getByText("시험판 펴기"));
+    await fireEvent.press(screen.getByRole("button", { name: "라룹이 펫 보이기" }));
+    expect(canvas().petShown).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "라룹이 펫 보이기" }));
+    expect(canvas().petShown).toBe(true);
+  });
+});
+
+describe("라룹이 펫 말풍선(화면)", () => {
+  it("펫을 톡 누르면 펫 머리 위에 '라룹이' 말풍선이 학습 상태 말과 '쓰러 가기' 버튼으로 뜨고, 누르면 질문 고르기('question')를 연다", async () => {
+    const onMenu = jest.fn();
+    await enter({ petStatus: STATUS, onMenu });
+    expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
+    await tapPet();
+    expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
+    expect(screen.getByText("라룹이")).toBeTruthy();
+    expect(screen.getByText(WRITE_LINE)).toBeTruthy();
+    // 플레이어는 걷지 않고(펫을 누른 것은 걸어갈 곳이 아니다) 펫이 말한다
+    expect(canvas().sim.walking).toBe(false);
+
+    await fireEvent.press(screen.getByRole("button", { name: "쓰러 가기" }));
+    expect(onMenu).toHaveBeenCalledWith("question");
+    expect(onMenu).toHaveBeenCalledTimes(1);
+    await frames(0.1);
+    expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
+  });
+
+  it("쓰다 만 답이 있으면 '이어 쓰기' 버튼이 홈의 이어 쓰기(idleButton)를 부른다", async () => {
+    const onMenu = jest.fn();
+    const onResume = jest.fn();
+    await enter({ petStatus: { ...STATUS, hasIncomplete: true }, onMenu, idleButton: { label: "이어 쓰기", onPress: onResume } });
+    // 들어올 때 인사가 없으므로 이어 쓰기 버튼은 펫 말풍선의 것 하나뿐이다
+    await tapPet();
+    expect(screen.getByText("쓰다 만 답이 있어. 마저 써 볼까?")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "이어 쓰기" }));
+    expect(onResume).toHaveBeenCalledTimes(1);
+    expect(onMenu).not.toHaveBeenCalled();
+  });
+
+  it("다시 누르면 영어 한마디 팁을 하고, 그다음에는 상태 말로 돌아온다", async () => {
+    await enter({ petStatus: STATUS });
+    await tapPet();
+    expect(screen.getByText(WRITE_LINE)).toBeTruthy();
+    await tapPet();
+    expect(screen.getByText(PET_TIPS[0])).toBeTruthy();
+    expect(screen.queryByText(WRITE_LINE)).toBeNull();
+    await tapPet();
+    expect(screen.getByText(WRITE_LINE)).toBeTruthy();
+  });
+
+  it("바닥을 누르면 말풍선을 거두고, 누르지 않아도 6초 뒤에는 사라진다", async () => {
+    await enter({ petStatus: STATUS });
+    await tapPet();
+    expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
+    await tapFloor({ x: 4.5, z: 6.5 });
+    expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
+
+    await tapPet();
+    expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
+    await frames(6.2);
+    expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
+  });
+
+  it("학습 상태를 받지 않은 화면(개발 화면)에서도 쓰기를 권하고, 홈 메뉴가 없으면 안내만 띄운다", async () => {
+    await enter();
+    await tapPet();
+    expect(screen.getByText(WRITE_LINE)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "쓰러 가기" }));
+    await frames(0.1);
+    expect(screen.getByText("질문에 답하기 화면으로 가요")).toBeTruthy();
+  });
+
+  it("3D가 알려 주는 펫 머리 위 화면 자리로 말풍선을 옮기고(자리가 멈추면 다시 그려 버튼 자리를 맞춘다), 펫이 숨으면 투명하다", async () => {
+    await enter({ petStatus: STATUS });
+    await tapPet();
+    const flatStyle = () => {
+      const style = screen.getByTestId("lobby-pet-bubble").props.style;
+      return Array.isArray(style) ? Object.assign({}, ...style.flat()) : style;
+    };
+    await act(async () => {
+      canvas().onOverlayFrame?.({ x: 200, y: 300 }, {}, null, { x: 180, y: 420 });
+      jest.advanceTimersByTime(200);
+    });
+    const shown = flatStyle();
+    expect(shown.opacity).toBe(1);
+    const translate = (shown.transform as Record<string, number>[]).map((t) => Object.values(t)[0]);
+    expect(translate.slice(0, 2)).toEqual([180, 420]);
+
+    await act(async () => {
+      canvas().onOverlayFrame?.({ x: 200, y: 300 }, {}, null, null);
+    });
+    // 다시 눌러 말이 바뀌면(다시 그림) 그때의 보임 값이 그대로 보인다
+    await tapPet();
+    expect(flatStyle().opacity).toBe(0);
+  });
+});

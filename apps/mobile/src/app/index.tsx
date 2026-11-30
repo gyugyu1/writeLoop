@@ -17,6 +17,7 @@ import {
 import type { LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type LobbyMenuId, type LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
 import type { MarkId } from "@/lib/lobby3d/engine";
+import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import { setShopOwner } from "@/lib/lobby3d/shop";
 import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
 import { styles } from "@/components/home/home-styles";
@@ -404,6 +405,25 @@ export default function HomeScreen() {
     tutorialPending: isHomeTutorialPending
   });
 
+  // 라룹이 펫을 눌렀을 때 고를 말의 학습 상태(로비 인사와 같은 값. 작문 달력은 읽지 않아 "오랜만"은 고르지 않는다)
+  const petStatus = useMemo<LearningStatus | null>(
+    () =>
+      currentUser
+        ? {
+            ready: true,
+            answerSessions: todayStatus ? todayStatus.totalAnswerSessions : null,
+            diaryEntries: diaryCalendarSummary ? diaryCalendarSummary.totalEntries : null,
+            hasIncomplete: Boolean(incompleteLoopRoute),
+            completedToday: Boolean(todayStatus?.completed),
+            streakDays: displayedStreakDays,
+            lastWritingDate: null,
+            historyKnown: false,
+            today: toDateKey(new Date())
+          }
+        : null,
+    [currentUser, todayStatus, diaryCalendarSummary, incompleteLoopRoute, displayedStreakDays]
+  );
+
   const {
     calendarError,
     calendarFooterLabel,
@@ -587,6 +607,7 @@ export default function HomeScreen() {
           onEnterMark={handleEnterMark}
           idleButton={incompleteLoopRoute ? { label: "이어 쓰기", onPress: handleResumeLoop } : null}
           greeting={lobbyGreeting}
+          petStatus={petStatus}
           inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen}
           onProjection={handleProjection}
           paused={!isFocused || isClosetOpen}

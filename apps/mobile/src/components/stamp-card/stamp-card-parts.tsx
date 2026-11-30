@@ -387,6 +387,23 @@ function markedPieces(text: string, offset: number, drawn: number, key: string) 
   );
 }
 
+/** 넣을 자리 표시. 앱 글꼴(줄인 글자 모음)에 없는 기호 대신 칠한 빈칸을 쓴다 */
+const INSERT_MARK = "\u00A0\u00A0\u00A0";
+
+/** 넣을 자리 표시 하나. 넣을 말 앞뒤 띄어쓰기를 살려 낱말이 붙어 보이지 않게 한다 */
+function insertMarkPiece(addedText: string, offset: number, drawn: number, key: string) {
+  const isDrawn = drawn - offset > 0;
+  return (
+    <Text key={key}>
+      {/^\s/.test(addedText) ? " " : null}
+      <Text testID="insert-mark" style={isDrawn ? styles.insertMark : undefined}>
+        {INSERT_MARK}
+      </Text>
+      {/\s$/.test(addedText) ? " " : null}
+    </Text>
+  );
+}
+
 function DiffText({
   before,
   after,
@@ -407,7 +424,13 @@ function DiffText({
       ? segments.reduce(
           (sum, segment) =>
             sum +
-            (segment.kind === "replace" ? segment.removed.length : segment.kind === "remove" ? segment.text.length : 0),
+            (segment.kind === "replace"
+              ? segment.removed.length
+              : segment.kind === "remove"
+                ? segment.text.length
+                : segment.kind === "add"
+                  ? INSERT_MARK.length
+                  : 0),
           0
         )
       : 0;
@@ -443,11 +466,17 @@ function DiffText({
               return piece;
             }
             if (segment.kind === "add") {
-              return mode === "revised" ? (
-                <Text key={key} style={styles.addedText}>
-                  {segment.text}
-                </Text>
-              ) : null;
+              if (mode === "revised") {
+                return (
+                  <Text key={key} style={styles.addedText}>
+                    {segment.text}
+                  </Text>
+                );
+              }
+              // 넣기만 하는 교정(of ex-girlfriend → of my ex-girlfriend)도 고칠 곳이다. 지울 글자가 없으니 넣을 자리를 빈 표시로 칠한다
+              const piece = insertMarkPiece(segment.text, markedOffset, drawn, key);
+              markedOffset += INSERT_MARK.length;
+              return piece;
             }
             return null;
           })}

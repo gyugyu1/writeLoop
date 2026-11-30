@@ -248,6 +248,9 @@ const languageFixCoachMove: FeedbackCoachMove = {
   languageCorrections: sixCorrections
 };
 
+// 제목에 교정 수가 없는 옛 고치기 미션(저장된 옛 피드백). 막는 문법·구조만 이번 미션으로 펼친다
+const legacyFixCoachMove: FeedbackCoachMove = { ...languageFixCoachMove, focusType: "GRAMMAR_FIX" };
+
 const refinementExpressions: RefinementExpression[] = [
   {
     expression: "start my day",
@@ -903,8 +906,9 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       expect(quote.getByTestId("previous-mission-RESOLVED")).toBeOnTheScreen();
       expect(quote.queryByTestId("last-answer-strength")).toBeNull();
       expect(screen.getAllByTestId("last-answer-strength")).toHaveLength(1);
-      // 교정이 많으면 처음 4개만 보이고 더 보기로 편다. 문장 교정 미션의 고친 표현은 가려 둔다
-      expect(quote.getByRole("button", { name: "교정 2개 더 보기" })).toBeOnTheScreen();
+      // 문장 교정 미션은 교정이 많아도 제목이 센 수만큼 모두 펼친다(2026-12-01). 고친 표현은 가려 둔다
+      expect(quote.getByText("막는 문법 6")).toBeOnTheScreen();
+      expect(quote.queryByRole("button", { name: /더 보기$/ })).toBeNull();
       expect(screen.queryByText("went")).toBeNull();
     });
 
@@ -1058,8 +1062,9 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(rows[1].children).toEqual(["I like tea."]);
   });
 
-  // 문법 교정은 이번 미션과 관련된 것(막는 문법·구조)만 펼치고 나머지는 "알아 두면 좋은 것"으로 접는다(2026-11-29 개편).
-  it("[spec] 문장 교정 미션은 막는 문법·구조 교정만 펼쳐 보이고(고친 표현은 가려져 줄마다 고친 표현 보기로 본다), 세부 교정은 알아 두면 좋은 것으로 접는다", async () => {
+  // 2026-12-01 화면 점검: 문장 교정 미션의 제목('문장 N곳 바로잡기')은 서버가 교정 목록 전체를 센 수라,
+  // 세부 교정까지 모두 이번 미션으로 펼치고 "알아 두면 좋은 것"으로 접지 않는다(2026-11-29 개편에서는 막는 문법·구조만 펼쳤다).
+  it("[spec] 문장 교정 미션은 서버가 보낸 교정을 세부 교정까지 모두 펼쳐 보이고(고친 표현은 가려져 줄마다 고친 표현 보기로 본다), 알아 두면 좋은 것으로 접지 않는다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixCoachMove)));
 
     expect(screen.getByText("핵심 문법")).toBeOnTheScreen();
@@ -1069,40 +1074,24 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.getByText("구조")).toBeOnTheScreen();
     expect(screen.getByText("school yesterday")).toBeOnTheScreen();
     expect(screen.queryByText("to school yesterday")).toBeNull();
-    expect(screen.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(2);
+    for (const label of ["핵심 문법", "구조", "세부 문법 1", "세부 문법 2", "세부 문법 3", "세부 문법 4"]) {
+      expect(screen.getByText(label)).toHaveStyle({ color: FOCUS_BADGE_COLOR });
+    }
+    expect(screen.getByText("a apple")).toBeOnTheScreen();
+    expect(screen.queryByText("an apple")).toBeNull();
+    expect(screen.getByText("very")).toBeOnTheScreen();
+    expect(screen.getByText("없어도 뜻이 같아요.")).toBeOnTheScreen();
+    expect(screen.getByText("다섯째 교정의 이유예요.")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /알아 두면 좋은 것/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /더 보기$/ })).toBeNull();
+    // 고친 표현이 있는 넷째 줄까지 줄마다 고친 표현 보기 버튼이 있다
+    expect(screen.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(4);
     [
       ["핵심 문법", "어제 일이라 과거형이 필요해요."],
       ["구조", "장소 앞에 to가 필요해요."]
     ].forEach(([label, reason]) =>
       expect(within(correctionRowOf(label, reason)).getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(1)
     );
-    expect(screen.getByText("핵심 문법")).toHaveStyle({ color: FOCUS_BADGE_COLOR });
-    expect(screen.getByText("구조")).toHaveStyle({ color: FOCUS_BADGE_COLOR });
-    for (const label of ["세부 문법 1", "세부 문법 2", "세부 문법 3", "세부 문법 4"]) {
-      expect(screen.queryByText(label)).toBeNull();
-    }
-    expect(screen.queryByRole("button", { name: /더 보기$/ })).toBeNull();
-
-    const other = screen.getByRole("button", { name: "알아 두면 좋은 것 4개" });
-    expect(other).toBeCollapsed();
-    await fireEvent.press(other);
-
-    expect(screen.getByRole("button", { name: "알아 두면 좋은 것 4개" })).toBeExpanded();
-    expect(screen.getByText("세부 문법 1")).toHaveStyle({ color: OTHER_BADGE_COLOR });
-    expect(screen.getByText("a apple")).toBeOnTheScreen();
-    expect(screen.queryByText("an apple")).toBeNull();
-    expect(screen.getByText("세부 문법 2")).toBeOnTheScreen();
-    expect(screen.queryByText("the")).toBeNull();
-    expect(screen.getByText("세부 문법 3")).toBeOnTheScreen();
-    expect(screen.getByText("very")).toBeOnTheScreen();
-    expect(screen.getByText("없어도 뜻이 같아요.")).toBeOnTheScreen();
-    expect(screen.getByText("세부 문법 4")).toBeOnTheScreen();
-    expect(screen.getByText("다섯째 교정의 이유예요.")).toBeOnTheScreen();
-    // 펼친 세부 교정도 문장 교정 미션이면 고친 표현이 가려져 있다(고친 표현이 있는 둘째 줄까지 버튼이 생긴다).
-    expect(screen.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(4);
-
-    await fireEvent.press(screen.getByRole("button", { name: "알아 두면 좋은 것 4개" }));
-    expect(screen.queryByText("세부 문법 1")).toBeNull();
 
     // 첫 줄의 고친 표현 보기를 누르면 그 줄의 고친 표현만 보인다.
     await fireEvent.press(
@@ -1116,8 +1105,49 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("to school yesterday")).toBeNull();
   });
 
-  it("[spec] 이번 미션 교정은 4개까지 보이고, 교정 N개 더 보기로 모두 펼치고 추가 교정 접기로 다시 접는다", async () => {
+  // 2026-12-01 화면 점검: 'of ex-girlfriend → of my ex-girlfriend'처럼 넣기만 하는 교정은 지울 글자가 없어 지난 답에 표시가 없었다
+  it("[spec] 문장 교정 미션의 지난 답 인용은 넣기만 하는 교정도 넣을 자리를 칠해 고칠 곳 수가 제목과 맞는다", async () => {
+    await renderScreen(
+      makeState(
+        coachFeedback({
+          ...languageFixCoachMove,
+          focus: "문장 2곳 바로잡기",
+          before: "I go to school.",
+          after: "I went to the school.",
+          languageCorrections: [
+            { kind: "GRAMMAR_BLOCKING", label: "핵심 교정", before: "go", after: "went", reason: "어제 일이라 과거형을 써요." },
+            { kind: "GRAMMAR_LOCAL", label: "세부 교정", before: null, after: "the", reason: "정해진 곳이라 the를 붙여요." }
+          ]
+        })
+      )
+    );
+
+    expect(screen.getByText("문장 2곳 바로잡기")).toBeOnTheScreen();
+    const quote = within(screen.getByTestId("last-answer-marked"));
+    expect(quote.getByText("go")).toHaveStyle(REMOVED_LOOK);
+    // 넣을 자리는 고칠 곳 바탕으로 칠한 빈칸 하나다. 넣을 말(the)은 가려 둔다
+    const marks = quote.getAllByTestId("insert-mark");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveStyle({ backgroundColor: "#FFE2C2" });
+    expect(quote.queryByText("the")).toBeNull();
+    // 제목의 두 곳이 모두 펼친 교정이다
+    expect(screen.getByText("핵심 교정")).toHaveStyle({ color: FOCUS_BADGE_COLOR });
+    expect(screen.getByText("세부 교정")).toHaveStyle({ color: FOCUS_BADGE_COLOR });
+    expect(screen.queryByRole("button", { name: /알아 두면 좋은 것/ })).toBeNull();
+  });
+
+  it("[spec] 문장 교정 미션은 교정이 여섯이어도 제목이 센 수만큼 모두 펼치고 더 보기를 두지 않는다", async () => {
     await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, languageCorrections: sixBlockingCorrections })));
+
+    for (const correction of sixBlockingCorrections) {
+      expect(screen.getByText(correction.label)).toBeOnTheScreen();
+    }
+    expect(screen.queryByRole("button", { name: /더 보기$/ })).toBeNull();
+  });
+
+  // 옛 고치기 미션(GRAMMAR_FIX 등, 저장된 옛 피드백)은 제목에 수가 없어 그대로 4개까지 보이고 더 보기로 펼친다
+  it("[spec] 옛 고치기 미션의 이번 미션 교정은 4개까지 보이고, 교정 N개 더 보기로 모두 펼치고 추가 교정 접기로 다시 접는다", async () => {
+    await renderScreen(makeState(coachFeedback({ ...legacyFixCoachMove, languageCorrections: sixBlockingCorrections })));
 
     for (const correction of sixBlockingCorrections.slice(0, 4)) {
       expect(screen.getByText(correction.label)).toBeOnTheScreen();
@@ -1162,7 +1192,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
   });
 
   it("[spec] 펼친 교정은 다시 써서 새 시도의 피드백을 받으면 다시 접힌다", async () => {
-    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, languageCorrections: sixBlockingCorrections })));
+    await renderScreen(makeState(coachFeedback({ ...legacyFixCoachMove, languageCorrections: sixBlockingCorrections })));
     await fireEvent.press(screen.getByRole("button", { name: "교정 2개 더 보기" }));
     expect(screen.getByText("막는 문법 5")).toBeOnTheScreen();
 
@@ -1170,7 +1200,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       .mocked(submitFeedback)
       .mockResolvedValue(
         coachFeedback(
-          { ...languageFixCoachMove, languageCorrections: sixBlockingCorrections },
+          { ...legacyFixCoachMove, languageCorrections: sixBlockingCorrections },
           { attemptNo: 2 },
           { strength: "두 번째 시도의 잘한 점" }
         )
@@ -2215,10 +2245,9 @@ describe("[spec] 화면 구조", () => {
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 문장 교정 미션의 다시 쓰기 화면(알아 두면 좋은 것 펼침)", async () => {
+  it("[spec] 문장 교정 미션의 다시 쓰기 화면(세부 교정까지 모두 펼침)", async () => {
     await renderScreen(makeState(coachFeedback(languageFixCoachMove)));
     await flushAsync();
-    await fireEvent.press(screen.getByRole("button", { name: "알아 두면 좋은 것 4개" }));
 
     expect(screenStructure()).toMatchSnapshot();
     // 고친 표현과 고친 문장 전체는 가려져 있다. 안내는 화면의 문장 교정 안내다.

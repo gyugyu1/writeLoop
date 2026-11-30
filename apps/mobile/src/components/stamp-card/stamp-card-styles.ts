@@ -121,6 +121,12 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.highlight,
     textDecorationLine: "line-through"
   },
+  // 넣을 자리 표시: 지울 글자 없이 고칠 곳 바탕만 칠한 빈칸. 밑줄로 빈칸임을 보인다
+  insertMark: {
+    backgroundColor: colors.highlight,
+    textDecorationLine: "underline",
+    textDecorationColor: colors.removed
+  },
   addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
   correctionList: { gap: space.sm },
   // 교정 하나: 테두리 없는 크림 면(1px 흰 카드를 쓰지 않는다). 지난 답 묶음의 가라앉은 면 위에 놓인다

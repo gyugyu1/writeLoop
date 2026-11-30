@@ -28,12 +28,17 @@ const FOCUS_CORRECTION_KINDS = new Set(["GRAMMAR_BLOCKING", "STRUCTURE"]);
 
 export function splitLanguageCorrections(
   corrections: FeedbackLanguageCorrection[],
-  isDirectCorrection: boolean
+  isDirectCorrection: boolean,
+  isLanguageFix = false
 ): { focus: IndexedLanguageCorrection[]; other: IndexedLanguageCorrection[] } {
   const indexed = corrections.map((correction, index) => ({ correction, index }));
   if (!isDirectCorrection) {
     // 내용 보충 같은 미션이면 교정은 모두 덤이다
     return { focus: [], other: indexed };
+  }
+  if (isLanguageFix) {
+    // 문장 교정 미션의 제목('문장 3곳 바로잡기')은 서버가 이 목록 전체를 센 수다. 제목과 펼친 수가 같도록 모두 이번 미션이다
+    return { focus: indexed, other: [] };
   }
   const focus = indexed.filter((item) => FOCUS_CORRECTION_KINDS.has(item.correction.kind));
   if (focus.length === 0) {
@@ -68,14 +73,17 @@ export function derivePracticeFeedbackView({
   // 번호(index)는 서버가 보낸 전체 목록의 자리다. 정답 가리기에서 연 줄을 이 번호로 기억한다.
   const { focus: focusLanguageCorrections, other: otherLanguageCorrections } = splitLanguageCorrections(
     allLanguageCorrections,
-    isDirectCorrectionCoachMove(coachMove)
+    isDirectCorrectionCoachMove(coachMove),
+    isLanguageFix
   );
+  // 문장 교정 미션은 제목이 센 수만큼 모두 펼친다. 그 밖의 옛 고침 미션만 4개까지 보이고 더 보기로 펼친다
+  const focusVisibleLimit = isLanguageFix ? focusLanguageCorrections.length : 4;
   const languageCorrections = areAllLanguageCorrectionsVisible
     ? focusLanguageCorrections
-    : focusLanguageCorrections.slice(0, 4);
+    : focusLanguageCorrections.slice(0, focusVisibleLimit);
   const hiddenLanguageCorrectionCount = Math.max(
     0,
-    focusLanguageCorrections.length - 4
+    focusLanguageCorrections.length - focusVisibleLimit
   );
   const rewriteWorkspace = feedback?.rewriteWorkspace ?? null;
   const completion = visibleFeedback?.completion ?? feedback?.completion ?? null;

@@ -155,15 +155,10 @@ const CORRECTIONS: Row[] = [
   }
 ];
 
-// 2026-11-29 개편: 문법 교정은 이번 미션에 걸린 것(막는 문법·구조)만 펼치고 나머지는 "알아 두면 좋은 것"으로 접는다.
-// 위 6줄 중 이번 미션 줄은 첫째·둘째·여섯째, 접힌 세부 교정은 셋째~다섯째다.
-const FOCUS_ROWS = [CORRECTIONS[0], CORRECTIONS[1], CORRECTIONS[5]];
-const OTHER_ROWS = [CORRECTIONS[2], CORRECTIONS[3], CORRECTIONS[4]];
-const OTHER_TOGGLE = "알아 두면 좋은 것 3개";
-
-async function openOtherCorrections() {
-  await fireEvent.press(screen.getByRole("button", { name: OTHER_TOGGLE }));
-}
+// 2026-12-01 화면 점검: 문장 교정 미션의 제목('문장 6곳 바로잡기')은 서버가 교정 목록 전체를 센 수다.
+// 제목과 펼친 줄 수가 같도록 세부 교정까지 6줄 모두 이번 미션으로 펼치고 "알아 두면 좋은 것"으로 접지 않는다
+// (2026-11-29 개편에서는 막는 문법·구조만 펼치고 세부 교정은 접었다).
+const FOCUS_ROWS = CORRECTIONS;
 
 function languageFixMove(overrides: Partial<FeedbackCoachMove> = {}): FeedbackCoachMove {
   return {
@@ -357,15 +352,15 @@ afterEach(() => {
 // ---------- 바뀔 동작 ----------
 
 describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화면): 바뀔 동작", () => {
-  it("[spec] 처음에는 이번 미션 교정 줄의 배지·고치기 전 표현·화살표·이유만 보이고 고친 표현은 가려지며, 보이는 줄마다 '고친 표현 보기' 버튼(접근성 역할 button, 줄마다 다른 이름)이 하나씩 있다. 세부 교정은 접혀 있다", async () => {
+  it("[spec] 처음에는 교정 줄의 배지·고치기 전 표현·화살표·이유만 보이고 고친 표현은 가려지며, 보이는 줄마다 '고친 표현 보기' 버튼(접근성 역할 button, 줄마다 다른 이름)이 하나씩 있다. 세부 교정도 접지 않고 6줄 모두 펼친다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
 
     FOCUS_ROWS.forEach(expectRowHidden);
-    OTHER_ROWS.forEach((correction) => expect(screen.queryByText(correction.reason)).toBeNull());
+    expect(screen.queryByRole("button", { name: /알아 두면 좋은 것/ })).toBeNull();
     const buttons = screen.getAllByRole("button", { name: REVEAL_ROW });
-    expect(buttons).toHaveLength(3);
-    // 어느 줄의 버튼인지 알 수 있게 접근성 이름이 줄마다 다르다.
-    expect(new Set(buttons.map(accessibleNameOf)).size).toBe(3);
+    expect(buttons).toHaveLength(6);
+    // 어느 줄의 버튼인지 알 수 있게 접근성 이름이 줄마다 다르다(같은 배지·이유가 없게 고른 6줄).
+    expect(new Set(buttons.map(accessibleNameOf)).size).toBe(6);
     CORRECTIONS.forEach((correction) => expect(screen.queryAllByText(correction.after, { exact: false })).toHaveLength(0));
   });
 
@@ -377,7 +372,6 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
     [CORRECTIONS[0], CORRECTIONS[5]].forEach(expectRowHidden);
     expect(screen.queryByText(REVISED_SENTENCE)).toBeNull();
 
-    await openOtherCorrections();
     [CORRECTIONS[2], CORRECTIONS[3]].forEach(expectRowHidden);
     await fireEvent.press(revealButtonOf(CORRECTIONS[3]));
     expectRowRevealed(CORRECTIONS[1]);
@@ -387,7 +381,6 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
 
   it("[spec] 고치기 전 표현이 없고 고친 표현만 있는 줄도 고친 표현이 가려지고, 눌러야 보인다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
-    await openOtherCorrections();
 
     expectRowHidden(CORRECTIONS[3]);
     expect(screen.queryAllByText("the morning", { exact: false })).toHaveLength(0);
@@ -396,10 +389,9 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
     expectRowRevealed(CORRECTIONS[3]);
   });
 
-  it("[spec] '알아 두면 좋은 것'으로 펼친 세부 교정 줄도 고친 표현이 가려져 있고, 그 줄의 버튼을 눌러야 보인다", async () => {
+  it("[spec] 처음부터 펼쳐 둔 세부 교정 줄도 고친 표현이 가려져 있고, 그 줄의 버튼을 눌러야 보인다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
 
-    await openOtherCorrections();
     CORRECTIONS.forEach(expectRowHidden);
     expect(screen.getAllByRole("button", { name: REVEAL_ROW })).toHaveLength(6);
 
@@ -432,7 +424,6 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
   it("[spec] 펼쳐 본 뒤 다시 써서 다음 피드백(같은 교정)을 받으면 고친 표현과 고친 문장이 모두 다시 가려진다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
     await fireEvent.press(revealButtonOf(CORRECTIONS[0]));
-    await openOtherCorrections();
     await fireEvent.press(revealButtonOf(CORRECTIONS[2]));
     await fireEvent.press(screen.getByRole("button", { name: REVEAL_SENTENCE }));
     expectRowRevealed(CORRECTIONS[0]);
@@ -446,11 +437,9 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
     expect(await screen.findByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
 
+    // 새 시도에서는 세부 교정 줄까지 모두 다시 가려진다.
     FOCUS_ROWS.forEach(expectRowHidden);
     expectSentenceHidden();
-    // 새 시도에서는 세부 교정도 다시 접히고, 펼치면 가려져 있다.
-    await openOtherCorrections();
-    OTHER_ROWS.forEach(expectRowHidden);
   });
 
   it("[spec] 펼쳐 본 뒤 같은 화면에서 다른 질문의 문장 교정 피드백(같은 시도 번호)으로 바뀌면 모두 가려진 상태로 시작한다", async () => {
@@ -499,7 +488,7 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
     await renderScreen(makeState(coachFeedback(languageFixMove({ focusType: " language_fix " }))));
 
     FOCUS_ROWS.forEach((correction) => expectRowHidden(correction));
-    expect(screen.getAllByRole("button", { name: REVEAL_ROW })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: REVEAL_ROW })).toHaveLength(6);
     expectSentenceHidden();
     expect(screen.getByText(NEW_INSTRUCTION)).toBeOnTheScreen();
     expect(screen.queryByText(SERVER_INSTRUCTION)).toBeNull();
@@ -516,9 +505,14 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일): 그대로 둘
 
     expect(screen.getByText("적용")).toBeOnTheScreen();
     expect(screen.getByText(REVISED_SENTENCE)).toBeOnTheScreen();
-    FOCUS_ROWS.forEach((correction) => expect(screen.getByText(correction.after)).toBeOnTheScreen());
-    await openOtherCorrections();
-    OTHER_ROWS.forEach((correction) => expect(screen.getByText(correction.after)).toBeOnTheScreen());
+    // 옛 고치기 미션은 그대로 막는 문법·구조만 펼치고 세부 교정은 '알아 두면 좋은 것'으로 접는다
+    [CORRECTIONS[0], CORRECTIONS[1], CORRECTIONS[5]].forEach((correction) =>
+      expect(screen.getByText(correction.after)).toBeOnTheScreen()
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "알아 두면 좋은 것 3개" }));
+    [CORRECTIONS[2], CORRECTIONS[3], CORRECTIONS[4]].forEach((correction) =>
+      expect(screen.getByText(correction.after)).toBeOnTheScreen()
+    );
     expect(screen.queryByRole("button", { name: REVEAL_ROW })).toBeNull();
     expect(screen.queryByRole("button", { name: REVEAL_SENTENCE })).toBeNull();
     expect(screen.getByText("고친 문장을 넣어 다시 써 보세요.")).toBeOnTheScreen();

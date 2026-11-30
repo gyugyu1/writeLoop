@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
 import BottomBar from "@/components/loop-card/bottom-bar";
@@ -348,7 +349,7 @@ export function DiaryPageCard({
     <Panel testID="diary-page-card" style={styles.pageCard}>
       <View style={styles.metaRow}>
         <Text style={styles.metaLabel}>날짜</Text>
-        <TextInput
+        <AppTextInput
           value={entryDate}
           onChangeText={handleEntryDateChange}
           style={styles.dateInput}
@@ -358,7 +359,7 @@ export function DiaryPageCard({
         />
       </View>
       <Text style={styles.metaLabel}>제목</Text>
-      <TextInput
+      <AppTextInput
         value={title}
         onChangeText={setTitle}
         style={styles.titleInput}
@@ -418,7 +419,7 @@ export function DiaryEditor({
     >
       <Text style={styles.fieldLabel}>{label}</Text>
       <View style={[styles.inputFrame, !editable && styles.inputFrameLocked]}>
-        <TextInput
+        <AppTextInput
           ref={diaryInputRef}
           value={isRewrite ? rewriteText : content}
           onChangeText={isRewrite ? setRewriteText : setContent}

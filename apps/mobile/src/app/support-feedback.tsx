@@ -3,15 +3,8 @@ import * as Device from "expo-device";
 import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { useMemo, useState } from "react";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import BottomBar from "@/components/loop-card/bottom-bar";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -193,7 +186,7 @@ export default function SupportFeedbackScreen() {
                   <Text style={styles.sectionTitle}>의견 내용</Text>
                   <Text style={styles.counter}>{message.length}/{MAX_MESSAGE_LENGTH}</Text>
                 </View>
-                <TextInput
+                <AppTextInput
                   accessibilityLabel="의견 내용"
                   value={message}
                   onChangeText={(value) => {
@@ -215,7 +208,7 @@ export default function SupportFeedbackScreen() {
                   <Text style={styles.sectionTitle}>답변받을 이메일</Text>
                   <Text style={styles.optionalLabel}>선택 사항</Text>
                 </View>
-                <TextInput
+                <AppTextInput
                   accessibilityLabel="답변받을 이메일"
                   value={contactEmail}
                   onChangeText={setContactEmail}

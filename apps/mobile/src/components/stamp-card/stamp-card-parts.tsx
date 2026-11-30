@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
@@ -538,7 +539,7 @@ export function AnswerField({
         {label}
       </Text>
       <View style={[styles.inputFrame, !editable ? styles.inputFrameLocked : null]}>
-        <TextInput
+        <AppTextInput
           testID="answer-input"
           accessibilityLabel={label}
           style={styles.input}

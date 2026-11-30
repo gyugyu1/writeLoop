@@ -1,15 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
@@ -231,7 +224,7 @@ export default function SignupScreen() {
             <View style={styles.formSection}>
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>닉네임</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   placeholder="앱에서 보여질 이름을 입력해 주세요."
                   placeholderTextColor={colors.inkMute}
@@ -242,7 +235,7 @@ export default function SignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>이메일</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   autoCapitalize="none"
                   keyboardType="email-address"
@@ -271,7 +264,7 @@ export default function SignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>인증코드</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   keyboardType="number-pad"
                   placeholder="이메일로 받은 6자리 코드를 입력해 주세요."
@@ -284,7 +277,7 @@ export default function SignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>비밀번호</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   secureTextEntry
                   placeholder="8자 이상 비밀번호를 입력해 주세요."
@@ -296,7 +289,7 @@ export default function SignupScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>비밀번호 확인</Text>
-                <TextInput
+                <AppTextInput
                   style={styles.input}
                   secureTextEntry
                   placeholder="비밀번호를 한 번 더 입력해 주세요."

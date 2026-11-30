@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Modal, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, Switch, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
 import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
 import Panel from "@/components/loop-card/panel";
@@ -172,7 +173,7 @@ export function NowComposerCard({
         </View>
       ) : null}
       <View style={styles.inputFrame}>
-        <TextInput
+        <AppTextInput
           ref={inputRef}
           value={text}
           onChangeText={setText}

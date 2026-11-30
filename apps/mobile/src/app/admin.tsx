@@ -1,16 +1,7 @@
 import { router } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AdminFeedbackMetricsCard } from "@/components/admin-feedback-metrics-card";
 import MobileScreenHeader from "@/components/mobile-screen-header";
@@ -951,7 +942,7 @@ export default function AdminScreen() {
                     <Text style={styles.editorTitle}>새 질문 만들기</Text>
 
                     <Field label="주제 카테고리">
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         value={newPromptForm.topicCategory}
                         onChangeText={(value) =>
@@ -999,7 +990,7 @@ export default function AdminScreen() {
                           : "먼저 카테고리를 고르면 detail 추천이 나와요."
                       }
                     >
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         value={newPromptForm.topicDetail}
                         onChangeText={(value) =>
@@ -1069,7 +1060,7 @@ export default function AdminScreen() {
                     </Field>
 
                     <Field label="정렬 순서">
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         value={String(newPromptForm.displayOrder)}
                         onChangeText={(value) =>
@@ -1085,7 +1076,7 @@ export default function AdminScreen() {
                     </Field>
 
                     <Field label="영어 질문">
-                      <TextInput
+                      <AppTextInput
                         style={[styles.input, styles.textarea]}
                         value={newPromptForm.questionEn}
                         onChangeText={(value) =>
@@ -1102,7 +1093,7 @@ export default function AdminScreen() {
                     </Field>
 
                     <Field label="한국어 질문">
-                      <TextInput
+                      <AppTextInput
                         style={[styles.input, styles.textarea]}
                         value={newPromptForm.questionKo}
                         onChangeText={(value) =>
@@ -1119,7 +1110,7 @@ export default function AdminScreen() {
                     </Field>
 
                     <Field label="TIP">
-                      <TextInput
+                      <AppTextInput
                         style={[styles.input, styles.textareaSmall]}
                         value={newPromptForm.tip}
                         onChangeText={(value) =>
@@ -1139,7 +1130,7 @@ export default function AdminScreen() {
                       <Text style={styles.advancedTitle}>코치 프로필</Text>
 
                       <Field label="Primary Category">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={newPromptForm.coachProfile?.primaryCategory ?? ""}
                           onChangeText={(value) =>
@@ -1157,7 +1148,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Starter Style">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={newPromptForm.coachProfile?.starterStyle ?? ""}
                           onChangeText={(value) =>
@@ -1175,7 +1166,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Secondary Categories">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={formatListInput(newPromptForm.coachProfile?.secondaryCategories)}
                           onChangeText={(value) =>
@@ -1193,7 +1184,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Preferred Expression Families">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={formatListInput(
                             newPromptForm.coachProfile?.preferredExpressionFamilies
@@ -1213,7 +1204,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Avoid Families">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={formatListInput(newPromptForm.coachProfile?.avoidFamilies)}
                           onChangeText={(value) =>
@@ -1231,7 +1222,7 @@ export default function AdminScreen() {
                       </Field>
 
                       <Field label="Notes">
-                        <TextInput
+                        <AppTextInput
                           style={[styles.input, styles.textareaSmall]}
                           value={newPromptForm.coachProfile?.notes ?? ""}
                           onChangeText={(value) =>
@@ -1349,7 +1340,7 @@ export default function AdminScreen() {
                             {isExpanded ? (
                               <View style={styles.promptEditorBody}>
                                 <Field label="주제 카테고리">
-                                  <TextInput
+                                  <AppTextInput
                                     style={styles.input}
                                     value={promptForm.topicCategory}
                                     onChangeText={(value) =>
@@ -1391,7 +1382,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="세부 주제">
-                                  <TextInput
+                                  <AppTextInput
                                     style={styles.input}
                                     value={promptForm.topicDetail}
                                     onChangeText={(value) =>
@@ -1464,7 +1455,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="정렬 순서">
-                                  <TextInput
+                                  <AppTextInput
                                     style={styles.input}
                                     value={String(promptForm.displayOrder)}
                                     onChangeText={(value) =>
@@ -1480,7 +1471,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="영어 질문">
-                                  <TextInput
+                                  <AppTextInput
                                     style={[styles.input, styles.textarea]}
                                     value={promptForm.questionEn}
                                     onChangeText={(value) =>
@@ -1497,7 +1488,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="한국어 질문">
-                                  <TextInput
+                                  <AppTextInput
                                     style={[styles.input, styles.textarea]}
                                     value={promptForm.questionKo}
                                     onChangeText={(value) =>
@@ -1514,7 +1505,7 @@ export default function AdminScreen() {
                                 </Field>
 
                                 <Field label="TIP">
-                                  <TextInput
+                                  <AppTextInput
                                     style={[styles.input, styles.textareaSmall]}
                                     value={promptForm.tip}
                                     onChangeText={(value) =>
@@ -1582,7 +1573,7 @@ export default function AdminScreen() {
                                   <Text style={styles.advancedTitle}>코치 프로필</Text>
 
                                   <Field label="Primary Category">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={promptForm.coachProfile?.primaryCategory ?? ""}
                                       onChangeText={(value) =>
@@ -1597,7 +1588,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Starter Style">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={promptForm.coachProfile?.starterStyle ?? ""}
                                       onChangeText={(value) =>
@@ -1612,7 +1603,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Secondary Categories">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={formatListInput(promptForm.coachProfile?.secondaryCategories)}
                                       onChangeText={(value) =>
@@ -1627,7 +1618,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Preferred Expression Families">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={formatListInput(
                                         promptForm.coachProfile?.preferredExpressionFamilies
@@ -1644,7 +1635,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Avoid Families">
-                                    <TextInput
+                                    <AppTextInput
                                       style={styles.input}
                                       value={formatListInput(promptForm.coachProfile?.avoidFamilies)}
                                       onChangeText={(value) =>
@@ -1659,7 +1650,7 @@ export default function AdminScreen() {
                                   </Field>
 
                                   <Field label="Notes">
-                                    <TextInput
+                                    <AppTextInput
                                       style={[styles.input, styles.textareaSmall]}
                                       value={promptForm.coachProfile?.notes ?? ""}
                                       onChangeText={(value) =>
@@ -1748,7 +1739,7 @@ export default function AdminScreen() {
                                           </Field>
 
                                           <Field label="제목">
-                                            <TextInput
+                                            <AppTextInput
                                               style={styles.input}
                                               value={hintForm.title ?? ""}
                                               onChangeText={(value) =>
@@ -1763,7 +1754,7 @@ export default function AdminScreen() {
                                           </Field>
 
                                           <Field label="정렬 순서">
-                                            <TextInput
+                                            <AppTextInput
                                               style={styles.input}
                                               value={String(hintForm.displayOrder)}
                                               onChangeText={(value) =>
@@ -1827,7 +1818,7 @@ export default function AdminScreen() {
                                           </Field>
 
                                           <Field label="힌트 내용" helper="한 줄에 하나씩 입력해 주세요.">
-                                            <TextInput
+                                            <AppTextInput
                                               style={[styles.input, styles.textareaTall]}
                                               value={formatHintItemsInput(hintForm.items)}
                                               onChangeText={(value) =>
@@ -1918,7 +1909,7 @@ export default function AdminScreen() {
                                     </Field>
 
                                     <Field label="제목">
-                                      <TextInput
+                                      <AppTextInput
                                         style={styles.input}
                                         value={(newHintForms[prompt.id] ?? emptyHintForm).title ?? ""}
                                         onChangeText={(value) =>
@@ -1933,7 +1924,7 @@ export default function AdminScreen() {
                                     </Field>
 
                                     <Field label="정렬 순서">
-                                      <TextInput
+                                      <AppTextInput
                                         style={styles.input}
                                         value={String(
                                           (newHintForms[prompt.id] ?? emptyHintForm).displayOrder
@@ -1951,7 +1942,7 @@ export default function AdminScreen() {
                                     </Field>
 
                                     <Field label="힌트 내용" helper="한 줄에 하나씩 입력해 주세요.">
-                                      <TextInput
+                                      <AppTextInput
                                         style={[styles.input, styles.textareaTall]}
                                         value={formatHintItemsInput(
                                           (newHintForms[prompt.id] ?? emptyHintForm).items

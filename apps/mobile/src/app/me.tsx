@@ -4,17 +4,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -314,7 +305,7 @@ export default function MeScreen() {
                   <Text style={styles.sectionTitle}>계정 수정</Text>
 
                   <Field label="닉네임">
-                    <TextInput
+                    <AppTextInput
                       style={styles.input}
                       value={profileDisplayName}
                       onChangeText={setProfileDisplayName}
@@ -334,7 +325,7 @@ export default function MeScreen() {
                   ) : (
                     <>
                       <Field label="현재 비밀번호">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -347,7 +338,7 @@ export default function MeScreen() {
                       </Field>
 
                       <Field label="새 비밀번호">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -360,7 +351,7 @@ export default function MeScreen() {
                       </Field>
 
                       <Field label="새 비밀번호 확인">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -474,7 +465,7 @@ export default function MeScreen() {
                   ) : (
                     <>
                       <Field label="확인 문구">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={deleteConfirmationText}
                           onChangeText={setDeleteConfirmationText}
@@ -486,7 +477,7 @@ export default function MeScreen() {
 
                       {!isSocialAccount ? (
                         <Field label="현재 비밀번호">
-                          <TextInput
+                          <AppTextInput
                             style={styles.input}
                             secureTextEntry
                             autoCapitalize="none"

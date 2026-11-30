@@ -1,15 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ApiError,
@@ -167,7 +160,7 @@ export default function SocialSignupScreen() {
 
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>닉네임</Text>
-              <TextInput
+              <AppTextInput
                 style={styles.input}
                 placeholder="앱에서 사용할 닉네임을 입력해 주세요."
                 placeholderTextColor={colors.inkMute}

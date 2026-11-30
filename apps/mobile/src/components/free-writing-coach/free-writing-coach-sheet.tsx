@@ -1,14 +1,5 @@
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import PillButton from "@/components/loop-card/pill-button";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
@@ -90,7 +81,7 @@ export default function FreeWritingCoachSheet({
               <Text style={styles.intro}>{intro}</Text>
             </MascotBubble>
 
-            <TextInput
+            <AppTextInput
               style={styles.input}
               multiline
               textAlignVertical="top"

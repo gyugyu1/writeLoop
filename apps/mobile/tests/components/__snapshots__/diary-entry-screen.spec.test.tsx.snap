@@ -4274,10 +4274,9 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
               <Text
                 style={
                   {
-                    "color": "#2B1810",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
-                    "fontStyle": "italic",
                     "lineHeight": 22,
                   }
                 }
@@ -7203,10 +7202,9 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                 <Text
                   style={
                     {
-                      "color": "#2B1810",
+                      "color": "#6B4C36",
                       "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 15,
-                      "fontStyle": "italic",
                       "lineHeight": 22,
                     }
                   }
@@ -7526,10 +7524,9 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
               <Text
                 style={
                   {
-                    "color": "#2B1810",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
-                    "fontStyle": "italic",
                     "lineHeight": 22,
                   }
                 }
@@ -8881,10 +8878,9 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
               <Text
                 style={
                   {
-                    "color": "#2B1810",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
-                    "fontStyle": "italic",
                     "lineHeight": 22,
                   }
                 }
@@ -9206,10 +9202,9 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
             <Text
               style={
                 {
-                  "color": "#2B1810",
+                  "color": "#6B4C36",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 15,
-                  "fontStyle": "italic",
                   "lineHeight": 22,
                 }
               }

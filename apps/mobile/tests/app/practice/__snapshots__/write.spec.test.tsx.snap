@@ -521,10 +521,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
               <Text
                 style={
                   {
-                    "color": "#2B1810",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
-                    "fontStyle": "italic",
                     "lineHeight": 22,
                   }
                 }
@@ -685,10 +684,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
               <Text
                 style={
                   {
-                    "color": "#2B1810",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
-                    "fontStyle": "italic",
                     "lineHeight": 22,
                   }
                 }

@@ -30,7 +30,10 @@ function SheetFrame({
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** 입력 칸이 있는 창. iOS는 키보드만큼 띄우고, 안드로이드는 높이를 줄인다 */
+  /**
+   * 입력 칸이 있는 창. iOS는 키보드만큼 띄운다. Android는 Modal 창이 키보드만큼 줄어드므로(adjustResize) 높이를 다시 줄이지 않는다.
+   * 줄이면(behavior "height") 키보드를 닫은 뒤에도 줄인 높이가 남아 내용이 중간에서 잘리고 아래가 빈다(2026-11-30 실기기)
+   */
   keyboardAware?: boolean;
 }) {
   const header = (
@@ -48,7 +51,7 @@ function SheetFrame({
         {keyboardAware ? (
           <KeyboardAvoidingView
             style={styles.keyboardFrame}
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
             keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
           >
             {header}
@@ -412,7 +415,8 @@ const styles = StyleSheet.create({
   expressionText: { ...type.body, fontSize: 17, fontFamily: fontFamilyFor("700"), color: colors.ink },
   expressionMeaning: { ...type.label, color: colors.inkSoft },
   expressionTip: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
-  expressionExample: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontStyle: "italic" },
+  // 예문은 기울임 대신 옅은 글자색으로 구별한다(앱 글꼴에 기울임이 없어 Android가 세리프 글꼴로 바꿔 그림)
+  expressionExample: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   expressionActions: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.sm },
   insertButton: { flex: 1, paddingHorizontal: space.lg },
   saveButton: {

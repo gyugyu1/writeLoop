@@ -61,7 +61,8 @@ export default function FreeWritingCoachSheet({
       <ModalSafeAreaView style={styles.root}>
         <KeyboardAvoidingView
           style={styles.keyboardFrame}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          // Android는 Modal 창이 키보드만큼 줄어들므로(adjustResize) 높이를 다시 줄이지 않는다. 줄이면 키보드를 닫은 뒤 아래가 빈다
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
           keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
         >
           <View style={styles.header}>

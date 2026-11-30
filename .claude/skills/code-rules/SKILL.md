@@ -28,7 +28,7 @@ description: WriteLoop 코드 규칙. 백엔드(DB 스키마·Flyway, LLM 요청
 - 문장 피드백(`CanonicalFeedbackContract`, `FeedbackLearningContractPolicy`, `CanonicalFeedbackAssembler`)을 바꾸기 전에 `.agents/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md`를 읽는다.
   - 사용자가 이 두 문서를 새로 쓰기로 해서, 그때까지는 읽기만 하고 갱신하지 않는다(2026-10-25 사용자 결정).
   - 코드와 문서가 달라진 곳은 보고에 적고, backlog의 6건 회귀 채점 규칙 정리 항목(피드백 로직 스킬 문서를 새로 쓸 때 함께 하는 일)에 덧붙인다. 문서와 확인받은 명세가 다르면 명세를 따른다.
-  - 문서의 검증 절차(Verification 절, `references/regression-workflow.md`) 대신 `work-process` 스킬의 작업 공정을 따른다. 6건 회귀는 `work-process` 스킬의 "변경 종류별로 더 할 것"의 조건(문장 피드백 LLM을 바꿀 때)에만 돌린다.
+  - 문서의 검증 절차(Verification 절, `references/regression-workflow.md`) 대신 `work-process` 스킬의 작업 공정을 따른다. 6건 회귀는 `work-process/checks.md`의 조건(문장 피드백 LLM을 바꿀 때)에만 돌린다.
 
 ## 설정
 

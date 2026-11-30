@@ -232,6 +232,35 @@ class FeedbackServiceTest {
     }
 
     @Test
+    void keepsTheLearnerAnswerTranslationInTheResponseAndBothStoredSnapshots() throws Exception {
+        for (boolean complete : List.of(false, true)) {
+            PromptDto prompt = prompt();
+            AnswerSessionEntity session = session(prompt, "session-answer-ko-" + complete);
+            FeedbackResponseDto internal = feedback(prompt, complete).withAnswerKo("저는 산책해요.");
+            stubSuccessfulReview(prompt, session, internal, snapshot(complete));
+
+            FeedbackResponseDto response = service.review(
+                    new FeedbackRequestDto(prompt.id(), "I take walk.", session.getId(), "INITIAL", null),
+                    7L
+            );
+
+            assertThat(response.answerKo()).isEqualTo("저는 산책해요.");
+            assertThat(response.visibleFeedback().answerKo()).isEqualTo("저는 산책해요.");
+            assertThat(objectMapper.readTree(objectMapper.writeValueAsString(response)).path("answerKo").asText())
+                    .isEqualTo("저는 산책해요.");
+        }
+
+        ArgumentCaptor<AnswerAttemptEntity> attemptCaptor = ArgumentCaptor.forClass(AnswerAttemptEntity.class);
+        verify(answerAttemptRepository, org.mockito.Mockito.times(2)).save(attemptCaptor.capture());
+        for (AnswerAttemptEntity saved : attemptCaptor.getAllValues()) {
+            assertThat(objectMapper.readTree(saved.getVisibleFeedbackSnapshotJson()).path("answerKo").asText())
+                    .isEqualTo("저는 산책해요.");
+            assertThat(objectMapper.readTree(saved.getFeedbackPayloadJson()).path("answerKo").asText())
+                    .isEqualTo("저는 산책해요.");
+        }
+    }
+
+    @Test
     void storesTheRejectedResponseAndRecoveredContractRetrySeparately() {
         PromptDto prompt = prompt();
         AnswerSessionEntity session = session(prompt, "session-contract-retry");

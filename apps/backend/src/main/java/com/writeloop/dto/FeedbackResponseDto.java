@@ -31,7 +31,9 @@ public record FeedbackResponseDto(
         FeedbackCompletionDto completion,
         FeedbackRevealLaterDto revealLater,
         VisibleFeedbackSnapshotDto visibleFeedback,
-        @JsonInclude(JsonInclude.Include.NON_NULL) PreviousMissionResultDto previousMissionResult
+        @JsonInclude(JsonInclude.Include.NON_NULL) PreviousMissionResultDto previousMissionResult,
+        // 이번에 제출한 학습자 답 자체의 한국어 해석. 2026-11-30 전에 저장된 피드백과 해석을 받지 못한 응답은 null이다.
+        String answerKo
 ) {
     public FeedbackResponseDto {
         strengths = strengths == null ? List.of() : List.copyOf(strengths);
@@ -39,6 +41,7 @@ public record FeedbackResponseDto(
         inlineFeedback = inlineFeedback == null ? List.of() : List.copyOf(inlineFeedback);
         grammarFeedback = grammarFeedback == null ? List.of() : List.copyOf(grammarFeedback);
         refinementExpressions = refinementExpressions == null ? List.of() : List.copyOf(refinementExpressions);
+        answerKo = answerKo == null || answerKo.isBlank() ? null : answerKo.trim();
     }
 
     public FeedbackResponseDto(
@@ -86,6 +89,7 @@ public record FeedbackResponseDto(
                 rewriteWorkspace,
                 completion,
                 revealLater,
+                null,
                 null,
                 null
         );
@@ -138,6 +142,7 @@ public record FeedbackResponseDto(
                 completion,
                 revealLater,
                 visibleFeedback,
+                null,
                 null
         );
     }
@@ -166,7 +171,8 @@ public record FeedbackResponseDto(
                 completion,
                 revealLater,
                 visibleFeedback,
-                previousMissionResult
+                previousMissionResult,
+                answerKo
         );
     }
 
@@ -200,7 +206,8 @@ public record FeedbackResponseDto(
                 nextCompletion,
                 nextRevealLater,
                 visibleFeedback,
-                previousMissionResult
+                previousMissionResult,
+                answerKo
         );
     }
 
@@ -228,7 +235,8 @@ public record FeedbackResponseDto(
                 completion,
                 revealLater,
                 nextVisibleFeedback,
-                previousMissionResult
+                previousMissionResult,
+                answerKo
         );
     }
 
@@ -256,7 +264,37 @@ public record FeedbackResponseDto(
                 completion,
                 revealLater,
                 visibleFeedback,
-                nextPreviousMissionResult
+                nextPreviousMissionResult,
+                answerKo
+        );
+    }
+
+    public FeedbackResponseDto withAnswerKo(String nextAnswerKo) {
+        return new FeedbackResponseDto(
+                promptId,
+                sessionId,
+                attemptNo,
+                loopComplete,
+                completionMessage,
+                summary,
+                strengths,
+                corrections,
+                inlineFeedback,
+                grammarFeedback,
+                revisedAnswer,
+                refinementExpressions,
+                modelAnswer,
+                modelAnswerKo,
+                rewriteChallenge,
+                ui,
+                loop,
+                coachMove,
+                rewriteWorkspace,
+                completion,
+                revealLater,
+                visibleFeedback,
+                previousMissionResult,
+                nextAnswerKo
         );
     }
 }

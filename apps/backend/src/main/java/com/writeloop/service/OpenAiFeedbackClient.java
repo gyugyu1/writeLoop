@@ -328,7 +328,7 @@ public class OpenAiFeedbackClient {
                 feedback.rewriteWorkspace(),
                 feedback.completion(),
                 feedback.revealLater()
-        );
+        ).withAnswerKo(feedback.answerKo());
     }
 
     FeedbackAnalysisSnapshot takeLastAnalysisSnapshot() {

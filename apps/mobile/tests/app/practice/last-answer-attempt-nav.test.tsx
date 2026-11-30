@@ -531,3 +531,33 @@ describe("검토 지적: 앱을 다시 켠 뒤와 오래된 세션, 작문 기�
     expectShowsAttempt(2);
   });
 });
+
+describe("다시 검토 지적: 구버전에서 쓴 1차 원문", () => {
+  it("1차 기록이 없어도 이어 쓰기 상태에 남은 1차 원문(initialAnswer)으로 1차에 가고, 없는 값의 줄만 숨긴다", async () => {
+    useSessionAs(null);
+    await renderScreen({ ...stateOf(2), initialAnswer: ATTEMPTS[1].answer });
+
+    expectShowsAttempt(2);
+    await waitFor(() => expect(previousArrow()).toBeEnabled());
+    await fireEvent.press(previousArrow());
+    expect(block().getByText("1차에 쓴 답")).toBeOnTheScreen();
+    expect(block().getByText(ATTEMPTS[1].answer)).toBeOnTheScreen();
+    expect(block().queryByTestId("last-answer-ko")).toBeNull();
+    expect(block().queryByText("잘한 점")).toBeNull();
+    expect(block().queryByText(/지난 미션/)).toBeNull();
+    expect(previousArrow()).toBeDisabled();
+    await fireEvent.press(nextArrow());
+    expectShowsAttempt(2);
+  });
+
+  it("기기나 작문 기록에 1차가 있으면 그 기록을 쓴다(해석까지 보인다)", async () => {
+    useSessionAs(null);
+    recordInMemory(1);
+    await renderScreen({ ...stateOf(2), initialAnswer: "구버전이 남긴 다른 원문" });
+
+    await waitFor(() => expect(previousArrow()).toBeEnabled());
+    await fireEvent.press(previousArrow());
+    expectShowsAttempt(1);
+    expect(block().queryByText("구버전이 남긴 다른 원문")).toBeNull();
+  });
+});

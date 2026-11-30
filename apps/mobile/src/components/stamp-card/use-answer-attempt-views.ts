@@ -34,13 +34,16 @@ export function useAnswerAttemptViews({
   latest,
   records,
   isSignedIn,
-  isFocused
+  isFocused,
+  initialAnswer
 }: {
   sessionId: string | null | undefined;
   latest: AnswerAttemptView | null;
   records: PracticeAttemptRecord[];
   isSignedIn: boolean;
   isFocused: boolean;
+  /** 이어 쓰기 상태에 남은 1차 원문. 1차 기록이 어디에도 없을 때(구버전 앱에서 쓴 차수)만 1차로 쓴다 */
+  initialAnswer?: string | null;
 }): AnswerAttemptView[] {
   const latestAttemptNo = latest?.attemptNo ?? 0;
   const [stored, setStored] = useState<Loaded<AnswerAttemptView[]> | null>(null);
@@ -130,8 +133,14 @@ export function useAnswerAttemptViews({
       byAttempt.set(record.attemptNo, attemptViewOf(record.attemptNo, record.answer, record.feedback));
     }
     byAttempt.set(latestAttemptNo, latest);
+    // 1차 기록이 없으면 남은 1차 원문으로 1차를 둔다. 해석·지난 미션·잘한 점은 없으니 그 줄은 숨는다.
+    // 작문 기록을 받을지는 이 값과 관계없이 정한다(로그인 사용자는 해석까지 있는 기록을 받는다).
+    const initialText = trimText(initialAnswer);
+    if (latestAttemptNo > 1 && initialText && !byAttempt.has(1)) {
+      byAttempt.set(1, { attemptNo: 1, answer: initialText, answerKo: "", previousMissionResult: null, strength: "" });
+    }
     return [...byAttempt.values()]
       .filter((view) => view.attemptNo >= 1 && view.attemptNo <= latestAttemptNo && trimText(view.answer))
       .sort((left, right) => left.attemptNo - right.attemptNo);
-  }, [history, latest, latestAttemptNo, records, sessionId, storedForSession]);
+  }, [history, initialAnswer, latest, latestAttemptNo, records, sessionId, storedForSession]);
 }

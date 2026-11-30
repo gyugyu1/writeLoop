@@ -17,7 +17,8 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 jest.mock("@/lib/storage-owner", () => ({ getActiveStorageOwnerScope: jest.fn() }));
 
-const KEY = "writeloop_practice_attempt_views";
+// 주인마다 따로 둔 키(이 시험의 주인은 게스트)
+const KEY = "writeloop_practice_attempt_views.guest";
 
 function feedback(sessionId: string, attemptNo: number, overrides: Partial<Feedback> = {}): Feedback {
   return {
@@ -100,10 +101,12 @@ it("저장 값이 글자 수 상한을 넘으면 오래된 세션부터 지워 �
   record("new", 1, longAnswer);
   record("new", 2, longAnswer);
 
-  const raw = (await AsyncStorage.getItem(KEY)) ?? "";
-  expect(raw.length).toBeLessThanOrEqual(MAX_STORED_CHARS);
+  // 읽기가 앞선 저장이 끝나기를 기다린 뒤 저장 값을 본다
   expect(await loadStoredAttemptViews("new")).toHaveLength(2);
   expect(await loadStoredAttemptViews("old")).toEqual([]);
+  const raw = (await AsyncStorage.getItem(KEY)) ?? "";
+  expect(raw.length).toBeGreaterThan(0);
+  expect(raw.length).toBeLessThanOrEqual(MAX_STORED_CHARS);
 });
 
 it("다른 계정(또는 게스트)이 남긴 기록은 읽지 않는다", async () => {
@@ -112,4 +115,16 @@ it("다른 계정(또는 게스트)이 남긴 기록은 읽지 않는다", async
 
   jest.mocked(getActiveStorageOwnerScope).mockResolvedValue("user:7");
   expect(await loadStoredAttemptViews("s-1")).toEqual([]);
+});
+
+it("2차를 저장할 때 기기 저장소 읽기가 잠깐 실패해도 이미 저장한 1차를 지우지 않고, 다음 저장에서 2차도 함께 남긴다", async () => {
+  record("s-1", 1);
+  expect(await loadStoredAttemptViews("s-1")).toHaveLength(1);
+
+  jest.spyOn(AsyncStorage, "getItem").mockRejectedValueOnce(new Error("busy"));
+  record("s-1", 2);
+  expect((await loadStoredAttemptViews("s-1")).map((view) => view.attemptNo)).toEqual([1]);
+
+  record("s-1", 3);
+  expect((await loadStoredAttemptViews("s-1")).map((view) => view.attemptNo)).toEqual([1, 2, 3]);
 });

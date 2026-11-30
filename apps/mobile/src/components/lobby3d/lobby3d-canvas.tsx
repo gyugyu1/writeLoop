@@ -47,6 +47,7 @@ import { freezeMatrices } from "./static-matrices";
 import type * as VillageModule from "./lobby3d-village";
 import type * as ShopModule from "./lobby3d-shop";
 import type * as ClothingModule from "./lobby3d-clothing-shop";
+import type { NpcCue } from "./lobby3d-npc";
 
 // 3D 로비 그리기. 동작 규칙은 LobbySim(화면이 가진다)에 있고, 여기서는 매 프레임 그 상태를 그림으로 옮긴다.
 // 테스트에서는 이 모듈을 가짜로 바꾼다(three·expo-gl은 Jest에서 돌지 않는다).
@@ -1468,7 +1469,7 @@ function Scene({
         <VillageLayer sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={onVillageReady} onFailed={onVillageFailed} />
       ) : null}
       {area === "shop" ? (
-        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} onReady={onShopReady} onFailed={onShopFailed} />
+        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} npcCue={sim} onReady={onShopReady} onFailed={onShopFailed} />
       ) : null}
       {clothingFloorOf(area) ? (
         <ClothingLayer
@@ -1483,6 +1484,7 @@ function Scene({
           kit={world.kit}
           outline={toon.outline}
           lookAt={character}
+          npcCue={sim}
           onReady={onClothingReady}
           onFailed={onClothingFailed}
         />
@@ -1581,6 +1583,7 @@ function ShopLayer({
   outline,
   pickTargets,
   lookAt,
+  npcCue,
   onReady,
   onFailed
 }: {
@@ -1589,6 +1592,7 @@ function ShopLayer({
   outline: number;
   pickTargets: MutableRefObject<THREE.Object3D[]>;
   lookAt: MutableRefObject<CharacterHandle | null>;
+  npcCue: NpcCue;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -1606,7 +1610,7 @@ function ShopLayer({
   return (
     <shop.ShopModelErrorBoundary onFailed={onFailed}>
       <Suspense fallback={null}>
-        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} lookAt={lookAt} />
+        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} lookAt={lookAt} npcCue={npcCue} />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>
     </shop.ShopModelErrorBoundary>
@@ -1625,6 +1629,7 @@ function ClothingLayer({
   kit,
   outline,
   lookAt,
+  npcCue,
   onReady,
   onFailed
 }: {
@@ -1638,6 +1643,7 @@ function ClothingLayer({
   kit: ToonKit;
   outline: number;
   lookAt: MutableRefObject<CharacterHandle | null>;
+  npcCue: NpcCue;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -1657,6 +1663,7 @@ function ClothingLayer({
           kit={kit}
           outline={outline}
           lookAt={lookAt}
+          npcCue={npcCue}
         />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>

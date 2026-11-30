@@ -87,7 +87,7 @@ describe("[spec] 애셋(S01·S02, 14 결정)", () => {
     // 원본이 이 컴퓨터에 있으면 바이트가 같다(없는 환경에서는 크기만 본다)
     for (const [file, original] of [
       ["furniture-shop-interior.glb", "C:/WriteLoop-asset/마을건물/가구점/내부/furniture-shop-interior.glb"],
-      ["beodeul.glb", "C:/WriteLoop-asset/이웃/버들-새몸/out/beodeul.glb"]
+      ["beodeul.glb", "C:/WriteLoop-asset/이웃/npc-idle-2026-11-30/out/beodeul.glb"]
     ] as const) {
       if (existsSync(original)) expect(readFileSync(join(SHOP_DIR, file)).equals(readFileSync(original))).toBe(true);
     }

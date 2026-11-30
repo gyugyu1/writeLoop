@@ -1190,6 +1190,9 @@ interface PointerState {
   hit: PointerHit;
 }
 
+/** 가게 출입문 '나가기'를 누르고 NPC가 손을 흔들기 시작한 뒤 어두워지기 시작할 때까지(밀리초). "동작 줄이기"면 기다리지 않는다. */
+export const NPC_FAREWELL_MS = 600;
+
 export class LobbySim {
   x = 4.2;
   z = 6.2;
@@ -1231,6 +1234,8 @@ export class LobbySim {
   private npcUntilMs = 0;
   /** 버들 머리 위 말풍선 글(인사, 산 뒤 고맙다는 말). */
   private npcLine: string = SHOPKEEPER_GREETING;
+  /** 가게 NPC(버들·여울)에 보낸 인사 요청 수. 늘 때마다 지금 가게의 NPC가 손을 한 번 흔든다(가게 그리기가 본다). */
+  npcGreets = 0;
   /** 마지막으로 무언가 한 때(밀리초). 이때부터 SIT_AFTER_MS가 지나면 앉는다. null이면 다음 프레임에 지금으로 잡는다. */
   private idleSinceMs: number | null = null;
   /** 끌기를 마친 뒤 멈추면 장소 구역 안인지 본다. */
@@ -1293,6 +1298,15 @@ export class LobbySim {
     this.vz = 0;
     if (!this.reduceMotion) this.startAction("wave");
     this.npcUntilMs = nowMs + SHOPKEEPER_GREETING_MS;
+  }
+
+  /**
+   * 지금 가게의 NPC(버들·여울)에게 손을 한 번 흔들게 한다(들어올 때·나갈 때·'인사하기'). "동작 줄이기"면 하지 않고 false.
+   */
+  cueNpcGreet(): boolean {
+    if (this.reduceMotion) return false;
+    this.npcGreets += 1;
+    return true;
   }
 
   /** 시험판 동작 버튼: 멈춰서 앞을 보고 동작한다. */

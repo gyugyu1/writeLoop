@@ -22,7 +22,7 @@ import {
 import type { ShopProductFiles } from "@/lib/lobby3d/shop-files";
 import type { DaylightState } from "./lobby3d-daylight";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
-import { buildNpc, playerLookPoint } from "./lobby3d-npc";
+import { buildNpc, followNpcCue, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 
 // 마을 가구점 실내(구역 shop, 생활 쇼룸): 실내 모델, 계산대 뒤 버들, 진열대 여섯의 상품과 그 앞 명패.
 // 실내·버들 모델은 앱에 들어 있고, 진열 상품의 모델·명패 그림은 서버 아이템 목록에서 받아 기기에 둔 것을 읽는다(shop-files).
@@ -149,6 +149,8 @@ export interface BuiltShop {
   root: THREE.Group;
   /** 버들(뼈대째 복제한 모델을 담은 묶음). */
   shopkeeper: THREE.Group;
+  /** 버들 NPC(동작·인사·시선). */
+  keeper: BuiltNpc;
   /** 누르기 판정을 받는 물체들. */
   pickTargets: THREE.Object3D[];
   /** 진열대 슬롯 노드(SHOP_SLOTS 순서). */
@@ -385,6 +387,7 @@ export function buildShop(
   const built: BuiltShop = {
     root,
     shopkeeper,
+    keeper,
     pickTargets,
     slotNodes,
     slotItems,
@@ -475,6 +478,8 @@ export interface ShopModelProps {
   pickTargets: MutableRefObject<THREE.Object3D[]>;
   /** 버들이 바라볼 플레이어(라룹이). 없으면 정면을 본다. */
   lookAt?: MutableRefObject<CharacterHandle | null>;
+  /** 버들 인사 신호(들어올 때·나갈 때·'인사하기')와 동작 줄이기. */
+  npcCue?: NpcCue;
 }
 
 /**
@@ -482,7 +487,7 @@ export interface ShopModelProps {
  * 진열 상품은 기다리지 않는다: 지금 진열(서버가 내려준 것)의 상품 모델·명패 그림을 받아 읽는 대로 슬롯을 맞춘다.
  * 붙일 수 없는 상품(목록에 없음·받기/읽기 실패·크기 초과)의 슬롯은 그대로 둔다.
  */
-export function ShopModel({ products, daylight, kit, outline, pickTargets, lookAt }: ShopModelProps) {
+export function ShopModel({ products, daylight, kit, outline, pickTargets, lookAt, npcCue }: ShopModelProps) {
   const interiorGltf = useLoader(GLTFLoader, INTERIOR_ASSET as string) as GLTF;
   const shopkeeperGltf = useLoader(GLTFLoader, SHOPKEEPER_ASSET as string) as GLTF;
   const built = useMemo(() => buildShop(interiorGltf, shopkeeperGltf, [], kit), [interiorGltf, shopkeeperGltf, kit]);
@@ -557,7 +562,10 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets, lookA
     };
   }, [scene, outside]);
   const lookPoint = useMemo(() => new THREE.Vector3(), []);
+  // 붙을 때의 인사 요청 수(그 뒤에 늘면 인사한다. 들어올 때는 밝아지기 시작할 때 는다)
+  const seenGreets = useRef(npcCue?.npcGreets ?? 0);
   useFrame((_, delta) => {
+    seenGreets.current = followNpcCue(built.keeper, npcCue, seenGreets.current);
     built.updateShopkeeper(delta, playerLookPoint(lookAt?.current?.group, lookPoint));
     const a = daylight.ambience;
     lights.ambient.color.setHex(a.ambientColor);

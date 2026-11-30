@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import PillButton from "@/components/loop-card/pill-button";
 import StampRow from "@/components/loop-card/stamp-row";
 import TopPillBar, { topBarBalanceText } from "@/components/loop-card/top-pill-bar";
+import { lobbyTopRowLayout } from "@/lib/lobby-top-row";
 
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -218,11 +219,17 @@ describe("위 알약 줄", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("룹 잔액은 로비 알약과 같은 규칙으로, 자리가 모자라면 줄여 보인다", async () => {
-    // 폭 384dp 폰은 닫기 단추와 '질문 답하기' 알약 옆에 쉼표 표기가 들어가고, 더 좁으면 줄인다
-    expect(topBarBalanceText(99_999_680, 384, "질문 답하기")).toBe("99,999,680룹");
+  it("룹 잔액은 같은 폰의 로비 알약과 같은 글로 보이고, 로비가 쉼표 표기여도 이 줄에 자리가 모자라면 줄인다", async () => {
+    // 폭 384dp 폰의 로비 알약은 '9,999만룹'이라 연습 화면 위 줄도 같게 보인다(8단계 마무리 검토: 같은 것에 같은 숫자)
+    expect(lobbyTopRowLayout(384, 99_999_680).balanceText).toBe("9,999만룹");
+    expect(topBarBalanceText(99_999_680, 384, "질문 답하기")).toBe("9,999만룹");
     expect(topBarBalanceText(99_999_680, 300, "질문 답하기")).toBe("9,999만룹");
+    // 넓은 화면은 로비도 쉼표 표기라 그대로
+    expect(lobbyTopRowLayout(600, 99_999_680).balanceText).toBe("99,999,680룹");
     expect(topBarBalanceText(99_999_680, 600, "질문 답하기")).toBe("99,999,680룹");
+    // 로비는 쉼표 표기인데 이 줄의 제목이 길어 자리가 모자라면 줄인다
+    expect(lobbyTopRowLayout(500, 99_999_680).balanceText).toBe("99,999,680룹");
+    expect(topBarBalanceText(99_999_680, 500, "아주아주긴화면제목아주아주긴화면")).toBe("9,999만룹");
     expect(topBarBalanceText(1200, 300, "질문 답하기")).toBe("1,200룹");
   });
 

@@ -1,6 +1,12 @@
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { balanceTextWidth, fittedBalanceText } from "@/lib/lobby-top-row";
+import {
+  balanceTextWidth,
+  compactBalanceText,
+  fittedBalanceText,
+  fullBalanceText,
+  lobbyTopRowLayout
+} from "@/lib/lobby-top-row";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import RoundIconButton, { BACK_ICON, CLOSE_ICON } from "./round-icon-button";
 
@@ -18,10 +24,13 @@ const BAR_GAP = space.sm + 2;
 const PILL_OVERHEAD = space.lg * 2 + lineWidth * 2;
 
 /**
- * 잔액 알약에 쓸 글. 화면 폭에서 닫기 단추와 제목 알약을 뺀 자리에 '1,234룹'이 들어가면 그대로, 모자라면 '1.2만룹'으로 줄인다
- * (로비 알약과 같은 규칙, fittedBalanceText). 글자 폭은 앱 글꼴 Bold 글자 너비로 미리 잰다
+ * 잔액 알약에 쓸 글. 같은 폰의 로비 알약과 같은 글을 보인다(같은 것에 같은 숫자, 8단계 마무리 검토). 로비가 줄인 표기('1.2만룹')면 여기서도 줄이고,
+ * 로비가 쉼표 표기여도 이 줄(닫기 단추와 제목 알약 옆)에 자리가 모자라면 줄인다. 글자 폭은 앱 글꼴 Bold 글자 너비로 미리 잰다
  */
 export function topBarBalanceText(balance: number, screenWidth: number, title: string) {
+  if (lobbyTopRowLayout(screenWidth, balance).balanceText !== fullBalanceText(balance)) {
+    return compactBalanceText(balance);
+  }
   const titlePill = balanceTextWidth(title, type.title.fontSize) + PILL_OVERHEAD;
   const room = screenWidth - space.lg * 2 - minTouch - BAR_GAP * 2 - titlePill - PILL_OVERHEAD - 2;
   return fittedBalanceText(balance, room, type.title.fontSize);

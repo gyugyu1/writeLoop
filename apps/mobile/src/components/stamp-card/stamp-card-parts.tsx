@@ -218,7 +218,7 @@ function AttemptArrow({
   );
 }
 
-/** 잘한 점은 한 줄로 줄여 두고, 누르면 펼친다(다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 들어오게) */
+/** 잘한 점은 한 줄로 줄여 두고, 누르면 펼친다(다시 쓰기에서 고칠 곳과 쓰기 칸이 덜 밀리게) */
 export function StrengthLine({ strength }: { strength: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -245,6 +245,7 @@ export function StrengthLine({ strength }: { strength: string }) {
 /**
  * 지난 답 인용(그 답의 한국어 해석), 지난 미션을 해결했는지, 잘한 점. 질문과 내 답을 늘 함께 보이게 한다.
  * 다시 쓰기에서는 지금 차수의 답 자리에 고칠 곳을 표시한 문장(markedLatest)을 한 번만 둔다. 같은 답을 따로 또 보이지 않는다.
+ * 다시 쓰기의 세부 교정과 이유(fixDetail)는 고칠 곳 표시 바로 아래, 지난 미션 결과 위에 둔다(피드백을 쓰기 칸 위로 모음).
  * 제출한 차수가 둘 이상이면 화살표로 1차부터 지금까지의 답을 오간다. 처음엔 가장 최근 차수이고,
  * 넘겨 볼 수 있는 차수(attempts)에 없는 차수는 건너뛴다. 끝에서는 그 방향 화살표가 막힌다.
  */
@@ -253,7 +254,8 @@ export function LastAnswerBlock({
   submittedCount,
   markedLatest = null,
   sentenceReveal = null,
-  strengthElsewhere = false
+  strengthElsewhere = false,
+  fixDetail = null
 }: {
   /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
   attempts: AnswerAttemptView[];
@@ -267,10 +269,12 @@ export function LastAnswerBlock({
    */
   sentenceReveal?: { isRevealed: boolean; onReveal: () => void } | null;
   /**
-   * 지금 차수의 잘한 점을 이 묶음 밖(쓰기 칸 아래)에 따로 둘 때 참. 고칠 곳 표시와 보기 단추가 인용에 들어가면
-   * 잘한 점까지 두면 쓰기 칸이 첫 화면 밖으로 밀린다(8단계 판정 R3). 다른 차수로 넘기면 그 차수의 잘한 점은 여기 보인다
+   * 지금 차수의 잘한 점을 이 묶음 밖(다시 쓰기에서는 말풍선과 이 묶음 사이)에 따로 둘 때 참.
+   * 다른 차수로 넘기면 그 차수의 잘한 점은 여기 보인다
    */
   strengthElsewhere?: boolean;
+  /** 지금 차수의 세부 교정과 이유. 지금 차수를 볼 때만 보인다(교정은 지금 답에 대한 것이다) */
+  fixDetail?: ReactNode;
 }) {
   const latest = attempts[attempts.length - 1] ?? null;
   const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
@@ -278,7 +282,8 @@ export function LastAnswerBlock({
   const index = selectedIndex >= 0 ? selectedIndex : attempts.length - 1;
   const current = attempts[index] ?? null;
   if (!current || !latest) {
-    return null;
+    // 넘겨 볼 차수가 없어도 세부 교정은 잃지 않는다
+    return fixDetail ? <View style={styles.lastAnswer}>{fixDetail}</View> : null;
   }
   const previousAttemptNo = index > 0 ? attempts[index - 1].attemptNo : null;
   const nextAttemptNo = index < attempts.length - 1 ? attempts[index + 1].attemptNo : null;
@@ -301,7 +306,7 @@ export function LastAnswerBlock({
       {markedLatest && isMarked ? (
         <View testID="last-answer-marked">
           <DiffText before={markedLatest.before} after={markedLatest.after} mode="original" />
-          {/* 보기 단추는 표시한 문장 바로 아래 자기 줄에 둔다. 잘한 점 줄과 나눠 쓰면 잘한 점이 몇 글자로 잘린다(8단계 판정 R3) */}
+          {/* 보기 단추는 표시한 문장 바로 아래 자기 줄에 둔다 */}
           {reveal && !reveal.isRevealed ? (
             <Pressable
               accessibilityRole="button"
@@ -327,6 +332,7 @@ export function LastAnswerBlock({
           <DiffText before={markedLatest.before} after={markedLatest.after} mode="revised" />
         </View>
       ) : null}
+      {fixDetail && current.attemptNo === latest.attemptNo ? fixDetail : null}
       <PreviousMissionResultRow result={current.previousMissionResult} />
       {current.strength && !(strengthElsewhere && current.attemptNo === latest.attemptNo) ? (
         <StrengthLine key={current.attemptNo} strength={current.strength} />
@@ -429,7 +435,10 @@ function CorrectionItem({
   );
 }
 
-/** 이번 미션의 고칠 곳: 지금 문장과 고친 문장, 이번 미션에 걸린 교정, 이유. 나머지 교정은 접어 둔다 */
+/**
+ * 이번 미션의 고칠 곳: 지금 문장과 고친 문장, 이번 미션에 걸린 교정, 이유. 나머지 교정은 접어 둔다.
+ * 지난 답 묶음(LastAnswerBlock) 안, 고칠 곳 표시 바로 아래에 들어간다. 묶음의 가라앉은 면 위라 안쪽 면은 크림색으로 띄운다
+ */
 export function FixBlock({
   before,
   after,

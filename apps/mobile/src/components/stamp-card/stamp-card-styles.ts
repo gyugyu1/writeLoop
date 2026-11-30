@@ -92,12 +92,16 @@ export const styles = StyleSheet.create({
   strengthBodyOpen: { flexDirection: "column", alignItems: "flex-start", gap: 2 },
 
   // 고칠 곳
-  fixBlock: { gap: space.md },
+  // 지난 답 묶음 안에서 인용·해석과 얇은 가름줄로 나눈다(면을 겹겹이 두르지 않는다)
+  fixBlock: {
+    gap: space.md,
+    paddingTop: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty
+  },
   swap: {
     borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.panel,
     overflow: "hidden"
   },
   swapRow: { paddingVertical: space.md, paddingHorizontal: space.lg, gap: 2 },
@@ -107,7 +111,7 @@ export const styles = StyleSheet.create({
   // 지금 답을 위 인용에 보였을 때 고친 문장만 두는 면
   revisedFace: {
     borderRadius: radius.field,
-    backgroundColor: colors.sunken,
+    backgroundColor: colors.panel,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: 2
@@ -119,10 +123,10 @@ export const styles = StyleSheet.create({
   },
   addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
   correctionList: { gap: space.sm },
-  // 교정 하나: 테두리 없는 가라앉은 면(1px 흰 카드를 쓰지 않는다)
+  // 교정 하나: 테두리 없는 크림 면(1px 흰 카드를 쓰지 않는다). 지난 답 묶음의 가라앉은 면 위에 놓인다
   correction: {
     borderRadius: radius.field,
-    backgroundColor: colors.sunken,
+    backgroundColor: colors.panel,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs

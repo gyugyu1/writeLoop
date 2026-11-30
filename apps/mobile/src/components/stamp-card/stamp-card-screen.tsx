@@ -1109,7 +1109,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
   function renderLastAnswer(
     markedLatest: { before: string; after: string } | null = null,
-    sentenceReveal: { isRevealed: boolean; onReveal: () => void } | null = null
+    sentenceReveal: { isRevealed: boolean; onReveal: () => void } | null = null,
+    fixDetail: ReactNode = null
   ) {
     if (!feedbackState || !feedback) {
       return null;
@@ -1122,7 +1123,39 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         submittedCount={feedback.attemptNo}
         markedLatest={markedLatest}
         sentenceReveal={sentenceReveal}
-        strengthElsewhere={markedLatest !== null}
+        // 다시 쓰기에서는 지금 차수의 잘한 점을 말풍선 바로 아래 한 줄로 따로 둔다
+        strengthElsewhere={phase === "rewrite"}
+        fixDetail={fixDetail}
+      />
+    );
+  }
+
+  /** 다시 쓰기의 세부 교정과 이유. 지난 답 묶음 안 고칠 곳 표시 바로 아래에 들어간다 */
+  function renderFixDetail() {
+    return (
+      <FixBlock
+        before={trimText(coachMove?.before)}
+        after={trimText(coachMove?.after)}
+        showComparison={shouldShowCoachMoveComparison}
+        isLanguageFix={isLanguageFix}
+        isRevisedSentenceRevealed={isRevisedSentenceRevealed}
+        onRevealSentence={() => setIsRevisedSentenceRevealed(true)}
+        focusCorrections={languageCorrections}
+        hiddenFocusCount={hiddenLanguageCorrectionCount}
+        areAllFocusVisible={areAllLanguageCorrectionsVisible}
+        onToggleAllFocus={() => setAreAllLanguageCorrectionsVisible((current) => !current)}
+        otherCorrections={otherLanguageCorrections}
+        isOtherOpen={isOtherCorrectionsOpen}
+        onToggleOther={() => setIsOtherCorrectionsOpen((current) => !current)}
+        revealedIndexes={revealedLanguageCorrectionIndexes}
+        onRevealCorrection={(index) =>
+          setRevealedLanguageCorrectionIndexes((current) =>
+            current.includes(index) ? current : [...current, index]
+          )
+        }
+        why={trimText(coachMove?.why)}
+        showWhyLabel={shouldShowCorrectionReasonLabel}
+        hideOriginal={rewriteQuoteMarks !== null}
       />
     );
   }
@@ -1371,52 +1404,27 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
               {renderBubble()}
 
-              {/* 다시 쓰기: 고칠 곳을 표시한 지난 답(문장 교정이면 그 아래 고친 문장 전체 보기) → 고쳐 쓸 칸 →
-                  고칠 곳 자세히(교정·이유·알아 두면 좋은 것) → 넣어볼 표현.
-                  고칠 곳 표시와 쓰기 칸 윗부분이 첫 화면에 들어오게 자세한 묶음은 쓰기 칸 아래에 둔다 */}
+              {/* 다시 쓰기는 피드백을 쓰기 칸 위로 모은다: 말풍선(미션) → 잘한 점(접힌 한 줄) → 지난 답 묶음(고칠 곳 표시,
+                  문장 교정이면 고친 문장 전체 보기, 바로 아래 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 넣어볼 표현·작문 취소.
+                  칸 위에는 읽을 것, 칸 아래에는 쓸 때 쓰는 도구만 둔다 */}
+              {phase === "rewrite" && latestStrength ? (
+                <View style={styles.strengthNote} testID="rewrite-strength">
+                  <StrengthLine strength={latestStrength} />
+                </View>
+              ) : null}
               {phase === "rewrite"
                 ? renderLastAnswer(
                     rewriteQuoteMarks,
                     rewriteQuoteMarks && isLanguageFix
                       ? { isRevealed: isRevisedSentenceRevealed, onReveal: () => setIsRevisedSentenceRevealed(true) }
-                      : null
+                      : null,
+                    shouldShowCoachMoveCard ? renderFixDetail() : null
                   )
                 : null}
 
               {phase === "answer" || phase === "rewrite" ? (
                 <>
                   {renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답")}
-                  {phase === "rewrite" && rewriteQuoteMarks && latestStrength ? (
-                    <View style={styles.strengthNote} testID="rewrite-strength">
-                      <StrengthLine strength={latestStrength} />
-                    </View>
-                  ) : null}
-                  {phase === "rewrite" && shouldShowCoachMoveCard ? (
-                    <FixBlock
-                      before={trimText(coachMove?.before)}
-                      after={trimText(coachMove?.after)}
-                      showComparison={shouldShowCoachMoveComparison}
-                      isLanguageFix={isLanguageFix}
-                      isRevisedSentenceRevealed={isRevisedSentenceRevealed}
-                      onRevealSentence={() => setIsRevisedSentenceRevealed(true)}
-                      focusCorrections={languageCorrections}
-                      hiddenFocusCount={hiddenLanguageCorrectionCount}
-                      areAllFocusVisible={areAllLanguageCorrectionsVisible}
-                      onToggleAllFocus={() => setAreAllLanguageCorrectionsVisible((current) => !current)}
-                      otherCorrections={otherLanguageCorrections}
-                      isOtherOpen={isOtherCorrectionsOpen}
-                      onToggleOther={() => setIsOtherCorrectionsOpen((current) => !current)}
-                      revealedIndexes={revealedLanguageCorrectionIndexes}
-                      onRevealCorrection={(index) =>
-                        setRevealedLanguageCorrectionIndexes((current) =>
-                          current.includes(index) ? current : [...current, index]
-                        )
-                      }
-                      why={trimText(coachMove?.why)}
-                      showWhyLabel={shouldShowCorrectionReasonLabel}
-                      hideOriginal={rewriteQuoteMarks !== null}
-                    />
-                  ) : null}
                   <PhraseChips
                     label={phase === "answer" ? "써 볼 만한 표현" : "넣어볼 표현"}
                     phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}

@@ -21,3 +21,19 @@ export function notifyAuthSessionExpired() {
     }
   });
 }
+
+// ---------- 로그인 세대 ----------
+// 로그인·로그아웃(만료 포함)할 때마다 올라가는 번호(2026-11-30 사용자 승인). 요청·토큰 갱신·피드백 제출·초안 저장은 시작할
+// 때의 세대를 기억하고, 끝났을 때 세대가 바뀌었으면(그사이 계정이 바뀜) 토큰 저장·삭제, 만료 알림, 다시 보내기, 이어 쓰기
+// 상태·초안·차수 기록 저장을 하지 않는다. 같은 로그인 안에서 토큰만 갱신하면 세대는 그대로다.
+
+let authGeneration = 0;
+
+export function currentAuthGeneration() {
+  return authGeneration;
+}
+
+/** 로그인(새 토큰 묶음을 받음)·로그아웃·만료 때 부른다 */
+export function advanceAuthGeneration() {
+  authGeneration += 1;
+}

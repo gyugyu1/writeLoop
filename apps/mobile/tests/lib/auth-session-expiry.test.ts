@@ -208,7 +208,8 @@ it("로그인하지 않은 기기(토큰 없음)에서 /api/auth/me가 401이면
   });
 });
 
-it("옛 로그인 상태 조회를 보낸 뒤 다시 로그인하면, 늦게 온 401이 새 토큰을 지우지 않고 새 토큰으로 다시 묻는다", async () => {
+// 2026-11-30 로그인 세대 규칙(사용자 승인)으로 바뀜: 계정이 바뀌는 사이의 결과는 새 토큰으로 다시 묻지 않고 버린다
+it("옛 로그인 상태 조회를 보낸 뒤 다시 로그인하면, 늦게 온 401이 새 토큰을 지우지 않고 그 조회는 계정이 바뀌었다고 끝낸다", async () => {
   storeTokens();
   const lateMe = deferred<FakeResponse>();
   let meCalls = 0;
@@ -239,7 +240,8 @@ it("옛 로그인 상태 조회를 보낸 뒤 다시 로그인하면, 늦게 온
     await api.login({ email: "expiry@example.com", password: "pw" });
     lateMe.resolve(respond(401));
 
-    await expect(oldCheck).resolves.toEqual(USER);
+    await expect(oldCheck).rejects.toMatchObject({ code: "ACCOUNT_CHANGED" });
+    expect(meCalls).toBe(1);
     expect(mockSecureStore.get("writeloop_access_token")).toBe("access-new");
     expect(mockSecureStore.get("writeloop_refresh_token")).toBe("refresh-new");
     expect(expired).not.toHaveBeenCalled();
@@ -273,5 +275,118 @@ it("옛 갱신 토큰의 갱신이 늦게 거절돼도, 그사이 새로 로그�
     expect(mockSecureStore.get("writeloop_access_token")).toBe("access-new");
     expect(mockSecureStore.get("writeloop_refresh_token")).toBe("refresh-new");
     expect(expired).not.toHaveBeenCalled();
+  });
+});
+
+// ---------- 로그인 세대(2026-11-30 사용자 승인: 요청을 기다리는 사이 로그인 계정이 바뀌면 그 결과를 버린다) ----------
+
+function loginResponder(extra: (url: string, init?: RequestInit) => Promise<FakeResponse>) {
+  return async (url: string, init?: RequestInit) => {
+    if (url.includes("/api/auth/token/login")) {
+      return respond(200, { accessToken: "access-new", refreshToken: "refresh-new", user: USER });
+    }
+    return extra(url, init);
+  };
+}
+
+function callsWithToken(token: string) {
+  return fetchMock.mock.calls.filter(([, init]) => new Headers(init?.headers).get("Authorization") === `Bearer ${token}`);
+}
+
+it("A의 초안 저장을 기다리는 사이 B가 로그인하면, 늦게 온 401 뒤 A의 글을 B의 토큰으로 다시 보내지 않고 계정이 바뀌었다고 끝낸다", async () => {
+  storeTokens();
+  const lateSave = deferred<FakeResponse>();
+  fetchMock.mockImplementation(
+    loginResponder(async (url) => (url.includes("/api/drafts") ? lateSave.promise : respond(401)))
+  );
+
+  await withFreshApi(async (api) => {
+    const expired = jest.fn();
+    api.onAuthSessionExpired(expired);
+
+    const save = api.saveWritingDraft("prompt-1", DRAFT).catch((error: unknown) => error);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await api.login({ email: "b@example.com", password: "pw" });
+    lateSave.resolve(respond(401));
+
+    await expect(save).resolves.toMatchObject({ code: "ACCOUNT_CHANGED" });
+    expect(callsWithToken("access-new").filter(([url]) => url.includes("/api/drafts"))).toHaveLength(0);
+    expect(mockSecureStore.get("writeloop_access_token")).toBe("access-new");
+    expect(expired).not.toHaveBeenCalled();
+  });
+});
+
+it("A의 토큰 갱신이 B 로그인 뒤 늦게 성공해도 B의 토큰을 덮어쓰지 않는다", async () => {
+  storeTokens();
+  const lateRefresh = deferred<FakeResponse>();
+  fetchMock.mockImplementation(
+    loginResponder(async (url) => (url.includes("/api/auth/token/refresh") ? lateRefresh.promise : respond(401)))
+  );
+
+  await withFreshApi(async (api) => {
+    const save = api.saveWritingDraft("prompt-1", DRAFT).catch((error: unknown) => error);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await api.login({ email: "b@example.com", password: "pw" });
+    lateRefresh.resolve(respond(200, { accessToken: "access-a2", refreshToken: "refresh-a2", user: USER }));
+
+    await expect(save).resolves.toMatchObject({ code: "ACCOUNT_CHANGED" });
+    expect(mockSecureStore.get("writeloop_access_token")).toBe("access-new");
+    expect(mockSecureStore.get("writeloop_refresh_token")).toBe("refresh-new");
+    expect(callsWithToken("access-a2")).toHaveLength(0);
+  });
+});
+
+it("갱신한 토큰으로 다시 물은 로그인 상태 확인도 401이면 그 토큰을 지우고 만료를 알린다", async () => {
+  storeTokens();
+  fetchMock.mockImplementation(async (url) =>
+    url.includes("/api/auth/token/refresh")
+      ? respond(200, { accessToken: "access-a2", refreshToken: "refresh-a2", user: USER })
+      : respond(401)
+  );
+
+  await withFreshApi(async (api) => {
+    const expired = jest.fn();
+    api.onAuthSessionExpired(expired);
+
+    await expect(api.getCurrentUser()).resolves.toBeNull();
+    expect(callsWithToken("access-a2").some(([url]) => url.includes("/api/auth/me"))).toBe(true);
+    expect(hasTokens()).toBe(false);
+    expect(expired).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("같은 로그인 안에서 다른 요청이 토큰만 갱신했으면 지금 토큰으로 한 번 다시 보낸다", async () => {
+  storeTokens();
+  const lateSave = deferred<FakeResponse>();
+  let draftCalls = 0;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url.includes("/api/drafts")) {
+      draftCalls += 1;
+      if (draftCalls === 1) {
+        return lateSave.promise;
+      }
+      return new Headers(init?.headers).get("Authorization") === "Bearer access-a2"
+        ? respond(200, { promptId: "prompt-1", updatedAt: "2026-11-30T00:00:00Z", ...DRAFT })
+        : respond(401);
+    }
+    if (url.includes("/api/auth/token/refresh")) {
+      return respond(200, { accessToken: "access-a2", refreshToken: "refresh-a2", user: USER });
+    }
+    if (url.includes("/api/auth/me")) {
+      return new Headers(init?.headers).get("Authorization") === "Bearer access-a2" ? respond(200, USER) : respond(401);
+    }
+    return respond(404);
+  });
+
+  await withFreshApi(async (api) => {
+    const save = api.saveWritingDraft("prompt-1", DRAFT);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // 다른 요청(로그인 상태 확인)이 같은 로그인의 토큰을 갱신했다
+    await expect(api.getCurrentUser()).resolves.toEqual(USER);
+    lateSave.resolve(respond(401));
+
+    await expect(save).resolves.toMatchObject({ promptId: "prompt-1" });
+    expect(callsWithToken("access-a2").filter(([url]) => url.includes("/api/drafts"))).toHaveLength(1);
   });
 });

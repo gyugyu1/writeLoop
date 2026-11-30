@@ -2525,15 +2525,13 @@ describe("[spec] AI 코치 창", () => {
 // 작성과 피드백·다시 쓰기·마무리를 화면을 옮기지 않고 한 화면에서 한다(2026-11-29 개편).
 
 describe("[spec] 도장 카드 화면 흐름", () => {
-  it("[spec] 첫 작성의 라룹이 말풍선은 질문과 답 칸이 한 화면에 들어오게 난이도 팁 제목만 건네고(설명·첫 문장 예시는 힌트 창), 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
+  it("[spec] 첫 작성에는 라룹이 말풍선 없이 질문 카드 바로 아래 답 칸이 오고(난이도 팁 제목은 힌트 창에 있다), 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
 
-    const bubble = within(screen.getByTestId("mission-bubble"));
-    expect(bubble.getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
-    expect(bubble.queryByText("첫 문장 예시")).toBeNull();
-    expect(bubble.queryByText("Every morning, I ...")).toBeNull();
-    expect(bubble.queryByText(COACH_BUBBLE)).toBeNull();
+    expect(screen.queryByTestId("mission-bubble", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText("완벽하지 않아도 일단 쓰는 것!")).toBeNull();
+    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByText("써 볼 만한 표현")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "get ready 넣기" }));
@@ -2542,6 +2540,10 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(answerInput()).toHaveDisplayValue("get ready in the morning");
     // 첫 작성의 추천 표현 칩은 넣기만 하고 저장 버튼이 없다
     expect(screen.queryByRole("button", { name: /저장$/ })).toBeNull();
+
+    // 사라진 난이도 팁 제목은 힌트 창에 그대로 있다
+    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
+    expect(within(openModal()).getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
   });
 
   it("[spec] 첫 작성의 도장 카드는 1차 칸이 지금 칸이고 완료 칸과 보상 안내가 있다(지어낸 룹 숫자를 쓰지 않는다)", async () => {
@@ -2570,6 +2572,28 @@ describe("[spec] 도장 카드 화면 흐름", () => {
       pending.resolve(nextFeedback());
     });
     await flushAsync();
+  });
+
+  it("[spec] 첫 제출이 실패하면 기다림 말풍선이 다시 사라지고 답 칸이 그대로 남는다", async () => {
+    const pending = deferred<Feedback>();
+    jest.mocked(submitFeedback).mockReturnValueOnce(pending.promise);
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+
+    await pressText(SUBMIT_INITIAL);
+    await flushAsync();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("progressbar")).toBeOnTheScreen();
+
+    await act(async () => {
+      pending.reject(new Error("피드백 서버 오류"));
+    });
+    await flushAsync();
+    await advance(400);
+
+    expect(screen.queryByTestId("mission-bubble", { includeHiddenElements: true })).toBeNull();
+    expect(answerInput()).toBeEnabled();
+    expect(answerInput()).toHaveDisplayValue("I drink coffee.");
+    expect(screen.getByText("피드백 서버 오류")).toBeOnTheScreen();
   });
 
   it("[spec] 작성 경로에서 낸 답이 마칠 준비가 되면 그 자리에서 완료하기가 주 버튼이 되고, 누르면 세션을 완료하고 완료 화면으로 간다", async () => {

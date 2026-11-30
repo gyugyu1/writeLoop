@@ -91,11 +91,12 @@ import {
   StrengthLine,
   type ChipPhrase
 } from "./stamp-card-parts";
+import BubbleReveal from "./bubble-reveal";
 import { CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
 import { useAnswerAttemptViews, type AnswerAttemptView } from "./use-answer-attempt-views";
 import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
-import { colors } from "@/theme/loop-card";
+import { colors, space } from "@/theme/loop-card";
 
 /**
  * 도장 카드 화면: 질문 하나를 도장 카드 한 장으로 두고 첫 답 → 피드백 → 다시 쓰기 → 마무리를 한 화면에서 한다.
@@ -1061,13 +1062,17 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     );
 
   function renderBubble() {
+    if (phase === "answer") {
+      // 첫 작성에는 라룹이 말풍선을 두지 않아 질문 카드 바로 아래 답 칸이 온다(난이도 팁은 '힌트' 창에 있다).
+      // 제출하는 순간 기다림 말풍선이 자리를 벌리며 나타나 아래 답 칸을 밀어 내리고, 제출이 실패하면 다시 접힌다.
+      return (
+        <BubbleReveal visible={isSubmitting} collapsedOffset={space.lg}>
+          <LoadingBubble stages={loadingStages} />
+        </BubbleReveal>
+      );
+    }
     if (isSubmitting) {
       return <LoadingBubble stages={loadingStages} />;
-    }
-    if (phase === "answer") {
-      // 첫 작성은 질문과 답 칸이 한 화면에 들어오게 말풍선에 난이도 팁 제목만 둔다.
-      // 설명과 첫 문장 예시는 아래 '힌트' 창에, AI 코치는 답 칸 안의 버튼에 있다.
-      return <MissionBubble title={answerGuide.title} />;
     }
     if (phase === "rewrite") {
       return (

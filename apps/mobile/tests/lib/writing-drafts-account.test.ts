@@ -191,3 +191,26 @@ describe("같은 원본의 이어받기와 계정 전환", () => {
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("guest answer"));
   });
 });
+
+// 2026-11-30 검토 지적: 예전에는 지금 계정 것인 예전 초안을 읽는 데 쓰기가 필요 없었다. 새 키로 옮기기(저장·원본 삭제)가
+// 실패해도 주인을 확인한 초안은 돌려주고, 원본은 남겨 다음에 다시 옮긴다.
+describe("예전 키 초안 옮기기 실패", () => {
+  it("새 키 저장이 실패해도 초안을 돌려주고 예전 키의 원본을 남긴다", async () => {
+    store.set(legacyKey("prompt-1", "ANSWER"), JSON.stringify({ ownerScope: "user:1", draft: draft("old A") }));
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error("저장소 쓰기 실패"));
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
+    expect(store.has(legacyKey("prompt-1", "ANSWER"))).toBe(true);
+    // 다음 읽기에서 다시 옮긴다
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
+    expect(store.has(legacyKey("prompt-1", "ANSWER"))).toBe(false);
+  });
+
+  it("원본 삭제가 실패해도 초안을 돌려준다", async () => {
+    store.set(legacyKey("prompt-1", "ANSWER"), JSON.stringify({ ownerScope: "user:1", draft: draft("old A") }));
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error("저장소 삭제 실패"));
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
+  });
+});

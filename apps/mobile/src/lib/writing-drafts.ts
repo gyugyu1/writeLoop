@@ -107,12 +107,23 @@ async function deleteKeyIfCurrent(owner: DraftStorageOwner, key: string) {
 }
 
 /**
- * 다른 키(게스트 키, 예전 키)의 초안을 지금 계정의 키로 옮기고(이어받기) 그 초안을 돌려준다. 이 계정 키에 저장했으면
- * 이어받기가 끝난 것이므로, 그사이 계정이 바뀌었어도 원본을 지워 다른 계정이 다시 이어받지 못하게 한다.
+ * 다른 키(게스트 키, 예전 키)의 초안을 지금 계정의 키로 옮기고(이어받기) 그 초안을 돌려준다. 주인을 확인한 초안이므로
+ * 옮기기가 실패해도 돌려주고 원본은 남겨 다음에 다시 옮긴다. 이 계정 키에 저장했으면 이어받기가 끝난 것이므로, 그사이
+ * 계정이 바뀌었어도 원본을 지워 다른 계정이 다시 이어받지 못하게 한다.
  */
 async function claimDraft(owner: DraftStorageOwner, fromKey: string, draft: WritingDraft) {
-  if (await writeOwnedDraft(owner, draft)) {
-    await SecureStore.deleteItemAsync(fromKey);
+  let moved = false;
+  try {
+    moved = await writeOwnedDraft(owner, draft);
+  } catch {
+    // 옮기지 못해도 초안은 돌려준다
+  }
+  if (moved) {
+    try {
+      await SecureStore.deleteItemAsync(fromKey);
+    } catch {
+      // 원본이 남아도 다음에는 이 계정의 키를 먼저 읽는다
+    }
   }
   return normalizeWritingDraft(draft);
 }

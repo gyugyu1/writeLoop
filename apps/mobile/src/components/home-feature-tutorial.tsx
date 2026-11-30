@@ -22,7 +22,8 @@ export type HomeTutorialSpotlight = {
 };
 
 type HomeTutorialStep = {
-  eyebrow: string;
+  /** 짚는 장소(목록 키). 화면에는 쓰지 않는다 */
+  place: string;
   title: string;
   body: string;
 };
@@ -41,10 +42,11 @@ const CALLOUT_ARROW_SPACE = 38;
 const ESTIMATED_CARD_HEIGHT = 230;
 
 // 홈(라룹이의 방) 첫 안내: 방의 세 장소를 차례로 짚는다. 짚는 대상은 각 장소의 이름표다(use-lobby-tutorial).
+// 제목 위에 '1/3 오늘의 질문' 같은 머리 줄(kicker)을 두지 않고, 진행은 다음 버튼 옆의 점(지금 단계만 채움)으로 보인다.
 const HOME_TUTORIAL_STEPS: HomeTutorialStep[] = [
-  { eyebrow: "1/3 오늘의 질문", title: "여기서 오늘의 질문에 답해요", body: "" },
-  { eyebrow: "2/3 일기 책상", title: "영어일기는 이 책상에서 써요", body: "" },
-  { eyebrow: "3/3 생각 창가", title: "생각나는 대로 짧게 남길 땐 창가로 와요", body: "" }
+  { place: "오늘의 질문", title: "여기서 오늘의 질문에 답해요", body: "" },
+  { place: "일기 책상", title: "영어일기는 이 책상에서 써요", body: "" },
+  { place: "생각 창가", title: "생각나는 대로 짧게 남길 땐 창가로 와요", body: "" }
 ];
 
 export const HOME_TUTORIAL_STEP_COUNT = HOME_TUTORIAL_STEPS.length;
@@ -252,7 +254,6 @@ export default function HomeFeatureTutorial({
             </Animated.View>
 
             <View style={styles.cardHeader}>
-              <Text style={styles.eyebrow}>{step.eyebrow}</Text>
               <Pressable
                 accessibilityLabel="홈 사용법 건너뛰기"
                 accessibilityRole="button"
@@ -269,12 +270,14 @@ export default function HomeFeatureTutorial({
 
             <View style={styles.footer}>
               <View
+                accessible
                 style={styles.progressDots}
-                accessibilityLabel={`${stepIndex + 1}단계 중 ${HOME_TUTORIAL_STEP_COUNT}단계`}
+                accessibilityLabel={`${HOME_TUTORIAL_STEP_COUNT}단계 중 ${stepIndex + 1}단계`}
+                testID="home-tutorial-progress"
               >
                 {HOME_TUTORIAL_STEPS.map((item, index) => (
                   <View
-                    key={item.eyebrow}
+                    key={item.place}
                     style={[styles.progressDot, index === stepIndex && styles.progressDotActive]}
                   />
                 ))}
@@ -387,15 +390,8 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
     gap: 12
-  },
-  eyebrow: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 19,
-    fontFamily: fontFamilyFor("900"),
-    color: "#B26713"
   },
   skipButton: {
     paddingHorizontal: 4,
@@ -438,9 +434,10 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "#E8D9C7"
   },
+  // 지금 단계만 채운 긴 점. 주황은 지금 할 미션 자리에만 쓰므로 진갈색이다
   progressDotActive: {
     width: 24,
-    backgroundColor: "#E88C13"
+    backgroundColor: "#3D1B0F"
   },
   nextButton: {
     minWidth: 100,

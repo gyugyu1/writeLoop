@@ -12,7 +12,7 @@ import {
   type WritingGuideHintCard
 } from "@/components/practice-write/write-helpers";
 import type { CoachHelpResponse } from "@/lib/types";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 도장 카드 화면에서 여는 창 둘: 힌트(작성 가이드)와 AI 코치.
@@ -385,13 +385,10 @@ const styles = StyleSheet.create({
 
   // AI 코치
   input: {
+    ...inputFrame,
     ...type.body,
     color: colors.ink,
     minHeight: 96,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
     paddingTop: space.md,
     paddingBottom: space.md,
     paddingHorizontal: space.md

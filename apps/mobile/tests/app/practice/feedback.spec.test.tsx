@@ -862,15 +862,26 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(at("answer-input")).toBeLessThan(at("fix-block"));
   });
 
-  it("고칠 문장이 지난 답 안에 있는 문장 교정 미션도 인용에 고칠 곳만 표시하고, 고친 문장은 쓰기 칸 아래에서 눌러야 보인다", async () => {
+  // 고친 문장 전체 보기는 펼쳐 보이는 대상(표시한 문장) 바로 아래, 인용 묶음 안에 둔다(2026-11-30 마무리 검토 2회차)
+  it("고칠 문장이 지난 답 안에 있는 문장 교정 미션은 인용에 고칠 곳을 표시하고, 그 바로 아래 고친 문장 전체 보기를 눌러야 고친 문장이 인용 안에 보인다", async () => {
     await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." })));
 
+    const quote = within(screen.getByTestId("last-answer"));
     expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
     expect(screen.queryByText("went")).toBeNull();
     expect(screen.queryByText("지금")).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE }));
-    expect(screen.getByText("이번에 고친 문장")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("fix-block")).getByText("went")).toHaveStyle(ADDED_LOOK);
+    // 보기 단추는 인용 안에 하나뿐이고, 쓰기 칸 위에 있다
+    expect(screen.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toHaveLength(1);
+    const button = quote.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE });
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf("고친 문장 전체 보기")).toBeLessThan(tree.indexOf('"testID":"answer-input"'));
+
+    await fireEvent.press(button);
+    const revised = within(screen.getByTestId("last-answer-revised"));
+    expect(revised.getByText("이번에 고친 문장")).toBeOnTheScreen();
+    expect(revised.getByText("went")).toHaveStyle(ADDED_LOOK);
+    expect(screen.queryByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toBeNull();
+    expect(within(screen.getByTestId("fix-block")).queryByText("이번에 고친 문장")).toBeNull();
   });
 
   it("[spec] 고침 종류가 없는 비교는 지금·적용 줄에 바뀐 곳을 색으로 표시하고, 왜 고치나요 라벨은 없다", async () => {

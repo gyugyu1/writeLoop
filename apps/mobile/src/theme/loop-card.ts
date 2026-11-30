@@ -61,6 +61,17 @@ export const space = {
   xxl: 32
 } as const;
 
+/**
+ * 입력 칸의 테두리(지금 할 미션의 주황 쓰기 칸은 빼고). 알약 버튼(2px 진갈색 선)과 헷갈리지 않게 흰 칸에 얇은 갈색 선,
+ * 모서리는 알약이 아닌 radius.field다. 판 안에 2px 선을 겹겹이 쌓지 않는다
+ */
+export const inputFrame = {
+  borderRadius: radius.field,
+  borderWidth: 1,
+  borderColor: colors.stampEmpty,
+  backgroundColor: colors.paper
+} as const;
+
 /** 터치 영역 최소 크기. Android 48dp를 지키면 iOS 44pt도 넘는다 */
 export const minTouch = 48;
 

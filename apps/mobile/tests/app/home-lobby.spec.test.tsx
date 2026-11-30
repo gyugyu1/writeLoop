@@ -1134,6 +1134,11 @@ describe("[spec] 로비 안내(S25~S28, S31, S32)", () => {
       for (const old of OLD_TUTORIAL_TEXTS) {
         expect(screen.queryByText(old)).toBeNull();
       }
+      // 제목 위 '1/3 오늘의 질문' 같은 머리 줄(kicker)은 없고, 진행은 점으로 보이며 화면 읽기에는 'N단계 중 M단계'다(2026-11-30 마무리 검토)
+      expect(screen.queryByText(/^\d\/\d/)).toBeNull();
+      expect(screen.getByTestId("home-tutorial-progress").props.accessibilityLabel).toBe(
+        `${TUTORIAL_LINES.length}단계 중 ${index + 1}단계`
+      );
       expect(completeHomeTutorial).not.toHaveBeenCalled();
       const isLast = index === TUTORIAL_LINES.length - 1;
       expect(screen.getByRole("button", { name: SKIP_LABEL })).toBeOnTheScreen();

@@ -16798,9 +16798,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                 style={
                   {
                     "backgroundColor": "#FFFFFF",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 1,
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
@@ -17860,9 +17860,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                 style={
                   {
                     "backgroundColor": "#FFFFFF",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 1,
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
@@ -19952,9 +19952,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                 style={
                   {
                     "backgroundColor": "#FFFFFF",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 1,
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,
@@ -22654,9 +22654,9 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                 style={
                   {
                     "backgroundColor": "#FFFFFF",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 1,
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 16,

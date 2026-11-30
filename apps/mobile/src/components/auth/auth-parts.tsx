@@ -1,6 +1,6 @@
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 로그인·회원가입·소셜 가입·비밀번호 찾기 화면이 함께 쓰는 모양(도장 카드 세계: 크림 판, 진갈색 테두리, 알약 버튼).
@@ -72,12 +72,9 @@ export const authStyles = StyleSheet.create({
   fieldGroup: { gap: space.xs + 2 },
   fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   input: {
+    ...inputFrame,
     ...type.body,
     minHeight: minTouch + 4,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
     color: colors.ink,
     paddingHorizontal: space.lg,
     paddingVertical: space.md

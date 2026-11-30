@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기 화면(작성·피드백·다시 쓰기·읽기 전용)의 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
@@ -64,27 +64,21 @@ export const styles = StyleSheet.create({
   metaRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   metaLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700"), minWidth: 32 },
   dateInput: {
+    ...inputFrame,
     ...type.label,
     flex: 1,
     color: colors.ink,
     minHeight: 40,
     paddingVertical: space.xs,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper
+    paddingHorizontal: space.md
   },
   titleInput: {
+    ...inputFrame,
     ...type.question,
     color: colors.ink,
     minHeight: minTouch,
     paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper
+    paddingHorizontal: space.md
   },
   moodScroll: { marginHorizontal: -space.lg },
   moodRow: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },

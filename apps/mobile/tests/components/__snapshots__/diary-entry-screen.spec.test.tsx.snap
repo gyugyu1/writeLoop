@@ -205,9 +205,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -1069,9 +1069,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -1510,9 +1510,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -2033,9 +2033,9 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
                   "color": "#2B1810",
                   "flex": 1,
                   "fontFamily": "WriteLoopSans-Medium",
@@ -2069,9 +2069,9 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
@@ -3317,9 +3317,9 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
                   "color": "#2B1810",
                   "flex": 1,
                   "fontFamily": "WriteLoopSans-Medium",
@@ -3353,9 +3353,9 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
@@ -5255,9 +5255,9 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
                   "color": "#2B1810",
                   "flex": 1,
                   "fontFamily": "WriteLoopSans-Medium",
@@ -5291,9 +5291,9 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,
@@ -7982,9 +7982,9 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
+                  "borderColor": "#8A6A4F",
+                  "borderRadius": 18,
+                  "borderWidth": 1,
                   "color": "#2B1810",
                   "flex": 1,
                   "fontFamily": "WriteLoopSans-Medium",
@@ -8018,9 +8018,9 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Bold",
                 "fontSize": 17,

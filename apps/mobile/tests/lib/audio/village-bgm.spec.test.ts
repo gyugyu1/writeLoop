@@ -7,6 +7,7 @@ import { AppState } from "react-native";
 
 import type { DayPhase } from "@/lib/lobby3d/daylight";
 import {
+  VILLAGE_AMBIENCE_VOLUME,
   resetVillageBgmForTest,
   setVillageBgmArea,
   setVillageBgmHomeFocused,
@@ -64,6 +65,8 @@ jest.mock("../../../assets/audio/village_day_cheerful.m4a", () => "B");
 jest.mock("../../../assets/audio/village_night.m4a", () => "N");
 jest.mock("../../../assets/audio/shop_furniture.m4a", () => "F");
 jest.mock("../../../assets/audio/shop_clothing.m4a", () => "C");
+jest.mock("../../../assets/audio/village_ambience_day.m4a", () => "AD");
+jest.mock("../../../assets/audio/village_ambience_night.m4a", () => "AN");
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 
 const audio = jest.requireMock("expo-audio") as { createAudioPlayer: jest.Mock; setAudioModeAsync: jest.Mock };
@@ -72,8 +75,12 @@ const B = require("../../../assets/audio/village_day_cheerful.m4a");
 const N = require("../../../assets/audio/village_night.m4a");
 const F = require("../../../assets/audio/shop_furniture.m4a");
 const C = require("../../../assets/audio/shop_clothing.m4a");
+const AD = require("../../../assets/audio/village_ambience_day.m4a");
+const AN = require("../../../assets/audio/village_ambience_night.m4a");
 
+// 배경음악 곡 플레이어와 환경음 플레이어를 따로 모은다(앞의 시나리오는 곡만 센다)
 let players: FakePlayer[] = [];
+let ambPlayers: FakePlayer[] = [];
 let appListener: ((s: string) => void) | null = null;
 const alive = () => players.filter((p) => !p.removed);
 const playingNow = () => alive().filter((p) => p.playing);
@@ -106,6 +113,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockStore.clear();
   players = [];
+  ambPlayers = [];
   appListener = null;
   warn.mockClear();
   mockStorage.getItem.mockReset();
@@ -117,7 +125,7 @@ beforeEach(() => {
   audio.createAudioPlayer.mockReset();
   audio.createAudioPlayer.mockImplementation((source: unknown) => {
     const p = new FakePlayer(source);
-    players.push(p);
+    (source === AD || source === AN ? ambPlayers : players).push(p);
     return p;
   });
   audio.setAudioModeAsync.mockReset();
@@ -144,9 +152,18 @@ function walk(dir: string): string[] {
 
 describe("[spec] 자산·의존성 (S01~S06)", () => {
   // 발소리(2026-11-29)를 더하며 바꿈: 발소리 파일은 하위 폴더 footsteps에 둔다. 가게 곡 둘(2026-11-29)을 더하며 바꿈
-  it("S01 오디오 폴더의 파일은 M4A 다섯(마을 셋·가게 둘)이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
+  it("S01 오디오 폴더의 파일은 M4A 일곱(마을 셋·가게 둘·마을 환경음 둘)과 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
     const entries = fs.readdirSync(assetsDir, { withFileTypes: true });
-    expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual(["shop_clothing.m4a", "shop_furniture.m4a", "village_day.m4a", "village_day_cheerful.m4a", "village_night.m4a"]);
+    expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual([
+      "CREDITS.md",
+      "shop_clothing.m4a",
+      "shop_furniture.m4a",
+      "village_ambience_day.m4a",
+      "village_ambience_night.m4a",
+      "village_day.m4a",
+      "village_day_cheerful.m4a",
+      "village_night.m4a"
+    ]);
     expect(entries.filter((e) => e.isDirectory()).map((e) => e.name).sort()).toEqual(["footsteps", "sfx"]);
   });
   it("S02 원본 폴더의 같은 이름 파일과 바이트가 같다", () => {
@@ -761,5 +778,70 @@ describe("가게 배경음악", () => {
     setVillageBgmArea(null, "day");
     await tick(1000);
     expect(alive()).toHaveLength(0);
+  });
+});
+
+// 마을 환경음(2026-11-30 사용자 요청: 마을 분위기 환경음. Sonniss GDC 2026 번들의 초원·숲 풀벌레 녹음)
+describe("마을 환경음", () => {
+  const ambAlive = () => ambPlayers.filter((p) => !p.removed);
+  const ambName = (p: FakePlayer) => (p.source === AD ? "AD" : p.source === AN ? "AN" : "?");
+
+  it("마을 낮에는 초원 소리, 밤에는 풀벌레 소리를 작은 볼륨으로 되풀이한다", async () => {
+    for (const [phase, name] of [["day", "AD"], ["sunset", "AD"], ["dusk", "AN"], ["night", "AN"], ["dawn", "AN"]] as const) {
+      resetVillageBgmForTest();
+      ambPlayers = [];
+      await enter(phase);
+      await tick(2000);
+      expect(ambAlive().map(ambName)).toEqual([name]);
+      expect(ambAlive()[0].loop).toBe(true);
+      expect(ambAlive()[0].playing).toBe(true);
+      expect(ambAlive()[0].volume).toBeCloseTo(VILLAGE_AMBIENCE_VOLUME, 2);
+    }
+  });
+
+  it("낮→밤이 바뀌면 겹쳐 바꾸고, 같은 묶음 안의 변화는 그대로다", async () => {
+    await enter("day");
+    await tick(2000);
+    const day = ambAlive()[0];
+    setVillageBgmArea("village", "sunset");
+    await tick(2000);
+    expect(ambAlive()).toEqual([day]);
+    setVillageBgmArea("village", "dusk");
+    await tick(750);
+    expect(ambAlive().map(ambName).sort()).toEqual(["AD", "AN"]);
+    await tick(900);
+    expect(day.removed).toBe(true);
+    expect(ambAlive().map(ambName)).toEqual(["AN"]);
+  });
+
+  it("가게·방에 들어가거나 영작 화면을 열면 줄여 끄고, 마을로 돌아오면 다시 튼다", async () => {
+    await enter("day");
+    await tick(2000);
+    setVillageBgmArea("shop", "day");
+    await tick(2000);
+    expect(ambAlive()).toHaveLength(0);
+    setVillageBgmArea("village", "day");
+    await tick(2000);
+    expect(ambAlive().map(ambName)).toEqual(["AD"]);
+    await openWriting();
+    await tick(2000);
+    expect(ambAlive()).toHaveLength(0);
+    setVillageBgmWriting(false);
+    setVillageBgmHomeFocused(true);
+    await tick(2000);
+    expect(ambAlive().map(ambName)).toEqual(["AD"]);
+    setVillageBgmArea(null, "day");
+    await tick(2000);
+    expect(ambAlive()).toHaveLength(0);
+  });
+
+  it("백그라운드로 가면 바로 끄고, 돌아오면 다시 튼다", async () => {
+    await enter("night");
+    await tick(2000);
+    await setApp("background");
+    expect(ambAlive()).toHaveLength(0);
+    await setApp("active");
+    await tick(2000);
+    expect(ambAlive().map(ambName)).toEqual(["AN"]);
   });
 });

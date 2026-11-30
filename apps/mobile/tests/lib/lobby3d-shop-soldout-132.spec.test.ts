@@ -5,6 +5,7 @@ import { existsSync, readFileSync, statSync } from "fs";
 import { join } from "path";
 import { applyArea } from "@/lib/lobby3d/engine";
 import * as shop from "@/lib/lobby3d/shop";
+import { putShopSlot } from "../__fixtures__/shop-slot";
 
 const MOBILE = join(__dirname, "../..");
 const ORIGINAL_DIR = "C:/WriteLoop-asset/마을건물/가구점/내부";
@@ -138,7 +139,7 @@ describe("[spec] 슬롯별 빈 상태 확정 표시(명세 2)", () => {
   it("V6: 빈 상태 표시는 진열 상태와 따로다: 빈 상태로 바꿔도 진열은 그대로고, 진열을 바꿔도 빈 상태는 그대로다(명세 7)", () => {
     shop.setShopSlotVacant(0, true);
     expect([...shop.shopDisplay()]).toEqual(shop.DEFAULT_SHOP_DISPLAY);
-    shop.setShopDisplay(0, "cloudDesk");
+    putShopSlot(0, "cloudDesk");
     expect(shop.shopDisplay()[0]).toBe("cloudDesk");
     expect(shop.isShopSlotVacant(0)).toBe(true);
     shop.resetShopDisplay();

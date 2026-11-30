@@ -115,7 +115,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it("마을 → 가구점 입장 → 버들 인사 → 진열 교체 → 퇴장 → 재입장", async () => {
+it("마을 → 가구점 입장 → 버들 계산대 → 진열대 → 퇴장 → 재입장", async () => {
   await toShopDoor();
   expect(sim().snapshot(Date.now()).bubbleText).toBe("가구점에 들어갈까?");
   await press("들어가기");
@@ -127,24 +127,17 @@ it("마을 → 가구점 입장 → 버들 인사 → 진열 교체 → 퇴장 �
   expect(sim().snapshot(Date.now()).bubbleText).toBe("마을로 나갈까?");
   for (const label of ["마을로", "버들", "진열대"]) expect(screen.queryAllByText(label, ALL).length).toBeGreaterThan(0);
 
-  // 버들에게 인사
+  // 버들 계산대: 로그인한 계정은 '계산하기'로 장바구니 창이 열린다(담은 것이 없으면 빈 창)
   await walkTo(SHOP_MARKS.shopCounter.approach[0], "shopCounter");
-  await press("인사하기");
-  expect(screen.queryAllByText("어서 와! 천천히 둘러보렴.", ALL)).toHaveLength(1);
-  await frames(3.2);
-  expect(screen.queryAllByText("어서 와! 천천히 둘러보렴.", ALL)).toHaveLength(0);
+  await press("계산하기");
+  expect(screen.getByText("장바구니가 비었어요")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+  expect(screen.queryByText("장바구니가 비었어요")).toBeNull();
 
-  // 진열대 2를 구름 책상으로
+  // 진열대 2: 서버 진열을 받기 전(개발 화면)이라 이름만 말하고 버튼이 없다('바꾸기'는 없앴다)
   await walkTo(SHOP_MARKS.shopSlot2.approach[0], "shopSlot2");
-  expect(sim().snapshot(Date.now()).bubbleText).toBe("고양이 편지 책상이야.\n다른 가구로 바꿔 볼까?");
-  await press("바꾸기");
-  expect(screen.getByText("진열대 2 바꾸기")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "고양이 편지 책상, 진열 중" })).toBeTruthy();
-  await press("구름 책상");
-  expect(shopDisplay()).toEqual(["rainbootPlanter", "cloudDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
-  expect(screen.queryByText("진열대 2 바꾸기")).toBeNull();
-  await frames(0.1);
-  expect(sim().snapshot(Date.now()).bubbleText).toBe("구름 책상이야.\n다른 가구로 바꿔 볼까?");
+  expect(sim().snapshot(Date.now()).bubbleText).toBe("고양이 편지 책상이야.");
+  expect(screen.queryAllByRole("button", { name: "바꾸기" })).toHaveLength(0);
 
   // 퇴장: 마을 가구점 문 앞에서 카메라 쪽을 본다
   await walkTo(SHOP_MARKS.shopExit.approach[0], "shopExit");
@@ -158,7 +151,7 @@ it("마을 → 가구점 입장 → 버들 인사 → 진열 교체 → 퇴장 �
   await press("들어가기");
   await frames(1.2);
   expect(area()).toBe("shop");
-  expect(shopDisplay()).toEqual(["rainbootPlanter", "cloudDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
+  expect(shopDisplay()).toEqual(["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
 });
 
 it("가구점 모델을 기다리면 어두운 채 '가구점에 들어가는 중…'을 보이고, 다 뜨면 밝아진다", async () => {

@@ -8,6 +8,7 @@ import { join } from "path";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { ShopProductId } from "@/lib/lobby3d/shop";
+import { putShopSlot } from "../__fixtures__/shop-slot";
 
 const mockGltf: { interior: GLTF | null; keeper: GLTF | null } = { interior: null, keeper: null };
 
@@ -125,7 +126,7 @@ beforeAll(async () => {
 
 const kit = () => ({ gradient: new THREE.Texture(), toonMaterials: [] as THREE.MeshToonMaterial[] });
 type Built = ReturnType<typeof buildShop>;
-type VacancyBuilt = { setStock(stock: readonly ShopProductId[], vacancy?: readonly boolean[]): number[]; soldOutBoards: (THREE.Object3D | null)[] };
+type VacancyBuilt = { setStock(stock: readonly (ShopProductId | null)[], vacancy?: readonly boolean[]): number[]; soldOutBoards: (THREE.Object3D | null)[] };
 const vac = (built: Built) => built as unknown as VacancyBuilt;
 const stockOf = (built: Built, vacancy?: readonly boolean[]) => vac(built).setStock(shop.shopDisplay(), vacancy);
 /** 안내판 여섯(모두 있어야 한다). 없는 모델의 null 확인은 vac(built).soldOutBoards를 직접 읽는다. */
@@ -356,7 +357,7 @@ describe("[spec] 빈 상태가 아닌 슬롯의 실패는 품절이 아니다(�
     const built = withTextures(buildShop(interior, keeper, withoutCloud, kit()));
     stockOf(built);
     const old = itemOf(built.root, 0);
-    shop.setShopDisplay(0, "cloudDesk");
+    putShopSlot(0, "cloudDesk");
     stockOf(built);
     expect(itemOf(built.root, 0)).toBe(old);
     expect(shown(holderOf(built.root, 0))).toBe(true);
@@ -374,7 +375,7 @@ describe("[spec] 빈 상태인 슬롯에서 진열을 바꿔도 빈 상태 표�
     const built = withTextures(buildShop(interior, keeper, products, kit()));
     stockOf(built);
     stockOf(built, only(0));
-    shop.setShopDisplay(0, "cloudDesk");
+    putShopSlot(0, "cloudDesk");
     stockOf(built, only(0));
     expect(itemOf(built.root, 0)).toBeNull();
     expect(shown(boardsOf(built)[0])).toBe(true);
@@ -507,37 +508,17 @@ describe("[spec] ShopModel은 빈 상태 표시를 구독해 3D에 반영한다(
     for (const i of [1, 3]) expect({ i, item: itemOf(shopRoot(), i), board: shown(board(i)), holder: shown(holderOf(shopRoot(), i)) }).toEqual({ i, item: null, board: false, holder: false });
   });
 
-  it("M6: 빈 상태인 슬롯에서 진열을 바꿔도 교체 실패 안내·진열 되돌림이 없고, 진열 상태는 바뀐 채이며 그 슬롯은 계속 빈 상태다", async () => {
-    const failures: number[] = [];
-    const off = shop.onShopSwapFailed((slot) => failures.push(slot));
+  it("M6: 빈 상태인 슬롯은 진열이 바뀌어도 진열 상태는 바뀐 채이며 그 슬롯은 계속 빈 상태다", async () => {
     await renderShop(fileMap({ cloudDesk: { model: "missing" } }));
     await settle();
     await setVacant(0, true);
     await act(async () => {
-      shop.setShopDisplay(0, "cloudDesk");
+      putShopSlot(0, "cloudDesk");
     });
     await settle();
-    off();
-    expect(failures).toEqual([]);
     expect(shop.shopDisplay()[0]).toBe("cloudDesk");
     expect((shop as unknown as { isShopSlotVacant(i: number): boolean }).isShopSlotVacant(0)).toBe(true);
     expect(itemOf(shopRoot(), 0)).toBeNull();
     expect(shown(board(0))).toBe(true);
-  });
-
-  it("M7: 빈 상태가 아닌 슬롯의 교체 실패는 130 그대로 안내와 되돌림이 있다(다른 슬롯의 빈 상태가 이를 바꾸지 않는다)", async () => {
-    const failures: number[] = [];
-    const off = shop.onShopSwapFailed((slot) => failures.push(slot));
-    await renderShop(fileMap({ cloudDesk: { model: "missing" } }));
-    await settle();
-    await setVacant(3, true);
-    await act(async () => {
-      shop.setShopDisplay(0, "cloudDesk");
-    });
-    await settle();
-    off();
-    expect(failures).toEqual([0]);
-    expect(shop.shopDisplay()[0]).toBe("rainbootPlanter");
-    expect(shown(board(0))).toBe(false);
   });
 });

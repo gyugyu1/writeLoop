@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { putShopSlot } from "../__fixtures__/shop-slot";
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -277,8 +278,8 @@ describe("[spec] 진열: 원본 배율 1.0, 자동 축소 없음(명세 3-1, 3-2
 
   it("D3: 같은 상품을 여러 진열대에 놓아도 되고 인스턴스는 서로 다르다", () => {
     const built = buildShop(interior, keeper, products, kit());
-    shop.setShopDisplay(0, "cloudDesk");
-    shop.setShopDisplay(3, "cloudDesk");
+    putShopSlot(0, "cloudDesk");
+    putShopSlot(3, "cloudDesk");
     built.setStock(shop.shopDisplay());
     expect(built.slotProducts[0]).toBe("cloudDesk");
     expect(built.slotProducts[3]).toBe("cloudDesk");
@@ -319,7 +320,7 @@ describe("[spec] 크기 검사와 교체(명세 3-3, 3-4)", () => {
     built.setStock(shop.shopDisplay());
     const old = built.slotItems[0];
     expect(old).not.toBeNull();
-    shop.setShopDisplay(0, "cloudDesk");
+    putShopSlot(0, "cloudDesk");
     built.setStock(shop.shopDisplay());
     expect(built.slotItems[0]).toBe(old);
     expect(old!.parent).toBe(built.slotNodes[0]);
@@ -331,7 +332,7 @@ describe("[spec] 크기 검사와 교체(명세 3-3, 3-4)", () => {
     const built = buildShop(interior, keeper, withoutCloud, kit());
     built.setStock(shop.shopDisplay());
     const before = [...built.slotItems];
-    shop.setShopDisplay(0, "cloudDesk");
+    putShopSlot(0, "cloudDesk");
     built.addProduct("cloudDesk", products[5]);
     built.setStock(shop.shopDisplay());
     expect(built.slotProducts[0]).toBe("cloudDesk");
@@ -353,7 +354,7 @@ describe("[spec] 크기 검사와 교체(명세 3-3, 3-4)", () => {
       const built = buildShop(interior, keeper, products, kit());
       built.setStock(shop.shopDisplay());
       const old = built.slotItems[0];
-      shop.setShopDisplay(0, "cloudDesk");
+      putShopSlot(0, "cloudDesk");
       built.addProduct("cloudDesk", gltf);
       built.setStock(shop.shopDisplay());
       if (ok) {
@@ -417,8 +418,8 @@ describe("[spec] 명패(명세 4)", () => {
     const built = buildShop(interior, keeper, products, kit());
     const tex = textures();
     for (const p of PRODUCTS) addNameplate(built, p.id, tex[p.id]);
-    shop.setShopDisplay(0, "cloudDesk");
-    shop.setShopDisplay(5, "catPostDesk" as never);
+    putShopSlot(0, "cloudDesk");
+    putShopSlot(5, "catPostDesk" as never);
     built.setStock(shop.shopDisplay());
     expect({ glyph: shown(glyphOf(built, 0)), image: shown(imageMeshOf(built, 0, tex.cloudDesk)) }).toEqual({ glyph: false, image: true });
     expect({ glyph: shown(glyphOf(built, 5)), image: shown(imageMeshOf(built, 5, tex.catPostDesk)) }).toEqual({ glyph: false, image: true });
@@ -428,10 +429,10 @@ describe("[spec] 명패(명세 4)", () => {
     const built = buildShop(interior, keeper, products, kit());
     const tex = textures();
     for (const p of PRODUCTS) addNameplate(built, p.id, tex[p.id]);
-    shop.setShopDisplay(1, "cloudDesk");
+    putShopSlot(1, "cloudDesk");
     built.setStock(shop.shopDisplay());
     expect(shown(glyphOf(built, 1))).toBe(false);
-    shop.setShopDisplay(1, "catPostDesk" as never);
+    putShopSlot(1, "catPostDesk" as never);
     built.setStock(shop.shopDisplay());
     expect({ holder: shown(holderOf(built, 1)), glyph: shown(glyphOf(built, 1)), image: anyImageShown(built, 1) }).toEqual({ holder: true, glyph: true, image: false });
   });
@@ -442,7 +443,7 @@ describe("[spec] 명패(명세 4)", () => {
     for (const p of PRODUCTS) addNameplate(built, p.id, tex[p.id]);
     built.setStock(shop.shopDisplay());
     expect(shown(imageMeshOf(built, 3, tex.walnutBed))).toBe(true);
-    shop.setShopDisplay(3, "stargazerBed" as never);
+    putShopSlot(3, "stargazerBed" as never);
     built.setStock(shop.shopDisplay());
     expect(built.slotProducts[3]).toBe("stargazerBed");
     const old = imageMeshOf(built, 3, tex.walnutBed);
@@ -455,7 +456,7 @@ describe("[spec] 명패(명세 4)", () => {
     const tex = textures();
     for (const p of PRODUCTS) if (p.id !== "stargazerBed") addNameplate(built, p.id, tex[p.id]);
     built.setStock(shop.shopDisplay());
-    shop.setShopDisplay(3, "stargazerBed" as never);
+    putShopSlot(3, "stargazerBed" as never);
     built.setStock(shop.shopDisplay());
     expect(built.slotProducts[3]).toBe("stargazerBed");
     expect(shown(holderOf(built, 3))).toBe(false);
@@ -482,7 +483,7 @@ describe("[spec] 명패(명세 4)", () => {
     for (const p of PRODUCTS) addNameplate(built, p.id, tex[p.id]);
     built.setStock(shop.shopDisplay());
     const old = built.slotItems[0];
-    shop.setShopDisplay(0, "cloudDesk");
+    putShopSlot(0, "cloudDesk");
     built.addProduct("cloudDesk", boxProduct(8, 8, 1));
     built.setStock(shop.shopDisplay());
     expect(built.slotItems[0]).toBe(old);
@@ -497,7 +498,7 @@ describe("[spec] 명패(명세 4)", () => {
     const tex = textures();
     for (const p of PRODUCTS) addNameplate(built, p.id, tex[p.id]);
     built.setStock(shop.shopDisplay());
-    shop.setShopDisplay(2, "cloudDesk");
+    putShopSlot(2, "cloudDesk");
     built.setStock(shop.shopDisplay());
     expect(built.slotProducts[2]).toBe("stargazerBed");
     expect({ holder: shown(holderOf(built, 2)), image: shown(imageMeshOf(built, 2, tex.stargazerBed)) }).toEqual({ holder: true, image: true });

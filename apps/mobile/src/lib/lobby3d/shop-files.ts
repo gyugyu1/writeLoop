@@ -1,13 +1,20 @@
 import { catalogItem } from "@/lib/item-catalog-store";
 import { cachedItemFile, fetchItemFile, itemFileFailed, retryFailedItemFiles, type ItemFileRef } from "@/lib/item-files";
-import { SHOP_PRODUCTS, type ShopProductId } from "./shop";
+import { SHOP_PRODUCTS, shopDisplay, type ShopProductId } from "./shop";
 
-// 마을 가구점의 진열 상품 여섯은 모델과 명패 그림이 앱에 들어 있지 않고 서버 아이템 목록(팔지 않는 가구)에서 받는다(실내·주인 버들은 앱에 들어 있다).
+// 마을 가구점의 진열 상품은 모델과 명패 그림이 앱에 들어 있지 않고 서버 아이템 목록에서 받는다(실내·주인 버들은 앱에 들어 있다).
 // 가구·옷 파일과 같이 받아 기기에 둔다(item-files). 마을에 나가면 미리 받기 시작한다.
 // 가구점은 상품을 기다리지 않고 들어간다: 상품은 슬롯마다 받아 읽고 크기 검사를 통과하면 붙는다(lobby3d-shop).
 
-/** 가구점이 받는 아이템: 진열 상품(SHOP_PRODUCTS 순서. 상품 id가 곧 서버 가구 id다). */
-export const SHOP_FILE_ITEMS: readonly string[] = SHOP_PRODUCTS.map((p) => p.id);
+/** 앱에 든 기본 상품(SHOP_PRODUCTS 순서. 상품 id가 곧 서버 가구 id다). 서버 진열을 받기 전에도 마을에 나가면 미리 받는다. */
+export const SHOP_FILE_ITEMS: readonly ShopProductId[] = SHOP_PRODUCTS.map((p) => p.id);
+
+/** 가구점이 받는 아이템: 기본 상품 다음에 지금 진열(서버가 내려준 것)의 다른 상품. */
+export function shopFileItems(): readonly ShopProductId[] {
+  const ids: ShopProductId[] = [...SHOP_FILE_ITEMS];
+  for (const id of shopDisplay()) if (id && !ids.includes(id)) ids.push(id);
+  return ids;
+}
 
 type ShopFileKind = "model" | "nameplate";
 
@@ -42,16 +49,16 @@ export interface ShopProductFiles {
 
 export function shopProductFiles(): Record<ShopProductId, ShopProductFiles> {
   const out = {} as Record<ShopProductId, ShopProductFiles>;
-  for (const product of SHOP_PRODUCTS) out[product.id] = { model: shopProductFile(product.id), nameplate: shopNameplateFile(product.id) };
+  for (const id of shopFileItems()) out[id] = { model: shopProductFile(id), nameplate: shopNameplateFile(id) };
   return out;
 }
 
 /** 상품마다의 모델 기기 주소(없으면 null). */
 export function shopProductUris(): Record<ShopProductId, string | null> {
   const out = {} as Record<ShopProductId, string | null>;
-  for (const product of SHOP_PRODUCTS) {
-    const state = shopProductFile(product.id);
-    out[product.id] = state === "loading" || state === "missing" ? null : state;
+  for (const id of shopFileItems()) {
+    const state = shopProductFile(id);
+    out[id] = state === "loading" || state === "missing" ? null : state;
   }
   return out;
 }
@@ -59,18 +66,18 @@ export function shopProductUris(): Record<ShopProductId, string | null> {
 /** 상품마다의 명패 그림 기기 주소(없으면 null). */
 export function shopNameplateUris(): Record<ShopProductId, string | null> {
   const out = {} as Record<ShopProductId, string | null>;
-  for (const product of SHOP_PRODUCTS) {
-    const state = shopNameplateFile(product.id);
-    out[product.id] = state === "loading" || state === "missing" ? null : state;
+  for (const id of shopFileItems()) {
+    const state = shopNameplateFile(id);
+    out[id] = state === "loading" || state === "missing" ? null : state;
   }
   return out;
 }
 
 function shopRefs(): ItemFileRef[] {
   const refs: ItemFileRef[] = [];
-  for (const product of SHOP_PRODUCTS) {
+  for (const id of shopFileItems()) {
     for (const kind of ["model", "nameplate"] as const) {
-      const ref = productRef(product.id, kind);
+      const ref = productRef(id, kind);
       if (ref) refs.push(ref);
     }
   }

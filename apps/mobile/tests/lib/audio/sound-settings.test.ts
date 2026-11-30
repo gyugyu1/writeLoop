@@ -155,11 +155,15 @@ describe("배경음악 끄기", () => {
     jest.useFakeTimers();
   });
 
-  it("마을에서 틀던 배경음악은 끄면 바로 멈추고, 켜면 다시 튼다", async () => {
+  // (2026-11-30 feat/3d-game 병합) 마을에는 배경음악 밑에 환경음(되풀이, loop)이 함께 깔린다. 환경음도 배경음악 스위치를 따른다
+  it("마을에서 틀던 배경음악과 환경음은 끄면 바로 멈추고, 켜면 다시 튼다", async () => {
+    const music = () => playingNow().filter((p) => !p.loop);
+    const ambience = () => playingNow().filter((p) => p.loop);
     setVillageBgmHomeFocused(true);
     setVillageBgmArea("village", "day");
     await jest.advanceTimersByTimeAsync(0);
-    expect(playingNow()).toHaveLength(1);
+    expect(music()).toHaveLength(1);
+    expect(ambience()).toHaveLength(1);
 
     setSoundSetting("bgm", false);
     await jest.advanceTimersByTimeAsync(0);
@@ -168,7 +172,8 @@ describe("배경음악 끄기", () => {
 
     setSoundSetting("bgm", true);
     await jest.advanceTimersByTimeAsync(0);
-    expect(playingNow()).toHaveLength(1);
+    expect(music()).toHaveLength(1);
+    expect(ambience()).toHaveLength(1);
   });
 
   it("배경음악을 꺼 두면 마을에 들어가도 틀지 않는다", async () => {

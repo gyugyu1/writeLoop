@@ -852,8 +852,8 @@ describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일
     const changed = diff.stdout
       .split(/\r?\n/)
       .filter(Boolean)
-      .filter((f) => !SHOP_FILES.includes(f) && !CLOTHING_FILES.includes(f) && f !== "apps/backend/src/main/resources/catalog/clothing-shop-stock.json" && !/\/catalog\/files\/wear-[^/]*\.glb$/.test(f));
-    // 가구점 파일과 옷집 진열 파일(clothing-shop-stock.json) 말고는 목록 파일(items.json)만 바뀔 수 있다(다른 모델·그림 파일은 그대로)
+      .filter((f) => !SHOP_FILES.includes(f) && !CLOTHING_FILES.includes(f) && f !== "apps/backend/src/main/resources/catalog/clothing-shop-stock.json" && f !== "apps/backend/src/main/resources/catalog/furniture-shop-stock.json" && !/\/catalog\/files\/wear-[^/]*\.glb$/.test(f));
+    // 가구점 파일과 옷집·가구점 진열 파일(clothing-shop-stock.json, 2026-11-29 furniture-shop-stock.json) 말고는 목록 파일(items.json)만 바뀔 수 있다(다른 모델·그림 파일은 그대로)
     expect(changed).toEqual([ITEMS]);
     const base = JSON.parse(baseFile(ITEMS).toString("utf8")) as { _comment: string; items: { id: string }[] };
     const now = JSON.parse(readFileSync(join(REPO, ITEMS), "utf8")) as { _comment: string; items: { id: string }[] };

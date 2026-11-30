@@ -15,6 +15,7 @@ import {
   type FloorPoint
 } from "@/lib/lobby3d/engine";
 import * as shop from "@/lib/lobby3d/shop";
+import { putShopSlot } from "../__fixtures__/shop-slot";
 
 /** 모델 좌표 → 앱 좌표(명세 2-2). */
 const at = (x: number, z: number): FloorPoint => ({ x: x + 9, z: z + 8 });
@@ -200,7 +201,8 @@ describe("[spec] 장소와 걷기(명세 2-4, 2-7)", () => {
       expect(mark.faceTo.x).toBeCloseTo(center.x, 2);
       expect(mark.faceTo.z).toBeCloseTo(center.z, 2);
       expect(mark.label).toBe("진열대");
-      expect(mark.buttonLabel).toBe("바꾸기");
+      // '바꾸기'는 없앴다. 서버 진열(가격)을 받기 전에는 '담기'도 없다
+      expect(mark.buttonLabel).toBe("");
     });
   });
 
@@ -300,7 +302,7 @@ describe("[spec] 상품 여섯(명세 1)", () => {
   it("P2: 처음 진열은 슬롯 01~06 = 표 차례", () => {
     expect([...shop.DEFAULT_SHOP_DISPLAY]).toEqual(IDS);
     expect([...shop.shopDisplay()]).toEqual(IDS);
-    expect(shop.shopDisplay().map((id) => shop.shopProduct(id).name)).toEqual(NAMES);
+    expect(shop.shopDisplay().map((id) => shop.shopProduct(id!).name)).toEqual(NAMES);
   });
 
   it("P3: 상품 설명: 기존 셋은 지금 설명 그대로, 새 셋은 상품 README의 디자인 설명", () => {
@@ -313,29 +315,13 @@ describe("[spec] 상품 여섯(명세 1)", () => {
     expect(desc("stargazerBed")).toBe("푸른 반쪽 천막과 초승달 모빌");
   });
 
-  it("P4: 진열대 말풍선은 '<지금 상품 이름>이야/야.\\n다른 가구로 바꿔 볼까?'(받침에 따라)", () => {
+  it("P4: 진열대 말풍선은 '<지금 상품 이름>이야/야.'(받침에 따라). 서버 진열(가격)을 받기 전이라 가격과 '담기'가 없다", () => {
     const prompts = shop.SHOP_SLOT_PLACES.map((id) => markInfo(id as never).prompt);
-    expect(prompts).toEqual([
-      "장화 화분이야.\n다른 가구로 바꿔 볼까?",
-      "고양이 편지 책상이야.\n다른 가구로 바꿔 볼까?",
-      "별지기 침대야.\n다른 가구로 바꿔 볼까?",
-      "호두 침대야.\n다른 가구로 바꿔 볼까?",
-      "이부자리야.\n다른 가구로 바꿔 볼까?",
-      "구름 책상이야.\n다른 가구로 바꿔 볼까?"
-    ]);
-  });
-
-  it("P5: 슬롯 하나만 바꾸면 그 슬롯만 바뀌고 같은 상품을 여러 진열대에 놓아도 된다", () => {
-    shop.setShopDisplay(0, "cloudDesk");
-    shop.setShopDisplay(3, "cloudDesk");
-    expect([...shop.shopDisplay()]).toEqual(["cloudDesk", "catPostDesk", "stargazerBed", "cloudDesk", "grandmasFloorBedding", "cloudDesk"]);
-    expect(markInfo("shopSlot1").prompt).toBe("구름 책상이야.\n다른 가구로 바꿔 볼까?");
-    expect(markInfo("shopSlot6" as never).prompt).toBe("구름 책상이야.\n다른 가구로 바꿔 볼까?");
-    expect(markInfo("shopSlot2").prompt).toBe("고양이 편지 책상이야.\n다른 가구로 바꿔 볼까?");
+    expect(prompts).toEqual(["장화 화분이야.", "고양이 편지 책상이야.", "별지기 침대야.", "호두 침대야.", "이부자리야.", "구름 책상이야."]);
   });
 
   it("P6: 진열은 앱을 켜 둔 동안 유지되고 처음 진열로 되돌릴 수 있다", () => {
-    shop.setShopDisplay(5, "rainbootPlanter" as never);
+    putShopSlot(5, "rainbootPlanter" as never);
     expect(shop.shopDisplay()[5]).toBe("rainbootPlanter");
     shop.resetShopDisplay();
     expect([...shop.shopDisplay()]).toEqual(IDS);

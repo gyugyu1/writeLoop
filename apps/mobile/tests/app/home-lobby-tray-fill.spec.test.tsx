@@ -84,12 +84,21 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
+// (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") 방이 처음 보이기 전('방을 준비하고 있어요')에는 아래 할 일 팻말을
+// 그리지 않으므로, 가짜 3D 그림판이 처음 그려진 뒤 '방이 보였다'(onRoomShown)를 한 번 알리게 준비만 바꿨다(home-lobby-edit과 같은 방식). 단언·기대값·입력은 그대로다.
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
     __esModule: true,
-    default: (props: Lobby3dCanvasProps) => {
+    default: function MockLobby3dCanvas(props: Lobby3dCanvasProps) {
       mockCanvas.props = props;
+      const onRoomShown = props.onRoomShown;
+      const roomShownSent = React.useRef(false);
+      React.useEffect(() => {
+        if (roomShownSent.current || !onRoomShown) return;
+        roomShownSent.current = true;
+        onRoomShown();
+      }, [onRoomShown]);
       return React.createElement("Lobby3dCanvasMock");
     }
   };

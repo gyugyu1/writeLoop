@@ -1178,7 +1178,9 @@ describe("나오기와 저장", () => {
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(W_CENTER));
     expect(sortedSolid()).toContain("4,6");
     expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
-    for (const label of [...MENU_LABELS, ...TAB_LABELS]) expect(shownCount(label)).toBeGreaterThan(0);
+    for (const label of TAB_LABELS) expect(shownCount(label)).toBeGreaterThan(0);
+    // (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") '방을 정리하고 있어요'가 떠 있는 동안 아래 할 일 팻말은 없다
+    for (const label of MENU_LABELS) expect({ label, shown: shownCount(label) }).toEqual({ label, shown: 0 });
     // 085 03 결정 1: '완료' 직후에는 로딩 표시가 보이고 이름표가 숨는다("학습 기록"은 메뉴 버튼 글과 같아 이름표만인 넷을 본다)
     expect(screen.queryAllByText(DONE_LOADING).length).toBeGreaterThan(0);
     for (const label of NAME_TAGS.filter((tag) => !MENU_LABELS.includes(tag))) {

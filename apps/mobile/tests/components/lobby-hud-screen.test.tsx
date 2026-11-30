@@ -8,13 +8,16 @@ import Lobby3dScreen, { type LobbyProfileMenuItem } from "@/components/lobby3d/l
 import { resetSoundSettingsForTest, soundSettings } from "@/lib/audio/sound-settings";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 
+// hold가 참이면 '방이 보였다'(onRoomShown)를 바로 알리지 않고 show에 넣어 둔다(방 준비 로딩 화면을 보려고)
+const mockRoom: { hold: boolean; show: (() => void) | null } = { hold: false, show: null };
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
     __esModule: true,
     default: (props: { onRoomShown?: () => void }) => {
       React.useEffect(() => {
-        props.onRoomShown?.();
+        if (mockRoom.hold) mockRoom.show = () => props.onRoomShown?.();
+        else props.onRoomShown?.();
       }, []); // eslint-disable-line react-hooks/exhaustive-deps
       return React.createElement("Lobby3dCanvasMock");
     }
@@ -81,6 +84,26 @@ describe("아래 할 일 팻말", () => {
     await fireEvent.press(screen.getByRole("button", { name: "영어일기" }));
     await fireEvent.press(screen.getByRole("button", { name: "지금 생각나는대로" }));
     expect(onMenu.mock.calls.map(([id]) => id)).toEqual(["question", "diary", "thought"]);
+  });
+
+  // 2026-11-30 사용자 결정: 로딩 화면에서는 아래 팻말이 보이면 안 된다(마을 오가는 중은 lobby3d-travel-screen의 L3·B1~B3)
+  it("방을 준비하는 동안('방을 준비하고 있어요')에는 아래 팻말이 없고, 방이 보이면 나타난다", async () => {
+    mockRoom.hold = true;
+    try {
+      await renderLobby({ onMenu: jest.fn() });
+      expect(screen.getByText("방을 준비하고 있어요")).toBeTruthy();
+      expect(screen.queryByTestId("lobby-hanging-signs")).toBeNull();
+      expect(screen.queryByRole("button", { name: "질문에 답하기" })).toBeNull();
+
+      await act(async () => {
+        mockRoom.show?.();
+      });
+      expect(screen.queryByText("방을 준비하고 있어요")).toBeNull();
+      expect(screen.getByTestId("lobby-hanging-signs")).toBeTruthy();
+    } finally {
+      mockRoom.hold = false;
+      mockRoom.show = null;
+    }
   });
 
   it("팻말 이름은 한 줄이고, 긴 '지금 생각나는대로'만 한 단계 작은 글자(13pt)라 판 안에 들어간다", async () => {

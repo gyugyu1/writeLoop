@@ -1714,6 +1714,8 @@ export default function Lobby3dScreen({
   const hero = useMemo(() => buildStreakHero(streak), [streak]);
   // 둥근 버튼 줄은 꾸미기·피팅 중에는 숨는다. '꾸미기'는 방에서만(전에 위 줄 '꾸미기'·'홈쇼핑'이 보이던 조건과 같다)
   const hudColumnShown = !editing && !fittingShown;
+  // 로딩 화면(방 준비·방 정리·방↔마을 이동·마을·가구점 모델 기다림)에서는 아래 할 일 팻말을 보이지 않는다
+  const signsHiddenForLoading = !roomShown || returning || traveling || loadingText !== null;
   const decorateAvailable = Boolean(onSaveLayout) && area === "room";
   const hudButtons: HudMenuId[] = [
     ...(profileMenu && profileMenu.length > 0 ? (["profile"] as const) : []),
@@ -2218,8 +2220,10 @@ export default function Lobby3dScreen({
             )}
           </View>
         ) : null}
-        {/* 진열대 앞 상호작용 칸이 떠 있으면 할 일 팻말을 숨기고 그 자리에 칸을 둔다 */}
-        {editing || productPanelId !== null ? null : (
+        {/* 진열대 앞 상호작용 칸이 떠 있으면 할 일 팻말을 숨기고 그 자리에 칸을 둔다.
+            방·마을 사이를 오가는 중이거나 로딩 화면(방 준비·방 정리·마을로 나가는 중)에서도 숨긴다.
+            안드로이드는 그림자(elevation) 있는 팻말을 뒤에 그린 검은 막보다 위에 그려서, 막에 기대지 않고 아예 그리지 않는다 */}
+        {editing || productPanelId !== null || signsHiddenForLoading ? null : (
           <LobbySigns viewStore={viewStore} menuLitOpacity={menuLitOpacity} width={screenWidth} swaying={hudPlaying} onPress={pressMenu} />
         )}
       </View>

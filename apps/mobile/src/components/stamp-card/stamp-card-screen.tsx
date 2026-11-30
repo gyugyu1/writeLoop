@@ -1099,7 +1099,10 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     );
   }
 
-  function renderLastAnswer(markedLatest: { before: string; after: string } | null = null) {
+  function renderLastAnswer(
+    markedLatest: { before: string; after: string } | null = null,
+    sentenceReveal: { isRevealed: boolean; onReveal: () => void } | null = null
+  ) {
     if (!feedbackState || !feedback) {
       return null;
     }
@@ -1110,6 +1113,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         attempts={answerAttemptViews}
         submittedCount={feedback.attemptNo}
         markedLatest={markedLatest}
+        sentenceReveal={sentenceReveal}
       />
     );
   }
@@ -1357,9 +1361,17 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
               {renderBubble()}
 
-              {/* 다시 쓰기: 고칠 곳을 표시한 지난 답 → 고쳐 쓸 칸 → 고칠 곳 자세히(고친 문장·교정·이유) → 넣어볼 표현.
+              {/* 다시 쓰기: 고칠 곳을 표시한 지난 답(문장 교정이면 그 아래 고친 문장 전체 보기) → 고쳐 쓸 칸 →
+                  고칠 곳 자세히(교정·이유·알아 두면 좋은 것) → 넣어볼 표현.
                   고칠 곳 표시와 쓰기 칸 윗부분이 첫 화면에 들어오게 자세한 묶음은 쓰기 칸 아래에 둔다 */}
-              {phase === "rewrite" ? renderLastAnswer(rewriteQuoteMarks) : null}
+              {phase === "rewrite"
+                ? renderLastAnswer(
+                    rewriteQuoteMarks,
+                    rewriteQuoteMarks && isLanguageFix
+                      ? { isRevealed: isRevisedSentenceRevealed, onReveal: () => setIsRevisedSentenceRevealed(true) }
+                      : null
+                  )
+                : null}
 
               {phase === "answer" || phase === "rewrite" ? (
                 <>

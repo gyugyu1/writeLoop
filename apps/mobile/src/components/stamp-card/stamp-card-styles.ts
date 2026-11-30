@@ -70,7 +70,17 @@ export const styles = StyleSheet.create({
   resultTextPartial: { color: colors.ink },
   resultLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
   // 잘한 점 한 줄(누르면 펼침)
-  strengthRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
+  strengthRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
+  // 인용 묶음 맨 아래 줄: 왼쪽 잘한 점(한 줄), 오른쪽 고친 문장 보기 단추
+  quoteFooter: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+  quoteFooterSpacer: { flex: 1 },
+  // 인용 안에서 펼쳐 본 고친 문장. 면을 겹치지 않고 얇은 가름줄로 나눈다
+  quoteRevised: {
+    gap: 2,
+    paddingTop: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty
+  },
   // 접었을 때는 '잘한 점'과 내용을 한 줄에, 펼치면 내용을 이름 아래로 내린다
   strengthBody: { flex: 1, flexDirection: "row", alignItems: "baseline", gap: space.sm },
   strengthBodyOpen: { flexDirection: "column", alignItems: "flex-start", gap: 2 },

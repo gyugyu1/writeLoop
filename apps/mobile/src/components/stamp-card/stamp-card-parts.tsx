@@ -16,7 +16,7 @@ import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
 import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
 import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import type { PreviousMissionResult, Prompt } from "@/lib/types";
-import { colors } from "@/theme/loop-card";
+import { colors, minTouch } from "@/theme/loop-card";
 import { styles } from "./stamp-card-styles";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -251,7 +251,8 @@ function StrengthLine({ strength }: { strength: string }) {
 export function LastAnswerBlock({
   attempts,
   submittedCount,
-  markedLatest = null
+  markedLatest = null,
+  sentenceReveal = null
 }: {
   /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
   attempts: AnswerAttemptView[];
@@ -259,6 +260,11 @@ export function LastAnswerBlock({
   submittedCount: number;
   /** 지금 차수 답에 고칠 곳을 표시할 때: 지금 답(before)과 고친 답(after). 지금 차수를 볼 때만 쓴다 */
   markedLatest?: { before: string; after: string } | null;
+  /**
+   * 문장 교정 미션에서 고친 문장 전체를 가려 둘 때: 표시한 문장 바로 아래(인용 묶음 오른쪽 아래)에 '고친 문장 전체 보기'를 두고,
+   * 누르면 고친 문장을 그 아래에 보인다. markedLatest가 있고 지금 차수를 볼 때만 쓴다
+   */
+  sentenceReveal?: { isRevealed: boolean; onReveal: () => void } | null;
 }) {
   const latest = attempts[attempts.length - 1] ?? null;
   const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
@@ -271,6 +277,8 @@ export function LastAnswerBlock({
   const previousAttemptNo = index > 0 ? attempts[index - 1].attemptNo : null;
   const nextAttemptNo = index < attempts.length - 1 ? attempts[index + 1].attemptNo : null;
   const label = current.attemptNo > 0 ? `${current.attemptNo}차에 쓴 답` : "지난 답";
+  const isMarked = Boolean(markedLatest) && current.attemptNo === latest.attemptNo;
+  const reveal = isMarked && markedLatest ? sentenceReveal : null;
   return (
     <View style={styles.lastAnswer} testID="last-answer">
       {submittedCount > 1 ? (
@@ -284,7 +292,7 @@ export function LastAnswerBlock({
       ) : (
         <Text style={styles.lastAnswerLabel}>{label}</Text>
       )}
-      {markedLatest && current.attemptNo === latest.attemptNo ? (
+      {markedLatest && isMarked ? (
         <View testID="last-answer-marked">
           <DiffText before={markedLatest.before} after={markedLatest.after} mode="original" />
         </View>
@@ -296,8 +304,29 @@ export function LastAnswerBlock({
           {current.answerKo}
         </Text>
       ) : null}
+      {reveal?.isRevealed && markedLatest ? (
+        <View style={styles.quoteRevised} testID="last-answer-revised">
+          <Text style={styles.swapLabel}>이번에 고친 문장</Text>
+          <DiffText before={markedLatest.before} after={markedLatest.after} mode="revised" />
+        </View>
+      ) : null}
       <PreviousMissionResultRow result={current.previousMissionResult} />
-      {current.strength ? <StrengthLine key={current.attemptNo} strength={current.strength} /> : null}
+      {/* 잘한 점 줄 오른쪽에 보기 단추를 두어, 첫 화면 높이를 늘리지 않고 표시한 문장 가까이에 둔다 */}
+      {current.strength || (reveal && !reveal.isRevealed) ? (
+        <View style={styles.quoteFooter}>
+          {current.strength ? <StrengthLine key={current.attemptNo} strength={current.strength} /> : <View style={styles.quoteFooterSpacer} />}
+          {reveal && !reveal.isRevealed ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={(minTouch - 36) / 2}
+              onPress={reveal.onReveal}
+              style={({ pressed }) => [styles.revealButton, pressed ? styles.pressed : null]}
+            >
+              <Text style={styles.revealButtonText}>고친 문장 전체 보기</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -437,8 +466,9 @@ export function FixBlock({
   /** 지금 답을 위 인용에 고칠 곳 표시와 함께 이미 보였으면 '지금' 줄을 빼고 고친 문장만 둔다 */
   hideOriginal?: boolean;
 }) {
+  const comparisonHere = showComparison && !(hideOriginal && isLanguageFix);
   const hasContent =
-    showComparison || focusCorrections.length > 0 || otherCorrections.length > 0 || Boolean(why);
+    comparisonHere || focusCorrections.length > 0 || otherCorrections.length > 0 || Boolean(why);
   if (!hasContent) {
     return null;
   }
@@ -447,17 +477,10 @@ export function FixBlock({
   return (
     <View style={styles.fixBlock} testID="fix-block">
       {showComparison && hideOriginal ? (
-        after && isLanguageFix && !isRevisedSentenceRevealed ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onRevealSentence}
-            style={({ pressed }) => [styles.revealButton, { alignSelf: "flex-start" }, pressed ? styles.pressed : null]}
-          >
-            <Text style={styles.revealButtonText}>고친 문장 전체 보기</Text>
-          </Pressable>
-        ) : after ? (
+        // 문장 교정 미션의 고친 문장 보기·고친 문장은 위 인용 묶음 안(표시한 문장 바로 아래)에 둔다
+        after && !isLanguageFix ? (
           <View style={styles.revisedFace}>
-            <Text style={styles.swapLabel}>{isLanguageFix ? "이번에 고친 문장" : "적용"}</Text>
+            <Text style={styles.swapLabel}>적용</Text>
             <DiffText before={before} after={after} mode="revised" />
           </View>
         ) : null

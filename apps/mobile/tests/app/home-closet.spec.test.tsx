@@ -760,9 +760,8 @@ describe("[spec] 089-③ P3·S-A: 홈에서 옷장 '들어가기'로 꾸미기 �
     async () => {
       await arriveAtCloset();
       loadAnswers(401, { message: "로그인이 필요해요" });
-      // 로그인이 풀린 것이라 토큰 갱신도 거절되고(401), 읽기는 인증 없이 한 번 더 보내 또 401을 받는다
+      // 로그인이 풀린 것이라 토큰 갱신도 거절된다(401). 만료 뒤에는 인증 없이 다시 보내지 않는다
       fetchMock.mockResolvedValueOnce(respond(401));
-      fetchMock.mockResolvedValueOnce(respond(401, { message: "로그인이 필요해요" }));
       await pressEnter();
       expect(isOpen()).toBe(false);
       expect(canvas().paused).toBe(false);

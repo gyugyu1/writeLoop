@@ -80,7 +80,7 @@ import type {
   WritingDraft,
   WritingDraftType
 } from "./types";
-import { notifyAuthSessionExpired } from "./auth-expiry";
+import { advanceAuthGeneration, currentAuthGeneration, notifyAuthSessionExpired } from "./auth-expiry";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -709,6 +709,8 @@ async function writeTokenSession(payload: TokenAuthResponse): Promise<TokenSessi
 }
 
 export async function clearTokenSession(): Promise<void> {
+  // 로그아웃·만료는 로그인 세대를 끝낸다. 그 전에 보낸 요청의 결과는 버린다(auth-expiry.ts)
+  advanceAuthGeneration();
   tokenSessionCache = null;
   await Promise.all([
     SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
@@ -724,17 +726,30 @@ export async function clearTokenSession(): Promise<void> {
 
 export { onAuthSessionExpired } from "./auth-expiry";
 
+/** 새로 로그인해 받은 토큰 묶음을 저장한다. 새 로그인 세대가 시작된다(토큰 갱신은 같은 세대라 writeTokenSession만 쓴다) */
+async function beginLoginSession(payload: TokenAuthResponse) {
+  advanceAuthGeneration();
+  return writeTokenSession(payload);
+}
+
+// 만료로 끝낸 세대. 그 세대의 요청은 세대가 바뀐 것을 '계정이 바뀜'이 아니라 만료(401)로 끝낸다
+let lastExpiredGeneration: number | null = null;
+
 /**
- * 실패한 요청이 쓴 토큰(used)이 아직 지금 토큰일 때만 지우고 만료를 알린다. 그사이 다시 로그인했으면 새 토큰을 지키고,
- * 이미 토큰이 없으면(로그인하지 않음) 알릴 것도 없다.
+ * 실패한 요청의 세대(generation)가 아직 지금 세대이고 토큰이 있을 때만 토큰을 지우고 만료를 알린다.
+ * 그사이 다시 로그인했으면 새 토큰을 지키고, 이미 토큰이 없으면(로그인하지 않음) 알릴 것도 없다.
  */
-async function expireTokenSessionIfCurrent(used: TokenSession | null) {
-  const current = await getStoredTokenSession();
-  if (!used || !current || current.accessToken !== used.accessToken || current.refreshToken !== used.refreshToken) {
+async function expireTokenSessionIfCurrent(generation: number) {
+  if (currentAuthGeneration() !== generation || !(await getStoredTokenSession())) {
     return;
   }
+  lastExpiredGeneration = generation;
   await clearTokenSession();
   notifyAuthSessionExpired();
+}
+
+function accountChangedError() {
+  return createApiError("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.", 409, "ACCOUNT_CHANGED");
 }
 
 function refreshUnavailableError() {
@@ -757,6 +772,7 @@ function loginRequiredError() {
 }
 
 async function requestTokenRefresh(): Promise<TokenSession | null> {
+  const generation = currentAuthGeneration();
   const currentSession = await getStoredTokenSession();
   if (!currentSession?.refreshToken) {
     await clearTokenSession();
@@ -776,12 +792,16 @@ async function requestTokenRefresh(): Promise<TokenSession | null> {
   if (!response.ok) {
     // 갱신 토큰이 거절되면(만료·폐기) 로그인이 끝난 것이다. 서버 오류(5xx)는 만료가 아니라 토큰을 남긴다
     if (response.status === 400 || response.status === 401 || response.status === 403) {
-      await expireTokenSessionIfCurrent(currentSession);
+      await expireTokenSessionIfCurrent(generation);
     }
     return null;
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
+  // 갱신을 기다리는 사이 계정이 바뀌었으면 옛 계정의 새 토큰으로 지금 토큰을 덮어쓰지 않는다
+  if (currentAuthGeneration() !== generation) {
+    return null;
+  }
   return writeTokenSession(payload);
 }
 
@@ -868,6 +888,8 @@ async function fetchWithRetry(url: string, init: RequestInit): Promise<Response>
 
 async function apiFetch(path: string, init: RequestInit = {}, allowRefresh = true): Promise<Response> {
   const url = `${apiBaseUrl}${path}`;
+  // 이 요청을 시작한 로그인 세대. 끝났을 때 세대가 바뀌었으면(그사이 로그인·로그아웃) 결과를 버린다(auth-expiry.ts)
+  const generation = currentAuthGeneration();
   const tokenSession = await getStoredTokenSession();
   const accessToken = tokenSession?.accessToken ?? null;
   const headers = new Headers(init.headers);
@@ -881,61 +903,55 @@ async function apiFetch(path: string, init: RequestInit = {}, allowRefresh = tru
     throw loginRequiredError();
   }
 
-  const response = await fetchWithRetry(url, {
-    ...init,
-    headers
-  });
+  // 세대가 바뀌었으면 결과를 버린다. 이 요청이 그 세대를 만료로 끝냈으면 401을 그대로 돌려준다
+  const settle = (result: Response) => {
+    if (currentAuthGeneration() === generation) {
+      return result;
+    }
+    if (lastExpiredGeneration === generation && result.status === 401) {
+      return result;
+    }
+    throw accountChangedError();
+  };
 
-  if (response.status !== 401 || !allowRefresh) {
+  // 같은 세대의 토큰으로 다시 보낸다. 그래도 401이면 그 토큰도 거절된 것이라 만료로 끝낸다
+  const sendWith = async (token: string) => {
+    const retryHeaders = new Headers(init.headers);
+    retryHeaders.set("Authorization", `Bearer ${token}`);
+    const retried = settle(await fetchWithRetry(url, { ...init, headers: retryHeaders }));
+    if (retried.status === 401) {
+      await expireTokenSessionIfCurrent(generation);
+    }
+    return retried;
+  };
+
+  const response = settle(await fetchWithRetry(url, { ...init, headers }));
+
+  if (response.status !== 401 || !allowRefresh || !hadAccessToken) {
     return response;
   }
 
-  const sendWith = (token: string) => {
-    const retryHeaders = new Headers(init.headers);
-    retryHeaders.set("Authorization", `Bearer ${token}`);
-    return fetchWithRetry(url, {
-      ...init,
-      headers: retryHeaders
-    });
-  };
-
-  // 이 요청을 보낸 뒤 다시 로그인했으면 갱신하지 않고 지금 토큰으로 한 번 다시 보낸다
+  // 같은 로그인 안에서 다른 요청이 토큰만 갱신했으면 지금 토큰으로 한 번 다시 보낸다
   const currentSession = await getStoredTokenSession();
-  if (hadAccessToken && currentSession && currentSession.accessToken !== accessToken) {
+  if (currentSession && currentSession.accessToken !== accessToken) {
     return sendWith(currentSession.accessToken);
   }
 
   if (tokenSession?.refreshToken) {
     const refreshedSession = await refreshTokenSession();
+    settle(response);
     if (refreshedSession?.accessToken) {
       return sendWith(refreshedSession.accessToken);
     }
-    const afterRefresh = await getStoredTokenSession();
-    // 갱신을 기다리는 사이 다시 로그인했으면 새 토큰으로 다시 보낸다
-    if (afterRefresh && afterRefresh.accessToken !== accessToken) {
-      return sendWith(afterRefresh.accessToken);
-    }
     // 갱신이 서버 오류로 실패해 토큰이 남아 있으면 만료가 아니다. 401(만료)과 구별되게 일시 오류로 알려
     // 부른 쪽(로그인 상태 확인 등)이 토큰을 지우지 않게 하고, 인증 없이 다시 보내지도 않는다
-    if (afterRefresh) {
+    if (await getStoredTokenSession()) {
       throw refreshUnavailableError();
     }
   }
 
-  if (!hadAccessToken) {
-    return response;
-  }
-
-  // 로그인이 필요한 쓰기는 인증 없이 다시 보내지 않는다(아래 다시 보내기는 읽기만)
-
-  if (!shouldRetryTransientFailure(init)) {
-    return response;
-  }
-
-  return fetchWithRetry(url, {
-    ...init,
-    headers: new Headers(init.headers)
-  });
+  // 만료로 끝났다. 인증 없이 다시 보내지 않는다(모바일은 로그인해야 쓸 수 있다)
+  return response;
 }
 
 function getStringQueryParam(value: string | string[] | undefined): string | null {
@@ -990,7 +1006,7 @@ async function exchangeSocialCode(code: string): Promise<AuthUser> {
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
-  await writeTokenSession(payload);
+  await beginLoginSession(payload);
   return payload.user;
 }
 
@@ -1023,7 +1039,7 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
-  await writeTokenSession(payload);
+  await beginLoginSession(payload);
   return payload.user;
 }
 
@@ -1041,7 +1057,7 @@ export async function loginWithApple(request: AppleLoginRequest): Promise<AuthUs
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
-  await writeTokenSession(payload);
+  await beginLoginSession(payload);
   return payload.user;
 }
 
@@ -1130,7 +1146,7 @@ export async function completeSocialRegistration(
   }
 
   const payload = (await response.json()) as TokenAuthResponse;
-  await writeTokenSession(payload);
+  await beginLoginSession(payload);
   return payload.user;
 }
 

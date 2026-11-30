@@ -11,6 +11,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { Alert, AppState, Keyboard, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
@@ -1803,6 +1804,30 @@ describe("[spec] 임시저장", () => {
       expect.objectContaining({ promptId: "prompt-1", ...answerPayload("I drink coffee.") })
     );
     expect(submitFeedback).not.toHaveBeenCalled();
+  });
+
+  // 로그인 세대(2026-11-30 사용자 승인): 초안 저장을 기다리는 사이 다른 계정이 로그인하면 이 글을 새 계정의
+  // 이 기기 초안·이어 쓰기 상태로 남기지 않는다(서버 저장은 api가 '계정이 바뀜'으로 끝낸다)
+  it("[spec] 초안 저장을 기다리는 사이 로그인 계정이 바뀌면 이 기기 초안과 이어 쓰기 상태로 남기지 않는다", async () => {
+    let rejectSave!: (reason: unknown) => void;
+    jest.mocked(saveWritingDraft).mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectSave = reject;
+      })
+    );
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await advance(900);
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+
+    advanceAuthGeneration();
+    await act(async () => {
+      rejectSave(new ApiError("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.", 409, "ACCOUNT_CHANGED"));
+    });
+    await flushAsync();
+
+    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
+    expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });
 
   it("[spec] 로그인 사용자가 화면을 떠나면 서버에 바로 저장한다", async () => {

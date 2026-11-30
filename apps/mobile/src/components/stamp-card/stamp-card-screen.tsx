@@ -53,6 +53,7 @@ import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { getPracticeAttempts, recordPracticeAttempt, type PracticeAttemptRecord } from "@/lib/practice-attempt-history";
+import { currentAuthGeneration } from "@/lib/auth-expiry";
 import {
   getPracticeFeedbackState,
   hydratePracticeFeedbackState,
@@ -803,6 +804,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       // 라룹이 말풍선이 기다리는 동안의 안내를 보이도록 카드 쪽으로 올린다
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       const trimmedAnswer = answer.trim();
+      // 제출할 때의 로그인 세대. 응답을 기다리는 사이 계정이 바뀌면 그 응답을 이어 쓰기 상태·차수 기록·초안에 반영하지 않는다
+      const submitGeneration = currentAuthGeneration();
       const guestId = await resolveFeedbackGuestId();
       const pendingSubmission =
         pendingSubmissionRef.current?.answer === trimmedAnswer
@@ -820,6 +823,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         guestId: guestId || undefined,
         submissionId: pendingSubmission.submissionId
       });
+      if (currentAuthGeneration() !== submitGeneration) {
+        return;
+      }
 
       // 처음 답(완료 화면의 비교)은 1차 원문이다. 이어 쓰기 상태에 없으면 직전 차수가 1차일 때만 직전 답을 쓰고,
       // 1차를 확인할 수 없으면 비워 둔다(작문 기록에서 2차를 이어 쓰면 직전 답이 2차 원문이다)
@@ -841,6 +847,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       setIsDraftPersistencePaused(true);
       cancelDraftAutosave();
       await waitForPendingDraftSaves();
+      if (currentAuthGeneration() !== submitGeneration) {
+        return;
+      }
       await clearPersistedDraft(selectedPrompt.id, activeDraftType);
       setDraftStatusMessage("");
       hasEditedRewriteRef.current = false;

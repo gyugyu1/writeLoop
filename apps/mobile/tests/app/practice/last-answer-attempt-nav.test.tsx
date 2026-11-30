@@ -3,7 +3,7 @@
 // 차수 기록은 로그인 계정별 기기 기록과 앱이 켜져 있는 동안의 기록(practice-attempt-history)을 먼저 쓰고, 없는 차수는
 // 세션 하나의 작문 기록 API로 채운다. 모바일은 로그인해야 쓸 수 있어(2026-11-30 사용자 결정) 모든 시험이 로그인 사용자다.
 // 가짜로 두는 것: API(@/lib/api), 기기 저장소, 로그인 상태(@/lib/session), 라우터·내비게이션, 네이티브 모듈.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -22,6 +22,9 @@ import {
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearPracticeAttemptHistory, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
+import * as authState from "@/lib/auth-expiry";
+import { getPracticeAttempts } from "@/lib/practice-attempt-history";
+import { getPracticeFeedbackState } from "@/lib/practice-feedback-state";
 import {
   clearPracticeFeedbackState,
   hydratePracticeFeedbackState,
@@ -634,5 +637,34 @@ describe("로그인이 끝난 뒤 다시 로그인했을 때 메모리의 이어
     await render(<PracticeFeedbackScreen />);
 
     expectShowsAttempt(2, { withMission: true });
+  });
+});
+
+// 로그인 세대(2026-11-30 사용자 승인): A가 낸 피드백 응답이 B 로그인 뒤 오면 그 결과를 이어 쓰기 상태·차수 기록에 넣지 않는다
+describe("피드백 응답을 기다리는 사이 로그인 계정이 바뀌면", () => {
+  it("늦게 온 A의 응답을 B의 이어 쓰기 상태·차수 기록으로 저장하지 않는다", async () => {
+    let resolveFeedback!: (value: Feedback) => void;
+    jest.mocked(submitFeedback).mockReturnValueOnce(
+      new Promise<Feedback>((resolve) => {
+        resolveFeedback = resolve;
+      })
+    );
+    await renderScreen(stateOf(1));
+    await fireEvent.changeText(screen.getByDisplayValue(ATTEMPTS[1].answer), ATTEMPTS[2].answer);
+    await fireEvent.press(screen.getByRole("button", { name: "다시 제출" }));
+
+    // 기다리는 사이 다른 계정(B)이 로그인했다(로그인하면 세대가 올라가고 기기 저장소 주인이 B가 된다)
+    const advance = (authState as { advanceAuthGeneration?: () => void }).advanceAuthGeneration;
+    advance?.();
+    setActiveStorageOwnerScope(99);
+    await act(async () => {
+      resolveFeedback(feedbackOf(2));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(getPracticeFeedbackState("A", prompt.id)).toBeNull();
+    expect(getPracticeAttempts(SESSION_ID).some((record) => record.attemptNo === 2)).toBe(false);
   });
 });

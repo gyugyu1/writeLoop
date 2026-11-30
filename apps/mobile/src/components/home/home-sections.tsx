@@ -401,7 +401,7 @@ export function MonthCalendarModal({
                 ]
                   .filter(Boolean)
                   .join(", ");
-                const completeActivityLabel = [activityLabel, hasNowInEnglishActivity ? "영어조각 작성" : null]
+                const completeActivityLabel = [activityLabel, hasNowInEnglishActivity ? "지금 생각나는 대로 작성" : null]
                   .filter(Boolean)
                   .join(", ");
 
@@ -473,7 +473,7 @@ export function MonthCalendarModal({
               </View>
               <View style={styles.calendarActivityLegendItem}>
                 <View style={[styles.calendarActivityDot, styles.calendarActivityDotNow]} />
-                <Text style={styles.calendarActivityLegendText}>영어조각</Text>
+                <Text style={styles.calendarActivityLegendText}>지금 생각나는 대로</Text>
               </View>
             </View>
 

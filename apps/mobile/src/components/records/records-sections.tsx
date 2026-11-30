@@ -304,12 +304,12 @@ export function RecordsProfileCard({
 
 const CONTENT_TABS: { key: RecordsContentTabRowProps["activeTab"]; label: string }[] = [
   { key: "history", label: "영어 답변" },
-  { key: "now", label: "영어조각" },
+  { key: "now", label: "지금 생각나는 대로" },
   { key: "diary", label: "일기" },
   { key: "expressions", label: "저장 표현" }
 ];
 
-// 탭 줄: 영어 답변, 영어조각, 일기, 저장 표현. 알약 안에 나눈 칸으로, 고른 칸은 가라앉은 크림
+// 탭 줄: 영어 답변, 지금 생각나는 대로, 일기, 저장 표현. 알약 안에 나눈 칸으로, 고른 칸은 가라앉은 크림
 export function RecordsContentTabRow({
   activeTab,
   setActiveTab
@@ -327,7 +327,7 @@ export function RecordsContentTabRow({
             onPress={() => setActiveTab(tab.key)}
           >
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[styles.contentTabButtonText, isActive && styles.contentTabButtonTextActive]}
             >
               {tab.label}
@@ -514,7 +514,7 @@ export function RecordsDiaryTab() {
   );
 }
 
-// 영어조각(Now in English) 탭
+// 지금 생각나는 대로(Now in English) 탭
 export function RecordsNowTab({
   isNowEnglishLoading,
   nowEnglishEntries,
@@ -523,7 +523,7 @@ export function RecordsNowTab({
   return (
     <View style={styles.historyBoard}>
       <SectionHeader
-        title="영어조각 기록"
+        title="지금 생각나는 대로 기록"
         meta={`${nowEnglishEntries.length}개의 한 줄`}
         actionLabel="지금 쓰기"
         actionIcon={PENCIL_ICON}
@@ -531,10 +531,10 @@ export function RecordsNowTab({
       />
 
       {isNowEnglishLoading ? (
-        <LoadingPanel title="영어조각 기록을 불러오고 있어요" />
+        <LoadingPanel title="지금 생각나는 대로 기록을 불러오고 있어요" />
       ) : nowEnglishRecordGroups.length === 0 ? (
         <MascotEmpty
-          title="아직 남긴 영어조각이 없어요"
+          title="아직 남긴 한 줄이 없어요"
           body="지금 하고 있는 일이나 떠오른 생각을 한 줄로 먼저 남겨보세요."
           actionLabel="지금 쓰기"
           onAction={() => router.push("/now" as never)}

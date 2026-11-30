@@ -309,7 +309,7 @@ export default function HomeScreen() {
     diaryStreakDays > 0 ? `일기 ${diaryStreakDays}일 연속` : "일기 대기 중";
   const statusMetaLines = [
     `총 ${answerHistoryCount.toLocaleString("ko-KR")}문항 작성 · 총 ${(diaryCalendarSummary?.totalEntries ?? 0).toLocaleString("ko-KR")}개의 일기 작성`,
-    `총 ${(nowInEnglishSummary?.entries.length ?? 0).toLocaleString("ko-KR")}개의 영어조각`
+    `지금 생각나는 대로 ${(nowInEnglishSummary?.entries.length ?? 0).toLocaleString("ko-KR")}줄`
   ];
   const todayDiaryEntry = diaryDaysByDate.get(diaryTodayKey) ?? null;
   const nowInEnglishTodayCount = nowInEnglishSummary?.todayCount ?? 0;

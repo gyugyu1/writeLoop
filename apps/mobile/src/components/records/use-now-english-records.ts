@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildNowEnglishRecordGroups } from "./records-helpers";
 import { getNowInEnglishSummary, type NowInEnglishEntry } from "@/lib/now-in-english";
 
-// 기록 화면의 영어조각(Now in English) 기록: 불러오기, 날짜별 묶음, 처음과 로그인 사용자가 바뀔 때 불러오기(E2).
+// 기록 화면의 지금 생각나는 대로(Now in English) 기록: 불러오기, 날짜별 묶음, 처음과 로그인 사용자가 바뀔 때 불러오기(E2).
 // 로그인 사용자가 바뀌기 전에 보낸 요청의 응답은 버린다.
 export function useNowEnglishRecords(userId: number | string | null) {
   const [nowEnglishEntries, setNowEnglishEntries] = useState<NowInEnglishEntry[]>([]);
@@ -32,7 +32,7 @@ export function useNowEnglishRecords(userId: number | string | null) {
         return;
       }
       setNowEnglishError(
-        caughtError instanceof Error ? caughtError.message : "영어조각 기록을 불러오지 못했어요."
+        caughtError instanceof Error ? caughtError.message : "지금 생각나는 대로 기록을 불러오지 못했어요."
       );
     } finally {
       if (isCurrent()) {

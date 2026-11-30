@@ -6214,7 +6214,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
             }
           >
             <View
-              accessibilityLabel="15일, 영어조각 작성"
+              accessibilityLabel="15일, 지금 생각나는 대로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -7276,7 +7276,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(불러오는 중, 지난�
                 }
               }
             >
-              영어조각
+              지금 생각나는 대로
             </Text>
           </View>
         </View>
@@ -7856,7 +7856,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
             }
           >
             <View
-              accessibilityLabel="5일, 영어조각 작성"
+              accessibilityLabel="5일, 지금 생각나는 대로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -8220,7 +8220,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
             }
           >
             <View
-              accessibilityLabel="10일, 일기 작성, 영어조각 작성"
+              accessibilityLabel="10일, 일기 작성, 지금 생각나는 대로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -8458,7 +8458,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
             }
           >
             <View
-              accessibilityLabel="12일, 작문 완료, 일기 작성, 영어조각 작성"
+              accessibilityLabel="12일, 작문 완료, 일기 작성, 지금 생각나는 대로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -9842,7 +9842,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(오류) 1`] = `
                 }
               }
             >
-              영어조각
+              지금 생각나는 대로
             </Text>
           </View>
         </View>
@@ -10410,7 +10410,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
             }
           >
             <View
-              accessibilityLabel="5일, 영어조각 작성"
+              accessibilityLabel="5일, 지금 생각나는 대로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -10831,7 +10831,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
             }
           >
             <View
-              accessibilityLabel="10일, 일기 작성, 영어조각 작성"
+              accessibilityLabel="10일, 일기 작성, 지금 생각나는 대로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -11069,7 +11069,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
             }
           >
             <View
-              accessibilityLabel="12일, 작문 완료, 일기 작성, 영어조각 작성"
+              accessibilityLabel="12일, 작문 완료, 일기 작성, 지금 생각나는 대로 작성"
               accessibilityRole="button"
               accessibilityState={
                 {
@@ -12453,7 +12453,7 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(점과 접근성 이름) 
                 }
               }
             >
-              영어조각
+              지금 생각나는 대로
             </Text>
           </View>
         </View>

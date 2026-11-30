@@ -46,7 +46,7 @@ export function EntryTimeline({
         <View key={group.dateKey} style={styles.timelineGroup} testID="now-timeline-group">
           <View style={styles.timelineGroupHeader}>
             <Text style={styles.timelineDateLabel}>{group.label}</Text>
-            <Text style={styles.timelineCount}>{group.entries.length}개 남겼어요</Text>
+            <Text style={styles.timelineCount}>{group.entries.length}줄 남겼어요</Text>
           </View>
           <View style={styles.entryList}>
             {group.entries.map((entry) => (

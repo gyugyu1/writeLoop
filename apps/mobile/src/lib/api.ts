@@ -261,7 +261,7 @@ function normalizeNowInEnglishReflectionResponse(
   return {
     dateKey: payload.dateKey || fallbackDateKey,
     entryCount: typeof payload.entryCount === "number" ? payload.entryCount : fallbackEntryCount,
-    headlineKo: payload.headlineKo || "어제의 영어 조각",
+    headlineKo: payload.headlineKo || "어제의 한 줄",
     summaryKo: payload.summaryKo || "어제 남긴 짧은 문장들을 다시 살펴봤어요.",
     highlightsKo: normalizeStringList(payload.highlightsKo),
     patternKo: payload.patternKo || "",
@@ -2112,7 +2112,7 @@ export async function getNowInEnglishEntries(): Promise<NowInEnglishEntryPayload
   }
 
   if (!response.ok) {
-    throw await parseApiError(response, "영어 조각 기록을 불러오지 못했어요.");
+    throw await parseApiError(response, "지금 생각나는 대로 기록을 불러오지 못했어요.");
   }
 
   const payload = (await response.json()) as Partial<NowInEnglishEntryPayload>[];
@@ -2141,12 +2141,12 @@ export async function createNowInEnglishEntry(
   }
 
   if (!response.ok) {
-    throw await parseApiError(response, "영어 조각을 저장하지 못했어요.");
+    throw await parseApiError(response, "지금 생각나는 대로 한 줄을 저장하지 못했어요.");
   }
 
   const entry = normalizeNowInEnglishEntryPayload((await response.json()) as Partial<NowInEnglishEntryPayload>);
   if (!entry) {
-    throw createApiError("영어 조각 저장 응답이 올바르지 않아요.", 500, "NOW_ENTRY_RESPONSE_INVALID");
+    throw createApiError("지금 생각나는 대로 저장 응답이 올바르지 않아요.", 500, "NOW_ENTRY_RESPONSE_INVALID");
   }
 
   return entry;
@@ -2172,7 +2172,7 @@ export async function syncNowInEnglishEntries(
   }
 
   if (!response.ok) {
-    throw await parseApiError(response, "영어 조각 기록을 동기화하지 못했어요.");
+    throw await parseApiError(response, "지금 생각나는 대로 기록을 동기화하지 못했어요.");
   }
 
   const payload = (await response.json()) as Partial<NowInEnglishEntryPayload>[];
@@ -2197,7 +2197,7 @@ export async function requestNowInEnglishCoachFeedback(
   });
 
   if (!response.ok) {
-    throw await parseApiError(response, "영어 조각 AI 코치를 불러오지 못했어요.");
+    throw await parseApiError(response, "지금 생각나는 대로 AI 코치를 불러오지 못했어요.");
   }
 
   return normalizeNowInEnglishCoachFeedbackResponse(
@@ -2218,7 +2218,7 @@ export async function requestNowInEnglishReflection(
   });
 
   if (!response.ok) {
-    throw await parseApiError(response, "영어 조각 회고를 불러오지 못했어요.");
+    throw await parseApiError(response, "지금 생각나는 대로 돌아보기를 불러오지 못했어요.");
   }
 
   return normalizeNowInEnglishReflectionResponse(

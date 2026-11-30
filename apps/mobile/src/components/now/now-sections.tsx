@@ -356,7 +356,7 @@ export function NowHistorySection({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="달력"
-          accessibilityHint="날짜를 골라 그날 남긴 영어 조각을 봐요."
+          accessibilityHint="날짜를 골라 그날 남긴 한 줄을 봐요."
           style={({ pressed }) => [styles.calendarOpenButton, pressed && styles.pressed]}
           onPress={handleOpenCalendar}
         >
@@ -603,10 +603,10 @@ export function NowCalendarModal({
               onNextMonth={() => shiftMonth(1)}
               cellAccessibilityLabel={(cell) => {
                 const found = calendarCells.find((item) => item.key === cell.key);
-                return found && found.entryCount > 0 ? `${cell.key}, ${found.entryCount}개 남김` : cell.key;
+                return found && found.entryCount > 0 ? `${cell.key}, ${found.entryCount}줄 남김` : cell.key;
               }}
             />
-            <Text style={styles.calendarFooterMeta}>날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.</Text>
+            <Text style={styles.calendarFooterMeta}>날짜를 누르면 그날 남긴 한 줄을 바로 볼 수 있어요.</Text>
             <PillButton label="닫기" onPress={close} />
           </Panel>
         </ModalSafeAreaView>

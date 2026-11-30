@@ -279,7 +279,7 @@ function NowInEnglishScreenContent() {
       // 다 쓴 한 줄이니 키보드를 내려 저장 완료 안내와 AI 코치 말풍선이 보이게 한다
       Keyboard.dismiss();
       // 뒤에 붙는 룹 안내('+10룹 쌓였어요')와 말이 겹치지 않게 '남겼어요'로 쓴다
-      const savedMessage = polishSource ? "좋아요. 다듬은 문장의 전후를 기록했어요." : "좋아요. 오늘의 영어 조각을 하나 남겼어요.";
+      const savedMessage = polishSource ? "좋아요. 다듬은 문장의 전후를 기록했어요." : "좋아요. 지금 생각나는 대로 한 줄 남겼어요.";
       const loopNotice = loopPointsNotice(savedEntry.loopPoints);
       playPointsSfx(savedEntry.loopPoints);
       setStatusMessage("");
@@ -333,7 +333,7 @@ function NowInEnglishScreenContent() {
   function handleCancelPolish() {
     setText("");
     setPendingPolishSource(null);
-    setStatusMessage("수정을 취소했어요. 새 영어 조각을 남겨볼까요?");
+    setStatusMessage("수정을 취소했어요. 새 한 줄을 남겨볼까요?");
   }
 
   const isPolishingEntry = pendingPolishSource !== null;

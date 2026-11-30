@@ -74,8 +74,11 @@ const baseStyles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.panel
   },
+  // 칸 폭은 이름 길이를 따른다('지금 생각나는 대로'가 길어 같은 폭 넷이면 잘린다). 좁은 폰에서는 두 줄로 접힌다
   contentTabButton: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
     minHeight: minTouch - 4,
     borderRadius: radius.pill,
     alignItems: "center",
@@ -83,7 +86,7 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: space.xs
   },
   contentTabButtonActive: { backgroundColor: colors.sunken },
-  contentTabButtonText: { ...type.label, color: colors.inkMute },
+  contentTabButtonText: { ...type.label, color: colors.inkMute, textAlign: "center" },
   contentTabButtonTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
 
   // 탭 안 머리
@@ -164,7 +167,7 @@ const listStyles = StyleSheet.create({
   showMoreButtonBusy: { borderColor: colors.stampEmpty },
   showMoreButtonText: { ...type.button, color: colors.ink },
 
-  // 영어조각
+  // 지금 생각나는 대로
   nowRecordCard: {
     gap: 2,
     paddingHorizontal: space.lg,

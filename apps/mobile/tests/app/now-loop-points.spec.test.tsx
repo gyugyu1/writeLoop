@@ -107,7 +107,7 @@ const N_EARNED: LoopPointsReward = { activity: "nowInEnglish", earned: 10, balan
 const N_LIMIT: LoopPointsReward = { activity: "nowInEnglish", earned: 0, balance: 270, dailyLimitReached: true };
 const N_NEITHER: LoopPointsReward = { activity: "nowInEnglish", earned: 0, balance: 270, dailyLimitReached: false };
 
-const SAVED = "좋아요. 오늘의 영어 조각을 하나 남겼어요.";
+const SAVED = "좋아요. 지금 생각나는 대로 한 줄 남겼어요.";
 const POLISHED = "좋아요. 다듬은 문장의 전후를 기록했어요.";
 const REFRESH_FAILED = "저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.";
 
@@ -323,8 +323,8 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(screen.getByText(SAVED)).toBeOnTheScreen();
     expect(screen.queryAllByText(/룹/)).toHaveLength(0);
     expect(alertSpy).not.toHaveBeenCalledWith("저장하지 못했어요", expect.anything());
-    expect(screen.getByText("1개 남겼어요")).toBeOnTheScreen();
-    const timeline = screen.getByText("1개 남겼어요").parent!.parent!;
+    expect(screen.getByText("1줄 남겼어요")).toBeOnTheScreen();
+    const timeline = screen.getByText("1줄 남겼어요").parent!.parent!;
     const timelineTexts = timeline
       .queryAll((instance) => instance.type === "Text")
       .map((node) => node.children.filter((child): child is string => typeof child === "string").join(""));

@@ -2826,74 +2826,6 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
               I wake up early.
             </Text>
           </View>
-          <View
-            accessibilityHint="잘한 점을 펼쳐 봐요"
-            accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": false,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            style={
-              {
-                "alignItems": "center",
-                "flexDirection": "row",
-                "gap": 8,
-                "minHeight": 32,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "alignItems": "baseline",
-                  "flex": 1,
-                  "flexDirection": "row",
-                  "gap": 8,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                잘한 점
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                아침 일과를 분명하게 말했어요.
-              </Text>
-            </View>
-            <ViewManagerAdapter_SymbolModule
-              style={
-                {
-                  "height": 20,
-                  "width": 20,
-                }
-              }
-            />
-          </View>
         </View>
         <View
           style={
@@ -3092,6 +3024,85 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                 문제가 반복되나요? 문제 보내기
               </Text>
             </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "backgroundColor": "#EAD8BB",
+              "borderRadius": 20,
+              "paddingHorizontal": 16,
+              "paddingVertical": 4,
+            }
+          }
+        >
+          <View
+            accessibilityHint="잘한 점을 펼쳐 봐요"
+            accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": false,
+                "selected": undefined,
+              }
+            }
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "minHeight": 32,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "baseline",
+                  "flex": 1,
+                  "flexDirection": "row",
+                  "gap": 8,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                잘한 점
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "flex": 1,
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                아침 일과를 분명하게 말했어요.
+              </Text>
+            </View>
+            <ViewManagerAdapter_SymbolModule
+              style={
+                {
+                  "height": 20,
+                  "width": 20,
+                }
+              }
+            />
           </View>
         </View>
         <View

@@ -48,6 +48,13 @@ export const styles = StyleSheet.create({
   loadingMessage: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
 
   // 지난 답
+  // 다시 쓰기에서 쓰기 칸 아래로 옮긴 지금 차수의 잘한 점. 인용 묶음과 같은 가라앉은 면
+  strengthNote: {
+    borderRadius: radius.panel,
+    backgroundColor: colors.sunken,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xs
+  },
   lastAnswer: {
     borderRadius: radius.field,
     backgroundColor: colors.sunken,

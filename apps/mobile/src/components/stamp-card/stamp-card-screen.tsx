@@ -88,6 +88,7 @@ import {
   MissionBubble,
   PhraseChips,
   QuestionStampCard,
+  StrengthLine,
   type ChipPhrase
 } from "./stamp-card-parts";
 import { CoachSheet, HintSheet } from "./stamp-card-sheets";
@@ -1114,6 +1115,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         submittedCount={feedback.attemptNo}
         markedLatest={markedLatest}
         sentenceReveal={sentenceReveal}
+        strengthElsewhere={markedLatest !== null}
       />
     );
   }
@@ -1123,6 +1125,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   const coachBefore = trimText(coachMove?.before);
   const coachAfter = trimText(coachMove?.after);
   const latestAnswerText = answerAttemptViews[answerAttemptViews.length - 1]?.answer ?? "";
+  const latestStrength = answerAttemptViews[answerAttemptViews.length - 1]?.strength ?? "";
   const rewriteQuoteMarks =
     phase === "rewrite" &&
     shouldShowCoachMoveCard &&
@@ -1376,6 +1379,11 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
               {phase === "answer" || phase === "rewrite" ? (
                 <>
                   {renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답")}
+                  {phase === "rewrite" && rewriteQuoteMarks && latestStrength ? (
+                    <View style={styles.strengthNote} testID="rewrite-strength">
+                      <StrengthLine strength={latestStrength} />
+                    </View>
+                  ) : null}
                   {phase === "rewrite" && shouldShowCoachMoveCard ? (
                     <FixBlock
                       before={trimText(coachMove?.before)}

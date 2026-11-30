@@ -875,6 +875,10 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     const button = quote.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE });
     const tree = JSON.stringify(screen.toJSON());
     expect(tree.indexOf("고친 문장 전체 보기")).toBeLessThan(tree.indexOf('"testID":"answer-input"'));
+    // 보기 단추가 잘한 점 줄을 밀어 잘리게 하지도, 쓰기 칸을 첫 화면 밖으로 밀지도 않게 지금 차수의 잘한 점은 쓰기 칸 아래에 둔다(3회차 판정 R3)
+    expect(quote.queryByTestId("last-answer-strength")).toBeNull();
+    expect(within(screen.getByTestId("rewrite-strength")).getByTestId("last-answer-strength")).toBeOnTheScreen();
+    expect(tree.indexOf('"testID":"answer-input"')).toBeLessThan(tree.indexOf('"testID":"rewrite-strength"'));
 
     await fireEvent.press(button);
     const revised = within(screen.getByTestId("last-answer-revised"));

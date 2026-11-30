@@ -219,7 +219,7 @@ function AttemptArrow({
 }
 
 /** 잘한 점은 한 줄로 줄여 두고, 누르면 펼친다(다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 들어오게) */
-function StrengthLine({ strength }: { strength: string }) {
+export function StrengthLine({ strength }: { strength: string }) {
   const [open, setOpen] = useState(false);
   return (
     <Pressable
@@ -252,7 +252,8 @@ export function LastAnswerBlock({
   attempts,
   submittedCount,
   markedLatest = null,
-  sentenceReveal = null
+  sentenceReveal = null,
+  strengthElsewhere = false
 }: {
   /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
   attempts: AnswerAttemptView[];
@@ -265,6 +266,11 @@ export function LastAnswerBlock({
    * 누르면 고친 문장을 그 아래에 보인다. markedLatest가 있고 지금 차수를 볼 때만 쓴다
    */
   sentenceReveal?: { isRevealed: boolean; onReveal: () => void } | null;
+  /**
+   * 지금 차수의 잘한 점을 이 묶음 밖(쓰기 칸 아래)에 따로 둘 때 참. 고칠 곳 표시와 보기 단추가 인용에 들어가면
+   * 잘한 점까지 두면 쓰기 칸이 첫 화면 밖으로 밀린다(8단계 판정 R3). 다른 차수로 넘기면 그 차수의 잘한 점은 여기 보인다
+   */
+  strengthElsewhere?: boolean;
 }) {
   const latest = attempts[attempts.length - 1] ?? null;
   const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
@@ -322,7 +328,9 @@ export function LastAnswerBlock({
         </View>
       ) : null}
       <PreviousMissionResultRow result={current.previousMissionResult} />
-      {current.strength ? <StrengthLine key={current.attemptNo} strength={current.strength} /> : null}
+      {current.strength && !(strengthElsewhere && current.attemptNo === latest.attemptNo) ? (
+        <StrengthLine key={current.attemptNo} strength={current.strength} />
+      ) : null}
     </View>
   );
 }

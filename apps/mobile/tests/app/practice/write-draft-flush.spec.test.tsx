@@ -464,37 +464,6 @@ describe("[spec] 작문 취소를 확정하면 쓰던 답과 임시저장이 남
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });
 
-  it("[spec] 게스트: 임시저장된 답을 두고 취소하면 이 기기 초안과 이어 쓰기 상태가 남지 않고, 화면이 사라진 뒤에도 쓰던 답을 다시 저장하지 않는다", async () => {
-    setSessionUser(null);
-    await renderLoaded();
-    await typeAnswer("I drink coffee.");
-    await advance(900);
-    // 준비: 자동 임시저장으로 이 기기 초안과 답 쓰기 단계의 이어 쓰기 상태가 있다.
-    expect(Object.fromEntries(localDrafts)).toEqual({
-      "prompt-1:ANSWER": { promptId: "prompt-1", updatedAt: at(900), ...answerPayload("I drink coffee.") }
-    });
-    expect(storedIncompleteLoop).toEqual(expect.objectContaining({ promptId: "prompt-1", step: "answer" }));
-    clearStorageCalls();
-
-    await confirmCancelWriting();
-
-    expect(router.replace).toHaveBeenCalledWith(LIST_ROUTE_A);
-    expect(answerInput()).toHaveDisplayValue("");
-    expect(Object.fromEntries(localDrafts)).toEqual({});
-    expect(Object.fromEntries(serverDrafts)).toEqual({});
-    expect(storedIncompleteLoop).toBeNull();
-    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
-    expect(saveWritingDraft).not.toHaveBeenCalled();
-    expect(saveIncompleteLoop).not.toHaveBeenCalled();
-
-    await unmountAndWait();
-
-    expect(Object.fromEntries(localDrafts)).toEqual({});
-    expect(storedIncompleteLoop).toBeNull();
-    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
-    expect(saveIncompleteLoop).not.toHaveBeenCalled();
-  });
-
   it("[spec] 임시저장 전(입력 300ms 뒤)에 취소해도 기다리던 자동 저장과 화면이 사라질 때를 포함해 쓰던 답을 저장하지 않는다", async () => {
     await renderLoaded();
     await typeAnswer("I drink coffee.");
@@ -522,16 +491,16 @@ describe("[spec] 작문 취소를 확정하면 쓰던 답과 임시저장이 남
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 초안으로 본다
   it("[spec] 다시 쓰기: 임시저장된 다시 쓴 글을 두고 취소하면 다시 쓰기 초안과 이어 쓰기 상태가 남지 않고, 화면이 사라진 뒤에도 다시 저장하지 않는다", async () => {
-    setSessionUser(null);
     savePracticeFeedbackState(savedState());
     setParams({ difficulty: "A", promptId: "prompt-1", mode: "rewrite" });
     await renderLoaded();
     await typeAnswer("I wake up early because I have class.");
     await advance(900);
-    // 준비: 자동 임시저장으로 이 기기 다시 쓰기 초안과 다시 쓰기 단계의 이어 쓰기 상태가 있다.
-    expect(Object.fromEntries(localDrafts)).toEqual({
-      "prompt-1:REWRITE": { promptId: "prompt-1", updatedAt: at(900), ...rewritePayload("I wake up early because I have class.") }
+    // 준비: 자동 임시저장으로 서버 다시 쓰기 초안과 다시 쓰기 단계의 이어 쓰기 상태가 있다.
+    expect(Object.fromEntries(serverDrafts)).toEqual({
+      "prompt-1:REWRITE": rewritePayload("I wake up early because I have class.")
     });
     expect(storedIncompleteLoop).toEqual(expect.objectContaining({ promptId: "prompt-1", step: "rewrite" }));
     clearStorageCalls();
@@ -540,15 +509,19 @@ describe("[spec] 작문 취소를 확정하면 쓰던 답과 임시저장이 남
 
     expect(router.replace).toHaveBeenCalledWith(LIST_ROUTE_A);
     expect(answerInput()).toHaveDisplayValue("");
+    expect(Object.fromEntries(serverDrafts)).toEqual({});
     expect(Object.fromEntries(localDrafts)).toEqual({});
     expect(storedIncompleteLoop).toBeNull();
+    expect(saveWritingDraft).not.toHaveBeenCalled();
     expect(saveLocalWritingDraft).not.toHaveBeenCalled();
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
 
     await unmountAndWait();
 
+    expect(Object.fromEntries(serverDrafts)).toEqual({});
     expect(Object.fromEntries(localDrafts)).toEqual({});
     expect(storedIncompleteLoop).toBeNull();
+    expect(saveWritingDraft).not.toHaveBeenCalled();
     expect(saveLocalWritingDraft).not.toHaveBeenCalled();
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });

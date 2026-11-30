@@ -7,6 +7,13 @@ import { getDailyPrompts, trackDailyPromptClick } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import type { DailyPromptRecommendation, Prompt } from "@/lib/types";
 
+jest.mock("@/lib/session", () => ({
+  // 모바일은 로그인해야 쓸 수 있다(2026-11-30). 질문 목록 시험은 로그인 사용자로 본다
+  useSession: () => ({
+    currentUser: { id: 3, email: "list@example.com", displayName: "학습자", admin: false },
+    isHydrating: false
+  })
+}));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()

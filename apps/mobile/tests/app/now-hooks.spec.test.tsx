@@ -502,34 +502,6 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     ]);
   });
 
-  it("[spec] 표현을 저장하는 중에 로그아웃하면 '저장 중' 표시를 풀고, 다시 로그인하면 저장 표현을 다시 불러 표시한다", async () => {
-    await renderScreen();
-    jest.mocked(saveExpression).mockReturnValueOnce(new Promise(() => undefined));
-    await press(reflectionSaveButtons()[0]);
-    expect(reflectionSaveState()[0]).toEqual(["표현 저장", "저장 중"]);
-    expect(reflectionSaveButtons()[0]).toBeDisabled();
-
-    setSessionUser(null);
-    await rerenderScreen();
-
-    expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["표현 저장", "저장"]
-    ]);
-    expect(reflectionSaveButtons()[0]).not.toBeDisabled();
-    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
-
-    jest.mocked(getSavedExpressions).mockResolvedValueOnce([savedExpression(31, "curl up with a book")]);
-    setSessionUser(signedInUser);
-    await rerenderScreen();
-
-    expect(getSavedExpressions).toHaveBeenCalledTimes(2);
-    expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["저장한 표현 취소", "저장됨"]
-    ]);
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
-  });
 });
 
 // ---------- 알림 설정 훅과 화면 ----------

@@ -222,176 +222,179 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
             textAlignVertical="top"
             value="Help me"
           />
-          <View
+          <RCTScrollView
+            contentContainerStyle={
+              {
+                "gap": 8,
+                "paddingHorizontal": 16,
+              }
+            }
+            keyboardShouldPersistTaps="handled"
             style={
               {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "marginHorizontal": -16,
               }
             }
           >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+            <View>
+              <View
+                accessibilityLabel="오늘 일기에 어울리는 표현 3개 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                오늘 일기에 어울리는 표현 3개 알려줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  오늘 일기에 어울리는 표현 3개 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="내 감정을 자연스럽게 쓰는 문장을 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                내 감정을 자연스럽게 쓰는 문장을 알려줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  내 감정을 자연스럽게 쓰는 문장을 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="마무리 문장을 어떻게 쓰면 좋을까?"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                마무리 문장을 어떻게 쓰면 좋을까?
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  마무리 문장을 어떻게 쓰면 좋을까?
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="이 일기 문장을 조금 더 자연스럽게 만들고 싶어."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                이 일기 문장을 조금 더 자연스럽게 만들고 싶어.
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이 일기 문장을 조금 더 자연스럽게 만들고 싶어.
+                </Text>
+              </View>
             </View>
-          </View>
+          </RCTScrollView>
           <View
             accessibilityLabel="코치에게 물어보기"
             accessibilityRole="button"
@@ -1088,176 +1091,179 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
             textAlignVertical="top"
             value="Help me"
           />
-          <View
+          <RCTScrollView
+            contentContainerStyle={
+              {
+                "gap": 8,
+                "paddingHorizontal": 16,
+              }
+            }
+            keyboardShouldPersistTaps="handled"
             style={
               {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "marginHorizontal": -16,
               }
             }
           >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+            <View>
+              <View
+                accessibilityLabel="오늘 일기에 어울리는 표현 3개 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                오늘 일기에 어울리는 표현 3개 알려줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  오늘 일기에 어울리는 표현 3개 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="내 감정을 자연스럽게 쓰는 문장을 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                내 감정을 자연스럽게 쓰는 문장을 알려줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  내 감정을 자연스럽게 쓰는 문장을 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="마무리 문장을 어떻게 쓰면 좋을까?"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                마무리 문장을 어떻게 쓰면 좋을까?
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  마무리 문장을 어떻게 쓰면 좋을까?
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="이 일기 문장을 조금 더 자연스럽게 만들고 싶어."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                이 일기 문장을 조금 더 자연스럽게 만들고 싶어.
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이 일기 문장을 조금 더 자연스럽게 만들고 싶어.
+                </Text>
+              </View>
             </View>
-          </View>
+          </RCTScrollView>
           <View
             accessibilityLabel="코치에게 물어보기"
             accessibilityRole="button"
@@ -1530,176 +1536,179 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             textAlignVertical="top"
             value=""
           />
-          <View
+          <RCTScrollView
+            contentContainerStyle={
+              {
+                "gap": 8,
+                "paddingHorizontal": 16,
+              }
+            }
+            keyboardShouldPersistTaps="handled"
             style={
               {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "marginHorizontal": -16,
               }
             }
           >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+            <View>
+              <View
+                accessibilityLabel="오늘 일기에 어울리는 표현 3개 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                오늘 일기에 어울리는 표현 3개 알려줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  오늘 일기에 어울리는 표현 3개 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="내 감정을 자연스럽게 쓰는 문장을 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                내 감정을 자연스럽게 쓰는 문장을 알려줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  내 감정을 자연스럽게 쓰는 문장을 알려줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="마무리 문장을 어떻게 쓰면 좋을까?"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                마무리 문장을 어떻게 쓰면 좋을까?
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  마무리 문장을 어떻게 쓰면 좋을까?
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="이 일기 문장을 조금 더 자연스럽게 만들고 싶어."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                이 일기 문장을 조금 더 자연스럽게 만들고 싶어.
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이 일기 문장을 조금 더 자연스럽게 만들고 싶어.
+                </Text>
+              </View>
             </View>
-          </View>
+          </RCTScrollView>
           <View
             accessibilityLabel="코치에게 물어보기"
             accessibilityRole="button"

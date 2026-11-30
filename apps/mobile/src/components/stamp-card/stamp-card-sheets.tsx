@@ -5,6 +5,7 @@ import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
+import QuickQuestionChips from "@/components/loop-card/quick-question-chips";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import {
   normalizeExpressionKey,
@@ -272,19 +273,11 @@ export function CoachSheet({
             value={coachQuestion}
             onChangeText={changeQuestion}
           />
-          <View style={styles.quickQuestions}>
-            {coachQuickQuestions.map((question) => (
-              <Pressable
-                key={question}
-                accessibilityRole="button"
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                onPress={() => changeQuestion(question)}
-                style={({ pressed }) => [styles.quickQuestion, pressed && styles.pressed]}
-              >
-                <Text style={styles.quickQuestionText}>{question}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <QuickQuestionChips
+            questions={coachQuickQuestions}
+            onPick={changeQuestion}
+            accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+          />
         </View>
 
         <PillButton
@@ -396,19 +389,6 @@ const styles = StyleSheet.create({
     paddingBottom: space.md,
     paddingHorizontal: space.md
   },
-  quickQuestions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  quickQuestion: {
-    minHeight: 40,
-    maxWidth: "100%",
-    justifyContent: "center",
-    borderRadius: radius.chip,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel,
-    paddingVertical: space.xs + 2,
-    paddingHorizontal: space.md
-  },
-  quickQuestionText: { ...type.label, color: colors.ink },
   error: { ...type.label, color: colors.removed },
   expressions: { gap: space.md },
   expression: { gap: space.xs },

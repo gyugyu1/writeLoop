@@ -142,4 +142,17 @@ describe("AI 코치 창", () => {
     expect(props.setCoachHelp).toHaveBeenCalledWith(null);
     expect(props.setCoachHelpError).toHaveBeenCalledWith("");
   });
+
+  it("빠른 질문은 세로로 쌓지 않고 가로로 넘기는 칩 한 줄이며, 칩은 터치 크기(48)를 지킨다", async () => {
+    const questions = ["이 질문에 어울리는 표현 3개 알려줘.", "첫 문장을 어떻게 시작하면 좋을까?", "마무리 문장을 어떻게 쓰면 좋을까?"];
+    await render(<CoachSheet {...coachProps({ coachQuickQuestions: questions })} />);
+
+    const row = screen.getByTestId("quick-question-chips");
+    expect(row).toHaveProp("horizontal", true);
+    for (const question of questions) {
+      const chip = within(row).getByRole("button", { name: question });
+      expect(chip).toHaveStyle({ minHeight: 48 });
+      expect(chip).toHaveProp("accessibilityHint", "물어볼 것 칸에 이 질문을 채워요");
+    }
+  });
 });

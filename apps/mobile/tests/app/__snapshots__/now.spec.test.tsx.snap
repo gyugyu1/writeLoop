@@ -222,176 +222,179 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             textAlignVertical="top"
             value="피곤하다를 어떻게 말해?"
           />
-          <View
+          <RCTScrollView
+            contentContainerStyle={
+              {
+                "gap": 8,
+                "paddingHorizontal": 16,
+              }
+            }
+            keyboardShouldPersistTaps="handled"
             style={
               {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "marginHorizontal": -16,
               }
             }
           >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+            <View>
+              <View
+                accessibilityLabel="지금 하고 있는 일을 영어 한 줄로 어떻게 말해?"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                지금 하고 있는 일을 영어 한 줄로 어떻게 말해?
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  지금 하고 있는 일을 영어 한 줄로 어떻게 말해?
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="내 문장이 자연스러운지 봐줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                내 문장이 자연스러운지 봐줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  내 문장이 자연스러운지 봐줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="이 뒤에 한 문장 더 붙이고 싶어."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                이 뒤에 한 문장 더 붙이고 싶어.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이 뒤에 한 문장 더 붙이고 싶어.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="짧고 자연스러운 표현 3개 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                짧고 자연스러운 표현 3개 알려줘.
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  짧고 자연스러운 표현 3개 알려줘.
+                </Text>
+              </View>
             </View>
-          </View>
+          </RCTScrollView>
           <View
             accessibilityLabel="코치에게 물어보기"
             accessibilityRole="button"
@@ -1008,176 +1011,179 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             textAlignVertical="top"
             value="피곤하다를 어떻게 말해?"
           />
-          <View
+          <RCTScrollView
+            contentContainerStyle={
+              {
+                "gap": 8,
+                "paddingHorizontal": 16,
+              }
+            }
+            keyboardShouldPersistTaps="handled"
             style={
               {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "marginHorizontal": -16,
               }
             }
           >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+            <View>
+              <View
+                accessibilityLabel="지금 하고 있는 일을 영어 한 줄로 어떻게 말해?"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                지금 하고 있는 일을 영어 한 줄로 어떻게 말해?
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  지금 하고 있는 일을 영어 한 줄로 어떻게 말해?
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="내 문장이 자연스러운지 봐줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                내 문장이 자연스러운지 봐줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  내 문장이 자연스러운지 봐줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="이 뒤에 한 문장 더 붙이고 싶어."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                이 뒤에 한 문장 더 붙이고 싶어.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이 뒤에 한 문장 더 붙이고 싶어.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="짧고 자연스러운 표현 3개 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                짧고 자연스러운 표현 3개 알려줘.
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  짧고 자연스러운 표현 3개 알려줘.
+                </Text>
+              </View>
             </View>
-          </View>
+          </RCTScrollView>
           <View
             accessibilityLabel="코치에게 물어보기"
             accessibilityRole="button"
@@ -1450,176 +1456,179 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             textAlignVertical="top"
             value=""
           />
-          <View
+          <RCTScrollView
+            contentContainerStyle={
+              {
+                "gap": 8,
+                "paddingHorizontal": 16,
+              }
+            }
+            keyboardShouldPersistTaps="handled"
             style={
               {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "marginHorizontal": -16,
               }
             }
           >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+            <View>
+              <View
+                accessibilityLabel="지금 하고 있는 일을 영어 한 줄로 어떻게 말해?"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                지금 하고 있는 일을 영어 한 줄로 어떻게 말해?
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  지금 하고 있는 일을 영어 한 줄로 어떻게 말해?
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="내 문장이 자연스러운지 봐줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                내 문장이 자연스러운지 봐줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  내 문장이 자연스러운지 봐줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="이 뒤에 한 문장 더 붙이고 싶어."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                이 뒤에 한 문장 더 붙이고 싶어.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이 뒤에 한 문장 더 붙이고 싶어.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="짧고 자연스러운 표현 3개 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                짧고 자연스러운 표현 3개 알려줘.
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  짧고 자연스러운 표현 3개 알려줘.
+                </Text>
+              </View>
             </View>
-          </View>
+          </RCTScrollView>
           <View
             accessibilityLabel="코치에게 물어보기"
             accessibilityRole="button"
@@ -1914,176 +1923,179 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             textAlignVertical="top"
             value=""
           />
-          <View
+          <RCTScrollView
+            contentContainerStyle={
+              {
+                "gap": 8,
+                "paddingHorizontal": 16,
+              }
+            }
+            keyboardShouldPersistTaps="handled"
             style={
               {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "marginHorizontal": -16,
               }
             }
           >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+            <View>
+              <View
+                accessibilityLabel="지금 하고 있는 일을 영어 한 줄로 어떻게 말해?"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                지금 하고 있는 일을 영어 한 줄로 어떻게 말해?
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  지금 하고 있는 일을 영어 한 줄로 어떻게 말해?
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="내 문장이 자연스러운지 봐줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                내 문장이 자연스러운지 봐줘.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  내 문장이 자연스러운지 봐줘.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="이 뒤에 한 문장 더 붙이고 싶어."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                이 뒤에 한 문장 더 붙이고 싶어.
-              </Text>
-            </View>
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  이 뒤에 한 문장 더 붙이고 싶어.
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="짧고 자연스러운 표현 3개 알려줘."
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
                 }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "justifyContent": "center",
-                  "maxWidth": "100%",
-                  "minHeight": 40,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
+                accessible={true}
+                collapsable={false}
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "justifyContent": "center",
+                    "minHeight": 48,
+                    "paddingHorizontal": 12,
                   }
                 }
               >
-                짧고 자연스러운 표현 3개 알려줘.
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  짧고 자연스러운 표현 3개 알려줘.
+                </Text>
+              </View>
             </View>
-          </View>
+          </RCTScrollView>
           <View
             accessibilityLabel="코치에게 물어보기"
             accessibilityRole="button"

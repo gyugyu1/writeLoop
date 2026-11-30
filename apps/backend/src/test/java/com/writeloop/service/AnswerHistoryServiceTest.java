@@ -1,9 +1,13 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.dto.AnswerHistorySessionDto;
 import com.writeloop.dto.TodayWritingStatusDto;
+import com.writeloop.persistence.AnswerAttemptEntity;
 import com.writeloop.persistence.AnswerAttemptRepository;
+import com.writeloop.persistence.AnswerSessionEntity;
 import com.writeloop.persistence.AnswerSessionRepository;
+import com.writeloop.persistence.AttemptType;
 import com.writeloop.persistence.PromptRepository;
 import com.writeloop.persistence.SessionStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,6 +86,31 @@ class AnswerHistoryServiceTest {
         verify(answerSessionRepository)
                 .findByUserIdAndCreatedAtLessThanOrderByCreatedAtDesc(eq(USER_ID), eq(before), limit.capture());
         assertThat(limit.getValue().max()).isEqualTo(30);
+    }
+
+    @Test
+    void eachHistoryAttemptCarriesItsOwnAnswerTranslationAndOldAttemptsHaveNone() {
+        AnswerSessionEntity session = new AnswerSessionEntity("session-answer-ko", "prompt-1", null, USER_ID, SessionStatus.IN_PROGRESS);
+        when(answerSessionRepository.findByUserIdOrderByCreatedAtDesc(eq(USER_ID), any(Limit.class))).thenReturn(List.of(session));
+        when(promptRepository.findAllById(any())).thenReturn(List.of());
+        when(answerAttemptRepository.findBySessionIdInOrderByCreatedAtAsc(List.of("session-answer-ko"))).thenReturn(List.of(
+                new AnswerAttemptEntity("session-answer-ko", 1, AttemptType.INITIAL, "I take walk.", "요약", "{}", "s-1",
+                        "{\"schemaVersion\":1,\"state\":\"NEEDS_REWRITE\",\"legacy\":false}"),
+                new AnswerAttemptEntity("session-answer-ko", 2, AttemptType.REWRITE, "I take a walk.", "요약", "{}", "s-2",
+                        "{\"schemaVersion\":1,\"state\":\"NEEDS_REWRITE\",\"legacy\":false,\"answerKo\":\"저는 산책해요.\","
+                                + "\"previousMissionResult\":{\"status\":\"RESOLVED\",\"title\":\"관사 넣기\",\"message\":\"해결했어요.\"}}")
+        ));
+
+        List<AnswerHistorySessionDto> history = service.getHistory(USER_ID);
+
+        assertThat(history).singleElement().satisfies(item -> {
+            assertThat(item.attempts()).hasSize(2);
+            assertThat(item.attempts().get(0).visibleFeedback().answerKo()).isNull();
+            assertThat(item.attempts().get(0).visibleFeedback().previousMissionResult()).isNull();
+            assertThat(item.attempts().get(1).visibleFeedback().answerKo()).isEqualTo("저는 산책해요.");
+            assertThat(item.attempts().get(1).visibleFeedback().previousMissionResult().status()).isEqualTo("RESOLVED");
+            assertThat(item.attempts().get(1).visibleFeedback().previousMissionResult().title()).isEqualTo("관사 넣기");
+        });
     }
 
     @Test

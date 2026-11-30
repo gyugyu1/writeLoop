@@ -13,6 +13,7 @@ import { canBuildCoachMoveDiff, normalizeExpressionKey, trimText } from "@/compo
 import type { IndexedLanguageCorrection } from "@/components/practice-feedback/feedback-view";
 import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
 import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
+import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import type { PreviousMissionResult, Prompt } from "@/lib/types";
 import { colors } from "@/theme/loop-card";
 import { styles } from "./stamp-card-styles";
@@ -183,28 +184,89 @@ function PreviousMissionResultRow({ result }: { result?: PreviousMissionResult |
   );
 }
 
-/** 지난 답 인용, 지난 미션을 해결했는지, 잘한 점. 질문과 내 답을 늘 함께 보이게 한다 */
-export function LastAnswerBlock({
-  attemptNo,
-  answer,
-  previousMissionResult,
-  strength
+const CHEVRON_LEFT: SymbolName = { ios: "chevron.left", android: "chevron_left", web: "chevron_left" };
+const CHEVRON_RIGHT: SymbolName = { ios: "chevron.right", android: "chevron_right", web: "chevron_right" };
+
+function AttemptArrow({
+  direction,
+  targetAttemptNo,
+  onPress
 }: {
-  attemptNo: number;
-  answer: string;
-  previousMissionResult?: PreviousMissionResult | null;
-  strength: string;
+  direction: "previous" | "next";
+  targetAttemptNo: number | null;
+  onPress: (attemptNo: number) => void;
 }) {
+  const disabled = targetAttemptNo == null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={direction === "previous" ? "이전 차수 답 보기" : "다음 차수 답 보기"}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={() => (targetAttemptNo == null ? undefined : onPress(targetAttemptNo))}
+      style={({ pressed }) => [styles.attemptArrow, disabled ? styles.attemptArrowDisabled : null, pressed ? styles.pressed : null]}
+      testID={`last-answer-${direction}`}
+    >
+      <SymbolView
+        name={direction === "previous" ? CHEVRON_LEFT : CHEVRON_RIGHT}
+        size={22}
+        weight="semibold"
+        tintColor={disabled ? colors.disabled : colors.inkSoft}
+      />
+    </Pressable>
+  );
+}
+
+/**
+ * 지난 답 인용(그 답의 한국어 해석), 지난 미션을 해결했는지, 잘한 점. 질문과 내 답을 늘 함께 보이게 한다.
+ * 제출한 차수가 둘 이상이면 화살표로 1차부터 지금까지의 답을 오간다. 처음엔 가장 최근 차수이고,
+ * 넘겨 볼 수 있는 차수(attempts)에 없는 차수는 건너뛴다. 끝에서는 그 방향 화살표가 막힌다.
+ */
+export function LastAnswerBlock({
+  attempts,
+  submittedCount
+}: {
+  /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
+  attempts: AnswerAttemptView[];
+  /** 지금까지 제출한 차수 수. 둘 이상일 때만 화살표를 둔다 */
+  submittedCount: number;
+}) {
+  const latest = attempts[attempts.length - 1] ?? null;
+  const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
+  const selectedIndex = attempts.findIndex((item) => item.attemptNo === selectedAttemptNo);
+  const index = selectedIndex >= 0 ? selectedIndex : attempts.length - 1;
+  const current = attempts[index] ?? null;
+  if (!current || !latest) {
+    return null;
+  }
+  const previousAttemptNo = index > 0 ? attempts[index - 1].attemptNo : null;
+  const nextAttemptNo = index < attempts.length - 1 ? attempts[index + 1].attemptNo : null;
+  const label = current.attemptNo > 0 ? `${current.attemptNo}차에 쓴 답` : "지난 답";
   return (
     <View style={styles.lastAnswer} testID="last-answer">
-      <Text style={styles.lastAnswerLabel}>{attemptNo > 0 ? `${attemptNo}차에 쓴 답` : "지난 답"}</Text>
-      <Text style={styles.lastAnswerText}>{answer}</Text>
-      <PreviousMissionResultRow result={previousMissionResult} />
-      {strength ? (
+      {submittedCount > 1 ? (
+        <View style={styles.lastAnswerHeader}>
+          <Text style={[styles.lastAnswerLabel, styles.lastAnswerHeaderLabel]} accessibilityLiveRegion="polite">
+            {label}
+          </Text>
+          <AttemptArrow direction="previous" targetAttemptNo={previousAttemptNo} onPress={setSelectedAttemptNo} />
+          <AttemptArrow direction="next" targetAttemptNo={nextAttemptNo} onPress={setSelectedAttemptNo} />
+        </View>
+      ) : (
+        <Text style={styles.lastAnswerLabel}>{label}</Text>
+      )}
+      <Text style={styles.lastAnswerText}>{current.answer}</Text>
+      {current.answerKo ? (
+        <Text style={styles.lastAnswerKo} testID="last-answer-ko">
+          {current.answerKo}
+        </Text>
+      ) : null}
+      <PreviousMissionResultRow result={current.previousMissionResult} />
+      {current.strength ? (
         <View style={styles.resultRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.resultLabel}>잘한 점</Text>
-            <Text style={styles.resultText}>{strength}</Text>
+            <Text style={styles.resultText}>{current.strength}</Text>
           </View>
         </View>
       ) : null}

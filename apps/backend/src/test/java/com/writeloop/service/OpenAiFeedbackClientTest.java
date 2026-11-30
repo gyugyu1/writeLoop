@@ -79,6 +79,23 @@ class OpenAiFeedbackClientTest {
     }
 
     @Test
+    void carriesTheLearnerAnswerTranslationThroughReviewAndMetadataCleanup() throws Exception {
+        String output = validContractOutput().replace(
+                "\"modelAnswerKo\": \"저는 피곤해서 집에 가요.\"",
+                "\"modelAnswerKo\": \"저는 피곤해서 집에 가요.\", \"answerKo\": \"저는 피곤해서 집에 가요(원문).\""
+        );
+        assertThat(output).contains("\"answerKo\"");
+        try (TestResponseServer server = new TestResponseServer(output)) {
+            OpenAiFeedbackClient client = client("test-key", server.url());
+
+            FeedbackResponseDto feedback = client.review(prompt(), "I goes home because I am tired.");
+
+            assertThat(feedback.answerKo()).isEqualTo("저는 피곤해서 집에 가요(원문).");
+            assertThat(client.clearInternalMetadata(feedback).answerKo()).isEqualTo("저는 피곤해서 집에 가요(원문).");
+        }
+    }
+
+    @Test
     void stopsAfterOneTransientProviderRetryWhenTheSecondResponseStillFails() throws Exception {
         try (TestResponseServer server = new TestResponseServer(
                 new int[]{503, 503},

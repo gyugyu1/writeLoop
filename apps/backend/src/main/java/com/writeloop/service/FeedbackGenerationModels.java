@@ -376,7 +376,8 @@ record GeneratedContent(
         List<String> strengths,
         List<RefinementExpressionDto> refinementExpressions,
         String modelAnswer,
-        String modelAnswerKo
+        String modelAnswerKo,
+        String answerKo
 ) {
     GeneratedContent {
         strengths = strengths == null ? List.of() : strengths.stream().filter(value -> value != null).limit(1).toList();
@@ -385,6 +386,16 @@ record GeneratedContent(
                 : refinementExpressions.stream().filter(value -> value != null).toList();
         modelAnswer = normalize(modelAnswer);
         modelAnswerKo = normalize(modelAnswerKo);
+        answerKo = normalize(answerKo);
+    }
+
+    GeneratedContent(
+            List<String> strengths,
+            List<RefinementExpressionDto> refinementExpressions,
+            String modelAnswer,
+            String modelAnswerKo
+    ) {
+        this(strengths, refinementExpressions, modelAnswer, modelAnswerKo, null);
     }
 
     private static String normalize(String value) {

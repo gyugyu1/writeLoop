@@ -91,6 +91,7 @@ import {
 } from "./stamp-card-parts";
 import { CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
+import { useAnswerAttemptViews, type AnswerAttemptView } from "./use-answer-attempt-views";
 import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
 import { colors } from "@/theme/loop-card";
 
@@ -952,6 +953,25 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     slots.push({ kind: "finish", stamped: isSessionCompleted });
     return slots;
   }, [isSessionCompleted, isWritingOpen, submittedCount]);
+  const latestAnswerView = useMemo<AnswerAttemptView | null>(
+    () =>
+      feedbackState && feedback
+        ? {
+            attemptNo: feedback.attemptNo,
+            answer: feedbackState.answer,
+            answerKo: pickFirstNonEmpty(feedback.answerKo, feedback.visibleFeedback?.answerKo),
+            previousMissionResult: feedback.previousMissionResult ?? null,
+            strength: visibleStrength
+          }
+        : null,
+    [feedback, feedbackState, visibleStrength]
+  );
+  const answerAttemptViews = useAnswerAttemptViews({
+    sessionId: feedback?.sessionId,
+    latest: latestAnswerView,
+    records: attemptRecords,
+    isSignedIn: Boolean(currentUser)
+  });
   const canPressAttempt = (attempt: number) => attemptRecords.some((record) => record.attemptNo === attempt);
   const handlePressAttempt = (attempt: number) => {
     const record = attemptRecords.find((item) => item.attemptNo === attempt) ?? null;
@@ -1030,12 +1050,12 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     if (!feedbackState || !feedback) {
       return null;
     }
+    // 차수가 바뀌면(새로 제출) 묶음을 새로 그려 가장 최근 차수부터 보이게 한다
     return (
       <LastAnswerBlock
-        attemptNo={feedback.attemptNo}
-        answer={feedbackState.answer}
-        previousMissionResult={feedback.previousMissionResult}
-        strength={visibleStrength}
+        key={`${feedback.sessionId}:${feedback.attemptNo}`}
+        attempts={answerAttemptViews}
+        submittedCount={feedback.attemptNo}
       />
     );
   }

@@ -373,7 +373,8 @@ class CanonicalFeedbackContractContentQualitySpecTest {
                 "modelAnswer",
                 "modelAnswerKo",
                 "refinementExpressions",
-                "strengths"
+                "strengths",
+                "answerKo"
         );
         ((ObjectNode) actual.path("properties")).remove("topicAssessment");
         ((ObjectNode) actual.path("properties").path("refinementExpressions")).remove("maxItems");
@@ -825,13 +826,16 @@ class CanonicalFeedbackContractContentQualitySpecTest {
                 "exampleEn", stringSchema()
         )), 0, null));
         properties.put("strengths", arraySchema(stringSchema(), 0, 1));
+        // 2026-11-30: 학습자 답의 한국어 해석을 맨 뒤에 더했다.
+        properties.put("answerKo", stringSchema());
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("type", "object");
         schema.put("additionalProperties", false);
         schema.put("properties", properties);
         schema.put("required", List.of(
                 "topicAssessment", "structureAssessment", "languageAssessment", "slotAssessments", "missionSupport",
-                "enrichmentSupport", "modelAnswer", "modelAnswerKo", "refinementExpressions", "strengths"
+                "enrichmentSupport", "modelAnswer", "modelAnswerKo", "refinementExpressions", "strengths",
+                "answerKo"
         ));
         return schema;
     }

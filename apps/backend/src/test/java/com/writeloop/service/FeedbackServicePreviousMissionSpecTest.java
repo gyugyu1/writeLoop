@@ -380,10 +380,19 @@ class FeedbackServicePreviousMissionSpecTest {
         return (ObjectNode) objectMapper.valueToTree(response);
     }
 
+    // 2026-11-30부터 같은 결과가 화면 스냅숏(visibleFeedback)에도 실린다(작문 기록으로 차수를 넘겨 볼 때 씀).
+    // 두 자리의 값이 같은지 확인한 뒤 둘 다 떼고 나머지를 비교한다.
     private ObjectNode withoutPreviousMission(FeedbackResponseDto response) {
         ObjectNode node = json(response);
-        node.remove("previousMissionResult");
+        removePreviousMission(node);
         return node;
+    }
+
+    private static void removePreviousMission(ObjectNode node) {
+        JsonNode topLevel = node.remove("previousMissionResult");
+        if (node.get("visibleFeedback") instanceof ObjectNode visibleFeedback) {
+            assertThat(visibleFeedback.remove("previousMissionResult")).isEqualTo(topLevel);
+        }
     }
 
     private static void assertResult(
@@ -440,6 +449,8 @@ class FeedbackServicePreviousMissionSpecTest {
 
         assertThat(response.attemptNo()).isEqualTo(2);
         assertSlotB1(response.previousMissionResult());
+        // 앱을 다시 켠 뒤 작문 기록으로 차수를 넘겨 볼 때 쓰도록 화면 스냅숏에도 같은 결과를 싣는다.
+        assertSlotB1(response.visibleFeedback().previousMissionResult());
     }
 
     @Test
@@ -831,7 +842,7 @@ class FeedbackServicePreviousMissionSpecTest {
             referenceNames.add("previousMissionResult");
             assertThat(names).isEqualTo(referenceNames);
             ObjectNode rest = ((ObjectNode) node).deepCopy();
-            rest.remove("previousMissionResult");
+            removePreviousMission(rest);
             assertThat(rest).isEqualTo(reference);
         }
     }
@@ -997,10 +1008,16 @@ class FeedbackServicePreviousMissionSpecTest {
         FeedbackResponseDto referenceResponse = reference.submit(C1_ANSWER);
 
         assertSlotB1(response.previousMissionResult());
-        String visibleJson = harness.saved.get(0).getVisibleFeedbackSnapshotJson();
-        assertThat(visibleJson).isEqualTo(reference.saved.get(0).getVisibleFeedbackSnapshotJson());
-        assertThat(objectMapper.readTree(visibleJson).has("previousMissionResult")).isFalse();
-        assertThat(json(response).get("visibleFeedback")).isEqualTo(json(referenceResponse).get("visibleFeedback"));
+        // 2026-11-30: 앱을 다시 켠 뒤 도장 카드에서 차수를 넘겨 볼 때 작문 기록으로 지난 미션 결과를 받으려고
+        // 저장 스냅숏에도 같은 결과를 싣는다(작업 054의 G5는 스냅숏에 넣지 않는 해석이었다). 그 밖의 값은 그대로다.
+        ObjectNode visibleSnapshot = (ObjectNode) objectMapper.readTree(harness.saved.get(0).getVisibleFeedbackSnapshotJson());
+        assertThat(objectMapper.convertValue(visibleSnapshot.remove("previousMissionResult"), PreviousMissionResultDto.class))
+                .isEqualTo(response.previousMissionResult());
+        assertThat(visibleSnapshot)
+                .isEqualTo(objectMapper.readTree(reference.saved.get(0).getVisibleFeedbackSnapshotJson()));
+        ObjectNode visibleResponse = (ObjectNode) json(response).get("visibleFeedback");
+        visibleResponse.remove("previousMissionResult");
+        assertThat(visibleResponse).isEqualTo(json(referenceResponse).get("visibleFeedback"));
 
         assertThat(harness.savedLogs).hasSize(1);
         FeedbackDiagnosisLogEntity log = harness.savedLogs.get(0);

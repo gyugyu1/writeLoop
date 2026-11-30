@@ -47,6 +47,40 @@ class CanonicalFeedbackAssemblerTest {
     }
 
     @Test
+    void learnerAnswerTranslationIsKeptEvenWhenTheAnswerIsNotComplete() {
+        CanonicalLlmOutput output = new CanonicalLlmOutput(
+                diagnosis("I take a walk.", StructureStatus.COMPLETE, List.of()),
+                new GeneratedContent(
+                        List.of(),
+                        List.of(),
+                        "I usually take a walk after work because it helps me relax.",
+                        "Reference translation",
+                        "저는 산책해요."
+                ),
+                new SlotAssessments(
+                        Map.of(
+                                "ACTION", new SlotAssessmentValue("take a walk", SlotAssessmentStatus.SATISFIED),
+                                "REASON", new SlotAssessmentValue(null, SlotAssessmentStatus.MISSING)
+                        ),
+                        new MissionSupport("REASON", support()),
+                        null
+                )
+        );
+
+        AssembledFeedback assembled = assembler.assemble(
+                "internal",
+                requiredReasonPrompt(),
+                "I take a walk.",
+                2,
+                output
+        );
+
+        assertThat(assembled.response().loopComplete()).isFalse();
+        assertThat(assembled.response().modelAnswerKo()).isNull();
+        assertThat(assembled.response().answerKo()).isEqualTo("저는 산책해요.");
+    }
+
+    @Test
     void backendUsesFullRevisedAnswerAndDerivesOneCorrectionPerDiffSpan() {
         CanonicalLlmOutput output = output(
                 diagnosis(

@@ -36,6 +36,7 @@ final class CanonicalFeedbackContract {
                Fields 6 to 8 are completion-only output: write them only for a complete answer (see Content rules) and
                otherwise return them empty.
             9. strengths.
+            10. answerKo: the Korean translation of the learner answer, written last for every answer (see Content rules).
 
             Input metadata:
             - question.difficulty is the learner's level: I = beginner (one or two very short sentences, basic words),
@@ -228,6 +229,10 @@ final class CanonicalFeedbackContract {
             - Keep each expression appropriate for the question difficulty. exampleEn uses the expression in a sentence that keeps the
               learner's own meaning and facts and never contradicts what the learner said.
             - Do not repeat a language revision step in refinementExpressions or describe an optional refinement as a required correction.
+            - answerKo is a natural Korean translation of the untouched learnerAnswer itself, never of a revised answer or
+              modelAnswer. Write it for every answer, complete or not and on-topic or not. When the grammar is broken, translate
+              what the learner meant. Keep every concrete detail the learner wrote, such as names, places, foods, times, and
+              reasons, and do not add, correct, or drop facts.
             """;
 
     private final ObjectMapper objectMapper;
@@ -395,6 +400,8 @@ final class CanonicalFeedbackContract {
                 "exampleEn", stringSchema()
         )), 0, 3));
         properties.put("strengths", arraySchema(stringSchema(), 0, 1));
+        // 학습자 답 자체의 한국어 해석. 도장 카드의 'N차에 쓴 답' 아래에 보인다. 앞 칸의 진단에 영향을 주지 않게 맨 뒤에 둔다.
+        properties.put("answerKo", stringSchema());
         return objectSchema(properties);
     }
 
@@ -463,7 +470,8 @@ final class CanonicalFeedbackContract {
                 strengths,
                 refinements,
                 text(root, "modelAnswer"),
-                text(root, "modelAnswerKo")
+                text(root, "modelAnswerKo"),
+                text(root, "answerKo")
         );
         return new CanonicalLlmOutput(
                 diagnosis,

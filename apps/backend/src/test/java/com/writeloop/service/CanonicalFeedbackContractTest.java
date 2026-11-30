@@ -44,7 +44,8 @@ class CanonicalFeedbackContractTest {
                 "missionSupport",
                 "enrichmentSupport",
                 "modelAnswer",
-                "modelAnswerKo"
+                "modelAnswerKo",
+                "answerKo"
         );
         assertThat(properties.path("enrichmentSupport").path("items").path("properties")
                 .path("slot").path("enum"))
@@ -349,6 +350,44 @@ class CanonicalFeedbackContractTest {
                 .isEqualTo(SlotAssessmentStatus.MISSING);
         assertThat(output.slotAssessments().missionSupport().slot()).isEqualTo("REASON");
         assertThat(output.slotAssessments().missionSupport().support().isComplete()).isTrue();
+    }
+
+    @Test
+    void parsesLearnerAnswerTranslationAndTreatsMissingAsAbsent() throws Exception {
+        CanonicalLlmOutput translated = contract.parse("""
+                {
+                  "topicAssessment": {"status": "ON_TOPIC", "reason": "Relevant answer"},
+                  "structureAssessment": {"status": "COMPLETE"},
+                  "languageAssessment": {"revisionSteps": []},
+                  "strengths": [],
+                  "refinementExpressions": [],
+                  "slotAssessments": [],
+                  "modelAnswer": "",
+                  "modelAnswerKo": "",
+                  "answerKo": "  퇴근 후에 피곤해서 집에 가요.  "
+                }
+                """);
+        CanonicalLlmOutput withoutTranslation = contract.parse(canonicalJson("""
+                "languageAssessment": {"revisionSteps": []},
+                """));
+
+        assertThat(translated.content().answerKo()).isEqualTo("퇴근 후에 피곤해서 집에 가요.");
+        assertThat(withoutTranslation.content().answerKo()).isNull();
+    }
+
+    @Test
+    void schemaWritesLearnerAnswerTranslationLastAndPromptAsksForEveryAttempt() {
+        JsonNode schema = objectMapper.valueToTree(contract.schema(prompt()));
+        List<String> names = new ArrayList<>();
+        schema.path("properties").fieldNames().forEachRemaining(names::add);
+
+        assertThat(names.get(names.size() - 1)).isEqualTo("answerKo");
+        assertThat(schema.path("properties").path("answerKo").path("type").asText()).isEqualTo("string");
+        assertThat(schema.path("required")).extracting(JsonNode::asText).contains("answerKo");
+        assertThat(contract.developerPrompt())
+                .contains("10. answerKo")
+                .contains("answerKo is a natural Korean translation of the untouched learnerAnswer itself")
+                .contains("Write it for every answer, complete or not");
     }
 
     private String canonicalJson(String languageAssessment) {

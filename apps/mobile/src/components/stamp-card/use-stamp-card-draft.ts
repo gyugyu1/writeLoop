@@ -157,8 +157,13 @@ export function useStampCardDraftAutosave({
       options?: {
         draftType?: WritingDraftType | null;
         sessionId?: string | null;
+        /** 이 저장을 시작한 로그인 세대. 지금 세대가 아니면(그사이 계정이 바뀜) 새 계정의 이어 쓰기로 남기지 않는다 */
+        generation?: number;
       }
     ) => {
+      if (options?.generation !== undefined && currentAuthGeneration() !== options.generation) {
+        return;
+      }
       await saveIncompleteLoop({
         promptId: prompt.id,
         difficulty: requestedDifficulty,
@@ -195,12 +200,13 @@ export function useStampCardDraftAutosave({
       const accountChanged = () => currentAuthGeneration() !== generation;
 
       if (!draftText.trim()) {
-        if (!(await clearPersistedDraft(prompt.id, activeDraftType, generation))) {
+        if (!(await clearPersistedDraft(prompt.id, activeDraftType, generation)) || accountChanged()) {
           return;
         }
         if (activeDraftType === "REWRITE" && feedback) {
           await saveIncompleteLoopSnapshot("feedback", prompt, new Date().toISOString(), {
-            sessionId: feedback.sessionId
+            sessionId: feedback.sessionId,
+            generation
           });
         } else {
           await clearIncompleteLoopForPrompt(prompt.id, draftStep);
@@ -210,13 +216,22 @@ export function useStampCardDraftAutosave({
       }
 
       const draftPayload = buildDraftPayload(draftText);
+      // 이 기기에 저장한다. 저장하는 사이 계정이 바뀌면 이어 쓰기 상태를 남기지 않고 false를 돌려준다
       const saveOnDevice = async () => {
+        if (accountChanged()) {
+          return false;
+        }
         const localUpdatedAt = new Date().toISOString();
         await saveLocalWritingDraft({ promptId: prompt.id, updatedAt: localUpdatedAt, ...draftPayload });
+        if (accountChanged()) {
+          return false;
+        }
         await saveIncompleteLoopSnapshot(draftStep, prompt, localUpdatedAt, {
           draftType: activeDraftType,
-          sessionId: draftPayload.sessionId
+          sessionId: draftPayload.sessionId,
+          generation
         });
+        return !accountChanged();
       };
 
       try {
@@ -226,24 +241,37 @@ export function useStampCardDraftAutosave({
             return;
           }
           await deleteLocalWritingDraft(prompt.id, activeDraftType);
+          // 기기 초안을 지우는 사이 계정이 바뀌었으면 이어 쓰기를 새 계정의 것으로 남기지 않는다
+          if (accountChanged()) {
+            return;
+          }
           await saveIncompleteLoopSnapshot(draftStep, prompt, savedDraft.updatedAt, {
             draftType: activeDraftType,
-            sessionId: draftPayload.sessionId
+            sessionId: draftPayload.sessionId,
+            generation
           });
+          if (accountChanged()) {
+            return;
+          }
           updateStatus?.(`임시저장됨 · ${formatDraftSavedAt(savedDraft.updatedAt)}`);
           return;
         }
 
-        await saveOnDevice();
-        updateStatus?.("이 기기에 임시저장됨");
+        if (await saveOnDevice()) {
+          updateStatus?.("이 기기에 임시저장됨");
+        }
       } catch {
         if (accountChanged()) {
           return;
         }
         try {
-          await saveOnDevice();
-          updateStatus?.(currentUser ? "서버 저장이 불안정해 이 기기에 임시저장했어요." : "이 기기에 임시저장됨");
+          if (await saveOnDevice()) {
+            updateStatus?.(currentUser ? "서버 저장이 불안정해 이 기기에 임시저장했어요." : "이 기기에 임시저장됨");
+          }
         } catch {
+          if (accountChanged()) {
+            return;
+          }
           updateStatus?.(currentUser ? "임시저장에 실패했어요." : "이 기기에 임시저장하지 못했어요.");
         }
       }

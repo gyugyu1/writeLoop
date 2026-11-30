@@ -84,9 +84,11 @@ describe("계정 전환 중 늦게 끝난 삭제", () => {
     const deleting = deleteLocalWritingDraft("prompt-1", "ANSWER");
     await settle();
     switchAccount(2);
-    await saveLocalWritingDraft(draft("B's answer"));
+    // 초안 저장소는 차례로 하므로 B의 저장은 A의 삭제가 끝난 뒤에 끝난다. 저장을 시작한 뒤 A의 삭제를 끝낸다
+    const savingB = saveLocalWritingDraft(draft("B's answer"));
+    await settle();
     releaseDelete.resolve();
-    await deleting;
+    await Promise.all([deleting, savingB]);
     await settle();
 
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("B's answer"));
@@ -152,5 +154,63 @@ describe("게스트로 저장한 초안", () => {
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
     switchAccount(null);
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+  });
+});
+
+// 2026-11-30 검토 지적: 게스트·예전 키의 초안을 A의 키로 옮기는 사이 B로 바뀌면 원본 삭제를 건너뛰어, 뒤에 B도 같은 원본을
+// 자기 키로 옮길 수 있었다. 같은 원본의 이어받기는 차례로 하고, A로 이어받기가 끝난 원본은 B가 다시 이어받지 못한다.
+describe("같은 원본의 이어받기와 계정 전환", () => {
+  const guestKey = () => `writeloop_mobile_draft.${encodeKeyPart("guest")}.${encodeKeyPart("prompt-1")}.ANSWER`;
+
+  it.each([
+    ["게스트 키", () => store.set(guestKey(), JSON.stringify({ ownerScope: "guest", draft: draft("guest answer") }))],
+    ["주인 없는 예전 키", () => store.set(legacyKey("prompt-1", "ANSWER"), JSON.stringify(draft("guest answer")))]
+  ])("%s의 초안을 A가 이어받는 사이 B가 로그인해도, B가 같은 원본을 다시 이어받지 못한다", async (_name, seed) => {
+    seed();
+    const releaseWrite = deferred();
+    let writeStarted = false;
+    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(async (key: string, value: string) => {
+      writeStarted = true;
+      await releaseWrite.promise;
+      store.set(key, value);
+    });
+
+    const readingA = getLocalWritingDraft("prompt-1", "ANSWER");
+    await settle();
+    expect(writeStarted).toBe(true);
+    switchAccount(2);
+    const readingB = getLocalWritingDraft("prompt-1", "ANSWER");
+    await settle();
+    releaseWrite.resolve();
+
+    expect(await readingA).toEqual(draft("guest answer"));
+    expect(await readingB).toBeNull();
+    expect(store.has(guestKey())).toBe(false);
+    expect(store.has(legacyKey("prompt-1", "ANSWER"))).toBe(false);
+    switchAccount(1);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("guest answer"));
+  });
+});
+
+// 2026-11-30 검토 지적: 예전에는 지금 계정 것인 예전 초안을 읽는 데 쓰기가 필요 없었다. 새 키로 옮기기(저장·원본 삭제)가
+// 실패해도 주인을 확인한 초안은 돌려주고, 원본은 남겨 다음에 다시 옮긴다.
+describe("예전 키 초안 옮기기 실패", () => {
+  it("새 키 저장이 실패해도 초안을 돌려주고 예전 키의 원본을 남긴다", async () => {
+    store.set(legacyKey("prompt-1", "ANSWER"), JSON.stringify({ ownerScope: "user:1", draft: draft("old A") }));
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error("저장소 쓰기 실패"));
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
+    expect(store.has(legacyKey("prompt-1", "ANSWER"))).toBe(true);
+    // 다음 읽기에서 다시 옮긴다
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
+    expect(store.has(legacyKey("prompt-1", "ANSWER"))).toBe(false);
+  });
+
+  it("원본 삭제가 실패해도 초안을 돌려준다", async () => {
+    store.set(legacyKey("prompt-1", "ANSWER"), JSON.stringify({ ownerScope: "user:1", draft: draft("old A") }));
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error("저장소 삭제 실패"));
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
   });
 });

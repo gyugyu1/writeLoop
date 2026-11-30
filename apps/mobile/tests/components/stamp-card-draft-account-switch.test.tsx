@@ -27,6 +27,7 @@ jest.mock("@/lib/api", () => ({
 const DRAFT_KEY_PREFIX = "writeloop_mobile_draft";
 const store = new Map<string, string>();
 const userA: AuthUser = { id: 1, email: "a@example.com", displayName: "A", admin: false };
+const userB: AuthUser = { id: 2, email: "b@example.com", displayName: "B", admin: false };
 
 const prompt: Prompt = {
   id: "prompt-1",
@@ -60,13 +61,13 @@ function switchAccount(userId: number | null) {
   setActiveStorageOwnerScope(userId);
 }
 
-function Probe({ answer }: { answer: string }) {
+function Probe({ answer, currentUser = userA }: { answer: string; currentUser?: AuthUser | null }) {
   const hasEditedRewriteRef = useRef(false);
   const latestAnswerRef = useRef(answer);
   const latestSelectedPromptRef = useRef<Prompt | null>(prompt);
-  const { clearPersistedDraft } = useWritingDraftStore(userA);
+  const { clearPersistedDraft } = useWritingDraftStore(currentUser);
   useStampCardDraftAutosave({
-    currentUser: userA,
+    currentUser,
     requestedDifficulty: "B",
     feedback: null,
     activeDraftType: "ANSWER",
@@ -178,4 +179,73 @@ it("계정이 바뀌지 않으면 서버 저장 뒤 이어 쓰기를 그 계정 
   expect(await getIncompleteLoop()).toEqual(
     expect.objectContaining({ promptId: "prompt-1", step: "answer", updatedAt: "2026-11-30T01:00:00.000Z" })
   );
+});
+
+// 2026-11-30 검토 지적: 예약된 저장(쓰기를 멈추고 900ms 뒤, 화면을 떠날 때)은 A가 쓴 답을 들고 있다. 실제로 저장할 때의
+// 세대를 시작 세대로 잡으면, B 로그인 뒤 실행될 때 검사를 통과해 A의 답을 B로 저장했다
+describe("예약된 저장과 계정 전환", () => {
+  async function waitForAutosave() {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    });
+    await settle();
+  }
+
+  it("A가 쓴 답의 900ms 저장이 B 로그인 뒤에 돌아도 B로 저장하지 않는다", async () => {
+    const screen = await render(<Probe answer="A's answer" />);
+    switchAccount(userB.id);
+    await screen.rerender(<Probe answer="A's answer" currentUser={userB} />);
+    await waitForAutosave();
+
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    expect(await getIncompleteLoop()).toBeNull();
+    await act(async () => {
+      screen.unmount();
+    });
+    await settle();
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+  });
+
+  it("B 로그인 뒤 화면을 떠나도 A가 쓴 답을 B로 저장하지 않는다", async () => {
+    const screen = await render(<Probe answer="A's answer" />);
+    switchAccount(userB.id);
+    await screen.rerender(<Probe answer="A's answer" currentUser={userB} />);
+    await act(async () => {
+      screen.unmount();
+    });
+    await settle();
+
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    expect(await getIncompleteLoop()).toBeNull();
+  });
+
+  it("로그인이 끝난 뒤(같은 계정, 세대만 바뀜) 화면을 떠나면 쓰던 답을 그 계정의 기기 초안으로 남긴다", async () => {
+    const screen = await render(<Probe answer="A's answer" />);
+    // 만료: 세대만 올라가고 기기 저장소의 주인은 그 계정으로 둔다(session.tsx)
+    advanceAuthGeneration();
+    await screen.rerender(<Probe answer="A's answer" currentUser={null} />);
+    await act(async () => {
+      screen.unmount();
+    });
+    await settle();
+
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+    expect((await getLocalWritingDraft("prompt-1", "ANSWER"))?.answer).toBe("A's answer");
+  });
+
+  it("B 로그인 뒤 B가 새로 쓴 답은 B로 저장한다", async () => {
+    const screen = await render(<Probe answer="A's answer" />);
+    switchAccount(userB.id);
+    await screen.rerender(<Probe answer="B's answer" currentUser={userB} />);
+    await waitForAutosave();
+
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", expect.objectContaining({ answer: "B's answer" }));
+    await act(async () => {
+      screen.unmount();
+    });
+    await settle();
+  });
 });

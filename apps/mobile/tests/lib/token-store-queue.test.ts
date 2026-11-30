@@ -94,13 +94,19 @@ it("A의 토큰 삭제에서 한 칸이 먼저 실패해도, 다른 칸 삭제�
   fetchMock.mockResolvedValue(loginResponse("b"));
 
   const clearing = api.clearTokenSession();
+  let clearSettled = false;
   const clearResult = clearing.then(
     () => "resolved",
     (error: unknown) => error
   );
+  void clearResult.then(() => {
+    clearSettled = true;
+  });
   await settle();
   const signingIn = api.login({ email: "b@example.com", password: "pw" });
   await settle();
+  // 늦은 칸이 끝나기 전에는 부른 쪽에 오류를 아직 넘기지 않는다
+  expect(clearSettled).toBe(false);
   accessDelete.resolve();
   await signingIn;
   await settle();
@@ -128,13 +134,19 @@ it("A의 토큰 저장에서 한 칸이 먼저 실패해도, 다른 칸 저장�
   fetchMock.mockResolvedValueOnce(loginResponse("a")).mockResolvedValueOnce(loginResponse("b"));
 
   const signingInA = api.login({ email: "a@example.com", password: "pw" });
+  let loginASettled = false;
   const resultA = signingInA.then(
     () => "resolved",
     (error: unknown) => error
   );
+  void resultA.then(() => {
+    loginASettled = true;
+  });
   await settle();
   const signingInB = api.login({ email: "b@example.com", password: "pw" });
   await settle();
+  // 늦은 칸이 끝나기 전에는 부른 쪽에 오류를 아직 넘기지 않는다
+  expect(loginASettled).toBe(false);
   refreshWrite.resolve();
   await signingInB;
   await settle();

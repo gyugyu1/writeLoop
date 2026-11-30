@@ -298,6 +298,25 @@ describe("나가는 길", () => {
     expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
   });
 
+  // 2026-11-30 검토 지적: 이어 쓰기를 지우는 사이 계정이 바뀌면, 뒤이은 서버 초안 삭제가 새 계정의 토큰으로 같은 질문의
+  // 서버 초안을 지운다. 서버·기기 초안 삭제를 모두 하지 않는다
+  it("이어 쓰기를 지우는 사이 계정이 바뀌면 서버·기기 초안을 지우지 않는다", async () => {
+    let releaseClear!: () => void;
+    const clearing = new Promise<void>((resolve) => {
+      releaseClear = resolve;
+    });
+    jest.mocked(clearIncompleteLoop).mockImplementation(() => clearing);
+
+    await renderWith(state());
+    expect(clearIncompleteLoop).toHaveBeenCalled();
+    advanceAuthGeneration();
+    releaseClear();
+    await flush();
+
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
+  });
+
   // 2026-11-30: 모바일은 로그인해야 쓸 수 있어 손님이면 완료 화면을 그리지 않고 로그인 화면으로 보낸다
   it("손님이면 완료 화면을 그리지 않고 로그인 화면으로 보내며, 초안을 지우지 않는다", async () => {
     setUser(null);

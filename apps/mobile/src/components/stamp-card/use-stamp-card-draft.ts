@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import { formatDraftSavedAt } from "@/components/practice-write/write-helpers";
 import { deleteWritingDraft, getWritingDraft, saveWritingDraft } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
+import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
 import {
   buildIncompleteLoopPromptSnapshot,
   clearIncompleteLoopForPrompt,
@@ -79,6 +80,20 @@ export function useWritingDraftStore(currentUser: CurrentUser) {
   );
 
   return { clearPersistedDraft, findRewriteDraft, draftSavedMessage };
+}
+
+/**
+ * 답을 쓴(바꾼) 때의 로그인 세대와 기기 저장소 주인. 예약된 저장(900ms 뒤, 화면을 떠날 때, 앱이 뒤로 갈 때)은 그 답을
+ * 들고 있으므로, 실제로 저장할 때가 아니라 이 값을 시작 세대로 잡는다. 그사이 다른 계정이 로그인했으면 그 계정으로
+ * 저장하지 않는다(2026-11-30 검토 지적).
+ */
+type DraftEditOrigin = {
+  generation: number;
+  ownerScope: string | null;
+};
+
+function currentEditOrigin(): DraftEditOrigin {
+  return { generation: currentAuthGeneration(), ownerScope: activeStorageOwnerScopeNow() };
 }
 
 type DraftAutosaveOptions = {
@@ -192,12 +207,31 @@ export function useStampCardDraftAutosave({
   );
 
   // 쓰던 답을 지금 저장한다. 빈 답이면 초안을 지운다. updateStatus가 있으면 배지 문구를 바꾼다.
+  // origin은 그 답을 쓴 때의 세대·주인이다(DraftEditOrigin).
   const saveDraftNow = useCallback(
-    async (draftText: string, prompt: Prompt, updateStatus?: (message: string) => void) => {
+    async (
+      draftText: string,
+      prompt: Prompt,
+      updateStatus?: (message: string) => void,
+      origin: DraftEditOrigin = currentEditOrigin()
+    ) => {
       const draftStep: IncompleteLoopStep = activeDraftType === "REWRITE" ? "rewrite" : "answer";
-      // 저장을 시작한 로그인 세대. 저장을 기다리는 사이 계정이 바뀌면 이 글을 새 계정의 초안·이어 쓰기 상태로 남기지 않는다
-      const generation = currentAuthGeneration();
-      const accountChanged = () => currentAuthGeneration() !== generation;
+      // 저장을 시작한 로그인 세대(답을 쓴 때). 저장을 기다리는 사이 계정이 바뀌면 이 글을 새 계정의 초안·이어 쓰기 상태로
+      // 남기지 않는다
+      let generation = origin.generation;
+      // 답을 쓴 뒤 세대가 바뀌었어도 주인이 그대로면(로그인 만료) 서버에는 보내지 않고 그 주인의 기기 초안으로만 남긴다.
+      // 만료 뒤 로그인 화면으로 가며 떠날 때 쓰던 답을 잃지 않게 하려는 것이다. 주인이 바뀌었으면(다른 계정) 멈춘다.
+      let deviceOnly = false;
+      if (currentAuthGeneration() !== origin.generation) {
+        if (origin.ownerScope === null || activeStorageOwnerScopeNow() !== origin.ownerScope || !draftText.trim()) {
+          return;
+        }
+        generation = currentAuthGeneration();
+        deviceOnly = true;
+      }
+      const accountChanged = () =>
+        currentAuthGeneration() !== generation ||
+        (origin.ownerScope !== null && activeStorageOwnerScopeNow() !== origin.ownerScope);
 
       if (!draftText.trim()) {
         if (!(await clearPersistedDraft(prompt.id, activeDraftType, generation)) || accountChanged()) {
@@ -235,7 +269,7 @@ export function useStampCardDraftAutosave({
       };
 
       try {
-        if (currentUser) {
+        if (currentUser && !deviceOnly) {
           const savedDraft = await saveWritingDraft(prompt.id, draftPayload);
           if (accountChanged()) {
             return;
@@ -281,7 +315,7 @@ export function useStampCardDraftAutosave({
 
   // 다시 쓰기 단계는 학습자가 고친 뒤에만, 첫 답 단계는 언제나 저장한다(불러온 초안도 새 시각으로 다시 저장)
   const persistDraftSnapshot = useCallback(
-    async (draftText: string, prompt: Prompt | null) => {
+    async (draftText: string, prompt: Prompt | null, origin: DraftEditOrigin) => {
       if (!canPersistDraft || !prompt) {
         return;
       }
@@ -289,19 +323,25 @@ export function useStampCardDraftAutosave({
         return;
       }
       cancelDraftAutosave();
-      await saveDraftNow(draftText, prompt);
+      await saveDraftNow(draftText, prompt, undefined, origin);
     },
     [activeDraftType, canPersistDraft, cancelDraftAutosave, hasEditedRewriteRef, saveDraftNow]
   );
 
+  // 마지막 답·질문을 쓴 때의 세대·주인. 답·질문이 바뀔 때만 새로 잡는다(세션이 바뀌어 다시 그려질 때는 그대로)
+  const latestEditOriginRef = useRef<DraftEditOrigin>(currentEditOrigin());
+
   const flushPendingDraft = useCallback(async () => {
     cancelDraftAutosave();
-    await trackDraftSave(persistDraftSnapshot(latestAnswerRef.current, latestSelectedPromptRef.current));
+    await trackDraftSave(
+      persistDraftSnapshot(latestAnswerRef.current, latestSelectedPromptRef.current, latestEditOriginRef.current)
+    );
   }, [cancelDraftAutosave, latestAnswerRef, latestSelectedPromptRef, persistDraftSnapshot, trackDraftSave]);
 
   useEffect(() => {
     latestAnswerRef.current = answer;
     latestSelectedPromptRef.current = selectedPrompt;
+    latestEditOriginRef.current = currentEditOrigin();
   }, [answer, latestAnswerRef, latestSelectedPromptRef, selectedPrompt]);
 
   useEffect(() => {
@@ -313,14 +353,21 @@ export function useStampCardDraftAutosave({
     }
 
     let cancelled = false;
+    // 이 답을 쓴 때의 세대·주인(위 효과가 먼저 돌아 잡아 둔다). 세션이 바뀌어 이 효과가 다시 돌아도 그대로 들고 간다
+    const origin = latestEditOriginRef.current;
     cancelDraftAutosave();
     const timeoutId = setTimeout(() => {
       void trackDraftSave(
-        saveDraftNow(answer, selectedPrompt, (message) => {
-          if (!cancelled) {
-            setDraftStatusMessage(message);
-          }
-        })
+        saveDraftNow(
+          answer,
+          selectedPrompt,
+          (message) => {
+            if (!cancelled) {
+              setDraftStatusMessage(message);
+            }
+          },
+          origin
+        )
       );
     }, 900);
     draftAutosaveTimeoutRef.current = timeoutId;

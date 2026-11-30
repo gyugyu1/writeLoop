@@ -173,6 +173,10 @@ function PracticeCompleteScreenContent() {
     const clearCompletedDrafts = async () => {
       await clearIncompleteLoop();
 
+      // 이어 쓰기를 지우는 사이 계정이 바뀌었으면 서버 초안도 지우지 않는다(새 계정의 토큰으로 지우게 된다)
+      if (currentAuthGeneration() !== generation) {
+        return;
+      }
       if (currentUser) {
         await Promise.allSettled([deleteWritingDraft(promptId, "ANSWER"), deleteWritingDraft(promptId, "REWRITE")]);
       }

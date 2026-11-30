@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { currentAuthGeneration } from "./auth-expiry";
 import {
   GUEST_STORAGE_OWNER_SCOPE,
+  activeStorageOwnerScopeNow,
   getActiveStorageOwnerScope,
   isGuestStorageOwnerScope,
   resolveStoredOwnership
@@ -54,7 +55,8 @@ type DraftStorageOwner = {
 
 async function captureDraftStorageOwner(): Promise<DraftStorageOwner | null> {
   const generation = currentAuthGeneration();
-  const ownerScope = await getActiveStorageOwnerScope();
+  // 세션이 정해 둔 주인이 있으면 바로 쓴다(기다리는 사이 주인이 바뀌어 다른 계정으로 잡히지 않게)
+  const ownerScope = activeStorageOwnerScopeNow() ?? (await getActiveStorageOwnerScope());
   const isCurrent = () => currentAuthGeneration() === generation;
   return isCurrent() ? { ownerScope, isCurrent } : null;
 }
@@ -70,6 +72,16 @@ function parseStoredDraft(raw: string): { ownerScope: string | null; draft: Writ
   } catch {
     return "invalid";
   }
+}
+
+// 초안 저장소의 읽기·저장·삭제는 한 줄로 차례로 한다(2026-11-30 검토 지적). 같은 원본(게스트 키, 예전 키)을 A가 이어받는
+// 사이 B로 바뀌어도, B의 읽기는 A의 이어받기가 끝난 뒤에 돌아 이미 옮겨진 원본을 다시 이어받지 않는다.
+let draftQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueDraftTask<T>(task: () => Promise<T>): Promise<T> {
+  const run = draftQueue.then(task);
+  draftQueue = run.catch(() => undefined);
+  return run;
 }
 
 async function writeOwnedDraft(owner: DraftStorageOwner, draft: WritingDraft) {
@@ -94,17 +106,32 @@ async function deleteKeyIfCurrent(owner: DraftStorageOwner, key: string) {
   return true;
 }
 
-/** 다른 키(게스트 키, 예전 키)의 초안을 지금 계정의 키로 옮긴다 */
-async function moveDraftToOwner(owner: DraftStorageOwner, fromKey: string, draft: WritingDraft) {
-  if (await writeOwnedDraft(owner, draft)) {
-    await deleteKeyIfCurrent(owner, fromKey);
+/**
+ * 다른 키(게스트 키, 예전 키)의 초안을 지금 계정의 키로 옮기고(이어받기) 그 초안을 돌려준다. 주인을 확인한 초안이므로
+ * 옮기기가 실패해도 돌려주고 원본은 남겨 다음에 다시 옮긴다. 이 계정 키에 저장했으면 이어받기가 끝난 것이므로, 그사이
+ * 계정이 바뀌었어도 원본을 지워 다른 계정이 다시 이어받지 못하게 한다.
+ */
+async function claimDraft(owner: DraftStorageOwner, fromKey: string, draft: WritingDraft) {
+  let moved = false;
+  try {
+    moved = await writeOwnedDraft(owner, draft);
+  } catch {
+    // 옮기지 못해도 초안은 돌려준다
   }
+  if (moved) {
+    try {
+      await SecureStore.deleteItemAsync(fromKey);
+    } catch {
+      // 원본이 남아도 다음에는 이 계정의 키를 먼저 읽는다
+    }
+  }
+  return normalizeWritingDraft(draft);
 }
 
 export async function saveLocalWritingDraft(draft: WritingDraft) {
   const owner = await captureDraftStorageOwner();
   if (owner) {
-    await writeOwnedDraft(owner, draft);
+    await enqueueDraftTask(() => writeOwnedDraft(owner, draft));
   }
 }
 
@@ -116,7 +143,14 @@ export async function getLocalWritingDraft(
   if (!owner) {
     return null;
   }
+  return enqueueDraftTask(() => readOwnedDraft(owner, promptId, draftType));
+}
 
+async function readOwnedDraft(
+  owner: DraftStorageOwner,
+  promptId: string,
+  draftType: WritingDraftType
+): Promise<WritingDraft | null> {
   const ownKey = buildDraftKey(owner.ownerScope, promptId, draftType);
   const ownRaw = await SecureStore.getItemAsync(ownKey);
   if (ownRaw) {
@@ -137,8 +171,7 @@ export async function getLocalWritingDraft(
       if (stored === "invalid") {
         await deleteKeyIfCurrent(owner, guestKey);
       } else {
-        await moveDraftToOwner(owner, guestKey, stored.draft);
-        return normalizeWritingDraft(stored.draft);
+        return claimDraft(owner, guestKey, stored.draft);
       }
     }
   }
@@ -156,8 +189,7 @@ export async function getLocalWritingDraft(
   if (resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other") {
     return null;
   }
-  await moveDraftToOwner(owner, legacyKey, stored.draft);
-  return normalizeWritingDraft(stored.draft);
+  return claimDraft(owner, legacyKey, stored.draft);
 }
 
 /**
@@ -170,18 +202,20 @@ export async function deleteLocalWritingDraft(promptId: string, draftType: Writi
     return;
   }
 
-  await deleteKeyIfCurrent(owner, buildDraftKey(owner.ownerScope, promptId, draftType));
-  if (!isGuestStorageOwnerScope(owner.ownerScope)) {
-    await deleteKeyIfCurrent(owner, buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType));
-  }
+  await enqueueDraftTask(async () => {
+    await deleteKeyIfCurrent(owner, buildDraftKey(owner.ownerScope, promptId, draftType));
+    if (!isGuestStorageOwnerScope(owner.ownerScope)) {
+      await deleteKeyIfCurrent(owner, buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType));
+    }
 
-  const legacyKey = buildLegacyDraftKey(promptId, draftType);
-  const legacyRaw = await SecureStore.getItemAsync(legacyKey);
-  if (!legacyRaw) {
-    return;
-  }
-  const stored = parseStoredDraft(legacyRaw);
-  if (stored === "invalid" || resolveStoredOwnership(stored.ownerScope, owner.ownerScope) !== "other") {
-    await deleteKeyIfCurrent(owner, legacyKey);
-  }
+    const legacyKey = buildLegacyDraftKey(promptId, draftType);
+    const legacyRaw = await SecureStore.getItemAsync(legacyKey);
+    if (!legacyRaw) {
+      return;
+    }
+    const stored = parseStoredDraft(legacyRaw);
+    if (stored === "invalid" || resolveStoredOwnership(stored.ownerScope, owner.ownerScope) !== "other") {
+      await deleteKeyIfCurrent(owner, legacyKey);
+    }
+  });
 }

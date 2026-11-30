@@ -6,6 +6,7 @@ import { useItemCatalog } from "@/lib/item-catalog-store";
 import { cachedItemFile, fetchItemFile, itemFileFailed, useItemFiles } from "@/lib/item-files";
 import { BODY_WEARABLES, shownLook, wearDraw, type WearDraw, type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
+import { hideObjects } from "./base-mesh-visibility";
 import { characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit } from "./lobby3d-character";
 
 // 라룹이 착용 아이템(캐릭터 꾸미기 ①·⑤, 아이템 목록 ③).
@@ -261,24 +262,11 @@ function WearPiece({ host, draw, gltf }: { host: WearHost; draw: WearDraw; gltf:
   return null;
 }
 
-/** 기본 착장 메시마다 지금 숨기고 있는 옷 수. 여러 옷이 같은 메시를 숨기면 하나라도 그리는 동안 숨는다. */
-const HIDE_COUNTS = new WeakMap<THREE.Object3D, number>();
-
-/** 옷의 hide 이름에 맞는 기본 착장 메시(본 메시·외곽선 껍질)를 숨기고, 되돌리는 함수를 돌려준다. */
+/** 옷의 hide 이름에 맞는 기본 착장 메시(본 메시·외곽선 껍질)를 숨기고, 되돌리는 함수를 돌려준다(외모 부품이 숨긴 것과 함께 센다). */
 function hideBaseMeshes(host: WearHost, names: readonly string[]): () => void {
   const objects: THREE.Object3D[] = [];
   for (const name of names) for (const object of host.baseMeshes?.get(name) ?? []) objects.push(object);
-  for (const object of objects) {
-    HIDE_COUNTS.set(object, (HIDE_COUNTS.get(object) ?? 0) + 1);
-    object.visible = false;
-  }
-  return () => {
-    for (const object of objects) {
-      const left = (HIDE_COUNTS.get(object) ?? 1) - 1;
-      HIDE_COUNTS.set(object, left);
-      if (left <= 0) object.visible = true;
-    }
-  };
+  return hideObjects(objects);
 }
 
 /** 착용 모델을 그리다 오류가 나면 라룹이는 그대로 둔다(옷이 붙지 않는다). */

@@ -295,6 +295,17 @@ export function LastAnswerBlock({
       {markedLatest && isMarked ? (
         <View testID="last-answer-marked">
           <DiffText before={markedLatest.before} after={markedLatest.after} mode="original" />
+          {/* 보기 단추는 표시한 문장 바로 아래 자기 줄에 둔다. 잘한 점 줄과 나눠 쓰면 잘한 점이 몇 글자로 잘린다(8단계 판정 R3) */}
+          {reveal && !reveal.isRevealed ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={(minTouch - 36) / 2}
+              onPress={reveal.onReveal}
+              style={({ pressed }) => [styles.revealButton, styles.quoteRevealButton, pressed ? styles.pressed : null]}
+            >
+              <Text style={styles.revealButtonText}>고친 문장 전체 보기</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         <Text style={styles.lastAnswerText}>{current.answer}</Text>
@@ -311,22 +322,7 @@ export function LastAnswerBlock({
         </View>
       ) : null}
       <PreviousMissionResultRow result={current.previousMissionResult} />
-      {/* 잘한 점 줄 오른쪽에 보기 단추를 두어, 첫 화면 높이를 늘리지 않고 표시한 문장 가까이에 둔다 */}
-      {current.strength || (reveal && !reveal.isRevealed) ? (
-        <View style={styles.quoteFooter}>
-          {current.strength ? <StrengthLine key={current.attemptNo} strength={current.strength} /> : <View style={styles.quoteFooterSpacer} />}
-          {reveal && !reveal.isRevealed ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={(minTouch - 36) / 2}
-              onPress={reveal.onReveal}
-              style={({ pressed }) => [styles.revealButton, pressed ? styles.pressed : null]}
-            >
-              <Text style={styles.revealButtonText}>고친 문장 전체 보기</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+      {current.strength ? <StrengthLine key={current.attemptNo} strength={current.strength} /> : null}
     </View>
   );
 }

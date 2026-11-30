@@ -514,85 +514,74 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
             I go to school.
           </Text>
           <View
+            accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": false,
+                "selected": undefined,
+              }
+            }
             style={
               {
-                "alignItems": "flex-start",
+                "alignItems": "center",
                 "flexDirection": "row",
                 "gap": 8,
+                "minHeight": 32,
               }
             }
           >
             <View
-              accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": false,
-                  "selected": undefined,
-                }
-              }
               style={
                 {
-                  "alignItems": "center",
+                  "alignItems": "baseline",
                   "flex": 1,
                   "flexDirection": "row",
                   "gap": 8,
-                  "minHeight": 32,
                 }
               }
             >
-              <View
+              <Text
                 style={
                   {
-                    "alignItems": "baseline",
-                    "flex": 1,
-                    "flexDirection": "row",
-                    "gap": 8,
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
               >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  잘한 점
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "flex": 1,
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  아침 일과를 분명하게 말했어요.
-                </Text>
-              </View>
-              <ExpoSymbolView
-                name={
+                잘한 점
+              </Text>
+              <Text
+                style={
                   {
-                    "android": "expand_more",
-                    "ios": "chevron.down",
-                    "web": "expand_more",
+                    "color": "#6B4C36",
+                    "flex": 1,
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
-                size={20}
-                tintColor="#6B4C36"
-                weight="semibold"
-              />
+              >
+                아침 일과를 분명하게 말했어요.
+              </Text>
             </View>
+            <ExpoSymbolView
+              name={
+                {
+                  "android": "expand_more",
+                  "ios": "chevron.down",
+                  "web": "expand_more",
+                }
+              }
+              size={20}
+              tintColor="#6B4C36"
+              weight="semibold"
+            />
           </View>
         </View>
         <View
@@ -1771,85 +1760,74 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
             I go to school.
           </Text>
           <View
+            accessibilityLabel="잘한 점, 필요한 내용을 다 담았어요."
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": false,
+                "selected": undefined,
+              }
+            }
             style={
               {
-                "alignItems": "flex-start",
+                "alignItems": "center",
                 "flexDirection": "row",
                 "gap": 8,
+                "minHeight": 32,
               }
             }
           >
             <View
-              accessibilityLabel="잘한 점, 필요한 내용을 다 담았어요."
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": false,
-                  "selected": undefined,
-                }
-              }
               style={
                 {
-                  "alignItems": "center",
+                  "alignItems": "baseline",
                   "flex": 1,
                   "flexDirection": "row",
                   "gap": 8,
-                  "minHeight": 32,
                 }
               }
             >
-              <View
+              <Text
                 style={
                   {
-                    "alignItems": "baseline",
-                    "flex": 1,
-                    "flexDirection": "row",
-                    "gap": 8,
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
               >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  잘한 점
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "flex": 1,
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  필요한 내용을 다 담았어요.
-                </Text>
-              </View>
-              <ExpoSymbolView
-                name={
+                잘한 점
+              </Text>
+              <Text
+                style={
                   {
-                    "android": "expand_more",
-                    "ios": "chevron.down",
-                    "web": "expand_more",
+                    "color": "#6B4C36",
+                    "flex": 1,
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
-                size={20}
-                tintColor="#6B4C36"
-                weight="semibold"
-              />
+              >
+                필요한 내용을 다 담았어요.
+              </Text>
             </View>
+            <ExpoSymbolView
+              name={
+                {
+                  "android": "expand_more",
+                  "ios": "chevron.down",
+                  "web": "expand_more",
+                }
+              }
+              size={20}
+              tintColor="#6B4C36"
+              weight="semibold"
+            />
           </View>
         </View>
         <View
@@ -3427,85 +3405,74 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
             I go to school.
           </Text>
           <View
+            accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": false,
+                "selected": undefined,
+              }
+            }
             style={
               {
-                "alignItems": "flex-start",
+                "alignItems": "center",
                 "flexDirection": "row",
                 "gap": 8,
+                "minHeight": 32,
               }
             }
           >
             <View
-              accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": false,
-                  "selected": undefined,
-                }
-              }
               style={
                 {
-                  "alignItems": "center",
+                  "alignItems": "baseline",
                   "flex": 1,
                   "flexDirection": "row",
                   "gap": 8,
-                  "minHeight": 32,
                 }
               }
             >
-              <View
+              <Text
                 style={
                   {
-                    "alignItems": "baseline",
-                    "flex": 1,
-                    "flexDirection": "row",
-                    "gap": 8,
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
               >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  잘한 점
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "flex": 1,
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  아침 일과를 분명하게 말했어요.
-                </Text>
-              </View>
-              <ExpoSymbolView
-                name={
+                잘한 점
+              </Text>
+              <Text
+                style={
                   {
-                    "android": "expand_more",
-                    "ios": "chevron.down",
-                    "web": "expand_more",
+                    "color": "#6B4C36",
+                    "flex": 1,
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
-                size={20}
-                tintColor="#6B4C36"
-                weight="semibold"
-              />
+              >
+                아침 일과를 분명하게 말했어요.
+              </Text>
             </View>
+            <ExpoSymbolView
+              name={
+                {
+                  "android": "expand_more",
+                  "ios": "chevron.down",
+                  "web": "expand_more",
+                }
+              }
+              size={20}
+              tintColor="#6B4C36"
+              weight="semibold"
+            />
           </View>
         </View>
         <View
@@ -5374,85 +5341,74 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
             I go to school.
           </Text>
           <View
+            accessibilityLabel="잘한 점, 필요한 내용을 다 담았어요."
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": false,
+                "selected": undefined,
+              }
+            }
             style={
               {
-                "alignItems": "flex-start",
+                "alignItems": "center",
                 "flexDirection": "row",
                 "gap": 8,
+                "minHeight": 32,
               }
             }
           >
             <View
-              accessibilityLabel="잘한 점, 필요한 내용을 다 담았어요."
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": false,
-                  "selected": undefined,
-                }
-              }
               style={
                 {
-                  "alignItems": "center",
+                  "alignItems": "baseline",
                   "flex": 1,
                   "flexDirection": "row",
                   "gap": 8,
-                  "minHeight": 32,
                 }
               }
             >
-              <View
+              <Text
                 style={
                   {
-                    "alignItems": "baseline",
-                    "flex": 1,
-                    "flexDirection": "row",
-                    "gap": 8,
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
               >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  잘한 점
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "flex": 1,
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  필요한 내용을 다 담았어요.
-                </Text>
-              </View>
-              <ExpoSymbolView
-                name={
+                잘한 점
+              </Text>
+              <Text
+                style={
                   {
-                    "android": "expand_more",
-                    "ios": "chevron.down",
-                    "web": "expand_more",
+                    "color": "#6B4C36",
+                    "flex": 1,
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
-                size={20}
-                tintColor="#6B4C36"
-                weight="semibold"
-              />
+              >
+                필요한 내용을 다 담았어요.
+              </Text>
             </View>
+            <ExpoSymbolView
+              name={
+                {
+                  "android": "expand_more",
+                  "ios": "chevron.down",
+                  "web": "expand_more",
+                }
+              }
+              size={20}
+              tintColor="#6B4C36"
+              weight="semibold"
+            />
           </View>
         </View>
         <View

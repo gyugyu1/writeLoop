@@ -16,8 +16,12 @@ const testsDir = path.join(__dirname, "tests").split(path.sep).join("/");
 module.exports = {
   preset: "jest-expo",
   testMatch: [`${testsDir}/**/*.test.{ts,tsx}`],
-  // 로비 버튼의 쉬는 동안 움직임을 끄고, 기기 저장소(AsyncStorage) 대역을 깐다(까닭은 각 파일에)
-  setupFiles: ["<rootDir>/tests/setup/lobby-hud-motion.js", "<rootDir>/tests/setup/async-storage.js"],
+  // 로비 버튼의 쉬는 동안 움직임을 끄고, 기기 저장소(AsyncStorage)와 진동(expo-haptics) 대역을 깐다(까닭은 각 파일에)
+  setupFiles: [
+    "<rootDir>/tests/setup/lobby-hud-motion.js",
+    "<rootDir>/tests/setup/async-storage.js",
+    "<rootDir>/tests/setup/expo-haptics.js"
+  ],
   transform: {
     "^.+\\.(bmp|gif|jpg|jpeg|mp4|png|psd|svg|webp)$": "<rootDir>/tests/jest-asset-transformer.js"
   },

@@ -397,6 +397,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
   // 피드백 경로: 저장된 피드백 상태로 바로 다시 쓰기 단계를 연다
   const loadFeedbackEntry = useCallback(async () => {
+    // 불러오기를 시작한 로그인 세대. 그사이 계정이 바뀌면 차수 기록·화면 상태에 넣지 않는다
+    const loadGeneration = currentAuthGeneration();
     const inMemoryState = getPracticeFeedbackState(requestedDifficulty, requestedPromptId);
     if (!inMemoryState) {
       setIsLoading(true);
@@ -418,6 +420,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       return;
     }
 
+    if (currentAuthGeneration() !== loadGeneration) {
+      return;
+    }
     recordPracticeAttempt({ attemptNo: state.feedback.attemptNo, answer: state.answer, feedback: state.feedback });
     const seed = state.answer ?? state.feedback.rewriteWorkspace?.seedText ?? "";
     latestSelectedPromptRef.current = state.prompt;
@@ -459,6 +464,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       return;
     }
 
+    // 불러오기를 시작한 로그인 세대. 그사이 계정이 바뀌면 초안을 지우거나 차수 기록·화면 상태에 넣지 않는다
+    const loadGeneration = currentAuthGeneration();
     try {
       setIsLoading(true);
       setError("");
@@ -515,7 +522,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
           restoredDraftStatusMessage = draftSavedMessage(restoredDraft);
         } else if (restoredDraft && rewriteState) {
           // 이어 쓰기가 아닌 다시 쓰기(또는 앞 세션의 초안)는 남은 다시 쓰기 초안을 지우고 피드백 때 답으로 시작한다
-          await clearPersistedDraft(requestedPromptId, "REWRITE");
+          await clearPersistedDraft(requestedPromptId, "REWRITE", loadGeneration);
         }
       } catch {
         restoredDraftStatusMessage = "";
@@ -524,6 +531,10 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       if (!rewriteState && primaryPracticeExpression) {
         restoredAnswer = primaryPracticeExpression;
         restoredDraftStatusMessage = "";
+      }
+
+      if (currentAuthGeneration() !== loadGeneration) {
+        return;
       }
 
       if (rewriteState) {
@@ -736,16 +747,27 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     setIsDraftPersistencePaused(true);
     cancelDraftAutosave();
     Keyboard.dismiss();
+    // 취소를 시작한 로그인 세대. 진행 중인 저장을 기다리는 사이 계정이 바뀌면 지우지도, 화면을 옮기지도 않는다
+    const cancelGeneration = currentAuthGeneration();
+    let cancelled = false;
 
     try {
       await waitForPendingDraftSaves();
-      await clearPersistedDraft(selectedPrompt.id, activeDraftType);
-      await clearIncompleteLoopForPrompt(selectedPrompt.id);
+      cancelled = !(await clearPersistedDraft(selectedPrompt.id, activeDraftType, cancelGeneration));
+      if (!cancelled) {
+        await clearIncompleteLoopForPrompt(selectedPrompt.id);
+      }
     } finally {
-      latestAnswerRef.current = "";
-      setAnswer("");
-      setDraftStatusMessage("");
-      handleBackToQuestions();
+      if (cancelled || currentAuthGeneration() !== cancelGeneration) {
+        isCancellingWritingRef.current = false;
+        setIsCancellingWriting(false);
+        setIsDraftPersistencePaused(false);
+      } else {
+        latestAnswerRef.current = "";
+        setAnswer("");
+        setDraftStatusMessage("");
+        handleBackToQuestions();
+      }
     }
   }
 
@@ -851,11 +873,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       setIsDraftPersistencePaused(true);
       cancelDraftAutosave();
       await waitForPendingDraftSaves();
-      if (currentAuthGeneration() !== submitGeneration) {
-        return;
-      }
-      await clearPersistedDraft(selectedPrompt.id, activeDraftType);
-      if (currentAuthGeneration() !== submitGeneration) {
+      if (!(await clearPersistedDraft(selectedPrompt.id, activeDraftType, submitGeneration))) {
         return;
       }
       setDraftStatusMessage("");
@@ -911,6 +929,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       return;
     }
 
+    // 완료하기를 누른 로그인 세대. 그사이 계정이 바뀌면 초안을 지우거나, 세션을 마치거나, 완료 화면으로 가지 않는다
+    const finishGeneration = currentAuthGeneration();
     try {
       isFinishingRef.current = true;
       setIsFinishing(true);
@@ -919,11 +939,20 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         setIsDraftPersistencePaused(true);
         cancelDraftAutosave();
         await waitForPendingDraftSaves();
-        await clearPersistedDraft(feedbackState.prompt.id, "REWRITE");
+        if (!(await clearPersistedDraft(feedbackState.prompt.id, "REWRITE", finishGeneration))) {
+          return;
+        }
       }
       const resolvedUser = currentUser ?? (await refreshSession().catch(() => null));
       const guestId = resolvedUser ? undefined : await getOrCreateGuestId();
+      // 누른 때의 세대 그대로 api를 부른다(api는 부른 때의 세대를 첫 전송 직전까지 확인한다)
+      if (currentAuthGeneration() !== finishGeneration) {
+        return;
+      }
       const finished = await completeFeedbackSession(feedbackState.feedback.sessionId, guestId || undefined);
+      if (currentAuthGeneration() !== finishGeneration) {
+        return;
+      }
       const loopNotice = loopPointsNotice(finished?.loopPoints);
       playPointsSfx(finished?.loopPoints);
       const completedState = { ...feedbackState, sessionCompleted: true };

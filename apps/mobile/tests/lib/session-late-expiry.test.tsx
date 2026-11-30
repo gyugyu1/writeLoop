@@ -80,15 +80,42 @@ it("만료로 토큰을 지우는 사이 다른 계정(B)이 로그인하면, �
     });
   }
   expect(deleteStarted).toBe(true);
-  await act(async () => {
-    await session.signIn({ email: "b@example.com", password: "pw" });
-  });
-  expect(screen.getByTestId("probe")).toHaveTextContent("user:2");
 
+  // B의 로그인을 시작한다(만료 처리의 토큰 삭제는 아직 끝나지 않았다)
+  let signingIn!: Promise<AuthUser>;
+  await act(async () => {
+    signingIn = session.signIn({ email: "b@example.com", password: "pw" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  // 늦게 끝나는 A의 토큰 삭제
   await act(async () => {
     releaseDelete();
+    await signingIn;
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
   expect(screen.getByTestId("probe")).toHaveTextContent("user:2");
+  // 다섯째 회차 지적: 늦은 토큰 삭제가 B의 저장된 토큰을 지우면 안 된다(토큰 저장·삭제는 한 줄로 차례로 한다)
+  expect(store.get("writeloop_access_token")).toBe("access-b");
+  expect(store.get("writeloop_refresh_token")).toBe("refresh-b");
+  expect(JSON.parse(store.get("writeloop_session_user") ?? "null")).toEqual(userB);
+
+  // 앱을 다시 켠 것처럼 모듈을 새로 불러와도 B의 세션이 기기 저장소에서 복원된다
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    const authorized = new Headers(init?.headers).get("Authorization") === "Bearer access-b";
+    return {
+      ok: authorized,
+      status: authorized ? 200 : 401,
+      headers: new Headers({ "Content-Type": "application/json" }),
+      json: async () => (authorized && url.includes("/api/auth/me") ? userB : { message: "로그인이 필요해요" }),
+      text: async () => ""
+    };
+  });
+  await jest.isolateModulesAsync(async () => {
+    const restartedApi = require("@/lib/api");
+    const restartedOwner = require("@/lib/storage-owner");
+    await expect(restartedApi.getCurrentUser()).resolves.toEqual(userB);
+    await expect(restartedOwner.getActiveStorageOwnerScope()).resolves.toBe("user:2");
+  });
 });

@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -41,6 +42,23 @@ public class AnswerHistoryController {
         }
 
         return answerHistoryService.getHistory(currentUserId, limit, parseBefore(before));
+    }
+
+    // 세션 하나의 기록. 도장 카드가 이어 쓰는 세션의 앞 차수를 찾을 때 쓴다(작문 기록 첫 쪽보다 오래된 세션도).
+    // 다른 사용자의 세션이거나 없는 세션은 똑같이 404로 답해 있는지 여부를 알리지 않는다.
+    @GetMapping("/sessions/{sessionId}")
+    @ResponseStatus(HttpStatus.OK)
+    public AnswerHistorySessionDto getHistorySession(
+            @PathVariable String sessionId,
+            HttpServletRequest request
+    ) {
+        Long currentUserId = authService.getCurrentUserIdOrNull(request);
+        if (currentUserId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요해요.");
+        }
+
+        return answerHistoryService.getHistorySession(currentUserId, sessionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "작문 기록을 찾을 수 없어요."));
     }
 
     @GetMapping("/today-status")

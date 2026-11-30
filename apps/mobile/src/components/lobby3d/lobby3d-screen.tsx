@@ -1803,9 +1803,10 @@ export default function Lobby3dScreen({
     "options"
   ];
   // 열린 메뉴는 그 버튼이 보이는 동안만 둔다(꾸미기를 시작하거나 장소를 옮기거나 다른 화면으로 가면 닫힌다)
-  // 맨 윗줄 오른쪽 룹 잔액 알약: 꾸미기 메뉴의 '홈쇼핑'이 보이는 곳(방, 꾸미기 밖)에서만. 잔액을 모르면 알약은 숨기고
-  // 칩은 알약이 들어갈 자리를 0룹 기준으로 남겨 잔액이 늦게 와도 칩 모양이 바뀌지 않게 한다
-  const balanceSlot = Boolean(onOpenShop) && decorateAvailable && !editing;
+  // 맨 윗줄 오른쪽 룹 잔액 알약: 홈쇼핑을 쓸 수 있으면(onOpenShop) 꾸미기 중이 아닐 때 방·마을·가게 어디서나 보인다.
+  // 누르면 홈쇼핑을 여는 것은 방에서만이다(홈쇼핑에서 산 가구를 바로 방에 놓기 때문). 밖에서는 잔액만 보인다.
+  // 잔액을 모르면 알약은 숨기고, 칩은 알약이 들어갈 자리를 0룹 기준으로 남겨 잔액이 늦게 와도 칩 모양이 바뀌지 않게 한다
+  const balanceSlot = Boolean(onOpenShop) && !editing;
   const topRow = lobbyTopRowLayout(screenWidth, balanceSlot ? (shopBalance ?? 0) : null);
   const openHudMenu = hudMenu && hudColumnShown && !paused && !traveling && hudButtons.includes(hudMenu) ? hudMenu : null;
   useEffect(() => {
@@ -1990,7 +1991,12 @@ export default function Lobby3dScreen({
           <>
             <StreakHero hero={hero} playing={hudPlaying} onPress={onStreakPress} width={topRow.heroWidth} showWeek={topRow.showWeek} />
             {balanceSlot && onOpenShop && shopBalance !== null && topRow.balanceText ? (
-              <BalancePill balance={shopBalance} text={topRow.balanceText} fontScale={topRow.balanceFontScale} onPress={() => chooseHudItem(onOpenShop)} />
+              <BalancePill
+                balance={shopBalance}
+                text={topRow.balanceText}
+                fontScale={topRow.balanceFontScale}
+                onPress={decorateAvailable ? () => chooseHudItem(onOpenShop) : undefined}
+              />
             ) : null}
           </>
         )}

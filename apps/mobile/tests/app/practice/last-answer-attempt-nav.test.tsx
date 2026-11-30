@@ -606,3 +606,33 @@ describe("작문 기록에서 이어 쓴 뒤 완료 화면의 처음 답", () =>
     expect(screen.queryByText("처음 답")).toBeNull();
   });
 });
+
+// 다시 검토 지적(2026-11-30): 로그인이 끝나도 같은 계정으로 이어 쓰게 이어 쓰기 상태를 메모리에 남기는데, 메모리 조회가
+// 난이도·질문만 비교해 다른 계정이 로그인해도 이전 계정의 답을 돌려줬다. 메모리 상태도 그 계정일 때만 복원한다.
+describe("로그인이 끝난 뒤 다시 로그인했을 때 메모리의 이어 쓰기 상태", () => {
+  const otherUser: AuthUser = { id: 99, email: "other@example.com", displayName: "다른 학습자", admin: false };
+
+  it("다른 계정으로 로그인하면 이전 계정의 답·해석을 보이지 않는다", async () => {
+    savePracticeFeedbackState(stateOf(2));
+    // 만료 뒤 다른 계정이 로그인했다(주인 범위가 그 계정으로 바뀐다)
+    setActiveStorageOwnerScope(otherUser.id);
+    useSessionAs(otherUser);
+
+    await render(<PracticeFeedbackScreen />);
+    await waitFor(() => expect(hydratePracticeFeedbackState).toHaveBeenCalled());
+
+    expect(screen.queryByText(ATTEMPTS[2].answer)).toBeNull();
+    expect(screen.queryByText(ATTEMPTS[2].answerKo)).toBeNull();
+    expect(screen.queryByTestId("last-answer")).toBeNull();
+  });
+
+  it("같은 계정으로 다시 로그인하면 쓰던 답·해석을 그대로 보인다", async () => {
+    savePracticeFeedbackState(stateOf(2));
+    // 만료로 세션 사용자만 비었다가 같은 계정이 다시 로그인했다
+    setActiveStorageOwnerScope(signedInUser.id);
+
+    await render(<PracticeFeedbackScreen />);
+
+    expectShowsAttempt(2, { withMission: true });
+  });
+});

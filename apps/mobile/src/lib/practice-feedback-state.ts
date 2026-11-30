@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { clearPracticeAttemptHistory } from "./practice-attempt-history";
-import { getActiveStorageOwnerScope, resolveStoredOwnership } from "./storage-owner";
+import { activeStorageOwnerScopeNow, getActiveStorageOwnerScope, resolveStoredOwnership } from "./storage-owner";
 import type { DailyDifficulty, Feedback, Prompt } from "./types";
 
 export type PracticeFeedbackState = {
@@ -16,6 +16,18 @@ export type PracticeFeedbackState = {
 const PRACTICE_FEEDBACK_STATE_KEY = "writeloop_practice_feedback_state";
 
 let practiceFeedbackState: PracticeFeedbackState | null = null;
+// 메모리 상태를 저장한 때의 기기 저장소 주인 범위. 로그인이 끝나도 같은 계정으로 이어 쓰게 메모리 상태를 남기므로,
+// 다른 계정이 로그인하면 돌려주지 않는다(2026-11-30)
+let practiceFeedbackStateOwner: string | null = null;
+
+// 주인을 아직 모르면(세션이 정하기 전) 게스트 범위로 본다(getActiveStorageOwnerScope가 기억한 사용자가 없을 때와 같다)
+function ownerScopeNow() {
+  return activeStorageOwnerScopeNow() ?? "guest";
+}
+
+function memoryStateForActiveOwner() {
+  return practiceFeedbackStateOwner === ownerScopeNow() ? practiceFeedbackState : null;
+}
 
 type StoredPracticeFeedbackState = {
   ownerScope: string;
@@ -44,6 +56,7 @@ function matchesRequestedState(
 
 export function savePracticeFeedbackState(nextState: PracticeFeedbackState) {
   practiceFeedbackState = nextState;
+  practiceFeedbackStateOwner = ownerScopeNow();
   void (async () => {
     const ownerScope = await getActiveStorageOwnerScope();
     await SecureStore.setItemAsync(
@@ -60,17 +73,17 @@ export function getPracticeFeedbackState(
   difficulty?: DailyDifficulty,
   promptId?: string
 ) {
-  return matchesRequestedState(practiceFeedbackState, difficulty, promptId)
-    ? practiceFeedbackState
-    : null;
+  const state = memoryStateForActiveOwner();
+  return matchesRequestedState(state, difficulty, promptId) ? state : null;
 }
 
 export async function hydratePracticeFeedbackState(
   difficulty?: DailyDifficulty,
   promptId?: string
 ): Promise<PracticeFeedbackState | null> {
-  if (matchesRequestedState(practiceFeedbackState, difficulty, promptId)) {
-    return practiceFeedbackState;
+  const memoryState = memoryStateForActiveOwner();
+  if (matchesRequestedState(memoryState, difficulty, promptId)) {
+    return memoryState;
   }
 
   const ownerScope = await getActiveStorageOwnerScope();
@@ -95,6 +108,7 @@ export async function hydratePracticeFeedbackState(
     }
 
     practiceFeedbackState = resolvedState;
+    practiceFeedbackStateOwner = ownerScope;
     return matchesRequestedState(resolvedState, difficulty, promptId) ? resolvedState : null;
   } catch {
     practiceFeedbackState = null;

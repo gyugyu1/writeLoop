@@ -36,7 +36,7 @@ import { useWriteCoach } from "@/components/practice-write/use-write-coach";
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
-import { trimText } from "@/components/practice-feedback/feedback-helpers";
+import { COMPLETION_READY_BODY, trimText } from "@/components/practice-feedback/feedback-helpers";
 import {
   ApiError,
   completeFeedbackSession,
@@ -1136,7 +1136,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     }
     return (
       <BubbleSwap motion={arrivalMotion}>
-        <MissionBubble title={completionHeadline} hop={missionHop} />
+        <MissionBubble title={completionHeadline} body={isLoopReadyToFinish ? COMPLETION_READY_BODY : null} hop={missionHop} />
       </BubbleSwap>
     );
   }

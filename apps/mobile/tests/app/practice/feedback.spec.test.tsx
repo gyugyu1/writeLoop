@@ -132,8 +132,10 @@ const DEFAULT_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세�
 const SUBMIT_LABEL = "다시 제출";
 const FINISH_LABEL = "완료하기";
 const REFINE_LABEL = "더 다듬어 보기(선택)";
-const READY_WITH_PHRASES_HEADLINE = "좋아요! 원하면 표현 하나만 더해 보세요.";
-const READY_WITHOUT_PHRASES_HEADLINE = "좋아요! 지금 단계에서 마무리해도 충분해요.";
+// 마칠 준비 말풍선은 표현 더하기가 있든 없든 지금 할 일(완료)을 말한다(2026-12-01 화면 점검: 쓸 칸이 없는데 '더해 보세요'라고 했다)
+const READY_HEADLINE = "좋아요! 이제 완료해도 돼요.";
+const READY_BODY = "아래 완료하기를 누르면 이 질문을 마쳐요.";
+const OLD_READY_WITH_PHRASES_HEADLINE = "좋아요! 원하면 표현 하나만 더해 보세요.";
 const LOCAL_SAVED_BADGE = "이 기기에 저장됨";
 const COMPLETED_NOTICE = "이 질문은 완료했어요. 다음 답변에서 이 내용을 넣어 써 보세요.";
 const REWRITE_OVERLAY_NAME =
@@ -1791,16 +1793,21 @@ describe("[spec] 다시 쓰기 칸", () => {
 // "더 다듬어 보기(선택)" 하나로 접는다(2026-11-29 개편). 문구의 내부 용어 "루프"는 쓰지 않는다.
 
 describe("[spec] 마무리 단계", () => {
-  it("[spec] 마칠 준비가 되고 표현 더하기가 있으면 말풍선은 표현 하나 더하기를 권한다", async () => {
+  it("[spec] 마칠 준비가 되면 표현 더하기가 있어도 말풍선은 표현 더하기를 권하지 않고 지금 할 일(완료)을 말한다. 표현 더하기는 접힌 더 다듬어 보기 안에만 있다", async () => {
     await renderScreen(makeState(readyFeedback({ refinementExpressions })));
 
-    expect(within(screen.getByTestId("mission-bubble")).getByText(READY_WITH_PHRASES_HEADLINE)).toBeOnTheScreen();
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.getByText(READY_HEADLINE)).toBeOnTheScreen();
+    expect(bubble.getByText(READY_BODY)).toBeOnTheScreen();
+    expect(screen.queryByText(OLD_READY_WITH_PHRASES_HEADLINE)).toBeNull();
+    expect(bubble.queryByText(/더해 보세요|다듬어 보세요/)).toBeNull();
+    expect(screen.getByRole("button", { name: REFINE_LABEL })).toBeCollapsed();
   });
 
-  it("[spec] 마칠 준비가 되고 표현 더하기가 없으면 마무리해도 충분하다는 말풍선을 보인다", async () => {
+  it("[spec] 마칠 준비가 되고 표현 더하기가 없어도 같은 완료 말풍선을 보이고 서버 완료 문구는 쓰지 않는다", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { headline: "쓰지 않는 완료 문구" } })));
 
-    expect(screen.getByText(READY_WITHOUT_PHRASES_HEADLINE)).toBeOnTheScreen();
+    expect(screen.getByText(READY_HEADLINE)).toBeOnTheScreen();
     expect(screen.queryByText("쓰지 않는 완료 문구")).toBeNull();
   });
 
@@ -1821,7 +1828,7 @@ describe("[spec] 마무리 단계", () => {
       )
     );
 
-    for (const text of ["완료 문구예요", "루프 문구예요", "상태 문구예요", "완료 메시지예요", "요약이에요", READY_WITH_PHRASES_HEADLINE]) {
+    for (const text of ["완료 문구예요", "루프 문구예요", "상태 문구예요", "완료 메시지예요", "요약이에요", READY_HEADLINE]) {
       expect(screen.queryByText(text)).toBeNull();
     }
     expect(screen.queryByRole("button", { name: "여기서 마치기" })).toBeNull();
@@ -1857,7 +1864,7 @@ describe("[spec] 마무리 단계", () => {
 
     expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
     expect(screen.queryByText(/루프/)).toBeNull();
-    expect(screen.getByText(READY_WITHOUT_PHRASES_HEADLINE)).toBeOnTheScreen();
+    expect(screen.getByText(READY_HEADLINE)).toBeOnTheScreen();
   });
 
   it("[spec] 이미 완료한 질문이면 완료 버튼 문구는 완료 화면으로 돌아가기다", async () => {

@@ -137,9 +137,7 @@ export function derivePracticeFeedbackView({
   const shouldShowFinishButton = Boolean(finishButtonLabel);
   const shouldShowCompletionFooter = shouldShowFinishButton;
   const completionHeadline = isLoopReadyToFinish
-    ? completionRefinementPhrases.length > 0
-      ? COMPLETION_READY_HEADLINE
-      : "좋아요! 지금 단계에서 마무리해도 충분해요."
+    ? COMPLETION_READY_HEADLINE
     : pickFirstNonEmpty(
         completion?.headline,
         loopExperience?.headline,

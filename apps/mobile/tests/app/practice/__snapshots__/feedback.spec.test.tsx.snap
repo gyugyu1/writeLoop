@@ -1730,9 +1730,21 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                     }
                   }
                 >
-                  좋아요! 원하면 표현 하나만 더해 보세요.
+                  좋아요! 이제 완료해도 돼요.
                 </Text>
               </View>
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 15,
+                    "lineHeight": 22,
+                  }
+                }
+              >
+                아래 완료하기를 누르면 이 질문을 마쳐요.
+              </Text>
             </View>
             <View
               style={

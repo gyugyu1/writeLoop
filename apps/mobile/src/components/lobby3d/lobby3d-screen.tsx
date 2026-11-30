@@ -33,6 +33,7 @@ import {
   roomPlaceIds,
   setClosetSignedIn,
   markInfo,
+  NPC_FAREWELL_MS,
   VIEW_WIDTH_DEFAULT,
   VIEW_WIDTH_MAX,
   VIEW_WIDTH_MIN,
@@ -703,6 +704,8 @@ export default function Lobby3dScreen({
   // 전환 전에 서 있던 구역·자리·방향(마을·가구점을 못 읽어 되돌아갈 때 쓴다)
   const travelFrom = useRef<{ area: LobbyArea; x: number; z: number; heading: number } | null>(null);
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 가게 출입문 '나가기'에서 NPC가 손을 흔드는 동안 기다렸다 나가기 시작하는 타이머
+  const farewellTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopLoadingText = () => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current);
     loadingTimer.current = null;
@@ -734,6 +737,7 @@ export default function Lobby3dScreen({
   useEffect(
     () => () => {
       if (loadingTimer.current) clearTimeout(loadingTimer.current);
+      if (farewellTimer.current) clearTimeout(farewellTimer.current);
     },
     []
   );
@@ -1174,9 +1178,11 @@ export default function Lobby3dScreen({
    * 어두운 채 "마을로 나가는 중…"을 보이고 다 뜨면 밝아진다. 가구점은 들어올 때마다 실내를 새로 붙이므로, 다 뜰 때까지 어두운 채
    * 기다린다(조금 넘게 걸리면 "가구점에 들어가는 중…"). 동작 줄이기면 어두워지기·밝아지기 없이 바로 바꾼다.
    * after는 밝아진 뒤 한다(마을·가구점에서 '바로 놓기': 방으로 와서 꾸미기를 연다).
+   * 마을에서 가구점·옷집 1층으로 들어오면 밝아지기 시작할 때 그 가게 NPC가 손을 흔든다(옷집 층 사이는 하지 않는다).
    */
   const travel = (next: LobbyArea, after?: () => void) => {
     if (travelingRef.current || editorRef.current || next === areaRef.current) return;
+    const greetOnArrive = (next === "shop" || next === "clothing1") && !clothingFloorOf(areaRef.current);
     travelingRef.current = true;
     setTraveling(true);
     sim.pointerCancel();
@@ -1191,6 +1197,8 @@ export default function Lobby3dScreen({
     };
     const reveal = () => {
       if (sfx.end) playSfx(sfx.end);
+      // 가게에 들어왔으면(못 읽어 되돌아간 때는 빼고) NPC가 인사한다
+      if (greetOnArrive && areaRef.current === next) sim.cueNpcGreet();
       if (sim.reduceMotion) {
         travelFade.setValue(0);
         finish();
@@ -1229,6 +1237,28 @@ export default function Lobby3dScreen({
   };
   const travelRef = useRef(travel);
   travelRef.current = travel;
+  /**
+   * 가게(가구점, 옷집 1층) 출입문 '나가기': 그 가게 NPC가 손을 흔들기 시작하고 NPC_FAREWELL_MS 뒤 마을로 어두워지기 시작한다.
+   * 기다리는 동안도 전환 중으로 보아 다시 누르거나 다른 전환·꾸미기가 끼지 않는다. "동작 줄이기"면 기다리지 않고 바로 나간다.
+   */
+  const leaveShop = () => {
+    if (travelingRef.current || editorRef.current || farewellTimer.current) return;
+    if (!sim.cueNpcGreet()) {
+      travel("village");
+      return;
+    }
+    travelingRef.current = true;
+    setTraveling(true);
+    sim.pointerCancel();
+    const from = areaRef.current;
+    farewellTimer.current = setTimeout(() => {
+      farewellTimer.current = null;
+      travelingRef.current = false;
+      if (areaRef.current === from) travelRef.current("village");
+      // 나가기를 시작하지 못했으면(이미 다른 곳) 막아 둔 것을 푼다
+      if (!travelingRef.current) setTraveling(false);
+    }, NPC_FAREWELL_MS);
+  };
   const onVillageReady = useCallback(() => {
     villageReadyRef.current = true;
     const waiting = waitingVillage.current;
@@ -1716,7 +1746,7 @@ export default function Lobby3dScreen({
       return;
     }
     if (id === "shopExit") {
-      travel("village");
+      leaveShop();
       return;
     }
     // 마을 옷집의 '들어가기'는 1층으로, 1층 출입문의 '나가기'는 마을 옷집 문 앞으로, 계단은 다른 층으로
@@ -1725,7 +1755,7 @@ export default function Lobby3dScreen({
       return;
     }
     if (id === "clothingExit") {
-      travel("village");
+      leaveShop();
       return;
     }
     if (id === "clothingUp") {
@@ -1761,6 +1791,8 @@ export default function Lobby3dScreen({
         return;
       }
       sim.greetShopkeeper(Date.now());
+      // 버들도 손을 흔들어 답한다(동작 줄이기면 하지 않는다)
+      sim.cueNpcGreet();
       syncView();
       return;
     }

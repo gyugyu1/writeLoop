@@ -5,6 +5,7 @@ import { OUTLINE_THICKNESS, characterOutlineMaterial, type CharacterOutlineUnifo
 
 // 가게 NPC(가구점 버들, 옷집 여울): 뼈대째 복제한 모델에 라룹이와 같은 카툰 명암·외곽선을 입히고, 모델에 든 Idle을 되풀이한다.
 // 시선: Idle 위에 매 프레임 머리 뼈를 플레이어(라룹이) 쪽으로 돌린다(좌우·위아래 제한, 감쇠. 뒤쪽이거나 멀면 정면으로 천천히 돌아온다).
+// 한 번 하는 동작: 인사(Greet, 부르는 쪽이 정한 때)와 딴짓(Fidget, 모델에 있으면 Idle 중 무작위 간격). Idle에서 섞어 들어가고 끝나면 Idle로 섞어 돌아간다.
 
 const DEG = Math.PI / 180;
 
@@ -25,6 +26,22 @@ export const NPC_GAZE = {
   /** 바라볼 플레이어 높이(발에서 m). 라룹이 키 2.27의 머리 가운데쯤. */
   targetHeight: 1.75
 } as const;
+
+/** 한 번 하는 동작(인사·딴짓)의 섞기 시간(초)과 딴짓 간격(초). */
+export const NPC_MOTION = {
+  /** 인사: Idle에서 섞어 들어가는 시간과, 끝에 Idle로 섞어 돌아가는 시간. */
+  greetIn: 0.25,
+  greetOut: 0.3,
+  /** 딴짓: 섞어 들어가고 돌아가는 시간. */
+  fidgetIn: 0.3,
+  fidgetOut: 0.3,
+  /** 딴짓 간격: Idle로 서 있는 시간이 이 사이의 무작위 값만큼 지나면 한 번 한다. */
+  fidgetMinGap: 8,
+  fidgetMaxGap: 15
+} as const;
+
+/** 지금 하는 동작: 서 있기(Idle), 인사, 딴짓. */
+export type NpcMotion = "idle" | "greet" | "fidget";
 
 /** 시선 목표(라디안). yaw는 몸 왼쪽(+X)이 양수, pitch는 위가 양수. */
 export interface GazeAngles {
@@ -63,6 +80,12 @@ export interface BuiltNpc {
   mixer: THREE.AnimationMixer;
   /** 지금 머리 시선(라디안, 몸 기준). */
   gaze: { yaw: number; pitch: number };
+  /** 동작 줄이기: 켜면 딴짓을 시작하지 않고 인사를 받지 않는다(하던 동작은 끝까지 하고 Idle로 돌아간다). */
+  reduceMotion: boolean;
+  /** 지금 하는 동작. */
+  motion(): NpcMotion;
+  /** 인사(Greet)를 한 번 한다. 딴짓 중이면 인사가 이긴다(딴짓을 섞어 내린다). 이미 인사 중이거나, 클립이 없거나, 동작 줄이기면 하지 않고 false. */
+  greet(): boolean;
   /** 동작을 delta초만큼 진행하고, 바라볼 곳(세계 좌표, 없으면 null: 정면으로 돌아온다)으로 머리를 돌린다. */
   update(delta: number, lookAt: THREE.Vector3 | null): void;
   /** 외곽선 굵기(배율). */
@@ -75,7 +98,11 @@ export interface BuiltNpc {
  * NPC를 짓는다: 뼈대째 복제, 카툰 명암(kit), 모델에 구운 외곽선 속성으로 만든 껍질(본체의 표정 값을 함께 쓴다), Idle 되풀이.
  * 장면에 붙기 전에 Idle 첫 프레임을 적용해 T포즈가 한 프레임도 보이지 않게 한다. 뼈대로 휘는 메시는 누르기 판정에서 뺀다.
  */
-export function buildNpc(gltf: GLTF, kit: ToonKit, options: { name: string; scale: number; heading: number }): BuiltNpc {
+export function buildNpc(
+  gltf: GLTF,
+  kit: ToonKit,
+  options: { name: string; scale: number; heading: number; random?: () => number }
+): BuiltNpc {
   const owned: THREE.Material[] = [];
   const group = new THREE.Group();
   group.name = options.name;
@@ -122,9 +149,102 @@ export function buildNpc(gltf: GLTF, kit: ToonKit, options: { name: string; scal
   }
   kit.toonMaterials.push(...toonMaterials);
   const mixer = new THREE.AnimationMixer(model);
-  const idleClip = gltf.animations.find((clip) => clip.name === "Idle");
-  if (idleClip) mixer.clipAction(idleClip).play();
+  const clipNamed = (name: string) => gltf.animations.find((clip) => clip.name === name) ?? null;
+  const idleClip = clipNamed("Idle");
+  const idle = idleClip ? mixer.clipAction(idleClip) : null;
+  idle?.play();
   mixer.update(0);
+
+  // 한 번 하는 동작(인사·딴짓). 무게는 프레임마다 직접 정한다: 지금 동작 w, 인사로 끊겨 섞어 내리는 딴짓 p, Idle은 나머지(1 - w - p).
+  // 믹서의 섞기(crossFade)를 쓰지 않는 까닭: 다 내려간 Idle이 꺼져 다시 켜야 하고, 그때 Idle이 처음부터 다시 돌아 튄다
+  interface OneShot {
+    clip: THREE.AnimationClip;
+    /** 처음 할 때 믹서에 붙인다(하지 않은 동작은 믹서에 없다). */
+    action: THREE.AnimationAction | null;
+    duration: number;
+    fadeIn: number;
+    fadeOut: number;
+  }
+  const oneShot = (name: string, fadeIn: number, fadeOut: number): OneShot | null => {
+    const clip = clipNamed(name);
+    if (!clip) return null;
+    const duration = Math.max(clip.duration, 1e-3);
+    // 짧은 클립이어도 들어가기·돌아가기가 겹치지 않게
+    return { clip, action: null, duration, fadeIn: Math.min(fadeIn, duration / 2), fadeOut: Math.min(fadeOut, duration / 2) };
+  };
+  const greetShot = oneShot("Greet", NPC_MOTION.greetIn, NPC_MOTION.greetOut);
+  const fidgetShot = oneShot("Fidget", NPC_MOTION.fidgetIn, NPC_MOTION.fidgetOut);
+  const random = options.random ?? Math.random;
+  const nextGap = () => NPC_MOTION.fidgetMinGap + (NPC_MOTION.fidgetMaxGap - NPC_MOTION.fidgetMinGap) * random();
+  let state: NpcMotion = "idle";
+  let current: OneShot | null = null;
+  // 지금 동작을 시작하고 지난 시간(초)
+  let t = 0;
+  // 인사로 끊긴 딴짓과 끊길 때의 무게(인사가 들어가는 동안 0으로 내린다)
+  let prev: OneShot | null = null;
+  let prevWeight = 0;
+  // 다음 딴짓까지 남은 Idle 시간(딴짓 클립이 없으면 쓰지 않는다)
+  let fidgetAfter = fidgetShot ? nextGap() : Infinity;
+
+  const weightOf = (shot: OneShot, time: number) =>
+    THREE.MathUtils.clamp(Math.min(time / shot.fadeIn, (shot.duration - time) / shot.fadeOut), 0, 1);
+  const stopPrev = () => {
+    prev?.action?.stop();
+    prev = null;
+    prevWeight = 0;
+  };
+  const start = (next: NpcMotion, shot: OneShot) => {
+    stopPrev();
+    if (current) {
+      prev = current;
+      prevWeight = weightOf(current, t);
+    }
+    state = next;
+    current = shot;
+    t = 0;
+    if (!shot.action) {
+      shot.action = mixer.clipAction(shot.clip);
+      shot.action.setLoop(THREE.LoopOnce, 1);
+      shot.action.clampWhenFinished = true;
+    }
+    shot.action.reset();
+    shot.action.setEffectiveWeight(0);
+    shot.action.play();
+  };
+  const setWeights = () => {
+    if (!current) {
+      idle?.setEffectiveWeight(1);
+      return;
+    }
+    const w = weightOf(current, t);
+    current.action?.setEffectiveWeight(w);
+    let p = 0;
+    if (prev) {
+      p = prevWeight * Math.max(0, 1 - t / current.fadeIn);
+      if (p > 0) prev.action?.setEffectiveWeight(p);
+      else stopPrev();
+    }
+    idle?.setEffectiveWeight(Math.max(0, 1 - w - p));
+  };
+  /** 한 번 동작의 시간을 delta만큼 진행하고 딴짓 때를 본 뒤, 이번 프레임의 무게를 정한다(믹서 갱신 전에 부른다). */
+  const advance = (delta: number) => {
+    const dt = Math.max(0, delta);
+    if (current) {
+      t += dt;
+      if (t >= current.duration) {
+        current.action?.stop();
+        stopPrev();
+        current = null;
+        state = "idle";
+        t = 0;
+        fidgetAfter = fidgetShot ? nextGap() : Infinity;
+      }
+    } else if (fidgetShot && !npc.reduceMotion) {
+      fidgetAfter -= dt;
+      if (fidgetAfter <= 0) start("fidget", fidgetShot);
+    }
+    setWeights();
+  };
 
   // 시선: 머리 뼈의 동작 자세(base)를 기억해 두고, 프레임마다 그 위에 돌림을 얹는다.
   // 믹서가 머리를 갱신하지 않는 클립이어도 돌림이 쌓이지 않게, 믹서 갱신 전에 base로 되돌린다
@@ -174,12 +294,22 @@ export function buildNpc(gltf: GLTF, kit: ToonKit, options: { name: string; scal
     bone.quaternion.premultiply(parentQ).premultiply(turn).premultiply(parentQ.invert());
   };
 
-  return {
+  const npc: BuiltNpc = {
     group,
     model,
     mixer,
     gaze,
+    reduceMotion: false,
+    motion: () => state,
+    greet() {
+      if (!greetShot || npc.reduceMotion || state === "greet") return false;
+      start("greet", greetShot);
+      setWeights();
+      return true;
+    },
     update(delta, lookAt) {
+      advance(delta);
+      // 머리는 동작(Idle·인사·딴짓을 섞은 자세) 위에 시선을 얹는다. 믹서 갱신 전에 동작 자세(base)로 되돌려 돌림이 쌓이지 않게 한다
       const bone = head as THREE.Bone | null;
       if (bone) bone.quaternion.copy(base);
       mixer.update(delta);
@@ -200,6 +330,26 @@ export function buildNpc(gltf: GLTF, kit: ToonKit, options: { name: string; scal
       for (const m of owned) m.dispose();
     }
   };
+  return npc;
+}
+
+/** 화면이 가게 NPC에 보내는 신호(LobbySim이 맞춘다): 인사 요청 수(늘면 한 번 인사)와 동작 줄이기. */
+export interface NpcCue {
+  readonly npcGreets: number;
+  readonly reduceMotion: boolean;
+}
+
+/**
+ * NPC가 신호를 따른다(가게 그리기가 프레임마다 갱신 전에 부른다): 동작 줄이기를 옮기고, 인사 요청 수가 지난번 본 수(seen)와 다르면 인사한다.
+ * 이번에 본 수를 돌려준다. 신호가 없으면 seen 그대로.
+ */
+export function followNpcCue(npc: BuiltNpc | null | undefined, cue: NpcCue | null | undefined, seen: number): number {
+  if (!cue) return seen;
+  if (npc) {
+    npc.reduceMotion = cue.reduceMotion;
+    if (cue.npcGreets !== seen) npc.greet();
+  }
+  return cue.npcGreets;
 }
 
 /** 플레이어 묶음의 발 자리에 바라볼 높이를 더한 세계 좌표를 out에 채운다(없으면 null). */

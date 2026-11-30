@@ -1,5 +1,5 @@
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
-import { Component, Suspense, useEffect, useMemo, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { PlaceId } from "@/lib/lobby3d/engine";
@@ -7,7 +7,7 @@ import { CLOTHING_FITTING_ROOMS, CLOTHING_FLOOR_ROOTS, CLOTHING_HIDDEN_NODES, CL
 import { CLOTHING_STOCK_ROOT, clothingDisplayed, clothingProduct, clothingProductsOnFloor, subscribeClothingDisplay } from "@/lib/lobby3d/clothing-stock";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
-import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
+import { buildNpc, followNpcCue, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 import { INDOOR_OUTSIDE_COLOR, convertMaterials, type ShopPickData } from "./lobby3d-shop";
 
 // 마을 옷집 실내(구역 clothing1·clothing2): 지금 층의 실내 모델 하나만 장면에 둔다(층을 옮기면 빠지고 다른 층이 붙는다).
@@ -288,9 +288,11 @@ export interface ClothingFloorModelProps {
   outline?: number;
   /** 여울이 바라볼 플레이어(라룹이). 없으면 정면을 본다. */
   lookAt?: MutableRefObject<CharacterHandle | null>;
+  /** 여울 인사 신호(마을에서 들어올 때·나갈 때)와 동작 줄이기. */
+  npcCue?: NpcCue;
 }
 
-export function ClothingFloorModel({ floor, daylight, pickTargets, selected, builtRef, curtainClosed = false, fittingCut = false, kit, outline = 1, lookAt }: ClothingFloorModelProps) {
+export function ClothingFloorModel({ floor, daylight, pickTargets, selected, builtRef, curtainClosed = false, fittingCut = false, kit, outline = 1, lookAt, npcCue }: ClothingFloorModelProps) {
   const gltf = useLoader(GLTFLoader, CLOTHING_FLOOR_ASSETS[floor] as unknown as string) as GLTF;
   // 여울 모델은 층과 함께 읽는다(2층은 1층을 거쳐 오므로 이미 읽어 둔 것이다). 2층에서는 세우지 않는다
   const staffGltf = useLoader(GLTFLoader, CLOTHING_STAFF_ASSET as unknown as string) as GLTF | null;
@@ -338,7 +340,10 @@ export function ClothingFloorModel({ floor, daylight, pickTargets, selected, bui
     };
   }, [scene, outside]);
   const lookPoint = useMemo(() => new THREE.Vector3(), []);
+  // 붙을 때의 인사 요청 수(그 뒤에 늘면 인사한다. 층을 옮겨 새로 붙으면 그때 수부터 본다)
+  const seenGreets = useRef(npcCue?.npcGreets ?? 0);
   useFrame((_, delta) => {
+    seenGreets.current = followNpcCue(built.staff, npcCue, seenGreets.current);
     built.updateStaff(delta, playerLookPoint(lookAt?.current?.group, lookPoint));
     const a = daylight.ambience;
     lights.ambient.color.setHex(a.ambientColor);

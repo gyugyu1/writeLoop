@@ -972,7 +972,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     latest: latestAnswerView,
     records: attemptRecords,
     isSignedIn: Boolean(currentUser),
-    isFocused
+    isFocused,
+    initialAnswer: feedbackState?.initialAnswer
   });
   const canPressAttempt = (attempt: number) => attemptRecords.some((record) => record.attemptNo === attempt);
   const handlePressAttempt = (attempt: number) => {

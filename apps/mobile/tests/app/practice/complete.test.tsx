@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import PracticeCompleteScreen from "@/app/practice/complete";
 import { deleteWritingDraft } from "@/lib/api";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { clearIncompleteLoop } from "@/lib/incomplete-loop";
 import {
   clearPracticeFeedbackState,
@@ -277,6 +278,24 @@ describe("나가는 길", () => {
     expect(deleteWritingDraft).toHaveBeenCalledWith(prompt.id, "REWRITE");
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith(prompt.id, "ANSWER");
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith(prompt.id, "REWRITE");
+  });
+
+  // 2026-11-30: 서버 초안 삭제를 기다리는 사이 A 로그아웃 → B 로그인이 끝나면, 늦게 이어지는 기기 초안
+  // 삭제가 B의 같은 질문 초안을 지우지 않게 그 뒤 정리를 하지 않는다
+  it("서버 초안 삭제를 기다리는 사이 계정이 바뀌면 기기 초안을 지우지 않는다", async () => {
+    let releaseServerDelete!: () => void;
+    const serverDelete = new Promise<void>((resolve) => {
+      releaseServerDelete = resolve;
+    });
+    jest.mocked(deleteWritingDraft).mockImplementation(() => serverDelete as never);
+
+    await renderWith(state());
+    expect(deleteWritingDraft).toHaveBeenCalled();
+    advanceAuthGeneration();
+    releaseServerDelete();
+    await flush();
+
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
   });
 
   // 2026-11-30: 모바일은 로그인해야 쓸 수 있어 손님이면 완료 화면을 그리지 않고 로그인 화면으로 보낸다

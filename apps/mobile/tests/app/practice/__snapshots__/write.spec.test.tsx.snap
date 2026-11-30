@@ -6192,55 +6192,6 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             >
               완벽하지 않아도 일단 쓰는 것!
             </Text>
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderRadius": 18,
-                  "gap": 2,
-                  "marginTop": 4,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 8,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                첫 문장 예시
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 16,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                I think ... because ...
-              </Text>
-            </View>
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              표현이 막히면 AI 코치에게 물어봐요.
-            </Text>
           </View>
         </View>
         <View
@@ -7078,43 +7029,6 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             >
               완벽하지 않아도 일단 쓰는 것!
             </Text>
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderRadius": 18,
-                  "gap": 2,
-                  "marginTop": 4,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 8,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                첫 문장 예시
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 16,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                I think ... because ...
-              </Text>
-            </View>
           </View>
         </View>
         <View

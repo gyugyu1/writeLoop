@@ -723,7 +723,7 @@ describe("[spec] 질문 불러오기", () => {
     expect(answerInput()).toBeEnabled();
     expect(screen.getByText("0단어")).toBeOnTheScreen();
     expect(screen.getByText(SUBMIT_INITIAL)).toBeOnTheScreen();
-    expect(screen.getByText(COACH_BUBBLE)).toBeOnTheScreen();
+    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByRole("button", { name: "작문 취소" })).toBeOnTheScreen();
     expect(screen.getByText("해석 보기")).toBeOnTheScreen();
     expect(screen.getAllByText(GUIDE_OPEN)).toHaveLength(1);
@@ -1194,12 +1194,12 @@ describe("[spec] 질문 요약 카드", () => {
 // ---------- 답 쓰기 카드 ----------
 
 describe("[spec] 답 쓰기 카드", () => {
-  it("[spec] 답을 쓰면 단어 수가 바뀌고, 답이 비어 있을 때만 AI 코치 말풍선이 보인다", async () => {
+  it("[spec] 답을 쓰면 단어 수가 바뀌고, AI 코치 안내 문장 없이 답 칸 안의 AI 코치 버튼만 둔다", async () => {
     await renderLoaded();
 
     await typeAnswer("   ");
     expect(screen.getByText("0단어")).toBeOnTheScreen();
-    expect(screen.getByText(COACH_BUBBLE)).toBeOnTheScreen();
+    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
 
     await typeAnswer("  I  wake up\n early  ");
     expect(screen.getByText("4단어")).toBeOnTheScreen();
@@ -2555,15 +2555,15 @@ describe("[spec] AI 코치 창", () => {
 // 작성과 피드백·다시 쓰기·마무리를 화면을 옮기지 않고 한 화면에서 한다(2026-11-29 개편).
 
 describe("[spec] 도장 카드 화면 흐름", () => {
-  it("[spec] 첫 작성의 라룹이 말풍선은 난이도 팁과 첫 문장 예시(스타터 힌트)를 건네고, 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
+  it("[spec] 첫 작성의 라룹이 말풍선은 질문과 답 칸이 한 화면에 들어오게 난이도 팁 제목만 건네고(설명·첫 문장 예시는 힌트 창), 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
 
     const bubble = within(screen.getByTestId("mission-bubble"));
     expect(bubble.getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
-    expect(bubble.getByText("첫 문장 예시")).toBeOnTheScreen();
-    expect(bubble.getByText("Every morning, I ...")).toBeOnTheScreen();
-    expect(bubble.getByText(COACH_BUBBLE)).toBeOnTheScreen();
+    expect(bubble.queryByText("첫 문장 예시")).toBeNull();
+    expect(bubble.queryByText("Every morning, I ...")).toBeNull();
+    expect(bubble.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByText("써 볼 만한 표현")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "get ready 넣기" }));

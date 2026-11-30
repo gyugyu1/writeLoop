@@ -119,7 +119,6 @@ type Phase = "loading" | "empty" | "answer" | "rewrite" | "ready" | "completed";
 
 const GUEST_LIMIT_MESSAGE =
   "게스트는 질문 1개와 다시쓰기 1회까지만 체험할 수 있어요. 이어서 학습하려면 로그인해 주세요.";
-const COACH_HINT_NOTE = "표현이 막히면 AI 코치에게 물어봐요.";
 const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
 
@@ -987,14 +986,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       return <LoadingBubble stages={loadingStages} />;
     }
     if (phase === "answer") {
-      return (
-        <MissionBubble
-          title={answerGuide.title}
-          body={answerGuide.description}
-          frame={{ label: "첫 문장 예시", text: answerGuide.starter }}
-          note={!answer.trim() ? COACH_HINT_NOTE : null}
-        />
-      );
+      // 첫 작성은 질문과 답 칸이 한 화면에 들어오게 말풍선에 난이도 팁 제목만 둔다.
+      // 설명과 첫 문장 예시는 아래 '힌트' 창에, AI 코치는 답 칸 안의 버튼에 있다.
+      return <MissionBubble title={answerGuide.title} />;
     }
     if (phase === "rewrite") {
       return (

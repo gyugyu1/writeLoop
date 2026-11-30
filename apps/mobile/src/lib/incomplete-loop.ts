@@ -64,16 +64,29 @@ async function captureOwnerScope() {
   return activeStorageOwnerScopeNow() ?? (await getActiveStorageOwnerScope());
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** 이어 쓰기 상태로 쓸 수 있는 모양인지(질문 id가 있는 객체). 모양이 틀리면 손상 값으로 보고 지운다 */
+function isIncompleteLoopState(value: unknown): value is IncompleteLoopState {
+  return isObject(value) && typeof value.promptId === "string";
+}
+
 function parseStoredState(rawValue: string): { ownerScope: string | null; state: IncompleteLoopState } | "invalid" {
   try {
-    const parsedValue = JSON.parse(rawValue) as StoredIncompleteLoopState | IncompleteLoopState;
+    const parsedValue: unknown = JSON.parse(rawValue);
+    if (!isObject(parsedValue)) {
+      return "invalid";
+    }
     const isScoped = "state" in parsedValue && typeof parsedValue.ownerScope === "string";
-    return isScoped
-      ? {
-          ownerScope: (parsedValue as StoredIncompleteLoopState).ownerScope,
-          state: (parsedValue as StoredIncompleteLoopState).state
-        }
-      : { ownerScope: null, state: parsedValue as IncompleteLoopState };
+    const state = isScoped ? parsedValue.state : parsedValue;
+    if (!isIncompleteLoopState(state)) {
+      return "invalid";
+    }
+    // 정규화에서 예외가 나는 값도 손상 값으로 본다
+    normalizeIncompleteLoopState(state);
+    return { ownerScope: isScoped ? (parsedValue.ownerScope as string) : null, state };
   } catch {
     return "invalid";
   }

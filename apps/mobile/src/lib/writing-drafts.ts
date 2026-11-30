@@ -61,14 +61,27 @@ async function captureDraftStorageOwner(): Promise<DraftStorageOwner | null> {
   return isCurrent() ? { ownerScope, isCurrent } : null;
 }
 
-/** 저장된 값을 읽는다. 주인을 적은 형식이면 그 주인, 예전 형식이면 null. 읽을 수 없으면 "invalid" */
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * 저장된 값을 읽는다. 주인을 적은 형식이면 그 주인, 예전 형식이면 null. 읽을 수 없거나 초안 모양(질문 id·초안 종류가 있는
+ * 객체)이 아니면 "invalid"(손상 값으로 지운다)
+ */
 function parseStoredDraft(raw: string): { ownerScope: string | null; draft: WritingDraft } | "invalid" {
   try {
-    const parsedValue = JSON.parse(raw) as StoredWritingDraft | WritingDraft;
+    const parsedValue: unknown = JSON.parse(raw);
+    if (!isObject(parsedValue)) {
+      return "invalid";
+    }
     const isScoped = "draft" in parsedValue && typeof parsedValue.ownerScope === "string";
-    return isScoped
-      ? { ownerScope: (parsedValue as StoredWritingDraft).ownerScope, draft: (parsedValue as StoredWritingDraft).draft }
-      : { ownerScope: null, draft: parsedValue as WritingDraft };
+    const draft = isScoped ? parsedValue.draft : parsedValue;
+    if (!isObject(draft) || typeof draft.promptId !== "string" || typeof draft.draftType !== "string") {
+      return "invalid";
+    }
+    normalizeWritingDraft(draft as unknown as WritingDraft);
+    return { ownerScope: isScoped ? (parsedValue.ownerScope as string) : null, draft: draft as unknown as WritingDraft };
   } catch {
     return "invalid";
   }

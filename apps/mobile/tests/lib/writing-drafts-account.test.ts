@@ -214,3 +214,17 @@ describe("예전 키 초안 옮기기 실패", () => {
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
   });
 });
+
+// 2026-11-30 다시 검토 지적(이어 쓰기와 같은 모양): JSON은 맞지만 draft가 없는 값은 손상 값으로 보고 지운다
+describe("모양이 틀린 초안 값", () => {
+  it.each([
+    ["draft가 null", JSON.stringify({ ownerScope: "user:1", draft: null })],
+    ["null", "null"]
+  ])("%s이면 조회 결과는 null이고 키를 지운다", async (_name, rawValue) => {
+    const ownKey = `writeloop_mobile_draft.${encodeKeyPart("user:1")}.${encodeKeyPart("prompt-1")}.ANSWER`;
+    store.set(ownKey, rawValue);
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    expect(store.has(ownKey)).toBe(false);
+  });
+});

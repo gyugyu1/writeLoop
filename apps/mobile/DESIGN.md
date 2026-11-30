@@ -262,7 +262,7 @@ components:
 
 ## Shapes
 
-모서리는 둥글고 선은 두툼하다. 버튼과 위 알약 줄은 완전한 알약(`rounded.pill`), 판은 20, 말풍선·입력 칸·가라앉은 면은 18, 칩도 18이다. 선은 2px 진갈색이 기본이고, 지금 자리(쓰기 칸, 점선 도장)만 2.5px 주황이다. 입력 칸은 1px 갈색 선이다.
+모서리는 둥글고 선은 두툼하다. 버튼과 위 알약 줄은 완전한 알약(`rounded.pill`), 판은 20, 말풍선·입력 칸·가라앉은 면은 18, 칩도 18이다. 높이 48 안팎의 한 줄 입력 칸(일기 제목·날짜)은 18이면 알약처럼 보여 10(`radius.fieldLine`, `inputLineFrame`)으로 줄인다. 선은 2px 진갈색이 기본이고, 지금 자리(쓰기 칸, 점선 도장)만 2.5px 주황이다. 입력 칸은 1px 갈색 선이다.
 
 도장은 지름 40의 원이다. 라룹이 얼굴은 52 원에 2px 선, 말풍선은 얼굴 쪽 왼편에 45도로 돌린 꼬리가 달린다.
 
@@ -292,7 +292,8 @@ components:
 - **Mascot bubble:** 라룹이 얼굴(52 원) + 흰 말풍선(2px 선, 모서리 18, 왼쪽 꼬리). 지금 할 미션이나 안내를 건넨다. 미션 제목은 이 안에.
 
 ### Inputs / Fields
-- **Style:** `inputFrame`(흰 바탕, 1px `stamp-empty` 선, 모서리 18). 글자는 `body`.
+- **Style:** `inputFrame`(흰 바탕, 1px `stamp-empty` 선, 모서리 18). 글자는 `body`. 한 줄 입력 칸은 `inputLineFrame`(모서리 10).
+- **Date field:** 날짜는 'yyyy-mm-dd' 글자 칸으로 고치게 하지 않는다. '12월 1일 (화)' 글자를 보이는 한 줄 칸을 누르면 한 달 달력 창에서 고르고, 오늘 뒤는 막는다(`diary-entry/diary-date-field.tsx`).
 - **Active writing field:** 지금 할 미션의 쓰기 칸만 2.5px 주황 선, 흰 바탕, 최소 높이 132. 잠기면 선이 `stamp-empty`로 바뀐다.
 - **Placeholder:** `ink-mute`, 앱 글꼴(`AppTextInput`).
 - **Error:** 칸 아래 `removed` 14 글자.

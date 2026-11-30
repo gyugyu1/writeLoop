@@ -49,6 +49,8 @@ export const radius = {
   pill: 999,
   panel: 20,
   field: 18,
+  /** 한 줄 입력 칸(높이 48 안팎). 18이면 높이의 반에 가까워 알약처럼 보여 줄였다(2026-12-01 화면 점검) */
+  fieldLine: 10,
   chip: 18
 } as const;
 
@@ -70,6 +72,12 @@ export const inputFrame = {
   borderWidth: 1,
   borderColor: colors.stampEmpty,
   backgroundColor: colors.paper
+} as const;
+
+/** 한 줄 입력 칸(제목, 날짜처럼 높이 48 안팎)의 테두리. inputFrame과 같고 모서리만 radius.fieldLine이라 알약으로 보이지 않는다 */
+export const inputLineFrame = {
+  ...inputFrame,
+  borderRadius: radius.fieldLine
 } as const;
 
 /** 터치 영역 최소 크기. Android 48dp를 지키면 iOS 44pt도 넘는다 */

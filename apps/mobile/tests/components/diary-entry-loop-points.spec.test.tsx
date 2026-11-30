@@ -173,9 +173,9 @@ function textInputs() {
   return screen.root!.queryAll((instance) => instance.type === "TextInput");
 }
 
-// 편집 화면의 입력 칸 순서: 날짜, 제목, 본문.
+// 편집 화면의 입력 칸 순서: 제목, 본문. 날짜는 달력으로 고르는 버튼이라 입력 칸이 아니다(2026-12-01).
 function bodyInput() {
-  return textInputs()[2];
+  return textInputs()[1];
 }
 
 async function pressText(text: string) {

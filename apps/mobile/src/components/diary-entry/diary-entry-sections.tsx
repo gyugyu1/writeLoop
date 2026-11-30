@@ -15,7 +15,8 @@ import { Fold, LoadingBubble } from "@/components/stamp-card/stamp-card-parts";
 import { buildLoginHref } from "@/lib/login-redirect";
 import type { DiaryFeedback } from "@/lib/types";
 import { colors } from "@/theme/loop-card";
-import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline } from "./diary-entry-helpers";
+import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
+import DiaryDateField from "./diary-date-field";
 import { DiaryFeedbackPanel, ScorePill, getDiaryFeedbackSummary, getDiaryMissionText } from "./diary-feedback-panel";
 import type { DiaryEntryScreenValues } from "./diary-entry-screen-values";
 import { styles } from "./diary-entry-styles";
@@ -350,14 +351,7 @@ export function DiaryPageCard({
     <Panel testID="diary-page-card" style={styles.pageCard}>
       <View style={styles.metaRow}>
         <Text style={styles.metaLabel}>날짜</Text>
-        <AppTextInput
-          value={entryDate}
-          onChangeText={handleEntryDateChange}
-          style={styles.dateInput}
-          accessibilityLabel="날짜"
-          placeholder="2026-04-23"
-          placeholderTextColor={colors.inkMute}
-        />
+        <DiaryDateField value={entryDate} todayKey={todayDateKey()} onChange={handleEntryDateChange} />
       </View>
       <Text style={styles.metaLabel}>제목</Text>
       <AppTextInput

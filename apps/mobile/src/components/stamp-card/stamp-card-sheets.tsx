@@ -19,8 +19,8 @@ import { fontFamilyFor } from "@/theme/fonts";
 // 도장 카드 화면에서 여는 창 둘: 힌트(작성 가이드)와 AI 코치.
 // 찍힌 차수 다시 보기 창과 같은 틀(크림 바탕, 제목과 '닫기' 알약)을 쓰고, 안내는 라룹이 말풍선이 건넨다.
 
-/** 창 틀: 위에 제목과 닫기, 그 아래 내용. 안드로이드 뒤로 가기(닫기 요청)로도 닫힌다 */
-function SheetFrame({
+/** 창 틀: 위에 제목과 닫기, 그 아래 내용. 안드로이드 뒤로 가기(닫기 요청)로도 닫힌다. 일기 날짜 고르기 창도 같은 틀을 쓴다 */
+export function SheetFrame({
   visible,
   title,
   onClose,

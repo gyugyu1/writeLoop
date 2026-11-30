@@ -240,9 +240,9 @@ function openModal() {
   return modals[0];
 }
 
-// 편집 화면의 입력 칸 순서: 날짜, 제목, 본문(코치 창이 열려 있으면 그 뒤에 질문 칸).
+// 편집 화면의 입력 칸 순서: 제목, 본문(코치 창이 열려 있으면 그 뒤에 질문 칸). 날짜는 달력으로 고르는 버튼이라 입력 칸이 아니다(2026-12-01).
 function bodyInput() {
-  return screen.root!.queryAll((instance: TestInstance) => instance.type === "TextInput")[2];
+  return screen.root!.queryAll((instance: TestInstance) => instance.type === "TextInput")[1];
 }
 
 function coachInput() {

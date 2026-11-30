@@ -10,6 +10,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import StampRow, { type StampSlot } from "@/components/loop-card/stamp-row";
 import { EmptyStatePanel, Fold } from "@/components/stamp-card/stamp-card-parts";
 import { deleteWritingDraft } from "@/lib/api";
+import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { buildAnswerComparison, type AnswerDiffSegment } from "@/lib/answer-diff";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { clearIncompleteLoop } from "@/lib/incomplete-loop";
@@ -166,6 +167,9 @@ function PracticeCompleteScreenContent() {
 
     const promptId = feedbackState.prompt.id;
 
+    // 정리를 시작한 로그인 세대. 서버 초안을 지우는 사이 계정이 바뀌면(A 로그아웃 → B 로그인) 그 뒤 기기 초안을 지우지
+    // 않는다. 늦게 부르면 새 계정의 같은 질문 초안을 지운다(2026-11-30)
+    const generation = currentAuthGeneration();
     const clearCompletedDrafts = async () => {
       await clearIncompleteLoop();
 
@@ -173,6 +177,9 @@ function PracticeCompleteScreenContent() {
         await Promise.allSettled([deleteWritingDraft(promptId, "ANSWER"), deleteWritingDraft(promptId, "REWRITE")]);
       }
 
+      if (currentAuthGeneration() !== generation) {
+        return;
+      }
       await Promise.allSettled([
         deleteLocalWritingDraft(promptId, "ANSWER"),
         deleteLocalWritingDraft(promptId, "REWRITE")

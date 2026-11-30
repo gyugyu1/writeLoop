@@ -703,6 +703,25 @@ function enqueueTokenStore(task: () => Promise<unknown>) {
   return run;
 }
 
+/**
+ * 토큰 두 칸의 저장·삭제를 모두 끝까지 기다린 뒤, 실패가 있었으면 먼저 실패한 오류를 던진다(Promise.all과 같은 오류).
+ * Promise.all은 한쪽이 실패하면 다른 쪽이 끝나기 전에 끝나, 줄의 다음 차례(다른 계정의 저장)가 먼저 시작됐다.
+ * 그러면 늦게 끝난 앞 계정의 삭제·저장이 새 계정의 토큰을 지우거나 섞었다(2026-11-30).
+ */
+async function settleTokenStoreTasks(tasks: Promise<unknown>[]) {
+  let firstFailure: { error: unknown } | null = null;
+  await Promise.all(
+    tasks.map((task) =>
+      task.catch((error: unknown) => {
+        firstFailure ??= { error };
+      })
+    )
+  );
+  if (firstFailure) {
+    throw (firstFailure as { error: unknown }).error;
+  }
+}
+
 async function writeTokenSession(payload: TokenAuthResponse): Promise<TokenSession> {
   const nextSession = {
     accessToken: payload.accessToken,
@@ -711,7 +730,7 @@ async function writeTokenSession(payload: TokenAuthResponse): Promise<TokenSessi
 
   tokenSessionCache = nextSession;
   await enqueueTokenStore(() =>
-    Promise.all([
+    settleTokenStoreTasks([
       SecureStore.setItemAsync(ACCESS_TOKEN_KEY, nextSession.accessToken),
       SecureStore.setItemAsync(REFRESH_TOKEN_KEY, nextSession.refreshToken)
     ])
@@ -725,7 +744,7 @@ export async function clearTokenSession(): Promise<void> {
   advanceAuthGeneration();
   tokenSessionCache = null;
   await enqueueTokenStore(() =>
-    Promise.all([SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY), SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)])
+    settleTokenStoreTasks([SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY), SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)])
   );
 }
 

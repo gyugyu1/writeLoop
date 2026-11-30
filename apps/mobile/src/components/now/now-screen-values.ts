@@ -81,6 +81,8 @@ export type NowScreenValues = {
   shiftQuietHour: (kind: "start" | "end", direction: -1 | 1) => void;
   shiftReminderInterval: (direction: -1 | 1) => void;
   statusMessage: string;
+  /** 방금 저장을 마친 안내. 새 글을 쓰기 시작하면 비운다 */
+  savedNotice: string | null;
   text: string;
   yesterdayAiReflection: NowInEnglishAiReflection | null;
   yesterdayAiReflectionError: string;

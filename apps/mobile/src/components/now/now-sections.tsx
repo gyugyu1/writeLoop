@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Modal, Pressable, Switch, Text, View } from "react-native";
+import type { Ref } from "react";
+import { ActivityIndicator, Animated, Modal, Pressable, Switch, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
 import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
@@ -60,6 +61,7 @@ type NowSaveAreaProps = Pick<
   | "isSaveDisabled"
   | "saveButtonLabel"
   | "statusMessage"
+  | "savedNotice"
 >;
 type NowReminderSummaryButtonProps = Pick<
   NowScreenValues,
@@ -132,12 +134,24 @@ type NowCalendarModalProps = Pick<
 >;
 
 // 위 알약 줄(뒤로 가기)
-export function NowHeaderRow() {
+// 룹 잔액은 이 화면에서 룹을 받은 뒤에만 보인다(그 전에는 잔액을 모른다). 동전이 날아와 닿으면 알약이 흔들린다
+export function NowHeaderRow({
+  balance = null,
+  balanceRef,
+  balanceStyle
+}: {
+  balance?: number | null;
+  balanceRef?: Ref<View>;
+  balanceStyle?: Animated.WithAnimatedValue<StyleProp<ViewStyle>>;
+} = {}) {
   return (
     <TopPillBar
       title={NOW_SCREEN_TITLE}
       leading="back"
       onPressLeading={() => (router.canGoBack() ? router.back() : goToLobby())}
+      balance={balance}
+      balanceRef={balanceRef}
+      balanceStyle={balance === null ? undefined : balanceStyle}
     />
   );
 }
@@ -229,10 +243,24 @@ export function NowSaveArea({
   isLoadingInstantCoachFeedback,
   isSaveDisabled,
   saveButtonLabel,
-  statusMessage
+  statusMessage,
+  savedNotice
 }: NowSaveAreaProps) {
   return (
     <>
+      {/* 저장을 마치면 초록 체크 줄로 분명히 알린다(저장한 표현의 초록 선과 같은 뜻). 버튼도 '저장 완료'로 바뀐다 */}
+      {savedNotice ? (
+        <View style={styles.savedNotice} testID="now-saved-notice" accessible accessibilityLiveRegion="polite">
+          <SymbolView
+            name={{ ios: "checkmark.circle.fill", android: "check_circle", web: "check_circle" }}
+            size={22}
+            weight="semibold"
+            tintColor={colors.added}
+          />
+          <Text style={styles.savedNoticeText}>{savedNotice}</Text>
+        </View>
+      ) : null}
+
       {statusMessage ? (
         <Text style={styles.statusText} accessibilityLiveRegion="polite">
           {statusMessage}

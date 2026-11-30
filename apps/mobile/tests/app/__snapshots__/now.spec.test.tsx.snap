@@ -6210,18 +6210,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                }
-              }
-            >
-              좋아요. 오늘의 영어 조각이 하나 쌓였어요.
-            </Text>
             <View
               accessibilityLabel="저장하기"
               accessibilityRole="button"
@@ -8187,18 +8175,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </View>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                }
-              }
-            >
-              좋아요. 오늘의 영어 조각이 하나 쌓였어요.
-            </Text>
             <View
               accessibilityLabel="저장 중..."
               accessibilityRole="button"

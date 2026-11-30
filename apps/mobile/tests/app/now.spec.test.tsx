@@ -847,7 +847,7 @@ describe("[spec] 쓰기와 저장", () => {
     await flushAsync();
 
     expect(mainInput().props.value).toBe("");
-    expect(screen.getByText("좋아요. 오늘의 영어 조각이 하나 쌓였어요.")).toBeOnTheScreen();
+    expect(screen.getByText("좋아요. 오늘의 영어 조각을 하나 남겼어요.")).toBeOnTheScreen();
     // 목록 갱신을 기다리는 동안 버튼은 계속 막혀 있다.
     expect(screen.getByText("저장 중...")).toBeDisabled();
     expect(historyHeader()).toEqual(["오늘 남긴 문장", "3개를 남겼어요", "달력"]);
@@ -870,9 +870,10 @@ describe("[spec] 쓰기와 저장", () => {
     });
     await flushAsync();
 
-    expect(screen.getByText("저장하기")).not.toBeDisabled();
+    // 저장을 마치면 버튼이 '저장 완료'로 막혀 저장이 끝났음을 보인다(새 글을 쓰면 '저장하기'로 돌아온다)
+    expect(screen.getByText("저장 완료")).toBeDisabled();
     expect(historyHeader()).toEqual(["오늘 남긴 문장", "3개를 남겼어요", "달력"]);
-    expect(screen.getByText("좋아요. 오늘의 영어 조각이 하나 쌓였어요.")).toBeOnTheScreen();
+    expect(screen.getByText("좋아요. 오늘의 영어 조각을 하나 남겼어요.")).toBeOnTheScreen();
   });
 
   it("[spec] 저장 뒤 목록을 다시 받지 못하면 상태 문구를 바꾸고, 저장한 기록은 목록에 남긴다", async () => {
@@ -881,9 +882,9 @@ describe("[spec] 쓰기와 저장", () => {
     await saveText("I am walking.");
 
     expect(screen.getByText("저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.")).toBeOnTheScreen();
-    expect(screen.queryByText("좋아요. 오늘의 영어 조각이 하나 쌓였어요.")).toBeNull();
+    expect(screen.queryByText("좋아요. 오늘의 영어 조각을 하나 남겼어요.")).toBeNull();
     expect(historyHeader()[1]).toBe("3개를 남겼어요");
-    expect(screen.getByText("저장하기")).not.toBeDisabled();
+    expect(screen.getByText("저장 완료")).toBeDisabled();
   });
 
   it.each([
@@ -1178,7 +1179,7 @@ describe("[spec] 쓰기와 저장", () => {
 
     expect(screen.getByText("좋아요. 다듬은 문장의 전후를 기록했어요.")).toBeOnTheScreen();
     expect(screen.queryByText("기존 기록 수정 중")).toBeNull();
-    expect(screen.getByText("저장하기")).not.toBeDisabled();
+    expect(screen.getByText("저장 완료")).toBeDisabled();
     expect(mainInput().props.value).toBe("");
     expect(historyHeader()[1]).toBe("3개를 남겼어요");
     expect(timelineGroups()[0]).toEqual([

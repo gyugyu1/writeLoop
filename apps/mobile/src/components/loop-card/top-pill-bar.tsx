@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   balanceTextWidth,
@@ -18,6 +18,10 @@ type TopPillBarProps = {
   onPressLeading: () => void;
   /** 오른쪽 룹 잔액. 모르면(게스트, 불러오는 중) 숨긴다 */
   balance?: number | null;
+  /** 잔액 알약 자리(룹 동전이 날아갈 곳을 잴 때) */
+  balanceRef?: Ref<View>;
+  /** 잔액 알약 움직임(동전을 받을 때 흔들림). 주면 알약을 움직이는 칸으로 감싼다 */
+  balanceStyle?: Animated.WithAnimatedValue<StyleProp<ViewStyle>>;
 };
 
 const BAR_GAP = space.sm + 2;
@@ -38,7 +42,7 @@ export function topBarBalanceText(balance: number, screenWidth: number, title: s
 }
 
 /** 로비 위 알약 줄과 같은 모양의 화면 머리 */
-export default function TopPillBar({ title, leading, onPressLeading, balance }: TopPillBarProps) {
+export default function TopPillBar({ title, leading, onPressLeading, balance, balanceRef, balanceStyle }: TopPillBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingTop: insets.top + space.sm }]}>
@@ -52,7 +56,13 @@ export default function TopPillBar({ title, leading, onPressLeading, balance }: 
           {title}
         </Text>
       </View>
-      {typeof balance === "number" ? <BalancePill balance={balance} title={title} style={styles.balance} /> : null}
+      {typeof balance !== "number" ? null : balanceStyle ? (
+        <Animated.View style={[styles.balance, balanceStyle]} testID="top-bar-balance-chip">
+          <BalancePill balance={balance} title={title} pillRef={balanceRef} />
+        </Animated.View>
+      ) : (
+        <BalancePill balance={balance} title={title} style={styles.balance} pillRef={balanceRef} />
+      )}
     </View>
   );
 }

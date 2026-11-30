@@ -61,6 +61,18 @@ export const styles = StyleSheet.create({
   },
   coachButtonText: { ...type.label, color: colors.ink },
   statusText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("500") },
+  savedNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    borderRadius: radius.field,
+    borderWidth: lineWidth,
+    borderColor: colors.added,
+    backgroundColor: colors.panel,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md
+  },
+  savedNoticeText: { ...type.label, flex: 1, color: colors.ink, fontFamily: fontFamilyFor("700") },
 
   // 방금 문장 코치(라룹이 말풍선)
   instantStack: { gap: space.md },

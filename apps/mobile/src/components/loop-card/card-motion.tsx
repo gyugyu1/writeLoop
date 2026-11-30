@@ -33,6 +33,32 @@ export function isKeyboardOpen() {
   return Keyboard.isVisible?.() ?? false;
 }
 
+/**
+ * 키보드가 내려간 뒤 한 번 부른다(이미 내려가 있으면 바로). 내려간 소식이 오지 않으면 fallbackMs 뒤에 부른다.
+ * 돌려준 함수를 부르면 취소한다. Keyboard.dismiss() 바로 뒤에는 isKeyboardOpen()이 아직 참이라 연출이 건너뛰어지므로 이것으로 기다린다
+ */
+export function afterKeyboardHides(callback: () => void, fallbackMs = 600): () => void {
+  if (!isKeyboardOpen()) {
+    callback();
+    return () => {};
+  }
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    subscription.remove();
+    clearTimeout(timer);
+    callback();
+  };
+  const subscription = Keyboard.addListener("keyboardDidHide", finish);
+  const timer = setTimeout(finish, fallbackMs);
+  return () => {
+    done = true;
+    subscription.remove();
+    clearTimeout(timer);
+  };
+}
+
 /** 지금 보일 움직임의 종류. 동작 줄이기 설정을 아직 모르면 페이드만 한다 */
 export function currentMotionMode(reduceMotion: boolean | null): MotionMode {
   if (isKeyboardOpen()) return "none";

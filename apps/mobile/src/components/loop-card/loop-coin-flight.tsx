@@ -46,7 +46,7 @@ function measureBox(target: View | null): Promise<Box | null> {
 }
 
 /**
- * 완료 화면의 룹 적립 연출 상태. 잔액 숫자는 서버가 준 값(balance)으로 끝난다. 시작 숫자(balance - earned)는 연출로만 보인다.
+ * 룹 적립 연출 상태(연습 완료 화면, 지금 생각나는 대로 저장 뒤). 잔액 숫자는 서버가 준 값(balance)으로 끝난다. 시작 숫자(balance - earned)는 연출로만 보인다.
  * 칩 흔들림과 숫자 올라가기는 동전이 닿는 시각에 정해 둔 대로 시작한다(동전 자리를 재지 못해 날리지 못해도 숫자는 맞게 끝난다).
  * 동작 줄이기·키보드가 올라와 있으면 동전·흔들림 없이 바로 서버 값을 보인다. 적립이 없으면(earned 0) 연출하지 않는다.
  */
@@ -72,6 +72,8 @@ export function useLoopRewardMotion({
       setShownBalance(balance);
       return;
     }
+    // 화면에 들어온 뒤 적립이 생겨도(지금 생각나는 대로 저장) 받기 전 잔액에서 시작한다
+    setShownBalance(balance - earned);
     if (reduceMotion === null) {
       return;
     }

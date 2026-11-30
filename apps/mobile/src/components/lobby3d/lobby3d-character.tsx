@@ -9,12 +9,23 @@ import type { LobbySim } from "@/lib/lobby3d/engine";
 import { PLAYER_RATIO, PLAYER_SCALE } from "@/lib/lobby3d/player";
 import { fillAppearance, hairColorOf, skinToneColor, usePlayerAppearance, type AppearanceValue } from "@/lib/lobby3d/appearance";
 import { NO_WEAR, shownLook, wearsAnything, type WearLook, type WearState } from "@/lib/lobby3d/wear";
-import { APPEARANCE_BASE_MESHES, AppearanceParts, applyAppearanceColors, patchAppearanceMaterial, type AppearanceHost } from "./lobby3d-appearance";
+import {
+  AppearanceParts,
+  BROW_MESH,
+  hasSkinMask,
+  mergeDefaultNose,
+  paintAppearanceBase,
+  SKIN_TINT_MESHES,
+  type AppearanceBase,
+  type AppearanceHost
+} from "./lobby3d-appearance";
+import { hideObjects } from "./base-mesh-visibility";
 import type * as WearablesModule from "./lobby3d-wearables";
 
 // 로비의 메인 플레이어 3D 모델(사람형. 라룹이 writeloop.glb는 영어 조언 캐릭터용으로 남겨 둔다).
 // 모델은 키 1, 발바닥 원점, 앞쪽 +Z이고 동작 클립(라룹이와 같은 이름)을 담고 있다. 어떤 클립을 얼마나 섞을지는 character-clips가 정하고, 여기서는 그대로 재생한다.
-// 메시는 몸·머리·눈·눈썹·입·머리카락과 기본 착장(흰 티셔츠·차콜 반바지·양말·운동화 두 짝)으로 나뉘어 있고 뼈대 하나를 함께 쓴다.
+// 메시는 몸·머리·코·눈·눈썹·입·머리카락과 기본 착장(흰 티셔츠·차콜 반바지·양말·운동화 두 짝)으로 나뉘어 있고 뼈대 하나를 함께 쓴다.
+// 외모(피부색·머리색·부품)를 입히는 방법은 lobby3d-appearance에 있다.
 
 /** 키 1인 모델을 키우는 배율(월드 키). */
 export const MODEL_SCALE = PLAYER_SCALE;
@@ -174,27 +185,42 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     const uniforms: OutlineUniforms = { thickness: { value: OUTLINE_THICKNESS }, scale: { value: MODEL_SCALE } };
     const shellMaterials: THREE.Material[] = [];
     const materials: THREE.MeshToonMaterial[] = [];
-    // 피부색·머리색을 따르는 재질(몸·얼굴·눈·입·눈썹·머리카락)
-    const appearanceMaterials: THREE.MeshToonMaterial[] = [];
-    const skinned: THREE.SkinnedMesh[] = [];
+    // 이 복제본만 가진 기하(코를 합친 머리, 피부색을 칠하는 눈·입). 버릴 때 함께 버린다
+    const ownGeometries: THREE.BufferGeometry[] = [];
+    let skinned: THREE.SkinnedMesh[] = [];
     model.traverse((o) => {
       if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
     });
+    // 기본 코(nose_default)는 머리(head_skin)에 합쳐 한 번에 그린다(코가 따로 떨어지기 전과 그리기 횟수가 같게). 코 부품을 고르면 머리만 그린다
+    const headMesh = skinned.find((m) => m.name === "head_skin");
+    const noseMesh = skinned.find((m) => m.name === "nose_default");
+    const mergedNose = headMesh && noseMesh ? mergeDefaultNose(headMesh, noseMesh) : null;
+    if (headMesh && noseMesh && mergedNose) {
+      headMesh.geometry = mergedNose.merged;
+      ownGeometries.push(mergedNose.merged);
+      noseMesh.removeFromParent();
+      skinned = skinned.filter((m) => m !== noseMesh);
+    }
     // 기본 착장 메시(이름 → 메시와 외곽선 껍질). 옷의 hide가 이 이름으로 숨긴다
     const baseMeshes = new Map<string, THREE.Object3D[]>();
     // 몸의 외곽선 껍질
     for (const mesh of skinned) {
       const source = mesh.material as THREE.MeshStandardMaterial;
+      // 피부색을 정점 색으로 칠하는 눈·입은 기하를 복제본마다 따로 둔다(불러온 기하는 다른 복제본과 함께 쓴다)
+      if (hasSkinMask(mesh.geometry)) {
+        mesh.geometry = mesh.geometry.clone();
+        ownGeometries.push(mesh.geometry);
+      }
       // 면이 접혀 겹친 자리(소매·옷깃)에서 몇 장이 뒤를 보여 틈이 생긴다. 닫힌 몸이라 양면으로 그려도 뒷면은 가려진다.
-      // 원래 재질은 다른 복제본과 함께 쓰므로 지우지 않는다.
-      const toon = new THREE.MeshToonMaterial({ map: source.map, side: THREE.DoubleSide });
+      // 원래 재질은 다른 복제본과 함께 쓰므로 지우지 않는다. 재질 색은 피부 재질의 피부색(기본 #EFBA99)이고, 나머지는 흰색이다.
+      const toon = new THREE.MeshToonMaterial({
+        map: source.map,
+        color: source.color,
+        vertexColors: Boolean(mesh.geometry.attributes.color),
+        side: THREE.DoubleSide
+      });
       mesh.material = toon;
       materials.push(toon);
-      const appearanceBase = APPEARANCE_BASE_MESHES[mesh.name];
-      if (appearanceBase) {
-        patchAppearanceMaterial(toon, { hair: appearanceBase.hairBase });
-        appearanceMaterials.push(toon);
-      }
       mesh.frustumCulled = false;
       // 뼈대로 휘는 메시를 누르기 판정에 쓰면 three가 꼭짓점마다 휜 자리를 다시 계산해, 끄는 동안(초당 120번) 앱이 멈춘다.
       // 판정은 아래의 보이지 않는 통이 맡는다.
@@ -214,6 +240,36 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       mesh.parent?.add(shell);
       if (mesh.name) baseMeshes.set(mesh.name, [mesh, shell]);
     }
+    // 외모: 피부색을 곱하는 재질(몸·머리·기본 코), 피부 자리를 칠하는 눈·입, 머리색을 따르는 눈썹(머리색을 바꿀 때만 쓰는 단색 재질)
+    const toonOf = (name: string) => baseMeshes.get(name)?.[0] as THREE.Mesh | undefined;
+    const browMesh = toonOf(BROW_MESH);
+    const browTinted = browMesh ? new THREE.MeshToonMaterial({ side: THREE.DoubleSide }) : null;
+    if (browTinted) materials.push(browTinted);
+    const appearanceBase: AppearanceBase = {
+      skinMaterials: SKIN_TINT_MESHES.flatMap((name) => {
+        const material = toonOf(name)?.material;
+        return material instanceof THREE.MeshToonMaterial ? [material] : [];
+      }),
+      skinMasks: skinned.map((m) => m.geometry).filter(hasSkinMask),
+      brows: browMesh && browTinted ? { mesh: browMesh, drawn: browMesh.material as THREE.Material, tinted: browTinted } : null
+    };
+    // 코 부품을 그리는 동안 기본 코를 숨긴다. 머리에 합쳤으면 머리를 코 없는 기하로 바꿔 그린다(외곽선 껍질도 같은 기하)
+    let noseHidden = 0;
+    const setHeadGeometry = (geometry: THREE.BufferGeometry) => {
+      for (const object of baseMeshes.get("head_skin") ?? []) (object as THREE.Mesh).geometry = geometry;
+    };
+    const hideDefaultNose = (): (() => void) => {
+      if (!mergedNose) return hideObjects(baseMeshes.get("nose_default") ?? []);
+      noseHidden += 1;
+      if (noseHidden === 1) setHeadGeometry(mergedNose.headOnly);
+      let restored = false;
+      return () => {
+        if (restored) return;
+        restored = true;
+        noseHidden -= 1;
+        if (noseHidden === 0) setHeadGeometry(mergedNose.merged);
+      };
+    };
     // 누르기 판정용 보이지 않는 통. 플레이어와 함께 움직이고 돈다. 폭은 머리 폭(귀 포함 키의 약 62%),
     // 높이는 점프로 몸이 들려도 머리까지 들게 키의 1.2배다. (Raycaster는 보이지 않는 물체도 맞힌다.)
     const hitRadius = MODEL_SCALE * 0.31;
@@ -252,7 +308,9 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       mixer,
       actions,
       materials,
-      appearanceMaterials,
+      appearanceBase,
+      hideDefaultNose,
+      ownGeometries,
       shellMaterials,
       uniforms,
       head,
@@ -412,6 +470,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       built.hit.geometry.dispose();
       (built.hit.material as THREE.Material).dispose();
       built.book.dispose();
+      built.ownGeometries.forEach((g) => g.dispose());
     };
   }, [built, handleRef]);
 
@@ -424,7 +483,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
   const skinColor = skinToneColor(shownAppearance.skin);
   const hairColor = hairColorOf(shownAppearance.hairColor);
   useEffect(() => {
-    applyAppearanceColors(built.appearanceMaterials, skinColor, hairColor);
+    paintAppearanceBase(built.appearanceBase, skinColor, hairColor);
   }, [built, skinColor, hairColor]);
   const appearanceHost = useMemo<AppearanceHost | null>(
     () =>
@@ -433,6 +492,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
             body: built.body,
             kit,
             baseMeshes: built.baseMeshes,
+            hideDefaultNose: built.hideDefaultNose,
             outline: (geometry) => characterOutlineMaterial(built.uniforms, geometry),
             morphSyncs: built.morphSyncs
           }

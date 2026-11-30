@@ -16,52 +16,67 @@ export type Appearance = Readonly<Record<AppearanceSlot, string>>;
 /** 넘겨받는 외모 값: 칸이 없거나 null이면 그 칸은 기본값이다. */
 export type AppearanceValue = Readonly<Partial<Record<AppearanceSlot, string | null>>>;
 
-/** 기본 외모: 지금 플레이어 모델(player-human.glb) 그대로다(짧은 머리, 기본 눈·입, 코 없음, 모델의 피부색·머리색). */
+/**
+ * 기본 외모: 플레이어 모델(player-human.glb) 그대로다(짧은 머리, 단추 눈, 모델의 코, 기본 입, 복숭아빛 피부, 먹빛 머리).
+ * id는 외모 부품 제작물(manifest.json·colors.json)과 서버의 id와 같다.
+ */
 export const DEFAULT_APPEARANCE: Appearance = {
-  hair: "buzz",
-  eyes: "basic",
+  hair: "buzz-cut",
+  eyes: "button",
   nose: "none",
-  mouth: "basic",
+  mouth: "classic",
   skin: "peach",
-  hairColor: "charcoal"
+  hairColor: "ink"
 };
 
 export interface AppearanceColor {
   id: string;
   label: string;
-  /** 칠할 화면 색(#rrggbb). null이면 모델 그림의 색 그대로다. */
-  color: string | null;
+  /** 칠할 화면 색(#RRGGBB). */
+  color: string;
 }
 
-/** 피부색(모두 기본·무료). 첫 칸이 모델 그림 그대로의 색이다. 이름은 초안이다. */
+/** 피부색(모두 기본·무료). 외모 부품 제작물의 colors.json 그대로다. peach가 모델 그대로의 색이다. */
 export const SKIN_TONES: readonly AppearanceColor[] = [
-  { id: "peach", label: "복숭아", color: null },
-  { id: "ivory", label: "아이보리", color: "#f8dcc6" },
-  { id: "sand", label: "모래", color: "#e3b48c" },
-  { id: "honey", label: "꿀", color: "#c98f62" },
-  { id: "cocoa", label: "코코아", color: "#9a6544" },
-  { id: "espresso", label: "에스프레소", color: "#6b4430" }
+  { id: "porcelain", label: "우윳빛", color: "#F8DCC7" },
+  { id: "peach", label: "복숭아빛", color: "#EFBA99" },
+  { id: "wheat", label: "밀빛", color: "#DBA27B" },
+  { id: "sand", label: "모래빛", color: "#C89265" },
+  { id: "amber", label: "호박빛", color: "#AF774F" },
+  { id: "umber", label: "갈색빛", color: "#915B3D" },
+  { id: "chestnut", label: "밤빛", color: "#75482F" },
+  { id: "ebony", label: "짙은 밤빛", color: "#55362B" }
 ];
 
-/** 머리색. 첫 칸이 모델 그림 그대로의 색이다. 이름은 초안이다. */
+/** 머리색. 외모 부품 제작물의 colors.json 그대로다. ink가 모델 그대로의 색이다. */
 export const HAIR_COLORS: readonly AppearanceColor[] = [
-  { id: "charcoal", label: "숯", color: null },
-  { id: "chestnut", label: "밤", color: "#6e4126" },
-  { id: "caramel", label: "캐러멜", color: "#a8693a" },
-  { id: "blonde", label: "금발", color: "#e2bf72" },
-  { id: "ginger", label: "주황", color: "#c0582c" },
-  { id: "ash", label: "잿빛", color: "#a7a3a0" }
+  { id: "ink", label: "먹빛", color: "#232427" },
+  { id: "espresso", label: "에스프레소", color: "#392821" },
+  { id: "chestnut", label: "밤나무", color: "#654334" },
+  { id: "copper", label: "구리빛", color: "#9B5235" },
+  { id: "honey", label: "꿀빛", color: "#C08C4E" },
+  { id: "silver", label: "은빛", color: "#A8A4A6" },
+  { id: "lavender", label: "라벤더", color: "#9576AB" },
+  { id: "mint", label: "민트", color: "#659E91" }
 ];
 
-/** 피부색 id의 칠할 색(모델 그림 그대로면 null). 모르는 id는 기본(그림 그대로)이다. */
-export function skinToneColor(id: string): string | null {
-  return SKIN_TONES.find((tone) => tone.id === id)?.color ?? null;
+function colorOf(list: readonly AppearanceColor[], id: string, fallback: string): string {
+  return (list.find((tone) => tone.id === id) ?? list.find((tone) => tone.id === fallback))?.color ?? list[0].color;
 }
 
-/** 머리색 id의 칠할 색(모델 그림 그대로면 null). 모르는 id는 기본(그림 그대로)이다. */
-export function hairColorOf(id: string): string | null {
-  return HAIR_COLORS.find((tone) => tone.id === id)?.color ?? null;
+/** 피부색 id의 칠할 색(#RRGGBB). 모르는 id는 기본 피부색이다. */
+export function skinToneColor(id: string): string {
+  return colorOf(SKIN_TONES, id, DEFAULT_APPEARANCE.skin);
 }
+
+/** 머리색 id의 칠할 색(#RRGGBB). 모르는 id는 기본 머리색이다. */
+export function hairColorOf(id: string): string {
+  return colorOf(HAIR_COLORS, id, DEFAULT_APPEARANCE.hairColor);
+}
+
+/** 모델 그대로의 피부색·머리색(기본 외모의 색). */
+export const MODEL_SKIN_COLOR = skinToneColor(DEFAULT_APPEARANCE.skin);
+export const MODEL_HAIR_COLOR = hairColorOf(DEFAULT_APPEARANCE.hairColor);
 
 /** 넘겨받은 값을 칸마다 id로 채운다(비운 칸·빈 글은 기본값). id가 그릴 수 있는 것인지는 그리는 쪽이 본다. */
 export function fillAppearance(value: AppearanceValue | null | undefined): Appearance {

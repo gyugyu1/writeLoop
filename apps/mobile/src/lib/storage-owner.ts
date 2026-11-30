@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 
 const SESSION_USER_CACHE_KEY = "writeloop_session_user";
-export const GUEST_STORAGE_OWNER_SCOPE = "guest";
+const GUEST_STORAGE_OWNER_SCOPE = "guest";
 let activeOwnerScopeCache: string | null = null;
 
 type CachedSessionUser = {

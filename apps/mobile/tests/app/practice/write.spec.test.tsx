@@ -12,7 +12,7 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
-import { Alert, Animated, AppState, Keyboard, StyleSheet } from "react-native";
+import { Alert, Animated, AppState, Keyboard, LayoutAnimation, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
 import {
@@ -2601,6 +2601,37 @@ describe("[spec] 도장 카드 화면 흐름", () => {
       expect(look(screen.getByTestId(id).parent!).opacity).toBe(1);
     }
     timingSpy.mockRestore();
+  });
+
+  // 2026-12-01 실기기 신고(첫 제출 말풍선 슬라이드가 끊김): 높이를 JS로 움직이지 않고 네이티브 LayoutAnimation에 맡긴다.
+  it("[spec] 첫 제출의 기다림 말풍선이 나타나고(실패하면 접히고) 답 칸이 내려가는 것은 네이티브 움직임이 맡고, 피드백이 오면 그 움직임을 걸지 않는다", async () => {
+    // 동작 줄이기는 react-native 시험 기본값(꺼짐)이다
+    const configure = jest.spyOn(LayoutAnimation, "configureNext").mockImplementation(() => undefined);
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+
+    // 실패: 나타날 때 한 번, 접힐 때 한 번
+    const failing = deferred<Feedback>();
+    jest.mocked(submitFeedback).mockReturnValueOnce(failing.promise);
+    await pressText(SUBMIT_INITIAL);
+    await flushAsync();
+    expect(configure).toHaveBeenCalledTimes(1);
+    expect(configure.mock.calls[0][0].create?.property).toBe(LayoutAnimation.Properties.opacity);
+    // 말풍선 자리는 처음부터 제 높이다(접어 두고 JS로 벌리지 않는다)
+    expect(StyleSheet.flatten(screen.getByTestId("bubble-reveal").props.style)).not.toHaveProperty("height");
+    await act(async () => {
+      failing.reject(new Error("피드백 서버 오류"));
+    });
+    await flushAsync();
+    expect(configure).toHaveBeenCalledTimes(2);
+    expect(configure.mock.calls[1][0].delete?.property).toBe(LayoutAnimation.Properties.opacity);
+
+    // 성공: 나타날 때만. 다시 쓰기로 넘어가는 반영은 도착 연출이 맡는다
+    configure.mockClear();
+    await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
+    expect(configure).toHaveBeenCalledTimes(1);
+
+    configure.mockRestore();
   });
 
   it("[spec] 첫 제출이 실패하면 기다림 말풍선이 다시 사라지고 답 칸이 그대로 남는다", async () => {

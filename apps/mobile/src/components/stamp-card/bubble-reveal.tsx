@@ -1,135 +1,72 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, View, type LayoutChangeEvent } from "react-native";
-import { FADE_MS, useReduceMotion } from "@/components/loop-card/card-motion";
-
-type RevealPhase = "hidden" | "entering" | "shown" | "leaving";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Animated, LayoutAnimation } from "react-native";
+import { FADE_MS } from "@/components/loop-card/card-motion";
 
 const ENTER_MS = 320;
 const LEAVE_MS = 240;
 
 /**
- * 보일 때 자리를 벌리며 나타나고, 숨길 때 자리를 접으며 사라지는 칸. 아래 내용은 벌어지는 높이만큼 자연스럽게 밀려 내려간다.
- * 처음부터 보이는 채로 그려지면 움직이지 않는다. 동작 줄이기면 자리는 바로 잡고 페이드만 한다(사라질 때는 바로).
- *
- * @param collapsedOffset 부모가 자식 사이에 두는 간격(gap). 접힌 동안 이 칸 때문에 간격이 하나 더 생기지 않게 당긴다
+ * 첫 제출의 기다림 말풍선이 나타나거나(enter) 실패해 사라질 때(leave), 그 바뀜이 들어가는 다음 화면 반영을 네이티브로 움직이게 한다.
+ * 말풍선 자리는 처음부터 제 높이로 잡히고, 말풍선은 투명에서 나타나며, 아래 내용(답 칸 이하)은 네이티브가 새 자리까지 미끄러뜨린다.
+ * 높이를 JS로 재고 움직이던 방식은 제출 순간 JS가 바빠(요청 시작, 상태 갱신, 초안 저장) 끊겨 보였다(2026-12-01 실기기).
+ * 상태를 바꾸기 바로 전에 부른다. 동작 줄이기(또는 아직 모름)면 부르지 않는다: 자리는 바로 잡고 말풍선만 페이드한다.
+ * 그 다음 한 번의 화면 반영 전체가 움직이므로, 같은 반영에 다른 큰 배치 바뀜이 섞이지 않을 때만 쓴다.
+ */
+export function animateBubbleReveal(kind: "enter" | "leave", reduceMotion: boolean | null) {
+  if (reduceMotion !== false) {
+    return;
+  }
+  const duration = kind === "enter" ? ENTER_MS : LEAVE_MS;
+  LayoutAnimation.configureNext({
+    duration,
+    create: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
+    update: { type: LayoutAnimation.Types.easeInEaseOut },
+    delete: { type: LayoutAnimation.Types.easeIn, property: LayoutAnimation.Properties.opacity }
+  });
+}
+
+/**
+ * 보일 때만 그리는 말풍선 칸. 나타나고 사라지는 움직임은 animateBubbleReveal이 맡는다(네이티브).
+ * 동작 줄이기면 자리를 바로 잡고 투명에서 페이드만 한다(네이티브). 처음부터 보이는 채로 그려지면 움직이지 않는다.
  */
 export default function BubbleReveal({
   visible,
-  collapsedOffset,
+  reduceMotion,
   children
 }: {
   visible: boolean;
-  collapsedOffset: number;
+  /** 화면이 읽어 둔 동작 줄이기 설정. false가 아니면 페이드만 한다 */
+  reduceMotion: boolean | null;
   children: ReactNode;
 }) {
-  const reduceMotion = useReduceMotion();
-  const [phase, setPhase] = useState<RevealPhase>(visible ? "shown" : "hidden");
-  const [height, setHeight] = useState<number | null>(null);
-  const progress = useRef(new Animated.Value(visible ? 1 : 0)).current;
-
+  const wasVisible = useRef(visible);
+  // 이번 그리기에서 새로 나타나는지. 효과에서 지난 값을 갱신하므로 나타난 첫 그리기에서만 참이다
+  const appearing = visible && !wasVisible.current;
   useEffect(() => {
-    setPhase((current) => {
-      if (visible) return current === "shown" ? "shown" : "entering";
-      return current === "hidden" ? "hidden" : "leaving";
-    });
+    wasVisible.current = visible;
   }, [visible]);
 
-  useEffect(() => {
-    const settle = (from: RevealPhase, to: RevealPhase) =>
-      setPhase((current) => (current === from ? to : current));
-
-    if (phase === "shown") {
-      progress.setValue(1);
-      return;
-    }
-    if (phase === "hidden") {
-      progress.setValue(0);
-      return;
-    }
-    if (reduceMotion === null) {
-      return;
-    }
-    if (phase === "entering") {
-      if (reduceMotion) {
-        Animated.timing(progress, { toValue: 1, duration: FADE_MS, useNativeDriver: false }).start(({ finished }) => {
-          if (finished) settle("entering", "shown");
-        });
-        return () => progress.stopAnimation();
-      }
-      // 내용 높이를 재야 그만큼 벌릴 수 있다
-      if (height === null) return;
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: ENTER_MS,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false
-      }).start(({ finished }) => {
-        if (finished) settle("entering", "shown");
-      });
-      return () => progress.stopAnimation();
-    }
-    // leaving
-    if (reduceMotion || height === null) {
-      progress.setValue(0);
-      settle("leaving", "hidden");
-      return;
-    }
-    Animated.timing(progress, {
-      toValue: 0,
-      duration: LEAVE_MS,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: false
-    }).start(({ finished }) => {
-      if (finished) settle("leaving", "hidden");
-    });
-    return () => progress.stopAnimation();
-  }, [phase, height, reduceMotion, progress]);
-
-  if (phase === "hidden") {
+  if (!visible) {
     return null;
   }
+  return <RevealBody fade={appearing && reduceMotion !== false}>{children}</RevealBody>;
+}
 
-  const onContentLayout = (event: LayoutChangeEvent) => {
-    const next = Math.ceil(event.nativeEvent.layout.height);
-    setHeight((current) => (current === next ? current : next));
-  };
-
-  if (phase === "shown") {
-    return <View onLayout={onContentLayout}>{children}</View>;
-  }
-
-  const fade = {
-    opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.2, 1] })
-  };
-
-  if (reduceMotion === true) {
-    // 동작 줄이기: 자리를 바로 잡고 페이드만 한다
-    return (
-      <Animated.View style={fade} onLayout={onContentLayout}>
-        {children}
-      </Animated.View>
-    );
-  }
-
-  // 설정을 아직 읽는 중이면 접힌 채로 기다린다
-  const measured = height ?? 0;
+/** fade면 처음 그려질 때 투명에서 페이드한다. 값은 처음 그릴 때만 본다 */
+function RevealBody({ fade, children }: { fade: boolean; children: ReactNode }) {
+  const fadeAtMount = useRef(fade).current;
+  const opacity = useRef(new Animated.Value(fadeAtMount ? 0 : 1)).current;
+  useEffect(() => {
+    if (!fadeAtMount) {
+      return;
+    }
+    const animation = Animated.timing(opacity, { toValue: 1, duration: FADE_MS, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [fadeAtMount, opacity]);
   return (
-    <Animated.View
-      style={{
-        overflow: "hidden",
-        height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, measured] }),
-        marginTop: progress.interpolate({ inputRange: [0, 1], outputRange: [-collapsedOffset, 0] })
-      }}
-    >
-      <Animated.View
-        onLayout={onContentLayout}
-        style={[
-          fade,
-          { transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }
-        ]}
-      >
-        {children}
-      </Animated.View>
+    <Animated.View style={{ opacity }} testID="bubble-reveal">
+      {children}
     </Animated.View>
   );
 }

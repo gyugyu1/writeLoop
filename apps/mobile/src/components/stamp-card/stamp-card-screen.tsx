@@ -102,12 +102,12 @@ import {
   useReduceMotion,
   type ArrivalMotion
 } from "@/components/loop-card/card-motion";
-import BubbleReveal from "./bubble-reveal";
+import BubbleReveal, { animateBubbleReveal } from "./bubble-reveal";
 import { CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
 import { useAnswerAttemptViews, type AnswerAttemptView } from "./use-answer-attempt-views";
 import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
-import { colors, space } from "@/theme/loop-card";
+import { colors } from "@/theme/loop-card";
 
 /**
  * 도장 카드 화면: 질문 하나를 도장 카드 한 장으로 두고 첫 답 → 피드백 → 다시 쓰기 → 마무리를 한 화면에서 한다.
@@ -836,9 +836,15 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       return;
     }
 
+    // 첫 제출이 피드백을 받아 다시 쓰기로 넘어갔는지. 아니면(실패·중단) 기다림 말풍선을 접는다
+    let appliedFeedback = false;
     try {
       Keyboard.dismiss();
       isSubmittingRef.current = true;
+      if (!isRewrite) {
+        // 기다림 말풍선이 나타나고 답 칸이 내려가는 것을 네이티브로 움직인다(다음 화면 반영 하나에만 걸린다)
+        animateBubbleReveal("enter", reduceMotion);
+      }
       setIsSubmitting(true);
       setError("");
       // 라룹이 말풍선이 기다리는 동안의 안내를 보이도록 카드 쪽으로 올린다
@@ -898,6 +904,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       hasEditedRewriteRef.current = false;
       pendingSubmissionRef.current = null;
       // 화면을 옮기지 않고 그 자리에서 도장을 찍고, 다시 쓰기 칸에는 방금 낸 답을 채운다
+      appliedFeedback = true;
       setFeedbackState(nextState);
       latestAnswerRef.current = trimmedAnswer;
       setAnswer(trimmedAnswer);
@@ -937,6 +944,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       setError(caughtError instanceof Error ? caughtError.message : "피드백을 생성하지 못했어요.");
     } finally {
       isSubmittingRef.current = false;
+      if (!isRewrite && !appliedFeedback) {
+        animateBubbleReveal("leave", reduceMotion);
+      }
       setIsSubmitting(false);
     }
   }
@@ -1101,7 +1111,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       // 첫 작성에는 라룹이 말풍선을 두지 않아 질문 카드 바로 아래 답 칸이 온다(난이도 팁은 '힌트' 창에 있다).
       // 제출하는 순간 기다림 말풍선이 자리를 벌리며 나타나 아래 답 칸을 밀어 내리고, 제출이 실패하면 다시 접힌다.
       return (
-        <BubbleReveal visible={isSubmitting} collapsedOffset={space.lg}>
+        <BubbleReveal visible={isSubmitting} reduceMotion={reduceMotion}>
           <LoadingBubble stages={loadingStages} />
         </BubbleReveal>
       );

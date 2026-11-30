@@ -5,9 +5,10 @@ import * as THREE from "three";
 import { Character, CharacterErrorBoundary, MODEL_SCALE, type CharacterHandle, type ToonKit } from "@/components/lobby3d/lobby3d-character";
 import { LobbySim } from "@/lib/lobby3d/engine";
 import { LAROOP_HEIGHT } from "@/lib/lobby3d/player";
+import type { AppearanceValue } from "@/lib/lobby3d/appearance";
 import type { WearLook, WearState } from "@/lib/lobby3d/wear";
 
-// 옷장 화면 위쪽의 라룹이 미리보기: 따로 그리는 작은 3D 장면에 라룹이만 크게, 정면으로 세운다.
+// 옷장 화면·외모 고르기 창 위쪽의 플레이어 미리보기: 따로 그리는 작은 3D 장면에 플레이어만 크게, 정면으로 세운다.
 // 좌우로 끌면 몸을 돌리고, 손을 떼면 그 방향에 머문다. 동작 줄이기면 숨 쉬는 동작을 멈춘다.
 // 옷장 화면이 이 파일을 열 때만 불러온다(require). 3D 모듈을 시험 환경에서 불러오지 않게 하려는 것이다.
 
@@ -22,6 +23,10 @@ export interface ClosetPreviewProps {
   look?: WearLook | null;
   /** 동작 줄이기: 숨 쉬는 동작을 멈춘다. */
   reduceMotion: boolean;
+  /** 보일 외모(고르는 중인 외모). 없으면 지금 플레이어 외모다. */
+  appearance?: AppearanceValue | null;
+  /** 화면 읽기 이름(없으면 옷장 미리보기 이름). */
+  accessibilityLabel?: string;
 }
 
 /** 라룹이와 같은 카툰 명암 3단. */
@@ -36,7 +41,7 @@ function toonKit(): ToonKit {
   return { gradient, toonMaterials: [] };
 }
 
-function PreviewScene({ wear, look, reduceMotion, heading }: ClosetPreviewProps & { heading: MutableRefObject<number> }) {
+function PreviewScene({ wear, look, reduceMotion, appearance, heading }: ClosetPreviewProps & { heading: MutableRefObject<number> }) {
   const kit = useMemo(toonKit, []);
   const sim = useMemo(() => new LobbySim({ x: 0, z: 0, reduceMotion }), [reduceMotion]);
   const handle = useRef<CharacterHandle | null>(null);
@@ -72,14 +77,14 @@ function PreviewScene({ wear, look, reduceMotion, heading }: ClosetPreviewProps 
       <primitive object={stage} />
       <CharacterErrorBoundary>
         <Suspense fallback={null}>
-          <Character kit={kit} outline={1} handleRef={handle} wear={wear} look={look} />
+          <Character kit={kit} outline={1} handleRef={handle} wear={wear} look={look} appearance={appearance} />
         </Suspense>
       </CharacterErrorBoundary>
     </>
   );
 }
 
-export default function ClosetPreview({ wear, look, reduceMotion }: ClosetPreviewProps) {
+export default function ClosetPreview({ wear, look, reduceMotion, appearance, accessibilityLabel }: ClosetPreviewProps) {
   const heading = useRef(0);
   const start = useRef(0);
   const pan = useMemo(
@@ -97,13 +102,13 @@ export default function ClosetPreview({ wear, look, reduceMotion }: ClosetPrevie
     []
   );
   return (
-    <View style={styles.fill} {...pan.panHandlers} accessibilityLabel="라룹이 미리보기. 좌우로 끌면 돌아요">
+    <View style={styles.fill} {...pan.panHandlers} accessibilityLabel={accessibilityLabel ?? "내 캐릭터 미리보기. 좌우로 끌면 돌아요"}>
       <Canvas
         style={styles.fill}
         camera={{ position: [0, MODEL_SCALE * 0.62, 7.2 * (MODEL_SCALE / LAROOP_HEIGHT)], fov: 30, near: 0.3, far: 50 }}
         gl={{ antialias: true }}
       >
-        <PreviewScene wear={wear} look={look} reduceMotion={reduceMotion} heading={heading} />
+        <PreviewScene wear={wear} look={look} reduceMotion={reduceMotion} appearance={appearance} heading={heading} />
       </Canvas>
     </View>
   );

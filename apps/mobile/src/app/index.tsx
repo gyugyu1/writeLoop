@@ -36,6 +36,7 @@ import { useHomeData } from "@/components/home/use-home-data";
 import { useHomeMonthCalendar } from "@/components/home/use-home-month-calendar";
 import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
 import { useLobbyLayout } from "@/components/home/use-lobby-layout";
+import { useAppearanceSync } from "@/components/home/use-appearance-sync";
 import { useLobbyTutorial } from "@/components/home/use-lobby-tutorial";
 import { getFurnitureShop, getLoopPoints, getWardrobe, orderClothingShop, orderFurnitureShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
 import { playSfx } from "@/lib/audio/sfx";
@@ -115,6 +116,8 @@ export default function HomeScreen() {
       retryFailedItemFiles();
     }, [homeUserId])
   );
+  // 홈이 보일 때마다 외모를 불러와 입히고, 처음 고르기가 필요하면 고르기 화면을 연다
+  useAppearanceSync(homeUserId);
   // 홈이 보일 때마다 잔액을 불러온다. 계정이 바뀌면 앞 계정의 늦은 응답은 버린다
   useFocusEffect(
     useCallback(() => {

@@ -12,7 +12,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { submitUserFeedback } from "@/lib/api";
 import type { UserFeedbackCategory } from "@/lib/types";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 const MAX_MESSAGE_LENGTH = 2_000;
@@ -301,24 +301,18 @@ const styles = StyleSheet.create({
   categoryLabelSelected: { color: colors.ink, fontFamily: fontFamilyFor("800") },
   categoryDescription: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   messageInput: {
+    ...inputFrame,
     ...type.body,
     minHeight: 160,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
     color: colors.ink,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
     paddingBottom: space.md
   },
   emailInput: {
+    ...inputFrame,
     ...type.body,
     minHeight: minTouch + 4,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
     color: colors.ink,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm

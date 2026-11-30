@@ -205,9 +205,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -989,9 +989,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -1430,9 +1430,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -1893,9 +1893,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,

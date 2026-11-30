@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 기록 화면(src/app/records.tsx)과 그 조각·상세 창이 함께 쓰는 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
@@ -178,12 +178,9 @@ const listStyles = StyleSheet.create({
   // 저장 표현
   savedExpressionControls: { gap: space.sm + 2 },
   savedExpressionSearchInput: {
+    ...inputFrame,
     ...type.body,
     minHeight: minTouch,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
     color: colors.ink,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm

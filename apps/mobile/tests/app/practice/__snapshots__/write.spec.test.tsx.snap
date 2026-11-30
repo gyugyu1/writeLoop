@@ -236,9 +236,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
+                  "borderColor": "#8A6A4F",
                   "borderRadius": 18,
-                  "borderWidth": 2,
+                  "borderWidth": 1,
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
@@ -1041,9 +1041,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
+                  "borderColor": "#8A6A4F",
                   "borderRadius": 18,
-                  "borderWidth": 2,
+                  "borderWidth": 1,
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
@@ -1501,9 +1501,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
+                  "borderColor": "#8A6A4F",
                   "borderRadius": 18,
-                  "borderWidth": 2,
+                  "borderWidth": 1,
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,
@@ -1983,9 +1983,9 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
+                  "borderColor": "#8A6A4F",
                   "borderRadius": 18,
-                  "borderWidth": 2,
+                  "borderWidth": 1,
                   "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 16,

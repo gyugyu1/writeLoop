@@ -1468,7 +1468,7 @@ function Scene({
         <VillageLayer sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={onVillageReady} onFailed={onVillageFailed} />
       ) : null}
       {area === "shop" ? (
-        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} onReady={onShopReady} onFailed={onShopFailed} />
+        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} onReady={onShopReady} onFailed={onShopFailed} />
       ) : null}
       {clothingFloorOf(area) ? (
         <ClothingLayer
@@ -1480,6 +1480,9 @@ function Scene({
           selected={clothingSelected}
           curtainClosed={clothingCurtainClosed === clothingFloorOf(area)}
           fittingCut={clothingFittingFocus !== null}
+          kit={world.kit}
+          outline={toon.outline}
+          lookAt={character}
           onReady={onClothingReady}
           onFailed={onClothingFailed}
         />
@@ -1577,6 +1580,7 @@ function ShopLayer({
   kit,
   outline,
   pickTargets,
+  lookAt,
   onReady,
   onFailed
 }: {
@@ -1584,6 +1588,7 @@ function ShopLayer({
   kit: ToonKit;
   outline: number;
   pickTargets: MutableRefObject<THREE.Object3D[]>;
+  lookAt: MutableRefObject<CharacterHandle | null>;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -1601,14 +1606,14 @@ function ShopLayer({
   return (
     <shop.ShopModelErrorBoundary onFailed={onFailed}>
       <Suspense fallback={null}>
-        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} />
+        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} lookAt={lookAt} />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>
     </shop.ShopModelErrorBoundary>
   );
 }
 
-/** 옷집 지금 층(층을 옮기면 key가 바뀌어 새로 붙는다). 다 뜨면 가구점처럼 미리 준비한 뒤 알린다. */
+/** 옷집 지금 층(층을 옮기면 key가 바뀌어 새로 붙는다. 1층이면 계산대 뒤 여울까지 함께 읽는다). 다 뜨면 가구점처럼 미리 준비한 뒤 알린다. */
 function ClothingLayer({
   floor,
   daylight,
@@ -1617,6 +1622,9 @@ function ClothingLayer({
   selected,
   curtainClosed,
   fittingCut,
+  kit,
+  outline,
+  lookAt,
   onReady,
   onFailed
 }: {
@@ -1627,6 +1635,9 @@ function ClothingLayer({
   selected: string | null;
   curtainClosed: boolean;
   fittingCut: boolean;
+  kit: ToonKit;
+  outline: number;
+  lookAt: MutableRefObject<CharacterHandle | null>;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -1635,7 +1646,18 @@ function ClothingLayer({
   return (
     <clothing.ClothingFloorErrorBoundary floor={floor} onFailed={onFailed}>
       <Suspense fallback={null}>
-        <clothing.ClothingFloorModel floor={floor} daylight={daylight} pickTargets={pickTargets} selected={selected} builtRef={builtRef} curtainClosed={curtainClosed} fittingCut={fittingCut} />
+        <clothing.ClothingFloorModel
+          floor={floor}
+          daylight={daylight}
+          pickTargets={pickTargets}
+          selected={selected}
+          builtRef={builtRef}
+          curtainClosed={curtainClosed}
+          fittingCut={fittingCut}
+          kit={kit}
+          outline={outline}
+          lookAt={lookAt}
+        />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>
     </clothing.ClothingFloorErrorBoundary>

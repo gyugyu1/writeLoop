@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BottomBar from "@/components/loop-card/bottom-bar";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -141,12 +141,10 @@ function PracticeCompleteScreenContent() {
   const loopBalance = readCount(params.loopBalance);
   const loopEarned = readCount(params.loopEarned) ?? 0;
   const rootRef = useRef<View>(null);
-  const noticeRef = useRef<View>(null);
   const balanceRef = useRef<View>(null);
-  const { shownBalance, flight, clearFlight } = useLoopRewardMotion({
+  const { shownBalance, flight, clearFlight, chipStyle } = useLoopRewardMotion({
     balance: loopBalance,
     earned: loopEarned,
-    fromRef: noticeRef,
     toRef: balanceRef,
     rootRef
   });
@@ -286,7 +284,6 @@ function PracticeCompleteScreenContent() {
           </View>
           {loopNotice ? (
             <View
-              ref={noticeRef}
               accessible
               accessibilityLabel={loopNotice}
               style={styles.reward}
@@ -331,14 +328,18 @@ function PracticeCompleteScreenContent() {
           style={styles.primary}
         />
       </BottomBar>
-      {/* 새로 룹을 받았을 때만 위 오른쪽에 잔액 알약을 두고, 동전이 날아와 닿으면 숫자가 서버 잔액까지 올라간다.
-          화면 순서(질문이 먼저)를 지키려고 맨 뒤에 그려 위에 띄운다 */}
+      {/* 새로 룹을 받았을 때만 위 오른쪽에 잔액 알약을 두고, 동전이 날아와 닿으면 알약이 살짝 흔들린 뒤 숫자가 서버 잔액까지
+          올라간다. 화면 순서(질문이 먼저)를 지키려고 맨 뒤에 그려 위에 띄운다 */}
       {shownBalance !== null ? (
-        <View style={[styles.balanceRow, { top: insets.top + space.sm }]} pointerEvents="box-none">
+        <Animated.View
+          style={[styles.balanceRow, { top: insets.top + space.sm }, chipStyle]}
+          pointerEvents="box-none"
+          testID="complete-loop-balance-chip"
+        >
           <BalancePill balance={shownBalance} pillRef={balanceRef} testID="complete-loop-balance" />
-        </View>
+        </Animated.View>
       ) : null}
-      {flight ? <LoopCoinFlight from={flight.from} to={flight.to} onDone={clearFlight} /> : null}
+      {flight ? <LoopCoinFlight from={flight.from} to={flight.to} earned={loopEarned} onDone={clearFlight} /> : null}
     </View>
   );
 }

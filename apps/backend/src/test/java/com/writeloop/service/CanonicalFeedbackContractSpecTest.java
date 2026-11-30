@@ -172,7 +172,8 @@ class CanonicalFeedbackContractSpecTest {
                 "modelAnswer",
                 "modelAnswerKo",
                 "refinementExpressions",
-                "strengths"
+                "strengths",
+                "answerKo"
         );
     }
 

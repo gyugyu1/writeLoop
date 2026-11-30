@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
   question: { ...type.question, color: colors.ink },
   questionKo: { ...type.caption, color: colors.inkMute },
   translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
-  translationToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   stamps: { marginTop: space.xs },
 
   // 태그 연습
@@ -67,7 +67,7 @@ export const styles = StyleSheet.create({
   resultRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
   resultText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft, flex: 1 },
   resultTextResolved: { color: colors.added },
-  resultTextPartial: { color: colors.accentInk },
+  resultTextPartial: { color: colors.ink },
   resultLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
 
   // 고칠 곳
@@ -100,7 +100,7 @@ export const styles = StyleSheet.create({
     gap: space.xs
   },
   correctionBadge: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
-  correctionBadgeFocus: { color: colors.accentInk },
+  correctionBadgeFocus: { color: colors.ink },
   correctionSwap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2 },
   correctionBefore: { ...type.body, color: colors.removed, textDecorationLine: "line-through" },
   correctionAfter: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
@@ -110,13 +110,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
-    borderColor: colors.accent,
-    backgroundColor: colors.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     justifyContent: "center"
   },
-  revealButtonText: { ...type.label, color: colors.accentInk },
+  revealButtonText: { ...type.label, color: colors.ink },
   textToggle: { alignSelf: "flex-start", minHeight: minTouch - 8, justifyContent: "center" },
-  textToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  textToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   whyBox: { gap: 2 },
   whyLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   whyText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },

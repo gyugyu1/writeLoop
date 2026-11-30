@@ -203,7 +203,7 @@ export function NowComposerCard({
                 name={{ ios: "sparkles", android: "auto_awesome", web: "auto_awesome" }}
                 size={16}
                 weight="semibold"
-                tintColor={colors.accentInk}
+                tintColor={colors.ink}
               />
               <Text style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>

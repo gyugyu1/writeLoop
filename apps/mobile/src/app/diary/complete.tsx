@@ -322,10 +322,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
-    borderColor: colors.accent,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
-  rewardText: { ...type.title, color: colors.accentInk },
+  rewardText: { ...type.title, color: colors.ink },
   title: { ...type.mission, color: colors.ink },
   message: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   comparison: { gap: space.md },

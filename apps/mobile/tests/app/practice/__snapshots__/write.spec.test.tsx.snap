@@ -2521,7 +2521,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
@@ -4676,7 +4676,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
@@ -5990,7 +5990,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
@@ -6651,7 +6651,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,

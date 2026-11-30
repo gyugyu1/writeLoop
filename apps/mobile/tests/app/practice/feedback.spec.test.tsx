@@ -141,7 +141,8 @@ const REWRITE_OVERLAY_NAME =
 // 모양(도장 카드 공통 값): 지운 부분과 고친 부분, 이번 미션 교정·덤 교정의 이름 색, 저장한 칩 테두리, 막힌 주 버튼
 const REMOVED_LOOK = { color: "#B3261E", backgroundColor: "#FFE2C2", textDecorationLine: "line-through" } as const;
 const ADDED_LOOK = { color: "#2E6B30", backgroundColor: "#E3F0DD", fontFamily: "WriteLoopSans-Bold" } as const;
-const FOCUS_BADGE_COLOR = "#A84F00";
+// 이번 미션 교정 이름은 진한 잉크, 덤 교정은 옅은 잉크다(주황은 지금 할 미션 자리에만 쓰기로 해 2026-11-30 주황에서 바꿈)
+const FOCUS_BADGE_COLOR = "#2B1810";
 const OTHER_BADGE_COLOR = "#6B4C36";
 const SAVED_CHIP_LOOK = { borderColor: "#2E6B30" };
 const PRIMARY_DISABLED_LOOK = { backgroundColor: "#CDBBA3", borderColor: "#8A6A4F" };

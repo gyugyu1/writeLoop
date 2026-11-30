@@ -2840,7 +2840,7 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
                     }
                   }
                   size={16}
-                  tintColor="#A84F00"
+                  tintColor="#2B1810"
                   weight="semibold"
                 />
                 <Text
@@ -4184,7 +4184,7 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
               <Text
                 style={
                   {
-                    "color": "#A84F00",
+                    "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 14,
                     "lineHeight": 20,
@@ -4299,7 +4299,7 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
               <Text
                 style={
                   {
-                    "color": "#A84F00",
+                    "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 14,
                     "lineHeight": 20,
@@ -4731,7 +4731,7 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                     }
                   }
                   size={16}
-                  tintColor="#A84F00"
+                  tintColor="#2B1810"
                   weight="semibold"
                 />
                 <Text
@@ -6066,7 +6066,7 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
                     }
                   }
                   size={16}
-                  tintColor="#A84F00"
+                  tintColor="#2B1810"
                   weight="semibold"
                 />
                 <Text
@@ -7120,7 +7120,7 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                 <Text
                   style={
                     {
-                      "color": "#A84F00",
+                      "color": "#2B1810",
                       "fontFamily": "WriteLoopSans-Bold",
                       "fontSize": 14,
                       "lineHeight": 20,
@@ -7235,7 +7235,7 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                 <Text
                   style={
                     {
-                      "color": "#A84F00",
+                      "color": "#2B1810",
                       "fontFamily": "WriteLoopSans-Bold",
                       "fontSize": 14,
                       "lineHeight": 20,
@@ -8801,7 +8801,7 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
               <Text
                 style={
                   {
-                    "color": "#A84F00",
+                    "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 14,
                     "lineHeight": 20,
@@ -8916,7 +8916,7 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
               <Text
                 style={
                   {
-                    "color": "#A84F00",
+                    "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 14,
                     "lineHeight": 20,
@@ -9400,7 +9400,7 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                     }
                   }
                   size={16}
-                  tintColor="#A84F00"
+                  tintColor="#2B1810"
                   weight="semibold"
                 />
                 <Text

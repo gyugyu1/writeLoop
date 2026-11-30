@@ -55,6 +55,7 @@ const styles = StyleSheet.create({
     flexShrink: 1
   },
   title: { ...type.title, color: colors.ink },
-  balance: { marginLeft: "auto", borderColor: colors.accent, flexShrink: 0 },
-  balanceText: { ...type.title, color: colors.accentInk }
+  // 룹 알약은 다른 알약과 같은 진갈색 선·잉크다. 주황은 지금 할 미션과 그 주 버튼에만 쓴다
+  balance: { marginLeft: "auto", flexShrink: 0 },
+  balanceText: { ...type.title, color: colors.ink }
 });

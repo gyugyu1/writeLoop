@@ -2406,7 +2406,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -3181,7 +3181,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -3829,7 +3829,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -3865,7 +3865,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -4347,7 +4347,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#6B4C36",
                             "fontFamily": "WriteLoopSans-Bold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -4739,7 +4739,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -5348,7 +5348,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -5384,7 +5384,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -6193,7 +6193,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -7311,7 +7311,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -7347,7 +7347,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -8183,7 +8183,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -9013,7 +9013,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -9049,7 +9049,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -9973,7 +9973,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -11004,7 +11004,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -11040,7 +11040,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -11890,7 +11890,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -12654,7 +12654,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -13298,7 +13298,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -13334,7 +13334,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -14018,7 +14018,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <Text
           style={
             {
-              "color": "#A84F00",
+              "color": "#6B4C36",
               "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
               "lineHeight": 20,
@@ -14832,7 +14832,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <Text
           style={
             {
-              "color": "#A84F00",
+              "color": "#6B4C36",
               "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
               "lineHeight": 20,
@@ -15646,7 +15646,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <Text
           style={
             {
-              "color": "#A84F00",
+              "color": "#6B4C36",
               "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
               "lineHeight": 20,
@@ -20488,7 +20488,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -21187,7 +21187,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#6B4C36",
                             "fontFamily": "WriteLoopSans-Bold",
                             "fontSize": 13,
                             "lineHeight": 18,

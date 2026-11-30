@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   question: { ...type.question, fontSize: 20, lineHeight: 28, color: colors.ink },
   questionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
-  translationToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   reason: { ...type.caption, color: colors.inkSoft },
   stamps: { marginTop: space.sm },
   loading: { minHeight: 120, alignItems: "center", justifyContent: "center" },

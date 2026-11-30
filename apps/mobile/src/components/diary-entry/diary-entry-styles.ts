@@ -54,10 +54,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
-    borderColor: colors.accent,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
-  loopNoticeText: { ...type.title, color: colors.accentInk },
+  loopNoticeText: { ...type.title, color: colors.ink },
 
   // 일기장 머리(날짜·제목·기분)
   pageCard: { gap: space.sm, paddingVertical: space.lg },
@@ -196,7 +196,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.sm
   },
-  fixTitle: { ...type.label, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
+  fixTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   repairBox: { gap: space.xs },
   originalText: { ...type.body, color: colors.inkSoft },
   revisedText: { ...type.body, color: colors.ink },

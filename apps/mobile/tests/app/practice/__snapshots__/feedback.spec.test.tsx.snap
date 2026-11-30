@@ -166,7 +166,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
@@ -705,7 +705,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                     }
                   }
                   size={16}
-                  tintColor="#A84F00"
+                  tintColor="#2B1810"
                   weight="semibold"
                 />
                 <Text
@@ -1211,7 +1211,7 @@ exports[`[spec] 화면 구조 [spec] 다시 쓰기 칸: 불러온 초안 배지�
             }
           }
           size={16}
-          tintColor="#A84F00"
+          tintColor="#2B1810"
           weight="semibold"
         />
         <Text
@@ -1446,7 +1446,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
@@ -2766,7 +2766,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -3052,7 +3052,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,
@@ -3487,8 +3487,8 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 style={
                   {
                     "alignSelf": "flex-start",
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#E36A00",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#3D1B0F",
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "justifyContent": "center",
@@ -3500,7 +3500,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 <Text
                   style={
                     {
-                      "color": "#A84F00",
+                      "color": "#2B1810",
                       "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 14,
                       "lineHeight": 20,
@@ -3535,7 +3535,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
               <Text
                 style={
                   {
-                    "color": "#A84F00",
+                    "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 13,
                     "lineHeight": 18,
@@ -3596,8 +3596,8 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   }
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E36A00",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "justifyContent": "center",
@@ -3609,7 +3609,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   <Text
                     style={
                       {
-                        "color": "#A84F00",
+                        "color": "#2B1810",
                         "fontFamily": "WriteLoopSans-Medium",
                         "fontSize": 14,
                         "lineHeight": 20,
@@ -3649,7 +3649,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
               <Text
                 style={
                   {
-                    "color": "#A84F00",
+                    "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Bold",
                     "fontSize": 13,
                     "lineHeight": 18,
@@ -3710,8 +3710,8 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   }
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#E36A00",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "justifyContent": "center",
@@ -3723,7 +3723,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   <Text
                     style={
                       {
-                        "color": "#A84F00",
+                        "color": "#2B1810",
                         "fontFamily": "WriteLoopSans-Medium",
                         "fontSize": 14,
                         "lineHeight": 20,
@@ -3912,8 +3912,8 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     }
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#E36A00",
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#3D1B0F",
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "justifyContent": "center",
@@ -3925,7 +3925,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     <Text
                       style={
                         {
-                          "color": "#A84F00",
+                          "color": "#2B1810",
                           "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
@@ -4013,8 +4013,8 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     }
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#E36A00",
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#3D1B0F",
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "justifyContent": "center",
@@ -4026,7 +4026,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     <Text
                       style={
                         {
-                          "color": "#A84F00",
+                          "color": "#2B1810",
                           "fontFamily": "WriteLoopSans-Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
@@ -4288,7 +4288,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     }
                   }
                   size={16}
-                  tintColor="#A84F00"
+                  tintColor="#2B1810"
                   weight="semibold"
                 />
                 <Text
@@ -4994,7 +4994,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 14,
                   "lineHeight": 20,

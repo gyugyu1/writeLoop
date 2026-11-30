@@ -160,7 +160,7 @@ function PreviousMissionResultRow({ result }: { result?: PreviousMissionResult |
   }
   const isResolved = result.status === "RESOLVED";
   const isPartial = result.status === "PARTIAL";
-  const tint = isResolved ? colors.added : isPartial ? colors.accentInk : colors.inkMute;
+  const tint = isResolved ? colors.added : isPartial ? colors.ink : colors.inkMute;
   return (
     <View style={styles.resultRow} testID={`previous-mission-${result.status}`}>
       <SymbolView
@@ -570,7 +570,7 @@ export function AnswerField({
                 name={{ ios: "sparkles", android: "auto_awesome", web: "auto_awesome" }}
                 size={16}
                 weight="semibold"
-                tintColor={colors.accentInk}
+                tintColor={colors.ink}
               />
               <Text style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>

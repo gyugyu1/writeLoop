@@ -3769,124 +3769,18 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
             </View>
           </View>
         </View>
-        <View
+        <Text
           style={
             {
-              "gap": 8,
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 15,
+              "lineHeight": 22,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            추천 표현
-          </Text>
-          <View
-            style={
-              {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "maxWidth": "100%",
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "fontFamily": "WriteLoopSans-Bold",
-                    }
-                  }
-                >
-                  in the morning
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                    }
-                  }
-                >
-                   · 아침에
-                </Text>
-              </Text>
-            </View>
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "maxWidth": "100%",
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "fontFamily": "WriteLoopSans-Bold",
-                    }
-                  }
-                >
-                  get ready
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                    }
-                  }
-                >
-                   · 준비하다
-                </Text>
-              </Text>
-            </View>
-          </View>
-        </View>
+          추천 표현은 답 칸 아래 '써 볼 만한 표현'에서 눌러 넣을 수 있어요.
+        </Text>
       </View>
     </RCTScrollView>
   </View>

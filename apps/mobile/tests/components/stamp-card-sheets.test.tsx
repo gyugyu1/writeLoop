@@ -75,6 +75,25 @@ describe("힌트 창", () => {
     expect(screen.getByText("in the morning · 아침에")).toBeOnTheScreen();
   });
 
+  // 2026-12-01 화면 점검: 첫 작성 화면의 '써 볼 만한 표현'과 창의 '추천 표현'이 같은 다섯 개였다
+  it("추천 표현이 화면에 이미 칩으로 보이면 창에서는 같은 표현을 다시 늘어놓지 않고 화면의 칩을 가리킨다", async () => {
+    await render(<HintSheet {...hintProps({ arePhrasesOnScreen: true })} />);
+
+    expect(screen.queryByText("추천 표현")).toBeNull();
+    expect(screen.queryByText("in the morning · 아침에")).toBeNull();
+    expect(screen.getByText("추천 표현은 답 칸 아래 '써 볼 만한 표현'에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
+    expect(screen.getByText("coffee · 커피")).toBeOnTheScreen();
+    expect(screen.queryByText("이 질문에는 아직 추천 단어와 표현이 없어요.")).toBeNull();
+  });
+
+  it("화면에 칩이 없으면(다시 쓰기) 창에 추천 표현을 보이고 가리키는 안내는 없다", async () => {
+    await render(<HintSheet {...hintProps({ arePhrasesOnScreen: false })} />);
+
+    expect(screen.getByText("추천 표현")).toBeOnTheScreen();
+    expect(screen.getByText("in the morning · 아침에")).toBeOnTheScreen();
+    expect(screen.queryByText(/써 볼 만한 표현/)).toBeNull();
+  });
+
   it("닫기를 누르면 창을 닫는다", async () => {
     const props = hintProps();
     await render(<HintSheet {...props} />);

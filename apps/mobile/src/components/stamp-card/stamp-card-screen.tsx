@@ -1552,6 +1552,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         setIsGuideOpen={setIsGuideOpen}
         vocabularyPhraseHintItems={vocabularyPhraseHintItems}
         vocabularyWordHintItems={vocabularyWordHintItems}
+        arePhrasesOnScreen={answerChips.length > 0}
       />
 
       <CoachSheet

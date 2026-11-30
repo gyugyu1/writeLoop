@@ -100,7 +100,14 @@ type HintSheetProps = {
   setIsGuideOpen: (open: boolean) => void;
   vocabularyPhraseHintItems: WritingGuideHintCard[];
   vocabularyWordHintItems: WritingGuideHintCard[];
+  /**
+   * 추천 표현이 지금 화면(첫 작성 답 칸 아래 '써 볼 만한 표현')에 이미 칩으로 보이는지.
+   * 보이면 같은 다섯 개를 창에서 또 늘어놓지 않고 화면의 칩을 가리킨다(2026-12-01 화면 점검)
+   */
+  arePhrasesOnScreen?: boolean;
 };
+
+export const HINT_PHRASES_ON_SCREEN_NOTE = "추천 표현은 답 칸 아래 '써 볼 만한 표현'에서 눌러 넣을 수 있어요.";
 
 /** 힌트 창: 난이도 팁, 첫 문장 예시, 이 질문의 추천 단어·표현 */
 export function HintSheet({
@@ -109,8 +116,10 @@ export function HintSheet({
   isLoadingPromptHints,
   setIsGuideOpen,
   vocabularyPhraseHintItems,
-  vocabularyWordHintItems
+  vocabularyWordHintItems,
+  arePhrasesOnScreen = false
 }: HintSheetProps) {
+  const sheetPhraseItems = arePhrasesOnScreen ? [] : vocabularyPhraseHintItems;
   const hasHints = vocabularyWordHintItems.length > 0 || vocabularyPhraseHintItems.length > 0;
 
   return (
@@ -133,7 +142,10 @@ export function HintSheet({
         ) : hasHints ? (
           <>
             <HintWordGroup label="추천 단어" items={vocabularyWordHintItems} />
-            <HintWordGroup label="추천 표현" items={vocabularyPhraseHintItems} />
+            <HintWordGroup label="추천 표현" items={sheetPhraseItems} />
+            {arePhrasesOnScreen && vocabularyPhraseHintItems.length > 0 ? (
+              <Text style={styles.note}>{HINT_PHRASES_ON_SCREEN_NOTE}</Text>
+            ) : null}
           </>
         ) : (
           <Text style={styles.note}>이 질문에는 아직 추천 단어와 표현이 없어요.</Text>

@@ -821,12 +821,18 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         submissionId: pendingSubmission.submissionId
       });
 
+      // 처음 답(완료 화면의 비교)은 1차 원문이다. 이어 쓰기 상태에 없으면 직전 차수가 1차일 때만 직전 답을 쓰고,
+      // 1차를 확인할 수 없으면 비워 둔다(작문 기록에서 2차를 이어 쓰면 직전 답이 2차 원문이다)
+      const initialAnswer = isRewrite
+        ? pickFirstNonEmpty(
+            feedbackState?.initialAnswer,
+            feedbackState?.feedback.attemptNo === 1 ? feedbackState.answer : null
+          )
+        : trimmedAnswer;
       const nextState: PracticeFeedbackState = {
         difficulty: requestedDifficulty,
         prompt: selectedPrompt,
-        initialAnswer: isRewrite
-          ? pickFirstNonEmpty(feedbackState?.initialAnswer, feedbackState?.answer, trimmedAnswer)
-          : trimmedAnswer,
+        ...(initialAnswer ? { initialAnswer } : {}),
         answer: trimmedAnswer,
         feedback: nextFeedback
       };

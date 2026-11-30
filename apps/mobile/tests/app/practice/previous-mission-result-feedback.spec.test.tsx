@@ -286,6 +286,20 @@ function textsInOrder(): string[] {
   return out;
 }
 
+/** 한 묶음 안의 글자를 화면 순서대로 */
+function textsIn(node: { children: unknown[] }): string[] {
+  const out: string[] = [];
+  const walk = (child: unknown) => {
+    if (typeof child === "string") {
+      out.push(child);
+      return;
+    }
+    ((child as { children?: unknown[] }).children ?? []).forEach(walk);
+  };
+  node.children.forEach(walk);
+  return out;
+}
+
 function indexOfText(texts: string[], text: string): number {
   const index = texts.indexOf(text);
   if (index < 0) {
@@ -381,9 +395,9 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     }
   );
 
-  // 2026-11-29 개편: 도장 카드 화면은 미션 말풍선을 먼저 보이고, 지난 미션 결과는 그 아래 지난 답 인용 안에 둔다
-  // (지난 답 → 지난 미션 결과 → 잘한 점). 질문과 내 답이 늘 함께 보이게 하려는 배치다.
-  it("[spec] F2: 카드는 지난 답 인용 안에서 내 답 바로 아래, '잘한 점'보다 위에 있고, 미션 말풍선은 그보다 위에 있다", async () => {
+  // 2026-11-29 개편: 도장 카드 화면은 미션 말풍선을 먼저 보이고, 지난 미션 결과는 그 아래 지난 답 인용 안에 둔다.
+  // 2026-11-30 피드백을 쓰기 칸 위로 모음: 미션 말풍선 → 잘한 점(한 줄) → 지난 답 인용(내 답 → 세부 교정 → 지난 미션 결과).
+  it("[spec] F2: 카드는 지난 답 인용 안에서 내 답(과 세부 교정) 아래에 있고, 미션 말풍선과 '잘한 점'은 그보다 위에 있다", async () => {
     const p1 = caseOf("P1");
     await renderScreen(makeState(rewriteMissionFeedback({ previousMissionResult: p1.result })));
 
@@ -396,13 +410,15 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     const strength = indexOfText(texts, "잘한 점");
 
     expect(header).toBeLessThan(mission);
-    expect(mission).toBeLessThan(answer);
+    expect(mission).toBeLessThan(strength);
+    expect(strength).toBeLessThan(answer);
     expect(answer).toBeLessThan(cardTitle);
     expect(cardTitle).toBeLessThan(cardMessage);
-    expect(cardMessage).toBeLessThan(strength);
-    // 내 답 바로 아래: 내 답과 카드 제목 사이에 다른 글자가 없다.
-    expect(texts.slice(answer + 1, cardTitle)).toEqual([]);
+    // 내 답과 카드 제목 사이에는 세부 교정 묶음의 글자만 있다
+    const fixTexts = screen.queryByTestId("fix-block") ? textsIn(screen.getByTestId("fix-block")) : [];
+    expect(texts.slice(answer + 1, cardTitle)).toEqual(fixTexts);
     expect(within(screen.getByTestId("last-answer")).getByText(p1.title)).toBeOnTheScreen();
+    expect(within(screen.getByTestId("last-answer")).queryByText("잘한 점")).toBeNull();
   });
 
   it("[spec] F5: 다시 쓴 답의 완료 피드백(미션 없음)에도 카드가 보이고, '잘한 점'보다 위, 완료 말풍선보다 아래에 있다", async () => {

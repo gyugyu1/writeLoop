@@ -12,7 +12,7 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
-import { Alert, AppState, Keyboard, StyleSheet } from "react-native";
+import { Alert, Animated, AppState, Keyboard, LayoutAnimation, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
 import {
@@ -2525,15 +2525,13 @@ describe("[spec] AI 코치 창", () => {
 // 작성과 피드백·다시 쓰기·마무리를 화면을 옮기지 않고 한 화면에서 한다(2026-11-29 개편).
 
 describe("[spec] 도장 카드 화면 흐름", () => {
-  it("[spec] 첫 작성의 라룹이 말풍선은 질문과 답 칸이 한 화면에 들어오게 난이도 팁 제목만 건네고(설명·첫 문장 예시는 힌트 창), 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
+  it("[spec] 첫 작성에는 라룹이 말풍선 없이 질문 카드 바로 아래 답 칸이 오고(난이도 팁 제목은 힌트 창에 있다), 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
 
-    const bubble = within(screen.getByTestId("mission-bubble"));
-    expect(bubble.getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
-    expect(bubble.queryByText("첫 문장 예시")).toBeNull();
-    expect(bubble.queryByText("Every morning, I ...")).toBeNull();
-    expect(bubble.queryByText(COACH_BUBBLE)).toBeNull();
+    expect(screen.queryByTestId("mission-bubble", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText("완벽하지 않아도 일단 쓰는 것!")).toBeNull();
+    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByText("써 볼 만한 표현")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "get ready 넣기" }));
@@ -2542,6 +2540,10 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(answerInput()).toHaveDisplayValue("get ready in the morning");
     // 첫 작성의 추천 표현 칩은 넣기만 하고 저장 버튼이 없다
     expect(screen.queryByRole("button", { name: /저장$/ })).toBeNull();
+
+    // 사라진 난이도 팁 제목은 힌트 창에 그대로 있다
+    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
+    expect(within(openModal()).getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
   });
 
   it("[spec] 첫 작성의 도장 카드는 1차 칸이 지금 칸이고 완료 칸과 보상 안내가 있다(지어낸 룹 숫자를 쓰지 않는다)", async () => {
@@ -2572,6 +2574,88 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     await flushAsync();
   });
 
+  // 2026-11-30 사용자 승인: 피드백이 그 자리에 도착하면 말풍선이 눌렸다가 바뀌고, 잘한 점·지난 답·쓰기 칸이 차례로 올라온다.
+  it("[spec] 피드백이 그 자리에 도착하면 말풍선이 눌린 모양에서 바뀌고 잘한 점·지난 답·쓰기 칸이 차례로 올라오며, 연출이 끝나면 모두 제자리다", async () => {
+    // jest는 네이티브 움직임을 JS로 돌리지 않으므로, 끝 모양을 보려고 JS로 돌린다
+    const realTiming = Animated.timing;
+    const timingSpy = jest
+      .spyOn(Animated, "timing")
+      .mockImplementation((value, config) => realTiming(value, { ...config, useNativeDriver: false }));
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
+
+    const look = (node: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(node.props.style as never) as { opacity?: number; transform?: Record<string, number>[] };
+    const scaleY = look(screen.getByTestId("mission-bubble").parent!).transform?.find((item) => "scaleY" in item)?.scaleY;
+    expect(scaleY).toBeLessThan(1);
+    for (const id of ["rewrite-strength", "last-answer", "answer-field"]) {
+      const wrapper = screen.getByTestId(id).parent!;
+      expect(look(wrapper).opacity).toBe(0);
+      expect(look(wrapper).transform?.find((item) => "translateY" in item)?.translateY).toBe(12);
+    }
+
+    // 연출이 끝나면(도착 표시를 지움) 가려진 채 남지 않는다
+    await advance(2000);
+    for (const id of ["rewrite-strength", "last-answer", "answer-field"]) {
+      expect(look(screen.getByTestId(id).parent!).opacity).toBe(1);
+    }
+    timingSpy.mockRestore();
+  });
+
+  // 2026-12-01 실기기 신고(첫 제출 말풍선 슬라이드가 끊김): 높이를 JS로 움직이지 않고 네이티브 LayoutAnimation에 맡긴다.
+  it("[spec] 첫 제출의 기다림 말풍선이 나타나고(실패하면 접히고) 답 칸이 내려가는 것은 네이티브 움직임이 맡고, 피드백이 오면 그 움직임을 걸지 않는다", async () => {
+    // 동작 줄이기는 react-native 시험 기본값(꺼짐)이다
+    const configure = jest.spyOn(LayoutAnimation, "configureNext").mockImplementation(() => undefined);
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+
+    // 실패: 나타날 때 한 번, 접힐 때 한 번
+    const failing = deferred<Feedback>();
+    jest.mocked(submitFeedback).mockReturnValueOnce(failing.promise);
+    await pressText(SUBMIT_INITIAL);
+    await flushAsync();
+    expect(configure).toHaveBeenCalledTimes(1);
+    expect(configure.mock.calls[0][0].create?.property).toBe(LayoutAnimation.Properties.opacity);
+    // 말풍선 자리는 처음부터 제 높이다(접어 두고 JS로 벌리지 않는다)
+    expect(StyleSheet.flatten(screen.getByTestId("bubble-reveal").props.style)).not.toHaveProperty("height");
+    await act(async () => {
+      failing.reject(new Error("피드백 서버 오류"));
+    });
+    await flushAsync();
+    expect(configure).toHaveBeenCalledTimes(2);
+    expect(configure.mock.calls[1][0].delete?.property).toBe(LayoutAnimation.Properties.opacity);
+
+    // 성공: 나타날 때만. 다시 쓰기로 넘어가는 반영은 도착 연출이 맡는다
+    configure.mockClear();
+    await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
+    expect(configure).toHaveBeenCalledTimes(1);
+
+    configure.mockRestore();
+  });
+
+  it("[spec] 첫 제출이 실패하면 기다림 말풍선이 다시 사라지고 답 칸이 그대로 남는다", async () => {
+    const pending = deferred<Feedback>();
+    jest.mocked(submitFeedback).mockReturnValueOnce(pending.promise);
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+
+    await pressText(SUBMIT_INITIAL);
+    await flushAsync();
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("progressbar")).toBeOnTheScreen();
+
+    await act(async () => {
+      pending.reject(new Error("피드백 서버 오류"));
+    });
+    await flushAsync();
+    await advance(400);
+
+    expect(screen.queryByTestId("mission-bubble", { includeHiddenElements: true })).toBeNull();
+    expect(answerInput()).toBeEnabled();
+    expect(answerInput()).toHaveDisplayValue("I drink coffee.");
+    expect(screen.getByText("피드백 서버 오류")).toBeOnTheScreen();
+  });
+
   it("[spec] 작성 경로에서 낸 답이 마칠 준비가 되면 그 자리에서 완료하기가 주 버튼이 되고, 누르면 세션을 완료하고 완료 화면으로 간다", async () => {
     jest.mocked(completeFeedbackSession).mockResolvedValue({
       sessionId: "session-9",
@@ -2597,7 +2681,8 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(completeFeedbackSession).toHaveBeenCalledWith("session-9", undefined);
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/practice/complete",
-      params: { difficulty: "A", promptId: "prompt-1", loopNotice: "+30룹 쌓였어요" }
+      // 완료 화면의 동전 연출·잔액 알약용으로 서버 완료 응답의 잔액·적립 룹을 그대로 넘긴다(2026-11-30)
+      params: { difficulty: "A", promptId: "prompt-1", loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" }
     });
   });
 

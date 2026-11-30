@@ -330,55 +330,15 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "opacity": 1,
             }
           }
         >
           <View
             style={
               {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 26,
-                "borderWidth": 2,
-                "height": 52,
-                "justifyContent": "center",
-                "overflow": "hidden",
-                "width": 52,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 44,
-                  "width": 44,
-                }
-              }
-            />
-          </View>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "flex": 1,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
+                "paddingLeft": 10,
+                "paddingTop": 10,
               }
             }
           >
@@ -386,275 +346,86 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
                   "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
-                }
-              }
-            >
-              이유를 한 문장 더해 보세요
-            </Text>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
-                }
-              }
-            >
-              because로 이유를 붙여 다시 써 보세요.
-            </Text>
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
                   "borderRadius": 18,
-                  "gap": 2,
-                  "marginTop": 4,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 8,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                문장 틀
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 16,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                I do this because ____.
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                저는 ____해서 이렇게 해요.
-              </Text>
-            </View>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "#EAD8BB",
-              "borderRadius": 18,
-              "gap": 8,
-              "paddingHorizontal": 16,
-              "paddingVertical": 12,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#6B4C36",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 13,
-                "lineHeight": 18,
-              }
-            }
-          >
-            1차에 쓴 답
-          </Text>
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 16,
-                "lineHeight": 24,
-              }
-            }
-          >
-            I go to school.
-          </Text>
-          <View
-            accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": false,
-                "selected": undefined,
-              }
-            }
-            style={
-              {
-                "alignItems": "center",
-                "flexDirection": "row",
-                "gap": 8,
-                "minHeight": 32,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "alignItems": "baseline",
-                  "flex": 1,
-                  "flexDirection": "row",
+                  "borderWidth": 2,
                   "gap": 8,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                잘한 점
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                아침 일과를 분명하게 말했어요.
-              </Text>
-            </View>
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "expand_more",
-                  "ios": "chevron.down",
-                  "web": "expand_more",
-                }
-              }
-              size={20}
-              tintColor="#6B4C36"
-              weight="semibold"
-            />
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "gap": 8,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            고쳐 쓸 답
-          </Text>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#E36A00",
-                "borderRadius": 18,
-                "borderWidth": 2.5,
-                "paddingBottom": 8,
-                "paddingHorizontal": 12,
-                "paddingTop": 12,
-              }
-            }
-          >
-            <TextInput
-              accessibilityLabel="고쳐 쓸 답"
-              multiline={true}
-              placeholder="코치 포인트를 반영해서 다시 써보세요."
-              placeholderTextColor="#76563E"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 16,
-                  "lineHeight": 24,
-                  "minHeight": 132,
-                  "padding": 0,
-                }
-              }
-              textAlignVertical="top"
-              value="I go to school."
-            />
-            <View
-              style={
-                {
-                  "alignItems": "center",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "marginTop": 8,
+                  "paddingBottom": 14,
+                  "paddingHorizontal": 16,
+                  "paddingTop": 14,
                 }
               }
             >
               <View
                 style={
                   {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 8,
+                    "marginLeft": 24,
+                    "minHeight": 22,
                   }
                 }
               >
+                <Text
+                  accessibilityRole="header"
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 24,
+                      "lineHeight": 32,
+                    }
+                  }
+                >
+                  이유를 한 문장 더해 보세요
+                </Text>
+              </View>
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 15,
+                    "lineHeight": 22,
+                  }
+                }
+              >
+                because로 이유를 붙여 다시 써 보세요.
+              </Text>
+              <View
+                style={
+                  {
+                    "backgroundColor": "#FFF6E6",
+                    "borderRadius": 18,
+                    "gap": 2,
+                    "marginTop": 4,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 8,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#76563E",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 13,
+                      "lineHeight": 18,
+                    }
+                  }
+                >
+                  문장 틀
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 16,
+                      "lineHeight": 24,
+                    }
+                  }
+                >
+                  I do this because ____.
+                </Text>
                 <Text
                   style={
                     {
@@ -665,59 +436,216 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                     }
                   }
                 >
-                  4
-                  단어
+                  저는 ____해서 이렇게 해요.
                 </Text>
               </View>
-              <View
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
+            </View>
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 22,
+                  "borderWidth": 2,
+                  "height": 44,
+                  "justifyContent": "center",
+                  "left": 0,
+                  "overflow": "hidden",
+                  "position": "absolute",
+                  "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
+                  "width": 44,
+                }
+              }
+            >
+              <ViewManagerAdapter_ExpoImage
+                placeholder={[]}
+                source={
+                  [
+                    {
+                      "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                    },
+                  ]
                 }
                 style={
                   {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
+                    "height": 36,
+                    "width": 36,
+                  }
+                }
+              />
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 20,
+                "paddingHorizontal": 16,
+                "paddingVertical": 4,
+              }
+            }
+          >
+            <View
+              accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "minHeight": 32,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "baseline",
+                    "flex": 1,
                     "flexDirection": "row",
-                    "gap": 4,
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
+                    "gap": 8,
                   }
                 }
               >
-                <ExpoSymbolView
-                  name={
-                    {
-                      "android": "auto_awesome",
-                      "ios": "sparkles",
-                      "web": "auto_awesome",
-                    }
-                  }
-                  size={16}
-                  tintColor="#2B1810"
-                  weight="semibold"
-                />
                 <Text
                   style={
                     {
                       "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  잘한 점
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "flex": 1,
                       "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 14,
                       "lineHeight": 20,
                     }
                   }
                 >
-                  AI 코치
+                  아침 일과를 분명하게 말했어요.
+                </Text>
+              </View>
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "expand_more",
+                    "ios": "chevron.down",
+                    "web": "expand_more",
+                  }
+                }
+                size={20}
+                tintColor="#6B4C36"
+                weight="semibold"
+              />
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
+                "gap": 8,
+                "paddingHorizontal": 16,
+                "paddingVertical": 12,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              1차에 쓴 답
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 16,
+                  "lineHeight": 24,
+                }
+              }
+            >
+              I go to school.
+            </Text>
+            <View
+              style={
+                {
+                  "borderTopColor": "#8A6A4F",
+                  "borderTopWidth": 0.5,
+                  "gap": 12,
+                  "paddingTop": 8,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "gap": 2,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 15,
+                      "lineHeight": 22,
+                    }
+                  }
+                >
+                  이유가 있으면 답이 더 구체적이에요.
                 </Text>
               </View>
             </View>
@@ -726,29 +654,149 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
         <View
           style={
             {
-              "gap": 12,
+              "opacity": 1,
+              "transform": [],
             }
           }
         >
           <View
             style={
               {
-                "gap": 2,
+                "gap": 8,
               }
             }
           >
             <Text
               style={
                 {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              이유가 있으면 답이 더 구체적이에요.
+              고쳐 쓸 답
             </Text>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#E36A00",
+                  "borderRadius": 18,
+                  "borderWidth": 2.5,
+                  "paddingBottom": 8,
+                  "paddingHorizontal": 12,
+                  "paddingTop": 12,
+                }
+              }
+            >
+              <TextInput
+                accessibilityLabel="고쳐 쓸 답"
+                multiline={true}
+                placeholder="코치 포인트를 반영해서 다시 써보세요."
+                placeholderTextColor="#76563E"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 16,
+                    "lineHeight": 24,
+                    "minHeight": 132,
+                    "padding": 0,
+                  }
+                }
+                textAlignVertical="top"
+                value="I go to school."
+              />
+              <View
+                style={
+                  {
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "marginTop": 8,
+                  }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "flex": 1,
+                      "flexDirection": "row",
+                      "flexWrap": "wrap",
+                      "gap": 8,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 13,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    4
+                    단어
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 4,
+                      "minHeight": 40,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    AI 코치
+                  </Text>
+                </View>
+              </View>
+            </View>
           </View>
         </View>
         <View
@@ -1637,55 +1685,15 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "opacity": 1,
             }
           }
         >
           <View
             style={
               {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 26,
-                "borderWidth": 2,
-                "height": 52,
-                "justifyContent": "center",
-                "overflow": "hidden",
-                "width": 52,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 44,
-                  "width": 44,
-                }
-              }
-            />
-          </View>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "flex": 1,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
+                "paddingLeft": 10,
+                "paddingTop": 10,
               }
             }
           >
@@ -1693,212 +1701,115 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
                   "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "gap": 8,
+                  "paddingBottom": 14,
+                  "paddingHorizontal": 16,
+                  "paddingTop": 14,
                 }
               }
             >
-              좋아요! 원하면 표현 하나만 더해 보세요.
-            </Text>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "#EAD8BB",
-              "borderRadius": 18,
-              "gap": 8,
-              "paddingHorizontal": 16,
-              "paddingVertical": 12,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#6B4C36",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 13,
-                "lineHeight": 18,
-              }
-            }
-          >
-            1차에 쓴 답
-          </Text>
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 16,
-                "lineHeight": 24,
-              }
-            }
-          >
-            I go to school.
-          </Text>
-          <View
-            accessibilityLabel="잘한 점, 필요한 내용을 다 담았어요."
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": false,
-                "selected": undefined,
-              }
-            }
-            style={
-              {
-                "alignItems": "center",
-                "flexDirection": "row",
-                "gap": 8,
-                "minHeight": 32,
-              }
-            }
-          >
+              <View
+                style={
+                  {
+                    "marginLeft": 24,
+                    "minHeight": 22,
+                  }
+                }
+              >
+                <Text
+                  accessibilityRole="header"
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 24,
+                      "lineHeight": 32,
+                    }
+                  }
+                >
+                  좋아요! 원하면 표현 하나만 더해 보세요.
+                </Text>
+              </View>
+            </View>
             <View
               style={
                 {
-                  "alignItems": "baseline",
-                  "flex": 1,
-                  "flexDirection": "row",
-                  "gap": 8,
+                  "alignItems": "center",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 22,
+                  "borderWidth": 2,
+                  "height": 44,
+                  "justifyContent": "center",
+                  "left": 0,
+                  "overflow": "hidden",
+                  "position": "absolute",
+                  "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
+                  "width": 44,
                 }
               }
             >
-              <Text
+              <ViewManagerAdapter_ExpoImage
+                placeholder={[]}
+                source={
+                  [
+                    {
+                      "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                    },
+                  ]
+                }
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "height": 36,
+                    "width": 36,
                   }
                 }
-              >
-                잘한 점
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                필요한 내용을 다 담았어요.
-              </Text>
+              />
             </View>
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "expand_more",
-                  "ios": "chevron.down",
-                  "web": "expand_more",
-                }
-              }
-              size={20}
-              tintColor="#6B4C36"
-              weight="semibold"
-            />
           </View>
         </View>
         <View
           style={
             {
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 20,
-              "borderWidth": 2,
-              "gap": 8,
-              "paddingBottom": 16,
-              "paddingHorizontal": 16,
-              "paddingVertical": 4,
+              "opacity": 1,
+              "transform": [],
             }
           }
         >
           <View
-            accessibilityLabel="모범답안 접기"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": true,
-                "selected": undefined,
-              }
-            }
             style={
               {
-                "alignItems": "center",
-                "flexDirection": "row",
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "gap": 8,
-                "justifyContent": "space-between",
-                "minHeight": 48,
+                "paddingHorizontal": 16,
+                "paddingVertical": 12,
               }
             }
           >
             <Text
               style={
                 {
-                  "color": "#2B1810",
-                  "flexShrink": 1,
+                  "color": "#6B4C36",
                   "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 15,
-                  "lineHeight": 20,
+                  "fontSize": 13,
+                  "lineHeight": 18,
                 }
               }
             >
-              모범답안
+              1차에 쓴 답
             </Text>
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "expand_less",
-                  "ios": "chevron.up",
-                  "web": "expand_less",
-                }
-              }
-              size={20}
-              tintColor="#6B4C36"
-              weight="semibold"
-            />
-          </View>
-          <View
-            style={
-              {
-                "gap": 12,
-              }
-            }
-          >
             <Text
               style={
                 {
@@ -1909,20 +1820,182 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                 }
               }
             >
-              I usually start my day with a cup of tea.
+              I go to school.
             </Text>
-            <Text
+            <View
+              accessibilityLabel="잘한 점, 필요한 내용을 다 담았어요."
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
               style={
                 {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "minHeight": 32,
                 }
               }
             >
-              저는 보통 차 한 잔으로 하루를 시작해요.
-            </Text>
+              <View
+                style={
+                  {
+                    "alignItems": "baseline",
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 8,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  잘한 점
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "flex": 1,
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  필요한 내용을 다 담았어요.
+                </Text>
+              </View>
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "expand_more",
+                    "ios": "chevron.down",
+                    "web": "expand_more",
+                  }
+                }
+                size={20}
+                tintColor="#6B4C36"
+                weight="semibold"
+              />
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#FFF6E6",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 20,
+                "borderWidth": 2,
+                "gap": 8,
+                "paddingBottom": 16,
+                "paddingHorizontal": 16,
+                "paddingVertical": 4,
+              }
+            }
+          >
+            <View
+              accessibilityLabel="모범답안 접기"
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": true,
+                  "selected": undefined,
+                }
+              }
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "justifyContent": "space-between",
+                  "minHeight": 48,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "flexShrink": 1,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 15,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                모범답안
+              </Text>
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "expand_less",
+                    "ios": "chevron.up",
+                    "web": "expand_less",
+                  }
+                }
+                size={20}
+                tintColor="#6B4C36"
+                weight="semibold"
+              />
+            </View>
+            <View
+              style={
+                {
+                  "gap": 12,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 16,
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                I usually start my day with a cup of tea.
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                저는 보통 차 한 잔으로 하루를 시작해요.
+              </Text>
+            </View>
           </View>
         </View>
         <View
@@ -3270,55 +3343,15 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "opacity": 1,
             }
           }
         >
           <View
             style={
               {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 26,
-                "borderWidth": 2,
-                "height": 52,
-                "justifyContent": "center",
-                "overflow": "hidden",
-                "width": 52,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 44,
-                  "width": 44,
-                }
-              }
-            />
-          </View>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "flex": 1,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
+                "paddingLeft": 10,
+                "paddingTop": 10,
               }
             }
           >
@@ -3326,685 +3359,123 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
               style={
                 {
                   "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
                   "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
-                }
-              }
-            >
-              시제를 맞춰 보세요
-            </Text>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
-                }
-              }
-            >
-              이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.
-            </Text>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "backgroundColor": "#EAD8BB",
-              "borderRadius": 18,
-              "gap": 8,
-              "paddingHorizontal": 16,
-              "paddingVertical": 12,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#6B4C36",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 13,
-                "lineHeight": 18,
-              }
-            }
-          >
-            1차에 쓴 답
-          </Text>
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 16,
-                "lineHeight": 24,
-              }
-            }
-          >
-            I go to school.
-          </Text>
-          <View
-            accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": false,
-                "selected": undefined,
-              }
-            }
-            style={
-              {
-                "alignItems": "center",
-                "flexDirection": "row",
-                "gap": 8,
-                "minHeight": 32,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "alignItems": "baseline",
-                  "flex": 1,
-                  "flexDirection": "row",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
                   "gap": 8,
+                  "paddingBottom": 14,
+                  "paddingHorizontal": 16,
+                  "paddingTop": 14,
                 }
               }
             >
-              <Text
+              <View
                 style={
                   {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "marginLeft": 24,
+                    "minHeight": 22,
                   }
                 }
               >
-                잘한 점
-              </Text>
+                <Text
+                  accessibilityRole="header"
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-ExtraBold",
+                      "fontSize": 24,
+                      "lineHeight": 32,
+                    }
+                  }
+                >
+                  시제를 맞춰 보세요
+                </Text>
+              </View>
               <Text
                 style={
                   {
                     "color": "#6B4C36",
-                    "flex": 1,
                     "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "fontSize": 15,
+                    "lineHeight": 22,
                   }
                 }
               >
-                아침 일과를 분명하게 말했어요.
+                이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.
               </Text>
             </View>
-            <ExpoSymbolView
-              name={
-                {
-                  "android": "expand_more",
-                  "ios": "chevron.down",
-                  "web": "expand_more",
-                }
-              }
-              size={20}
-              tintColor="#6B4C36"
-              weight="semibold"
-            />
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "gap": 8,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            고쳐 쓸 답
-          </Text>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#E36A00",
-                "borderRadius": 18,
-                "borderWidth": 2.5,
-                "paddingBottom": 8,
-                "paddingHorizontal": 12,
-                "paddingTop": 12,
-              }
-            }
-          >
-            <TextInput
-              accessibilityLabel="고쳐 쓸 답"
-              multiline={true}
-              placeholder="코치 포인트를 반영해서 다시 써보세요."
-              placeholderTextColor="#76563E"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 16,
-                  "lineHeight": 24,
-                  "minHeight": 132,
-                  "padding": 0,
-                }
-              }
-              textAlignVertical="top"
-              value="I go to school."
-            />
             <View
               style={
                 {
                   "alignItems": "center",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "marginTop": 8,
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 22,
+                  "borderWidth": 2,
+                  "height": 44,
+                  "justifyContent": "center",
+                  "left": 0,
+                  "overflow": "hidden",
+                  "position": "absolute",
+                  "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
+                  "width": 44,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 8,
-                  }
-                }
-              >
-                <Text
-                  style={
+              <ViewManagerAdapter_ExpoImage
+                placeholder={[]}
+                source={
+                  [
                     {
-                      "color": "#76563E",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  4
-                  단어
-                </Text>
-              </View>
-              <View
-                accessibilityLabel="AI 코치 열기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
+                      "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                    },
+                  ]
                 }
                 style={
                   {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
-                    "flexDirection": "row",
-                    "gap": 4,
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
+                    "height": 36,
+                    "width": 36,
                   }
                 }
-              >
-                <ExpoSymbolView
-                  name={
-                    {
-                      "android": "auto_awesome",
-                      "ios": "sparkles",
-                      "web": "auto_awesome",
-                    }
-                  }
-                  size={16}
-                  tintColor="#2B1810"
-                  weight="semibold"
-                />
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  AI 코치
-                </Text>
-              </View>
+              />
             </View>
           </View>
         </View>
         <View
           style={
             {
-              "gap": 12,
+              "opacity": 1,
+              "transform": [],
             }
           }
         >
           <View
             style={
               {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "overflow": "hidden",
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 20,
+                "paddingHorizontal": 16,
+                "paddingVertical": 4,
               }
             }
           >
             <View
-              style={
-                {
-                  "gap": 2,
-                  "paddingHorizontal": 16,
-                  "paddingVertical": 12,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                지금
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 16,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                <Text>
-                  I 
-                </Text>
-                <Text
-                  style={
-                    {
-                      "backgroundColor": "#FFE2C2",
-                      "color": "#B3261E",
-                      "textDecorationLine": "line-through",
-                    }
-                  }
-                >
-                  go
-                </Text>
-                <Text>
-                   to school yesterday.
-                </Text>
-              </Text>
-            </View>
-            <View
-              style={
-                {
-                  "borderTopColor": "#8A6A4F",
-                  "borderTopWidth": 0.5,
-                  "gap": 2,
-                  "paddingHorizontal": 16,
-                  "paddingVertical": 12,
-                }
-              }
-            >
-              <View
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                style={
-                  {
-                    "alignSelf": "flex-start",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "minHeight": 36,
-                    "paddingHorizontal": 12,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  고친 문장 전체 보기
-                </Text>
-              </View>
-            </View>
-          </View>
-          <View
-            style={
-              {
-                "gap": 8,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "gap": 4,
-                  "paddingHorizontal": 16,
-                  "paddingVertical": 12,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                핵심 문법
-              </Text>
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "columnGap": 8,
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "rowGap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#B3261E",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
-                      "textDecorationLine": "line-through",
-                    }
-                  }
-                >
-                  I go
-                </Text>
-                <View>
-                  <ExpoSymbolView
-                    name={
-                      {
-                        "android": "arrow_forward",
-                        "ios": "arrow.right",
-                        "web": "arrow_forward",
-                      }
-                    }
-                    size={16}
-                    tintColor="#76563E"
-                    weight="semibold"
-                  />
-                </View>
-                <View
-                  accessibilityLabel="1번째 교정 I go의 고친 표현 보기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  style={
-                    {
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "justifyContent": "center",
-                      "minHeight": 36,
-                      "paddingHorizontal": 12,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    고친 표현 보기
-                  </Text>
-                </View>
-              </View>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                어제 일이라 과거형이 필요해요.
-              </Text>
-            </View>
-            <View
-              style={
-                {
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "gap": 4,
-                  "paddingHorizontal": 16,
-                  "paddingVertical": 12,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                구조
-              </Text>
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "columnGap": 8,
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "rowGap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#B3261E",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
-                      "textDecorationLine": "line-through",
-                    }
-                  }
-                >
-                  school yesterday
-                </Text>
-                <View>
-                  <ExpoSymbolView
-                    name={
-                      {
-                        "android": "arrow_forward",
-                        "ios": "arrow.right",
-                        "web": "arrow_forward",
-                      }
-                    }
-                    size={16}
-                    tintColor="#76563E"
-                    weight="semibold"
-                  />
-                </View>
-                <View
-                  accessibilityLabel="2번째 교정 school yesterday의 고친 표현 보기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  style={
-                    {
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "justifyContent": "center",
-                      "minHeight": 36,
-                      "paddingHorizontal": 12,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
-                      }
-                    }
-                  >
-                    고친 표현 보기
-                  </Text>
-                </View>
-              </View>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                장소 앞에 to가 필요해요.
-              </Text>
-            </View>
-          </View>
-          <View
-            style={
-              {
-                "gap": 2,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#76563E",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                }
-              }
-            >
-              왜 고치나요
-            </Text>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
-                }
-              }
-            >
-              어제 일이라 과거형을 써요.
-            </Text>
-          </View>
-          <View>
-            <View
+              accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
               accessibilityRole="button"
               accessibilityState={
                 {
                   "busy": undefined,
                   "checked": undefined,
                   "disabled": undefined,
-                  "expanded": true,
+                  "expanded": false,
                   "selected": undefined,
                 }
               }
@@ -4013,30 +3484,52 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   "alignItems": "center",
                   "flexDirection": "row",
                   "gap": 8,
-                  "justifyContent": "space-between",
-                  "minHeight": 48,
+                  "minHeight": 32,
                 }
               }
             >
-              <Text
+              <View
                 style={
                   {
-                    "color": "#2B1810",
-                    "flexShrink": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 15,
-                    "lineHeight": 20,
+                    "alignItems": "baseline",
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 8,
                   }
                 }
               >
-                알아 두면 좋은 것 4개
-              </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  잘한 점
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "flex": 1,
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  아침 일과를 분명하게 말했어요.
+                </Text>
+              </View>
               <ExpoSymbolView
                 name={
                   {
-                    "android": "expand_less",
-                    "ios": "chevron.up",
-                    "web": "expand_less",
+                    "android": "expand_more",
+                    "ios": "chevron.down",
+                    "web": "expand_more",
                   }
                 }
                 size={20}
@@ -4044,76 +3537,132 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 weight="semibold"
               />
             </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
+                "gap": 8,
+                "paddingHorizontal": 16,
+                "paddingVertical": 12,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              1차에 쓴 답
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 16,
+                  "lineHeight": 24,
+                }
+              }
+            >
+              I go to school.
+            </Text>
             <View
               style={
                 {
-                  "gap": 8,
+                  "borderTopColor": "#8A6A4F",
+                  "borderTopWidth": 0.5,
+                  "gap": 12,
+                  "paddingTop": 8,
                 }
               }
             >
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
+                    "backgroundColor": "#FFF6E6",
                     "borderRadius": 18,
-                    "gap": 4,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 12,
+                    "overflow": "hidden",
                   }
                 }
               >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  세부 문법 1
-                </Text>
                 <View
                   style={
                     {
-                      "alignItems": "center",
-                      "columnGap": 8,
-                      "flexDirection": "row",
-                      "flexWrap": "wrap",
-                      "rowGap": 2,
+                      "gap": 2,
+                      "paddingHorizontal": 16,
+                      "paddingVertical": 12,
                     }
                   }
                 >
                   <Text
                     style={
                       {
-                        "color": "#B3261E",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 16,
-                        "lineHeight": 24,
-                        "textDecorationLine": "line-through",
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 13,
+                        "lineHeight": 18,
                       }
                     }
                   >
-                    a apple
+                    지금
                   </Text>
-                  <View>
-                    <ExpoSymbolView
-                      name={
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 16,
+                        "lineHeight": 24,
+                      }
+                    }
+                  >
+                    <Text>
+                      I 
+                    </Text>
+                    <Text
+                      style={
                         {
-                          "android": "arrow_forward",
-                          "ios": "arrow.right",
-                          "web": "arrow_forward",
+                          "backgroundColor": "#FFE2C2",
+                          "color": "#B3261E",
+                          "textDecorationLine": "line-through",
                         }
                       }
-                      size={16}
-                      tintColor="#76563E"
-                      weight="semibold"
-                    />
-                  </View>
+                    >
+                      go
+                    </Text>
+                    <Text>
+                       to school yesterday.
+                    </Text>
+                  </Text>
+                </View>
+                <View
+                  style={
+                    {
+                      "borderTopColor": "#8A6A4F",
+                      "borderTopWidth": 0.5,
+                      "gap": 2,
+                      "paddingHorizontal": 16,
+                      "paddingVertical": 12,
+                    }
+                  }
+                >
                   <View
-                    accessibilityLabel="3번째 교정 a apple의 고친 표현 보기"
                     accessibilityRole="button"
                     accessibilityState={
                       {
@@ -4126,6 +3675,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                     }
                     style={
                       {
+                        "alignSelf": "flex-start",
                         "backgroundColor": "#FFF6E6",
                         "borderColor": "#3D1B0F",
                         "borderRadius": 999,
@@ -4146,232 +3696,801 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                         }
                       }
                     >
-                      고친 표현 보기
+                      고친 문장 전체 보기
                     </Text>
                   </View>
                 </View>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  모음 앞에는 an을 써요.
-                </Text>
               </View>
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
-                    "borderRadius": 18,
-                    "gap": 4,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 12,
+                    "gap": 8,
                   }
                 }
               >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  세부 문법 2
-                </Text>
                 <View
                   style={
                     {
-                      "alignItems": "center",
-                      "columnGap": 8,
-                      "flexDirection": "row",
-                      "flexWrap": "wrap",
-                      "rowGap": 2,
-                    }
-                  }
-                >
-                  <View>
-                    <ExpoSymbolView
-                      name={
-                        {
-                          "android": "arrow_forward",
-                          "ios": "arrow.right",
-                          "web": "arrow_forward",
-                        }
-                      }
-                      size={16}
-                      tintColor="#76563E"
-                      weight="semibold"
-                    />
-                  </View>
-                  <View
-                    accessibilityLabel="4번째 교정의 고친 표현 보기"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": undefined,
-                        "expanded": undefined,
-                        "selected": undefined,
-                      }
-                    }
-                    style={
-                      {
-                        "backgroundColor": "#FFF6E6",
-                        "borderColor": "#3D1B0F",
-                        "borderRadius": 999,
-                        "borderWidth": 2,
-                        "justifyContent": "center",
-                        "minHeight": 36,
-                        "paddingHorizontal": 12,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 14,
-                          "lineHeight": 20,
-                        }
-                      }
-                    >
-                      고친 표현 보기
-                    </Text>
-                  </View>
-                </View>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  정해진 대상이라 the를 붙여요.
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#EAD8BB",
-                    "borderRadius": 18,
-                    "gap": 4,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 12,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  세부 문법 3
-                </Text>
-                <View
-                  style={
-                    {
-                      "alignItems": "center",
-                      "columnGap": 8,
-                      "flexDirection": "row",
-                      "flexWrap": "wrap",
-                      "rowGap": 2,
+                      "backgroundColor": "#FFF6E6",
+                      "borderRadius": 18,
+                      "gap": 4,
+                      "paddingHorizontal": 16,
+                      "paddingVertical": 12,
                     }
                   }
                 >
                   <Text
                     style={
                       {
-                        "color": "#B3261E",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 16,
-                        "lineHeight": 24,
-                        "textDecorationLine": "line-through",
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 13,
+                        "lineHeight": 18,
                       }
                     }
                   >
-                    very
+                    핵심 문법
                   </Text>
-                  <View>
-                    <ExpoSymbolView
-                      name={
+                  <View
+                    style={
+                      {
+                        "alignItems": "center",
+                        "columnGap": 8,
+                        "flexDirection": "row",
+                        "flexWrap": "wrap",
+                        "rowGap": 2,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
                         {
-                          "android": "arrow_forward",
-                          "ios": "arrow.right",
-                          "web": "arrow_forward",
+                          "color": "#B3261E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 16,
+                          "lineHeight": 24,
+                          "textDecorationLine": "line-through",
                         }
                       }
-                      size={16}
-                      tintColor="#76563E"
-                      weight="semibold"
-                    />
+                    >
+                      I go
+                    </Text>
+                    <View>
+                      <ExpoSymbolView
+                        name={
+                          {
+                            "android": "arrow_forward",
+                            "ios": "arrow.right",
+                            "web": "arrow_forward",
+                          }
+                        }
+                        size={16}
+                        tintColor="#76563E"
+                        weight="semibold"
+                      />
+                    </View>
+                    <View
+                      accessibilityLabel="1번째 교정 I go의 고친 표현 보기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": undefined,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
+                      style={
+                        {
+                          "backgroundColor": "#FFF6E6",
+                          "borderColor": "#3D1B0F",
+                          "borderRadius": 999,
+                          "borderWidth": 2,
+                          "justifyContent": "center",
+                          "minHeight": 36,
+                          "paddingHorizontal": 12,
+                        }
+                      }
+                    >
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        고친 표현 보기
+                      </Text>
+                    </View>
                   </View>
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    어제 일이라 과거형이 필요해요.
+                  </Text>
                 </View>
-                <Text
+                <View
                   style={
                     {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderRadius": 18,
+                      "gap": 4,
+                      "paddingHorizontal": 16,
+                      "paddingVertical": 12,
                     }
                   }
                 >
-                  없어도 뜻이 같아요.
-                </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 13,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    구조
+                  </Text>
+                  <View
+                    style={
+                      {
+                        "alignItems": "center",
+                        "columnGap": 8,
+                        "flexDirection": "row",
+                        "flexWrap": "wrap",
+                        "rowGap": 2,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#B3261E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 16,
+                          "lineHeight": 24,
+                          "textDecorationLine": "line-through",
+                        }
+                      }
+                    >
+                      school yesterday
+                    </Text>
+                    <View>
+                      <ExpoSymbolView
+                        name={
+                          {
+                            "android": "arrow_forward",
+                            "ios": "arrow.right",
+                            "web": "arrow_forward",
+                          }
+                        }
+                        size={16}
+                        tintColor="#76563E"
+                        weight="semibold"
+                      />
+                    </View>
+                    <View
+                      accessibilityLabel="2번째 교정 school yesterday의 고친 표현 보기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": undefined,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
+                      style={
+                        {
+                          "backgroundColor": "#FFF6E6",
+                          "borderColor": "#3D1B0F",
+                          "borderRadius": 999,
+                          "borderWidth": 2,
+                          "justifyContent": "center",
+                          "minHeight": 36,
+                          "paddingHorizontal": 12,
+                        }
+                      }
+                    >
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        고친 표현 보기
+                      </Text>
+                    </View>
+                  </View>
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    장소 앞에 to가 필요해요.
+                  </Text>
+                </View>
               </View>
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
-                    "borderRadius": 18,
-                    "gap": 4,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 12,
+                    "gap": 2,
                   }
                 }
               >
                 <Text
                   style={
                     {
-                      "color": "#6B4C36",
+                      "color": "#76563E",
                       "fontFamily": "WriteLoopSans-Bold",
                       "fontSize": 13,
                       "lineHeight": 18,
                     }
                   }
                 >
-                  세부 문법 4
+                  왜 고치나요
                 </Text>
                 <Text
                   style={
                     {
                       "color": "#6B4C36",
                       "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "fontSize": 15,
+                      "lineHeight": 22,
                     }
                   }
                 >
-                  다섯째 교정의 이유예요.
+                  어제 일이라 과거형을 써요.
                 </Text>
+              </View>
+              <View>
+                <View
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": true,
+                      "selected": undefined,
+                    }
+                  }
+                  style={
+                    {
+                      "alignItems": "center",
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "justifyContent": "space-between",
+                      "minHeight": 48,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "flexShrink": 1,
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 15,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    알아 두면 좋은 것 4개
+                  </Text>
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "expand_less",
+                        "ios": "chevron.up",
+                        "web": "expand_less",
+                      }
+                    }
+                    size={20}
+                    tintColor="#6B4C36"
+                    weight="semibold"
+                  />
+                </View>
+                <View
+                  style={
+                    {
+                      "gap": 8,
+                    }
+                  }
+                >
+                  <View
+                    style={
+                      {
+                        "backgroundColor": "#FFF6E6",
+                        "borderRadius": 18,
+                        "gap": 4,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 12,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#6B4C36",
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      세부 문법 1
+                    </Text>
+                    <View
+                      style={
+                        {
+                          "alignItems": "center",
+                          "columnGap": 8,
+                          "flexDirection": "row",
+                          "flexWrap": "wrap",
+                          "rowGap": 2,
+                        }
+                      }
+                    >
+                      <Text
+                        style={
+                          {
+                            "color": "#B3261E",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 16,
+                            "lineHeight": 24,
+                            "textDecorationLine": "line-through",
+                          }
+                        }
+                      >
+                        a apple
+                      </Text>
+                      <View>
+                        <ExpoSymbolView
+                          name={
+                            {
+                              "android": "arrow_forward",
+                              "ios": "arrow.right",
+                              "web": "arrow_forward",
+                            }
+                          }
+                          size={16}
+                          tintColor="#76563E"
+                          weight="semibold"
+                        />
+                      </View>
+                      <View
+                        accessibilityLabel="3번째 교정 a apple의 고친 표현 보기"
+                        accessibilityRole="button"
+                        accessibilityState={
+                          {
+                            "busy": undefined,
+                            "checked": undefined,
+                            "disabled": undefined,
+                            "expanded": undefined,
+                            "selected": undefined,
+                          }
+                        }
+                        style={
+                          {
+                            "backgroundColor": "#FFF6E6",
+                            "borderColor": "#3D1B0F",
+                            "borderRadius": 999,
+                            "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 36,
+                            "paddingHorizontal": 12,
+                          }
+                        }
+                      >
+                        <Text
+                          style={
+                            {
+                              "color": "#2B1810",
+                              "fontFamily": "WriteLoopSans-Medium",
+                              "fontSize": 14,
+                              "lineHeight": 20,
+                            }
+                          }
+                        >
+                          고친 표현 보기
+                        </Text>
+                      </View>
+                    </View>
+                    <Text
+                      style={
+                        {
+                          "color": "#6B4C36",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        }
+                      }
+                    >
+                      모음 앞에는 an을 써요.
+                    </Text>
+                  </View>
+                  <View
+                    style={
+                      {
+                        "backgroundColor": "#FFF6E6",
+                        "borderRadius": 18,
+                        "gap": 4,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 12,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#6B4C36",
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      세부 문법 2
+                    </Text>
+                    <View
+                      style={
+                        {
+                          "alignItems": "center",
+                          "columnGap": 8,
+                          "flexDirection": "row",
+                          "flexWrap": "wrap",
+                          "rowGap": 2,
+                        }
+                      }
+                    >
+                      <View>
+                        <ExpoSymbolView
+                          name={
+                            {
+                              "android": "arrow_forward",
+                              "ios": "arrow.right",
+                              "web": "arrow_forward",
+                            }
+                          }
+                          size={16}
+                          tintColor="#76563E"
+                          weight="semibold"
+                        />
+                      </View>
+                      <View
+                        accessibilityLabel="4번째 교정의 고친 표현 보기"
+                        accessibilityRole="button"
+                        accessibilityState={
+                          {
+                            "busy": undefined,
+                            "checked": undefined,
+                            "disabled": undefined,
+                            "expanded": undefined,
+                            "selected": undefined,
+                          }
+                        }
+                        style={
+                          {
+                            "backgroundColor": "#FFF6E6",
+                            "borderColor": "#3D1B0F",
+                            "borderRadius": 999,
+                            "borderWidth": 2,
+                            "justifyContent": "center",
+                            "minHeight": 36,
+                            "paddingHorizontal": 12,
+                          }
+                        }
+                      >
+                        <Text
+                          style={
+                            {
+                              "color": "#2B1810",
+                              "fontFamily": "WriteLoopSans-Medium",
+                              "fontSize": 14,
+                              "lineHeight": 20,
+                            }
+                          }
+                        >
+                          고친 표현 보기
+                        </Text>
+                      </View>
+                    </View>
+                    <Text
+                      style={
+                        {
+                          "color": "#6B4C36",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        }
+                      }
+                    >
+                      정해진 대상이라 the를 붙여요.
+                    </Text>
+                  </View>
+                  <View
+                    style={
+                      {
+                        "backgroundColor": "#FFF6E6",
+                        "borderRadius": 18,
+                        "gap": 4,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 12,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#6B4C36",
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      세부 문법 3
+                    </Text>
+                    <View
+                      style={
+                        {
+                          "alignItems": "center",
+                          "columnGap": 8,
+                          "flexDirection": "row",
+                          "flexWrap": "wrap",
+                          "rowGap": 2,
+                        }
+                      }
+                    >
+                      <Text
+                        style={
+                          {
+                            "color": "#B3261E",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 16,
+                            "lineHeight": 24,
+                            "textDecorationLine": "line-through",
+                          }
+                        }
+                      >
+                        very
+                      </Text>
+                      <View>
+                        <ExpoSymbolView
+                          name={
+                            {
+                              "android": "arrow_forward",
+                              "ios": "arrow.right",
+                              "web": "arrow_forward",
+                            }
+                          }
+                          size={16}
+                          tintColor="#76563E"
+                          weight="semibold"
+                        />
+                      </View>
+                    </View>
+                    <Text
+                      style={
+                        {
+                          "color": "#6B4C36",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        }
+                      }
+                    >
+                      없어도 뜻이 같아요.
+                    </Text>
+                  </View>
+                  <View
+                    style={
+                      {
+                        "backgroundColor": "#FFF6E6",
+                        "borderRadius": 18,
+                        "gap": 4,
+                        "paddingHorizontal": 16,
+                        "paddingVertical": 12,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#6B4C36",
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      세부 문법 4
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#6B4C36",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        }
+                      }
+                    >
+                      다섯째 교정의 이유예요.
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "gap": 8,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                }
+              }
+            >
+              고쳐 쓸 답
+            </Text>
+            <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#E36A00",
+                  "borderRadius": 18,
+                  "borderWidth": 2.5,
+                  "paddingBottom": 8,
+                  "paddingHorizontal": 12,
+                  "paddingTop": 12,
+                }
+              }
+            >
+              <TextInput
+                accessibilityLabel="고쳐 쓸 답"
+                multiline={true}
+                placeholder="코치 포인트를 반영해서 다시 써보세요."
+                placeholderTextColor="#76563E"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 16,
+                    "lineHeight": 24,
+                    "minHeight": 132,
+                    "padding": 0,
+                  }
+                }
+                textAlignVertical="top"
+                value="I go to school."
+              />
+              <View
+                style={
+                  {
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "marginTop": 8,
+                  }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "flex": 1,
+                      "flexDirection": "row",
+                      "flexWrap": "wrap",
+                      "gap": 8,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 13,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    4
+                    단어
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="AI 코치 열기"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 4,
+                      "minHeight": 40,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "auto_awesome",
+                        "ios": "sparkles",
+                        "web": "auto_awesome",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    AI 코치
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -5206,24 +5325,83 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
           <View
             style={
               {
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 18,
+                "borderWidth": 2,
+                "gap": 8,
+                "paddingBottom": 14,
+                "paddingHorizontal": 16,
+                "paddingTop": 14,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "marginLeft": 24,
+                  "minHeight": 22,
+                }
+              }
+            >
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                이 질문은 완료했어요.
+              </Text>
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
+                }
+              }
+            >
+              완료 화면으로 돌아가 받은 룹과 답을 다시 볼 수 있어요.
+            </Text>
+          </View>
+          <View
+            style={
+              {
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 26,
+                "borderRadius": 22,
                 "borderWidth": 2,
-                "height": 52,
+                "height": 44,
                 "justifyContent": "center",
+                "left": 0,
                 "overflow": "hidden",
-                "width": 52,
+                "position": "absolute",
+                "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
+                "width": 44,
               }
             }
           >
@@ -5238,177 +5416,126 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
               }
               style={
                 {
-                  "height": 44,
-                  "width": 44,
+                  "height": 36,
+                  "width": 36,
                 }
               }
             />
-          </View>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "flex": 1,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
-                }
-              }
-            >
-              이 질문은 완료했어요.
-            </Text>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
-                }
-              }
-            >
-              완료 화면으로 돌아가 받은 룹과 답을 다시 볼 수 있어요.
-            </Text>
           </View>
         </View>
         <View
           style={
             {
-              "backgroundColor": "#EAD8BB",
-              "borderRadius": 18,
-              "gap": 8,
-              "paddingHorizontal": 16,
-              "paddingVertical": 12,
+              "opacity": 1,
+              "transform": [],
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#6B4C36",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 13,
-                "lineHeight": 18,
-              }
-            }
-          >
-            1차에 쓴 답
-          </Text>
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 16,
-                "lineHeight": 24,
-              }
-            }
-          >
-            I go to school.
-          </Text>
           <View
-            accessibilityLabel="잘한 점, 필요한 내용을 다 담았어요."
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": false,
-                "selected": undefined,
-              }
-            }
             style={
               {
-                "alignItems": "center",
-                "flexDirection": "row",
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "gap": 8,
-                "minHeight": 32,
+                "paddingHorizontal": 16,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "baseline",
-                  "flex": 1,
-                  "flexDirection": "row",
-                  "gap": 8,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 13,
+                  "lineHeight": 18,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                잘한 점
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                필요한 내용을 다 담았어요.
-              </Text>
-            </View>
-            <ExpoSymbolView
-              name={
+              1차에 쓴 답
+            </Text>
+            <Text
+              style={
                 {
-                  "android": "expand_more",
-                  "ios": "chevron.down",
-                  "web": "expand_more",
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 16,
+                  "lineHeight": 24,
                 }
               }
-              size={20}
-              tintColor="#6B4C36"
-              weight="semibold"
-            />
+            >
+              I go to school.
+            </Text>
+            <View
+              accessibilityLabel="잘한 점, 필요한 내용을 다 담았어요."
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "minHeight": 32,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "baseline",
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 8,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  잘한 점
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "flex": 1,
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  필요한 내용을 다 담았어요.
+                </Text>
+              </View>
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "expand_more",
+                    "ios": "chevron.down",
+                    "web": "expand_more",
+                  }
+                }
+                size={20}
+                tintColor="#6B4C36"
+                weight="semibold"
+              />
+            </View>
           </View>
         </View>
         <View
@@ -6074,24 +6201,106 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 바닥 줄 1`] =
 <View
   style={
     {
-      "alignItems": "flex-start",
-      "flexDirection": "row",
-      "gap": 12,
+      "paddingLeft": 10,
+      "paddingTop": 10,
     }
   }
 >
   <View
     style={
       {
+        "backgroundColor": "#FFFFFF",
+        "borderColor": "#3D1B0F",
+        "borderRadius": 18,
+        "borderWidth": 2,
+        "gap": 8,
+        "paddingBottom": 14,
+        "paddingHorizontal": 16,
+        "paddingTop": 14,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "marginLeft": 24,
+          "minHeight": 22,
+        }
+      }
+    >
+      <View
+        accessibilityLabel="다시 쓴 답변을 읽고 있어요. 이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요."
+        accessibilityRole="progressbar"
+        style={
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "gap": 12,
+          }
+        }
+      >
+        <ActivityIndicator
+          color="#E36A00"
+        />
+        <View
+          style={
+            {
+              "flex": 1,
+              "gap": 2,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 18,
+                "lineHeight": 24,
+              }
+            }
+          >
+            다시 쓴 답변을 읽고 있어요
+          </Text>
+          <Text
+            style={
+              {
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              }
+            }
+          >
+            이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요.
+          </Text>
+        </View>
+      </View>
+    </View>
+  </View>
+  <View
+    style={
+      {
         "alignItems": "center",
         "backgroundColor": "#FFFFFF",
         "borderColor": "#3D1B0F",
-        "borderRadius": 26,
+        "borderRadius": 22,
         "borderWidth": 2,
-        "height": 52,
+        "height": 44,
         "justifyContent": "center",
+        "left": 0,
         "overflow": "hidden",
-        "width": 52,
+        "position": "absolute",
+        "top": 0,
+        "transform": [
+          {
+            "translateY": 0,
+          },
+          {
+            "rotate": "0deg",
+          },
+        ],
+        "width": 44,
       }
     }
   >
@@ -6106,94 +6315,11 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 바닥 줄 1`] =
       }
       style={
         {
-          "height": 44,
-          "width": 44,
+          "height": 36,
+          "width": 36,
         }
       }
     />
-  </View>
-  <View
-    style={
-      {
-        "backgroundColor": "#FFFFFF",
-        "borderColor": "#3D1B0F",
-        "borderRadius": 18,
-        "borderWidth": 2,
-        "flex": 1,
-        "gap": 8,
-        "paddingHorizontal": 16,
-        "paddingVertical": 14,
-      }
-    }
-  >
-    <View
-      style={
-        {
-          "backgroundColor": "#FFFFFF",
-          "borderBottomWidth": 2,
-          "borderColor": "#3D1B0F",
-          "borderLeftWidth": 2,
-          "height": 14,
-          "left": -8,
-          "position": "absolute",
-          "top": 18,
-          "transform": [
-            {
-              "rotate": "45deg",
-            },
-          ],
-          "width": 14,
-        }
-      }
-    />
-    <View
-      accessibilityLabel="다시 쓴 답변을 읽고 있어요. 이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요."
-      accessibilityRole="progressbar"
-      style={
-        {
-          "alignItems": "center",
-          "flexDirection": "row",
-          "gap": 12,
-        }
-      }
-    >
-      <ActivityIndicator
-        color="#E36A00"
-      />
-      <View
-        style={
-          {
-            "flex": 1,
-            "gap": 2,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 18,
-              "lineHeight": 24,
-            }
-          }
-        >
-          다시 쓴 답변을 읽고 있어요
-        </Text>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
-          }
-        >
-          이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요.
-        </Text>
-      </View>
-    </View>
   </View>
 </View>
 `;

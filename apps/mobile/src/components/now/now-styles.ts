@@ -99,7 +99,8 @@ export const styles = StyleSheet.create({
   },
   expressionText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("700") },
   expressionMeaning: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
-  expressionExample: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontStyle: "italic" },
+  // 예문은 기울임 대신 옅은 글자색으로 구별한다(앱 글꼴에 기울임이 없어 Android가 세리프 글꼴로 바꿔 그림)
+  expressionExample: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   errorText: { ...type.label, color: colors.removed },
   instantActions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   instantActionButton: { flexGrow: 1 },

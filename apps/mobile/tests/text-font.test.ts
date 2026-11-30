@@ -15,7 +15,9 @@ const SRC_DIR = join(__dirname, "..", "src");
 const NESTED_ONLY: Record<string, string[]> = {
   "app/diary/complete.tsx": ["DiffSegments"],
   "app/practice/complete.tsx": ["DiffSegments"],
-  "components/diary-entry/diary-feedback-panel.tsx": ["renderDiaryDiffSegment"]
+  "components/diary-entry/diary-feedback-panel.tsx": ["renderDiaryDiffSegment"],
+  // DiffText 안 <Text> 안에서만 부른다(형광펜 긋기로 나눈 고칠 곳 조각)
+  "components/stamp-card/stamp-card-parts.tsx": ["markedPieces"]
 };
 
 type Font = "yes" | "no" | "unknown";
@@ -384,6 +386,26 @@ test("fontFamily에는 앱 글꼴 이름만 쓴다", () => {
         if (!ok) {
           found.push(`${rel(file)}:${ctx.sf.getLineAndCharacterOfPosition(node.getStart(ctx.sf)).line + 1} ${node.getText(ctx.sf)}`);
         }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(ctx.sf);
+  }
+  expect(found).toEqual([]);
+});
+
+// 앱 글꼴(WriteLoop Sans, Pretendard)에는 기울임 파일이 없어, Android는 fontStyle "italic"인 글자를 기기의 다른 글꼴(세리프)로 그린다
+// (2026-11-30 AI 코치 창 예문이 Times처럼 보인 문제). 기울임 대신 색·크기로 구별한다
+test("fontStyle italic을 쓰지 않는다(앱 글꼴에 기울임이 없어 Android가 다른 글꼴로 바꾼다)", () => {
+  const found: string[] = [];
+  for (const file of sourceFiles(SRC_DIR)) {
+    const ctx = loadCtx(file);
+    const visit = (node: ts.Node) => {
+      const isFontStyle =
+        (ts.isPropertyAssignment(node) && node.name.getText(ctx.sf) === "fontStyle") ||
+        (ts.isJsxAttribute(node) && node.name.getText(ctx.sf) === "fontStyle");
+      if (isFontStyle && /italic/.test(node.getText(ctx.sf))) {
+        found.push(`${rel(file)}:${ctx.sf.getLineAndCharacterOfPosition(node.getStart(ctx.sf)).line + 1} ${node.getText(ctx.sf)}`);
       }
       ts.forEachChild(node, visit);
     };

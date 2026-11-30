@@ -1,8 +1,10 @@
 // 질문 답하기 완료 화면(src/app/practice/complete.tsx)을 2026-11-29 개편 모양으로 본다.
 // 완료 도장과 받은 룹, 처음 답과 마지막 답 비교, 접어 둔 모범답안, 버튼은 '다른 질문'과 '로비로' 둘.
+import { AccessibilityInfo, Animated, Keyboard, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import PracticeCompleteScreen from "@/app/practice/complete";
+import { COIN_LAND_MS, LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
 import { deleteWritingDraft } from "@/lib/api";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { clearIncompleteLoop } from "@/lib/incomplete-loop";
@@ -187,6 +189,101 @@ describe("완료 화면 구성", () => {
     await renderWith(state({ feedback: feedback({ completionMessage: "이유까지 자연스럽게 썼어요." }) }));
 
     expect(screen.getByText("이유까지 자연스럽게 썼어요.")).toBeOnTheScreen();
+  });
+});
+
+// 2026-11-30 사용자 승인: 완료하면 완료 도장 뒤에 룹 동전이 룹 잔액으로 날아가고 숫자가 올라간다.
+// 잔액은 도장 카드 화면이 넘긴 서버 완료 응답 값(loopBalance·loopEarned)으로만 맞춘다.
+describe("룹 적립 연출", () => {
+  const balanceText = () => screen.getByTestId("complete-loop-balance");
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  // 2026-12-01: 동전을 화면 가운데에서 확대해 한 번 강조한 뒤 칩으로 날리고, 칩에 닿는 순간 칩이 살짝 흔들린 다음 숫자가 올라간다
+  it("새로 받은 룹이 있으면 위에 잔액 알약을 두고, 동전이 닿는 순간 알약이 흔들린 뒤 받기 전 잔액에서 서버 잔액까지 숫자가 올라간다(약 1.5초 안)", async () => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    // jest는 네이티브 움직임을 JS로 돌리지 않아 값이 그대로다. 흔들림을 보려고 JS로 돌린다
+    const realTiming = Animated.timing;
+    jest
+      .spyOn(Animated, "timing")
+      .mockImplementation((value, config) => realTiming(value, { ...config, useNativeDriver: false }));
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
+
+    const shown = () => Number(String(balanceText().props.accessibilityLabel).replace(/\D/g, ""));
+    const chipShift = () =>
+      (StyleSheet.flatten(screen.getByTestId("complete-loop-balance-chip").props.style).transform ?? []).find(
+        (item: Record<string, number>) => "translateX" in item
+      )?.translateX;
+    const advance = async (ms: number) => {
+      await act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+    };
+
+    expect(shown()).toBe(200);
+    // 동전이 강조되고 날아가는 동안(닿기 전)은 숫자도 알약도 그대로다
+    await advance(COIN_LAND_MS - 50);
+    expect(shown()).toBe(200);
+    expect(chipShift()).toBe(0);
+    // 닿으면 알약이 흔들리고 숫자가 올라가기 시작한다
+    await advance(50 + 60);
+    expect(chipShift()).not.toBe(0);
+    await advance(120);
+    expect(shown()).toBeGreaterThan(200);
+    expect(shown()).toBeLessThan(230);
+    // 1.5초 안에 끝나고 서버 잔액으로 맞는다
+    await advance(1500 - (COIN_LAND_MS + 180));
+    expect(shown()).toBe(230);
+    expect(chipShift()).toBe(0);
+    expect(screen.getByText("230룹")).toBeOnTheScreen();
+  });
+
+  it("동작 줄이기면 동전 없이 바로 서버 잔액을 보인다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
+
+    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+    expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("키보드가 올라와 있으면 움직이지 않고 바로 서버 잔액을 보인다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
+
+    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+  });
+
+  it("동전은 화면 가운데 근처에서 '+N룹'과 크게 튀어 올랐다가 칩으로 날아가고, 한 번의 네이티브 움직임으로 끝난다", async () => {
+    const realTiming = Animated.timing;
+    const configs: Animated.TimingAnimationConfig[] = [];
+    jest.spyOn(Animated, "timing").mockImplementation((value, config) => {
+      configs.push(config);
+      return realTiming(value, config);
+    });
+    await render(<LoopCoinFlight from={{ x: 180, y: 300 }} to={{ x: 320, y: 40 }} earned={30} onDone={() => undefined} />);
+
+    expect(screen.getByText("+30룹", { includeHiddenElements: true })).toBeTruthy();
+    expect(configs).toHaveLength(1);
+    expect(configs[0].useNativeDriver).toBe(true);
+    // 도장 뒤에 시작해 칩에 닿기까지가 전체 약 1.5초 안에 들도록
+    expect(COIN_LAND_MS + 300).toBeLessThanOrEqual(1500);
+    // 시작할 때는 가운데 근처, 작게 투명하게 있다가 커진다
+    const anchorStyle = StyleSheet.flatten(screen.getByTestId("loop-coin-flight", { includeHiddenElements: true }).props.style);
+    expect(anchorStyle.opacity).toBe(0);
+    const translateX = (anchorStyle.transform as Record<string, number>[]).find((item) => "translateX" in item)?.translateX;
+    expect(translateX).toBe(180);
+  });
+
+  it("새로 받은 룹이 없으면(기록에서 다시 열기, 하루 한도) 잔액 알약도 연출도 없다", async () => {
+    await renderWith(state(), { loopNotice: "오늘 질문 답하기 룹은 다 모았어요" });
+    expect(screen.queryByTestId("complete-loop-balance")).toBeNull();
+    // 순서는 그대로 질문이 먼저다
+    expect(screen.queryByText(/룹$/)).toBeNull();
   });
 });
 

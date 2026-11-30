@@ -830,8 +830,8 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
   });
 
   // 2026-11-30 마무리 검토: 같은 답이 인용·'지금' 줄·쓰기 칸에 세 번 나오지 않게, 고칠 문장이 지난 답 안에 있으면
-  // 인용 자리에 고칠 곳을 한 번만 표시하고 '지금' 줄은 뺀다. 순서는 인용 → 고쳐 쓸 칸 → 고칠 곳 자세히다.
-  it("고칠 문장이 지난 답 안에 있으면 지난 답 인용에 고칠 곳을 표시하고 '지금' 줄 없이 적용 줄만 쓰기 칸 아래에 둔다", async () => {
+  // 인용 자리에 고칠 곳을 한 번만 표시하고 '지금' 줄은 뺀다. 순서는 인용(고칠 곳 표시 → 고칠 곳 자세히) → 고쳐 쓸 칸이다(2026-11-30 피드백을 쓰기 칸 위로 모음).
+  it("고칠 문장이 지난 답 안에 있으면 지난 답 인용에 고칠 곳을 표시하고 '지금' 줄 없이 적용 줄만 인용 안 고칠 곳 표시 바로 아래에 둔다", async () => {
     await renderScreen(
       makeState(
         coachFeedback({
@@ -857,9 +857,90 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
 
     const tree = JSON.stringify(screen.toJSON());
     const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
+    // 피드백은 쓰기 칸 위로 모은다: 세부 교정은 지난 답 인용 안, 고칠 곳 표시 바로 아래에 있다(2026-11-30)
     expect(at("last-answer")).toBeGreaterThan(-1);
-    expect(at("last-answer")).toBeLessThan(at("answer-input"));
-    expect(at("answer-input")).toBeLessThan(at("fix-block"));
+    expect(at("last-answer")).toBeLessThan(at("last-answer-marked"));
+    expect(at("last-answer-marked")).toBeLessThan(at("fix-block"));
+    expect(at("fix-block")).toBeLessThan(at("answer-input"));
+    expect(within(screen.getByTestId("last-answer")).getByTestId("fix-block")).toBeOnTheScreen();
+  });
+
+  // 2026-11-30 사용자 승인: 다시 쓰기 화면은 피드백을 쓰기 칸 위로 모은다. 칸 위에는 읽을 것, 칸 아래에는 쓸 때 쓰는 도구만 둔다.
+  describe("[spec] 다시 쓰기 화면의 순서(피드백을 쓰기 칸 위로 모음)", () => {
+    const treeIndexOf = (id: string) => JSON.stringify(screen.toJSON()).indexOf(`"testID":"${id}"`);
+    const textIndexOf = (text: string) => JSON.stringify(screen.toJSON()).indexOf(JSON.stringify(text));
+
+    it("말풍선 → 잘한 점 한 줄 → 지난 답 인용(고칠 곳 표시 → 세부 교정과 이유 → 지난 미션 결과) → 고쳐 쓸 칸 → 작문 취소", async () => {
+      await renderScreen(
+        makeState(
+          coachFeedback(
+            { ...languageFixCoachMove, before: "I go to school.", after: "I went to school.", languageCorrections: sixBlockingCorrections },
+            {
+              attemptNo: 2,
+              previousMissionResult: { focusType: "SLOT", status: "RESOLVED", title: "이유 더하기", message: "이유를 잘 붙였어요." }
+            }
+          )
+        )
+      );
+
+      const order = [
+        treeIndexOf("mission-bubble"),
+        treeIndexOf("rewrite-strength"),
+        treeIndexOf("last-answer"),
+        treeIndexOf("last-answer-marked"),
+        treeIndexOf("fix-block"),
+        textIndexOf("어제 일이라 과거형을 써요."),
+        treeIndexOf("previous-mission-RESOLVED"),
+        treeIndexOf("answer-input"),
+        textIndexOf("작문 취소")
+      ];
+      expect(order).not.toContain(-1);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+
+      // 세부 교정과 지난 미션 결과는 지난 답 인용 안에 있고, 잘한 점은 인용 밖에 한 번만 있다
+      const quote = within(screen.getByTestId("last-answer"));
+      expect(quote.getByTestId("fix-block")).toBeOnTheScreen();
+      expect(quote.getByTestId("previous-mission-RESOLVED")).toBeOnTheScreen();
+      expect(quote.queryByTestId("last-answer-strength")).toBeNull();
+      expect(screen.getAllByTestId("last-answer-strength")).toHaveLength(1);
+      // 교정이 많으면 처음 4개만 보이고 더 보기로 편다. 문장 교정 미션의 고친 표현은 가려 둔다
+      expect(quote.getByRole("button", { name: "교정 2개 더 보기" })).toBeOnTheScreen();
+      expect(screen.queryByText("went")).toBeNull();
+    });
+
+    it("저장된 피드백을 다시 열 때는 차례로 올라오기·형광펜·체크 연출 없이 처음부터 그대로 보인다", async () => {
+      await renderScreen(
+        makeState(
+          coachFeedback(
+            { ...languageFixCoachMove, before: "I go to school.", after: "I went to school." },
+            { attemptNo: 2, previousMissionResult: { focusType: "SLOT", status: "RESOLVED", message: "이유를 잘 붙였어요." } }
+          )
+        )
+      );
+
+      const look = (node: { props: { style?: unknown } }) =>
+        StyleSheet.flatten(node.props.style as never) as { opacity?: number; transform?: Record<string, unknown>[] };
+      for (const id of ["rewrite-strength", "last-answer", "answer-field"]) {
+        expect(look(screen.getByTestId(id).parent!).opacity).toBe(1);
+      }
+      expect(look(screen.getByTestId("mission-bubble").parent!).transform).toBeUndefined();
+      expect(look(screen.getByTestId("previous-mission-check")).opacity).toBe(1);
+      // 고칠 곳 표시는 처음부터 다 칠해져 있다
+      expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
+    });
+
+    it("고칠 곳 표시가 없는 미션(내용 보충)도 지금·적용 줄과 이유를 쓰기 칸 위, 지난 답 인용 안에 두고, 넣어볼 표현은 쓰기 칸 아래에 둔다", async () => {
+      await renderScreen(makeState(coachFeedback(detailCoachMove)));
+
+      expect(screen.queryByTestId("last-answer-marked")).toBeNull();
+      const quote = within(screen.getByTestId("last-answer"));
+      expect(quote.getByTestId("fix-block")).toBeOnTheScreen();
+      expect(quote.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
+      expect(treeIndexOf("rewrite-strength")).toBeLessThan(treeIndexOf("last-answer"));
+      expect(treeIndexOf("fix-block")).toBeLessThan(treeIndexOf("answer-input"));
+      expect(treeIndexOf("answer-input")).toBeLessThan(textIndexOf("넣어볼 표현"));
+      expect(textIndexOf("넣어볼 표현")).toBeLessThan(textIndexOf("작문 취소"));
+    });
   });
 
   // 고친 문장 전체 보기는 펼쳐 보이는 대상(표시한 문장) 바로 아래, 인용 묶음 안에 둔다(2026-11-30 마무리 검토 2회차)
@@ -875,10 +956,10 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     const button = quote.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE });
     const tree = JSON.stringify(screen.toJSON());
     expect(tree.indexOf("고친 문장 전체 보기")).toBeLessThan(tree.indexOf('"testID":"answer-input"'));
-    // 보기 단추가 잘한 점 줄을 밀어 잘리게 하지도, 쓰기 칸을 첫 화면 밖으로 밀지도 않게 지금 차수의 잘한 점은 쓰기 칸 아래에 둔다(3회차 판정 R3)
+    // 지금 차수의 잘한 점은 인용 밖, 말풍선과 인용 사이 한 줄에 둔다(2026-11-30 피드백을 쓰기 칸 위로 모음)
     expect(quote.queryByTestId("last-answer-strength")).toBeNull();
     expect(within(screen.getByTestId("rewrite-strength")).getByTestId("last-answer-strength")).toBeOnTheScreen();
-    expect(tree.indexOf('"testID":"answer-input"')).toBeLessThan(tree.indexOf('"testID":"rewrite-strength"'));
+    expect(tree.indexOf('"testID":"rewrite-strength"')).toBeLessThan(tree.indexOf('"testID":"last-answer"'));
 
     await fireEvent.press(button);
     const revised = within(screen.getByTestId("last-answer-revised"));

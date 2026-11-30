@@ -110,25 +110,73 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
           <View
             style={
               {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "gap": 12,
+                "paddingLeft": 10,
+                "paddingTop": 10,
               }
             }
           >
             <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "gap": 8,
+                  "paddingBottom": 14,
+                  "paddingHorizontal": 16,
+                  "paddingTop": 14,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "marginLeft": 24,
+                    "minHeight": 22,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 15,
+                      "lineHeight": 22,
+                    }
+                  }
+                >
+                  일기에 쓰고 싶은 표현이나 막힌 문장을 물어보세요.
+                </Text>
+              </View>
+            </View>
+            <View
               accessible={false}
+              collapsable={false}
+              pointerEvents="none"
               style={
                 {
                   "alignItems": "center",
                   "backgroundColor": "#FFFFFF",
                   "borderColor": "#3D1B0F",
-                  "borderRadius": 26,
+                  "borderRadius": 22,
                   "borderWidth": 2,
-                  "height": 52,
+                  "height": 44,
                   "justifyContent": "center",
+                  "left": 0,
                   "overflow": "hidden",
-                  "width": 52,
+                  "position": "absolute",
+                  "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
+                  "width": 44,
                 }
               }
             >
@@ -143,58 +191,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
                 }
                 style={
                   {
-                    "height": 44,
-                    "width": 44,
+                    "height": 36,
+                    "width": 36,
                   }
                 }
               />
-            </View>
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "gap": 8,
-                  "paddingHorizontal": 16,
-                  "paddingVertical": 14,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderBottomWidth": 2,
-                    "borderColor": "#3D1B0F",
-                    "borderLeftWidth": 2,
-                    "height": 14,
-                    "left": -8,
-                    "position": "absolute",
-                    "top": 18,
-                    "transform": [
-                      {
-                        "rotate": "45deg",
-                      },
-                    ],
-                    "width": 14,
-                  }
-                }
-              />
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 15,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                일기에 쓰고 싶은 표현이나 막힌 문장을 물어보세요.
-              </Text>
             </View>
           </View>
           <TextInput
@@ -453,25 +454,85 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
             <View
               style={
                 {
-                  "alignItems": "flex-start",
-                  "flexDirection": "row",
-                  "gap": 12,
+                  "paddingLeft": 10,
+                  "paddingTop": 10,
                 }
               }
             >
               <View
+                style={
+                  {
+                    "backgroundColor": "#FFFFFF",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "gap": 8,
+                    "paddingBottom": 14,
+                    "paddingHorizontal": 16,
+                    "paddingTop": 14,
+                  }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "marginLeft": 24,
+                      "minHeight": 22,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 13,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    코치 답변
+                  </Text>
+                </View>
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 16,
+                      "lineHeight": 24,
+                    }
+                  }
+                >
+                  이렇게 써 보세요.
+                </Text>
+              </View>
+              <View
                 accessible={false}
+                collapsable={false}
+                pointerEvents="none"
                 style={
                   {
                     "alignItems": "center",
                     "backgroundColor": "#FFFFFF",
                     "borderColor": "#3D1B0F",
-                    "borderRadius": 26,
+                    "borderRadius": 22,
                     "borderWidth": 2,
-                    "height": 52,
+                    "height": 44,
                     "justifyContent": "center",
+                    "left": 0,
                     "overflow": "hidden",
-                    "width": 52,
+                    "position": "absolute",
+                    "top": 0,
+                    "transform": [
+                      {
+                        "translateY": 0,
+                      },
+                      {
+                        "rotate": "0deg",
+                      },
+                    ],
+                    "width": 44,
                   }
                 }
               >
@@ -486,70 +547,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
                   }
                   style={
                     {
-                      "height": 44,
-                      "width": 44,
+                      "height": 36,
+                      "width": 36,
                     }
                   }
                 />
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "flex": 1,
-                    "gap": 8,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 14,
-                  }
-                }
-              >
-                <View
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderBottomWidth": 2,
-                      "borderColor": "#3D1B0F",
-                      "borderLeftWidth": 2,
-                      "height": 14,
-                      "left": -8,
-                      "position": "absolute",
-                      "top": 18,
-                      "transform": [
-                        {
-                          "rotate": "45deg",
-                        },
-                      ],
-                      "width": 14,
-                    }
-                  }
-                />
-                <Text
-                  style={
-                    {
-                      "color": "#76563E",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  코치 답변
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  이렇게 써 보세요.
-                </Text>
               </View>
             </View>
             <View
@@ -974,25 +976,73 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
           <View
             style={
               {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "gap": 12,
+                "paddingLeft": 10,
+                "paddingTop": 10,
               }
             }
           >
             <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "gap": 8,
+                  "paddingBottom": 14,
+                  "paddingHorizontal": 16,
+                  "paddingTop": 14,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "marginLeft": 24,
+                    "minHeight": 22,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 15,
+                      "lineHeight": 22,
+                    }
+                  }
+                >
+                  일기에 쓰고 싶은 표현이나 막힌 문장을 물어보세요.
+                </Text>
+              </View>
+            </View>
+            <View
               accessible={false}
+              collapsable={false}
+              pointerEvents="none"
               style={
                 {
                   "alignItems": "center",
                   "backgroundColor": "#FFFFFF",
                   "borderColor": "#3D1B0F",
-                  "borderRadius": 26,
+                  "borderRadius": 22,
                   "borderWidth": 2,
-                  "height": 52,
+                  "height": 44,
                   "justifyContent": "center",
+                  "left": 0,
                   "overflow": "hidden",
-                  "width": 52,
+                  "position": "absolute",
+                  "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
+                  "width": 44,
                 }
               }
             >
@@ -1007,58 +1057,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                 }
                 style={
                   {
-                    "height": 44,
-                    "width": 44,
+                    "height": 36,
+                    "width": 36,
                   }
                 }
               />
-            </View>
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "gap": 8,
-                  "paddingHorizontal": 16,
-                  "paddingVertical": 14,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderBottomWidth": 2,
-                    "borderColor": "#3D1B0F",
-                    "borderLeftWidth": 2,
-                    "height": 14,
-                    "left": -8,
-                    "position": "absolute",
-                    "top": 18,
-                    "transform": [
-                      {
-                        "rotate": "45deg",
-                      },
-                    ],
-                    "width": 14,
-                  }
-                }
-              />
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 15,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                일기에 쓰고 싶은 표현이나 막힌 문장을 물어보세요.
-              </Text>
             </View>
           </View>
           <TextInput
@@ -1415,25 +1418,73 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
           <View
             style={
               {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "gap": 12,
+                "paddingLeft": 10,
+                "paddingTop": 10,
               }
             }
           >
             <View
+              style={
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#3D1B0F",
+                  "borderRadius": 18,
+                  "borderWidth": 2,
+                  "gap": 8,
+                  "paddingBottom": 14,
+                  "paddingHorizontal": 16,
+                  "paddingTop": 14,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "marginLeft": 24,
+                    "minHeight": 22,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 15,
+                      "lineHeight": 22,
+                    }
+                  }
+                >
+                  일기에 쓰고 싶은 표현이나 막힌 문장을 물어보세요.
+                </Text>
+              </View>
+            </View>
+            <View
               accessible={false}
+              collapsable={false}
+              pointerEvents="none"
               style={
                 {
                   "alignItems": "center",
                   "backgroundColor": "#FFFFFF",
                   "borderColor": "#3D1B0F",
-                  "borderRadius": 26,
+                  "borderRadius": 22,
                   "borderWidth": 2,
-                  "height": 52,
+                  "height": 44,
                   "justifyContent": "center",
+                  "left": 0,
                   "overflow": "hidden",
-                  "width": 52,
+                  "position": "absolute",
+                  "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
+                  "width": 44,
                 }
               }
             >
@@ -1448,58 +1499,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                 }
                 style={
                   {
-                    "height": 44,
-                    "width": 44,
+                    "height": 36,
+                    "width": 36,
                   }
                 }
               />
-            </View>
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "flex": 1,
-                  "gap": 8,
-                  "paddingHorizontal": 16,
-                  "paddingVertical": 14,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderBottomWidth": 2,
-                    "borderColor": "#3D1B0F",
-                    "borderLeftWidth": 2,
-                    "height": 14,
-                    "left": -8,
-                    "position": "absolute",
-                    "top": 18,
-                    "transform": [
-                      {
-                        "rotate": "45deg",
-                      },
-                    ],
-                    "width": 14,
-                  }
-                }
-              />
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 15,
-                    "lineHeight": 22,
-                  }
-                }
-              >
-                일기에 쓰고 싶은 표현이나 막힌 문장을 물어보세요.
-              </Text>
             </View>
           </View>
           <TextInput
@@ -1883,25 +1887,86 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
           <View
+            style={
+              {
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 18,
+                "borderWidth": 2,
+                "gap": 8,
+                "paddingBottom": 14,
+                "paddingHorizontal": 16,
+                "paddingTop": 14,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "marginLeft": 24,
+                  "minHeight": 22,
+                }
+              }
+            >
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                오늘을 영어로 남겨보세요.
+              </Text>
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
+                }
+              }
+            >
+              짧게 써도 괜찮아요. AI가 자연스럽게 다듬어 줄게요.
+            </Text>
+          </View>
+          <View
             accessible={false}
+            collapsable={false}
+            pointerEvents="none"
             style={
               {
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 26,
+                "borderRadius": 22,
                 "borderWidth": 2,
-                "height": 52,
+                "height": 44,
                 "justifyContent": "center",
+                "left": 0,
                 "overflow": "hidden",
-                "width": 52,
+                "position": "absolute",
+                "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
+                "width": 44,
               }
             }
           >
@@ -1916,71 +1981,11 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
               }
               style={
                 {
-                  "height": 44,
-                  "width": 44,
+                  "height": 36,
+                  "width": 36,
                 }
               }
             />
-          </View>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "flex": 1,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
-                }
-              }
-            >
-              오늘을 영어로 남겨보세요.
-            </Text>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
-                }
-              }
-            >
-              짧게 써도 괜찮아요. AI가 자연스럽게 다듬어 줄게요.
-            </Text>
           </View>
         </View>
         <View
@@ -3130,45 +3135,11 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
-          <View
-            accessible={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 26,
-                "borderWidth": 2,
-                "height": 52,
-                "justifyContent": "center",
-                "overflow": "hidden",
-                "width": 52,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 44,
-                  "width": 44,
-                }
-              }
-            />
-          </View>
           <View
             style={
               {
@@ -3176,46 +3147,35 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                 "borderColor": "#3D1B0F",
                 "borderRadius": 18,
                 "borderWidth": 2,
-                "flex": 1,
                 "gap": 8,
+                "paddingBottom": 14,
                 "paddingHorizontal": 16,
-                "paddingVertical": 14,
+                "paddingTop": 14,
               }
             }
           >
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
+                  "marginLeft": 24,
+                  "minHeight": 22,
                 }
               }
             >
-              피드백을 반영해 다시 써 보세요
-            </Text>
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                피드백을 반영해 다시 써 보세요
+              </Text>
+            </View>
             <Text
               style={
                 {
@@ -3265,6 +3225,52 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                 At first, I felt ...
               </Text>
             </View>
+          </View>
+          <View
+            accessible={false}
+            collapsable={false}
+            pointerEvents="none"
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 22,
+                "borderWidth": 2,
+                "height": 44,
+                "justifyContent": "center",
+                "left": 0,
+                "overflow": "hidden",
+                "position": "absolute",
+                "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
+                "width": 44,
+              }
+            }
+          >
+            <ViewManagerAdapter_ExpoImage
+              placeholder={[]}
+              source={
+                [
+                  {
+                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                  },
+                ]
+              }
+              style={
+                {
+                  "height": 36,
+                  "width": 36,
+                }
+              }
+            />
           </View>
         </View>
         <View
@@ -4268,10 +4274,9 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
               <Text
                 style={
                   {
-                    "color": "#2B1810",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
-                    "fontStyle": "italic",
                     "lineHeight": 22,
                   }
                 }
@@ -5093,45 +5098,11 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
-          <View
-            accessible={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 26,
-                "borderWidth": 2,
-                "height": 52,
-                "justifyContent": "center",
-                "overflow": "hidden",
-                "width": 52,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 44,
-                  "width": 44,
-                }
-              }
-            />
-          </View>
           <View
             style={
               {
@@ -5139,46 +5110,35 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
                 "borderColor": "#3D1B0F",
                 "borderRadius": 18,
                 "borderWidth": 2,
-                "flex": 1,
                 "gap": 8,
+                "paddingBottom": 14,
                 "paddingHorizontal": 16,
-                "paddingVertical": 14,
+                "paddingTop": 14,
               }
             }
           >
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
+                  "marginLeft": 24,
+                  "minHeight": 22,
                 }
               }
             >
-              오늘을 영어로 남겨보세요.
-            </Text>
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                오늘을 영어로 남겨보세요.
+              </Text>
+            </View>
             <Text
               style={
                 {
@@ -5203,6 +5163,52 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
             >
               막히면 AI 코치에게 물어봐요.
             </Text>
+          </View>
+          <View
+            accessible={false}
+            collapsable={false}
+            pointerEvents="none"
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 22,
+                "borderWidth": 2,
+                "height": 44,
+                "justifyContent": "center",
+                "left": 0,
+                "overflow": "hidden",
+                "position": "absolute",
+                "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
+                "width": 44,
+              }
+            }
+          >
+            <ViewManagerAdapter_ExpoImage
+              placeholder={[]}
+              source={
+                [
+                  {
+                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                  },
+                ]
+              }
+              style={
+                {
+                  "height": 36,
+                  "width": 36,
+                }
+              }
+            />
           </View>
         </View>
         <View
@@ -7196,10 +7202,9 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                 <Text
                   style={
                     {
-                      "color": "#2B1810",
+                      "color": "#6B4C36",
                       "fontFamily": "WriteLoopSans-Medium",
                       "fontSize": 15,
-                      "fontStyle": "italic",
                       "lineHeight": 22,
                     }
                   }
@@ -7519,10 +7524,9 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
               <Text
                 style={
                   {
-                    "color": "#2B1810",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
-                    "fontStyle": "italic",
                     "lineHeight": 22,
                   }
                 }
@@ -7804,45 +7808,11 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
-          <View
-            accessible={false}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 26,
-                "borderWidth": 2,
-                "height": 52,
-                "justifyContent": "center",
-                "overflow": "hidden",
-                "width": 52,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 44,
-                  "width": 44,
-                }
-              }
-            />
-          </View>
           <View
             style={
               {
@@ -7850,46 +7820,35 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                 "borderColor": "#3D1B0F",
                 "borderRadius": 18,
                 "borderWidth": 2,
-                "flex": 1,
                 "gap": 8,
+                "paddingBottom": 14,
                 "paddingHorizontal": 16,
-                "paddingVertical": 14,
+                "paddingTop": 14,
               }
             }
           >
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
+                  "marginLeft": 24,
+                  "minHeight": 22,
                 }
               }
             >
-              일기의 흐름을 더 살릴 수 있어요
-            </Text>
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                일기의 흐름을 더 살릴 수 있어요
+              </Text>
+            </View>
             <Text
               style={
                 {
@@ -7930,6 +7889,52 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                 84점
               </Text>
             </View>
+          </View>
+          <View
+            accessible={false}
+            collapsable={false}
+            pointerEvents="none"
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 22,
+                "borderWidth": 2,
+                "height": 44,
+                "justifyContent": "center",
+                "left": 0,
+                "overflow": "hidden",
+                "position": "absolute",
+                "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
+                "width": 44,
+              }
+            }
+          >
+            <ViewManagerAdapter_ExpoImage
+              placeholder={[]}
+              source={
+                [
+                  {
+                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                  },
+                ]
+              }
+              style={
+                {
+                  "height": 36,
+                  "width": 36,
+                }
+              }
+            />
           </View>
         </View>
         <View
@@ -8873,10 +8878,9 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
               <Text
                 style={
                   {
-                    "color": "#2B1810",
+                    "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
                     "fontSize": 15,
-                    "fontStyle": "italic",
                     "lineHeight": 22,
                   }
                 }
@@ -9198,10 +9202,9 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
             <Text
               style={
                 {
-                  "color": "#2B1810",
+                  "color": "#6B4C36",
                   "fontFamily": "WriteLoopSans-Medium",
                   "fontSize": 15,
-                  "fontStyle": "italic",
                   "lineHeight": 22,
                 }
               }

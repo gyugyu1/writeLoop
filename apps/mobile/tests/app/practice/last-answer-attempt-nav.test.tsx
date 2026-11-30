@@ -248,13 +248,26 @@ function nextArrow() {
   return screen.getByRole("button", { name: "다음 차수 답 보기" });
 }
 
+/**
+ * 그 차수의 잘한 점이 보이는지. 다시 쓰기에서 지금 차수의 잘한 점은 묶음 밖 말풍선 아래 한 줄(rewrite-strength)에 있고
+ * 묶음 안에는 겹쳐 두지 않는다. 앞 차수로 넘기면 그 차수의 잘한 점은 묶음 안에 보인다(2026-11-30 피드백을 쓰기 칸 위로 모음)
+ */
+function expectShowsStrength(strength: string) {
+  const rewriteLine = screen.queryByTestId("rewrite-strength");
+  if (rewriteLine && within(rewriteLine).queryByText(strength)) {
+    expect(block().queryByText(strength)).toBeNull();
+    return;
+  }
+  expect(block().getByText(strength)).toBeOnTheScreen();
+}
+
 /** 묶음이 그 차수의 제목·답·해석·잘한 점·지난 미션을 보이는지 */
 function expectShowsAttempt(attemptNo: AttemptNo, { withMission = true }: { withMission?: boolean } = {}) {
   const attempt = ATTEMPTS[attemptNo];
   expect(block().getByText(`${attemptNo}차에 쓴 답`)).toBeOnTheScreen();
   expect(block().getByText(attempt.answer)).toBeOnTheScreen();
   expect(block().getByText(attempt.answerKo)).toBeOnTheScreen();
-  expect(block().getByText(attempt.strength)).toBeOnTheScreen();
+  expectShowsStrength(attempt.strength);
   if (attempt.mission && withMission) {
     expect(block().getByText(`지난 미션: ${attempt.mission.title}`)).toBeOnTheScreen();
     expect(block().getByText(attempt.mission.message)).toBeOnTheScreen();
@@ -479,7 +492,7 @@ describe("'N차에 쓴 답' 화살표로 차수 넘기기", () => {
     await fireEvent.press(previousArrow());
     expect(block().getByText("2차에 쓴 답")).toBeOnTheScreen();
     expect(block().getByText(ATTEMPTS[2].answer)).toBeOnTheScreen();
-    expect(block().getByText(ATTEMPTS[2].strength)).toBeOnTheScreen();
+    expectShowsStrength(ATTEMPTS[2].strength);
     expect(block().queryByTestId("last-answer-ko")).toBeNull();
     expect(block().queryByText(/지난 미션/)).toBeNull();
   });

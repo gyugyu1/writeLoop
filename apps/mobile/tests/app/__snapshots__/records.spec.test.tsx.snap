@@ -2846,25 +2846,85 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
             <View
               style={
                 {
-                  "alignItems": "flex-start",
-                  "flexDirection": "row",
-                  "gap": 12,
+                  "paddingLeft": 10,
+                  "paddingTop": 10,
                 }
               }
             >
               <View
+                style={
+                  {
+                    "backgroundColor": "#FFFFFF",
+                    "borderColor": "#3D1B0F",
+                    "borderRadius": 18,
+                    "borderWidth": 2,
+                    "gap": 8,
+                    "paddingBottom": 14,
+                    "paddingHorizontal": 16,
+                    "paddingTop": 14,
+                  }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "marginLeft": 24,
+                      "minHeight": 22,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-ExtraBold",
+                        "fontSize": 17,
+                        "lineHeight": 24,
+                      }
+                    }
+                  >
+                    로그인이 필요해요
+                  </Text>
+                </View>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 15,
+                      "lineHeight": 22,
+                    }
+                  }
+                >
+                  작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요.
+                </Text>
+              </View>
+              <View
                 accessible={false}
+                collapsable={false}
+                pointerEvents="none"
                 style={
                   {
                     "alignItems": "center",
                     "backgroundColor": "#FFFFFF",
                     "borderColor": "#3D1B0F",
-                    "borderRadius": 26,
+                    "borderRadius": 22,
                     "borderWidth": 2,
-                    "height": 52,
+                    "height": 44,
                     "justifyContent": "center",
+                    "left": 0,
                     "overflow": "hidden",
-                    "width": 52,
+                    "position": "absolute",
+                    "top": 0,
+                    "transform": [
+                      {
+                        "translateY": 0,
+                      },
+                      {
+                        "rotate": "0deg",
+                      },
+                    ],
+                    "width": 44,
                   }
                 }
               >
@@ -2879,70 +2939,11 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
                   }
                   style={
                     {
-                      "height": 44,
-                      "width": 44,
+                      "height": 36,
+                      "width": 36,
                     }
                   }
                 />
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "flex": 1,
-                    "gap": 8,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 14,
-                  }
-                }
-              >
-                <View
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderBottomWidth": 2,
-                      "borderColor": "#3D1B0F",
-                      "borderLeftWidth": 2,
-                      "height": 14,
-                      "left": -8,
-                      "position": "absolute",
-                      "top": 18,
-                      "transform": [
-                        {
-                          "rotate": "45deg",
-                        },
-                      ],
-                      "width": 14,
-                    }
-                  }
-                />
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  로그인이 필요해요
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 15,
-                      "lineHeight": 22,
-                    }
-                  }
-                >
-                  작문과 일기 기록은 로그인한 뒤 날짜별로 모아볼 수 있어요.
-                </Text>
               </View>
             </View>
             <View
@@ -3533,25 +3534,85 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               <View
                 style={
                   {
-                    "alignItems": "flex-start",
-                    "flexDirection": "row",
-                    "gap": 12,
+                    "paddingLeft": 10,
+                    "paddingTop": 10,
                   }
                 }
               >
                 <View
+                  style={
+                    {
+                      "backgroundColor": "#FFFFFF",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "gap": 8,
+                      "paddingBottom": 14,
+                      "paddingHorizontal": 16,
+                      "paddingTop": 14,
+                    }
+                  }
+                >
+                  <View
+                    style={
+                      {
+                        "marginLeft": 24,
+                        "minHeight": 22,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 17,
+                          "lineHeight": 24,
+                        }
+                      }
+                    >
+                      일기 기록은 일기 달력에 모아둘게요
+                    </Text>
+                  </View>
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 15,
+                        "lineHeight": 22,
+                      }
+                    }
+                  >
+                    긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요.
+                  </Text>
+                </View>
+                <View
                   accessible={false}
+                  collapsable={false}
+                  pointerEvents="none"
                   style={
                     {
                       "alignItems": "center",
                       "backgroundColor": "#FFFFFF",
                       "borderColor": "#3D1B0F",
-                      "borderRadius": 26,
+                      "borderRadius": 22,
                       "borderWidth": 2,
-                      "height": 52,
+                      "height": 44,
                       "justifyContent": "center",
+                      "left": 0,
                       "overflow": "hidden",
-                      "width": 52,
+                      "position": "absolute",
+                      "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
+                      "width": 44,
                     }
                   }
                 >
@@ -3566,70 +3627,11 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                     }
                     style={
                       {
-                        "height": 44,
-                        "width": 44,
+                        "height": 36,
+                        "width": 36,
                       }
                     }
                   />
-                </View>
-                <View
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "gap": 8,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 14,
-                    }
-                  }
-                >
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "#FFFFFF",
-                        "borderBottomWidth": 2,
-                        "borderColor": "#3D1B0F",
-                        "borderLeftWidth": 2,
-                        "height": 14,
-                        "left": -8,
-                        "position": "absolute",
-                        "top": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 14,
-                      }
-                    }
-                  />
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 24,
-                      }
-                    }
-                  >
-                    일기 기록은 일기 달력에 모아둘게요
-                  </Text>
-                  <Text
-                    style={
-                      {
-                        "color": "#6B4C36",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 15,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요.
-                  </Text>
                 </View>
               </View>
               <View
@@ -5774,25 +5776,85 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
               <View
                 style={
                   {
-                    "alignItems": "flex-start",
-                    "flexDirection": "row",
-                    "gap": 12,
+                    "paddingLeft": 10,
+                    "paddingTop": 10,
                   }
                 }
               >
                 <View
+                  style={
+                    {
+                      "backgroundColor": "#FFFFFF",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "gap": 8,
+                      "paddingBottom": 14,
+                      "paddingHorizontal": 16,
+                      "paddingTop": 14,
+                    }
+                  }
+                >
+                  <View
+                    style={
+                      {
+                        "marginLeft": 24,
+                        "minHeight": 22,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 17,
+                          "lineHeight": 24,
+                        }
+                      }
+                    >
+                      아직 남긴 영어조각이 없어요
+                    </Text>
+                  </View>
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 15,
+                        "lineHeight": 22,
+                      }
+                    }
+                  >
+                    지금 하고 있는 일이나 떠오른 생각을 한 줄로 먼저 남겨보세요.
+                  </Text>
+                </View>
+                <View
                   accessible={false}
+                  collapsable={false}
+                  pointerEvents="none"
                   style={
                     {
                       "alignItems": "center",
                       "backgroundColor": "#FFFFFF",
                       "borderColor": "#3D1B0F",
-                      "borderRadius": 26,
+                      "borderRadius": 22,
                       "borderWidth": 2,
-                      "height": 52,
+                      "height": 44,
                       "justifyContent": "center",
+                      "left": 0,
                       "overflow": "hidden",
-                      "width": 52,
+                      "position": "absolute",
+                      "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
+                      "width": 44,
                     }
                   }
                 >
@@ -5807,70 +5869,11 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                     }
                     style={
                       {
-                        "height": 44,
-                        "width": 44,
+                        "height": 36,
+                        "width": 36,
                       }
                     }
                   />
-                </View>
-                <View
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "gap": 8,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 14,
-                    }
-                  }
-                >
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "#FFFFFF",
-                        "borderBottomWidth": 2,
-                        "borderColor": "#3D1B0F",
-                        "borderLeftWidth": 2,
-                        "height": 14,
-                        "left": -8,
-                        "position": "absolute",
-                        "top": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 14,
-                      }
-                    }
-                  />
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 24,
-                      }
-                    }
-                  >
-                    아직 남긴 영어조각이 없어요
-                  </Text>
-                  <Text
-                    style={
-                      {
-                        "color": "#6B4C36",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 15,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    지금 하고 있는 일이나 떠오른 생각을 한 줄로 먼저 남겨보세요.
-                  </Text>
                 </View>
               </View>
               <View
@@ -11822,25 +11825,85 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               <View
                 style={
                   {
-                    "alignItems": "flex-start",
-                    "flexDirection": "row",
-                    "gap": 12,
+                    "paddingLeft": 10,
+                    "paddingTop": 10,
                   }
                 }
               >
                 <View
+                  style={
+                    {
+                      "backgroundColor": "#FFFFFF",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "gap": 8,
+                      "paddingBottom": 14,
+                      "paddingHorizontal": 16,
+                      "paddingTop": 14,
+                    }
+                  }
+                >
+                  <View
+                    style={
+                      {
+                        "marginLeft": 24,
+                        "minHeight": 22,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 17,
+                          "lineHeight": 24,
+                        }
+                      }
+                    >
+                      아직 기록이 없어요
+                    </Text>
+                  </View>
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 15,
+                        "lineHeight": 22,
+                      }
+                    }
+                  >
+                    오늘의 질문으로 첫 작문을 시작해 보세요.
+                  </Text>
+                </View>
+                <View
                   accessible={false}
+                  collapsable={false}
+                  pointerEvents="none"
                   style={
                     {
                       "alignItems": "center",
                       "backgroundColor": "#FFFFFF",
                       "borderColor": "#3D1B0F",
-                      "borderRadius": 26,
+                      "borderRadius": 22,
                       "borderWidth": 2,
-                      "height": 52,
+                      "height": 44,
                       "justifyContent": "center",
+                      "left": 0,
                       "overflow": "hidden",
-                      "width": 52,
+                      "position": "absolute",
+                      "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
+                      "width": 44,
                     }
                   }
                 >
@@ -11855,70 +11918,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                     }
                     style={
                       {
-                        "height": 44,
-                        "width": 44,
+                        "height": 36,
+                        "width": 36,
                       }
                     }
                   />
-                </View>
-                <View
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "gap": 8,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 14,
-                    }
-                  }
-                >
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "#FFFFFF",
-                        "borderBottomWidth": 2,
-                        "borderColor": "#3D1B0F",
-                        "borderLeftWidth": 2,
-                        "height": 14,
-                        "left": -8,
-                        "position": "absolute",
-                        "top": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 14,
-                      }
-                    }
-                  />
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 24,
-                      }
-                    }
-                  >
-                    아직 기록이 없어요
-                  </Text>
-                  <Text
-                    style={
-                      {
-                        "color": "#6B4C36",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 15,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    오늘의 질문으로 첫 작문을 시작해 보세요.
-                  </Text>
                 </View>
               </View>
               <View
@@ -17209,25 +17213,85 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               <View
                 style={
                   {
-                    "alignItems": "flex-start",
-                    "flexDirection": "row",
-                    "gap": 12,
+                    "paddingLeft": 10,
+                    "paddingTop": 10,
                   }
                 }
               >
                 <View
+                  style={
+                    {
+                      "backgroundColor": "#FFFFFF",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "gap": 8,
+                      "paddingBottom": 14,
+                      "paddingHorizontal": 16,
+                      "paddingTop": 14,
+                    }
+                  }
+                >
+                  <View
+                    style={
+                      {
+                        "marginLeft": 24,
+                        "minHeight": 22,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 17,
+                          "lineHeight": 24,
+                        }
+                      }
+                    >
+                      검색 결과가 없어요
+                    </Text>
+                  </View>
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 15,
+                        "lineHeight": 22,
+                      }
+                    }
+                  >
+                    다른 검색어로 다시 찾아보거나 태그 정렬을 초기화해 보세요.
+                  </Text>
+                </View>
+                <View
                   accessible={false}
+                  collapsable={false}
+                  pointerEvents="none"
                   style={
                     {
                       "alignItems": "center",
                       "backgroundColor": "#FFFFFF",
                       "borderColor": "#3D1B0F",
-                      "borderRadius": 26,
+                      "borderRadius": 22,
                       "borderWidth": 2,
-                      "height": 52,
+                      "height": 44,
                       "justifyContent": "center",
+                      "left": 0,
                       "overflow": "hidden",
-                      "width": 52,
+                      "position": "absolute",
+                      "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
+                      "width": 44,
                     }
                   }
                 >
@@ -17242,70 +17306,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                     }
                     style={
                       {
-                        "height": 44,
-                        "width": 44,
+                        "height": 36,
+                        "width": 36,
                       }
                     }
                   />
-                </View>
-                <View
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "gap": 8,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 14,
-                    }
-                  }
-                >
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "#FFFFFF",
-                        "borderBottomWidth": 2,
-                        "borderColor": "#3D1B0F",
-                        "borderLeftWidth": 2,
-                        "height": 14,
-                        "left": -8,
-                        "position": "absolute",
-                        "top": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 14,
-                      }
-                    }
-                  />
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 24,
-                      }
-                    }
-                  >
-                    검색 결과가 없어요
-                  </Text>
-                  <Text
-                    style={
-                      {
-                        "color": "#6B4C36",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 15,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    다른 검색어로 다시 찾아보거나 태그 정렬을 초기화해 보세요.
-                  </Text>
                 </View>
               </View>
               <View
@@ -25738,25 +25743,85 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               <View
                 style={
                   {
-                    "alignItems": "flex-start",
-                    "flexDirection": "row",
-                    "gap": 12,
+                    "paddingLeft": 10,
+                    "paddingTop": 10,
                   }
                 }
               >
                 <View
+                  style={
+                    {
+                      "backgroundColor": "#FFFFFF",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "gap": 8,
+                      "paddingBottom": 14,
+                      "paddingHorizontal": 16,
+                      "paddingTop": 14,
+                    }
+                  }
+                >
+                  <View
+                    style={
+                      {
+                        "marginLeft": 24,
+                        "minHeight": 22,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-ExtraBold",
+                          "fontSize": 17,
+                          "lineHeight": 24,
+                        }
+                      }
+                    >
+                      아직 저장한 표현이 없어요
+                    </Text>
+                  </View>
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 15,
+                        "lineHeight": 22,
+                      }
+                    }
+                  >
+                    피드백 화면이나 AI 코치 추천 카드에서 마음에 드는 표현을 저장해 보세요.
+                  </Text>
+                </View>
+                <View
                   accessible={false}
+                  collapsable={false}
+                  pointerEvents="none"
                   style={
                     {
                       "alignItems": "center",
                       "backgroundColor": "#FFFFFF",
                       "borderColor": "#3D1B0F",
-                      "borderRadius": 26,
+                      "borderRadius": 22,
                       "borderWidth": 2,
-                      "height": 52,
+                      "height": 44,
                       "justifyContent": "center",
+                      "left": 0,
                       "overflow": "hidden",
-                      "width": 52,
+                      "position": "absolute",
+                      "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
+                      "width": 44,
                     }
                   }
                 >
@@ -25771,70 +25836,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                     }
                     style={
                       {
-                        "height": 44,
-                        "width": 44,
+                        "height": 36,
+                        "width": 36,
                       }
                     }
                   />
-                </View>
-                <View
-                  style={
-                    {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "gap": 8,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 14,
-                    }
-                  }
-                >
-                  <View
-                    style={
-                      {
-                        "backgroundColor": "#FFFFFF",
-                        "borderBottomWidth": 2,
-                        "borderColor": "#3D1B0F",
-                        "borderLeftWidth": 2,
-                        "height": 14,
-                        "left": -8,
-                        "position": "absolute",
-                        "top": 18,
-                        "transform": [
-                          {
-                            "rotate": "45deg",
-                          },
-                        ],
-                        "width": 14,
-                      }
-                    }
-                  />
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
-                        "lineHeight": 24,
-                      }
-                    }
-                  >
-                    아직 저장한 표현이 없어요
-                  </Text>
-                  <Text
-                    style={
-                      {
-                        "color": "#6B4C36",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 15,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    피드백 화면이나 AI 코치 추천 카드에서 마음에 드는 표현을 저장해 보세요.
-                  </Text>
                 </View>
               </View>
               <View

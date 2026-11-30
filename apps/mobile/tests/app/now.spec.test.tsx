@@ -710,7 +710,7 @@ describe("[spec] 진입과 불러오기", () => {
   });
 
   // 2026-11-30: 로그아웃하면 이 화면에 남지 않고 로그인 화면으로 보낸다
-  it("[spec] 로그아웃하면 화면을 그리지 않고 로그인 화면으로 보내며, 저장 표현을 다시 부르지 않는다", async () => {
+  it("[spec] 로그아웃하면 화면을 그리지 않고 로그인 화면으로 보내며, 다시 로그인해 열면 그 계정의 저장 표현을 다시 불러 보인다", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(31, "grab a bite")]);
     await renderScreen();
     expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
@@ -722,6 +722,13 @@ describe("[spec] 진입과 불러오기", () => {
     expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({ href: `/login?redirectTo=${encodeURIComponent("/now")}` });
     expect(screen.queryAllByText("저장됨")).toHaveLength(0);
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+
+    // 다시 로그인해 /now를 열면 그 계정의 저장 표현을 새로 읽어 '저장됨'으로 보인다
+    setSessionUser(signedInUser);
+    await rerenderScreen();
+
+    expect(getSavedExpressions).toHaveBeenCalledTimes(2);
+    expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
   });
 
   it("[spec] 경로 값 reminder=open이면 불러오기가 끝난 뒤 알림 설정 창을 한 번만 연다", async () => {

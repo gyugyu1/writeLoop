@@ -510,9 +510,12 @@ export function buildHistoryFeedbackState(
   session: HistorySession,
   attempt: HistoryAttempt
 ): PracticeFeedbackState {
+  // 완료 화면의 '처음 답'은 1차 원문이다. 기록에 1차가 없으면 비워 둔다(다른 차수의 글로 채우지 않는다)
+  const firstAnswer = session.attempts.find((item) => item.attemptNo === 1)?.answerText?.trim();
   return {
     difficulty: session.difficulty,
     prompt: buildHistoryPrompt(session),
+    ...(firstAnswer ? { initialAnswer: firstAnswer } : {}),
     answer: attempt.answerText,
     feedback: buildHistoryFeedback(session, attempt)
   };

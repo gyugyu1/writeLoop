@@ -8,10 +8,17 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Keyboard, StyleSheet } from "react-native";
+import PracticeCompleteScreen from "@/app/practice/complete";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { buildHistoryFeedbackState } from "@/components/records/records-helpers";
-import { getAnswerHistory, getAnswerHistorySession, getSavedExpressions, submitFeedback } from "@/lib/api";
+import {
+  completeFeedbackSession,
+  getAnswerHistory,
+  getAnswerHistorySession,
+  getSavedExpressions,
+  submitFeedback
+} from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearPracticeAttemptHistory, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
@@ -556,5 +563,46 @@ describe("작문 기록에서 이어 쓴 뒤 다음 차수를 내도 다른 차�
     expect(block().getByText(ATTEMPTS[2].answer)).toBeOnTheScreen();
     expect(previousArrow()).toBeDisabled();
     expect(screen.queryByText("1차에 쓴 답")).toBeNull();
+  });
+});
+
+// 검토 지적(2026-11-30): 작문 기록에서 2차를 이어 쓰면 이어 쓰기 상태에 처음 답이 비어, 3차를 낼 때 직전 답(2차 원문)이
+// 처음 답으로 저장되고 완료 화면의 '처음 답'에 2차 원문이 보였다. 기록의 1차 원문을 처음 답으로 쓰고,
+// 1차를 확인할 수 없으면 처음 답을 비워 완료 화면은 마지막 답만 보인다(직전 차수가 1차일 때만 직전 답을 처음 답으로 씀).
+describe("작문 기록에서 이어 쓴 뒤 완료 화면의 처음 답", () => {
+  async function continueFromHistoryAndFinish(sessionAttempts: HistoryAttempt[]) {
+    const session = historySessionOf(sessionAttempts);
+    await renderScreen(buildHistoryFeedbackState(session, historyAttemptOf(2)));
+    jest.mocked(submitFeedback).mockResolvedValueOnce(feedbackOf(3, { loopComplete: true, coachMove: null }));
+    jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: SESSION_ID, status: "COMPLETED" });
+
+    await fireEvent.changeText(screen.getByDisplayValue(ATTEMPTS[2].answer), ATTEMPTS[3].answer);
+    await fireEvent.press(screen.getByRole("button", { name: "다시 제출" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "완료하기" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/practice/complete" })));
+
+    await screen.unmount();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ difficulty: "A", promptId: prompt.id } as unknown as ReturnType<
+      typeof useLocalSearchParams
+    >);
+    await render(<PracticeCompleteScreen />);
+  }
+
+  it("기록에서 2차를 이어 쓰고 3차로 마치면 완료 화면의 처음 답은 1차 원문이다", async () => {
+    await continueFromHistoryAndFinish([historyAttemptOf(1), historyAttemptOf(2)]);
+
+    const initial = await screen.findByTestId("complete-initial-answer");
+    expect(initial).toHaveTextContent(ATTEMPTS[1].answer, { exact: false });
+    expect(within(initial).queryByText(ATTEMPTS[2].answer, { exact: false })).toBeNull();
+    expect(screen.getByTestId("complete-final-answer")).toHaveTextContent(ATTEMPTS[3].answer, { exact: false });
+  });
+
+  it("기록에 1차가 없으면 2차 원문을 처음 답으로 쓰지 않고 마지막 답만 보인다", async () => {
+    await continueFromHistoryAndFinish([historyAttemptOf(2)]);
+
+    const final = await screen.findByTestId("complete-final-answer");
+    expect(final).toHaveTextContent(ATTEMPTS[3].answer, { exact: false });
+    expect(screen.queryByTestId("complete-initial-answer")).toBeNull();
+    expect(screen.queryByText("처음 답")).toBeNull();
   });
 });

@@ -10,7 +10,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Alert, AppState, Keyboard, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
@@ -52,6 +52,8 @@ import type {
 import { deleteLocalWritingDraft, getLocalWritingDraft, saveLocalWritingDraft } from "@/lib/writing-drafts";
 
 jest.mock("expo-router", () => ({
+  // 로그인하지 않았거나 로그인이 끝나면 쓰기 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
+  Redirect: jest.fn(() => null),
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
@@ -1780,6 +1782,29 @@ describe("[spec] 임시저장", () => {
     expect(saveWritingDraft).toHaveBeenCalledTimes(1);
   });
 
+  // 2026-11-30 검토 지적: 쓰는 중에 로그인이 끝나면(토큰 갱신 거절) 로그인 화면으로 보내고, 쓰던 답은 잃지 않는다.
+  // 서버 저장은 인증 없이 보내지 않으므로(api의 LOGIN_REQUIRED) 이 기기 초안으로 남는다.
+  it("[spec] 쓰는 중에 로그인이 끝나면 로그인 화면으로 보내고, 쓰던 답은 이 기기 초안으로 남긴다", async () => {
+    jest.mocked(Redirect).mockClear();
+    jest.mocked(saveWritingDraft).mockRejectedValue(new ApiError("로그인이 끝났어요.", 401, "LOGIN_REQUIRED"));
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await advance(300);
+
+    setSessionUser(null);
+    await screen.rerender(<PracticeWriteScreen />);
+    await flushAsync();
+
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({
+      href: `/login?redirectTo=${encodeURIComponent("/practice/write?difficulty=A&promptId=prompt-1")}`
+    });
+    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveLocalWritingDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ promptId: "prompt-1", ...answerPayload("I drink coffee.") })
+    );
+    expect(submitFeedback).not.toHaveBeenCalled();
+  });
+
   it("[spec] 로그인 사용자가 화면을 떠나면 서버에 바로 저장한다", async () => {
     await renderLoaded();
     await typeAnswer("I drink coffee.");
@@ -2451,6 +2476,25 @@ describe("[spec] 도장 카드 화면 흐름", () => {
       pathname: "/practice/complete",
       params: { difficulty: "A", promptId: "prompt-1", loopNotice: "+30룹 쌓였어요" }
     });
+  });
+
+  // 2026-11-30: 게스트→로그인 대신 로그인 사용자로 본다. 앱을 연 직후 기기에 기억한 사용자로 시작했다가 서버 확인으로
+  // 같은 계정의 새 사용자 정보로 바뀌는 경우다(게스트 쓰기 없음)
+  it("[spec] 그 자리에서 피드백을 받은 뒤 세션의 사용자 정보가 새로 바뀌어 다시 불러와도 다시 쓰기 단계로 이어 간다", async () => {
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
+    expect(screen.getByText(SUBMIT_REWRITE)).toBeOnTheScreen();
+
+    setSessionUser({ ...signedInUser });
+    await screen.rerender(<PracticeWriteScreen />);
+    await flushAsync();
+
+    expect(getDailyPrompts).toHaveBeenCalledTimes(2);
+    expect(getWritingDraft).toHaveBeenLastCalledWith("prompt-1", "REWRITE");
+    expect(screen.getByText(SUBMIT_REWRITE)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: STAMP_1 })).toBeOnTheScreen();
+    expect(answerInput()).toHaveDisplayValue("I drink coffee.");
   });
 
   it("[spec] 다시 쓰기 단계에서 넣어볼 표현 칩을 누르면 답 칸에 넣고, 저장은 따로 누르는 버튼이다", async () => {

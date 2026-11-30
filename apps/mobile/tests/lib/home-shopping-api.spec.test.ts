@@ -54,6 +54,8 @@ beforeEach(() => {
   fetchMock.mockReset();
   jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key: string) => {
     if (key === "writeloop_access_token") return ACCESS_TOKEN;
+    // 모바일은 로그인한 상태에서만 쓰기를 보낸다(2026-11-30). 토큰 묶음(접근·갱신)이 있어야 로그인 상태다
+    if (key === "writeloop_refresh_token") return "refresh-token";
     return null;
   });
 });

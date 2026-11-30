@@ -80,6 +80,7 @@ import type {
   WritingDraft,
   WritingDraftType
 } from "./types";
+import { notifyAuthSessionExpired } from "./auth-expiry";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -715,6 +716,34 @@ export async function clearTokenSession(): Promise<void> {
   ]);
 }
 
+// ---------- 로그인 만료 ----------
+// 모바일은 로그인해야 쓸 수 있다(2026-11-30 사용자 결정: 모바일 게스트 쓰기 없앰. 웹·서버의 게스트 기능은 그대로).
+// 그래서 인증이 끝나면(토큰 갱신이 거절됨, 로그인 상태 확인이 401) 토큰을 지우고 세션(lib/session.tsx)에 알려 로그인 화면으로
+// 보내고, 로그인할 때까지 로그인이 필요한 쓰기 요청을 인증 없이 보내지 않는다. 인증 없이 보내면 기기에 남은 예전 guestId로
+// 서버가 게스트 요청으로 받을 수 있다. 네트워크 오류·서버 오류는 만료가 아니므로 토큰을 지우지도 알리지도 않는다.
+
+export { onAuthSessionExpired } from "./auth-expiry";
+
+async function expireTokenSession() {
+  await clearTokenSession();
+  notifyAuthSessionExpired();
+}
+
+/** 로그인 없이 보내도 되는 쓰기 요청(의견 보내기, 질문 누름 기록). 나머지 쓰기는 토큰이 있어야 보낸다 */
+const ANONYMOUS_WRITE_PATHS = new Set(["/api/user-feedback", "/api/prompts/daily/click"]);
+
+function isWriteMethod(init: RequestInit = {}) {
+  return !shouldRetryTransientFailure(init);
+}
+
+function requiresSignedInWrite(path: string, init: RequestInit = {}) {
+  return isWriteMethod(init) && !ANONYMOUS_WRITE_PATHS.has(path.split("?")[0]);
+}
+
+function loginRequiredError() {
+  return createApiError("로그인이 끝났어요. 다시 로그인한 뒤 이어서 써 주세요.", 401, "LOGIN_REQUIRED");
+}
+
 async function requestTokenRefresh(): Promise<TokenSession | null> {
   const currentSession = await getStoredTokenSession();
   if (!currentSession?.refreshToken) {
@@ -733,7 +762,10 @@ async function requestTokenRefresh(): Promise<TokenSession | null> {
   });
 
   if (!response.ok) {
-    await clearTokenSession();
+    // 갱신 토큰이 거절되면(만료·폐기) 로그인이 끝난 것이다. 서버 오류(5xx)는 만료가 아니라 토큰을 남긴다
+    if (response.status === 400 || response.status === 401 || response.status === 403) {
+      await expireTokenSession();
+    }
     return null;
   }
 
@@ -831,6 +863,10 @@ async function apiFetch(path: string, init: RequestInit = {}, allowRefresh = tru
 
   if (hadAccessToken) {
     headers.set("Authorization", `Bearer ${accessToken}`);
+  } else if (requiresSignedInWrite(path, init)) {
+    // 토큰 없이(만료 뒤, 앱을 다시 연 직후 등) 로그인이 필요한 쓰기를 보내지 않는다
+    notifyAuthSessionExpired();
+    throw loginRequiredError();
   }
 
   const response = await fetchWithRetry(url, {
@@ -853,13 +889,21 @@ async function apiFetch(path: string, init: RequestInit = {}, allowRefresh = tru
         headers: retryHeaders
       });
     }
+    // 갱신이 서버 오류로 실패해 토큰이 남아 있으면 만료가 아니다. 이 응답(401)만 돌려주고 인증 없이 다시 보내지 않는다
+    if (await getStoredTokenSession()) {
+      return response;
+    }
   }
 
   if (!hadAccessToken) {
     return response;
   }
 
-  await clearTokenSession();
+  if (await getStoredTokenSession()) {
+    await expireTokenSession();
+  }
+
+  // 로그인이 필요한 쓰기는 인증 없이 다시 보내지 않는다(아래 다시 보내기는 읽기만)
 
   if (!shouldRetryTransientFailure(init)) {
     return response;
@@ -931,7 +975,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const response = await apiFetch("/api/auth/me");
 
   if (response.status === 401) {
-    await clearTokenSession();
+    await expireTokenSession();
     return null;
   }
 

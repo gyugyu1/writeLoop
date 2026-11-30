@@ -10,7 +10,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Alert, AppState, Keyboard, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
@@ -52,6 +52,8 @@ import type {
 import { deleteLocalWritingDraft, getLocalWritingDraft, saveLocalWritingDraft } from "@/lib/writing-drafts";
 
 jest.mock("expo-router", () => ({
+  // 로그인하지 않았거나 로그인이 끝나면 쓰기 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
+  Redirect: jest.fn(() => null),
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
@@ -1778,6 +1780,29 @@ describe("[spec] 임시저장", () => {
       jest.advanceTimersByTime(5000);
     });
     expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+  });
+
+  // 2026-11-30 검토 지적: 쓰는 중에 로그인이 끝나면(토큰 갱신 거절) 로그인 화면으로 보내고, 쓰던 답은 잃지 않는다.
+  // 서버 저장은 인증 없이 보내지 않으므로(api의 LOGIN_REQUIRED) 이 기기 초안으로 남는다.
+  it("[spec] 쓰는 중에 로그인이 끝나면 로그인 화면으로 보내고, 쓰던 답은 이 기기 초안으로 남긴다", async () => {
+    jest.mocked(Redirect).mockClear();
+    jest.mocked(saveWritingDraft).mockRejectedValue(new ApiError("로그인이 끝났어요.", 401, "LOGIN_REQUIRED"));
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await advance(300);
+
+    setSessionUser(null);
+    await screen.rerender(<PracticeWriteScreen />);
+    await flushAsync();
+
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({
+      href: `/login?redirectTo=${encodeURIComponent("/practice/write?difficulty=A&promptId=prompt-1")}`
+    });
+    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveLocalWritingDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ promptId: "prompt-1", ...answerPayload("I drink coffee.") })
+    );
+    expect(submitFeedback).not.toHaveBeenCalled();
   });
 
   it("[spec] 로그인 사용자가 화면을 떠나면 서버에 바로 저장한다", async () => {

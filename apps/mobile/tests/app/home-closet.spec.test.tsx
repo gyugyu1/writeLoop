@@ -85,7 +85,10 @@ jest.mock("expo-symbols", () => {
   return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
 });
 jest.mock("expo-secure-store", () => ({
-  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  // 모바일은 로그인한 상태에서만 쓰기를 보낸다(2026-11-30). 로그인 사용자의 토큰 묶음을 둔다
+  getItemAsync: jest.fn((key: string) =>
+    Promise.resolve(key === "writeloop_access_token" ? "token" : key === "writeloop_refresh_token" ? "refresh-token" : null)
+  ),
   setItemAsync: jest.fn(() => Promise.resolve()),
   deleteItemAsync: jest.fn(() => Promise.resolve())
 }));
@@ -301,6 +304,17 @@ function saveAnswers(status: number | "network", body?: unknown) {
   if (status === "network") fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
   else fetchMock.mockResolvedValueOnce(respond(status, body));
   jest.mocked(saveWardrobeEquipped).mockImplementationOnce((equipped) => actualApi.saveWardrobeEquipped(equipped));
+}
+
+/**
+ * 로그인이 풀린 시험 뒤에 진짜 api의 토큰을 되살린다. api는 토큰을 모듈 안에 기억해서, 만료로 지운 토큰이
+ * 다음 시험까지 남으면 로그인한 사용자의 쓰기도 보내지 않는다(모바일은 로그인한 상태에서만 쓰기를 보낸다, 2026-11-30).
+ */
+async function restoreSignedInTokens() {
+  fetchMock.mockResolvedValueOnce(
+    respond(200, { accessToken: "token", refreshToken: "refresh-token", user: { id: 1, email: "a@b.c", displayName: "", admin: false } })
+  );
+  await actualApi.login({ email: "a@b.c", password: "pw" });
 }
 
 /** 다음 불러오기(꾸미기 화면)는 진짜 함수를 거쳐 서버가 status·body로 답한다. */
@@ -746,10 +760,14 @@ describe("[spec] 089-③ P3·S-A: 홈에서 옷장 '들어가기'로 꾸미기 �
     async () => {
       await arriveAtCloset();
       loadAnswers(401, { message: "로그인이 필요해요" });
+      // 로그인이 풀린 것이라 토큰 갱신도 거절되고(401), 읽기는 인증 없이 한 번 더 보내 또 401을 받는다
+      fetchMock.mockResolvedValueOnce(respond(401));
+      fetchMock.mockResolvedValueOnce(respond(401, { message: "로그인이 필요해요" }));
       await pressEnter();
       expect(isOpen()).toBe(false);
       expect(canvas().paused).toBe(false);
       expect(hasText(LOAD_FAILED)).toBe(false);
+      await restoreSignedInTokens();
     },
     SLOW_TEST_MS
   );
@@ -1195,10 +1213,13 @@ describe("[spec] 089-③ S-D: '저장'", () => {
       await openCloset(R4_NONE());
       await chooseCell(CAP);
       saveAnswers(401, { message: "로그인이 필요해요" });
+      // 로그인이 풀린 것이라 토큰 갱신도 거절된다(401). 쓰기는 인증 없이 다시 보내지 않는다
+      fetchMock.mockResolvedValueOnce(respond(401));
       await pressNode(saveButton());
       expect(isOpen()).toBe(false);
       expect(canvas().paused).toBe(false);
       expect(homeWorn()).toEqual([]);
+      await restoreSignedInTokens();
     },
     SLOW_TEST_MS
   );

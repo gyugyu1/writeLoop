@@ -12,9 +12,12 @@ import type { TestInstance } from "test-renderer";
 import MeScreen from "@/app/me";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
+import { withLegacyDefaultWeight, withLegacyFontWeight } from "../__fixtures__/legacy-font-weight";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() }
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  // 내정보 화면이 로비 '이용 안내'(section=help)를 읽는다
+  useLocalSearchParams: jest.fn(() => ({}))
 }));
 // 옛 홈 기록과 같은 모양으로 비교하려고, 아이콘은 받은 속성을 가진 호스트 요소로 둔다(옛 홈 테스트와 같음).
 jest.mock("expo-symbols", () => {
@@ -114,7 +117,7 @@ function beforeLobbyGuide() {
   const text = readFileSync(join(__dirname, "__fixtures__", "home-guide-before-lobby.snap.txt"), "utf8");
   const match = /exports\[`\[spec\] 화면 구조 \[spec\] 학습 가이드 모달 1`\] = `\n([\s\S]*?)\n`;\n/.exec(text);
   expect(match).not.toBeNull();
-  return match![1].replace(/\\(`|\\|\$\{)/g, "$1");
+  return withLegacyDefaultWeight(match![1].replace(/\\(`|\\|\$\{)/g, "$1"));
 }
 
 beforeEach(() => {
@@ -171,7 +174,8 @@ describe("[spec] 내정보의 학습 가이드(S24)", () => {
     await render(<MeScreen />);
     await fireEvent.press(within(helpCard()).getByRole("button", { name: "학습 가이드" }));
 
-    const serialized = format(structureOf(guideModal()), {
+    // 글꼴 적용(2026-11-30)으로 굵기를 글꼴 이름으로 주게 바뀌어, 옛 기록과는 굵기 값으로 바꿔 견준다(tests/__fixtures__/legacy-font-weight.ts).
+    const serialized = format(withLegacyFontWeight(structureOf(guideModal())), {
       escapeRegex: true,
       escapeString: false,
       indent: 2,

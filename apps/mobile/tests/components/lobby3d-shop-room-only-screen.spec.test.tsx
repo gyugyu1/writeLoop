@@ -6,6 +6,9 @@
 //
 // 지금 코드(5dbd9aa)에서 읽은 것은 부르는 방법뿐이다: 위 줄은 onSaveLayout과 onOpenShop이 있어야 '꾸미기'·'홈쇼핑'이 보이고,
 // 칩은 shopBalance가 숫자일 때 글 "N룹", 접근 이름 "N룹, 홈쇼핑 열기"인 버튼이다. 방↔마을은 '밖으로'의 '나가기', 라룹이 집의 '들어가기'로 오간다.
+// (로비 메뉴 개편 2026-11-30) '홈쇼핑'은 오른쪽 둥근 버튼 '꾸미기'의 메뉴 줄로 옮기고 위 줄 "N룹" 칩은 없앴다. 잔액은 그 줄 아래 글 "N룹 있어요"로 보인다.
+// '꾸미기' 버튼은 지금처럼 방에서만 보이므로, 방에서만 홈쇼핑·잔액이 보이는 규칙은 그대로다. 카메라 거리는 '옵션' 메뉴에 있다.
+// (2026-11-30 사용자 결정) 위 줄 잔액은 연속 칩 옆 알약(글 "N룹", 이름 "N룹, 홈쇼핑 열기")으로 다시 두고, '홈쇼핑' 줄과 같이 방에서만 보인다.
 // 3D 그리기 가짜와 프레임 넣기는 tests/components/lobby3d-travel-screen.spec.test.tsx와 같다(처음 그려진 뒤 onRoomShown, 마을로 바뀌면 onVillageReady).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
@@ -52,7 +55,8 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 // ---------- 시험이 정한 값 ----------
 
 const NOW = new Date(2026, 10, 14, 12, 0);
-const STREAK = "연속 5일";
+/** 연속 칩(5일, 오늘 씀)의 이름. */
+const STREAK = "작문 5일 연속 이어가는 중";
 /** 시험이 정한 잔액. */
 const BALANCE = 120;
 /** 마을에 있는 동안 바뀐 잔액(시험이 정한 값). */
@@ -172,7 +176,7 @@ function lobby(extra: Partial<Lobby3dScreenProps> = {}) {
   return (
     <Lobby3dScreen
       devPanel={false}
-      streakLabel={STREAK}
+      streak={{ completed: true, streakDays: 5 }}
       onSaveLayout={onSaveLayout}
       onOpenShop={onOpenShop}
       shopBalance={BALANCE}
@@ -187,18 +191,35 @@ async function renderLobby(extra: Partial<Lobby3dScreenProps> = {}) {
   return view;
 }
 
-/** 위 줄의 '홈쇼핑' 버튼과 balance룹 칩이 몇 개 있는지(숨긴 것까지 센다). */
-function shopCounts(balance: number) {
-  return {
+/**
+ * 위 줄 잔액 알약(글 "balance룹", 이름 "balance룹, 홈쇼핑 열기")과, '꾸미기' 메뉴의 '홈쇼핑' 줄·잔액 글 "balance룹 있어요"가
+ * 몇 개 있는지(숨긴 것까지 센다). '꾸미기' 버튼이 있으면 그 메뉴를 열어 세고 닫는다.
+ */
+async function shopCounts(balance: number) {
+  const pill = {
+    pillText: screen.queryAllByText(`${balance}룹`, ALL).length,
+    pillButton: screen.queryAllByLabelText(`${balance}룹, 홈쇼핑 열기`, ALL).length
+  };
+  const decorate = screen.queryAllByRole("button", { name: "꾸미기" });
+  if (decorate.length > 0) await fireEvent.press(decorate[0]);
+  const counts = {
+    ...pill,
     shopButton: screen.queryAllByRole("button", { name: "홈쇼핑", ...ALL }).length,
     shopText: screen.queryAllByText("홈쇼핑", ALL).length,
-    chipText: screen.queryAllByText(`${balance}룹`, ALL).length,
-    chipLabel: screen.queryAllByLabelText(`${balance}룹, 홈쇼핑 열기`, ALL).length
+    balanceText: screen.queryAllByText(`${balance}룹 있어요`, ALL).length
   };
+  if (decorate.length > 0) await fireEvent.press(screen.getByRole("button", { name: "메뉴 닫기" }));
+  return counts;
 }
 
-const SHOWN = { shopButton: 1, shopText: 1, chipText: 1, chipLabel: 1 };
-const HIDDEN = { shopButton: 0, shopText: 0, chipText: 0, chipLabel: 0 };
+const SHOWN = { pillText: 1, pillButton: 1, shopButton: 1, shopText: 1, balanceText: 1 };
+const HIDDEN = { pillText: 0, pillButton: 0, shopButton: 0, shopText: 0, balanceText: 0 };
+
+/** '꾸미기' 메뉴에서 '홈쇼핑'을 누른다. */
+async function pressShop() {
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑" }));
+}
 
 function useJsAnimation() {
   const realTiming = Animated.timing;
@@ -227,12 +248,12 @@ describe("[spec] 092 홈쇼핑·룹 칩은 방에서만(바뀌는 동작)", () =
   it("B1: 방에서는 '홈쇼핑'과 '120룹' 칩이 있고, '나가기'로 마을에 나가면 둘 다 없다('꾸미기'도 없다)", async () => {
     await renderLobby();
     expect(area()).toBe("room");
-    expect(shopCounts(BALANCE)).toEqual(SHOWN);
-    expect(screen.queryAllByText("꾸미기")).toHaveLength(1);
+    expect(await shopCounts(BALANCE)).toEqual(SHOWN);
+    expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(1);
 
     await goOut();
-    expect(shopCounts(BALANCE)).toEqual(HIDDEN);
-    expect(screen.queryAllByText("꾸미기", ALL)).toHaveLength(0);
+    expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
+    expect(screen.queryAllByRole("button", { name: "꾸미기", ...ALL })).toHaveLength(0);
   });
 
   it("B2: 마을에서 몇 초 지나도 '홈쇼핑'과 칩은 계속 없다", async () => {
@@ -240,7 +261,7 @@ describe("[spec] 092 홈쇼핑·룹 칩은 방에서만(바뀌는 동작)", () =
     await goOut();
     await frames(3);
     expect(area()).toBe("village");
-    expect(shopCounts(BALANCE)).toEqual(HIDDEN);
+    expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
   });
 
   it("B3: 마을에 있는 동안 잔액이 150으로 바뀌어도 칩은 없고, '들어가기'로 방에 돌아오면 '홈쇼핑'과 '150룹' 칩이 다시 있다", async () => {
@@ -249,12 +270,12 @@ describe("[spec] 092 홈쇼핑·룹 칩은 방에서만(바뀌는 동작)", () =
     await view.rerender(lobby({ shopBalance: NEXT_BALANCE }));
     await flushAsync();
     expect(area()).toBe("village");
-    expect(shopCounts(NEXT_BALANCE)).toEqual(HIDDEN);
-    expect(shopCounts(BALANCE)).toEqual(HIDDEN);
+    expect(await shopCounts(NEXT_BALANCE)).toEqual(HIDDEN);
+    expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
 
     await goHome();
-    expect(shopCounts(NEXT_BALANCE)).toEqual(SHOWN);
-    expect(screen.queryAllByText("꾸미기")).toHaveLength(1);
+    expect(await shopCounts(NEXT_BALANCE)).toEqual(SHOWN);
+    expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(1);
   });
 
   it("B4: 동작 줄이기면 '나가기'를 누르는 즉시 마을이고 '홈쇼핑'과 칩이 없으며, '들어가기'로 돌아오면 바로 다시 있다", async () => {
@@ -264,49 +285,52 @@ describe("[spec] 092 홈쇼핑·룹 칩은 방에서만(바뀌는 동작)", () =
     await fireEvent.press(screen.getByRole("button", { name: "나가기" }));
     await flushAsync();
     expect(area()).toBe("village");
-    expect(shopCounts(BALANCE)).toEqual(HIDDEN);
+    expect(await shopCounts(BALANCE)).toEqual(HIDDEN);
 
     await walkTo(farVillageFloor());
     await walkTo(VILLAGE_PLACES.home.approach[0], "home");
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
     await flushAsync();
     expect(area()).toBe("room");
-    expect(shopCounts(BALANCE)).toEqual(SHOWN);
+    expect(await shopCounts(BALANCE)).toEqual(SHOWN);
   });
 });
 
 // ---------- 그대로여야 할 동작 ----------
 
 describe("[spec] 092 그대로여야 할 동작", () => {
-  it("K1: 방에서 '홈쇼핑'을 누르면 홈쇼핑 열기가 1번, '120룹' 칩을 누르면 또 1번 불린다", async () => {
+  it("K1: 방에서 '꾸미기' 메뉴의 '홈쇼핑'을 누를 때마다 홈쇼핑 열기가 1번씩 불린다", async () => {
     await renderLobby();
-    await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑" }));
+    await pressShop();
     expect(onOpenShop).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByLabelText(`${BALANCE}룹, 홈쇼핑 열기`));
+    await pressShop();
     expect(onOpenShop).toHaveBeenCalledTimes(2);
   });
 
-  it("K2: 마을에 다녀온 뒤 방에서도 '홈쇼핑'과 칩을 누르면 홈쇼핑 열기가 1번씩 불리고, 마을에 있는 동안에는 불리지 않았다", async () => {
+  it("K2: 마을에 다녀온 뒤 방에서도 '꾸미기' 메뉴의 '홈쇼핑'을 누르면 홈쇼핑 열기가 1번씩 불리고, 마을에 있는 동안에는 불리지 않았다", async () => {
     await renderLobby();
     await goOut();
     await goHome();
     expect(onOpenShop).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑" }));
+    await pressShop();
     expect(onOpenShop).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByLabelText(`${BALANCE}룹, 홈쇼핑 열기`));
+    await pressShop();
     expect(onOpenShop).toHaveBeenCalledTimes(2);
   });
 
-  it("K3: 마을에서도 연속 기록 칩('연속 5일')과 '카메라 거리 설정' 버튼은 있다", async () => {
+  it("K3: 마을에서도 연속 기록 칩(5일)과 '옵션'(카메라 거리) 버튼은 있다", async () => {
     await renderLobby();
     await goOut();
-    expect(screen.getByText(STREAK)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "카메라 거리 설정" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: STREAK })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
+    expect(screen.getByRole("adjustable", { name: "카메라 거리" })).toBeTruthy();
   });
 
-  it("K4: 방에서 잔액을 아직 모르면(null) '홈쇼핑'만 있고 칩은 없다", async () => {
+  it("K4: 방에서 잔액을 아직 모르면(null) '꾸미기' 메뉴에 '홈쇼핑'만 있고 잔액 글은 없다", async () => {
     await renderLobby({ shopBalance: null });
+    await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
     expect(screen.queryAllByRole("button", { name: "홈쇼핑" })).toHaveLength(1);
     expect(screen.queryAllByText(/룹$/, ALL)).toHaveLength(0);
+    expect(screen.queryAllByText(/룹 있어요$/, ALL)).toHaveLength(0);
   });
 });

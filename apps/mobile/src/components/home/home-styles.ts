@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 홈 화면(src/app/index.tsx)과 그 화면 조각이 함께 쓰는 스타일.
 export const styles = StyleSheet.create({
@@ -27,7 +27,7 @@ export const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 20,
     paddingTop: 6,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + 4,
+    paddingBottom: 76,
     gap: 20
   },
   homeUtilityRow: {
@@ -49,7 +49,7 @@ export const styles = StyleSheet.create({
   },
   feedbackEntryButtonText: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#352D26"
   },
   heroSection: {
@@ -62,86 +62,6 @@ export const styles = StyleSheet.create({
   },
   nowEnglishSection: {
     gap: 12
-  },
-  nowEnglishHero: {
-    borderRadius: 36,
-    backgroundColor: "#FDFDFB",
-    paddingHorizontal: 24,
-    paddingVertical: 26,
-    gap: 16,
-    shadowColor: "#D18634",
-    shadowOpacity: 0.13,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    borderWidth: 1,
-    borderColor: "#EBDCCB",
-    elevation: 3
-  },
-  nowEnglishBody: {
-    fontSize: 17,
-    lineHeight: 26,
-    fontWeight: "700",
-    color: "#756552"
-  },
-  nowEnglishStatsRow: {
-    flexDirection: "row",
-    gap: 10
-  },
-  nowEnglishStatPill: {
-    flex: 1,
-    borderRadius: 24,
-    backgroundColor: "#FFF3E2",
-    borderWidth: 1,
-    borderColor: "#EED8BF",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 4
-  },
-  nowEnglishStatNumber: {
-    fontSize: 24,
-    lineHeight: 29,
-    fontWeight: "900",
-    color: "#E38B12"
-  },
-  nowEnglishStatLabel: {
-    fontSize: 12,
-    lineHeight: 17,
-    fontWeight: "800",
-    color: "#8B6B49"
-  },
-  nowEnglishActionRow: {
-    flexDirection: "row",
-    gap: 10
-  },
-  nowEnglishPrimaryButton: {
-    flex: 1,
-    minHeight: 56,
-    borderRadius: 999,
-    backgroundColor: "#EA920D",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  nowEnglishPrimaryButtonText: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: "900",
-    color: "#251809"
-  },
-  nowEnglishSecondaryButton: {
-    flex: 1,
-    minHeight: 56,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#D9AE7A",
-    backgroundColor: "#FFFEFC",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  nowEnglishSecondaryButtonText: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: "900",
-    color: "#8A5A1E"
   },
   headerTitleBlock: {
     alignSelf: "flex-start",
@@ -156,7 +76,7 @@ export const styles = StyleSheet.create({
   difficultySectionTitle: {
     fontSize: 34,
     lineHeight: 40,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.4,
     color: "#232128"
   },
@@ -169,7 +89,7 @@ export const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 42,
     lineHeight: 48,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.8,
     color: "#232128"
   },
@@ -184,7 +104,7 @@ export const styles = StyleSheet.create({
   },
   guideButtonText: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   heroUnderline: {
@@ -238,7 +158,7 @@ export const styles = StyleSheet.create({
   },
   statusTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2620"
   },
   statusBadgeRow: {
@@ -262,7 +182,7 @@ export const styles = StyleSheet.create({
   statusBadgeText: {
     fontSize: 11,
     lineHeight: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A5A1E"
   },
   statusMetaGroup: {
@@ -271,11 +191,12 @@ export const styles = StyleSheet.create({
   statusMeta: {
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6D5E4E"
   },
   statusError: {
     fontSize: 13,
+    fontFamily: fontFamilyFor("400"),
     color: "#B34A2B"
   },
   statusResumeSection: {
@@ -289,13 +210,13 @@ export const styles = StyleSheet.create({
   resumeActionText: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#9A611E"
   },
   resumeMeta: {
     fontSize: 11,
     lineHeight: 16,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#8B7761"
   },
   sectionDivider: {
@@ -305,150 +226,6 @@ export const styles = StyleSheet.create({
   },
   homeDiarySection: {
     gap: 12
-  },
-  homeDiaryOverviewButton: {
-    marginTop: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E4D0B8",
-    backgroundColor: "#FFF9F2",
-    paddingHorizontal: 13,
-    paddingVertical: 9
-  },
-  homeDiaryOverviewButtonText: {
-    fontSize: 13,
-    fontWeight: "900",
-    color: "#8A6431"
-  },
-  homeDiaryCalendarCard: {
-    borderRadius: 30,
-    backgroundColor: "#FFFEFC",
-    borderWidth: 1,
-    borderColor: "#EADCCB",
-    padding: 18,
-    gap: 14
-  },
-  homeDiaryMonthRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  homeDiaryMonthButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#E4D0B8",
-    backgroundColor: "#FFF9F2",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  homeDiaryMonthButtonDisabled: {
-    opacity: 0.35
-  },
-  homeDiaryMonthButtonText: {
-    fontSize: 20,
-    lineHeight: 22,
-    fontWeight: "900",
-    color: "#8A6431"
-  },
-  homeDiaryMonthButtonTextDisabled: {
-    color: "#BFAE9D"
-  },
-  homeDiaryMonthTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: "900",
-    color: "#2A2521"
-  },
-  homeDiaryLoadingRow: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 4
-  },
-  homeDiaryErrorText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#B34A2B"
-  },
-  homeDiaryWeekHeader: {
-    flexDirection: "row"
-  },
-  homeDiaryWeekLabel: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 12,
-    fontWeight: "900",
-    color: "#A28D78"
-  },
-  homeDiaryCalendarGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    rowGap: 8
-  },
-  homeDiaryCalendarCellWrap: {
-    width: "14.285%",
-    alignItems: "center"
-  },
-  homeDiaryCalendarCell: {
-    width: 38,
-    height: 42,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2
-  },
-  homeDiaryCalendarCellOutside: {
-    opacity: 0.45
-  },
-  homeDiaryCalendarCellFuture: {
-    opacity: 0.25
-  },
-  homeDiaryCalendarCellHasEntries: {
-    backgroundColor: "#FFF0D7"
-  },
-  homeDiaryCalendarCellToday: {
-    borderWidth: 1,
-    borderColor: "#F2A14A"
-  },
-  homeDiaryCalendarCellText: {
-    fontSize: 15,
-    fontWeight: "900",
-    color: "#5E5247"
-  },
-  homeDiaryCalendarCellTextOutside: {
-    color: "#B4A392"
-  },
-  homeDiaryCalendarCellTextFuture: {
-    color: "#C4B8AC"
-  },
-  homeDiaryCalendarCellTextHasEntries: {
-    color: "#8A5A1E"
-  },
-  homeDiaryCalendarCellTextToday: {
-    color: "#2E2416"
-  },
-  homeDiaryCalendarDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: "#A76518"
-  },
-  homeDiaryWriteButton: {
-    minHeight: 52,
-    borderRadius: 999,
-    backgroundColor: "#EA920D",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 2
-  },
-  homeDiaryWriteButtonText: {
-    fontSize: 17,
-    fontWeight: "900",
-    color: "#24180B"
   },
   featuredRecommendationSection: {
     gap: 12
@@ -462,7 +239,7 @@ export const styles = StyleSheet.create({
   featuredRecommendationLabel: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128",
     letterSpacing: -0.9
   },
@@ -475,7 +252,7 @@ export const styles = StyleSheet.create({
   featuredRecommendationDifficultyText: {
     fontSize: 13,
     lineHeight: 16,
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   },
   featuredRecommendationCard: {
     borderRadius: 30,
@@ -510,18 +287,20 @@ export const styles = StyleSheet.create({
   },
   featuredRecommendationFallbackText: {
     fontSize: 14,
+    fontFamily: fontFamilyFor("400"),
     lineHeight: 21,
     color: "#6F6255"
   },
   featuredRecommendationQuestion: {
     fontSize: 24,
     lineHeight: 33,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2B2620",
     letterSpacing: -0.9
   },
   featuredRecommendationTranslation: {
     fontSize: 15,
+    fontFamily: fontFamilyFor("400"),
     lineHeight: 22,
     color: "#6E6254"
   },
@@ -529,7 +308,7 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: "#8A6431",
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   featuredRecommendationFooter: {
     flexDirection: "row",
@@ -548,7 +327,7 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: "#8B7457",
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   featuredRecommendationTranslationButton: {
     alignItems: "center",
@@ -561,7 +340,7 @@ export const styles = StyleSheet.create({
   },
   featuredRecommendationTranslationButtonText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7C6545"
   },
   difficultyTutorialSection: {
@@ -573,14 +352,14 @@ export const styles = StyleSheet.create({
   difficultyChoiceTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128",
     letterSpacing: -0.9
   },
   difficultyChoiceDescription: {
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#7A6A59"
   },
   weekRowButton: {
@@ -608,7 +387,7 @@ export const styles = StyleSheet.create({
   },
   weekChipText: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#A39A8F"
   },
   weekChipTextDone: {
@@ -639,12 +418,13 @@ export const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 28,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.1,
     color: "#232128"
   },
   cardDescription: {
     fontSize: 14,
+    fontFamily: fontFamilyFor("400"),
     lineHeight: 22,
     textAlign: "center",
     color: "#6B5E4E"
@@ -702,7 +482,7 @@ export const styles = StyleSheet.create({
   calendarMonthNavButtonText: {
     fontSize: 18,
     lineHeight: 20,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   calendarMonthNavButtonTextDisabled: {
@@ -712,12 +492,13 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     textAlign: "center",
     color: "#232128"
   },
   calendarModalSubtitle: {
     fontSize: 14,
+    fontFamily: fontFamilyFor("400"),
     lineHeight: 20,
     color: "#77695A"
   },
@@ -731,7 +512,7 @@ export const styles = StyleSheet.create({
   },
   calendarModalCloseText: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   calendarLoadingRow: {
@@ -741,6 +522,7 @@ export const styles = StyleSheet.create({
   },
   calendarErrorText: {
     fontSize: 12,
+    fontFamily: fontFamilyFor("400"),
     lineHeight: 18,
     color: "#B34A2B"
   },
@@ -751,7 +533,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A28D78"
   },
   calendarGrid: {
@@ -790,7 +572,7 @@ export const styles = StyleSheet.create({
   },
   calendarCellText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#5E5247"
   },
   calendarCellTextOutside: {
@@ -851,12 +633,12 @@ export const styles = StyleSheet.create({
   },
   calendarActivityLegendText: {
     fontSize: 12,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6856"
   },
   calendarFooterMeta: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#6D5E4E",
     textAlign: "center"
   },
@@ -879,7 +661,7 @@ export const styles = StyleSheet.create({
   guideModalTitle: {
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: -1.2,
     color: "#232128"
   },
@@ -890,7 +672,7 @@ export const styles = StyleSheet.create({
   },
   guideModalCloseText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7C6545"
   },
   guideModalScroll: {
@@ -911,7 +693,7 @@ export const styles = StyleSheet.create({
   guideLeadText: {
     fontSize: 18,
     lineHeight: 26,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#2A2620"
   },
   guideStepList: {
@@ -936,7 +718,7 @@ export const styles = StyleSheet.create({
   },
   guideStepIndexText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A76518"
   },
   guideStepCopy: {
@@ -945,11 +727,12 @@ export const styles = StyleSheet.create({
   },
   guideStepTitle: {
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#2A2620"
   },
   guideStepBody: {
     fontSize: 15,
+    fontFamily: fontFamilyFor("400"),
     lineHeight: 23,
     color: "#6D5E4E"
   },
@@ -961,11 +744,12 @@ export const styles = StyleSheet.create({
   },
   guideTipTitle: {
     fontSize: 18,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#7E5215"
   },
   guideTipBody: {
     fontSize: 15,
+    fontFamily: fontFamilyFor("400"),
     lineHeight: 23,
     color: "#6C562F"
   }

@@ -16,10 +16,13 @@ import {
   completeSocialRegistration,
   getPendingSocialRegistration
 } from "@/lib/api";
+import { AuthBackPill, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
 import { resolvePostLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
+import { colors, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 function normalizeQueryParam(value?: string | string[] | null) {
   if (Array.isArray(value)) {
@@ -145,14 +148,13 @@ export default function SocialSignupScreen() {
       <KeyboardFrame style={styles.keyboardFrame}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.topBar}>
-            <Pressable style={styles.ghostButton} onPress={() => router.replace(loginHref)}>
-              <Text style={styles.ghostButtonText}>로그인으로</Text>
-            </Pressable>
+            <AuthBackPill label="로그인으로" onPress={() => router.replace(loginHref)} />
           </View>
 
           <View style={styles.heroSection}>
-            <Text style={styles.pageTitle}>닉네임 설정</Text>
-            <View style={styles.pageUnderline} />
+            <Text style={styles.pageTitle} accessibilityRole="header">
+              닉네임 설정
+            </Text>
             <Text style={styles.heroDescription}>
               소셜 로그인은 거의 끝났어요. 앞으로 쓸 닉네임만 정해 주세요.
             </Text>
@@ -168,7 +170,7 @@ export default function SocialSignupScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="앱에서 사용할 닉네임을 입력해 주세요."
-                placeholderTextColor="#AE9A87"
+                placeholderTextColor={colors.inkMute}
                 value={displayName}
                 onChangeText={setDisplayName}
                 editable={!isLoading && !isSubmitting}
@@ -184,14 +186,14 @@ export default function SocialSignupScreen() {
               disabled={isLoading || isSubmitting}
             >
               {isLoading || isSubmitting ? (
-                <ActivityIndicator color="#2E2416" />
+                <ActivityIndicator color={colors.onAccent} />
               ) : (
                 <Text style={styles.primaryButtonText}>가입 완료</Text>
               )}
             </Pressable>
 
             <Text style={styles.helperText}>
-              닉네임은 다른 사용자와 중복되지 않게 확인돼요. 나중에 마이페이지에서 바꿀 수 있어요.
+              닉네임은 다른 사용자와 중복되지 않게 확인돼요. 나중에 내정보에서 바꿀 수 있어요.
             </Text>
           </View>
         </ScrollView>
@@ -200,131 +202,40 @@ export default function SocialSignupScreen() {
   );
 }
 
+// 모양은 공통 값(src/theme/loop-card.ts)과 인증 화면 공통 모양(auth-parts)을 쓴다.
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F2EB"
-  },
-  keyboardFrame: {
-    flex: 1
-  },
+  safeArea: authStyles.safeArea,
+  keyboardFrame: { flex: 1 },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 48
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.xxl + 8,
+    gap: space.lg
   },
-  topBar: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginBottom: 18
-  },
-  ghostButton: {
-    borderWidth: 1,
-    borderColor: "#E6CFB2",
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: "#FFFDFC"
-  },
-  ghostButtonText: {
-    color: "#7D6543",
-    fontSize: 15,
-    fontWeight: "700"
-  },
-  heroSection: {
-    gap: 10,
-    marginBottom: 24
-  },
-  pageTitle: {
-    fontSize: 44,
-    lineHeight: 48,
-    fontWeight: "900",
-    color: "#24232D",
-    letterSpacing: -1.5
-  },
-  pageUnderline: {
-    width: 134,
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: "#F6A340"
-  },
-  heroDescription: {
-    color: "#7C6545",
-    fontSize: 18,
-    lineHeight: 29,
-    fontWeight: "600"
-  },
-  panel: {
-    borderWidth: 1,
-    borderColor: "#E7CFB4",
-    borderRadius: 28,
-    backgroundColor: "#FFFDFB",
-    paddingHorizontal: 22,
-    paddingVertical: 24,
-    gap: 18
-  },
-  badgeWrap: {
-    flexDirection: "row"
-  },
+  topBar: { flexDirection: "row", justifyContent: "flex-start" },
+  heroSection: { gap: space.sm },
+  pageTitle: authStyles.pageTitle,
+  heroDescription: authStyles.pageDescription,
+  panel: authStyles.panel,
+  badgeWrap: { flexDirection: "row" },
   providerBadge: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: "#FFF0D7",
-    color: "#B46F00",
-    fontSize: 15,
-    fontWeight: "800"
+    ...type.label,
+    fontSize: 13,
+    color: colors.ink,
+    fontFamily: fontFamilyFor("700"),
+    borderRadius: radius.pill,
+    backgroundColor: colors.sunken,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    overflow: "hidden"
   },
-  fieldGroup: {
-    gap: 10
-  },
-  fieldLabel: {
-    color: "#6D563A",
-    fontSize: 16,
-    fontWeight: "700"
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#E6D1B6",
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    color: "#2A241C",
-    fontSize: 17,
-    fontWeight: "600"
-  },
-  noticeText: {
-    color: "#7C6545",
-    fontSize: 15,
-    lineHeight: 23,
-    fontWeight: "600"
-  },
-  errorText: {
-    color: "#C84A29",
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: "700"
-  },
-  primaryButton: {
-    minHeight: 62,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F5A11F"
-  },
-  primaryButtonText: {
-    color: "#2E2416",
-    fontSize: 22,
-    fontWeight: "900"
-  },
-  helperText: {
-    color: "#8A7457",
-    fontSize: 14,
-    lineHeight: 22,
-    fontWeight: "600"
-  },
-  disabledButton: {
-    opacity: 0.6
-  }
+  fieldGroup: authStyles.fieldGroup,
+  fieldLabel: authStyles.fieldLabel,
+  input: authStyles.input,
+  noticeText: authStyles.noticeText,
+  errorText: authStyles.errorText,
+  primaryButton: authStyles.primaryButton,
+  primaryButtonText: authStyles.primaryButtonText,
+  helperText: authStyles.helperText,
+  disabledButton: authStyles.disabledButton
 });

@@ -1,0 +1,293 @@
+// 질문 답하기 완료 화면(src/app/practice/complete.tsx)을 2026-11-29 개편 모양으로 본다.
+// 완료 도장과 받은 룹, 처음 답과 마지막 답 비교, 접어 둔 모범답안, 버튼은 '다른 질문'과 '로비로' 둘.
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import PracticeCompleteScreen from "@/app/practice/complete";
+import { deleteWritingDraft } from "@/lib/api";
+import { clearIncompleteLoop } from "@/lib/incomplete-loop";
+import {
+  clearPracticeFeedbackState,
+  getPracticeFeedbackState,
+  hydratePracticeFeedbackState,
+  savePracticeFeedbackState,
+  type PracticeFeedbackState
+} from "@/lib/practice-feedback-state";
+import { useSession } from "@/lib/session";
+import type { AuthUser, Feedback, Prompt } from "@/lib/types";
+import { deleteLocalWritingDraft } from "@/lib/writing-drafts";
+
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), replace: jest.fn() },
+  useLocalSearchParams: jest.fn()
+}));
+jest.mock("expo-symbols", () => {
+  const React = jest.requireActual("react");
+  return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
+});
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  setItemAsync: jest.fn(() => Promise.resolve()),
+  deleteItemAsync: jest.fn(() => Promise.resolve())
+}));
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
+);
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@/lib/api", () => ({ deleteWritingDraft: jest.fn() }));
+jest.mock("@/lib/incomplete-loop", () => ({ clearIncompleteLoop: jest.fn() }));
+jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
+jest.mock("@/lib/writing-drafts", () => ({ deleteLocalWritingDraft: jest.fn() }));
+jest.mock("@/lib/practice-feedback-state", () => ({
+  ...jest.requireActual("@/lib/practice-feedback-state"),
+  hydratePracticeFeedbackState: jest.fn()
+}));
+
+const prompt: Prompt = {
+  id: "prompt-complete",
+  topic: "Hobby",
+  topicCategory: "ROUTINE",
+  topicDetail: "Weekend",
+  difficulty: "B",
+  questionEn: "What do you like to do on weekends?",
+  questionKo: "주말에 무엇을 하는 것을 좋아하나요?",
+  tip: ""
+};
+
+const signedInUser: AuthUser = { id: 7, email: "complete@example.com", displayName: "학습자", admin: false };
+const HEADING = "질문 하나를 끝냈어요";
+
+function feedback(overrides: Partial<Feedback> = {}): Feedback {
+  return {
+    promptId: prompt.id,
+    sessionId: "session-complete",
+    attemptNo: 2,
+    loopComplete: true,
+    completionMessage: null,
+    summary: "",
+    strengths: [],
+    inlineFeedback: null,
+    revisedAnswer: null,
+    modelAnswer: "",
+    rewriteChallenge: "",
+    ...overrides
+  };
+}
+
+function state(overrides: Partial<PracticeFeedbackState> = {}): PracticeFeedbackState {
+  return {
+    difficulty: "B",
+    prompt,
+    initialAnswer: "I like movies.",
+    answer: "I like movies and books.",
+    feedback: feedback(),
+    sessionCompleted: true,
+    ...overrides
+  };
+}
+
+function setParams(params: Record<string, string>) {
+  jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
+}
+
+function setUser(currentUser: AuthUser | null) {
+  jest.mocked(useSession).mockReturnValue({
+    currentUser,
+    isHydrating: false,
+    refreshSession: jest.fn(),
+    setSessionUser: jest.fn(),
+    signIn: jest.fn(),
+    signInWithApple: jest.fn(),
+    signInWithSocial: jest.fn(),
+    signOut: jest.fn()
+  });
+}
+
+async function flush() {
+  for (let index = 0; index < 6; index += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
+async function renderWith(nextState: PracticeFeedbackState | null, params: Record<string, string> = {}) {
+  if (nextState) {
+    savePracticeFeedbackState(nextState);
+  }
+  setParams({ difficulty: "B", promptId: prompt.id, ...params });
+  await render(<PracticeCompleteScreen />);
+  await flush();
+}
+
+function textsOf(testID: string) {
+  return screen.queryAllByTestId(testID).map((node) => {
+    const children = node.props.children;
+    return Array.isArray(children) ? children.join("") : String(children);
+  });
+}
+
+beforeEach(() => {
+  clearPracticeFeedbackState();
+  jest.mocked(router.replace).mockReset();
+  jest.mocked(router.push).mockReset();
+  jest.mocked(deleteWritingDraft).mockReset().mockResolvedValue(undefined as never);
+  jest.mocked(clearIncompleteLoop).mockReset().mockResolvedValue(undefined);
+  jest.mocked(deleteLocalWritingDraft).mockReset().mockResolvedValue(undefined);
+  jest.mocked(hydratePracticeFeedbackState).mockReset().mockResolvedValue(null);
+  setUser(signedInUser);
+});
+
+describe("완료 화면 구성", () => {
+  it("큰 제목은 하나이고, 지난 화면의 배지·추천·내부 용어는 없다", async () => {
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요" });
+
+    expect(screen.getAllByRole("header")).toHaveLength(1);
+    expect(screen.getByRole("header")).toHaveTextContent(HEADING);
+    expect(screen.queryByText("SUCCESS!")).toBeNull();
+    expect(screen.queryByText("다음 질문 추천")).toBeNull();
+    expect(screen.queryByText(/루프/)).toBeNull();
+  });
+
+  it("버튼은 '로비로'와 '다른 질문' 둘뿐이다", async () => {
+    await renderWith(state({ feedback: feedback({ modelAnswer: "I enjoy watching movies." }) }));
+
+    const labels = screen.getAllByRole("button").map((button) => button.props.accessibilityLabel);
+    // 모범답안 접기 칸은 펼치기 버튼이라 따로 센다
+    expect(labels.filter((label) => label !== "모범답안 펼치기")).toEqual(["로비로", "다른 질문"]);
+    expect(screen.queryByText("추천 질문에 이어서 답변하기")).toBeNull();
+    expect(screen.queryByText("마지막 피드백 다시 보기")).toBeNull();
+  });
+
+  it("도장 칸은 제출한 차수만큼 찍혀 있고 완료 칸도 찍혀 있다", async () => {
+    await renderWith(state({ feedback: feedback({ attemptNo: 3 }) }));
+
+    expect(screen.getByLabelText("1차 제출함")).toBeOnTheScreen();
+    expect(screen.getByLabelText("2차 제출함")).toBeOnTheScreen();
+    expect(screen.getByLabelText("3차 제출함")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("4차 제출함")).toBeNull();
+    expect(screen.getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("완료 칸, 아직 비어 있음")).toBeNull();
+  });
+
+  it("받은 룹은 넘겨받은 서버 문구 그대로 보이고, 하루 한도면 한도 문구가 보인다", async () => {
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요" });
+    expect(screen.getByText("+30룹 쌓였어요")).toBeOnTheScreen();
+    await screen.unmount();
+
+    await renderWith(state(), { loopNotice: "오늘 질문 답하기 룹은 다 모았어요" });
+    expect(screen.getByText("오늘 질문 답하기 룹은 다 모았어요")).toBeOnTheScreen();
+    expect(screen.queryByText(/룹 쌓였어요/)).toBeNull();
+  });
+
+  it("서버 완료 문구가 있으면 말풍선에 그 문구를 쓴다", async () => {
+    await renderWith(state({ feedback: feedback({ completionMessage: "이유까지 자연스럽게 썼어요." }) }));
+
+    expect(screen.getByText("이유까지 자연스럽게 썼어요.")).toBeOnTheScreen();
+  });
+});
+
+describe("처음 답과 마지막 답 비교", () => {
+  it("문장부호만 달라진 낱말은 칠하지 않고 더한 낱말만 새 낱말로 칠한다", async () => {
+    await renderWith(state());
+
+    expect(screen.getByText("처음 답")).toBeOnTheScreen();
+    expect(screen.getByText("마지막 답")).toBeOnTheScreen();
+    expect(textsOf("answer-diff-removed")).toEqual([]);
+    expect(textsOf("answer-diff-added")).toEqual(["and", "books"]);
+    expect(screen.getByTestId("complete-final-answer")).toHaveTextContent("마지막 답I like movies and books.", { exact: true });
+    expect(screen.getByTestId("complete-initial-answer")).toHaveTextContent("처음 답I like movies.", { exact: true });
+  });
+
+  it("첫 답으로 바로 마치면 비교 없이 '내 답'만 보인다", async () => {
+    await renderWith(state({ initialAnswer: undefined, answer: "I like books.", feedback: feedback({ attemptNo: 1 }) }));
+
+    expect(screen.getByText("내 답")).toBeOnTheScreen();
+    expect(screen.getByText("I like books.")).toBeOnTheScreen();
+    expect(screen.queryByText("처음 답")).toBeNull();
+  });
+});
+
+describe("모범답안", () => {
+  it("접혀 있다가 누르면 펼쳐지고, 다시 누르면 접힌다", async () => {
+    await renderWith(
+      state({ feedback: feedback({ modelAnswer: "I enjoy watching movies.", modelAnswerKo: "저는 영화 보기를 즐겨요." }) })
+    );
+
+    expect(screen.getByText("모범답안")).toBeOnTheScreen();
+    expect(screen.queryByText("I enjoy watching movies.")).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    expect(screen.getByText("I enjoy watching movies.")).toBeOnTheScreen();
+    expect(screen.getByText("저는 영화 보기를 즐겨요.")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("button", { name: "모범답안 접기" }));
+    expect(screen.queryByText("I enjoy watching movies.")).toBeNull();
+  });
+
+  it("보이는 피드백의 모범답안을 먼저 쓴다", async () => {
+    await renderWith(
+      state({
+        feedback: feedback({
+          modelAnswer: "old model",
+          visibleFeedback: { schemaVersion: 1, state: "READY_TO_FINISH", modelAnswer: "I love weekend movies." }
+        })
+      })
+    );
+
+    await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
+    expect(screen.getByText("I love weekend movies.")).toBeOnTheScreen();
+    expect(screen.queryByText("old model")).toBeNull();
+  });
+
+  it("모범답안이 없으면 칸을 두지 않는다", async () => {
+    await renderWith(state());
+
+    expect(screen.queryByText("모범답안")).toBeNull();
+  });
+});
+
+describe("나가는 길", () => {
+  it("'다른 질문'은 그 난이도의 질문 목록으로 바꿔 가고 메모리 상태를 지운다", async () => {
+    await renderWith(state());
+
+    await fireEvent.press(screen.getByRole("button", { name: "다른 질문" }));
+
+    expect(router.replace).toHaveBeenCalledWith({ pathname: "/practice/[difficulty]", params: { difficulty: "B" } });
+    expect(getPracticeFeedbackState("B", prompt.id)).toBeNull();
+  });
+
+  it("'로비로'는 홈으로 바꿔 가고 메모리 상태를 지운다", async () => {
+    await renderWith(state());
+
+    await fireEvent.press(screen.getByRole("button", { name: "로비로" }));
+
+    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(getPracticeFeedbackState("B", prompt.id)).toBeNull();
+  });
+
+  it("완료한 질문의 이어 쓰기와 초안(서버·기기)을 지운다", async () => {
+    await renderWith(state());
+
+    expect(clearIncompleteLoop).toHaveBeenCalled();
+    expect(deleteWritingDraft).toHaveBeenCalledWith(prompt.id, "ANSWER");
+    expect(deleteWritingDraft).toHaveBeenCalledWith(prompt.id, "REWRITE");
+    expect(deleteLocalWritingDraft).toHaveBeenCalledWith(prompt.id, "ANSWER");
+    expect(deleteLocalWritingDraft).toHaveBeenCalledWith(prompt.id, "REWRITE");
+  });
+
+  it("손님이면 서버 초안은 지우지 않고 기기 초안만 지운다", async () => {
+    setUser(null);
+    await renderWith(state());
+
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(deleteLocalWritingDraft).toHaveBeenCalledWith(prompt.id, "REWRITE");
+  });
+
+  it("상태를 찾지 못하면 빈 안내를 보이고 질문 목록으로 돌아가게 한다", async () => {
+    await renderWith(null);
+
+    expect(screen.getByText("완료 화면을 찾지 못했어요")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "질문 목록으로 돌아가기" }));
+    expect(router.replace).toHaveBeenCalledWith({ pathname: "/practice/[difficulty]", params: { difficulty: "B" } });
+  });
+});

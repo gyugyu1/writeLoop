@@ -224,12 +224,12 @@ const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으
 const MENU: { label: string; id: string }[] = [
   { label: "질문에 답하기", id: "question" },
   { label: "영어일기", id: "diary" },
-  { label: "지금 생각나는대로", id: "thought" },
-  { label: "학습 기록", id: "records" }
+  { label: "지금 생각나는대로", id: "thought" }
 ];
 const GREETING_LINE = "오늘도 해냈어!";
-const STREAK = "연속 3일";
-const HEADER_BUTTONS = [STREAK, "꾸미기", "카메라 거리 설정"];
+// (로비 메뉴 개편) 아래 할 일은 팻말 셋('학습 기록'은 뺌)이고, 위 줄은 연속 칩 하나, 꾸미기·카메라 거리(옵션)는 오른쪽 둥근 버튼이다
+const STREAK = "작문 3일 연속 이어가는 중";
+const HEADER_BUTTONS = [STREAK, "꾸미기", "옵션"];
 const ROOM_FILE = "lobby-room.glb";
 const CHARACTER_FILE = "player-human.glb";
 // 090-② 05 결정 3: 가구 묶음(lobby-furniture.glb) 대신 앱에 든 처음 방 가구 일곱 파일(목록)이다. 그 목록을 이 이름 하나로 본다
@@ -593,7 +593,7 @@ function lobby(props: Partial<Lobby3dScreenProps> = {}) {
   return (
     <Lobby3dScreen
       devPanel={false}
-      streakLabel={STREAK}
+      streak={{ completed: true, streakDays: 3 }}
       onStreakPress={onStreakPress}
       onMenu={onMenu}
       greeting={{ line: GREETING_LINE, action: "wave", key: 1 }}
@@ -877,11 +877,13 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       await frameAfter(SLOW_MS, 3);
       const { spinner, text } = indicatorNodes();
       expect({ spinner: spinner !== undefined, text: text !== undefined }).toEqual({ spinner: true, text: true });
-      const textStyle = StyleSheet.flatten(text!.props.style) as { fontSize?: unknown; fontWeight?: unknown; color?: unknown };
-      expect({ spinnerColor: spinner!.props.color, fontSize: textStyle.fontSize, fontWeight: textStyle.fontWeight, color: textStyle.color }).toEqual({
+      // 굵기 600은 앱 글꼴 적용(2026-11-30) 뒤로 fontWeight 대신 글꼴 이름으로 주고, 글꼴 굵기 셋으로 줄여 Medium이다(src/theme/fonts.ts)
+      const textStyle = StyleSheet.flatten(text!.props.style) as { fontSize?: unknown; fontFamily?: unknown; fontWeight?: unknown; color?: unknown };
+      expect({ spinnerColor: spinner!.props.color, fontSize: textStyle.fontSize, fontFamily: textStyle.fontFamily, fontWeight: textStyle.fontWeight, color: textStyle.color }).toEqual({
         spinnerColor: "#FFFFFF",
         fontSize: 14,
-        fontWeight: "600",
+        fontFamily: "WriteLoopSans-Medium",
+        fontWeight: undefined,
         color: "#FFFFFF"
       });
       // 회전 표시와 문구를 함께 담은 가장 가까운 칸
@@ -909,13 +911,16 @@ describe("[spec] 082 그대로여야 할 동작", () => {
   );
 
   test(
-    "[그대로] K2 표시가 떠 있는 동안 아래 메뉴 넷과 머리 줄 버튼 셋이 보이고 검은 판보다 위(뒤)에 있으며 누를 수 있다(메뉴는 onMenu, 연속 칩은 onStreakPress). 3D 자리를 가리는 판은 모두 누르기를 받지 않는다",
+    "[바뀜 2026-11-30] K2 표시가 떠 있는 동안 위·오른쪽 버튼 셋(연속 칩·꾸미기·옵션)은 보이고 검은 판보다 위(뒤)에 있으며 누를 수 있고(연속 칩은 onStreakPress), 아래 할 일 셋은 없다. 3D 자리를 가리는 판은 모두 누르기를 받지 않는다. 방이 보이면 아래 할 일 셋이 나타나 누를 수 있다(onMenu)",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
       await frameAfter(SLOW_MS, 3);
       expect(indicatorShown()).toBe(true);
-      const names = [...MENU.map(({ label }) => label), ...HEADER_BUTTONS];
+      // (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") 아래 할 일 팻말은 표시가 떠 있는 동안 그리지 않는다
+      const menuLabels = MENU.map(({ label }) => label);
+      expect(menuLabels.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(menuLabels.map((name) => ({ name, shown: false })));
+      const names = HEADER_BUTTONS;
       expect(names.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(names.map((name) => ({ name, shown: true })));
 
       const order = inOrder();
@@ -925,12 +930,16 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       expect(buttons).toEqual(names.map((name) => ({ name, above: true })));
       expect(panels.map((panel) => ignoresTouches(panel))).toEqual(panels.map(() => true));
 
+      await fireEvent.press(screen.getByRole("button", { name: STREAK }));
+      expect(onStreakPress).toHaveBeenCalledTimes(1);
+
+      await settle("loaded", FURNITURE_FILE, CHARACTER_FILE);
+      expect(await framesUntilShown(FAST_MS, 60)).not.toBeNull();
+      expect(menuLabels.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(menuLabels.map((name) => ({ name, shown: true })));
       for (const { label } of MENU) {
         await fireEvent.press(screen.getByRole("button", { name: label }));
       }
       expect(onMenu.mock.calls.map(([id]) => id)).toEqual(MENU.map(({ id }) => id));
-      await fireEvent.press(screen.getByRole("button", { name: STREAK }));
-      expect(onStreakPress).toHaveBeenCalledTimes(1);
     },
     SLOW_TEST_MS
   );
@@ -956,6 +965,8 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       expect(quiet()).toEqual(QUIET);
 
       await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+      // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+      await fireEvent.press(screen.getByRole("button", { name: "방 꾸미기" }));
       await flushAsync();
       expect({ cancel: buttonShown("취소"), indicator: indicatorShown(), blackCover: coverPanels().length > 0 }).toEqual({
         cancel: true,

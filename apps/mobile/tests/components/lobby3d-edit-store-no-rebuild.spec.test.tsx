@@ -497,7 +497,9 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await pressText("꾸미기");
+  await pressButton("꾸미기");
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await pressText("방 꾸미기");
   await frames();
 }
 
@@ -780,7 +782,7 @@ describe("[spec] 069 그대로 둘 동작: 숨긴 가구는 보이지 않고 누
       await pressButton("취소");
       await frames();
 
-      expect(screen.getByText("꾸미기")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
       expectDeskLabelAt(DESK_AT.x, DESK_LABEL_Y, DESK_AT.z);
       // 편집 전 책상 자리의 이름표와 옮긴 자리의 이름표는 화면에서 떨어져 있다(위 확인이 헛돌지 않는다)
       const moved = toScreen(1.5, DESK_LABEL_Y, 6.5);
@@ -807,7 +809,7 @@ describe("[spec] 069 그대로 둘 동작: 숨긴 가구는 보이지 않고 누
       await frames();
 
       expect(onSaveLayout).toHaveBeenCalledTimes(1);
-      expect(screen.getByText("꾸미기")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
       expectDeskLabelAt(1.5, DESK_LABEL_Y, 6.5);
     },
     SLOW_TEST_MS

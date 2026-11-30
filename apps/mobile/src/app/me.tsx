@@ -1,7 +1,8 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
-import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -15,7 +16,9 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
+import MascotBubble from "@/components/loop-card/mascot-bubble";
+import PillButton from "@/components/loop-card/pill-button";
+import { BackToLobbyButton } from "@/components/loop-card/round-icon-button";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import DevLobbyEntry from "@/components/lobby3d/dev-lobby-entry";
 import { HomeGuideModal } from "@/components/home/home-guide-modal";
@@ -23,6 +26,8 @@ import { deleteAccount, updateProfile } from "@/lib/api";
 import { requestHomeTutorialReplay } from "@/lib/home-tutorial";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "0.0.0";
 
@@ -44,6 +49,11 @@ function getLoginMethodLabel(user: AuthUser) {
 export default function MeScreen() {
   const { currentUser, isHydrating, refreshSession, setSessionUser, signOut } = useSession();
   const insets = useSafeAreaInsets();
+  // 로비 '내정보' 메뉴의 '이용 안내'는 section=help로 열어 '도움말과 의견' 칸이 보이게 내려 준다
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const scrollRef = useRef<ScrollView>(null);
+  const [helpCardY, setHelpCardY] = useState<number | null>(null);
+  const scrolledToHelp = useRef(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -154,6 +164,12 @@ export default function MeScreen() {
     }
   }
 
+  useEffect(() => {
+    if (section !== "help" || helpCardY === null || scrolledToHelp.current) return;
+    scrolledToHelp.current = true;
+    scrollRef.current?.scrollTo({ y: Math.max(0, helpCardY - space.lg), animated: false });
+  }, [section, helpCardY]);
+
   async function handleSignOut() {
     try {
       setIsSigningOut(true);
@@ -237,10 +253,9 @@ export default function MeScreen() {
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <View style={styles.screen}>
           <View style={styles.loadingState}>
-            <ActivityIndicator color="#E38B12" />
+            <ActivityIndicator color={colors.accent} />
             <DevLobbyEntry />
           </View>
-          <MobileNavBar activeTab="me" />
         </View>
       </SafeAreaView>
     );
@@ -251,74 +266,62 @@ export default function MeScreen() {
       <View style={styles.screen}>
         <KeyboardFrame style={styles.keyboardFrame} androidOffset={insets.top}>
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />}
           >
-            <MobileScreenHeader title="계정 설정" />
+            <MobileScreenHeader title="내정보" leftAccessory={<BackToLobbyButton />} />
 
             {!currentUser ? (
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>로그인이 필요해요</Text>
-                <Text style={styles.sectionBody}>
-                  여기에서는 닉네임과 비밀번호를 바꾸고, 로그아웃이나 회원탈퇴를 할 수 있어요.
-                </Text>
-                <Pressable style={styles.primaryButton} onPress={() => router.push("/login")}>
-                  <Text style={styles.primaryButtonText}>로그인하러 가기</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
+              <View style={styles.guestBlock}>
+                <MascotBubble>
+                  <Text style={styles.bubbleTitle}>로그인이 필요해요</Text>
+                  <Text style={styles.bubbleBody}>
+                    여기에서는 닉네임과 비밀번호를 바꾸고, 로그아웃이나 회원탈퇴를 할 수 있어요.
+                  </Text>
+                </MascotBubble>
+                <PillButton
+                  label="로그인하러 가기"
+                  variant="primary"
+                  size="large"
+                  onPress={() => router.push("/login")}
+                />
+                <PillButton
+                  label="의견·문제 보내기"
                   onPress={() =>
                     router.push({
                       pathname: "/support-feedback",
                       params: { source: "me_guest" }
                     } as never)
                   }
-                  style={styles.supportButton}
-                >
-                  <Text style={styles.supportButtonText}>의견·문제 보내기</Text>
-                </Pressable>
+                />
+                <LegalDocumentsCard />
               </View>
             ) : (
               <>
                 <View style={styles.sectionCard}>
                   <Text style={styles.sectionTitle}>내 계정 정보</Text>
-
-                  <View style={styles.infoField}>
-                    <Text style={styles.infoLabel}>이름</Text>
-                    <View style={styles.infoValueBox}>
-                      <Text style={styles.infoValue}>{currentUser.displayName || "-"}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.infoField}>
-                    <Text style={styles.infoLabel}>이메일 주소</Text>
-                    <View style={styles.infoValueBox}>
-                      <Text style={styles.infoValue}>{currentUser.email || "-"}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.infoField}>
-                    <Text style={styles.infoLabel}>로그인 방식</Text>
-                    <View style={styles.infoValueBox}>
-                      <Text style={styles.infoValue}>{loginMethodLabel}</Text>
-                    </View>
+                  <View style={styles.infoList}>
+                    <InfoRow label="이름" value={currentUser.displayName || "-"} />
+                    <InfoRow label="이메일 주소" value={currentUser.email || "-"} />
+                    <InfoRow label="로그인 방식" value={loginMethodLabel} last />
                   </View>
                 </View>
 
                 <View style={styles.sectionCard}>
                   <Text style={styles.sectionTitle}>계정 수정</Text>
 
-                  <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>닉네임</Text>
+                  <Field label="닉네임">
                     <TextInput
                       style={styles.input}
                       value={profileDisplayName}
                       onChangeText={setProfileDisplayName}
                       placeholder="닉네임을 입력해 주세요."
-                      placeholderTextColor="#AE9A87"
+                      placeholderTextColor={colors.inkMute}
+                      accessibilityLabel="닉네임"
                     />
-                  </View>
+                  </Field>
 
                   {isSocialAccount ? (
                     <View style={styles.noticeCard}>
@@ -329,8 +332,7 @@ export default function MeScreen() {
                     </View>
                   ) : (
                     <>
-                      <View style={styles.fieldGroup}>
-                        <Text style={styles.fieldLabel}>현재 비밀번호</Text>
+                      <Field label="현재 비밀번호">
                         <TextInput
                           style={styles.input}
                           secureTextEntry
@@ -338,12 +340,12 @@ export default function MeScreen() {
                           value={currentPassword}
                           onChangeText={setCurrentPassword}
                           placeholder="현재 비밀번호를 입력해 주세요."
-                          placeholderTextColor="#AE9A87"
+                          placeholderTextColor={colors.inkMute}
+                          accessibilityLabel="현재 비밀번호"
                         />
-                      </View>
+                      </Field>
 
-                      <View style={styles.fieldGroup}>
-                        <Text style={styles.fieldLabel}>새 비밀번호</Text>
+                      <Field label="새 비밀번호">
                         <TextInput
                           style={styles.input}
                           secureTextEntry
@@ -351,12 +353,12 @@ export default function MeScreen() {
                           value={newPassword}
                           onChangeText={setNewPassword}
                           placeholder="새 비밀번호를 입력해 주세요."
-                          placeholderTextColor="#AE9A87"
+                          placeholderTextColor={colors.inkMute}
+                          accessibilityLabel="새 비밀번호"
                         />
-                      </View>
+                      </Field>
 
-                      <View style={styles.fieldGroup}>
-                        <Text style={styles.fieldLabel}>새 비밀번호 확인</Text>
+                      <Field label="새 비밀번호 확인">
                         <TextInput
                           style={styles.input}
                           secureTextEntry
@@ -364,106 +366,89 @@ export default function MeScreen() {
                           value={confirmNewPassword}
                           onChangeText={setConfirmNewPassword}
                           placeholder="새 비밀번호를 한 번 더 입력해 주세요."
-                          placeholderTextColor="#AE9A87"
+                          placeholderTextColor={colors.inkMute}
+                          accessibilityLabel="새 비밀번호 확인"
                         />
-                      </View>
+                      </Field>
                     </>
                   )}
 
-                  <Pressable
-                    style={[styles.primaryButton, isSavingProfile && styles.disabledButton]}
+                  <PillButton
+                    label="변경사항 저장"
+                    variant="primary"
+                    loading={isSavingProfile}
                     onPress={() => void handleSaveProfile()}
-                    disabled={isSavingProfile}
-                  >
-                    {isSavingProfile ? (
-                      <ActivityIndicator color="#232128" />
-                    ) : (
-                      <Text style={styles.primaryButtonText}>변경사항 저장</Text>
-                    )}
-                  </Pressable>
+                  />
 
-                  {profileNotice ? <Text style={styles.noticeText}>{profileNotice}</Text> : null}
-                  {profileError ? <Text style={styles.errorText}>{profileError}</Text> : null}
+                  {profileNotice ? (
+                    <Text style={styles.noticeText} accessibilityLiveRegion="polite">
+                      {profileNotice}
+                    </Text>
+                  ) : null}
+                  {profileError ? (
+                    <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                      {profileError}
+                    </Text>
+                  ) : null}
                 </View>
 
-                <View style={styles.sectionCard}>
+                <View
+                  style={styles.sectionCard}
+                  testID="me-help-section"
+                  onLayout={(event) => setHelpCardY(event.nativeEvent.layout.y)}
+                >
                   <Text style={styles.sectionTitle}>도움말과 의견</Text>
                   <Text style={styles.sectionBody}>
                     지금 영어로, 질문 답변, 영어일기를 홈 화면에서 차례로 다시 살펴볼 수 있어요.
                   </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={isOpeningHomeTutorial}
-                    onPress={() => void handleReplayHomeTutorial()}
-                    style={[styles.primaryButton, isOpeningHomeTutorial && styles.disabledButton]}
-                  >
-                    {isOpeningHomeTutorial ? (
-                      <ActivityIndicator color="#232128" />
-                    ) : (
-                      <Text style={styles.primaryButtonText}>홈 사용법 다시 보기</Text>
-                    )}
-                  </Pressable>
+                  <View style={styles.menuList}>
+                    <MenuRow
+                      label="홈 사용법 다시 보기"
+                      icon={{ ios: "play.circle", android: "play_circle", web: "play_circle" }}
+                      busy={isOpeningHomeTutorial}
+                      onPress={() => void handleReplayHomeTutorial()}
+                    />
+                    <MenuRow
+                      label="학습 가이드"
+                      icon={{ ios: "book", android: "menu_book", web: "menu_book" }}
+                      onPress={() => setIsGuideOpen(true)}
+                    />
+                    <MenuRow
+                      label="의견·문제 보내기"
+                      hint="불편한 점이나 바라는 기능이 있나요?"
+                      icon={{ ios: "envelope", android: "mail", web: "mail" }}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/support-feedback",
+                          params: { source: "me" }
+                        } as never)
+                      }
+                      last
+                    />
+                  </View>
                   {homeTutorialError ? <Text style={styles.errorText}>{homeTutorialError}</Text> : null}
-                  <Pressable accessibilityRole="button" onPress={() => setIsGuideOpen(true)} style={styles.supportButton}>
-                    <Text style={styles.supportButtonText}>학습 가이드</Text>
-                  </Pressable>
-                  <View style={styles.supportDivider} />
-                  <Text style={styles.supportLead}>불편한 점이나 바라는 기능이 있나요?</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() =>
-                      router.push({
-                        pathname: "/support-feedback",
-                        params: { source: "me" }
-                      } as never)
-                    }
-                    style={styles.supportButton}
-                  >
-                    <Text style={styles.supportButtonText}>의견·문제 보내기</Text>
-                  </Pressable>
                 </View>
 
+                <LegalDocumentsCard />
+
                 {currentUser.admin ? (
-                  <View style={styles.adminEntryCard}>
-                    <View style={styles.adminEntryCopy}>
-                      <Text style={styles.adminEntryEyebrow}>ADMIN</Text>
-                      <Text style={styles.adminEntryTitle}>모바일 관리자 도구</Text>
-                      <Text style={styles.adminEntryBody}>
-                        추천 성과와 질문 현황을 휴대폰에서 바로 확인할 수 있어요.
-                      </Text>
-                    </View>
-                    <Pressable
-                      style={styles.adminEntryButton}
-                      onPress={() => router.push("/admin")}
-                    >
-                      <Text style={styles.adminEntryButtonText}>열기</Text>
-                    </Pressable>
+                  <View style={styles.sectionCard}>
+                    <Text style={styles.sectionTitle}>모바일 관리자 도구</Text>
+                    <Text style={styles.sectionBody}>
+                      추천 성과와 질문 현황을 휴대폰에서 바로 확인할 수 있어요.
+                    </Text>
+                    <PillButton label="열기" onPress={() => router.push("/admin")} style={styles.alignStart} />
                   </View>
                 ) : null}
 
                 <View style={styles.footerActionRow}>
-                  <Pressable
-                    style={[styles.footerButton, styles.footerGhostButton]}
-                    onPress={() => router.replace("/")}
-                  >
-                    <Text style={styles.footerGhostButtonText}>홈으로 이동</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={[
-                      styles.footerButton,
-                      styles.footerPrimaryButton,
-                      isSigningOut && styles.disabledButton
-                    ]}
+                  <PillButton label="홈으로 이동" onPress={() => router.replace("/")} style={styles.footerButton} />
+                  <PillButton
+                    label="로그아웃"
+                    loading={isSigningOut}
                     onPress={() => void handleSignOut()}
-                    disabled={isSigningOut}
-                  >
-                    {isSigningOut ? (
-                      <ActivityIndicator color="#232128" />
-                    ) : (
-                      <Text style={styles.footerPrimaryButtonText}>로그아웃</Text>
-                    )}
-                  </Pressable>
+                    style={styles.footerButton}
+                  />
                 </View>
 
                 <View style={styles.dangerSection}>
@@ -476,7 +461,8 @@ export default function MeScreen() {
 
                   {!isDeleteFormOpen ? (
                     <Pressable
-                      style={styles.dangerEntryButton}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [styles.dangerEntryButton, pressed && styles.pressed]}
                       onPress={() => {
                         setDeleteError("");
                         setIsDeleteFormOpen(true);
@@ -486,20 +472,19 @@ export default function MeScreen() {
                     </Pressable>
                   ) : (
                     <>
-                      <View style={styles.fieldGroup}>
-                        <Text style={styles.fieldLabel}>확인 문구</Text>
+                      <Field label="확인 문구">
                         <TextInput
                           style={styles.input}
                           value={deleteConfirmationText}
                           onChangeText={setDeleteConfirmationText}
                           placeholder="확인 문구로 '탈퇴'를 입력해 주세요."
-                          placeholderTextColor="#AE9A87"
+                          placeholderTextColor={colors.inkMute}
+                          accessibilityLabel="확인 문구"
                         />
-                      </View>
+                      </Field>
 
                       {!isSocialAccount ? (
-                        <View style={styles.fieldGroup}>
-                          <Text style={styles.fieldLabel}>현재 비밀번호</Text>
+                        <Field label="현재 비밀번호">
                           <TextInput
                             style={styles.input}
                             secureTextEntry
@@ -507,9 +492,10 @@ export default function MeScreen() {
                             value={deletePassword}
                             onChangeText={setDeletePassword}
                             placeholder="현재 비밀번호를 입력해 주세요."
-                            placeholderTextColor="#AE9A87"
+                            placeholderTextColor={colors.inkMute}
+                            accessibilityLabel="계정 삭제용 현재 비밀번호"
                           />
-                        </View>
+                        </Field>
                       ) : (
                         <Text style={styles.dangerHelperText}>
                           소셜 로그인 계정은 현재 비밀번호 없이 계정을 삭제할 수 있어요.
@@ -517,18 +503,28 @@ export default function MeScreen() {
                       )}
 
                       <Pressable
-                        style={[styles.dangerButton, isDeletingAccount && styles.disabledButton]}
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: isDeletingAccount, busy: isDeletingAccount }}
+                        style={({ pressed }) => [
+                          styles.dangerButton,
+                          isDeletingAccount && styles.disabledButton,
+                          pressed && !isDeletingAccount && styles.pressed
+                        ]}
                         onPress={() => void handleDeleteAccount()}
                         disabled={isDeletingAccount}
                       >
                         {isDeletingAccount ? (
-                          <ActivityIndicator color="#A3371A" />
+                          <ActivityIndicator color={colors.onAccent} />
                         ) : (
                           <Text style={styles.dangerButtonText}>계정 영구 삭제</Text>
                         )}
                       </Pressable>
 
-                      {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
+                      {deleteError ? (
+                        <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                          {deleteError}
+                        </Text>
+                      ) : null}
                     </>
                   )}
                 </View>
@@ -539,305 +535,230 @@ export default function MeScreen() {
             <DevLobbyEntry />
           </ScrollView>
         </KeyboardFrame>
-
-        <MobileNavBar activeTab="me" />
       </View>
       <HomeGuideModal isGuideOpen={isGuideOpen} setIsGuideOpen={setIsGuideOpen} />
     </SafeAreaView>
   );
 }
 
+type SymbolName = ComponentProps<typeof SymbolView>["name"];
+
+// 읽기만 하는 계정 정보 한 줄: 왼쪽 이름, 오른쪽 값
+function InfoRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
+  return (
+    <View style={[styles.infoRow, !last && styles.rowDivider]}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue} numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+// 쓰기 칸 하나: 라벨과 입력 칸
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={styles.fieldGroup}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+// 도움말 목록의 한 줄: 아이콘, 이름(과 설명), 오른쪽 화살표
+/** 안내 문서(개인정보처리방침, 오픈소스 라이선스) 목록 */
+function LegalDocumentsCard() {
+  const open = (document: "privacy-policy" | "open-source-licenses") =>
+    router.push({ pathname: "/legal/[document]", params: { document } });
+  return (
+    <View style={styles.sectionCard} testID="me-legal-section">
+      <Text style={styles.sectionTitle}>안내 문서</Text>
+      <View style={styles.menuList}>
+        <MenuRow
+          label="개인정보처리방침"
+          icon={{ ios: "lock.shield", android: "shield", web: "shield" }}
+          onPress={() => open("privacy-policy")}
+        />
+        <MenuRow
+          label="오픈소스 라이선스"
+          hint="앱 글꼴과 3D 모델의 저작권"
+          icon={{ ios: "doc.text", android: "description", web: "description" }}
+          onPress={() => open("open-source-licenses")}
+          last
+        />
+      </View>
+    </View>
+  );
+}
+
+function MenuRow({
+  label,
+  hint,
+  icon,
+  busy = false,
+  last = false,
+  onPress
+}: {
+  label: string;
+  hint?: string;
+  icon: SymbolName;
+  busy?: boolean;
+  last?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ disabled: busy, busy }}
+      disabled={busy}
+      onPress={onPress}
+      style={({ pressed }) => [styles.menuRow, !last && styles.rowDivider, pressed && styles.menuRowPressed]}
+    >
+      <SymbolView name={icon} size={20} weight="semibold" tintColor={colors.ink} />
+      <View style={styles.menuCopy}>
+        <Text style={styles.menuLabel}>{label}</Text>
+        {hint ? <Text style={styles.menuHint}>{hint}</Text> : null}
+      </View>
+      {busy ? (
+        <ActivityIndicator color={colors.ink} />
+      ) : (
+        <SymbolView
+          name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+          size={16}
+          weight="bold"
+          tintColor={colors.inkSoft}
+        />
+      )}
+    </Pressable>
+  );
+}
+
+// 모양은 src/theme/loop-card.ts의 공통 값만 쓴다. 주황은 로그인하러 가기·변경사항 저장에만.
+// 되돌릴 수 없는 계정 삭제는 맨 아래 따로 떼어 빨간 글자로 보인다.
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F2EB"
-  },
-  screen: {
-    flex: 1
-  },
-  keyboardFrame: {
-    flex: 1
-  },
-  loadingState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center"
-  },
+  safeArea: { flex: 1, backgroundColor: colors.ground },
+  screen: { flex: 1 },
+  keyboardFrame: { flex: 1 },
+  loadingState: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.lg },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + 24,
-    gap: 18
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    // 아래 탭바가 없어져, 기기 아래 막대(안전 영역)를 넉넉히 비운다
+    paddingBottom: space.xxl * 2,
+    gap: space.lg
   },
+  pressed: { transform: [{ scale: 0.97 }] },
+  guestBlock: { gap: space.md },
+  bubbleTitle: { ...type.title, fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   sectionCard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 30,
-    paddingHorizontal: 22,
-    paddingVertical: 22,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    gap: 14,
-    shadowColor: "#D89A51",
-    shadowOpacity: 0.1,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 2
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg,
+    gap: space.md
   },
-  sectionTitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: "900",
-    color: "#232128"
+  sectionTitle: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  sectionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  alignStart: { alignSelf: "flex-start" },
+  infoList: {
+    borderRadius: radius.field,
+    backgroundColor: colors.paper,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    paddingHorizontal: space.lg
   },
-  sectionBody: {
-    fontSize: 15,
-    lineHeight: 23,
-    color: "#6A5D4E"
+  infoRow: {
+    minHeight: minTouch,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md
   },
-  infoField: {
-    gap: 8
-  },
-  infoLabel: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#534535"
-  },
-  infoValueBox: {
-    borderRadius: 18,
-    backgroundColor: "#FBF5EE",
-    paddingHorizontal: 16,
-    paddingVertical: 14
-  },
-  infoValue: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#2A2520"
-  },
-  fieldGroup: {
-    gap: 8
-  },
-  fieldLabel: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#3D3226"
-  },
+  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.sunken },
+  infoLabel: { ...type.label, color: colors.inkSoft },
+  infoValue: { ...type.body, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1, textAlign: "right" },
+  fieldGroup: { gap: space.xs + 2 },
+  fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   input: {
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-    borderWidth: 1,
-    borderColor: "#E6D7C5",
-    fontSize: 16,
-    color: "#2A2520"
+    ...type.body,
+    minHeight: minTouch + 4,
+    borderRadius: radius.field,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+    color: colors.ink,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm
   },
   noticeCard: {
-    borderRadius: 22,
-    backgroundColor: "#FFF8EF",
-    borderWidth: 1,
-    borderColor: "#E8D6C1",
-    padding: 16,
-    gap: 6
+    gap: 2,
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
   },
-  noticeCardTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#8A6431"
+  noticeCardTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  noticeCardBody: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  noticeText: { ...type.label, color: colors.added },
+  errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
+  menuList: {
+    borderRadius: radius.field,
+    backgroundColor: colors.paper,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    overflow: "hidden"
   },
-  noticeCardBody: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#745E44"
-  },
-  primaryButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    paddingVertical: 16,
-    backgroundColor: "#F5A33B"
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#232128"
-  },
-  supportDivider: {
-    height: 1,
-    marginVertical: 2,
-    backgroundColor: "#E9DDD0"
-  },
-  supportLead: {
-    fontSize: 14,
-    lineHeight: 21,
-    fontWeight: "700",
-    color: "#756757"
-  },
-  supportButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: "#DDA75F",
-    paddingVertical: 15,
-    backgroundColor: "#FFFDFC"
-  },
-  supportButtonText: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#8A5517"
-  },
-  disabledButton: {
-    opacity: 0.72
-  },
-  noticeText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#7B682F"
-  },
-  errorText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#B34A2B"
-  },
-  adminEntryCard: {
-    borderRadius: 30,
-    paddingHorizontal: 22,
-    paddingVertical: 20,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    backgroundColor: "#FFFEFC",
-    gap: 14
-  },
-  adminEntryCopy: {
-    gap: 6
-  },
-  adminEntryEyebrow: {
-    fontSize: 13,
-    fontWeight: "900",
-    letterSpacing: 1.3,
-    color: "#B27323"
-  },
-  adminEntryTitle: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: "900",
-    color: "#232128"
-  },
-  adminEntryBody: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#6A5D4E"
-  },
-  adminEntryButton: {
-    alignSelf: "flex-start",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 18,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    backgroundColor: "#FFF3E2",
-    borderWidth: 1,
-    borderColor: "#E6D2BA"
-  },
-  adminEntryButtonText: {
-    fontSize: 14,
-    fontWeight: "900",
-    color: "#8A6431"
-  },
-  footerActionRow: {
+  menuRow: {
+    minHeight: minTouch + 8,
     flexDirection: "row",
-    gap: 12
-  },
-  footerButton: {
-    flex: 1,
     alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    paddingVertical: 16
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm
   },
-  footerGhostButton: {
-    borderWidth: 1,
-    borderColor: "#E3D3BF",
-    backgroundColor: "#FFF9F2"
-  },
-  footerGhostButtonText: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#7A6244"
-  },
-  footerPrimaryButton: {
-    backgroundColor: "#FFC04E"
-  },
-  footerPrimaryButtonText: {
-    fontSize: 15,
-    fontWeight: "900",
-    color: "#232128"
-  },
+  menuRowPressed: { backgroundColor: colors.sunken },
+  menuCopy: { flex: 1, gap: 2 },
+  menuLabel: { ...type.button, color: colors.ink },
+  menuHint: { ...type.caption, color: colors.inkMute },
+  footerActionRow: { flexDirection: "row", gap: space.md },
+  footerButton: { flex: 1 },
   dangerSection: {
-    width: "100%",
-    alignItems: "stretch",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: "#F0C5B4",
-    borderRadius: 26,
-    backgroundColor: "#FFF8F4",
-    paddingHorizontal: 18,
-    paddingVertical: 18
+    gap: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty,
+    paddingTop: space.lg
   },
-  dangerHeader: {
-    gap: 6
-  },
-  dangerTitle: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: "900",
-    color: "#A3371A"
-  },
-  dangerDescription: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#7D5A49"
-  },
+  dangerHeader: { gap: space.xs },
+  dangerTitle: { ...type.title, color: colors.removed },
+  dangerDescription: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  dangerHelperText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   dangerEntryButton: {
     alignSelf: "flex-start",
-    alignItems: "center",
+    minHeight: minTouch,
     justifyContent: "center",
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: "#FFF0EA",
-    borderWidth: 1,
-    borderColor: "#F0C5B4"
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.removed,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.xl
   },
-  dangerEntryButtonText: {
-    fontSize: 14,
-    fontWeight: "900",
-    color: "#B95A36"
-  },
-  dangerHelperText: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#7D5A49"
-  },
+  dangerEntryButtonText: { ...type.button, color: colors.removed },
   dangerButton: {
+    minHeight: minTouch + 4,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
-    paddingVertical: 16,
-    backgroundColor: "#FFE0D5",
-    borderWidth: 1,
-    borderColor: "#F0B9A6"
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.removed,
+    paddingHorizontal: space.xl
   },
-  dangerButtonText: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#A3371A"
-  },
-  appVersionText: {
-    alignSelf: "center",
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#B09A83"
-  }
+  dangerButtonText: { ...type.button, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
+  disabledButton: { opacity: 0.6 },
+  appVersionText: { ...type.caption, color: colors.inkMute, textAlign: "center" }
 });

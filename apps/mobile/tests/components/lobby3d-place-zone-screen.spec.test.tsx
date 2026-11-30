@@ -65,7 +65,7 @@ const PROMPTS: Record<PlaceId, string> = {
   door: "밖으로 나가 볼까?"
 };
 const BUTTONS: Record<PlaceId, string> = { board: "들어가기", window: "들어가기", desk: "들어가기", door: "나가기" };
-/** 장소와 아래 메뉴의 짝(지금 그대로). 밖으로는 짝이 없다. */
+/** 장소와 아래 메뉴의 짝(지금 그대로). 밖으로는 짝이 없다. 창가의 짝 팻말 이름은 '지금 생각나는대로'다 */
 const MENU_LABEL: Record<PlaceId, string | null> = {
   board: "질문에 답하기",
   window: "지금 생각나는대로",

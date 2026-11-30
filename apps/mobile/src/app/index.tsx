@@ -3,14 +3,11 @@ import { Redirect, router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 import HomeFeatureTutorial from "@/components/home-feature-tutorial";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
+import QuestionCardContent from "@/components/home/question-card-content";
 import LobbySheet from "@/components/home/lobby-sheet";
 import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
 import ClosetSheet from "@/components/home/closet-sheet";
 import {
-  DifficultySectionContent,
-  FeaturedRecommendationContent,
   HomeDiarySectionContent,
   HomeLoadingState,
   HomeStatusPanel,
@@ -18,7 +15,7 @@ import {
   NowInEnglishSectionContent
 } from "@/components/home/home-sections";
 import type { LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
-import Lobby3dScreen, { type LobbyMenuId } from "@/components/lobby3d/lobby3d-screen";
+import Lobby3dScreen, { type LobbyMenuId, type LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
 import type { MarkId } from "@/lib/lobby3d/engine";
 import { setShopOwner } from "@/lib/lobby3d/shop";
 import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
@@ -45,18 +42,17 @@ import { refreshItemCatalog } from "@/lib/item-catalog";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { retryFailedItemFiles } from "@/lib/item-files";
 import { NO_WEAR, lookFromEquipped, wearFromEquipped, type WearLook, type WearState } from "@/lib/lobby3d/wear";
-import { getDifficultyMeta } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
 import { useSession } from "@/lib/session";
 import { getStreakMascotStage } from "@/lib/streak-mascot";
 import type { DailyDifficulty, DiaryCalendarSummary, HomeShoppingAnyOrderResult, HomeShoppingOrderResult, Wardrobe } from "@/lib/types";
 import { setVillageBgmHomeFocused } from "@/lib/audio/village-bgm";
+import { hydrateSoundSettings } from "@/lib/audio/sound-settings";
 
 export default function HomeScreen() {
   const { currentUser, isHydrating, refreshSession } = useSession();
   const { appUpdateNoticePhase } = useAppOverlayStatus();
-  const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const {
     diaryCalendarError,
@@ -73,6 +69,7 @@ export default function HomeScreen() {
     isFeaturedRecommendationTranslationVisible,
     isInitialHomeLoadComplete,
     isResolvingIncompleteLoop,
+    loadFeaturedRecommendation,
     nowInEnglishSummary,
     setIsFeaturedRecommendationTranslationVisible,
     statusError,
@@ -243,8 +240,6 @@ export default function HomeScreen() {
     setLobbyOwned(wardrobe.items.map((item) => item.type));
     setIsShopOpen(false);
   }, []);
-  // 로비 편집 모드('꾸미기') 동안은 아래 탭바를 숨긴다
-  const [isEditingLobby, setIsEditingLobby] = useState(false);
   // 로비 위로 올라오는 판(질문·일기·생각). 한 번에 하나만 연다.
   const [openSheet, setOpenSheet] = useState<LobbyMenuId | null>(null);
   // 다른 화면이 홈 위에 있는 동안은 3D를 멈추고 판도 숨긴다(iOS에서 판이 새 화면을 덮지 않게).
@@ -255,6 +250,10 @@ export default function HomeScreen() {
     setVillageBgmHomeFocused(isFocused);
   }, [isFocused]);
   useEffect(() => () => setVillageBgmHomeFocused(false), []);
+  // 옵션 메뉴의 소리 설정(배경음악·효과음)을 기기에서 한 번 불러온다
+  useEffect(() => {
+    void hydrateSoundSettings();
+  }, []);
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
@@ -266,8 +265,15 @@ export default function HomeScreen() {
   const [diaryMonthCursor, setDiaryMonthCursor] = useState(() => getMonthStart(new Date()));
   const historyRoute: Href = currentUser ? "/records" : buildLoginHref("/records");
   const diaryOverviewRoute: Href = currentUser ? "/diary" : buildLoginHref("/diary");
-  const featuredDifficultyMeta = getDifficultyMeta(
-    featuredRecommendation?.difficulty ?? featuredRecommendationDifficulty
+  // 질문 판의 난이도 탭. 처음에는 추천 질문의 난이도이고, 탭을 바꾸면 그 난이도의 오늘의 질문을 다시 불러온다.
+  const [pickedDifficulty, setPickedDifficulty] = useState<DailyDifficulty | null>(null);
+  const questionCardDifficulty = pickedDifficulty ?? featuredRecommendation?.difficulty ?? featuredRecommendationDifficulty;
+  const handleSelectQuestionDifficulty = useCallback(
+    (difficulty: DailyDifficulty) => {
+      setPickedDifficulty(difficulty);
+      void loadFeaturedRecommendation(difficulty);
+    },
+    [loadFeaturedRecommendation]
   );
 
   const displayedStreakDays = Math.max(todayStatus?.streakDays ?? 0, todayStatus?.completed ? 1 : 0);
@@ -533,15 +539,31 @@ export default function HomeScreen() {
     return <Redirect href="/login" />;
   }
 
-  // 내비게이션 바는 화면 아래에 떠 있다. 로비 메뉴는 그 위로 올린다(내비게이션 바의 아래 여백 계산과 같게).
-  const lobbyBottomInset = MOBILE_NAV_BOTTOM_SPACING + Math.max(insets.bottom - 24, 0);
-  const streakChipLabel = displayedStreakDays > 0 ? `연속 ${displayedStreakDays}일` : "작문 대기 중";
   const closeSheet = () => setOpenSheet(null);
-  // 아래 메뉴: 학습 기록은 기록 화면(아래 탭바의 "기록"과 같다)으로 가고, 나머지는 그 판을 연다.
+  // 할 일(아래 팻말·장소 말풍선): 학습 기록(책장)은 기록 화면으로 가고, 나머지는 그 판을 연다.
   const handleMenu = (id: LobbyMenuId) => {
     if (id === "records") router.push(historyRoute);
     else setOpenSheet(id);
   };
+  // 오른쪽 '내정보' 메뉴: 작문 기록, 내 계정(손님이면 로그인), 의견 보내기, 이용 안내(내정보 화면의 '도움말과 의견'으로 가서 그 칸을 보인다)
+  const profileMenu: LobbyProfileMenuItem[] = [
+    { key: "records", label: "작문 기록", icon: { ios: "doc.text", android: "article", web: "article" }, onPress: () => router.push(historyRoute) },
+    currentUser
+      ? { key: "account", label: "내 계정", icon: { ios: "person.crop.circle", android: "account_circle", web: "account_circle" }, onPress: () => router.push("/me") }
+      : { key: "login", label: "로그인", icon: { ios: "person.crop.circle", android: "login", web: "login" }, onPress: () => router.push("/login") },
+    {
+      key: "feedback",
+      label: "의견 보내기",
+      icon: { ios: "envelope", android: "mail", web: "mail" },
+      onPress: () => router.push({ pathname: "/support-feedback", params: { source: "lobby" } } as Href)
+    },
+    {
+      key: "help",
+      label: "이용 안내",
+      icon: { ios: "info.circle", android: "info", web: "info" },
+      onPress: () => router.push({ pathname: "/me", params: { section: "help" } } as Href)
+    }
+  ];
   // 장소에 도착해 말풍선 버튼을 누르면 그 장소의 메뉴와 같은 일을 한다. 문(밖으로)은 처리하지 않아 로비의 안내가 뜬다.
   const menuForMark: Partial<Record<MarkId, LobbyMenuId>> = { board: "question", desk: "diary", window: "thought", bookcase: "records" };
   const handleEnterMark = (mark: MarkId) => {
@@ -558,20 +580,19 @@ export default function HomeScreen() {
           devPanel={false}
           // 개발하는 동안 홈에서도 초당 프레임을 본다(2026-11-07 사용자 결정). 출시 빌드에서는 보이지 않는다.
           showFps={__DEV__}
-          streakLabel={streakChipLabel}
+          streak={todayStatus}
           onStreakPress={() => router.push(historyRoute)}
+          profileMenu={profileMenu}
           onMenu={handleMenu}
           onEnterMark={handleEnterMark}
           idleButton={incompleteLoopRoute ? { label: "이어 쓰기", onPress: handleResumeLoop } : null}
           greeting={lobbyGreeting}
           inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen}
           onProjection={handleProjection}
-          bottomInset={lobbyBottomInset}
           paused={!isFocused || isClosetOpen}
           layout={lobbyLayout}
           layoutReady={lobbyLayoutReady}
           onSaveLayout={saveLobbyLayoutForHome}
-          onEditingChange={setIsEditingLobby}
           onOpenShop={() => setIsShopOpen(true)}
           shopBalance={loopBalance}
           placeRequest={placeRequest}
@@ -586,7 +607,6 @@ export default function HomeScreen() {
           onFurnitureOrder={handleFurnitureOrder}
         />
       </View>
-      {isEditingLobby ? null : <MobileNavBar activeTab="home" />}
 
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 
@@ -600,6 +620,18 @@ export default function HomeScreen() {
       />
 
       <LobbySheet visible={isFocused && openSheet === "question"} title="질문에 답하기" onClose={closeSheet}>
+        <QuestionCardContent
+          selectedDifficulty={questionCardDifficulty}
+          onSelectDifficulty={handleSelectQuestionDifficulty}
+          prompt={featuredRecommendationPrompt}
+          reasonText={featuredRecommendationItem?.reasonText ?? null}
+          isLoading={isFeaturedRecommendationLoading}
+          error={featuredRecommendationError}
+          onStart={handleStartFeaturedPrompt}
+          onBrowse={handleStart}
+          isTranslationVisible={isFeaturedRecommendationTranslationVisible}
+          onToggleTranslation={() => setIsFeaturedRecommendationTranslationVisible((current) => !current)}
+        />
         <HomeStatusPanel
           diaryStreakBadgeLabel={diaryStreakBadgeLabel}
           handleOpenCalendar={handleOpenCalendar}
@@ -614,21 +646,6 @@ export default function HomeScreen() {
           weekChips={weekChips}
           writingStreakBadgeLabel={writingStreakBadgeLabel}
         />
-        <View style={styles.featuredRecommendationSection}>
-          <FeaturedRecommendationContent
-            featuredDifficultyMeta={featuredDifficultyMeta}
-            featuredRecommendationError={featuredRecommendationError}
-            featuredRecommendationItem={featuredRecommendationItem}
-            featuredRecommendationPrompt={featuredRecommendationPrompt}
-            handleStartFeaturedPrompt={handleStartFeaturedPrompt}
-            isFeaturedRecommendationLoading={isFeaturedRecommendationLoading}
-            isFeaturedRecommendationTranslationVisible={isFeaturedRecommendationTranslationVisible}
-            setIsFeaturedRecommendationTranslationVisible={setIsFeaturedRecommendationTranslationVisible}
-          />
-        </View>
-        <View style={styles.difficultyTutorialSection}>
-          <DifficultySectionContent handleStart={handleStart} />
-        </View>
         {/* 판 안에서 여는 창이라 판 안에 둔다(판과 나란히 두면 iOS에서 겹쳐 열리지 않는다). */}
         <MonthCalendarModal
           calendarError={calendarError}
@@ -647,17 +664,13 @@ export default function HomeScreen() {
       </LobbySheet>
 
       <LobbySheet visible={isFocused && openSheet === "diary"} title="영어일기" onClose={closeSheet}>
-        <View style={styles.statusBadgeRow}>
-          <View style={[styles.statusBadge, styles.statusBadgeSecondary]}>
-            <Text style={styles.statusBadgeText}>{diaryStreakBadgeLabel}</Text>
-          </View>
-        </View>
         <View style={styles.homeDiarySection}>
           <HomeDiarySectionContent
             canGoToNextDiaryMonth={canGoToNextDiaryMonth}
             diaryCalendarError={diaryCalendarError}
             diaryMonthLabel={diaryMonthLabel}
             diaryOverviewRoute={diaryOverviewRoute}
+            diaryStreakBadgeLabel={diaryStreakBadgeLabel}
             handleChangeDiaryMonth={handleChangeDiaryMonth}
             handleOpenDiaryDate={handleOpenDiaryDate}
             handleWriteTodayDiary={handleWriteTodayDiary}

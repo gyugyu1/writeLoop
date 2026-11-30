@@ -295,20 +295,22 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
 }
 
 /** 꾸미기 중: 취소·처음 배치로·완료가 있다(안내 문구는 알림에 따라 숨으므로 여기서는 보지 않는다). */
 function expectEditingButtons() {
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
-  expect(screen.queryByText("꾸미기")).toBeNull();
+  expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
 }
 
 function expectNotEditing() {
   expect(screen.queryByText(GUIDE)).toBeNull();
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.queryByRole("button", { name: label })).toBeNull();
-  expect(screen.getByText("꾸미기")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
 }
 
 function editLayout(): LobbyLayout {

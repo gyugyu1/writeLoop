@@ -609,7 +609,8 @@ describe("[spec] 상태 판정(J1~J16)", () => {
 
     expectBubble(streakLine(3));
     expect(actionType()).toBe("hop");
-    expect(screen.getByText("연속 3일")).toBeOnTheScreen();
+    // (로비 메뉴 개편) 머리 칩은 숫자 도장과 '일 연속 이어가는 중'이다(칩 이름으로 본다)
+    expect(screen.getByRole("button", { name: /^작문 3일 연속 이어가는 중/ })).toBeOnTheScreen();
   });
 
   it("J8(061-12 결정): 연속 2일은 연속 기록이 아니어서 그 밖('또 왔네! 반가워.', wave)", async () => {
@@ -623,7 +624,7 @@ describe("[spec] 상태 판정(J1~J16)", () => {
     await renderWithGreetingReady(snapshot({ streakDays: 12 }));
 
     expectBubble(streakLine(12));
-    expect(screen.getByText("연속 12일")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /^작문 12일 연속 이어가는 중/ })).toBeOnTheScreen();
   });
 
   it("J10: 마지막 작문이 3일 전(11-09)이면 오랜만(wave)", async () => {
@@ -914,13 +915,14 @@ describe("[spec] 인사 말은 방 안을 누를 때까지 남는다(G1~G5, 결�
     await frames(0.5);
     expectBubble(DONE);
 
-    await fireEvent.press(screen.getByRole("button", { name: "연속 1일" }));
+    await fireEvent.press(screen.getByRole("button", { name: /^작문 1일 연속 이어가는 중/ }));
     await flushAsync();
     await frames(0.5);
     expectBubble(DONE);
 
-    await fireEvent.press(screen.getByRole("button", { name: "카메라 거리 설정" }));
-    await fireEvent.press(screen.getByRole("button", { name: "카메라 거리 설정" }));
+    // (로비 메뉴 개편) 카메라 거리는 옵션 메뉴에 있다(열고 닫기)
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
     await flushAsync();
     await frames(0.5);
     expectBubble(DONE);
@@ -1027,7 +1029,8 @@ describe("[spec] 홈에 들어올 때마다 인사(E1~E5)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
     await flushAsync();
     await waitMotion(() => screen.queryByText(featuredPrompt.questionEn) !== null);
-    await fireEvent.press(screen.getByText(featuredPrompt.questionEn));
+    // 2026-11-29 모바일 UI 개편: 질문 카드 자체가 아니라 '이 질문으로 시작' 버튼으로 연습에 간다
+    await fireEvent.press(screen.getByRole("button", { name: "이 질문으로 시작" }));
     expect(router.push).toHaveBeenCalledTimes(1);
     await frames(1);
 

@@ -171,9 +171,15 @@ const RED_FIRST = "빨간 가구부터 옮겨 주세요";
 const TAP_CANNOT = "여기에는 둘 수 없어요";
 const RED_FINISH = "빨간 가구를 놓을 수 있는 자리로 옮기거나 돌려 주세요";
 const SAVE_FAILED = "배치를 저장하지 못했어요. 다시 눌러 주세요";
-const STREAK_CHIP = "연속 2일";
-const MENU_LABELS = ["질문에 답하기", "영어일기", "지금 생각나는대로", "학습 기록"];
-const TAB_LABELS = ["홈", "기록", "내정보"];
+// (로비 메뉴 개편) 연속 칩은 숫자 도장과 '일 연속 이어가는 중'이라 칩 이름(접근성)으로 찾는다
+const STREAK_CHIP = /^작문 2일 연속 이어가는 중/;
+// (로비 메뉴 개편) 아래 할 일은 팻말 셋('학습 기록'은 뺌, 생각 판 팻말 이름은 판 제목과 같은 '지금 생각나는대로')이고, 아래 탭바(홈·기록·내정보) 대신
+// 오른쪽 둥근 버튼 줄(내정보·꾸미기·옵션)이 있다. 꾸미기 중에 숨고 나오면 다시 보이는 것은 같다('꾸미기'는 따로 본다)
+const MENU_LABELS = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
+const TAB_LABELS = ["내정보", "옵션"];
+/** 보이는 개수. 둥근 버튼은 이름 글자 없이 아이콘만 있어(2026-11-30) 버튼 이름으로 센다 */
+const shownCount = (label: string) =>
+  (TAB_LABELS.includes(label) ? screen.queryAllByRole("button", { name: label }) : screen.queryAllByText(label)).length;
 /** 085: '완료'로 꾸미기에서 나온 뒤 뜨는 로딩 표시 글(085 명세 바뀌는 동작 2). */
 const DONE_LOADING = "방을 정리하고 있어요";
 const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
@@ -459,7 +465,9 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
 }
 
@@ -485,7 +493,7 @@ async function selectAt(piece: keyof typeof AT, point: FloorPoint = AT[piece]) {
 function expectEditing() {
   expect(screen.getByText(GUIDE)).toBeTruthy();
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
-  expect(screen.queryByText("꾸미기")).toBeNull();
+  expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
 }
 
 /**
@@ -494,14 +502,14 @@ function expectEditing() {
  */
 function expectEditingByButtons() {
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
-  expect(screen.queryByText("꾸미기")).toBeNull();
+  expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
 }
 
 /** 편집 모드가 아니다: 안내 줄과 세 버튼이 없고 '꾸미기'가 보인다. */
 function expectNotEditing() {
   expect(screen.queryByText(GUIDE)).toBeNull();
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.queryByRole("button", { name: label })).toBeNull();
-  expect(screen.getByText("꾸미기")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
 }
 
 /** 편집 중인 배치(3D 그리기에 넘어간 것). */
@@ -593,7 +601,7 @@ describe("들어가기와 숨기기", () => {
   test("[spec] E1 홈 머리 줄에 연속 일수 칩과 '꾸미기' 버튼이 보인다", async () => {
     await renderHome();
 
-    expect(screen.getByText(STREAK_CHIP)).toBeTruthy();
+    expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
     expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
   });
 
@@ -604,17 +612,17 @@ describe("들어가기와 숨기기", () => {
     expectEditing();
   });
 
-  test("[spec] E3 편집 모드에서 칩·'꾸미기'·메뉴 넷·탭바·이름표·장소 안내를 숨기고 카메라 거리 버튼은 둔다. X11 나오면 다시 보인다", async () => {
+  test("[spec] E3 편집 모드에서 칩·'꾸미기'·할 일 팻말·둥근 버튼 줄·이름표·장소 안내를 숨기고 카메라 거리 버튼은 둔다. X11 나오면 다시 보인다", async () => {
     await renderHome();
     // 들어가기 전에는 보인다(대조)
-    expect(screen.getByText(STREAK_CHIP)).toBeTruthy();
-    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(screen.queryAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
+    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(shownCount(label)).toBeGreaterThan(0);
 
     await enterEdit();
 
-    expect(screen.queryByText(STREAK_CHIP)).toBeNull();
-    expect(screen.queryByText("꾸미기")).toBeNull();
-    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect({ label, shown: screen.queryAllByText(label).length }).toEqual({ label, shown: 0 });
+    expect(screen.queryByRole("button", { name: STREAK_CHIP })).toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
+    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect({ label, shown: shownCount(label) }).toEqual({ label, shown: 0 });
     for (const id of ALL_MARKS) expect({ id, prompt: screen.queryAllByText(MARKS[id].prompt).length }).toEqual({ id, prompt: 0 });
     expect(screen.queryAllByRole("button", { name: "들어가기" })).toHaveLength(0);
     expect(screen.queryAllByRole("button", { name: "나가기" })).toHaveLength(0);
@@ -622,9 +630,9 @@ describe("들어가기와 숨기기", () => {
 
     await pressButton("취소");
 
-    expect(screen.getByText(STREAK_CHIP)).toBeTruthy();
-    expect(screen.getByText("꾸미기")).toBeTruthy();
-    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(screen.queryAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
+    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(shownCount(label)).toBeGreaterThan(0);
     expect(screen.queryByText(GUIDE)).toBeNull();
   });
 
@@ -713,7 +721,7 @@ describe("들어가기와 숨기기", () => {
     expect(saveLobbyLayout).not.toHaveBeenCalled();
     expectNotEditing();
     expect(router.back).not.toHaveBeenCalled();
-    expect(screen.getByText(STREAK_CHIP)).toBeTruthy();
+    expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
   });
 
   test("[spec] E10 옷장을 W-center로 옮긴 뒤 뒤로 가기: 저장하지 않고 나오며 배치는 P0", async () => {
@@ -1169,12 +1177,14 @@ describe("나오기와 저장", () => {
 
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(W_CENTER));
     expect(sortedSolid()).toContain("4,6");
-    expect(screen.getByText(STREAK_CHIP)).toBeTruthy();
-    for (const label of [...MENU_LABELS, ...TAB_LABELS]) expect(screen.queryAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
+    for (const label of TAB_LABELS) expect(shownCount(label)).toBeGreaterThan(0);
+    // (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") '방을 정리하고 있어요'가 떠 있는 동안 아래 할 일 팻말은 없다
+    for (const label of MENU_LABELS) expect({ label, shown: shownCount(label) }).toEqual({ label, shown: 0 });
     // 085 03 결정 1: '완료' 직후에는 로딩 표시가 보이고 이름표가 숨는다("학습 기록"은 메뉴 버튼 글과 같아 이름표만인 넷을 본다)
     expect(screen.queryAllByText(DONE_LOADING).length).toBeGreaterThan(0);
     for (const label of NAME_TAGS.filter((tag) => !MENU_LABELS.includes(tag))) {
-      expect({ label, shown: screen.queryAllByText(label).length }).toEqual({ label, shown: 0 });
+      expect({ label, shown: shownCount(label) }).toEqual({ label, shown: 0 });
     }
     // 이 파일의 가짜 3D 그림판은 프레임을 그리지 않으므로, 085 03 결정 2-2(프레임이 없어도 나온 때부터 1.5초 뒤 내림)로 표시가 내려간 뒤 본다
     await act(async () => {
@@ -1182,7 +1192,7 @@ describe("나오기와 저장", () => {
     });
     await flushAsync();
     expect(screen.queryAllByText(DONE_LOADING)).toHaveLength(0);
-    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(screen.queryAllByText(label).length).toBeGreaterThan(0);
+    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(shownCount(label)).toBeGreaterThan(0);
   });
 
   test("[spec] X4 저장 응답을 기다리는 동안 세 버튼을 눌러도 저장은 한 번, 나오지도 바뀌지도 않고, 성공한 뒤 W-center로 나온다", async () => {

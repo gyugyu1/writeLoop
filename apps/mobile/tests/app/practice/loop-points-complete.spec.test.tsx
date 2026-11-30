@@ -40,7 +40,7 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
-jest.mock("@react-navigation/native", () => ({ useNavigation: jest.fn() }));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: jest.fn(() => true), useNavigation: jest.fn() }));
 jest.mock("expo-crypto", () => ({ randomUUID: jest.fn() }));
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual("react");
@@ -78,11 +78,22 @@ jest.mock("@/lib/api", () => {
     getSavedExpressions: jest.fn(),
     getTodayWritingStatus: jest.fn(),
     saveExpression: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getPromptHints: jest.fn(() => Promise.resolve([])),
+    getPrompts: jest.fn(() => Promise.resolve([])),
+    getWritingDraft: jest.fn(() => Promise.resolve(null)),
+    requestCoachHelp: jest.fn(),
+    saveWritingDraft: jest.fn(() => Promise.resolve({ updatedAt: "" }))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
-jest.mock("@/lib/incomplete-loop", () => ({ clearIncompleteLoop: jest.fn() }));
+jest.mock("@/lib/incomplete-loop", () => ({
+  ...jest.requireActual("@/lib/incomplete-loop"),
+  clearIncompleteLoop: jest.fn(),
+  clearIncompleteLoopForPrompt: jest.fn(() => Promise.resolve()),
+  saveIncompleteLoop: jest.fn(() => Promise.resolve())
+}));
 jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
 jest.mock("@/lib/writing-drafts", () => ({
   deleteLocalWritingDraft: jest.fn(),
@@ -131,7 +142,8 @@ const EARNED_30 = "+30룹 쌓였어요";
 const LIMIT_QUESTION = "오늘 질문 답하기 룹은 다 모았어요";
 const ANY_EARNED = /룹 쌓였어요/;
 const ANY_LIMIT = /룹은 다 모았어요/;
-const COMPLETION_HEADING = "루프를 완주했어요!";
+// 2026-11-29 완료 화면 개편: 제목이 "루프를 완주했어요!"에서 바뀜("루프"는 내부 용어라 화면에 쓰지 않는다)
+const COMPLETION_HEADING = "질문 하나를 끝냈어요";
 
 function readyFeedback(prompt: Prompt, sessionId: string): Feedback {
   return {
@@ -199,7 +211,7 @@ async function flushAsync() {
 
 type PushArg = { pathname: string; params: Record<string, string> };
 
-// 피드백 화면에서 '루프 완료하기'를 누르고, 피드백 화면이 넘긴 push 인자를 돌려준다.
+// 피드백 경로(도장 카드 화면의 마무리 단계)에서 '완료하기'(2026-11-29 개편 전 '루프 완료하기')를 누르고, 넘긴 push 인자를 돌려준다.
 async function finishOnFeedbackScreen(prompt: Prompt, sessionId: string, response: unknown): Promise<PushArg> {
   jest.mocked(router.push).mockClear();
   jest.mocked(completeFeedbackSession).mockResolvedValueOnce(response as FeedbackSessionStatus);
@@ -208,7 +220,7 @@ async function finishOnFeedbackScreen(prompt: Prompt, sessionId: string, respons
   const view = await render(<PracticeFeedbackScreen />);
   await flushAsync();
 
-  await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "완료하기" }));
   await flushAsync();
 
   expect(completeFeedbackSession).toHaveBeenCalled();
@@ -372,19 +384,21 @@ describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시
     await render(<PracticeFeedbackScreen />);
     await flushAsync();
 
-    await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "완료하기" }));
     await flushAsync();
 
     expect(alertSpy).toHaveBeenCalledWith("완료하지 못했어요", "세션을 완료하지 못했어요");
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("[spec] Q11 안내와 함께 완료 화면의 원래 내용('루프를 완주했어요!', 'SUCCESS!')도 보인다", async () => {
+  // 2026-11-29 완료 화면 개편: 제목과 겹치던 'SUCCESS!' 배지를 빼고, 완료 화면의 원래 내용은 제목과 찍힌 완료 도장으로 본다.
+  it("[spec] Q11 안내와 함께 완료 화면의 원래 내용(제목 '질문 하나를 끝냈어요', 찍힌 완료 도장)도 보인다", async () => {
     await finishAndOpenComplete(promptA, "session-a", { sessionId: "session-a", status: "COMPLETED", loopPoints: Q_EARNED });
 
     expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
     expect(screen.getByText(COMPLETION_HEADING)).toBeOnTheScreen();
-    expect(screen.getByText("SUCCESS!")).toBeOnTheScreen();
+    expect(screen.getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
+    expect(screen.queryByText("SUCCESS!")).toBeNull();
   });
 
   it("[spec] Q12(04 결정 4) 적립 30으로 마친 뒤 앱이 다시 열려 완료 화면이 저장된 상태로 다시 그려지면 안내가 없다", async () => {

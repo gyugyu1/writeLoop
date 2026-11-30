@@ -1,9 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, ScrollView, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
-import MobileNavBar from "@/components/mobile-nav-bar";
 import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice } from "@/lib/loop-points";
 import {
@@ -310,7 +308,8 @@ export default function NowInEnglishScreen() {
       : "저장하기";
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <View style={styles.safeArea}>
+      <NowHeaderRow />
       <KeyboardFrame style={styles.screen} iosOffset={12}>
         <ScrollView
           ref={scrollViewRef}
@@ -318,8 +317,6 @@ export default function NowInEnglishScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <NowHeaderRow />
-
           <View
             style={styles.writeSection}
             onLayout={(event) => {
@@ -381,7 +378,6 @@ export default function NowInEnglishScreen() {
             yesterdayEntries={yesterdayEntries}
           />
         </ScrollView>
-        <MobileNavBar activeTab="home" />
       </KeyboardFrame>
 
       <NowReminderSettingsModal
@@ -424,7 +420,7 @@ export default function NowInEnglishScreen() {
         setCalendarMonthCursor={setCalendarMonthCursor}
         setIsCalendarOpen={setIsCalendarOpen}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

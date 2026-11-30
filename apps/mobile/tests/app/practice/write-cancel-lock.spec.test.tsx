@@ -18,7 +18,6 @@ import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, AppState, Keyboard, StyleSheet } from "react-native";
 import PracticeWriteScreen from "@/app/practice/write";
-import { styles } from "@/components/practice-write/write-styles";
 import {
   deleteWritingDraft,
   getDailyPrompts,
@@ -80,7 +79,11 @@ jest.mock("@/lib/api", () => {
     requestCoachHelp: jest.fn(),
     saveExpression: jest.fn(),
     saveWritingDraft: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    completeFeedbackSession: jest.fn(() => Promise.resolve({ sessionId: "", status: "COMPLETED" })),
+    deleteSavedExpression: jest.fn(() => Promise.resolve()),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getSavedExpressions: jest.fn(() => Promise.resolve([]))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
@@ -120,7 +123,8 @@ const GUEST_ID = "guest-device-0123456789abcdef";
 
 const QUESTION_EN = prompt.questionEn;
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
-const SUBMIT_INITIAL = "피드백 받기";
+// 도장 카드 화면의 첫 제출 버튼(2026-11-29 개편 전 "피드백 받기")
+const SUBMIT_INITIAL = "제출하기";
 const CANCEL_LABEL = "작문 취소";
 const CANCEL_TITLE = "작문을 취소할까요?";
 const EMPTY_ANSWER_ERROR = "영어 답안을 입력해 주세요.";
@@ -160,8 +164,9 @@ function coachHelp(): CoachHelpResponse {
 
 const LIST_ROUTE_A = { pathname: "/practice/[difficulty]", params: { difficulty: "A" } };
 
-// 제출 중 버튼과 같은 흐린 모양
-const DISABLED_LOOK = StyleSheet.flatten(styles.disabledButton);
+// 막힌 알약 버튼의 흐린 모양(제출 중과 같다): 주 버튼은 바탕과 테두리, 보조 버튼은 테두리가 흐려진다
+const PRIMARY_DISABLED_LOOK = { backgroundColor: "#CDBBA3", borderColor: "#8A6A4F" };
+const SECONDARY_DISABLED_LOOK = { borderColor: "#8A6A4F" };
 
 function recommendation(prompts: Prompt[] = [prompt]): DailyPromptRecommendation {
   return { recommendedDate: "2026-11-02", difficulty: "A", prompts };
@@ -288,7 +293,7 @@ async function renderLoaded() {
 }
 
 function answerInput() {
-  return screen.getByPlaceholderText(ANSWER_PLACEHOLDER, { includeHiddenElements: true });
+  return screen.getByTestId("answer-input", { includeHiddenElements: true });
 }
 
 function cancelButton() {
@@ -484,9 +489,9 @@ describe("[spec] 작문 취소를 확정하고 진행 중인 임시저장(서버
     const save = await confirmCancelWhileSaveInFlight();
 
     expect(submitButton()).toBeDisabled();
-    expect(submitButton()).toHaveStyle(DISABLED_LOOK);
+    expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(SECONDARY_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 
@@ -565,9 +570,9 @@ describe("[spec] 작문 취소를 확정하고 서버 초안 지우기 응답을
     const remove = await confirmCancelWhileDeleteInFlight();
 
     expect(submitButton()).toBeDisabled();
-    expect(submitButton()).toHaveStyle(DISABLED_LOOK);
+    expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(SECONDARY_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 
@@ -646,9 +651,9 @@ describe("[spec] 확인 창 없이 바로 도는 작문 취소가 서버 초안 
     const remove = await cancelWithoutConfirmWhileDeleteInFlight();
 
     expect(submitButton()).toBeDisabled();
-    expect(submitButton()).toHaveStyle(DISABLED_LOOK);
+    expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(SECONDARY_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 

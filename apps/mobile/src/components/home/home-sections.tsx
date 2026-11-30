@@ -1,13 +1,17 @@
 import { router } from "expo-router";
-import { ActivityIndicator, Image, Modal, Pressable, Text, View } from "react-native";
+import { SymbolView } from "expo-symbols";
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import MascotBubble from "@/components/loop-card/mascot-bubble";
+import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
+import Panel from "@/components/loop-card/panel";
+import PillButton from "@/components/loop-card/pill-button";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
-import MobileScreenHeader from "@/components/mobile-screen-header";
-import { difficultyDeck } from "@/lib/difficulty";
-import { NOW_IN_ENGLISH_NOTIFICATION_BODY } from "@/lib/now-in-english";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { WEEKDAY_LABELS } from "./home-helpers";
 import type { HomeScreenValues } from "./home-screen-values";
 import { styles } from "./home-styles";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type HomeStatusPanelProps = Pick<
   HomeScreenValues,
@@ -32,24 +36,13 @@ type NowInEnglishSectionContentProps = Pick<
   | "nowInEnglishReminderEnabled"
   | "nowInEnglishTodayCount"
 >;
-type FeaturedRecommendationContentProps = Pick<
-  HomeScreenValues,
-  | "featuredDifficultyMeta"
-  | "featuredRecommendationError"
-  | "featuredRecommendationItem"
-  | "featuredRecommendationPrompt"
-  | "handleStartFeaturedPrompt"
-  | "isFeaturedRecommendationLoading"
-  | "isFeaturedRecommendationTranslationVisible"
-  | "setIsFeaturedRecommendationTranslationVisible"
->;
-type DifficultySectionContentProps = Pick<HomeScreenValues, "handleStart">;
 type HomeDiarySectionContentProps = Pick<
   HomeScreenValues,
   | "canGoToNextDiaryMonth"
   | "diaryCalendarError"
   | "diaryMonthLabel"
   | "diaryOverviewRoute"
+  | "diaryStreakBadgeLabel"
   | "handleChangeDiaryMonth"
   | "handleOpenDiaryDate"
   | "handleWriteTodayDiary"
@@ -168,7 +161,8 @@ export function HomeStatusPanel({
   );
 }
 
-// 지금 영어로 섹션 안쪽(바깥 View는 튜토리얼 측정 대상이라 화면에 남는다)
+// 지금 영어로 판 안쪽(바깥 View는 튜토리얼 측정 대상이라 화면에 남는다).
+// 라룹이가 지금 무엇을 하는지 묻고, 오늘 남긴 수와 알림 상태를 보인 뒤 '지금 쓰기'로 바로 간다.
 export function NowInEnglishSectionContent({
   handleOpenNowInEnglish,
   handleOpenNowInEnglishRecords,
@@ -177,157 +171,57 @@ export function NowInEnglishSectionContent({
   nowInEnglishTodayCount
 }: NowInEnglishSectionContentProps) {
   return (
-    <>
-      <MobileScreenHeader title="지금 영어로" />
-      <View style={styles.nowEnglishHero}>
-        <Text style={styles.nowEnglishBody}>{NOW_IN_ENGLISH_NOTIFICATION_BODY}</Text>
-        <View style={styles.nowEnglishStatsRow}>
-          <View style={styles.nowEnglishStatPill}>
-            <Text style={styles.nowEnglishStatNumber}>{nowInEnglishTodayCount}</Text>
-            <Text style={styles.nowEnglishStatLabel}>오늘 남긴 조각</Text>
-          </View>
-          <Pressable
-            style={styles.nowEnglishStatPill}
-            accessibilityRole="button"
-            accessibilityLabel="루프 알림 설정 열기"
-            onPress={handleOpenNowInEnglishReminder}
-          >
-            <Text style={styles.nowEnglishStatNumber}>{nowInEnglishReminderEnabled ? "ON" : "OFF"}</Text>
-            <Text style={styles.nowEnglishStatLabel}>루프 알림</Text>
-          </Pressable>
-        </View>
-        <View style={styles.nowEnglishActionRow}>
-          <Pressable style={styles.nowEnglishPrimaryButton} onPress={handleOpenNowInEnglish}>
-            <Text style={styles.nowEnglishPrimaryButtonText}>지금 쓰기</Text>
-          </Pressable>
-          <Pressable style={styles.nowEnglishSecondaryButton} onPress={handleOpenNowInEnglishRecords}>
-            <Text style={styles.nowEnglishSecondaryButtonText}>기록 보기</Text>
-          </Pressable>
-        </View>
-      </View>
-    </>
-  );
-}
+    <View style={sheetStyles.root}>
+      <MascotBubble testID="lobby-now-bubble">
+        <Text style={sheetStyles.bubbleTitle}>{LOBBY_NOW_TITLE}</Text>
+        <Text style={sheetStyles.bubbleBody}>{LOBBY_NOW_BODY}</Text>
+      </MascotBubble>
 
-// 질문 답하기 머리와 가이드 보기
-// 오늘의 추천 질문 안쪽(바깥 View는 튜토리얼 측정 대상)
-export function FeaturedRecommendationContent({
-  featuredDifficultyMeta,
-  featuredRecommendationError,
-  featuredRecommendationItem,
-  featuredRecommendationPrompt,
-  handleStartFeaturedPrompt,
-  isFeaturedRecommendationLoading,
-  isFeaturedRecommendationTranslationVisible,
-  setIsFeaturedRecommendationTranslationVisible
-}: FeaturedRecommendationContentProps) {
-  return (
-    <>
-      <View style={styles.featuredRecommendationHeader}>
-        <Text style={styles.featuredRecommendationLabel}>오늘의 추천 질문</Text>
-        <View
-          style={[
-            styles.featuredRecommendationDifficultyBadge,
-            {
-              backgroundColor: featuredDifficultyMeta.tint,
-              borderColor: featuredDifficultyMeta.accent
-            }
-          ]}
+      <Panel tone="flat" style={sheetStyles.statusCard}>
+        <View style={sheetStyles.statusRow}>
+          <Text style={sheetStyles.statusLabel}>오늘 남긴 조각</Text>
+          <Text style={sheetStyles.statusValue} testID="lobby-now-today-count">
+            {`${nowInEnglishTodayCount}개`}
+          </Text>
+        </View>
+        <Pressable
+          style={({ pressed }) => [sheetStyles.statusRow, sheetStyles.statusRowDivided, pressed && sheetStyles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="알림 설정 열기"
+          accessibilityHint="지금 영어로 알림을 켜고 끄거나 간격을 바꿔요."
+          onPress={handleOpenNowInEnglishReminder}
         >
-          <Text
-            style={[
-              styles.featuredRecommendationDifficultyText,
-              { color: featuredDifficultyMeta.accent }
-            ]}
-          >
-            {featuredDifficultyMeta.title}
-          </Text>
-        </View>
-      </View>
-
-      {isFeaturedRecommendationLoading ? (
-        <View style={styles.featuredRecommendationLoadingCard}>
-          <ActivityIndicator color="#E38B12" />
-        </View>
-      ) : featuredRecommendationPrompt ? (
-        <Pressable style={styles.featuredRecommendationCard} onPress={handleStartFeaturedPrompt}>
-            <Text style={styles.featuredRecommendationQuestion}>
-              {featuredRecommendationPrompt.questionEn}
-            </Text>
-            {isFeaturedRecommendationTranslationVisible ? (
-              <Text style={styles.featuredRecommendationTranslation}>
-                {featuredRecommendationPrompt.questionKo}
+          <Text style={sheetStyles.statusLabel}>알림</Text>
+          <View style={sheetStyles.statusValueRow}>
+            <View style={[sheetStyles.reminderPill, nowInEnglishReminderEnabled && sheetStyles.reminderPillOn]}>
+              <Text style={[sheetStyles.reminderPillText, nowInEnglishReminderEnabled && sheetStyles.reminderPillTextOn]}>
+                {nowInEnglishReminderEnabled ? "켜짐" : "꺼짐"}
               </Text>
-            ) : null}
-            {featuredRecommendationItem?.reasonText ? (
-              <Text style={styles.featuredRecommendationReason}>
-                {featuredRecommendationItem.reasonText}
-              </Text>
-            ) : null}
-            <View style={styles.featuredRecommendationFooter}>
-              <Text style={styles.featuredRecommendationMeta}>
-                {featuredRecommendationPrompt.topic}
-              </Text>
-              <View style={styles.featuredRecommendationActions}>
-                <Pressable
-                  style={styles.featuredRecommendationTranslationButton}
-                  onPress={(event) => {
-                    event.stopPropagation();
-                    setIsFeaturedRecommendationTranslationVisible((current) => !current);
-                  }}
-                >
-                  <Text style={styles.featuredRecommendationTranslationButtonText}>
-                    {isFeaturedRecommendationTranslationVisible ? "해석 숨기기" : "해석 보기"}
-                  </Text>
-                </Pressable>
-              </View>
             </View>
+            <SymbolView
+              name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
+              size={16}
+              weight="semibold"
+              tintColor={colors.inkSoft}
+            />
+          </View>
         </Pressable>
-      ) : (
-        <View style={styles.featuredRecommendationFallbackCard}>
-          <Text style={styles.featuredRecommendationFallbackText}>
-            {featuredRecommendationError || "오늘의 추천 질문을 준비하고 있어요."}
-          </Text>
-        </View>
-      )}
-    </>
+      </Panel>
+
+      <PillButton label="지금 쓰기" variant="primary" size="large" onPress={handleOpenNowInEnglish} />
+      <PillButton label="기록 보기" onPress={handleOpenNowInEnglishRecords} />
+    </View>
   );
 }
 
-// 난이도별 질문 안쪽(바깥 View는 튜토리얼 측정 대상)
-export function DifficultySectionContent({
-  handleStart
-}: DifficultySectionContentProps) {
-  return (
-    <>
-      <View style={styles.difficultyChoiceHeader}>
-        <Text style={styles.difficultyChoiceTitle}>난이도별 질문</Text>
-        <Text style={styles.difficultyChoiceDescription}>내 수준에 맞게 골라 보세요.</Text>
-      </View>
-      <View style={styles.stageSection}>
-        {difficultyDeck.map((item) => {
-          return (
-            <Pressable
-              key={item.difficulty}
-              style={styles.difficultyCard}
-              onPress={() => handleStart(item.difficulty)}
-            >
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardDescription}>{item.subtitle}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </>
-  );
-}
-
-// 영어일기 섹션과 달력 안쪽(바깥 View는 튜토리얼 측정 대상)
+// 영어일기 판 안쪽(바깥 View는 튜토리얼 측정 대상). 일기를 쓴 날에 도장이 찍힌 이번 달 달력과
+// '오늘의 일기 쓰기'(주 버튼), '전체 보기'.
 export function HomeDiarySectionContent({
   canGoToNextDiaryMonth,
   diaryCalendarError,
   diaryMonthLabel,
   diaryOverviewRoute,
+  diaryStreakBadgeLabel,
   handleChangeDiaryMonth,
   handleOpenDiaryDate,
   handleWriteTodayDiary,
@@ -335,99 +229,86 @@ export function HomeDiarySectionContent({
   isDiaryCalendarLoading,
   todayDiaryEntry
 }: HomeDiarySectionContentProps) {
+  const cellsByKey = new Map(homeDiaryCalendar.map((cell) => [cell.key, cell]));
   return (
-    <>
-      <MobileScreenHeader
-        title="영어일기"
-        rightAccessory={
-          <Pressable style={styles.homeDiaryOverviewButton} onPress={() => router.push(diaryOverviewRoute)}>
-            <Text style={styles.homeDiaryOverviewButtonText}>전체 보기</Text>
-          </Pressable>
-        }
+    <View style={sheetStyles.root}>
+      <Panel testID="lobby-diary-card" style={sheetStyles.diaryCard}>
+        <View style={sheetStyles.streakPill}>
+          <Text style={sheetStyles.streakPillText}>{diaryStreakBadgeLabel}</Text>
+        </View>
+        <MonthStampCalendar
+          monthLabel={diaryMonthLabel}
+          cells={homeDiaryCalendar.map((cell) => ({ ...cell, day: cell.dayNumber }))}
+          onPressCell={(cell) => {
+            const original = cellsByKey.get(cell.key);
+            if (original) {
+              handleOpenDiaryDate(original);
+            }
+          }}
+          onPrevMonth={() => handleChangeDiaryMonth(-1)}
+          onNextMonth={() => handleChangeDiaryMonth(1)}
+          canGoNext={canGoToNextDiaryMonth}
+          disableFuture
+          isLoading={isDiaryCalendarLoading}
+          error={diaryCalendarError}
+          cellAccessibilityLabel={(cell) => `${cell.key} 영어일기 보기`}
+        />
+      </Panel>
+
+      <PillButton
+        label={todayDiaryEntry ? "오늘 일기 이어보기" : "오늘의 일기 쓰기"}
+        variant="primary"
+        size="large"
+        onPress={handleWriteTodayDiary}
       />
-
-      <View style={styles.homeDiaryCalendarCard}>
-        <View style={styles.homeDiaryMonthRow}>
-          <Pressable style={styles.homeDiaryMonthButton} onPress={() => handleChangeDiaryMonth(-1)}>
-            <Text style={styles.homeDiaryMonthButtonText}>{"<"}</Text>
-          </Pressable>
-          <Text style={styles.homeDiaryMonthTitle}>{diaryMonthLabel}</Text>
-          <Pressable
-            style={[
-              styles.homeDiaryMonthButton,
-              !canGoToNextDiaryMonth && styles.homeDiaryMonthButtonDisabled
-            ]}
-            onPress={() => handleChangeDiaryMonth(1)}
-            disabled={!canGoToNextDiaryMonth}
-          >
-            <Text
-              style={[
-                styles.homeDiaryMonthButtonText,
-                !canGoToNextDiaryMonth && styles.homeDiaryMonthButtonTextDisabled
-              ]}
-            >
-              {">"}
-            </Text>
-          </Pressable>
-        </View>
-
-        {isDiaryCalendarLoading ? (
-          <View style={styles.homeDiaryLoadingRow}>
-            <ActivityIndicator color="#E38B12" />
-          </View>
-        ) : null}
-        {diaryCalendarError ? <Text style={styles.homeDiaryErrorText}>{diaryCalendarError}</Text> : null}
-
-        <View style={styles.homeDiaryWeekHeader}>
-          {WEEKDAY_LABELS.map((label) => (
-            <Text key={`diary-${label}`} style={styles.homeDiaryWeekLabel}>
-              {label}
-            </Text>
-          ))}
-        </View>
-
-        <View style={styles.homeDiaryCalendarGrid}>
-          {homeDiaryCalendar.map((cell) => (
-            <View key={cell.key} style={styles.homeDiaryCalendarCellWrap}>
-              <Pressable
-                style={[
-                  styles.homeDiaryCalendarCell,
-                  cell.hasEntries && styles.homeDiaryCalendarCellHasEntries,
-                  cell.isToday && styles.homeDiaryCalendarCellToday,
-                  !cell.isCurrentMonth && styles.homeDiaryCalendarCellOutside,
-                  cell.isFuture && styles.homeDiaryCalendarCellFuture
-                ]}
-                onPress={() => handleOpenDiaryDate(cell)}
-                disabled={cell.isFuture}
-                accessibilityRole="button"
-                accessibilityLabel={`${cell.key} 영어일기 보기`}
-              >
-                <Text
-                  style={[
-                    styles.homeDiaryCalendarCellText,
-                    cell.hasEntries && styles.homeDiaryCalendarCellTextHasEntries,
-                    cell.isToday && styles.homeDiaryCalendarCellTextToday,
-                    !cell.isCurrentMonth && styles.homeDiaryCalendarCellTextOutside,
-                    cell.isFuture && styles.homeDiaryCalendarCellTextFuture
-                  ]}
-                >
-                  {cell.dayNumber}
-                </Text>
-                {cell.hasEntries ? <View style={styles.homeDiaryCalendarDot} /> : null}
-              </Pressable>
-            </View>
-          ))}
-        </View>
-
-        <Pressable style={styles.homeDiaryWriteButton} onPress={handleWriteTodayDiary}>
-          <Text style={styles.homeDiaryWriteButtonText}>
-            {todayDiaryEntry ? "오늘 일기 이어보기" : "오늘의 일기 쓰기"}
-          </Text>
-        </Pressable>
-      </View>
-    </>
+      <PillButton label="전체 보기" onPress={() => router.push(diaryOverviewRoute)} />
+    </View>
   );
 }
+
+const LOBBY_NOW_TITLE = "지금 뭐 하고 있나요?";
+const LOBBY_NOW_BODY = "떠오른 생각을 영어 한 줄로 남겨 보세요.";
+
+const sheetStyles = StyleSheet.create({
+  root: { gap: space.md },
+  bubbleTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  statusCard: { paddingVertical: space.xs, gap: 0 },
+  statusRow: {
+    minHeight: minTouch,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md
+  },
+  statusRowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
+  pressed: { opacity: 0.7 },
+  statusLabel: { ...type.label, color: colors.ink },
+  statusValue: { ...type.title, color: colors.ink },
+  statusValueRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  reminderPill: {
+    paddingVertical: 2,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper
+  },
+  reminderPillOn: { borderColor: colors.added, backgroundColor: "#E3F0DD" },
+  reminderPillText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  reminderPillTextOn: { color: colors.added },
+  diaryCard: { gap: space.md, paddingVertical: space.lg },
+  streakPill: {
+    alignSelf: "flex-start",
+    paddingVertical: 2,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.paper,
+    borderWidth: lineWidth,
+    borderColor: colors.stamp
+  },
+  streakPillText: { ...type.label, color: colors.stamp, fontFamily: fontFamilyFor("700") }
+});
 
 // 월 달력 창
 export function MonthCalendarModal({

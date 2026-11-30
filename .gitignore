@@ -40,8 +40,11 @@ tmp_*
 !.vscode/extensions.json
 !.vscode/launch.json
 
-# 디자인 검토 도구가 남기는 메모(로컬 전용)
-apps/mobile/.impeccable/
+# 디자인 도구(Impeccable)가 남기는 파일. 검토 메모·결정 페이지·시안은 로컬 전용이고,
+# 화면별 디자인 방향(surfaces/)과 디자인 토큰(design.json)만 저장소에 남긴다.
+apps/mobile/.impeccable/*
+!apps/mobile/.impeccable/surfaces/
+!apps/mobile/.impeccable/design.json
 
 # 파이썬 바이트코드(스크립트를 돌리면 생긴다)
 __pycache__/

@@ -1,791 +1,481 @@
 import { StyleSheet } from "react-native";
-import { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
+import { colors, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
-// 기록 화면(src/app/records.tsx)과 그 조각·상세 모달이 함께 쓰는 스타일.
+// 기록 화면(src/app/records.tsx)과 그 조각·상세 창이 함께 쓰는 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
+// 크림 바탕에 진갈색 테두리 판, 알약 버튼. 주황은 빈 화면의 주 버튼과 상세 창의 이어 쓰기에만 쓴다.
+// 기록 있는 날과 찍힌 차수는 도장 잉크(빨강)로 보인다.
 const baseStyles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F7F2EB" },
+  safeArea: { flex: 1, backgroundColor: colors.ground },
   screen: { flex: 1 },
   loadingState: { flex: 1, alignItems: "center", justifyContent: "center" },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + 28,
-    gap: 20
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    // 아래 탭바가 없어져, 기기 아래 막대(안전 영역)를 넉넉히 비운다
+    paddingBottom: space.xxl * 2,
+    gap: space.lg
   },
-  heroSection: { gap: 10 },
-  heroTitle: {
-    fontSize: 42,
-    lineHeight: 48,
-    fontWeight: "900",
-    letterSpacing: -1.8,
-    color: "#232128"
-  },
-  heroUnderline: {
-    width: 160,
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: "#F2A14A"
-  },
+  pressed: { transform: [{ scale: 0.97 }] },
+
+  // 프로필 판
   profileCard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 32,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    gap: 12
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg,
+    gap: space.md,
+    ...panelShadow
   },
-  name: { fontSize: 28, fontWeight: "900", letterSpacing: -1, color: "#232128" },
-  email: { fontSize: 15, color: "#6A5D4E" },
-  metricRow: { flexDirection: "row", gap: 10 },
-  metricCard: {
-    flex: 1,
-    borderRadius: 20,
-    backgroundColor: "#FBF5EE",
-    paddingVertical: 14,
-    alignItems: "center",
-    gap: 4
+  profileIdentity: { gap: 2 },
+  name: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  email: { ...type.caption, color: colors.inkMute },
+  metricRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md
   },
-  metricValue: { fontSize: 20, fontWeight: "900", color: "#2A2620" },
-  metricLabel: { fontSize: 12, fontWeight: "800", color: "#856C53" },
+  metricCard: { flex: 1, alignItems: "center", gap: 2 },
+  metricDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.stampEmpty },
+  metricValue: { fontSize: 20, lineHeight: 26, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  metricLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("600") },
   diaryShortcutButton: {
-    marginTop: 2,
-    borderRadius: 999,
-    backgroundColor: "#FFF4E1",
-    borderWidth: 1,
-    borderColor: "#EACFA9",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    minHeight: minTouch,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12
+    gap: space.sm,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+    paddingHorizontal: space.lg
   },
-  diaryShortcutButtonText: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: "900",
-    color: "#8A5A1E"
-  },
-  diaryShortcutButtonArrow: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: "#A76518"
-  },
+  diaryShortcutButtonText: { ...type.button, color: colors.ink, flex: 1 },
+
+  // 빈 화면, 불러오는 중
+  mascotEmpty: { gap: space.md },
   emptyCard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 28,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    gap: 14
-  },
-  emptyTitle: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: "900",
-    letterSpacing: -1,
-    color: "#232128"
-  },
-  emptyBody: { fontSize: 15, lineHeight: 23, color: "#6A5D4E" },
-  primaryButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    backgroundColor: "#F5A33B",
-    alignSelf: "flex-start"
-  },
-  primaryButtonText: { fontSize: 16, fontWeight: "900", color: "#232128" },
-  outlineButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderWidth: 1,
-    borderColor: "#E2C5A6",
-    backgroundColor: "#FFFEFC",
-    alignSelf: "flex-start"
-  },
-  outlineButtonText: { fontSize: 16, fontWeight: "900", color: "#8A5A1E" },
-  recordActionRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10
+    alignItems: "center",
+    gap: space.md,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg
   },
-  errorText: { fontSize: 14, lineHeight: 20, color: "#B34A2B" }
-});
-const listStyles = StyleSheet.create({
+  emptyCopy: { flex: 1, gap: 2 },
+  emptyTitle: { ...type.title, fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
+
+  // 탭 줄
   contentTabRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
+    gap: space.xs,
+    padding: space.xs,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel
   },
   contentTabButton: {
-    flexGrow: 1,
-    flexBasis: "22%",
+    flex: 1,
+    minHeight: minTouch - 4,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#E3D3BF",
-    backgroundColor: "#FFF9F2",
-    paddingVertical: 11,
-    paddingHorizontal: 10
+    paddingHorizontal: space.xs
   },
-  contentTabButtonActive: {
-    backgroundColor: "#F5A33B",
-    borderColor: "#E49A3B"
-  },
-  contentTabButtonText: {
-    fontSize: 15,
-    fontWeight: "900",
-    color: "#7A6244"
-  },
-  contentTabButtonTextActive: {
-    color: "#232128"
-  },
-  historyBoard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 32,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    gap: 16
-  },
-  sectionHeader: { gap: 6 },
+  contentTabButtonActive: { backgroundColor: colors.sunken },
+  contentTabButtonText: { ...type.label, color: colors.inkMute },
+  contentTabButtonTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
+
+  // 탭 안 머리
+  historyBoard: { gap: space.md },
+  sectionHeader: { gap: space.xs },
   sectionHeaderRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
-    gap: 12
+    gap: space.md
   },
-  sectionHeaderCopy: {
-    flex: 1,
-    gap: 6
-  },
-  sectionTitle: { fontSize: 24, fontWeight: "900", letterSpacing: -1, color: "#232128" },
-  sectionMeta: { fontSize: 14, fontWeight: "700", color: "#88745A" },
-  savedExpressionControls: {
-    gap: 10
-  },
-  savedExpressionSearchInput: {
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#E3D3BF",
-    backgroundColor: "#FFF9F2",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    lineHeight: 20,
-    color: "#2C2924"
-  },
-  savedExpressionFilterRow: {
-    gap: 8,
-    paddingRight: 2
-  },
-  savedExpressionFilterChip: {
+  sectionHeaderCopy: { flex: 1, gap: 2 },
+  sectionTitle: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  sectionMeta: { ...type.caption, color: colors.inkMute },
+  calendarOpenButton: {
+    minHeight: minTouch,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E6D8C7",
-    backgroundColor: "#F7EEE4",
-    paddingHorizontal: 12,
-    paddingVertical: 8
+    gap: space.xs + 2,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.lg
   },
-  savedExpressionFilterChipActive: {
-    borderColor: "#E49A3B",
-    backgroundColor: "#F5A33B"
+  calendarOpenButtonText: { ...type.button, fontSize: 15, color: colors.ink }
+});
+
+const listStyles = StyleSheet.create({
+  // 날짜 묶음
+  dateFeed: { gap: space.md },
+  dateGroup: {
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+    overflow: "hidden"
   },
-  savedExpressionFilterChipText: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: "#7A6244"
+  dateHeading: {
+    minHeight: minTouch + 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm
   },
-  savedExpressionFilterChipTextActive: {
-    color: "#232128"
+  dateHeadingCopy: { flex: 1, gap: 2 },
+  dateTitle: { ...type.title, color: colors.ink },
+  dateMeta: { ...type.caption, color: colors.inkMute },
+  questionStack: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty
   },
-  savedExpressionFilterChipCount: {
-    fontSize: 11,
-    fontWeight: "900",
-    color: "#A18A72"
+  questionCard: {
+    gap: space.xs + 2,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md + 2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.sunken
   },
-  savedExpressionFilterChipCountActive: {
-    color: "#232128"
+  questionCardPressed: { backgroundColor: colors.sunken },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: space.xs + 2 },
+  topicChip: {
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 3
   },
+  topicChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  neutralChip: {
+    borderRadius: radius.pill,
+    backgroundColor: colors.sunken,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 3
+  },
+  neutralChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  questionEn: { ...type.question, fontSize: 16, lineHeight: 23, color: colors.ink },
+  questionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
+  cardStamps: { marginTop: space.xs },
+  showMoreButton: {
+    minHeight: minTouch,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.xl
+  },
+  showMoreButtonBusy: { borderColor: colors.stampEmpty },
+  showMoreButtonText: { ...type.button, color: colors.ink },
+
+  // 영어조각
+  nowRecordCard: {
+    gap: 2,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.sunken
+  },
+  nowRecordTime: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("600") },
+  nowRecordText: { ...type.body, color: colors.ink },
+
+  // 저장 표현
+  savedExpressionControls: { gap: space.sm + 2 },
+  savedExpressionSearchInput: {
+    ...type.body,
+    minHeight: minTouch,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+    color: colors.ink,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm
+  },
+  savedExpressionFilterRow: { gap: space.sm, paddingRight: space.lg },
+  savedExpressionFilterChip: {
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs + 2,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.md + 2
+  },
+  savedExpressionFilterChipActive: { backgroundColor: colors.sunken, borderColor: colors.line },
+  savedExpressionFilterChipText: { ...type.label, color: colors.inkSoft },
+  savedExpressionFilterChipTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
+  savedExpressionFilterChipCount: { ...type.caption, fontSize: 12, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
+  savedExpressionFilterChipCountActive: { color: colors.ink },
+  savedExpressionFilterSummaryGroup: { gap: space.sm },
   savedExpressionFilterSummaryRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12
+    gap: space.md
   },
-  savedExpressionFilterSummaryGroup: {
-    gap: 6
-  },
-  savedExpressionFilterSummaryText: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#8A7259",
-    fontWeight: "700"
-  },
+  savedExpressionFilterSummaryText: { ...type.caption, flex: 1, color: colors.inkSoft },
   savedExpressionFilterClearText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#8C6C46",
-    fontWeight: "900"
+    ...type.label,
+    color: colors.ink,
+    fontFamily: fontFamilyFor("700"),
+    textDecorationLine: "underline"
   },
   savedExpressionTagPracticeLink: {
     alignSelf: "flex-start",
-    paddingVertical: 2
+    minHeight: minTouch - 8,
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.lg
   },
-  savedExpressionTagPracticeLinkText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#8C6C46",
-    textDecorationLine: "underline",
-    fontWeight: "800"
-  },
-  savedExpressionTagPracticeLinkTextDisabled: {
-    color: "#B3A08B",
-    textDecorationLine: "none"
-  },
-  savedExpressionList: {
-    gap: 0
-  },
+  savedExpressionTagPracticeLinkDisabled: { borderColor: colors.disabled },
+  savedExpressionTagPracticeLinkText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  savedExpressionTagPracticeLinkTextDisabled: { color: colors.inkMute, textDecorationLine: "none" },
+  savedExpressionList: { gap: space.md },
   savedExpressionCard: {
-    paddingHorizontal: 0,
-    paddingVertical: 16,
-    gap: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E6D8C8"
+    gap: space.sm,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+    paddingVertical: space.md + 2,
+    paddingHorizontal: space.lg
   },
-  savedExpressionHeaderRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  savedExpressionHeaderAside: {
-    alignItems: "flex-end",
-    gap: 8
-  },
-  savedExpressionMetaWrap: {
-    flex: 1,
-    gap: 8
-  },
-  savedExpressionText: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "900",
-    color: "#2A2520"
-  },
-  savedExpressionBadgeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flexWrap: "wrap"
-  },
-  savedExpressionSourceBadge: {
-    borderRadius: 999,
-    backgroundColor: "#FFF0D7",
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
-  savedExpressionSourceBadgeText: {
-    fontSize: 12,
-    fontWeight: "900",
-    color: "#A76518"
-  },
-  savedExpressionSaveCount: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: "#8A7259"
-  },
+  savedExpressionHeaderRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
+  savedExpressionHeaderAside: { alignItems: "flex-end", gap: 2 },
+  savedExpressionMetaWrap: { flex: 1, gap: space.sm },
+  savedExpressionText: { ...type.question, fontSize: 18, lineHeight: 25, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  savedExpressionSaveCount: { ...type.caption, fontSize: 12, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   savedExpressionDeleteButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#F0C5B4",
-    backgroundColor: "#FFF0EA",
+    width: minTouch,
+    height: minTouch,
+    marginRight: -space.md,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center"
   },
-  savedExpressionMeaning: {
+  savedExpressionMeaning: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  savedExpressionTagRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.xs + 2 },
+  savedExpressionTagChip: {
+    borderRadius: radius.pill,
+    backgroundColor: colors.sunken,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.sunken,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 3
+  },
+  savedExpressionTagChipActive: { borderColor: colors.line, backgroundColor: colors.paper },
+  savedExpressionTagChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  savedExpressionTagChipTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
+  savedExpressionExample: {
+    ...type.caption,
     fontSize: 14,
     lineHeight: 21,
-    color: "#6F5D49",
-    fontWeight: "700"
+    color: colors.inkSoft,
+    borderRadius: radius.field,
+    backgroundColor: colors.paper,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    overflow: "hidden"
   },
-  savedExpressionTagRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  savedExpressionTagChip: {
-    borderRadius: 999,
-    backgroundColor: "#F4EADF",
-    borderWidth: 1,
-    borderColor: "#E6D8C7",
-    paddingHorizontal: 10,
-    paddingVertical: 5
-  },
-  savedExpressionTagChipActive: {
-    backgroundColor: "#FFF0D7",
-    borderColor: "#F0B468"
-  },
-  savedExpressionTagChipText: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: "#7A6244",
-    fontWeight: "800"
-  },
-  savedExpressionTagChipTextActive: {
-    color: "#A76518"
-  },
-  savedExpressionExample: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: "#866F56"
-  },
-  savedExpressionExampleHighlight: {
-    fontWeight: "900",
-    color: "#866F56"
-  },
+  savedExpressionExampleHighlight: { fontFamily: fontFamilyFor("800"), color: colors.ink },
   savedExpressionActionRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    columnGap: space.lg,
     flexWrap: "wrap"
   },
-  savedExpressionPromptLink: {
-    paddingVertical: 2
-  },
+  savedExpressionPromptLink: { minHeight: 40, justifyContent: "center" },
   savedExpressionPromptLinkText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#8C6C46",
-    textDecorationLine: "underline",
-    fontWeight: "700"
+    ...type.label,
+    fontSize: 13,
+    color: colors.inkSoft,
+    fontFamily: fontFamilyFor("700"),
+    textDecorationLine: "underline"
   },
-  savedExpressionPracticeButton: {
-    paddingVertical: 2
-  },
-  savedExpressionPracticeButtonInline: {
-    paddingVertical: 2
-  },
-  savedExpressionPracticeButtonHidden: {
-    display: "none"
-  },
+  savedExpressionPracticeButton: { minHeight: 40, justifyContent: "center", alignSelf: "flex-start" },
+  savedExpressionPracticeButtonInline: { minHeight: 40, justifyContent: "center" },
+  savedExpressionPracticeButtonHidden: { display: "none" },
   savedExpressionPracticeButtonText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#8C6C46",
-    textDecorationLine: "underline",
-    fontWeight: "700"
+    ...type.label,
+    fontSize: 13,
+    color: colors.ink,
+    fontFamily: fontFamilyFor("700"),
+    textDecorationLine: "underline"
   },
   savedExpressionHistoryButton: {
     alignSelf: "flex-start",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#E0D1BD",
-    backgroundColor: "#FFFEFC",
-    paddingHorizontal: 12,
-    paddingVertical: 8
-  },
-  savedExpressionHistoryButtonDisabled: {
-    backgroundColor: "#F6F1EB",
-    borderColor: "#E7DDD2"
-  },
-  savedExpressionHistoryButtonText: {
-    fontSize: 12,
-    fontWeight: "900",
-    color: "#7A6244"
-  },
-  savedExpressionHistoryButtonTextDisabled: {
-    color: "#B2A08B"
-  },
-  savedExpressionPrompt: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: "#7A6244"
-  },
-  savedExpressionDate: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: "#9A856D",
-    textAlign: "right"
-  },
-  calendarOpenButton: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E3D3BF",
-    backgroundColor: "#FFF9F2",
-    paddingHorizontal: 14,
-    paddingVertical: 9
-  },
-  calendarOpenButtonText: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#7A6244"
-  },
-  dateFeed: { gap: 0 },
-  showMoreButton: {
-    alignSelf: "center",
-    marginTop: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E3D3BF",
-    backgroundColor: "#FFF9F2",
-    paddingHorizontal: 16,
-    paddingVertical: 10
-  },
-  showMoreButtonText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#7A6244"
-  },
-  dateGroup: {
-    backgroundColor: "transparent"
-  },
-  dateGroupSeparated: {
-    borderTopWidth: 1,
-    borderTopColor: "#E7D7C4",
-    marginTop: 12,
-    paddingTop: 12
-  },
-  dateHeading: {
-    paddingHorizontal: 0,
-    paddingTop: 6,
-    paddingBottom: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10
-  },
-  dateHeadingCopy: { flex: 1, gap: 4 },
-  dateTitle: { fontSize: 18, fontWeight: "900", color: "#2A2520" },
-  dateMeta: { fontSize: 13, fontWeight: "700", color: "#8A765D" },
-  dateToggle: { fontSize: 26, lineHeight: 28, fontWeight: "700", color: "#8C5D24" },
-  questionStack: { paddingHorizontal: 0, paddingBottom: 0 },
-  questionCard: {
-    backgroundColor: "transparent",
-    paddingHorizontal: 0,
-    paddingVertical: 16,
-    gap: 10
-  },
-  questionCardSeparated: {
-    borderTopWidth: 1,
-    borderTopColor: "#E9DCCF"
-  },
-  questionCardInteractive: {},
-  questionCardPressed: { opacity: 0.72 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  topicChip: {
-    borderRadius: 999,
-    backgroundColor: "#FFF0D7",
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
-  topicChipText: { fontSize: 12, fontWeight: "900", color: "#A76518" },
-  neutralChip: {
-    borderRadius: 999,
-    backgroundColor: "#EFE7DD",
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
-  neutralChipText: { fontSize: 12, fontWeight: "800", color: "#7C6B57" },
-  questionEn: { fontSize: 21, lineHeight: 29, fontWeight: "800", color: "#2A2520" },
-  questionKo: { fontSize: 15, lineHeight: 22, color: "#756757" },
-  nowRecordCard: {
-    backgroundColor: "transparent",
-    paddingHorizontal: 0,
-    paddingVertical: 16,
-    gap: 8
-  },
-  nowRecordTime: {
-    fontSize: 22,
-    lineHeight: 27,
-    fontWeight: "900",
-    color: "#A26A25"
-  },
-  nowRecordText: {
-    fontSize: 19,
-    lineHeight: 28,
-    fontWeight: "800",
-    color: "#2A2520"
-  },
-  calendarModalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(35, 33, 40, 0.18)"
-  },
-  calendarModalBackdrop: {
-    ...StyleSheet.absoluteFillObject
-  },
-  calendarModalFrame: {
-    flex: 1,
+    minHeight: minTouch - 8,
     justifyContent: "center",
-    paddingHorizontal: 20
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingHorizontal: space.lg
   },
+  savedExpressionHistoryButtonDisabled: { borderColor: colors.disabled, backgroundColor: colors.ground },
+  savedExpressionHistoryButtonText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  savedExpressionHistoryButtonTextDisabled: { color: colors.inkMute },
+  savedExpressionPrompt: {
+    ...type.caption,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.inkSoft,
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    overflow: "hidden"
+  },
+  savedExpressionDate: { ...type.caption, fontSize: 12, color: colors.inkMute },
+
+  // 월 달력 창
+  calendarModalOverlay: { flex: 1, backgroundColor: colors.scrim },
+  calendarModalBackdrop: { ...StyleSheet.absoluteFillObject },
+  calendarModalFrame: { flex: 1, justifyContent: "center", paddingHorizontal: space.lg },
   calendarModalCard: {
-    borderRadius: 28,
-    backgroundColor: "#FFFDFC",
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    paddingHorizontal: 18,
-    paddingVertical: 20,
-    gap: 14
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    borderRadius: radius.panel,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg,
+    gap: space.md,
+    ...panelShadow
   },
   calendarModalHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12
+    gap: space.sm
   },
-  calendarMonthNavRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10
-  },
+  calendarMonthNavRow: { flexDirection: "row", alignItems: "center", gap: space.xs, flexShrink: 1 },
   calendarMonthNavButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: minTouch,
+    height: minTouch,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#E3D3BF",
-    backgroundColor: "#FFF9F2"
+    justifyContent: "center"
   },
-  calendarMonthNavButtonDisabled: {
-    opacity: 0.35
-  },
-  calendarMonthNavButtonText: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: "#7A6244"
-  },
-  calendarMonthNavButtonTextDisabled: {
-    color: "#A99987"
-  },
+  calendarMonthNavButtonDisabled: { borderColor: colors.disabled },
   calendarModalTitle: {
-    minWidth: 120,
-    fontSize: 22,
-    fontWeight: "900",
-    letterSpacing: -0.8,
-    color: "#232128",
+    ...type.title,
+    fontSize: 17,
+    fontFamily: fontFamilyFor("800"),
+    color: colors.ink,
+    minWidth: 92,
     textAlign: "center"
   },
-  calendarModalCloseButton: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#E3D3BF",
-    backgroundColor: "#FFF9F2",
-    paddingHorizontal: 14,
-    paddingVertical: 9
-  },
-  calendarModalCloseText: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#7A6244"
-  },
-  calendarWeekHeader: {
-    flexDirection: "row"
-  },
+  calendarWeekHeader: { flexDirection: "row" },
   calendarWeekLabel: {
-    width: "14.2857%",
+    ...type.caption,
+    flex: 1,
     textAlign: "center",
-    fontSize: 12,
-    fontWeight: "800",
-    color: "#9C7A49"
+    color: colors.inkMute,
+    fontFamily: fontFamilyFor("700")
   },
-  calendarGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap"
-  },
-  calendarCellWrap: {
-    width: "14.2857%",
-    padding: 4
-  },
+  calendarGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: space.xs },
+  calendarCellWrap: { width: `${100 / 7}%`, alignItems: "center" },
   calendarCell: {
-    aspectRatio: 1,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: "transparent",
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.7)",
-    borderWidth: 1,
-    borderColor: "rgba(216, 185, 133, 0.22)"
+    justifyContent: "center"
   },
-  calendarCellHasRecords: {
-    backgroundColor: "#FFF1D7",
-    borderColor: "#EACFA9"
-  },
-  calendarCellSelected: {
-    backgroundColor: "#F2A14A",
-    borderColor: "#E09128"
-  },
-  calendarCellOutside: {
-    opacity: 0.42
-  },
-  calendarCellText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#6E573A"
-  },
-  calendarCellTextHasRecords: {
-    color: "#8A5A1E"
-  },
-  calendarCellTextSelected: {
-    color: "#2E2416"
-  },
-  calendarCellTextOutside: {
-    color: "#BCA98B"
-  },
-  calendarFooterMeta: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: "#8A765D",
-    textAlign: "center"
-  }
+  // 기록 있는 날 = 도장이 찍힌 칸(도장 칸 줄의 찍힌 칸과 같은 잉크)
+  calendarCellHasRecords: { backgroundColor: colors.stamp, borderColor: colors.stamp },
+  // 고른 날은 진갈색 테두리를 한 겹 더 둘러 표시한다
+  calendarCellSelected: { borderColor: colors.line, borderWidth: 3 },
+  calendarCellOutside: { opacity: 0.4 },
+  calendarCellText: { ...type.label, color: colors.inkMute },
+  calendarCellTextHasRecords: { color: colors.panel, fontFamily: fontFamilyFor("800") },
+  calendarCellTextSelected: { color: colors.panel, fontFamily: fontFamilyFor("800") },
+  calendarCellTextOutside: { color: colors.stampEmpty },
+  calendarFooterMeta: { ...type.caption, color: colors.inkMute, textAlign: "center" }
 });
+
 const detailStyles = StyleSheet.create({
-  modalSafeArea: { flex: 1, backgroundColor: "#F7F2EB" },
+  // 기록 상세 창
+  modalSafeArea: { flex: 1, backgroundColor: colors.ground },
   modalHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E8DACB"
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md
   },
-  modalHeaderCopy: { flex: 1, gap: 4 },
-  modalTitle: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "900",
-    letterSpacing: -1,
-    color: "#232128"
-  },
-  modalCloseButton: {
-    borderRadius: 999,
-    paddingHorizontal: 4,
-    paddingVertical: 6
-  },
-  modalCloseText: { fontSize: 14, fontWeight: "800", color: "#7B6752" },
-  modalContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 48 },
-  sessionDetailStack: { gap: 16 },
-  promptCard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 28,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    gap: 12
-  },
-  promptQuestionEn: {
-    fontSize: 28,
-    lineHeight: 38,
-    fontWeight: "900",
-    letterSpacing: -1.2,
-    color: "#232128"
-  },
-  promptQuestionKo: { fontSize: 15, lineHeight: 23, color: "#6E6153" },
-  detailCard: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 28,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "#E8DACB",
-    gap: 14
-  },
+  modalHeaderCopy: { flex: 1 },
+  modalTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  modalContent: { paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.xxl },
+  sessionDetailStack: { gap: space.lg },
+  promptCard: { gap: space.sm },
+  promptQuestionEn: { ...type.question, color: colors.ink },
+  promptQuestionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   detailHeader: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "baseline",
     justifyContent: "space-between",
-    gap: 12
+    gap: space.md
   },
-  detailTitle: { flex: 1, fontSize: 20, fontWeight: "900", letterSpacing: -0.6, color: "#232128" },
-  detailMeta: { fontSize: 13, fontWeight: "700", color: "#8A765D" },
-  detailNoticeCard: {
-    backgroundColor: "#FFF8EE",
-    borderRadius: 26,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: "#E9D8C2",
-    gap: 8
-  },
-  detailNoticeTitle: { fontSize: 18, fontWeight: "900", color: "#232128" },
-  detailNoticeBody: { fontSize: 15, lineHeight: 22, color: "#6A5D4E" },
-  attemptStack: { gap: 0 },
-  attemptCard: {
-    paddingVertical: 16,
-    gap: 14
-  },
-  attemptCardInitial: {
-    backgroundColor: "transparent"
-  },
-  attemptCardRewrite: {
-    backgroundColor: "transparent"
-  },
-  attemptCardSeparated: {
-    borderTopWidth: 1,
-    borderTopColor: "#E8DACB"
-  },
-  attemptHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12
-  },
-  attemptHeaderCopy: { flex: 1, gap: 8 },
-  attemptChipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  attemptTypeChip: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
-  attemptTypeChipInitial: { backgroundColor: "#EFE7DD" },
-  attemptTypeChipRewrite: { backgroundColor: "#FFF0D7" },
-  attemptTypeChipText: { fontSize: 12, fontWeight: "900" },
-  attemptTypeChipTextInitial: { color: "#6F6253" },
-  attemptTypeChipTextRewrite: { color: "#A76518" },
+  detailTitle: { ...type.title, color: colors.ink },
+  detailMeta: { ...type.caption, color: colors.inkMute },
+  attemptStack: { gap: space.xl },
+  attemptCard: { gap: space.md },
+  attemptHeader: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
+  attemptHeaderCopy: { flex: 1, gap: 2 },
+  attemptChipRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+  attemptTypeChipText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("800") },
   latestChip: {
-    borderRadius: 999,
-    backgroundColor: "#F5A33B",
-    paddingHorizontal: 10,
-    paddingVertical: 6
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.paper,
+    paddingHorizontal: space.sm + 2,
+    paddingVertical: 2
   },
-  latestChipText: { fontSize: 12, fontWeight: "900", color: "#232128" },
-  attemptMeta: { fontSize: 13, fontWeight: "700", color: "#8A765D" },
-  inlineButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: "#E0D1BD",
-    backgroundColor: "#FFFEFC"
+  latestChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  attemptMeta: { ...type.caption, color: colors.inkMute },
+  attemptAnswerBlock: {
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
   },
-  inlineButtonPressed: { opacity: 0.86 },
-  inlineButtonText: { fontSize: 13, fontWeight: "900", color: "#7A6244" },
-  attemptAnswer: { fontSize: 16, lineHeight: 24, color: "#2C2924" },
-  resumeSessionButton: {
-    minHeight: 54,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 999,
-    backgroundColor: "#EF9413",
-    paddingHorizontal: 20,
-    paddingVertical: 14
-  },
-  resumeSessionButtonText: { fontSize: 16, fontWeight: "900", color: "#2E2416" }
+  attemptAnswer: { ...type.body, color: colors.ink },
+  resumeSessionButton: { flex: 1 }
 });
 
 export const styles = {

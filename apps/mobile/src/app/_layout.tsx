@@ -1,3 +1,4 @@
+import { useFonts } from "expo-font";
 import { router, Stack, type Href } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
@@ -10,6 +11,7 @@ import AppUpdateNotice from "@/components/app-update-notice";
 import { preloadLobbyModels } from "@/components/lobby3d/lobby3d-preload";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
 import { initSentry, wrapWithSentry } from "@/lib/sentry";
+import { fontFiles } from "@/theme/fonts";
 
 initSentry();
 
@@ -22,16 +24,24 @@ Notifications.setNotificationHandler({
   })
 });
 
-void SplashScreen.hideAsync().catch(() => {
+// 앱 글꼴(theme/fonts.ts)을 불러올 때까지 스플래시를 남긴다. 글꼴 없이 그린 글자는 다시 그릴 때까지 기기 글꼴로 남기 때문이다.
+void SplashScreen.preventAutoHideAsync().catch(() => {
   // The native splash can already be gone during fast refresh.
 });
 
 function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  // 글꼴을 읽지 못하면 기기 글꼴로라도 앱을 연다
+  const fontsReady = fontsLoaded || fontError != null;
+
   useEffect(() => {
+    if (!fontsReady) {
+      return;
+    }
     void SplashScreen.hideAsync().catch(() => {
       // The native splash can already be gone during fast refresh.
     });
-  }, []);
+  }, [fontsReady]);
 
   useEffect(() => {
     // 홈 로비의 3D 모델은 읽는 데 몇 초가 걸려, 첫 화면을 그린 뒤 바로 읽기 시작한다(로그인 화면에 있는 동안에도)
@@ -39,6 +49,10 @@ function RootLayout() {
   }, []);
 
   useEffect(() => {
+    // 화면 묶음(Stack)을 그린 뒤에야 이동할 수 있다
+    if (!fontsReady) {
+      return;
+    }
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const route = response.notification.request.content.data?.route;
       if (route === "/now") {
@@ -55,7 +69,11 @@ function RootLayout() {
     return () => {
       subscription.remove();
     };
-  }, []);
+  }, [fontsReady]);
+
+  if (!fontsReady) {
+    return null;
+  }
 
   return (
     <SafeAreaProvider>

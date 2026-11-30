@@ -1,6 +1,7 @@
 import { AppState, type AppStateStatus } from "react-native";
 import type { DayPhase } from "@/lib/lobby3d/daylight";
 import { APP_AUDIO_MODE } from "./audio-mode";
+import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 
 // 마을 배경음악을 관리하는 곳(하나). 홈 화면(초점), 로비 화면(구역·하루의 때), 영작 화면(열림), 앱 상태가 이곳에 알린다.
 // - 구역마다 곡이 다르다: 마을은 하루의 때에 따라 낮 곡·밤 곡, 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡. 가구점·옷가게 곡은 되풀이한다.
@@ -10,8 +11,10 @@ import { APP_AUDIO_MODE } from "./audio-mode";
 // - 마을에 머무는 중 낮↔밤이 바뀌거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
 // - 마을·가게에서 연 영작 화면에서는 재생 위치를 지키고 볼륨을 평소의 40%로 낮춘다. 홈으로 돌아오면 되돌린다.
 // - 마을과 이어진 화면(마을·가게, 홈 안의 시트, 거기서 연 영작 화면)을 벗어나면 정리하고, 백그라운드에서는 일시정지한다. 방은 마을이 아니다.
+// - 옵션 메뉴에서 배경음악을 끄면(sound-settings) 바로 정리하고 다시 틀지 않는다. 켜면 그때 있는 곳에 맞게 다시 튼다(처음부터).
 // - 마을 밖(가게 안 제외)에 서 있는 동안에는 배경음악 밑에 환경음을 작게 되풀이한다: 낮(day·sunset)은 초원(새·풀벌레·바람), 밤(dusk·night·dawn)은 숲의 풀벌레.
 //   마을을 벗어나거나(가게·방) 영작 화면을 열면 줄여 끄고, 낮↔밤이 바뀌면 겹쳐 바꾼다. 백그라운드로 가면 바로 끈다.
+//   환경음도 깔리는 소리라 옵션의 배경음악 스위치를 따른다(끄면 같이 끈다).
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
 /** 배경음악이 나오는 로비 구역. 방은 넣지 않는다(틀지 않는다). */
@@ -125,6 +128,7 @@ let startToken = 0;
 let lastDay: TrackId | null = null;
 let prepared: Promise<void> | null = null;
 let appStateSubscription: { remove(): void } | null = null;
+let unsubscribeSound: (() => void) | null = null;
 
 function prepare(): Promise<void> {
   prepared ??= (async () => {
@@ -152,6 +156,17 @@ function watchAppState() {
     if (active === state.appActive) return;
     state.appActive = active;
     if (active) state.resumed = true;
+    evaluate();
+  });
+}
+
+/** 소리 설정(배경음악 켜기/끄기)이 바뀌면 다시 판단한다. */
+function watchSoundSettings() {
+  if (unsubscribeSound) return;
+  let enabled = isBgmEnabled();
+  unsubscribeSound = subscribeSoundSettings(() => {
+    if (isBgmEnabled() === enabled) return;
+    enabled = isBgmEnabled();
     evaluate();
   });
 }
@@ -285,9 +300,9 @@ function stopAmbience() {
   ambience = null;
 }
 
-/** 지금 틀어야 할 환경음: 앱이 앞에 있고 홈 초점으로 마을(가게 안 제외)에 서 있을 때만. */
+/** 지금 틀어야 할 환경음: 배경음악이 켜져 있고, 앱이 앞에 있고, 홈 초점으로 마을(가게 안 제외)에 서 있을 때만. */
 function wantedAmbience(): AmbienceId | null {
-  if (!state.appActive || !state.homeFocused || state.place !== "village") return null;
+  if (!isBgmEnabled() || !state.appActive || !state.homeFocused || state.place !== "village") return null;
   return villageBgmGroupOf(state.phase ?? "day") === "day" ? "day" : "night";
 }
 
@@ -410,7 +425,7 @@ async function play() {
 }
 
 function shouldPlay(): boolean {
-  return state.appActive && state.linked && (inVillage() || state.writing > 0);
+  return isBgmEnabled() && state.appActive && state.linked && (inVillage() || state.writing > 0);
 }
 
 function evaluate() {
@@ -420,6 +435,16 @@ function evaluate() {
 
 function evaluateMusic() {
   watchAppState();
+  watchSoundSettings();
+  if (!isBgmEnabled()) {
+    // 배경음악을 껐다: 기다리던 정리를 거두고 곧바로 놓는다(준비 중이던 시작도 버린다)
+    if (leaveTimer) {
+      clearTimeout(leaveTimer);
+      leaveTimer = null;
+    }
+    stopAll();
+    return;
+  }
   if (inVillage()) state.linked = true;
   if (!inVillage() && state.writing === 0) {
     // 마을도 영작 화면도 아니다: 화면을 넘기는 사이일 수 있어 잠깐 기다렸다가 정리한다
@@ -472,6 +497,8 @@ export function resetVillageBgmForTest(): void {
   leaveTimer = null;
   appStateSubscription?.remove();
   appStateSubscription = null;
+  unsubscribeSound?.();
+  unsubscribeSound = null;
   Object.assign(state, { homeFocused: false, place: null, phase: null, writing: 0, appActive: AppState.currentState !== "background", linked: false, resumed: false });
   lastDay = null;
   prepared = null;

@@ -148,7 +148,7 @@ function expectLoadFailureScreen(message: string) {
   // 버튼 줄
   expect(screen.queryByText("임시저장")).toBeNull();
   expect(screen.queryByText("AI 피드백 받기")).toBeNull();
-  expect(screen.queryByText("일기쓰기 완료")).toBeNull();
+  expect(screen.queryByText("완료하기")).toBeNull();
   // 삭제 버튼
   expect(screen.queryByRole("button", { name: "일기 삭제" })).toBeNull();
   expect(screen.queryByText("일기 삭제")).toBeNull();
@@ -156,7 +156,7 @@ function expectLoadFailureScreen(message: string) {
   expect(screen.queryByRole("button", { name: "AI 코치 열기" })).toBeNull();
   expect(screen.queryByText("막히면 AI 코치에게 물어봐요.")).toBeNull();
   // 읽기 전용 화면도 아니다.
-  expect(screen.queryByText("완료된 일기")).toBeNull();
+  expect(screen.queryByText("작성 완료")).toBeNull();
 }
 
 function navigationCalls() {
@@ -249,7 +249,7 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
       }
       await advance(800);
       // 저장·피드백·완료 버튼이 있으면 누른다.
-      for (const label of ["임시저장", "AI 피드백 받기", "일기쓰기 완료"]) {
+      for (const label of ["임시저장", "AI 피드백 받기", "완료하기"]) {
         if (screen.queryByText(label)) {
           await pressText(label);
         }
@@ -296,7 +296,7 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
     // 불러오는 동안에는 지금처럼 불러오는 중 표시만 보인다.
     const indicators = spinners();
     expect(indicators).toHaveLength(1);
-    expect(indicators[0].props.color).toBe("#E38B12");
+    expect(indicators[0].props.color).toBe("#E36A00");
     expect(screen.queryByText("다시 시도")).toBeNull();
     expect(screen.queryByText("일기 목록으로")).toBeNull();
     expect(screen.queryByText("일기 서버 오류")).toBeNull();
@@ -310,7 +310,7 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
     expect(screen.queryByText("다시 시도")).toBeNull();
     expect(screen.queryByText("일기 목록으로")).toBeNull();
     expect(screen.queryByText("일기 서버 오류")).toBeNull();
-    expect(screen.getByRole("button", { name: "영어일기 기록으로 이동" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeOnTheScreen();
     expect(screen.getByDisplayValue("2026-11-03")).toBeOnTheScreen();
     expect(screen.getByDisplayValue("Rainy Tuesday")).toBeOnTheScreen();
     expect(screen.getByDisplayValue("I walked in the rain.")).toBeOnTheScreen();
@@ -332,7 +332,7 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
     await pressText("다시 시도");
 
     expect(getDiaryEntry).toHaveBeenCalledTimes(2);
-    expect(screen.getByText("완료된 일기")).toBeOnTheScreen();
+    expect(screen.getByText("작성 완료")).toBeOnTheScreen();
     expect(screen.getByText("I walked in the rain with my dog.")).toBeOnTheScreen();
     expect(screen.getByText("작성 완료")).toBeOnTheScreen();
     expect(screen.queryByText("일기를 찾을 수 없어요.")).toBeNull();

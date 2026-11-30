@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { fontFamilyFor } from "@/theme/fonts";
 import LobbySheet from "@/components/home/lobby-sheet";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { furnitureCart, furnitureCartOrder, removeFromFurnitureCart, subscribeFurnitureCart } from "@/lib/lobby3d/shop";
@@ -78,6 +79,7 @@ const styles = StyleSheet.create({
   },
   empty: {
     fontSize: 15,
+    fontFamily: fontFamilyFor("500"),
     color: "#7A6655",
     paddingVertical: 8
   },
@@ -90,11 +92,12 @@ const styles = StyleSheet.create({
   name: {
     flex: 1,
     fontSize: 15,
+    fontFamily: fontFamilyFor("500"),
     color: "#3B2A1E"
   },
   price: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: fontFamilyFor("600"),
     color: "#3B2A1E"
   },
   remove: {
@@ -107,6 +110,7 @@ const styles = StyleSheet.create({
   },
   removeText: {
     fontSize: 14,
+    fontFamily: fontFamilyFor("500"),
     color: "#3B2A1E"
   },
   summary: {
@@ -115,19 +119,22 @@ const styles = StyleSheet.create({
   },
   total: {
     fontSize: 17,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#3B2A1E"
   },
   balance: {
     fontSize: 14,
+    fontFamily: fontFamilyFor("500"),
     color: "#7A6655"
   },
   shortage: {
     fontSize: 14,
+    fontFamily: fontFamilyFor("500"),
     color: "#B4441C"
   },
   note: {
     fontSize: 13,
+    fontFamily: fontFamilyFor("500"),
     color: "#7A6655"
   },
   primary: {
@@ -143,7 +150,7 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#FFFFFF"
   }
 });

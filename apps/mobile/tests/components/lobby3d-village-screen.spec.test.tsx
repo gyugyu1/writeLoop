@@ -273,12 +273,12 @@ describe("[spec] 개발 화면에서 마을 열기(D1~D8)", () => {
     const onSaveLayout = jest.fn((layout) => Promise.resolve(layout));
     await render(<Lobby3dScreen onSaveLayout={onSaveLayout} />);
     await flushAsync();
-    expect(screen.queryByText("꾸미기")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
     await openPanel();
     await pressArea("마을");
-    expect(screen.queryByText("꾸미기")).toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
     await pressArea("방");
-    expect(screen.queryByText("꾸미기")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
   });
 
   it("D8: 마을에서 고른 시각·달이 마을에 그대로 적용되고, '지금 시각으로'를 누르면 폰 시각으로 돌아간다", async () => {
@@ -341,7 +341,7 @@ describe("[spec] 카메라 거리는 방과 같은 값(C5)", () => {
   it("C5: 방에서 고른 거리가 마을에서 그대로이고, 마을에서 바꾼 거리가 방에서도 그대로이며, 4.0~12.8 밖으로 가지 않는다", async () => {
     await renderDev();
     await openPanel();
-    await fireEvent.press(screen.getByRole("button", { name: /카메라 거리/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
     await flushAsync();
     await nudge("카메라 거리", "increment", 5);
     const inRoom = canvas().viewWidth;
@@ -350,7 +350,7 @@ describe("[spec] 카메라 거리는 방과 같은 값(C5)", () => {
     expect(canvas().viewWidth).toBe(inRoom);
 
     if (!screen.queryByRole("adjustable", { name: "카메라 거리" })) {
-      await fireEvent.press(screen.getByRole("button", { name: /카메라 거리/ }));
+      await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
       await flushAsync();
     }
     await nudge("카메라 거리", "decrement", 12);
@@ -362,7 +362,7 @@ describe("[spec] 카메라 거리는 방과 같은 값(C5)", () => {
 
     await pressArea("마을");
     if (!screen.queryByRole("adjustable", { name: "카메라 거리" })) {
-      await fireEvent.press(screen.getByRole("button", { name: /카메라 거리/ }));
+      await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
       await flushAsync();
     }
     await nudge("카메라 거리", "decrement", 120);

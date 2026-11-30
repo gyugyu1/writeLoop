@@ -1,0 +1,95 @@
+// 모바일 개편 디자인("루프 도장 카드")의 공통 값.
+// 테두리와 주황은 3D 로비 위 버튼(lobby3d-screen.tsx의 LINE, ACCENT)과 같은 값을 써서 로비와 한 앱처럼 보이게 한다.
+// 다크 모드는 지원하지 않는다(밝은 모양 하나로 고정).
+
+import { fontFamilyFor } from "./fonts";
+
+export const colors = {
+  /** 화면 바탕 */
+  ground: "#F4E7D0",
+  /** 크림 판(카드, 위 알약 줄) */
+  panel: "#FFF6E6",
+  /** 말풍선, 입력 칸 */
+  paper: "#FFFFFF",
+  /** 지난 답 인용처럼 한 단계 가라앉은 면 */
+  sunken: "#EAD8BB",
+  /** 테두리. 로비 버튼과 같다 */
+  line: "#3D1B0F",
+  /** 본문 글자. 로비 버튼 글자와 같다 */
+  ink: "#2B1810",
+  /** 설명 글자 */
+  inkSoft: "#6B4C36",
+  /** 보조 글자(해석, 안내) */
+  inkMute: "#76563E",
+  /** 지금 할 미션과 그 주 버튼에만 쓴다. 로비 주 버튼과 같다 */
+  accent: "#E36A00",
+  /** 크림 위에 쓰는 주황 글자(대비 4.5 이상) */
+  accentInk: "#A84F00",
+  /** 고칠 곳 표시 바탕 */
+  highlight: "#FFE2C2",
+  /** 찍힌 도장 잉크 */
+  stamp: "#C8452F",
+  /** 아직 남은 도장 칸 */
+  stampEmpty: "#8A6A4F",
+  /** 문법 교정에서 지운 부분 */
+  removed: "#B3261E",
+  /** 문법 교정에서 고친 부분 */
+  added: "#2E6B30",
+  /** 주 버튼 위 글자 */
+  onAccent: "#FFFFFF",
+  /** 막힌 버튼 */
+  disabled: "#CDBBA3",
+  scrim: "rgba(43, 24, 16, 0.45)"
+} as const;
+
+export const lineWidth = 2;
+
+export const radius = {
+  pill: 999,
+  panel: 20,
+  field: 18,
+  chip: 18
+} as const;
+
+export const space = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32
+} as const;
+
+/** 터치 영역 최소 크기. Android 48dp를 지키면 iOS 44pt도 넘는다 */
+export const minTouch = 48;
+
+// 글꼴은 앱에 넣은 WriteLoop Sans(Pretendard를 줄인 것, theme/fonts.ts)다. 굵기는 fontWeight가 아니라 굵기마다 다른
+// 글꼴 이름(fontFamily)으로 고른다. 이 값을 펼쳐 쓰는 스타일에서 fontWeight를 더하지 말고 fontFamily: fontFamilyFor(굵기)로 바꾼다.
+// 큰 제목은 화면에 하나(미션 제목)만 두고, 나머지는 굵기를 낮춰 위계를 만든다.
+export const type = {
+  /** 미션 제목. 화면에 하나 */
+  mission: { fontSize: 24, lineHeight: 32, fontFamily: fontFamilyFor("800") },
+  /** 영어 질문 */
+  question: { fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("700") },
+  /** 화면 제목(알약 줄) */
+  title: { fontSize: 16, lineHeight: 22, fontFamily: fontFamilyFor("700") },
+  /** 본문, 입력 글자 */
+  body: { fontSize: 16, lineHeight: 24, fontFamily: fontFamilyFor("500") },
+  /** 버튼 글자 */
+  button: { fontSize: 16, lineHeight: 22, fontFamily: fontFamilyFor("700") },
+  /** 주 버튼 글자. 흰 글자가 주황 위에서 큰 글자 대비(3:1)를 넘게 크고 굵게 */
+  buttonLarge: { fontSize: 19, lineHeight: 24, fontFamily: fontFamilyFor("800") },
+  /** 라벨, 칩 */
+  label: { fontSize: 14, lineHeight: 20, fontFamily: fontFamilyFor("600") },
+  /** 해석, 작은 안내 */
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("500") }
+} as const;
+
+/** 판이 바탕에서 살짝 떠 보이게 하는 그림자 */
+export const panelShadow = {
+  shadowColor: colors.line,
+  shadowOpacity: 0.16,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 4
+} as const;

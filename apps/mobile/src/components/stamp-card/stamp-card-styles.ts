@@ -1,0 +1,231 @@
+import { StyleSheet } from "react-native";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
+
+// 도장 카드 화면(질문 하나 = 도장 카드 한 장)의 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
+// 큰 제목은 말풍선 안의 미션 제목 하나다. 나머지 라벨은 14/600, 본문은 16/500으로 낮춘다.
+export const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.ground },
+  keyboardFrame: { flex: 1 },
+  content: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.xs,
+    paddingBottom: space.xxl,
+    gap: space.lg
+  },
+
+  // 도장 카드
+  card: { gap: space.sm, paddingVertical: space.lg },
+  question: { ...type.question, color: colors.ink },
+  questionKo: { ...type.caption, color: colors.inkMute },
+  translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
+  translationToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  stamps: { marginTop: space.xs },
+
+  // 태그 연습
+  tagCard: { gap: space.sm },
+  tagTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  tagBody: { ...type.caption, color: colors.inkSoft },
+
+  // 말풍선 안
+  missionTitle: { ...type.mission, color: colors.ink },
+  missionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  bubbleNote: { ...type.caption, color: colors.inkMute },
+  frameBox: {
+    marginTop: space.xs,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    borderRadius: radius.chip,
+    backgroundColor: colors.panel,
+    gap: 2
+  },
+  frameLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
+  frameText: { ...type.body, color: colors.ink },
+  frameMeaning: { ...type.caption, color: colors.inkMute },
+  loadingRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  loadingText: { flex: 1, gap: 2 },
+  loadingTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  loadingMessage: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+
+  // 지난 답
+  lastAnswer: {
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    gap: space.sm
+  },
+  lastAnswerLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  lastAnswerText: { ...type.body, color: colors.ink },
+  resultRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
+  resultText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft, flex: 1 },
+  resultTextResolved: { color: colors.added },
+  resultTextPartial: { color: colors.accentInk },
+  resultLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
+
+  // 고칠 곳
+  fixBlock: { gap: space.md },
+  swap: {
+    borderRadius: radius.field,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+    overflow: "hidden"
+  },
+  swapRow: { paddingVertical: space.md, paddingHorizontal: space.lg, gap: 2 },
+  swapRowAfter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
+  swapLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
+  swapText: { ...type.body, color: colors.ink },
+  removedText: {
+    color: colors.removed,
+    backgroundColor: colors.highlight,
+    textDecorationLine: "line-through"
+  },
+  addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
+  correctionList: { gap: space.sm },
+  correction: {
+    borderRadius: radius.field,
+    backgroundColor: colors.paper,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.stampEmpty,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    gap: space.xs
+  },
+  correctionBadge: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  correctionBadgeFocus: { color: colors.accentInk },
+  correctionSwap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2 },
+  correctionBefore: { ...type.body, color: colors.removed, textDecorationLine: "line-through" },
+  correctionAfter: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
+  correctionReason: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  revealButton: {
+    minHeight: 36,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.accent,
+    backgroundColor: colors.paper,
+    justifyContent: "center"
+  },
+  revealButtonText: { ...type.label, color: colors.accentInk },
+  textToggle: { alignSelf: "flex-start", minHeight: minTouch - 8, justifyContent: "center" },
+  textToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  whyBox: { gap: 2 },
+  whyLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
+  whyText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  pressed: { opacity: 0.7 },
+
+  // 접는 칸(알아 두면 좋은 것, 더 다듬어 보기, 모범답안)
+  foldHeader: {
+    minHeight: minTouch,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm
+  },
+  foldTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1 },
+  foldBody: { gap: space.md },
+  refinePanel: { gap: space.sm },
+  fold: { paddingVertical: space.xs },
+  foldOpen: { paddingBottom: space.lg },
+  refineTitle: { ...type.title, color: colors.ink },
+
+  // 쓰기 칸
+  field: { gap: space.sm },
+  fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  inputFrame: {
+    borderRadius: radius.field,
+    borderWidth: 2.5,
+    borderColor: colors.accent,
+    backgroundColor: colors.paper,
+    paddingTop: space.md,
+    paddingHorizontal: space.md,
+    paddingBottom: space.sm
+  },
+  inputFrameLocked: { borderColor: colors.stampEmpty },
+  input: {
+    ...type.body,
+    color: colors.ink,
+    minHeight: 132,
+    padding: 0
+  },
+  inputFooter: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.sm },
+  inputMeta: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+  draftBadge: { ...type.caption, color: colors.inkSoft },
+  draftBadgeError: { color: colors.removed, fontFamily: fontFamilyFor("700") },
+  wordCount: { ...type.caption, color: colors.inkMute },
+  coachButton: {
+    minHeight: 40,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs
+  },
+  coachButtonText: { ...type.label, color: colors.ink },
+  errorText: { ...type.label, color: colors.removed },
+
+  // 표현 칩
+  chipGroup: { gap: space.sm },
+  chipGroupLabel: { ...type.label, color: colors.inkSoft },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  chip: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    borderRadius: radius.chip,
+    borderWidth: lineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.panel,
+    overflow: "hidden",
+    maxWidth: "100%",
+    flexShrink: 1
+  },
+  chipSaved: { borderColor: colors.added },
+  chipInsert: {
+    minHeight: 40,
+    paddingVertical: space.xs + 2,
+    paddingHorizontal: space.md,
+    justifyContent: "center",
+    flexShrink: 1,
+    flexGrow: 1
+  },
+  chipText: { ...type.label, color: colors.ink },
+  chipMeaning: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkMute },
+  chipSave: {
+    minWidth: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: colors.stampEmpty
+  },
+
+  // 모범답안
+  modelAnswerEn: { ...type.body, color: colors.ink },
+  modelAnswerKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
+
+  // 바닥 줄
+  bottomSecondary: { flexShrink: 0 },
+  bottomPrimary: { flex: 1 },
+  cancelButton: { alignSelf: "center", minWidth: 160 },
+
+  // 빈 화면과 불러오는 중
+  emptyTitle: { ...type.title, color: colors.ink },
+  emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  loadingCard: { minHeight: 160, alignItems: "center", justifyContent: "center" },
+
+  // 차수 다시 보기
+  sheetRoot: { flex: 1, backgroundColor: colors.ground },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md
+  },
+  sheetTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink, flexShrink: 1 },
+  sheetContent: { paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.lg }
+});

@@ -12,22 +12,23 @@ import {
   TextInput,
   View
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import FeedbackLoadingOverlay from "@/components/feedback-loading-overlay";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  DiaryActionRow,
+  DiaryBottomActions,
   DiaryCoachModal,
   DiaryDeleteArea,
-  DiaryEditorCard,
-  DiaryEditorHeader,
-  DiaryIntroCard,
+  DiaryEditFeedback,
+  DiaryEditor,
+  DiaryGuideBubble,
   DiaryLoadFailedState,
   DiaryLoadingState,
   DiaryLoginGate,
-  DiaryMetaCard,
-  DiaryReadOnlyContent
+  DiaryLoopNotice,
+  DiaryFeedbackSideActions,
+  DiaryPageCard,
+  DiaryReadOnlyContent,
+  DiaryTopBar
 } from "@/components/diary-entry/diary-entry-sections";
-import { DiaryFeedbackPanel } from "@/components/diary-entry/diary-feedback-panel";
 import {
   type DiaryEntryScreenProps,
   type DiaryStep,
@@ -39,7 +40,6 @@ import {
   getLatestAttemptText,
   formatDiaryDate,
   buildDefaultDiaryTitle,
-  normalizeExpressionKey,
   normalizeMoodTags,
   getDiaryMoodTags
 } from "@/components/diary-entry/diary-entry-helpers";
@@ -59,6 +59,7 @@ import type { DiaryFeedback } from "@/lib/types";
 
 export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntryScreenProps) {
   const { currentUser, isHydrating } = useSession();
+  const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView | null>(null);
   const diaryInputRef = useRef<TextInput | null>(null);
   const editorYRef = useRef(0);
@@ -83,6 +84,8 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   const [isCompleting, setIsCompleting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCoachOpen, setIsCoachOpen] = useState(false);
+  // 이 화면에서 받은 첫 피드백의 룹 적립 안내(서버 응답 값). 완료 화면에 '받은 룹'으로 넘긴다.
+  const [sessionLoopNotice, setSessionLoopNotice] = useState<string | null>(null);
   // 임시 저장: 서버에 저장된 상태의 서명, 화면을 떠날 때 저장할 최신 임시본, 불러오기를 마쳤는지
   const savedSignatureRef = useRef("");
   const latestDraftRef = useRef<DiaryDraft | null>(null);
@@ -382,8 +385,14 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       setContent(targetText);
       setFeedback(nextFeedback);
       playPointsSfx(nextFeedback.loopPoints);
+      const nextLoopNotice = loopPointsNotice(nextFeedback.loopPoints);
+      if (nextLoopNotice) {
+        setSessionLoopNotice((current) => current ?? nextLoopNotice);
+      }
       setRewriteText(targetText);
       setStep("feedback");
+      // 피드백 제목과 요약이 있는 말풍선(맨 위)부터 읽게 한다
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       markDiarySaved(saved.entryId, currentEditableState({ content: targetText, rewriteText: targetText }));
     } catch (caughtError) {
       const message = caughtError instanceof Error ? caughtError.message : "일기 피드백을 받지 못했어요.";
@@ -403,6 +412,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     setContent("");
     setRewriteText("");
     setFeedback(null);
+    setSessionLoopNotice(null);
     setIsReadOnly(false);
     setIsReadOnlyFeedbackOpen(false);
     setStep("write");
@@ -480,7 +490,9 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       setIsReadOnlyFeedbackOpen(false);
       router.replace({
         pathname: "/diary/complete",
-        params: { entryId: completedEntry.entryId }
+        params: sessionLoopNotice
+          ? { entryId: completedEntry.entryId, loopNotice: sessionLoopNotice }
+          : { entryId: completedEntry.entryId }
       } as Href);
     } catch (caughtError) {
       const message = caughtError instanceof Error ? caughtError.message : "일기를 완료하지 못했어요.";
@@ -551,15 +563,11 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   }
 
   if (isHydrating || isLoading) {
-    return (
-      <DiaryLoadingState />
-    );
+    return <DiaryLoadingState />;
   }
 
   if (!currentUser) {
-    return (
-      <DiaryLoginGate />
-    );
+    return <DiaryLoginGate />;
   }
 
   if (isLoadFailed) {
@@ -574,9 +582,10 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
 
   if (isReadOnly) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+      <View style={styles.safeArea}>
+        <DiaryTopBar handleHeaderBackPress={handleHeaderBackPress} leading="back" />
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -587,7 +596,6 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             entryDate={entryDate}
             error={error}
             feedback={feedback}
-            handleHeaderBackPress={handleHeaderBackPress}
             handleToggleDiaryExpression={handleToggleDiaryExpression}
             isReadOnlyFeedbackOpen={isReadOnlyFeedbackOpen}
             readOnlyWordCount={readOnlyWordCount}
@@ -603,30 +611,37 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             />
           ) : null}
         </ScrollView>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <View style={styles.safeArea}>
+      <DiaryTopBar handleHeaderBackPress={handleHeaderBackPress} leading={initialEntryId ? "back" : "close"} />
       <KeyboardAvoidingView
         style={styles.keyboardFrame}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        // Android는 창이 키보드만큼 줄어들므로(adjustResize) 높이를 다시 줄이지 않는다(도장 카드 화면과 같다).
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
       >
         <ScrollView
           ref={scrollViewRef}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           showsVerticalScrollIndicator={false}
         >
-          <DiaryEditorHeader
-            handleHeaderBackPress={handleHeaderBackPress}
-            initialEntryId={initialEntryId}
+          {/* 받은 룹 안내는 피드백 제목·점수·요약보다 먼저 보인다(작업 086-④) */}
+          {feedback && !isSubmitting ? <DiaryLoopNotice notice={loopPointsNotice(feedback.loopPoints)} /> : null}
+
+          <DiaryGuideBubble
+            feedback={feedback}
+            step={step}
+            isSubmitting={isSubmitting}
+            isTextEmpty={!activeText.trim()}
           />
 
-          <DiaryIntroCard />
-
-          <DiaryMetaCard
+          <DiaryPageCard
             defaultTitle={defaultTitle}
             entryDate={entryDate}
             handleEntryDateChange={handleEntryDateChange}
@@ -636,13 +651,22 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             title={title}
           />
 
-          <DiaryEditorCard
+          {feedback ? (
+            <DiaryEditFeedback
+              feedback={feedback}
+              step={step}
+              handleToggleDiaryExpression={handleToggleDiaryExpression}
+              savedExpressionIdsByKey={savedExpressionIdsByKey}
+              savingExpressionKeys={savingExpressionKeys}
+            />
+          ) : null}
+
+          <DiaryEditor
             content={content}
             diaryInputRef={diaryInputRef}
             editorYRef={editorYRef}
-            handleSaveDraft={handleSaveDraft}
+            editable={!isSubmitting}
             isCoachOpen={isCoachOpen}
-            isSaving={isSaving}
             rewriteText={rewriteText}
             setContent={setContent}
             setIsCoachOpen={setIsCoachOpen}
@@ -651,36 +675,15 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             wordCount={wordCount}
           />
 
-          {feedback && loopPointsNotice(feedback.loopPoints) ? (
-            <View accessibilityLabel={loopPointsNotice(feedback.loopPoints) ?? undefined} style={styles.loopNotice}>
-              <Text style={styles.loopNoticeText}>{loopPointsNotice(feedback.loopPoints)}</Text>
-            </View>
-          ) : null}
-          {feedback ? (
-            <DiaryFeedbackPanel
-              feedback={feedback}
-              onSaveDiaryExpression={handleToggleDiaryExpression}
-              isDiaryExpressionSaved={(expression) =>
-                Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])
-              }
-              isSavingDiaryExpression={(expression) =>
-                savingExpressionKeys.includes(normalizeExpressionKey(expression))
-              }
-            />
-          ) : null}
-
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <DiaryActionRow
-            canSubmit={canSubmit}
-            feedback={feedback}
-            handleCompleteDiary={handleCompleteDiary}
-            handleNewDiary={handleNewDiary}
-            handleRequestFeedback={handleRequestFeedback}
-            handleStartRewrite={handleStartRewrite}
-            isCompleting={isCompleting}
-            step={step}
-          />
+          {step === "feedback" ? (
+            <DiaryFeedbackSideActions
+              handleNewDiary={handleNewDiary}
+              handleSaveDraft={handleSaveDraft}
+              isSaving={isSaving}
+            />
+          ) : null}
 
           {initialEntryId && entryId ? (
             <DiaryDeleteArea
@@ -689,12 +692,18 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
             />
           ) : null}
         </ScrollView>
+        <DiaryBottomActions
+          canSubmit={canSubmit}
+          handleCompleteDiary={handleCompleteDiary}
+          handleRequestFeedback={handleRequestFeedback}
+          handleSaveDraft={handleSaveDraft}
+          handleStartRewrite={handleStartRewrite}
+          isCompleting={isCompleting}
+          isSaving={isSaving}
+          isSubmitting={isSubmitting}
+          step={step}
+        />
       </KeyboardAvoidingView>
-      <FeedbackLoadingOverlay
-        visible={isSubmitting}
-        title="영어일기를 읽고 있어요"
-        message="문장 흐름과 자연스러운 표현을 함께 확인할게요."
-      />
       <DiaryCoachModal
         appendCoachExpression={appendCoachExpression}
         coachHelp={coachHelp}
@@ -712,7 +721,6 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
         setCoachQuestion={setCoachQuestion}
         setIsCoachOpen={setIsCoachOpen}
       />
-    </SafeAreaView>
+    </View>
   );
 }
-

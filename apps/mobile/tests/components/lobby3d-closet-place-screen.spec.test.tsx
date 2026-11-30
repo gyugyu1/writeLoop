@@ -61,7 +61,8 @@ const CLOSET_LABEL = "옷장";
 const CLOSET_BUTTON = "들어가기";
 const GUEST_PROMPT = "로그인하면 라룹이 옷을\n갈아입힐 수 있어";
 const OLD_LABELS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
-const MENU_ORDER = ["질문에 답하기", "영어일기", "지금 생각나는대로", "학습 기록"];
+// (로비 메뉴 개편) 아래 할 일 팻말은 셋이다('학습 기록'은 뺌)
+const MENU_ORDER = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
 const VILLAGE_LABEL_COUNT = 3;
 const NOW = new Date("2026-11-13T03:00:00.000Z");
 const SLOW_TEST_MS = 20_000;
@@ -270,9 +271,9 @@ describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고
   it.each([
     ["L0", L0],
     ["L-stored", L_STORED]
-  ])("P10: 다른 입구는 없다(%s): 아래 메뉴는 지금 넷이고 '옷장' 버튼이 어디에도 없다", async (_name, layout) => {
+  ])("P10: 다른 입구는 없다(%s): 아래 할 일은 셋이고 '옷장' 버튼이 어디에도 없다", async (_name, layout) => {
     await enter({ layout: layout(), onEnterCloset: jest.fn(), onSaveLayout: async (value: LobbyLayout) => value });
-    expect(MENU_ORDER.map((name) => screen.queryAllByRole("button", { name }).length)).toEqual([1, 1, 1, 1]);
+    expect(MENU_ORDER.map((name) => screen.queryAllByRole("button", { name }).length)).toEqual([1, 1, 1]);
     expect(screen.queryAllByRole("button", { name: CLOSET_LABEL, includeHiddenElements: true })).toHaveLength(0);
   });
 
@@ -283,6 +284,8 @@ describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고
       expect(labelTexts(CLOSET_LABEL)).toHaveLength(1);
       const [id] = closets();
       await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+      // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+      await fireEvent.press(screen.getByRole("button", { name: "방 꾸미기" }));
       await frames(0.3);
       expect(labelTexts(CLOSET_LABEL)).toHaveLength(0);
       const before = { x: canvas().sim.x, z: canvas().sim.z };

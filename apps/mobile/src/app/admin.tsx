@@ -12,7 +12,6 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import { AdminFeedbackMetricsCard } from "@/components/admin-feedback-metrics-card";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import {
@@ -38,6 +37,7 @@ import type {
   PromptCoachProfile,
   PromptDifficulty
 } from "@/lib/types";
+import { fontFamilyFor } from "@/theme/fonts";
 
 const PERIOD_OPTIONS = [
   { label: "7일", days: 7 },
@@ -679,7 +679,6 @@ export default function AdminScreen() {
           <View style={styles.loadingState}>
             <ActivityIndicator color="#E38B12" />
           </View>
-          <MobileNavBar activeTab="me" />
         </View>
       </SafeAreaView>
     );
@@ -2005,8 +2004,6 @@ export default function AdminScreen() {
             </>
           )}
         </ScrollView>
-
-        <MobileNavBar activeTab="me" />
       </View>
     </SafeAreaView>
   );
@@ -2023,7 +2020,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 14,
-    paddingBottom: MOBILE_NAV_BOTTOM_SPACING + 28,
+    paddingBottom: 64,
     gap: 18
   },
   loadingState: {
@@ -2040,7 +2037,7 @@ const styles = StyleSheet.create({
   headerBackIcon: {
     fontSize: 28,
     lineHeight: 28,
-    fontWeight: "700",
+    fontFamily: fontFamilyFor("700"),
     color: "#4A4033"
   },
   headerBadge: {
@@ -2053,7 +2050,7 @@ const styles = StyleSheet.create({
   },
   headerBadgeText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#A76A18",
     letterSpacing: 0.8
   },
@@ -2068,20 +2065,21 @@ const styles = StyleSheet.create({
   },
   heroEyebrow: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: 1.4,
     color: "#B27323"
   },
   heroTitle: {
     fontSize: 24,
     lineHeight: 32,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   heroBody: {
     fontSize: 15,
     lineHeight: 22,
-    color: "#6C5C4B"
+    color: "#6C5C4B",
+    fontFamily: fontFamilyFor("500")
   },
   sectionCard: {
     borderRadius: 30,
@@ -2104,14 +2102,14 @@ const styles = StyleSheet.create({
   },
   sectionEyebrow: {
     fontSize: 13,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     letterSpacing: 1.3,
     color: "#B27323"
   },
   sectionTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   secondaryButton: {
@@ -2125,7 +2123,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   filterWrap: {
@@ -2153,7 +2151,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   filterChipTextActive: {
@@ -2173,7 +2171,7 @@ const styles = StyleSheet.create({
   },
   optionChipText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   optionChipTextActive: {
@@ -2182,7 +2180,8 @@ const styles = StyleSheet.create({
   rangeText: {
     fontSize: 13,
     lineHeight: 18,
-    color: "#8B7865"
+    color: "#8B7865",
+    fontFamily: fontFamilyFor("500")
   },
   messageWrap: {
     gap: 6
@@ -2190,12 +2189,14 @@ const styles = StyleSheet.create({
   noticeText: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#7B682F"
+    color: "#7B682F",
+    fontFamily: fontFamilyFor("500")
   },
   errorText: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#B34A2B"
+    color: "#B34A2B",
+    fontFamily: fontFamilyFor("500")
   },
   inlineLoading: {
     minHeight: 120,
@@ -2219,19 +2220,19 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7B684F"
   },
   metricValue: {
     fontSize: 24,
     lineHeight: 28,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   metricRate: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8C6A34"
   },
   metricList: {
@@ -2262,7 +2263,7 @@ const styles = StyleSheet.create({
   },
   slotBadgeText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8C5C16"
   },
   difficultyBadge: {
@@ -2273,24 +2274,24 @@ const styles = StyleSheet.create({
   },
   difficultyBadgeText: {
     fontSize: 12,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#6C5B49"
   },
   metricItemReason: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8C6A34"
   },
   metricItemTopic: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   metricItemQuestion: {
     fontSize: 20,
     lineHeight: 28,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   metricRow: {
@@ -2301,12 +2302,14 @@ const styles = StyleSheet.create({
   metricRowLabel: {
     fontSize: 13,
     lineHeight: 18,
-    color: "#5F5142"
+    color: "#5F5142",
+    fontFamily: fontFamilyFor("500")
   },
   metricRowSecondary: {
     fontSize: 13,
     lineHeight: 18,
-    color: "#8B7865"
+    color: "#8B7865",
+    fontFamily: fontFamilyFor("500")
   },
   editorCard: {
     borderRadius: 24,
@@ -2320,7 +2323,7 @@ const styles = StyleSheet.create({
   editorTitle: {
     fontSize: 20,
     lineHeight: 26,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   fieldGroup: {
@@ -2328,13 +2331,14 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#3D3226"
   },
   fieldHelper: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#8B7865"
+    color: "#8B7865",
+    fontFamily: fontFamilyFor("500")
   },
   input: {
     borderRadius: 18,
@@ -2344,7 +2348,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E6D7C5",
     fontSize: 16,
-    color: "#2A2520"
+    color: "#2A2520",
+    fontFamily: fontFamilyFor("500")
   },
   textarea: {
     minHeight: 108
@@ -2366,7 +2371,7 @@ const styles = StyleSheet.create({
   },
   advancedTitle: {
     fontSize: 16,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   editorActions: {
@@ -2383,7 +2388,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   ghostButton: {
@@ -2398,7 +2403,7 @@ const styles = StyleSheet.create({
   },
   ghostButtonText: {
     fontSize: 15,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   disabledButton: {
@@ -2443,7 +2448,7 @@ const styles = StyleSheet.create({
   },
   promptStateBadgeText: {
     fontSize: 12,
-    fontWeight: "900"
+    fontFamily: fontFamilyFor("900")
   },
   promptStateBadgeTextActive: {
     color: "#2E7D47"
@@ -2453,24 +2458,25 @@ const styles = StyleSheet.create({
   },
   promptExpandText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#8B7865"
   },
   promptTopic: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: fontFamilyFor("800"),
     color: "#7A6244"
   },
   promptQuestion: {
     fontSize: 22,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   promptMeta: {
     fontSize: 13,
     lineHeight: 19,
-    color: "#8B7865"
+    color: "#8B7865",
+    fontFamily: fontFamilyFor("500")
   },
   promptEditorBody: {
     paddingHorizontal: 18,
@@ -2485,7 +2491,7 @@ const styles = StyleSheet.create({
   hintSectionTitle: {
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   hintCard: {
@@ -2499,7 +2505,7 @@ const styles = StyleSheet.create({
   },
   hintCardTitle: {
     fontSize: 15,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#8A6431"
   },
   newHintCard: {
@@ -2513,7 +2519,7 @@ const styles = StyleSheet.create({
   },
   newHintTitle: {
     fontSize: 17,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   emptyCard: {
@@ -2528,13 +2534,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   emptyBody: {
     fontSize: 15,
     lineHeight: 22,
-    color: "#6C5C4B"
+    color: "#6C5C4B",
+    fontFamily: fontFamilyFor("500")
   },
   emptyButton: {
     alignSelf: "flex-start",
@@ -2545,7 +2552,7 @@ const styles = StyleSheet.create({
   },
   emptyButtonText: {
     fontSize: 14,
-    fontWeight: "900",
+    fontFamily: fontFamilyFor("900"),
     color: "#232128"
   },
   emptyInnerCard: {
@@ -2559,6 +2566,7 @@ const styles = StyleSheet.create({
   emptyInnerText: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#7A6244"
+    color: "#7A6244",
+    fontFamily: fontFamilyFor("500")
   }
 });

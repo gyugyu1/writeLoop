@@ -1,0 +1,93 @@
+// 앱 글꼴(WriteLoop Sans)을 불러오는 동안 스플래시를 남기고 화면을 그리지 않는지, 불러온 뒤(또는 실패한 뒤) 화면을 여는지 본다.
+// expo-font의 useFonts는 상태를 바꿀 수 있는 가짜로 둔다.
+import { render, screen } from "@testing-library/react-native";
+import RootLayout from "@/app/_layout";
+import { fontFiles } from "@/theme/fonts";
+
+const mockFontState: { loaded: boolean; error: Error | null } = { loaded: false, error: null };
+const mockUseFonts = jest.fn((_map: unknown) => [mockFontState.loaded, mockFontState.error] as const);
+
+jest.mock("expo-font", () => ({ useFonts: (map: unknown) => mockUseFonts(map) }));
+jest.mock("expo-splash-screen", () => ({
+  hideAsync: jest.fn(() => Promise.resolve()),
+  preventAutoHideAsync: jest.fn(() => Promise.resolve())
+}));
+jest.mock("expo-router", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  const RN = jest.requireActual<typeof import("react-native")>("react-native");
+  return {
+    router: { push: jest.fn() },
+    Stack: () => React.createElement(RN.Text, null, "화면 묶음")
+  };
+});
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponse: jest.fn()
+}));
+jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
+jest.mock("@/lib/sentry", () => ({ initSentry: jest.fn(), wrapWithSentry: (component: unknown) => component }));
+jest.mock("@/lib/session", () => ({
+  SessionProvider: ({ children }: { children: React.ReactNode }) => children
+}));
+jest.mock("@/components/app-update-notice", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/components/lobby3d/lobby3d-preload", () => ({ preloadLobbyModels: jest.fn() }));
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+
+const SplashScreen = jest.requireMock<{ hideAsync: jest.Mock; preventAutoHideAsync: jest.Mock }>("expo-splash-screen");
+const Notifications = jest.requireMock<{ addNotificationResponseReceivedListener: jest.Mock }>("expo-notifications");
+const { preloadLobbyModels } = jest.requireMock<{ preloadLobbyModels: jest.Mock }>("@/components/lobby3d/lobby3d-preload");
+
+// 모듈을 읽을 때 한 번 부르므로, 테스트마다 지우기 전에 적어 둔다
+const preventCallsAtImport = SplashScreen.preventAutoHideAsync.mock.calls.length;
+
+beforeEach(() => {
+  mockFontState.loaded = false;
+  mockFontState.error = null;
+  SplashScreen.hideAsync.mockClear();
+  Notifications.addNotificationResponseReceivedListener.mockClear();
+  preloadLobbyModels.mockClear();
+  mockUseFonts.mockClear();
+});
+
+test("앱을 읽을 때 스플래시가 저절로 닫히지 않게 한다", () => {
+  expect(preventCallsAtImport).toBe(1);
+});
+
+test("굵기 셋(Medium·Bold·ExtraBold)의 글꼴 파일을 모두 등록한다", async () => {
+  await render(<RootLayout />);
+  expect(mockUseFonts).toHaveBeenCalledWith(fontFiles);
+  expect(Object.keys(fontFiles).sort()).toEqual(
+    ["WriteLoopSans-Bold", "WriteLoopSans-ExtraBold", "WriteLoopSans-Medium"].sort()
+  );
+});
+
+test("글꼴을 불러오는 동안에는 화면을 그리지 않고 스플래시를 닫지 않는다", async () => {
+  await render(<RootLayout />);
+  expect(screen.queryByText("화면 묶음")).toBeNull();
+  expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+  expect(Notifications.addNotificationResponseReceivedListener).not.toHaveBeenCalled();
+  // 3D 모델 미리 읽기는 글꼴을 기다리지 않는다
+  expect(preloadLobbyModels).toHaveBeenCalledTimes(1);
+});
+
+test("글꼴을 불러오면 화면을 그리고 스플래시를 닫는다", async () => {
+  const view = await render(<RootLayout />);
+  expect(screen.queryByText("화면 묶음")).toBeNull();
+
+  mockFontState.loaded = true;
+  await view.rerender(<RootLayout />);
+
+  expect(screen.getByText("화면 묶음")).toBeTruthy();
+  expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
+  expect(Notifications.addNotificationResponseReceivedListener).toHaveBeenCalledTimes(1);
+});
+
+test("글꼴을 읽지 못해도 기기 글꼴로 화면을 열고 스플래시를 닫는다", async () => {
+  mockFontState.error = new Error("font load failed");
+  await render(<RootLayout />);
+
+  expect(screen.getByText("화면 묶음")).toBeTruthy();
+  expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
+});

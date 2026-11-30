@@ -386,6 +386,7 @@ export function useHomeData({
     isInitialHomeLoadComplete,
     isRefreshing,
     isResolvingIncompleteLoop,
+    loadFeaturedRecommendation,
     nowInEnglishSummary,
     setIsFeaturedRecommendationTranslationVisible,
     statusError,

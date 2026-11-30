@@ -394,6 +394,9 @@ function canvas() {
   return mockCanvas.props!;
 }
 
+// (로비 메뉴 개편) 아래 팻말 이름. '지금 생각나는대로' 판은 팻말 이름도 '지금 생각나는대로'다(2026-11-30 판 제목에 맞춤)
+const MENU_LABELS: Record<SheetKind, string> = { question: "질문에 답하기", diary: "영어일기", thought: "지금 생각나는대로" };
+
 function sheetIfOpen(kind: SheetKind): TestInstance | null {
   const sheets = findHost(screen.root!, "Modal").filter(
     (modal) =>
@@ -415,7 +418,7 @@ function sheet(kind: SheetKind) {
 }
 
 async function pressMenu(kind: SheetKind) {
-  await fireEvent.press(screen.getByRole("button", { name: SHEET_TITLES[kind] }));
+  await fireEvent.press(screen.getByRole("button", { name: MENU_LABELS[kind] }));
   await flushAsync();
 }
 
@@ -541,8 +544,9 @@ describe("[spec] 화면 구성(S1~S4)", () => {
     expect(indicators).toHaveLength(1);
     expect(indicators[0].props.color).toBe("#E38B12");
     expect(canvases()).toHaveLength(0);
-    for (const label of ["질문에 답하기", "영어일기", "지금 생각나는대로", "홈", "기록", "내정보"]) {
-      expect(screen.queryByText(label)).toBeNull();
+    // 둥근 버튼은 이름 글자가 없어(2026-11-30) 버튼 이름으로도 없는지 본다
+    for (const label of ["질문에 답하기", "영어일기", "지금 생각나는대로", "내정보", "꾸미기", "옵션"]) {
+      expect({ label, text: screen.queryByText(label), button: screen.queryByRole("button", { name: label }) }).toEqual({ label, text: null, button: null });
     }
     expect(getMobileHomeSnapshot).not.toHaveBeenCalled();
   });
@@ -558,7 +562,7 @@ describe("[spec] 화면 구성(S1~S4)", () => {
     expect(getMobileHomeSnapshot).not.toHaveBeenCalled();
   });
 
-  it("S3: 로그인한 사용자의 홈은 3D 로비다(이름표 4개, 말풍선, 메뉴 3개, 카메라 거리 버튼, 내비게이션 바)", async () => {
+  it("S3: 로그인한 사용자의 홈은 3D 로비다(이름표 4개, 말풍선, 아래 팻말 3개, 오른쪽 내정보·꾸미기·옵션, 아래 탭바 없음)", async () => {
     await renderHome();
 
     expect(canvases()).toHaveLength(1);
@@ -569,77 +573,90 @@ describe("[spec] 화면 구성(S1~S4)", () => {
     for (const menu of ["질문에 답하기", "영어일기", "지금 생각나는대로"]) {
       expect(screen.getByRole("button", { name: menu })).toBeOnTheScreen();
     }
-    expect(screen.getByRole("button", { name: "카메라 거리 설정" })).toBeOnTheScreen();
-    for (const tab of ["홈", "기록", "내정보"]) {
-      expect(screen.getByText(tab)).toBeOnTheScreen();
+    for (const round of ["내정보", "꾸미기", "옵션"]) {
+      expect(screen.getByRole("button", { name: round })).toBeOnTheScreen();
     }
+    // (로비 메뉴 개편) 아래 탭바(홈·기록·내정보)와 위 줄 카메라 거리 버튼은 없앴다. 카메라 거리는 옵션 메뉴에 있다
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("button", { name: "카메라 거리 설정" })).toBeNull();
+    expect(screen.queryByText("홈")).toBeNull();
   });
 
-  it("S4: 내비게이션 바는 홈 탭이 켜져 있어 홈은 아무 데도 가지 않고, 기록·내정보는 그 화면으로 바꾼다", async () => {
+  it("S4: (로비 메뉴 개편) '내정보' 메뉴의 작문 기록·내 계정·의견 보내기·이용 안내가 각자 갈 곳으로 간다", async () => {
     await renderHome();
 
-    await fireEvent.press(screen.getByText("홈"));
-    expect(router.replace).not.toHaveBeenCalled();
-    expect(router.push).not.toHaveBeenCalled();
+    const choose = async (label: string) => {
+      await fireEvent.press(screen.getByRole("button", { name: "내정보" }));
+      await fireEvent.press(screen.getByRole("button", { name: label }));
+    };
+    await choose("작문 기록");
+    await choose("내 계정");
+    await choose("의견 보내기");
+    await choose("이용 안내");
 
-    await fireEvent.press(screen.getByText("기록"));
-    expect(router.replace).toHaveBeenLastCalledWith("/records");
-    await fireEvent.press(screen.getByText("내정보"));
-    expect(router.replace).toHaveBeenLastCalledWith("/me");
-    expect(router.replace).toHaveBeenCalledTimes(2);
+    expect(jest.mocked(router.push).mock.calls.map(([href]) => href)).toEqual([
+      "/records",
+      "/me",
+      { pathname: "/support-feedback", params: { source: "lobby" } },
+      { pathname: "/me", params: { section: "help" } }
+    ]);
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });
 
 // ---------- 연속 칩 ----------
 
 describe("[spec] 연속 칩(S5, S6)", () => {
+  // (로비 메뉴 개편) 칩은 숫자 도장과 'N일 연속 이어가는 중'(0일이면 '첫 도장을 찍어 볼까요?')이다. 칩 이름(접근성)으로 본다.
+  // 오늘 아직 안 썼고 연속이 있으면 '오늘 쓰면 N+1일!' 말풍선이 함께 보인다
   const cases: [string, Partial<TodayWritingStatus>, string][] = [
-    ["a", { streakDays: 2, completed: true }, "연속 2일"],
-    ["b", { streakDays: 0, completed: true }, "연속 1일"],
-    ["c", { streakDays: 0, completed: false }, "작문 대기 중"],
-    ["d", { streakDays: 3, completed: false }, "연속 3일"]
+    ["a", { streakDays: 2, completed: true }, "작문 2일 연속 이어가는 중"],
+    ["b", { streakDays: 0, completed: true }, "작문 1일 연속 이어가는 중"],
+    ["c", { streakDays: 0, completed: false }, "작문 첫 도장을 찍어 볼까요?"],
+    ["d", { streakDays: 3, completed: false }, "작문 3일 연속 이어가는 중, 오늘 쓰면 4일!"]
   ];
   it.each(cases)("S5 %s: 오늘 상태 %j → 칩 '%s'", async (_name, status, label) => {
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue(homeSnapshot({ todayStatus: todayStatus(status) }));
     await renderHome();
 
-    expect(screen.getByText(label)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: label })).toBeOnTheScreen();
   });
 
-  it("S5 e: 스냅샷이 빈 값이면 '작문 대기 중'", async () => {
+  it("S5 e: 스냅샷이 빈 값이면 0일 칩('첫 도장을 찍어 볼까요?')", async () => {
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue({});
     await renderHome();
 
-    expect(screen.getByText("작문 대기 중")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "작문 첫 도장을 찍어 볼까요?" })).toBeOnTheScreen();
   });
 
-  it("S5 f: 스냅샷을 기다리는 동안 '작문 대기 중', 받은 뒤 '연속 2일'", async () => {
+  it("S5 f: 스냅샷을 기다리는 동안 0일 칩, 받은 뒤 '2일 연속'", async () => {
     const pending = deferred<MobileHomeSnapshot>();
     jest.mocked(getMobileHomeSnapshot).mockReturnValue(pending.promise);
     await renderHome();
-    expect(screen.getByText("작문 대기 중")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "작문 첫 도장을 찍어 볼까요?" })).toBeOnTheScreen();
 
     await act(async () => {
       pending.resolve(homeSnapshot());
     });
     await flushAsync();
 
-    expect(screen.getByText("연속 2일")).toBeOnTheScreen();
-    expect(screen.queryByText("작문 대기 중")).toBeNull();
+    expect(screen.getByRole("button", { name: "작문 2일 연속 이어가는 중" })).toBeOnTheScreen();
+    expect(screen.queryByText("첫 도장을 찍어 볼까요?")).toBeNull();
   });
 
-  it("S5 g: 스냅샷이 실패해 하나씩 부른 오늘 상태가 연속 5일이면 '연속 5일'", async () => {
+  it("S5 g: 스냅샷이 실패해 하나씩 부른 오늘 상태가 연속 5일이면 '5일 연속'", async () => {
     jest.mocked(getMobileHomeSnapshot).mockRejectedValue(new Error("스냅샷 실패"));
     jest.mocked(getTodayWritingStatus).mockResolvedValue(todayStatus({ streakDays: 5 }));
     await renderHome();
 
-    expect(screen.getByText("연속 5일")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "작문 5일 연속 이어가는 중" })).toBeOnTheScreen();
   });
 
   it("S6: 칩을 누르면 기록 화면으로 간다", async () => {
     await renderHome();
 
-    await fireEvent.press(screen.getByText("연속 2일"));
+    await fireEvent.press(screen.getByRole("button", { name: "작문 2일 연속 이어가는 중" }));
 
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith("/records");
@@ -687,7 +704,8 @@ describe("[spec] 시험판(S7, S8)", () => {
     await render(<DevLobby3dRoute />);
     await flushAsync();
 
-    expect(screen.getByText("연속 1일")).toBeOnTheScreen();
+    // (로비 메뉴 개편) 칩은 숫자 도장과 '일 연속 이어가는 중'이다. 개발 화면은 고정 1일
+    expect(screen.getByRole("button", { name: "작문 1일 연속 이어가는 중" })).toBeOnTheScreen();
     expect(screen.getByText("시험판 펴기")).toBeOnTheScreen();
     expect(screen.getByText(/^FPS/)).toBeOnTheScreen();
     expect(screen.getByText(/^동작:/)).toBeOnTheScreen();
@@ -725,7 +743,8 @@ describe("[spec] 카메라 거리(S9)", () => {
     const first = await renderHome();
     const defaultWidth = canvas().viewWidth;
 
-    await fireEvent.press(screen.getByRole("button", { name: "카메라 거리 설정" }));
+    // (로비 메뉴 개편) 카메라 거리는 옵션 메뉴에 있다
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
     await nudge("increment", 5);
     const changedWidth = canvas().viewWidth;
     expect(changedWidth).not.toBe(defaultWidth);
@@ -736,7 +755,8 @@ describe("[spec] 카메라 거리(S9)", () => {
 
     const second = await renderHome();
     expect(canvas().viewWidth).toBe(changedWidth);
-    await fireEvent.press(screen.getByRole("button", { name: "카메라 거리 설정" }));
+    // (로비 메뉴 개편) 카메라 거리는 옵션 메뉴에 있다
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
     await fireEvent.press(screen.getByRole("button", { name: "기본값" }));
     expect(canvas().viewWidth).toBe(defaultWidth);
     await act(async () => {
@@ -753,7 +773,7 @@ describe("[spec] 카메라 거리(S9)", () => {
 
 describe("[spec] 메뉴와 장소(S10~S14)", () => {
   const MENU_CASES: [string, SheetKind, string][] = [
-    ["S10", "question", "오늘의 추천 질문"],
+    ["S10", "question", "이 질문으로 시작"],
     ["S11", "diary", "전체 보기"],
     ["S12", "thought", "지금 쓰기"]
   ];
@@ -822,7 +842,8 @@ describe("[spec] 메뉴와 장소(S10~S14)", () => {
 // ---------- 판의 내용 ----------
 
 describe("[spec] 판의 내용(S15~S18, S30)", () => {
-  it("S15: 질문 판에 학습 일지 카드·오늘의 추천 질문·난이도 고르기가 있다", async () => {
+  // 2026-11-29 모바일 UI 개편(사용자 결정): 질문 판은 난이도 탭, 오늘의 질문 도장 카드, 시작·다른 질문 버튼으로 바뀌었다.
+  it("S15: 질문 판에 학습 일지 카드·오늘의 질문 카드·난이도 탭이 있다", async () => {
     await renderHome();
 
     const question = await openSheet("question");
@@ -832,22 +853,21 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
       "일기 3일 연속",
       "총 1,234문항 작성 · 총 12개의 일기 작성",
       "총 4개의 영어조각",
-      "오늘의 추천 질문",
+      "오늘의 질문 · Travel",
       featuredPrompt.questionEn,
       "요즘 여행 이야기를 자주 썼어요.",
-      "Travel",
       "해석 보기",
-      "난이도별 질문",
-      "내 수준에 맞게 골라 보세요.",
-      "짧은 한두 문장으로 가볍게 시작해 보세요.",
-      "쉬운 문장으로 부담 없이 이어가 보세요.",
-      "이유와 예시를 붙여 답을 넓혀 보세요.",
-      "비교와 전환 표현으로 더 탄탄하게 써 보세요."
+      "완료하면 룹을 받아요",
+      "이 질문으로 시작",
+      "다른 질문 보기"
     ]) {
       expect(within(question).getByText(text)).toBeOnTheScreen();
     }
-    // "보통"은 추천 질문 배지와 난이도 카드에 하나씩
-    expect(within(question).getAllByText("보통")).toHaveLength(2);
+    // 난이도 탭 넷 가운데 추천 질문의 난이도(보통)가 골라져 있다
+    for (const title of ["입문", "쉬움", "보통", "도전"]) {
+      expect(within(question).getByRole("tab", { name: `${title} 난이도` })).toBeOnTheScreen();
+    }
+    expect(within(question).getByRole("tab", { name: "보통 난이도", selected: true })).toBeOnTheScreen();
     const images = findHost(question, "Image");
     expect(images).toHaveLength(1);
     expect(images[0].props.source).toEqual(require("@/assets/images/streak-mascot/streak-default.png"));
@@ -875,8 +895,9 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
     const diary = await openSheet("diary");
     expect(within(diary).getByText("전체 보기")).toBeOnTheScreen();
     expect(within(diary).getByText("2026년 11월")).toBeOnTheScreen();
-    expect(within(diary).getByText(">")).toBeDisabled();
-    expect(within(diary).getByText("<")).toBeOnTheScreen();
+    // 2026-11-29 모바일 UI 개편: 달을 넘기는 버튼은 '<'·'>' 글자 대신 아이콘 버튼(이름 '이전 달'·'다음 달')이다
+    expect(within(diary).getByRole("button", { name: "다음 달" })).toBeDisabled();
+    expect(within(diary).getByRole("button", { name: "이전 달" })).toBeOnTheScreen();
     const cells = within(diary).getAllByRole("button", { name: /영어일기 보기$/ });
     expect(cells).toHaveLength(35);
     expect(cells[0]).toHaveAccessibleName("2026-11-01 영어일기 보기");
@@ -887,12 +908,13 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
   it("S18: 생각 판에 지금 영어로 칸이 있고, 알림·지금 쓰기·기록 보기가 지금 홈과 같은 곳으로 간다", async () => {
     await renderHome();
 
+    // 2026-11-29 모바일 UI 개편: 판 안 제목('지금 영어로')을 빼고 라룹이 말풍선이 묻는다. 알림은 '켜짐/꺼짐', '루프'라는 말은 뺐다
     const thought = await openSheet("thought");
-    expect(within(thought).getByText("지금 영어로")).toBeOnTheScreen();
-    expect(within(thought).getByText("지금 뭐하고 있나요?, 무슨 생각하고 있나요?")).toBeOnTheScreen();
-    expect(within(thought).getByText("오늘 남긴 조각").parent!.children[0]).toHaveTextContent("1");
-    const reminder = within(thought).getByRole("button", { name: "루프 알림 설정 열기" });
-    expect(within(reminder).getByText("ON")).toBeOnTheScreen();
+    expect(within(within(thought).getByTestId("lobby-now-bubble")).getByText("지금 뭐 하고 있나요?")).toBeOnTheScreen();
+    expect(within(thought).getByText("오늘 남긴 조각")).toBeOnTheScreen();
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("1개");
+    const reminder = within(thought).getByRole("button", { name: "알림 설정 열기" });
+    expect(within(reminder).getByText("켜짐")).toBeOnTheScreen();
 
     await fireEvent.press(reminder);
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/now", params: { reminder: "open" } });
@@ -943,7 +965,7 @@ describe("[spec] 판 여닫기(S19~S21)", () => {
     await flushAsync();
     expect(openSheets()).toEqual([]);
 
-    for (const menu of Object.values(SHEET_TITLES)) {
+    for (const menu of Object.values(MENU_LABELS)) {
       expect(screen.getByRole("button", { name: menu })).toBeOnTheScreen();
     }
     expect(router.push).not.toHaveBeenCalled();

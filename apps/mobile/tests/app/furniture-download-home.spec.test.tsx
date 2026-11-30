@@ -511,6 +511,8 @@ async function pressNode(node: UiNode) {
 }
 
 async function openShop() {
+  // 홈쇼핑은 오른쪽 둥근 버튼 '꾸미기'의 메뉴에 있다(로비 메뉴 개편)
+  await pressNode(screen.getByRole("button", { name: "꾸미기" }));
   const buttons = screen.queryAllByRole("button", { name: "홈쇼핑" });
   expect(buttons.length).toBeGreaterThan(0);
   await pressNode(buttons[0]);
@@ -545,7 +547,9 @@ async function pressTab(name: string) {
 }
 
 async function enterEdit() {
-  await pressNode(screen.getByText("꾸미기"));
+  await pressNode(screen.getByRole("button", { name: "꾸미기" }));
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await pressNode(screen.getByText("방 꾸미기"));
 }
 
 /** 꾸미기 보관함 줄의 가구 칸 이름(돌리기·치우기·더하기 버튼은 뺀다). */

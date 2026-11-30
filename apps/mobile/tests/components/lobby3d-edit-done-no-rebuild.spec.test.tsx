@@ -879,6 +879,8 @@ async function openReadyLobby(loaded: LobbyLayout = DEF) {
 
 async function enterEdit() {
   await press("꾸미기");
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await press("방 꾸미기");
   await frameAfter(FAST_MS, 3);
   expect(edit()).toBeTruthy();
 }

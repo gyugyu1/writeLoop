@@ -11,8 +11,11 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthBackPill, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
+import { colors, radius, space, type } from "@/theme/loop-card";
 import { ApiError, resetPassword, sendPasswordResetCode, verifyPasswordResetCode } from "@/lib/api";
+import { fontFamilyFor } from "@/theme/fonts";
 
 // 서버의 재설정 코드 유효 시간(AuthService.VERIFICATION_CODE_TTL)과 같다.
 const CODE_LIMIT_MS = 3 * 60 * 1000;
@@ -257,18 +260,13 @@ export default function ForgotPasswordScreen() {
       <KeyboardFrame style={styles.keyboardFrame}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Pressable
-              style={styles.backButton}
-              onPress={() => router.replace(emailLoginHref)}
-              accessibilityRole="button"
-              accessibilityLabel="뒤로"
-            >
-              <Text style={styles.backText}>뒤로</Text>
-            </Pressable>
+            <AuthBackPill onPress={() => router.replace(emailLoginHref)} />
           </View>
 
           <View style={styles.hero}>
-            <Text style={styles.title}>비밀번호 찾기</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              비밀번호 찾기
+            </Text>
             <Text style={styles.description}>가입한 이메일로 인증코드를 보내드려요.</Text>
             <Text style={styles.subDescription}>
               소셜 로그인(구글·애플 등)으로 가입한 계정은 비밀번호가 없어요. 그 버튼으로 로그인해 주세요.
@@ -286,7 +284,7 @@ export default function ForgotPasswordScreen() {
                 textContentType="emailAddress"
                 autoComplete="email"
                 placeholder="가입한 이메일을 입력해 주세요"
-                placeholderTextColor="#AE9A87"
+                placeholderTextColor={colors.inkMute}
                 value={email}
                 onChangeText={handleEmailChange}
                 editable={!isResetting}
@@ -300,7 +298,7 @@ export default function ForgotPasswordScreen() {
               accessibilityRole="button"
             >
               {isSendingCode ? (
-                <ActivityIndicator color="#8D6B43" />
+                <ActivityIndicator color={colors.ink} />
               ) : (
                 <Text style={styles.secondaryButtonText}>{isCodeSent ? "인증코드 다시 받기" : "인증코드 받기"}</Text>
               )}
@@ -318,12 +316,17 @@ export default function ForgotPasswordScreen() {
                   textContentType="oneTimeCode"
                   maxLength={CODE_LENGTH}
                   placeholder="메일로 받은 6자리 코드"
-                  placeholderTextColor="#AE9A87"
+                  placeholderTextColor={colors.inkMute}
                   value={code}
                   onChangeText={handleCodeChange}
                   editable={!isCodeExpired && !isResetting}
                 />
-                <Text style={[styles.hintText, isCodeExpired && styles.hintTextWarning]}>{codeHint}</Text>
+                <Text
+                  style={[styles.hintText, isCodeExpired && styles.hintTextWarning]}
+                  accessibilityLiveRegion={isCodeExpired ? "polite" : "none"}
+                >
+                  {codeHint}
+                </Text>
               </View>
             ) : null}
 
@@ -338,7 +341,7 @@ export default function ForgotPasswordScreen() {
                     textContentType="newPassword"
                     autoComplete="new-password"
                     placeholder="8자 이상 입력해 주세요"
-                    placeholderTextColor="#AE9A87"
+                    placeholderTextColor={colors.inkMute}
                     value={newPassword}
                     onChangeText={setNewPassword}
                   />
@@ -352,7 +355,7 @@ export default function ForgotPasswordScreen() {
                     textContentType="newPassword"
                     autoComplete="new-password"
                     placeholder="한 번 더 입력해 주세요"
-                    placeholderTextColor="#AE9A87"
+                    placeholderTextColor={colors.inkMute}
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
                   />
@@ -371,7 +374,7 @@ export default function ForgotPasswordScreen() {
                 accessibilityRole="button"
               >
                 {isResetting ? (
-                  <ActivityIndicator color="#2E2416" />
+                  <ActivityIndicator color={colors.onAccent} />
                 ) : (
                   <Text style={styles.primaryButtonText}>비밀번호 바꾸기</Text>
                 )}
@@ -384,155 +387,47 @@ export default function ForgotPasswordScreen() {
   );
 }
 
+// 모양은 공통 값(src/theme/loop-card.ts)과 인증 화면 공통 모양(auth-parts)을 쓴다.
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F7F1E8"
-  },
-  keyboardFrame: {
-    flex: 1
-  },
+  safeArea: authStyles.safeArea,
+  keyboardFrame: { flex: 1 },
   content: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 40,
-    gap: 20
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.xxl + 8,
+    gap: space.lg
   },
-  header: {
-    width: "100%",
-    minHeight: 36,
-    justifyContent: "center",
-    alignItems: "flex-start"
-  },
-  backButton: {
-    minHeight: 28,
-    paddingHorizontal: 2,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  backText: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: "800",
-    color: "#8D6B43"
-  },
-  hero: {
-    alignItems: "flex-start",
-    gap: 8
-  },
-  title: {
-    fontSize: 36,
-    lineHeight: 42,
-    fontWeight: "900",
-    color: "#2A2520"
-  },
-  description: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: "#7A6853"
-  },
-  subDescription: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: "#9A8670"
-  },
-  panel: {
-    backgroundColor: "#FFFEFC",
-    borderRadius: 36,
-    paddingHorizontal: 20,
-    paddingVertical: 22,
-    borderWidth: 1,
-    borderColor: "#E9DACC",
-    gap: 16,
-    shadowColor: "#D89A51",
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 3
-  },
-  fieldGroup: {
-    gap: 8
-  },
-  fieldHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between"
-  },
-  fieldLabel: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#3D3226"
-  },
+  header: { width: "100%", alignItems: "flex-start" },
+  hero: { gap: space.sm },
+  title: authStyles.pageTitle,
+  description: authStyles.pageDescription,
+  subDescription: authStyles.helperText,
+  panel: authStyles.panel,
+  fieldGroup: authStyles.fieldGroup,
+  fieldHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  fieldLabel: authStyles.fieldLabel,
   timerPill: {
-    overflow: "hidden",
-    borderRadius: 999,
-    backgroundColor: "#FFF1D6",
-    paddingHorizontal: 10,
-    paddingVertical: 3,
+    ...type.label,
     fontSize: 13,
-    fontWeight: "800",
-    color: "#B5650A"
+    color: colors.ink,
+    fontFamily: fontFamilyFor("700"),
+    fontVariant: ["tabular-nums"],
+    borderRadius: radius.pill,
+    backgroundColor: colors.sunken,
+    paddingHorizontal: space.md,
+    paddingVertical: 2,
+    overflow: "hidden"
   },
-  input: {
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderWidth: 1,
-    borderColor: "#E6D7C5",
-    fontSize: 16,
-    color: "#2A2520"
-  },
-  inputDisabled: {
-    backgroundColor: "#F3ECE3",
-    color: "#9A8670"
-  },
-  hintText: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: "#8A7761"
-  },
-  hintTextWarning: {
-    color: "#B34A2B"
-  },
-  noticeText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#4F6B3A"
-  },
-  errorText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#B34A2B"
-  },
-  secondaryButton: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#E3C9A6",
-    backgroundColor: "#FFF7EF",
-    paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  secondaryButtonText: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#8D6B43"
-  },
-  primaryButton: {
-    borderRadius: 22,
-    backgroundColor: "#E38B12",
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#2E2416"
-  },
-  disabledButton: {
-    opacity: 0.7
-  }
+  input: authStyles.input,
+  inputDisabled: authStyles.inputLocked,
+  hintText: { ...type.caption, color: colors.inkMute },
+  hintTextWarning: { color: colors.removed, fontFamily: fontFamilyFor("700") },
+  noticeText: authStyles.noticeText,
+  errorText: authStyles.errorText,
+  secondaryButton: authStyles.secondaryButton,
+  secondaryButtonText: authStyles.secondaryButtonText,
+  primaryButton: authStyles.primaryButton,
+  primaryButtonText: authStyles.primaryButtonText,
+  disabledButton: authStyles.disabledButton
 });

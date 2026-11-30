@@ -1,7 +1,7 @@
 // [spec] qa 테스트(작업 039-04 피드백 화면 조각, 리팩터링의 "지금 동작" 기록).
-// 피드백 화면(src/app/practice/feedback.tsx) 전체를 렌더하고 사용자처럼 눌러, 지금 보이는 문구·구조·접근성 속성과
-// 부르는 API·기기 저장 동작을 좋고 나쁨과 관계없이 그대로 적는다. 화면을 여러 파일로 옮긴 뒤에도, 다시 쓰기 상태를
-// 훅으로 옮긴 다음 단계에서도 이 테스트가 그대로 통과해야 한다.
+// 피드백 경로(src/app/practice/feedback.tsx)를 렌더하고 사용자처럼 눌러, 보이는 문구·구조·접근성 속성과
+// 부르는 API·기기 저장 동작을 적는다. 2026-11-29 개편으로 작성·피드백 화면이 도장 카드 화면 하나로 합쳐져,
+// 이 경로는 저장된 피드백으로 도장 카드 화면의 다시 쓰기 단계를 연다. 바뀐 요구사항에 맞춰 고친 테스트에는 그 까닭을 적었다.
 // 가짜로 두는 것: API(@/lib/api), 기기 저장소(expo-secure-store와 이 기기 임시저장 @/lib/writing-drafts, 저장된 피드백
 // 상태 불러오기, 게스트 아이디), 로그인 상태(@/lib/session), 라우터·내비게이션, 네이티브 모듈(expo-symbols, expo-crypto).
 // 메모리의 피드백 상태(getPracticeFeedbackState·savePracticeFeedbackState)는 실제 모듈을 쓴다.
@@ -16,8 +16,13 @@ import {
   ApiError,
   completeFeedbackSession,
   deleteSavedExpression,
+  deleteWritingDraft,
+  getDailyPrompts,
+  getLoopPoints,
   getSavedExpressions,
+  getWritingDraft,
   saveExpression,
+  saveWritingDraft,
   submitFeedback
 } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
@@ -46,7 +51,7 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
-jest.mock("@react-navigation/native", () => ({ useNavigation: jest.fn() }));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: jest.fn(() => true), useNavigation: jest.fn() }));
 jest.mock("expo-crypto", () => ({ randomUUID: jest.fn() }));
 // 저장 아이콘(SymbolView)은 네이티브 모듈이라, 받은 속성을 그대로 가진 호스트 요소로 대신한다.
 jest.mock("expo-symbols", () => {
@@ -79,7 +84,15 @@ jest.mock("@/lib/api", () => {
     deleteSavedExpression: jest.fn(),
     getSavedExpressions: jest.fn(),
     saveExpression: jest.fn(),
-    submitFeedback: jest.fn()
+    submitFeedback: jest.fn(),
+    deleteWritingDraft: jest.fn(() => Promise.resolve()),
+    getDailyPrompts: jest.fn(() => Promise.resolve({ recommendedDate: "", difficulty: "A", prompts: [] })),
+    getLoopPoints: jest.fn(() => Promise.resolve(null)),
+    getPromptHints: jest.fn(() => Promise.resolve([])),
+    getPrompts: jest.fn(() => Promise.resolve([])),
+    getWritingDraft: jest.fn(() => Promise.resolve(null)),
+    requestCoachHelp: jest.fn(),
+    saveWritingDraft: jest.fn(() => Promise.resolve({ updatedAt: "" }))
   };
 });
 jest.mock("@/lib/guest-id", () => ({ getOrCreateGuestId: jest.fn() }));
@@ -110,20 +123,29 @@ const prompt: Prompt = {
 const signedInUser: AuthUser = { id: 7, email: "learner@example.com", displayName: "학습자", admin: false };
 const GUEST_ID = "guest-device-0123456789abcdef";
 
-const COACH_HELP = "전체를 완벽하게 바꾸려 하지 말고, 위 코치 포인트 하나만 반영하면 돼요.";
-const READY_HELP = "이미 충분히 좋아요. 원하면 표현 하나만 가볍게 다듬어 보세요.";
-const ENRICHMENT_HELP = "지금 답변은 그대로 두고, 위 제안처럼 내용 한 가지만 더해 보세요.";
+// 도장 카드 화면의 문구(2026-11-29 개편). 다시 쓰기 칸의 안내 문구와 '다시 다듬어 보기'·'이 내용 넣어서 다시 써 보기' 버튼은
+// 없어지고, 선택 과제는 '더 다듬어 보기(선택)' 하나로 접는다. 완료 버튼은 내부 용어 없이 '완료하기'다.
+const SCREEN_TITLE = "질문 답하기";
+const FIELD_LABEL = "고쳐 쓸 답";
 const DEFAULT_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
-const SUBMIT_LABEL = "다시 피드백 받아보기";
-const SUBMITTING_LABEL = "피드백 받는 중...";
-const REWRITE_OPEN_LABEL = "다시 다듬어 보기";
-const ENRICHMENT_REWRITE_LABEL = "이 내용 넣어서 다시 써 보기";
+const SUBMIT_LABEL = "다시 제출";
+const FINISH_LABEL = "완료하기";
+const REFINE_LABEL = "더 다듬어 보기(선택)";
 const READY_WITH_PHRASES_HEADLINE = "좋아요! 원하면 표현 하나만 더해 보세요.";
 const READY_WITHOUT_PHRASES_HEADLINE = "좋아요! 지금 단계에서 마무리해도 충분해요.";
-const RESTORED_NOTICE = "이전에 쓰던 다시쓰기를 불러왔어요.";
+const LOCAL_SAVED_BADGE = "이 기기에 저장됨";
 const COMPLETED_NOTICE = "이 질문은 완료했어요. 다음 답변에서 이 내용을 넣어 써 보세요.";
 const REWRITE_OVERLAY_NAME =
   "다시 쓴 답변을 읽고 있어요. 이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요.";
+// 모양(도장 카드 공통 값): 지운 부분과 고친 부분, 이번 미션 교정·덤 교정의 이름 색, 저장한 칩 테두리, 막힌 주 버튼
+const REMOVED_LOOK = { color: "#B3261E", backgroundColor: "#FFE2C2", textDecorationLine: "line-through" } as const;
+const ADDED_LOOK = { color: "#2E6B30", backgroundColor: "#E3F0DD", fontFamily: "WriteLoopSans-Bold" } as const;
+const FOCUS_BADGE_COLOR = "#A84F00";
+const OTHER_BADGE_COLOR = "#6B4C36";
+const SAVED_CHIP_LOOK = { borderColor: "#2E6B30" };
+const PRIMARY_DISABLED_LOOK = { backgroundColor: "#CDBBA3", borderColor: "#8A6A4F" };
+const CHEVRON_DOWN = { ios: "chevron.down", android: "expand_more", web: "expand_more" };
+const CHEVRON_UP = { ios: "chevron.up", android: "expand_less", web: "expand_less" };
 const COACH_USAGE_TIP = "문장틀에 넣어볼 수 있는 표현이에요.";
 
 function makeFeedback(overrides: Partial<Feedback> = {}): Feedback {
@@ -201,6 +223,15 @@ const sixCorrections: FeedbackLanguageCorrection[] = [
   { kind: "GRAMMAR_LOCAL", label: "세부 문법 3", before: "very", after: null, reason: "없어도 뜻이 같아요." },
   { kind: "GRAMMAR_LOCAL", label: "세부 문법 4", before: "", after: "", reason: "다섯째 교정의 이유예요." }
 ];
+
+// 이번 미션(막는 문법) 교정만 여섯 줄: 4줄까지 보이고 더 보기로 펼치는 것을 본다.
+const sixBlockingCorrections: FeedbackLanguageCorrection[] = [1, 2, 3, 4, 5, 6].map((index) => ({
+  kind: "GRAMMAR_BLOCKING",
+  label: `막는 문법 ${index}`,
+  before: `before ${index}`,
+  after: `after ${index}`,
+  reason: `막는 문법 ${index}의 이유예요.`
+}));
 
 const languageFixCoachMove: FeedbackCoachMove = {
   focus: "시제를 맞춰 보세요",
@@ -312,7 +343,12 @@ function findHost(root: TestInstance, type: string) {
 }
 
 function rewriteInput() {
-  return screen.getByPlaceholderText(DEFAULT_PLACEHOLDER);
+  return screen.getByTestId("answer-input");
+}
+
+// 마무리 단계의 '더 다듬어 보기(선택)'를 펼친다.
+async function openRefine() {
+  await fireEvent.press(screen.getByRole("button", { name: REFINE_LABEL }));
 }
 
 // ---------- 작업 052(문장 교정 미션 정답 가리기)에서 더한 값과 도우미 ----------
@@ -332,6 +368,10 @@ function correctionRowOf(label: string, reason: string): TestInstance {
     node = node.parent;
   }
   throw new Error(`교정 줄을 찾지 못함: ${reason}`);
+}
+
+function lastAlertTitle() {
+  return (alertSpy.mock.calls.at(-1) as [string])[0];
 }
 
 function lastAlertButtons() {
@@ -399,16 +439,6 @@ function screenStructure() {
   return structureOf(screen.root!);
 }
 
-// structureOf와 같되 excluded 요소(와 그 아래)는 자리 표시 하나로 바꾼다(작업 052: 코치 카드를 따로 보려고 더함).
-function structureOutside(node: TestInstance, excluded: TestInstance): StructureNode {
-  if (node === excluded) {
-    return { $$typeof: TEST_JSON, type: "(코치 카드: 따로 확인)", props: {}, children: null };
-  }
-  const whole = structureOf(node);
-  const children = node.children.map((child) => (typeof child === "string" ? child : structureOutside(child, excluded)));
-  return { ...whole, children: children.length > 0 ? children : null };
-}
-
 // 기다리지 않고 누른 fireEvent는 안에서 act를 한 번 연다. 그 act가 끝날 때까지 act 밖에서 한 번 쉰다(act를 겹쳐 열지 않게).
 async function letPressActFinish() {
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -459,6 +489,15 @@ beforeEach(() => {
   jest.mocked(getLocalWritingDraft).mockReset().mockResolvedValue(null);
   jest.mocked(saveLocalWritingDraft).mockReset().mockResolvedValue(undefined);
   jest.mocked(deleteLocalWritingDraft).mockReset().mockResolvedValue(undefined);
+  jest.mocked(getWritingDraft).mockReset().mockResolvedValue(null);
+  jest.mocked(saveWritingDraft).mockReset().mockImplementation(async (promptId, payload) => ({
+    promptId,
+    updatedAt: "2026-11-01T00:00:00.000Z",
+    ...payload
+  }));
+  jest.mocked(deleteWritingDraft).mockReset().mockResolvedValue(undefined);
+  jest.mocked(getLoopPoints).mockReset().mockResolvedValue(null);
+  jest.mocked(getDailyPrompts).mockClear();
   jest.mocked(ScrollView.prototype.scrollTo).mockClear();
   refreshSession.mockReset().mockResolvedValue(null);
   setSessionUser(signedInUser);
@@ -490,13 +529,13 @@ describe("[spec] 피드백 상태", () => {
     await renderScreen(null);
 
     expect(hydratePracticeFeedbackState).toHaveBeenCalledWith("A", "prompt-1");
-    expect(screen.getByText("피드백")).toBeOnTheScreen();
+    expect(screen.getByText(SCREEN_TITLE)).toBeOnTheScreen();
     const spinners = findHost(screen.container, "ActivityIndicator");
     expect(spinners).toHaveLength(1);
-    expect(spinners[0].props.color).toBe("#E38B12");
+    expect(spinners[0].props.color).toBe("#E36A00");
     expect(screen.queryByText("피드백을 찾지 못했어요")).toBeNull();
     expect(screen.queryByText("잘한 점")).toBeNull();
-    expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
+    expect(screen.queryByTestId("answer-input")).toBeNull();
 
     await act(async () => {
       pending.resolve(makeState(coachFeedback()));
@@ -526,7 +565,7 @@ describe("[spec] 피드백 상태", () => {
       screen.getByText("방금 작성한 피드백이 초기화되었을 수 있어요. 질문 목록으로 돌아가 다시 시작해 주세요.")
     ).toBeOnTheScreen();
     expect(findHost(screen.container, "ActivityIndicator")).toHaveLength(0);
-    expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
+    expect(screen.queryByTestId("answer-input")).toBeNull();
     expect(screen.queryByRole("button", { name: SUBMIT_LABEL })).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "질문 목록으로 돌아가기" }));
@@ -553,17 +592,24 @@ describe("[spec] 피드백 상태", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "질문 목록으로 돌아가기" }));
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/practice/[difficulty]", params: { difficulty: "I" } });
   });
+
+  it("[spec] 저장된 상태의 질문으로 그리고 질문 목록을 다시 부르지 않는다", async () => {
+    await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
+
+    expect(screen.getByText(prompt.questionEn)).toBeOnTheScreen();
+    expect(getDailyPrompts).not.toHaveBeenCalled();
+  });
 });
 
 // ---------- 머리 ----------
 
 describe("[spec] 머리", () => {
-  it("[spec] 피드백 제목과 뒤로가기 버튼이 있고, 돌아갈 화면이 있으면 뒤로 간다", async () => {
+  it("[spec] 화면 이름과 닫기 버튼이 있고, 돌아갈 화면이 있으면 뒤로 간다", async () => {
     await renderScreen(makeState(coachFeedback()));
 
-    expect(screen.getByText("피드백")).toBeOnTheScreen();
-    expect(screen.getByText("<")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "뒤로가기" }));
+    expect(screen.getByText(SCREEN_TITLE)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
 
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
     expect(router.replace).not.toHaveBeenCalled();
@@ -573,16 +619,104 @@ describe("[spec] 머리", () => {
     navigation.canGoBack.mockReturnValue(false);
     await renderScreen(makeState(coachFeedback()));
 
-    await fireEvent.press(screen.getByRole("button", { name: "뒤로가기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
 
     expect(navigation.goBack).not.toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/practice/[difficulty]", params: { difficulty: "A" } });
   });
+
+  it("[spec] 로그인 사용자는 룹 잔액이 보이고, 읽지 못하면 숨긴다", async () => {
+    jest.mocked(getLoopPoints).mockResolvedValueOnce({ balance: 1234 });
+    await renderScreen(makeState(coachFeedback()));
+
+    expect(await screen.findByLabelText("가진 룹 1234")).toBeOnTheScreen();
+    expect(screen.getByText("1,234룹")).toBeOnTheScreen();
+  });
+
+  it("[spec] 로그인 전이면 룹 잔액을 부르지 않고 보이지 않는다", async () => {
+    setSessionUser(null);
+    await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
+
+    expect(getLoopPoints).not.toHaveBeenCalled();
+    expect(screen.queryByText(/룹$/)).toBeNull();
+  });
 });
 
-// ---------- 잘한 점 ----------
+// ---------- 도장 카드 ----------
 
-describe("[spec] 잘한 점 카드", () => {
+describe("[spec] 도장 카드", () => {
+  it("[spec] 질문과 해석 보기, 제출한 차수만큼 찍힌 도장, 지금 차수의 빈 칸, 완료 칸과 보상 안내를 보인다", async () => {
+    await renderScreen(makeState(coachFeedback(detailCoachMove, { attemptNo: 2 })));
+
+    expect(screen.getByText(prompt.questionEn)).toBeOnTheScreen();
+    expect(screen.queryByText(prompt.questionKo)).toBeNull();
+    await fireEvent.press(screen.getByText("해석 보기"));
+    expect(screen.getByText(prompt.questionKo)).toBeOnTheScreen();
+
+    expect(screen.getByLabelText("1차 제출함")).toBeOnTheScreen();
+    expect(screen.getByLabelText("2차 제출함")).toBeOnTheScreen();
+    expect(screen.getByLabelText("3차, 지금 쓰는 중")).toBeOnTheScreen();
+    expect(screen.getByLabelText("완료 칸, 아직 비어 있음")).toBeOnTheScreen();
+    expect(screen.getByText("완료하면 룹을 받아요")).toBeOnTheScreen();
+  });
+
+  it("[spec] 마칠 준비가 되면 지금 차수 칸 없이 찍힌 도장과 완료 칸만 있고, 완료한 질문이면 완료 칸에 도장이 찍힌다", async () => {
+    await renderScreen(makeState(readyFeedback({}, { attemptNo: 2 })));
+    expect(screen.queryByLabelText(/지금 쓰는 중$/)).toBeNull();
+    expect(screen.getByLabelText("완료 칸, 아직 비어 있음")).toBeOnTheScreen();
+    await screen.unmount();
+
+    await renderScreen(makeState(readyFeedback({}, { attemptNo: 2 }), { sessionCompleted: true }));
+    expect(screen.getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
+    expect(screen.getByText("완료했어요")).toBeOnTheScreen();
+  });
+
+  it("[spec] 찍힌 도장을 누르면 그 차수의 답과 그때 피드백을 보이고, 지금 고칠 문장 교정 미션의 정답은 가린다", async () => {
+    await renderScreen(makeState(coachFeedback(languageFixCoachMove)));
+
+    await fireEvent.press(screen.getByRole("button", { name: "1차 제출함" }));
+
+    const sheet = within(findHost(screen.root!, "Modal")[0]);
+    expect(sheet.getByText("1차 답과 피드백")).toBeOnTheScreen();
+    expect(sheet.getByText("1차에 쓴 답")).toBeOnTheScreen();
+    expect(sheet.getByText("I go to school.")).toBeOnTheScreen();
+    expect(sheet.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toHaveLength(1);
+    expect(sheet.queryByText("I went to school yesterday.")).toBeNull();
+
+    await fireEvent.press(sheet.getByRole("button", { name: "닫기" }));
+    expect(findHost(screen.root!, "Modal")).toHaveLength(0);
+  });
+
+  it("[spec] 다시 써서 낸 차수는 이 화면에서 도장으로 남아 앞 차수와 함께 다시 볼 수 있다", async () => {
+    jest
+      .mocked(submitFeedback)
+      .mockResolvedValue(coachFeedback(detailCoachMove, { attemptNo: 2 }, { strength: "두 번째 시도의 잘한 점" }));
+    await renderScreen(makeState(coachFeedback()));
+
+    await fireEvent.changeText(rewriteInput(), "I went to school.");
+    await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
+    await flushAsync();
+
+    expect(screen.getByRole("button", { name: "2차 제출함" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "1차 제출함" }));
+    const sheet = within(findHost(screen.root!, "Modal")[0]);
+    expect(sheet.getByText("I go to school.")).toBeOnTheScreen();
+    expect(sheet.getByText("아침 일과를 분명하게 말했어요.")).toBeOnTheScreen();
+  });
+});
+
+// ---------- 지난 답과 잘한 점 ----------
+
+describe("[spec] 지난 답과 잘한 점", () => {
+  it("[spec] 지난 답을 그 차수 이름과 함께 늘 보인다", async () => {
+    await renderScreen(makeState(coachFeedback(detailCoachMove, { attemptNo: 2 })));
+
+    const lastAnswer = within(screen.getByTestId("last-answer"));
+    expect(lastAnswer.getByText("2차에 쓴 답")).toBeOnTheScreen();
+    expect(lastAnswer.getByText("I go to school.")).toBeOnTheScreen();
+  });
+
   it("[spec] 보이는 피드백의 잘한 점을 앞뒤 공백 없이 보인다", async () => {
     await renderScreen(
       makeState(coachFeedback(detailCoachMove, { strengths: ["옛 잘한 점"] }, { strength: "  또렷하게 썼어요.  " }))
@@ -602,7 +736,7 @@ describe("[spec] 잘한 점 카드", () => {
     expect(screen.queryByText("둘째")).toBeNull();
   });
 
-  it("[spec] 잘한 점이 하나도 없으면 카드가 없다", async () => {
+  it("[spec] 잘한 점이 하나도 없으면 잘한 점 줄이 없다", async () => {
     await renderScreen(makeState(coachFeedback(detailCoachMove, { strengths: [] }, { strength: null })));
 
     expect(screen.queryByText("잘한 점")).toBeNull();
@@ -616,30 +750,39 @@ describe("[spec] 잘한 점 카드", () => {
   });
 });
 
-// ---------- 코치 피드백 카드 ----------
+// ---------- 미션 말풍선과 고칠 곳 ----------
+// 옛 화면의 코치 피드백 카드가 라룹이 말풍선(미션 제목·다시 쓸 때 안내·문장 틀)과 고칠 곳(비교, 교정, 이유)으로 나뉘었다(2026-11-29 개편).
 
-describe("[spec] 코치 피드백 카드", () => {
-  it("[spec] 고침이 아닌 코치는 비교 없이 제목, 이유, 다시 쓸 때, 문장 틀과 뜻, 넣어볼 표현을 보이고 성공 기준은 보이지 않는다", async () => {
+describe("[spec] 미션 말풍선과 고칠 곳", () => {
+  it("[spec] 고침이 아닌 미션은 비교 없이 말풍선에 제목·다시 쓸 때 안내·문장 틀과 뜻을, 아래에 이유와 넣어볼 표현을 보이고 성공 기준은 보이지 않는다", async () => {
     await renderScreen(makeState(coachFeedback()));
 
-    expect(screen.getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
+    expect(bubble.getByText("because로 이유를 붙여 다시 써 보세요.")).toBeOnTheScreen();
+    expect(bubble.getByText("문장 틀")).toBeOnTheScreen();
+    expect(bubble.getByText("I do this because ____.")).toBeOnTheScreen();
+    expect(bubble.getByText("저는 ____해서 이렇게 해요.")).toBeOnTheScreen();
     expect(screen.queryByText("지금")).toBeNull();
     expect(screen.queryByText("적용")).toBeNull();
     expect(screen.queryByText("I wake up early.")).toBeNull();
     expect(screen.queryByText("I wake up early because I have class.")).toBeNull();
     expect(screen.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
     expect(screen.queryByText("왜 고치나요")).toBeNull();
-    expect(screen.getByText("다시 쓸 때")).toBeOnTheScreen();
-    expect(screen.getByText("because로 이유를 붙여 다시 써 보세요.")).toBeOnTheScreen();
-    expect(screen.getByText("문장 틀")).toBeOnTheScreen();
-    expect(screen.getByText("I do this because ____.")).toBeOnTheScreen();
-    expect(screen.getByText("저는 ____해서 이렇게 해요.")).toBeOnTheScreen();
     expect(screen.getByText("넣어볼 표현")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "it helps me focus 저장" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I feel refreshed 저장" })).toBeOnTheScreen();
     expect(screen.getByText("상쾌해요")).toBeOnTheScreen();
     expect(screen.queryByText("성공 기준")).toBeNull();
     expect(screen.queryByText("because를 넣었다")).toBeNull();
+  });
+
+  it("[spec] 큰 제목은 말풍선의 미션 제목 하나다", async () => {
+    await renderScreen(makeState(coachFeedback()));
+
+    const headers = screen.getAllByRole("header");
+    expect(headers.map((header) => header.props.children)).toEqual([SCREEN_TITLE, "이유를 한 문장 더해 보세요"]);
+    expect(screen.getByText("이유를 한 문장 더해 보세요")).toHaveStyle({ fontSize: 24, fontFamily: "WriteLoopSans-ExtraBold" });
   });
 
   it("[spec] 목표 칸 문구가 있으면 제목은 그 문구, 문장 틀이 없으면 그 칸의 문장 틀과 뜻을 쓴다", async () => {
@@ -694,8 +837,8 @@ describe("[spec] 코치 피드백 카드", () => {
     expect(screen.queryByText("이번에 고친 문장")).toBeNull();
     expect(screen.getByText("I go to school yesterday.")).toBeOnTheScreen();
     expect(screen.getByText("I went to school yesterday.")).toBeOnTheScreen();
-    expect(screen.getByText("go")).toHaveStyle({ backgroundColor: "#F8CFC7", color: "#8F2F23", fontWeight: "900" });
-    expect(screen.getByText("went")).toHaveStyle({ backgroundColor: "#BDEAC7", color: "#145F2A", fontWeight: "900" });
+    expect(screen.getByText("go")).toHaveStyle(REMOVED_LOOK);
+    expect(screen.getByText("went")).toHaveStyle(ADDED_LOOK);
     expect(screen.getByText("과거 일이에요.")).toBeOnTheScreen();
     expect(screen.queryByText("왜 고치나요")).toBeNull();
     expect(screen.getByText("Yesterday, I ____.")).toBeOnTheScreen();
@@ -713,8 +856,7 @@ describe("[spec] 코치 피드백 카드", () => {
     expect(screen.queryByText("적용")).toBeNull();
     expect(screen.getByText("왜 고치나요")).toBeOnTheScreen();
     expect(screen.getByText("어제 일이라 과거형을 써요.")).toBeOnTheScreen();
-    expect(screen.getByText("다시 쓸 때")).toBeOnTheScreen();
-    expect(screen.getByText(LANGUAGE_FIX_INSTRUCTION)).toBeOnTheScreen();
+    expect(within(screen.getByTestId("mission-bubble")).getByText(LANGUAGE_FIX_INSTRUCTION)).toBeOnTheScreen();
     expect(screen.queryByText("고친 문장을 넣어 다시 써 보세요.")).toBeNull();
     expect(screen.queryByText("문장 틀")).toBeNull();
     expect(screen.queryByText("Yesterday, I ____.")).toBeNull();
@@ -766,8 +908,8 @@ describe("[spec] 코치 피드백 카드", () => {
     expect(rows[1].children).toEqual(["I like tea."]);
   });
 
-  // 작업 052에서 새 동작(고친 표현은 가려지고 줄마다 고친 표현 보기로 본다)으로 고쳤다(03-main-decision.md 3번, 사용자 결정).
-  it("[spec] 교정 줄은 4개까지 보이고(고친 표현은 가려져 줄마다 고친 표현 보기로 본다), 교정 N개 더 보기로 모두 펼치고 추가 교정 접기로 다시 접는다", async () => {
+  // 문법 교정은 이번 미션과 관련된 것(막는 문법·구조)만 펼치고 나머지는 "알아 두면 좋은 것"으로 접는다(2026-11-29 개편).
+  it("[spec] 문장 교정 미션은 막는 문법·구조 교정만 펼쳐 보이고(고친 표현은 가려져 줄마다 고친 표현 보기로 본다), 세부 교정은 알아 두면 좋은 것으로 접는다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixCoachMove)));
 
     expect(screen.getByText("핵심 문법")).toBeOnTheScreen();
@@ -777,46 +919,40 @@ describe("[spec] 코치 피드백 카드", () => {
     expect(screen.getByText("구조")).toBeOnTheScreen();
     expect(screen.getByText("school yesterday")).toBeOnTheScreen();
     expect(screen.queryByText("to school yesterday")).toBeNull();
-    expect(screen.getByText("세부 문법 1")).toBeOnTheScreen();
+    expect(screen.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(2);
+    [
+      ["핵심 문법", "어제 일이라 과거형이 필요해요."],
+      ["구조", "장소 앞에 to가 필요해요."]
+    ].forEach(([label, reason]) =>
+      expect(within(correctionRowOf(label, reason)).getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(1)
+    );
+    expect(screen.getByText("핵심 문법")).toHaveStyle({ color: FOCUS_BADGE_COLOR });
+    expect(screen.getByText("구조")).toHaveStyle({ color: FOCUS_BADGE_COLOR });
+    for (const label of ["세부 문법 1", "세부 문법 2", "세부 문법 3", "세부 문법 4"]) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+    expect(screen.queryByRole("button", { name: /더 보기$/ })).toBeNull();
+
+    const other = screen.getByRole("button", { name: "알아 두면 좋은 것 4개" });
+    expect(other).toBeCollapsed();
+    await fireEvent.press(other);
+
+    expect(screen.getByRole("button", { name: "알아 두면 좋은 것 4개" })).toBeExpanded();
+    expect(screen.getByText("세부 문법 1")).toHaveStyle({ color: OTHER_BADGE_COLOR });
     expect(screen.getByText("a apple")).toBeOnTheScreen();
     expect(screen.queryByText("an apple")).toBeNull();
     expect(screen.getByText("세부 문법 2")).toBeOnTheScreen();
     expect(screen.queryByText("the")).toBeNull();
-    // 보이는 네 줄은 모두 고친 표현이 있어 줄마다 고친 표현 보기 버튼이 하나씩 있다.
-    expect(screen.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(4);
-    [
-      ["핵심 문법", "어제 일이라 과거형이 필요해요."],
-      ["구조", "장소 앞에 to가 필요해요."],
-      ["세부 문법 1", "모음 앞에는 an을 써요."],
-      ["세부 문법 2", "정해진 대상이라 the를 붙여요."]
-    ].forEach(([label, reason]) =>
-      expect(within(correctionRowOf(label, reason)).getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(1)
-    );
-    expect(screen.queryByText("세부 문법 3")).toBeNull();
-    expect(screen.queryByText("세부 문법 4")).toBeNull();
-    expect(screen.getAllByText("→")).toHaveLength(4);
-    expect(screen.getByText("핵심 문법").parent).toHaveStyle({ backgroundColor: "#F8D8D1" });
-    expect(screen.getByText("구조").parent).toHaveStyle({ backgroundColor: "#F7E4C5" });
-    expect(screen.getByText("세부 문법 1").parent).toHaveStyle({ backgroundColor: "#DCEEE5" });
-
-    const more = screen.getByRole("button", { name: "교정 2개 더 보기" });
-    expect(more).toBeCollapsed();
-    await fireEvent.press(more);
-
     expect(screen.getByText("세부 문법 3")).toBeOnTheScreen();
     expect(screen.getByText("very")).toBeOnTheScreen();
     expect(screen.getByText("없어도 뜻이 같아요.")).toBeOnTheScreen();
     expect(screen.getByText("세부 문법 4")).toBeOnTheScreen();
     expect(screen.getByText("다섯째 교정의 이유예요.")).toBeOnTheScreen();
-    expect(screen.getAllByText("→")).toHaveLength(5);
-    const less = screen.getByRole("button", { name: "추가 교정 접기" });
-    expect(less).toBeExpanded();
-    expect(screen.queryByRole("button", { name: "교정 2개 더 보기" })).toBeNull();
+    // 펼친 세부 교정도 문장 교정 미션이면 고친 표현이 가려져 있다(고친 표현이 있는 둘째 줄까지 버튼이 생긴다).
+    expect(screen.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_ROW })).toHaveLength(4);
 
-    await fireEvent.press(less);
-
-    expect(screen.queryByText("세부 문법 3")).toBeNull();
-    expect(screen.getByRole("button", { name: "교정 2개 더 보기" })).toBeCollapsed();
+    await fireEvent.press(screen.getByRole("button", { name: "알아 두면 좋은 것 4개" }));
+    expect(screen.queryByText("세부 문법 1")).toBeNull();
 
     // 첫 줄의 고친 표현 보기를 누르면 그 줄의 고친 표현만 보인다.
     await fireEvent.press(
@@ -828,32 +964,72 @@ describe("[spec] 코치 피드백 카드", () => {
       within(correctionRowOf("핵심 문법", "어제 일이라 과거형이 필요해요.")).getAllByText("I went", { exact: false }).length
     ).toBeGreaterThan(0);
     expect(screen.queryByText("to school yesterday")).toBeNull();
-    expect(screen.queryByText("an apple")).toBeNull();
-    expect(screen.queryByText("the")).toBeNull();
   });
 
-  it("[spec] 고친 표현이 4개 이하면 더 보기 버튼이 없다", async () => {
+  it("[spec] 이번 미션 교정은 4개까지 보이고, 교정 N개 더 보기로 모두 펼치고 추가 교정 접기로 다시 접는다", async () => {
+    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, languageCorrections: sixBlockingCorrections })));
+
+    for (const correction of sixBlockingCorrections.slice(0, 4)) {
+      expect(screen.getByText(correction.label)).toBeOnTheScreen();
+    }
+    expect(screen.queryByText("막는 문법 5")).toBeNull();
+    expect(screen.queryByText("알아 두면 좋은 것", { exact: false })).toBeNull();
+
+    const more = screen.getByRole("button", { name: "교정 2개 더 보기" });
+    expect(more).toBeCollapsed();
+    await fireEvent.press(more);
+
+    expect(screen.getByText("막는 문법 5")).toBeOnTheScreen();
+    expect(screen.getByText("막는 문법 6")).toBeOnTheScreen();
+    const less = screen.getByRole("button", { name: "추가 교정 접기" });
+    expect(less).toBeExpanded();
+    expect(screen.queryByRole("button", { name: "교정 2개 더 보기" })).toBeNull();
+
+    await fireEvent.press(less);
+
+    expect(screen.queryByText("막는 문법 5")).toBeNull();
+    expect(screen.getByRole("button", { name: "교정 2개 더 보기" })).toBeCollapsed();
+  });
+
+  it("[spec] 막는 문법 교정이 하나도 없는 문장 교정 미션은 서버가 고른 교정을 모두 이번 미션으로 펼친다", async () => {
     await renderScreen(
-      makeState(coachFeedback({ ...languageFixCoachMove, languageCorrections: sixCorrections.slice(0, 4) }))
+      makeState(coachFeedback({ ...languageFixCoachMove, languageCorrections: sixCorrections.slice(2, 4) }))
     );
 
+    expect(screen.getByText("세부 문법 1")).toHaveStyle({ color: FOCUS_BADGE_COLOR });
     expect(screen.getByText("세부 문법 2")).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: /더 보기$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /알아 두면 좋은 것/ })).toBeNull();
   });
 
-  it("[spec] 고친 표현을 펼친 뒤 다시 써서 새 시도의 피드백을 받으면 다시 접힌다", async () => {
-    await renderScreen(makeState(coachFeedback(languageFixCoachMove)));
+  it("[spec] 고침이 아닌 미션(ADD_DETAIL)의 교정은 모두 알아 두면 좋은 것으로 접는다", async () => {
+    await renderScreen(makeState(coachFeedback({ ...detailCoachMove, languageCorrections: sixCorrections.slice(0, 2) })));
+
+    expect(screen.queryByText("핵심 문법")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "알아 두면 좋은 것 2개" }));
+    expect(screen.getByText("핵심 문법")).toHaveStyle({ color: OTHER_BADGE_COLOR });
+    // 문장 교정 미션이 아니면 고친 표현은 처음부터 보인다.
+    expect(screen.getByText("I went")).toBeOnTheScreen();
+  });
+
+  it("[spec] 펼친 교정은 다시 써서 새 시도의 피드백을 받으면 다시 접힌다", async () => {
+    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, languageCorrections: sixBlockingCorrections })));
     await fireEvent.press(screen.getByRole("button", { name: "교정 2개 더 보기" }));
-    expect(screen.getByText("세부 문법 3")).toBeOnTheScreen();
+    expect(screen.getByText("막는 문법 5")).toBeOnTheScreen();
 
     jest
       .mocked(submitFeedback)
-      .mockResolvedValue(coachFeedback(languageFixCoachMove, { attemptNo: 2 }, { strength: "두 번째 시도의 잘한 점" }));
+      .mockResolvedValue(
+        coachFeedback(
+          { ...languageFixCoachMove, languageCorrections: sixBlockingCorrections },
+          { attemptNo: 2 },
+          { strength: "두 번째 시도의 잘한 점" }
+        )
+      );
     await fireEvent.changeText(rewriteInput(), "I went to school yesterday.");
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
 
     expect(await screen.findByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
-    expect(screen.queryByText("세부 문법 3")).toBeNull();
+    expect(screen.queryByText("막는 문법 5")).toBeNull();
     expect(screen.getByRole("button", { name: "교정 2개 더 보기" })).toBeCollapsed();
   });
 
@@ -878,30 +1054,52 @@ describe("[spec] 코치 피드백 카드", () => {
     ["loopComplete", makeFeedback({ loopComplete: true, coachMove: detailCoachMove })],
     ["loop.nextAction이 finish", makeFeedback({ loop: { nextAction: "finish" }, coachMove: detailCoachMove })],
     ["loop.status가 READY_TO_FINISH", makeFeedback({ loop: { status: "READY_TO_FINISH" }, coachMove: detailCoachMove })]
-  ])("[spec] 마칠 준비(%s)가 되면 코치 피드백 카드가 없다", async (_name, feedback) => {
+  ])("[spec] 마칠 준비(%s)가 되면 미션과 고칠 곳이 없다", async (_name, feedback) => {
     await renderScreen(makeState(feedback));
 
     expect(screen.queryByText("이유를 한 문장 더해 보세요")).toBeNull();
-    expect(screen.queryByText("다시 쓸 때")).toBeNull();
+    expect(screen.queryByText("because로 이유를 붙여 다시 써 보세요.")).toBeNull();
+    expect(screen.queryByTestId("fix-block")).toBeNull();
     expect(screen.queryByRole("button", { name: "it helps me focus 저장" })).toBeNull();
   });
 
-  it("[spec] 코치 내용이 비어 있으면 카드가 없고 다시 쓰기 칸은 보인다", async () => {
+  it("[spec] 코치 내용이 비어 있으면 고칠 곳이 없고, 말풍선은 기본 미션을 건네며 다시 쓰기 칸은 보인다", async () => {
     await renderScreen(makeState(coachFeedback({ focus: "  ", suggestedPhrases: [" "], languageCorrections: [] })));
 
-    expect(screen.queryByText("다시 쓸 때")).toBeNull();
-    expect(screen.queryByText("오늘은 이것 하나만 적용해 볼게요.")).toBeNull();
-    expect(screen.getByText(COACH_HELP)).toBeOnTheScreen();
+    expect(screen.queryByTestId("fix-block")).toBeNull();
+    expect(screen.queryByText("넣어볼 표현")).toBeNull();
+    const bubble = within(screen.getByTestId("mission-bubble"));
+    expect(bubble.getByText("오늘은 이것 하나만 적용해 볼게요.")).toBeOnTheScreen();
+    expect(rewriteInput()).toHaveDisplayValue("I go to school.");
   });
 });
 
-// ---------- 표현 저장 ----------
+// ---------- 표현 칩: 넣기와 저장 ----------
+// 표현 칩을 누르면 쓰기 칸에 넣고, 저장(책갈피)은 칩 옆의 따로 누르는 버튼이다(2026-11-29 개편).
 
-describe("[spec] 표현 저장", () => {
+describe("[spec] 표현 칩: 넣기와 저장", () => {
+  it("[spec] 칩을 누르면 쓰기 칸 끝에 한 칸 띄워 넣고(공백으로 끝나면 바로 뒤에), 저장은 하지 않는다", async () => {
+    await renderScreen(makeState(coachFeedback()));
+
+    await fireEvent.press(screen.getByRole("button", { name: "it helps me focus 넣기" }));
+    expect(rewriteInput()).toHaveDisplayValue("I go to school. it helps me focus");
+
+    await fireEvent.changeText(rewriteInput(), "Because ");
+    await fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 넣기" }));
+    expect(rewriteInput()).toHaveDisplayValue("Because I feel refreshed");
+
+    await fireEvent.changeText(rewriteInput(), "   ");
+    await fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 넣기" }));
+    expect(rewriteInput()).toHaveDisplayValue("I feel refreshed");
+
+    expect(saveExpression).not.toHaveBeenCalled();
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["null", null],
     ["undefined", undefined]
-  ])("[spec] 로그인 전(currentUser %s)이면 칩을 눌렀을 때 로그인 안내를 띄우고 저장하지 않는다", async (_name, user) => {
+  ])("[spec] 로그인 전(currentUser %s)이면 저장을 눌렀을 때 로그인 안내를 띄우고 저장하지 않는다", async (_name, user) => {
     setSessionUser(user);
     await renderScreen(makeState(coachFeedback()));
 
@@ -928,24 +1126,25 @@ describe("[spec] 표현 저장", () => {
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
     expect(saved).toBeSelected();
     expect(saved).toBeEnabled();
-    expect(saved).toHaveStyle({ backgroundColor: "#EAF7ED", borderColor: "#AFD2B7" });
+    expect(saved.parent).toHaveStyle(SAVED_CHIP_LOOK);
     const savedIcon = findHost(saved, "ExpoSymbolView")[0];
     expect(savedIcon.props.name).toEqual({ ios: "bookmark.fill", android: "bookmark", web: "bookmark" });
-    expect(savedIcon.props.tintColor).toBe("#2F7A46");
+    expect(savedIcon.props.tintColor).toBe("#2E6B30");
 
     const unsaved = screen.getByRole("button", { name: "I feel refreshed 저장" });
     expect(unsaved).not.toBeSelected();
+    expect(unsaved.parent).not.toHaveStyle(SAVED_CHIP_LOOK);
     const unsavedIcon = findHost(unsaved, "ExpoSymbolView")[0];
     expect(unsavedIcon.props.name).toEqual({ ios: "bookmark", android: "bookmark_border", web: "bookmark_border" });
-    expect(unsavedIcon.props.tintColor).toBe("#8A5A1E");
+    expect(unsavedIcon.props.tintColor).toBe("#6B4C36");
   });
 
-  it("[spec] 저장을 누르면 저장하는 동안 그 칩을 누를 수 없고, 저장되면 저장 취소로 바뀐다", async () => {
+  it("[spec] 저장을 누르면 저장하는 동안 그 저장 버튼을 누를 수 없고, 저장되면 저장 취소로 바뀐다", async () => {
     const pending = deferred<SavedExpression>();
     jest.mocked(saveExpression).mockReturnValue(pending.promise);
     await renderScreen(makeState(coachFeedback()));
 
-    // 칩의 onPress는 저장이 끝날 때까지 기다리는 Promise를 돌려주고 fireEvent는 그 값을 기다리므로, 끝나기 전 모습을 보려면 기다리지 않고 누른다.
+    // 저장 버튼의 onPress는 저장이 끝날 때까지 기다리지 않으므로, 끝나기 전 모습은 누른 뒤 바로 본다.
     const pressing = fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 저장" }));
     await letPressActFinish();
 
@@ -973,6 +1172,7 @@ describe("[spec] 표현 저장", () => {
       pending.resolve(savedExpression(77, "I feel refreshed"));
     });
     await pressing;
+    await flushAsync();
 
     const saved = screen.getByRole("button", { name: "I feel refreshed 저장 취소" });
     expect(saved).toBeSelected();
@@ -997,6 +1197,7 @@ describe("[spec] 표현 저장", () => {
       pending.resolve();
     });
     await pressing;
+    await flushAsync();
 
     const unsaved = screen.getByRole("button", { name: "it helps me focus 저장" });
     expect(unsaved).not.toBeSelected();
@@ -1006,7 +1207,7 @@ describe("[spec] 표현 저장", () => {
   it.each([
     ["Error", new Error("저장 서버 오류"), "저장 서버 오류"],
     ["Error가 아닌 값", "문자열 실패", "잠시 후 다시 시도해 주세요."]
-  ])("[spec] 저장에 실패하면(%s) 안내를 띄우고 칩을 다시 누를 수 있게 한다", async (_name, failure, message) => {
+  ])("[spec] 저장에 실패하면(%s) 안내를 띄우고 저장 버튼을 다시 누를 수 있게 한다", async (_name, failure, message) => {
     jest.mocked(saveExpression).mockRejectedValue(failure);
     await renderScreen(makeState(coachFeedback()));
 
@@ -1028,9 +1229,10 @@ describe("[spec] 표현 저장", () => {
     expect(screen.queryByRole("button", { name: /저장 취소$/ })).toBeNull();
   });
 
-  it("[spec] 가볍게 넣어볼 표현은 REFINEMENT_EXPRESSION으로 뜻·예문·안내를 함께 저장한다", async () => {
+  it("[spec] 표현 더하기 칩의 저장은 REFINEMENT_EXPRESSION으로 뜻·예문·안내를 함께 저장한다", async () => {
     jest.mocked(saveExpression).mockResolvedValue(savedExpression(90, "start my day"));
     await renderScreen(makeState(readyFeedback({ refinementExpressions })));
+    await openRefine();
 
     await fireEvent.press(screen.getByRole("button", { name: "start my day 저장" }));
 
@@ -1047,12 +1249,13 @@ describe("[spec] 표현 저장", () => {
     });
     const saved = await screen.findByRole("button", { name: "start my day 저장 취소" });
     expect(saved).toBeSelected();
-    expect(saved).toHaveStyle({ backgroundColor: "#EAF7ED", borderColor: "#AFD2B7" });
+    expect(saved.parent).toHaveStyle(SAVED_CHIP_LOOK);
   });
 
-  it("[spec] 보충 표현 카드의 칩은 넣어볼 표현과 같이 COACH_RECOMMENDATION으로 저장한다", async () => {
+  it("[spec] 더 풍부하게 쓰는 제안의 칩 저장은 넣어볼 표현과 같이 COACH_RECOMMENDATION으로 저장한다", async () => {
     jest.mocked(saveExpression).mockResolvedValue(savedExpression(91, "full of energy"));
     await renderScreen(makeState(readyFeedback({ completion: { enrichment } })));
+    await openRefine();
 
     await fireEvent.press(screen.getByRole("button", { name: "full of energy 저장" }));
 
@@ -1074,24 +1277,23 @@ describe("[spec] 표현 저장", () => {
 // ---------- 다시 쓰기 칸 ----------
 
 describe("[spec] 다시 쓰기 칸", () => {
-  it("[spec] 처음에는 안내 문구, 지금 답이 든 입력 칸, 다시 피드백 받아보기 버튼이 보이고 칸 위치로 스크롤하지 않는다", async () => {
+  it("[spec] 처음에는 이름이 붙은 다시 쓰기 칸에 지금 답이 들고, 바닥 줄의 다시 제출 버튼을 누를 수 있으며 스크롤하지 않는다", async () => {
     await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
 
-    expect(screen.getByText(COACH_HELP)).toBeOnTheScreen();
+    expect(screen.getByText(FIELD_LABEL)).toBeOnTheScreen();
     const input = rewriteInput();
     expect(input).toHaveDisplayValue("I go to school.");
     expect(input.props.multiline).toBe(true);
-    expect(screen.queryByText(RESTORED_NOTICE)).toBeNull();
+    expect(input.props.accessibilityLabel).toBe(FIELD_LABEL);
+    expect(input.props.placeholder).toBe(DEFAULT_PLACEHOLDER);
+    expect(screen.queryByText(/임시저장|저장됨/)).toBeNull();
     const submit = screen.getByRole("button", { name: SUBMIT_LABEL });
     expect(submit).toBeEnabled();
     expect(submit).not.toBeBusy();
+    expect(screen.getByRole("button", { name: "힌트" })).toBeEnabled();
+    expect(getWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(getLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
-
-    // fireEvent.layout은 위로 전하지 않으므로 칸 자체(안내 문구의 부모)에 보낸다.
-    const card = screen.getByText(COACH_HELP).parent;
-    expect(card?.props.onLayout).toEqual(expect.any(Function));
-    await fireEvent.layout(card!, { y: 500 });
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
     expect(ScrollView.prototype.scrollTo).not.toHaveBeenCalled();
   });
 
@@ -1100,8 +1302,18 @@ describe("[spec] 다시 쓰기 칸", () => {
       makeState(coachFeedback(detailCoachMove, { rewriteWorkspace: { placeholder: "이유를 넣어 다시 써 보세요." } }))
     );
 
-    expect(screen.getByPlaceholderText("이유를 넣어 다시 써 보세요.")).toHaveDisplayValue("I go to school.");
-    expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
+    expect(rewriteInput().props.placeholder).toBe("이유를 넣어 다시 써 보세요.");
+    expect(rewriteInput()).toHaveDisplayValue("I go to school.");
+  });
+
+  it("[spec] 저장된 상태에 답이 없으면 다시 쓰기 칸 설정의 처음 글로 채운다", async () => {
+    await renderScreen(
+      makeState(coachFeedback(detailCoachMove, { rewriteWorkspace: { seedText: "Seed text." } }), {
+        answer: undefined as unknown as string
+      })
+    );
+
+    expect(rewriteInput()).toHaveDisplayValue("Seed text.");
   });
 
   it("[spec] 빈 답으로 제출하면 오류를 보이고 보내지 않으며, 다시 입력하면 오류를 지운다", async () => {
@@ -1117,7 +1329,7 @@ describe("[spec] 다시 쓰기 칸", () => {
     expect(screen.queryByText("다시 쓴 답변을 입력해 주세요.")).toBeNull();
   });
 
-  it("[spec] 로그인 사용자가 제출하면 제출 중 표시와 기다림 화면을 보이고, 성공하면 새 피드백으로 바뀌고 초안을 지운다", async () => {
+  it("[spec] 로그인 사용자가 제출하면 그 자리의 말풍선에 기다림 안내를 보이고, 성공하면 도장이 찍히고 새 피드백으로 바뀌며 초안을 지운다", async () => {
     freezeLoadingCopyRotation();
     const pending = deferred<Feedback>();
     jest.mocked(submitFeedback).mockReturnValue(pending.promise);
@@ -1138,23 +1350,26 @@ describe("[spec] 다시 쓰기 칸", () => {
       guestId: undefined,
       submissionId: "uuid-1"
     });
-    expect(screen.getByRole("progressbar", { name: REWRITE_OVERLAY_NAME })).toBeOnTheScreen();
-    // 기다림 화면이 모달이라 그 밖의 요소는 접근성 트리에서 가려진다.
-    expect(screen.queryByRole("button", { name: SUBMITTING_LABEL })).toBeNull();
-    const submitting = screen.getByRole("button", { name: SUBMITTING_LABEL, includeHiddenElements: true });
+    expect(within(screen.getByTestId("mission-bubble")).getByRole("progressbar", { name: REWRITE_OVERLAY_NAME })).toBeOnTheScreen();
+    expect(screen.queryByText("이유를 한 문장 더해 보세요")).toBeNull();
+    const submitting = screen.getByRole("button", { name: SUBMIT_LABEL });
     expect(submitting).toBeDisabled();
     expect(submitting).toBeBusy();
-    expect(submitting).toHaveStyle({ opacity: 0.58 });
+    expect(submitting).toHaveStyle(PRIMARY_DISABLED_LOOK);
+    expect(rewriteInput().props.editable).toBe(false);
+    expect(ScrollView.prototype.scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
 
     const nextFeedback = coachFeedback(detailCoachMove, { attemptNo: 2 }, { strength: "두 번째 시도의 잘한 점" });
     await act(async () => {
       pending.resolve(nextFeedback);
     });
-    // 기다림 화면이 사라져 회전 타이머가 정리됐다. 아래 waitFor가 다시 확인할 수 있게 진짜 시계로 되돌린다.
+    // 기다림 안내가 사라져 회전 타이머가 정리됐다. 아래 waitFor가 다시 확인할 수 있게 진짜 시계로 되돌린다.
     jest.useRealTimers();
 
     expect(screen.getByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
     expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("button", { name: "2차 제출함" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("3차, 지금 쓰는 중")).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I went to school yesterday.");
     expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeEnabled();
     expect(getPracticeFeedbackState("A", "prompt-1")).toEqual({
@@ -1164,8 +1379,10 @@ describe("[spec] 다시 쓰기 칸", () => {
       answer: "I went to school yesterday.",
       feedback: nextFeedback
     });
+    expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
-    await waitFor(() => expect(ScrollView.prototype.scrollTo).toHaveBeenCalledWith({ y: 0, animated: true }));
+    expect(router.push).not.toHaveBeenCalled();
+    await waitFor(() => expect(ScrollView.prototype.scrollTo).toHaveBeenCalledTimes(2));
   });
 
   it("[spec] 처음 답(initialAnswer)이 있으면 새 상태에도 그대로 남긴다", async () => {
@@ -1240,7 +1457,7 @@ describe("[spec] 다시 쓰기 칸", () => {
     ["Error", new Error("서버가 바빠요"), "서버가 바빠요"],
     ["게스트 제한이 아닌 ApiError", new ApiError("요청이 너무 많아요", 429, "RATE_LIMITED"), "요청이 너무 많아요"],
     ["Error가 아닌 값", "문자열 실패", "피드백을 생성하지 못했어요."]
-  ])("[spec] 그 밖의 오류(%s)는 그 메시지를 칸에 보인다", async (_name, failure, message) => {
+  ])("[spec] 그 밖의 오류(%s)는 그 메시지를 칸 아래에 보인다", async (_name, failure, message) => {
     jest.mocked(submitFeedback).mockRejectedValue(failure);
     await renderScreen(makeState(coachFeedback()));
 
@@ -1274,34 +1491,59 @@ describe("[spec] 다시 쓰기 칸", () => {
     ]);
   });
 
-  it("[spec] 이 기기에 같은 세션의 다시 쓰기 초안이 있으면 불러와 칸에 넣고 안내를 보이며, 입력하면 안내를 지운다", async () => {
+  it("[spec] 제출이 도는 동안 다시 눌러도 한 번만 보낸다", async () => {
+    const pending = deferred<Feedback>();
+    jest.mocked(submitFeedback).mockReturnValue(pending.promise);
+    await renderScreen(makeState(coachFeedback()));
+
+    await fireEvent.changeText(rewriteInput(), "I went to school.");
+    await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
+    await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
+
+    expect(submitFeedback).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      pending.resolve(coachFeedback(detailCoachMove, { attemptNo: 2 }));
+    });
+  });
+
+  // 작성·피드백 화면을 합치면서 다시 쓰기 초안은 작성 화면의 규칙(로그인하면 서버, 아니면 이 기기, 저장 시각 배지)을 따른다(2026-11-29 개편).
+  it("[spec] 이 기기에 같은 세션의 다시 쓰기 초안이 있으면 불러와 칸에 넣고 이 기기 저장 배지를 보인다(게스트)", async () => {
+    setSessionUser(null);
     jest.mocked(getLocalWritingDraft).mockResolvedValue(rewriteDraft());
     await renderScreen(makeState(coachFeedback()));
 
-    expect(await screen.findByText(RESTORED_NOTICE)).toBeOnTheScreen();
+    expect(await screen.findByText(LOCAL_SAVED_BADGE)).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school because I like it.");
+    expect(getWritingDraft).not.toHaveBeenCalled();
+  });
 
-    await fireEvent.changeText(rewriteInput(), "I go to school because I like it a lot.");
-    expect(screen.queryByText(RESTORED_NOTICE)).toBeNull();
+  it("[spec] 로그인 사용자는 서버의 같은 세션 다시 쓰기 초안을 먼저 불러오고 저장 시각 배지를 보인다", async () => {
+    jest.mocked(getWritingDraft).mockResolvedValue(rewriteDraft({ rewrite: "Server rewrite." }));
+    await renderScreen(makeState(coachFeedback()));
+
+    expect(await screen.findByText(/^임시저장됨 · /)).toBeOnTheScreen();
+    expect(rewriteInput()).toHaveDisplayValue("Server rewrite.");
+    expect(getLocalWritingDraft).not.toHaveBeenCalled();
   });
 
   it.each([
     ["다른 세션의 초안", rewriteDraft({ sessionId: "session-0" })],
-    ["처음 글과 같은(앞뒤 공백만 다른) 초안", rewriteDraft({ rewrite: "  I go to school.  " })],
-    ["공백뿐인 초안", rewriteDraft({ rewrite: "   " })]
+    ["처음 글과 같은(앞뒤 공백만 다른) 초안", rewriteDraft({ rewrite: "  I go to school.  ", answer: "" })],
+    ["공백뿐인 초안", rewriteDraft({ rewrite: "   ", answer: "" })]
   ])("[spec] %s은 불러오지 않는다", async (_name, draft) => {
     jest.mocked(getLocalWritingDraft).mockResolvedValue(draft);
     await renderScreen(makeState(coachFeedback()));
     await flushAsync();
 
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
-    expect(screen.queryByText(RESTORED_NOTICE)).toBeNull();
+    expect(screen.queryByText(/임시저장|저장됨/)).toBeNull();
   });
 
   it("[spec] 초안을 읽기 전에 학습자가 고치기 시작하면 초안을 불러오지 않는다", async () => {
     const pending = deferred<WritingDraft | null>();
     jest.mocked(getLocalWritingDraft).mockReturnValue(pending.promise);
     await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
 
     await fireEvent.changeText(rewriteInput(), "My own text.");
     await act(async () => {
@@ -1309,23 +1551,26 @@ describe("[spec] 다시 쓰기 칸", () => {
     });
 
     expect(rewriteInput()).toHaveDisplayValue("My own text.");
-    expect(screen.queryByText(RESTORED_NOTICE)).toBeNull();
+    expect(screen.queryByText(/임시저장|저장됨/)).toBeNull();
   });
 
-  it("[spec] 고친 뒤 800ms가 지나면 이 기기에 다시 쓰기 초안을 임시저장한다", async () => {
+  it("[spec] 게스트가 고친 뒤 900ms가 지나면 이 기기에 다시 쓰기 초안을 임시저장하고 배지를 보인다", async () => {
     jest.useFakeTimers();
+    setSessionUser(null);
     await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
 
     await fireEvent.changeText(rewriteInput(), "I went to school.");
     const typedAt = Date.now();
     await act(async () => {
-      jest.advanceTimersByTime(799);
+      jest.advanceTimersByTime(899);
     });
     expect(saveLocalWritingDraft).not.toHaveBeenCalled();
 
     await act(async () => {
       jest.advanceTimersByTime(1);
     });
+    await flushAsync();
     expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
     expect(saveLocalWritingDraft).toHaveBeenCalledWith({
       promptId: "prompt-1",
@@ -1337,14 +1582,44 @@ describe("[spec] 다시 쓰기 칸", () => {
       lastSubmittedAnswer: "I go to school.",
       feedback: null,
       step: "rewrite",
-      updatedAt: new Date(typedAt + 800).toISOString()
+      updatedAt: new Date(typedAt + 900).toISOString()
     });
+    expect(saveWritingDraft).not.toHaveBeenCalled();
     expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
+    expect(screen.getByText(LOCAL_SAVED_BADGE)).toBeOnTheScreen();
   });
 
-  it("[spec] 이어서 고치면 마지막 입력에서 800ms 뒤에 한 번만 임시저장한다", async () => {
+  it("[spec] 로그인 사용자가 고치면 900ms 뒤 서버에 다시 쓰기 초안을 저장하고 이 기기 초안은 지운다", async () => {
     jest.useFakeTimers();
     await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
+
+    await fireEvent.changeText(rewriteInput(), "I went to school.");
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    await flushAsync();
+
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", {
+      draftType: "REWRITE",
+      selectedDifficulty: "A",
+      sessionId: "session-1",
+      answer: "I go to school.",
+      rewrite: "I went to school.",
+      lastSubmittedAnswer: "I go to school.",
+      feedback: null,
+      step: "rewrite"
+    });
+    expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
+    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
+  });
+
+  it("[spec] 이어서 고치면 마지막 입력에서 900ms 뒤에 한 번만 임시저장한다", async () => {
+    jest.useFakeTimers();
+    setSessionUser(null);
+    await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
 
     await fireEvent.changeText(rewriteInput(), "I went");
     await act(async () => {
@@ -1352,25 +1627,29 @@ describe("[spec] 다시 쓰기 칸", () => {
     });
     await fireEvent.changeText(rewriteInput(), "I went to school.");
     await act(async () => {
-      jest.advanceTimersByTime(799);
+      jest.advanceTimersByTime(899);
     });
     expect(saveLocalWritingDraft).not.toHaveBeenCalled();
 
     await act(async () => {
       jest.advanceTimersByTime(1);
     });
+    await flushAsync();
     expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
     expect(jest.mocked(saveLocalWritingDraft).mock.calls[0][0].rewrite).toBe("I went to school.");
   });
 
-  it("[spec] 칸을 비우면 800ms 뒤 이 기기의 다시 쓰기 초안을 지운다", async () => {
+  it("[spec] 칸을 비우면 900ms 뒤 이 기기의 다시 쓰기 초안을 지운다", async () => {
     jest.useFakeTimers();
+    setSessionUser(null);
     await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
 
     await fireEvent.changeText(rewriteInput(), "   ");
     await act(async () => {
-      jest.advanceTimersByTime(800);
+      jest.advanceTimersByTime(900);
     });
+    await flushAsync();
 
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(1);
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
@@ -1379,8 +1658,10 @@ describe("[spec] 다시 쓰기 칸", () => {
 
   it("[spec] 고치지 않으면(처음 채운 글, 불러온 초안) 임시저장하지 않는다", async () => {
     jest.useFakeTimers();
+    setSessionUser(null);
     jest.mocked(getLocalWritingDraft).mockResolvedValue(rewriteDraft());
     await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
     await flushAsync();
     expect(rewriteInput()).toHaveDisplayValue("I go to school because I like it.");
 
@@ -1394,11 +1675,14 @@ describe("[spec] 다시 쓰기 칸", () => {
 
   it("[spec] 제출에 성공한 뒤에는 남은 입력을 임시저장하지 않는다", async () => {
     jest.useFakeTimers();
+    setSessionUser(null);
     jest.mocked(submitFeedback).mockResolvedValue(coachFeedback(detailCoachMove, { attemptNo: 2 }));
     await renderScreen(makeState(coachFeedback()));
+    await flushAsync();
 
     await fireEvent.changeText(rewriteInput(), "I went to school.");
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
+    await flushAsync();
     await flushAsync();
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(1);
 
@@ -1410,160 +1694,172 @@ describe("[spec] 다시 쓰기 칸", () => {
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(1);
   });
 
-  it("[spec] 이미 완료한 질문이면 다시 쓰기 칸이 없다", async () => {
+  it("[spec] 작문 취소를 확정하면 다시 쓰기 초안과 이어 쓰기 상태를 지우고 질문 목록으로 간다", async () => {
+    await renderScreen(makeState(coachFeedback()));
+
+    await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
+    expect(lastAlertTitle()).toBe("작문을 취소할까요?");
+    await act(async () => {
+      lastAlertButtons()[1].onPress?.();
+    });
+    await flushAsync();
+
+    expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
+    expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
+    expect(router.replace).toHaveBeenCalledWith({ pathname: "/practice/[difficulty]", params: { difficulty: "A" } });
+  });
+
+  it("[spec] 이미 완료한 질문이면 다시 쓰기 칸과 다시 제출·더 다듬어 보기·작문 취소가 없다", async () => {
     await renderScreen(makeState(readyFeedback(), { sessionCompleted: true }));
 
-    expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
+    expect(screen.queryByTestId("answer-input")).toBeNull();
     expect(screen.queryByRole("button", { name: SUBMIT_LABEL })).toBeNull();
-    expect(screen.queryByRole("button", { name: REWRITE_OPEN_LABEL })).toBeNull();
+    expect(screen.queryByRole("button", { name: REFINE_LABEL })).toBeNull();
+    expect(screen.queryByRole("button", { name: "작문 취소" })).toBeNull();
   });
 });
 
-// ---------- 마무리 구간 ----------
+// ---------- 마무리 단계 ----------
+// 서버가 마칠 수 있다고 판정하면 '완료하기'가 바닥 줄의 주 버튼이 되고, 선택 과제(표현 더하기, 더 풍부하게 써 보기)는
+// "더 다듬어 보기(선택)" 하나로 접는다(2026-11-29 개편). 문구의 내부 용어 "루프"는 쓰지 않는다.
 
-describe("[spec] 마무리 구간", () => {
-  it("[spec] 마칠 준비가 되고 가볍게 넣어볼 표현이 있으면 그 완료 말풍선과 마스코트를 보인다", async () => {
+describe("[spec] 마무리 단계", () => {
+  it("[spec] 마칠 준비가 되고 표현 더하기가 있으면 말풍선은 표현 하나 더하기를 권한다", async () => {
     await renderScreen(makeState(readyFeedback({ refinementExpressions })));
 
-    expect(screen.getByText(READY_WITH_PHRASES_HEADLINE)).toBeOnTheScreen();
-    const images = findHost(screen.container, "Image");
-    expect(images).toHaveLength(1);
-    expect(images[0].props.source).toEqual(require("@/assets/images/feedback-completion-mascot.png"));
+    expect(within(screen.getByTestId("mission-bubble")).getByText(READY_WITH_PHRASES_HEADLINE)).toBeOnTheScreen();
   });
 
-  it("[spec] 마칠 준비가 되고 넣어볼 표현이 없으면 마무리해도 충분하다는 말풍선을 보인다", async () => {
+  it("[spec] 마칠 준비가 되고 표현 더하기가 없으면 마무리해도 충분하다는 말풍선을 보인다", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { headline: "쓰지 않는 완료 문구" } })));
 
     expect(screen.getByText(READY_WITHOUT_PHRASES_HEADLINE)).toBeOnTheScreen();
     expect(screen.queryByText("쓰지 않는 완료 문구")).toBeNull();
   });
 
-  it.each([
-    ["completion.headline", { completion: { headline: "완료 문구예요" } }, {}, "완료 문구예요"],
-    ["loop.headline", {}, { loop: { headline: "루프 문구예요" } }, "루프 문구예요"],
-    ["loopStatus.headline", {}, { loopStatusHeadline: "상태 문구예요" }, "상태 문구예요"],
-    ["completionMessage", {}, { completionMessage: "완료 메시지예요" }, "완료 메시지예요"],
-    ["summary", {}, { summary: "요약이에요" }, "요약이에요"],
-    ["아무것도 없음", {}, {}, READY_WITH_PHRASES_HEADLINE]
-  ])(
-    "[spec] 마칠 준비 전이라도 완료 버튼 문구가 있으면 말풍선을 보이고, 문구는 %s 순서로 고른다(완료 버튼은 없다)",
-    async (_name, visibleOverrides, extra, expected) => {
-      const { loopStatusHeadline, ...feedbackOverrides } = extra as Partial<Feedback> & { loopStatusHeadline?: string };
-      await renderScreen(
-        makeState(
-          coachFeedback(
-            detailCoachMove,
-            {
-              ...feedbackOverrides,
-              summary: feedbackOverrides.summary ?? "",
-              ui: { loopStatus: { headline: loopStatusHeadline ?? "", finishCtaLabel: "여기서 마치기" } }
-            },
-            visibleOverrides
-          )
+  // 옛 화면은 마칠 준비 전에도 완료 버튼 문구가 있으면 완료 말풍선을 미션 아래에 더 띄웠다. 큰 제목은 미션 하나라 이 말풍선을 없앴다(2026-11-29 개편).
+  it("[spec] 마칠 준비 전에는 완료 버튼 문구가 있어도 완료 말풍선과 완료 버튼 없이 미션 하나만 보인다", async () => {
+    await renderScreen(
+      makeState(
+        coachFeedback(
+          detailCoachMove,
+          {
+            loop: { headline: "루프 문구예요" },
+            completionMessage: "완료 메시지예요",
+            summary: "요약이에요",
+            ui: { loopStatus: { headline: "상태 문구예요", finishCtaLabel: "여기서 마치기" } }
+          },
+          { completion: { headline: "완료 문구예요" } }
         )
-      );
+      )
+    );
 
-      expect(screen.getByText(expected)).toBeOnTheScreen();
-      expect(findHost(screen.container, "Image")).toHaveLength(1);
-      expect(screen.queryByRole("button", { name: "여기서 마치기" })).toBeNull();
-      expect(screen.queryByRole("button", { name: REWRITE_OPEN_LABEL })).toBeNull();
-      expect(screen.getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
-      expect(screen.getByText(COACH_HELP)).toBeOnTheScreen();
+    for (const text of ["완료 문구예요", "루프 문구예요", "상태 문구예요", "완료 메시지예요", "요약이에요", READY_WITH_PHRASES_HEADLINE]) {
+      expect(screen.queryByText(text)).toBeNull();
     }
-  );
-
-  it("[spec] 마칠 준비 전이고 완료 버튼 문구가 없으면 말풍선도 완료 버튼도 없다", async () => {
-    await renderScreen(makeState(coachFeedback(detailCoachMove, { summary: "요약이에요" })));
-
-    expect(screen.queryByText("요약이에요")).toBeNull();
-    expect(findHost(screen.container, "Image")).toHaveLength(0);
-    expect(screen.queryByRole("button", { name: "루프 완료하기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "여기서 마치기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: FINISH_LABEL })).toBeNull();
+    expect(screen.queryByRole("button", { name: REFINE_LABEL })).toBeNull();
+    expect(within(screen.getByTestId("mission-bubble")).getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeOnTheScreen();
   });
 
-  it("[spec] 마칠 준비가 되었어도 완료 버튼 문구가 비면 말풍선은 없고 완료 버튼은 루프 완료하기다", async () => {
+  it("[spec] 마칠 준비가 되면 바닥 줄의 주 버튼은 완료하기 하나이고, 다시 제출·힌트·작문 취소는 없다", async () => {
     await renderScreen(makeState(readyFeedback({ refinementExpressions }, { loopComplete: false })));
 
-    expect(screen.queryByText(READY_WITH_PHRASES_HEADLINE)).toBeNull();
-    expect(findHost(screen.container, "Image")).toHaveLength(0);
-    expect(screen.getByRole("button", { name: "루프 완료하기" })).toBeEnabled();
-    expect(screen.getByText("가볍게 넣어볼 표현")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
+    expect(screen.getByTestId("primary-action")).toHaveStyle({ backgroundColor: "#E36A00" });
+    expect(screen.queryByRole("button", { name: SUBMIT_LABEL })).toBeNull();
+    expect(screen.queryByRole("button", { name: "힌트" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "작문 취소" })).toBeNull();
+    expect(screen.queryByTestId("answer-input")).toBeNull();
   });
 
   it.each([
     [
-      "다음 할 일이 finish면 그 문구",
-      { loopComplete: false, loop: { nextAction: "finish", nextActionLabel: "오늘 루프 마치기" }, ui: { loopStatus: { headline: "", finishCtaLabel: "마무리하기" } } },
-      {},
-      "오늘 루프 마치기"
+      "다음 할 일이 finish인 서버 문구",
+      { loopComplete: false, loop: { nextAction: "finish", nextActionLabel: "오늘 루프 마치기" }, ui: { loopStatus: { headline: "", finishCtaLabel: "마무리하기" } } }
     ],
     [
-      "다음 할 일이 finish가 아니면 상태의 완료 문구",
-      { loopComplete: true, loop: { nextAction: "rewrite", nextActionLabel: "다시 쓰기" }, ui: { loopStatus: { headline: "", finishCtaLabel: "마무리하기" } } },
-      {},
-      "마무리하기"
+      "상태의 완료 문구",
+      { loopComplete: true, loop: { nextAction: "rewrite", nextActionLabel: "다시 쓰기" }, ui: { loopStatus: { headline: "", finishCtaLabel: "루프 마무리하기" } } }
     ],
-    ["loopComplete만 있으면 루프 완료하기", { loopComplete: true }, {}, "루프 완료하기"],
-    [
-      "이미 완료한 질문이면 완료 화면으로 돌아가기",
-      { loopComplete: true, ui: { loopStatus: { headline: "", finishCtaLabel: "마무리하기" } } },
-      { sessionCompleted: true },
-      "완료 화면으로 돌아가기"
-    ]
-  ])("[spec] 완료 버튼 문구: %s", async (_name, overrides, stateOverrides, label) => {
-    await renderScreen(makeState(readyFeedback({}, overrides as Partial<Feedback>), stateOverrides));
+    ["loopComplete만 있음", { loopComplete: true }]
+  ])("[spec] 완료 버튼 문구는 서버 문구(%s)와 관계없이 내부 용어 없는 '완료하기'다", async (_name, overrides) => {
+    await renderScreen(makeState(readyFeedback({}, overrides as Partial<Feedback>)));
 
-    expect(screen.getByRole("button", { name: label })).toBeEnabled();
+    expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
+    expect(screen.queryByText(/루프/)).toBeNull();
     expect(screen.getByText(READY_WITHOUT_PHRASES_HEADLINE)).toBeOnTheScreen();
   });
 
-  it("[spec] 보충 표현 카드는 제목·이유·다시 쓸 때·문장 틀·넣어볼 표현 4개를 보이고, 이 내용 넣어서 다시 써 보기로 칸을 연다", async () => {
-    await renderScreen(makeState(readyFeedback({ completion: { enrichment } })));
+  it("[spec] 이미 완료한 질문이면 완료 버튼 문구는 완료 화면으로 돌아가기다", async () => {
+    await renderScreen(makeState(readyFeedback({}, { loopComplete: true }), { sessionCompleted: true }));
 
-    expect(screen.getByText("더 풍부하게 써 보기 · 선택")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "완료 화면으로 돌아가기" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: FINISH_LABEL })).toBeNull();
+    expect(within(screen.getByTestId("mission-bubble")).getByText("이 질문은 완료했어요.")).toBeOnTheScreen();
+  });
+
+  it("[spec] 더 다듬어 보기(선택)는 접힌 채 하나로 보이고, 펼치면 더 풍부하게 쓰는 제안(제목·이유·안내·문장 틀·넣어볼 표현 4개), 표현 더하기, 다시 쓰기 칸이 나온다", async () => {
+    await renderScreen(makeState(readyFeedback({ completion: { enrichment }, refinementExpressions })));
+
+    const fold = screen.getByRole("button", { name: REFINE_LABEL });
+    expect(fold).toBeCollapsed();
+    for (const text of ["느낌을 한 가지 더해 보세요", "I feel ____ when I ____.", "표현 더하기", "넣어볼 표현"]) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
+    expect(screen.queryByTestId("answer-input")).toBeNull();
+
+    await fireEvent.press(fold);
+
+    expect(screen.getByRole("button", { name: REFINE_LABEL })).toBeExpanded();
     expect(screen.getByText("느낌을 한 가지 더해 보세요")).toBeOnTheScreen();
     expect(screen.getByText("느낌이 있으면 답이 생생해져요.")).toBeOnTheScreen();
-    expect(screen.getByText("다시 쓸 때")).toBeOnTheScreen();
     expect(screen.getByText("I feel로 그때 기분을 붙여 보세요.")).toBeOnTheScreen();
     expect(screen.getByText("문장 틀")).toBeOnTheScreen();
     expect(screen.getByText("I feel ____ when I ____.")).toBeOnTheScreen();
     expect(screen.getByText("저는 ____할 때 ____한 기분이에요.")).toBeOnTheScreen();
     expect(screen.getByText("넣어볼 표현")).toBeOnTheScreen();
-    expect(screen.getAllByRole("button", { name: /저장$/ })).toHaveLength(4);
     expect(screen.getByRole("button", { name: "calm 저장" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "full of energy 저장" })).toBeOnTheScreen();
     expect(screen.getByText("힘이 넘치는")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "happy 저장" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "proud 저장" })).toBeNull();
-    expect(screen.getByText(READY_WITHOUT_PHRASES_HEADLINE)).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: REWRITE_OPEN_LABEL })).toBeNull();
-    expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
-
-    await fireEvent.press(screen.getByRole("button", { name: ENRICHMENT_REWRITE_LABEL }));
-
-    expect(screen.getByText(ENRICHMENT_HELP)).toBeOnTheScreen();
+    expect(screen.getByText("표현 더하기")).toBeOnTheScreen();
+    // 제안의 넣어볼 표현 4개 + 표현 더하기 3개(이미 쓴 "go to school"·숨김·자리표시자·중복은 뺀다)
+    expect(screen.getAllByRole("button", { name: /저장$/ })).toHaveLength(7);
+    expect(screen.getByText("더 다듬은 답")).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
-    expect(screen.queryByRole("button", { name: ENRICHMENT_REWRITE_LABEL })).toBeNull();
     expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeEnabled();
+    // 완료하기는 여전히 바닥 줄의 주 버튼이다
+    expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
+
+    await fireEvent.press(screen.getByRole("button", { name: "full of energy 넣기" }));
+    expect(rewriteInput()).toHaveDisplayValue("I go to school. full of energy");
   });
 
-  it("[spec] 보충 표현에 문장 틀이 없으면 카드가 없고 다시 다듬어 보기가 보인다", async () => {
+  it("[spec] 더 풍부하게 쓰는 제안에 문장 틀이 없으면 제안 없이 다시 쓰기 칸만 펼친다", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { enrichment: { ...enrichment, skeletonEn: " " } } })));
 
-    expect(screen.queryByText("더 풍부하게 써 보기 · 선택")).toBeNull();
-    expect(screen.getByRole("button", { name: REWRITE_OPEN_LABEL })).toBeOnTheScreen();
+    await openRefine();
+
+    expect(screen.queryByText("느낌을 한 가지 더해 보세요")).toBeNull();
+    expect(screen.queryByText("넣어볼 표현")).toBeNull();
+    expect(rewriteInput()).toHaveDisplayValue("I go to school.");
   });
 
-  it("[spec] 이미 완료한 질문이면 보충 표현 카드에 완료 안내를 보이고 다시 쓰기 버튼은 없다", async () => {
+  it("[spec] 이미 완료한 질문이면 더 풍부하게 쓰는 제안에 완료 안내를 보이고, 칩은 칸에 넣지 못하며 다시 쓰기는 없다", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { enrichment } }), { sessionCompleted: true }));
 
-    expect(screen.getByText("더 풍부하게 써 보기 · 선택")).toBeOnTheScreen();
+    expect(screen.getByText("느낌을 한 가지 더해 보세요")).toBeOnTheScreen();
     expect(screen.getByText(COMPLETED_NOTICE)).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: ENRICHMENT_REWRITE_LABEL })).toBeNull();
-    expect(screen.queryByRole("button", { name: REWRITE_OPEN_LABEL })).toBeNull();
+    expect(screen.getByRole("button", { name: "calm 넣기" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: REFINE_LABEL })).toBeNull();
     expect(screen.getByRole("button", { name: "완료 화면으로 돌아가기" })).toBeEnabled();
   });
 
-  it("[spec] 가볍게 넣어볼 표현은 숨김·자리표시자·이미 쓴 표현·중복을 빼고 보이는 피드백의 목록에서 고른다", async () => {
+  it("[spec] 표현 더하기는 숨김·자리표시자·이미 쓴 표현·중복을 빼고 보이는 피드백의 목록에서 고른다", async () => {
     await renderScreen(
       makeState(
         readyFeedback(
@@ -1572,8 +1868,9 @@ describe("[spec] 마무리 구간", () => {
         )
       )
     );
+    await openRefine();
 
-    expect(screen.getByText("가볍게 넣어볼 표현")).toBeOnTheScreen();
+    expect(screen.getByText("표현 더하기")).toBeOnTheScreen();
     expect(screen.getAllByRole("button", { name: /저장$/ })).toHaveLength(2);
     expect(screen.getByRole("button", { name: "start my day 저장" })).toBeOnTheScreen();
     expect(screen.getByText("하루를 시작하다")).toBeOnTheScreen();
@@ -1584,14 +1881,14 @@ describe("[spec] 마무리 구간", () => {
     }
   });
 
-  it("[spec] 마칠 준비 전에는 가볍게 넣어볼 표현과 모범답안이 없다", async () => {
+  it("[spec] 마칠 준비 전에는 표현 더하기와 모범답안이 없다", async () => {
     await renderScreen(
       makeState(
         coachFeedback(detailCoachMove, { modelAnswer: "I usually start my day with tea." }, { refinementExpressions })
       )
     );
 
-    expect(screen.queryByText("가볍게 넣어볼 표현")).toBeNull();
+    expect(screen.queryByText("표현 더하기")).toBeNull();
     expect(screen.queryByRole("button", { name: "start my day 저장" })).toBeNull();
     expect(screen.queryByRole("button", { name: "모범답안 펼치기" })).toBeNull();
     expect(screen.queryByText("모범답안")).toBeNull();
@@ -1609,16 +1906,15 @@ describe("[spec] 마무리 구간", () => {
 
     const open = screen.getByRole("button", { name: "모범답안 펼치기" });
     expect(open).toBeCollapsed();
-    expect(screen.getByText("참고용")).toBeOnTheScreen();
     expect(screen.getByText("모범답안")).toBeOnTheScreen();
-    expect(screen.getByText("+")).toBeOnTheScreen();
+    expect(findHost(open, "ExpoSymbolView")[0].props.name).toEqual(CHEVRON_DOWN);
     expect(screen.queryByText("I usually start my day with a cup of tea.")).toBeNull();
 
     await fireEvent.press(open);
 
     const close = screen.getByRole("button", { name: "모범답안 접기" });
     expect(close).toBeExpanded();
-    expect(screen.getByText("−")).toBeOnTheScreen();
+    expect(findHost(close, "ExpoSymbolView")[0].props.name).toEqual(CHEVRON_UP);
     expect(screen.getByText("I usually start my day with a cup of tea.")).toBeOnTheScreen();
     expect(screen.getByText("저는 보통 차 한 잔으로 하루를 시작해요.")).toBeOnTheScreen();
     expect(screen.queryByText("쓰지 않는 옛 모범답안")).toBeNull();
@@ -1637,36 +1933,34 @@ describe("[spec] 마무리 구간", () => {
     expect(screen.getByText("Feedback model answer.")).toBeOnTheScreen();
   });
 
-  it("[spec] 다시 다듬어 보기를 누르면 칸이 열리고 버튼이 사라지며, 칸 위치(12 위)로 스크롤한다", async () => {
+  it("[spec] 더 다듬어 보기를 펼치면 그 칸 위치(12 위)로 스크롤하고, 다시 누르면 접힌다", async () => {
     await renderScreen(makeState(readyFeedback()));
 
-    expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: REWRITE_OPEN_LABEL }));
+    await fireEvent.layout(screen.getByTestId("refine-fold"), { y: 500 });
+    expect(ScrollView.prototype.scrollTo).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: REFINE_LABEL }));
 
-    expect(screen.getByText(READY_HELP)).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
-    expect(screen.queryByRole("button", { name: REWRITE_OPEN_LABEL })).toBeNull();
-    expect(screen.getByRole("button", { name: "루프 완료하기" })).toBeEnabled();
-
-    const card = screen.getByText(READY_HELP).parent;
-    expect(card?.props.onLayout).toEqual(expect.any(Function));
-    await fireEvent.layout(card!, { y: 500 });
     await waitFor(() => expect(ScrollView.prototype.scrollTo).toHaveBeenCalledWith({ y: 488, animated: true }));
+
+    await fireEvent.press(screen.getByRole("button", { name: REFINE_LABEL }));
+    expect(screen.queryByTestId("answer-input")).toBeNull();
   });
 
-  it("[spec] 다시 다듬은 답을 내서 마칠 준비가 된 새 피드백을 받으면 칸이 다시 닫힌다", async () => {
+  it("[spec] 다시 다듬은 답을 내서 마칠 준비가 된 새 피드백을 받으면 칸이 다시 접힌다", async () => {
     jest
       .mocked(submitFeedback)
       .mockResolvedValue(readyFeedback({ strength: "두 번째 완성 답의 잘한 점" }, { attemptNo: 2 }));
     await renderScreen(makeState(readyFeedback()));
 
-    await fireEvent.press(screen.getByRole("button", { name: REWRITE_OPEN_LABEL }));
+    await openRefine();
     await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
 
     expect(await screen.findByText("두 번째 완성 답의 잘한 점")).toBeOnTheScreen();
-    expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
-    expect(screen.getByRole("button", { name: REWRITE_OPEN_LABEL })).toBeOnTheScreen();
+    expect(screen.queryByTestId("answer-input")).toBeNull();
+    expect(screen.getByRole("button", { name: REFINE_LABEL })).toBeCollapsed();
+    expect(screen.getByRole("button", { name: "2차 제출함" })).toBeOnTheScreen();
   });
 
   it("[spec] 완료를 누르면 완료 중 표시를 보이고, 세션을 완료한 뒤 완료 화면으로 가며 화면은 완료한 질문이 된다", async () => {
@@ -1674,14 +1968,14 @@ describe("[spec] 마무리 구간", () => {
     jest.mocked(completeFeedbackSession).mockReturnValue(pending.promise);
     await renderScreen(makeState(readyFeedback()));
 
-    await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+    await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
 
     expect(completeFeedbackSession).toHaveBeenCalledWith("session-1", undefined);
     expect(refreshSession).not.toHaveBeenCalled();
-    const finishing = screen.getByRole("button", { name: "완료하는 중..." });
+    const finishing = screen.getByRole("button", { name: FINISH_LABEL });
     expect(finishing).toBeDisabled();
     expect(finishing).toBeBusy();
-    expect(finishing).toHaveStyle({ opacity: 0.58 });
+    expect(finishing).toHaveStyle(PRIMARY_DISABLED_LOOK);
 
     await act(async () => {
       pending.resolve({ sessionId: "session-1", status: "COMPLETED" });
@@ -1693,7 +1987,23 @@ describe("[spec] 마무리 구간", () => {
     });
     expect(getPracticeFeedbackState("A", "prompt-1")?.sessionCompleted).toBe(true);
     expect(screen.getByRole("button", { name: "완료 화면으로 돌아가기" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: REWRITE_OPEN_LABEL })).toBeNull();
+    expect(screen.queryByRole("button", { name: REFINE_LABEL })).toBeNull();
+    expect(screen.getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
+  });
+
+  it("[spec] 더 다듬던 글이 있으면 완료하기 전에 다시 쓰기 초안을 지운다", async () => {
+    jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
+    await renderScreen(makeState(readyFeedback()));
+    await openRefine();
+    await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
+
+    await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
+    await flushAsync();
+
+    expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
+    expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -1706,7 +2016,7 @@ describe("[spec] 마무리 구간", () => {
     jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
     await renderScreen(makeState(readyFeedback()));
 
-    await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+    await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
     await flushAsync();
 
     expect(refreshSession).toHaveBeenCalledTimes(1);
@@ -1721,12 +2031,12 @@ describe("[spec] 마무리 구간", () => {
     jest.mocked(completeFeedbackSession).mockRejectedValue(failure);
     await renderScreen(makeState(readyFeedback()));
 
-    await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+    await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
     await flushAsync();
 
     expect(alertSpy).toHaveBeenCalledWith("완료하지 못했어요", message);
     expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "루프 완료하기" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
     expect(getPracticeFeedbackState("A", "prompt-1")?.sessionCompleted).toBeUndefined();
   });
 
@@ -1772,6 +2082,7 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
 
     expect(await screen.findByText("두 번째 질문의 잘한 점")).toBeOnTheScreen();
     expect(hydratePracticeFeedbackState).toHaveBeenCalledWith("A", "prompt-2");
+    expect(screen.getByText(prompt2.questionEn)).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I feel refreshed 저장" })).toBeEnabled();
     expect(rewriteInput()).toHaveDisplayValue("I read books.");
 
@@ -1780,14 +2091,24 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
       pending.resolve(savedExpression(77, "I feel refreshed"));
     });
     await pressing;
+    await flushAsync();
     expect(screen.getByRole("button", { name: "I feel refreshed 저장 취소" })).toBeSelected();
   });
 
-  it("[spec] 펼친 모범답안과 연 다시 다듬기 칸을 닫고, 앞 질문의 제출 아이디를 버린다", async () => {
+  it("[spec] 앞 질문에서 고치던 글 대신 새 질문의 답으로 칸을 채운다", async () => {
+    await renderScreen(makeState(coachFeedback()));
+    await fireEvent.changeText(rewriteInput(), "Edited for the first prompt.");
+
+    await switchToSecondPrompt(secondState(coachFeedback()));
+
+    await waitFor(() => expect(rewriteInput()).toHaveDisplayValue("I read books."));
+  });
+
+  it("[spec] 펼친 모범답안과 연 더 다듬어 보기 칸을 닫고, 앞 질문의 제출 아이디를 버린다", async () => {
     jest.mocked(submitFeedback).mockRejectedValueOnce(new Error("잠깐 실패"));
     await renderScreen(makeState(readyFeedback({ modelAnswer: "Model answer one." })));
     await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
-    await fireEvent.press(screen.getByRole("button", { name: REWRITE_OPEN_LABEL }));
+    await openRefine();
     await fireEvent.changeText(rewriteInput(), "I go to school by bus.");
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
     await flushAsync();
@@ -1798,11 +2119,11 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
 
     expect(await screen.findByRole("button", { name: "모범답안 펼치기" })).toBeCollapsed();
     expect(screen.queryByText("Model answer two.")).toBeNull();
-    expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
+    expect(screen.queryByTestId("answer-input")).toBeNull();
     expect(screen.queryByText("잠깐 실패")).toBeNull();
 
     jest.mocked(submitFeedback).mockResolvedValue(secondState(readyFeedback({}, { attemptNo: 2 })).feedback);
-    await fireEvent.press(screen.getByRole("button", { name: REWRITE_OPEN_LABEL }));
+    await openRefine();
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
     await flushAsync();
 
@@ -1819,7 +2140,6 @@ describe("[spec] 같은 화면에서 질문이 바뀔 때", () => {
 
 // ---------- 화면 구조 ----------
 // 문구·구조·접근성 속성·스타일 값이 지금과 같은지 호스트 트리 스냅샷으로 기록한다(tests/app/practice/__snapshots__).
-// 기다림 화면(FeedbackLoadingOverlay)은 이번에 옮기지 않는 컴포넌트이고 움직이는 값이 들어 있어 넣지 않는다.
 
 describe("[spec] 화면 구조", () => {
   it("[spec] 불러오는 중 화면", async () => {
@@ -1836,7 +2156,7 @@ describe("[spec] 화면 구조", () => {
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 고침이 아닌 코치 피드백 화면(넣어볼 표현 하나는 저장됨)", async () => {
+  it("[spec] 고침이 아닌 미션의 다시 쓰기 화면(넣어볼 표현 하나는 저장됨)", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(41, "it helps me focus")]);
     await renderScreen(makeState(coachFeedback()));
     await screen.findByRole("button", { name: "it helps me focus 저장 취소" });
@@ -1844,50 +2164,19 @@ describe("[spec] 화면 구조", () => {
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  // 작업 052에서 새 동작으로 고쳤다(03-main-decision.md 3번, 사용자 결정). 고치기 전에는 화면 전체 구조 하나를 찍었고,
-  // 그 안에 고친 문장 줄, 교정 줄의 고친 표현, 서버 안내가 처음부터 있었다. 가리는 칸의 모양(버튼 자리, 글자)은 명세에 없어,
-  // 코치 카드를 뺀 화면 구조(1)와 코치 카드 안에서 그대로여야 할 요소(제목, 지금 줄, 교정 줄의 배지·고치기 전 표현·화살표·이유,
-  // 접기 버튼, 이유 칸, 다시 쓸 때 이름표)의 구조(2)를 고치기 전 코드에서 찍고, 가린 부분은 단언으로 본다.
-  it("[spec] 문법 고침 피드백 화면(교정 모두 펼침, 완료 말풍선 있음)", async () => {
-    await renderScreen(
-      makeState(
-        coachFeedback(languageFixCoachMove, {
-          ui: { loopStatus: { headline: "여기까지도 좋아요", finishCtaLabel: "여기서 마치기" } }
-        })
-      )
-    );
-    await fireEvent.press(screen.getByRole("button", { name: "교정 2개 더 보기" }));
+  it("[spec] 문장 교정 미션의 다시 쓰기 화면(알아 두면 좋은 것 펼침)", async () => {
+    await renderScreen(makeState(coachFeedback(languageFixCoachMove)));
+    await flushAsync();
+    await fireEvent.press(screen.getByRole("button", { name: "알아 두면 좋은 것 4개" }));
 
-    const coachCard = screen.getByText("시제를 맞춰 보세요").parent!;
-    expect(structureOutside(screen.root!, coachCard)).toMatchSnapshot();
-    expect({
-      headline: structureOf(screen.getByText("시제를 맞춰 보세요")),
-      originalRow: structureOf(screen.getByText("지금").parent!),
-      badges: sixCorrections.map((correction) => structureOf(screen.getByText(correction.label).parent!)),
-      befores: ["I go", "school yesterday", "a apple", "very"].map((text) => structureOf(screen.getByText(text))),
-      arrows: screen.getAllByText("→").map((arrow) => structureOf(arrow)),
-      reasons: sixCorrections.map((correction) => structureOf(screen.getByText(correction.reason))),
-      toggle: structureOf(screen.getByRole("button", { name: "추가 교정 접기" })),
-      whyBox: structureOf(screen.getByText("왜 고치나요").parent!),
-      instructionLabel: structureOf(screen.getByText("다시 쓸 때"))
-    }).toMatchSnapshot();
-
-    // 고친 표현과 고친 문장 전체는 가려져 있고, 고친 표현이 있는 줄마다 고친 표현 보기 버튼이 하나 있다. 안내는 화면의 문장 교정 안내다.
+    expect(screenStructure()).toMatchSnapshot();
+    // 고친 표현과 고친 문장 전체는 가려져 있다. 안내는 화면의 문장 교정 안내다.
     ["I went", "to school yesterday", "an apple", "the"].forEach((after) => expect(screen.queryByText(after)).toBeNull());
-    sixCorrections.slice(0, 4).forEach((correction) =>
-      expect(
-        within(correctionRowOf(correction.label, correction.reason)).getAllByRole("button", {
-          name: LANGUAGE_FIX_REVEAL_ROW
-        })
-      ).toHaveLength(1)
-    );
     expect(screen.queryByText("I went to school yesterday.")).toBeNull();
-    expect(screen.getAllByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE })).toHaveLength(1);
     expect(screen.getByText(LANGUAGE_FIX_INSTRUCTION)).toBeOnTheScreen();
-    expect(screen.queryByText("고친 문장을 넣어 다시 써 보세요.")).toBeNull();
   });
 
-  it("[spec] 마칠 준비 화면(가볍게 넣어볼 표현 하나는 저장됨, 모범답안 펼침)", async () => {
+  it("[spec] 마칠 준비 화면(더 다듬어 보기 펼침, 표현 더하기 하나는 저장됨, 모범답안 펼침)", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(90, "start my day")]);
     await renderScreen(
       makeState(
@@ -1895,52 +2184,50 @@ describe("[spec] 화면 구조", () => {
           {
             refinementExpressions,
             modelAnswer: "I usually start my day with a cup of tea.",
-            modelAnswerKo: "저는 보통 차 한 잔으로 하루를 시작해요."
+            modelAnswerKo: "저는 보통 차 한 잔으로 하루를 시작해요.",
+            completion: { enrichment }
           },
           { revisedAnswer: "I usually read the news." }
         )
       )
     );
+    await openRefine();
     await screen.findByRole("button", { name: "start my day 저장 취소" });
     await fireEvent.press(screen.getByRole("button", { name: "모범답안 펼치기" }));
 
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 보충 표현 화면에서 이 내용 넣어서 다시 써 보기를 누른 뒤", async () => {
-    await renderScreen(makeState(readyFeedback({ completion: { enrichment } })));
-    await fireEvent.press(screen.getByRole("button", { name: ENRICHMENT_REWRITE_LABEL }));
-
-    expect(screenStructure()).toMatchSnapshot();
-  });
-
-  it("[spec] 이미 완료한 질문의 보충 표현 화면", async () => {
+  it("[spec] 이미 완료한 질문의 화면", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { enrichment } }), { sessionCompleted: true }));
+    await flushAsync();
 
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 다시 쓰기 칸: 불러온 초안 안내와 제출 오류가 함께 보일 때", async () => {
+  it("[spec] 다시 쓰기 칸: 불러온 초안 배지와 제출 오류가 함께 보일 때", async () => {
+    setSessionUser(null);
     jest.mocked(getLocalWritingDraft).mockResolvedValue(rewriteDraft());
     jest.mocked(submitFeedback).mockRejectedValue(new Error("서버가 바빠요"));
     await renderScreen(makeState(coachFeedback()));
-    await screen.findByText(RESTORED_NOTICE);
+    await screen.findByText(LOCAL_SAVED_BADGE);
 
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
     await screen.findByText("서버가 바빠요");
 
-    expect(structureOf(screen.getByText(COACH_HELP).parent!)).toMatchSnapshot();
+    expect(structureOf(screen.getByText(FIELD_LABEL).parent!)).toMatchSnapshot();
   });
 
-  it("[spec] 다시 쓰기 칸: 제출 중", async () => {
+  it("[spec] 제출 중인 말풍선과 바닥 줄", async () => {
+    freezeLoadingCopyRotation();
     const pending = deferred<Feedback>();
     jest.mocked(submitFeedback).mockReturnValue(pending.promise);
     await renderScreen(makeState(coachFeedback()));
 
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
 
-    const card = screen.getByText(COACH_HELP, { includeHiddenElements: true }).parent!;
-    expect(structureOf(card)).toMatchSnapshot();
+    expect(structureOf(screen.getByTestId("mission-bubble"))).toMatchSnapshot();
+    expect(structureOf(screen.getByTestId("primary-action").parent!)).toMatchSnapshot();
 
     await act(async () => {
       pending.resolve(coachFeedback(detailCoachMove, { attemptNo: 2 }));
@@ -1955,7 +2242,7 @@ describe("[spec] 화면 구조", () => {
     const pressing = fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 저장" }));
     await letPressActFinish();
 
-    expect(structureOf(screen.getByRole("button", { name: "I feel refreshed 저장" }))).toMatchSnapshot();
+    expect(structureOf(screen.getByRole("button", { name: "I feel refreshed 저장" }).parent!)).toMatchSnapshot();
 
     await act(async () => {
       pending.resolve(savedExpression(77, "I feel refreshed"));
@@ -1968,9 +2255,9 @@ describe("[spec] 화면 구조", () => {
     jest.mocked(completeFeedbackSession).mockReturnValue(pending.promise);
     await renderScreen(makeState(readyFeedback()));
 
-    await fireEvent.press(screen.getByRole("button", { name: "루프 완료하기" }));
+    await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
 
-    expect(structureOf(screen.getByRole("button", { name: "완료하는 중..." }))).toMatchSnapshot();
+    expect(structureOf(screen.getByRole("button", { name: FINISH_LABEL }))).toMatchSnapshot();
 
     await act(async () => {
       pending.resolve({ sessionId: "session-1", status: "COMPLETED" });

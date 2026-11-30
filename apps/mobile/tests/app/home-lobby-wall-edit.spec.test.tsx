@@ -321,7 +321,9 @@ async function pressButton(label: string) {
 }
 
 async function enterEdit() {
-  await fireEvent.press(screen.getByText("꾸미기"));
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+  // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
+  await fireEvent.press(screen.getByText("방 꾸미기"));
   await flushAsync();
 }
 
@@ -676,7 +678,7 @@ describe("[spec] 064-④ E·F3: 벽 가구를 옮긴 뒤 완료·취소·처음 
     const saved = withWall(P0, "board", left(7.5));
     expect(saveLobbyLayout).toHaveBeenCalledTimes(1);
     expect(sortedItems(jest.mocked(saveLobbyLayout).mock.calls[0][0])).toEqual(sortedItems(saved));
-    expect(screen.getByText("꾸미기")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(saved));
     expect(MARKS.board.approach.map((p) => [r4(p.x), r4(p.z)])).toEqual([
       [1.3, 7.7],
@@ -697,7 +699,7 @@ describe("[spec] 064-④ E·F3: 벽 가구를 옮긴 뒤 완료·취소·처음 
     await pressButton("취소");
 
     expect(saveLobbyLayout).not.toHaveBeenCalled();
-    expect(screen.getByText("꾸미기")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(P0));
   });
 
@@ -712,7 +714,7 @@ describe("[spec] 064-④ E·F3: 벽 가구를 옮긴 뒤 완료·취소·처음 
     await pressButton("처음 배치로");
 
     expect(sortedItems(editLayout())).toEqual(sortedItems(P0));
-    expect(screen.queryByText("꾸미기")).toBeNull();
+    expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
     expect(screen.getByRole("button", { name: "완료" })).toBeTruthy();
   });
 });

@@ -1876,6 +1876,21 @@ export async function getAnswerHistory(options?: {
   return normalizeHistorySessions((await response.json()) as HistorySession[]);
 }
 
+/** 세션 하나의 작문 기록. 로그인하지 않았거나(401) 내 세션이 아니면(404) null이다 */
+export async function getAnswerHistorySession(sessionId: string): Promise<HistorySession | null> {
+  const response = await apiFetch(`/api/history/sessions/${encodeURIComponent(sessionId)}`);
+
+  if (response.status === 401 || response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw await parseApiError(response, "작문 기록을 불러오지 못했어요.");
+  }
+
+  return normalizeHistorySessions([(await response.json()) as HistorySession])[0] ?? null;
+}
+
 export async function requestCoachHelp(request: CoachHelpRequest): Promise<CoachHelpResponse> {
   const response = await apiFetch("/api/coach/help", {
     method: "POST",

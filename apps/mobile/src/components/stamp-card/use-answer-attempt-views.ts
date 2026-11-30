@@ -1,28 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
-import { pickFirstNonEmpty, trimText } from "@/components/practice-feedback/feedback-helpers";
-import { getAnswerHistory } from "@/lib/api";
-import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
-import type { HistoryAttempt, PreviousMissionResult } from "@/lib/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { trimText } from "@/components/practice-feedback/feedback-helpers";
+import { getAnswerHistorySession } from "@/lib/api";
+import {
+  attemptViewOf,
+  loadStoredAttemptViews,
+  type AnswerAttemptView,
+  type PracticeAttemptRecord
+} from "@/lib/practice-attempt-history";
+import type { HistoryAttempt } from "@/lib/types";
 
-/** 도장 카드의 'N차에 쓴 답' 묶음이 한 차수에 보이는 것 */
-export type AnswerAttemptView = {
-  attemptNo: number;
-  answer: string;
-  answerKo: string;
-  previousMissionResult: PreviousMissionResult | null;
-  strength: string;
-};
-
-export function attemptViewFromRecord(record: PracticeAttemptRecord): AnswerAttemptView {
-  const { feedback } = record;
-  return {
-    attemptNo: record.attemptNo,
-    answer: record.answer,
-    answerKo: pickFirstNonEmpty(feedback.answerKo, feedback.visibleFeedback?.answerKo),
-    previousMissionResult: feedback.previousMissionResult ?? feedback.visibleFeedback?.previousMissionResult ?? null,
-    strength: pickFirstNonEmpty(feedback.visibleFeedback?.strength, feedback.strengths?.[0])
-  };
-}
+export type { AnswerAttemptView } from "@/lib/practice-attempt-history";
 
 function attemptViewFromHistory(attempt: HistoryAttempt): AnswerAttemptView {
   return {
@@ -34,37 +21,66 @@ function attemptViewFromHistory(attempt: HistoryAttempt): AnswerAttemptView {
   };
 }
 
+type Loaded<T> = { sessionId: string; value: T; failed?: boolean };
+
 /**
  * 1차부터 지금(latest)까지 제출한 차수 중 화면에서 넘겨 볼 수 있는 차수를 차수 순으로 준다.
- * 앱이 켜져 있는 동안의 기록(practice-attempt-history)을 먼저 쓰고, 그 기록에 없는 차수는 로그인 사용자면
- * 작문 기록 API에서 이 세션의 차수를 한 번 받아 채운다. 게스트는 기기 기록만 쓴다. 어디에도 없는 차수는 빠진다.
+ * 기기 기록(앱을 다시 켜도 남는 작은 값)과 앱이 켜져 있는 동안의 기록을 먼저 쓰고, 둘 다에 없는 차수는
+ * 로그인 사용자면 이 세션 하나의 작문 기록을 받아 채운다. 게스트는 기기 기록만 쓴다. 어디에도 없는 차수는 빠진다.
+ * 작문 기록을 받지 못하면 화면에 다시 들어올 때(포커스) 한 번 더 받는다.
  */
 export function useAnswerAttemptViews({
   sessionId,
   latest,
   records,
-  isSignedIn
+  isSignedIn,
+  isFocused
 }: {
   sessionId: string | null | undefined;
   latest: AnswerAttemptView | null;
   records: PracticeAttemptRecord[];
   isSignedIn: boolean;
+  isFocused: boolean;
 }): AnswerAttemptView[] {
   const latestAttemptNo = latest?.attemptNo ?? 0;
+  const [stored, setStored] = useState<Loaded<AnswerAttemptView[]> | null>(null);
+  const [history, setHistory] = useState<Loaded<HistoryAttempt[]> | null>(null);
+  const storedForSession = stored && stored.sessionId === sessionId ? stored.value : null;
+
+  useEffect(() => {
+    if (!sessionId) {
+      return;
+    }
+    let cancelled = false;
+    loadStoredAttemptViews(sessionId)
+      .catch(() => [] as AnswerAttemptView[])
+      .then((views) => {
+        if (!cancelled) {
+          setStored({ sessionId, value: views });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId]);
+
   const missingEarlierAttempt = useMemo(() => {
+    if (!storedForSession) {
+      return false;
+    }
     for (let attempt = 1; attempt < latestAttemptNo; attempt += 1) {
-      if (!records.some((record) => record.attemptNo === attempt)) {
+      const known =
+        records.some((record) => record.attemptNo === attempt) ||
+        storedForSession.some((view) => view.attemptNo === attempt);
+      if (!known) {
         return true;
       }
     }
     return false;
-  }, [latestAttemptNo, records]);
+  }, [latestAttemptNo, records, storedForSession]);
 
-  const [historyAttempts, setHistoryAttempts] = useState<{ sessionId: string; attempts: HistoryAttempt[] } | null>(
-    null
-  );
   const shouldLoadHistory =
-    isSignedIn && Boolean(sessionId) && missingEarlierAttempt && historyAttempts?.sessionId !== sessionId;
+    isSignedIn && Boolean(sessionId) && missingEarlierAttempt && history?.sessionId !== sessionId;
 
   useEffect(() => {
     if (!shouldLoadHistory || !sessionId) {
@@ -72,18 +88,16 @@ export function useAnswerAttemptViews({
     }
     let cancelled = false;
     Promise.resolve()
-      .then(() => getAnswerHistory())
-      .then((sessions) => {
-        if (cancelled) {
-          return;
+      .then(() => getAnswerHistorySession(sessionId))
+      .then((session) => {
+        if (!cancelled) {
+          setHistory({ sessionId, value: session?.attempts ?? [] });
         }
-        const session = sessions.find((item) => item.sessionId === sessionId);
-        setHistoryAttempts({ sessionId, attempts: session?.attempts ?? [] });
       })
       .catch(() => {
-        // 기록을 받지 못하면 그 차수들은 넘길 수 없는 채로 둔다. 다시 시도는 세션이 바뀔 때 한다.
+        // 받지 못하면 그 차수들은 넘길 수 없는 채로 두고, 화면에 다시 들어올 때 다시 받는다
         if (!cancelled) {
-          setHistoryAttempts({ sessionId, attempts: [] });
+          setHistory({ sessionId, value: [], failed: true });
         }
       });
     return () => {
@@ -91,22 +105,33 @@ export function useAnswerAttemptViews({
     };
   }, [sessionId, shouldLoadHistory]);
 
+  const wasFocusedRef = useRef(isFocused);
+  useEffect(() => {
+    if (isFocused && !wasFocusedRef.current) {
+      setHistory((current) => (current?.failed ? null : current));
+    }
+    wasFocusedRef.current = isFocused;
+  }, [isFocused]);
+
   return useMemo(() => {
     if (!latest || latestAttemptNo <= 0) {
       return [];
     }
     const byAttempt = new Map<number, AnswerAttemptView>();
-    if (historyAttempts && historyAttempts.sessionId === sessionId) {
-      for (const attempt of historyAttempts.attempts) {
+    if (history && history.sessionId === sessionId) {
+      for (const attempt of history.value) {
         byAttempt.set(attempt.attemptNo, attemptViewFromHistory(attempt));
       }
     }
+    for (const view of storedForSession ?? []) {
+      byAttempt.set(view.attemptNo, view);
+    }
     for (const record of records) {
-      byAttempt.set(record.attemptNo, attemptViewFromRecord(record));
+      byAttempt.set(record.attemptNo, attemptViewOf(record.attemptNo, record.answer, record.feedback));
     }
     byAttempt.set(latestAttemptNo, latest);
     return [...byAttempt.values()]
       .filter((view) => view.attemptNo >= 1 && view.attemptNo <= latestAttemptNo && trimText(view.answer))
       .sort((left, right) => left.attemptNo - right.attemptNo);
-  }, [historyAttempts, latest, latestAttemptNo, records, sessionId]);
+  }, [history, latest, latestAttemptNo, records, sessionId, storedForSession]);
 }

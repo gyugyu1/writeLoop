@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import {
   ActivityIndicator,
@@ -121,6 +121,9 @@ const GUEST_LIMIT_MESSAGE =
   "게스트는 질문 1개와 다시쓰기 1회까지만 체험할 수 있어요. 이어서 학습하려면 로그인해 주세요.";
 const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
+// 더 다듬어 보기의 두 칩 줄. 화면 이름만이고, 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
+const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
+const OTHER_PHRASES_LABEL = "다른 표현";
 
 function recommendationOf(difficulty: DailyDifficulty, prompt: Prompt): DailyPromptRecommendation {
   return { recommendedDate: "", difficulty, prompts: [prompt] };
@@ -1055,7 +1058,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     );
   }
 
-  function renderEnrichment() {
+  // 문장 틀의 빈칸 후보 칩(blankChips)은 틀 바로 아래, 같은 묶음 안에 두어 아래 '다른 표현'과 구별되게 한다
+  function renderEnrichment(blankChips?: ReactNode) {
     if (!hasEnrichment) {
       return null;
     }
@@ -1069,6 +1073,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
           <Text style={styles.frameText}>{enrichment?.skeletonEn}</Text>
           {trimText(enrichment?.skeletonKo) ? <Text style={styles.frameMeaning}>{enrichment?.skeletonKo}</Text> : null}
         </View>
+        {blankChips}
       </View>
     );
   }
@@ -1080,16 +1085,17 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     }
     return (
       <Panel tone="flat" style={styles.refinePanel}>
-        {renderEnrichment()}
-        <PhraseChips
-          label="넣어볼 표현"
-          phrases={enrichmentPhrases}
-          onInsert={() => undefined}
-          onToggleSave={toggleSuggestedPhrase}
-          savedExpressionIdsByKey={savedExpressionIdsByKey}
-          savingExpressionKeys={savingExpressionKeys}
-          canInsert={false}
-        />
+        {renderEnrichment(
+          <PhraseChips
+            label={BLANK_PHRASES_LABEL}
+            phrases={enrichmentPhrases}
+            onInsert={() => undefined}
+            onToggleSave={toggleSuggestedPhrase}
+            savedExpressionIdsByKey={savedExpressionIdsByKey}
+            savingExpressionKeys={savingExpressionKeys}
+            canInsert={false}
+          />
+        )}
         <Text style={styles.whyText}>이 질문은 완료했어요. 다음 답변에서 이 내용을 넣어 써 보세요.</Text>
       </Panel>
     );
@@ -1108,10 +1114,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         onToggle={handleToggleRefine}
         onLayoutY={setRefineFieldY}
       >
-        {renderEnrichment()}
-        {hasEnrichment ? (
+        {renderEnrichment(
           <PhraseChips
-            label="넣어볼 표현"
+            label={BLANK_PHRASES_LABEL}
             phrases={enrichmentPhrases}
             onInsert={appendExpression}
             onToggleSave={toggleSuggestedPhrase}
@@ -1119,9 +1124,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
             savingExpressionKeys={savingExpressionKeys}
             canInsert={!isInputLocked}
           />
-        ) : null}
+        )}
         <PhraseChips
-          label="표현 더하기"
+          label={OTHER_PHRASES_LABEL}
           phrases={refinementChips}
           onInsert={appendExpression}
           onToggleSave={(chip) => {

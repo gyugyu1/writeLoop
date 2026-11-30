@@ -781,7 +781,6 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                 }
                 style={
                   {
-                    "flexGrow": 1,
                     "flexShrink": 1,
                     "justifyContent": "center",
                     "minHeight": 40,
@@ -868,7 +867,6 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                 }
                 style={
                   {
-                    "flexGrow": 1,
                     "flexShrink": 1,
                     "justifyContent": "center",
                     "minHeight": 40,
@@ -2035,393 +2033,389 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                   저는 ____할 때 ____한 기분이에요.
                 </Text>
               </View>
-            </View>
-            <View
-              style={
-                {
-                  "gap": 8,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                넣어볼 표현
-              </Text>
               <View
                 style={
                   {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
                     "gap": 8,
                   }
                 }
               >
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  빈칸에 넣을 말
+                </Text>
                 <View
                   style={
                     {
-                      "alignItems": "stretch",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
                       "flexDirection": "row",
-                      "flexShrink": 1,
-                      "maxWidth": "100%",
-                      "overflow": "hidden",
+                      "flexWrap": "wrap",
+                      "gap": 8,
                     }
                   }
                 >
                   <View
-                    accessibilityLabel="calm 넣기"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": undefined,
-                      }
-                    }
                     style={
                       {
-                        "flexGrow": 1,
+                        "alignItems": "stretch",
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#8A6A4F",
+                        "borderRadius": 18,
+                        "borderWidth": 2,
+                        "flexDirection": "row",
                         "flexShrink": 1,
-                        "justifyContent": "center",
-                        "minHeight": 40,
-                        "paddingHorizontal": 12,
-                        "paddingVertical": 6,
+                        "maxWidth": "100%",
+                        "overflow": "hidden",
                       }
                     }
                   >
-                    <Text
+                    <View
+                      accessibilityLabel="calm 넣기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": false,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
                       style={
                         {
-                          "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 14,
-                          "lineHeight": 20,
+                          "flexShrink": 1,
+                          "justifyContent": "center",
+                          "minHeight": 40,
+                          "paddingHorizontal": 12,
+                          "paddingVertical": 6,
                         }
                       }
                     >
-                      calm
-                    </Text>
-                  </View>
-                  <View
-                    accessibilityLabel="calm 저장"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": false,
-                      }
-                    }
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderLeftColor": "#8A6A4F",
-                        "borderLeftWidth": 0.5,
-                        "justifyContent": "center",
-                        "minWidth": 40,
-                      }
-                    }
-                  >
-                    <ExpoSymbolView
-                      name={
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        calm
+                      </Text>
+                    </View>
+                    <View
+                      accessibilityLabel="calm 저장"
+                      accessibilityRole="button"
+                      accessibilityState={
                         {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": false,
+                          "expanded": undefined,
+                          "selected": false,
                         }
                       }
-                      size={16}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
-                  </View>
-                </View>
-                <View
-                  style={
-                    {
-                      "alignItems": "stretch",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
-                      "flexDirection": "row",
-                      "flexShrink": 1,
-                      "maxWidth": "100%",
-                      "overflow": "hidden",
-                    }
-                  }
-                >
-                  <View
-                    accessibilityLabel="full of energy 넣기"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": undefined,
+                      style={
+                        {
+                          "alignItems": "center",
+                          "borderLeftColor": "#8A6A4F",
+                          "borderLeftWidth": 0.5,
+                          "justifyContent": "center",
+                          "minWidth": 40,
+                        }
                       }
-                    }
+                    >
+                      <ExpoSymbolView
+                        name={
+                          {
+                            "android": "bookmark_border",
+                            "ios": "bookmark",
+                            "web": "bookmark_border",
+                          }
+                        }
+                        size={16}
+                        tintColor="#6B4C36"
+                        weight="semibold"
+                      />
+                    </View>
+                  </View>
+                  <View
                     style={
                       {
-                        "flexGrow": 1,
+                        "alignItems": "stretch",
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#8A6A4F",
+                        "borderRadius": 18,
+                        "borderWidth": 2,
+                        "flexDirection": "row",
                         "flexShrink": 1,
-                        "justifyContent": "center",
-                        "minHeight": 40,
-                        "paddingHorizontal": 12,
-                        "paddingVertical": 6,
+                        "maxWidth": "100%",
+                        "overflow": "hidden",
                       }
                     }
                   >
-                    <Text
+                    <View
+                      accessibilityLabel="full of energy 넣기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": false,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
                       style={
                         {
-                          "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 14,
-                          "lineHeight": 20,
+                          "flexShrink": 1,
+                          "justifyContent": "center",
+                          "minHeight": 40,
+                          "paddingHorizontal": 12,
+                          "paddingVertical": 6,
                         }
                       }
                     >
-                      full of energy
-                    </Text>
-                    <Text
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        full of energy
+                      </Text>
+                      <Text
+                        style={
+                          {
+                            "color": "#76563E",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 12,
+                            "lineHeight": 16,
+                          }
+                        }
+                      >
+                        힘이 넘치는
+                      </Text>
+                    </View>
+                    <View
+                      accessibilityLabel="full of energy 저장"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": false,
+                          "expanded": undefined,
+                          "selected": false,
+                        }
+                      }
                       style={
                         {
-                          "color": "#76563E",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 12,
-                          "lineHeight": 16,
+                          "alignItems": "center",
+                          "borderLeftColor": "#8A6A4F",
+                          "borderLeftWidth": 0.5,
+                          "justifyContent": "center",
+                          "minWidth": 40,
                         }
                       }
                     >
-                      힘이 넘치는
-                    </Text>
-                  </View>
-                  <View
-                    accessibilityLabel="full of energy 저장"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": false,
-                      }
-                    }
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderLeftColor": "#8A6A4F",
-                        "borderLeftWidth": 0.5,
-                        "justifyContent": "center",
-                        "minWidth": 40,
-                      }
-                    }
-                  >
-                    <ExpoSymbolView
-                      name={
-                        {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
+                      <ExpoSymbolView
+                        name={
+                          {
+                            "android": "bookmark_border",
+                            "ios": "bookmark",
+                            "web": "bookmark_border",
+                          }
                         }
-                      }
-                      size={16}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
+                        size={16}
+                        tintColor="#6B4C36"
+                        weight="semibold"
+                      />
+                    </View>
                   </View>
-                </View>
-                <View
-                  style={
-                    {
-                      "alignItems": "stretch",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
-                      "flexDirection": "row",
-                      "flexShrink": 1,
-                      "maxWidth": "100%",
-                      "overflow": "hidden",
-                    }
-                  }
-                >
                   <View
-                    accessibilityLabel="relaxed 넣기"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": undefined,
-                      }
-                    }
                     style={
                       {
-                        "flexGrow": 1,
+                        "alignItems": "stretch",
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#8A6A4F",
+                        "borderRadius": 18,
+                        "borderWidth": 2,
+                        "flexDirection": "row",
                         "flexShrink": 1,
-                        "justifyContent": "center",
-                        "minHeight": 40,
-                        "paddingHorizontal": 12,
-                        "paddingVertical": 6,
+                        "maxWidth": "100%",
+                        "overflow": "hidden",
                       }
                     }
                   >
-                    <Text
+                    <View
+                      accessibilityLabel="relaxed 넣기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": false,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
                       style={
                         {
-                          "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 14,
-                          "lineHeight": 20,
+                          "flexShrink": 1,
+                          "justifyContent": "center",
+                          "minHeight": 40,
+                          "paddingHorizontal": 12,
+                          "paddingVertical": 6,
                         }
                       }
                     >
-                      relaxed
-                    </Text>
-                  </View>
-                  <View
-                    accessibilityLabel="relaxed 저장"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": false,
-                      }
-                    }
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderLeftColor": "#8A6A4F",
-                        "borderLeftWidth": 0.5,
-                        "justifyContent": "center",
-                        "minWidth": 40,
-                      }
-                    }
-                  >
-                    <ExpoSymbolView
-                      name={
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        relaxed
+                      </Text>
+                    </View>
+                    <View
+                      accessibilityLabel="relaxed 저장"
+                      accessibilityRole="button"
+                      accessibilityState={
                         {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": false,
+                          "expanded": undefined,
+                          "selected": false,
                         }
                       }
-                      size={16}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
-                  </View>
-                </View>
-                <View
-                  style={
-                    {
-                      "alignItems": "stretch",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#8A6A4F",
-                      "borderRadius": 18,
-                      "borderWidth": 2,
-                      "flexDirection": "row",
-                      "flexShrink": 1,
-                      "maxWidth": "100%",
-                      "overflow": "hidden",
-                    }
-                  }
-                >
-                  <View
-                    accessibilityLabel="happy 넣기"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": undefined,
+                      style={
+                        {
+                          "alignItems": "center",
+                          "borderLeftColor": "#8A6A4F",
+                          "borderLeftWidth": 0.5,
+                          "justifyContent": "center",
+                          "minWidth": 40,
+                        }
                       }
-                    }
+                    >
+                      <ExpoSymbolView
+                        name={
+                          {
+                            "android": "bookmark_border",
+                            "ios": "bookmark",
+                            "web": "bookmark_border",
+                          }
+                        }
+                        size={16}
+                        tintColor="#6B4C36"
+                        weight="semibold"
+                      />
+                    </View>
+                  </View>
+                  <View
                     style={
                       {
-                        "flexGrow": 1,
+                        "alignItems": "stretch",
+                        "backgroundColor": "#FFF6E6",
+                        "borderColor": "#8A6A4F",
+                        "borderRadius": 18,
+                        "borderWidth": 2,
+                        "flexDirection": "row",
                         "flexShrink": 1,
-                        "justifyContent": "center",
-                        "minHeight": 40,
-                        "paddingHorizontal": 12,
-                        "paddingVertical": 6,
+                        "maxWidth": "100%",
+                        "overflow": "hidden",
                       }
                     }
                   >
-                    <Text
+                    <View
+                      accessibilityLabel="happy 넣기"
+                      accessibilityRole="button"
+                      accessibilityState={
+                        {
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": false,
+                          "expanded": undefined,
+                          "selected": undefined,
+                        }
+                      }
                       style={
                         {
-                          "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-Medium",
-                          "fontSize": 14,
-                          "lineHeight": 20,
+                          "flexShrink": 1,
+                          "justifyContent": "center",
+                          "minHeight": 40,
+                          "paddingHorizontal": 12,
+                          "paddingVertical": 6,
                         }
                       }
                     >
-                      happy
-                    </Text>
-                  </View>
-                  <View
-                    accessibilityLabel="happy 저장"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": false,
-                      }
-                    }
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderLeftColor": "#8A6A4F",
-                        "borderLeftWidth": 0.5,
-                        "justifyContent": "center",
-                        "minWidth": 40,
-                      }
-                    }
-                  >
-                    <ExpoSymbolView
-                      name={
+                      <Text
+                        style={
+                          {
+                            "color": "#2B1810",
+                            "fontFamily": "WriteLoopSans-Medium",
+                            "fontSize": 14,
+                            "lineHeight": 20,
+                          }
+                        }
+                      >
+                        happy
+                      </Text>
+                    </View>
+                    <View
+                      accessibilityLabel="happy 저장"
+                      accessibilityRole="button"
+                      accessibilityState={
                         {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
+                          "busy": undefined,
+                          "checked": undefined,
+                          "disabled": false,
+                          "expanded": undefined,
+                          "selected": false,
                         }
                       }
-                      size={16}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
+                      style={
+                        {
+                          "alignItems": "center",
+                          "borderLeftColor": "#8A6A4F",
+                          "borderLeftWidth": 0.5,
+                          "justifyContent": "center",
+                          "minWidth": 40,
+                        }
+                      }
+                    >
+                      <ExpoSymbolView
+                        name={
+                          {
+                            "android": "bookmark_border",
+                            "ios": "bookmark",
+                            "web": "bookmark_border",
+                          }
+                        }
+                        size={16}
+                        tintColor="#6B4C36"
+                        weight="semibold"
+                      />
+                    </View>
                   </View>
                 </View>
               </View>
@@ -2443,7 +2437,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                   }
                 }
               >
-                표현 더하기
+                다른 표현
               </Text>
               <View
                 style={
@@ -2483,7 +2477,6 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                     }
                     style={
                       {
-                        "flexGrow": 1,
                         "flexShrink": 1,
                         "justifyContent": "center",
                         "minHeight": 40,
@@ -2582,7 +2575,6 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
                     }
                     style={
                       {
-                        "flexGrow": 1,
                         "flexShrink": 1,
                         "justifyContent": "center",
                         "minHeight": 40,
@@ -5428,393 +5420,389 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
                 저는 ____할 때 ____한 기분이에요.
               </Text>
             </View>
-          </View>
-          <View
-            style={
-              {
-                "gap": 8,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                }
-              }
-            >
-              넣어볼 표현
-            </Text>
             <View
               style={
                 {
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
                   "gap": 8,
                 }
               }
             >
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                빈칸에 넣을 말
+              </Text>
               <View
                 style={
                   {
-                    "alignItems": "stretch",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
                     "flexDirection": "row",
-                    "flexShrink": 1,
-                    "maxWidth": "100%",
-                    "overflow": "hidden",
+                    "flexWrap": "wrap",
+                    "gap": 8,
                   }
                 }
               >
                 <View
-                  accessibilityLabel="calm 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": true,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
                   style={
                     {
-                      "flexGrow": 1,
+                      "alignItems": "stretch",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
                       "flexShrink": 1,
-                      "justifyContent": "center",
-                      "minHeight": 40,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 6,
+                      "maxWidth": "100%",
+                      "overflow": "hidden",
                     }
                   }
                 >
-                  <Text
+                  <View
+                    accessibilityLabel="calm 넣기"
+                    accessibilityRole="button"
+                    accessibilityState={
+                      {
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": true,
+                        "expanded": undefined,
+                        "selected": undefined,
+                      }
+                    }
                     style={
                       {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
+                        "flexShrink": 1,
+                        "justifyContent": "center",
+                        "minHeight": 40,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 6,
                       }
                     }
                   >
-                    calm
-                  </Text>
-                </View>
-                <View
-                  accessibilityLabel="calm 저장"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": false,
-                    }
-                  }
-                  style={
-                    {
-                      "alignItems": "center",
-                      "borderLeftColor": "#8A6A4F",
-                      "borderLeftWidth": 0.5,
-                      "justifyContent": "center",
-                      "minWidth": 40,
-                    }
-                  }
-                >
-                  <ExpoSymbolView
-                    name={
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        }
+                      }
+                    >
+                      calm
+                    </Text>
+                  </View>
+                  <View
+                    accessibilityLabel="calm 저장"
+                    accessibilityRole="button"
+                    accessibilityState={
                       {
-                        "android": "bookmark_border",
-                        "ios": "bookmark",
-                        "web": "bookmark_border",
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": false,
+                        "expanded": undefined,
+                        "selected": false,
                       }
                     }
-                    size={16}
-                    tintColor="#6B4C36"
-                    weight="semibold"
-                  />
-                </View>
-              </View>
-              <View
-                style={
-                  {
-                    "alignItems": "stretch",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "flexDirection": "row",
-                    "flexShrink": 1,
-                    "maxWidth": "100%",
-                    "overflow": "hidden",
-                  }
-                }
-              >
-                <View
-                  accessibilityLabel="full of energy 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": true,
-                      "expanded": undefined,
-                      "selected": undefined,
+                    style={
+                      {
+                        "alignItems": "center",
+                        "borderLeftColor": "#8A6A4F",
+                        "borderLeftWidth": 0.5,
+                        "justifyContent": "center",
+                        "minWidth": 40,
+                      }
                     }
-                  }
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
+                      }
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
+                </View>
+                <View
                   style={
                     {
-                      "flexGrow": 1,
+                      "alignItems": "stretch",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
                       "flexShrink": 1,
-                      "justifyContent": "center",
-                      "minHeight": 40,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 6,
+                      "maxWidth": "100%",
+                      "overflow": "hidden",
                     }
                   }
                 >
-                  <Text
+                  <View
+                    accessibilityLabel="full of energy 넣기"
+                    accessibilityRole="button"
+                    accessibilityState={
+                      {
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": true,
+                        "expanded": undefined,
+                        "selected": undefined,
+                      }
+                    }
                     style={
                       {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
+                        "flexShrink": 1,
+                        "justifyContent": "center",
+                        "minHeight": 40,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 6,
                       }
                     }
                   >
-                    full of energy
-                  </Text>
-                  <Text
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        }
+                      }
+                    >
+                      full of energy
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 12,
+                          "lineHeight": 16,
+                        }
+                      }
+                    >
+                      힘이 넘치는
+                    </Text>
+                  </View>
+                  <View
+                    accessibilityLabel="full of energy 저장"
+                    accessibilityRole="button"
+                    accessibilityState={
+                      {
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": false,
+                        "expanded": undefined,
+                        "selected": false,
+                      }
+                    }
                     style={
                       {
-                        "color": "#76563E",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 12,
-                        "lineHeight": 16,
+                        "alignItems": "center",
+                        "borderLeftColor": "#8A6A4F",
+                        "borderLeftWidth": 0.5,
+                        "justifyContent": "center",
+                        "minWidth": 40,
                       }
                     }
                   >
-                    힘이 넘치는
-                  </Text>
-                </View>
-                <View
-                  accessibilityLabel="full of energy 저장"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": false,
-                    }
-                  }
-                  style={
-                    {
-                      "alignItems": "center",
-                      "borderLeftColor": "#8A6A4F",
-                      "borderLeftWidth": 0.5,
-                      "justifyContent": "center",
-                      "minWidth": 40,
-                    }
-                  }
-                >
-                  <ExpoSymbolView
-                    name={
-                      {
-                        "android": "bookmark_border",
-                        "ios": "bookmark",
-                        "web": "bookmark_border",
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
                       }
-                    }
-                    size={16}
-                    tintColor="#6B4C36"
-                    weight="semibold"
-                  />
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
-              </View>
-              <View
-                style={
-                  {
-                    "alignItems": "stretch",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "flexDirection": "row",
-                    "flexShrink": 1,
-                    "maxWidth": "100%",
-                    "overflow": "hidden",
-                  }
-                }
-              >
                 <View
-                  accessibilityLabel="relaxed 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": true,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
                   style={
                     {
-                      "flexGrow": 1,
+                      "alignItems": "stretch",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
                       "flexShrink": 1,
-                      "justifyContent": "center",
-                      "minHeight": 40,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 6,
+                      "maxWidth": "100%",
+                      "overflow": "hidden",
                     }
                   }
                 >
-                  <Text
+                  <View
+                    accessibilityLabel="relaxed 넣기"
+                    accessibilityRole="button"
+                    accessibilityState={
+                      {
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": true,
+                        "expanded": undefined,
+                        "selected": undefined,
+                      }
+                    }
                     style={
                       {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
+                        "flexShrink": 1,
+                        "justifyContent": "center",
+                        "minHeight": 40,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 6,
                       }
                     }
                   >
-                    relaxed
-                  </Text>
-                </View>
-                <View
-                  accessibilityLabel="relaxed 저장"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": false,
-                    }
-                  }
-                  style={
-                    {
-                      "alignItems": "center",
-                      "borderLeftColor": "#8A6A4F",
-                      "borderLeftWidth": 0.5,
-                      "justifyContent": "center",
-                      "minWidth": 40,
-                    }
-                  }
-                >
-                  <ExpoSymbolView
-                    name={
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        }
+                      }
+                    >
+                      relaxed
+                    </Text>
+                  </View>
+                  <View
+                    accessibilityLabel="relaxed 저장"
+                    accessibilityRole="button"
+                    accessibilityState={
                       {
-                        "android": "bookmark_border",
-                        "ios": "bookmark",
-                        "web": "bookmark_border",
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": false,
+                        "expanded": undefined,
+                        "selected": false,
                       }
                     }
-                    size={16}
-                    tintColor="#6B4C36"
-                    weight="semibold"
-                  />
-                </View>
-              </View>
-              <View
-                style={
-                  {
-                    "alignItems": "stretch",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "flexDirection": "row",
-                    "flexShrink": 1,
-                    "maxWidth": "100%",
-                    "overflow": "hidden",
-                  }
-                }
-              >
-                <View
-                  accessibilityLabel="happy 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": true,
-                      "expanded": undefined,
-                      "selected": undefined,
+                    style={
+                      {
+                        "alignItems": "center",
+                        "borderLeftColor": "#8A6A4F",
+                        "borderLeftWidth": 0.5,
+                        "justifyContent": "center",
+                        "minWidth": 40,
+                      }
                     }
-                  }
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
+                      }
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
+                </View>
+                <View
                   style={
                     {
-                      "flexGrow": 1,
+                      "alignItems": "stretch",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
                       "flexShrink": 1,
-                      "justifyContent": "center",
-                      "minHeight": 40,
-                      "paddingHorizontal": 12,
-                      "paddingVertical": 6,
+                      "maxWidth": "100%",
+                      "overflow": "hidden",
                     }
                   }
                 >
-                  <Text
+                  <View
+                    accessibilityLabel="happy 넣기"
+                    accessibilityRole="button"
+                    accessibilityState={
+                      {
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": true,
+                        "expanded": undefined,
+                        "selected": undefined,
+                      }
+                    }
                     style={
                       {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
+                        "flexShrink": 1,
+                        "justifyContent": "center",
+                        "minHeight": 40,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 6,
                       }
                     }
                   >
-                    happy
-                  </Text>
-                </View>
-                <View
-                  accessibilityLabel="happy 저장"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": false,
-                    }
-                  }
-                  style={
-                    {
-                      "alignItems": "center",
-                      "borderLeftColor": "#8A6A4F",
-                      "borderLeftWidth": 0.5,
-                      "justifyContent": "center",
-                      "minWidth": 40,
-                    }
-                  }
-                >
-                  <ExpoSymbolView
-                    name={
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        }
+                      }
+                    >
+                      happy
+                    </Text>
+                  </View>
+                  <View
+                    accessibilityLabel="happy 저장"
+                    accessibilityRole="button"
+                    accessibilityState={
                       {
-                        "android": "bookmark_border",
-                        "ios": "bookmark",
-                        "web": "bookmark_border",
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": false,
+                        "expanded": undefined,
+                        "selected": false,
                       }
                     }
-                    size={16}
-                    tintColor="#6B4C36"
-                    weight="semibold"
-                  />
+                    style={
+                      {
+                        "alignItems": "center",
+                        "borderLeftColor": "#8A6A4F",
+                        "borderLeftWidth": 0.5,
+                        "justifyContent": "center",
+                        "minWidth": 40,
+                      }
+                    }
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
+                      }
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
               </View>
             </View>
@@ -5923,7 +5911,6 @@ exports[`[spec] 화면 구조 [spec] 저장 중인 넣어볼 표현 칩 1`] = `
     }
     style={
       {
-        "flexGrow": 1,
         "flexShrink": 1,
         "justifyContent": "center",
         "minHeight": 40,

@@ -189,8 +189,9 @@ export const styles = StyleSheet.create({
     paddingVertical: space.xs + 2,
     paddingHorizontal: space.md,
     justifyContent: "center",
-    flexShrink: 1,
-    flexGrow: 1
+    // flexGrow를 주지 않는다. 안드로이드에서 칩이 한 줄에 둘 이상 들어갈 때 줄 높이를 칩마다 한 줄씩으로 잘못 재서
+    // 칩 줄 아래에 빈 공간이 생긴다(2026-11-30 폰에서 확인)
+    flexShrink: 1
   },
   chipText: { ...type.label, color: colors.ink },
   chipMeaning: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkMute },

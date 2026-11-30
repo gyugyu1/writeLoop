@@ -6860,7 +6860,6 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                   accessible={true}
                   style={
                     {
-                      "flexGrow": 1,
                       "flexShrink": 1,
                       "justifyContent": "center",
                       "minHeight": 40,
@@ -6914,7 +6913,6 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                   accessible={true}
                   style={
                     {
-                      "flexGrow": 1,
                       "flexShrink": 1,
                       "justifyContent": "center",
                       "minHeight": 40,

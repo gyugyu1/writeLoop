@@ -1801,12 +1801,12 @@ describe("[spec] 마무리 단계", () => {
     expect(within(screen.getByTestId("mission-bubble")).getByText("이 질문은 완료했어요.")).toBeOnTheScreen();
   });
 
-  it("[spec] 더 다듬어 보기(선택)는 접힌 채 하나로 보이고, 펼치면 더 풍부하게 쓰는 제안(제목·이유·안내·문장 틀·넣어볼 표현 4개), 표현 더하기, 다시 쓰기 칸이 나온다", async () => {
+  it("[spec] 더 다듬어 보기(선택)는 접힌 채 하나로 보이고, 펼치면 더 풍부하게 쓰는 제안(제목·이유·안내·문장 틀 바로 아래 빈칸에 넣을 말 4개), 다른 표현, 다시 쓰기 칸이 나온다", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { enrichment }, refinementExpressions })));
 
     const fold = screen.getByRole("button", { name: REFINE_LABEL });
     expect(fold).toBeCollapsed();
-    for (const text of ["느낌을 한 가지 더해 보세요", "I feel ____ when I ____.", "표현 더하기", "넣어볼 표현"]) {
+    for (const text of ["느낌을 한 가지 더해 보세요", "I feel ____ when I ____.", "다른 표현", "빈칸에 넣을 말"]) {
       expect(screen.queryByText(text)).toBeNull();
     }
     expect(screen.queryByTestId("answer-input")).toBeNull();
@@ -1820,14 +1820,14 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.getByText("문장 틀")).toBeOnTheScreen();
     expect(screen.getByText("I feel ____ when I ____.")).toBeOnTheScreen();
     expect(screen.getByText("저는 ____할 때 ____한 기분이에요.")).toBeOnTheScreen();
-    expect(screen.getByText("넣어볼 표현")).toBeOnTheScreen();
+    expect(screen.getByText("빈칸에 넣을 말")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "calm 저장" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "full of energy 저장" })).toBeOnTheScreen();
     expect(screen.getByText("힘이 넘치는")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "happy 저장" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "proud 저장" })).toBeNull();
-    expect(screen.getByText("표현 더하기")).toBeOnTheScreen();
-    // 제안의 넣어볼 표현 4개 + 표현 더하기 3개(이미 쓴 "go to school"·숨김·자리표시자·중복은 뺀다)
+    expect(screen.getByText("다른 표현")).toBeOnTheScreen();
+    // 제안의 빈칸에 넣을 말 4개 + 다른 표현 3개(이미 쓴 "go to school"·숨김·자리표시자·중복은 뺀다)
     expect(screen.getAllByRole("button", { name: /저장$/ })).toHaveLength(7);
     expect(screen.getByText("더 다듬은 답")).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
@@ -1845,7 +1845,7 @@ describe("[spec] 마무리 단계", () => {
     await openRefine();
 
     expect(screen.queryByText("느낌을 한 가지 더해 보세요")).toBeNull();
-    expect(screen.queryByText("넣어볼 표현")).toBeNull();
+    expect(screen.queryByText("빈칸에 넣을 말")).toBeNull();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
   });
 
@@ -1859,7 +1859,7 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.getByRole("button", { name: "완료 화면으로 돌아가기" })).toBeEnabled();
   });
 
-  it("[spec] 표현 더하기는 숨김·자리표시자·이미 쓴 표현·중복을 빼고 보이는 피드백의 목록에서 고른다", async () => {
+  it("[spec] 다른 표현(표현 더하기 목록)은 숨김·자리표시자·이미 쓴 표현·중복을 빼고 보이는 피드백의 목록에서 고른다", async () => {
     await renderScreen(
       makeState(
         readyFeedback(
@@ -1870,7 +1870,7 @@ describe("[spec] 마무리 단계", () => {
     );
     await openRefine();
 
-    expect(screen.getByText("표현 더하기")).toBeOnTheScreen();
+    expect(screen.getByText("다른 표현")).toBeOnTheScreen();
     expect(screen.getAllByRole("button", { name: /저장$/ })).toHaveLength(2);
     expect(screen.getByRole("button", { name: "start my day 저장" })).toBeOnTheScreen();
     expect(screen.getByText("하루를 시작하다")).toBeOnTheScreen();
@@ -1881,14 +1881,14 @@ describe("[spec] 마무리 단계", () => {
     }
   });
 
-  it("[spec] 마칠 준비 전에는 표현 더하기와 모범답안이 없다", async () => {
+  it("[spec] 마칠 준비 전에는 다른 표현과 모범답안이 없다", async () => {
     await renderScreen(
       makeState(
         coachFeedback(detailCoachMove, { modelAnswer: "I usually start my day with tea." }, { refinementExpressions })
       )
     );
 
-    expect(screen.queryByText("표현 더하기")).toBeNull();
+    expect(screen.queryByText("다른 표현")).toBeNull();
     expect(screen.queryByRole("button", { name: "start my day 저장" })).toBeNull();
     expect(screen.queryByRole("button", { name: "모범답안 펼치기" })).toBeNull();
     expect(screen.queryByText("모범답안")).toBeNull();

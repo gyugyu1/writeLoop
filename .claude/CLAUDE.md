@@ -71,10 +71,7 @@
   - 저장소 루트의 `private/`는 비공개 저장소 `gyugyu1/writeloop-private`의 clone이다. 이 공개 저장소는 `.gitignore`로 무시한다.
   - 폴더가 없으면 저장소 루트에서 `git clone https://github.com/gyugyu1/writeloop-private.git private`로 받는다.
   - 이 폴더의 내용은 공개되는 파일(ADR, README, 이 저장소의 커밋 메시지)에 옮겨 적지 않는다.
-  - 작업을 시작하기 전에 `private`에서 `git pull`하고 읽는다. 항목을 끝내면 체크하고 날짜와 커밋을 적어 "최근 완료"로 옮긴 뒤, 그 폴더에서 커밋한다(push는 위 규칙대로 요청받았을 때). 일반 작업은 독립 검토를 통과한 뒤에 옮긴다.
-  - 작업 중 새로 발견한 문제나 남은 일은 우선순위에 맞춰 추가한다.
-  - 항목마다 번호를 붙인다. 번호 모양, 분류표, 규칙은 `backlog.md` 머리말을 따른다(2026-10-26 사용자 결정).
-  - 개선점 보고서(`private/reports/project/writeloop-improvement-review-2026-10-22.ko.md`)에 항목별 근거가 있다.
+  - 작업 중에 읽고 고치는 법(pull, 완료 처리, 새 항목, 번호)은 `task-triage` 스킬의 "backlog"에 있다.
 - 기능 명세: `private/specs/<기능 이름>.md`. 기능마다 파일 하나를 두고 바뀌면 그 자리에서 고친다(`work-process` 스킬의 "명세").
 - 결정 기록(ADR, MADR 형식): `docs/decisions/`.
   - 기존 결정을 뒤집기 전에 해당 ADR의 이유를 먼저 읽는다.

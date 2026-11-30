@@ -14,7 +14,6 @@
 - 코치, 영어일기, Now in English의 LLM을 바꾸면, 아직 회귀 세트도 키를 넣어 부를 스크립트도 없다(일기 평가셋은 backlog). 사용자가 개발 앱에서 직접 불러 보고 판단한다. 최종 보고에 확인할 화면과 입력 예를 "사용자가 직접 볼 것"으로 적는다.
 - `application*.yml`이 바뀌면 마이그레이션 확인(`check-db-migrations.sh`, 빈 DB·기존 DB로 백엔드 기동)을 돌린다. 빈 구성(설정 클래스, 생성자 의존성)만 바뀌면 백엔드 테스트의 통합 테스트가 앱 전체를 실제 DB로 띄우는 것으로 기동을 확인한다. CI도 둘 다 돌리지만 push 뒤에야 돌고, 실패하면 배포가 막힌다.
 - 의존성을 올릴 때: Spring Boot·Flyway·MySQL 드라이버·Hibernate를 올리면 마이그레이션 확인도 돌린다. Expo나 네이티브 모듈을 올리면 스토어 빌드가 필요하다고 보고한다.
-- 웹·모바일 화면 변경은 화면 테스트를 쓴다(`code-rules`의 "테스트"). 화면 버그는 재현 절차를 적는다.
 - 운영 설정 변경은 문법을 확인한다: compose는 `docker compose config -q`, 워크플로는 actionlint 컨테이너, `scripts/ops/*.sh`는 `bash -n`, nginx는 가능하면 `nginx -t`(실행 도구는 nginx를 돌리지 않고 `NEEDS`로 알린다).
   - `deploy.yml`을 바꾸면, 보고에 서버에서 `scripts/ops/deploy.sh`를 직접 돌리는 비상 롤백 방법을 적는다. 이 파일이 깨지면 Actions의 롤백도 같이 깨진다.
 - Claude 설정(`.claude/hooks`, `.claude/settings.json`)을 바꾸면 훅의 파이썬 문법(`ast.parse`, 캐시 파일을 남기지 않는다)과 JSON 문법을 확인한다(실행 도구의 `claude-config`).

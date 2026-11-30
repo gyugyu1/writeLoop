@@ -603,9 +603,20 @@ function screenStructure() {
 // 로비로 바뀌기 전 화면 전체 스냅샷(__fixtures__/home-before-lobby.snap.txt, 커밋 d6aabd0에서 떼어 옴)에서, 판 안의 칸과
 // 같은 부분을 찾는다. 칸 하나를 Jest 스냅샷과 같은 형식으로 글로 만들고, 옛 기록 안에서 들여쓰기만 다른 같은 줄 묶음이 있으면 같다.
 
-// 2026-12-01 화면 점검으로 '영어조각' 이름을 '지금 생각나는 대로'로, 개수 단위를 '줄'로 바꿨다. 옛 기록의 그 글자만 새 이름으로 바꿔 견준다.
+// 2026-12-01 화면 점검으로 '영어조각' 이름을 '지금 생각나는 대로'로, 개수 단위를 '줄'로 바꿨고,
+// 학습 일지 연속 칩의 주황(바탕·선·글자)을 크림 판·갈색 선·잉크로 바꿨다. 옛 기록의 그 글자·색만 새 값으로 바꿔 견준다.
+const RENAMED_BADGE_COLORS: Record<string, string> = {
+  "#FFE7C2": "#FFF6E6",
+  "#F0C586": "#8A6A4F",
+  "#8A5A1E": "#2B1810",
+  "#FFF5E8": "#FFF6E6",
+  "#EAD5B9": "#8A6A4F"
+};
+
 function withRenamedNowInEnglish(text: string) {
-  return text.replace(/총 ([\d,]+)개의 영어조각/g, "지금 생각나는 대로 $1줄");
+  return text
+    .replace(/총 ([\d,]+)개의 영어조각/g, "지금 생각나는 대로 $1줄")
+    .replace(/"(#FFE7C2|#F0C586|#8A5A1E|#FFF5E8|#EAD5B9)"/g, (_, color: string) => `"${RENAMED_BADGE_COLORS[color]}"`);
 }
 
 const BEFORE_LOBBY = (() => {
@@ -756,6 +767,12 @@ describe("[spec] 홈 데이터", () => {
     const loaded = sheet("question");
     expect(within(loaded).getByText("작문 2일 연속")).toBeOnTheScreen();
     expect(within(loaded).getByText("일기 3일 연속")).toBeOnTheScreen();
+    // 학습 일지 연속 칩은 주황이 아니라 크림 판·갈색 선·잉크다(2026-12-01 화면 점검)
+    for (const label of ["작문 2일 연속", "일기 3일 연속"]) {
+      const text = within(loaded).getByText(label);
+      expect(text).toHaveStyle({ color: "#2B1810" });
+      expect(text.parent).toHaveStyle({ backgroundColor: "#FFF6E6", borderColor: "#8A6A4F" });
+    }
     expect(within(loaded).getByText("총 1,234문항 작성 · 총 12개의 일기 작성")).toBeOnTheScreen();
     expect(within(loaded).getByText("지금 생각나는 대로 4줄")).toBeOnTheScreen();
     expect(within(loaded).getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
@@ -1395,7 +1412,8 @@ describe("[spec] 영어일기", () => {
     expect(within(withEntry).getByText("7")).toHaveStyle({ color: "#FFF6E6" });
 
     const today = within(diary).getByRole("button", { name: "2026-11-12 영어일기 보기" });
-    expect(today).toHaveStyle({ borderColor: "#E36A00", borderStyle: "dashed", backgroundColor: "#C8452F" });
+    // 2026-12-01 화면 점검: 오늘 칸은 주황 대신 진갈색 점선(주황은 지금 할 미션 자리에만)
+    expect(today).toHaveStyle({ borderColor: "#2B1810", borderStyle: "dashed", backgroundColor: "#C8452F" });
     expect(within(today).getByText("12")).toHaveStyle({ color: "#FFF6E6" });
 
     const empty = within(diary).getByRole("button", { name: "2026-11-08 영어일기 보기" });

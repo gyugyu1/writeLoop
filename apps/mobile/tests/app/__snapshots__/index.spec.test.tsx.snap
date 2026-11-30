@@ -872,10 +872,10 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
                 {
                   "alignItems": "center",
                   "backgroundColor": "#C8452F",
-                  "borderColor": "#E36A00",
+                  "borderColor": "#2B1810",
                   "borderRadius": 20,
                   "borderStyle": "dashed",
-                  "borderWidth": 2.5,
+                  "borderWidth": 2,
                   "height": 40,
                   "justifyContent": "center",
                   "transform": [
@@ -13342,10 +13342,10 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               style={
                 {
                   "alignItems": "center",
-                  "borderColor": "#E36A00",
+                  "borderColor": "#2B1810",
                   "borderRadius": 20,
                   "borderStyle": "dashed",
-                  "borderWidth": 2.5,
+                  "borderWidth": 2,
                   "height": 40,
                   "justifyContent": "center",
                   "width": 40,
@@ -13355,7 +13355,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
               <Text
                 style={
                   {
-                    "color": "#A84F00",
+                    "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-ExtraBold",
                     "fontSize": 15,
                     "lineHeight": 20,

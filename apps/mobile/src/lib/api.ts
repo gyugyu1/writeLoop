@@ -8,6 +8,9 @@ import type { LobbyLayout } from "./lobby3d/lobby-layout";
 import { parseLobbyLayoutPayload, toLobbyLayoutPayload } from "./lobby3d/lobby-layout-payload";
 import { normalizeDailyDifficulty } from "./practice";
 import type {
+  Appearance,
+  AppearancePurchaseResult,
+  AppearanceSlot,
   ClothingShopOrderResult,
   FurnitureShop,
   FurnitureShopOrderResult,
@@ -1835,7 +1838,55 @@ export async function saveWardrobeEquipped(equipped: Record<WardrobeSlot, string
   return (await response.json()) as Wardrobe;
 }
 
-/** 아이템 목록(가구·옷, 로그인하지 않아도 된다). 모양은 부르는 쪽(item-catalog)이 본다. */
+/** 플레이어 캐릭터 외모(고른 것·산 특별 모양·처음 고르기 필요 여부). 로그인하지 않았으면 null. */
+export async function getAppearance(): Promise<Appearance | null> {
+  const response = await apiFetch("/api/appearance");
+  if (response.status === 401) {
+    return null;
+  }
+  if (!response.ok) {
+    throw await parseApiError(response, "외모를 불러오지 못했어요");
+  }
+  return (await response.json()) as Appearance;
+}
+
+/**
+ * 부위별 외모를 한꺼번에 바꾼다(무료). 빼거나 null인 부위는 지금 값을 둔다. 처음 고르기에서는 기본만,
+ * 그 뒤에는 기본·산 모양만 고를 수 있다(아니면 400 APPEARANCE_INVALID). 처음 저장하면 처음 고르기를 마친 것이 된다.
+ */
+export async function saveAppearanceLook(look: Partial<Record<AppearanceSlot, string | null>>): Promise<Appearance> {
+  const response = await apiFetch("/api/appearance/look", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(look)
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, "외모를 바꾸지 못했어요. 다시 시도해 주세요");
+  }
+  return (await response.json()) as Appearance;
+}
+
+/**
+ * 특별 외모 하나를 룹으로 산다. price는 화면에 보인 가격이다. 실패하면 서버의 안내 글로 던진다
+ * (없는 모양 404 APPEARANCE_NOT_FOUND, 판매하지 않음 409 NOT_FOR_SALE, 이미 가짐 409 ALREADY_OWNED, 가격 바뀜 409 PRICE_CHANGED, 룹 부족 409 NOT_ENOUGH_LOOP_POINTS).
+ */
+export async function purchaseAppearance(request: { itemId: string; price: number }): Promise<AppearancePurchaseResult> {
+  const response = await apiFetch("/api/appearance/purchases", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(request)
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, "사지 못했어요. 다시 시도해 주세요");
+  }
+  return (await response.json()) as AppearancePurchaseResult;
+}
+
+/** 아이템 목록(가구·옷·외모, 로그인하지 않아도 된다). 모양은 부르는 쪽(item-catalog)이 본다. */
 export async function getItemCatalog(): Promise<unknown> {
   const response = await apiFetch("/api/catalog");
   if (!response.ok) {

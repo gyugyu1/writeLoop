@@ -13,6 +13,7 @@ import { getOrCreateGuestId } from "@/lib/guest-id";
 import { isDailyDifficulty } from "@/lib/practice";
 import type { DailyDifficulty, DailyPromptRecommendation } from "@/lib/types";
 import { colors, minTouch, space, type } from "@/theme/loop-card";
+import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
 // 질문 목록 화면. 로비 질문 판의 '다른 질문 보기'와 완료 화면의 '다른 질문'이 오는 곳이다.
 // 질문 하나하나를 작은 도장 카드로 보이고, 카드를 누르면 그 질문으로 도장 카드 화면(/practice/write)에 간다.
@@ -30,7 +31,7 @@ function messageOf(caughtError: unknown, fallback: string) {
   return caughtError instanceof Error && caughtError.message ? caughtError.message : fallback;
 }
 
-export default function PracticeQuestionScreen() {
+function PracticeQuestionScreenContent() {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
   const params = useLocalSearchParams<{ difficulty?: string }>();
@@ -293,3 +294,13 @@ const styles = StyleSheet.create({
   stateButton: { alignSelf: "stretch" },
   refreshError: { ...type.label, color: colors.removed, textAlign: "center" }
 });
+
+// 로그인하지 않았으면 로그인 화면으로 보낸다(모바일은 게스트 쓰기가 없다. components/sign-in-gate.tsx)
+export default function PracticeQuestionScreen() {
+  const { difficulty, ...rest } = useLocalSearchParams<Record<string, string>>();
+  return (
+    <SignInGate returnPath={buildReturnPath(`/practice/${difficulty ?? ""}`, rest)}>
+      <PracticeQuestionScreenContent />
+    </SignInGate>
+  );
+}

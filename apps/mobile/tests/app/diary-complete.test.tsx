@@ -2,13 +2,15 @@
 // 완료 도장이 찍힌 판과 받은 룹(넘겨받은 서버 문구), 라룹이 말풍선, 처음 쓴 일기와 마지막 일기 비교,
 // 하단 버튼 '일기 기록'·'로비로' 둘, 글자 버튼 '방금 쓴 일기 보기'·'새 일기 쓰기'.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import DiaryCompleteScreen from "@/app/diary/complete";
 import { getDiaryEntry } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import type { AuthUser, DiaryEntry } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
+  // 로그인하지 않았으면 쓰기 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
+  Redirect: jest.fn(() => null),
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
@@ -71,6 +73,7 @@ async function renderScreen() {
 }
 
 beforeEach(() => {
+  jest.mocked(Redirect).mockClear();
   jest.mocked(router.replace).mockReset();
   jest.mocked(getDiaryEntry).mockReset().mockResolvedValue(entry());
   setSession(signedInUser);
@@ -139,10 +142,14 @@ describe("영어일기 완료 화면", () => {
     expect(router.replace).toHaveBeenLastCalledWith("/diary/write");
   });
 
-  it("로그인 전이면 로그인 안내, 일기를 찾지 못하면 기록으로 가는 안내를 보인다", async () => {
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어 로그인 전이면 안내 대신 로그인 화면으로 보낸다(로그인 뒤 이 완료 화면으로 돌아온다)
+  it("로그인 전이면 로그인 화면으로 보내고, 일기를 찾지 못하면 기록으로 가는 안내를 보인다", async () => {
     setSession(null);
     await renderScreen();
-    expect(screen.getByText("로그인이 필요해요")).toBeOnTheScreen();
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({
+      href: `/login?redirectTo=${encodeURIComponent("/diary/complete?entryId=entry-1")}`
+    });
+    expect(screen.queryByText("로그인이 필요해요")).toBeNull();
     expect(getDiaryEntry).not.toHaveBeenCalled();
 
     await screen.unmount();

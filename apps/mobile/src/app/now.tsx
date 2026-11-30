@@ -32,8 +32,9 @@ import {
 } from "@/lib/now-in-english";
 import { useSession } from "@/lib/session";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
+import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-export default function NowInEnglishScreen() {
+function NowInEnglishScreenContent() {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
   const params = useLocalSearchParams<{ reminder?: string }>();
@@ -424,3 +425,11 @@ export default function NowInEnglishScreen() {
   );
 }
 
+// 로그인하지 않았으면 로그인 화면으로 보낸다(모바일은 게스트 쓰기가 없다. components/sign-in-gate.tsx)
+export default function NowInEnglishScreen() {
+  return (
+    <SignInGate returnPath={buildReturnPath("/now", useLocalSearchParams<Record<string, string>>())}>
+      <NowInEnglishScreenContent />
+    </SignInGate>
+  );
+}

@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { claimGuestAttemptSession, clearPracticeAttemptHistory } from "./practice-attempt-history";
+import { clearPracticeAttemptHistory } from "./practice-attempt-history";
 import { getActiveStorageOwnerScope, resolveStoredOwnership } from "./storage-owner";
 import type { DailyDifficulty, Feedback, Prompt } from "./types";
 
@@ -92,8 +92,6 @@ export async function hydratePracticeFeedbackState(
     const resolvedState = ownership === "other" ? null : storedState;
     if (ownership === "claim") {
       savePracticeFeedbackState(storedState);
-      // 도장 카드에서 앞 차수를 넘겨 볼 수 있게 이 세션의 차수 기기 기록도 함께 이어받는다
-      void claimGuestAttemptSession(storedState.feedback?.sessionId);
     }
 
     practiceFeedbackState = resolvedState;

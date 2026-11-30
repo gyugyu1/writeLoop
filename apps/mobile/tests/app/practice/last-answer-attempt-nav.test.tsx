@@ -1,6 +1,7 @@
 // 도장 카드의 'N차에 쓴 답' 묶음: 그 차수 답의 한국어 해석과, 화살표로 1차부터 지금까지 제출한 차수를 오가는 것
 // (명세 mobile-ui-redesign.md 요구사항 2026-11-30 두 줄, 진행 7.10).
-// 차수 기록은 앱이 켜져 있는 동안의 기록(practice-attempt-history)을 먼저 쓰고, 없는 차수는 로그인 사용자면 작문 기록 API로 채운다.
+// 차수 기록은 로그인 계정별 기기 기록과 앱이 켜져 있는 동안의 기록(practice-attempt-history)을 먼저 쓰고, 없는 차수는
+// 세션 하나의 작문 기록 API로 채운다. 모바일은 로그인해야 쓸 수 있어(2026-11-30 사용자 결정) 모든 시험이 로그인 사용자다.
 // 가짜로 두는 것: API(@/lib/api), 기기 저장소, 로그인 상태(@/lib/session), 라우터·내비게이션, 네이티브 모듈.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
@@ -10,9 +11,10 @@ import { Alert, Keyboard, StyleSheet } from "react-native";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { buildHistoryFeedbackState } from "@/components/records/records-helpers";
-import { getAnswerHistory, getAnswerHistorySession, getSavedExpressions } from "@/lib/api";
+import { getAnswerHistory, getAnswerHistorySession, getSavedExpressions, submitFeedback } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearPracticeAttemptHistory, recordPracticeAttempt } from "@/lib/practice-attempt-history";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import {
   clearPracticeFeedbackState,
   hydratePracticeFeedbackState,
@@ -261,6 +263,8 @@ function expectShowsAttempt(attemptNo: AttemptNo, { withMission = true }: { with
 beforeEach(async () => {
   clearPracticeFeedbackState();
   await AsyncStorage.clear();
+  // 기기 기록은 로그인 계정별로 둔다
+  setActiveStorageOwnerScope(signedInUser.id);
   clearPracticeAttemptHistory();
   jest.mocked(useLocalSearchParams).mockReturnValue({ difficulty: "A", promptId: prompt.id } as unknown as ReturnType<
     typeof useLocalSearchParams
@@ -338,7 +342,6 @@ describe("'N차에 쓴 답' 화살표로 차수 넘기기", () => {
   });
 
   it("처음엔 가장 최근 차수를 보이고, 화살표로 1차까지 갔다가 돌아온다. 끝에서는 그 방향 화살표가 막힌다", async () => {
-    useSessionAs(null);
     recordInMemory(1);
     recordInMemory(2);
     await renderScreen(stateOf(3));
@@ -363,10 +366,10 @@ describe("'N차에 쓴 답' 화살표로 차수 넘기기", () => {
     expect(nextArrow()).toBeDisabled();
     // 기기 기록으로 다 채워지면 작문 기록을 부르지 않는다
     expect(getAnswerHistory).not.toHaveBeenCalled();
+    expect(getAnswerHistorySession).not.toHaveBeenCalled();
   });
 
   it("화살표는 터치 영역이 48 이상이다", async () => {
-    useSessionAs(null);
     recordInMemory(1);
     await renderScreen(stateOf(2));
 
@@ -379,17 +382,16 @@ describe("'N차에 쓴 답' 화살표로 차수 넘기기", () => {
     }
   });
 
-  // 앱을 다시 켠 경우는 기기 기록으로 넘긴다(아래 '검토 지적' 첫 테스트). 여기는 이 기기에 남긴 기록조차 없는 경우다
-  // (기기 기록 상한에서 지워졌거나, 이 기능 전에 쓴 차수).
-  it("게스트는 기기 기록에도 없는 차수로 넘길 수 없고 작문 기록을 부르지 않는다", async () => {
-    useSessionAs(null);
+  // 앱을 다시 켠 경우는 기기 기록으로 넘긴다(아래 '검토 지적' 첫 테스트). 여기는 기기에도 작문 기록에도 없는 경우다
+  // (기기 기록 상한에서 지워졌거나 이 기능 전에 쓴 차수이고, 서버에서도 세션을 찾지 못함).
+  it("기기에도 작문 기록에도 없는 차수로는 넘길 수 없다", async () => {
     await renderScreen(stateOf(3));
 
     expectShowsAttempt(3);
-    await waitFor(() => expect(previousArrow()).toBeDisabled());
+    await waitFor(() => expect(getAnswerHistorySession).toHaveBeenCalledWith(SESSION_ID));
+    expect(previousArrow()).toBeDisabled();
     expect(nextArrow()).toBeDisabled();
     expect(getAnswerHistory).not.toHaveBeenCalled();
-    expect(getAnswerHistorySession).not.toHaveBeenCalled();
   });
 
   it("로그인 사용자는 기기 기록에 없는 차수를 작문 기록의 이 세션 차수로 채워 넘긴다", async () => {
@@ -476,8 +478,7 @@ describe("'N차에 쓴 답' 화살표로 차수 넘기기", () => {
 // ---------- 독립 검토 지적 재현(2026-11-30) ----------
 
 describe("검토 지적: 앱을 다시 켠 뒤와 오래된 세션, 작문 기록에서 이어 쓰기", () => {
-  it("게스트가 2차를 제출한 뒤 앱을 다시 열어도 1차로 갔다가 2차로 돌아온다(기기에 남긴 차수 기록)", async () => {
-    useSessionAs(null);
+  it("2차를 제출한 뒤 앱을 다시 열어도 1차로 갔다가 2차로 돌아온다(계정의 기기 차수 기록)", async () => {
     recordInMemory(1);
     recordInMemory(2);
     // 앱을 다시 켠 것처럼 메모리 기록만 비운다(기기 저장소는 남는다)
@@ -532,32 +533,28 @@ describe("검토 지적: 앱을 다시 켠 뒤와 오래된 세션, 작문 기�
   });
 });
 
-describe("다시 검토 지적: 구버전에서 쓴 1차 원문", () => {
-  it("1차 기록이 없어도 이어 쓰기 상태에 남은 1차 원문(initialAnswer)으로 1차에 가고, 없는 값의 줄만 숨긴다", async () => {
-    useSessionAs(null);
-    await renderScreen({ ...stateOf(2), initialAnswer: ATTEMPTS[1].answer });
-
+// 두 번째 다시 검토 지적(2026-11-30): 작문 기록에서 2차를 이어 쓰고 3차를 내면, 이어 쓰기 상태의 '처음 답'이 2차 원문이 되어
+// 1차 기록을 아직 받지 못했거나 받지 못하면 2차 원문이 '1차에 쓴 답'으로 보일 수 있었다(구버전 1차 원문 대체를 뺌).
+describe("작문 기록에서 이어 쓴 뒤 다음 차수를 내도 다른 차수의 글을 1차로 보이지 않는다", () => {
+  it.each([
+    ["1차 기록을 아직 받지 못함", () => jest.mocked(getAnswerHistorySession).mockReturnValue(new Promise(() => undefined))],
+    ["1차 기록 조회가 실패함", () => jest.mocked(getAnswerHistorySession).mockRejectedValue(new Error("network"))]
+  ])("%s: 3차를 낸 뒤 2차까지만 넘기고, 2차 원문을 '1차에 쓴 답'으로 보이지 않는다", async (_name, arrange) => {
+    arrange();
+    const session = historySessionOf([historyAttemptOf(1), historyAttemptOf(2)]);
+    await renderScreen(buildHistoryFeedbackState(session, historyAttemptOf(2)));
     expectShowsAttempt(2);
-    await waitFor(() => expect(previousArrow()).toBeEnabled());
+
+    jest.mocked(submitFeedback).mockResolvedValueOnce(feedbackOf(3));
+    await fireEvent.changeText(screen.getByDisplayValue(ATTEMPTS[2].answer), ATTEMPTS[3].answer);
+    await fireEvent.press(screen.getByRole("button", { name: "다시 제출" }));
+
+    await waitFor(() => expect(block().getByText("3차에 쓴 답")).toBeOnTheScreen());
+    expectShowsAttempt(3);
     await fireEvent.press(previousArrow());
-    expect(block().getByText("1차에 쓴 답")).toBeOnTheScreen();
-    expect(block().getByText(ATTEMPTS[1].answer)).toBeOnTheScreen();
-    expect(block().queryByTestId("last-answer-ko")).toBeNull();
-    expect(block().queryByText("잘한 점")).toBeNull();
-    expect(block().queryByText(/지난 미션/)).toBeNull();
+    expect(block().getByText("2차에 쓴 답")).toBeOnTheScreen();
+    expect(block().getByText(ATTEMPTS[2].answer)).toBeOnTheScreen();
     expect(previousArrow()).toBeDisabled();
-    await fireEvent.press(nextArrow());
-    expectShowsAttempt(2);
-  });
-
-  it("기기나 작문 기록에 1차가 있으면 그 기록을 쓴다(해석까지 보인다)", async () => {
-    useSessionAs(null);
-    recordInMemory(1);
-    await renderScreen({ ...stateOf(2), initialAnswer: "구버전이 남긴 다른 원문" });
-
-    await waitFor(() => expect(previousArrow()).toBeEnabled());
-    await fireEvent.press(previousArrow());
-    expectShowsAttempt(1);
-    expect(block().queryByText("구버전이 남긴 다른 원문")).toBeNull();
+    expect(screen.queryByText("1차에 쓴 답")).toBeNull();
   });
 });

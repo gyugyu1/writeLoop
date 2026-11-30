@@ -15,10 +15,13 @@ import type { Feedback } from "@/lib/types";
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
-jest.mock("@/lib/storage-owner", () => ({ getActiveStorageOwnerScope: jest.fn() }));
+jest.mock("@/lib/storage-owner", () => ({
+  ...jest.requireActual("@/lib/storage-owner"),
+  getActiveStorageOwnerScope: jest.fn()
+}));
 
-// 주인마다 따로 둔 키(이 시험의 주인은 게스트)
-const KEY = "writeloop_practice_attempt_views.guest";
+// 계정마다 따로 둔 키(이 시험의 주인은 계정 7). 모바일은 로그인해야 쓸 수 있어 게스트 기록은 없다
+const KEY = "writeloop_practice_attempt_views.user:7";
 
 function feedback(sessionId: string, attemptNo: number, overrides: Partial<Feedback> = {}): Feedback {
   return {
@@ -47,7 +50,7 @@ function record(sessionId: string, attemptNo: number, answer = `${sessionId} ${a
 beforeEach(async () => {
   clearPracticeAttemptHistory();
   await AsyncStorage.clear();
-  jest.mocked(getActiveStorageOwnerScope).mockReset().mockResolvedValue("guest");
+  jest.mocked(getActiveStorageOwnerScope).mockReset().mockResolvedValue("user:7");
 });
 
 it("메모리 기록을 비워도(앱을 다시 켠 것처럼) 기기에 남긴 차수를 차수 순으로 읽는다", async () => {
@@ -109,11 +112,11 @@ it("저장 값이 글자 수 상한을 넘으면 오래된 세션부터 지워 �
   expect(raw.length).toBeLessThanOrEqual(MAX_STORED_CHARS);
 });
 
-it("다른 계정(또는 게스트)이 남긴 기록은 읽지 않는다", async () => {
+it("다른 계정이 남긴 기록은 읽지 않는다", async () => {
   record("s-1", 1);
   await loadStoredAttemptViews("s-1");
 
-  jest.mocked(getActiveStorageOwnerScope).mockResolvedValue("user:7");
+  jest.mocked(getActiveStorageOwnerScope).mockResolvedValue("user:8");
   expect(await loadStoredAttemptViews("s-1")).toEqual([]);
 });
 
@@ -127,4 +130,12 @@ it("2차를 저장할 때 기기 저장소 읽기가 잠깐 실패해도 이미 
 
   record("s-1", 3);
   expect((await loadStoredAttemptViews("s-1")).map((view) => view.attemptNo)).toEqual([1, 2, 3]);
+});
+
+it("로그인하지 않았으면(게스트) 기기 기록을 남기지도 읽지도 않는다", async () => {
+  jest.mocked(getActiveStorageOwnerScope).mockResolvedValue("guest");
+  record("s-1", 1);
+
+  expect(await loadStoredAttemptViews("s-1")).toEqual([]);
+  expect(await AsyncStorage.getAllKeys()).toEqual([]);
 });

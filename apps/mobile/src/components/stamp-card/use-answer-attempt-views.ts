@@ -26,7 +26,7 @@ type Loaded<T> = { sessionId: string; value: T; failed?: boolean };
 /**
  * 1차부터 지금(latest)까지 제출한 차수 중 화면에서 넘겨 볼 수 있는 차수를 차수 순으로 준다.
  * 기기 기록(앱을 다시 켜도 남는 작은 값)과 앱이 켜져 있는 동안의 기록을 먼저 쓰고, 둘 다에 없는 차수는
- * 로그인 사용자면 이 세션 하나의 작문 기록을 받아 채운다. 게스트는 기기 기록만 쓴다. 어디에도 없는 차수는 빠진다.
+ * 이 세션 하나의 작문 기록을 받아 채운다. 어디에도 없는 차수는 빠진다(다른 차수의 글로 대신하지 않는다).
  * 작문 기록을 받지 못하면 화면에 다시 들어올 때(포커스) 한 번 더 받는다.
  */
 export function useAnswerAttemptViews({
@@ -34,16 +34,13 @@ export function useAnswerAttemptViews({
   latest,
   records,
   isSignedIn,
-  isFocused,
-  initialAnswer
+  isFocused
 }: {
   sessionId: string | null | undefined;
   latest: AnswerAttemptView | null;
   records: PracticeAttemptRecord[];
   isSignedIn: boolean;
   isFocused: boolean;
-  /** 이어 쓰기 상태에 남은 1차 원문. 1차 기록이 어디에도 없을 때(구버전 앱에서 쓴 차수)만 1차로 쓴다 */
-  initialAnswer?: string | null;
 }): AnswerAttemptView[] {
   const latestAttemptNo = latest?.attemptNo ?? 0;
   const [stored, setStored] = useState<Loaded<AnswerAttemptView[]> | null>(null);
@@ -133,14 +130,8 @@ export function useAnswerAttemptViews({
       byAttempt.set(record.attemptNo, attemptViewOf(record.attemptNo, record.answer, record.feedback));
     }
     byAttempt.set(latestAttemptNo, latest);
-    // 1차 기록이 없으면 남은 1차 원문으로 1차를 둔다. 해석·지난 미션·잘한 점은 없으니 그 줄은 숨는다.
-    // 작문 기록을 받을지는 이 값과 관계없이 정한다(로그인 사용자는 해석까지 있는 기록을 받는다).
-    const initialText = trimText(initialAnswer);
-    if (latestAttemptNo > 1 && initialText && !byAttempt.has(1)) {
-      byAttempt.set(1, { attemptNo: 1, answer: initialText, answerKo: "", previousMissionResult: null, strength: "" });
-    }
     return [...byAttempt.values()]
       .filter((view) => view.attemptNo >= 1 && view.attemptNo <= latestAttemptNo && trimText(view.answer))
       .sort((left, right) => left.attemptNo - right.attemptNo);
-  }, [history, initialAnswer, latest, latestAttemptNo, records, sessionId, storedForSession]);
+  }, [history, latest, latestAttemptNo, records, sessionId, storedForSession]);
 }

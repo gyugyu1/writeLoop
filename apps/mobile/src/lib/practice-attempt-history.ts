@@ -1,11 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { GUEST_STORAGE_OWNER_SCOPE, getActiveStorageOwnerScope, isGuestStorageOwnerScope } from "./storage-owner";
+import { getActiveStorageOwnerScope, isGuestStorageOwnerScope } from "./storage-owner";
 import type { Feedback, PreviousMissionResult } from "./types";
 
 // 도장 카드에서 찍힌 차수를 누르면 그때 쓴 답과 피드백을 다시 본다. 그 차수들의 기록이다.
 // 피드백 응답 전체는 커서 기기에 저장하지 않고 앱이 켜져 있는 동안만 둔다(메모리 기록).
-// 대신 'N차에 쓴 답' 묶음의 차수 넘기기에 필요한 작은 값(AnswerAttemptView)만 세션별로 기기(AsyncStorage)에 남겨,
-// 앱을 다시 켠 뒤에도 1차부터 지금까지의 답을 오갈 수 있게 한다(기기 기록).
+// 대신 'N차에 쓴 답' 묶음의 차수 넘기기에 필요한 작은 값(AnswerAttemptView)만 로그인 계정·세션별로 기기(AsyncStorage)에
+// 남겨, 앱을 다시 켠 뒤에도 1차부터 지금까지의 답을 오갈 수 있게 한다(기기 기록). 모바일은 로그인해야 쓸 수 있어
+// (2026-11-30 사용자 결정) 게스트 기록은 남기지도 읽지도 않는다.
 
 export type PracticeAttemptRecord = {
   attemptNo: number;
@@ -84,11 +85,11 @@ export function clearPracticeAttemptHistory() {
 
 // ---------- 기기 기록 ----------
 
-// 주인(게스트, 계정)마다 따로 둔다: writeloop_practice_attempt_views.<주인 범위>
+// 계정마다 따로 둔다: writeloop_practice_attempt_views.user:<id>
 const STORED_ATTEMPTS_KEY_PREFIX = "writeloop_practice_attempt_views";
-/** 주인 하나가 기기에 남기는 세션 수. 넘치면 가장 오래 손대지 않은 세션부터 지운다 */
+/** 계정 하나가 기기에 남기는 세션 수. 넘치면 가장 오래 손대지 않은 세션부터 지운다 */
 export const MAX_STORED_SESSIONS = 10;
-/** 주인 하나의 저장 값 글자 수 상한. 넘치면 오래된 세션부터, 세션 하나만 남으면 그 세션의 앞 차수부터 지운다 */
+/** 계정 하나의 저장 값 글자 수 상한. 넘치면 오래된 세션부터, 세션 하나만 남으면 그 세션의 앞 차수부터 지운다 */
 export const MAX_STORED_CHARS = 64 * 1024;
 
 type StoredSession = { sessionId: string; attempts: AnswerAttemptView[] };
@@ -113,7 +114,7 @@ function isAttemptView(value: unknown): value is AnswerAttemptView {
 function parseSessions(raw: string, ownerScope: string): StoredSession[] {
   try {
     const parsed = JSON.parse(raw) as StoredAttempts;
-    // 다른 계정(또는 게스트)이 남긴 기록은 쓰지 않는다
+    // 다른 계정이 남긴 기록은 쓰지 않는다
     if (parsed?.ownerScope !== ownerScope || !Array.isArray(parsed.sessions)) {
       return [];
     }
@@ -189,6 +190,9 @@ function addPending(ownerScope: string, sessionId: string, views: AnswerAttemptV
 function storeAttemptView(sessionId: string, view: AnswerAttemptView) {
   return enqueue(async () => {
     const ownerScope = await getActiveStorageOwnerScope();
+    if (isGuestStorageOwnerScope(ownerScope)) {
+      return;
+    }
     addPending(ownerScope, sessionId, [view]);
     const read = await readStoredSessions(ownerScope);
     if (!read.ok) {
@@ -204,50 +208,13 @@ function storeAttemptView(sessionId: string, view: AnswerAttemptView) {
   });
 }
 
-/**
- * 게스트로 쓰던 이어 쓰기 상태를 로그인 계정이 이어받을 때(practice-feedback-state의 "claim") 그 세션의 차수 기록도
- * 게스트 기록에서 지금 계정 기록으로 옮긴다. 이어받지 않은 다른 게스트 세션은 게스트 기록에 그대로 둔다.
- */
-export function claimGuestAttemptSession(sessionId: string | null | undefined) {
-  if (!sessionId) {
-    return Promise.resolve();
-  }
-  return enqueue(async () => {
-    const ownerScope = await getActiveStorageOwnerScope();
-    if (isGuestStorageOwnerScope(ownerScope)) {
-      return;
-    }
-    const guest = await readStoredSessions(GUEST_STORAGE_OWNER_SCOPE);
-    const claimed = guest.ok ? guest.sessions.find((session) => session.sessionId === sessionId) : undefined;
-    if (!guest.ok || !claimed) {
-      return;
-    }
-    const mine = await readStoredSessions(ownerScope);
-    if (!mine.ok) {
-      return;
-    }
-    // 계정에 이미 같은 차수가 있으면 계정 것을 둔다
-    const mineAttempts = mine.sessions.find((session) => session.sessionId === sessionId)?.attempts ?? [];
-    const merged = mergeSession(mine.sessions, sessionId, [
-      ...claimed.attempts.filter((view) => !mineAttempts.some((item) => item.attemptNo === view.attemptNo)),
-      ...mineAttempts
-    ]);
-    // 계정 기록을 먼저 쓰고 게스트 기록에서 뺀다(중간에 멈추면 잃지 않고 두 곳에 겹쳐 남는다)
-    await AsyncStorage.setItem(storageKey(ownerScope), fitWithinLimits(ownerScope, merged));
-    await AsyncStorage.setItem(
-      storageKey(GUEST_STORAGE_OWNER_SCOPE),
-      fitWithinLimits(
-        GUEST_STORAGE_OWNER_SCOPE,
-        guest.sessions.filter((session) => session.sessionId !== sessionId)
-      )
-    );
-  });
-}
-
-/** 기기에 남긴 이 세션의 차수들(차수 순). 없거나 읽지 못하면 빈 목록 */
+/** 기기에 남긴 이 세션의 차수들(차수 순). 없거나 읽지 못했거나 로그인하지 않았으면 빈 목록 */
 export async function loadStoredAttemptViews(sessionId: string): Promise<AnswerAttemptView[]> {
   await storeQueue;
   const ownerScope = await getActiveStorageOwnerScope();
+  if (isGuestStorageOwnerScope(ownerScope)) {
+    return [];
+  }
   const read = await readStoredSessions(ownerScope);
   return read.ok ? (read.sessions.find((session) => session.sessionId === sessionId)?.attempts ?? []) : [];
 }

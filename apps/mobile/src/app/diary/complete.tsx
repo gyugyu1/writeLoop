@@ -16,6 +16,7 @@ import type { DiaryEntry } from "@/lib/types";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
+import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
 // 영어일기 완료 화면. 질문 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판과 받은 룹, 라룹이 말풍선,
 // 처음 쓴 일기와 마지막 일기 비교. 하단 버튼은 '일기 기록'과 '로비로' 둘이다.
@@ -128,7 +129,7 @@ function DiaryComparisonBlocks({ initialText, finalText }: { initialText: string
   );
 }
 
-export default function DiaryCompleteScreen() {
+function DiaryCompleteScreenContent() {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
   const insets = useSafeAreaInsets();
@@ -354,3 +355,13 @@ const styles = StyleSheet.create({
   linkText: { ...type.label, color: colors.inkSoft, textDecorationLine: "underline" },
   primary: { flex: 1 }
 });
+
+// 로그인하지 않았으면 로그인 화면으로 보낸다(모바일은 게스트 쓰기가 없다. components/sign-in-gate.tsx)
+export default function DiaryCompleteScreen() {
+  const { entryId } = useLocalSearchParams<{ entryId?: string }>();
+  return (
+    <SignInGate returnPath={buildReturnPath("/diary/complete", { entryId })}>
+      <DiaryCompleteScreenContent />
+    </SignInGate>
+  );
+}

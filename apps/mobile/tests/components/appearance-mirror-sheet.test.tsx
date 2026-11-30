@@ -9,8 +9,12 @@ import { currentPlayerAppearance, DEFAULT_APPEARANCE, setPlayerAppearance } from
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => {
   class ApiError extends Error {
-    constructor(message: string) {
+    status: number;
+    code?: string;
+    constructor(message: string, status: number, code?: string) {
       super(message);
+      this.status = status;
+      this.code = code;
     }
   }
   return { ApiError, getAppearance: jest.fn(), purchaseAppearance: jest.fn(), saveAppearanceLook: jest.fn() };
@@ -105,7 +109,7 @@ describe("거울 창", () => {
   });
 
   it("룹이 모자라면 서버 안내를 보이고 바꾸지 않으며 창에 머문다", async () => {
-    jest.mocked(purchaseAppearance).mockRejectedValue(new ApiError("룹이 모자라요"));
+    jest.mocked(purchaseAppearance).mockRejectedValue(new ApiError("룹이 모자라요", 409, "NOT_ENOUGH_LOOP_POINTS"));
     const { onClose } = await open("makeup");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "눈 반짝 눈, 80룹" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));

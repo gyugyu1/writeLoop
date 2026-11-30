@@ -400,19 +400,15 @@ const styles = StyleSheet.create({
   swapStack: {
     gap: space.sm
   },
+  // 2px 판(coachCard) 안에 다른 면을 겹치지 않는다. '지금'과 고친 문장은 작은 라벨과 얇은 가름줄로만 나눈다
   swapBefore: {
-    gap: space.xs,
-    borderRadius: radius.field,
-    backgroundColor: colors.sunken,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg
+    gap: space.xs
   },
   swapAfter: {
     gap: space.xs,
-    borderRadius: radius.field,
-    backgroundColor: colors.sunken,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg
+    paddingTop: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.stampEmpty
   },
   swapLabel: {
     ...type.caption,

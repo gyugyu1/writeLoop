@@ -5716,11 +5716,7 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
-                    "borderRadius": 18,
                     "gap": 4,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 12,
                   }
                 }
               >
@@ -5752,11 +5748,10 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
-                    "borderRadius": 18,
+                    "borderTopColor": "#8A6A4F",
+                    "borderTopWidth": 0.5,
                     "gap": 4,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 12,
+                    "paddingTop": 8,
                   }
                 }
               >

@@ -815,6 +815,10 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
               submissionId: randomUUID()
             };
       pendingSubmissionRef.current = pendingSubmission;
+      // 누른 때의 세대 그대로 api를 부른다(api는 부른 때의 세대를 첫 전송 직전까지 확인한다)
+      if (currentAuthGeneration() !== submitGeneration) {
+        return;
+      }
       const nextFeedback = await submitFeedback({
         promptId: selectedPrompt.id,
         answer: trimmedAnswer,
@@ -851,6 +855,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         return;
       }
       await clearPersistedDraft(selectedPrompt.id, activeDraftType);
+      if (currentAuthGeneration() !== submitGeneration) {
+        return;
+      }
       setDraftStatusMessage("");
       hasEditedRewriteRef.current = false;
       pendingSubmissionRef.current = null;

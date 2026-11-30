@@ -29,12 +29,18 @@ type CurrentUser = AuthUser | null | undefined;
 export function useWritingDraftStore(currentUser: CurrentUser) {
   const clearPersistedDraft = useCallback(
     async (promptId: string, draftType: WritingDraftType) => {
+      // 지우기를 시작한 로그인 세대. 서버 지우기를 기다리는 사이 계정이 바뀌면(계정이 바뀜으로 끝남) 같은 질문의
+      // 이 기기 초안(새 계정의 것일 수 있다)을 지우지 않는다
+      const generation = currentAuthGeneration();
       try {
         if (currentUser) {
           await deleteWritingDraft(promptId, draftType);
         }
       } catch {
         // 서버 지우기가 실패해도 이 기기 초안은 지운다
+      }
+      if (currentAuthGeneration() !== generation) {
+        return;
       }
 
       try {

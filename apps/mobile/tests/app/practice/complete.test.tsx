@@ -1,5 +1,6 @@
 // 질문 답하기 완료 화면(src/app/practice/complete.tsx)을 2026-11-29 개편 모양으로 본다.
 // 완료 도장과 받은 룹, 처음 답과 마지막 답 비교, 접어 둔 모범답안, 버튼은 '다른 질문'과 '로비로' 둘.
+import { AccessibilityInfo, Keyboard } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import PracticeCompleteScreen from "@/app/practice/complete";
@@ -187,6 +188,59 @@ describe("완료 화면 구성", () => {
     await renderWith(state({ feedback: feedback({ completionMessage: "이유까지 자연스럽게 썼어요." }) }));
 
     expect(screen.getByText("이유까지 자연스럽게 썼어요.")).toBeOnTheScreen();
+  });
+});
+
+// 2026-11-30 사용자 승인: 완료하면 완료 도장 뒤에 룹 동전이 룹 잔액으로 날아가고 숫자가 올라간다.
+// 잔액은 도장 카드 화면이 넘긴 서버 완료 응답 값(loopBalance·loopEarned)으로만 맞춘다.
+describe("룹 적립 연출", () => {
+  const balanceText = () => screen.getByTestId("complete-loop-balance");
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("새로 받은 룹이 있으면 위에 잔액 알약을 두고, 받기 전 잔액에서 서버 잔액까지 숫자가 올라간다", async () => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
+
+    expect(balanceText()).toHaveAccessibleName("가진 룹 200");
+    await act(async () => {
+      jest.advanceTimersByTime(900);
+    });
+    const middle = Number(String(balanceText().props.accessibilityLabel).replace(/\D/g, ""));
+    expect(middle).toBeGreaterThan(200);
+    expect(middle).toBeLessThan(230);
+    await act(async () => {
+      jest.advanceTimersByTime(600);
+    });
+    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+    expect(screen.getByText("230룹")).toBeOnTheScreen();
+  });
+
+  it("동작 줄이기면 동전 없이 바로 서버 잔액을 보인다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
+
+    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+    expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("키보드가 올라와 있으면 움직이지 않고 바로 서버 잔액을 보인다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
+
+    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+  });
+
+  it("새로 받은 룹이 없으면(기록에서 다시 열기, 하루 한도) 잔액 알약도 연출도 없다", async () => {
+    await renderWith(state(), { loopNotice: "오늘 질문 답하기 룹은 다 모았어요" });
+    expect(screen.queryByTestId("complete-loop-balance")).toBeNull();
+    // 순서는 그대로 질문이 먼저다
+    expect(screen.queryByText(/룹$/)).toBeNull();
   });
 });
 

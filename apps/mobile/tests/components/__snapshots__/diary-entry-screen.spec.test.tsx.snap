@@ -153,6 +153,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
             </View>
             <View
               accessible={false}
+              collapsable={false}
               pointerEvents="none"
               style={
                 {
@@ -167,6 +168,14 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
                   "overflow": "hidden",
                   "position": "absolute",
                   "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
                   "width": 44,
                 }
               }
@@ -500,6 +509,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
               </View>
               <View
                 accessible={false}
+                collapsable={false}
                 pointerEvents="none"
                 style={
                   {
@@ -514,6 +524,14 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
                     "overflow": "hidden",
                     "position": "absolute",
                     "top": 0,
+                    "transform": [
+                      {
+                        "translateY": 0,
+                      },
+                      {
+                        "rotate": "0deg",
+                      },
+                    ],
                     "width": 44,
                   }
                 }
@@ -1001,6 +1019,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
             </View>
             <View
               accessible={false}
+              collapsable={false}
               pointerEvents="none"
               style={
                 {
@@ -1015,6 +1034,14 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                   "overflow": "hidden",
                   "position": "absolute",
                   "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
                   "width": 44,
                 }
               }
@@ -1434,6 +1461,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             </View>
             <View
               accessible={false}
+              collapsable={false}
               pointerEvents="none"
               style={
                 {
@@ -1448,6 +1476,14 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                   "overflow": "hidden",
                   "position": "absolute",
                   "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
                   "width": 44,
                 }
               }
@@ -1907,6 +1943,7 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
           </View>
           <View
             accessible={false}
+            collapsable={false}
             pointerEvents="none"
             style={
               {
@@ -1921,6 +1958,14 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
                 "overflow": "hidden",
                 "position": "absolute",
                 "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
                 "width": 44,
               }
             }
@@ -3183,6 +3228,7 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
           </View>
           <View
             accessible={false}
+            collapsable={false}
             pointerEvents="none"
             style={
               {
@@ -3197,6 +3243,14 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                 "overflow": "hidden",
                 "position": "absolute",
                 "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
                 "width": 44,
               }
             }
@@ -5113,6 +5167,7 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
           </View>
           <View
             accessible={false}
+            collapsable={false}
             pointerEvents="none"
             style={
               {
@@ -5127,6 +5182,14 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
                 "overflow": "hidden",
                 "position": "absolute",
                 "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
                 "width": 44,
               }
             }
@@ -7832,6 +7895,7 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
           </View>
           <View
             accessible={false}
+            collapsable={false}
             pointerEvents="none"
             style={
               {
@@ -7846,6 +7910,14 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                 "overflow": "hidden",
                 "position": "absolute",
                 "top": 0,
+                "transform": [
+                  {
+                    "translateY": 0,
+                  },
+                  {
+                    "rotate": "0deg",
+                  },
+                ],
                 "width": 44,
               }
             }

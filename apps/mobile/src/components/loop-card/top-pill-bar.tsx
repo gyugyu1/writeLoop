@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import type { Ref } from "react";
+import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   balanceTextWidth,
@@ -39,7 +40,6 @@ export function topBarBalanceText(balance: number, screenWidth: number, title: s
 /** 로비 위 알약 줄과 같은 모양의 화면 머리 */
 export default function TopPillBar({ title, leading, onPressLeading, balance }: TopPillBarProps) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   return (
     <View style={[styles.bar, { paddingTop: insets.top + space.sm }]}>
       <RoundIconButton
@@ -52,13 +52,40 @@ export default function TopPillBar({ title, leading, onPressLeading, balance }: 
           {title}
         </Text>
       </View>
-      {typeof balance === "number" ? (
-        <View style={[styles.pill, styles.balance]} accessible accessibilityLabel={`가진 룹 ${balance}`}>
-          <Text style={styles.balanceText} numberOfLines={1}>
-            {topBarBalanceText(balance, width, title)}
-          </Text>
-        </View>
-      ) : null}
+      {typeof balance === "number" ? <BalancePill balance={balance} title={title} style={styles.balance} /> : null}
+    </View>
+  );
+}
+
+/**
+ * 위 줄의 룹 잔액 알약. 머리 줄 밖에서도(완료 화면의 적립 연출) 같은 모양으로 쓴다.
+ * title은 같은 줄 제목 알약의 글(자리 계산용). 제목 알약이 없으면 빈 글
+ */
+export function BalancePill({
+  balance,
+  title = "",
+  style,
+  pillRef,
+  testID
+}: {
+  balance: number;
+  title?: string;
+  style?: StyleProp<ViewStyle>;
+  pillRef?: Ref<View>;
+  testID?: string;
+}) {
+  const { width } = useWindowDimensions();
+  return (
+    <View
+      ref={pillRef}
+      style={[styles.pill, styles.balancePill, style]}
+      accessible
+      accessibilityLabel={`가진 룹 ${balance}`}
+      testID={testID}
+    >
+      <Text style={styles.balanceText} numberOfLines={1}>
+        {topBarBalanceText(balance, width, title)}
+      </Text>
     </View>
   );
 }
@@ -83,6 +110,7 @@ const styles = StyleSheet.create({
   },
   title: { ...type.title, color: colors.ink },
   // 룹 알약은 다른 알약과 같은 진갈색 선·잉크다. 주황은 지금 할 미션과 그 주 버튼에만 쓴다
-  balance: { marginLeft: "auto", flexShrink: 0 },
+  balance: { marginLeft: "auto" },
+  balancePill: { flexShrink: 0 },
   balanceText: { ...type.title, color: colors.ink }
 });

@@ -15,7 +15,9 @@ const SRC_DIR = join(__dirname, "..", "src");
 const NESTED_ONLY: Record<string, string[]> = {
   "app/diary/complete.tsx": ["DiffSegments"],
   "app/practice/complete.tsx": ["DiffSegments"],
-  "components/diary-entry/diary-feedback-panel.tsx": ["renderDiaryDiffSegment"]
+  "components/diary-entry/diary-feedback-panel.tsx": ["renderDiaryDiffSegment"],
+  // DiffText 안 <Text> 안에서만 부른다(형광펜 긋기로 나눈 고칠 곳 조각)
+  "components/stamp-card/stamp-card-parts.tsx": ["markedPieces"]
 };
 
 type Font = "yes" | "no" | "unknown";

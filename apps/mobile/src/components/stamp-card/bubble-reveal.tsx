@@ -1,34 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, View, type LayoutChangeEvent } from "react-native";
+import { Animated, Easing, View, type LayoutChangeEvent } from "react-native";
+import { FADE_MS, useReduceMotion } from "@/components/loop-card/card-motion";
 
 type RevealPhase = "hidden" | "entering" | "shown" | "leaving";
 
 const ENTER_MS = 320;
 const LEAVE_MS = 240;
-const FADE_MS = 180;
-
-/** 기기의 동작 줄이기 설정. 읽기 전에는 null, 읽지 못하면 줄인 것으로 본다 */
-function useReduceMotion() {
-  const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (alive) setReduceMotion(enabled);
-      })
-      .catch(() => {
-        if (alive) setReduceMotion(true);
-      });
-    const subscription = AccessibilityInfo.addEventListener?.("reduceMotionChanged", (enabled) => {
-      if (alive) setReduceMotion(enabled);
-    });
-    return () => {
-      alive = false;
-      subscription?.remove();
-    };
-  }, []);
-  return reduceMotion;
-}
 
 /**
  * 보일 때 자리를 벌리며 나타나고, 숨길 때 자리를 접으며 사라지는 칸. 아래 내용은 벌어지는 높이만큼 자연스럽게 밀려 내려간다.

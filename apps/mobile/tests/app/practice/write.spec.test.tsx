@@ -12,7 +12,7 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
-import { Alert, AppState, Keyboard, StyleSheet } from "react-native";
+import { Alert, Animated, AppState, Keyboard, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
 import {
@@ -2574,6 +2574,35 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     await flushAsync();
   });
 
+  // 2026-11-30 사용자 승인: 피드백이 그 자리에 도착하면 말풍선이 눌렸다가 바뀌고, 잘한 점·지난 답·쓰기 칸이 차례로 올라온다.
+  it("[spec] 피드백이 그 자리에 도착하면 말풍선이 눌린 모양에서 바뀌고 잘한 점·지난 답·쓰기 칸이 차례로 올라오며, 연출이 끝나면 모두 제자리다", async () => {
+    // jest는 네이티브 움직임을 JS로 돌리지 않으므로, 끝 모양을 보려고 JS로 돌린다
+    const realTiming = Animated.timing;
+    const timingSpy = jest
+      .spyOn(Animated, "timing")
+      .mockImplementation((value, config) => realTiming(value, { ...config, useNativeDriver: false }));
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
+
+    const look = (node: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(node.props.style as never) as { opacity?: number; transform?: Record<string, number>[] };
+    const scaleY = look(screen.getByTestId("mission-bubble").parent!).transform?.find((item) => "scaleY" in item)?.scaleY;
+    expect(scaleY).toBeLessThan(1);
+    for (const id of ["rewrite-strength", "last-answer", "answer-field"]) {
+      const wrapper = screen.getByTestId(id).parent!;
+      expect(look(wrapper).opacity).toBe(0);
+      expect(look(wrapper).transform?.find((item) => "translateY" in item)?.translateY).toBe(12);
+    }
+
+    // 연출이 끝나면(도착 표시를 지움) 가려진 채 남지 않는다
+    await advance(2000);
+    for (const id of ["rewrite-strength", "last-answer", "answer-field"]) {
+      expect(look(screen.getByTestId(id).parent!).opacity).toBe(1);
+    }
+    timingSpy.mockRestore();
+  });
+
   it("[spec] 첫 제출이 실패하면 기다림 말풍선이 다시 사라지고 답 칸이 그대로 남는다", async () => {
     const pending = deferred<Feedback>();
     jest.mocked(submitFeedback).mockReturnValueOnce(pending.promise);
@@ -2621,7 +2650,8 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(completeFeedbackSession).toHaveBeenCalledWith("session-9", undefined);
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/practice/complete",
-      params: { difficulty: "A", promptId: "prompt-1", loopNotice: "+30룹 쌓였어요" }
+      // 완료 화면의 동전 연출·잔액 알약용으로 서버 완료 응답의 잔액·적립 룹을 그대로 넘긴다(2026-11-30)
+      params: { difficulty: "A", promptId: "prompt-1", loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" }
     });
   });
 

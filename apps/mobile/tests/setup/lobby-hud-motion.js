@@ -3,3 +3,5 @@
 // 로비 시험이 몇 배 느려진다. 움직임의 시작·멈춤을 보는 시험은 setLobbyHudIdleMotionAllowed(true)로 켠다.
 /* global require */
 require("../../src/components/lobby-hud/use-hud-motion").setLobbyHudIdleMotionAllowed(false);
+// 도장 카드 기다림 말풍선의 라룹이 갸웃(끝없는 반복)도 같은 이유로 꺼 둔다. 켜는 시험은 setCardIdleMotionAllowed(true)
+require("../../src/components/loop-card/card-motion").setCardIdleMotionAllowed(false);

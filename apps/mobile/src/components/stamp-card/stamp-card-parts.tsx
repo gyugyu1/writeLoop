@@ -2,6 +2,7 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
+import { CheckDraw, useHighlighterSweep, type ArrivalMotion } from "@/components/loop-card/card-motion";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
@@ -99,7 +100,7 @@ export function LoadingBubble({ stages }: { stages: FeedbackLoadingStage[] }) {
   const title = stage?.title ?? "피드백을 만들고 있어요";
   const message = stage?.message ?? "";
   return (
-    <MascotBubble testID="mission-bubble">
+    <MascotBubble testID="mission-bubble" waiting>
       <View
         style={styles.loadingRow}
         accessible
@@ -121,15 +122,18 @@ export function MissionBubble({
   title,
   body,
   frame,
-  note
+  note,
+  hop = null
 }: {
   title: string;
   body?: string | null;
   frame?: { label: string; text: string; meaning?: string | null } | null;
   note?: string | null;
+  /** 지난 미션을 해결했을 때 라룹이가 폴짝 뛴다 */
+  hop?: { motion: ArrivalMotion | null; delay: number } | null;
 }) {
   return (
-    <MascotBubble testID="mission-bubble">
+    <MascotBubble testID="mission-bubble" hop={hop}>
       <Text style={styles.missionTitle} accessibilityRole="header">
         {title}
       </Text>
@@ -154,7 +158,14 @@ const PREVIOUS_MISSION_ICON: Record<string, SymbolName> = {
   UNRESOLVED: { ios: "circle", android: "radio_button_unchecked", web: "radio_button_unchecked" }
 };
 
-function PreviousMissionResultRow({ result }: { result?: PreviousMissionResult | null }) {
+function PreviousMissionResultRow({
+  result,
+  arrival = null
+}: {
+  result?: PreviousMissionResult | null;
+  /** 피드백이 그 자리에 도착했을 때: 해결했으면 체크가 그려진다(해결 못 했으면 움직이지 않음) */
+  arrival?: { motion: ArrivalMotion | null; delay: number } | null;
+}) {
   if (!result?.message) {
     return null;
   }
@@ -163,12 +174,18 @@ function PreviousMissionResultRow({ result }: { result?: PreviousMissionResult |
   const tint = isResolved ? colors.added : isPartial ? colors.ink : colors.inkMute;
   return (
     <View style={styles.resultRow} testID={`previous-mission-${result.status}`}>
-      <SymbolView
-        name={PREVIOUS_MISSION_ICON[result.status] ?? PREVIOUS_MISSION_ICON.UNRESOLVED}
-        size={18}
-        weight="semibold"
-        tintColor={tint}
-      />
+      {isResolved ? (
+        <CheckDraw motion={arrival?.motion ?? null} delay={arrival?.delay ?? 0}>
+          <SymbolView name={PREVIOUS_MISSION_ICON.RESOLVED} size={18} weight="semibold" tintColor={tint} />
+        </CheckDraw>
+      ) : (
+        <SymbolView
+          name={PREVIOUS_MISSION_ICON[result.status] ?? PREVIOUS_MISSION_ICON.UNRESOLVED}
+          size={18}
+          weight="semibold"
+          tintColor={tint}
+        />
+      )}
       <View style={{ flex: 1 }}>
         <Text style={styles.resultLabel}>{result.title ? `지난 미션: ${result.title}` : "지난 미션"}</Text>
         <Text
@@ -255,7 +272,8 @@ export function LastAnswerBlock({
   markedLatest = null,
   sentenceReveal = null,
   strengthElsewhere = false,
-  fixDetail = null
+  fixDetail = null,
+  arrival = null
 }: {
   /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
   attempts: AnswerAttemptView[];
@@ -275,6 +293,8 @@ export function LastAnswerBlock({
   strengthElsewhere?: boolean;
   /** 지금 차수의 세부 교정과 이유. 지금 차수를 볼 때만 보인다(교정은 지금 답에 대한 것이다) */
   fixDetail?: ReactNode;
+  /** 피드백이 그 자리에 도착했을 때: 고칠 곳 표시를 형광펜처럼 긋고, 지난 미션 해결 체크를 그린다(지금 차수만) */
+  arrival?: { motion: ArrivalMotion | null; delay: number } | null;
 }) {
   const latest = attempts[attempts.length - 1] ?? null;
   const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
@@ -305,7 +325,7 @@ export function LastAnswerBlock({
       )}
       {markedLatest && isMarked ? (
         <View testID="last-answer-marked">
-          <DiffText before={markedLatest.before} after={markedLatest.after} mode="original" />
+          <DiffText before={markedLatest.before} after={markedLatest.after} mode="original" arrival={arrival} />
           {/* 보기 단추는 표시한 문장 바로 아래 자기 줄에 둔다 */}
           {reveal && !reveal.isRevealed ? (
             <Pressable
@@ -333,7 +353,10 @@ export function LastAnswerBlock({
         </View>
       ) : null}
       {fixDetail && current.attemptNo === latest.attemptNo ? fixDetail : null}
-      <PreviousMissionResultRow result={current.previousMissionResult} />
+      <PreviousMissionResultRow
+        result={current.previousMissionResult}
+        arrival={current.attemptNo === latest.attemptNo ? arrival : null}
+      />
       {current.strength && !(strengthElsewhere && current.attemptNo === latest.attemptNo) ? (
         <StrengthLine key={current.attemptNo} strength={current.strength} />
       ) : null}
@@ -343,9 +366,54 @@ export function LastAnswerBlock({
 
 // ---------- 고칠 곳 ----------
 
-function DiffText({ before, after, mode }: { before: string; after: string; mode: "original" | "revised" }) {
-  if (before && after && before !== after && canBuildCoachMoveDiff(before, after)) {
-    const segments = buildInlineFeedbackSegments(before, after, null);
+/**
+ * 고칠 곳 표시(original의 지운 부분)를 앞에서부터 drawn 글자까지만 칠한다. 나머지는 아직 긋지 않은 보통 글자다.
+ * 형광펜 긋기 연출(useHighlighterSweep)이 drawn을 0에서 끝까지 늘린다
+ */
+function markedPieces(text: string, offset: number, drawn: number, key: string) {
+  const reach = Math.max(0, Math.min(text.length, drawn - offset));
+  if (reach >= text.length) {
+    return (
+      <Text key={key} style={styles.removedText}>
+        {text}
+      </Text>
+    );
+  }
+  return (
+    <Text key={key}>
+      {reach > 0 ? <Text style={styles.removedText}>{text.slice(0, reach)}</Text> : null}
+      <Text>{text.slice(reach)}</Text>
+    </Text>
+  );
+}
+
+function DiffText({
+  before,
+  after,
+  mode,
+  arrival = null
+}: {
+  before: string;
+  after: string;
+  mode: "original" | "revised";
+  arrival?: { motion: ArrivalMotion | null; delay: number } | null;
+}) {
+  const segments =
+    before && after && before !== after && canBuildCoachMoveDiff(before, after)
+      ? buildInlineFeedbackSegments(before, after, null)
+      : null;
+  const markedTotal =
+    mode === "original" && segments
+      ? segments.reduce(
+          (sum, segment) =>
+            sum +
+            (segment.kind === "replace" ? segment.removed.length : segment.kind === "remove" ? segment.text.length : 0),
+          0
+        )
+      : 0;
+  const drawn = useHighlighterSweep(markedTotal, arrival?.motion ?? null, arrival?.delay ?? 0);
+  if (segments) {
+    let markedOffset = 0;
     if (segments.some((segment) => segment.kind !== "equal")) {
       return (
         <Text style={styles.swapText}>
@@ -355,22 +423,24 @@ function DiffText({ before, after, mode }: { before: string; after: string; mode
               return <Text key={key}>{segment.text}</Text>;
             }
             if (segment.kind === "replace") {
-              return mode === "original" ? (
-                <Text key={key} style={styles.removedText}>
-                  {segment.removed}
-                </Text>
-              ) : (
+              if (mode === "original") {
+                const piece = markedPieces(segment.removed, markedOffset, drawn, key);
+                markedOffset += segment.removed.length;
+                return piece;
+              }
+              return (
                 <Text key={key} style={styles.addedText}>
                   {segment.added}
                 </Text>
               );
             }
             if (segment.kind === "remove") {
-              return mode === "original" ? (
-                <Text key={key} style={styles.removedText}>
-                  {segment.text}
-                </Text>
-              ) : null;
+              if (mode !== "original") {
+                return null;
+              }
+              const piece = markedPieces(segment.text, markedOffset, drawn, key);
+              markedOffset += segment.text.length;
+              return piece;
             }
             if (segment.kind === "add") {
               return mode === "revised" ? (
@@ -615,7 +685,7 @@ export function AnswerField({
   error: string;
 }) {
   return (
-    <View style={styles.field}>
+    <View style={styles.field} testID="answer-field">
       <Text style={styles.fieldLabel} nativeID="answer-field-label">
         {label}
       </Text>

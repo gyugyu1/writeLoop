@@ -153,6 +153,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             </View>
             <View
               accessible={false}
+              collapsable={false}
               pointerEvents="none"
               style={
                 {
@@ -167,6 +168,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   "overflow": "hidden",
                   "position": "absolute",
                   "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
                   "width": 44,
                 }
               }
@@ -500,6 +509,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
               </View>
               <View
                 accessible={false}
+                collapsable={false}
                 pointerEvents="none"
                 style={
                   {
@@ -514,6 +524,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                     "overflow": "hidden",
                     "position": "absolute",
                     "top": 0,
+                    "transform": [
+                      {
+                        "translateY": 0,
+                      },
+                      {
+                        "rotate": "0deg",
+                      },
+                    ],
                     "width": 44,
                   }
                 }
@@ -921,6 +939,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             </View>
             <View
               accessible={false}
+              collapsable={false}
               pointerEvents="none"
               style={
                 {
@@ -935,6 +954,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   "overflow": "hidden",
                   "position": "absolute",
                   "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
                   "width": 44,
                 }
               }
@@ -1354,6 +1381,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             </View>
             <View
               accessible={false}
+              collapsable={false}
               pointerEvents="none"
               style={
                 {
@@ -1368,6 +1396,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   "overflow": "hidden",
                   "position": "absolute",
                   "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
                   "width": 44,
                 }
               }
@@ -1809,6 +1845,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             </View>
             <View
               accessible={false}
+              collapsable={false}
               pointerEvents="none"
               style={
                 {
@@ -1823,6 +1860,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
                   "overflow": "hidden",
                   "position": "absolute",
                   "top": 0,
+                  "transform": [
+                    {
+                      "translateY": 0,
+                    },
+                    {
+                      "rotate": "0deg",
+                    },
+                  ],
                   "width": 44,
                 }
               }
@@ -2821,6 +2866,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
               </View>
               <View
                 accessible={false}
+                collapsable={false}
                 pointerEvents="none"
                 style={
                   {
@@ -2835,6 +2881,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     "overflow": "hidden",
                     "position": "absolute",
                     "top": 0,
+                    "transform": [
+                      {
+                        "translateY": 0,
+                      },
+                      {
+                        "rotate": "0deg",
+                      },
+                    ],
                     "width": 44,
                   }
                 }
@@ -4114,6 +4168,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -4128,6 +4183,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -5666,6 +5729,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -5680,6 +5744,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -6247,6 +6319,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -6261,6 +6334,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -7556,6 +7637,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -7570,6 +7652,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -8214,6 +8304,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -8228,6 +8319,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -9232,6 +9331,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -9246,6 +9346,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -9961,6 +10069,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -9975,6 +10084,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -11197,6 +11314,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -11211,6 +11329,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -12176,6 +12302,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
               </View>
               <View
                 accessible={false}
+                collapsable={false}
                 pointerEvents="none"
                 style={
                   {
@@ -12190,6 +12317,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     "overflow": "hidden",
                     "position": "absolute",
                     "top": 0,
+                    "transform": [
+                      {
+                        "translateY": 0,
+                      },
+                      {
+                        "rotate": "0deg",
+                      },
+                    ],
                     "width": 44,
                   }
                 }
@@ -13465,6 +13600,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -13479,6 +13615,14 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }

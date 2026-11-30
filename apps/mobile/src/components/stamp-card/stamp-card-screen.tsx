@@ -91,6 +91,17 @@ import {
   StrengthLine,
   type ChipPhrase
 } from "./stamp-card-parts";
+import {
+  ARRIVAL_CLEAR_MS,
+  BubbleSwap,
+  CHECK_MS,
+  RISE_MS,
+  RiseIn,
+  currentMotionMode,
+  riseDelay,
+  useReduceMotion,
+  type ArrivalMotion
+} from "@/components/loop-card/card-motion";
 import BubbleReveal from "./bubble-reveal";
 import { CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
@@ -209,6 +220,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   const [isDraftPersistencePaused, setIsDraftPersistencePaused] = useState(false);
   const [error, setError] = useState("");
   const [justStampedAttempt, setJustStampedAttempt] = useState<number | null>(null);
+  // 피드백이 그 자리에 도착한 연출(말풍선 바뀜 → 차례로 올라옴 → 형광펜·체크). 저장된 피드백을 다시 열 때는 없다
+  const [arrivalMotion, setArrivalMotion] = useState<ArrivalMotion | null>(null);
+  const reduceMotion = useReduceMotion();
   const [viewingAttempt, setViewingAttempt] = useState<PracticeAttemptRecord | null>(null);
   const [isRefineOpen, setIsRefineOpen] = useState(false);
   const [isModelAnswerOpen, setIsModelAnswerOpen] = useState(false);
@@ -390,6 +404,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     setIsRefineOpen(false);
     setIsModelAnswerOpen(false);
     setJustStampedAttempt(null);
+    setArrivalMotion(null);
     setRefineFieldY(null);
     setCoachQuestion("");
     setCoachHelp(null);
@@ -887,6 +902,11 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       latestAnswerRef.current = trimmedAnswer;
       setAnswer(trimmedAnswer);
       setJustStampedAttempt(nextFeedback.attemptNo);
+      // 키보드는 제출할 때 내렸다. 그래도 올라와 있으면 움직이지 않고, 동작 줄이기면 페이드만 한다
+      setArrivalMotion({
+        key: `${nextFeedback.sessionId}:${nextFeedback.attemptNo}`,
+        mode: currentMotionMode(reduceMotion)
+      });
       inPlaceFeedbackPromptIdRef.current = selectedPrompt.id;
       setIsRefineOpen(false);
       setIsCoachOpen(false);
@@ -958,6 +978,10 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         return;
       }
       const loopNotice = loopPointsNotice(finished?.loopPoints);
+      const earnedLoop =
+        finished?.loopPoints && finished.loopPoints.earned > 0 && Number.isFinite(finished.loopPoints.balance)
+          ? finished.loopPoints
+          : null;
       playPointsSfx(finished?.loopPoints);
       const completedState = { ...feedbackState, sessionCompleted: true };
       savePracticeFeedbackState(completedState);
@@ -968,7 +992,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         params: {
           difficulty: requestedDifficulty,
           promptId: feedbackState.prompt.id,
-          ...(loopNotice ? { loopNotice } : {})
+          ...(loopNotice ? { loopNotice } : {}),
+          // 완료 화면의 동전 연출과 잔액 알약용. 서버 완료 응답 값 그대로이고, 새로 적립했을 때만 넘긴다
+          ...(earnedLoop ? { loopBalance: String(earnedLoop.balance), loopEarned: String(earnedLoop.earned) } : {})
         }
       });
     } catch (caughtError) {
@@ -1035,6 +1061,15 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     setViewingAttempt(record);
   };
 
+  useEffect(() => {
+    if (!arrivalMotion) {
+      return;
+    }
+    // 연출이 끝난 뒤에는 새로 그려지는 칸이 다시 움직이지 않게 도착 표시를 지운다
+    const timer = setTimeout(() => setArrivalMotion(null), ARRIVAL_CLEAR_MS);
+    return () => clearTimeout(timer);
+  }, [arrivalMotion]);
+
   // ---------- 그리기 ----------
 
   const loadingStages = feedback ? REWRITE_FEEDBACK_LOADING_STAGES : INITIAL_FEEDBACK_LOADING_STAGES;
@@ -1076,17 +1111,36 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     }
     if (phase === "rewrite") {
       return (
-        <MissionBubble
-          title={coachHeadline}
-          body={coachInstruction}
-          frame={coachSkeleton ? { label: "문장 틀", text: coachSkeleton, meaning: coachSkeletonKo } : null}
-        />
+        <BubbleSwap motion={arrivalMotion}>
+          <MissionBubble
+            title={coachHeadline}
+            body={coachInstruction}
+            frame={coachSkeleton ? { label: "문장 틀", text: coachSkeleton, meaning: coachSkeletonKo } : null}
+            hop={missionHop}
+          />
+        </BubbleSwap>
       );
     }
     if (phase === "completed") {
       return <MissionBubble title="이 질문은 완료했어요." body="완료 화면으로 돌아가 받은 룹과 답을 다시 볼 수 있어요." />;
     }
-    return <MissionBubble title={completionHeadline} />;
+    return (
+      <BubbleSwap motion={arrivalMotion}>
+        <MissionBubble title={completionHeadline} hop={missionHop} />
+      </BubbleSwap>
+    );
+  }
+
+  /** 도착 연출에서 위에서 index번째로 올라오는 칸. 그릴 것이 없으면 빈 칸도 두지 않는다(부모 간격이 생기지 않게) */
+  function rise(index: number, node: ReactNode) {
+    if (node === null || node === undefined || node === false) {
+      return null;
+    }
+    return (
+      <RiseIn motion={arrivalMotion} delay={riseDelay(index)}>
+        {node}
+      </RiseIn>
+    );
   }
 
   function renderAnswerField(label: string) {
@@ -1126,6 +1180,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         // 다시 쓰기에서는 지금 차수의 잘한 점을 말풍선 바로 아래 한 줄로 따로 둔다
         strengthElsewhere={phase === "rewrite"}
         fixDetail={fixDetail}
+        arrival={lastAnswerArrival}
       />
     );
   }
@@ -1159,6 +1214,16 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       />
     );
   }
+
+  // 도착 연출의 순서: 말풍선 바뀜 → (다시 쓰기) 잘한 점 1, 지난 답 2, 쓰기 칸 3 / (마무리) 지난 답 1, 모범답안 2.
+  // 더 다듬어 보기는 감싸지 않는다(펼칠 때 스크롤할 자리를 그 칸의 부모 기준 y로 잰다)
+  // → 지난 답이 다 올라온 뒤 형광펜·체크 → 체크가 거의 그려졌을 때 라룹이 폴짝(지난 미션을 해결했을 때만)
+  const lastAnswerRiseIndex = phase === "rewrite" ? 2 : 1;
+  const lastAnswerArrival = { motion: arrivalMotion, delay: riseDelay(lastAnswerRiseIndex) + RISE_MS };
+  const missionHop =
+    feedback?.previousMissionResult?.status === "RESOLVED"
+      ? { motion: arrivalMotion, delay: lastAnswerArrival.delay + Math.round(CHECK_MS * 0.6) }
+      : null;
 
   // 다시 쓰기 첫 화면에 같은 답이 여러 번 나오지 않게, 고칠 문장이 지금 차수 답 안에 있으면 인용 자리에 고칠 곳을 표시하고
   // 아래 고칠 곳 묶음의 '지금' 줄은 뺀다. 고칠 문장이 답 안에 없으면(서버가 고친 조각만 준 경우) 인용은 그대로 두고 '지금' 줄을 남긴다
@@ -1407,24 +1472,30 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
               {/* 다시 쓰기는 피드백을 쓰기 칸 위로 모은다: 말풍선(미션) → 잘한 점(접힌 한 줄) → 지난 답 묶음(고칠 곳 표시,
                   문장 교정이면 고친 문장 전체 보기, 바로 아래 세부 교정과 이유, 지난 미션 결과) → 고쳐 쓸 칸 → 넣어볼 표현·작문 취소.
                   칸 위에는 읽을 것, 칸 아래에는 쓸 때 쓰는 도구만 둔다 */}
-              {phase === "rewrite" && latestStrength ? (
-                <View style={styles.strengthNote} testID="rewrite-strength">
-                  <StrengthLine strength={latestStrength} />
-                </View>
-              ) : null}
+              {phase === "rewrite" && latestStrength
+                ? rise(
+                    1,
+                    <View style={styles.strengthNote} testID="rewrite-strength">
+                      <StrengthLine strength={latestStrength} />
+                    </View>
+                  )
+                : null}
               {phase === "rewrite"
-                ? renderLastAnswer(
-                    rewriteQuoteMarks,
-                    rewriteQuoteMarks && isLanguageFix
-                      ? { isRevealed: isRevisedSentenceRevealed, onReveal: () => setIsRevisedSentenceRevealed(true) }
-                      : null,
-                    shouldShowCoachMoveCard ? renderFixDetail() : null
+                ? rise(
+                    2,
+                    renderLastAnswer(
+                      rewriteQuoteMarks,
+                      rewriteQuoteMarks && isLanguageFix
+                        ? { isRevealed: isRevisedSentenceRevealed, onReveal: () => setIsRevisedSentenceRevealed(true) }
+                        : null,
+                      shouldShowCoachMoveCard ? renderFixDetail() : null
+                    )
                   )
                 : null}
 
               {phase === "answer" || phase === "rewrite" ? (
                 <>
-                  {renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답")}
+                  {rise(3, renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답"))}
                   <PhraseChips
                     label={phase === "answer" ? "써 볼 만한 표현" : "넣어볼 표현"}
                     phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
@@ -1446,8 +1517,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
               {phase === "ready" || phase === "completed" ? (
                 <>
-                  {renderLastAnswer()}
-                  {renderModelAnswer()}
+                  {rise(1, renderLastAnswer())}
+                  {rise(2, renderModelAnswer())}
                   {phase === "ready" ? renderRefine() : renderCompletedEnrichment()}
                 </>
               ) : null}

@@ -908,6 +908,27 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       expect(screen.queryByText("went")).toBeNull();
     });
 
+    it("저장된 피드백을 다시 열 때는 차례로 올라오기·형광펜·체크 연출 없이 처음부터 그대로 보인다", async () => {
+      await renderScreen(
+        makeState(
+          coachFeedback(
+            { ...languageFixCoachMove, before: "I go to school.", after: "I went to school." },
+            { attemptNo: 2, previousMissionResult: { focusType: "SLOT", status: "RESOLVED", message: "이유를 잘 붙였어요." } }
+          )
+        )
+      );
+
+      const look = (node: { props: { style?: unknown } }) =>
+        StyleSheet.flatten(node.props.style as never) as { opacity?: number; transform?: Record<string, unknown>[] };
+      for (const id of ["rewrite-strength", "last-answer", "answer-field"]) {
+        expect(look(screen.getByTestId(id).parent!).opacity).toBe(1);
+      }
+      expect(look(screen.getByTestId("mission-bubble").parent!).transform).toBeUndefined();
+      expect(look(screen.getByTestId("previous-mission-check")).opacity).toBe(1);
+      // 고칠 곳 표시는 처음부터 다 칠해져 있다
+      expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
+    });
+
     it("고칠 곳 표시가 없는 미션(내용 보충)도 지금·적용 줄과 이유를 쓰기 칸 위, 지난 답 인용 안에 두고, 넣어볼 표현은 쓰기 칸 아래에 둔다", async () => {
       await renderScreen(makeState(coachFeedback(detailCoachMove)));
 

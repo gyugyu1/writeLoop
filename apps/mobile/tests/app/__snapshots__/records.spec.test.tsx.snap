@@ -2901,6 +2901,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
               </View>
               <View
                 accessible={false}
+                collapsable={false}
                 pointerEvents="none"
                 style={
                   {
@@ -2915,6 +2916,14 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
                     "overflow": "hidden",
                     "position": "absolute",
                     "top": 0,
+                    "transform": [
+                      {
+                        "translateY": 0,
+                      },
+                      {
+                        "rotate": "0deg",
+                      },
+                    ],
                     "width": 44,
                   }
                 }
@@ -3580,6 +3589,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -3594,6 +3604,14 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -5813,6 +5831,7 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -5827,6 +5846,14 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -11853,6 +11880,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -11867,6 +11895,14 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -17232,6 +17268,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -17246,6 +17283,14 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }
@@ -25753,6 +25798,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                 </View>
                 <View
                   accessible={false}
+                  collapsable={false}
                   pointerEvents="none"
                   style={
                     {
@@ -25767,6 +25813,14 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                       "overflow": "hidden",
                       "position": "absolute",
                       "top": 0,
+                      "transform": [
+                        {
+                          "translateY": 0,
+                        },
+                        {
+                          "rotate": "0deg",
+                        },
+                      ],
                       "width": 44,
                     }
                   }

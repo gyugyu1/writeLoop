@@ -295,6 +295,8 @@ describe("[spec] Idle 첫 프레임과 믹서(명세 2·3)", () => {
   });
 
   it("I3: ShopModel은 가게에 있는 동안 프레임마다 믹서를 갱신해 Idle이 되풀이된다(1초 뒤 Idle 1초 자세, Idle 한 바퀴가 지나 처음 자세로 돌아와 그 뒤에도 1초 자세와 같다)", async () => {
+    // 버들 모델에 딴짓(Fidget)이 있어 8~15초 사이 무작위 때에 낀다. 이 테스트는 Idle만 보므로 간격을 가장 길게(15초) 고정한다(아래 진행은 약 8.6초)
+    jest.spyOn(Math, "random").mockReturnValue(1);
     const lastPick = { current: [] as THREE.Object3D[] };
     await render(<ShopModel products={emptyProducts()} daylight={daylight} kit={kit()} outline={1} pickTargets={lastPick} />);
     await settle();

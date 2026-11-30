@@ -164,7 +164,9 @@ function differentBones(a: THREE.Object3D, b: THREE.Object3D, skip: string[] = [
   for (const [name, bone] of bonesOf(a)) {
     if (skip.includes(name)) continue;
     const other = bb.get(name)!;
-    if (bone.position.distanceTo(other.position) > 1e-4 || 1 - Math.abs(bone.quaternion.dot(other.quaternion)) > 1e-9) out.push(name);
+    // 섞인 동작의 회전값은 길이가 1에서 조금(1e-7 안) 어긋나므로 길이로 나눠 방향만 비교한다(같은 자세를 다르다고 보지 않게)
+    const cos = Math.abs(bone.quaternion.dot(other.quaternion)) / (bone.quaternion.length() * other.quaternion.length());
+    if (bone.position.distanceTo(other.position) > 1e-4 || 1 - cos > 1e-9) out.push(name);
   }
   return out;
 }
@@ -198,12 +200,12 @@ type Npc = ReturnType<typeof buildNpc>;
 
 const clipOf = (gltf: GLTF, name: string) => gltf.animations.find((a) => a.name === name)!;
 
-/** 모델에 가짜 Fidget(왼팔을 들었다 내림, duration초)을 붙인 사본. */
+/** 모델의 Fidget을 가짜 Fidget(왼팔을 들었다 내림, duration초)으로 바꾼 사본(시간을 테스트가 정한다). */
 function withFidget(gltf: GLTF, duration = 2): { gltf: GLTF; clip: THREE.AnimationClip } {
   const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 40 * DEG);
   const track = new THREE.QuaternionKeyframeTrack("arm_l.quaternion", [0, duration / 2, duration], [0, 0, 0, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1]);
   const clip = new THREE.AnimationClip("Fidget", duration, [track]);
-  return { gltf: { ...gltf, animations: [...gltf.animations, clip] } as GLTF, clip };
+  return { gltf: { ...gltf, animations: [...gltf.animations.filter((a) => a.name !== "Fidget"), clip] } as GLTF, clip };
 }
 
 /** 그 클립 동작의 지금 무게(믹서에 없거나 멈췄으면 0). */
@@ -347,6 +349,25 @@ describe("딴짓(Fidget)", () => {
     expect(npc.motion()).toBe("idle");
     step(npc, 0.15);
     expect(npc.motion()).toBe("fidget");
+  });
+
+  it.each([
+    { who: "버들", gltf: () => beodeul },
+    { who: "여울", gltf: () => yeoul }
+  ])("$who: 모델에 든 Fidget으로 딴짓하는 동안에도 머리는 라룹이를 따라가고, 다른 뼈는 시선 없이 딴짓한 것과 같다", ({ gltf }) => {
+    const g = gltf();
+    expect(g.animations.some((a) => a.name === "Fidget")).toBe(true);
+    const looking = make(g, () => 0);
+    const plain = make(g, () => 0);
+    const target = () => pointFromHead(looking.group, looking.model, -30, 0, 3);
+    for (let i = 0; i < Math.round(9 / STEP); i += 1) {
+      looking.update(STEP, target());
+      plain.update(STEP, null);
+    }
+    expect(looking.motion()).toBe("fidget");
+    expect(weight(looking, clipOf(g, "Fidget"))).toBeCloseTo(1, 6);
+    expect(differentBones(looking.model, plain.model, ["head"])).toEqual([]);
+    expect(headTurn(looking.model, plain.model).yaw).toBeCloseTo(-30, 0);
   });
 
   it("인사 중에는 딴짓을 시작하지 않는다", () => {

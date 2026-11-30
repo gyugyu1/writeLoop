@@ -130,6 +130,8 @@ beforeAll(async () => {
   mockGltf["f2.glb"] = f2;
   mockGltf["yeoul.glb"] = yeoul;
   mockGltf["samples.glb"] = await load("clothing-shop/clothing-display-samples.glb");
+  // 이 파일은 Idle 위의 시선만 본다(기준이 Idle 자세). 딴짓(Fidget)은 무작위 때에 끼어 기준을 바꾸므로 빼고 본다. 딴짓은 lobby3d-npc-idle 테스트가 본다
+  for (const gltf of [yeoul, beodeul]) gltf.animations = gltf.animations.filter((clip) => clip.name !== "Fidget");
 }, 60000);
 
 afterEach(() => {
@@ -165,7 +167,9 @@ function differentBones(a: THREE.Object3D, b: THREE.Object3D, skip: string[] = [
   for (const [name, bone] of bonesOf(a)) {
     if (skip.includes(name)) continue;
     const other = bb.get(name)!;
-    if (bone.position.distanceTo(other.position) > 1e-4 || 1 - Math.abs(bone.quaternion.dot(other.quaternion)) > 1e-9) out.push(name);
+    // 섞인 동작의 회전값은 길이가 1에서 조금(1e-7 안) 어긋나므로 길이로 나눠 방향만 비교한다(같은 자세를 다르다고 보지 않게)
+    const cos = Math.abs(bone.quaternion.dot(other.quaternion)) / (bone.quaternion.length() * other.quaternion.length());
+    if (bone.position.distanceTo(other.position) > 1e-4 || 1 - cos > 1e-9) out.push(name);
   }
   return out;
 }

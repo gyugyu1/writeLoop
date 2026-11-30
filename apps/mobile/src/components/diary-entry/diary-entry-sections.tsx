@@ -230,6 +230,7 @@ export function DiaryReadOnlyContent({
         >
           <DiaryFeedbackPanel
             feedback={feedback}
+            isFinished
             onSaveDiaryExpression={handleToggleDiaryExpression}
             isDiaryExpressionSaved={(expression) =>
               Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])

@@ -229,15 +229,18 @@ export const styles = StyleSheet.create({
   ideaItem: { gap: 2 },
   ideaTitle: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontFamily: fontFamilyFor("700") },
   ideaNote: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  // 다시 써보기 미션: 판 안 묶음이라 테두리 없는 가라앉은 면. 주황은 지금 쓰는 쓰기 칸·주 버튼에만 쓴다(2026-12-01 화면 점검)
   missionBlock: {
     borderRadius: radius.field,
-    borderWidth: 2.5,
-    borderColor: colors.accent,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs
   },
-  missionLabel: { ...type.caption, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
-  missionText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("600") }
+  missionLabel: { ...type.caption, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  missionText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("600") },
+  // 끝낸 일기의 지난 미션 기록 한 줄(연습 화면의 '지난 미션' 줄과 같은 글자)
+  missionRecord: { gap: 2 },
+  missionRecordLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  missionRecordText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft }
 });

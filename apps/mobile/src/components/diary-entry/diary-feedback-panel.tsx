@@ -156,6 +156,8 @@ export type DiaryFeedbackPanelProps = {
   showHeadline?: boolean;
   /** 다시 써보기 미션을 보일지. 다시 쓰는 동안 말풍선이 미션을 보이면 숨긴다 */
   showMission?: boolean;
+  /** 끝낸 일기의 피드백인지. 끝낸 일기는 미션을 할 일 카드가 아니라 '지난 미션' 기록 한 줄로 보인다 */
+  isFinished?: boolean;
 };
 
 export function getDiaryFeedbackSummary(feedback: DiaryFeedback) {
@@ -172,7 +174,8 @@ export function DiaryFeedbackPanel({
   isDiaryExpressionSaved,
   isSavingDiaryExpression,
   showHeadline = true,
-  showMission = true
+  showMission = true,
+  isFinished = false
 }: DiaryFeedbackPanelProps) {
   const [isFlowOpen, setIsFlowOpen] = useState(false);
   const fixPoints = (feedback.fixPoints ?? []).filter(
@@ -314,8 +317,16 @@ export function DiaryFeedbackPanel({
         </View>
       ) : null}
 
-      {showMission && missionText ? (
-        <View style={styles.missionBlock}>
+      {showMission && missionText && isFinished ? (
+        // 끝낸 일기: 아직 할 일처럼 보이지 않게 연습 화면의 지난 미션 기록과 같은 결의 한 줄로 둔다(2026-12-01 화면 점검)
+        <View style={styles.missionRecord} testID="diary-mission-record">
+          <Text style={styles.missionRecordLabel}>지난 미션</Text>
+          <Text style={styles.missionRecordText}>{missionText}</Text>
+        </View>
+      ) : null}
+
+      {showMission && missionText && !isFinished ? (
+        <View style={styles.missionBlock} testID="diary-mission-card">
           <Text style={styles.missionLabel}>다시 써보기 미션</Text>
           <Text style={styles.missionText}>{missionText}</Text>
           {feedback.nextDiaryMission?.starterEn ? (

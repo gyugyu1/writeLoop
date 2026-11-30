@@ -6,7 +6,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import DiaryCompleteScreen from "@/app/diary/complete";
 import { getDiaryEntry } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import type { AuthUser, DiaryEntry } from "@/lib/types";
+import type { AuthUser, DiaryEntry, DiaryFeedback } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
   // 로그인하지 않았으면 쓰기 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
@@ -48,8 +48,11 @@ function entry(overrides: Partial<DiaryEntry> = {}): DiaryEntry {
         attemptNo: 2,
         diaryText: "I walked in the rain today.",
         score: 84,
-        feedbackSummary: "하루의 흐름이 잘 보여요.",
-        feedback: null,
+        feedbackSummary: "하루의 흐름이 잘 보여요. me를 고치고 마지막 생각을 한 문장 더해 보세요.",
+        feedback: {
+          summaryKo: "하루의 흐름이 잘 보여요. me를 고치고 마지막 생각을 한 문장 더해 보세요.",
+          strengths: ["하루의 흐름이 잘 보여요."]
+        } as unknown as DiaryFeedback,
         createdAt: "2026-11-03T00:00:00.000Z"
       }
     ],
@@ -81,7 +84,7 @@ beforeEach(() => {
 });
 
 describe("영어일기 완료 화면", () => {
-  it("완료 도장이 찍힌 판(날짜·제목·단어 수·피드백 수), 큰 제목 하나, 마지막 피드백 요약을 보인다", async () => {
+  it("완료 도장이 찍힌 판(날짜·제목·단어 수·피드백 수), 큰 제목 하나, 잘한 점과 바꾼 곳 안내를 보인다", async () => {
     await renderScreen();
 
     expect(getDiaryEntry).toHaveBeenCalledWith("entry-1");
@@ -92,7 +95,35 @@ describe("영어일기 완료 화면", () => {
     expect(within(card).getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
     expect(screen.getAllByRole("header")).toHaveLength(1);
     expect(screen.getByRole("header")).toHaveTextContent("영어일기를 끝냈어요");
-    expect(screen.getByText("하루의 흐름이 잘 보여요.")).toBeOnTheScreen();
+    // 끝낸 일기라 다음에 고칠 것을 말하는 피드백 요약은 쓰지 않는다(2026-12-01 화면 점검)
+    expect(screen.getByText("하루의 흐름이 잘 보여요. 처음 쓴 일기에서 바꾼 곳은 아래에 칠해 두었어요.")).toBeOnTheScreen();
+    expect(screen.queryByText(/고치고|더해 보세요/)).toBeNull();
+  });
+
+  it("처음 글 그대로 마쳤으면 바꾼 곳 안내 없이 잘한 점만, 잘한 점도 없으면 기본 문구를 보인다", async () => {
+    jest.mocked(getDiaryEntry).mockResolvedValue(
+      entry({
+        content: "I walk in the rain.",
+        attempts: [
+          {
+            id: 1,
+            attemptNo: 1,
+            diaryText: "I walk in the rain.",
+            score: 80,
+            feedback: { summaryKo: "walk를 고쳐 보세요.", strengths: ["비 오는 날을 잘 그렸어요."] } as unknown as DiaryFeedback,
+            createdAt: "2026-11-03T00:00:00.000Z"
+          }
+        ]
+      })
+    );
+    await renderScreen();
+    expect(screen.getByText("비 오는 날을 잘 그렸어요.")).toBeOnTheScreen();
+    expect(screen.queryByText(/고쳐 보세요/)).toBeNull();
+
+    await screen.unmount();
+    jest.mocked(getDiaryEntry).mockResolvedValue(entry({ attempts: [] }));
+    await renderScreen();
+    expect(screen.getByText("오늘의 생각을 영어로 남겼어요. 짧아도 직접 쓴 기록이 쌓이고 있어요.")).toBeOnTheScreen();
   });
 
   it("넘겨받은 룹 안내가 있으면 판 안에 보이고, 없으면 룹 표시를 두지 않는다", async () => {

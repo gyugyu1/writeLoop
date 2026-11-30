@@ -7496,51 +7496,33 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#E36A00",
-                  "borderRadius": 18,
-                  "borderWidth": 2.5,
-                  "gap": 4,
-                  "paddingHorizontal": 16,
-                  "paddingVertical": 12,
+                  "gap": 2,
                 }
               }
             >
               <Text
                 style={
                   {
-                    "color": "#A84F00",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                다시 써보기 미션
-              </Text>
-              <Text
-                style={
-                  {
                     "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 16,
-                    "lineHeight": 24,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
               >
-                기분이 바뀐 순간을 한 문장 더 써 보세요.
+                지난 미션
               </Text>
               <Text
                 style={
                   {
                     "color": "#6B4C36",
                     "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 15,
-                    "lineHeight": 22,
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
               >
-                At first, I felt ...
+                기분이 바뀐 순간을 한 문장 더 써 보세요.
               </Text>
             </View>
             <View
@@ -9174,10 +9156,8 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
           <View
             style={
               {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#E36A00",
+                "backgroundColor": "#EAD8BB",
                 "borderRadius": 18,
-                "borderWidth": 2.5,
                 "gap": 4,
                 "paddingHorizontal": 16,
                 "paddingVertical": 12,
@@ -9187,7 +9167,7 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
             <Text
               style={
                 {
-                  "color": "#A84F00",
+                  "color": "#2B1810",
                   "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 13,
                   "lineHeight": 18,

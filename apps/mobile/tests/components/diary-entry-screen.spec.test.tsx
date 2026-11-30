@@ -1984,6 +1984,21 @@ describe("[spec] 읽기 전용 화면", () => {
     expect(screen.queryByText("일기의 흐름을 더 살릴 수 있어요")).toBeNull();
   });
 
+  // 2026-12-01 화면 점검: 끝낸 일기에 주황 '다시 써보기 미션' 카드가 남아 아직 할 일처럼 보였다
+  it("끝낸 일기의 피드백은 다시 써보기 미션을 주황 카드가 아니라 '지난 미션' 기록 한 줄로 보인다", async () => {
+    await renderExisting(feedbackEntry(fullFeedback, { draft: false }));
+    await pressButton("피드백 펼치기");
+
+    expect(screen.queryByText("다시 써보기 미션")).toBeNull();
+    expect(screen.queryByTestId("diary-mission-card")).toBeNull();
+    const record = screen.getByTestId("diary-mission-record");
+    expect(within(record).getByText("지난 미션")).toHaveStyle({ color: "#2B1810" });
+    expect(within(record).getByText("기분이 바뀐 순간을 한 문장 더 써 보세요.")).toBeOnTheScreen();
+    // 끝낸 일기라 시작 문장(쓰라는 말)은 두지 않는다
+    expect(screen.queryByText("At first, I felt ...")).toBeNull();
+    expect(JSON.stringify(screen.toJSON())).not.toContain("#E36A00");
+  });
+
   it("[spec] 읽기 전용 화면의 오류에는 문제 보내기 링크가 붙는다", async () => {
     jest.mocked(deleteDiaryEntry).mockRejectedValueOnce(new Error("삭제 서버 오류"));
     await renderExisting(makeEntry({ draft: false }));
@@ -2396,6 +2411,10 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
     const panel = screen.getByTestId("diary-feedback-panel");
     expect(within(panel).queryByText("일기의 흐름을 더 살릴 수 있어요")).toBeNull();
     expect(within(panel).getByText("다시 써보기 미션")).toBeOnTheScreen();
+    // 미션 카드는 판 안 묶음이라 주황 선·주황 머리 글 없이 가라앉은 면이다(2026-12-01, 주황은 쓰기 칸·주 버튼에만)
+    expect(within(panel).getByTestId("diary-mission-card")).toHaveStyle({ backgroundColor: "#EAD8BB" });
+    expect(within(panel).getByTestId("diary-mission-card")).not.toHaveStyle({ borderColor: "#E36A00" });
+    expect(within(panel).getByText("다시 써보기 미션")).toHaveStyle({ color: "#2B1810" });
   });
 
   it("다시 쓰는 동안 말풍선이 미션과 시작 문장을 건네고, 패널은 미션 대신 피드백 머리글을 보인다", async () => {

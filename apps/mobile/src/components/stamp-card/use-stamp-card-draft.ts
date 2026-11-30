@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, t
 import { AppState } from "react-native";
 import { formatDraftSavedAt } from "@/components/practice-write/write-helpers";
 import { deleteWritingDraft, getWritingDraft, saveWritingDraft } from "@/lib/api";
+import { currentAuthGeneration } from "@/lib/auth-expiry";
 import {
   buildIncompleteLoopPromptSnapshot,
   clearIncompleteLoopForPrompt,
@@ -28,12 +29,18 @@ type CurrentUser = AuthUser | null | undefined;
 export function useWritingDraftStore(currentUser: CurrentUser) {
   const clearPersistedDraft = useCallback(
     async (promptId: string, draftType: WritingDraftType) => {
+      // 지우기를 시작한 로그인 세대. 서버 지우기를 기다리는 사이 계정이 바뀌면(계정이 바뀜으로 끝남) 같은 질문의
+      // 이 기기 초안(새 계정의 것일 수 있다)을 지우지 않는다
+      const generation = currentAuthGeneration();
       try {
         if (currentUser) {
           await deleteWritingDraft(promptId, draftType);
         }
       } catch {
         // 서버 지우기가 실패해도 이 기기 초안은 지운다
+      }
+      if (currentAuthGeneration() !== generation) {
+        return;
       }
 
       try {
@@ -177,6 +184,9 @@ export function useStampCardDraftAutosave({
   const saveDraftNow = useCallback(
     async (draftText: string, prompt: Prompt, updateStatus?: (message: string) => void) => {
       const draftStep: IncompleteLoopStep = activeDraftType === "REWRITE" ? "rewrite" : "answer";
+      // 저장을 시작한 로그인 세대. 저장을 기다리는 사이 계정이 바뀌면 이 글을 새 계정의 초안·이어 쓰기 상태로 남기지 않는다
+      const generation = currentAuthGeneration();
+      const accountChanged = () => currentAuthGeneration() !== generation;
 
       if (!draftText.trim()) {
         await clearPersistedDraft(prompt.id, activeDraftType);
@@ -204,6 +214,9 @@ export function useStampCardDraftAutosave({
       try {
         if (currentUser) {
           const savedDraft = await saveWritingDraft(prompt.id, draftPayload);
+          if (accountChanged()) {
+            return;
+          }
           await deleteLocalWritingDraft(prompt.id, activeDraftType);
           await saveIncompleteLoopSnapshot(draftStep, prompt, savedDraft.updatedAt, {
             draftType: activeDraftType,
@@ -216,6 +229,9 @@ export function useStampCardDraftAutosave({
         await saveOnDevice();
         updateStatus?.("이 기기에 임시저장됨");
       } catch {
+        if (accountChanged()) {
+          return;
+        }
         try {
           await saveOnDevice();
           updateStatus?.(currentUser ? "서버 저장이 불안정해 이 기기에 임시저장했어요." : "이 기기에 임시저장됨");

@@ -25,6 +25,7 @@ import type { DailyDifficulty } from "@/lib/types";
 import { deleteLocalWritingDraft } from "@/lib/writing-drafts";
 import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
+import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
 // 질문 답하기 완료 화면. 도장 카드의 완료 칸이 찍히는 화면이다.
 // 보이는 것: 완료 도장과 받은 룹(서버 응답), 처음 답과 마지막 답 비교, 접어 둔 모범답안. 버튼은 '다른 질문'과 '로비로' 둘.
@@ -112,7 +113,7 @@ function AnswerComparisonBlocks({ initialAnswer, finalAnswer }: { initialAnswer?
   );
 }
 
-export default function PracticeCompleteScreen() {
+function PracticeCompleteScreenContent() {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
   const insets = useSafeAreaInsets();
@@ -336,3 +337,13 @@ const styles = StyleSheet.create({
   modelAnswerKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   primary: { flex: 1 }
 });
+
+// 로그인하지 않았으면 로그인 화면으로 보낸다(모바일은 게스트 쓰기가 없다. components/sign-in-gate.tsx)
+export default function PracticeCompleteScreen() {
+  const { difficulty, promptId } = useLocalSearchParams<{ difficulty?: string; promptId?: string }>();
+  return (
+    <SignInGate returnPath={buildReturnPath("/practice/complete", { difficulty, promptId })}>
+      <PracticeCompleteScreenContent />
+    </SignInGate>
+  );
+}

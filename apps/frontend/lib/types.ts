@@ -338,6 +338,10 @@ export interface VisibleFeedbackSnapshot {
   modelAnswer?: string | null;
   modelAnswerKo?: string | null;
   legacy?: boolean | null;
+  /** 그 차수 학습자 답의 한국어 해석(모바일 도장 카드가 쓴다). 2026-11-30 전에 저장된 기록에는 없다 */
+  answerKo?: string | null;
+  /** 그 차수의 지난 미션 결과(모바일 도장 카드가 쓴다). 2026-11-30 전에 저장된 기록에는 없다 */
+  previousMissionResult?: PreviousMissionResult | null;
 }
 
 export interface FeedbackUi {
@@ -399,6 +403,8 @@ export interface Feedback {
   visibleFeedback?: VisibleFeedbackSnapshot | null;
   /** 다시 쓴 답이면 바로 앞 시도의 미션을 이번 답이 해결했는지. 첫 답이거나 앞이 완료였으면 없다. */
   previousMissionResult?: PreviousMissionResult | null;
+  /** 이번에 제출한 학습자 답 자체의 한국어 해석(모바일 도장 카드가 쓴다. 웹은 아직 보이지 않는다) */
+  answerKo?: string | null;
 }
 
 export type PreviousMissionStatus = "RESOLVED" | "PARTIAL" | "UNRESOLVED";

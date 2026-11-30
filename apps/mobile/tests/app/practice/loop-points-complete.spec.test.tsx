@@ -360,23 +360,6 @@ describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시
     expectNoNotice();
   });
 
-  it("[spec] Q9 손님이 마치면 완료 API를 부르고 /practice/complete로 difficulty·promptId를 넘기며, 완료 화면에 안내가 없다", async () => {
-    setSessionUser(null);
-    refreshSession.mockResolvedValue(null);
-
-    const pushArg = await finishOnFeedbackScreen(promptA, "session-a", {
-      sessionId: "session-a",
-      status: "COMPLETED",
-      loopPoints: null
-    });
-
-    expect(completeFeedbackSession).toHaveBeenCalledWith("session-a", GUEST_ID);
-    expect(pushArg.pathname).toBe("/practice/complete");
-    expect(pushArg.params).toMatchObject({ difficulty: "A", promptId: "prompt-a" });
-    await openCompleteFrom(pushArg);
-    expectNoNotice();
-  });
-
   it("[spec] Q10 완료 API가 실패하면 '완료하지 못했어요' 알림을 띄우고 완료 화면으로 가지 않는다", async () => {
     jest.mocked(completeFeedbackSession).mockRejectedValueOnce(new Error("세션을 완료하지 못했어요"));
     savePracticeFeedbackState(readyState(promptA, "session-a"));

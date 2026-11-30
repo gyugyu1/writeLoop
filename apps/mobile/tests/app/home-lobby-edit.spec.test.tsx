@@ -110,7 +110,10 @@ jest.mock("expo-symbols", () => {
   return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
 });
 jest.mock("expo-secure-store", () => ({
-  getItemAsync: jest.fn(() => Promise.resolve(null)),
+  // 모바일은 로그인한 상태에서만 쓰기를 보낸다(2026-11-30). 로그인 사용자의 토큰 묶음을 둔다
+  getItemAsync: jest.fn((key: string) =>
+    Promise.resolve(key === "writeloop_access_token" ? "token" : key === "writeloop_refresh_token" ? "refresh-token" : null)
+  ),
   setItemAsync: jest.fn(() => Promise.resolve()),
   deleteItemAsync: jest.fn(() => Promise.resolve())
 }));

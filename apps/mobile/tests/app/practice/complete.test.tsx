@@ -1,7 +1,7 @@
 // 질문 답하기 완료 화면(src/app/practice/complete.tsx)을 2026-11-29 개편 모양으로 본다.
 // 완료 도장과 받은 룹, 처음 답과 마지막 답 비교, 접어 둔 모범답안, 버튼은 '다른 질문'과 '로비로' 둘.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import PracticeCompleteScreen from "@/app/practice/complete";
 import { deleteWritingDraft } from "@/lib/api";
 import { clearIncompleteLoop } from "@/lib/incomplete-loop";
@@ -17,6 +17,8 @@ import type { AuthUser, Feedback, Prompt } from "@/lib/types";
 import { deleteLocalWritingDraft } from "@/lib/writing-drafts";
 
 jest.mock("expo-router", () => ({
+  // 로그인하지 않았으면 쓰기 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
+  Redirect: jest.fn(() => null),
   router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
@@ -127,6 +129,7 @@ function textsOf(testID: string) {
 }
 
 beforeEach(() => {
+  jest.mocked(Redirect).mockClear();
   clearPracticeFeedbackState();
   jest.mocked(router.replace).mockReset();
   jest.mocked(router.push).mockReset();
@@ -276,12 +279,16 @@ describe("나가는 길", () => {
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith(prompt.id, "REWRITE");
   });
 
-  it("손님이면 서버 초안은 지우지 않고 기기 초안만 지운다", async () => {
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어 손님이면 완료 화면을 그리지 않고 로그인 화면으로 보낸다
+  it("손님이면 완료 화면을 그리지 않고 로그인 화면으로 보내며, 초안을 지우지 않는다", async () => {
     setUser(null);
     await renderWith(state());
 
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({
+      href: `/login?redirectTo=${encodeURIComponent(`/practice/complete?difficulty=B&promptId=${prompt.id}`)}`
+    });
     expect(deleteWritingDraft).not.toHaveBeenCalled();
-    expect(deleteLocalWritingDraft).toHaveBeenCalledWith(prompt.id, "REWRITE");
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
   });
 
   it("상태를 찾지 못하면 빈 안내를 보이고 질문 목록으로 돌아가게 한다", async () => {

@@ -36,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -95,6 +96,19 @@ public class AnswerHistoryService {
                         attemptsBySessionId.get(session.getId())
                 ))
                 .toList();
+    }
+
+    public Optional<AnswerHistorySessionDto> getHistorySession(Long userId, String sessionId) {
+        if (userId == null || sessionId == null || sessionId.isBlank()) {
+            return Optional.empty();
+        }
+        return answerSessionRepository.findById(sessionId)
+                .filter(session -> userId.equals(session.getUserId()))
+                .map(session -> toHistorySession(
+                        session,
+                        promptRepository.findById(session.getPromptId()).orElse(null),
+                        answerAttemptRepository.findBySessionIdOrderByAttemptNoAsc(session.getId())
+                ));
     }
 
     public TodayWritingStatusDto getTodayStatus(Long userId) {

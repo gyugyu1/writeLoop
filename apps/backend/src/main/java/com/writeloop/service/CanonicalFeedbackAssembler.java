@@ -138,6 +138,7 @@ final class CanonicalFeedbackAssembler {
                 ? null
                 : new FeedbackCompletionDto(null, null, null, null, enrichment);
 
+        // 학습자 답의 해석은 완료 여부와 관계없이 매 차수에 싣는다. 비어 있으면 화면이 해석 줄을 숨긴다.
         FeedbackResponseDto response = new FeedbackResponseDto(
                 prompt == null ? null : prompt.id(),
                 internalSessionId,
@@ -160,7 +161,7 @@ final class CanonicalFeedbackAssembler {
                 rewriteWorkspace,
                 completion,
                 null
-        );
+        ).withAnswerKo(generated.answerKo());
         return new AssembledFeedback(response, diagnosis, finalSections);
     }
 

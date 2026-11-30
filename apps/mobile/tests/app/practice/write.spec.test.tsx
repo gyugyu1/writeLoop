@@ -10,7 +10,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { Alert, AppState, Keyboard, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
@@ -52,6 +53,8 @@ import type {
 import { deleteLocalWritingDraft, getLocalWritingDraft, saveLocalWritingDraft } from "@/lib/writing-drafts";
 
 jest.mock("expo-router", () => ({
+  // 로그인하지 않았거나 로그인이 끝나면 쓰기 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
+  Redirect: jest.fn(() => null),
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
@@ -723,7 +726,7 @@ describe("[spec] 질문 불러오기", () => {
     expect(answerInput()).toBeEnabled();
     expect(screen.getByText("0단어")).toBeOnTheScreen();
     expect(screen.getByText(SUBMIT_INITIAL)).toBeOnTheScreen();
-    expect(screen.getByText(COACH_BUBBLE)).toBeOnTheScreen();
+    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByRole("button", { name: "작문 취소" })).toBeOnTheScreen();
     expect(screen.getByText("해석 보기")).toBeOnTheScreen();
     expect(screen.getAllByText(GUIDE_OPEN)).toHaveLength(1);
@@ -735,40 +738,6 @@ describe("[spec] 질문 불러오기", () => {
     expect(screen.queryByText(TAG_EYEBROW)).toBeNull();
     expect(screen.queryByText(/임시저장|저장됨/)).toBeNull();
     expect(modalHosts()).toHaveLength(0);
-  });
-
-  it("[spec] 게스트: 로그인 상태를 다시 확인한 뒤 게스트 아이디로 오늘 질문을 부르고, 서버 초안은 찾지 않는다", async () => {
-    setSessionUser(null);
-
-    await renderLoaded();
-
-    expect(refreshSession).toHaveBeenCalledTimes(1);
-    expect(getOrCreateGuestId).toHaveBeenCalledTimes(1);
-    expect(getDailyPrompts).toHaveBeenCalledWith("A", GUEST_ID);
-    expect(getWritingDraft).not.toHaveBeenCalled();
-    expect(getLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "ANSWER");
-  });
-
-  it("[spec] 게스트인데 다시 확인한 로그인 상태에 사용자가 있으면 게스트 아이디 없이 부르고, 서버 초안은 여전히 찾지 않는다", async () => {
-    setSessionUser(null);
-    refreshSession.mockResolvedValue(signedInUser);
-
-    await renderLoaded();
-
-    expect(getOrCreateGuestId).not.toHaveBeenCalled();
-    expect(getDailyPrompts).toHaveBeenCalledWith("A", undefined);
-    expect(getWritingDraft).not.toHaveBeenCalled();
-  });
-
-  it("[spec] 로그인 상태 확인이 실패하면 게스트로 보고, 게스트 아이디가 비면 아이디 없이 부른다", async () => {
-    setSessionUser(null);
-    refreshSession.mockRejectedValue(new Error("세션 확인 실패"));
-    jest.mocked(getOrCreateGuestId).mockResolvedValue("");
-
-    await renderLoaded();
-
-    expect(getOrCreateGuestId).toHaveBeenCalledTimes(1);
-    expect(getDailyPrompts).toHaveBeenCalledWith("A", undefined);
   });
 
   it("[spec] 오늘 질문에 없으면 전체 질문에서 같은 난이도의 질문을 찾아 보인다", async () => {
@@ -856,16 +825,6 @@ describe("[spec] 질문 불러오기", () => {
     await renderLoaded();
 
     expect(screen.getByText(LOCAL_SAVED_BADGE)).toHaveStyle(BADGE_NORMAL);
-  });
-
-  it("[spec] 게스트의 이 기기 초안이 있으면 그 답과 '이 기기에 저장됨' 배지로 시작한다", async () => {
-    setSessionUser(null);
-    jest.mocked(getLocalWritingDraft).mockResolvedValue(writingDraft());
-
-    await renderLoaded();
-
-    expect(answerInput()).toHaveDisplayValue("I drink coffee.");
-    expect(screen.getByText(LOCAL_SAVED_BADGE)).toBeOnTheScreen();
   });
 
   it("[spec] 초안을 읽다 실패하면 빈 답과 배지 없이 시작한다", async () => {
@@ -982,18 +941,6 @@ describe("[spec] 질문 불러오기", () => {
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(answerInput()).toHaveDisplayValue("I wake up early.");
     expect(screen.getByText(REWRITE_EYEBROW)).toBeOnTheScreen();
-  });
-
-  it("[spec] 게스트의 다시 쓰기에서는 남은 이 기기 다시 쓰기 초안만 지운다", async () => {
-    setSessionUser(null);
-    savePracticeFeedbackState(savedState());
-    setParams(rewriteParams());
-    jest.mocked(getLocalWritingDraft).mockResolvedValue(rewriteDraft());
-
-    await renderLoaded();
-
-    expect(deleteWritingDraft).not.toHaveBeenCalled();
-    expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
   });
 
   it("[spec] 이어 쓰기(resume=1): 다시 쓰기 초안의 다시 쓴 글과 저장 시각 배지로 시작하고 초안을 지우지 않는다", async () => {
@@ -1194,12 +1141,12 @@ describe("[spec] 질문 요약 카드", () => {
 // ---------- 답 쓰기 카드 ----------
 
 describe("[spec] 답 쓰기 카드", () => {
-  it("[spec] 답을 쓰면 단어 수가 바뀌고, 답이 비어 있을 때만 AI 코치 말풍선이 보인다", async () => {
+  it("[spec] 답을 쓰면 단어 수가 바뀌고, AI 코치 안내 문장 없이 답 칸 안의 AI 코치 버튼만 둔다", async () => {
     await renderLoaded();
 
     await typeAnswer("   ");
     expect(screen.getByText("0단어")).toBeOnTheScreen();
-    expect(screen.getByText(COACH_BUBBLE)).toBeOnTheScreen();
+    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
 
     await typeAnswer("  I  wake up\n early  ");
     expect(screen.getByText("4단어")).toBeOnTheScreen();
@@ -1347,28 +1294,6 @@ describe("[spec] 답 쓰기 카드", () => {
     expect(submissionIds).toEqual(["uuid-1", "uuid-1", "uuid-2"]);
     expect(screen.getByText("세 번째 실패")).toBeOnTheScreen();
     expect(screen.queryByText("잠깐 실패")).toBeNull();
-  });
-
-  it("[spec] 게스트 체험 한도에 걸리면 안내 오류와 로그인 권유 창을 보이고, 로그인하기를 누르면 로그인 화면으로 간다", async () => {
-    setSessionUser(null);
-    await renderLoaded();
-    await typeAnswer("I drink coffee.");
-
-    await submitAndReject(SUBMIT_INITIAL, new ApiError("한도 초과", 403, "GUEST_LIMIT_REACHED"));
-
-    expect(submitFeedback).toHaveBeenCalledWith(expect.objectContaining({ guestId: GUEST_ID }));
-    expect(screen.getByText(GUEST_LIMIT_ERROR)).toBeOnTheScreen();
-    expect(screen.queryByText("한도 초과")).toBeNull();
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith("로그인하고 이어서 써 보세요", "로그인하면 지금 쓰던 답변을 그대로 이어서 쓸 수 있어요.", [
-      { text: "나중에", style: "cancel" },
-      { text: "로그인하기", onPress: expect.any(Function) }
-    ]);
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByText(SUBMIT_INITIAL)).toBeOnTheScreen();
-
-    lastAlert()[2]![1].onPress!();
-    expect(router.push).toHaveBeenCalledWith("/login");
   });
 
   it("[spec] 그 밖의 제출 오류는 오류 문구를, 오류 객체가 아니면 기본 문구를 보이고 로그인 권유 창은 띄우지 않는다", async () => {
@@ -1546,11 +1471,11 @@ describe("[spec] 답 쓰기 카드", () => {
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 답이 비어도 임시저장 배지가 있으면 작문 취소를 묻는다", async () => {
-    setSessionUser(null);
-    jest.mocked(getLocalWritingDraft).mockResolvedValue(writingDraft({ answer: "" }));
+    jest.mocked(getWritingDraft).mockResolvedValue(writingDraft({ answer: "" }));
     await renderLoaded();
-    expect(screen.getByText(LOCAL_SAVED_BADGE)).toBeOnTheScreen();
+    expect(screen.getByText(/^임시저장됨 · /)).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
 
@@ -1594,67 +1519,20 @@ describe("[spec] 임시저장", () => {
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });
 
-  it("[spec] 게스트가 답을 지우면 900ms 뒤 이 기기 초안만 지우고 배지를 없앤다", async () => {
-    setSessionUser(null);
-    jest.mocked(getLocalWritingDraft).mockResolvedValue(writingDraft());
-    await renderLoaded();
-    expect(screen.getByText(LOCAL_SAVED_BADGE)).toBeOnTheScreen();
-
-    await typeAnswer("  ");
-    await advance(900);
-
-    expect(deleteWritingDraft).not.toHaveBeenCalled();
-    expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "ANSWER");
-    expect(clearIncompleteLoopForPrompt).toHaveBeenCalledWith("prompt-1", "answer");
-    expect(screen.queryByText(LOCAL_SAVED_BADGE)).toBeNull();
-  });
-
-  it("[spec] 게스트가 답을 쓰면 마지막 입력 900ms 뒤 이 기기에 저장하고, 이어 쓰기 상태(답 쓰기)를 남기고, 배지가 '이 기기에 저장됨'이 된다", async () => {
-    setSessionUser(null);
-    await renderLoaded();
-
-    await typeAnswer("I drink coffee.");
-    await advance(899);
-    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
-    expect(screen.queryByText(LOCAL_SAVED_BADGE)).toBeNull();
-
-    await advance(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledWith({
-      promptId: "prompt-1",
-      updatedAt: at(900),
-      ...answerPayload("I drink coffee.")
-    });
-    expect(saveIncompleteLoop).toHaveBeenCalledTimes(1);
-    expect(saveIncompleteLoop).toHaveBeenCalledWith({
-      promptId: "prompt-1",
-      difficulty: "A",
-      step: "answer",
-      draftType: "ANSWER",
-      sessionId: "",
-      updatedAt: at(900),
-      promptSnapshot
-    });
-    expect(saveWritingDraft).not.toHaveBeenCalled();
-    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
-    expect(screen.getByText(LOCAL_SAVED_BADGE)).toHaveStyle(BADGE_NORMAL);
-  });
-
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 이어서 쓰면 마지막 입력에서 900ms 뒤에 한 번만 저장한다", async () => {
-    setSessionUser(null);
     await renderLoaded();
 
     await typeAnswer("I drink");
     await advance(500);
     await typeAnswer("I drink coffee.");
     await advance(899);
-    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
+    expect(saveWritingDraft).not.toHaveBeenCalled();
 
     await advance(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(jest.mocked(saveLocalWritingDraft).mock.calls[0][0].answer).toBe("I drink coffee.");
-    expect(jest.mocked(saveLocalWritingDraft).mock.calls[0][0].updatedAt).toBe(at(1400));
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", answerPayload("I drink coffee."));
+    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
   });
 
   it("[spec] 로그인 사용자가 쓰면 서버에 저장하고, 이 기기 초안을 지우고, 서버 저장 시각으로 이어 쓰기 상태와 배지를 바꾼다", async () => {
@@ -1730,39 +1608,8 @@ describe("[spec] 임시저장", () => {
     expect(screen.getByText("임시저장 실패")).toHaveStyle(BADGE_ERROR);
   });
 
-  it("[spec] 게스트의 이 기기 저장이 실패하면 한 번 더 저장해 보고, 또 실패하면 '이 기기에 임시저장하지 못했어요.' 배지(보통 모양)를 보인다", async () => {
-    setSessionUser(null);
-    jest.mocked(saveLocalWritingDraft).mockRejectedValue(new Error("기기 저장 실패"));
-    await renderLoaded();
-
-    await typeAnswer("I drink coffee.");
-    await advance(900);
-
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(2);
-    expect(saveLocalWritingDraft).toHaveBeenNthCalledWith(2, {
-      promptId: "prompt-1",
-      updatedAt: at(900),
-      ...answerPayload("I drink coffee.")
-    });
-    expect(saveIncompleteLoop).not.toHaveBeenCalled();
-    expect(screen.getByText("이 기기에 임시저장하지 못했어요.")).toHaveStyle(BADGE_NORMAL);
-  });
-
-  it("[spec] 게스트의 첫 저장이 실패하고 다시 저장하면 성공하면 '이 기기에 저장됨' 배지를 보인다", async () => {
-    setSessionUser(null);
-    jest.mocked(saveLocalWritingDraft).mockRejectedValueOnce(new Error("기기 저장 실패"));
-    await renderLoaded();
-
-    await typeAnswer("I drink coffee.");
-    await advance(900);
-
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(2);
-    expect(saveIncompleteLoop).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(LOCAL_SAVED_BADGE)).toBeOnTheScreen();
-  });
-
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 다시 쓰기에서 쓰면 다시 쓰기 초안(피드백 때 답과 세션 포함)과 다시 쓰기 단계의 이어 쓰기 상태를 저장한다", async () => {
-    setSessionUser(null);
     savePracticeFeedbackState(savedState());
     setParams(rewriteParams());
     await renderLoaded();
@@ -1770,26 +1617,22 @@ describe("[spec] 임시저장", () => {
     await typeAnswer("I wake up early because I have class.");
     await advance(900);
 
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledWith({
-      promptId: "prompt-1",
-      updatedAt: at(900),
-      ...rewritePayload("I wake up early because I have class.")
-    });
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", rewritePayload("I wake up early because I have class."));
     expect(saveIncompleteLoop).toHaveBeenCalledWith({
       promptId: "prompt-1",
       difficulty: "A",
       step: "rewrite",
       draftType: "REWRITE",
       sessionId: "session-1",
-      updatedAt: at(900),
+      updatedAt: DRAFT_SAVED_AT_2,
       promptSnapshot
     });
-    expect(screen.getByText(LOCAL_SAVED_BADGE)).toBeOnTheScreen();
+    expect(screen.getByText(`임시저장됨 · ${DRAFT_SAVED_TIME_2}`)).toBeOnTheScreen();
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 다시 쓰기에서 답을 비우면 다시 쓰기 초안을 지우고 이어 쓰기 상태를 피드백 단계로 저장한다", async () => {
-    setSessionUser(null);
     savePracticeFeedbackState(savedState());
     setParams(rewriteParams());
     await renderLoaded();
@@ -1797,6 +1640,8 @@ describe("[spec] 임시저장", () => {
     await typeAnswer("");
     await advance(900);
 
+    expect(deleteWritingDraft).toHaveBeenCalledTimes(1);
+    expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(1);
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
     expect(clearIncompleteLoopForPrompt).not.toHaveBeenCalled();
@@ -1812,22 +1657,24 @@ describe("[spec] 임시저장", () => {
     });
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 화면에 포커스가 없으면 자동 저장하지 않는다", async () => {
-    setSessionUser(null);
     jest.mocked(useIsFocused).mockReturnValue(false);
     await renderLoaded();
 
     await typeAnswer("I drink coffee.");
     await advance(5000);
 
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
     expect(saveLocalWritingDraft).not.toHaveBeenCalled();
     expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
     expect(clearIncompleteLoopForPrompt).not.toHaveBeenCalled();
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 제출을 누르면 쓰던 답을 한 번 더 저장하지 않고, 성공하면 초안을 지우며, 그 뒤에는 자동 저장하지 않는다", async () => {
-    setSessionUser(null);
     await renderLoaded();
     await typeAnswer("I drink coffee.");
 
@@ -1837,61 +1684,64 @@ describe("[spec] 임시저장", () => {
     await flushAsync();
 
     // 제출 중으로 바뀌어도 쓰던 답을 바로 저장하지 않는다(작업 041).
+    expect(saveWritingDraft).not.toHaveBeenCalled();
     expect(saveLocalWritingDraft).not.toHaveBeenCalled();
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
     expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
-    expect(screen.queryByText(LOCAL_SAVED_BADGE, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText(/임시저장됨/, { includeHiddenElements: true })).toBeNull();
 
     await act(async () => {
       pending.resolve(nextFeedback());
     });
     await flushAsync();
 
-    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(deleteWritingDraft).toHaveBeenCalledTimes(1);
+    expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "ANSWER");
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(1);
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "ANSWER");
     expect(saveIncompleteLoop).toHaveBeenCalledTimes(1);
     expect(saveIncompleteLoop).toHaveBeenLastCalledWith(expect.objectContaining({ step: "feedback", sessionId: "session-9" }));
 
     await advance(5000);
+    expect(saveWritingDraft).not.toHaveBeenCalled();
     expect(saveLocalWritingDraft).not.toHaveBeenCalled();
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(1);
     expect(saveIncompleteLoop).toHaveBeenCalledTimes(1);
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 제출이 실패하면 다시 자동 저장한다", async () => {
-    setSessionUser(null);
     await renderLoaded();
     await typeAnswer("I drink coffee.");
     await submitAndReject(SUBMIT_INITIAL, new Error("잠깐 실패"));
     // 제출하는 동안에는 쓰던 답을 저장하지 않는다(작업 041).
-    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
+    expect(saveWritingDraft).not.toHaveBeenCalled();
 
     await advance(900);
 
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(LOCAL_SAVED_BADGE)).toBeOnTheScreen();
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", answerPayload("I drink coffee."));
+    expect(screen.getByText(`임시저장됨 · ${DRAFT_SAVED_TIME_2}`)).toBeOnTheScreen();
   });
 
   // 제출 뒤 그 자리에서 다시 쓰기 단계가 되므로 다시 쓰기 초안으로 저장한다(2026-11-29 개편)
+  // 2026-11-30: 로그인 사용자의 서버 저장으로 본다(게스트 쓰기 없음)
   it("[spec] 제출에 성공한 뒤 코치 표현을 문장에 넣으면 다시 자동 저장한다(받은 피드백의 세션과 낸 답을 담은 다시 쓰기 초안)", async () => {
-    setSessionUser(null);
     jest.mocked(requestCoachHelp).mockResolvedValue(coachHelp());
     await renderLoaded();
     await typeAnswer("I drink coffee.");
     await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
     await openCoach();
     await askCoach("근력을 키우고 싶다");
-    jest.mocked(saveLocalWritingDraft).mockClear();
+    jest.mocked(saveWritingDraft).mockClear();
     jest.mocked(saveIncompleteLoop).mockClear();
 
     await fireEvent.press(screen.getAllByText("문장에 넣기")[0]);
     await advance(900);
 
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledWith({
-      promptId: "prompt-1",
-      updatedAt: at(900),
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", {
       draftType: "REWRITE",
       selectedDifficulty: "A",
       sessionId: "session-9",
@@ -1907,13 +1757,14 @@ describe("[spec] 임시저장", () => {
       step: "rewrite",
       draftType: "REWRITE",
       sessionId: "session-9",
-      updatedAt: at(900),
+      updatedAt: DRAFT_SAVED_AT_2,
       promptSnapshot
     });
+    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 화면을 떠나면 기다리던 자동 저장을 멈추고 쓰던 답을 바로 저장한다", async () => {
-    setSessionUser(null);
     await renderLoaded();
     await typeAnswer("I drink coffee.");
     await advance(300);
@@ -1921,19 +1772,103 @@ describe("[spec] 임시저장", () => {
     await screen.unmount();
     await flushAsync();
 
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledWith({
-      promptId: "prompt-1",
-      updatedAt: at(300),
-      ...answerPayload("I drink coffee.")
-    });
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", answerPayload("I drink coffee."));
     expect(saveIncompleteLoop).toHaveBeenCalledTimes(1);
-    expect(saveIncompleteLoop).toHaveBeenCalledWith(expect.objectContaining({ step: "answer", updatedAt: at(300) }));
+    expect(saveIncompleteLoop).toHaveBeenCalledWith(expect.objectContaining({ step: "answer", updatedAt: DRAFT_SAVED_AT_2 }));
 
     await act(async () => {
       jest.advanceTimersByTime(5000);
     });
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+  });
+
+  // 2026-11-30 검토 지적: 쓰는 중에 로그인이 끝나면(토큰 갱신 거절) 로그인 화면으로 보내고, 쓰던 답은 잃지 않는다.
+  // 서버 저장은 인증 없이 보내지 않으므로(api의 LOGIN_REQUIRED) 이 기기 초안으로 남는다.
+  it("[spec] 쓰는 중에 로그인이 끝나면 로그인 화면으로 보내고, 쓰던 답은 이 기기 초안으로 남긴다", async () => {
+    jest.mocked(Redirect).mockClear();
+    jest.mocked(saveWritingDraft).mockRejectedValue(new ApiError("로그인이 끝났어요.", 401, "LOGIN_REQUIRED"));
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await advance(300);
+
+    setSessionUser(null);
+    await screen.rerender(<PracticeWriteScreen />);
+    await flushAsync();
+
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({
+      href: `/login?redirectTo=${encodeURIComponent("/practice/write?difficulty=A&promptId=prompt-1")}`
+    });
     expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveLocalWritingDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ promptId: "prompt-1", ...answerPayload("I drink coffee.") })
+    );
+    expect(submitFeedback).not.toHaveBeenCalled();
+  });
+
+  // 로그인 세대(2026-11-30 사용자 승인): 초안 저장을 기다리는 사이 다른 계정이 로그인하면 이 글을 새 계정의
+  // 이 기기 초안·이어 쓰기 상태로 남기지 않는다(서버 저장은 api가 '계정이 바뀜'으로 끝낸다)
+  it("[spec] 초안 저장을 기다리는 사이 로그인 계정이 바뀌면 이 기기 초안과 이어 쓰기 상태로 남기지 않는다", async () => {
+    let rejectSave!: (reason: unknown) => void;
+    jest.mocked(saveWritingDraft).mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectSave = reject;
+      })
+    );
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await advance(900);
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+
+    advanceAuthGeneration();
+    await act(async () => {
+      rejectSave(new ApiError("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.", 409, "ACCOUNT_CHANGED"));
+    });
+    await flushAsync();
+
+    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
+    expect(saveIncompleteLoop).not.toHaveBeenCalled();
+  });
+
+  // 계정이 바뀔 때 진행 중인 요청을 모두 취소(2026-11-30 사용자 승인): 제출 버튼을 누른 뒤 요청을 보내기 전에 계정이
+  // 바뀌면 그 답을 새 계정으로 제출하지 않는다(누른 때의 세대를 api의 첫 전송 직전까지 확인)
+  it("[spec] 제출 버튼을 누른 뒤 요청을 보내기 전에 로그인 계정이 바뀌면 그 답을 제출하지 않는다", async () => {
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+
+    // 누른 처리의 첫 대기(게스트 아이디 확인) 사이에 다른 계정이 로그인한다
+    const pressing = fireEvent.press(screen.getByText(SUBMIT_INITIAL));
+    advanceAuthGeneration();
+    await pressing;
+    await flushAsync();
+
+    expect(submitFeedback).not.toHaveBeenCalled();
+  });
+
+  // 제출 뒤 초안을 지우는 사이 계정이 바뀌면, 서버 지우기가 '계정이 바뀜'으로 끝나도 같은 질문의 이 기기 초안을 지우거나
+  // 이전 세션의 이어 쓰기 상태를 새 계정에 저장하지 않는다
+  it("[spec] 제출 뒤 초안을 지우는 사이 로그인 계정이 바뀌면 이 기기 초안을 지우지 않고 이어 쓰기 상태를 저장하지 않는다", async () => {
+    let rejectDelete!: (reason: unknown) => void;
+    jest.mocked(deleteWritingDraft).mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectDelete = reject;
+      })
+    );
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    jest.mocked(submitFeedback).mockResolvedValueOnce(nextFeedback());
+    await pressText(SUBMIT_INITIAL);
+    await flushAsync();
+    expect(deleteWritingDraft).toHaveBeenCalledTimes(1);
+
+    advanceAuthGeneration();
+    await act(async () => {
+      rejectDelete(new ApiError("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.", 409, "ACCOUNT_CHANGED"));
+    });
+    await flushAsync();
+
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
+    expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });
 
   it("[spec] 로그인 사용자가 화면을 떠나면 서버에 바로 저장한다", async () => {
@@ -1949,39 +1884,36 @@ describe("[spec] 임시저장", () => {
     expect(saveIncompleteLoop).toHaveBeenCalledWith(expect.objectContaining({ step: "answer", updatedAt: DRAFT_SAVED_AT_2 }));
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 빈 답으로 화면을 떠나면 초안과 답 쓰기 단계의 이어 쓰기 상태를 바로 지운다", async () => {
-    setSessionUser(null);
     await renderLoaded();
 
     await screen.unmount();
     await flushAsync();
 
-    expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(1);
+    expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "ANSWER");
     expect(deleteLocalWritingDraft).toHaveBeenCalledWith("prompt-1", "ANSWER");
     expect(clearIncompleteLoopForPrompt).toHaveBeenCalledWith("prompt-1", "answer");
+    expect(saveWritingDraft).not.toHaveBeenCalled();
     expect(saveLocalWritingDraft).not.toHaveBeenCalled();
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어(게스트 쓰기 없음) 로그인 사용자의 서버 저장으로 본다
   it("[spec] 앱이 앞에 있으면(active) 저장하지 않고, 뒤로 가면 기다리던 자동 저장을 멈추고 배지 변화 없이 바로 저장한다", async () => {
-    setSessionUser(null);
     await renderLoaded();
     await typeAnswer("I drink coffee.");
 
     await emitAppState("active");
-    expect(saveLocalWritingDraft).not.toHaveBeenCalled();
+    expect(saveWritingDraft).not.toHaveBeenCalled();
 
     await emitAppState("background");
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledWith({
-      promptId: "prompt-1",
-      updatedAt: NOW.toISOString(),
-      ...answerPayload("I drink coffee.")
-    });
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledWith("prompt-1", answerPayload("I drink coffee."));
     expect(saveIncompleteLoop).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(LOCAL_SAVED_BADGE)).toBeNull();
+    expect(screen.queryByText(/임시저장됨/)).toBeNull();
 
     await advance(5000);
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
+    expect(saveWritingDraft).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -2352,25 +2284,6 @@ describe("[spec] AI 코치 창", () => {
     expect(answerInput()).toHaveDisplayValue("stay in shape");
   });
 
-  it("[spec] 로그인 전에 표현을 저장하면 로그인 안내 창을 띄우고 저장하지 않으며, 로그인하기를 누르면 로그인 화면으로 간다", async () => {
-    setSessionUser(null);
-    jest.mocked(requestCoachHelp).mockResolvedValue(coachHelp());
-    await renderLoaded();
-    await openCoach();
-    await askCoach("근력을 키우고 싶다");
-
-    await fireEvent.press(screen.getAllByText("저장")[0]);
-
-    expect(saveExpression).not.toHaveBeenCalled();
-    expect(alertSpy).toHaveBeenCalledWith("로그인이 필요해요", "표현 저장은 로그인 후 사용할 수 있어요.", [
-      { text: "취소", style: "cancel" },
-      { text: "로그인하기", onPress: expect.any(Function) }
-    ]);
-    lastAlert()[2]![1].onPress!();
-    expect(router.push).toHaveBeenCalledWith("/login");
-    expect(screen.getAllByText("저장")).toHaveLength(2);
-  });
-
   it("[spec] 표현을 저장하는 동안 '저장 중'으로 눌리지 않고, 저장되면 '저장됨'으로 눌리지 않는다", async () => {
     const pending = deferred<SavedExpression>();
     jest.mocked(saveExpression).mockReturnValue(pending.promise);
@@ -2447,8 +2360,8 @@ describe("[spec] AI 코치 창", () => {
     expect(alertSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요.", "잠시 후 다시 시도해 주세요.");
   });
 
-  it("[spec] 표현 글이 비어 있으면 저장을 눌러도 로그인 안내도 저장도 하지 않는다", async () => {
-    setSessionUser(null);
+  // 2026-11-30: 로그인 사용자로 본다(게스트 쓰기 없음)
+  it("[spec] 표현 글이 비어 있으면 저장을 눌러도 안내도 저장도 하지 않는다", async () => {
     jest.mocked(requestCoachHelp).mockResolvedValue(
       coachHelp({ expressions: [{ ...coachExpressions[0], id: "exp-blank", expression: "   " }] })
     );
@@ -2555,15 +2468,15 @@ describe("[spec] AI 코치 창", () => {
 // 작성과 피드백·다시 쓰기·마무리를 화면을 옮기지 않고 한 화면에서 한다(2026-11-29 개편).
 
 describe("[spec] 도장 카드 화면 흐름", () => {
-  it("[spec] 첫 작성의 라룹이 말풍선은 난이도 팁과 첫 문장 예시(스타터 힌트)를 건네고, 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
+  it("[spec] 첫 작성의 라룹이 말풍선은 질문과 답 칸이 한 화면에 들어오게 난이도 팁 제목만 건네고(설명·첫 문장 예시는 힌트 창), 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
 
     const bubble = within(screen.getByTestId("mission-bubble"));
     expect(bubble.getByText("완벽하지 않아도 일단 쓰는 것!")).toBeOnTheScreen();
-    expect(bubble.getByText("첫 문장 예시")).toBeOnTheScreen();
-    expect(bubble.getByText("Every morning, I ...")).toBeOnTheScreen();
-    expect(bubble.getByText(COACH_BUBBLE)).toBeOnTheScreen();
+    expect(bubble.queryByText("첫 문장 예시")).toBeNull();
+    expect(bubble.queryByText("Every morning, I ...")).toBeNull();
+    expect(bubble.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByText("써 볼 만한 표현")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "get ready 넣기" }));
@@ -2631,14 +2544,15 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     });
   });
 
-  it("[spec] 그 자리에서 피드백을 받은 뒤 로그인 상태가 바뀌어 다시 불러와도 다시 쓰기 단계로 이어 간다", async () => {
-    setSessionUser(null);
+  // 2026-11-30: 게스트→로그인 대신 로그인 사용자로 본다. 앱을 연 직후 기기에 기억한 사용자로 시작했다가 서버 확인으로
+  // 같은 계정의 새 사용자 정보로 바뀌는 경우다(게스트 쓰기 없음)
+  it("[spec] 그 자리에서 피드백을 받은 뒤 세션의 사용자 정보가 새로 바뀌어 다시 불러와도 다시 쓰기 단계로 이어 간다", async () => {
     await renderLoaded();
     await typeAnswer("I drink coffee.");
     await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
     expect(screen.getByText(SUBMIT_REWRITE)).toBeOnTheScreen();
 
-    setSessionUser(signedInUser);
+    setSessionUser({ ...signedInUser });
     await screen.rerender(<PracticeWriteScreen />);
     await flushAsync();
 

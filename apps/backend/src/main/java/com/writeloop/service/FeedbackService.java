@@ -467,7 +467,7 @@ public class FeedbackService {
                 feedback.completion(),
                 feedback.revealLater(),
                 feedback.visibleFeedback()
-        );
+        ).withAnswerKo(feedback.answerKo());
     }
 
     private VisibleFeedbackSnapshotDto buildVisibleFeedback(FeedbackResponseDto feedback) {
@@ -485,7 +485,9 @@ public class FeedbackService {
                     feedback.refinementExpressions(),
                     feedback.modelAnswer(),
                     feedback.modelAnswerKo(),
-                    false
+                    false,
+                    feedback.answerKo(),
+                    feedback.previousMissionResult()
             );
         }
         return new VisibleFeedbackSnapshotDto(
@@ -497,7 +499,9 @@ public class FeedbackService {
                 List.of(),
                 null,
                 null,
-                false
+                false,
+                feedback.answerKo(),
+                feedback.previousMissionResult()
         );
     }
 

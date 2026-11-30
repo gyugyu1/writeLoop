@@ -589,30 +589,6 @@ describe("[spec] 작문 취소: 진행 중인 임시저장이 취소 뒤에 늦�
     expectNothingLeft();
   });
 
-  it("[spec] 게스트: 이 기기 저장이 진행 중일 때 취소하고 저장이 늦게 끝나도 이 기기 초안과 이어 쓰기 상태가 남지 않는다", async () => {
-    setSessionUser(null);
-    await renderLoaded();
-    const save = holdNextLocalSave();
-    await typeAnswer(ANSWER_TEXT);
-    await advance(900);
-    // 준비: 900ms 자동 임시저장이 이 기기 저장을 시작했고 아직 끝나지 않았다.
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expect(saveLocalWritingDraft).toHaveBeenCalledWith({ promptId: "prompt-1", updatedAt: at(900), ...answerPayload(ANSWER_TEXT) });
-    expect(saveWritingDraft).not.toHaveBeenCalled();
-    expectNothingLeft();
-
-    await confirmCancelWriting();
-    await release(save.finish);
-
-    expect(router.replace).toHaveBeenCalledTimes(1);
-    expect(router.replace).toHaveBeenCalledWith(LIST_ROUTE_A);
-    expectNothingLeft();
-
-    await unmountAndWait();
-
-    expectNothingLeft();
-  });
-
   it("[spec] 로그인 사용자의 다시 쓰기: 다시 쓰기 초안의 서버 저장을 기다리는 사이 취소하고 저장이 늦게 성공해도 다시 쓰기 초안과 이어 쓰기 상태가 남지 않는다", async () => {
     savePracticeFeedbackState(savedState());
     setParams({ difficulty: "A", promptId: "prompt-1", mode: "rewrite" });
@@ -726,25 +702,4 @@ describe("[spec] 제출: 진행 중인 임시저장이 제출 뒤에 늦게 끝�
     expect(storedIncompleteLoop).toEqual(FEEDBACK_STEP_LOOP);
   });
 
-  it("[spec] 게스트: 이 기기 저장이 진행 중일 때 제출하고 저장이 피드백보다 늦게 끝나도 이 기기 초안이 남지 않고 이어 쓰기 상태는 피드백 단계다", async () => {
-    setSessionUser(null);
-    await renderLoaded();
-    const save = holdNextLocalSave();
-    await typeAnswer(ANSWER_TEXT);
-    await advance(900);
-    // 준비: 900ms 자동 임시저장이 이 기기 저장을 시작했고 아직 끝나지 않았다.
-    expect(saveLocalWritingDraft).toHaveBeenCalledTimes(1);
-    expectNothingLeft();
-
-    await submitAndRespond();
-    await release(save.finish);
-
-    expect(submitFeedback).toHaveBeenCalledTimes(1);
-    expect(submitFeedback).toHaveBeenCalledWith(expect.objectContaining({ answer: ANSWER_TEXT, guestId: GUEST_ID }));
-    // 피드백 화면으로 옮기지 않고 그 자리에서 다시 쓰기 단계가 된다(2026-11-29 개편)
-    expect(router.push).not.toHaveBeenCalled();
-    expect(Object.fromEntries(serverDrafts)).toEqual({});
-    expect(Object.fromEntries(localDrafts)).toEqual({});
-    expect(storedIncompleteLoop).toEqual(FEEDBACK_STEP_LOOP);
-  });
 });

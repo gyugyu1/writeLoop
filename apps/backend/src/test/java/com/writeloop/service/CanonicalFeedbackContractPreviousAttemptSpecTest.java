@@ -144,7 +144,8 @@ class CanonicalFeedbackContractPreviousAttemptSpecTest {
                 "modelAnswer",
                 "modelAnswerKo",
                 "refinementExpressions",
-                "strengths"
+                "strengths",
+                "answerKo"
         );
         assertThat(keys(properties.path("topicAssessment").path("properties"))).containsExactly("reason", "status");
         assertThat(keys(properties.path("languageAssessment").path("properties")

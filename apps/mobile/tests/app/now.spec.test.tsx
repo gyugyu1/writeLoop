@@ -11,7 +11,7 @@
 // 돌려준다. 화면이 저장 뒤 다시 불러올 때 기기 저장과 같은 결과가 나오게 하려는 것이다.
 // 날짜 계산이 오늘에 기대므로 모든 테스트를 가짜 시계로 돌린다(2026-11-12T03:00:00Z = 서울 2026-11-12(목) 12:00에서 멈춤).
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Alert, ScrollView, StyleSheet, TextInput } from "react-native";
 import type { TestInstance } from "test-renderer";
 import NowInEnglishScreen from "@/app/now";
@@ -47,6 +47,8 @@ import type {
 } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
+  // 로그인하지 않았으면 지금 영어로 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
+  Redirect: jest.fn(() => null),
   router: {
     push: jest.fn(),
     replace: jest.fn(),
@@ -541,6 +543,7 @@ function screenStructure() {
 }
 
 beforeEach(() => {
+  jest.mocked(Redirect).mockClear();
   jest.useFakeTimers({ now: NOW });
   storedEntries = baseEntries.slice();
   storedSettings = reminderSettings();
@@ -696,30 +699,37 @@ describe("[spec] 진입과 불러오기", () => {
     ]);
   });
 
-  it("[spec] 로그인하지 않았으면 저장 표현을 부르지 않는다", async () => {
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어 로그인하지 않았으면 화면을 그리지 않고 로그인 화면으로 보낸다
+  it("[spec] 로그인하지 않았으면 화면을 그리지 않고 로그인 화면으로 보내며, 저장 표현과 요약을 부르지 않는다", async () => {
     setSessionUser(null);
     await renderScreen();
 
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({ href: `/login?redirectTo=${encodeURIComponent("/now")}` });
     expect(getSavedExpressions).not.toHaveBeenCalled();
-    expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["표현 저장", "저장"]
-    ]);
+    expect(getNowInEnglishSummary).not.toHaveBeenCalled();
+    expect(screen.toJSON()).toBeNull();
   });
 
-  it("[spec] 로그아웃하면 저장 표시를 비우고 다시 부르지 않는다", async () => {
+  // 2026-11-30: 로그아웃하면 이 화면에 남지 않고 로그인 화면으로 보낸다
+  it("[spec] 로그아웃하면 화면을 그리지 않고 로그인 화면으로 보내며, 다시 로그인해 열면 그 계정의 저장 표현을 다시 불러 보인다", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(31, "grab a bite")]);
     await renderScreen();
     expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
+    expect(Redirect).not.toHaveBeenCalled();
 
     setSessionUser(null);
     await rerenderScreen();
 
-    expect(reflectionSaveState()).toEqual([
-      ["표현 저장", "저장"],
-      ["표현 저장", "저장"]
-    ]);
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({ href: `/login?redirectTo=${encodeURIComponent("/now")}` });
+    expect(screen.queryAllByText("저장됨")).toHaveLength(0);
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+
+    // 다시 로그인해 /now를 열면 그 계정의 저장 표현을 새로 읽어 '저장됨'으로 보인다
+    setSessionUser(signedInUser);
+    await rerenderScreen();
+
+    expect(getSavedExpressions).toHaveBeenCalledTimes(2);
+    expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
   });
 
   it("[spec] 경로 값 reminder=open이면 불러오기가 끝난 뒤 알림 설정 창을 한 번만 연다", async () => {
@@ -2252,23 +2262,6 @@ describe("[spec] 돌아보기 카드", () => {
     expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
   });
 
-  it("[spec] 로그인하지 않았으면 표현 저장 대신 로그인 안내 Alert를 띄우고, 로그인하기를 누르면 로그인 화면으로 간다", async () => {
-    setSessionUser(null);
-    await renderScreen();
-    await press(reflectionSaveButtons()[0]);
-
-    expect(saveExpression).not.toHaveBeenCalled();
-    const alert = lastAlert();
-    expect(alert.title).toBe("로그인이 필요해요");
-    expect(alert.message).toBe("표현 저장은 로그인 후 사용할 수 있어요.");
-    expect(alert.buttons!.map((button) => [button.text, button.style])).toEqual([
-      ["취소", "cancel"],
-      ["로그인하기", undefined]
-    ]);
-
-    await pressAlertButton("로그인하기");
-    expect(router.push).toHaveBeenCalledWith("/login");
-  });
 });
 
 // ---------- 화면 구조 ----------

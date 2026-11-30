@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -25,6 +25,7 @@ import type { DiaryEntry } from "@/lib/types";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
+import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
 // 영어일기 기록: 일기를 쓴 날에 도장이 찍힌 달력과 고른 날의 일기 목록, 하단 '오늘의 일기 쓰기'.
 
@@ -158,7 +159,7 @@ function buildMonthCalendar(
   return cells;
 }
 
-export default function DiaryListScreen() {
+function DiaryListScreenContent() {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
   const { currentUser, isHydrating } = useSession();
@@ -470,3 +471,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ground
   }
 });
+
+// 로그인하지 않았으면 로그인 화면으로 보낸다(모바일은 게스트 쓰기가 없다. components/sign-in-gate.tsx)
+export default function DiaryListScreen() {
+  return (
+    <SignInGate returnPath={buildReturnPath("/diary", useLocalSearchParams<Record<string, string>>())}>
+      <DiaryListScreenContent />
+    </SignInGate>
+  );
+}

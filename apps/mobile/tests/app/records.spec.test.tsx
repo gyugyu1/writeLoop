@@ -1359,6 +1359,8 @@ describe("[spec] 기록 상세 모달", () => {
         questionKo: s1.questionKo,
         tip: ""
       },
+      // 2026-11-30: 기록에서 이어 쓰면 1차 원문을 처음 답으로 넣는다(완료 화면의 처음 답 비교)
+      initialAnswer: "I drink coffee.",
       answer: "I drink hot coffee every morning.",
       feedback: {
         promptId: "prompt-1",
@@ -1406,6 +1408,8 @@ describe("[spec] 기록 상세 모달", () => {
         questionKo: s2.questionKo,
         tip: ""
       },
+      // 2026-11-30: 1차를 이어 가면 그 1차 원문이 처음 답이다
+      initialAnswer: "I ate kimchi stew.",
       answer: "I ate kimchi stew.",
       feedback: {
         promptId: "prompt-2",

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import {
   ActivityIndicator,
@@ -53,6 +53,7 @@ import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { getPracticeAttempts, recordPracticeAttempt, type PracticeAttemptRecord } from "@/lib/practice-attempt-history";
+import { currentAuthGeneration } from "@/lib/auth-expiry";
 import {
   getPracticeFeedbackState,
   hydratePracticeFeedbackState,
@@ -91,6 +92,7 @@ import {
 } from "./stamp-card-parts";
 import { CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
+import { useAnswerAttemptViews, type AnswerAttemptView } from "./use-answer-attempt-views";
 import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
 import { colors } from "@/theme/loop-card";
 
@@ -119,9 +121,11 @@ type Phase = "loading" | "empty" | "answer" | "rewrite" | "ready" | "completed";
 
 const GUEST_LIMIT_MESSAGE =
   "게스트는 질문 1개와 다시쓰기 1회까지만 체험할 수 있어요. 이어서 학습하려면 로그인해 주세요.";
-const COACH_HINT_NOTE = "표현이 막히면 AI 코치에게 물어봐요.";
 const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
+// 더 다듬어 보기의 두 칩 줄. 화면 이름만이고, 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
+const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
+const OTHER_PHRASES_LABEL = "다른 표현";
 
 function recommendationOf(difficulty: DailyDifficulty, prompt: Prompt): DailyPromptRecommendation {
   return { recommendedDate: "", difficulty, prompts: [prompt] };
@@ -800,6 +804,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       // 라룹이 말풍선이 기다리는 동안의 안내를 보이도록 카드 쪽으로 올린다
       scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       const trimmedAnswer = answer.trim();
+      // 제출할 때의 로그인 세대. 응답을 기다리는 사이 계정이 바뀌면 그 응답을 이어 쓰기 상태·차수 기록·초안에 반영하지 않는다
+      const submitGeneration = currentAuthGeneration();
       const guestId = await resolveFeedbackGuestId();
       const pendingSubmission =
         pendingSubmissionRef.current?.answer === trimmedAnswer
@@ -809,6 +815,10 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
               submissionId: randomUUID()
             };
       pendingSubmissionRef.current = pendingSubmission;
+      // 누른 때의 세대 그대로 api를 부른다(api는 부른 때의 세대를 첫 전송 직전까지 확인한다)
+      if (currentAuthGeneration() !== submitGeneration) {
+        return;
+      }
       const nextFeedback = await submitFeedback({
         promptId: selectedPrompt.id,
         answer: trimmedAnswer,
@@ -817,13 +827,22 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         guestId: guestId || undefined,
         submissionId: pendingSubmission.submissionId
       });
+      if (currentAuthGeneration() !== submitGeneration) {
+        return;
+      }
 
+      // 처음 답(완료 화면의 비교)은 1차 원문이다. 이어 쓰기 상태에 없으면 직전 차수가 1차일 때만 직전 답을 쓰고,
+      // 1차를 확인할 수 없으면 비워 둔다(작문 기록에서 2차를 이어 쓰면 직전 답이 2차 원문이다)
+      const initialAnswer = isRewrite
+        ? pickFirstNonEmpty(
+            feedbackState?.initialAnswer,
+            feedbackState?.feedback.attemptNo === 1 ? feedbackState.answer : null
+          )
+        : trimmedAnswer;
       const nextState: PracticeFeedbackState = {
         difficulty: requestedDifficulty,
         prompt: selectedPrompt,
-        initialAnswer: isRewrite
-          ? pickFirstNonEmpty(feedbackState?.initialAnswer, feedbackState?.answer, trimmedAnswer)
-          : trimmedAnswer,
+        ...(initialAnswer ? { initialAnswer } : {}),
         answer: trimmedAnswer,
         feedback: nextFeedback
       };
@@ -832,7 +851,13 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       setIsDraftPersistencePaused(true);
       cancelDraftAutosave();
       await waitForPendingDraftSaves();
+      if (currentAuthGeneration() !== submitGeneration) {
+        return;
+      }
       await clearPersistedDraft(selectedPrompt.id, activeDraftType);
+      if (currentAuthGeneration() !== submitGeneration) {
+        return;
+      }
       setDraftStatusMessage("");
       hasEditedRewriteRef.current = false;
       pendingSubmissionRef.current = null;
@@ -950,6 +975,27 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     slots.push({ kind: "finish", stamped: isSessionCompleted });
     return slots;
   }, [isSessionCompleted, isWritingOpen, submittedCount]);
+  const latestAnswerView = useMemo<AnswerAttemptView | null>(
+    () =>
+      feedbackState && feedback
+        ? {
+            attemptNo: feedback.attemptNo,
+            answer: feedbackState.answer,
+            answerKo: pickFirstNonEmpty(feedback.answerKo, feedback.visibleFeedback?.answerKo),
+            // 작문 기록에서 이어 쓴 피드백은 지난 미션 결과가 화면 스냅숏에만 있다
+            previousMissionResult: feedback.previousMissionResult ?? feedback.visibleFeedback?.previousMissionResult ?? null,
+            strength: visibleStrength
+          }
+        : null,
+    [feedback, feedbackState, visibleStrength]
+  );
+  const answerAttemptViews = useAnswerAttemptViews({
+    sessionId: feedback?.sessionId,
+    latest: latestAnswerView,
+    records: attemptRecords,
+    isSignedIn: Boolean(currentUser),
+    isFocused
+  });
   const canPressAttempt = (attempt: number) => attemptRecords.some((record) => record.attemptNo === attempt);
   const handlePressAttempt = (attempt: number) => {
     const record = attemptRecords.find((item) => item.attemptNo === attempt) ?? null;
@@ -987,14 +1033,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       return <LoadingBubble stages={loadingStages} />;
     }
     if (phase === "answer") {
-      return (
-        <MissionBubble
-          title={answerGuide.title}
-          body={answerGuide.description}
-          frame={{ label: "첫 문장 예시", text: answerGuide.starter }}
-          note={!answer.trim() ? COACH_HINT_NOTE : null}
-        />
-      );
+      // 첫 작성은 질문과 답 칸이 한 화면에 들어오게 말풍선에 난이도 팁 제목만 둔다.
+      // 설명과 첫 문장 예시는 아래 '힌트' 창에, AI 코치는 답 칸 안의 버튼에 있다.
+      return <MissionBubble title={answerGuide.title} />;
     }
     if (phase === "rewrite") {
       return (
@@ -1033,12 +1074,12 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     if (!feedbackState || !feedback) {
       return null;
     }
+    // 차수가 바뀌면(새로 제출) 묶음을 새로 그려 가장 최근 차수부터 보이게 한다
     return (
       <LastAnswerBlock
-        attemptNo={feedback.attemptNo}
-        answer={feedbackState.answer}
-        previousMissionResult={feedback.previousMissionResult}
-        strength={visibleStrength}
+        key={`${feedback.sessionId}:${feedback.attemptNo}`}
+        attempts={answerAttemptViews}
+        submittedCount={feedback.attemptNo}
       />
     );
   }
@@ -1061,7 +1102,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     );
   }
 
-  function renderEnrichment() {
+  // 문장 틀의 빈칸 후보 칩(blankChips)은 틀 바로 아래, 같은 묶음 안에 두어 아래 '다른 표현'과 구별되게 한다
+  function renderEnrichment(blankChips?: ReactNode) {
     if (!hasEnrichment) {
       return null;
     }
@@ -1075,6 +1117,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
           <Text style={styles.frameText}>{enrichment?.skeletonEn}</Text>
           {trimText(enrichment?.skeletonKo) ? <Text style={styles.frameMeaning}>{enrichment?.skeletonKo}</Text> : null}
         </View>
+        {blankChips}
       </View>
     );
   }
@@ -1086,16 +1129,17 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     }
     return (
       <Panel tone="flat" style={styles.refinePanel}>
-        {renderEnrichment()}
-        <PhraseChips
-          label="넣어볼 표현"
-          phrases={enrichmentPhrases}
-          onInsert={() => undefined}
-          onToggleSave={toggleSuggestedPhrase}
-          savedExpressionIdsByKey={savedExpressionIdsByKey}
-          savingExpressionKeys={savingExpressionKeys}
-          canInsert={false}
-        />
+        {renderEnrichment(
+          <PhraseChips
+            label={BLANK_PHRASES_LABEL}
+            phrases={enrichmentPhrases}
+            onInsert={() => undefined}
+            onToggleSave={toggleSuggestedPhrase}
+            savedExpressionIdsByKey={savedExpressionIdsByKey}
+            savingExpressionKeys={savingExpressionKeys}
+            canInsert={false}
+          />
+        )}
         <Text style={styles.whyText}>이 질문은 완료했어요. 다음 답변에서 이 내용을 넣어 써 보세요.</Text>
       </Panel>
     );
@@ -1114,10 +1158,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         onToggle={handleToggleRefine}
         onLayoutY={setRefineFieldY}
       >
-        {renderEnrichment()}
-        {hasEnrichment ? (
+        {renderEnrichment(
           <PhraseChips
-            label="넣어볼 표현"
+            label={BLANK_PHRASES_LABEL}
             phrases={enrichmentPhrases}
             onInsert={appendExpression}
             onToggleSave={toggleSuggestedPhrase}
@@ -1125,9 +1168,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
             savingExpressionKeys={savingExpressionKeys}
             canInsert={!isInputLocked}
           />
-        ) : null}
+        )}
         <PhraseChips
-          label="표현 더하기"
+          label={OTHER_PHRASES_LABEL}
           phrases={refinementChips}
           onInsert={appendExpression}
           onToggleSave={(chip) => {

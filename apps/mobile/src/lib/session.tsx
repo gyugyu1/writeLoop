@@ -10,6 +10,7 @@ import {
   useState
 } from "react";
 import { getCurrentUser, login, loginWithApple, loginWithSocial, logout } from "./api";
+import { currentAuthGeneration, onAuthSessionExpired } from "./auth-expiry";
 import { clearIncompleteLoop } from "./incomplete-loop";
 import { forgetRememberedLayouts } from "./lobby3d/layout-storage";
 import { clearPracticeFeedbackState } from "./practice-feedback-state";
@@ -147,6 +148,31 @@ export function SessionProvider({ children }: PropsWithChildren) {
       applySessionUser(null);
     }
   }, [applySessionUser, invalidateRefreshRequests]);
+
+  useEffect(
+    () =>
+      // 로그인이 끝나면(토큰 갱신 거절 등, lib/api.ts) 사용자를 비워 쓰기 화면이 로그인 화면으로 보내게 한다.
+      // 서버 로그아웃과 기기 정리(이어 쓰기 상태·로비 배치)는 하지 않는다. 같은 계정으로 다시 로그인하면 쓰던 것을 이어 간다.
+      // 기기 저장소의 주인 범위는 그 계정으로 둔다. 화면을 떠나며 저장하는 초안(도장 카드·영어일기)이 그 계정 것으로 남아
+      // 다시 로그인하면 보이고, 다른 계정이 로그인하면 주인이 바뀌어 보이지 않는다.
+      onAuthSessionExpired((generation) => {
+        // 만료로 넘어간 세대가 지금 세대일 때만 적용한다. 그사이 다른 계정이 로그인했으면 그 계정을 비우지 않는다
+        if (generation !== currentAuthGeneration()) {
+          return;
+        }
+        // 이미 로그아웃(또는 아직 사용자를 모름)이면 할 일이 없다. 진행 중인 세션 확인도 무효로 하지 않는다
+        // (첫 실행에서 무효로 하면 그 확인이 결과를 반영하지 못해 불러오는 중에 멈췄다)
+        if (!currentUserRef.current) {
+          return;
+        }
+        invalidateRefreshRequests();
+        currentUserRef.current = null;
+        setCurrentUser(null);
+        setIsHydrating(false);
+        void clearCachedSessionUser();
+      }),
+    [invalidateRefreshRequests]
+  );
 
   useEffect(() => {
     let cancelled = false;

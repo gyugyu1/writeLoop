@@ -1480,6 +1480,9 @@ function Scene({
           selected={clothingSelected}
           curtainClosed={clothingCurtainClosed === clothingFloorOf(area)}
           fittingCut={clothingFittingFocus !== null}
+          kit={world.kit}
+          outline={toon.outline}
+          lookAt={character}
           onReady={onClothingReady}
           onFailed={onClothingFailed}
         />
@@ -1610,7 +1613,7 @@ function ShopLayer({
   );
 }
 
-/** 옷집 지금 층(층을 옮기면 key가 바뀌어 새로 붙는다). 다 뜨면 가구점처럼 미리 준비한 뒤 알린다. */
+/** 옷집 지금 층(층을 옮기면 key가 바뀌어 새로 붙는다. 1층이면 계산대 뒤 여울까지 함께 읽는다). 다 뜨면 가구점처럼 미리 준비한 뒤 알린다. */
 function ClothingLayer({
   floor,
   daylight,
@@ -1619,6 +1622,9 @@ function ClothingLayer({
   selected,
   curtainClosed,
   fittingCut,
+  kit,
+  outline,
+  lookAt,
   onReady,
   onFailed
 }: {
@@ -1629,6 +1635,9 @@ function ClothingLayer({
   selected: string | null;
   curtainClosed: boolean;
   fittingCut: boolean;
+  kit: ToonKit;
+  outline: number;
+  lookAt: MutableRefObject<CharacterHandle | null>;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -1637,7 +1646,18 @@ function ClothingLayer({
   return (
     <clothing.ClothingFloorErrorBoundary floor={floor} onFailed={onFailed}>
       <Suspense fallback={null}>
-        <clothing.ClothingFloorModel floor={floor} daylight={daylight} pickTargets={pickTargets} selected={selected} builtRef={builtRef} curtainClosed={curtainClosed} fittingCut={fittingCut} />
+        <clothing.ClothingFloorModel
+          floor={floor}
+          daylight={daylight}
+          pickTargets={pickTargets}
+          selected={selected}
+          builtRef={builtRef}
+          curtainClosed={curtainClosed}
+          fittingCut={fittingCut}
+          kit={kit}
+          outline={outline}
+          lookAt={lookAt}
+        />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>
     </clothing.ClothingFloorErrorBoundary>

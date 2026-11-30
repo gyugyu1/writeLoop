@@ -3,9 +3,11 @@ import { Component, Suspense, useEffect, useMemo, useSyncExternalStore, type Mut
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { PlaceId } from "@/lib/lobby3d/engine";
-import { CLOTHING_FITTING_ROOMS, CLOTHING_FLOOR_ROOTS, CLOTHING_HIDDEN_NODES, CLOTHING_OFFSET, type ClothingFloor } from "@/lib/lobby3d/clothing-shop";
+import { CLOTHING_FITTING_ROOMS, CLOTHING_FLOOR_ROOTS, CLOTHING_HIDDEN_NODES, CLOTHING_NODES, CLOTHING_OFFSET, type ClothingFloor } from "@/lib/lobby3d/clothing-shop";
 import { CLOTHING_STOCK_ROOT, clothingDisplayed, clothingProduct, clothingProductsOnFloor, subscribeClothingDisplay } from "@/lib/lobby3d/clothing-stock";
+import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
+import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
 import { INDOOR_OUTSIDE_COLOR, convertMaterials, type ShopPickData } from "./lobby3d-shop";
 
 // 마을 옷집 실내(구역 clothing1·clothing2): 지금 층의 실내 모델 하나만 장면에 둔다(층을 옮기면 빠지고 다른 층이 붙는다).
@@ -15,6 +17,7 @@ import { INDOOR_OUTSIDE_COLOR, convertMaterials, type ShopPickData } from "./lob
 // 상품 메시는 userData.clothingProduct(상품 ID)로 누르기 판정을 받는다. 진열 상품 모델을 읽지 못하면 진열 없이 층만 보인다.
 // 예비 진열 자리(빈 진열대·마네킹·벽걸이)에는 아무것도 붙이지 않는다(집기는 층 모델의 부품일 뿐이다).
 // 선택한 상품이 이 층에 붙어 있으면 그 진열대의 명패 노드를 보인다(화면 이름표는 로비 화면이 textAnchor 자리에 띄운다).
+// 점원 여울: 1층 계산대 뒤(F1_CheckoutNPC)에 서서 손님 자리(F1_CheckoutInteract)를 보고, Idle을 되풀이하며 시선은 라룹이를 따라간다(가구점 버들과 같은 lobby3d-npc).
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const CLOTHING_FLOOR_ASSETS: Record<ClothingFloor, number> = {
@@ -22,7 +25,11 @@ export const CLOTHING_FLOOR_ASSETS: Record<ClothingFloor, number> = {
   2: require("../../../assets/models/clothing-shop/clothing-shop-interior-2f.glb")
 };
 export const CLOTHING_STOCK_ASSET: number = require("../../../assets/models/clothing-shop/clothing-display-samples.glb");
+export const CLOTHING_STAFF_ASSET: number = require("../../../assets/models/clothing-shop/yeoul.glb");
 /* eslint-enable @typescript-eslint/no-require-imports */
+
+/** 여울 배율(버들·라룹이와 같다. 모델 키 0.96 → 2.18m). */
+export const CLOTHING_STAFF_SCALE = 2.27;
 
 /** 피팅룸 앞면을 잘라 내는 자리: 라룹이(피팅룸 안 자리)보다 이만큼 앞(+z, m). */
 const FITTING_CUT_AHEAD = 0.35;
@@ -58,12 +65,21 @@ export interface BuiltClothingFloor {
   setFittingCut(cut: boolean): void;
   /** 피팅룸 앞면을 잘라 내고 있는지. */
   fittingCut(): boolean;
-  /** 만든 재질을 버린다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
+  /** 점원 여울(1층이고 여울 모델을 넘겼을 때만. 아니면 null). */
+  staff: BuiltNpc | null;
+  /** 여울 동작을 delta초만큼 진행하고 머리를 lookAt(세계 좌표, 없으면 정면)으로 돌린다. */
+  updateStaff(delta: number, lookAt?: THREE.Vector3 | null): void;
+  /** 여울 외곽선 굵기(배율). */
+  setOutline(outline: number): void;
+  /** 만든 재질을 버리고 여울 동작을 멈춘다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
   dispose(): void;
 }
 
-/** 층 모델로 그 층 장면을 짓는다(3D 그리기와 테스트가 부른다). 원본은 앱 전체가 함께 쓰므로 복제해서 재질을 바꾼다. */
-export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF): BuiltClothingFloor {
+/**
+ * 층 모델로 그 층 장면을 짓는다(3D 그리기와 테스트가 부른다). 원본은 앱 전체가 함께 쓰므로 복제해서 재질을 바꾼다.
+ * staff(여울 모델과 카툰 명암)를 넘기면 1층 계산대 뒤에 여울을 세운다(2층에서는 쓰지 않는다).
+ */
+export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF, staffSource?: { gltf: GLTF; kit: ToonKit } | null): BuiltClothingFloor {
   const owned: THREE.Material[] = [];
   const root = new THREE.Group();
   root.name = `clothing-floor-${floor}`;
@@ -97,6 +113,22 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF): BuiltCloth
       (o.userData as ShopPickData).shopPlace = null as PlaceId | null;
     });
     pickTargets.push(child);
+  }
+
+  // 점원 여울: 계산대 뒤 자리에서 손님 자리를 본다. 뼈대로 휘는 메시 대신 보이지 않는 통이 누르기를 받는다
+  // (장소 없음: 계산대 부품처럼 누르면 그쪽으로 걸어간다)
+  let staff: BuiltNpc | null = null;
+  const staffHit: { geometry: THREE.BufferGeometry; material: THREE.Material } | null = floor === 1 && staffSource ? { geometry: new THREE.CapsuleGeometry(0.45, 1.2, 4, 10), material: new THREE.MeshBasicMaterial() } : null;
+  if (staffSource && staffHit) {
+    staff = buildNpc(staffSource.gltf, staffSource.kit, { name: "clothing-staff", scale: CLOTHING_STAFF_SCALE, heading: CLOTHING_NODES.checkoutNpc.heading });
+    staff.group.position.set(CLOTHING_NODES.checkoutNpc.x - CLOTHING_OFFSET.x, 0, CLOTHING_NODES.checkoutNpc.z - CLOTHING_OFFSET.z);
+    const hit = new THREE.Mesh(staffHit.geometry, staffHit.material);
+    hit.visible = false;
+    hit.position.y = 0.45 + 0.6;
+    (hit.userData as ShopPickData).shopPlace = null;
+    staff.group.add(hit);
+    pickTargets.push(hit);
+    root.add(staff.group);
   }
 
   // 진열대 명패는 처음에 숨긴다(선택한 상품의 진열대만 보인다)
@@ -169,6 +201,13 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF): BuiltCloth
     root,
     pickTargets,
     products,
+    staff,
+    updateStaff(delta, lookAt = null) {
+      staff?.update(delta, lookAt);
+    },
+    setOutline(outline) {
+      staff?.setOutline(outline);
+    },
     setStockModel(stock) {
       const source = stock.scene.getObjectByName(CLOTHING_STOCK_ROOT) ?? stock.scene;
       for (const product of floorProducts) {
@@ -222,6 +261,9 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF): BuiltCloth
       return node.getWorldPosition(new THREE.Vector3());
     },
     dispose() {
+      staff?.dispose();
+      staffHit?.geometry.dispose();
+      staffHit?.material.dispose();
       for (const m of owned) m.dispose();
     }
   };
@@ -241,11 +283,21 @@ export interface ClothingFloorModelProps {
   curtainClosed?: boolean;
   /** 피팅 중 카메라가 라룹이 앞을 비추는 동안 피팅룸 앞면을 잘라 낼지. */
   fittingCut?: boolean;
+  /** 1층 여울의 카툰 명암(없으면 여울을 세우지 않는다)과 외곽선 굵기. */
+  kit?: ToonKit;
+  outline?: number;
+  /** 여울이 바라볼 플레이어(라룹이). 없으면 정면을 본다. */
+  lookAt?: MutableRefObject<CharacterHandle | null>;
 }
 
-export function ClothingFloorModel({ floor, daylight, pickTargets, selected, builtRef, curtainClosed = false, fittingCut = false }: ClothingFloorModelProps) {
+export function ClothingFloorModel({ floor, daylight, pickTargets, selected, builtRef, curtainClosed = false, fittingCut = false, kit, outline = 1, lookAt }: ClothingFloorModelProps) {
   const gltf = useLoader(GLTFLoader, CLOTHING_FLOOR_ASSETS[floor] as unknown as string) as GLTF;
-  const built = useMemo(() => buildClothingFloor(floor, gltf), [floor, gltf]);
+  // 여울 모델은 층과 함께 읽는다(2층은 1층을 거쳐 오므로 이미 읽어 둔 것이다). 2층에서는 세우지 않는다
+  const staffGltf = useLoader(GLTFLoader, CLOTHING_STAFF_ASSET as unknown as string) as GLTF | null;
+  const built = useMemo(
+    () => buildClothingFloor(floor, gltf, floor === 1 && kit && staffGltf ? { gltf: staffGltf, kit } : null),
+    [floor, gltf, staffGltf, kit]
+  );
   useEffect(() => () => built.dispose(), [built]);
   const displayed = useSyncExternalStore(subscribeClothingDisplay, clothingDisplayed, clothingDisplayed);
   useEffect(() => {
@@ -254,6 +306,7 @@ export function ClothingFloorModel({ floor, daylight, pickTargets, selected, bui
     pickTargets.current = [...built.productTargets(), ...built.pickTargets];
   }, [built, displayed, selected, pickTargets]);
   useEffect(() => built.setCurtainClosed(curtainClosed), [built, curtainClosed]);
+  useEffect(() => built.setOutline(outline), [built, outline]);
   // 잘라 보기는 재질의 자르는 면을 쓰므로 그리기 쪽에서 켠다
   const { gl } = useThree();
   useEffect(() => {
@@ -284,7 +337,9 @@ export function ClothingFloorModel({ floor, daylight, pickTargets, selected, bui
       scene.background = new THREE.Color(0x000000);
     };
   }, [scene, outside]);
-  useFrame(() => {
+  const lookPoint = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, delta) => {
+    built.updateStaff(delta, playerLookPoint(lookAt?.current?.group, lookPoint));
     const a = daylight.ambience;
     lights.ambient.color.setHex(a.ambientColor);
     lights.ambient.intensity = a.ambientIntensity;
@@ -355,6 +410,7 @@ export class ClothingFloorErrorBoundary extends Component<{ children: ReactNode;
   componentDidCatch(error: unknown) {
     console.warn("[lobby3d] 옷집 층 모델을 불러오지 못했습니다", error);
     useLoader.clear(GLTFLoader, CLOTHING_FLOOR_ASSETS[this.props.floor] as unknown as string);
+    useLoader.clear(GLTFLoader, CLOTHING_STAFF_ASSET as unknown as string);
     this.props.onFailed?.();
   }
 

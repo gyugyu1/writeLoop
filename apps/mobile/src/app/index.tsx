@@ -626,6 +626,8 @@ export default function HomeScreen() {
           onClothingOrder={handleClothingOrder}
           onFurnitureShopLoad={getFurnitureShop}
           onFurnitureOrder={handleFurnitureOrder}
+          // 홈은 앱 스택의 첫 화면이라 방에서 뒤로 키를 누르면 앱이 닫힌다. 바로 닫지 않고 확인한다
+          confirmExitOnBack
         />
       </View>
 

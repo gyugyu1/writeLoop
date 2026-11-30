@@ -129,6 +129,10 @@ class CatalogFilesSpecTest extends IntegrationTestSupport {
         assertThat(fieldNames(body)).as("B5 top-level keys").isEqualTo(set("version", "items"));
         Set<String> expected = set("id", "kind", "name", "shopName", "description", "category", "slot", "price", "assets", "draw");
         for (JsonNode item : body.get("items")) {
+            // 외모(appearance)는 이 테스트 뒤에 더해진 종류이고 tier·isDefault 칸이 더 있다(AppearanceControllerTest가 본다)
+            if ("appearance".equals(item.path("kind").asText())) {
+                continue;
+            }
             assertThat(fieldNames(item)).as("B5 keys of %s", item.path("id").asText()).isEqualTo(expected);
         }
     }

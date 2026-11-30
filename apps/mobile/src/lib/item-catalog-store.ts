@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { ItemFileRef } from "./item-files";
 
-// 라이트루프 아이템 목록(가구·옷)의 지금 값: 서버 GET /api/catalog가 주는 이름·홈쇼핑 이름·설명·분류·부위·정가.
+// 라이트루프 아이템 목록(가구·옷·외모)의 지금 값: 서버 GET /api/catalog가 주는 이름·홈쇼핑 이름·설명·분류·부위·정가(외모는 기본·특별과 처음 값도).
 // 받기·기기 저장은 item-catalog.ts가 한다. 여기는 지금 목록을 들고 있다가 이름을 찾아 주고, 바뀌면 화면에 알린다.
 // 목록이 없거나 목록에 없는 아이템은 undefined를 돌려주고, 부르는 쪽이 앱에 든 기본값(furniture-catalog·home-shopping-catalog·wear)을 쓴다.
 
@@ -9,7 +9,7 @@ export type ItemCategory = "furniture" | "lighting" | "decor" | "plants" | "clot
 
 export interface CatalogItem {
   id: string;
-  kind: "furniture" | "wearable";
+  kind: "furniture" | "wearable" | "appearance";
   /** 꾸미기 보관함·옷장의 이름. */
   name: string;
   /** 홈쇼핑 이름. */
@@ -23,6 +23,12 @@ export interface CatalogItem {
   draw: Record<string, unknown> | null;
   /** 내려받을 모델·아이콘·명패 그림(가구점 진열 상품) 파일. 없거나 모양이 틀리면 null(아이콘·명패 그림은 그 칸만 null). */
   assets: { model: ItemFileRef; icon: ItemFileRef | null; nameplate?: ItemFileRef | null } | null;
+  /** 외모만: 앱의 부품·색 id(부위 안에서만 하나. 외모 API가 주고받는 값). 다른 아이템에는 없다. */
+  part?: string;
+  /** 외모만: basic(무료 기본, 가격 null)·special(룹으로 사는 특별 모양). 다른 아이템에는 없다. */
+  tier?: "basic" | "special" | null;
+  /** 외모만: 그 부위의 처음 값(지금 플레이어 모습)이면 true. 다른 아이템에는 없다. */
+  isDefault?: boolean | null;
 }
 
 export interface ItemCatalogData {
@@ -69,8 +75,10 @@ export function parseItemCatalog(value: unknown): ItemCatalogData | null {
 
 function parseItem(value: unknown): CatalogItem | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  const { id, kind, name, shopName, description, category, slot, price, draw, assets } = value as Record<string, unknown>;
-  if (typeof id !== "string" || id === "" || (kind !== "furniture" && kind !== "wearable")) return null;
+  const { id, kind, name, shopName, description, category, slot, price, draw, assets, part, tier, isDefault } = value as Record<string, unknown>;
+  if (typeof id !== "string" || id === "" || (kind !== "furniture" && kind !== "wearable" && kind !== "appearance")) return null;
+  // 외모는 기본·특별을 알아야 쓸 수 있다(모르는 값이면 그 아이템만 건너뛴다)
+  if (kind === "appearance" && ((tier !== "basic" && tier !== "special") || typeof part !== "string" || part === "")) return null;
   if (typeof name !== "string" || typeof shopName !== "string" || typeof description !== "string") return null;
   if (category !== null && (typeof category !== "string" || !CATEGORIES.includes(category))) return null;
   if (slot !== null && typeof slot !== "string") return null;
@@ -86,7 +94,9 @@ function parseItem(value: unknown): CatalogItem | null {
     price,
     // 그리기 정보·파일은 ②에서 더한 칸이다. 없거나 모양이 틀리면 그 칸만 없는 것으로 본다(이름은 그대로 쓴다)
     draw: isRecord(draw) ? draw : null,
-    assets: parseAssets(assets)
+    assets: parseAssets(assets),
+    // 외모 칸은 외모에만 붙인다(가구·옷의 모양은 그대로)
+    ...(kind === "appearance" ? { part: part as string, tier: tier as "basic" | "special", isDefault: isDefault === true } : {})
   };
 }
 

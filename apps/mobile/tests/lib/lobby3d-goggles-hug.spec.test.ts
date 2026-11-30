@@ -856,7 +856,7 @@ describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일
     // 가구점 파일과 옷집·가구점 진열 파일(clothing-shop-stock.json, 2026-11-29 furniture-shop-stock.json) 말고는 목록 파일(items.json)만 바뀔 수 있다(다른 모델·그림 파일은 그대로)
     expect(changed).toEqual([ITEMS]);
     const base = JSON.parse(baseFile(ITEMS).toString("utf8")) as { _comment: string; items: { id: string }[] };
-    const now = JSON.parse(readFileSync(join(REPO, ITEMS), "utf8")) as { _comment: string; items: { id: string }[] };
+    const now = JSON.parse(readFileSync(join(REPO, ITEMS), "utf8")) as { _comment: string; items: { id: string; kind?: string }[] };
     // 가구점 항목을 빼면 기준 커밋의 항목과 차례·내용이 같다
     // 134 ②: 옷 항목은 사람형으로 바뀐 draw.body·draw.hide·files.model을 빼고 같고(조끼·고글·아이콘·부착·뼈·색은 그대로), 새 사람형 옷 다섯 항목은 뺀다
     const NEW_HUMAN_FIVE = ["wear-top-henley-oatmeal", "wear-bottom-chino-graphite", "wear-shoe-strap-sneaker", "wear-hat-newsboy-walnut", "wear-hat-pawprint-cap"];
@@ -869,7 +869,8 @@ describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일
       if (copy.files) delete copy.files.model;
       return copy;
     };
-    expect(now.items.filter((item) => !SHOP_IDS.includes(item.id) && !CLOTHING_UNREGISTERED.includes(item.id) && !NEW_HUMAN_FIVE.includes(item.id)).map(plain)).toEqual(base.items.map(plain));
+    // 플레이어 외모(kind appearance)는 이 테스트 뒤에 더해진 종류라 견주지 않는다
+    expect(now.items.filter((item) => !SHOP_IDS.includes(item.id) && !CLOTHING_UNREGISTERED.includes(item.id) && !NEW_HUMAN_FIVE.includes(item.id) && item.kind !== "appearance").map(plain)).toEqual(base.items.map(plain));
     expect(NEW_HUMAN_FIVE.every((id) => now.items.some((item) => item.id === id))).toBe(true);
     expect(now.items.filter((item) => SHOP_IDS.includes(item.id)).map((item) => item.id).sort()).toEqual([...SHOP_IDS].sort());
     // 작업 134 ② 결정(사용자 2026-11-22 09): 머리 설명(_comment)은 사람형에 맞게 고쳐지므로 완전 일치를 빼고, 글이 있는 것만 본다

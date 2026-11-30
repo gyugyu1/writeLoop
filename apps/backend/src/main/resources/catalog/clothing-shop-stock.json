@@ -7,7 +7,7 @@
       "id": "wear-top-kiln-jacket",
       "nameKO": "코랄 워크 재킷",
       "category": "top",
-      "wearableSource": "꾸미기/옷가게/세트/항구-산책/코랄-워크-재킷/wear-top-kiln-jacket.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-top-kiln-jacket.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 1,
@@ -18,7 +18,7 @@
       "npcApproach": "F1_Staff_wear-top-kiln-jacket",
       "mount": "suspended",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "d9ad79aa428c0a22e36ca450fe9b066d597ded24ef4b6dc7641bf97d46180a24",
+      "wearableSHA256": "0dceebd3e6f1e5e6e90d746043450d7a4b29b2d7f822c5411eb3355783f389dd",
       "positionXYZ": [
         -6.58,
         1.99,
@@ -36,7 +36,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/항구-산책/코랄-워크-재킷/wear-top-kiln-jacket.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     },
@@ -44,7 +44,7 @@
       "id": "wear-bottom-sage-cargo",
       "nameKO": "세이지 카고 쇼츠",
       "category": "bottom",
-      "wearableSource": "꾸미기/옷가게/세트/항구-산책/세이지-카고-쇼츠/wear-bottom-sage-cargo.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-bottom-sage-cargo.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 1,
@@ -55,7 +55,7 @@
       "npcApproach": "F1_Staff_wear-bottom-sage-cargo",
       "mount": "suspended",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "ab2c8a841a963e7900395387da3c60411e3122ba2ae220429de8350b50fc540e",
+      "wearableSHA256": "d465a502517983330b89225fc11af314a4c22362f3cfa3bfb8049d50b0cb971a",
       "positionXYZ": [
         0.22,
         1.99,
@@ -73,7 +73,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/항구-산책/세이지-카고-쇼츠/wear-bottom-sage-cargo.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     },
@@ -81,7 +81,7 @@
       "id": "wear-hat-breakwater-bucket",
       "nameKO": "마린 버킷햇",
       "category": "hat",
-      "wearableSource": "꾸미기/옷가게/세트/항구-산책/마린-버킷햇/wear-hat-breakwater-bucket.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-hat-breakwater-bucket.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 1,
@@ -92,7 +92,7 @@
       "npcApproach": "F1_Staff_wear-hat-breakwater-bucket",
       "mount": "body",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "254b68046e3183c361c634e3a96c821c486885ce4a9c0e24ad8ed846cb5bd335",
+      "wearableSHA256": "51e8f7c014ae6a5bc6623ec6c9d3b7d3313092646a3c8289fadc18afbfa62b72",
       "positionXYZ": [
         -4.96,
         0.548,
@@ -112,7 +112,7 @@
       ],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/항구-산책/마린-버킷햇/wear-hat-breakwater-bucket.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "head"
       }
@@ -121,7 +121,7 @@
       "id": "wear-top-tide-sailor",
       "nameKO": "스트라이프 세일러 니트",
       "category": "top",
-      "wearableSource": "꾸미기/옷가게/세트/항구-산책/스트라이프-세일러-니트/wear-top-tide-sailor.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-top-tide-sailor.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 1,
@@ -132,7 +132,7 @@
       "npcApproach": "F1_Staff_wear-top-tide-sailor",
       "mount": "body",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "3c49cb264f50c0bac8f62c3b71ae5d9c6bbe34b67cb5b483a57f98823daf83b9",
+      "wearableSHA256": "4834c44898b7dbdbb83f8c55a3919ceb9f8624e215aa126e8b3557e8077b1c73",
       "positionXYZ": [
         -4.96,
         0.548,
@@ -152,7 +152,7 @@
       ],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/항구-산책/스트라이프-세일러-니트/wear-top-tide-sailor.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     },
@@ -160,7 +160,7 @@
       "id": "wear-bottom-jetty-denim",
       "nameKO": "인디고 데님 쇼츠",
       "category": "bottom",
-      "wearableSource": "꾸미기/옷가게/세트/항구-산책/인디고-데님-쇼츠/wear-bottom-jetty-denim.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-bottom-jetty-denim.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 1,
@@ -171,7 +171,7 @@
       "npcApproach": "F1_Staff_wear-bottom-jetty-denim",
       "mount": "body",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "041eff1787a525dee0054782fcfacdc9b80551c63bd66f1487f242ac4ea87b6a",
+      "wearableSHA256": "3358c1cbff5c40316e633944c63ea8a6c2f6788ed98a70124a1ad822e6026eb9",
       "positionXYZ": [
         -4.96,
         0.548,
@@ -191,7 +191,7 @@
       ],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/항구-산책/인디고-데님-쇼츠/wear-bottom-jetty-denim.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     },
@@ -199,7 +199,7 @@
       "id": "shoesWhite",
       "nameKO": "흰 운동화",
       "category": "shoes",
-      "wearableSource": "꾸미기/기본/라룹이-착장/신발/wear-shoe.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-shoe.glb",
       "catalogId": "shoesWhite",
       "registration": "registered",
       "floor": 1,
@@ -210,7 +210,7 @@
       "npcApproach": "F1_Staff_shoesWhite",
       "mount": "body",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "40c49b5fa9504b33e8fb7f37d35c638dd83f4d1640c8cca99c81d7ab4d9cf9c3",
+      "wearableSHA256": "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8",
       "positionXYZ": [
         -4.96,
         0.548,
@@ -230,7 +230,7 @@
       ],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/신발/wear-shoe.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "foot_l",
         "mirror": "foot_r",
@@ -241,7 +241,7 @@
       "id": "capOrange",
       "nameKO": "주황 야구모자",
       "category": "hat",
-      "wearableSource": "꾸미기/기본/라룹이-착장/모자/wear-hat.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-hat.glb",
       "catalogId": "capOrange",
       "registration": "registered",
       "floor": 1,
@@ -252,7 +252,7 @@
       "npcApproach": "F1_Staff_capOrange",
       "mount": "surface",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "18976622f5686d81fe4377824d63b1588d132a5cfc164a7ccd26626f522040c4",
+      "wearableSHA256": "4fbd5057e695ef75399996636fb021555f3f63b8045ec1379dc7e966bae3b4d1",
       "positionXYZ": [
         -5.82,
         1.16,
@@ -270,7 +270,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/모자/wear-hat.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "head"
       }
@@ -279,7 +279,7 @@
       "id": "capBlue",
       "nameKO": "파랑 야구모자",
       "category": "hat",
-      "wearableSource": "꾸미기/기본/라룹이-착장/모자/wear-hat-blue.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-hat-blue.glb",
       "catalogId": "capBlue",
       "registration": "registered",
       "floor": 1,
@@ -290,7 +290,7 @@
       "npcApproach": "F1_Staff_capBlue",
       "mount": "surface",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "580c09611c1c046a9419fcd2c481224d76bb5ed3f84f542a99ad6d8957ce180f",
+      "wearableSHA256": "a6b7bfd427cdf7e49cbb999b9819a528db580c6b3054e207a69151e6dcf7657b",
       "positionXYZ": [
         -6.68,
         1.33,
@@ -308,7 +308,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/모자/wear-hat-blue.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "head"
       }
@@ -317,7 +317,7 @@
       "id": "mufflerRed",
       "nameKO": "빨강 머플러",
       "category": "accessory",
-      "wearableSource": "꾸미기/기본/라룹이-착장/머플러/wear-muffler.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-muffler.glb",
       "catalogId": "mufflerRed",
       "registration": "registered",
       "floor": 1,
@@ -328,7 +328,7 @@
       "npcApproach": "F1_Staff_mufflerRed",
       "mount": "suspended",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "fbad6c03ff847c82d95fd93f7b01ccd6222983bd7a75fd2396f432b8dddd1b06",
+      "wearableSHA256": "47f7eacdd0bc23f486f6f6d66f0b0e4cc5bab2106054312aea386faaa1df00c3",
       "positionXYZ": [
         -3.18,
         1.99,
@@ -346,7 +346,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/머플러/wear-muffler.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "spine"
       }
@@ -355,7 +355,7 @@
       "id": "wear-top-field-blouse",
       "nameKO": "디지털 무늬 전투복 상의",
       "category": "top",
-      "wearableSource": "꾸미기/옷가게/세트/한국군-밀리터리/야전상의/wear-top-field-blouse.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-top-field-blouse.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 2,
@@ -366,7 +366,7 @@
       "npcApproach": "F2_Staff_wear-top-field-blouse",
       "mount": "body",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "c8fe6df3e42bc25e214ccdb469080c505cd7db9bfc05cfb991f9aa3bba7fcf26",
+      "wearableSHA256": "33e38802a39d97cfd395f0e18380de3d033397fc4ebb72d49f797a08f8afe7cd",
       "positionXYZ": [
         -5.82,
         0.418,
@@ -386,7 +386,7 @@
       ],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/한국군-밀리터리/야전상의/wear-top-field-blouse.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     },
@@ -394,7 +394,7 @@
       "id": "wear-bottom-field-trousers",
       "nameKO": "카고 포켓 전투복 하의",
       "category": "bottom",
-      "wearableSource": "꾸미기/옷가게/세트/한국군-밀리터리/야전바지/wear-bottom-field-trousers.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-bottom-field-trousers.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 2,
@@ -405,7 +405,7 @@
       "npcApproach": "F2_Staff_wear-bottom-field-trousers",
       "mount": "body",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "e7bb7b10fe0fe334b01e7c20cc6fe681a94fc5827569ee50e90c15b57769676f",
+      "wearableSHA256": "930061c3f1109ed0e04d8d628938354ef80b005c6cb1923c72bf41927400f6e6",
       "positionXYZ": [
         -5.82,
         0.418,
@@ -425,7 +425,7 @@
       ],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/한국군-밀리터리/야전바지/wear-bottom-field-trousers.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     },
@@ -433,7 +433,7 @@
       "id": "wear-shoe-combat-boot",
       "nameKO": "끈 전투화 한 켤레",
       "category": "shoes",
-      "wearableSource": "꾸미기/옷가게/세트/한국군-밀리터리/전투화/wear-shoe-combat-boot.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-shoe-combat-boot.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 2,
@@ -444,7 +444,7 @@
       "npcApproach": "F2_Staff_wear-shoe-combat-boot",
       "mount": "body",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "80786668bbeee8ab022ebb8b64a58f0cb838c61c6991199dc4cd5155b8ac1006",
+      "wearableSHA256": "029b9bef33ca99460aaf9b50c179d57b0e9486d7af7dff123383249e36114007",
       "positionXYZ": [
         -5.82,
         0.418,
@@ -464,17 +464,15 @@
       ],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/한국군-밀리터리/전투화/wear-shoe-combat-boot.glb",
       "wear": {
-        "body": 1,
-        "attach": "bone",
-        "bone": "foot_l",
-        "mirror": "foot_r"
+        "body": 3,
+        "attach": "skin"
       }
     },
     {
       "id": "wear-top-quilted-liner",
       "nameKO": "군대 깔깔이",
       "category": "top",
-      "wearableSource": "꾸미기/옷가게/상의/군대-깔깔이/wear-top-quilted-liner.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-top-quilted-liner.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 2,
@@ -485,7 +483,7 @@
       "npcApproach": "F2_Staff_wear-top-quilted-liner",
       "mount": "suspended",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "f5e5c72f499e9af3b973c24c1ba0ac047f39c3d23dfafd8b729a8e1decc70f35",
+      "wearableSHA256": "7c122fc7dad041236e0f1bf721e6fcaaf8138bd7355032378b456bfc246eb518",
       "positionXYZ": [
         -2.42,
         2.23,
@@ -503,7 +501,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/옷가게/상의/군대-깔깔이/wear-top-quilted-liner.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     },
@@ -511,7 +509,7 @@
       "id": "wear-hat-peddler-straw",
       "nameKO": "장돌뱅이 모자",
       "category": "hat",
-      "wearableSource": "꾸미기/옷가게/모자/장돌뱅이-모자/wear-hat-peddler-straw.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-hat-peddler-straw.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 2,
@@ -522,7 +520,7 @@
       "npcApproach": "F2_Staff_wear-hat-peddler-straw",
       "mount": "hat-stand",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "b4edb5b1865bae1edd2786e262d3d10bb08437e5647d380c98ad29184850ca3a",
+      "wearableSHA256": "c601b99585ae2cdde60d62d179c7fa77092b22a868d6e444f5810dc88e75322b",
       "positionXYZ": [
         -5.82,
         1.43,
@@ -540,7 +538,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/옷가게/모자/장돌뱅이-모자/wear-hat-peddler-straw.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "head"
       }
@@ -549,7 +547,7 @@
       "id": "wear-hat-bramble-beret",
       "nameKO": "베리 베레모",
       "category": "hat",
-      "wearableSource": "꾸미기/옷가게/세트/항구-산책/베리-베레모/wear-hat-bramble-beret.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-hat-bramble-beret.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 2,
@@ -560,7 +558,7 @@
       "npcApproach": "F2_Staff_wear-hat-bramble-beret",
       "mount": "surface",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "355beeb6b3ca4045ae0ddeebe2cae8474c089e0a31284f4d2cbfa0ac7112c258",
+      "wearableSHA256": "e1c9791923b2c77349a6e7d837f95a6c4f51703ffc0059383da32467d35822fe",
       "positionXYZ": [
         -1.64,
         1.39,
@@ -578,7 +576,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/항구-산책/베리-베레모/wear-hat-bramble-beret.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "head"
       }
@@ -587,7 +585,7 @@
       "id": "necklaceGold",
       "nameKO": "금 목걸이",
       "category": "accessory",
-      "wearableSource": "꾸미기/기본/라룹이-착장/목걸이/wear-necklace.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-necklace.glb",
       "catalogId": "necklaceGold",
       "registration": "registered",
       "floor": 2,
@@ -598,7 +596,7 @@
       "npcApproach": "F2_Staff_necklaceGold",
       "mount": "surface",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "cfb099e8a98a73e093ecdd57935dbc11a40c8fd9444c6dde80e6f48c6a08be0f",
+      "wearableSHA256": "d12d8ae09a5f0342a5505fd3eb2d134aa6dc21ac77a94beb971fb711b802480c",
       "positionXYZ": [
         -3.2,
         1.09,
@@ -616,7 +614,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/목걸이/wear-necklace.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "spine"
       }
@@ -625,7 +623,7 @@
       "id": "wear-face-honey-panto",
       "nameKO": "허니 팬토 선글라스",
       "category": "face",
-      "wearableSource": "꾸미기/옷가게/세트/항구-산책/허니-팬토-선글라스/wear-face-honey-panto.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-face-honey-panto.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 1,
@@ -636,7 +634,7 @@
       "npcApproach": "F1_Staff_wear-face-honey-panto",
       "mount": "surface",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "06170bbf9d1b452f245f45803a237c4c94c2afb3f48b2295021e4e635921f8f1",
+      "wearableSHA256": "994b08a8c474b10cd8de34e16645055ae6e774dccfc4f824a7d2a160adf5d51b",
       "positionXYZ": [
         3.48,
         1.0,
@@ -654,7 +652,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/항구-산책/허니-팬토-선글라스/wear-face-honey-panto.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "head"
       }
@@ -663,7 +661,7 @@
       "id": "backpackRed",
       "nameKO": "빨강 백팩",
       "category": "back",
-      "wearableSource": "꾸미기/기본/라룹이-착장/백팩/wear-backpack.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-backpack.glb",
       "catalogId": "backpackRed",
       "registration": "registered",
       "floor": 1,
@@ -674,7 +672,7 @@
       "npcApproach": "F1_Staff_backpackRed",
       "mount": "suspended",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "d75ecf1ddd136c28a90481bdffd91ee1b633793550f16a6198a4e117f8bc5a8c",
+      "wearableSHA256": "cb6c8eef2a3d068c6f6a85d9f0f0cf874dc94469d5dc145aff1fc1a2ac96e331",
       "positionXYZ": [
         -2.97,
         1.77,
@@ -692,7 +690,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/백팩/wear-backpack.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "spine"
       }
@@ -701,7 +699,7 @@
       "id": "shoesBrown",
       "nameKO": "갈색 운동화",
       "category": "shoes",
-      "wearableSource": "꾸미기/기본/라룹이-착장/신발/wear-shoe.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-shoe.glb",
       "catalogId": "shoesBrown",
       "registration": "registered",
       "floor": 2,
@@ -712,7 +710,7 @@
       "npcApproach": "F2_Staff_shoesBrown",
       "mount": "surface",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "40c49b5fa9504b33e8fb7f37d35c638dd83f4d1640c8cca99c81d7ab4d9cf9c3",
+      "wearableSHA256": "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8",
       "positionXYZ": [
         -6.37,
         0.87,
@@ -730,7 +728,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/신발/wear-shoe.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "foot_l",
         "mirror": "foot_r"
@@ -740,7 +738,7 @@
       "id": "wear-hat-field-cap",
       "nameKO": "차양형 전투모",
       "category": "hat",
-      "wearableSource": "꾸미기/옷가게/세트/한국군-밀리터리/전투모/wear-hat-field-cap.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-hat-field-cap.glb",
       "catalogId": null,
       "registration": "catalog-binding-required",
       "floor": 2,
@@ -751,7 +749,7 @@
       "npcApproach": "F2_Staff_wear-hat-field-cap",
       "mount": "surface",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "bdc084bfe71e4fb27f869760ee209d4dddba5b57ee639aff5865e20ba9819d78",
+      "wearableSHA256": "c62564445e49bb0531cb92fe41f7da88093428e5a8d9a5268143dbd71e3cc5a9",
       "positionXYZ": [
         -2.97,
         1.01,
@@ -771,7 +769,7 @@
       ],
       "archiveWearablePath": "wearables/꾸미기/옷가게/세트/한국군-밀리터리/전투모/wear-hat-field-cap.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "bone",
         "bone": "head"
       }
@@ -780,7 +778,7 @@
       "id": "tshirtOrange",
       "nameKO": "주황 티셔츠",
       "category": "top",
-      "wearableSource": "꾸미기/기본/라룹이-착장/상의/wear-top.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-top.glb",
       "catalogId": "tshirtOrange",
       "registration": "registered",
       "floor": 2,
@@ -791,7 +789,7 @@
       "npcApproach": "F2_Staff_tshirtOrange",
       "mount": "suspended",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "edce75d73de5c47b20d1c3d242e68a2d1e6c69a59411b286b029eff40e61b277",
+      "wearableSHA256": "a84f9db4a9461900483635c484d1a423d6591fed7cf93a84475af3d0e19351dd",
       "positionXYZ": [
         0.565,
         1.77,
@@ -809,7 +807,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/상의/wear-top.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     },
@@ -817,7 +815,7 @@
       "id": "shortsNavy",
       "nameKO": "남색 반바지",
       "category": "bottom",
-      "wearableSource": "꾸미기/기본/라룹이-착장/하의/wear-bottom.glb",
+      "wearableSource": "apps/backend/src/main/resources/catalog/files/wear-bottom.glb",
       "catalogId": "shortsNavy",
       "registration": "registered",
       "floor": 2,
@@ -828,7 +826,7 @@
       "npcApproach": "F2_Staff_shortsNavy",
       "mount": "suspended",
       "displayFile": "clothing-display-samples.glb",
-      "wearableSHA256": "f5f9236174028239d20770488e6653e87f630bfd482d201348bf028877a2e469",
+      "wearableSHA256": "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb",
       "positionXYZ": [
         0.43,
         1.77,
@@ -846,7 +844,7 @@
       "outfitIds": [],
       "archiveWearablePath": "wearables/꾸미기/기본/라룹이-착장/하의/wear-bottom.glb",
       "wear": {
-        "body": 1,
+        "body": 3,
         "attach": "skin"
       }
     }

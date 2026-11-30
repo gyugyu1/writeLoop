@@ -1,15 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthBackPill, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
@@ -276,7 +269,7 @@ export default function ForgotPasswordScreen() {
           <View style={styles.panel}>
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>이메일</Text>
-              <TextInput
+              <AppTextInput
                 style={styles.input}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -310,7 +303,7 @@ export default function ForgotPasswordScreen() {
                   <Text style={styles.fieldLabel}>인증코드</Text>
                   {!isCodeExpired ? <Text style={styles.timerPill}>{remainingLabel}</Text> : null}
                 </View>
-                <TextInput
+                <AppTextInput
                   style={[styles.input, isCodeExpired && styles.inputDisabled]}
                   keyboardType="number-pad"
                   textContentType="oneTimeCode"
@@ -334,7 +327,7 @@ export default function ForgotPasswordScreen() {
               <>
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>새 비밀번호</Text>
-                  <TextInput
+                  <AppTextInput
                     style={styles.input}
                     secureTextEntry
                     autoCapitalize="none"
@@ -348,7 +341,7 @@ export default function ForgotPasswordScreen() {
                 </View>
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>비밀번호 확인</Text>
-                  <TextInput
+                  <AppTextInput
                     style={styles.input}
                     secureTextEntry
                     autoCapitalize="none"

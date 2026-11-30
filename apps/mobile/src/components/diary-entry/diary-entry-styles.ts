@@ -32,7 +32,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     backgroundColor: colors.panel,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: lineWidth,
     borderColor: colors.stampEmpty
   },
   scorePillText: { ...type.label, color: colors.inkSoft },
@@ -54,10 +54,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
-    borderColor: colors.accent,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
-  loopNoticeText: { ...type.title, color: colors.accentInk },
+  loopNoticeText: { ...type.title, color: colors.ink },
 
   // 일기장 머리(날짜·제목·기분)
   pageCard: { gap: space.sm, paddingVertical: space.lg },
@@ -71,8 +71,8 @@ export const styles = StyleSheet.create({
     paddingVertical: space.xs,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
   titleInput: {
@@ -82,8 +82,8 @@ export const styles = StyleSheet.create({
     paddingVertical: space.sm,
     paddingHorizontal: space.md,
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
   moodScroll: { marginHorizontal: -space.lg },
@@ -156,16 +156,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
     borderColor: colors.stampEmpty
   },
   readMoodChipText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   readBody: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
@@ -196,7 +194,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.sm
   },
-  fixTitle: { ...type.label, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
+  fixTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   repairBox: { gap: space.xs },
   originalText: { ...type.body, color: colors.inkSoft },
   revisedText: { ...type.body, color: colors.ink },
@@ -211,9 +209,7 @@ export const styles = StyleSheet.create({
   expressionList: { gap: space.sm },
   expressionCard: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.sm + 2,
     paddingLeft: space.lg,
     paddingRight: space.sm,

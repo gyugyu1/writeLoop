@@ -64,11 +64,11 @@ const BOOK_LABEL = "학습 기록";
 const BOOK_PROMPT = "지금까지 쓴 기록이 모여 있어.\n기록을 볼까?";
 const BOOK_BUTTON = "들어가기";
 /** (로비 메뉴 개편 2026-11-30) 아래 할 일은 한 줄(들보)에 팻말 셋, 이 순서. '학습 기록' 메뉴는 뺐다(책장 장소는 그대로 기록으로 간다). */
-const MENU_ORDER = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
-/** 장소와 짝인 아래 팻말(창가의 짝은 '지금 생각나는대로'). 책장과 밖으로는 짝이 없다. */
+const MENU_ORDER = ["질문에 답하기", "영어일기", "지금 생각나는 대로"];
+/** 장소와 짝인 아래 팻말(창가의 짝은 '지금 생각나는 대로'). 책장과 밖으로는 짝이 없다. */
 const OLD_MENU: Record<"board" | "window" | "desk" | "door", string | null> = {
   board: "질문에 답하기",
-  window: "지금 생각나는대로",
+  window: "지금 생각나는 대로",
   desk: "영어일기",
   door: null
 };
@@ -333,7 +333,7 @@ function routerCalls() {
 // ---------- 바뀔 동작 ----------
 
 describe("[spec] 작업 062 바뀔 동작: 아래 메뉴는 한 줄에 넷(명세 4)과 책장 이름표(명세 1)", () => {
-  it("C1: (로비 메뉴 개편) 아래 할 일 팻말은 질문에 답하기, 영어일기, 지금 생각나는대로 셋이 이 순서로 한 줄(같은 높이, 왼쪽부터)에 있고 '학습 기록' 버튼은 없다", async () => {
+  it("C1: (로비 메뉴 개편) 아래 할 일 팻말은 질문에 답하기, 영어일기, 지금 생각나는 대로 셋이 이 순서로 한 줄(같은 높이, 왼쪽부터)에 있고 '학습 기록' 버튼은 없다", async () => {
     await enter({ onEnterMark: jest.fn(() => true), onMenu: jest.fn() });
 
     const row = screen.getByTestId("lobby-hanging-signs");
@@ -477,12 +477,12 @@ describe("[spec] 작업 062 바뀔 동작: 개발 화면(/dev/lobby-3d)에서는
   }
 
   // (로비 메뉴 개편) '학습 기록' 메뉴는 뺐으므로, 남은 할 일 팻말이 개발 화면에서 짧은 안내만 띄우는지 본다
-  it("C7: 개발 화면에서 아래 '지금 생각나는대로' 팻말을 누르면 짧은 안내(alert)가 뜨고 다른 화면으로 가지 않는다('학습 기록' 버튼은 없다)", async () => {
+  it("C7: 개발 화면에서 아래 '지금 생각나는 대로' 팻말을 누르면 짧은 안내(alert)가 뜨고 다른 화면으로 가지 않는다('학습 기록' 버튼은 없다)", async () => {
     await enterDev();
     expect(alerts()).toHaveLength(0);
     expect(screen.queryAllByRole("button", { name: BOOK_LABEL })).toHaveLength(0);
 
-    await fireEvent.press(screen.getByRole("button", { name: "지금 생각나는대로" }));
+    await fireEvent.press(screen.getByRole("button", { name: "지금 생각나는 대로" }));
 
     const shown = alerts();
     expect(shown).toHaveLength(1);

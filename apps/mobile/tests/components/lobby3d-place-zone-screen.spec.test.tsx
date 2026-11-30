@@ -65,14 +65,14 @@ const PROMPTS: Record<PlaceId, string> = {
   door: "밖으로 나가 볼까?"
 };
 const BUTTONS: Record<PlaceId, string> = { board: "들어가기", window: "들어가기", desk: "들어가기", door: "나가기" };
-/** 장소와 아래 메뉴의 짝(지금 그대로). 밖으로는 짝이 없다. 창가의 짝 팻말 이름은 '지금 생각나는대로'다 */
+/** 장소와 아래 메뉴의 짝(지금 그대로). 밖으로는 짝이 없다. 창가의 짝 팻말 이름은 '지금 생각나는 대로'다 */
 const MENU_LABEL: Record<PlaceId, string | null> = {
   board: "질문에 답하기",
-  window: "지금 생각나는대로",
+  window: "지금 생각나는 대로",
   desk: "영어일기",
   door: null
 };
-const ALL_MENUS = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
+const ALL_MENUS = ["질문에 답하기", "영어일기", "지금 생각나는 대로"];
 const GREETING_LINE = "오늘도 해냈어!";
 
 /**
@@ -486,7 +486,7 @@ describe("[spec] 작업 061 10 결정(바뀔 동작): 구역 안에 있기만 �
 });
 
 describe("[spec] 작업 061 13 결정(바뀔 동작): 손을 떼지 않고 끄는 중에도 장소 안내와 메뉴 강조가 바로 바뀌고, 다른 장소의 글은 보이지 않는다", () => {
-  it("V8: 게시판 구역에서 손을 떼지 않고 창가 쪽으로 끌면, 게시판 구역에서는 게시판 안내와 '질문에 답하기' 강조, 사이에서는 말풍선과 강조가 없고, 창가 구역에 들어서면 바로 창가 안내와 '지금 생각나는대로' 강조이며 게시판 글은 보이지 않는다", async () => {
+  it("V8: 게시판 구역에서 손을 떼지 않고 창가 쪽으로 끌면, 게시판 구역에서는 게시판 안내와 '질문에 답하기' 강조, 사이에서는 말풍선과 강조가 없고, 창가 구역에 들어서면 바로 창가 안내와 '지금 생각나는 대로' 강조이며 게시판 글은 보이지 않는다", async () => {
     const onEnterMark = jest.fn(() => true);
     await enter({ onEnterMark, onMenu: jest.fn() });
     const from = INSIDE.board;
@@ -509,7 +509,7 @@ describe("[spec] 작업 061 13 결정(바뀔 동작): 손을 떼지 않고 끄�
     expect({ window: bubbleShown(PROMPTS.window), board: bubbleShown(PROMPTS.board), menus: selectedMenus() }).toEqual({
       window: true,
       board: false,
-      menus: ["지금 생각나는대로"]
+      menus: ["지금 생각나는 대로"]
     });
     const button = shownButton("window");
     expect(button).not.toBeNull();

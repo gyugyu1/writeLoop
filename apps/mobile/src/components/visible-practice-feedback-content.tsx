@@ -319,9 +319,7 @@ const styles = StyleSheet.create({
   strengthCard: {
     gap: space.xs,
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
@@ -412,9 +410,7 @@ const styles = StyleSheet.create({
   swapAfter: {
     gap: space.xs,
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
@@ -426,14 +422,9 @@ const styles = StyleSheet.create({
   correctionList: {
     gap: space.sm
   },
+  // 판 안에 카드를 겹치지 않게 교정 하나하나는 테두리·바탕 없이 줄로 둔다
   correctionItem: {
-    gap: space.xs,
-    borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg
+    gap: space.xs
   },
   correctionLabel: {
     ...type.caption,
@@ -496,9 +487,9 @@ const styles = StyleSheet.create({
   expressionChip: {
     gap: 2,
     borderRadius: radius.chip,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: lineWidth,
     borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.panel,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm + 2
   },

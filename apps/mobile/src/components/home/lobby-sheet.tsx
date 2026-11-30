@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderHandlers } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import PillButton from "@/components/loop-card/pill-button";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 홈(로비) 위로 아래에서 올라오는 판. 닫기 버튼, 뒤로가기, 판 바깥 누르기로 닫힌다.
@@ -39,9 +40,8 @@ export default function LobbySheet({ visible, title, onClose, children, maxHeigh
             <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="닫기" hitSlop={10} style={styles.closeButton} onPress={onClose}>
-              <Text style={styles.closeText}>닫기</Text>
-            </Pressable>
+            {/* 닫기는 다른 화면과 같은 테두리 알약이다 */}
+            <PillButton label="닫기" onPress={onClose} />
           </View>
           <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
         </View>
@@ -69,7 +69,5 @@ const styles = StyleSheet.create({
     paddingBottom: 6
   },
   title: { fontSize: 17, fontFamily: fontFamilyFor("800"), color: "#2B1810" },
-  closeButton: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: "#F4EDE4" },
-  closeText: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: "#5A4636" },
   content: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 }
 });

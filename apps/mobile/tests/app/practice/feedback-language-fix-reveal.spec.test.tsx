@@ -283,12 +283,21 @@ function expectRowRevealed(correction: Row) {
   expect(within(row).getByText(correction.reason)).toBeOnTheScreen();
 }
 
-// "지금" 줄(내 원래 답, 바뀔 곳 go 강조)은 처음부터 보인다(지금 동작).
+// 내 원래 답(바뀔 곳 go 강조)은 처음부터 보인다. 2026-11-30 마무리 검토로, 고칠 문장이 지난 답 안에 있으면 지난 답 인용 자리에
+// 한 번만 강조해 보이고 고칠 곳 묶음의 "지금" 줄은 따로 두지 않는다(같은 답이 여러 번 나오지 않게).
+// 지난 답 안에 없으면(다시 쓴 답이 달라짐) 인용은 그대로 두고 "지금" 줄에 강조해 보인다.
 function expectOriginalRowShown() {
+  const marked = screen.queryByTestId("last-answer-marked");
   const fixBlock = within(screen.getByTestId("fix-block"));
-  expect(fixBlock.getByText("지금")).toBeOnTheScreen();
-  expect(fixBlock.getByText(ORIGINAL_SENTENCE)).toBeOnTheScreen();
-  expect(fixBlock.getByText("go")).toHaveStyle({ backgroundColor: "#FFE2C2", color: "#B3261E", textDecorationLine: "line-through" });
+  const scope = marked ? within(marked) : fixBlock;
+  if (marked) {
+    expect(fixBlock.queryByText("지금")).toBeNull();
+    expect(screen.getAllByText(ORIGINAL_SENTENCE)).toHaveLength(1);
+  } else {
+    expect(fixBlock.getByText("지금")).toBeOnTheScreen();
+  }
+  expect(scope.getByText(ORIGINAL_SENTENCE)).toBeOnTheScreen();
+  expect(scope.getByText("go")).toHaveStyle({ backgroundColor: "#FFE2C2", color: "#B3261E", textDecorationLine: "line-through" });
 }
 
 // 고친 문장 전체가 가려져 있다: 고친 문장이 화면에 없고 "고친 문장 전체 보기" 버튼이 하나 있다.
@@ -399,8 +408,10 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
     CORRECTIONS.filter((correction) => correction !== CORRECTIONS[4]).forEach(expectRowHidden);
   });
 
-  it("[spec] 고친 문장 전체('이번에 고친 문장' 줄)는 처음에 가려져 있고 '고친 문장 전체 보기'를 누르면 바뀐 곳이 강조된 고친 문장이 보인다. '지금' 줄은 처음부터 바뀔 곳이 강조되어 보인다", async () => {
+  it("[spec] 고친 문장 전체('이번에 고친 문장' 줄)는 처음에 가려져 있고 '고친 문장 전체 보기'를 누르면 바뀐 곳이 강조된 고친 문장이 보인다. 지난 답 인용은 처음부터 바뀔 곳이 강조되어 보인다", async () => {
     await renderScreen(makeState(coachFeedback(languageFixMove())));
+    // 지난 답이 고칠 문장과 같으므로 인용 자리에 고칠 곳을 표시한다
+    expect(screen.getByTestId("last-answer-marked")).toBeOnTheScreen();
 
     expectSentenceHidden();
 

@@ -611,7 +611,7 @@ describe("[spec] 알림 설정 훅과 화면 사이 값 전달", () => {
 
     expect(enableNowInEnglishReminders).toHaveBeenCalledTimes(1);
     expect(enableNowInEnglishReminders).toHaveBeenCalledWith(4, { enabled: true, startHour: 22, endHour: 9 }, "FROM_NOW");
-    expect(screen.getByText("4시간마다 지금 영어로 알림을 보내드릴게요.")).toBeOnTheScreen();
+    expect(screen.getByText("4시간마다 지금 생각나는 대로 알림을 보내드릴게요.")).toBeOnTheScreen();
 
     // 켠 뒤 간격을 바꾸면 켠 설정의 기준·방해금지로 다시 켠다.
     await press(stepper("알림 주기").minus);

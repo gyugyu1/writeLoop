@@ -43,7 +43,7 @@ const SWAY = [
   { ms: 3800, phase: 0.68 }
 ] as const;
 /** 팻말 글자 크기(pt, 화면 비율을 곱하기 전). 판 안쪽 폭은 108pt다.
- * 8자 넘는 이름('지금 생각나는대로', Bold 14.5pt에서 약 104pt)은 한 단계 줄여(13pt, 약 93pt) 판 안에 여유 있게 한 줄로 둔다. */
+ * 빈칸을 빼고 8자 넘는 이름('지금 생각나는 대로', Bold 14.5pt에서 약 104pt)은 한 단계 줄여(13pt, 약 93pt) 판 안에 여유 있게 한 줄로 둔다. */
 const LABEL_SIZE = 14.5;
 const LONG_LABEL_SIZE = 13;
 const LONG_LABEL_LENGTH = 8;

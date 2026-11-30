@@ -355,12 +355,14 @@ async function openGroup(heading: string) {
   expect(groupToggle(heading)).toBeExpanded();
 }
 
-// 프로필 카드의 지표 값: 이름표("연속 학습" 등) 바로 앞의 값 글자.
+// 프로필 카드의 지표 값. 지표는 "3일 연속 학습 · 질문 42개 · 문장 1,234개" 한 줄이다(2026-11-30 큰 숫자 띠에서 바꿈)
 function metricValue(label: "연속 학습" | "질문 기록" | "총 문장") {
-  const labelNode = screen.getByText(label);
-  const card = labelNode.parent!;
-  const texts = findHost(card, "Text");
-  return textOf(texts[0]);
+  const line = textOf(screen.getByTestId("records-metric-line"));
+  const match = /^(\S+)일 연속 학습 · 질문 (\S+)개 · 문장 (\S+)개$/.exec(line);
+  if (!match) {
+    throw new Error(`지표 줄 모양이 다름: ${line}`);
+  }
+  return label === "연속 학습" ? match[1] : label === "질문 기록" ? match[2] : match[3];
 }
 
 const DELETING_COLOR = "#B3261E";

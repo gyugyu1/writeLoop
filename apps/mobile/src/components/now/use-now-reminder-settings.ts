@@ -71,7 +71,7 @@ export function useNowReminderSettings({
       const settings = await enableNowInEnglishReminders(normalizedIntervalHours, quietHours, scheduleMode);
       applyReminderSettings(settings);
       setReminderClockTick(Date.now());
-      setStatusMessage(`${normalizedIntervalHours}시간마다 지금 영어로 알림을 보내드릴게요.`);
+      setStatusMessage(`${normalizedIntervalHours}시간마다 지금 생각나는 대로 알림을 보내드릴게요.`);
     } catch (error) {
       Alert.alert("알림을 켜지 못했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
     } finally {
@@ -85,7 +85,7 @@ export function useNowReminderSettings({
       const settings = await disableNowInEnglishReminders();
       applyReminderSettings(settings);
       setReminderClockTick(Date.now());
-      setStatusMessage("지금 영어로 알림을 껐어요.");
+      setStatusMessage("지금 생각나는 대로 알림을 껐어요.");
     } catch (error) {
       Alert.alert("알림을 끄지 못했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
     } finally {

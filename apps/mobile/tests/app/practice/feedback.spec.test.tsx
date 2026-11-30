@@ -141,7 +141,8 @@ const REWRITE_OVERLAY_NAME =
 // 모양(도장 카드 공통 값): 지운 부분과 고친 부분, 이번 미션 교정·덤 교정의 이름 색, 저장한 칩 테두리, 막힌 주 버튼
 const REMOVED_LOOK = { color: "#B3261E", backgroundColor: "#FFE2C2", textDecorationLine: "line-through" } as const;
 const ADDED_LOOK = { color: "#2E6B30", backgroundColor: "#E3F0DD", fontFamily: "WriteLoopSans-Bold" } as const;
-const FOCUS_BADGE_COLOR = "#A84F00";
+// 이번 미션 교정 이름은 진한 잉크, 덤 교정은 옅은 잉크다(주황은 지금 할 미션 자리에만 쓰기로 해 2026-11-30 주황에서 바꿈)
+const FOCUS_BADGE_COLOR = "#2B1810";
 const OTHER_BADGE_COLOR = "#6B4C36";
 const SAVED_CHIP_LOOK = { borderColor: "#2E6B30" };
 const PRIMARY_DISABLED_LOOK = { backgroundColor: "#CDBBA3", borderColor: "#8A6A4F" };
@@ -720,6 +721,22 @@ describe("[spec] 지난 답과 잘한 점", () => {
     expect(screen.queryByText("옛 잘한 점")).toBeNull();
   });
 
+  // 2026-11-30 마무리 검토: 다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 들어오게 잘한 점은 한 줄로 줄여 두고 눌러 펼친다
+  it("잘한 점은 한 줄로 줄여 두고, 누르면 펼치고 다시 누르면 줄인다", async () => {
+    await renderScreen(makeState(coachFeedback(detailCoachMove, {}, { strength: "아침 일과를 분명하게 말했어요." })));
+
+    const toggle = screen.getByRole("button", { name: "잘한 점, 아침 일과를 분명하게 말했어요." });
+    expect(toggle).not.toBeExpanded();
+    expect(screen.getByText("아침 일과를 분명하게 말했어요.").props.numberOfLines).toBe(1);
+
+    await fireEvent.press(toggle);
+    expect(toggle).toBeExpanded();
+    expect(screen.getByText("아침 일과를 분명하게 말했어요.").props.numberOfLines).toBeUndefined();
+
+    await fireEvent.press(toggle);
+    expect(toggle).not.toBeExpanded();
+  });
+
   it("[spec] 보이는 피드백의 잘한 점이 비어 있으면 strengths의 첫 항목을 보인다", async () => {
     await renderScreen(
       makeState(coachFeedback(detailCoachMove, { strengths: ["옛 잘한 점", "둘째"] }, { strength: "   " }))
@@ -810,6 +827,50 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
 
     expect(screen.getByText("오늘은 이것 하나만 적용해 볼게요.")).toBeOnTheScreen();
     expect(screen.getByText("의미는 유지하고 오늘의 한 가지 코치만 반영해 다시 써보세요.")).toBeOnTheScreen();
+  });
+
+  // 2026-11-30 마무리 검토: 같은 답이 인용·'지금' 줄·쓰기 칸에 세 번 나오지 않게, 고칠 문장이 지난 답 안에 있으면
+  // 인용 자리에 고칠 곳을 한 번만 표시하고 '지금' 줄은 뺀다. 순서는 인용 → 고쳐 쓸 칸 → 고칠 곳 자세히다.
+  it("고칠 문장이 지난 답 안에 있으면 지난 답 인용에 고칠 곳을 표시하고 '지금' 줄 없이 적용 줄만 쓰기 칸 아래에 둔다", async () => {
+    await renderScreen(
+      makeState(
+        coachFeedback({
+          focus: "시제를 맞춰요",
+          before: "I go to school.",
+          after: "I went to school.",
+          why: "과거 일이에요."
+        })
+      )
+    );
+
+    const quote = within(screen.getByTestId("last-answer-marked"));
+    expect(quote.getByText("go")).toHaveStyle(REMOVED_LOOK);
+    expect(within(screen.getByTestId("last-answer")).getByText("1차에 쓴 답")).toBeOnTheScreen();
+    expect(screen.getAllByText("I go to school.")).toHaveLength(1);
+    const fixBlock = within(screen.getByTestId("fix-block"));
+    expect(fixBlock.queryByText("지금")).toBeNull();
+    expect(fixBlock.getByText("적용")).toBeOnTheScreen();
+    expect(fixBlock.getByText("went")).toHaveStyle(ADDED_LOOK);
+    expect(fixBlock.getByText("과거 일이에요.")).toBeOnTheScreen();
+    // 쓰기 칸은 미리 채워져 있다
+    expect(screen.getByTestId("answer-input").props.value).toBe("I go to school.");
+
+    const tree = JSON.stringify(screen.toJSON());
+    const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
+    expect(at("last-answer")).toBeGreaterThan(-1);
+    expect(at("last-answer")).toBeLessThan(at("answer-input"));
+    expect(at("answer-input")).toBeLessThan(at("fix-block"));
+  });
+
+  it("고칠 문장이 지난 답 안에 있는 문장 교정 미션도 인용에 고칠 곳만 표시하고, 고친 문장은 쓰기 칸 아래에서 눌러야 보인다", async () => {
+    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." })));
+
+    expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
+    expect(screen.queryByText("went")).toBeNull();
+    expect(screen.queryByText("지금")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE }));
+    expect(screen.getByText("이번에 고친 문장")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("fix-block")).getByText("went")).toHaveStyle(ADDED_LOOK);
   });
 
   it("[spec] 고침 종류가 없는 비교는 지금·적용 줄에 바뀐 곳을 색으로 표시하고, 왜 고치나요 라벨은 없다", async () => {

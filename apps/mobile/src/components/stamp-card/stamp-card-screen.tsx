@@ -1099,7 +1099,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     );
   }
 
-  function renderLastAnswer() {
+  function renderLastAnswer(markedLatest: { before: string; after: string } | null = null) {
     if (!feedbackState || !feedback) {
       return null;
     }
@@ -1109,9 +1109,25 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         key={`${feedback.sessionId}:${feedback.attemptNo}`}
         attempts={answerAttemptViews}
         submittedCount={feedback.attemptNo}
+        markedLatest={markedLatest}
       />
     );
   }
+
+  // 다시 쓰기 첫 화면에 같은 답이 여러 번 나오지 않게, 고칠 문장이 지금 차수 답 안에 있으면 인용 자리에 고칠 곳을 표시하고
+  // 아래 고칠 곳 묶음의 '지금' 줄은 뺀다. 고칠 문장이 답 안에 없으면(서버가 고친 조각만 준 경우) 인용은 그대로 두고 '지금' 줄을 남긴다
+  const coachBefore = trimText(coachMove?.before);
+  const coachAfter = trimText(coachMove?.after);
+  const latestAnswerText = answerAttemptViews[answerAttemptViews.length - 1]?.answer ?? "";
+  const rewriteQuoteMarks =
+    phase === "rewrite" &&
+    shouldShowCoachMoveCard &&
+    shouldShowCoachMoveComparison &&
+    coachBefore &&
+    coachAfter &&
+    latestAnswerText.includes(coachBefore)
+      ? { before: latestAnswerText, after: latestAnswerText.replace(coachBefore, coachAfter) }
+      : null;
 
   function renderModelAnswer() {
     if (!modelAnswer) {
@@ -1341,10 +1357,14 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
               {renderBubble()}
 
-              {phase === "rewrite" ? (
+              {/* 다시 쓰기: 고칠 곳을 표시한 지난 답 → 고쳐 쓸 칸 → 고칠 곳 자세히(고친 문장·교정·이유) → 넣어볼 표현.
+                  고칠 곳 표시와 쓰기 칸 윗부분이 첫 화면에 들어오게 자세한 묶음은 쓰기 칸 아래에 둔다 */}
+              {phase === "rewrite" ? renderLastAnswer(rewriteQuoteMarks) : null}
+
+              {phase === "answer" || phase === "rewrite" ? (
                 <>
-                  {renderLastAnswer()}
-                  {shouldShowCoachMoveCard ? (
+                  {renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답")}
+                  {phase === "rewrite" && shouldShowCoachMoveCard ? (
                     <FixBlock
                       before={trimText(coachMove?.before)}
                       after={trimText(coachMove?.after)}
@@ -1367,14 +1387,9 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
                       }
                       why={trimText(coachMove?.why)}
                       showWhyLabel={shouldShowCorrectionReasonLabel}
+                      hideOriginal={rewriteQuoteMarks !== null}
                     />
                   ) : null}
-                </>
-              ) : null}
-
-              {phase === "answer" || phase === "rewrite" ? (
-                <>
-                  {renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답")}
                   <PhraseChips
                     label={phase === "answer" ? "써 볼 만한 표현" : "넣어볼 표현"}
                     phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}

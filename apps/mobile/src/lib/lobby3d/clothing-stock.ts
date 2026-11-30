@@ -2,6 +2,7 @@ import LAYOUT from "./clothing-shop-layout.json";
 import STOCK from "./clothing-shop-stock.json";
 import { CLOTHING_OFFSET, type ClothingFloor, type ClothingPoint } from "./clothing-shop";
 import type { WardrobeSlot } from "@/lib/types";
+import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 마을 옷집의 진열 상품 22종과 옷집 안의 상태(상품별 진열 여부, 장바구니).
 // 상품은 실내 모델과 함께 나온 clothing-shop-stock.json에서, 진열대의 명패·이름표 자리는 clothing-shop-layout.json의 층별 slots에서 읽는다.
@@ -146,7 +147,7 @@ export const CLOTHING_RESERVE_MOUNTS: Record<ClothingFloor, readonly string[]> =
 export function clothingPriceText(product: ClothingProduct, catalogPrice: number | null | undefined, owned: boolean): string | null {
   if (product.catalogId && owned) return "가진 옷";
   if (!product.catalogId) return "판매 준비 중";
-  return typeof catalogPrice === "number" ? `${catalogPrice}룹` : null;
+  return typeof catalogPrice === "number" ? fullBalanceText(catalogPrice) : null;
 }
 
 /** 장바구니에 담을 수 있는지: 진열 중이고, 등록된(가격이 있는) 옷이고, 가지지 않았고, 아직 담지 않았을 때. */

@@ -92,9 +92,7 @@ export const styles = StyleSheet.create({
   sectionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink },
   expressionBox: {
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.sm + 2,
     paddingHorizontal: space.lg,
     gap: 2
@@ -185,15 +183,13 @@ export const styles = StyleSheet.create({
   reflectionTime: { ...type.caption, color: colors.inkMute },
   reflectionEntryText: { ...type.body, color: colors.ink },
   reflectionHighlightItem: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
-  reflectionHighlightBullet: { ...type.caption, color: colors.accentInk, fontFamily: fontFamilyFor("800"), minWidth: 14 },
+  reflectionHighlightBullet: { ...type.caption, color: colors.ink, fontFamily: fontFamilyFor("800"), minWidth: 14 },
   reflectionHighlightItemText: { ...type.body, flex: 1, fontSize: 15, lineHeight: 22, color: colors.ink },
   reflectionClosing: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   reflectionExpressionList: { gap: space.sm },
   reflectionExpressionCard: {
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.sm + 2,
     paddingHorizontal: space.lg,
     gap: 2
@@ -224,9 +220,7 @@ export const styles = StyleSheet.create({
   entryList: { gap: space.sm },
   entryCard: {
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs
@@ -234,7 +228,7 @@ export const styles = StyleSheet.create({
   entryTime: { ...type.caption, color: colors.inkMute },
   entryText: { ...type.body, color: colors.ink },
   polishedComparison: { gap: space.xs },
-  polishedKicker: { ...type.caption, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
+  polishedKicker: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   polishedRow: { gap: 2 },
   polishedAfterRow: { paddingTop: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   polishedLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
@@ -251,12 +245,10 @@ export const styles = StyleSheet.create({
   modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
   modalTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink, flex: 1 },
   modalBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  modalMeta: { ...type.label, color: colors.accentInk },
+  modalMeta: { ...type.label, color: colors.inkSoft },
   settingBlock: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.sm

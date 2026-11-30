@@ -125,7 +125,7 @@ const TODAY_KEY = "2026-11-12";
 const BOOK_LABEL = "학습 기록";
 const BOOK_PROMPT = "지금까지 쓴 기록이 모여 있어.\n기록을 볼까?";
 const BOOK_BUTTON = "들어가기";
-const SHEET_TITLES = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
+const SHEET_TITLES = ["질문에 답하기", "영어일기", "지금 생각나는 대로"];
 
 const signedInUser: AuthUser = { id: 7, email: "learner@example.com", displayName: "학습자", admin: false };
 

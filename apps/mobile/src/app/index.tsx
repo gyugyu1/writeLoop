@@ -681,7 +681,7 @@ export default function HomeScreen() {
         </View>
       </LobbySheet>
 
-      <LobbySheet visible={isFocused && openSheet === "thought"} title="지금 생각나는대로" onClose={closeSheet}>
+      <LobbySheet visible={isFocused && openSheet === "thought"} title="지금 생각나는 대로" onClose={closeSheet}>
         <View style={styles.nowEnglishSection}>
           <NowInEnglishSectionContent
             handleOpenNowInEnglish={handleOpenNowInEnglish}

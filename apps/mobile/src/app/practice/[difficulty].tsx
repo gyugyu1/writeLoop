@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   },
   cardFooter: { flexDirection: "row", alignItems: "center", gap: space.md },
   translationToggle: { minHeight: 32, justifyContent: "center" },
-  translationToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   meta: { ...type.caption, color: colors.inkMute, flex: 1, textAlign: "right" },
   pressed: { opacity: 0.7 },
   statePanel: { minHeight: 140, alignItems: "stretch", justifyContent: "center", gap: space.lg, paddingVertical: space.xl },

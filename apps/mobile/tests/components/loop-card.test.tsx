@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import PillButton from "@/components/loop-card/pill-button";
 import StampRow from "@/components/loop-card/stamp-row";
-import TopPillBar from "@/components/loop-card/top-pill-bar";
+import TopPillBar, { topBarBalanceText } from "@/components/loop-card/top-pill-bar";
 
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -121,6 +122,61 @@ describe("도장 칸 줄", () => {
     timing.mockRestore();
   });
 
+  it("도장이 찍히는 순간 진동을 한 번 준다", async () => {
+    jest.mocked(Haptics.impactAsync).mockClear();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(false);
+    await render(
+      <StampRow
+        slots={[
+          { kind: "done", attempt: 1 },
+          { kind: "done", attempt: 2 },
+          { kind: "now", attempt: 3 }
+        ]}
+        justStampedAttempt={2}
+      />
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Medium);
+  });
+
+  it("동작 줄이기여도 진동은 주고, 찍히는 칸의 크기는 바꾸지 않는다(페이드만)", async () => {
+    jest.mocked(Haptics.impactAsync).mockClear();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(true);
+    await render(<StampRow slots={[{ kind: "done", attempt: 1 }]} justStampedAttempt={1} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    const transform = StyleSheet.flatten(screen.getByText("1차").parent?.props.style).transform as Record<string, unknown>[];
+    expect(transform).toEqual([{ rotate: "-12deg" }, { scale: 1 }]);
+  });
+
+  it("방금 찍힌 칸이 없으면 진동하지 않는다", async () => {
+    jest.mocked(Haptics.impactAsync).mockClear();
+    await render(<StampRow slots={[{ kind: "done", attempt: 1 }, { kind: "finish", stamped: true }]} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+  });
+
+  it("진동이 실패해도 도장은 그대로 찍힌다", async () => {
+    jest.mocked(Haptics.impactAsync).mockRejectedValueOnce(new Error("진동 없음"));
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(false);
+    await render(<StampRow slots={[{ kind: "done", attempt: 1 }]} justStampedAttempt={1} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.getByLabelText("1차 제출함")).toBeTruthy();
+  });
+
   it("완료 칸이 방금 찍힌 것이 아니면 움직이지 않고 바로 보인다", async () => {
     await render(<StampRow slots={[{ kind: "finish", stamped: true }]} />);
 
@@ -160,6 +216,14 @@ describe("위 알약 줄", () => {
     expect(screen.getByText("1,200룹")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("룹 잔액은 로비 알약과 같은 규칙으로, 자리가 모자라면 줄여 보인다", async () => {
+    // 폭 384dp 폰은 닫기 단추와 '질문 답하기' 알약 옆에 쉼표 표기가 들어가고, 더 좁으면 줄인다
+    expect(topBarBalanceText(99_999_680, 384, "질문 답하기")).toBe("99,999,680룹");
+    expect(topBarBalanceText(99_999_680, 300, "질문 답하기")).toBe("9,999만룹");
+    expect(topBarBalanceText(99_999_680, 600, "질문 답하기")).toBe("99,999,680룹");
+    expect(topBarBalanceText(1200, 300, "질문 답하기")).toBe("1,200룹");
   });
 
   it("잔액을 모르면 룹 칸을 숨긴다", async () => {

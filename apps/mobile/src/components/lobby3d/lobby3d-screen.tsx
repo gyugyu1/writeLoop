@@ -6,7 +6,7 @@ import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/compon
 import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
 import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero, { STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
-import { lobbyTopRowLayout } from "@/lib/lobby-top-row";
+import { fullBalanceText, lobbyTopRowLayout } from "@/lib/lobby-top-row";
 import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
@@ -228,7 +228,7 @@ type SignMenuId = Exclude<LobbyMenuId, "records">;
 const MENU: readonly HangingSignItem<SignMenuId>[] = [
   { id: "question", label: "질문에 답하기", primary: true, icon: { ios: "questionmark.bubble", android: "contact_support", web: "contact_support" } },
   { id: "diary", label: "영어일기", icon: { ios: "book.closed", android: "menu_book", web: "menu_book" } },
-  { id: "thought", label: "지금 생각나는대로", icon: { ios: "cloud", android: "cloud", web: "cloud" } }
+  { id: "thought", label: "지금 생각나는 대로", icon: { ios: "cloud", android: "cloud", web: "cloud" } }
 ];
 
 /** 오른쪽 세로줄 둥근 버튼이 여는 메뉴. */
@@ -2349,7 +2349,7 @@ export default function Lobby3dScreen({
               <HudMenuRow
                 icon={HUD_ICONS.bag}
                 label="홈쇼핑"
-                sub={shopBalance !== null ? `${shopBalance.toLocaleString("ko-KR")}룹 있어요` : "룹으로 가구·옷을 사요"}
+                sub={shopBalance !== null ? `${fullBalanceText(shopBalance)} 있어요` : "룹으로 가구·옷을 사요"}
                 onPress={() => chooseHudItem(onOpenShop)}
               />
             </>

@@ -257,7 +257,7 @@ describe("[spec] 064-① 처음 배치: 장소 다섯의 데이터(그대로 둘
       approach: [[4.5, 1.55], [5.1, 1.55]],
       prompt: "생각 창가야.\n떠오르는 말을 바로 적어 볼까?",
       buttonLabel: "들어가기",
-      enterMessage: "지금 생각나는대로로 들어가요"
+      enterMessage: "'지금 생각나는 대로'로 들어가요"
     },
     desk: {
       label: "일기 책상",

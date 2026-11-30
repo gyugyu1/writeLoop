@@ -70,18 +70,9 @@ export function HistorySessionDetailModal({
         <ScrollView contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
           <View style={styles.sessionDetailStack}>
             <Panel style={styles.promptCard}>
-              <View style={styles.chipRow}>
-                <View style={styles.topicChip}>
-                  <Text style={styles.topicChipText}>{session.topic}</Text>
-                </View>
-                <View style={styles.neutralChip}>
-                  <Text style={styles.neutralChipText}>
-                    {getDifficultyLabel(session.difficulty)}
-                  </Text>
-                </View>
-              </View>
               <Text style={styles.promptQuestionEn}>{session.questionEn}</Text>
               <Text style={styles.promptQuestionKo}>{session.questionKo}</Text>
+              <Text style={styles.difficultyMeta}>{`난이도 ${getDifficultyLabel(session.difficulty)}`}</Text>
               {stampSlots.length > 0 ? (
                 <View style={styles.cardStamps}>
                   <StampRow slots={stampSlots} />

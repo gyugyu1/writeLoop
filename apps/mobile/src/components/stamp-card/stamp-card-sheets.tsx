@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
@@ -268,7 +259,7 @@ export function CoachSheet({
           <Text style={styles.groupLabel} nativeID="coach-question-label">
             물어볼 것
           </Text>
-          <TextInput
+          <AppTextInput
             accessibilityLabel="물어볼 것"
             style={styles.input}
             multiline

@@ -66,6 +66,15 @@ export function compactBalanceText(balance: number) {
   return `${eok.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}억룹`;
 }
 
+/**
+ * 앱 어디서나 룹 잔액을 보이는 규칙 하나: 자리(maxTextWidth, pt)에 들어가면 '1,234룹', 모자라면 줄인 '1.2만룹'.
+ * 로비 알약(lobbyTopRowLayout)과 연습·완료 화면 위 알약 줄(TopPillBar)이 같이 쓴다. fontSize는 그 자리 글자 크기다
+ */
+export function fittedBalanceText(balance: number, maxTextWidth: number, fontSize: number = BALANCE_PILL.fontSize) {
+  const full = fullBalanceText(balance);
+  return balanceTextWidth(full, fontSize) <= maxTextWidth ? full : compactBalanceText(balance);
+}
+
 export interface LobbyTopRowLayout {
   heroWidth: number;
   /** 칩의 요일 도장 줄을 보일지 */

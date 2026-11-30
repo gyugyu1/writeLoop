@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
   question: { ...type.question, color: colors.ink },
   questionKo: { ...type.caption, color: colors.inkMute },
   translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
-  translationToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   stamps: { marginTop: space.xs },
 
   // 태그 연습
@@ -67,8 +67,13 @@ export const styles = StyleSheet.create({
   resultRow: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
   resultText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft, flex: 1 },
   resultTextResolved: { color: colors.added },
-  resultTextPartial: { color: colors.accentInk },
+  resultTextPartial: { color: colors.ink },
   resultLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  // 잘한 점 한 줄(누르면 펼침)
+  strengthRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
+  // 접었을 때는 '잘한 점'과 내용을 한 줄에, 펼치면 내용을 이름 아래로 내린다
+  strengthBody: { flex: 1, flexDirection: "row", alignItems: "baseline", gap: space.sm },
+  strengthBodyOpen: { flexDirection: "column", alignItems: "flex-start", gap: 2 },
 
   // 고칠 곳
   fixBlock: { gap: space.md },
@@ -83,6 +88,14 @@ export const styles = StyleSheet.create({
   swapRowAfter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   swapLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   swapText: { ...type.body, color: colors.ink },
+  // 지금 답을 위 인용에 보였을 때 고친 문장만 두는 면
+  revisedFace: {
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    gap: 2
+  },
   removedText: {
     color: colors.removed,
     backgroundColor: colors.highlight,
@@ -90,17 +103,16 @@ export const styles = StyleSheet.create({
   },
   addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
   correctionList: { gap: space.sm },
+  // 교정 하나: 테두리 없는 가라앉은 면(1px 흰 카드를 쓰지 않는다)
   correction: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs
   },
   correctionBadge: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
-  correctionBadgeFocus: { color: colors.accentInk },
+  correctionBadgeFocus: { color: colors.ink },
   correctionSwap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2 },
   correctionBefore: { ...type.body, color: colors.removed, textDecorationLine: "line-through" },
   correctionAfter: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
@@ -110,13 +122,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
-    borderColor: colors.accent,
-    backgroundColor: colors.paper,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     justifyContent: "center"
   },
-  revealButtonText: { ...type.label, color: colors.accentInk },
+  revealButtonText: { ...type.label, color: colors.ink },
   textToggle: { alignSelf: "flex-start", minHeight: minTouch - 8, justifyContent: "center" },
-  textToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  textToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   whyBox: { gap: 2 },
   whyLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   whyText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },

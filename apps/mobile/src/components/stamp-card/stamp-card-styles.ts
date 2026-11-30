@@ -69,6 +69,11 @@ export const styles = StyleSheet.create({
   resultTextResolved: { color: colors.added },
   resultTextPartial: { color: colors.ink },
   resultLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  // 잘한 점 한 줄(누르면 펼침)
+  strengthRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
+  // 접었을 때는 '잘한 점'과 내용을 한 줄에, 펼치면 내용을 이름 아래로 내린다
+  strengthBody: { flex: 1, flexDirection: "row", alignItems: "baseline", gap: space.sm },
+  strengthBodyOpen: { flexDirection: "column", alignItems: "flex-start", gap: 2 },
 
   // 고칠 곳
   fixBlock: { gap: space.md },
@@ -83,6 +88,14 @@ export const styles = StyleSheet.create({
   swapRowAfter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   swapLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   swapText: { ...type.body, color: colors.ink },
+  // 지금 답을 위 인용에 보였을 때 고친 문장만 두는 면
+  revisedFace: {
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    gap: 2
+  },
   removedText: {
     color: colors.removed,
     backgroundColor: colors.highlight,
@@ -90,11 +103,10 @@ export const styles = StyleSheet.create({
   },
   addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
   correctionList: { gap: space.sm },
+  // 교정 하나: 테두리 없는 가라앉은 면(1px 흰 카드를 쓰지 않는다)
   correction: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs

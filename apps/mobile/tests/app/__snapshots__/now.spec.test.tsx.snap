@@ -2229,7 +2229,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -2323,7 +2323,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -2369,7 +2369,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -3004,7 +3004,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -3098,7 +3098,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -3144,7 +3144,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -4562,7 +4562,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -4656,7 +4656,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -4702,7 +4702,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -6016,7 +6016,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -6110,7 +6110,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -6156,7 +6156,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -8006,7 +8006,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -8100,7 +8100,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -8146,7 +8146,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -9708,7 +9708,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -9890,7 +9890,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -9936,7 +9936,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -11699,7 +11699,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -11807,7 +11807,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -11853,7 +11853,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -12477,7 +12477,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -12571,7 +12571,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -12617,7 +12617,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -20311,7 +20311,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -20405,7 +20405,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -20451,7 +20451,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={

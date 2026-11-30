@@ -29,7 +29,8 @@ import {
 import type { NowScreenValues } from "./now-screen-values";
 import { styles } from "./now-styles";
 
-export const NOW_SCREEN_TITLE = "지금 영어로";
+// 기능 이름은 로비 팻말·시트·화면 제목·접근성 이름까지 모두 '지금 생각나는 대로'다(2026-11-30 사용자 결정)
+export const NOW_SCREEN_TITLE = "지금 생각나는 대로";
 export const NOW_HERO_TITLE = "지금 뭐 하고 있나요?";
 export const NOW_HERO_BODY = "무슨 생각을 하고 있나요? 영어 한 줄이면 충분해요.";
 export const NOW_COACH_HINT = "막히면 AI 코치에게 물어봐요.";
@@ -182,7 +183,7 @@ export function NowComposerCard({
           textAlignVertical="top"
           autoCapitalize="sentences"
           autoCorrect
-          accessibilityLabel="지금 영어로 한 줄"
+          accessibilityLabel="지금 생각나는 대로 한 줄"
           placeholder="I’m doing something small right now."
           placeholderTextColor={colors.inkMute}
           style={styles.input}
@@ -195,7 +196,7 @@ export function NowComposerCard({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="AI 코치 열기"
-              accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+              accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
               onPress={() => setIsCoachOpen(true)}
               style={({ pressed }) => [styles.coachButton, pressed && styles.pressed]}
             >

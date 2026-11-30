@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import PillButton from "@/components/loop-card/pill-button";
 import StampRow from "@/components/loop-card/stamp-row";
-import TopPillBar from "@/components/loop-card/top-pill-bar";
+import TopPillBar, { topBarBalanceText } from "@/components/loop-card/top-pill-bar";
 
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -216,6 +216,14 @@ describe("위 알약 줄", () => {
     expect(screen.getByText("1,200룹")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("룹 잔액은 로비 알약과 같은 규칙으로, 자리가 모자라면 줄여 보인다", async () => {
+    // 폭 384dp 폰은 닫기 단추와 '질문 답하기' 알약 옆에 쉼표 표기가 들어가고, 더 좁으면 줄인다
+    expect(topBarBalanceText(99_999_680, 384, "질문 답하기")).toBe("99,999,680룹");
+    expect(topBarBalanceText(99_999_680, 300, "질문 답하기")).toBe("9,999만룹");
+    expect(topBarBalanceText(99_999_680, 600, "질문 답하기")).toBe("99,999,680룹");
+    expect(topBarBalanceText(1200, 300, "질문 답하기")).toBe("1,200룹");
   });
 
   it("잔액을 모르면 룹 칸을 숨긴다", async () => {

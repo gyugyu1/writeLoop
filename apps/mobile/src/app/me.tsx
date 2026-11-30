@@ -391,7 +391,7 @@ export default function MeScreen() {
                 >
                   <Text style={styles.sectionTitle}>도움말과 의견</Text>
                   <Text style={styles.sectionBody}>
-                    지금 영어로, 질문 답변, 영어일기를 홈 화면에서 차례로 다시 살펴볼 수 있어요.
+                    지금 생각나는 대로, 질문 답변, 영어일기를 홈 화면에서 차례로 다시 살펴볼 수 있어요.
                   </Text>
                   <View style={styles.menuList}>
                     <MenuRow

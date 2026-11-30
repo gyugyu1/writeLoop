@@ -152,10 +152,10 @@ const HOME_PROMPT = "집으로 들어갈까?";
 const VILLAGE_LABELS = ["라룹이 집", "가구점", "옷집"];
 const ROOM_ONLY_LABELS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로"];
 const ROOM_ENTRY: FloorPoint = { x: 4.0, z: 10.5 };
-// (로비 메뉴 개편) 아래 할 일은 팻말 셋이고('학습 기록'은 뺌) '지금 생각나는대로' 판의 팻말 이름도 '지금 생각나는대로'다(2026-11-30 판 제목에 맞춤)
-const MENUS = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
-const SHEET_MENUS = ["질문에 답하기", "영어일기", "지금 생각나는대로"];
-const MENU_FOR_SHEET: Record<string, string> = { 질문에_답하기: "질문에 답하기", 영어일기: "영어일기", 지금_생각나는대로: "지금 생각나는대로" };
+// (로비 메뉴 개편) 아래 할 일은 팻말 셋이고('학습 기록'은 뺌) '지금 생각나는 대로' 판의 팻말 이름도 '지금 생각나는 대로'다(2026-11-30 판 제목에 맞춤)
+const MENUS = ["질문에 답하기", "영어일기", "지금 생각나는 대로"];
+const SHEET_MENUS = ["질문에 답하기", "영어일기", "지금 생각나는 대로"];
+const MENU_FOR_SHEET: Record<string, string> = { 질문에_답하기: "질문에 답하기", 영어일기: "영어일기", 지금_생각나는_대로: "지금 생각나는 대로" };
 const menuForSheet = (title: string) => MENU_FOR_SHEET[title.replace(/ /g, "_")];
 /** H1의 잔액(시험이 정한 가짜 응답 값). */
 const BALANCE = 120;

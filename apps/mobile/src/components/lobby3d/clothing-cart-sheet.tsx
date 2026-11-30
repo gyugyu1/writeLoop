@@ -5,6 +5,7 @@ import { useItemCatalog } from "@/lib/item-catalog-store";
 import { clothingCart, clothingProduct, removeFromClothingCart, subscribeClothingCart } from "@/lib/lobby3d/clothing-stock";
 import { clothingCatalogPrice } from "./clothing-product-sheet";
 import { fontFamilyFor } from "@/theme/fonts";
+import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 옷집 계산대의 장바구니 창(아래에서 올라오는 판). 계산대 '계산하기'로 연다.
 // 담은 상품마다 이름·가격·'빼기', 합계, 잔액(모르면 숨김), '구매'. 비었거나 잔액이 합계보다 적으면 '구매'를 누를 수 없다.
@@ -82,7 +83,7 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
             <Pressable
               key={row.productId}
               accessibilityRole="checkbox"
-              accessibilityLabel={buyable ? `${row.name} ${row.price}룹` : `${row.name}, 판매 준비 중`}
+              accessibilityLabel={buyable ? `${row.name} ${fullBalanceText(row.price ?? 0)}` : `${row.name}, 판매 준비 중`}
               accessibilityState={{ checked, disabled: !buyable || buying }}
               disabled={!buyable || buying}
               style={styles.row}
@@ -90,7 +91,7 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
             >
               <View style={[styles.check, checked && styles.checkOn, !buyable && styles.checkOff]}>{checked ? <Text style={styles.checkMark}>✓</Text> : null}</View>
               <Text style={[styles.name, !buyable && styles.nameOff]}>{row.name}</Text>
-              <Text style={buyable ? styles.price : styles.tag}>{buyable ? `${row.price}룹` : "판매 준비 중"}</Text>
+              <Text style={buyable ? styles.price : styles.tag}>{buyable ? fullBalanceText(row.price ?? 0) : "판매 준비 중"}</Text>
             </Pressable>
           );
         })}
@@ -99,7 +100,7 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
         {rows.map((row) => (
           <View key={row.productId} style={styles.row}>
             <Text style={styles.name}>{row.name}</Text>
-            <Text style={styles.price}>{row.price}룹</Text>
+            <Text style={styles.price}>{fullBalanceText(row.price)}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${row.name} 빼기`}
@@ -114,8 +115,8 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
         {/* 입은 옷 줄이 있으면 체크를 모두 풀어도(합계 0룹) 합계 줄을 남겨 창 높이가 바뀌지 않게 한다 */}
         {order.length > 0 || wornRows.length > 0 ? (
           <View style={styles.summary}>
-            <Text style={styles.total}>합계 {total}룹</Text>
-            {balance !== null ? <Text style={styles.balance}>잔액 {balance}룹</Text> : null}
+            <Text style={styles.total}>합계 {fullBalanceText(total)}</Text>
+            {balance !== null ? <Text style={styles.balance}>잔액 {fullBalanceText(balance)}</Text> : null}
             {shortage > 0 ? <Text style={styles.shortage}>룹이 {shortage} 모자라요</Text> : null}
           </View>
         ) : null}

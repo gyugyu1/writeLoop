@@ -188,7 +188,7 @@ export function NowInEnglishSectionContent({
           style={({ pressed }) => [sheetStyles.statusRow, sheetStyles.statusRowDivided, pressed && sheetStyles.pressed]}
           accessibilityRole="button"
           accessibilityLabel="알림 설정 열기"
-          accessibilityHint="지금 영어로 알림을 켜고 끄거나 간격을 바꿔요."
+          accessibilityHint="지금 생각나는 대로 알림을 켜고 끄거나 간격을 바꿔요."
           onPress={handleOpenNowInEnglishReminder}
         >
           <Text style={sheetStyles.statusLabel}>알림</Text>

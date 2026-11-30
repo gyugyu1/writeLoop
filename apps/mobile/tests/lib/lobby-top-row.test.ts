@@ -5,7 +5,9 @@ import {
   TOP_ROW_GAP,
   TOP_ROW_SIDE,
   balancePillWidth,
+  balanceTextWidth,
   compactBalanceText,
+  fittedBalanceText,
   fullBalanceText,
   lobbyTopRowLayout
 } from "@/lib/lobby-top-row";
@@ -76,4 +78,13 @@ test("360~430폭, 1억~1조 룹에서도 칩과 알약은 겹치지 않고 화�
     }
   }
   expect(found).toEqual([]);
+});
+
+test("룹 표기 규칙 하나: 자리에 들어가면 쉼표 표기, 모자라면 줄인 표기", () => {
+  const full = "99,999,680룹";
+  const fullWidth = balanceTextWidth(full, 16);
+  expect(fittedBalanceText(99_999_680, fullWidth, 16)).toBe(full);
+  expect(fittedBalanceText(99_999_680, fullWidth - 1, 16)).toBe("9,999만룹");
+  // 1만 아래는 줄여도 같은 글이다
+  expect(fittedBalanceText(1234, 0, 16)).toBe("1,234룹");
 });

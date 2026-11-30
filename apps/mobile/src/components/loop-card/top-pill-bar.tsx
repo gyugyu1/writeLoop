@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { balanceTextWidth, fittedBalanceText } from "@/lib/lobby-top-row";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import RoundIconButton, { BACK_ICON, CLOSE_ICON } from "./round-icon-button";
 
@@ -12,9 +13,24 @@ type TopPillBarProps = {
   balance?: number | null;
 };
 
+const BAR_GAP = space.sm + 2;
+/** 알약 하나의 글자 밖 폭: 좌우 안쪽 여백과 테두리 */
+const PILL_OVERHEAD = space.lg * 2 + lineWidth * 2;
+
+/**
+ * 잔액 알약에 쓸 글. 화면 폭에서 닫기 단추와 제목 알약을 뺀 자리에 '1,234룹'이 들어가면 그대로, 모자라면 '1.2만룹'으로 줄인다
+ * (로비 알약과 같은 규칙, fittedBalanceText). 글자 폭은 앱 글꼴 Bold 글자 너비로 미리 잰다
+ */
+export function topBarBalanceText(balance: number, screenWidth: number, title: string) {
+  const titlePill = balanceTextWidth(title, type.title.fontSize) + PILL_OVERHEAD;
+  const room = screenWidth - space.lg * 2 - minTouch - BAR_GAP * 2 - titlePill - PILL_OVERHEAD - 2;
+  return fittedBalanceText(balance, room, type.title.fontSize);
+}
+
 /** 로비 위 알약 줄과 같은 모양의 화면 머리 */
 export default function TopPillBar({ title, leading, onPressLeading, balance }: TopPillBarProps) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   return (
     <View style={[styles.bar, { paddingTop: insets.top + space.sm }]}>
       <RoundIconButton
@@ -29,7 +45,9 @@ export default function TopPillBar({ title, leading, onPressLeading, balance }: 
       </View>
       {typeof balance === "number" ? (
         <View style={[styles.pill, styles.balance]} accessible accessibilityLabel={`가진 룹 ${balance}`}>
-          <Text style={styles.balanceText}>{balance.toLocaleString("ko-KR")}룹</Text>
+          <Text style={styles.balanceText} numberOfLines={1}>
+            {topBarBalanceText(balance, width, title)}
+          </Text>
         </View>
       ) : null}
     </View>
@@ -40,7 +58,7 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.sm + 2,
+    gap: BAR_GAP,
     paddingHorizontal: space.lg,
     paddingBottom: space.sm
   },

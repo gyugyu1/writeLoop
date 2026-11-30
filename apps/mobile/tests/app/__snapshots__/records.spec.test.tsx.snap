@@ -356,10 +356,10 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
+                          "backgroundColor": "#FFF6E6",
                           "borderColor": "#8A6A4F",
                           "borderRadius": 999,
-                          "borderWidth": 0.5,
+                          "borderWidth": 2,
                           "paddingHorizontal": 10,
                           "paddingVertical": 2,
                         }
@@ -426,10 +426,8 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "backgroundColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "borderWidth": 0.5,
                       "gap": 4,
                       "paddingHorizontal": 16,
                       "paddingVertical": 12,
@@ -1033,10 +1031,10 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(이전 형식 피드�
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
+                          "backgroundColor": "#FFF6E6",
                           "borderColor": "#8A6A4F",
                           "borderRadius": 999,
-                          "borderWidth": 0.5,
+                          "borderWidth": 2,
                           "paddingHorizontal": 10,
                           "paddingVertical": 2,
                         }
@@ -1568,10 +1566,8 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "backgroundColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "borderWidth": 0.5,
                       "gap": 4,
                       "paddingHorizontal": 16,
                       "paddingVertical": 12,
@@ -1715,10 +1711,10 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
+                          "backgroundColor": "#FFF6E6",
                           "borderColor": "#8A6A4F",
                           "borderRadius": 999,
-                          "borderWidth": 0.5,
+                          "borderWidth": 2,
                           "paddingHorizontal": 10,
                           "paddingVertical": 2,
                         }
@@ -1785,10 +1781,8 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFFFFF",
-                      "borderColor": "#8A6A4F",
+                      "backgroundColor": "#EAD8BB",
                       "borderRadius": 18,
-                      "borderWidth": 0.5,
                       "gap": 4,
                       "paddingHorizontal": 16,
                       "paddingVertical": 12,
@@ -18372,7 +18366,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                             "backgroundColor": "#FFFFFF",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -18408,9 +18401,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -18786,7 +18777,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                             "backgroundColor": "#FFFFFF",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -19082,9 +19072,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -19120,9 +19108,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -19158,9 +19144,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -20473,9 +20457,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -20513,7 +20495,6 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                             "backgroundColor": "#FFFFFF",
                             "borderColor": "#3D1B0F",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -20819,9 +20800,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -20857,9 +20836,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -21317,9 +21294,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -21355,9 +21330,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -21393,9 +21366,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -21702,9 +21673,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -23089,9 +23058,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -23127,9 +23094,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -23435,9 +23400,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -23473,9 +23436,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -23933,9 +23894,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -23971,9 +23930,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -24009,9 +23966,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }
@@ -24318,9 +24273,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                         style={
                           {
                             "backgroundColor": "#EAD8BB",
-                            "borderColor": "#EAD8BB",
                             "borderRadius": 999,
-                            "borderWidth": 0.5,
                             "paddingHorizontal": 10,
                             "paddingVertical": 3,
                           }

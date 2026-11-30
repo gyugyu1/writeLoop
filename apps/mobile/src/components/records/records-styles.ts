@@ -260,8 +260,6 @@ const listStyles = StyleSheet.create({
   savedExpressionTagChip: {
     borderRadius: radius.pill,
     backgroundColor: colors.sunken,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.sunken,
     paddingHorizontal: space.sm + 2,
     paddingVertical: 3
   },
@@ -435,9 +433,9 @@ const detailStyles = StyleSheet.create({
   attemptTypeChipText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("800") },
   latestChip: {
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: lineWidth,
     borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.panel,
     paddingHorizontal: space.sm + 2,
     paddingVertical: 2
   },

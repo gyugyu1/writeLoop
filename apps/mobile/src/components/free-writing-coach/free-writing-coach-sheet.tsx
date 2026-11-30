@@ -208,9 +208,7 @@ const styles = StyleSheet.create({
   replyText: { ...type.body, color: colors.ink },
   expressionCard: {
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs

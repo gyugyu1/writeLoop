@@ -10,7 +10,7 @@ import { ApiError, completeRegistration, sendRegistrationCode } from "@/lib/api"
 import { leaveAuthScreens, useAuthNavigation } from "@/lib/auth-navigation";
 import { resolvePostLoginHref } from "@/lib/login-redirect";
 import { useSession } from "@/lib/session";
-import { colors, radius, space, type } from "@/theme/loop-card";
+import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 type ConsentToggleProps = {
@@ -383,9 +383,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.sm,
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.sm,
     paddingLeft: space.md,
     paddingRight: space.sm
@@ -400,7 +398,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     justifyContent: "center",
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: lineWidth,
     borderColor: colors.line,
     backgroundColor: colors.panel,
     paddingHorizontal: space.md

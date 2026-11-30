@@ -32,7 +32,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     backgroundColor: colors.panel,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: lineWidth,
     borderColor: colors.stampEmpty
   },
   scorePillText: { ...type.label, color: colors.inkSoft },
@@ -71,8 +71,8 @@ export const styles = StyleSheet.create({
     paddingVertical: space.xs,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
   titleInput: {
@@ -82,8 +82,8 @@ export const styles = StyleSheet.create({
     paddingVertical: space.sm,
     paddingHorizontal: space.md,
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
   moodScroll: { marginHorizontal: -space.lg },
@@ -156,16 +156,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
     borderColor: colors.stampEmpty
   },
   readMoodChipText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   readBody: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
@@ -211,9 +209,7 @@ export const styles = StyleSheet.create({
   expressionList: { gap: space.sm },
   expressionCard: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.sm + 2,
     paddingLeft: space.lg,
     paddingRight: space.sm,

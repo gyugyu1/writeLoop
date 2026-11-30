@@ -92,9 +92,7 @@ export const styles = StyleSheet.create({
   sectionBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink },
   expressionBox: {
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.sm + 2,
     paddingHorizontal: space.lg,
     gap: 2
@@ -191,9 +189,7 @@ export const styles = StyleSheet.create({
   reflectionExpressionList: { gap: space.sm },
   reflectionExpressionCard: {
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.sm + 2,
     paddingHorizontal: space.lg,
     gap: 2
@@ -224,9 +220,7 @@ export const styles = StyleSheet.create({
   entryList: { gap: space.sm },
   entryCard: {
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs
@@ -254,9 +248,7 @@ export const styles = StyleSheet.create({
   modalMeta: { ...type.label, color: colors.inkSoft },
   settingBlock: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.sm

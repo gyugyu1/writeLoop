@@ -659,9 +659,7 @@ const styles = StyleSheet.create({
   alignStart: { alignSelf: "flex-start" },
   infoList: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingHorizontal: space.lg
   },
   infoRow: {
@@ -671,7 +669,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space.md
   },
-  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.sunken },
+  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.stampEmpty },
   infoLabel: { ...type.label, color: colors.inkSoft },
   infoValue: { ...type.body, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1, textAlign: "right" },
   fieldGroup: { gap: space.xs + 2 },
@@ -700,9 +698,7 @@ const styles = StyleSheet.create({
   errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
   menuList: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     overflow: "hidden"
   },
   menuRow: {
@@ -713,7 +709,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm
   },
-  menuRowPressed: { backgroundColor: colors.sunken },
+  menuRowPressed: { backgroundColor: colors.ground },
   menuCopy: { flex: 1, gap: 2 },
   menuLabel: { ...type.button, color: colors.ink },
   menuHint: { ...type.caption, color: colors.inkMute },

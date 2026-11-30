@@ -665,9 +665,7 @@ const styles = StyleSheet.create({
   emailEntryButtonText: { ...type.buttonLarge, color: colors.onAccent },
   formCard: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     padding: space.lg,
     gap: space.md
   },

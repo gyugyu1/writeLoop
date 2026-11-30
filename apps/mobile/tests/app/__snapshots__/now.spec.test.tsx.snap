@@ -555,10 +555,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
+                  "backgroundColor": "#EAD8BB",
                   "borderRadius": 18,
-                  "borderWidth": 0.5,
                   "gap": 4,
                   "paddingHorizontal": 16,
                   "paddingVertical": 12,
@@ -669,10 +667,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
+                  "backgroundColor": "#EAD8BB",
                   "borderRadius": 18,
-                  "borderWidth": 0.5,
                   "gap": 4,
                   "paddingHorizontal": 16,
                   "paddingVertical": 12,
@@ -4021,10 +4017,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -4124,10 +4118,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -4315,10 +4307,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -4429,10 +4419,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -5540,10 +5528,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -5643,10 +5629,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -5883,10 +5867,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -6526,10 +6508,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               <View
                 style={
                   {
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#8A6A4F",
+                    "backgroundColor": "#EAD8BB",
                     "borderRadius": 18,
-                    "borderWidth": 0.5,
                     "gap": 2,
                     "paddingHorizontal": 16,
                     "paddingVertical": 10,
@@ -7503,10 +7483,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -7606,10 +7584,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -7797,10 +7773,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -7835,10 +7809,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -7873,10 +7845,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -9205,10 +9175,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -9308,10 +9276,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -9499,10 +9465,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -9537,10 +9501,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -9575,10 +9537,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -11196,10 +11156,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -11299,10 +11257,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -11490,10 +11446,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -11528,10 +11482,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -11566,10 +11518,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -13490,10 +13440,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -13593,10 +13541,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -13784,10 +13730,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -13822,10 +13766,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -14030,10 +13972,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -14171,10 +14111,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -14305,10 +14243,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -14844,10 +14780,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -14985,10 +14919,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -15119,10 +15051,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -15658,10 +15588,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -15799,10 +15727,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -15933,10 +15859,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -20937,10 +20861,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -20975,10 +20897,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -21065,10 +20985,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -21155,10 +21073,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -21269,10 +21185,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -21359,10 +21273,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,

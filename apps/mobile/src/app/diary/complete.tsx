@@ -337,9 +337,9 @@ const styles = StyleSheet.create({
     gap: space.sm
   },
   finalBlock: {
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   answerLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   answerText: { ...type.body, color: colors.ink },

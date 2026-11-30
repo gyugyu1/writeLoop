@@ -1910,7 +1910,7 @@ export default function Lobby3dScreen({
           <>
             <StreakHero hero={hero} playing={hudPlaying} onPress={onStreakPress} width={topRow.heroWidth} showWeek={topRow.showWeek} />
             {balanceSlot && onOpenShop && shopBalance !== null && topRow.balanceText ? (
-              <BalancePill balance={shopBalance} text={topRow.balanceText} onPress={() => chooseHudItem(onOpenShop)} />
+              <BalancePill balance={shopBalance} text={topRow.balanceText} fontScale={topRow.balanceFontScale} onPress={() => chooseHudItem(onOpenShop)} />
             ) : null}
           </>
         )}

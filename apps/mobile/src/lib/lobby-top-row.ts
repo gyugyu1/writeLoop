@@ -28,7 +28,8 @@ const BOLD_ADVANCE: Record<string, number> = {
   ",": 588,
   ".": 578,
   룹: 1770,
-  만: 1770
+  만: 1770,
+  억: 1770
 };
 const UNITS_PER_EM = 2048;
 
@@ -38,9 +39,12 @@ export function balanceTextWidth(text: string, fontSize: number = BALANCE_PILL.f
   return (units / UNITS_PER_EM) * fontSize;
 }
 
-/** 알약 폭. 글자 사이 간격·반올림 차이로 글이 잘리지 않게 2pt를 더 둔다 */
-export function balancePillWidth(text: string) {
-  return Math.ceil(balanceTextWidth(text) + PILL_OVERHEAD + 2);
+/** 자리가 끝내 모자랄 때 알약 글자를 줄이는 비율(마지막 단계) */
+export const BALANCE_FONT_SCALE_SMALL = 0.8;
+
+/** 알약 폭. 글자 사이 간격·반올림 차이로 글이 잘리지 않게 2pt를 더 둔다. fontScale은 글자 크기 비율 */
+export function balancePillWidth(text: string, fontScale = 1) {
+  return Math.ceil(balanceTextWidth(text, BALANCE_PILL.fontSize * fontScale) + PILL_OVERHEAD + 2);
 }
 
 /** 잔액 글: '1,234룹'(천 단위 쉼표) */
@@ -48,11 +52,18 @@ export function fullBalanceText(balance: number) {
   return `${balance.toLocaleString("ko-KR")}룹`;
 }
 
-/** 줄인 잔액 글: 1만 이상이면 '1.2만룹'(소수 한 자리, .0은 뺌, 내림), 10만 이상이면 '12만룹'(소수 없음), 1만 아래는 그대로 */
+/**
+ * 줄인 잔액 글(모두 내림, 소수 한 자리이고 .0은 뺌). 1만 아래는 그대로, 1만 이상이면 '1.2만룹', 10만 이상이면 '12만룹',
+ * 1억 이상이면 '1.2억룹', 10억 이상이면 '12억룹'. 억 단위가 없으면 1억이 '10,000만룹'이 되어 줄여도 길다
+ */
 export function compactBalanceText(balance: number) {
   if (balance < 10_000) return fullBalanceText(balance);
-  const man = balance < 100_000 ? Math.floor(balance / 1_000) / 10 : Math.floor(balance / 10_000);
-  return `${man.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}만룹`;
+  if (balance < 100_000_000) {
+    const man = balance < 100_000 ? Math.floor(balance / 1_000) / 10 : Math.floor(balance / 10_000);
+    return `${man.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}만룹`;
+  }
+  const eok = balance < 1_000_000_000 ? Math.floor(balance / 10_000_000) / 10 : Math.floor(balance / 100_000_000);
+  return `${eok.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}억룹`;
 }
 
 export interface LobbyTopRowLayout {
@@ -61,15 +72,18 @@ export interface LobbyTopRowLayout {
   showWeek: boolean;
   /** 알약에 보일 글. 알약을 두지 않으면 null */
   balanceText: string | null;
+  /** 알약 글자 크기 비율(보통 1, 끝내 모자라면 BALANCE_FONT_SCALE_SMALL) */
+  balanceFontScale: number;
 }
 
 /**
  * 맨 윗줄 자리. balance가 null이면 알약을 두지 않는다(칩은 넓은 모양).
- * 알약을 둘 때는 (잔액 그대로, 요일 줄) → (줄인 잔액, 요일 줄) → (잔액 그대로, 좁은 칩) → (줄인 잔액, 좁은 칩) 차례로 들어가는 첫 모양을 쓴다.
+ * 알약을 둘 때는 (잔액 그대로, 요일 줄) → (줄인 잔액, 요일 줄) → (잔액 그대로, 좁은 칩) → (줄인 잔액, 좁은 칩) 차례로 들어가는 첫 모양을 쓰고,
+ * 다 모자라면 좁은 칩에 줄인 잔액을 작은 글자(0.8배)로 둔다.
  */
 export function lobbyTopRowLayout(screenWidth: number, balance: number | null): LobbyTopRowLayout {
   if (balance === null) {
-    return { heroWidth: STREAK_HERO_WIDTH_FULL, showWeek: true, balanceText: null };
+    return { heroWidth: STREAK_HERO_WIDTH_FULL, showWeek: true, balanceText: null, balanceFontScale: 1 };
   }
   const room = screenWidth - TOP_ROW_SIDE * 2 - TOP_ROW_GAP;
   const full = fullBalanceText(balance);
@@ -82,8 +96,9 @@ export function lobbyTopRowLayout(screenWidth: number, balance: number | null): 
   ];
   for (const [heroWidth, showWeek, text] of tries) {
     if (heroWidth + balancePillWidth(text) <= room) {
-      return { heroWidth, showWeek, balanceText: text };
+      return { heroWidth, showWeek, balanceText: text, balanceFontScale: 1 };
     }
   }
-  return { heroWidth: STREAK_HERO_WIDTH_NARROW, showWeek: false, balanceText: compact };
+  // 그래도 모자라면(좁은 폰에 네 자리 '9,999만룹'·'9,999억룹') 좁은 칩에 줄인 잔액을 작은 글자로 둔다
+  return { heroWidth: STREAK_HERO_WIDTH_NARROW, showWeek: false, balanceText: compact, balanceFontScale: BALANCE_FONT_SCALE_SMALL };
 }

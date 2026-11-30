@@ -13,21 +13,23 @@ interface BalancePillProps {
   balance: number;
   /** 보일 글(예: '1,234룹', '1.2만룹') */
   text: string;
+  /** 글자 크기 비율(자리가 끝내 모자라면 0.8) */
+  fontScale?: number;
   onPress: () => void;
 }
 
-function BalancePill({ balance, text, onPress }: BalancePillProps) {
+function BalancePill({ balance, text, fontScale = 1, onPress }: BalancePillProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${fullBalanceText(balance)}, 홈쇼핑 열기`}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.pill, { width: balancePillWidth(text) }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.pill, { width: balancePillWidth(text, fontScale) }, pressed && styles.pressed]}
       testID="lobby-balance-pill"
     >
       <View style={styles.coin} testID="lobby-balance-coin" />
-      <Text style={styles.text} numberOfLines={1}>
+      <Text style={[styles.text, fontScale !== 1 && { fontSize: BALANCE_PILL.fontSize * fontScale, lineHeight: 18 * fontScale }]} numberOfLines={1}>
         {text}
       </Text>
     </Pressable>

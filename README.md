@@ -405,6 +405,25 @@ npm run dev:frontend
 
 운영 API를 바라보는 명령은 실제 운영 데이터에 영향을 줄 수 있으므로 테스트 계정과 요청 내용을 반드시 확인합니다.
 
+### 브랜치마다 다른 개발용 앱으로 띄우기(슬롯)
+
+폰에 개발용 앱을 네 개(슬롯 1~4)까지 나란히 깔아, 브랜치(작업 사본)마다 자기 Metro를 보게 할 수 있습니다.
+
+| 슬롯 | 앱 ID · 이름 | Metro 포트 |
+|---|---|---|
+| 1 | `kr.writeloop.dev` · 라이트루프 Dev(지금까지의 개발용 앱) | 8081 |
+| 2 | `kr.writeloop.dev2` · 라이트루프 Dev 2 | 8082 |
+| 3 | `kr.writeloop.dev3` · 라이트루프 Dev 3 | 8083 |
+| 4 | `kr.writeloop.dev4` · 라이트루프 Dev 4 | 8084 |
+
+1. 슬롯 앱 설치(처음 한 번, 또는 그 브랜치의 네이티브 코드가 바뀌었을 때): 그 체크아웃의 `apps/mobile`에서 `node scripts/install-dev-slot.js <슬롯>`
+2. Metro 띄우기: 같은 곳에서 `node scripts/start-with-api-env.js <모드> --slot <슬롯>`(모드는 `local`·`local-nginx`·`device-nginx`·`prod`). 그 슬롯 포트로 Metro를 띄우고 `adb reverse`를 잇습니다.
+3. 폰에서 그 슬롯 앱을 엽니다.
+
+- 슬롯 앱마다 로그인과 저장 데이터가 따로입니다. 같은 계정이면 서버 데이터는 같습니다.
+- 앱 ID가 다른 슬롯 2~4에서는 소셜 로그인이 안 될 수 있습니다. 이메일 로그인을 씁니다.
+- 설치 스크립트는 포트를 `-PreactNativeDevServerPort`로 넘깁니다. `gradlew`를 직접 부를 때 `-PwriteloopDevSlot`만 주면 포트가 맞지 않아 빌드가 멈춥니다.
+
 ## 환경변수
 
 전체 예시는 다음 파일이 권위값입니다.

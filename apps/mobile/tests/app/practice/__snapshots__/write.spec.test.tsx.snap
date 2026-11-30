@@ -298,7 +298,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     }
                   }
                 >
-                  Morning 주제에 어울리는 표현 3개 알려줘.
+                  이 질문에 어울리는 표현 3개 알려줘.
                 </Text>
               </View>
               <View
@@ -1101,7 +1101,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                     }
                   }
                 >
-                  Morning 주제에 어울리는 표현 3개 알려줘.
+                  이 질문에 어울리는 표현 3개 알려줘.
                 </Text>
               </View>
               <View
@@ -1561,7 +1561,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                     }
                   }
                 >
-                  Morning 주제에 어울리는 표현 3개 알려줘.
+                  이 질문에 어울리는 표현 3개 알려줘.
                 </Text>
               </View>
               <View
@@ -2043,7 +2043,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                     }
                   }
                 >
-                  Morning 주제에 어울리는 표현 3개 알려줘.
+                  이 질문에 어울리는 표현 3개 알려줘.
                 </Text>
               </View>
               <View

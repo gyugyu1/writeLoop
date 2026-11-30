@@ -2148,7 +2148,7 @@ describe("[spec] 작성 가이드 창", () => {
 // ---------- AI 코치 창 ----------
 
 describe("[spec] AI 코치 창", () => {
-  it("[spec] 열면 제목·질문 입력·주제에 맞는 빠른 질문·안내 문구가 보이고, 닫기를 누르면 닫히며 코치 열기 버튼이 돌아온다", async () => {
+  it("[spec] 열면 제목·질문 입력·빠른 질문·안내 문구가 보이고, 닫기를 누르면 닫히며 코치 열기 버튼이 돌아온다", async () => {
     await renderLoaded();
 
     await openCoach();
@@ -2156,7 +2156,7 @@ describe("[spec] AI 코치 창", () => {
     const modal = openModal();
     expect(within(modal).getByText(COACH_TITLE)).toBeOnTheScreen();
     expect(coachInput()).toHaveDisplayValue("");
-    expect(within(modal).getByText("Morning 주제에 어울리는 표현 3개 알려줘.")).toBeOnTheScreen();
+    expect(within(modal).getByText("이 질문에 어울리는 표현 3개 알려줘.")).toBeOnTheScreen();
     expect(within(modal).getByText("첫 문장을 어떻게 시작하면 좋을까?")).toBeOnTheScreen();
     expect(within(modal).getByText("이유를 자연스럽게 붙이는 표현을 알려줘.")).toBeOnTheScreen();
     expect(within(modal).getByText("마무리 문장을 어떻게 쓰면 좋을까?")).toBeOnTheScreen();
@@ -2169,22 +2169,17 @@ describe("[spec] AI 코치 창", () => {
     expect(screen.getByRole("button", { name: "AI 코치 열기" })).toBeOnTheScreen();
   });
 
-  it("[spec] 질문 주제가 비면 일반 빠른 질문을 보인다", async () => {
-    jest.mocked(getDailyPrompts).mockResolvedValue(recommendation([{ ...prompt, topic: "  " }, prompt2, prompt3]));
+  it("[spec] 빠른 질문에 질문의 내부 영어 분류 이름(topic)을 넣지 않는다", async () => {
+    jest.mocked(getDailyPrompts).mockResolvedValue(
+      recommendation([{ ...prompt, topic: "Preference - Bakery Item" }, prompt2, prompt3])
+    );
     await renderLoaded();
 
     await openCoach();
 
-    expect(within(openModal()).getByText("이 질문에 어울리는 표현 3개 알려줘.")).toBeOnTheScreen();
-  });
-
-  it("[spec] 주제 앞뒤 공백을 뺀 이름으로 빠른 질문을 만든다", async () => {
-    jest.mocked(getDailyPrompts).mockResolvedValue(recommendation([{ ...prompt, topic: "  Morning  " }, prompt2, prompt3]));
-    await renderLoaded();
-
-    await openCoach();
-
-    expect(within(openModal()).getByText("Morning 주제에 어울리는 표현 3개 알려줘.")).toBeOnTheScreen();
+    const modal = openModal();
+    expect(within(modal).getByText("이 질문에 어울리는 표현 3개 알려줘.")).toBeOnTheScreen();
+    expect(within(modal).queryByText(/Preference - Bakery Item/)).toBeNull();
   });
 
   it("[spec] 빈 질문으로 추천받기를 누르면 코치에게 묻지 않고 오류를 보이며, 질문을 고치면 오류가 사라진다", async () => {
@@ -2469,7 +2464,7 @@ describe("[spec] AI 코치 창", () => {
     await openCoach();
     expect(coachInput()).toHaveDisplayValue("");
     expect(screen.queryByText(COACH_REPLY)).toBeNull();
-    expect(screen.getByText("Food 주제에 어울리는 표현 3개 알려줘.")).toBeOnTheScreen();
+    expect(screen.getByText("이 질문에 어울리는 표현 3개 알려줘.")).toBeOnTheScreen();
 
     await askCoach("근력을 키우고 싶다");
     expect(requestCoachHelp).toHaveBeenLastCalledWith({

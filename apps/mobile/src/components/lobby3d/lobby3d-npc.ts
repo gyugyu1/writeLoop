@@ -174,7 +174,8 @@ export function buildNpc(
   };
   const greetShot = oneShot("Greet", NPC_MOTION.greetIn, NPC_MOTION.greetOut);
   const fidgetShot = oneShot("Fidget", NPC_MOTION.fidgetIn, NPC_MOTION.fidgetOut);
-  const random = options.random ?? Math.random;
+  // 넘기지 않으면 부를 때마다 Math.random을 찾는다(테스트가 지은 뒤에 바꿔 끼워도 따른다)
+  const random = options.random ?? (() => Math.random());
   const nextGap = () => NPC_MOTION.fidgetMinGap + (NPC_MOTION.fidgetMaxGap - NPC_MOTION.fidgetMinGap) * random();
   let state: NpcMotion = "idle";
   let current: OneShot | null = null;

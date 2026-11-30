@@ -13,6 +13,7 @@ jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),
     replace: jest.fn(),
+    dismissTo: jest.fn(),
     back: jest.fn(),
     canGoBack: jest.fn(() => true)
   },
@@ -90,7 +91,7 @@ describe("내정보", () => {
     jest.mocked(router.canGoBack).mockReturnValue(false);
     await fireEvent.press(screen.getByRole("button", { name: "뒤로 가기" }));
     expect(router.back).toHaveBeenCalledTimes(1);
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
   });
 
   it("로비 '이용 안내'로 열면(section=help) '도움말과 의견' 칸까지 내려 준다", async () => {
@@ -172,7 +173,7 @@ describe("의견 보내기", () => {
     await render(<SupportFeedbackScreen />);
 
     await fireEvent.press(screen.getByRole("button", { name: "뒤로 가기" }));
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
   });
 
   it("의견 종류는 하나만 골라지고, 고른 것을 선택됨으로 알린다(오류 코드가 있으면 오류 신고가 먼저)", async () => {
@@ -212,7 +213,7 @@ describe("의견 보내기", () => {
     );
     expect(screen.getByText("소중한 의견을 받았어요")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "홈으로 돌아가기" }));
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
   });
 
   it("보내기가 실패하면 서버 문구를 보이고 쓰던 글은 남는다", async () => {

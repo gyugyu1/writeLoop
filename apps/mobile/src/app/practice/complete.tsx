@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -202,7 +203,7 @@ export default function PracticeCompleteScreen() {
 
   function handleGoHome() {
     clearPracticeFeedbackState();
-    router.replace("/");
+    goToLobby();
   }
 
   if (isHydratingFeedbackState) {

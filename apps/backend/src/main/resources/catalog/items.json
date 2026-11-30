@@ -1,5 +1,5 @@
 {
-  "_comment": "라이트루프 아이템 목록(가구·옷·외모). 서버의 홈쇼핑 가격표·옷 부위·배치 검사·처음 가진 가구와 GET /api/catalog가 모두 이 파일을 읽는다. 파는 아이템은 가격이 낮은 것부터 적고(같은 가격이면 적은 순서), 오늘의 방송도 이 순서로 돈다. 가구의 draw는 앱이 그리는 값(앱 furniture-catalog와 같은 모양)이고 서버 검사(두는 곳·장소·소품 자리 수)도 여기서 만든다. 옷의 draw는 앱이 플레이어에 입히는 값이다: attach(bone 뼈에 붙임, skin 플레이어 뼈대로 휨), bone(붙일 뼈), mirror(좌우로 뒤집어 하나 더 붙일 뼈), color(모델 색 대신 칠할 색), body(맞춘 몸 판: 1 라룹이, 2 사람형 플레이어 첫 몸, 3 사람형 플레이어 새 몸. 앱은 자기 몸과 같은 판만 그린다), hide(입은 동안 숨길 플레이어 기본 착장 메시 이름). 서버 옷 검사는 slot만 본다. 라룹이 고글은 모두 처음부터 가진 얼굴장식이라 모델(사람형 wear-goggles-human.glb)과 그림이 앱에 들어 있어 draw와 files가 없다. files는 옆 폴더 files/ 안의 모델(glb)·아이콘(png) 이름이다(가구 묶음에서 나누는 스크립트: scripts/lobby3d/split-furniture.py, 서버로만 더하는 가구: build-extra-furniture.py, 착용 모델을 모델마다 만드는 스크립트: scripts/lobby3d/build-wearables.py, 그림: render-wearable-icons.py). 아이템을 더하거나 고치면 이 파일과 files/를 고쳐 배포한다. 외모(kind appearance)는 플레이어 캐릭터의 부위(slot: hair·eyes·nose·mouth·skin·hairColor)마다 고르는 모양이다: tier basic(무료 기본, price 0)·special(미용실·얼굴 가게에서 룹으로 사는 특별 모양, price가 없으면 판매 준비 중), isDefault는 부위마다 하나인 처음 값(지금 플레이어 모습)이고 기본이어야 한다. 피부색은 모두 basic이다. 홈쇼핑 가격표에는 들지 않는다. 외모의 draw는 앱이 그리는 값이다(mesh: 지금 플레이어 모델의 메시 이름, color: 칠할 색). 처음 값이 아닌 외모 몇 개는 서버 시험용 자리이고 특별 모양 가격 100은 정하지 않은 임시 값이다(부품이 나오면 목록을 바꾼다).",
+  "_comment": "라이트루프 아이템 목록(가구·옷·외모). 서버의 홈쇼핑 가격표·옷 부위·배치 검사·처음 가진 가구와 GET /api/catalog가 모두 이 파일을 읽는다. 파는 아이템은 가격이 낮은 것부터 적고(같은 가격이면 적은 순서), 오늘의 방송도 이 순서로 돈다. 가구의 draw는 앱이 그리는 값(앱 furniture-catalog와 같은 모양)이고 서버 검사(두는 곳·장소·소품 자리 수)도 여기서 만든다. 옷의 draw는 앱이 플레이어에 입히는 값이다: attach(bone 뼈에 붙임, skin 플레이어 뼈대로 휨), bone(붙일 뼈), mirror(좌우로 뒤집어 하나 더 붙일 뼈), color(모델 색 대신 칠할 색), body(맞춘 몸 판: 1 라룹이, 2 사람형 플레이어 첫 몸, 3 사람형 플레이어 새 몸. 앱은 자기 몸과 같은 판만 그린다), hide(입은 동안 숨길 플레이어 기본 착장 메시 이름). 서버 옷 검사는 slot만 본다. 라룹이 고글은 모두 처음부터 가진 얼굴장식이라 모델(사람형 wear-goggles-human.glb)과 그림이 앱에 들어 있어 draw와 files가 없다. files는 옆 폴더 files/ 안의 모델(glb)·아이콘(png) 이름이다(가구 묶음에서 나누는 스크립트: scripts/lobby3d/split-furniture.py, 서버로만 더하는 가구: build-extra-furniture.py, 착용 모델을 모델마다 만드는 스크립트: scripts/lobby3d/build-wearables.py, 그림: render-wearable-icons.py). 아이템을 더하거나 고치면 이 파일과 files/를 고쳐 배포한다. 외모(kind appearance)는 플레이어 캐릭터의 부위(slot: hair·eyes·nose·mouth·skin·hairColor)마다 고르는 모양이다. part는 앱의 부품·색 id이고(부위 안에서만 하나다. 피부색 chestnut과 머리색 chestnut, 눈 button과 코 button처럼 부위가 다르면 같을 수 있어 목록 id는 look-<부위>-<part>로 둔다), 외모 API는 part를 주고받는다. tier basic은 무료 기본(price 없음), special은 미용실·메이크업 숍에서 룹으로 사는 특별 모양(price가 없으면 판매 준비 중)이다. isDefault는 부위마다 하나인 처음 값(지금 플레이어 모습)이고 기본이어야 한다. 피부색은 모두 basic이다. 홈쇼핑 가격표에는 들지 않는다. 색 외모의 draw.color는 칠할 색이다. 부품 목록과 색의 출처는 Codex 외모 부품(manifest.json·colors.json)이다. 부품 모델 파일은 이 목록에 두지 않는다(files 없음).",
   "items": [
     {
       "id": "books",
@@ -1734,102 +1734,241 @@
       "kind": "appearance",
       "name": "짧은 머리",
       "shopName": "짧은 머리",
-      "description": "짧게 다듬은 기본 머리예요.",
+      "description": "",
       "category": null,
-      "price": 0,
+      "price": null,
       "slot": "hair",
-      "tier": "basic",
-      "isDefault": true,
-      "draw": {
-        "mesh": "buzz_cut"
-      }
-    },
-    {
-      "id": "look-hair-spiky",
-      "kind": "appearance",
-      "name": "삐죽 머리",
-      "shopName": "삐죽 머리",
-      "description": "끝이 삐죽삐죽 솟은 특별한 머리예요.",
-      "category": null,
-      "price": 100,
-      "slot": "hair",
-      "tier": "special"
-    },
-    {
-      "id": "look-hair-color-basic",
-      "kind": "appearance",
-      "name": "기본 머리색",
-      "shopName": "기본 머리색",
-      "description": "처음 머리색이에요.",
-      "category": null,
-      "price": 0,
-      "slot": "hairColor",
+      "part": "buzz-cut",
       "tier": "basic",
       "isDefault": true
     },
     {
-      "id": "look-hair-color-brown",
+      "id": "look-hair-crop",
       "kind": "appearance",
-      "name": "갈색 머리",
-      "shopName": "갈색 머리",
-      "description": "따뜻한 갈색 머리예요.",
+      "name": "크롭 머리",
+      "shopName": "크롭 머리",
+      "description": "",
       "category": null,
-      "price": 0,
-      "slot": "hairColor",
-      "tier": "basic",
-      "draw": {
-        "color": "#6B4226"
-      }
-    },
-    {
-      "id": "look-hair-color-pink",
-      "kind": "appearance",
-      "name": "분홍 머리",
-      "shopName": "분홍 머리",
-      "description": "눈에 띄는 분홍 머리예요.",
-      "category": null,
-      "price": 100,
-      "slot": "hairColor",
-      "tier": "special",
-      "draw": {
-        "color": "#F28DB2"
-      }
-    },
-    {
-      "id": "look-eyes-basic",
-      "kind": "appearance",
-      "name": "기본 눈",
-      "shopName": "기본 눈",
-      "description": "처음 눈이에요.",
-      "category": null,
-      "price": 0,
-      "slot": "eyes",
-      "tier": "basic",
-      "isDefault": true,
-      "draw": {
-        "mesh": "eyes"
-      }
-    },
-    {
-      "id": "look-eyes-round",
-      "kind": "appearance",
-      "name": "동그란 눈",
-      "shopName": "동그란 눈",
-      "description": "동글동글한 눈이에요.",
-      "category": null,
-      "price": 0,
-      "slot": "eyes",
+      "price": null,
+      "slot": "hair",
+      "part": "crop",
       "tier": "basic"
     },
     {
-      "id": "look-eyes-star",
+      "id": "look-hair-side-part",
       "kind": "appearance",
-      "name": "반짝 눈",
-      "shopName": "반짝 눈",
-      "description": "별처럼 반짝이는 특별한 눈이에요.",
+      "name": "옆 가르마",
+      "shopName": "옆 가르마",
+      "description": "",
       "category": null,
-      "price": 100,
+      "price": null,
+      "slot": "hair",
+      "part": "side-part",
+      "tier": "basic"
+    },
+    {
+      "id": "look-hair-soft-fringe",
+      "kind": "appearance",
+      "name": "부드러운 앞머리",
+      "shopName": "부드러운 앞머리",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hair",
+      "part": "soft-fringe",
+      "tier": "basic"
+    },
+    {
+      "id": "look-hair-swept",
+      "kind": "appearance",
+      "name": "넘긴 머리",
+      "shopName": "넘긴 머리",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hair",
+      "part": "swept",
+      "tier": "basic"
+    },
+    {
+      "id": "look-hair-bob",
+      "kind": "appearance",
+      "name": "단발",
+      "shopName": "단발",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hair",
+      "part": "bob",
+      "tier": "basic"
+    },
+    {
+      "id": "look-hair-curl-cloud",
+      "kind": "appearance",
+      "name": "구름 곱슬",
+      "shopName": "구름 곱슬",
+      "description": "",
+      "category": null,
+      "price": 120,
+      "slot": "hair",
+      "part": "curl-cloud",
+      "tier": "special"
+    },
+    {
+      "id": "look-hair-double-buns",
+      "kind": "appearance",
+      "name": "양쪽 똥머리",
+      "shopName": "양쪽 똥머리",
+      "description": "",
+      "category": null,
+      "price": 120,
+      "slot": "hair",
+      "part": "double-buns",
+      "tier": "special"
+    },
+    {
+      "id": "look-hair-quiff",
+      "kind": "appearance",
+      "name": "올린 앞머리",
+      "shopName": "올린 앞머리",
+      "description": "",
+      "category": null,
+      "price": 120,
+      "slot": "hair",
+      "part": "quiff",
+      "tier": "special"
+    },
+    {
+      "id": "look-hair-ponytail",
+      "kind": "appearance",
+      "name": "포니테일",
+      "shopName": "포니테일",
+      "description": "",
+      "category": null,
+      "price": 120,
+      "slot": "hair",
+      "part": "ponytail",
+      "tier": "special"
+    },
+    {
+      "id": "look-hair-petal-shag",
+      "kind": "appearance",
+      "name": "꽃잎 샤기컷",
+      "shopName": "꽃잎 샤기컷",
+      "description": "",
+      "category": null,
+      "price": 120,
+      "slot": "hair",
+      "part": "petal-shag",
+      "tier": "special"
+    },
+    {
+      "id": "look-hair-twin-braids",
+      "kind": "appearance",
+      "name": "양갈래 땋은 머리",
+      "shopName": "양갈래 땋은 머리",
+      "description": "",
+      "category": null,
+      "price": 120,
+      "slot": "hair",
+      "part": "twin-braids",
+      "tier": "special"
+    },
+    {
+      "id": "look-eyes-button",
+      "kind": "appearance",
+      "name": "단추 눈",
+      "shopName": "단추 눈",
+      "description": "",
+      "category": null,
+      "price": null,
       "slot": "eyes",
+      "part": "button",
+      "tier": "basic",
+      "isDefault": true
+    },
+    {
+      "id": "look-eyes-pebble",
+      "kind": "appearance",
+      "name": "조약돌 눈",
+      "shopName": "조약돌 눈",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "eyes",
+      "part": "pebble",
+      "tier": "basic"
+    },
+    {
+      "id": "look-eyes-oval",
+      "kind": "appearance",
+      "name": "갸름한 눈",
+      "shopName": "갸름한 눈",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "eyes",
+      "part": "oval",
+      "tier": "basic"
+    },
+    {
+      "id": "look-eyes-mellow",
+      "kind": "appearance",
+      "name": "순한 눈",
+      "shopName": "순한 눈",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "eyes",
+      "part": "mellow",
+      "tier": "basic"
+    },
+    {
+      "id": "look-eyes-crescent",
+      "kind": "appearance",
+      "name": "초승달 눈",
+      "shopName": "초승달 눈",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "eyes",
+      "part": "crescent",
+      "tier": "basic"
+    },
+    {
+      "id": "look-eyes-doe",
+      "kind": "appearance",
+      "name": "사슴 눈",
+      "shopName": "사슴 눈",
+      "description": "",
+      "category": null,
+      "price": 80,
+      "slot": "eyes",
+      "part": "doe",
+      "tier": "special"
+    },
+    {
+      "id": "look-eyes-starry",
+      "kind": "appearance",
+      "name": "별빛 눈",
+      "shopName": "별빛 눈",
+      "description": "",
+      "category": null,
+      "price": 80,
+      "slot": "eyes",
+      "part": "starry",
+      "tier": "special"
+    },
+    {
+      "id": "look-eyes-tilt",
+      "kind": "appearance",
+      "name": "올라간 눈",
+      "shopName": "올라간 눈",
+      "description": "",
+      "category": null,
+      "price": 80,
+      "slot": "eyes",
+      "part": "tilt",
       "tier": "special"
     },
     {
@@ -1837,63 +1976,411 @@
       "kind": "appearance",
       "name": "코 없음",
       "shopName": "코 없음",
-      "description": "코를 그리지 않아요.",
+      "description": "",
       "category": null,
-      "price": 0,
+      "price": null,
       "slot": "nose",
+      "part": "none",
       "tier": "basic",
       "isDefault": true
+    },
+    {
+      "id": "look-nose-dot",
+      "kind": "appearance",
+      "name": "점 코",
+      "shopName": "점 코",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "nose",
+      "part": "dot",
+      "tier": "basic"
+    },
+    {
+      "id": "look-nose-round",
+      "kind": "appearance",
+      "name": "동그란 코",
+      "shopName": "동그란 코",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "nose",
+      "part": "round",
+      "tier": "basic"
     },
     {
       "id": "look-nose-button",
       "kind": "appearance",
       "name": "단추 코",
       "shopName": "단추 코",
-      "description": "작고 동그란 코예요.",
+      "description": "",
       "category": null,
-      "price": 0,
+      "price": null,
       "slot": "nose",
+      "part": "button",
       "tier": "basic"
     },
     {
-      "id": "look-mouth-basic",
+      "id": "look-nose-petal",
+      "kind": "appearance",
+      "name": "꽃잎 코",
+      "shopName": "꽃잎 코",
+      "description": "",
+      "category": null,
+      "price": 60,
+      "slot": "nose",
+      "part": "petal",
+      "tier": "special"
+    },
+    {
+      "id": "look-nose-bridge",
+      "kind": "appearance",
+      "name": "오똑한 코",
+      "shopName": "오똑한 코",
+      "description": "",
+      "category": null,
+      "price": 60,
+      "slot": "nose",
+      "part": "bridge",
+      "tier": "special"
+    },
+    {
+      "id": "look-mouth-classic",
       "kind": "appearance",
       "name": "기본 입",
       "shopName": "기본 입",
-      "description": "처음 입이에요.",
+      "description": "",
       "category": null,
-      "price": 0,
+      "price": null,
       "slot": "mouth",
-      "tier": "basic",
-      "isDefault": true,
-      "draw": {
-        "mesh": "mouth"
-      }
-    },
-    {
-      "id": "look-skin-basic",
-      "kind": "appearance",
-      "name": "기본 피부색",
-      "shopName": "기본 피부색",
-      "description": "처음 피부색이에요.",
-      "category": null,
-      "price": 0,
-      "slot": "skin",
+      "part": "classic",
       "tier": "basic",
       "isDefault": true
     },
     {
-      "id": "look-skin-tan",
+      "id": "look-mouth-smile",
       "kind": "appearance",
-      "name": "구릿빛 피부",
-      "shopName": "구릿빛 피부",
-      "description": "햇볕에 그을린 피부색이에요.",
+      "name": "웃는 입",
+      "shopName": "웃는 입",
+      "description": "",
       "category": null,
-      "price": 0,
+      "price": null,
+      "slot": "mouth",
+      "part": "smile",
+      "tier": "basic"
+    },
+    {
+      "id": "look-mouth-smirk",
+      "kind": "appearance",
+      "name": "씩 웃는 입",
+      "shopName": "씩 웃는 입",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "mouth",
+      "part": "smirk",
+      "tier": "basic"
+    },
+    {
+      "id": "look-mouth-pout",
+      "kind": "appearance",
+      "name": "뾰로통한 입",
+      "shopName": "뾰로통한 입",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "mouth",
+      "part": "pout",
+      "tier": "basic"
+    },
+    {
+      "id": "look-mouth-flat",
+      "kind": "appearance",
+      "name": "일자 입",
+      "shopName": "일자 입",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "mouth",
+      "part": "flat",
+      "tier": "basic"
+    },
+    {
+      "id": "look-mouth-dimple",
+      "kind": "appearance",
+      "name": "보조개 미소",
+      "shopName": "보조개 미소",
+      "description": "",
+      "category": null,
+      "price": 70,
+      "slot": "mouth",
+      "part": "dimple",
+      "tier": "special"
+    },
+    {
+      "id": "look-mouth-kitty",
+      "kind": "appearance",
+      "name": "고양이 입",
+      "shopName": "고양이 입",
+      "description": "",
+      "category": null,
+      "price": 70,
+      "slot": "mouth",
+      "part": "kitty",
+      "tier": "special"
+    },
+    {
+      "id": "look-mouth-grin",
+      "kind": "appearance",
+      "name": "활짝 웃는 입",
+      "shopName": "활짝 웃는 입",
+      "description": "",
+      "category": null,
+      "price": 70,
+      "slot": "mouth",
+      "part": "grin",
+      "tier": "special"
+    },
+    {
+      "id": "look-skin-porcelain",
+      "kind": "appearance",
+      "name": "우윳빛",
+      "shopName": "우윳빛",
+      "description": "",
+      "category": null,
+      "price": null,
       "slot": "skin",
+      "part": "porcelain",
       "tier": "basic",
       "draw": {
-        "color": "#C68C5A"
+        "color": "#F8DCC7"
+      }
+    },
+    {
+      "id": "look-skin-peach",
+      "kind": "appearance",
+      "name": "복숭아빛",
+      "shopName": "복숭아빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "skin",
+      "part": "peach",
+      "tier": "basic",
+      "isDefault": true,
+      "draw": {
+        "color": "#EFBA99"
+      }
+    },
+    {
+      "id": "look-skin-wheat",
+      "kind": "appearance",
+      "name": "밀빛",
+      "shopName": "밀빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "skin",
+      "part": "wheat",
+      "tier": "basic",
+      "draw": {
+        "color": "#DBA27B"
+      }
+    },
+    {
+      "id": "look-skin-sand",
+      "kind": "appearance",
+      "name": "모래빛",
+      "shopName": "모래빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "skin",
+      "part": "sand",
+      "tier": "basic",
+      "draw": {
+        "color": "#C89265"
+      }
+    },
+    {
+      "id": "look-skin-amber",
+      "kind": "appearance",
+      "name": "호박빛",
+      "shopName": "호박빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "skin",
+      "part": "amber",
+      "tier": "basic",
+      "draw": {
+        "color": "#AF774F"
+      }
+    },
+    {
+      "id": "look-skin-umber",
+      "kind": "appearance",
+      "name": "갈색빛",
+      "shopName": "갈색빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "skin",
+      "part": "umber",
+      "tier": "basic",
+      "draw": {
+        "color": "#915B3D"
+      }
+    },
+    {
+      "id": "look-skin-chestnut",
+      "kind": "appearance",
+      "name": "밤빛",
+      "shopName": "밤빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "skin",
+      "part": "chestnut",
+      "tier": "basic",
+      "draw": {
+        "color": "#75482F"
+      }
+    },
+    {
+      "id": "look-skin-ebony",
+      "kind": "appearance",
+      "name": "짙은 밤빛",
+      "shopName": "짙은 밤빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "skin",
+      "part": "ebony",
+      "tier": "basic",
+      "draw": {
+        "color": "#55362B"
+      }
+    },
+    {
+      "id": "look-hair-color-ink",
+      "kind": "appearance",
+      "name": "먹빛",
+      "shopName": "먹빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hairColor",
+      "part": "ink",
+      "tier": "basic",
+      "isDefault": true,
+      "draw": {
+        "color": "#232427"
+      }
+    },
+    {
+      "id": "look-hair-color-espresso",
+      "kind": "appearance",
+      "name": "에스프레소",
+      "shopName": "에스프레소",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hairColor",
+      "part": "espresso",
+      "tier": "basic",
+      "draw": {
+        "color": "#392821"
+      }
+    },
+    {
+      "id": "look-hair-color-chestnut",
+      "kind": "appearance",
+      "name": "밤나무",
+      "shopName": "밤나무",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hairColor",
+      "part": "chestnut",
+      "tier": "basic",
+      "draw": {
+        "color": "#654334"
+      }
+    },
+    {
+      "id": "look-hair-color-copper",
+      "kind": "appearance",
+      "name": "구리빛",
+      "shopName": "구리빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hairColor",
+      "part": "copper",
+      "tier": "basic",
+      "draw": {
+        "color": "#9B5235"
+      }
+    },
+    {
+      "id": "look-hair-color-honey",
+      "kind": "appearance",
+      "name": "꿀빛",
+      "shopName": "꿀빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hairColor",
+      "part": "honey",
+      "tier": "basic",
+      "draw": {
+        "color": "#C08C4E"
+      }
+    },
+    {
+      "id": "look-hair-color-silver",
+      "kind": "appearance",
+      "name": "은빛",
+      "shopName": "은빛",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hairColor",
+      "part": "silver",
+      "tier": "basic",
+      "draw": {
+        "color": "#A8A4A6"
+      }
+    },
+    {
+      "id": "look-hair-color-lavender",
+      "kind": "appearance",
+      "name": "라벤더",
+      "shopName": "라벤더",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hairColor",
+      "part": "lavender",
+      "tier": "basic",
+      "draw": {
+        "color": "#9576AB"
+      }
+    },
+    {
+      "id": "look-hair-color-mint",
+      "kind": "appearance",
+      "name": "민트",
+      "shopName": "민트",
+      "description": "",
+      "category": null,
+      "price": null,
+      "slot": "hairColor",
+      "part": "mint",
+      "tier": "basic",
+      "draw": {
+        "color": "#659E91"
       }
     }
   ]

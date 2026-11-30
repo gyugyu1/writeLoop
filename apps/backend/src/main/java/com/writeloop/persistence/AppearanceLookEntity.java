@@ -47,7 +47,7 @@ public class AppearanceLookEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    /** 처음 고르기. look은 부위(hair·eyes·nose·mouth·skin·hairColor) → 외모 id로, 모든 부위가 있어야 한다. */
+    /** 처음 고르기. look은 부위(hair·eyes·nose·mouth·skin·hairColor) → 외모 part(앱의 부품·색 id)로, 모든 부위가 있어야 한다. */
     public AppearanceLookEntity(Long userId, Map<String, String> look, Instant now) {
         this.userId = userId;
         this.chosenAt = now;
@@ -65,7 +65,7 @@ public class AppearanceLookEntity {
         this.updatedAt = now;
     }
 
-    /** 부위 → 외모 id(부위 순서는 ItemCatalog.APPEARANCE_SLOTS와 같다). */
+    /** 부위 → 외모 part(부위 순서는 ItemCatalog.APPEARANCE_SLOTS와 같다). */
     public Map<String, String> look() {
         Map<String, String> look = new LinkedHashMap<>();
         look.put("hair", hairItem);

@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
-/** 계정이 룹으로 산 특별 외모 하나(모양마다 하나). 기본 외모는 모두가 가져 행을 두지 않는다. */
+/** 계정이 룹으로 산 특별 외모 하나(모양마다 하나). item_id는 아이템 목록 id(look-부위-part)다. 기본 외모는 모두가 가져 행을 두지 않는다. */
 @Entity
 @Table(name = "appearance_items")
 @Getter

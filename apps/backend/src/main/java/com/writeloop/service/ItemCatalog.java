@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -47,8 +48,8 @@ public class ItemCatalog {
      * 아이템 하나. 값이 없는 칸은 null(가구의 slot, 팔지 않는 아이템의 price·category 등).
      * draw는 그리기 정보(가구는 앱 furniture-catalog의 값과 같은 모양, 옷은 붙이는 방식·뼈·색·맞춘 몸, 외모는 앱이 정하는 모양),
      * files는 목록 파일 옆 폴더 안의 모델·아이콘 파일 이름이다.
-     * tier·isDefault는 외모(플레이어 캐릭터의 머리·눈·코·입·피부색·머리색)에만 있다: tier는 basic(무료 기본)·special(룹으로 사는 특별 모양),
-     * isDefault는 그 부위의 처음 값(지금 플레이어 모습)이다. 외모의 price는 특별 모양의 룹 가격이고(없으면 판매 준비 중), 기본은 0이다.
+     * part·tier·isDefault는 외모(플레이어 캐릭터의 머리·눈·코·입·피부색·머리색)에만 있다: part는 앱의 부품·색 id(부위 안에서만 하나),
+     * tier는 basic(무료 기본, price 없음)·special(룹으로 사는 특별 모양, price가 없으면 판매 준비 중), isDefault는 그 부위의 처음 값(지금 플레이어 모습)이다.
      */
     public record Item(
             String id,
@@ -63,6 +64,7 @@ public class ItemCatalog {
             Files files,
             Integer starter,
             Boolean alwaysOwned,
+            String part,
             String tier,
             @JsonProperty("isDefault") Boolean isDefault
     ) {
@@ -233,19 +235,22 @@ public class ItemCatalog {
     }
 
     /**
-     * 외모 검사: 부위가 APPEARANCE_SLOTS 중 하나, tier가 basic·special, 기본은 가격 0, 특별 모양은 가격이 없거나(판매 준비 중) 1 이상,
+     * 외모 검사: 부위가 APPEARANCE_SLOTS 중 하나, part가 소문자·숫자·하이픈, tier가 basic·special, 기본은 가격 없음, 특별 모양은 가격이 없거나(판매 준비 중) 1 이상,
      * 피부색은 기본만, 처음 값(isDefault)은 기본만이다. 그리기 정보는 있으면 객체다(내용은 앱이 읽는다).
      */
     private static void validateAppearance(Item item) {
         if (!APPEARANCE_SLOTS.contains(item.slot())) {
             throw new IllegalStateException("모르는 외모 부위: " + item.id() + " " + item.slot());
         }
+        if (item.part() == null || !item.part().matches("[a-z0-9]+(-[a-z0-9]+)*")) {
+            throw new IllegalStateException("외모 part가 맞지 않다: " + item.id() + " " + item.part());
+        }
         boolean basic = APPEARANCE_BASIC.equals(item.tier());
         if (!basic && !APPEARANCE_SPECIAL.equals(item.tier())) {
             throw new IllegalStateException("외모 tier가 맞지 않다: " + item.id() + " " + item.tier());
         }
-        if (basic ? item.price() == null || item.price() != 0 : item.price() != null && item.price() < 1) {
-            throw new IllegalStateException("외모 가격이 맞지 않다(기본은 0, 특별 모양은 없거나 1 이상): " + item.id());
+        if (basic ? item.price() != null : item.price() != null && item.price() < 1) {
+            throw new IllegalStateException("외모 가격이 맞지 않다(기본은 없음, 특별 모양은 없거나 1 이상): " + item.id());
         }
         if (!basic && APPEARANCE_SKIN.equals(item.slot())) {
             throw new IllegalStateException("피부색은 모두 기본이다: " + item.id());
@@ -261,12 +266,16 @@ public class ItemCatalog {
     private void validate() {
         Integer last = null;
         Map<String, String> appearanceDefaults = new LinkedHashMap<>();
+        Set<String> appearanceParts = new HashSet<>();
         for (Item item : items) {
-            if (!item.isAppearance() && (item.tier() != null || item.isDefault() != null)) {
-                throw new IllegalStateException("tier·isDefault는 외모에만 쓴다: " + item.id());
+            if (!item.isAppearance() && (item.part() != null || item.tier() != null || item.isDefault() != null)) {
+                throw new IllegalStateException("part·tier·isDefault는 외모에만 쓴다: " + item.id());
             }
             if (item.isAppearance()) {
                 validateAppearance(item);
+                if (!appearanceParts.add(item.slot() + "/" + item.part())) {
+                    throw new IllegalStateException("같은 부위에 같은 외모 part가 두 번 있다: " + item.id());
+                }
                 if (Boolean.TRUE.equals(item.isDefault()) && appearanceDefaults.put(item.slot(), item.id()) != null) {
                     throw new IllegalStateException("외모 부위의 처음 값이 둘 이상이다: " + item.slot());
                 }
@@ -381,17 +390,30 @@ public class ItemCatalog {
         return items.stream().filter(Item::isAppearance).toList();
     }
 
-    /** 외모 부위 → 처음 값(지금 플레이어 모습), APPEARANCE_SLOTS 순서. */
+    /** 외모 부위 → 처음 값의 part(지금 플레이어 모습), APPEARANCE_SLOTS 순서. */
     public Map<String, String> appearanceDefaults() {
         Map<String, String> defaults = new LinkedHashMap<>();
         for (String slot : APPEARANCE_SLOTS) {
             for (Item item : items) {
                 if (item.isAppearance() && slot.equals(item.slot()) && Boolean.TRUE.equals(item.isDefault())) {
-                    defaults.put(slot, item.id());
+                    defaults.put(slot, item.part());
                 }
             }
         }
         return defaults;
+    }
+
+    /** 그 부위의 그 part인 외모. 없으면 null. */
+    public Item findAppearance(String slot, String part) {
+        if (slot == null || part == null) {
+            return null;
+        }
+        for (Item item : items) {
+            if (item.isAppearance() && slot.equals(item.slot()) && part.equals(item.part())) {
+                return item;
+            }
+        }
+        return null;
     }
 
     /** 가구 종류 → 서버 검사용 가구 정보(그리기 정보에서 만든다). */

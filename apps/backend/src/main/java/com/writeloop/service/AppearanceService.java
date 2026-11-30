@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 /**
  * 플레이어 캐릭터 외모: 계정마다 부위별로 고른 모양과 룹으로 산 특별 모양을 저장하고 돌려준다.
  * 외모 항목(부위, 기본·특별, 가격, 처음 값)은 아이템 목록 파일(ItemCatalog)의 kind appearance에서 읽는다.
+ * API와 고른 외모 표는 부위마다 part(앱의 부품·색 id)를 쓰고, 산 특별 모양 표는 목록 id(look-부위-part, 전체에서 하나)를 쓴다.
  * 고른 모양 줄이 없으면 처음 고르기가 필요하다(이미 있는 계정도 같다). 처음 고르기에서는 기본 모양만 고를 수 있다.
  * 기본·가진 모양 사이에서 바꾸는 것은 무료다. 특별 모양은 룹 차감과 소유 지급을 한 트랜잭션으로 산다(옷집 계산대와 같은 방식).
  */
@@ -34,7 +35,7 @@ public class AppearanceService {
 
     static final String INVALID_CODE = "APPEARANCE_INVALID";
     static final String INVALID_MESSAGE = "고를 수 없는 모양이에요";
-    /** 룹 기록의 출처 앞부분(뒤에 외모 id). 같은 모양은 계정마다 한 번만 산다. */
+    /** 룹 기록의 출처 앞부분(뒤에 외모 목록 id). 같은 모양은 계정마다 한 번만 산다. */
     static final String PURCHASE_SOURCE_PREFIX = "appearance-";
 
     private final AppearanceItemRepository itemRepository;
@@ -59,19 +60,17 @@ public class AppearanceService {
         Set<String> owned = items.stream().map(AppearanceItemEntity::getItemId).collect(Collectors.toSet());
         Map<String, String> next = currentLook(saved);
         for (Map.Entry<String, String> entry : asMap(requested).entrySet()) {
-            String id = entry.getValue();
-            if (id == null) {
+            String part = entry.getValue();
+            if (part == null) {
                 continue;
             }
-            ItemCatalog.Item item = ItemCatalog.DEFAULT.find(id);
+            ItemCatalog.Item item = ItemCatalog.DEFAULT.findAppearance(entry.getKey(), part);
             boolean allowed = item != null
-                    && item.isAppearance()
-                    && entry.getKey().equals(item.slot())
-                    && (item.isBasicAppearance() || (!firstPick && owned.contains(id)));
+                    && (item.isBasicAppearance() || (!firstPick && owned.contains(item.id())));
             if (!allowed) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, INVALID_CODE, INVALID_MESSAGE);
             }
-            next.put(entry.getKey(), id);
+            next.put(entry.getKey(), part);
         }
         Instant now = Instant.now();
         if (saved == null) {
@@ -91,21 +90,21 @@ public class AppearanceService {
     public AppearancePurchaseResponseDto purchase(Long userId, AppearancePurchaseRequestDto request) {
         // 시작 선물(처음이면)은 구매와 따로 먼저 넣는다(홈쇼핑·옷집과 같다)
         loopPointService.ensureAccount(userId);
-        if (request == null || request.itemId() == null || request.price() == null) {
+        if (request == null || request.slot() == null || request.id() == null || request.price() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_ORDER", "주문 내용이 맞지 않아요.");
         }
         // 이 트랜잭션의 첫 문장은 잔액 행 잠금이다(그 뒤의 읽기가 최신 값이다)
         LoopPointBalanceEntity balance = loopPointService.lockAccount(userId);
-        String id = request.itemId();
-        ItemCatalog.Item item = ItemCatalog.DEFAULT.find(id);
-        if (item == null || !item.isAppearance()) {
+        ItemCatalog.Item item = ItemCatalog.DEFAULT.findAppearance(request.slot(), request.id());
+        if (item == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "APPEARANCE_NOT_FOUND", "없는 모양이에요.");
         }
         if (item.isBasicAppearance() || item.price() == null) {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_FOR_SALE", "판매하지 않는 모양이에요.");
         }
         List<AppearanceItemEntity> items = itemRepository.findAllByUserIdOrderByAcquiredAtAscIdAsc(userId);
-        if (items.stream().anyMatch(owned -> id.equals(owned.getItemId()))) {
+        String itemId = item.id();
+        if (items.stream().anyMatch(owned -> itemId.equals(owned.getItemId()))) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_OWNED", "이미 가진 모양이에요.");
         }
         int price = item.price();
@@ -116,19 +115,18 @@ public class AppearanceService {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_ENOUGH_LOOP_POINTS", "룹이 모자라요.");
         }
         Instant now = Instant.now();
-        itemRepository.saveAndFlush(new AppearanceItemEntity(userId, id, now));
-        loopPointService.spend(balance, price, HomeShoppingService.PURCHASE_REASON, PURCHASE_SOURCE_PREFIX + id);
-        return new AppearancePurchaseResponseDto(id, price, balance.getBalance(), getAppearance(userId));
+        itemRepository.saveAndFlush(new AppearanceItemEntity(userId, itemId, now));
+        loopPointService.spend(balance, price, HomeShoppingService.PURCHASE_REASON, PURCHASE_SOURCE_PREFIX + itemId);
+        return new AppearancePurchaseResponseDto(item.slot(), item.part(), price, balance.getBalance(), getAppearance(userId));
     }
 
     /** 지금 고른 외모(부위 순서). 줄이 없거나 저장한 값이 목록에서 사라졌으면 그 부위는 처음 값이다. */
     private static Map<String, String> currentLook(AppearanceLookEntity saved) {
         Map<String, String> look = new LinkedHashMap<>(ItemCatalog.DEFAULT.appearanceDefaults());
         if (saved != null) {
-            saved.look().forEach((slot, id) -> {
-                ItemCatalog.Item item = ItemCatalog.DEFAULT.find(id);
-                if (item != null && item.isAppearance() && slot.equals(item.slot())) {
-                    look.put(slot, id);
+            saved.look().forEach((slot, part) -> {
+                if (ItemCatalog.DEFAULT.findAppearance(slot, part) != null) {
+                    look.put(slot, part);
                 }
             });
         }
@@ -156,7 +154,7 @@ public class AppearanceService {
         for (AppearanceItemEntity entity : items) {
             ItemCatalog.Item item = ItemCatalog.DEFAULT.find(entity.getItemId());
             if (item != null && item.isAppearance()) {
-                owned.add(new AppearanceDto.Owned(entity.getItemId(), item.slot(), entity.getAcquiredAt()));
+                owned.add(new AppearanceDto.Owned(item.slot(), item.part(), entity.getAcquiredAt()));
             }
         }
         return new AppearanceDto(

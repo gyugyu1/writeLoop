@@ -30,7 +30,7 @@ public class CatalogController {
                         .map(item -> new CatalogDto.Item(
                                 item.id(), item.kind(), item.name(), item.shopName(), item.description(),
                                 item.category(), item.slot(), item.price(), itemCatalog.assetsOf(item.id()), item.draw(),
-                                item.tier(), item.isAppearance() ? Boolean.TRUE.equals(item.isDefault()) : null))
+                                item.part(), item.tier(), item.isAppearance() ? Boolean.TRUE.equals(item.isDefault()) : null))
                         .toList()
         );
     }

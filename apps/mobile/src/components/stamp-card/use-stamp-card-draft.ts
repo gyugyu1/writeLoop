@@ -32,10 +32,19 @@ export function useWritingDraftStore(currentUser: CurrentUser) {
    * 서버·이 기기 초안을 지운다. generation은 이 정리를 부른 작업(취소·완료·제출·빈 답 저장)을 시작한 로그인 세대다.
    * 그 세대가 지금 세대가 아니면(그사이 계정이 바뀜) 지우지 않고 false(취소됨)를 돌려주고, 부른 쪽도 뒤의 저장·삭제·화면
    * 이동을 하지 않는다. 새 계정의 같은 질문 초안을 지우지 않으려는 것이다(2026-11-30).
+   * ownerScope는 그 작업을 시작한 때의 기기 저장소 주인이다(주지 않으면 부른 때의 주인). 세대가 그대로여도 주인만 바뀌면
+   * (세션 복원에서 캐시된 계정을 서버가 다른 계정으로 고침) 같은 계정이 바뀐 것으로 본다(2026-11-30 다시 검토 지적).
    */
   const clearPersistedDraft = useCallback(
-    async (promptId: string, draftType: WritingDraftType, generation = currentAuthGeneration()) => {
-      if (currentAuthGeneration() !== generation) {
+    async (
+      promptId: string,
+      draftType: WritingDraftType,
+      generation = currentAuthGeneration(),
+      ownerScope: string | null = activeStorageOwnerScopeNow()
+    ) => {
+      const accountChanged = () =>
+        currentAuthGeneration() !== generation || (ownerScope !== null && activeStorageOwnerScopeNow() !== ownerScope);
+      if (accountChanged()) {
         return false;
       }
       try {
@@ -45,7 +54,7 @@ export function useWritingDraftStore(currentUser: CurrentUser) {
       } catch {
         // 서버 지우기가 실패해도 이 기기 초안은 지운다
       }
-      if (currentAuthGeneration() !== generation) {
+      if (accountChanged()) {
         return false;
       }
 
@@ -54,7 +63,7 @@ export function useWritingDraftStore(currentUser: CurrentUser) {
       } catch {
         // 이 기기 지우기 실패도 넘어간다
       }
-      return currentAuthGeneration() === generation;
+      return !accountChanged();
     },
     [currentUser]
   );
@@ -112,7 +121,12 @@ type DraftAutosaveOptions = {
   hasEditedRewriteRef: MutableRefObject<boolean>;
   latestAnswerRef: MutableRefObject<string>;
   latestSelectedPromptRef: MutableRefObject<Prompt | null>;
-  clearPersistedDraft: (promptId: string, draftType: WritingDraftType, generation?: number) => Promise<boolean>;
+  clearPersistedDraft: (
+    promptId: string,
+    draftType: WritingDraftType,
+    generation?: number,
+    ownerScope?: string | null
+  ) => Promise<boolean>;
   setDraftStatusMessage: Dispatch<SetStateAction<string>>;
 };
 
@@ -232,9 +246,14 @@ export function useStampCardDraftAutosave({
       const accountChanged = () =>
         currentAuthGeneration() !== generation ||
         (origin.ownerScope !== null && activeStorageOwnerScopeNow() !== origin.ownerScope);
+      // 세대가 그대로여도 답을 쓴 뒤 주인만 바뀌었으면(세션 복원에서 서버가 다른 계정으로 고침) 서버 저장·삭제를 부르기 전에
+      // 멈춘다
+      if (accountChanged()) {
+        return;
+      }
 
       if (!draftText.trim()) {
-        if (!(await clearPersistedDraft(prompt.id, activeDraftType, generation)) || accountChanged()) {
+        if (!(await clearPersistedDraft(prompt.id, activeDraftType, generation, origin.ownerScope)) || accountChanged()) {
           return;
         }
         if (activeDraftType === "REWRITE" && feedback) {

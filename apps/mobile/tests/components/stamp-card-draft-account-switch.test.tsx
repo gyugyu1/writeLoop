@@ -249,3 +249,45 @@ describe("예약된 저장과 계정 전환", () => {
     await settle();
   });
 });
+
+// 2026-11-30 다시 검토 지적: 세션 복원에서 캐시된 A를 적용한 뒤 서버 조회로 B를 적용하면 세대는 그대로이고 기기 저장소 주인만
+// 바뀐다(session.tsx). 이때 A가 쓴 답의 예약 저장이 서버 저장·삭제를 먼저 부르고 나서 주인을 검사했다.
+describe("세대는 그대로이고 주인만 바뀜", () => {
+  async function waitForAutosave() {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    });
+    await settle();
+  }
+
+  it("A가 쓴 답의 900ms 저장은 서버에 저장하지 않는다", async () => {
+    const screen = await render(<Probe answer="A's answer" />);
+    setActiveStorageOwnerScope(userB.id);
+    await screen.rerender(<Probe answer="A's answer" currentUser={userB} />);
+    await waitForAutosave();
+    await act(async () => {
+      screen.unmount();
+    });
+    await settle();
+
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    expect(await getIncompleteLoop()).toBeNull();
+  });
+
+  it("A가 비운 답의 900ms 저장은 서버·기기 초안을 지우지 않는다", async () => {
+    const screen = await render(<Probe answer="A's answer" />);
+    await screen.rerender(<Probe answer="" />);
+    setActiveStorageOwnerScope(userB.id);
+    await screen.rerender(<Probe answer="" currentUser={userB} />);
+    await waitForAutosave();
+    await act(async () => {
+      screen.unmount();
+    });
+    await settle();
+
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+  });
+});

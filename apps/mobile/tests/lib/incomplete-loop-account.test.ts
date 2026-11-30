@@ -160,3 +160,29 @@ describe("모양이 틀린 이어 쓰기 값", () => {
     expect(store.has(KEY)).toBe(false);
   });
 });
+
+// 2026-11-30 다시 검토 지적: 저장은 주인을 기다린 뒤 줄에 들어가고 삭제는 바로 들어가, 같은 세대에서 저장 직후 삭제를 부르면
+// 실제 순서가 삭제 → 저장이 되어 지운 값이 되살아났다. 줄의 순서는 부른 순서다.
+describe("부른 순서대로 저장·삭제", () => {
+  const aLoop = loop("prompt-a", "2026-11-30T01:00:00.000Z");
+
+  it("저장 직후 삭제를 기다리지 않고 부르면 키가 빈다", async () => {
+    await Promise.all([saveIncompleteLoop(aLoop), clearIncompleteLoop()]);
+
+    expect(store.has(KEY)).toBe(false);
+  });
+
+  it("저장 직후 같은 질문의 삭제를 기다리지 않고 부르면 키가 빈다", async () => {
+    await Promise.all([saveIncompleteLoop(aLoop), clearIncompleteLoopForPrompt("prompt-a")]);
+
+    expect(store.has(KEY)).toBe(false);
+  });
+
+  it("같은 질문의 삭제 직후 저장을 기다리지 않고 부르면 저장한 값이 남는다", async () => {
+    await saveIncompleteLoop(loop("prompt-a", "2026-11-30T00:00:00.000Z"));
+
+    await Promise.all([clearIncompleteLoopForPrompt("prompt-a"), saveIncompleteLoop(aLoop)]);
+
+    expect(await getIncompleteLoop()).toEqual(aLoop);
+  });
+});

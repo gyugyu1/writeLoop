@@ -45,23 +45,34 @@ export function buildIncompleteLoopPromptSnapshot(prompt: Prompt): IncompleteLoo
 }
 
 // 이어 쓰기 상태는 기기에 하나만 두고 모든 계정이 같이 쓴다. 그래서 이 키의 저장·삭제는 한 줄로 차례로 하고, 차례가 왔을 때
-// 부른 때의 로그인 세대가 아직 지금 세대일 때만 한다(2026-11-30). 그러지 않으면 A 세대에 이미 시작한 저장·삭제가 B의 저장보다
-// 늦게 끝나 B의 이어 쓰기를 덮거나 지웠다. 부른 쪽도 계정이 바뀐 뒤에는 부르지 않는다(부른 때의 주인으로 잡힌다).
+// 부른 때의 로그인 세대와 기기 저장소 주인이 그대로일 때만 한다(2026-11-30). 그러지 않으면 A 세대에 이미 시작한 저장·삭제가
+// B의 저장보다 늦게 끝나 B의 이어 쓰기를 덮거나 지웠다. 줄에는 부른 때 바로 넣어, 실제 순서가 부른 순서와 같게 한다(주인을
+// 기다린 뒤 넣으면 저장 직후 부른 삭제가 먼저 돌아 지운 값이 되살아났다). 부른 쪽도 계정이 바뀐 뒤에는 부르지 않는다.
 let mutationQueue: Promise<unknown> = Promise.resolve();
 
-function enqueueMutation(generation: number, task: () => Promise<void>): Promise<void> {
+/**
+ * 줄에 바로 넣는다. ownerAtCall은 부른 때의 주인(세션이 아직 모르면 null이고, 차례가 왔을 때 기기에서 읽는다).
+ * 차례가 왔을 때 세대나 주인이 바뀌었으면 하지 않는다.
+ */
+function enqueueMutation(
+  generation: number,
+  ownerAtCall: string | null,
+  task: (ownerScope: string) => Promise<void>
+): Promise<void> {
   const run = mutationQueue.then(async () => {
-    if (currentAuthGeneration() === generation) {
-      await task();
+    const ownerScope = ownerAtCall ?? (await getActiveStorageOwnerScope());
+    if (currentAuthGeneration() !== generation || activeStorageOwnerScopeNow() !== ownerScope) {
+      return;
     }
+    await task(ownerScope);
   });
   mutationQueue = run.catch(() => undefined);
   return run;
 }
 
-/** 지금 주인 범위. 세션이 정해 두었으면 바로 쓰고(기다리는 사이 바뀌지 않게), 아직 모르면 기기에서 읽는다 */
-async function captureOwnerScope() {
-  return activeStorageOwnerScopeNow() ?? (await getActiveStorageOwnerScope());
+/** 부른 때의 세대·주인으로 바로 줄에 넣는다 */
+function enqueueMutationNow(task: (ownerScope: string) => Promise<void>) {
+  return enqueueMutation(currentAuthGeneration(), activeStorageOwnerScopeNow(), task);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -102,15 +113,13 @@ function writeState(ownerScope: string, state: IncompleteLoopState) {
   );
 }
 
-export async function saveIncompleteLoop(state: IncompleteLoopState) {
-  const generation = currentAuthGeneration();
-  const ownerScope = await captureOwnerScope();
-  await enqueueMutation(generation, () => writeState(ownerScope, state));
+export function saveIncompleteLoop(state: IncompleteLoopState): Promise<void> {
+  return enqueueMutationNow((ownerScope) => writeState(ownerScope, state));
 }
 
 export async function getIncompleteLoop(): Promise<IncompleteLoopState | null> {
   const generation = currentAuthGeneration();
-  const ownerScope = await captureOwnerScope();
+  const ownerScope = activeStorageOwnerScopeNow() ?? (await getActiveStorageOwnerScope());
   const rawValue = await SecureStore.getItemAsync(INCOMPLETE_LOOP_KEY);
   if (!rawValue) {
     return null;
@@ -119,7 +128,7 @@ export async function getIncompleteLoop(): Promise<IncompleteLoopState | null> {
   const stored = parseStoredState(rawValue);
   if (stored === "invalid") {
     // 읽을 수 없는 값은 지운다. 차례가 왔을 때 그사이 다른 값이 저장됐으면 지우지 않는다
-    await enqueueMutation(generation, async () => {
+    await enqueueMutation(generation, ownerScope, async () => {
       if ((await SecureStore.getItemAsync(INCOMPLETE_LOOP_KEY)) === rawValue) {
         await SecureStore.deleteItemAsync(INCOMPLETE_LOOP_KEY);
       }
@@ -133,7 +142,7 @@ export async function getIncompleteLoop(): Promise<IncompleteLoopState | null> {
   }
   if (ownership === "claim") {
     // 게스트 항목을 이 계정이 이어받는다. 차례가 왔을 때 읽은 값이 그대로일 때만 주인을 바꿔 다시 저장한다
-    await enqueueMutation(generation, async () => {
+    await enqueueMutation(generation, ownerScope, async () => {
       if ((await SecureStore.getItemAsync(INCOMPLETE_LOOP_KEY)) === rawValue) {
         await writeState(ownerScope, stored.state);
       }
@@ -142,24 +151,13 @@ export async function getIncompleteLoop(): Promise<IncompleteLoopState | null> {
   return normalizeIncompleteLoopState(stored.state);
 }
 
-export async function clearIncompleteLoop() {
-  await enqueueMutation(currentAuthGeneration(), () => SecureStore.deleteItemAsync(INCOMPLETE_LOOP_KEY));
+export function clearIncompleteLoop(): Promise<void> {
+  return enqueueMutationNow(() => SecureStore.deleteItemAsync(INCOMPLETE_LOOP_KEY));
 }
 
-export async function clearIncompleteLoopForPrompt(promptId: string, step?: IncompleteLoopStep) {
-  const generation = currentAuthGeneration();
-  const ownerScope = await captureOwnerScope();
-  const currentState = await getIncompleteLoop();
-  if (!currentState || currentState.promptId !== promptId) {
-    return;
-  }
-
-  if (step && currentState.step !== step) {
-    return;
-  }
-
-  // 차례가 왔을 때 다시 읽어, 아직 이 계정의 같은 질문(단계) 상태일 때만 지운다
-  await enqueueMutation(generation, async () => {
+/** 이 계정의 그 질문(단계를 주면 그 단계) 이어 쓰기 상태일 때만 지운다. 차례가 왔을 때 읽어 판단한다 */
+export function clearIncompleteLoopForPrompt(promptId: string, step?: IncompleteLoopStep): Promise<void> {
+  return enqueueMutationNow(async (ownerScope) => {
     const rawValue = await SecureStore.getItemAsync(INCOMPLETE_LOOP_KEY);
     if (!rawValue) {
       return;

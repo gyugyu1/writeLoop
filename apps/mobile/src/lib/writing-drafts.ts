@@ -53,13 +53,6 @@ type DraftStorageOwner = {
   isCurrent: () => boolean;
 };
 
-async function captureDraftStorageOwner(): Promise<DraftStorageOwner | null> {
-  const generation = currentAuthGeneration();
-  // 세션이 정해 둔 주인이 있으면 바로 쓴다(기다리는 사이 주인이 바뀌어 다른 계정으로 잡히지 않게)
-  const ownerScope = activeStorageOwnerScopeNow() ?? (await getActiveStorageOwnerScope());
-  const isCurrent = () => currentAuthGeneration() === generation;
-  return isCurrent() ? { ownerScope, isCurrent } : null;
-}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -95,6 +88,24 @@ function enqueueDraftTask<T>(task: () => Promise<T>): Promise<T> {
   const run = draftQueue.then(task);
   draftQueue = run.catch(() => undefined);
   return run;
+}
+
+/**
+ * 부른 때의 로그인 세대와 주인으로 바로 줄에 넣는다(실제 순서가 부른 순서와 같게). 세션이 주인을 아직 모르면 차례가 왔을 때
+ * 기기에서 읽는다. 차례가 왔을 때 세대나 주인이 이미 바뀌었으면 하지 않고 fallback을 돌려준다.
+ * 기기 저장소를 부르기 직전마다 owner.isCurrent()로 다시 확인한다.
+ */
+function enqueueOwnedDraftTask<T>(fallback: T, task: (owner: DraftStorageOwner) => Promise<T>): Promise<T> {
+  const generation = currentAuthGeneration();
+  const ownerAtCall = activeStorageOwnerScopeNow();
+  return enqueueDraftTask(async () => {
+    const ownerScope = ownerAtCall ?? (await getActiveStorageOwnerScope());
+    const owner: DraftStorageOwner = {
+      ownerScope,
+      isCurrent: () => currentAuthGeneration() === generation && activeStorageOwnerScopeNow() === ownerScope
+    };
+    return owner.isCurrent() ? task(owner) : fallback;
+  });
 }
 
 async function writeOwnedDraft(owner: DraftStorageOwner, draft: WritingDraft) {
@@ -142,21 +153,11 @@ async function claimDraft(owner: DraftStorageOwner, fromKey: string, draft: Writ
 }
 
 export async function saveLocalWritingDraft(draft: WritingDraft) {
-  const owner = await captureDraftStorageOwner();
-  if (owner) {
-    await enqueueDraftTask(() => writeOwnedDraft(owner, draft));
-  }
+  await enqueueOwnedDraftTask(false, (owner) => writeOwnedDraft(owner, draft));
 }
 
-export async function getLocalWritingDraft(
-  promptId: string,
-  draftType: WritingDraftType
-): Promise<WritingDraft | null> {
-  const owner = await captureDraftStorageOwner();
-  if (!owner) {
-    return null;
-  }
-  return enqueueDraftTask(() => readOwnedDraft(owner, promptId, draftType));
+export function getLocalWritingDraft(promptId: string, draftType: WritingDraftType): Promise<WritingDraft | null> {
+  return enqueueOwnedDraftTask<WritingDraft | null>(null, (owner) => readOwnedDraft(owner, promptId, draftType));
 }
 
 async function readOwnedDraft(
@@ -210,12 +211,7 @@ async function readOwnedDraft(
  * 지워, 지운 초안이 다음에 읽을 때 다시 나타나지 않게 한다. 다른 계정의 초안은 건드리지 않는다.
  */
 export async function deleteLocalWritingDraft(promptId: string, draftType: WritingDraftType) {
-  const owner = await captureDraftStorageOwner();
-  if (!owner) {
-    return;
-  }
-
-  await enqueueDraftTask(async () => {
+  await enqueueOwnedDraftTask(undefined, async (owner) => {
     await deleteKeyIfCurrent(owner, buildDraftKey(owner.ownerScope, promptId, draftType));
     if (!isGuestStorageOwnerScope(owner.ownerScope)) {
       await deleteKeyIfCurrent(owner, buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType));

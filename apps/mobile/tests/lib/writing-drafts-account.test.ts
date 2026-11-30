@@ -228,3 +228,20 @@ describe("모양이 틀린 초안 값", () => {
     expect(store.has(ownKey)).toBe(false);
   });
 });
+
+// 2026-11-30 다시 검토 지적(이어 쓰기와 같은 모양 확인): 초안 저장소의 줄도 부른 순서대로 한다
+describe("부른 순서대로 초안 저장·삭제", () => {
+  it("저장 직후 삭제를 기다리지 않고 부르면 초안이 없다", async () => {
+    await Promise.all([saveLocalWritingDraft(draft("A's answer")), deleteLocalWritingDraft("prompt-1", "ANSWER")]);
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+  });
+
+  it("삭제 직후 저장을 기다리지 않고 부르면 저장한 초안이 남는다", async () => {
+    await saveLocalWritingDraft(draft("old"));
+
+    await Promise.all([deleteLocalWritingDraft("prompt-1", "ANSWER"), saveLocalWritingDraft(draft("A's answer"))]);
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("A's answer"));
+  });
+});

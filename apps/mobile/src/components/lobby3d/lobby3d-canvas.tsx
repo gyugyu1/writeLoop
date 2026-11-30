@@ -1468,7 +1468,7 @@ function Scene({
         <VillageLayer sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={onVillageReady} onFailed={onVillageFailed} />
       ) : null}
       {area === "shop" ? (
-        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} onReady={onShopReady} onFailed={onShopFailed} />
+        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} onReady={onShopReady} onFailed={onShopFailed} />
       ) : null}
       {clothingFloorOf(area) ? (
         <ClothingLayer
@@ -1577,6 +1577,7 @@ function ShopLayer({
   kit,
   outline,
   pickTargets,
+  lookAt,
   onReady,
   onFailed
 }: {
@@ -1584,6 +1585,7 @@ function ShopLayer({
   kit: ToonKit;
   outline: number;
   pickTargets: MutableRefObject<THREE.Object3D[]>;
+  lookAt: MutableRefObject<CharacterHandle | null>;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -1601,7 +1603,7 @@ function ShopLayer({
   return (
     <shop.ShopModelErrorBoundary onFailed={onFailed}>
       <Suspense fallback={null}>
-        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} />
+        <shop.ShopModel products={products} daylight={daylight} kit={kit} outline={outline} pickTargets={pickTargets} lookAt={lookAt} />
         <VillageWarmUp onReady={onReady ?? noop} />
       </Suspense>
     </shop.ShopModelErrorBoundary>

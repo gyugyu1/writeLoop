@@ -2,7 +2,6 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
 import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { PlaceId } from "@/lib/lobby3d/engine";
 import {
   SHOP_HIDDEN_NODES,
@@ -22,7 +21,8 @@ import {
 } from "@/lib/lobby3d/shop";
 import type { ShopProductFiles } from "@/lib/lobby3d/shop-files";
 import type { DaylightState } from "./lobby3d-daylight";
-import { OUTLINE_THICKNESS, characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit } from "./lobby3d-character";
+import type { CharacterHandle, ToonKit } from "./lobby3d-character";
+import { buildNpc, playerLookPoint } from "./lobby3d-npc";
 
 // 마을 가구점 실내(구역 shop, 생활 쇼룸): 실내 모델, 계산대 뒤 버들, 진열대 여섯의 상품과 그 앞 명패.
 // 실내·버들 모델은 앱에 들어 있고, 진열 상품의 모델·명패 그림은 서버 아이템 목록에서 받아 기기에 둔 것을 읽는다(shop-files).
@@ -180,8 +180,8 @@ export interface BuiltShop {
   hasNameplateTexture(id: ShopProductId): boolean;
   /** 외곽선 굵기(배율). */
   setOutline(outline: number): void;
-  /** 버들 동작을 delta초만큼 진행한다(가게에 있는 동안 프레임마다 부른다). */
-  updateShopkeeper(delta: number): void;
+  /** 버들 동작을 delta초만큼 진행하고 머리를 lookAt(세계 좌표, 없으면 정면)으로 돌린다(가게에 있는 동안 프레임마다 부른다). */
+  updateShopkeeper(delta: number, lookAt?: THREE.Vector3 | null): void;
   /** 만든 재질을 버리고 버들 동작을 멈춘다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
   dispose(): void;
 }
@@ -241,61 +241,14 @@ export function buildShop(
     pickTargets.push(child);
   }
 
-  // 버들: 뼈대째 복제해 Idle을 되풀이한다. 라룹이와 같은 카툰 명암·갈색 외곽선
-  const shopkeeper = new THREE.Group();
-  shopkeeper.name = "shopkeeper";
+  // 버들: 뼈대째 복제해 Idle을 되풀이한다. 라룹이와 같은 카툰 명암·갈색 외곽선, 시선은 라룹이를 따라간다(lobby3d-npc)
+  const keeper = buildNpc(shopkeeperGltf, kit, { name: "shopkeeper", scale: SHOPKEEPER_SCALE, heading: SHOPKEEPER_HEADING });
+  const shopkeeper = keeper.group;
   const npcNode = interior.getObjectByName("CheckoutNPC");
   if (npcNode) shopkeeper.position.copy(npcNode.position);
-  shopkeeper.rotation.y = SHOPKEEPER_HEADING;
-  const model = cloneSkinned(shopkeeperGltf.scene);
-  model.scale.setScalar(SHOPKEEPER_SCALE);
-  shopkeeper.add(model);
-  const uniforms: CharacterOutlineUniforms = { thickness: { value: OUTLINE_THICKNESS }, scale: { value: SHOPKEEPER_SCALE } };
-  const toonMaterials: THREE.MeshToonMaterial[] = [];
-  const skinned: THREE.SkinnedMesh[] = [];
-  model.traverse((o) => {
-    if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
-  });
-  for (const mesh of skinned) {
-    const source = mesh.material as THREE.MeshStandardMaterial;
-    if (source.map) source.map.colorSpace = THREE.SRGBColorSpace;
-    const toon = new THREE.MeshToonMaterial({
-      map: source.map ?? null,
-      color: source.map ? 0xffffff : source.color?.clone() ?? 0xffffff,
-      vertexColors: mesh.geometry.hasAttribute("color") && Boolean(source.vertexColors),
-      gradientMap: kit.gradient,
-      side: THREE.DoubleSide
-    });
-    mesh.material = toon;
-    toonMaterials.push(toon);
-    owned.push(toon);
-    mesh.frustumCulled = false;
-    // 뼈대로 휘는 메시는 누르기 판정에 쓰지 않는다(아래 보이지 않는 통이 맡는다)
-    mesh.raycast = () => {};
-    if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals();
-    // 모델에 구워 넣은 외곽선 속성을 쓴다(없으면 법선 방향). 기본 방향으로 부풀리면 안경·눈썹·입가에 짙은 선이 겹친다
-    const shellMaterial = characterOutlineMaterial(uniforms, mesh.geometry);
-    owned.push(shellMaterial);
-    const shell = new THREE.SkinnedMesh(mesh.geometry, shellMaterial);
-    shell.bind(mesh.skeleton, mesh.bindMatrix);
-    // 표정(눈 깜빡임·입·손가락 굽힘)은 동작이 본체의 모양 변형 값을 바꾼다. 껍질도 같은 값을 써야 선이 얼굴을 따라간다
-    if (mesh.morphTargetInfluences) {
-      shell.morphTargetInfluences = mesh.morphTargetInfluences;
-      shell.morphTargetDictionary = mesh.morphTargetDictionary;
-    }
-    shell.frustumCulled = false;
-    shell.raycast = () => {};
-    mesh.parent?.add(shell);
-  }
-  kit.toonMaterials.push(...toonMaterials);
-  // 동작: 모델에 든 Idle을 되풀이한다. 장면에 붙기 전에 첫 프레임을 적용해 T포즈가 한 프레임도 보이지 않게 한다.
   // 걷기(Walk)는 버들이 걸을 때 쓰려고 믹서에 붙여만 둔다(지금은 늘 계산대에 서 있다)
-  const mixer = new THREE.AnimationMixer(model);
-  const idleClip = shopkeeperGltf.animations.find((clip) => clip.name === "Idle");
-  if (idleClip) mixer.clipAction(idleClip).play();
   const walkClip = shopkeeperGltf.animations.find((clip) => clip.name === "Walk");
-  if (walkClip) mixer.clipAction(walkClip).setLoop(THREE.LoopRepeat, Infinity);
-  mixer.update(0);
+  if (walkClip) keeper.mixer.clipAction(walkClip).setLoop(THREE.LoopRepeat, Infinity);
   const hitMaterial = new THREE.MeshBasicMaterial();
   owned.push(hitMaterial);
   const hitGeometry = new THREE.CapsuleGeometry(0.45, 1.3, 4, 10);
@@ -497,18 +450,13 @@ export function buildShop(
       return templates.has(id);
     },
     setOutline(outline) {
-      uniforms.thickness.value = OUTLINE_THICKNESS * outline;
+      keeper.setOutline(outline);
     },
-    updateShopkeeper(delta) {
-      mixer.update(delta);
+    updateShopkeeper(delta, lookAt = null) {
+      keeper.update(delta, lookAt);
     },
     dispose() {
-      mixer.stopAllAction();
-      mixer.uncacheRoot(model);
-      for (const m of toonMaterials) {
-        const at = kit.toonMaterials.indexOf(m);
-        if (at >= 0) kit.toonMaterials.splice(at, 1);
-      }
+      keeper.dispose();
       hitGeometry.dispose();
       plateGeometry.dispose();
       for (const m of owned) m.dispose();
@@ -525,6 +473,8 @@ export interface ShopModelProps {
   outline: number;
   /** 누르기 판정을 받을 물체(3D 화면이 가구점에서 누른 곳을 찾을 때 쓴다). */
   pickTargets: MutableRefObject<THREE.Object3D[]>;
+  /** 버들이 바라볼 플레이어(라룹이). 없으면 정면을 본다. */
+  lookAt?: MutableRefObject<CharacterHandle | null>;
 }
 
 /**
@@ -532,7 +482,7 @@ export interface ShopModelProps {
  * 진열 상품은 기다리지 않는다: 지금 진열(서버가 내려준 것)의 상품 모델·명패 그림을 받아 읽는 대로 슬롯을 맞춘다.
  * 붙일 수 없는 상품(목록에 없음·받기/읽기 실패·크기 초과)의 슬롯은 그대로 둔다.
  */
-export function ShopModel({ products, daylight, kit, outline, pickTargets }: ShopModelProps) {
+export function ShopModel({ products, daylight, kit, outline, pickTargets, lookAt }: ShopModelProps) {
   const interiorGltf = useLoader(GLTFLoader, INTERIOR_ASSET as string) as GLTF;
   const shopkeeperGltf = useLoader(GLTFLoader, SHOPKEEPER_ASSET as string) as GLTF;
   const built = useMemo(() => buildShop(interiorGltf, shopkeeperGltf, [], kit), [interiorGltf, shopkeeperGltf, kit]);
@@ -606,8 +556,9 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets }: Sho
       scene.background = new THREE.Color(0x000000);
     };
   }, [scene, outside]);
+  const lookPoint = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
-    built.updateShopkeeper(delta);
+    built.updateShopkeeper(delta, playerLookPoint(lookAt?.current?.group, lookPoint));
     const a = daylight.ambience;
     lights.ambient.color.setHex(a.ambientColor);
     lights.ambient.intensity = a.ambientIntensity;

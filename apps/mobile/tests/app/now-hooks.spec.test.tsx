@@ -15,7 +15,7 @@
 // E1이 있어야 하는 것(늦은 응답·오류 버리기)은 now.spec.test.tsx가 본다.
 // 가짜로 두는 것은 now.spec.test.tsx와 같다. 가짜 시계: 2026-11-12T03:00:00Z = 서울 2026-11-12(목) 12:00.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Alert } from "react-native";
 import type { TestInstance } from "test-renderer";
 import NowInEnglishScreen from "@/app/now";
@@ -50,6 +50,8 @@ import type {
 } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
+  // 로그인하지 않았거나 로그아웃하면 지금 영어로 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
+  Redirect: jest.fn(() => null),
   router: {
     push: jest.fn(),
     replace: jest.fn(),
@@ -502,6 +504,36 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     ]);
   });
 
+  // 2026-11-30: 모바일은 로그인해야 쓸 수 있어 로그아웃하면 이 화면에 남지 않고 로그인 화면으로 보낸다.
+  // 다시 로그인해 /now를 열면 화면을 새로 열어 그 계정의 저장 표현을 다시 읽고 '저장됨'으로 보인다
+  it("[spec] 표현을 저장하는 중에 로그아웃하면 로그인 화면으로 보내고, 다시 로그인해 열면 저장 표현을 다시 불러 표시한다", async () => {
+    jest.mocked(Redirect).mockClear();
+    await renderScreen();
+    jest.mocked(saveExpression).mockReturnValueOnce(new Promise(() => undefined));
+    await press(reflectionSaveButtons()[0]);
+    expect(reflectionSaveState()[0]).toEqual(["표현 저장", "저장 중"]);
+    expect(reflectionSaveButtons()[0]).toBeDisabled();
+
+    setSessionUser(null);
+    await rerenderScreen();
+
+    expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({ href: `/login?redirectTo=${encodeURIComponent("/now")}` });
+    expect(screen.queryAllByText("저장 중")).toHaveLength(0);
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+
+    jest.mocked(getSavedExpressions).mockResolvedValueOnce([savedExpression(31, "curl up with a book")]);
+    setSessionUser(signedInUser);
+    await rerenderScreen();
+
+    expect(getSavedExpressions).toHaveBeenCalledTimes(2);
+    expect(reflectionSaveState()).toEqual([
+      ["표현 저장", "저장"],
+      ["저장한 표현 취소", "저장됨"]
+    ]);
+    expect(reflectionSaveButtons()[0]).not.toBeDisabled();
+    // 화면을 새로 열었으니 요약도 다시 읽는다
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
+  });
 });
 
 // ---------- 알림 설정 훅과 화면 ----------

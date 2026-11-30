@@ -2478,6 +2478,25 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     });
   });
 
+  // 2026-11-30: 게스트→로그인 대신 로그인 사용자로 본다. 앱을 연 직후 기기에 기억한 사용자로 시작했다가 서버 확인으로
+  // 같은 계정의 새 사용자 정보로 바뀌는 경우다(게스트 쓰기 없음)
+  it("[spec] 그 자리에서 피드백을 받은 뒤 세션의 사용자 정보가 새로 바뀌어 다시 불러와도 다시 쓰기 단계로 이어 간다", async () => {
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    await submitAndResolve(SUBMIT_INITIAL, nextFeedback());
+    expect(screen.getByText(SUBMIT_REWRITE)).toBeOnTheScreen();
+
+    setSessionUser({ ...signedInUser });
+    await screen.rerender(<PracticeWriteScreen />);
+    await flushAsync();
+
+    expect(getDailyPrompts).toHaveBeenCalledTimes(2);
+    expect(getWritingDraft).toHaveBeenLastCalledWith("prompt-1", "REWRITE");
+    expect(screen.getByText(SUBMIT_REWRITE)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: STAMP_1 })).toBeOnTheScreen();
+    expect(answerInput()).toHaveDisplayValue("I drink coffee.");
+  });
+
   it("[spec] 다시 쓰기 단계에서 넣어볼 표현 칩을 누르면 답 칸에 넣고, 저장은 따로 누르는 버튼이다", async () => {
     savePracticeFeedbackState(
       savedState(

@@ -1,6 +1,7 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
 import { router, useLocalSearchParams } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -185,7 +186,7 @@ export default function MeScreen() {
       setIsOpeningHomeTutorial(true);
       setHomeTutorialError("");
       await requestHomeTutorialReplay();
-      router.replace("/");
+      goToLobby();
     } catch {
       setHomeTutorialError("홈 사용법을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.");
       setIsOpeningHomeTutorial(false);
@@ -442,7 +443,7 @@ export default function MeScreen() {
                 ) : null}
 
                 <View style={styles.footerActionRow}>
-                  <PillButton label="홈으로 이동" onPress={() => router.replace("/")} style={styles.footerButton} />
+                  <PillButton label="홈으로 이동" onPress={() => goToLobby()} style={styles.footerButton} />
                   <PillButton
                     label="로그아웃"
                     loading={isSigningOut}

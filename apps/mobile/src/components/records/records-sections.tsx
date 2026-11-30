@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import type { ComponentProps, ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -418,7 +419,7 @@ export function RecordsHistoryTab({
           title="아직 기록이 없어요"
           body="오늘의 질문으로 첫 작문을 시작해 보세요."
           actionLabel="홈으로 가기"
-          onAction={() => router.replace("/")}
+          onAction={() => goToLobby()}
         />
       ) : (
         <View style={styles.dateFeed} onLayout={handleDateFeedLayout}>
@@ -735,7 +736,7 @@ export function RecordsSavedExpressionsTab({
           title="아직 저장한 표현이 없어요"
           body="피드백 화면이나 AI 코치 추천 카드에서 마음에 드는 표현을 저장해 보세요."
           actionLabel="질문 풀러 가기"
-          onAction={() => router.replace("/")}
+          onAction={() => goToLobby()}
         />
       ) : visibleSavedExpressions.length === 0 ? (
         <MascotEmpty

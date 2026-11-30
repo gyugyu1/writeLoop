@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import type { ComponentProps } from "react";
 import { Pressable, StyleSheet } from "react-native";
@@ -37,7 +38,7 @@ export function goBackOrLobby() {
     router.back();
     return;
   }
-  router.replace("/");
+  goToLobby();
 }
 
 /** 탭바가 없어진 뒤 기록·내정보 같은 화면 머리 왼쪽의 '뒤로 가기'(로비로 돌아온다). */

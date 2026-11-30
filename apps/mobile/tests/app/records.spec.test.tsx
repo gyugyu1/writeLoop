@@ -28,7 +28,7 @@ import type {
 } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
+  router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
 // 아이콘(SymbolView)은 네이티브 모듈이라, 받은 속성을 그대로 가진 호스트 요소로 대신한다.
@@ -1015,7 +1015,7 @@ describe("[spec] 작문 기록 탭", () => {
     expect(screen.getByText(HEADING_1112)).toBeOnTheScreen();
   });
 
-  it("[spec] 기록이 없으면 빈 상태를 보이고, 홈으로 가기는 홈으로 바꿔 간다", async () => {
+  it("[spec] 기록이 없으면 빈 상태를 보이고, 홈으로 가기는 홈으로 돌아간다", async () => {
     jest.mocked(getAnswerHistory).mockResolvedValue([]);
     await renderScreen();
 
@@ -1023,7 +1023,7 @@ describe("[spec] 작문 기록 탭", () => {
     expect(screen.getByText("오늘의 질문으로 첫 작문을 시작해 보세요.")).toBeOnTheScreen();
     await pressText("홈으로 가기");
 
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
   });
 
   it("[spec] 마지막 시도 시각(서울 날짜)으로 날짜 묶음을 만들고 최근 날짜부터 보이며, 첫 묶음만 열려 있다", async () => {
@@ -1555,7 +1555,7 @@ describe("[spec] 저장 표현 탭", () => {
     expect(screen.getByText("0개의 표현")).toBeOnTheScreen();
   });
 
-  it("[spec] 저장한 표현이 없으면 빈 상태를 보이고 질문 풀러 가기는 홈으로 바꿔 간다", async () => {
+  it("[spec] 저장한 표현이 없으면 빈 상태를 보이고 질문 풀러 가기는 홈으로 돌아간다", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([]);
     await renderScreen();
     await openTab("저장 표현");
@@ -1565,7 +1565,7 @@ describe("[spec] 저장 표현 탭", () => {
     expect(screen.queryByPlaceholderText(SEARCH_PLACEHOLDER)).toBeNull();
     await pressText("질문 풀러 가기");
 
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
   });
 
   it("[spec] 검색은 앞뒤 공백을 빼고 대소문자를 가리지 않으며, 결과 수 요약과 검색 문구를 보인다", async () => {

@@ -1,6 +1,7 @@
 import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { router, type Href } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -509,7 +510,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       return;
     }
 
-    router.replace("/");
+    goToLobby();
   }
 
   function handleRetryLoadEntry() {

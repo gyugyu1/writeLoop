@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { router, useLocalSearchParams } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import { useMemo, useState } from "react";
 import {
   Platform,
@@ -86,7 +87,7 @@ export default function SupportFeedbackScreen() {
       router.back();
       return;
     }
-    router.replace("/");
+    goToLobby();
   }
 
   async function handleSubmit() {
@@ -138,7 +139,7 @@ export default function SupportFeedbackScreen() {
                 label="홈으로 돌아가기"
                 variant="primary"
                 size="large"
-                onPress={() => router.replace("/")}
+                onPress={() => goToLobby()}
                 style={styles.grow}
               />
             </BottomBar>

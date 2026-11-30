@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -269,7 +270,7 @@ function DiaryListScreenContent() {
       router.back();
       return;
     }
-    router.replace("/");
+    goToLobby();
   }
 
   if (isHydrating || isLoading) {

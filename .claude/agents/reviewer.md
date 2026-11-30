@@ -41,6 +41,7 @@ skills:
     - `scripts/feedback-quality`는 `rules-test`, `scripts/dev`는 `script-tests`
     - `.github/workflows`는 `actionlint`, `scripts/ops`는 `ops-syntax`, `docker-compose*.yml`은 `compose-config`, `.claude/hooks`와 `.claude/settings.json`은 `claude-config`
     - 고친 뒤의 기록(`-runner-fix`)이 일부 항목만 돌렸으면, 고친 커밋이 건드리지 않은 영역은 앞 번호의 기록으로 본다.
+- 항목별 기록 파일(테스트·빌드 출력)은 통째로 읽지 않는다. 요약 줄(`Tests:`, `FAIL`, `BUILD`, 종료 코드)과 실패한 테스트·오류 부분만 찾아 읽는다(2026-11-30 사용자 결정, 사용량 절약). 실패 개수·이름·오류 첫 줄은 빠뜨리지 않는다.
 
 ## 확인할 것
 

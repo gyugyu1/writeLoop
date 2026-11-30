@@ -36,7 +36,7 @@ import type {
 } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn() }
+  router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() }
 }));
 // 아이콘(SymbolView)은 네이티브 모듈이라, 받은 속성을 그대로 가진 호스트 요소로 대신한다.
 jest.mock("expo-symbols", () => {
@@ -653,11 +653,11 @@ describe("[spec] 새 일기", () => {
     expect(row.children.map((chip) => ((chip as TestInstance).children[0] as TestInstance).children[0])).toEqual(MOODS);
   });
 
-  it("[spec] 머리의 뒤로 버튼은 홈으로 바꿔 보낸다", async () => {
+  it("[spec] 머리의 뒤로 버튼은 홈으로 돌려보낸다", async () => {
     await renderNew();
     await pressButton("닫기");
 
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
   });
 
   it("[spec] 이 기기에 다른 임시본이 있으면 이어 쓸지 묻는다", async () => {
@@ -2008,7 +2008,7 @@ describe("[spec] 읽기 전용 화면", () => {
     expect(screen.getByRole("button", { name: "일기 삭제" })).toBeOnTheScreen();
     jest.mocked(router.replace).mockReset();
     await pressButton("뒤로 가기");
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
   });
 });
 

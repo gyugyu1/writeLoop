@@ -28,6 +28,7 @@ jest.mock("../../assets/models/shop/beodeul.glb", () => "beodeul.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-1f.glb", () => "f1.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-2f.glb", () => "f2.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-display-samples.glb", () => "samples.glb");
+jest.mock("../../assets/models/clothing-shop/yeoul.glb", () => "yeoul.glb");
 jest.mock("@/components/lobby3d/lobby3d-character", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const three = require("three") as typeof import("three");

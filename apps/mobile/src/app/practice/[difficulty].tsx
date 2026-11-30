@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -95,7 +96,7 @@ function PracticeQuestionScreenContent() {
   }
 
   function handleBackToLobby() {
-    router.replace("/");
+    goToLobby();
   }
 
   async function handleRefreshPromptList() {

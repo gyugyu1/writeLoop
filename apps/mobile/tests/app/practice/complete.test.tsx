@@ -19,7 +19,7 @@ import { deleteLocalWritingDraft } from "@/lib/writing-drafts";
 jest.mock("expo-router", () => ({
   // 로그인하지 않았으면 쓰기 화면이 로그인 화면으로 보낸다(components/sign-in-gate.tsx)
   Redirect: jest.fn(() => null),
-  router: { push: jest.fn(), replace: jest.fn() },
+  router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
 jest.mock("expo-symbols", () => {
@@ -259,12 +259,13 @@ describe("나가는 길", () => {
     expect(getPracticeFeedbackState("B", prompt.id)).toBeNull();
   });
 
-  it("'로비로'는 홈으로 바꿔 가고 메모리 상태를 지운다", async () => {
+  it("'로비로'는 쌓여 있던 홈으로 돌아가고(로비가 있던 자리를 지킨다) 메모리 상태를 지운다", async () => {
     await renderWith(state());
 
     await fireEvent.press(screen.getByRole("button", { name: "로비로" }));
 
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
+    expect(router.replace).not.toHaveBeenCalled();
     expect(getPracticeFeedbackState("B", prompt.id)).toBeNull();
   });
 

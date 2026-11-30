@@ -15,7 +15,7 @@ jest.mock("@/lib/session", () => ({
   })
 }));
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), replace: jest.fn() },
+  router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
 jest.mock("expo-symbols", () => {
@@ -206,7 +206,7 @@ describe("질문 카드", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "뒤로 가기" }));
 
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
   });
 
   it("난이도 값이 맞지 않으면 입문 질문을 불러온다", async () => {

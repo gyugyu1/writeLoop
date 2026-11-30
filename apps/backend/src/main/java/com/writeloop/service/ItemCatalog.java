@@ -1,5 +1,6 @@
 package com.writeloop.service;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 라이트루프 아이템 목록(가구·옷): 서버의 한곳. 백엔드 목록 파일 {@code catalog/items.json}과 그 옆의 모델·아이콘 파일
+ * 라이트루프 아이템 목록(가구·옷·외모): 서버의 한곳. 백엔드 목록 파일 {@code catalog/items.json}과 그 옆의 모델·아이콘 파일
  * ({@code catalog/files/})을 시작할 때 한 번 읽는다(DB가 아니다. 아이템을 더할 때 이 파일들을 고쳐 배포한다).
  * 홈쇼핑 가격표·옷 부위·배치 검사의 가구 종류·처음 가진 가구와 {@code GET /api/catalog}·파일 API가 모두 이것을 읽는다.
  */
@@ -32,13 +33,22 @@ public class ItemCatalog {
     /** 파일 API의 주소 앞부분. 뒤에 내용 SHA-256(64글자)과 확장자가 붙는다. */
     public static final String FILES_PATH = "/api/catalog/files/";
 
+    /** 외모 부위(플레이어 캐릭터). 부위마다 하나를 고른다. 앱 types.ts의 AppearanceSlot과 같다. */
+    public static final List<String> APPEARANCE_SLOTS = List.of("hair", "eyes", "nose", "mouth", "skin", "hairColor");
+    static final String APPEARANCE_BASIC = "basic";
+    static final String APPEARANCE_SPECIAL = "special";
+    /** 피부색은 모두 기본(무료)이다(명세 정책). */
+    static final String APPEARANCE_SKIN = "skin";
+
     /** 앱과 같은 목록. 정적 값으로도 쓴다(서비스의 상수가 이것에서 만들어진다). */
     public static final ItemCatalog DEFAULT = load();
 
     /**
      * 아이템 하나. 값이 없는 칸은 null(가구의 slot, 팔지 않는 아이템의 price·category 등).
-     * draw는 그리기 정보(가구는 앱 furniture-catalog의 값과 같은 모양, 옷은 붙이는 방식·뼈·색·맞춘 몸),
+     * draw는 그리기 정보(가구는 앱 furniture-catalog의 값과 같은 모양, 옷은 붙이는 방식·뼈·색·맞춘 몸, 외모는 앱이 정하는 모양),
      * files는 목록 파일 옆 폴더 안의 모델·아이콘 파일 이름이다.
+     * tier·isDefault는 외모(플레이어 캐릭터의 머리·눈·코·입·피부색·머리색)에만 있다: tier는 basic(무료 기본)·special(룹으로 사는 특별 모양),
+     * isDefault는 그 부위의 처음 값(지금 플레이어 모습)이다. 외모의 price는 특별 모양의 룹 가격이고(없으면 판매 준비 중), 기본은 0이다.
      */
     public record Item(
             String id,
@@ -52,7 +62,9 @@ public class ItemCatalog {
             JsonNode draw,
             Files files,
             Integer starter,
-            Boolean alwaysOwned
+            Boolean alwaysOwned,
+            String tier,
+            @JsonProperty("isDefault") Boolean isDefault
     ) {
         public boolean isFurniture() {
             return "furniture".equals(kind);
@@ -62,8 +74,18 @@ public class ItemCatalog {
             return "wearable".equals(kind);
         }
 
+        public boolean isAppearance() {
+            return "appearance".equals(kind);
+        }
+
+        /** 기본 외모(무료)인지. */
+        public boolean isBasicAppearance() {
+            return isAppearance() && APPEARANCE_BASIC.equals(tier);
+        }
+
+        /** 홈쇼핑 가격표에 드는지: 가격이 있는 가구·옷(외모는 미용실·얼굴 가게에서 따로 판다). */
         public boolean sold() {
-            return price != null;
+            return price != null && !isAppearance();
         }
     }
 
@@ -210,9 +232,46 @@ public class ItemCatalog {
         }
     }
 
+    /**
+     * 외모 검사: 부위가 APPEARANCE_SLOTS 중 하나, tier가 basic·special, 기본은 가격 0, 특별 모양은 가격이 없거나(판매 준비 중) 1 이상,
+     * 피부색은 기본만, 처음 값(isDefault)은 기본만이다. 그리기 정보는 있으면 객체다(내용은 앱이 읽는다).
+     */
+    private static void validateAppearance(Item item) {
+        if (!APPEARANCE_SLOTS.contains(item.slot())) {
+            throw new IllegalStateException("모르는 외모 부위: " + item.id() + " " + item.slot());
+        }
+        boolean basic = APPEARANCE_BASIC.equals(item.tier());
+        if (!basic && !APPEARANCE_SPECIAL.equals(item.tier())) {
+            throw new IllegalStateException("외모 tier가 맞지 않다: " + item.id() + " " + item.tier());
+        }
+        if (basic ? item.price() == null || item.price() != 0 : item.price() != null && item.price() < 1) {
+            throw new IllegalStateException("외모 가격이 맞지 않다(기본은 0, 특별 모양은 없거나 1 이상): " + item.id());
+        }
+        if (!basic && APPEARANCE_SKIN.equals(item.slot())) {
+            throw new IllegalStateException("피부색은 모두 기본이다: " + item.id());
+        }
+        if (Boolean.TRUE.equals(item.isDefault()) && !basic) {
+            throw new IllegalStateException("처음 외모는 기본이어야 한다: " + item.id());
+        }
+        if (item.draw() != null && !item.draw().isNull() && !item.draw().isObject()) {
+            throw new IllegalStateException("외모 그리기 정보가 객체가 아니다: " + item.id());
+        }
+    }
+
     private void validate() {
         Integer last = null;
+        Map<String, String> appearanceDefaults = new LinkedHashMap<>();
         for (Item item : items) {
+            if (!item.isAppearance() && (item.tier() != null || item.isDefault() != null)) {
+                throw new IllegalStateException("tier·isDefault는 외모에만 쓴다: " + item.id());
+            }
+            if (item.isAppearance()) {
+                validateAppearance(item);
+                if (Boolean.TRUE.equals(item.isDefault()) && appearanceDefaults.put(item.slot(), item.id()) != null) {
+                    throw new IllegalStateException("외모 부위의 처음 값이 둘 이상이다: " + item.slot());
+                }
+                continue;
+            }
             if (!item.isFurniture() && !item.isWearable()) {
                 throw new IllegalStateException("모르는 아이템 종류: " + item.id() + " " + item.kind());
             }
@@ -234,6 +293,9 @@ public class ItemCatalog {
                 }
                 last = item.price();
             }
+        }
+        if (!appearanceDefaults.keySet().equals(new LinkedHashSet<>(APPEARANCE_SLOTS))) {
+            throw new IllegalStateException("외모 부위마다 처음 값이 하나씩 있어야 한다: " + appearanceDefaults.keySet());
         }
     }
 
@@ -312,6 +374,24 @@ public class ItemCatalog {
             }
         }
         return set;
+    }
+
+    /** 외모 아이템(파일 순서). */
+    public List<Item> appearanceItems() {
+        return items.stream().filter(Item::isAppearance).toList();
+    }
+
+    /** 외모 부위 → 처음 값(지금 플레이어 모습), APPEARANCE_SLOTS 순서. */
+    public Map<String, String> appearanceDefaults() {
+        Map<String, String> defaults = new LinkedHashMap<>();
+        for (String slot : APPEARANCE_SLOTS) {
+            for (Item item : items) {
+                if (item.isAppearance() && slot.equals(item.slot()) && Boolean.TRUE.equals(item.isDefault())) {
+                    defaults.put(slot, item.id());
+                }
+            }
+        }
+        return defaults;
     }
 
     /** 가구 종류 → 서버 검사용 가구 정보(그리기 정보에서 만든다). */

@@ -1,0 +1,125 @@
+// 미용실·메이크업 숍 거울 창(components/appearance/mirror-sheet): 가게마다 칸이 다르고(미용실 머리 모양·머리색, 메이크업 숍 눈·코·입·피부색),
+// 기본·산 모양은 무료로 바꾸며, 아직 사지 않은 특별 모양을 고르면 'N룹에 사고 바꾸기'로 사고 나서 바꾼다. 룹이 모자라면 서버 안내를 보이고 바꾸지 않는다.
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import MirrorSheet from "@/components/appearance/mirror-sheet";
+import { ApiError, getAppearance, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
+import { setItemCatalog, type CatalogItem } from "@/lib/item-catalog-store";
+import { currentPlayerAppearance, DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
+
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@/lib/api", () => {
+  class ApiError extends Error {
+    constructor(message: string) {
+      super(message);
+    }
+  }
+  return { ApiError, getAppearance: jest.fn(), purchaseAppearance: jest.fn(), saveAppearanceLook: jest.fn() };
+});
+jest.mock("@/components/lobby-hud/use-hud-motion", () => ({ useReduceMotion: () => true }));
+jest.mock("@/components/home/closet-preview", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { __esModule: true, default: ({ appearance }: { appearance: Record<string, string> }) => <Text testID="preview-look">{JSON.stringify(appearance)}</Text> };
+});
+
+function item(slot: string, part: string, tier: "basic" | "special", name: string, price: number | null = null): CatalogItem {
+  return { id: `look-${slot}-${part}`, kind: "appearance", name, shopName: name, description: "", category: null, slot, price, draw: null, assets: null, part, tier, isDefault: false } as unknown as CatalogItem;
+}
+
+beforeEach(() => {
+  setPlayerAppearance(null);
+  setItemCatalog({
+    version: "t",
+    items: [
+      item("hair", "buzz-cut", "basic", "짧은 머리"),
+      item("hair", "ponytail", "special", "포니테일", 120),
+      item("hair", "quiff", "special", "올린 앞머리", 120),
+      item("hairColor", "ink", "basic", "먹빛"),
+      item("eyes", "button", "basic", "단추 눈"),
+      item("eyes", "starry", "special", "반짝 눈", 80),
+      item("skin", "peach", "basic", "복숭아빛")
+    ]
+  });
+  jest.mocked(getAppearance).mockReset().mockResolvedValue({ look: DEFAULT_APPEARANCE, owned: [{ slot: "hair", id: "quiff", acquiredAt: "2026-12-01T00:00:00Z" }], needsFirstPick: false });
+  jest.mocked(purchaseAppearance).mockReset();
+  jest.mocked(saveAppearanceLook).mockReset();
+});
+
+async function open(shop: "salon" | "makeup", onClose = jest.fn(), onBalance = jest.fn()) {
+  await render(<MirrorSheet visible shop={shop} onClose={onClose} onBalance={onBalance} />);
+  await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
+  return { onClose, onBalance };
+}
+
+describe("거울 창", () => {
+  it("미용실은 머리 모양·머리색 탭이다", async () => {
+    await open("salon");
+    expect(screen.getAllByRole("tab").map((t) => t.props.accessibilityLabel)).toEqual(["머리 모양", "머리색"]);
+    expect(screen.getByRole("header", { name: "미용실" })).toBeTruthy();
+  });
+
+  it("메이크업 숍은 눈·코·입·피부색 탭이다", async () => {
+    await open("makeup");
+    expect(screen.getAllByRole("tab").map((t) => t.props.accessibilityLabel)).toEqual(["눈", "코", "입", "피부색"]);
+    expect(screen.getByRole("header", { name: "메이크업 숍" })).toBeTruthy();
+  });
+
+  it("특별 모양은 가격을, 산 모양은 '가진 모양'을 보이고, 바뀐 것이 없으면 버튼이 꺼져 있다", async () => {
+    await open("salon");
+    expect(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "머리 모양 올린 앞머리, 가진 모양" })).toBeTruthy();
+    expect(screen.getByTestId("mirror-apply").props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it("산 특별 모양으로는 사지 않고 무료로 바꾸고 창을 닫는다", async () => {
+    const saved = { ...DEFAULT_APPEARANCE, hair: "quiff" };
+    jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
+    const { onClose } = await open("salon");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 올린 앞머리, 가진 모양" })));
+    expect(screen.getByText("이대로 바꾸기")).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(purchaseAppearance).not.toHaveBeenCalled();
+    expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "quiff", hairColor: "ink" });
+    expect(currentPlayerAppearance()).toEqual(saved);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("사지 않은 특별 모양을 고르면 'N룹에 사고 바꾸기'로 사고 나서 바꾸고, 잔액을 알린다", async () => {
+    const saved = { ...DEFAULT_APPEARANCE, hair: "ponytail" };
+    jest.mocked(purchaseAppearance).mockResolvedValue({
+      slot: "hair",
+      id: "ponytail",
+      price: 120,
+      balance: 380,
+      appearance: { look: DEFAULT_APPEARANCE, owned: [{ slot: "hair", id: "ponytail", acquiredAt: "x" }], needsFirstPick: false }
+    });
+    jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
+    const { onClose, onBalance } = await open("salon");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
+    expect(screen.getByText("120룹에 사고 바꾸기")).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(purchaseAppearance).toHaveBeenCalledWith({ slot: "hair", id: "ponytail", price: 120 });
+    expect(onBalance).toHaveBeenCalledWith(380);
+    expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "ponytail", hairColor: "ink" });
+    expect(currentPlayerAppearance()).toEqual(saved);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("룹이 모자라면 서버 안내를 보이고 바꾸지 않으며 창에 머문다", async () => {
+    jest.mocked(purchaseAppearance).mockRejectedValue(new ApiError("룹이 모자라요"));
+    const { onClose } = await open("makeup");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "눈 반짝 눈, 80룹" })));
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(screen.getByText("룹이 모자라요")).toBeTruthy();
+    expect(saveAppearanceLook).not.toHaveBeenCalled();
+    expect(currentPlayerAppearance()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("외모를 불러오지 못하면 다시 시도할 수 있다", async () => {
+    jest.mocked(getAppearance).mockRejectedValueOnce(new Error("offline"));
+    await render(<MirrorSheet visible shop="salon" onClose={jest.fn()} />);
+    await waitFor(() => expect(screen.getByText("거울을 불러오지 못했어요.")).toBeTruthy());
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "다시 시도" })));
+    await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
+  });
+});

@@ -1,0 +1,174 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AppearancePicker from "@/components/appearance/appearance-picker";
+import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
+import PillButton from "@/components/loop-card/pill-button";
+import { ApiError, getAppearance, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
+import { useItemCatalog } from "@/lib/item-catalog-store";
+import { DEFAULT_APPEARANCE, fillAppearance, setPlayerAppearance, type Appearance, type AppearanceSlot } from "@/lib/lobby3d/appearance";
+import { appearanceOptions, MAKEUP_SLOTS, SALON_SLOTS, unownedSpecials, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
+import type { AppearanceOwned } from "@/lib/types";
+import { colors, space, type } from "@/theme/loop-card";
+
+// 미용실·메이크업 숍 거울 창: 마을 가게 문을 누르면 연다(실내는 나중). 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·입·피부색.
+// 기본 모양과 산 특별 모양은 무료로 바꾸고, 아직 사지 않은 특별 모양을 고르면 버튼이 'N룹에 사고 바꾸기'가 되어 사고 나서 바꾼다.
+// 사기는 모양마다 서버가 룹 차감과 소유 지급을 한 번에 한다. 바꾸기(저장)가 실패해도 산 모양은 가진 채로 남는다.
+
+export type MirrorShop = "salon" | "makeup";
+
+export const MIRROR_SHOP_TITLES: Readonly<Record<MirrorShop, string>> = { salon: "미용실", makeup: "메이크업 숍" };
+
+export interface MirrorSheetProps {
+  visible: boolean;
+  shop: MirrorShop;
+  onClose: () => void;
+  /** 산 뒤의 룹 잔액(홈의 잔액 표시를 맞춘다). */
+  onBalance?: (balance: number) => void;
+}
+
+type Status = "loading" | "ready" | "error" | "saving";
+
+const LOAD_FAILED = "거울을 불러오지 못했어요.";
+const SAVE_FAILED = "바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+
+export default function MirrorSheet({ visible, shop, onClose, onBalance }: MirrorSheetProps) {
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const catalog = useItemCatalog();
+  const slots: readonly AppearanceSlot[] = shop === "salon" ? SALON_SLOTS : MAKEUP_SLOTS;
+  const [status, setStatus] = useState<Status>("loading");
+  const [original, setOriginal] = useState<Appearance>(DEFAULT_APPEARANCE);
+  const [draft, setDraft] = useState<Appearance>(DEFAULT_APPEARANCE);
+  const [owned, setOwned] = useState<readonly AppearanceOwned[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setStatus("loading");
+    setMessage(null);
+    Promise.resolve()
+      .then(() => getAppearance())
+      .then((appearance) => {
+        if (!appearance) {
+          setStatus("error");
+          return;
+        }
+        const look = fillAppearance(appearance.look);
+        setOriginal(look);
+        setDraft(look);
+        setOwned(appearance.owned);
+        setStatus("ready");
+      })
+      .catch(() => setStatus("error"));
+  }, []);
+
+  useEffect(() => {
+    if (visible) load();
+  }, [visible, load]);
+
+  const options = useMemo(() => {
+    const map: Partial<Record<AppearanceSlot, AppearanceOption[]>> = {};
+    for (const slot of slots) map[slot] = appearanceOptions({ catalog, slot, includeSpecial: true, owned });
+    return map;
+  }, [catalog, slots, owned]);
+
+  const toBuy = useMemo(() => unownedSpecials(draft, options), [draft, options]);
+  const cost = toBuy.reduce((sum, option) => sum + (option.price ?? 0), 0);
+  const dirty = slots.some((slot) => draft[slot] !== original[slot]);
+  const busy = status === "saving";
+
+  const select = (slot: AppearanceSlot, id: string) => {
+    setMessage(null);
+    setDraft((current) => ({ ...current, [slot]: id }));
+  };
+
+  const apply = async () => {
+    setStatus("saving");
+    setMessage(null);
+    try {
+      let nextOwned = owned;
+      for (const option of toBuy) {
+        const result = await purchaseAppearance({ slot: option.slot, id: option.id, price: option.price ?? 0 });
+        nextOwned = result.appearance.owned;
+        setOwned(nextOwned);
+        onBalance?.(result.balance);
+      }
+      const change: Partial<Record<AppearanceSlot, string>> = {};
+      for (const slot of slots) change[slot] = draft[slot];
+      const saved = await saveAppearanceLook(change);
+      setPlayerAppearance(saved.look);
+      const look = fillAppearance(saved.look);
+      setOriginal(look);
+      setDraft(look);
+      setOwned(saved.owned);
+      setStatus("ready");
+      onClose();
+    } catch (error) {
+      setStatus("ready");
+      setMessage(error instanceof ApiError && error.message ? error.message : SAVE_FAILED);
+    }
+  };
+
+  const close = () => {
+    if (busy) return;
+    onClose();
+  };
+
+  const title = MIRROR_SHOP_TITLES[shop];
+  const buttonLabel = toBuy.length > 0 ? `${cost}룹에 사고 바꾸기` : "이대로 바꾸기";
+
+  return (
+    <Modal animationType="slide" visible={visible} onRequestClose={close} statusBarTranslucent>
+      <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${title} 닫기`} disabled={busy} hitSlop={6} style={styles.close} onPress={close}>
+            <Text style={styles.closeText}>✕</Text>
+          </Pressable>
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+        </View>
+        {status === "loading" ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.line} />
+          </View>
+        ) : status === "error" ? (
+          <View style={styles.center}>
+            <Text style={styles.centerText}>{LOAD_FAILED}</Text>
+            <PillButton label="다시 시도" onPress={load} />
+          </View>
+        ) : (
+          <AppearancePicker value={draft} slots={slots} options={options} onSelect={select} reduceMotion={reduceMotion} />
+        )}
+        <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+          {message ? (
+            <Text style={styles.message} accessibilityLiveRegion="polite">
+              {message}
+            </Text>
+          ) : null}
+          <PillButton
+            label={buttonLabel}
+            variant="primary"
+            size="large"
+            onPress={() => void apply()}
+            loading={busy}
+            disabled={status === "loading" || status === "error" || !dirty}
+            testID="mirror-apply"
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.ground },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.md, paddingBottom: space.sm, gap: space.sm },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  closeText: { fontSize: 22, color: colors.ink },
+  title: { ...type.title, color: colors.ink },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
+  centerText: { ...type.body, color: colors.inkSoft },
+  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
+  message: { ...type.caption, color: colors.removed, textAlign: "center" }
+});

@@ -411,10 +411,10 @@ npm run dev:frontend
 
 | 슬롯 | 앱 ID · 이름 | Metro 포트 |
 |---|---|---|
-| 1 | `kr.writeloop.dev` · 라이트루프 Dev(지금까지의 개발용 앱) | 8081 |
-| 2 | `kr.writeloop.dev2` · 라이트루프 Dev 2 | 8082 |
-| 3 | `kr.writeloop.dev3` · 라이트루프 Dev 3 | 8083 |
-| 4 | `kr.writeloop.dev4` · 라이트루프 Dev 4 | 8084 |
+| 1 | `kr.writeloop.dev` · 라이트루프 8081(지금까지의 개발용 앱) | 8081 |
+| 2 | `kr.writeloop.dev2` · 라이트루프 8082 | 8082 |
+| 3 | `kr.writeloop.dev3` · 라이트루프 8083 | 8083 |
+| 4 | `kr.writeloop.dev4` · 라이트루프 8084 | 8084 |
 
 1. 슬롯 앱 설치(처음 한 번, 또는 그 브랜치의 네이티브 코드가 바뀌었을 때): 그 체크아웃의 `apps/mobile`에서 `node scripts/install-dev-slot.js <슬롯>`
 2. Metro 띄우기: 같은 곳에서 `node scripts/start-with-api-env.js <모드> --slot <슬롯>`(모드는 `local`·`local-nginx`·`device-nginx`·`prod`). 그 슬롯 포트로 Metro를 띄우고 `adb reverse`를 잇습니다.

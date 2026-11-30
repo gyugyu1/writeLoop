@@ -7,7 +7,7 @@ apply plugin: "com.facebook.react"
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 
 // 개발용 앱 슬롯(1~4). 브랜치마다 다른 개발용 앱을 폰에 나란히 깔아 각자 자기 Metro를 보게 한다.
-// -PwriteloopDevSlot=N으로 debug를 빌드하면 앱 ID kr.writeloop.dev(N이 1)·kr.writeloop.devN, 이름 "라이트루프 Dev"·"라이트루프 Dev N",
+// -PwriteloopDevSlot=N으로 debug를 빌드하면 앱 ID kr.writeloop.dev(N이 1)·kr.writeloop.devN, 이름 "라이트루프 <포트>"(예: 라이트루프 8082),
 // Metro 포트 8080+N이 된다. 슬롯을 주지 않으면 슬롯 1(지금까지의 개발용 앱 그대로)이다. 띄우기는 scripts/dev-slot.js.
 def writeloopDevSlot = (findProperty("writeloopDevSlot") ?: "1").toString().toInteger()
 if (writeloopDevSlot < 1 || writeloopDevSlot > 4) {
@@ -180,7 +180,7 @@ android {
             signingConfig signingConfigs.debug
             applicationIdSuffix writeloopDevSlot == 1 ? ".dev" : ".dev${writeloopDevSlot}"
             versionNameSuffix "-dev"
-            resValue "string", "app_name", writeloopDevSlot == 1 ? "라이트루프 Dev" : "라이트루프 Dev ${writeloopDevSlot}"
+            resValue "string", "app_name", "라이트루프 ${8080 + writeloopDevSlot}"
         }
         release {
             if (hasReleaseSigning) {

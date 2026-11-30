@@ -1,5 +1,5 @@
 // 개발용 앱 슬롯 N(1~4)을 이 체크아웃의 네이티브 코드로 빌드해 USB로 연결한 폰에 설치한다.
-// 슬롯 N은 앱 ID kr.writeloop.dev(N이 1)·kr.writeloop.devN, 이름 "라이트루프 Dev"·"라이트루프 Dev N", Metro 포트 8080+N이다
+// 슬롯 N은 앱 ID kr.writeloop.dev(N이 1)·kr.writeloop.devN, 이름 "라이트루프 <포트>"(예: 라이트루프 8082), Metro 포트 8080+N이다
 // (android/app/build.gradle의 writeloopDevSlot). 설치한 뒤에는 같은 체크아웃에서
 //   node scripts/start-with-api-env.js <모드> --slot N
 // 으로 Metro를 띄우고 폰에서 그 슬롯 앱을 연다. 네이티브 코드(네이티브 모듈, android/)가 바뀐 브랜치를 쓰면 그 슬롯만 다시 설치한다.

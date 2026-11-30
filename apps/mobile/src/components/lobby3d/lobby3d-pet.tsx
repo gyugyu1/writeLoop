@@ -1,10 +1,11 @@
 import { useLoader } from "@react-three/fiber/native";
-import { Component, useEffect, useMemo, type MutableRefObject, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { PET_SCALE, petClipState, type PetSim } from "@/lib/lobby3d/pet";
 import { characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit } from "./lobby3d-character";
+import type * as WearablesModule from "./lobby3d-wearables";
 
 // 라룹이 펫(플레이어를 따라다니는 작은 라룹이)의 3D 모델. 움직임은 PetSim(lib/lobby3d/pet)이 정하고, 여기서는 자세·자리만 맞춘다.
 // 2026-11-11 측정에서 라룹이를 크게 그리면 초당 프레임이 떨어졌다. 펫은 작게 보이니 가볍게 그린다:
@@ -12,6 +13,7 @@ import { characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit }
 // - 몸 둘레 구(bounding sphere)를 미리 정해 화면 밖이면 그리지 않는다(플레이어는 늘 그린다).
 // - 그림자는 플레이어 그림자와 같은 모양·재질을 작게 한 장 더 쓴다(새 그림·재질을 만들지 않는다).
 // - 외곽선 껍질은 한 장(몸과 같은 뼈대). 두리번(머리 뼈 돌리기)·손에 드는 물건은 없다.
+// 라룹이는 늘 고글을 쓴다(벗길 수 없다). 라룹이 몸에 맞춘 고글 모델을 머리 뼈에 붙인다(PetGoggles).
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 export const PET_MODEL_ASSET = require("../../../assets/models/writeloop.glb") as string;
@@ -115,8 +117,13 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
     actions.get("idle")?.setEffectiveWeight(1);
     actions.get("idle")?.setEffectiveTimeScale(1);
     mixer.update(0);
-    return { group, model, mixer, actions, materials, shells, uniforms, hit };
+    return { group, model, body: skinned[0] ?? null, mixer, actions, materials, shells, uniforms, hit };
   }, [gltf, shadowSource]);
+  // 고글을 붙일 곳(펫 몸의 뼈대·외곽선·카툰 명암)
+  const gogglesHost = useMemo<WearablesModule.WearHost | null>(
+    () => (built.body ? { model: built.model, body: built.body, uniforms: built.uniforms, kit } : null),
+    [built, kit]
+  );
 
   useEffect(() => {
     built.uniforms.thickness.value = PET_OUTLINE_THICKNESS * outline;
@@ -188,8 +195,26 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
   }, [built, handleRef]);
 
   // react-three-fiber의 three 객체 속성(object)이라 RN 린트 규칙이 모르는 속성으로 본다.
-  // eslint-disable-next-line react/no-unknown-property
-  return <primitive object={built.group} />;
+  return (
+    <>
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      <primitive object={built.group} />
+      {gogglesHost ? <PetGogglesLayer host={gogglesHost} /> : null}
+    </>
+  );
+}
+
+/** 늘 쓰는 고글. 착용 모듈은 플레이어처럼 그릴 때 불러오고, 고글을 읽지 못해도 펫은 그대로 그린다. */
+function PetGogglesLayer({ host }: { host: WearablesModule.WearHost }) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mod = require("./lobby3d-wearables") as typeof WearablesModule;
+  return (
+    <mod.WearablesErrorBoundary>
+      <Suspense fallback={null}>
+        <mod.PetGoggles host={host} />
+      </Suspense>
+    </mod.WearablesErrorBoundary>
+  );
 }
 
 /** 펫 모델을 불러오지 못하면 펫 없이 로비를 그린다. 오류는 개발 콘솔에 남긴다. */

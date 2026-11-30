@@ -14,7 +14,8 @@ import { characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit }
 // - bone: 모델(라룹이 쉬는 자세 좌표)을 그 뼈에 단단히 붙인다(자리는 쉬는 자세 기준). mirror가 있으면 좌우로 뒤집어 그 뼈에도 붙인다(신발 오른짝).
 // - skin: 모델의 뼈대로 휘는 껍질을 라룹이 뼈대에 뼈 이름으로 다시 묶는다.
 // 아이템에 색이 있으면 모델을 그 색으로 칠한다(같은 모양의 다른 색 아이템). 라룹이와 같은 카툰 명암과 갈색 외곽선으로 그린다.
-// 라룹이 고글은 모두 처음부터 가진 얼굴장식이라 앱에 든 모델(wear-goggles.glb)로 머리 뼈에 붙인다. 입은 것을 모르면(look 없음) 고글을 쓴 모습이다.
+// 라룹이 고글은 모두 처음부터 가진 얼굴장식이라 앱에 든 사람형 모델(wear-goggles-human.glb)로 머리 뼈에 붙인다.
+// 라룹이 펫은 라룹이 몸에 맞춘 고글(wear-goggles.glb)을 늘 쓴다(PetGoggles).
 // 옷 모델 파일은 scripts/lobby3d/build-wearables.py, 고글은 build-goggles.py가 만든다. 이 모듈은 그릴 것(고글 포함)이 있을 때 처음 불러온다.
 
 /**
@@ -134,6 +135,15 @@ export function Wearables({ host, wear, look }: { host: WearHost; wear: WearStat
 function Goggles({ host }: { host: WearHost }) {
   const gltf = useLoader(GLTFLoader, gogglesAsset()) as GLTF;
   return <WearPiece host={host} draw={GOGGLES_DRAW} gltf={gltf} />;
+}
+
+/** 라룹이 펫이 늘 쓰는 고글: 라룹이 몸(writeloop.glb) 쉬는 자세 좌표로 만든 모델을 머리 뼈에 붙인다. 벗길 수 없다(입은 것과 관계없다). */
+const PET_GOGGLES_DRAW: WearDraw = { ...GOGGLES_DRAW, model: { url: "", sha256: "bundled:wear-goggles", bytes: 0 } };
+
+export function PetGoggles({ host }: { host: WearHost }) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const gltf = useLoader(GLTFLoader, require("../../../assets/models/wear-goggles.glb") as string) as GLTF;
+  return <WearPiece host={host} draw={PET_GOGGLES_DRAW} gltf={gltf} />;
 }
 
 /**

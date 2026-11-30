@@ -20,6 +20,7 @@ jest.mock("@react-three/fiber/native", () => ({
   useLoader: (_loader: unknown, url: unknown) => {
     mockLoaded.push(String(url));
     if (String(url) === "writeloop.glb") return mockModel.value;
+    if (String(url) === "wear-goggles.glb") return mockGoggles();
     throw new Error(`테스트가 모르는 모델 파일: ${String(url)}`);
   }
 }));
@@ -47,6 +48,17 @@ jest.mock("three/examples/jsm/utils/SkeletonUtils.js", () => ({
   }
 }));
 jest.mock("@/assets/models/writeloop.glb", () => "writeloop.glb");
+jest.mock("@/assets/models/wear-goggles.glb", () => "wear-goggles.glb");
+
+/** 라룹이 고글 모델(wear-goggles.glb): 라룹이 쉬는 자세의 이마 높이에 놓인 뼈대 없는 메시 하나. */
+function mockGoggles() {
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.1), new THREE.MeshStandardMaterial());
+  lens.name = "goggles";
+  lens.position.set(0, 0.8, 0.3);
+  const scene = new THREE.Group();
+  scene.add(lens);
+  return { scene, animations: [] };
+}
 jest.mock("../../assets/models/player-human.glb", () => "player-human.glb", { virtual: true });
 
 const mockModel: { value: unknown } = { value: null };
@@ -77,6 +89,8 @@ function fakePet() {
   mesh.name = "writeloop_body";
   const scene = new THREE.Group();
   scene.add(root, mesh);
+  // 모델 파일처럼 쉬는 자세의 뼈 역행렬을 갖게 뼈 자리를 먼저 계산하고 묶는다
+  scene.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton([root, hips, head]));
   const animations = MODEL_CLIPS.map(
     (name) =>
@@ -116,7 +130,7 @@ beforeEach(() => {
 describe("라룹이 펫 3D", () => {
   it("writeloop.glb를 읽어 0.75배(플레이어 키 2.27의 약 1/3)로 그린다", async () => {
     const { handle } = await draw({ current: null });
-    expect(mockLoaded).toEqual(["writeloop.glb"]);
+    expect(mockLoaded).toEqual(["writeloop.glb", "wear-goggles.glb"]);
     const model = handle.group.children.find((c) => c.type !== "Mesh");
     expect(model?.scale.toArray()).toEqual([PET_SCALE, PET_SCALE, PET_SCALE]);
     expect(PET_SCALE).toBe(0.75);
@@ -195,5 +209,25 @@ describe("라룹이 펫 3D", () => {
     await act(async () => handle.update(pet, 1 / 30));
     const hips = handle.group.getObjectByName("hips")!;
     expect(hips.position.y).toBeGreaterThan(0.45);
+  });
+
+  it("라룹이는 늘 고글을 쓴다: 라룹이 몸에 맞춘 고글(wear-goggles.glb)이 머리 뼈에 붙어 카툰 명암·외곽선으로 그려지고, 누르기 판정은 받지 않는다", async () => {
+    const { handle, toon } = await draw({ current: null });
+    const head = handle.group.getObjectByName("head")!;
+    const attached = meshes(head).filter((m) => !(m as THREE.SkinnedMesh).isSkinnedMesh);
+    // 고글 본 메시와 외곽선 껍질
+    expect(attached).toHaveLength(2);
+    const [lens, shell] = attached;
+    expect(lens.material).toBeInstanceOf(THREE.MeshToonMaterial);
+    expect(toon.toonMaterials).toContain(lens.material);
+    expect((shell.material as THREE.Material).side).toBe(THREE.BackSide);
+    // 쉬는 자세 그대로면 모델 파일의 자리(이마 높이)에 온다(펫 배율 포함)
+    handle.group.updateMatrixWorld(true);
+    const at = new THREE.Vector3();
+    lens.getWorldPosition(at);
+    expect(at.y).toBeCloseTo(0.8 * PET_SCALE, 5);
+    expect(at.z).toBeCloseTo(0.3 * PET_SCALE, 5);
+    const raycaster = new THREE.Raycaster(new THREE.Vector3(0, at.y, 5), new THREE.Vector3(0, 0, -1));
+    expect(raycaster.intersectObjects([lens, shell], false)).toHaveLength(0);
   });
 });

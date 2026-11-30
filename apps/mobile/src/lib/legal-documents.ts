@@ -19,11 +19,11 @@ export type LegalDocument = {
   sections: LegalDocumentSection[];
 };
 
-// 앱에 들어 있는 제3자 글꼴·모델의 고지. 출처는 assets/fonts/OFL-WriteLoopSans.txt, assets/models/CREDITS.md에 적힌 것만 옮긴다
+// 앱에 들어 있는 제3자 글꼴·모델·소리의 고지. 출처는 assets/fonts/OFL-WriteLoopSans.txt, assets/models/CREDITS.md, assets/audio/CREDITS.md에 적힌 것만 옮긴다
 const OPEN_SOURCE_LICENSES: LegalDocument = {
   id: "open-source-licenses",
   title: "오픈소스 라이선스",
-  subtitle: "라이트루프 앱에 들어 있는 다른 사람이 만든 글꼴과 3D 모델의 저작권과 라이선스입니다.",
+  subtitle: "라이트루프 앱에 들어 있는 다른 사람이 만든 글꼴, 3D 모델, 소리의 저작권과 라이선스입니다.",
   sections: [
     {
       title: "앱 글꼴: WriteLoop Sans",
@@ -40,6 +40,13 @@ const OPEN_SOURCE_LICENSES: LegalDocument = {
         "마을의 바위와 길: Kenney Fantasy Town Kit 2.0(https://kenney.nl/assets/fantasy-town-kit), CC0 1.0",
         "플레이어의 걷기·달리기 동작: Adobe Mixamo의 동작을 옮겨 다듬었고, Adobe Mixamo 이용 약관에 따라 씁니다.",
         "그 밖의 캐릭터, 건물, 가구, 마을 소품 모델은 라이트루프가 만들었습니다."
+      ]
+    },
+    {
+      title: "소리",
+      bullets: [
+        "발소리와 일부 효과음(문 닫기, 계단): Dan SFX의 Free Sound Pack 02 – Footsteps를 잘라 다듬어 씁니다.",
+        "배경음악과 그 밖의 효과음은 라이트루프가 만들었습니다."
       ]
     },
     {

@@ -72,6 +72,8 @@ describe("오픈소스 라이선스 문서 화면", () => {
     expect(screen.getByText(/SIL Open Font License 1\.1을 따르며, 전문은 아래에 있습니다/)).toBeOnTheScreen();
     expect(screen.getByText(/Kenney Furniture Kit 2\.0.*CC0 1\.0/)).toBeOnTheScreen();
     expect(screen.getByText(/Kenney Fantasy Town Kit 2\.0.*CC0 1\.0/)).toBeOnTheScreen();
+    // 2026-11-30: 발소리 출처(Dan SFX, 표기는 선택이지만 적는다)
+    expect(screen.getByText(/Dan SFX의 Free Sound Pack 02 – Footsteps/)).toBeOnTheScreen();
     expect(screen.getByText(/Adobe Mixamo 이용 약관/)).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "WriteLoop Sans 라이선스 원문(SIL Open Font License 1.1)" })).toBeOnTheScreen();
     for (const paragraph of licenseParagraphs(WRITELOOP_SANS_LICENSE_TEXT)) {

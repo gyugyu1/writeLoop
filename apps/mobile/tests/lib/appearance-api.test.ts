@@ -36,12 +36,12 @@ beforeEach(() => {
 
 const appearance = {
   look: {
-    hair: "look-hair-buzz-cut",
-    eyes: "look-eyes-basic",
-    nose: "look-nose-none",
-    mouth: "look-mouth-basic",
-    skin: "look-skin-basic",
-    hairColor: "look-hair-color-basic"
+    hair: "buzz-cut",
+    eyes: "button",
+    nose: "none",
+    mouth: "classic",
+    skin: "peach",
+    hairColor: "ink"
   },
   owned: [],
   needsFirstPick: true
@@ -55,34 +55,35 @@ describe("appearance api", () => {
   });
 
   it("saveAppearanceLook: PUT /api/appearance/look 로 부위별 외모를 보내고, 거절되면 서버 안내 글로 던진다", async () => {
-    const saved = { ...appearance, look: { ...appearance.look, eyes: "look-eyes-round" }, needsFirstPick: false };
+    const saved = { ...appearance, look: { ...appearance.look, eyes: "pebble" }, needsFirstPick: false };
     fetchMock.mockResolvedValueOnce(respond(200, saved));
-    await expect(saveAppearanceLook({ eyes: "look-eyes-round" })).resolves.toEqual(saved);
+    await expect(saveAppearanceLook({ eyes: "pebble" })).resolves.toEqual(saved);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain("/api/appearance/look");
     expect(init?.method).toBe("PUT");
-    expect(JSON.parse(String(init?.body))).toEqual({ eyes: "look-eyes-round" });
+    expect(JSON.parse(String(init?.body))).toEqual({ eyes: "pebble" });
 
     fetchMock.mockResolvedValueOnce(respond(400, { code: "APPEARANCE_INVALID", message: "고를 수 없는 모양이에요" }));
-    await expect(saveAppearanceLook({ hair: "look-hair-spiky" })).rejects.toThrow("고를 수 없는 모양이에요");
+    await expect(saveAppearanceLook({ hair: "curl-cloud" })).rejects.toThrow("고를 수 없는 모양이에요");
   });
 
-  it("purchaseAppearance: POST /api/appearance/purchases 로 { itemId, price }를 보내고 결과를 돌려주며, 거절되면 서버 안내 글로 던진다", async () => {
+  it("purchaseAppearance: POST /api/appearance/purchases 로 { slot, id, price }를 보내고 결과를 돌려주며, 거절되면 서버 안내 글로 던진다", async () => {
     const result = {
-      itemId: "look-hair-spiky",
-      price: 100,
-      balance: 150,
-      appearance: { ...appearance, owned: [{ itemId: "look-hair-spiky", slot: "hair", acquiredAt: "2026-12-01T00:00:00Z" }] }
+      slot: "hair",
+      id: "curl-cloud",
+      price: 120,
+      balance: 130,
+      appearance: { ...appearance, owned: [{ slot: "hair", id: "curl-cloud", acquiredAt: "2026-12-01T00:00:00Z" }] }
     };
     fetchMock.mockResolvedValueOnce(respond(200, result));
-    await expect(purchaseAppearance({ itemId: "look-hair-spiky", price: 100 })).resolves.toEqual(result);
+    await expect(purchaseAppearance({ slot: "hair", id: "curl-cloud", price: 120 })).resolves.toEqual(result);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain("/api/appearance/purchases");
     expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toEqual({ itemId: "look-hair-spiky", price: 100 });
+    expect(JSON.parse(String(init?.body))).toEqual({ slot: "hair", id: "curl-cloud", price: 120 });
 
     fetchMock.mockResolvedValueOnce(respond(409, { code: "NOT_ENOUGH_LOOP_POINTS", message: "룹이 모자라요." }));
-    await expect(purchaseAppearance({ itemId: "look-hair-spiky", price: 100 })).rejects.toThrow("룹이 모자라요.");
+    await expect(purchaseAppearance({ slot: "hair", id: "curl-cloud", price: 120 })).rejects.toThrow("룹이 모자라요.");
   });
 
   // 로그인 만료 상태가 남으므로 맨 끝에 둔다

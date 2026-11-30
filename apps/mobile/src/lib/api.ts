@@ -1869,10 +1869,10 @@ export async function saveAppearanceLook(look: Partial<Record<AppearanceSlot, st
 }
 
 /**
- * 특별 외모 하나를 룹으로 산다. price는 화면에 보인 가격이다. 실패하면 서버의 안내 글로 던진다
+ * 특별 외모 하나를 룹으로 산다(부위와 그 부위의 부품 id). price는 화면에 보인 가격이다. 실패하면 서버의 안내 글로 던진다
  * (없는 모양 404 APPEARANCE_NOT_FOUND, 판매하지 않음 409 NOT_FOR_SALE, 이미 가짐 409 ALREADY_OWNED, 가격 바뀜 409 PRICE_CHANGED, 룹 부족 409 NOT_ENOUGH_LOOP_POINTS).
  */
-export async function purchaseAppearance(request: { itemId: string; price: number }): Promise<AppearancePurchaseResult> {
+export async function purchaseAppearance(request: { slot: AppearanceSlot; id: string; price: number }): Promise<AppearancePurchaseResult> {
   const response = await apiFetch("/api/appearance/purchases", {
     method: "POST",
     headers: {

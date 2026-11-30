@@ -41,7 +41,7 @@ describe("parseItemCatalog", () => {
     });
   });
 
-  test("외모는 기본·특별과 처음 값을 함께 읽고, tier를 모르면 그 아이템만 건너뛴다", () => {
+  test("외모는 part·기본·특별·처음 값을 함께 읽고, tier를 모르거나 part가 없으면 그 아이템만 건너뛴다", () => {
     const buzz = {
       id: "look-hair-buzz-cut",
       kind: "appearance",
@@ -50,9 +50,10 @@ describe("parseItemCatalog", () => {
       description: "짧게 다듬은 기본 머리예요.",
       category: null,
       slot: "hair",
-      price: 0,
+      price: null,
       assets: null,
-      draw: { mesh: "buzz_cut" },
+      draw: null,
+      part: "buzz-cut",
       tier: "basic",
       isDefault: true
     };
@@ -60,15 +61,17 @@ describe("parseItemCatalog", () => {
       version: "v3",
       items: [
         buzz,
-        { ...buzz, id: "look-hair-spiky", tier: "special", price: 100, isDefault: null, draw: null },
-        { ...buzz, id: "look-hair-odd", tier: "limited" },
+        { ...buzz, id: "look-hair-curl-cloud", part: "curl-cloud", tier: "special", price: 120, isDefault: false },
+        { ...buzz, id: "look-hair-odd", part: "odd", tier: "limited" },
+        { ...buzz, id: "look-hair-nopart", part: undefined },
         bed
       ]
     });
 
-    expect(parsed?.items.map((item) => item.id)).toEqual(["look-hair-buzz-cut", "look-hair-spiky", "bed"]);
-    expect(parsed?.items[0]).toEqual({ ...buzz, tier: "basic", isDefault: true });
-    expect(parsed?.items[1]).toMatchObject({ kind: "appearance", tier: "special", isDefault: false, price: 100 });
+    expect(parsed?.items.map((item) => item.id)).toEqual(["look-hair-buzz-cut", "look-hair-curl-cloud", "bed"]);
+    expect(parsed?.items[0]).toEqual(buzz);
+    expect(parsed?.items[1]).toMatchObject({ kind: "appearance", part: "curl-cloud", tier: "special", isDefault: false, price: 120 });
     expect(parsed?.items[2]).not.toHaveProperty("tier");
+    expect(parsed?.items[2]).not.toHaveProperty("part");
   });
 });

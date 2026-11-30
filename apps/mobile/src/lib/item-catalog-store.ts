@@ -23,7 +23,9 @@ export interface CatalogItem {
   draw: Record<string, unknown> | null;
   /** 내려받을 모델·아이콘·명패 그림(가구점 진열 상품) 파일. 없거나 모양이 틀리면 null(아이콘·명패 그림은 그 칸만 null). */
   assets: { model: ItemFileRef; icon: ItemFileRef | null; nameplate?: ItemFileRef | null } | null;
-  /** 외모만: basic(무료 기본)·special(룹으로 사는 특별 모양). 다른 아이템에는 없다. */
+  /** 외모만: 앱의 부품·색 id(부위 안에서만 하나. 외모 API가 주고받는 값). 다른 아이템에는 없다. */
+  part?: string;
+  /** 외모만: basic(무료 기본, 가격 null)·special(룹으로 사는 특별 모양). 다른 아이템에는 없다. */
   tier?: "basic" | "special" | null;
   /** 외모만: 그 부위의 처음 값(지금 플레이어 모습)이면 true. 다른 아이템에는 없다. */
   isDefault?: boolean | null;
@@ -73,10 +75,10 @@ export function parseItemCatalog(value: unknown): ItemCatalogData | null {
 
 function parseItem(value: unknown): CatalogItem | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  const { id, kind, name, shopName, description, category, slot, price, draw, assets, tier, isDefault } = value as Record<string, unknown>;
+  const { id, kind, name, shopName, description, category, slot, price, draw, assets, part, tier, isDefault } = value as Record<string, unknown>;
   if (typeof id !== "string" || id === "" || (kind !== "furniture" && kind !== "wearable" && kind !== "appearance")) return null;
   // 외모는 기본·특별을 알아야 쓸 수 있다(모르는 값이면 그 아이템만 건너뛴다)
-  if (kind === "appearance" && tier !== "basic" && tier !== "special") return null;
+  if (kind === "appearance" && ((tier !== "basic" && tier !== "special") || typeof part !== "string" || part === "")) return null;
   if (typeof name !== "string" || typeof shopName !== "string" || typeof description !== "string") return null;
   if (category !== null && (typeof category !== "string" || !CATEGORIES.includes(category))) return null;
   if (slot !== null && typeof slot !== "string") return null;
@@ -94,7 +96,7 @@ function parseItem(value: unknown): CatalogItem | null {
     draw: isRecord(draw) ? draw : null,
     assets: parseAssets(assets),
     // 외모 칸은 외모에만 붙인다(가구·옷의 모양은 그대로)
-    ...(kind === "appearance" ? { tier: tier as "basic" | "special", isDefault: isDefault === true } : {})
+    ...(kind === "appearance" ? { part: part as string, tier: tier as "basic" | "special", isDefault: isDefault === true } : {})
   };
 }
 

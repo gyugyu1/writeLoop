@@ -755,7 +755,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     try {
       await waitForPendingDraftSaves();
       cancelled = !(await clearPersistedDraft(selectedPrompt.id, activeDraftType, cancelGeneration));
-      if (!cancelled) {
+      // 초안을 지운 뒤에도 계정이 바뀌었으면 새 계정의 이어 쓰기를 지우지 않는다
+      if (!cancelled && currentAuthGeneration() === cancelGeneration) {
         await clearIncompleteLoopForPrompt(selectedPrompt.id);
       }
     } finally {
@@ -889,7 +890,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       setIsRefineOpen(false);
       setIsCoachOpen(false);
       await saveIncompleteLoopSnapshot("feedback", selectedPrompt, new Date().toISOString(), {
-        sessionId: nextFeedback.sessionId
+        sessionId: nextFeedback.sessionId,
+        generation: submitGeneration
       });
       requestAnimationFrame(() => {
         scrollViewRef.current?.scrollTo({ y: 0, animated: true });

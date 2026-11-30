@@ -1,5 +1,11 @@
 import * as SecureStore from "expo-secure-store";
-import { getActiveStorageOwnerScope, resolveStoredOwnership } from "./storage-owner";
+import { currentAuthGeneration } from "./auth-expiry";
+import {
+  GUEST_STORAGE_OWNER_SCOPE,
+  getActiveStorageOwnerScope,
+  isGuestStorageOwnerScope,
+  resolveStoredOwnership
+} from "./storage-owner";
 import { normalizeDailyDifficulty } from "./practice";
 import type { WritingDraft, WritingDraftType } from "./types";
 
@@ -27,54 +33,155 @@ function encodeKeyPart(value: string) {
   ).join("_");
 }
 
-function buildDraftKey(promptId: string, draftType: WritingDraftType) {
+// 초안 키는 계정(기기 저장소의 주인 범위)마다 따로 둔다(2026-11-30). 같은 기기에서 A 로그아웃 → B 로그인을
+// 곧바로 하면 A 세대에 시작한 초안 삭제가 늦게 끝날 수 있는데, 키가 하나면 B의 같은 질문 초안을 지웠다.
+// 계정 구분이 없던 예전 키(LEGACY)의 초안은 잃지 않게, 읽을 때 지금 주인 판정(owned·claim·other)대로 계정별 키로 옮긴다.
+// 저장·삭제는 부른 때의 로그인 세대와 주인을 기억하고, 기기 저장소를 부르기 직전에 세대가 바뀌었으면(그사이 계정이 바뀜)
+// 하지 않는다. 부른 쪽은 계정이 바뀐 뒤에 부르지 않아야 한다(바뀐 뒤 부르면 새 계정의 주인으로 잡힌다).
+function buildDraftKey(ownerScope: string, promptId: string, draftType: WritingDraftType) {
+  return `${WRITING_DRAFT_KEY_PREFIX}.${encodeKeyPart(ownerScope)}.${encodeKeyPart(promptId)}.${draftType}`;
+}
+
+function buildLegacyDraftKey(promptId: string, draftType: WritingDraftType) {
   return `${WRITING_DRAFT_KEY_PREFIX}.${encodeKeyPart(promptId)}.${draftType}`;
 }
 
-export async function saveLocalWritingDraft(draft: WritingDraft) {
+type DraftStorageOwner = {
+  ownerScope: string;
+  /** 부른 때의 로그인 세대가 아직 지금 세대인지 */
+  isCurrent: () => boolean;
+};
+
+async function captureDraftStorageOwner(): Promise<DraftStorageOwner | null> {
+  const generation = currentAuthGeneration();
   const ownerScope = await getActiveStorageOwnerScope();
+  const isCurrent = () => currentAuthGeneration() === generation;
+  return isCurrent() ? { ownerScope, isCurrent } : null;
+}
+
+/** 저장된 값을 읽는다. 주인을 적은 형식이면 그 주인, 예전 형식이면 null. 읽을 수 없으면 "invalid" */
+function parseStoredDraft(raw: string): { ownerScope: string | null; draft: WritingDraft } | "invalid" {
+  try {
+    const parsedValue = JSON.parse(raw) as StoredWritingDraft | WritingDraft;
+    const isScoped = "draft" in parsedValue && typeof parsedValue.ownerScope === "string";
+    return isScoped
+      ? { ownerScope: (parsedValue as StoredWritingDraft).ownerScope, draft: (parsedValue as StoredWritingDraft).draft }
+      : { ownerScope: null, draft: parsedValue as WritingDraft };
+  } catch {
+    return "invalid";
+  }
+}
+
+async function writeOwnedDraft(owner: DraftStorageOwner, draft: WritingDraft) {
+  if (!owner.isCurrent()) {
+    return false;
+  }
   await SecureStore.setItemAsync(
-    buildDraftKey(draft.promptId, draft.draftType),
+    buildDraftKey(owner.ownerScope, draft.promptId, draft.draftType),
     JSON.stringify({
-      ownerScope,
+      ownerScope: owner.ownerScope,
       draft
     } satisfies StoredWritingDraft)
   );
+  return true;
+}
+
+async function deleteKeyIfCurrent(owner: DraftStorageOwner, key: string) {
+  if (!owner.isCurrent()) {
+    return false;
+  }
+  await SecureStore.deleteItemAsync(key);
+  return true;
+}
+
+/** 다른 키(게스트 키, 예전 키)의 초안을 지금 계정의 키로 옮긴다 */
+async function moveDraftToOwner(owner: DraftStorageOwner, fromKey: string, draft: WritingDraft) {
+  if (await writeOwnedDraft(owner, draft)) {
+    await deleteKeyIfCurrent(owner, fromKey);
+  }
+}
+
+export async function saveLocalWritingDraft(draft: WritingDraft) {
+  const owner = await captureDraftStorageOwner();
+  if (owner) {
+    await writeOwnedDraft(owner, draft);
+  }
 }
 
 export async function getLocalWritingDraft(
   promptId: string,
   draftType: WritingDraftType
 ): Promise<WritingDraft | null> {
-  const ownerScope = await getActiveStorageOwnerScope();
-  const raw = await SecureStore.getItemAsync(buildDraftKey(promptId, draftType));
-  if (!raw) {
+  const owner = await captureDraftStorageOwner();
+  if (!owner) {
     return null;
   }
 
-  try {
-    const parsedValue = JSON.parse(raw) as StoredWritingDraft | WritingDraft;
-    const isScoped = "draft" in parsedValue && typeof parsedValue.ownerScope === "string";
-    const storedDraft = isScoped
-      ? (parsedValue as StoredWritingDraft).draft
-      : (parsedValue as WritingDraft);
-    const ownership = resolveStoredOwnership(
-      isScoped ? (parsedValue as StoredWritingDraft).ownerScope : null,
-      ownerScope
-    );
-    if (ownership === "other") {
+  const ownKey = buildDraftKey(owner.ownerScope, promptId, draftType);
+  const ownRaw = await SecureStore.getItemAsync(ownKey);
+  if (ownRaw) {
+    const stored = parseStoredDraft(ownRaw);
+    if (stored === "invalid") {
+      await deleteKeyIfCurrent(owner, ownKey);
       return null;
     }
-    if (ownership === "claim") {
-      await saveLocalWritingDraft(storedDraft);
+    return normalizeWritingDraft(stored.draft);
+  }
+
+  // 이 기기에서 게스트로 저장한 초안은 로그인한 계정이 이어받는다
+  if (!isGuestStorageOwnerScope(owner.ownerScope)) {
+    const guestKey = buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType);
+    const guestRaw = await SecureStore.getItemAsync(guestKey);
+    if (guestRaw) {
+      const stored = parseStoredDraft(guestRaw);
+      if (stored === "invalid") {
+        await deleteKeyIfCurrent(owner, guestKey);
+      } else {
+        await moveDraftToOwner(owner, guestKey, stored.draft);
+        return normalizeWritingDraft(stored.draft);
+      }
     }
-    return normalizeWritingDraft(storedDraft);
-  } catch {
-    await deleteLocalWritingDraft(promptId, draftType);
+  }
+
+  const legacyKey = buildLegacyDraftKey(promptId, draftType);
+  const legacyRaw = await SecureStore.getItemAsync(legacyKey);
+  if (!legacyRaw) {
     return null;
   }
+  const stored = parseStoredDraft(legacyRaw);
+  if (stored === "invalid") {
+    await deleteKeyIfCurrent(owner, legacyKey);
+    return null;
+  }
+  if (resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other") {
+    return null;
+  }
+  await moveDraftToOwner(owner, legacyKey, stored.draft);
+  return normalizeWritingDraft(stored.draft);
 }
 
+/**
+ * 지금 계정의 초안을 지운다. 이 계정이 이어받을 수 있는 초안(게스트 키, 이 계정 것이거나 게스트 것인 예전 키)도 함께
+ * 지워, 지운 초안이 다음에 읽을 때 다시 나타나지 않게 한다. 다른 계정의 초안은 건드리지 않는다.
+ */
 export async function deleteLocalWritingDraft(promptId: string, draftType: WritingDraftType) {
-  await SecureStore.deleteItemAsync(buildDraftKey(promptId, draftType));
+  const owner = await captureDraftStorageOwner();
+  if (!owner) {
+    return;
+  }
+
+  await deleteKeyIfCurrent(owner, buildDraftKey(owner.ownerScope, promptId, draftType));
+  if (!isGuestStorageOwnerScope(owner.ownerScope)) {
+    await deleteKeyIfCurrent(owner, buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType));
+  }
+
+  const legacyKey = buildLegacyDraftKey(promptId, draftType);
+  const legacyRaw = await SecureStore.getItemAsync(legacyKey);
+  if (!legacyRaw) {
+    return;
+  }
+  const stored = parseStoredDraft(legacyRaw);
+  if (stored === "invalid" || resolveStoredOwnership(stored.ownerScope, owner.ownerScope) !== "other") {
+    await deleteKeyIfCurrent(owner, legacyKey);
+  }
 }

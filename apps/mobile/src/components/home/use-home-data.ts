@@ -8,6 +8,7 @@ import {
   getTodayWritingStatus,
   getWritingDraft
 } from "@/lib/api";
+import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { clearIncompleteLoop, getIncompleteLoop, type IncompleteLoopState } from "@/lib/incomplete-loop";
 import { useSession } from "@/lib/session";
 import { hydratePracticeFeedbackState } from "@/lib/practice-feedback-state";
@@ -270,6 +271,14 @@ export function useHomeData({
       let cancelled = false;
       setIsResolvingIncompleteLoop(true);
 
+      // 확인을 시작한 로그인 세대. 확인하는 사이 계정이 바뀌면 이어 쓰기 상태를 지우지 않는다(이어 쓰기 상태는 기기에
+      // 하나라 늦게 지우면 새 계정의 것을 지운다. 2026-11-30)
+      const generation = currentAuthGeneration();
+      const clearIfSameAccount = async () => {
+        if (currentAuthGeneration() === generation) {
+          await clearIncompleteLoop();
+        }
+      };
       const loadIncompleteLoop = async () => {
         try {
           const nextLoop = await getIncompleteLoop();
@@ -283,7 +292,7 @@ export function useHomeData({
           if (nextLoop.step === "feedback") {
             const feedbackState = await hydratePracticeFeedbackState(nextLoop.difficulty, nextLoop.promptId);
             if (!feedbackState) {
-              await clearIncompleteLoop();
+              await clearIfSameAccount();
               if (!cancelled) {
                 setIncompleteLoop(null);
               }
@@ -297,7 +306,7 @@ export function useHomeData({
               try {
                 const serverDraft = await getWritingDraft(nextLoop.promptId, draftType);
                 if (!localDraft && !serverDraft) {
-                  await clearIncompleteLoop();
+                  await clearIfSameAccount();
                   if (!cancelled) {
                     setIncompleteLoop(null);
                   }
@@ -307,7 +316,7 @@ export function useHomeData({
                 // Keep the card when the server check fails temporarily.
               }
             } else if (!localDraft) {
-              await clearIncompleteLoop();
+              await clearIfSameAccount();
               if (!cancelled) {
                 setIncompleteLoop(null);
               }

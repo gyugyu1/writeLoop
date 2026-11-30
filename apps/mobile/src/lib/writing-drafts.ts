@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { currentAuthGeneration } from "./auth-expiry";
 import {
   GUEST_STORAGE_OWNER_SCOPE,
+  activeStorageOwnerScopeNow,
   getActiveStorageOwnerScope,
   isGuestStorageOwnerScope,
   resolveStoredOwnership
@@ -54,7 +55,8 @@ type DraftStorageOwner = {
 
 async function captureDraftStorageOwner(): Promise<DraftStorageOwner | null> {
   const generation = currentAuthGeneration();
-  const ownerScope = await getActiveStorageOwnerScope();
+  // 세션이 정해 둔 주인이 있으면 바로 쓴다(기다리는 사이 주인이 바뀌어 다른 계정으로 잡히지 않게)
+  const ownerScope = activeStorageOwnerScopeNow() ?? (await getActiveStorageOwnerScope());
   const isCurrent = () => currentAuthGeneration() === generation;
   return isCurrent() ? { ownerScope, isCurrent } : null;
 }

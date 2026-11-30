@@ -156,10 +156,12 @@ export function SessionProvider({ children }: PropsWithChildren) {
       // 기기 저장소의 주인 범위는 그 계정으로 둔다. 화면을 떠나며 저장하는 초안(도장 카드·영어일기)이 그 계정 것으로 남아
       // 다시 로그인하면 보이고, 다른 계정이 로그인하면 주인이 바뀌어 보이지 않는다.
       onAuthSessionExpired(() => {
-        invalidateRefreshRequests();
+        // 이미 로그아웃(또는 아직 사용자를 모름)이면 할 일이 없다. 진행 중인 세션 확인도 무효로 하지 않는다
+        // (첫 실행에서 무효로 하면 그 확인이 결과를 반영하지 못해 불러오는 중에 멈췄다)
         if (!currentUserRef.current) {
           return;
         }
+        invalidateRefreshRequests();
         currentUserRef.current = null;
         setCurrentUser(null);
         setIsHydrating(false);

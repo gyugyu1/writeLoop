@@ -1315,7 +1315,7 @@ describe("[spec] 기록 상세 모달", () => {
     });
     jest.mocked(getAnswerHistory).mockResolvedValue([reordered]);
     await renderScreen();
-    expect(stampLabels(sessionCard("Reordered question?", "Order"))).toEqual(["1차 제출함", "2차 제출함", "완료 칸, 아직 비어 있음"]);
+    expect(stampLabels(sessionCard("Reordered question?"))).toEqual(["1차 제출함", "2차 제출함", "완료 칸, 아직 비어 있음"]);
     await pressText("Reordered question?");
 
     const inModal = within(openModal());

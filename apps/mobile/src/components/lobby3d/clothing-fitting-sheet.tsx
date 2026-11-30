@@ -145,7 +145,8 @@ export default function ClothingFittingSheet({ visible, look, owned, onWear, onO
           </Pressable>
         ))}
       </View>
-      <ScrollView style={styles.list}>
+      {/* 판(LobbySheet)의 스크롤 안에 든 스크롤이라, Android에서 이 목록이 끌기를 받으려면 nestedScrollEnabled가 있어야 한다 */}
+      <ScrollView style={styles.list} nestedScrollEnabled>
         {SLOT_ORDER.map(({ slot, label }) => {
           const rows = items.filter((item) => item.slot === slot);
           if (rows.length === 0) return null;

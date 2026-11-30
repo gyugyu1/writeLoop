@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Modal, Pressable, Switch, Text, TextInput, View } from "react-native";
 import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
@@ -134,7 +135,7 @@ export function NowHeaderRow() {
     <TopPillBar
       title={NOW_SCREEN_TITLE}
       leading="back"
-      onPressLeading={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+      onPressLeading={() => (router.canGoBack() ? router.back() : goToLobby())}
     />
   );
 }

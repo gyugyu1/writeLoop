@@ -50,6 +50,7 @@ jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),
     replace: jest.fn(),
+    dismissTo: jest.fn(),
     back: jest.fn(),
     canGoBack: jest.fn(() => true),
     canDismiss: jest.fn(() => false),
@@ -769,7 +770,7 @@ describe("[spec] 머리 줄", () => {
     await renderScreen();
     await pressLabel("뒤로 가기");
 
-    expect(router.replace).toHaveBeenCalledWith("/");
+    expect(router.dismissTo).toHaveBeenCalledWith("/");
     expect(router.back).not.toHaveBeenCalled();
   });
 });

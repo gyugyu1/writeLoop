@@ -594,10 +594,11 @@ function practiceButtons() {
 }
 
 // 기록 카드: 질문 글자에서 올라가며 주제 칩까지 담은 가장 가까운 묶음
-function sessionCard(questionEn: string, topic: string): TestInstance {
+// 질문 제목에서 올라가 난이도 글자까지 든 가장 가까운 묶음이 그 기록 카드다
+function sessionCard(questionEn: string): TestInstance {
   let node: TestInstance | null = screen.getByText(questionEn);
   while (node) {
-    if (within(node).queryAllByText(topic).length > 0) {
+    if (within(node).queryAllByText(/^난이도 /).length > 0) {
       return node;
     }
     node = node.parent;
@@ -912,25 +913,20 @@ describe("[spec] 로그인 전", () => {
 // ---------- 프로필 카드 ----------
 
 describe("[spec] 프로필 카드", () => {
-  it("[spec] 이름·이메일과 연속 학습·질문 기록·총 문장 수를 보인다", async () => {
+  // 큰 숫자 띠 대신 문장 한 줄로 보인다(2026-11-30 마무리 검토)
+  it("[spec] 이름·이메일과 연속 학습·질문 기록·총 문장 수를 문장 한 줄로 보인다", async () => {
     await renderScreen();
 
     expect(screen.getByText("학습자")).toBeOnTheScreen();
     expect(screen.getByText("learner@example.com")).toBeOnTheScreen();
-    expect(screen.getByText("3")).toBeOnTheScreen();
-    expect(screen.getByText("연속 학습")).toBeOnTheScreen();
-    expect(screen.getByText("42")).toBeOnTheScreen();
-    expect(screen.getByText("질문 기록")).toBeOnTheScreen();
-    expect(screen.getByText("1,234")).toBeOnTheScreen();
-    expect(screen.getByText("총 문장")).toBeOnTheScreen();
+    expect(screen.getByText("3일 연속 학습 · 질문 42개 · 문장 1,234개")).toBeOnTheScreen();
   });
 
   it("[spec] 오늘 상태를 못 받으면 연속 0, 질문 기록은 받은 기록 수, 총 문장 0을 보인다", async () => {
     jest.mocked(getTodayWritingStatus).mockRejectedValue(new Error("오늘 상태 실패"));
     await renderScreen();
 
-    expect(screen.getAllByText("0")).toHaveLength(2);
-    expect(screen.getByText("5")).toBeOnTheScreen();
+    expect(screen.getByText("0일 연속 학습 · 질문 5개 · 문장 0개")).toBeOnTheScreen();
     expect(screen.getByText("5개의 질문")).toBeOnTheScreen();
     expect(screen.queryByText("오늘 상태 실패")).toBeNull();
   });
@@ -1060,17 +1056,18 @@ describe("[spec] 작문 기록 탭", () => {
     expect(screen.getByText(s1.questionEn)).toBeOnTheScreen();
   });
 
-  it("[spec] 기록 카드에 주제·난이도·질문(영어·한국어)과 차수 도장(제출한 차수, 완료 칸)을 보인다", async () => {
+  // 질문 위의 영어 주제 알약과 난이도 칩(kicker)은 없앴고, 난이도는 질문 아래 작은 글자다(2026-11-30 마무리 검토)
+  it("[spec] 기록 카드에 질문(영어·한국어)·난이도와 차수 도장(제출한 차수, 완료 칸)을 보이고 주제는 보이지 않는다", async () => {
     await renderScreen();
 
-    expect(screen.getByText("Morning")).toBeOnTheScreen();
-    expect(screen.getByText("쉬움")).toBeOnTheScreen();
+    expect(screen.queryByText("Morning")).toBeNull();
+    expect(screen.getByText("난이도 쉬움")).toBeOnTheScreen();
     expect(screen.getByText(s1.questionKo)).toBeOnTheScreen();
-    expect(stampLabels(sessionCard(s1.questionEn, s1.topic))).toEqual(["1차 제출함", "2차 제출함", "완료 칸, 아직 비어 있음"]);
-    expect(screen.getByText("Food")).toBeOnTheScreen();
-    expect(screen.getByText("보통")).toBeOnTheScreen();
+    expect(stampLabels(sessionCard(s1.questionEn))).toEqual(["1차 제출함", "2차 제출함", "완료 칸, 아직 비어 있음"]);
+    expect(screen.queryByText("Food")).toBeNull();
+    expect(screen.getByText("난이도 보통")).toBeOnTheScreen();
     expect(screen.getByText(s2.questionKo)).toBeOnTheScreen();
-    expect(stampLabels(sessionCard(s2.questionEn, s2.topic))).toEqual(["1차 제출함", "완료 칸, 아직 비어 있음"]);
+    expect(stampLabels(sessionCard(s2.questionEn))).toEqual(["1차 제출함", "완료 칸, 아직 비어 있음"]);
     // 마지막 시도 종류 칩은 차수 도장으로 바뀌어 없다
     expect(screen.queryByText(/^(첫 답변|다시쓰기)$/)).toBeNull();
   });
@@ -1079,18 +1076,18 @@ describe("[spec] 작문 기록 탭", () => {
     await renderScreen();
     await pressText(HEADING_1111);
 
-    expect(stampLabels(sessionCard(s3.questionEn, s3.topic))).toEqual(["1차 제출함", "완료 도장 찍힘"]);
+    expect(stampLabels(sessionCard(s3.questionEn))).toEqual(["1차 제출함", "완료 도장 찍힘"]);
   });
 
   it("[spec] 시도가 없는 기록 카드는 시도 종류 없이 보이고 눌리지 않는다", async () => {
     await renderScreen();
     await pressText(HEADING_1109);
 
-    expect(screen.getByText("Hobby")).toBeOnTheScreen();
-    expect(screen.getByText("입문")).toBeOnTheScreen();
+    expect(screen.queryByText("Hobby")).toBeNull();
+    expect(screen.getByText("난이도 입문")).toBeOnTheScreen();
     const card = screen.getByText(s4.questionEn);
     expect(card).toBeDisabled();
-    expect(stampLabels(sessionCard(s4.questionEn, s4.topic))).toEqual([]);
+    expect(stampLabels(sessionCard(s4.questionEn))).toEqual([]);
 
     await press(card);
     expect(modalHosts()).toHaveLength(0);
@@ -1275,7 +1272,7 @@ describe("[spec] 고른 날짜로 스크롤", () => {
 // ---------- 기록 상세 모달 ----------
 
 describe("[spec] 기록 상세 모달", () => {
-  it("[spec] 주제·난이도·마지막 시도 종류·질문과 시도 수를 보이고, 시도를 순서대로 문장·시각·단어 수·피드백과 함께 보인다", async () => {
+  it("[spec] 난이도·마지막 시도 종류·질문과 시도 수를 보이고(주제는 보이지 않음), 시도를 순서대로 문장·시각·단어 수·피드백과 함께 보인다", async () => {
     await renderScreen();
     await pressText(s1.questionEn);
 
@@ -1283,8 +1280,8 @@ describe("[spec] 기록 상세 모달", () => {
     expect(modal.props.animationType).toBe("slide");
     expect(modal.props.transparent).toBeUndefined();
     const inModal = within(modal);
-    expect(inModal.getByText("Morning")).toBeOnTheScreen();
-    expect(inModal.getByText("쉬움")).toBeOnTheScreen();
+    expect(inModal.queryByText("Morning")).toBeNull();
+    expect(inModal.getByText("난이도 쉬움")).toBeOnTheScreen();
     expect(stampLabels(modal)).toEqual(["1차 제출함", "2차 제출함", "완료 칸, 아직 비어 있음"]);
     expect(inModal.getByText(s1.questionKo)).toBeOnTheScreen();
     expect(inModal.getByText("이 질문에 남긴 답변")).toBeOnTheScreen();
@@ -1444,7 +1441,7 @@ describe("[spec] 기록 상세 모달", () => {
 
     await pressText(s3.questionEn);
     let inModal = within(openModal());
-    expect(inModal.getByText("도전")).toBeOnTheScreen();
+    expect(inModal.getByText("난이도 도전")).toBeOnTheScreen();
     expect(inModal.queryByText("이어서 다시 쓰기")).toBeNull();
     expect(inModal.queryByText("완료 화면으로 이어가기")).toBeNull();
     await press(inModal.getByText("닫기"));

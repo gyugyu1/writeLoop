@@ -128,64 +128,6 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
               }
             }
           >
-            <View
-              style={
-                {
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
-                  "gap": 6,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 999,
-                    "borderWidth": 0.5,
-                    "paddingHorizontal": 10,
-                    "paddingVertical": 3,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  Food
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#EAD8BB",
-                    "borderRadius": 999,
-                    "paddingHorizontal": 10,
-                    "paddingVertical": 3,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  보통
-                </Text>
-              </View>
-            </View>
             <Text
               style={
                 {
@@ -209,6 +151,18 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
               }
             >
               점심으로 무엇을 먹었나요?
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              난이도 보통
             </Text>
             <View
               style={
@@ -851,64 +805,6 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(이전 형식 피드�
               }
             }
           >
-            <View
-              style={
-                {
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
-                  "gap": 6,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 999,
-                    "borderWidth": 0.5,
-                    "paddingHorizontal": 10,
-                    "paddingVertical": 3,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  Sleep
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#EAD8BB",
-                    "borderRadius": 999,
-                    "paddingHorizontal": 10,
-                    "paddingVertical": 3,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  보통
-                </Text>
-              </View>
-            </View>
             <Text
               style={
                 {
@@ -932,6 +828,18 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(이전 형식 피드�
               }
             >
               언제 자러 가나요?
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              난이도 보통
             </Text>
             <View
               style={
@@ -1345,64 +1253,6 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
               }
             }
           >
-            <View
-              style={
-                {
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
-                  "gap": 6,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 999,
-                    "borderWidth": 0.5,
-                    "paddingHorizontal": 10,
-                    "paddingVertical": 3,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  Morning
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#EAD8BB",
-                    "borderRadius": 999,
-                    "paddingHorizontal": 10,
-                    "paddingVertical": 3,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 12,
-                      "lineHeight": 16,
-                    }
-                  }
-                >
-                  쉬움
-                </Text>
-              </View>
-            </View>
             <Text
               style={
                 {
@@ -1426,6 +1276,18 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
               }
             >
               아침에 무엇을 하나요?
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              난이도 쉬움
             </Text>
             <View
               style={
@@ -3360,136 +3222,18 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -4164,136 +3908,18 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(목록) 1`] = `
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -5185,136 +4811,18 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(불러오는 중) 1`] = `
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -5902,136 +5410,18 @@ exports[`[spec] 화면 구조 [spec] 영어조각 탭(빈 상태와 오류) 1`] 
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -10825,136 +10215,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -11423,64 +10695,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Morning
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -11504,6 +10718,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                       }
                     >
                       아침에 무엇을 하나요?
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
                     </Text>
                     <View
                       style={
@@ -11671,64 +10897,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Food
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          보통
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -11752,6 +10920,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                       }
                     >
                       점심으로 무엇을 먹었나요?
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 보통
                     </Text>
                     <View
                       style={
@@ -12051,64 +11231,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Hobby
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          입문
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -12132,6 +11254,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                       }
                     >
                       취미가 무엇인가요?
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 입문
                     </Text>
                   </View>
                 </View>
@@ -12324,136 +11458,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  0
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  0
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  0
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              0일 연속 학습 · 질문 0개 · 문장 0개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -13152,136 +12168,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -13750,64 +12648,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 0
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -13832,6 +12672,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                     >
                       페이지 질문 0
                     </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
+                    </Text>
                     <View
                       style={
                         {
@@ -13956,64 +12808,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 1
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -14038,6 +12832,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                     >
                       페이지 질문 1
                     </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
+                    </Text>
                     <View
                       style={
                         {
@@ -14162,64 +12968,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 2
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -14244,6 +12992,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                     >
                       페이지 질문 2
                     </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
+                    </Text>
                     <View
                       style={
                         {
@@ -14368,64 +13128,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 3
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -14450,6 +13152,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                     >
                       페이지 질문 3
                     </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
+                    </Text>
                     <View
                       style={
                         {
@@ -14574,64 +13288,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 4
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -14655,6 +13311,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                       }
                     >
                       페이지 질문 4
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
                     </Text>
                     <View
                       style={
@@ -15357,136 +14025,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -15955,64 +14505,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 0
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -16037,6 +14529,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                     >
                       페이지 질문 0
                     </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
+                    </Text>
                     <View
                       style={
                         {
@@ -16161,64 +14665,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 1
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -16243,6 +14689,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                     >
                       페이지 질문 1
                     </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
+                    </Text>
                     <View
                       style={
                         {
@@ -16367,64 +14825,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 2
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -16449,6 +14849,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                     >
                       페이지 질문 2
                     </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
+                    </Text>
                     <View
                       style={
                         {
@@ -16573,64 +14985,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 3
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -16655,6 +15009,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                     >
                       페이지 질문 3
                     </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
+                    </Text>
                     <View
                       style={
                         {
@@ -16779,64 +15145,6 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                       }
                     }
                   >
-                    <View
-                      style={
-                        {
-                          "flexDirection": "row",
-                          "flexWrap": "wrap",
-                          "gap": 6,
-                        }
-                      }
-                    >
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#FFFFFF",
-                            "borderColor": "#8A6A4F",
-                            "borderRadius": 999,
-                            "borderWidth": 0.5,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#2B1810",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          Topic 4
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "backgroundColor": "#EAD8BB",
-                            "borderRadius": 999,
-                            "paddingHorizontal": 10,
-                            "paddingVertical": 3,
-                          }
-                        }
-                      >
-                        <Text
-                          style={
-                            {
-                              "color": "#6B4C36",
-                              "fontFamily": "WriteLoopSans-Bold",
-                              "fontSize": 12,
-                              "lineHeight": 16,
-                            }
-                          }
-                        >
-                          쉬움
-                        </Text>
-                      </View>
-                    </View>
                     <Text
                       style={
                         {
@@ -16860,6 +15168,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                       }
                     >
                       페이지 질문 4
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      난이도 쉬움
                     </Text>
                     <View
                       style={
@@ -17562,136 +15882,18 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  0
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  0
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  0
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              0일 연속 학습 · 질문 0개 · 문장 0개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -18279,136 +16481,18 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -19459,136 +17543,18 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -21679,136 +19645,18 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -24514,136 +22362,18 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -27192,136 +24922,18 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"
@@ -27856,136 +25468,18 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                 learner@example.com
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "alignItems": "stretch",
-                  "backgroundColor": "#EAD8BB",
-                  "borderRadius": 18,
-                  "flexDirection": "row",
-                  "paddingVertical": 12,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  3
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  연속 학습
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  42
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  질문 기록
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#8A6A4F",
-                    "width": 0.5,
-                  }
-                }
-              />
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flex": 1,
-                    "gap": 2,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 20,
-                      "lineHeight": 26,
-                    }
-                  }
-                >
-                  1,234
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  총 문장
-                </Text>
-              </View>
-            </View>
+              3일 연속 학습 · 질문 42개 · 문장 1,234개
+            </Text>
             <View
               accessibilityLabel="오늘 일기 쓰기"
               accessibilityRole="button"

@@ -32,17 +32,7 @@ const baseStyles = StyleSheet.create({
   profileIdentity: { gap: 2 },
   name: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
   email: { ...type.caption, color: colors.inkMute },
-  metricRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    borderRadius: radius.field,
-    backgroundColor: colors.sunken,
-    paddingVertical: space.md
-  },
-  metricCard: { flex: 1, alignItems: "center", gap: 2 },
-  metricDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.stampEmpty },
-  metricValue: { fontSize: 20, lineHeight: 26, fontFamily: fontFamilyFor("800"), color: colors.ink },
-  metricLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("600") },
+  metricLine: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   diaryShortcutButton: {
     minHeight: minTouch,
     flexDirection: "row",
@@ -156,23 +146,8 @@ const listStyles = StyleSheet.create({
     borderBottomColor: colors.sunken
   },
   questionCardPressed: { backgroundColor: colors.sunken },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: space.xs + 2 },
-  topicChip: {
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
-    paddingHorizontal: space.sm + 2,
-    paddingVertical: 3
-  },
-  topicChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.ink, fontFamily: fontFamilyFor("700") },
-  neutralChip: {
-    borderRadius: radius.pill,
-    backgroundColor: colors.sunken,
-    paddingHorizontal: space.sm + 2,
-    paddingVertical: 3
-  },
-  neutralChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  // 질문 제목 위에 붙이던 주제·난이도 알약(kicker)을 없애고, 난이도는 제목 아래 작은 글자로 둔다
+  difficultyMeta: { ...type.caption, color: colors.inkMute },
   questionEn: { ...type.question, fontSize: 16, lineHeight: 23, color: colors.ink },
   questionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   cardStamps: { marginTop: space.xs },

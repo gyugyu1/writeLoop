@@ -1184,12 +1184,14 @@ describe("[spec] 지금 영어로", () => {
 // 2026-11-29 모바일 UI 개편(사용자 결정): 질문 판의 추천 질문 카드와 난이도 카드 넷을
 // 난이도 탭, 오늘의 질문 도장 카드, '이 질문으로 시작'·'다른 질문 보기' 버튼으로 바꿨다.
 describe("오늘의 질문 카드(질문 판)", () => {
-  it("추천의 질문, 주제, 이유, 해석 보기, 빈 도장 칸을 보이고 해석은 처음에 숨겨져 있다", async () => {
+  it("추천의 질문, 이유, 해석 보기, 빈 도장 칸을 보이고 해석은 처음에 숨겨져 있다(질문 위 주제 표시는 없다)", async () => {
     await renderLoaded();
 
     const question = await openSheet("question");
     const card = within(question).getByTestId("today-question-card");
-    expect(within(card).getByText("오늘의 질문 · Travel")).toBeOnTheScreen();
+    // 질문 제목 위의 주제 표시(kicker)는 없앴다(2026-11-30 마무리 검토)
+    expect(within(card).queryByText(/오늘의 질문/)).toBeNull();
+    expect(within(card).queryByText(/Travel/)).toBeNull();
     expect(within(card).getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
     expect(within(card).getByText("요즘 여행 이야기를 자주 썼어요.")).toBeOnTheScreen();
     expect(within(card).getByText("해석 보기")).toBeOnTheScreen();
@@ -1248,7 +1250,7 @@ describe("오늘의 질문 카드(질문 판)", () => {
 
     const question = await openSheet("question");
     expect(within(question).queryByText("요즘 여행 이야기를 자주 썼어요.")).toBeNull();
-    expect(within(question).getByText("오늘의 질문 · Travel")).toBeOnTheScreen();
+    expect(within(question).getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
   });
 
   it("추천 질문이 없으면 준비 문구를 보이고 시작 버튼이 막히며, 탭은 이어 쓰기 난이도(없으면 입문)다", async () => {

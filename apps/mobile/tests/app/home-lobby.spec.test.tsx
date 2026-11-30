@@ -853,7 +853,6 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
       "일기 3일 연속",
       "총 1,234문항 작성 · 총 12개의 일기 작성",
       "총 4개의 영어조각",
-      "오늘의 질문 · Travel",
       featuredPrompt.questionEn,
       "요즘 여행 이야기를 자주 썼어요.",
       "해석 보기",
@@ -868,6 +867,8 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
       expect(within(question).getByRole("tab", { name: `${title} 난이도` })).toBeOnTheScreen();
     }
     expect(within(question).getByRole("tab", { name: "보통 난이도", selected: true })).toBeOnTheScreen();
+    // 질문 제목 위의 주제 표시(kicker)는 없앴다(2026-11-30 마무리 검토)
+    expect(within(question).queryByText(/오늘의 질문 ·/)).toBeNull();
     const images = findHost(question, "Image");
     expect(images).toHaveLength(1);
     expect(images[0].props.source).toEqual(require("@/assets/images/streak-mascot/streak-default.png"));

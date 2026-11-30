@@ -58,6 +58,7 @@ class ItemCatalogShopAssetTest {
     void 실내와_버들은_목록에_없다() {
         assertThat(catalog.find("shopInterior")).isNull();
         assertThat(catalog.find("shopkeeperBeodeul")).isNull();
-        assertThat(catalog.items()).allMatch(item -> item.isFurniture() || item.isWearable());
+        // 외모(appearance)는 이 테스트 뒤에 더해진 종류다(애셋 종류가 없다는 뜻은 그대로)
+        assertThat(catalog.items()).allMatch(item -> item.isFurniture() || item.isWearable() || item.isAppearance());
     }
 }

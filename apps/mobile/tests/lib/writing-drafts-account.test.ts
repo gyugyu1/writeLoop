@@ -212,5 +212,60 @@ describe("예전 키 초안 옮기기 실패", () => {
 
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
+    switchAccount(2);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+  });
+
+  // 2026-11-30 다시 검토 지적: 게스트·주인 없는 예전 초안을 A 키에 옮긴 뒤 원본 삭제가 실패하면, B가 남은 원본을 자기 키로
+  // 또 옮겼다(앱을 다시 켠 뒤에도). 원본에 이어받은 주인을 남겨 다른 계정이 다시 이어받지 못하게 한다.
+  it.each([
+    [
+      "게스트 키",
+      () => `writeloop_mobile_draft.${encodeKeyPart("guest")}.${encodeKeyPart("prompt-1")}.ANSWER`,
+      () => JSON.stringify({ ownerScope: "guest", draft: draft("guest answer") })
+    ],
+    ["주인 없는 예전 키", () => legacyKey("prompt-1", "ANSWER"), () => JSON.stringify(draft("guest answer"))]
+  ])("%s 원본 삭제가 실패해도 A가 이어받은 초안을 B가 다시 이어받지 못한다", async (_name, sourceKey, sourceValue) => {
+    store.set(sourceKey(), sourceValue());
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error("저장소 삭제 실패"));
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("guest answer"));
+    switchAccount(2);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    switchAccount(null);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    switchAccount(1);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("guest answer"));
+  });
+});
+
+// 2026-11-30 다시 검토 지적(이어 쓰기와 같은 모양): JSON은 맞지만 draft가 없는 값은 손상 값으로 보고 지운다
+describe("모양이 틀린 초안 값", () => {
+  it.each([
+    ["draft가 null", JSON.stringify({ ownerScope: "user:1", draft: null })],
+    ["null", "null"]
+  ])("%s이면 조회 결과는 null이고 키를 지운다", async (_name, rawValue) => {
+    const ownKey = `writeloop_mobile_draft.${encodeKeyPart("user:1")}.${encodeKeyPart("prompt-1")}.ANSWER`;
+    store.set(ownKey, rawValue);
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    expect(store.has(ownKey)).toBe(false);
+  });
+});
+
+// 2026-11-30 다시 검토 지적(이어 쓰기와 같은 모양 확인): 초안 저장소의 줄도 부른 순서대로 한다
+describe("부른 순서대로 초안 저장·삭제", () => {
+  it("저장 직후 삭제를 기다리지 않고 부르면 초안이 없다", async () => {
+    await Promise.all([saveLocalWritingDraft(draft("A's answer")), deleteLocalWritingDraft("prompt-1", "ANSWER")]);
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+  });
+
+  it("삭제 직후 저장을 기다리지 않고 부르면 저장한 초안이 남는다", async () => {
+    await saveLocalWritingDraft(draft("old"));
+
+    await Promise.all([deleteLocalWritingDraft("prompt-1", "ANSWER"), saveLocalWritingDraft(draft("A's answer"))]);
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("A's answer"));
   });
 });

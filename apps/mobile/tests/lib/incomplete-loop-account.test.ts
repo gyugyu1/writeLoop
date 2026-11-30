@@ -143,3 +143,46 @@ it("로그아웃 정리(clearIncompleteLoop)는 앞서 시작한 저장이 끝�
 
   expect(store.has(KEY)).toBe(false);
 });
+
+// 2026-11-30 다시 검토 지적: JSON은 맞지만 모양이 틀린 값(state가 null 등)은 정규화에서 예외가 나 값이 남고, 홈의 이어 쓰기
+// 조회가 계속 실패했다. 손상 값으로 보고 지우고 null을 돌려준다.
+describe("모양이 틀린 이어 쓰기 값", () => {
+  it.each([
+    ["state가 null", JSON.stringify({ ownerScope: "user:1", state: null })],
+    ["state가 문자열", JSON.stringify({ ownerScope: "user:1", state: "broken" })],
+    ["예전 형식인데 질문이 없음", JSON.stringify({ step: "answer" })],
+    ["null", "null"]
+  ])("%s이면 조회 결과는 null이고 키를 지운다", async (_name, rawValue) => {
+    store.set(KEY, rawValue);
+
+    expect(await getIncompleteLoop()).toBeNull();
+    await settle();
+    expect(store.has(KEY)).toBe(false);
+  });
+});
+
+// 2026-11-30 다시 검토 지적: 저장은 주인을 기다린 뒤 줄에 들어가고 삭제는 바로 들어가, 같은 세대에서 저장 직후 삭제를 부르면
+// 실제 순서가 삭제 → 저장이 되어 지운 값이 되살아났다. 줄의 순서는 부른 순서다.
+describe("부른 순서대로 저장·삭제", () => {
+  const aLoop = loop("prompt-a", "2026-11-30T01:00:00.000Z");
+
+  it("저장 직후 삭제를 기다리지 않고 부르면 키가 빈다", async () => {
+    await Promise.all([saveIncompleteLoop(aLoop), clearIncompleteLoop()]);
+
+    expect(store.has(KEY)).toBe(false);
+  });
+
+  it("저장 직후 같은 질문의 삭제를 기다리지 않고 부르면 키가 빈다", async () => {
+    await Promise.all([saveIncompleteLoop(aLoop), clearIncompleteLoopForPrompt("prompt-a")]);
+
+    expect(store.has(KEY)).toBe(false);
+  });
+
+  it("같은 질문의 삭제 직후 저장을 기다리지 않고 부르면 저장한 값이 남는다", async () => {
+    await saveIncompleteLoop(loop("prompt-a", "2026-11-30T00:00:00.000Z"));
+
+    await Promise.all([clearIncompleteLoopForPrompt("prompt-a"), saveIncompleteLoop(aLoop)]);
+
+    expect(await getIncompleteLoop()).toEqual(aLoop);
+  });
+});

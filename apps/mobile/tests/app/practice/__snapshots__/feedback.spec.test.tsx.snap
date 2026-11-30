@@ -330,44 +330,11 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
-          <View
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 26,
-                "borderWidth": 2,
-                "height": 52,
-                "justifyContent": "center",
-                "overflow": "hidden",
-                "width": 52,
-              }
-            }
-          >
-            <ViewManagerAdapter_ExpoImage
-              placeholder={[]}
-              source={
-                [
-                  {
-                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
-                  },
-                ]
-              }
-              style={
-                {
-                  "height": 44,
-                  "width": 44,
-                }
-              }
-            />
-          </View>
           <View
             style={
               {
@@ -375,46 +342,35 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                 "borderColor": "#3D1B0F",
                 "borderRadius": 18,
                 "borderWidth": 2,
-                "flex": 1,
                 "gap": 8,
+                "paddingBottom": 14,
                 "paddingHorizontal": 16,
-                "paddingVertical": 14,
+                "paddingTop": 14,
               }
             }
           >
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
+                  "marginLeft": 24,
+                  "minHeight": 22,
                 }
               }
             >
-              이유를 한 문장 더해 보세요
-            </Text>
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                이유를 한 문장 더해 보세요
+              </Text>
+            </View>
             <Text
               style={
                 {
@@ -476,6 +432,41 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                 저는 ____해서 이렇게 해요.
               </Text>
             </View>
+          </View>
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 22,
+                "borderWidth": 2,
+                "height": 44,
+                "justifyContent": "center",
+                "left": 0,
+                "overflow": "hidden",
+                "position": "absolute",
+                "top": 0,
+                "width": 44,
+              }
+            }
+          >
+            <ViewManagerAdapter_ExpoImage
+              placeholder={[]}
+              source={
+                [
+                  {
+                    "testUri": "../../../assets/images/streak-mascot/streak-default.png",
+                  },
+                ]
+              }
+              style={
+                {
+                  "height": 36,
+                  "width": 36,
+                }
+              }
+            />
           </View>
         </View>
         <View
@@ -1637,24 +1628,63 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
           <View
             style={
               {
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 18,
+                "borderWidth": 2,
+                "gap": 8,
+                "paddingBottom": 14,
+                "paddingHorizontal": 16,
+                "paddingTop": 14,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "marginLeft": 24,
+                  "minHeight": 22,
+                }
+              }
+            >
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                좋아요! 원하면 표현 하나만 더해 보세요.
+              </Text>
+            </View>
+          </View>
+          <View
+            style={
+              {
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 26,
+                "borderRadius": 22,
                 "borderWidth": 2,
-                "height": 52,
+                "height": 44,
                 "justifyContent": "center",
+                "left": 0,
                 "overflow": "hidden",
-                "width": 52,
+                "position": "absolute",
+                "top": 0,
+                "width": 44,
               }
             }
           >
@@ -1669,59 +1699,11 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
               }
               style={
                 {
-                  "height": 44,
-                  "width": 44,
+                  "height": 36,
+                  "width": 36,
                 }
               }
             />
-          </View>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "flex": 1,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
-                }
-              }
-            >
-              좋아요! 원하면 표현 하나만 더해 보세요.
-            </Text>
           </View>
         </View>
         <View
@@ -3270,24 +3252,75 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
           <View
             style={
               {
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 18,
+                "borderWidth": 2,
+                "gap": 8,
+                "paddingBottom": 14,
+                "paddingHorizontal": 16,
+                "paddingTop": 14,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "marginLeft": 24,
+                  "minHeight": 22,
+                }
+              }
+            >
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                시제를 맞춰 보세요
+              </Text>
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
+                }
+              }
+            >
+              이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.
+            </Text>
+          </View>
+          <View
+            style={
+              {
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 26,
+                "borderRadius": 22,
                 "borderWidth": 2,
-                "height": 52,
+                "height": 44,
                 "justifyContent": "center",
+                "left": 0,
                 "overflow": "hidden",
-                "width": 52,
+                "position": "absolute",
+                "top": 0,
+                "width": 44,
               }
             }
           >
@@ -3302,71 +3335,11 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
               }
               style={
                 {
-                  "height": 44,
-                  "width": 44,
+                  "height": 36,
+                  "width": 36,
                 }
               }
             />
-          </View>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "flex": 1,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
-                }
-              }
-            >
-              시제를 맞춰 보세요
-            </Text>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
-                }
-              }
-            >
-              이유를 보고 표시된 곳을 직접 고쳐 보세요. 막히면 고친 표현을 눌러 확인해요.
-            </Text>
           </View>
         </View>
         <View
@@ -5206,24 +5179,75 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
         <View
           style={
             {
-              "alignItems": "flex-start",
-              "flexDirection": "row",
-              "gap": 12,
+              "paddingLeft": 10,
+              "paddingTop": 10,
             }
           }
         >
           <View
             style={
               {
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#3D1B0F",
+                "borderRadius": 18,
+                "borderWidth": 2,
+                "gap": 8,
+                "paddingBottom": 14,
+                "paddingHorizontal": 16,
+                "paddingTop": 14,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "marginLeft": 24,
+                  "minHeight": 22,
+                }
+              }
+            >
+              <Text
+                accessibilityRole="header"
+                style={
+                  {
+                    "color": "#2B1810",
+                    "fontFamily": "WriteLoopSans-ExtraBold",
+                    "fontSize": 24,
+                    "lineHeight": 32,
+                  }
+                }
+              >
+                이 질문은 완료했어요.
+              </Text>
+            </View>
+            <Text
+              style={
+                {
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 15,
+                  "lineHeight": 22,
+                }
+              }
+            >
+              완료 화면으로 돌아가 받은 룹과 답을 다시 볼 수 있어요.
+            </Text>
+          </View>
+          <View
+            style={
+              {
                 "alignItems": "center",
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#3D1B0F",
-                "borderRadius": 26,
+                "borderRadius": 22,
                 "borderWidth": 2,
-                "height": 52,
+                "height": 44,
                 "justifyContent": "center",
+                "left": 0,
                 "overflow": "hidden",
-                "width": 52,
+                "position": "absolute",
+                "top": 0,
+                "width": 44,
               }
             }
           >
@@ -5238,71 +5262,11 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
               }
               style={
                 {
-                  "height": 44,
-                  "width": 44,
+                  "height": 36,
+                  "width": 36,
                 }
               }
             />
-          </View>
-          <View
-            style={
-              {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 18,
-                "borderWidth": 2,
-                "flex": 1,
-                "gap": 8,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFFFFF",
-                  "borderBottomWidth": 2,
-                  "borderColor": "#3D1B0F",
-                  "borderLeftWidth": 2,
-                  "height": 14,
-                  "left": -8,
-                  "position": "absolute",
-                  "top": 18,
-                  "transform": [
-                    {
-                      "rotate": "45deg",
-                    },
-                  ],
-                  "width": 14,
-                }
-              }
-            />
-            <Text
-              accessibilityRole="header"
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-ExtraBold",
-                  "fontSize": 24,
-                  "lineHeight": 32,
-                }
-              }
-            >
-              이 질문은 완료했어요.
-            </Text>
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 15,
-                  "lineHeight": 22,
-                }
-              }
-            >
-              완료 화면으로 돌아가 받은 룹과 답을 다시 볼 수 있어요.
-            </Text>
           </View>
         </View>
         <View
@@ -6074,24 +6038,98 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 바닥 줄 1`] =
 <View
   style={
     {
-      "alignItems": "flex-start",
-      "flexDirection": "row",
-      "gap": 12,
+      "paddingLeft": 10,
+      "paddingTop": 10,
     }
   }
 >
   <View
     style={
       {
+        "backgroundColor": "#FFFFFF",
+        "borderColor": "#3D1B0F",
+        "borderRadius": 18,
+        "borderWidth": 2,
+        "gap": 8,
+        "paddingBottom": 14,
+        "paddingHorizontal": 16,
+        "paddingTop": 14,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "marginLeft": 24,
+          "minHeight": 22,
+        }
+      }
+    >
+      <View
+        accessibilityLabel="다시 쓴 답변을 읽고 있어요. 이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요."
+        accessibilityRole="progressbar"
+        style={
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "gap": 12,
+          }
+        }
+      >
+        <ActivityIndicator
+          color="#E36A00"
+        />
+        <View
+          style={
+            {
+              "flex": 1,
+              "gap": 2,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 18,
+                "lineHeight": 24,
+              }
+            }
+          >
+            다시 쓴 답변을 읽고 있어요
+          </Text>
+          <Text
+            style={
+              {
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              }
+            }
+          >
+            이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요.
+          </Text>
+        </View>
+      </View>
+    </View>
+  </View>
+  <View
+    style={
+      {
         "alignItems": "center",
         "backgroundColor": "#FFFFFF",
         "borderColor": "#3D1B0F",
-        "borderRadius": 26,
+        "borderRadius": 22,
         "borderWidth": 2,
-        "height": 52,
+        "height": 44,
         "justifyContent": "center",
+        "left": 0,
         "overflow": "hidden",
-        "width": 52,
+        "position": "absolute",
+        "top": 0,
+        "width": 44,
       }
     }
   >
@@ -6106,94 +6144,11 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 바닥 줄 1`] =
       }
       style={
         {
-          "height": 44,
-          "width": 44,
+          "height": 36,
+          "width": 36,
         }
       }
     />
-  </View>
-  <View
-    style={
-      {
-        "backgroundColor": "#FFFFFF",
-        "borderColor": "#3D1B0F",
-        "borderRadius": 18,
-        "borderWidth": 2,
-        "flex": 1,
-        "gap": 8,
-        "paddingHorizontal": 16,
-        "paddingVertical": 14,
-      }
-    }
-  >
-    <View
-      style={
-        {
-          "backgroundColor": "#FFFFFF",
-          "borderBottomWidth": 2,
-          "borderColor": "#3D1B0F",
-          "borderLeftWidth": 2,
-          "height": 14,
-          "left": -8,
-          "position": "absolute",
-          "top": 18,
-          "transform": [
-            {
-              "rotate": "45deg",
-            },
-          ],
-          "width": 14,
-        }
-      }
-    />
-    <View
-      accessibilityLabel="다시 쓴 답변을 읽고 있어요. 이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요."
-      accessibilityRole="progressbar"
-      style={
-        {
-          "alignItems": "center",
-          "flexDirection": "row",
-          "gap": 12,
-        }
-      }
-    >
-      <ActivityIndicator
-        color="#E36A00"
-      />
-      <View
-        style={
-          {
-            "flex": 1,
-            "gap": 2,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 18,
-              "lineHeight": 24,
-            }
-          }
-        >
-          다시 쓴 답변을 읽고 있어요
-        </Text>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
-          }
-        >
-          이전 피드백이 얼마나 반영됐는지 살펴보는 중이에요. 잠시만 기다려 주세요.
-        </Text>
-      </View>
-    </View>
   </View>
 </View>
 `;

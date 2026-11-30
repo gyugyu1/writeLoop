@@ -2156,25 +2156,76 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
     <View
       style={
         {
-          "alignItems": "flex-start",
-          "flexDirection": "row",
-          "gap": 12,
+          "paddingLeft": 10,
+          "paddingTop": 10,
         }
       }
     >
       <View
+        style={
+          {
+            "backgroundColor": "#FFFFFF",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 18,
+            "borderWidth": 2,
+            "gap": 8,
+            "paddingBottom": 14,
+            "paddingHorizontal": 16,
+            "paddingTop": 14,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "marginLeft": 24,
+              "minHeight": 22,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 18,
+                "lineHeight": 24,
+              }
+            }
+          >
+            지금 뭐 하고 있나요?
+          </Text>
+        </View>
+        <Text
+          style={
+            {
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 15,
+              "lineHeight": 22,
+            }
+          }
+        >
+          떠오른 생각을 영어 한 줄로 남겨 보세요.
+        </Text>
+      </View>
+      <View
         accessible={false}
+        pointerEvents="none"
         style={
           {
             "alignItems": "center",
             "backgroundColor": "#FFFFFF",
             "borderColor": "#3D1B0F",
-            "borderRadius": 26,
+            "borderRadius": 22,
             "borderWidth": 2,
-            "height": 52,
+            "height": 44,
             "justifyContent": "center",
+            "left": 0,
             "overflow": "hidden",
-            "width": 52,
+            "position": "absolute",
+            "top": 0,
+            "width": 44,
           }
         }
       >
@@ -2188,70 +2239,11 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           }
           style={
             {
-              "height": 44,
-              "width": 44,
+              "height": 36,
+              "width": 36,
             }
           }
         />
-      </View>
-      <View
-        style={
-          {
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 18,
-            "borderWidth": 2,
-            "flex": 1,
-            "gap": 8,
-            "paddingHorizontal": 16,
-            "paddingVertical": 14,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "backgroundColor": "#FFFFFF",
-              "borderBottomWidth": 2,
-              "borderColor": "#3D1B0F",
-              "borderLeftWidth": 2,
-              "height": 14,
-              "left": -8,
-              "position": "absolute",
-              "top": 18,
-              "transform": [
-                {
-                  "rotate": "45deg",
-                },
-              ],
-              "width": 14,
-            }
-          }
-        />
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 18,
-              "lineHeight": 24,
-            }
-          }
-        >
-          지금 뭐 하고 있나요?
-        </Text>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          떠오른 생각을 영어 한 줄로 남겨 보세요.
-        </Text>
       </View>
     </View>
     <View
@@ -4632,25 +4624,76 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
     <View
       style={
         {
-          "alignItems": "flex-start",
-          "flexDirection": "row",
-          "gap": 12,
+          "paddingLeft": 10,
+          "paddingTop": 10,
         }
       }
     >
       <View
+        style={
+          {
+            "backgroundColor": "#FFFFFF",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 18,
+            "borderWidth": 2,
+            "gap": 8,
+            "paddingBottom": 14,
+            "paddingHorizontal": 16,
+            "paddingTop": 14,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "marginLeft": 24,
+              "minHeight": 22,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 18,
+                "lineHeight": 24,
+              }
+            }
+          >
+            지금 뭐 하고 있나요?
+          </Text>
+        </View>
+        <Text
+          style={
+            {
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 15,
+              "lineHeight": 22,
+            }
+          }
+        >
+          떠오른 생각을 영어 한 줄로 남겨 보세요.
+        </Text>
+      </View>
+      <View
         accessible={false}
+        pointerEvents="none"
         style={
           {
             "alignItems": "center",
             "backgroundColor": "#FFFFFF",
             "borderColor": "#3D1B0F",
-            "borderRadius": 26,
+            "borderRadius": 22,
             "borderWidth": 2,
-            "height": 52,
+            "height": 44,
             "justifyContent": "center",
+            "left": 0,
             "overflow": "hidden",
-            "width": 52,
+            "position": "absolute",
+            "top": 0,
+            "width": 44,
           }
         }
       >
@@ -4664,70 +4707,11 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           }
           style={
             {
-              "height": 44,
-              "width": 44,
+              "height": 36,
+              "width": 36,
             }
           }
         />
-      </View>
-      <View
-        style={
-          {
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 18,
-            "borderWidth": 2,
-            "flex": 1,
-            "gap": 8,
-            "paddingHorizontal": 16,
-            "paddingVertical": 14,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "backgroundColor": "#FFFFFF",
-              "borderBottomWidth": 2,
-              "borderColor": "#3D1B0F",
-              "borderLeftWidth": 2,
-              "height": 14,
-              "left": -8,
-              "position": "absolute",
-              "top": 18,
-              "transform": [
-                {
-                  "rotate": "45deg",
-                },
-              ],
-              "width": 14,
-            }
-          }
-        />
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 18,
-              "lineHeight": 24,
-            }
-          }
-        >
-          지금 뭐 하고 있나요?
-        </Text>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          떠오른 생각을 영어 한 줄로 남겨 보세요.
-        </Text>
       </View>
     </View>
     <View
@@ -14619,25 +14603,76 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
     <View
       style={
         {
-          "alignItems": "flex-start",
-          "flexDirection": "row",
-          "gap": 12,
+          "paddingLeft": 10,
+          "paddingTop": 10,
         }
       }
     >
       <View
+        style={
+          {
+            "backgroundColor": "#FFFFFF",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 18,
+            "borderWidth": 2,
+            "gap": 8,
+            "paddingBottom": 14,
+            "paddingHorizontal": 16,
+            "paddingTop": 14,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "marginLeft": 24,
+              "minHeight": 22,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 18,
+                "lineHeight": 24,
+              }
+            }
+          >
+            지금 뭐 하고 있나요?
+          </Text>
+        </View>
+        <Text
+          style={
+            {
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 15,
+              "lineHeight": 22,
+            }
+          }
+        >
+          떠오른 생각을 영어 한 줄로 남겨 보세요.
+        </Text>
+      </View>
+      <View
         accessible={false}
+        pointerEvents="none"
         style={
           {
             "alignItems": "center",
             "backgroundColor": "#FFFFFF",
             "borderColor": "#3D1B0F",
-            "borderRadius": 26,
+            "borderRadius": 22,
             "borderWidth": 2,
-            "height": 52,
+            "height": 44,
             "justifyContent": "center",
+            "left": 0,
             "overflow": "hidden",
-            "width": 52,
+            "position": "absolute",
+            "top": 0,
+            "width": 44,
           }
         }
       >
@@ -14651,70 +14686,11 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           }
           style={
             {
-              "height": 44,
-              "width": 44,
+              "height": 36,
+              "width": 36,
             }
           }
         />
-      </View>
-      <View
-        style={
-          {
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 18,
-            "borderWidth": 2,
-            "flex": 1,
-            "gap": 8,
-            "paddingHorizontal": 16,
-            "paddingVertical": 14,
-          }
-        }
-      >
-        <View
-          style={
-            {
-              "backgroundColor": "#FFFFFF",
-              "borderBottomWidth": 2,
-              "borderColor": "#3D1B0F",
-              "borderLeftWidth": 2,
-              "height": 14,
-              "left": -8,
-              "position": "absolute",
-              "top": 18,
-              "transform": [
-                {
-                  "rotate": "45deg",
-                },
-              ],
-              "width": 14,
-            }
-          }
-        />
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 18,
-              "lineHeight": 24,
-            }
-          }
-        >
-          지금 뭐 하고 있나요?
-        </Text>
-        <Text
-          style={
-            {
-              "color": "#6B4C36",
-              "fontFamily": "WriteLoopSans-Medium",
-              "fontSize": 15,
-              "lineHeight": 22,
-            }
-          }
-        >
-          떠오른 생각을 영어 한 줄로 남겨 보세요.
-        </Text>
       </View>
     </View>
     <View

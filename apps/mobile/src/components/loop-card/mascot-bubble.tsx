@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import { colors, lineWidth, radius, space } from "@/theme/loop-card";
@@ -10,30 +10,67 @@ type MascotBubbleProps = {
   testID?: string;
 };
 
-/** 라룹이 얼굴과 왼쪽 꼬리가 달린 말풍선. 지금 할 미션이나 안내를 건넨다 */
+/**
+ * 라룹이 말풍선. 얼굴을 말풍선 왼쪽 위 모서리에 반쯤 걸쳐 두고, 첫 줄(보통 제목)만 얼굴 옆에서 시작한다.
+ * 그 아래 내용(설명, 문장 틀 등)은 말풍선 폭을 다 쓴다.
+ * 제목이 children 안에 섞여 오므로 따로 받지 않고, 첫 번째 자식을 얼굴 자리만큼 비켜 놓는다.
+ */
 export default function MascotBubble({ children, testID }: MascotBubbleProps) {
+  const [lead, ...rest] = Children.toArray(children);
   return (
-    <View style={styles.row} testID={testID}>
-      <View style={styles.face} accessible={false} importantForAccessibility="no-hide-descendants">
-        <Image source={LAROOP_FACE} style={styles.faceImage} contentFit="contain" />
-      </View>
+    <View style={styles.root} testID={testID}>
       <View style={styles.bubble}>
-        <View style={styles.tail} />
-        {children}
+        {lead !== undefined ? <View style={styles.lead}>{lead}</View> : null}
+        {rest}
+      </View>
+      {/* 말풍선보다 뒤에 그려 테두리 위에 얼굴이 올라오게 한다 */}
+      <View
+        style={styles.face}
+        pointerEvents="none"
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Image source={LAROOP_FACE} style={styles.faceImage} contentFit="contain" />
       </View>
     </View>
   );
 }
 
-const FACE = 52;
+const FACE = 44;
+/** 얼굴이 말풍선 바깥(왼쪽·위)으로 나가는 길이. 잘리지 않게 이만큼은 자리를 잡는다 */
+const OVERHANG = 10;
+const BUBBLE_PADDING_TOP = space.md + 2;
+const BUBBLE_PADDING_X = space.lg;
+/** 말풍선 안쪽으로 들어온 얼굴 부분(테두리 바깥선 기준) */
+const FACE_INSIDE = FACE - OVERHANG;
+/** 첫 줄을 얼굴 오른쪽 끝에서 이만큼 띄운다 */
+const LEAD_GAP = space.sm;
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: space.md
+  root: {
+    paddingLeft: OVERHANG,
+    paddingTop: OVERHANG
+  },
+  bubble: {
+    backgroundColor: colors.paper,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    borderRadius: radius.field,
+    paddingTop: BUBBLE_PADDING_TOP,
+    paddingBottom: space.md + 2,
+    paddingHorizontal: BUBBLE_PADDING_X,
+    gap: space.sm
+  },
+  // 첫 줄은 얼굴 옆에서 시작한다. 첫 줄이 짧아도 다음 내용이 얼굴 아래로 내려가게 최소 높이를 둔다
+  lead: {
+    marginLeft: FACE_INSIDE + LEAD_GAP - lineWidth - BUBBLE_PADDING_X,
+    minHeight: FACE_INSIDE - lineWidth - BUBBLE_PADDING_TOP + space.xs
   },
   face: {
+    position: "absolute",
+    left: 0,
+    top: 0,
     width: FACE,
     height: FACE,
     borderRadius: FACE / 2,
@@ -44,28 +81,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden"
   },
-  faceImage: { width: FACE - 8, height: FACE - 8 },
-  bubble: {
-    flex: 1,
-    backgroundColor: colors.paper,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    borderRadius: radius.field,
-    paddingVertical: space.md + 2,
-    paddingHorizontal: space.lg,
-    gap: space.sm
-  },
-  // 얼굴 쪽으로 향한 꼬리. 테두리 두 변만 그린 정사각형을 돌려 만든다
-  tail: {
-    position: "absolute",
-    left: -8,
-    top: 18,
-    width: 14,
-    height: 14,
-    backgroundColor: colors.paper,
-    borderLeftWidth: lineWidth,
-    borderBottomWidth: lineWidth,
-    borderColor: colors.line,
-    transform: [{ rotate: "45deg" }]
-  }
+  faceImage: { width: FACE - 8, height: FACE - 8 }
 });

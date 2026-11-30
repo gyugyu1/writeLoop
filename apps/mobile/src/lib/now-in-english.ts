@@ -864,7 +864,7 @@ async function ensureAndroidNotificationChannel() {
   }
 
   await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
-    name: "지금 영어로",
+    name: "지금 생각나는 대로",
     description: "하루 중 짧은 영어 기록을 남기도록 알려줘요.",
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 180, 120, 180],

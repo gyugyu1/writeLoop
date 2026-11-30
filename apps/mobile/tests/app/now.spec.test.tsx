@@ -765,10 +765,10 @@ describe("[spec] 진입과 불러오기", () => {
 // ---------- 머리 줄 ----------
 
 describe("[spec] 머리 줄", () => {
-  it("[spec] 제목은 '지금 영어로'이고, 뒤로 갈 곳이 있으면 뒤로 간다", async () => {
+  it("[spec] 제목은 '지금 생각나는 대로'이고, 뒤로 갈 곳이 있으면 뒤로 간다", async () => {
     await renderScreen();
 
-    expect(screen.getByText("지금 영어로")).toBeOnTheScreen();
+    expect(screen.getByText("지금 생각나는 대로")).toBeOnTheScreen();
     await pressLabel("뒤로 가기");
 
     expect(router.back).toHaveBeenCalledTimes(1);
@@ -1252,7 +1252,7 @@ describe("[spec] AI 코치 창", () => {
     await renderScreen();
     const trigger = screen.getByLabelText("AI 코치 열기");
     expect(trigger.props.accessibilityRole).toBe("button");
-    expect(trigger.props.accessibilityHint).toBe("지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다.");
+    expect(trigger.props.accessibilityHint).toBe("지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다.");
 
     await press(trigger);
     const modal = openModal();
@@ -1561,7 +1561,7 @@ describe("[spec] 알림", () => {
 
     expect(within(openModal()).getByText("알림 끄기")).not.toBeDisabled();
     expect(within(openModal()).getByText(`다음 알림 · ${seoulTime("2026-11-12T05:00:00.000Z")}`)).toBeOnTheScreen();
-    expect(screen.getByText("2시간마다 지금 영어로 알림을 보내드릴게요.")).toBeOnTheScreen();
+    expect(screen.getByText("2시간마다 지금 생각나는 대로 알림을 보내드릴게요.")).toBeOnTheScreen();
     expect(findHost(screen.getByLabelText("알림 설정 열기"), "Text").map(textOf)[2]).toBe("켜짐");
     expect(screen.getByLabelText("알림 설정 열기")).not.toBeDisabled();
   });
@@ -1576,7 +1576,7 @@ describe("[spec] 알림", () => {
     expect(disableNowInEnglishReminders).toHaveBeenCalledWith();
     expect(within(openModal()).getByText("알림 켜기")).toBeOnTheScreen();
     expect(within(openModal()).getByText("알림이 꺼져 있어요")).toBeOnTheScreen();
-    expect(screen.getByText("지금 영어로 알림을 껐어요.")).toBeOnTheScreen();
+    expect(screen.getByText("지금 생각나는 대로 알림을 껐어요.")).toBeOnTheScreen();
   });
 
   it("[spec] 간격 조절(꺼짐): API 없이 값만 바꾸고 1시간 아래로는 막히며, 켜면 그 값으로 켠다", async () => {
@@ -1594,7 +1594,7 @@ describe("[spec] 알림", () => {
 
     await press(within(openModal()).getByText("알림 켜기"));
     expect(enableNowInEnglishReminders).toHaveBeenCalledWith(1, { enabled: true, startHour: 23, endHour: 8 }, "HOURLY_ANCHOR");
-    expect(screen.getByText("1시간마다 지금 영어로 알림을 보내드릴게요.")).toBeOnTheScreen();
+    expect(screen.getByText("1시간마다 지금 생각나는 대로 알림을 보내드릴게요.")).toBeOnTheScreen();
   });
 
   it("[spec] 간격 조절: 12시간이면 + 가 막힌다", async () => {
@@ -1615,7 +1615,7 @@ describe("[spec] 알림", () => {
 
     expect(enableNowInEnglishReminders).toHaveBeenCalledWith(3, { enabled: true, startHour: 23, endHour: 8 }, "FROM_NOW");
     expect(stepper("알림 주기").value).toBe("3시간마다");
-    expect(screen.getByText("3시간마다 지금 영어로 알림을 보내드릴게요.")).toBeOnTheScreen();
+    expect(screen.getByText("3시간마다 지금 생각나는 대로 알림을 보내드릴게요.")).toBeOnTheScreen();
   });
 
   it("[spec] 알림 기준 바꾸기: 지금부터·정각 기준(이미 고른 것도) 모두 API를 부르고 설명·상태 문구를 바꾼다", async () => {
@@ -2433,7 +2433,7 @@ describe("지금 영어로 화면 개편(도장 카드 세계)", () => {
     expect(within(composer).getByRole("header")).toHaveTextContent(HERO_TITLE);
     expect(within(composer).getByPlaceholderText(MAIN_PLACEHOLDER)).toBeOnTheScreen();
     expect(within(composer).getByRole("button", { name: "AI 코치 열기" })).toBeOnTheScreen();
-    expect(screen.getAllByRole("header").map((node) => node.props.children)).toEqual(["지금 영어로", HERO_TITLE]);
+    expect(screen.getAllByRole("header").map((node) => node.props.children)).toEqual(["지금 생각나는 대로", HERO_TITLE]);
     expect(StyleSheet.flatten(screen.getByRole("button", { name: "저장하기" }).props.style)).toMatchObject({
       backgroundColor: "#E36A00"
     });

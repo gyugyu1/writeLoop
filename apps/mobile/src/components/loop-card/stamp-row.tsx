@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import * as Haptics from "expo-haptics";
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, minTouch, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -75,7 +76,7 @@ function StampCell({
 }) {
   const stamped = slot.kind === "done" || (slot.kind === "finish" && slot.stamped);
   const label = slot.kind === "finish" ? "완료" : `${slot.attempt}차`;
-  const progress = useStampProgress(animate);
+  const { progress, reduceMotion } = useStampProgress(animate);
 
   const face = (
     <Animated.View
@@ -85,9 +86,12 @@ function StampCell({
         slot.kind === "now" && styles.cellNow,
         stamped && {
           opacity: progress,
+          // 동작 줄이기면 크기는 바꾸지 않고 페이드만 한다
           transform: [
             { rotate: "-12deg" },
-            { scale: progress.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1.6, 0.92, 1] }) }
+            reduceMotion
+              ? { scale: 1 }
+              : { scale: progress.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1.6, 0.92, 1] }) }
           ]
         }
       ]}
@@ -135,7 +139,10 @@ function StampCell({
   );
 }
 
-/** 도장 찍는 움직임: 크게 떠 있다가 눌리며 자리를 잡는다. 동작 줄이기면 바로 보인다 */
+/**
+ * 도장 찍는 움직임: 크게 떠 있다가 눌리며 자리를 잡고, 찍히는 순간 진동을 한 번 준다.
+ * 동작 줄이기면 크기 변화 없이 짧게 페이드하고 진동은 그대로 준다.
+ */
 function useStampProgress(animate: boolean) {
   const progress = useRef(new Animated.Value(animate ? 0 : 1)).current;
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
@@ -160,6 +167,8 @@ function useStampProgress(animate: boolean) {
       return;
     }
     if (reduceMotion === null) return;
+    // 진동은 꾸밈이라, 기기가 진동을 못 하거나 실패해도 도장은 그대로 찍는다
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     if (reduceMotion) {
       progress.setValue(0);
       Animated.timing(progress, { toValue: 1, duration: 180, useNativeDriver: true }).start();
@@ -174,7 +183,7 @@ function useStampProgress(animate: boolean) {
     }).start();
   }, [animate, progress, reduceMotion]);
 
-  return progress;
+  return { progress, reduceMotion: reduceMotion === true };
 }
 
 const styles = StyleSheet.create({

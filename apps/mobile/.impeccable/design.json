@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T00:00:00+09:00",
+  "title": "Design System: WriteLoop 모바일 (루프 도장 카드)",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "미션 주황", "canonical": "#E36A00", "tonalRamp": ["#3A1A00", "#5E2B00", "#843D00", "#A84F00", "#E36A00", "#F49A4D", "#FBC79A", "#FFE9D6"] },
+      "accent-ink": { "role": "primary", "displayName": "진한 주황 글자", "canonical": "#A84F00", "tonalRamp": ["#2E1500", "#4C2300", "#6B3200", "#A84F00", "#C9670F", "#E39A5A", "#F2C9A0", "#FBEBDB"] },
+      "on-accent": { "role": "primary", "displayName": "주 버튼 글자", "canonical": "#FFFFFF" },
+      "stamp": { "role": "secondary", "displayName": "도장 잉크 빨강", "canonical": "#C8452F", "tonalRamp": ["#3A120B", "#5E1D12", "#8A2B1B", "#C8452F", "#D96A57", "#E79A8C", "#F3C8C0", "#FBEAE6"] },
+      "stamp-empty": { "role": "neutral", "displayName": "빈 도장 갈색", "canonical": "#8A6A4F", "tonalRamp": ["#2A1F16", "#43321F", "#5F4732", "#8A6A4F", "#A68A70", "#C2AD97", "#DDD0C1", "#F2ECE4"] },
+      "ground": { "role": "neutral", "displayName": "크림 바탕", "canonical": "#F4E7D0", "tonalRamp": ["#3B3326", "#5E523F", "#857660", "#B0A087", "#D6C6AA", "#F4E7D0", "#F9F0E2", "#FDF9F2"] },
+      "panel": { "role": "neutral", "displayName": "크림 판", "canonical": "#FFF6E6" },
+      "paper": { "role": "neutral", "displayName": "흰 종이", "canonical": "#FFFFFF" },
+      "sunken": { "role": "neutral", "displayName": "가라앉은 면", "canonical": "#EAD8BB" },
+      "line": { "role": "neutral", "displayName": "진갈색 선", "canonical": "#3D1B0F", "tonalRamp": ["#1E0D07", "#3D1B0F", "#5C3020", "#7D4A37", "#A07261", "#C29F92", "#E0CCC4", "#F5ECE8"] },
+      "ink": { "role": "neutral", "displayName": "잉크", "canonical": "#2B1810" },
+      "ink-soft": { "role": "neutral", "displayName": "부드러운 잉크", "canonical": "#6B4C36" },
+      "ink-mute": { "role": "neutral", "displayName": "흐린 잉크", "canonical": "#76563E" },
+      "highlight": { "role": "neutral", "displayName": "고칠 곳 바탕", "canonical": "#FFE2C2" },
+      "removed": { "role": "neutral", "displayName": "지운 글자", "canonical": "#B3261E" },
+      "added": { "role": "neutral", "displayName": "고친 글자", "canonical": "#2E6B30" },
+      "disabled": { "role": "neutral", "displayName": "막힌 버튼", "canonical": "#CDBBA3" },
+      "scrim": { "role": "neutral", "displayName": "막", "canonical": "rgba(43, 24, 16, 0.45)" }
+    },
+    "typographyMeta": {
+      "mission": { "displayName": "Mission", "purpose": "미션 제목. 화면에 하나(말풍선 안, 완료 화면 제목)." },
+      "question": { "displayName": "Question", "purpose": "도장 카드의 영어 질문." },
+      "title": { "displayName": "Title", "purpose": "위 알약 줄의 화면 이름과 잔액, 접는 칸 머리." },
+      "body": { "displayName": "Body", "purpose": "본문과 입력 글자. 설명 문단은 15/22." },
+      "button": { "displayName": "Button", "purpose": "보조 버튼 글자." },
+      "button-large": { "displayName": "Button Large", "purpose": "주황 주 버튼의 흰 글자. 큰 글자 대비를 넘게 늘 19/800." },
+      "label": { "displayName": "Label", "purpose": "라벨, 칩, 밑줄 링크. 토큰은 fontFamilyFor('600')이고 Medium으로 그려진다." },
+      "caption": { "displayName": "Caption", "purpose": "해석, 작은 안내, 보상 안내." }
+    },
+    "shadows": [
+      { "name": "panel-raised", "value": "0 6px 12px rgba(61, 27, 15, 0.16)", "purpose": "도장 카드처럼 바탕에서 뜬 판(panelShadow, Android elevation 4). 판 안에는 쓰지 않는다." },
+      { "name": "lobby-hud-lift", "value": "0 6px 8px rgba(0, 0, 0, 0.45)", "purpose": "3D 로비 위에 뜬 HUD(연속 칩, 잔액 알약, HUD 메뉴)에서만." }
+    ],
+    "motion": [
+      { "name": "stamp-press", "value": "320ms, Easing.out(Easing.exp), scale 1.6 → 0.92 → 1, rotate -12deg, Medium haptic once", "purpose": "방금 찍힌 도장 칸 하나에 한 번." },
+      { "name": "stamp-reduced", "value": "180ms opacity fade, haptic kept", "purpose": "동작 줄이기가 켜졌을 때의 도장." },
+      { "name": "press", "value": "scale 0.97 (round 0.96)", "purpose": "알약과 둥근 버튼을 누를 때. 색은 바꾸지 않는다." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "지금 할 미션의 주 버튼(예: 다시 제출). 화면에 하나, 하단 고정 줄 오른쪽에 길게.",
+      "html": "<button class=\"ds-btn-primary\">다시 제출</button>",
+      "css": ".ds-btn-primary { min-height: 56px; padding: 0 24px; border-radius: 999px; border: 2px solid #3D1B0F; background: #E36A00; color: #FFFFFF; font-family: 'WriteLoopSans-ExtraBold', Pretendard, sans-serif; font-weight: 800; font-size: 19px; line-height: 24px; transition: transform 0.12s; cursor: pointer; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 3px solid #A84F00; outline-offset: 2px; } .ds-btn-primary:disabled { background: #CDBBA3; border-color: #8A6A4F; }"
+    },
+    {
+      "name": "Secondary Pill Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "보조 동작(힌트, 닫기 등). 크림 판 바탕, 진갈색 선, 잉크 글자.",
+      "html": "<button class=\"ds-btn-secondary\">힌트</button>",
+      "css": ".ds-btn-secondary { min-height: 48px; padding: 0 24px; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; color: #2B1810; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; font-size: 16px; line-height: 22px; transition: transform 0.12s; cursor: pointer; } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 3px solid #3D1B0F; outline-offset: 2px; } .ds-btn-secondary:disabled { border-color: #8A6A4F; color: #76563E; }"
+    },
+    {
+      "name": "Top Pill Bar",
+      "kind": "nav",
+      "refersTo": "top-pill",
+      "description": "화면 머리: 둥근 닫기 버튼, 화면 이름 알약, 오른쪽 룹 잔액 알약(잉크, 주황 아님).",
+      "html": "<div class=\"ds-topbar\"><button class=\"ds-round\" aria-label=\"닫기\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2B1810\" stroke-width=\"2.6\" stroke-linecap=\"round\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button><div class=\"ds-pill\">질문 답하기</div><div class=\"ds-pill ds-balance\">1.2만룹</div></div>",
+      "css": ".ds-topbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: #F4E7D0; } .ds-round { width: 48px; height: 48px; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; display: flex; align-items: center; justify-content: center; cursor: pointer; } .ds-round:active { transform: scale(0.96); } .ds-round:focus-visible { outline: 3px solid #3D1B0F; outline-offset: 2px; } .ds-pill { min-height: 48px; display: flex; align-items: center; padding: 0 16px; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; color: #2B1810; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; font-size: 16px; line-height: 22px; box-sizing: border-box; } .ds-balance { margin-left: auto; }"
+    },
+    {
+      "name": "Panel (Stamp Card)",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "2px 진갈색 선의 크림 판. 판 안 묶음은 sunken 면으로, 판 안에 판을 넣지 않는다.",
+      "html": "<div class=\"ds-panel\"><p class=\"ds-q\">What drink do you like on a rainy day, and why?</p><div class=\"ds-sunken\">1차에 쓴 답</div></div>",
+      "css": ".ds-panel { background: #FFF6E6; border: 2px solid #3D1B0F; border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 12px rgba(61, 27, 15, 0.16); } .ds-q { margin: 0; color: #2B1810; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; font-size: 17px; line-height: 24px; } .ds-sunken { background: #EAD8BB; border-radius: 18px; padding: 12px 16px; color: #6B4C36; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; font-size: 13px; line-height: 18px; }"
+    },
+    {
+      "name": "Stamp Row",
+      "kind": "custom",
+      "refersTo": "stamp-done",
+      "description": "도장 상태를 모양으로: 찍힘은 빨간 채운 원 -12도, 지금은 주황 점선 원, 남음은 갈색 빈 원.",
+      "html": "<div class=\"ds-stamps\"><span class=\"ds-stamp ds-stamp-done\">1차</span><span class=\"ds-stamp ds-stamp-now\">2차</span><span class=\"ds-stamp\">완료</span></div><p class=\"ds-reward\">완료하면 룹을 받아요</p>",
+      "css": ".ds-stamps { display: flex; gap: 10px; } .ds-stamp { width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; border: 2px solid #8A6A4F; color: #8A6A4F; display: flex; align-items: center; justify-content: center; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; font-size: 12px; } .ds-stamp-done { background: #C8452F; border-color: #C8452F; color: #FFF6E6; transform: rotate(-12deg); animation: ds-stamp-in 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-stamp-now { border: 2.5px dashed #E36A00; color: #A84F00; } .ds-reward { margin: 8px 0 0; color: #76563E; font-family: 'WriteLoopSans-Medium', Pretendard, sans-serif; font-weight: 500; font-size: 13px; line-height: 18px; } @keyframes ds-stamp-in { 0% { opacity: 0; transform: rotate(-12deg) scale(1.6); } 60% { transform: rotate(-12deg) scale(0.92); } 100% { opacity: 1; transform: rotate(-12deg) scale(1); } } @media (prefers-reduced-motion: reduce) { .ds-stamp-done { animation: ds-fade 180ms; } @keyframes ds-fade { from { opacity: 0; } to { opacity: 1; } } }"
+    },
+    {
+      "name": "Mascot Bubble",
+      "kind": "custom",
+      "refersTo": "mascot-bubble",
+      "description": "라룹이 얼굴과 흰 말풍선. 화면에 하나뿐인 미션 제목(24/32 800)을 담는다.",
+      "html": "<div class=\"ds-mb\"><div class=\"ds-mb-face\"></div><div class=\"ds-mb-bubble\"><span class=\"ds-mb-tail\"></span><h2 class=\"ds-mb-title\">문장 3곳 바로잡기</h2><p class=\"ds-mb-body\">이유를 보고 표시된 곳을 직접 고쳐 보세요.</p></div></div>",
+      "css": ".ds-mb { display: flex; align-items: flex-start; gap: 12px; } .ds-mb-face { width: 52px; height: 52px; flex: none; border-radius: 50%; border: 2px solid #3D1B0F; background: #FFFFFF; box-sizing: border-box; } .ds-mb-bubble { position: relative; flex: 1; background: #FFFFFF; border: 2px solid #3D1B0F; border-radius: 18px; padding: 14px 16px; } .ds-mb-tail { position: absolute; left: -9px; top: 18px; width: 14px; height: 14px; background: #FFFFFF; border-left: 2px solid #3D1B0F; border-bottom: 2px solid #3D1B0F; transform: rotate(45deg); } .ds-mb-title { margin: 0 0 8px; color: #2B1810; font-family: 'WriteLoopSans-ExtraBold', Pretendard, sans-serif; font-weight: 800; font-size: 24px; line-height: 32px; } .ds-mb-body { margin: 0; color: #6B4C36; font-family: 'WriteLoopSans-Medium', Pretendard, sans-serif; font-weight: 500; font-size: 15px; line-height: 22px; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "일반 입력 칸(inputFrame): 흰 칸, 1px 갈색 선, 모서리 18. 알약이 아니다.",
+      "html": "<input class=\"ds-input\" placeholder=\"이메일\" />",
+      "css": ".ds-input { min-height: 48px; padding: 12px 16px; border-radius: 18px; border: 1px solid #8A6A4F; background: #FFFFFF; color: #2B1810; font-family: 'WriteLoopSans-Medium', Pretendard, sans-serif; font-weight: 500; font-size: 16px; line-height: 24px; box-sizing: border-box; } .ds-input::placeholder { color: #76563E; } .ds-input:focus-visible { outline: 2px solid #3D1B0F; outline-offset: 1px; }"
+    },
+    {
+      "name": "Active Writing Field",
+      "kind": "input",
+      "refersTo": "input-writing-active",
+      "description": "지금 할 미션의 쓰기 칸. 화면에서 유일한 주황 선(2.5px). 잠기면 갈색 선.",
+      "html": "<textarea class=\"ds-write\" placeholder=\"고쳐 쓸 답\"></textarea>",
+      "css": ".ds-write { width: 100%; min-height: 132px; padding: 12px 12px 8px; border-radius: 18px; border: 2.5px solid #E36A00; background: #FFFFFF; color: #2B1810; font-family: 'WriteLoopSans-Medium', Pretendard, sans-serif; font-weight: 500; font-size: 16px; line-height: 24px; box-sizing: border-box; resize: none; } .ds-write::placeholder { color: #76563E; } .ds-write:focus-visible { outline: none; box-shadow: 0 0 0 3px #FFE2C2; } .ds-write:disabled { border-color: #8A6A4F; }"
+    },
+    {
+      "name": "Expression Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "표현 칩: 크림 바탕, 2px 빈 도장 갈색 선, 저장하면 초록 선.",
+      "html": "<button class=\"ds-chip\">remind me of<small>~을 떠올리게 하다</small></button>",
+      "css": ".ds-chip { min-height: 40px; padding: 6px 12px; border-radius: 18px; border: 2px solid #8A6A4F; background: #FFF6E6; color: #2B1810; font-family: 'WriteLoopSans-Medium', Pretendard, sans-serif; font-weight: 500; font-size: 14px; line-height: 20px; display: inline-flex; flex-direction: column; align-items: flex-start; cursor: pointer; } .ds-chip small { color: #76563E; font-size: 12px; line-height: 16px; } .ds-chip:active { background: #FFE2C2; } .ds-chip:focus-visible { outline: 2px solid #3D1B0F; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "동네 가게 도장 쿠폰",
+    "overview": "질문 하나가 도장 카드 한 장이다. 제출할 때마다 도장 칸 하나가 찍히고, 카드가 차면 룹을 받는다. 화면은 크림 바탕 위에 진갈색 선을 두른 크림 판과 알약 버튼으로 되어 있고, 이 선과 주황은 3D 로비의 버튼과 같은 값이라 연습 화면과 로비가 한 앱으로 보인다. 라룹이가 말풍선으로 지금 할 미션 하나를 건넨다.\n\n밀도는 낮게 둔다. 한 화면에 미션 하나, 큰 제목 하나, 주황 하나다. 피드백을 흰 카드로 길게 쌓지 않고, 판 안의 묶음은 테두리 없는 가라앉은 면으로 나눈다. 상태는 색만이 아니라 모양으로도 보인다(찍힌 도장은 채운 원, 지금 칸은 점선 원, 남은 칸은 빈 원).\n\n밝은 모양 하나만 있다(app.json의 userInterfaceStyle: \"light\"). iOS와 Android가 같은 디자인을 쓰고, OS마다 다른 것은 안전 영역, 시스템 뒤로 가기, 동작 줄이기, 글자 크기 설정뿐이다.",
+    "keyCharacteristics": [
+      "크림 바탕(ground)과 크림 판(panel), 2px 진갈색 선(line), 알약 모양 버튼",
+      "주황(accent)은 지금 할 미션 자리에만",
+      "도장 상태를 모양으로 구별하는 도장 칸 줄",
+      "라룹이 얼굴이 달린 흰 말풍선 안의 미션 제목 하나",
+      "앱에 넣은 글꼴 WriteLoop Sans(Pretendard 축소판), 굵기 500·700·800 셋",
+      "로비 HUD는 나무 팻말·나무 버튼·손그림 불꽃 같은 그림 자산으로 같은 세계를 잇는다"
+    ],
+    "rules": [
+      { "name": "The One Orange Rule", "body": "주황은 지금 할 미션 자리 셋(지금 쓰는 쓰기 칸 테두리, 지금 차수 점선 도장, 주 버튼)에만 쓴다. 룹 잔액 알약, 링크, 보조 버튼, 라벨, 칩은 진갈색 선과 잉크로 그린다. 한 화면에 주 버튼은 하나다.", "section": "colors" },
+      { "name": "The Red Is Ink Rule", "body": "도장 빨강은 찍힌 도장의 잉크다. 경고나 강조에 빌려 쓰지 않는다(오류는 removed).", "section": "colors" },
+      { "name": "The One Big Title Rule", "body": "큰 제목(Mission 24/32 800)은 화면에 하나다. 나머지는 굵기를 낮춰 위계를 만든다.", "section": "typography" },
+      { "name": "The No fontWeight Rule", "body": "앱 글꼴에는 fontWeight를 함께 주지 않는다. 굵기는 fontFamily: fontFamilyFor(\"700\")처럼 글꼴 이름으로 고른다. Android에서는 등록한 이름에 fontWeight 700 이상을 주면 기기 기본 글꼴로 바뀌어 그려진다.", "section": "typography" },
+      { "name": "The Same Font Placeholder Rule", "body": "모든 입력 칸은 AppTextInput을 쓴다. Android에서 placeholder가 기기 글꼴로 그려지는 문제 때문에, 칸이 비어 있으면 안내 글자를 앱 글꼴 <Text>로 겹쳐 그린다(원래 placeholder는 투명 글자로 남겨 화면 읽기가 읽는다).", "section": "typography" },
+      { "name": "The 48 Rule", "body": "누르는 것은 모두 48dp 이상이다(minTouch; iOS 44pt도 넘는다). 그림이 작으면(도장 칸 40) hitSlop으로 채운다. 주 버튼은 56.", "section": "layout" },
+      { "name": "The Same Balance Rule", "body": "룹 잔액은 같은 폰의 로비 알약과 같은 글을 보인다. 규칙은 src/lib/lobby-top-row.ts 하나다: 자리에 들어가면 '1,234룹', 모자라면 줄인 '1.2만룹'(내림, 소수 한 자리, 10만 이상 '12만룹', 억 단위까지). 로비가 줄였으면 연습 화면 알약도 줄인다. 화면 읽기 이름은 늘 전체 잔액이다.", "section": "layout" },
+      { "name": "The No Nested Panel Rule", "body": "판 안에 판을 넣지 않는다. 판 안의 묶음은 테두리 없는 가라앉은 면(sunken)이고, 면 안을 다시 나눌 때는 stamp-empty 가는 가름줄을 쓴다. 판 안에 2px 선을 겹겹이 쌓지 않는다.", "section": "elevation" },
+      { "name": "The Pill Means Press Rule", "body": "알약 모양은 누르는 버튼에만 쓴다(위 알약 줄의 화면 이름과 잔액은 로비 알약을 따른 머리 모양). 입력 칸은 알약이 아니라 inputFrame(흰 칸, 1px stamp-empty 선, 모서리 18)이다. 지금 할 미션의 쓰기 칸만 예외로 2.5px 주황 선이다.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do 값은 src/theme/loop-card.ts의 토큰(colors, lineWidth, radius, space, type, inputFrame, panelShadow, minTouch)에서 가져온다.",
+      "Do 주황은 지금 쓰는 쓰기 칸 테두리, 지금 차수 점선 도장, 주 버튼에만 쓴다.",
+      "Do 도장 상태를 모양으로도 구별한다: 찍힘은 빨간 채운 원 -12도, 지금은 주황 점선 원, 남음은 갈색 빈 원.",
+      "Do 도장 움직임은 방금 찍힌 칸 하나에 한 번, Medium 진동 한 번. 동작 줄이기면 페이드만 하고 진동은 남긴다.",
+      "Do 큰 제목(Mission 24/32 800)은 화면에 하나만 둔다.",
+      "Do 판은 2px 진갈색 선의 크림 판으로, 판 안 묶음은 테두리 없는 sunken 면으로 나눈다.",
+      "Do 입력 칸은 AppTextInput과 inputFrame을 쓴다.",
+      "Do 굵기는 fontFamilyFor(굵기)로 고른다.",
+      "Do 룹 잔액은 lobby-top-row.ts의 규칙으로 로비와 같은 글을 보인다.",
+      "Do 누르는 것은 48dp 이상으로 만든다.",
+      "Do 이 기능의 이름은 '지금 생각나는 대로'로 쓴다."
+    ],
+    "donts": [
+      "Don't 잔액 알약, 링크, 보조 버튼, 라벨, 칩에 주황을 쓰지 않는다.",
+      "Don't 판 안에 판을 넣지 않는다. 1px 선 흰 카드로 교정을 늘어놓지 않는다.",
+      "Don't 입력 칸을 알약 모양으로 만들지 않는다.",
+      "Don't 제목 위에 머리 줄(kicker, eyebrow, '1/3 오늘의 질문' 같은 것)을 두지 않는다. 진행은 점이나 도장으로 보인다.",
+      "Don't 큰 숫자를 띠로 늘어놓는 지표 묶음을 두지 않는다.",
+      "Don't 앱 글꼴에 fontWeight를 함께 주지 않는다.",
+      "Don't 어두운 모양을 만들지 않는다. 밝은 모양 하나다.",
+      "Don't OS마다 디자인 언어를 바꾸지 않는다.",
+      "Don't 이 문서를 근거로 지금 드리프트를 규칙으로 삼지 않는다: 관리자 화면(admin-feedback-metrics-card.tsx)의 eyebrow 머리 줄은 이 시스템 밖의 결함이고, 로비 HUD의 2.5px 선·#FFF3DC 칩 크림·파일마다 둔 색 상수는 토큰으로 옮기지 않은 드리프트다. 새 화면은 따르지 않는다."
+    ]
+  }
+}

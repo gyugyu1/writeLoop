@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기 화면(작성·피드백·다시 쓰기·읽기 전용)의 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
@@ -32,7 +32,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     backgroundColor: colors.panel,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: lineWidth,
     borderColor: colors.stampEmpty
   },
   scorePillText: { ...type.label, color: colors.inkSoft },
@@ -54,37 +54,31 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
-    borderColor: colors.accent,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
-  loopNoticeText: { ...type.title, color: colors.accentInk },
+  loopNoticeText: { ...type.title, color: colors.ink },
 
   // 일기장 머리(날짜·제목·기분)
   pageCard: { gap: space.sm, paddingVertical: space.lg },
   metaRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   metaLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700"), minWidth: 32 },
   dateInput: {
+    ...inputFrame,
     ...type.label,
     flex: 1,
     color: colors.ink,
     minHeight: 40,
     paddingVertical: space.xs,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper
+    paddingHorizontal: space.md
   },
   titleInput: {
+    ...inputFrame,
     ...type.question,
     color: colors.ink,
     minHeight: minTouch,
     paddingVertical: space.sm,
-    paddingHorizontal: space.md,
-    borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper
+    paddingHorizontal: space.md
   },
   moodScroll: { marginHorizontal: -space.lg },
   moodRow: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
@@ -156,16 +150,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
     borderColor: colors.stampEmpty
   },
   readMoodChipText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   readBody: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
@@ -196,7 +188,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.sm
   },
-  fixTitle: { ...type.label, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
+  fixTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   repairBox: { gap: space.xs },
   originalText: { ...type.body, color: colors.inkSoft },
   revisedText: { ...type.body, color: colors.ink },
@@ -211,9 +203,7 @@ export const styles = StyleSheet.create({
   expressionList: { gap: space.sm },
   expressionCard: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingVertical: space.sm + 2,
     paddingLeft: space.lg,
     paddingRight: space.sm,

@@ -60,7 +60,6 @@ export default function QuestionCardContent({
       </View>
 
       <Panel testID="today-question-card" style={styles.card}>
-        <Text style={styles.cardLabel}>{prompt && !isLoading ? `오늘의 질문 · ${prompt.topic}` : "오늘의 질문"}</Text>
         {isLoading ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accent} accessibilityLabel="오늘의 질문을 불러오는 중" />
@@ -127,11 +126,10 @@ const styles = StyleSheet.create({
   tabText: { ...type.label, color: colors.inkSoft },
   tabTextSelected: { color: colors.panel, fontFamily: fontFamilyFor("700") },
   card: { paddingVertical: space.lg, gap: space.sm },
-  cardLabel: { ...type.caption, color: colors.inkMute },
   question: { ...type.question, fontSize: 20, lineHeight: 28, color: colors.ink },
   questionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
   translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
-  translationToggleText: { ...type.label, color: colors.accentInk, textDecorationLine: "underline" },
+  translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   reason: { ...type.caption, color: colors.inkSoft },
   stamps: { marginTop: space.sm },
   loading: { minHeight: 120, alignItems: "center", justifyContent: "center" },

@@ -8,6 +8,7 @@ import { CLOTHING_OUTFITS, CLOTHING_PRODUCTS, clothingDisplayed, subscribeClothi
 import { BODY_WEARABLES, isWearableDrawable, wearableLabel, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
+import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 옷집 피팅 창(아래에서 올라오는 판). 피팅룸에 들어가 커튼이 닫히면 연다. 두 층 피팅룸이 같은 목록을 쓴다.
 // 목록: 양 층에서 지금 진열 중인 상품 + 가진 옷(같은 옷이면 한 번), 부위별 아이콘 칸. 그릴 줄 모르는 옷은 뺀다.
@@ -54,7 +55,7 @@ export function fittingItems(displayed: Readonly<Record<string, boolean>>, owned
     if (ownsWearable(id, owned)) return "가진 옷";
     if (!registered) return "판매 준비 중";
     const price = catalogItem(id)?.price;
-    return typeof price === "number" ? `${price}룹` : null;
+    return typeof price === "number" ? fullBalanceText(price) : null;
   };
   for (const product of CLOTHING_PRODUCTS) {
     if (!displayed[product.id]) continue;

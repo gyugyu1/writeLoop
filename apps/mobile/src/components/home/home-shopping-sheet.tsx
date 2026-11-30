@@ -35,6 +35,7 @@ import {
   type ShopCategory
 } from "./home-shopping-catalog";
 import { fontFamilyFor } from "@/theme/fonts";
+import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 라룹 홈쇼핑: 로비 위에 전체 화면으로 열린다. 위 줄(닫기·제목·잔액)은 늘 보이고, 그 아래로 오늘의 방송,
 // 분류 탭, 2열 상품 카드가 스크롤된다. 상품을 누르면 아래에서 상세창이 올라오고 거기서 주문한다.
@@ -376,7 +377,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
     const discount = discountOf(item);
     const owned = ownedWearable(item);
     // 가진 옷이면 룹이 모자라도 이 글이 먼저다
-    const orderLabel = owned ? "이미 가진 옷이에요" : shortage > 0 ? `${shortage}룹 더 필요해요` : `${price}룹에 주문하기`;
+    const orderLabel = owned ? "이미 가진 옷이에요" : shortage > 0 ? `${fullBalanceText(shortage)} 더 필요해요` : `${fullBalanceText(price)}에 주문하기`;
     const orderOff = owned || shortage > 0 || ordering;
     return (
       <>
@@ -421,7 +422,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
           <View style={styles.balanceLine}>
             <Text style={styles.balanceLabel}>{owned ? "옷장에 있는 옷이에요" : shortage > 0 ? "조금만 더 모으면 살 수 있어요" : "주문 후 남는 룹"}</Text>
             <Text style={[styles.balanceValue, !owned && shortage > 0 && styles.shortValue]}>
-              {owned ? "" : shortage > 0 ? `${shortage}룹 부족` : balance === null ? "" : `${balance - price}룹`}
+              {owned ? "" : shortage > 0 ? `${fullBalanceText(shortage)} 부족` : balance === null ? "" : fullBalanceText(balance - price)}
             </Text>
           </View>
           <Pressable
@@ -524,9 +525,9 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
             라룹 홈쇼핑
           </Text>
           {balance !== null ? (
-            <View accessibilityLabel={`잔액 ${balance}룹`} style={styles.wallet}>
+            <View accessibilityLabel={`잔액 ${fullBalanceText(balance)}`} style={styles.wallet}>
               <View style={styles.coin} />
-              <Text style={styles.walletText}>{balance}룹</Text>
+              <Text style={styles.walletText}>{fullBalanceText(balance)}</Text>
             </View>
           ) : null}
         </View>
@@ -542,7 +543,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
               <Pressable
                 accessibilityRole="button"
                 // 칸 전체가 한 버튼이라 할인율도 이름에 넣는다(1초마다 바뀌는 남은 시간은 넣지 않는다. 계속 다시 읽힌다)
-                accessibilityLabel={`오늘의 방송 상품 ${shopProductName(broadcastItem.type)}, ${shop.broadcast.salePrice}룹, ${discountOf(broadcastItem) ?? 20}% 할인, 자세히 보기`}
+                accessibilityLabel={`오늘의 방송 상품 ${shopProductName(broadcastItem.type)}, ${fullBalanceText(shop.broadcast.salePrice)}, ${discountOf(broadcastItem) ?? 20}% 할인, 자세히 보기`}
                 style={styles.broadcast}
                 onPress={() => openDetail(broadcastItem.type)}
               >
@@ -571,8 +572,8 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
                     <Text style={styles.featureLabel}>오늘의 방송 상품</Text>
                     <Text style={styles.featureName}>{shopProductName(broadcastItem.type)}</Text>
                     <View style={styles.prices}>
-                      <Text style={styles.originalPrice}>{shop.broadcast.price}룹</Text>
-                      <Text style={styles.salePrice}>{shop.broadcast.salePrice}룹</Text>
+                      <Text style={styles.originalPrice}>{fullBalanceText(shop.broadcast.price)}</Text>
+                      <Text style={styles.salePrice}>{fullBalanceText(shop.broadcast.salePrice)}</Text>
                     </View>
                     <Text style={styles.discount}>{discountOf(broadcastItem) ?? 20}%</Text>
                     <View style={styles.rushChip}>
@@ -619,7 +620,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
               {visibleItems.map((item) => {
                 const discount = discountOf(item);
                 const name = shopProductName(item.type);
-                const label = discount !== null ? `${name}, ${priceOf(item)}룹, ${discount}% 할인, 자세히 보기` : `${name}, ${priceOf(item)}룹, 자세히 보기`;
+                const label = discount !== null ? `${name}, ${fullBalanceText(priceOf(item))}, ${discount}% 할인, 자세히 보기` : `${name}, ${fullBalanceText(priceOf(item))}, 자세히 보기`;
                 return (
                   <Pressable key={item.type} accessibilityRole="button" accessibilityLabel={label} style={{ width: cardWidth }} onPress={() => openDetail(item.type)}>
                     <View style={[styles.cardArt, { height: Math.round(cardWidth / 1.15) }]}>
@@ -638,7 +639,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
                     <Text numberOfLines={1} style={styles.cardName}>
                       {name}
                     </Text>
-                    <Text style={styles.cardPrice}>{priceOf(item)}룹</Text>
+                    <Text style={styles.cardPrice}>{fullBalanceText(priceOf(item))}</Text>
                   </Pressable>
                 );
               })}

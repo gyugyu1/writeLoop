@@ -2,17 +2,8 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
 import { KeyboardFrame } from "@/components/keyboard-frame";
@@ -317,7 +308,7 @@ export default function LoginScreen() {
               <View style={styles.panel}>
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>이메일</Text>
-                  <TextInput
+                  <AppTextInput
                     style={styles.input}
                     autoCapitalize="none"
                     keyboardType="email-address"
@@ -330,7 +321,7 @@ export default function LoginScreen() {
 
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>비밀번호</Text>
-                  <TextInput
+                  <AppTextInput
                     style={styles.input}
                     secureTextEntry
                     placeholder="비밀번호를 입력해 주세요"
@@ -433,7 +424,7 @@ export default function LoginScreen() {
                   <View style={styles.formCard}>
                     <View style={styles.fieldGroup}>
                       <Text style={styles.fieldLabel}>이메일</Text>
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         autoCapitalize="none"
                         keyboardType="email-address"
@@ -446,7 +437,7 @@ export default function LoginScreen() {
 
                     <View style={styles.fieldGroup}>
                       <Text style={styles.fieldLabel}>비밀번호</Text>
-                      <TextInput
+                      <AppTextInput
                         style={styles.input}
                         secureTextEntry
                         placeholder="비밀번호를 입력해 주세요"
@@ -674,9 +665,7 @@ const styles = StyleSheet.create({
   emailEntryButtonText: { ...type.buttonLarge, color: colors.onAccent },
   formCard: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     padding: space.lg,
     gap: space.md
   },

@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
@@ -21,7 +12,7 @@ import {
   type WritingGuideHintCard
 } from "@/components/practice-write/write-helpers";
 import type { CoachHelpResponse } from "@/lib/types";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 도장 카드 화면에서 여는 창 둘: 힌트(작성 가이드)와 AI 코치.
@@ -268,7 +259,7 @@ export function CoachSheet({
           <Text style={styles.groupLabel} nativeID="coach-question-label">
             물어볼 것
           </Text>
-          <TextInput
+          <AppTextInput
             accessibilityLabel="물어볼 것"
             style={styles.input}
             multiline
@@ -394,13 +385,10 @@ const styles = StyleSheet.create({
 
   // AI 코치
   input: {
+    ...inputFrame,
     ...type.body,
     color: colors.ink,
     minHeight: 96,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
     paddingTop: space.md,
     paddingBottom: space.md,
     paddingHorizontal: space.md

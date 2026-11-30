@@ -21,9 +21,10 @@ export const colors = {
   inkSoft: "#6B4C36",
   /** 보조 글자(해석, 안내) */
   inkMute: "#76563E",
-  /** 지금 할 미션과 그 주 버튼에만 쓴다. 로비 주 버튼과 같다 */
+  /** 지금 할 미션 자리(쓰기 칸 테두리, 지금 차수 점선 도장, 주 버튼)에만 쓴다. 로비 주 버튼과 같다.
+   * 룹 알약, 링크, 보조 버튼, 라벨처럼 지금 할 미션이 아닌 것은 진갈색 선(line)과 잉크(ink)로 그린다 */
   accent: "#E36A00",
-  /** 크림 위에 쓰는 주황 글자(대비 4.5 이상) */
+  /** 크림 위에 쓰는 주황 글자(대비 4.5 이상). 지금 차수 도장 칸 글자처럼 지금 할 미션 자리에만 */
   accentInk: "#A84F00",
   /** 고칠 곳 표시 바탕 */
   highlight: "#FFE2C2",
@@ -58,6 +59,17 @@ export const space = {
   lg: 16,
   xl: 24,
   xxl: 32
+} as const;
+
+/**
+ * 입력 칸의 테두리(지금 할 미션의 주황 쓰기 칸은 빼고). 알약 버튼(2px 진갈색 선)과 헷갈리지 않게 흰 칸에 얇은 갈색 선,
+ * 모서리는 알약이 아닌 radius.field다. 판 안에 2px 선을 겹겹이 쌓지 않는다
+ */
+export const inputFrame = {
+  borderRadius: radius.field,
+  borderWidth: 1,
+  borderColor: colors.stampEmpty,
+  backgroundColor: colors.paper
 } as const;
 
 /** 터치 영역 최소 크기. Android 48dp를 지키면 iOS 44pt도 넘는다 */

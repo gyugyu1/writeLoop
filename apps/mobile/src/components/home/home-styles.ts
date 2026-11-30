@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth, panelShadow, radius } from "@/theme/loop-card";
 
 // 홈 화면(src/app/index.tsx)과 그 화면 조각이 함께 쓰는 스타일.
 export const styles = StyleSheet.create({
@@ -114,18 +115,15 @@ export const styles = StyleSheet.create({
     backgroundColor: "#F2A14A",
     marginLeft: 2
   },
+  // 질문 판의 학습 일지 카드. 다른 판(loop-card Panel)과 같은 2px 진갈색 테두리의 크림 판이다
   statusPanel: {
-    backgroundColor: "#FDFDFB",
-    borderRadius: 34,
+    backgroundColor: colors.panel,
+    borderRadius: radius.panel,
     padding: 22,
     gap: 0,
-    borderWidth: 1,
-    borderColor: "#EBDCCB",
-    shadowColor: "#D89A51",
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 3
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    ...panelShadow
   },
   statusPanelMain: {
     gap: 18

@@ -205,9 +205,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -555,10 +555,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
+                  "backgroundColor": "#EAD8BB",
                   "borderRadius": 18,
-                  "borderWidth": 0.5,
                   "gap": 4,
                   "paddingHorizontal": 16,
                   "paddingVertical": 12,
@@ -669,10 +667,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             <View
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
+                  "backgroundColor": "#EAD8BB",
                   "borderRadius": 18,
-                  "borderWidth": 0.5,
                   "gap": 4,
                   "paddingHorizontal": 16,
                   "paddingVertical": 12,
@@ -993,9 +989,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -1434,9 +1430,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -1897,9 +1893,9 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
             style={
               {
                 "backgroundColor": "#FFFFFF",
-                "borderColor": "#3D1B0F",
+                "borderColor": "#8A6A4F",
                 "borderRadius": 18,
-                "borderWidth": 2,
+                "borderWidth": 1,
                 "color": "#2B1810",
                 "fontFamily": "WriteLoopSans-Medium",
                 "fontSize": 16,
@@ -2229,7 +2225,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -2323,7 +2319,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -2369,7 +2365,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -2406,7 +2402,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -3004,7 +3000,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -3098,7 +3094,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -3144,7 +3140,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -3181,7 +3177,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -3829,7 +3825,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -3865,7 +3861,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -4021,10 +4017,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -4124,10 +4118,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -4315,10 +4307,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -4347,7 +4337,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#6B4C36",
                             "fontFamily": "WriteLoopSans-Bold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -4429,10 +4419,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -4562,7 +4550,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -4656,7 +4644,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -4702,7 +4690,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -4739,7 +4727,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -5348,7 +5336,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -5384,7 +5372,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -5540,10 +5528,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -5643,10 +5629,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -5883,10 +5867,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -6016,7 +5998,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -6110,7 +6092,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -6156,7 +6138,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -6193,7 +6175,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -6526,10 +6508,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
               <View
                 style={
                   {
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#8A6A4F",
+                    "backgroundColor": "#EAD8BB",
                     "borderRadius": 18,
-                    "borderWidth": 0.5,
                     "gap": 2,
                     "paddingHorizontal": 16,
                     "paddingVertical": 10,
@@ -7311,7 +7291,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -7347,7 +7327,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -7503,10 +7483,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -7606,10 +7584,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -7797,10 +7773,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -7835,10 +7809,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -7873,10 +7845,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -8006,7 +7976,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -8100,7 +8070,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -8146,7 +8116,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -8183,7 +8153,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -9013,7 +8983,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -9049,7 +9019,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -9205,10 +9175,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -9308,10 +9276,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -9499,10 +9465,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -9537,10 +9501,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -9575,10 +9537,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -9708,7 +9668,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -9890,7 +9850,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -9936,7 +9896,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -9973,7 +9933,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -11004,7 +10964,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -11040,7 +11000,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -11196,10 +11156,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -11299,10 +11257,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -11490,10 +11446,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -11528,10 +11482,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -11566,10 +11518,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -11699,7 +11649,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -11807,7 +11757,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -11853,7 +11803,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -11890,7 +11840,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -12477,7 +12427,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -12571,7 +12521,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -12617,7 +12567,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -12654,7 +12604,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -13298,7 +13248,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -13334,7 +13284,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#2B1810",
                             "fontFamily": "WriteLoopSans-ExtraBold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -13490,10 +13440,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -13593,10 +13541,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     <View
                       style={
                         {
-                          "backgroundColor": "#FFFFFF",
-                          "borderColor": "#8A6A4F",
+                          "backgroundColor": "#EAD8BB",
                           "borderRadius": 18,
-                          "borderWidth": 0.5,
                           "gap": 2,
                           "paddingHorizontal": 16,
                           "paddingVertical": 10,
@@ -13784,10 +13730,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -13822,10 +13766,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -14018,7 +13960,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <Text
           style={
             {
-              "color": "#A84F00",
+              "color": "#6B4C36",
               "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
               "lineHeight": 20,
@@ -14030,10 +13972,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -14171,10 +14111,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -14305,10 +14243,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -14832,7 +14768,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <Text
           style={
             {
-              "color": "#A84F00",
+              "color": "#6B4C36",
               "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
               "lineHeight": 20,
@@ -14844,10 +14780,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -14985,10 +14919,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -15119,10 +15051,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -15646,7 +15576,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <Text
           style={
             {
-              "color": "#A84F00",
+              "color": "#6B4C36",
               "fontFamily": "WriteLoopSans-Medium",
               "fontSize": 14,
               "lineHeight": 20,
@@ -15658,10 +15588,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -15799,10 +15727,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -15933,10 +15859,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 알림 �
         <View
           style={
             {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#8A6A4F",
+              "backgroundColor": "#EAD8BB",
               "borderRadius": 18,
-              "borderWidth": 0.5,
               "gap": 8,
               "paddingHorizontal": 16,
               "paddingVertical": 12,
@@ -20311,7 +20235,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
             }
           }
         >
-          지금 영어로
+          지금 생각나는 대로
         </Text>
       </View>
     </View>
@@ -20405,7 +20329,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 }
               >
                 <TextInput
-                  accessibilityLabel="지금 영어로 한 줄"
+                  accessibilityLabel="지금 생각나는 대로 한 줄"
                   autoCapitalize="sentences"
                   autoCorrect={true}
                   maxLength={500}
@@ -20451,7 +20375,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     500
                   </Text>
                   <View
-                    accessibilityHint="지금 영어로 한 줄 기록을 도와주는 AI 코치를 엽니다."
+                    accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
                     accessibilityLabel="AI 코치 열기"
                     accessibilityRole="button"
                     accessibilityState={
@@ -20488,7 +20412,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                         }
                       }
                       size={16}
-                      tintColor="#A84F00"
+                      tintColor="#2B1810"
                       weight="semibold"
                     />
                     <Text
@@ -20937,10 +20861,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -20975,10 +20897,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -21065,10 +20985,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -21155,10 +21073,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -21187,7 +21103,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                       <Text
                         style={
                           {
-                            "color": "#A84F00",
+                            "color": "#6B4C36",
                             "fontFamily": "WriteLoopSans-Bold",
                             "fontSize": 13,
                             "lineHeight": 18,
@@ -21269,10 +21185,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,
@@ -21359,10 +21273,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                   <View
                     style={
                       {
-                        "backgroundColor": "#FFFFFF",
-                        "borderColor": "#8A6A4F",
+                        "backgroundColor": "#EAD8BB",
                         "borderRadius": 18,
-                        "borderWidth": 0.5,
                         "gap": 4,
                         "paddingHorizontal": 16,
                         "paddingVertical": 12,

@@ -260,7 +260,7 @@ function fontOf(expr: ts.Expression, ctx: Ctx, depth = 0): Font {
   return "unknown";
 }
 
-/** 이 파일에서 글자를 그리는 JSX 태그 이름(react-native의 Text·TextInput과 그 Animated 판) */
+/** 이 파일에서 글자를 그리는 JSX 태그 이름(react-native의 Text·TextInput과 그 Animated 판, 앱 공통 입력 칸 AppTextInput) */
 function textTags(ctx: Ctx): Set<string> {
   const tags = new Set<string>();
   let animated: string | null = null;
@@ -283,6 +283,10 @@ function textTags(ctx: Ctx): Set<string> {
     }
     if (module === "react-native-reanimated" && statement.importClause?.name) {
       animated = statement.importClause.name.text;
+    }
+    // 앱 공통 입력 칸(TextInput을 감싼 것)도 style의 글꼴로 글자를 그린다
+    if (module === "@/components/app-text-input" && statement.importClause?.name) {
+      tags.add(statement.importClause.name.text);
     }
   }
   if (animated) {
@@ -338,6 +342,10 @@ function textWithoutFont(file: string): string[] {
     if (NESTED_ONLY[rel(file)]?.includes(enclosingFunctionName(node) ?? "")) {
       return;
     }
+    // 앱 공통 입력 칸은 부르는 쪽이 준 style을 그대로 넘긴다. 글꼴은 부르는 쪽(<AppTextInput>)에서 본다
+    if (isInput && rel(file) === "components/app-text-input.tsx") {
+      return;
+    }
     const style = node.attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText(ctx.sf) === "style");
     const where = `${rel(file)}:${ctx.sf.getLineAndCharacterOfPosition(node.getStart(ctx.sf)).line + 1}`;
     if (!style) {
@@ -376,6 +384,25 @@ test("fontFamily에는 앱 글꼴 이름만 쓴다", () => {
         if (!ok) {
           found.push(`${rel(file)}:${ctx.sf.getLineAndCharacterOfPosition(node.getStart(ctx.sf)).line + 1} ${node.getText(ctx.sf)}`);
         }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(ctx.sf);
+  }
+  expect(found).toEqual([]);
+});
+
+// Android에서 placeholder가 기기 글꼴로 그려지는 것을 막는 처리는 AppTextInput에 있다. 다른 곳에서 TextInput을 바로 그리지 않는다
+test("입력 칸은 react-native의 TextInput 대신 AppTextInput으로 그린다", () => {
+  const found: string[] = [];
+  for (const file of sourceFiles(SRC_DIR)) {
+    if (rel(file) === "components/app-text-input.tsx") {
+      continue;
+    }
+    const ctx = loadCtx(file);
+    const visit = (node: ts.Node) => {
+      if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && /(^|\.)TextInput$/.test(tagName(node, ctx))) {
+        found.push(`${rel(file)}:${ctx.sf.getLineAndCharacterOfPosition(node.getStart(ctx.sf)).line + 1} <${tagName(node, ctx)}>`);
       }
       ts.forEachChild(node, visit);
     };

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
@@ -15,7 +16,7 @@ import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
 import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
 import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import type { PreviousMissionResult, Prompt } from "@/lib/types";
-import { colors } from "@/theme/loop-card";
+import { colors, minTouch } from "@/theme/loop-card";
 import { styles } from "./stamp-card-styles";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -159,7 +160,7 @@ function PreviousMissionResultRow({ result }: { result?: PreviousMissionResult |
   }
   const isResolved = result.status === "RESOLVED";
   const isPartial = result.status === "PARTIAL";
-  const tint = isResolved ? colors.added : isPartial ? colors.accentInk : colors.inkMute;
+  const tint = isResolved ? colors.added : isPartial ? colors.ink : colors.inkMute;
   return (
     <View style={styles.resultRow} testID={`previous-mission-${result.status}`}>
       <SymbolView
@@ -217,19 +218,59 @@ function AttemptArrow({
   );
 }
 
+/** 잘한 점은 한 줄로 줄여 두고, 누르면 펼친다(다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 들어오게) */
+export function StrengthLine({ strength }: { strength: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`잘한 점, ${strength}`}
+      accessibilityHint={open ? "잘한 점을 한 줄로 줄여요" : "잘한 점을 펼쳐 봐요"}
+      accessibilityState={{ expanded: open }}
+      onPress={() => setOpen((current) => !current)}
+      style={({ pressed }) => [styles.strengthRow, pressed ? styles.pressed : null]}
+      testID="last-answer-strength"
+    >
+      <View style={[styles.strengthBody, open ? styles.strengthBodyOpen : null]}>
+        <Text style={styles.resultLabel}>잘한 점</Text>
+        <Text style={styles.resultText} numberOfLines={open ? undefined : 1}>
+          {strength}
+        </Text>
+      </View>
+      <FoldIcon open={open} />
+    </Pressable>
+  );
+}
+
 /**
  * 지난 답 인용(그 답의 한국어 해석), 지난 미션을 해결했는지, 잘한 점. 질문과 내 답을 늘 함께 보이게 한다.
+ * 다시 쓰기에서는 지금 차수의 답 자리에 고칠 곳을 표시한 문장(markedLatest)을 한 번만 둔다. 같은 답을 따로 또 보이지 않는다.
  * 제출한 차수가 둘 이상이면 화살표로 1차부터 지금까지의 답을 오간다. 처음엔 가장 최근 차수이고,
  * 넘겨 볼 수 있는 차수(attempts)에 없는 차수는 건너뛴다. 끝에서는 그 방향 화살표가 막힌다.
  */
 export function LastAnswerBlock({
   attempts,
-  submittedCount
+  submittedCount,
+  markedLatest = null,
+  sentenceReveal = null,
+  strengthElsewhere = false
 }: {
   /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
   attempts: AnswerAttemptView[];
   /** 지금까지 제출한 차수 수. 둘 이상일 때만 화살표를 둔다 */
   submittedCount: number;
+  /** 지금 차수 답에 고칠 곳을 표시할 때: 지금 답(before)과 고친 답(after). 지금 차수를 볼 때만 쓴다 */
+  markedLatest?: { before: string; after: string } | null;
+  /**
+   * 문장 교정 미션에서 고친 문장 전체를 가려 둘 때: 표시한 문장 바로 아래(인용 묶음 오른쪽 아래)에 '고친 문장 전체 보기'를 두고,
+   * 누르면 고친 문장을 그 아래에 보인다. markedLatest가 있고 지금 차수를 볼 때만 쓴다
+   */
+  sentenceReveal?: { isRevealed: boolean; onReveal: () => void } | null;
+  /**
+   * 지금 차수의 잘한 점을 이 묶음 밖(쓰기 칸 아래)에 따로 둘 때 참. 고칠 곳 표시와 보기 단추가 인용에 들어가면
+   * 잘한 점까지 두면 쓰기 칸이 첫 화면 밖으로 밀린다(8단계 판정 R3). 다른 차수로 넘기면 그 차수의 잘한 점은 여기 보인다
+   */
+  strengthElsewhere?: boolean;
 }) {
   const latest = attempts[attempts.length - 1] ?? null;
   const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
@@ -242,6 +283,8 @@ export function LastAnswerBlock({
   const previousAttemptNo = index > 0 ? attempts[index - 1].attemptNo : null;
   const nextAttemptNo = index < attempts.length - 1 ? attempts[index + 1].attemptNo : null;
   const label = current.attemptNo > 0 ? `${current.attemptNo}차에 쓴 답` : "지난 답";
+  const isMarked = Boolean(markedLatest) && current.attemptNo === latest.attemptNo;
+  const reveal = isMarked && markedLatest ? sentenceReveal : null;
   return (
     <View style={styles.lastAnswer} testID="last-answer">
       {submittedCount > 1 ? (
@@ -255,20 +298,38 @@ export function LastAnswerBlock({
       ) : (
         <Text style={styles.lastAnswerLabel}>{label}</Text>
       )}
-      <Text style={styles.lastAnswerText}>{current.answer}</Text>
+      {markedLatest && isMarked ? (
+        <View testID="last-answer-marked">
+          <DiffText before={markedLatest.before} after={markedLatest.after} mode="original" />
+          {/* 보기 단추는 표시한 문장 바로 아래 자기 줄에 둔다. 잘한 점 줄과 나눠 쓰면 잘한 점이 몇 글자로 잘린다(8단계 판정 R3) */}
+          {reveal && !reveal.isRevealed ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={(minTouch - 36) / 2}
+              onPress={reveal.onReveal}
+              style={({ pressed }) => [styles.revealButton, styles.quoteRevealButton, pressed ? styles.pressed : null]}
+            >
+              <Text style={styles.revealButtonText}>고친 문장 전체 보기</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : (
+        <Text style={styles.lastAnswerText}>{current.answer}</Text>
+      )}
       {current.answerKo ? (
         <Text style={styles.lastAnswerKo} testID="last-answer-ko">
           {current.answerKo}
         </Text>
       ) : null}
-      <PreviousMissionResultRow result={current.previousMissionResult} />
-      {current.strength ? (
-        <View style={styles.resultRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.resultLabel}>잘한 점</Text>
-            <Text style={styles.resultText}>{current.strength}</Text>
-          </View>
+      {reveal?.isRevealed && markedLatest ? (
+        <View style={styles.quoteRevised} testID="last-answer-revised">
+          <Text style={styles.swapLabel}>이번에 고친 문장</Text>
+          <DiffText before={markedLatest.before} after={markedLatest.after} mode="revised" />
         </View>
+      ) : null}
+      <PreviousMissionResultRow result={current.previousMissionResult} />
+      {current.strength && !(strengthElsewhere && current.attemptNo === latest.attemptNo) ? (
+        <StrengthLine key={current.attemptNo} strength={current.strength} />
       ) : null}
     </View>
   );
@@ -386,7 +447,8 @@ export function FixBlock({
   revealedIndexes,
   onRevealCorrection,
   why,
-  showWhyLabel
+  showWhyLabel,
+  hideOriginal = false
 }: {
   before: string;
   after: string;
@@ -405,9 +467,12 @@ export function FixBlock({
   onRevealCorrection: (index: number) => void;
   why: string;
   showWhyLabel: boolean;
+  /** 지금 답을 위 인용에 고칠 곳 표시와 함께 이미 보였으면 '지금' 줄을 빼고 고친 문장만 둔다 */
+  hideOriginal?: boolean;
 }) {
+  const comparisonHere = showComparison && !(hideOriginal && isLanguageFix);
   const hasContent =
-    showComparison || focusCorrections.length > 0 || otherCorrections.length > 0 || Boolean(why);
+    comparisonHere || focusCorrections.length > 0 || otherCorrections.length > 0 || Boolean(why);
   if (!hasContent) {
     return null;
   }
@@ -415,7 +480,15 @@ export function FixBlock({
 
   return (
     <View style={styles.fixBlock} testID="fix-block">
-      {showComparison ? (
+      {showComparison && hideOriginal ? (
+        // 문장 교정 미션의 고친 문장 보기·고친 문장은 위 인용 묶음 안(표시한 문장 바로 아래)에 둔다
+        after && !isLanguageFix ? (
+          <View style={styles.revisedFace}>
+            <Text style={styles.swapLabel}>적용</Text>
+            <DiffText before={before} after={after} mode="revised" />
+          </View>
+        ) : null
+      ) : showComparison ? (
         <View style={styles.swap}>
           {before ? (
             <View style={styles.swapRow}>
@@ -538,7 +611,7 @@ export function AnswerField({
         {label}
       </Text>
       <View style={[styles.inputFrame, !editable ? styles.inputFrameLocked : null]}>
-        <TextInput
+        <AppTextInput
           testID="answer-input"
           accessibilityLabel={label}
           style={styles.input}
@@ -569,7 +642,7 @@ export function AnswerField({
                 name={{ ios: "sparkles", android: "auto_awesome", web: "auto_awesome" }}
                 size={16}
                 weight="semibold"
-                tintColor={colors.accentInk}
+                tintColor={colors.ink}
               />
               <Text style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>

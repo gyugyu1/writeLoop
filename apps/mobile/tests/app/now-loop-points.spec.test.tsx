@@ -266,12 +266,12 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(screen.getByText(`${SAVED} +10룹 쌓였어요`)).toBeOnTheScreen();
   });
 
-  it("[spec] N4 새 조각 저장 응답이 한도(적립 0)면 상태 문구가 '… 쌓였어요. 오늘 지금 영어로 룹은 다 모았어요'다", async () => {
+  it("[spec] N4 새 조각 저장 응답이 한도(적립 0)면 상태 문구가 '… 쌓였어요. 오늘 지금 생각나는 대로 룹은 다 모았어요'다", async () => {
     serverLoopPoints = [N_LIMIT];
     await renderScreen();
     await saveText("I am reading a book.");
 
-    expect(screen.getByText(`${SAVED} 오늘 지금 영어로 룹은 다 모았어요`)).toBeOnTheScreen();
+    expect(screen.getByText(`${SAVED} 오늘 지금 생각나는 대로 룹은 다 모았어요`)).toBeOnTheScreen();
   });
 
   it("[spec] N5 저장 응답의 loopPoints가 null이면 상태 문구는 원래 문장 그대로다", async () => {

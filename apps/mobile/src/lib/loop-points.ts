@@ -3,7 +3,7 @@ import type { LoopPointsReward } from "./types";
 const ACTIVITY_NAMES: Record<LoopPointsReward["activity"], string> = {
   question: "질문 답하기",
   diary: "영어일기",
-  nowInEnglish: "지금 영어로"
+  nowInEnglish: "지금 생각나는 대로"
 };
 
 /** 완료 응답의 룹 적립 결과를 안내 문구로 바꾼다. 적립했으면 "+N룹 쌓였어요", 하루 한도에 닿았으면 "오늘 <활동> 룹은 다 모았어요", 그 밖은 null. */

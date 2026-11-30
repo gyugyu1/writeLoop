@@ -72,17 +72,17 @@ async function renderLobby(props: Partial<Parameters<typeof Lobby3dScreen>[0]> =
 const saveLayout = jest.fn(async (layout: LobbyLayout) => layout);
 
 describe("아래 할 일 팻말", () => {
-  it("질문에 답하기·영어일기·지금 생각나는대로 셋만 있고 '학습 기록'은 없다. 누르면 그 할 일을 알린다", async () => {
+  it("질문에 답하기·영어일기·지금 생각나는 대로 셋만 있고 '학습 기록'은 없다. 누르면 그 할 일을 알린다", async () => {
     const onMenu = jest.fn();
     await renderLobby({ onMenu });
 
     const row = screen.getByTestId("lobby-hanging-signs");
-    expect(within(row).getAllByRole("button").map((button) => button.props.accessibilityLabel)).toEqual(["질문에 답하기", "영어일기", "지금 생각나는대로"]);
+    expect(within(row).getAllByRole("button").map((button) => button.props.accessibilityLabel)).toEqual(["질문에 답하기", "영어일기", "지금 생각나는 대로"]);
     expect(screen.queryByRole("button", { name: "학습 기록" })).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "질문에 답하기" }));
     await fireEvent.press(screen.getByRole("button", { name: "영어일기" }));
-    await fireEvent.press(screen.getByRole("button", { name: "지금 생각나는대로" }));
+    await fireEvent.press(screen.getByRole("button", { name: "지금 생각나는 대로" }));
     expect(onMenu.mock.calls.map(([id]) => id)).toEqual(["question", "diary", "thought"]);
   });
 
@@ -106,11 +106,11 @@ describe("아래 할 일 팻말", () => {
     }
   });
 
-  it("팻말 이름은 한 줄이고, 긴 '지금 생각나는대로'만 한 단계 작은 글자(13pt)라 판 안에 들어간다", async () => {
+  it("팻말 이름은 한 줄이고, 긴 '지금 생각나는 대로'만 한 단계 작은 글자(13pt)라 판 안에 들어간다", async () => {
     await renderLobby();
     const row = screen.getByTestId("lobby-hanging-signs");
     const scale = hangingSignLayout(390, 3).scale;
-    const labels = ["질문에 답하기", "영어일기", "지금 생각나는대로"].map((label) => {
+    const labels = ["질문에 답하기", "영어일기", "지금 생각나는 대로"].map((label) => {
       const text = within(row).getByText(label);
       const style = StyleSheet.flatten(text.props.style);
       return { label, fontSize: style.fontSize / scale, lines: text.props.numberOfLines, fit: text.props.adjustsFontSizeToFit };
@@ -118,7 +118,7 @@ describe("아래 할 일 팻말", () => {
     expect(labels).toEqual([
       { label: "질문에 답하기", fontSize: 14.5, lines: 1, fit: true },
       { label: "영어일기", fontSize: 14.5, lines: 1, fit: true },
-      { label: "지금 생각나는대로", fontSize: 13, lines: 1, fit: true }
+      { label: "지금 생각나는 대로", fontSize: 13, lines: 1, fit: true }
     ]);
   });
 });

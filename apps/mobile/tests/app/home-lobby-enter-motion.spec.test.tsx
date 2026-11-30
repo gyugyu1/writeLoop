@@ -145,7 +145,7 @@ const TODAY_KEY = "2026-11-12";
 /** 기존 클립 11개(명세 "지금 모습"). 이것이 아닌 클립이 새 클립이다. */
 const OLD_CLIPS = ["idle", "walk", "wave", "jump", "hop", "point", "look_around", "poke", "sit_down", "sit_idle", "stand_up"];
 /** 판 제목(지금 그대로). */
-const SHEET = { question: "질문에 답하기", diary: "영어일기", thought: "지금 생각나는대로" } as const;
+const SHEET = { question: "질문에 답하기", diary: "영어일기", thought: "지금 생각나는 대로" } as const;
 /** 장소와 '들어가기'가 여는 판(지금 그대로: 게시판 → 질문, 책상 → 일기, 창가 → 생각). */
 const SHEET_FOR: Record<"board" | "desk" | "window", string> = { board: SHEET.question, desk: SHEET.diary, window: SHEET.thought };
 /** 일기 책상의 서는 자리(지금 값). */
@@ -1139,7 +1139,7 @@ describe("[spec] 작업 063 그대로 둘 동작(지금 동작)", () => {
   const MENUS: [string, string][] = [
     ["질문에 답하기", SHEET.question],
     ["영어일기", SHEET.diary],
-    ["지금 생각나는대로", SHEET.thought]
+    ["지금 생각나는 대로", SHEET.thought]
   ];
 
   it.each(MENUS)("P2: 일기 책상에 서 있을 때 아래 메뉴 '%s'를 누르면 동작 없이 바로 그 판이 열린다(새 클립 없음, 자리 그대로)", async (label, title) => {

@@ -1,19 +1,10 @@
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import PillButton from "@/components/loop-card/pill-button";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import type { CoachExpression, CoachHelpResponse } from "@/lib/types";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기와 지금 영어로가 함께 쓰는 AI 코치 창(자유 쓰기 코치, 질문 id diary-free-writing).
@@ -90,7 +81,7 @@ export default function FreeWritingCoachSheet({
               <Text style={styles.intro}>{intro}</Text>
             </MascotBubble>
 
-            <TextInput
+            <AppTextInput
               style={styles.input}
               multiline
               textAlignVertical="top"
@@ -185,13 +176,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.lg },
   intro: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   input: {
+    ...inputFrame,
     ...type.body,
     color: colors.ink,
     minHeight: 104,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
     paddingHorizontal: space.md,
     paddingTop: space.md,
     paddingBottom: space.md
@@ -217,9 +205,7 @@ const styles = StyleSheet.create({
   replyText: { ...type.body, color: colors.ink },
   expressionCard: {
     borderRadius: radius.field,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs

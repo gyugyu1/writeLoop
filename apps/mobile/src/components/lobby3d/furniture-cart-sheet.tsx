@@ -4,6 +4,7 @@ import { fontFamilyFor } from "@/theme/fonts";
 import LobbySheet from "@/components/home/lobby-sheet";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { furnitureCart, furnitureCartOrder, removeFromFurnitureCart, subscribeFurnitureCart } from "@/lib/lobby3d/shop";
+import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 가구점 계산대의 장바구니 창(아래에서 올라오는 판). 버들 계산대 '계산하기'로 연다. 옷집 장바구니 창과 같은 모양이다.
 // 담은 가구마다 이름·가구점 가격·'빼기', 합계, 잔액(모르면 숨김), '구매'. 비었거나 잔액이 합계보다 적으면 '구매'를 누를 수 없다.
@@ -37,7 +38,7 @@ export default function FurnitureCartSheet({ visible, balance, buying, onClose, 
         {rows.map((row) => (
           <View key={row.type} style={styles.row}>
             <Text style={styles.name}>{row.name}</Text>
-            <Text style={styles.price}>{row.price}룹</Text>
+            <Text style={styles.price}>{fullBalanceText(row.price)}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${row.name} 빼기`}
@@ -51,8 +52,8 @@ export default function FurnitureCartSheet({ visible, balance, buying, onClose, 
         ))}
         {rows.length > 0 ? (
           <View style={styles.summary}>
-            <Text style={styles.total}>합계 {total}룹</Text>
-            {balance !== null ? <Text style={styles.balance}>잔액 {balance}룹</Text> : null}
+            <Text style={styles.total}>합계 {fullBalanceText(total)}</Text>
+            {balance !== null ? <Text style={styles.balance}>잔액 {fullBalanceText(balance)}</Text> : null}
             {shortage > 0 ? <Text style={styles.shortage}>룹이 {shortage} 모자라요</Text> : null}
             <Text style={styles.note}>산 가구는 방 보관함에 들어가요</Text>
           </View>

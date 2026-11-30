@@ -31,6 +31,7 @@ import {
   type ClothingFloor,
   type ClothingPlaceId
 } from "./clothing-shop";
+import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 3D 로비(라이트루프의 방)의 동작 규칙. 3D 그리기와 떨어져 있어 테스트에서 바로 부를 수 있다.
 // 좌표: 바닥 한 칸 = 1. x는 왼쪽→오른쪽(0..width), z는 뒷벽→앞(0..depth). 높이는 y.
@@ -125,7 +126,7 @@ export const MARKS: Record<MarkId, MarkInfo> = {
     ...PLACED,
     prompt: "생각 창가야.\n떠오르는 말을 바로 적어 볼까?",
     buttonLabel: "들어가기",
-    enterMessage: "지금 생각나는대로로 들어가요"
+    enterMessage: "'지금 생각나는 대로'로 들어가요"
   },
   desk: {
     id: "desk",
@@ -187,9 +188,9 @@ export function shopSlotPrompt(index: number, signedIn: boolean): string {
   const head = `${name}${endsWithBatchim(name) ? "이야" : "야"}.`;
   const price = shopSlotPrice(index);
   if (price === null) return head;
-  if (!signedIn) return `${head} ${price}룹.\n로그인하면 살 수 있어`;
-  if (furnitureCart().includes(id)) return `${head} ${price}룹.\n장바구니에 담았어`;
-  return `${head} ${price}룹.\n장바구니에 담을까?`;
+  if (!signedIn) return `${head} ${fullBalanceText(price)}.\n로그인하면 살 수 있어`;
+  if (furnitureCart().includes(id)) return `${head} ${fullBalanceText(price)}.\n장바구니에 담았어`;
+  return `${head} ${fullBalanceText(price)}.\n장바구니에 담을까?`;
 }
 
 /** 가구점 진열대 장소(index 0~5). 말풍선은 지금 진열 상품 이름·가격으로 만들고, 담을 수 있을 때만 '담기' 버튼이 있다. */

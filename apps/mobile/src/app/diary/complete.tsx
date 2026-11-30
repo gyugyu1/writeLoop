@@ -322,10 +322,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
-    borderColor: colors.accent,
+    borderColor: colors.line,
     backgroundColor: colors.paper
   },
-  rewardText: { ...type.title, color: colors.accentInk },
+  rewardText: { ...type.title, color: colors.ink },
   title: { ...type.mission, color: colors.ink },
   message: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   comparison: { gap: space.md },
@@ -337,9 +337,9 @@ const styles = StyleSheet.create({
     gap: space.sm
   },
   finalBlock: {
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty
+    backgroundColor: colors.panel,
+    borderWidth: lineWidth,
+    borderColor: colors.line
   },
   answerLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   answerText: { ...type.body, color: colors.ink },

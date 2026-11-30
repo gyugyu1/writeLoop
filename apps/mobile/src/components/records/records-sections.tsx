@@ -1,15 +1,8 @@
 import { router } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import type { ComponentProps, ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { SymbolView } from "expo-symbols";
@@ -268,7 +261,7 @@ export function RecordsLoginCard({ activeTab }: Pick<RecordsScreenValues, "activ
   );
 }
 
-// 프로필 판: 이름, 연속 학습·질문·문장 수, 일기 쓰기
+// 프로필 판: 이름, 연속 학습·질문·문장 수(문장 한 줄), 일기 쓰기
 export function RecordsProfileCard({
   currentUser,
   history,
@@ -286,24 +279,12 @@ export function RecordsProfileCard({
               {currentUser.email}
             </Text>
           </View>
-          <View style={styles.metricRow}>
-            <View style={styles.metricCard}>
-              <Text style={styles.metricValue}>{todayStatus?.streakDays ?? 0}</Text>
-              <Text style={styles.metricLabel}>연속 학습</Text>
-            </View>
-            <View style={styles.metricDivider} />
-            <View style={styles.metricCard}>
-              <Text style={styles.metricValue}>{todayStatus?.totalAnswerSessions ?? history.length}</Text>
-              <Text style={styles.metricLabel}>질문 기록</Text>
-            </View>
-            <View style={styles.metricDivider} />
-            <View style={styles.metricCard}>
-              <Text style={styles.metricValue}>
-                {(todayStatus?.totalWrittenSentences ?? 0).toLocaleString("ko-KR")}
-              </Text>
-              <Text style={styles.metricLabel}>총 문장</Text>
-            </View>
-          </View>
+          {/* 숫자를 크게 늘어놓는 띠 대신 문장 한 줄로 쓴다 */}
+          <Text style={styles.metricLine} testID="records-metric-line">
+            {`${todayStatus?.streakDays ?? 0}일 연속 학습 · 질문 ${(
+              todayStatus?.totalAnswerSessions ?? history.length
+            ).toLocaleString("ko-KR")}개 · 문장 ${(todayStatus?.totalWrittenSentences ?? 0).toLocaleString("ko-KR")}개`}
+          </Text>
 
           <Pressable
             accessibilityRole="button"
@@ -475,19 +456,9 @@ export function RecordsHistoryTab({
                             latestAttempt ? handleOpenSession(session) : undefined
                           }
                         >
-                          <View style={styles.chipRow}>
-                            <View style={styles.topicChip}>
-                              <Text style={styles.topicChipText}>{session.topic}</Text>
-                            </View>
-                            <View style={styles.neutralChip}>
-                              <Text style={styles.neutralChipText}>
-                                {getDifficultyLabel(session.difficulty)}
-                              </Text>
-                            </View>
-                          </View>
-
                           <Text style={styles.questionEn}>{session.questionEn}</Text>
                           <Text style={styles.questionKo}>{session.questionKo}</Text>
+                          <Text style={styles.difficultyMeta}>{`난이도 ${getDifficultyLabel(session.difficulty)}`}</Text>
                           {stampSlots.length > 0 ? (
                             <View style={styles.cardStamps}>
                               <StampRow slots={stampSlots} />
@@ -625,7 +596,7 @@ export function RecordsSavedExpressionsTab({
 
       {savedExpressions.length > 0 ? (
         <View style={styles.savedExpressionControls}>
-          <TextInput
+          <AppTextInput
             value={savedExpressionSearchQuery}
             onChangeText={setSavedExpressionSearchQuery}
             placeholder="표현, 뜻, 예문, 질문, 태그 검색"

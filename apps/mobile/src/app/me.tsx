@@ -4,17 +4,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -27,7 +18,7 @@ import { deleteAccount, updateProfile } from "@/lib/api";
 import { requestHomeTutorialReplay } from "@/lib/home-tutorial";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "0.0.0";
@@ -314,7 +305,7 @@ export default function MeScreen() {
                   <Text style={styles.sectionTitle}>계정 수정</Text>
 
                   <Field label="닉네임">
-                    <TextInput
+                    <AppTextInput
                       style={styles.input}
                       value={profileDisplayName}
                       onChangeText={setProfileDisplayName}
@@ -334,7 +325,7 @@ export default function MeScreen() {
                   ) : (
                     <>
                       <Field label="현재 비밀번호">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -347,7 +338,7 @@ export default function MeScreen() {
                       </Field>
 
                       <Field label="새 비밀번호">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -360,7 +351,7 @@ export default function MeScreen() {
                       </Field>
 
                       <Field label="새 비밀번호 확인">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           secureTextEntry
                           autoCapitalize="none"
@@ -400,7 +391,7 @@ export default function MeScreen() {
                 >
                   <Text style={styles.sectionTitle}>도움말과 의견</Text>
                   <Text style={styles.sectionBody}>
-                    지금 영어로, 질문 답변, 영어일기를 홈 화면에서 차례로 다시 살펴볼 수 있어요.
+                    지금 생각나는 대로, 질문 답변, 영어일기를 홈 화면에서 차례로 다시 살펴볼 수 있어요.
                   </Text>
                   <View style={styles.menuList}>
                     <MenuRow
@@ -474,7 +465,7 @@ export default function MeScreen() {
                   ) : (
                     <>
                       <Field label="확인 문구">
-                        <TextInput
+                        <AppTextInput
                           style={styles.input}
                           value={deleteConfirmationText}
                           onChangeText={setDeleteConfirmationText}
@@ -486,7 +477,7 @@ export default function MeScreen() {
 
                       {!isSocialAccount ? (
                         <Field label="현재 비밀번호">
-                          <TextInput
+                          <AppTextInput
                             style={styles.input}
                             secureTextEntry
                             autoCapitalize="none"
@@ -668,9 +659,7 @@ const styles = StyleSheet.create({
   alignStart: { alignSelf: "flex-start" },
   infoList: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     paddingHorizontal: space.lg
   },
   infoRow: {
@@ -680,18 +669,15 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space.md
   },
-  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.sunken },
+  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.stampEmpty },
   infoLabel: { ...type.label, color: colors.inkSoft },
   infoValue: { ...type.body, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1, textAlign: "right" },
   fieldGroup: { gap: space.xs + 2 },
   fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   input: {
+    ...inputFrame,
     ...type.body,
     minHeight: minTouch + 4,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
     color: colors.ink,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm
@@ -709,9 +695,7 @@ const styles = StyleSheet.create({
   errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
   menuList: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    backgroundColor: colors.sunken,
     overflow: "hidden"
   },
   menuRow: {
@@ -722,7 +706,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm
   },
-  menuRowPressed: { backgroundColor: colors.sunken },
+  menuRowPressed: { backgroundColor: colors.ground },
   menuCopy: { flex: 1, gap: 2 },
   menuLabel: { ...type.button, color: colors.ink },
   menuHint: { ...type.caption, color: colors.inkMute },

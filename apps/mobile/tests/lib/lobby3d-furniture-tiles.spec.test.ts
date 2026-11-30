@@ -226,7 +226,7 @@ describe("[spec] 060-⑤ 그대로 둘 동작(명세 \"그대로여야 할 동�
         approach: [{ x: 4.5, z: 1.55 }, { x: 5.1, z: 1.55 }],
         prompt: "생각 창가야.\n떠오르는 말을 바로 적어 볼까?",
         buttonLabel: "들어가기",
-        enterMessage: "지금 생각나는대로로 들어가요"
+        enterMessage: "'지금 생각나는 대로'로 들어가요"
       },
       desk: {
         id: "desk",

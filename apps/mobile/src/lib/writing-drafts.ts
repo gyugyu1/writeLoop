@@ -131,25 +131,62 @@ async function deleteKeyIfCurrent(owner: DraftStorageOwner, key: string) {
 }
 
 /**
- * 다른 키(게스트 키, 예전 키)의 초안을 지금 계정의 키로 옮기고(이어받기) 그 초안을 돌려준다. 주인을 확인한 초안이므로
- * 옮기기가 실패해도 돌려주고 원본은 남겨 다음에 다시 옮긴다. 이 계정 키에 저장했으면 이어받기가 끝난 것이므로, 그사이
- * 계정이 바뀌었어도 원본을 지워 다른 계정이 다시 이어받지 못하게 한다.
+ * 여러 계정이 이어받을 수 있는 원본(게스트 키, 예전 키)의 초안을 지금 계정의 키로 옮기고(이어받기) 그 초안을 돌려준다.
+ * 1) 원본에 이어받은 주인을 먼저 적는다. 이때부터 이어받기가 정해져, 원본이 남아도 다른 계정에는 "다른 계정 것"으로 보여
+ *    다시 이어받지 못한다(옮긴 뒤 원본 삭제가 실패해 앱을 다시 켜도 같다. 2026-11-30 다시 검토 지적).
+ * 2) 이 계정 키로 저장하고 3) 원본을 지운다. 2·3은 이어받기가 정해진 뒤라 그사이 계정이 바뀌어도 마저 한다.
+ * 주인을 확인한 초안이므로 어느 단계가 실패해도 돌려준다. 1이 실패하면 원본은 그대로 남고, 2가 실패하면 이 계정이 적힌
+ * 원본이 남아 다음 읽기에서 다시 옮긴다. 3이 실패해도 다음에는 이 계정의 키를 먼저 읽는다.
  */
 async function claimDraft(owner: DraftStorageOwner, fromKey: string, draft: WritingDraft) {
-  let moved = false;
-  try {
-    moved = await writeOwnedDraft(owner, draft);
-  } catch {
-    // 옮기지 못해도 초안은 돌려준다
+  if (!owner.isCurrent()) {
+    return normalizeWritingDraft(draft);
   }
-  if (moved) {
-    try {
-      await SecureStore.deleteItemAsync(fromKey);
-    } catch {
-      // 원본이 남아도 다음에는 이 계정의 키를 먼저 읽는다
-    }
+  const claimed = JSON.stringify({ ownerScope: owner.ownerScope, draft } satisfies StoredWritingDraft);
+  try {
+    await SecureStore.setItemAsync(fromKey, claimed);
+  } catch {
+    return normalizeWritingDraft(draft);
+  }
+  try {
+    await SecureStore.setItemAsync(buildDraftKey(owner.ownerScope, draft.promptId, draft.draftType), claimed);
+    await SecureStore.deleteItemAsync(fromKey);
+  } catch {
+    // 남은 원본은 이 계정이 적혀 있어 다음 읽기에서 다시 옮기거나 지운다
   }
   return normalizeWritingDraft(draft);
+}
+
+/**
+ * 여러 계정이 이어받을 수 있는 원본 키를 읽어, 이 계정이 이어받을 수 있으면 이어받는다. 다른 계정이 이미 이어받은(그 주인이
+ * 적힌) 원본이면 null. 읽을 수 없는 값은 지운다
+ */
+async function claimFromSharedKey(owner: DraftStorageOwner, key: string): Promise<WritingDraft | null> {
+  const raw = await SecureStore.getItemAsync(key);
+  if (!raw) {
+    return null;
+  }
+  const stored = parseStoredDraft(raw);
+  if (stored === "invalid") {
+    await deleteKeyIfCurrent(owner, key);
+    return null;
+  }
+  if (resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other") {
+    return null;
+  }
+  return claimDraft(owner, key, stored.draft);
+}
+
+/** 원본 키를 이 계정이 이어받을 수 있는 값일 때만 지운다(다른 계정이 이어받은 원본은 남긴다) */
+async function deleteSharedKeyIfClaimable(owner: DraftStorageOwner, key: string) {
+  const raw = await SecureStore.getItemAsync(key);
+  if (!raw) {
+    return;
+  }
+  const stored = parseStoredDraft(raw);
+  if (stored === "invalid" || resolveStoredOwnership(stored.ownerScope, owner.ownerScope) !== "other") {
+    await deleteKeyIfCurrent(owner, key);
+  }
 }
 
 export async function saveLocalWritingDraft(draft: WritingDraft) {
@@ -165,66 +202,51 @@ async function readOwnedDraft(
   promptId: string,
   draftType: WritingDraftType
 ): Promise<WritingDraft | null> {
-  const ownKey = buildDraftKey(owner.ownerScope, promptId, draftType);
-  const ownRaw = await SecureStore.getItemAsync(ownKey);
-  if (ownRaw) {
-    const stored = parseStoredDraft(ownRaw);
-    if (stored === "invalid") {
-      await deleteKeyIfCurrent(owner, ownKey);
-      return null;
-    }
-    return normalizeWritingDraft(stored.draft);
-  }
+  const guestKey = buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType);
+  const legacyKey = buildLegacyDraftKey(promptId, draftType);
 
-  // 이 기기에서 게스트로 저장한 초안은 로그인한 계정이 이어받는다
+  // 게스트의 자기 키는 게스트 키라 로그인한 계정이 이어받은 원본일 수 있다. 그 판정은 아래 원본 읽기가 한다
   if (!isGuestStorageOwnerScope(owner.ownerScope)) {
-    const guestKey = buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType);
+    const ownKey = buildDraftKey(owner.ownerScope, promptId, draftType);
+    const ownRaw = await SecureStore.getItemAsync(ownKey);
+    if (ownRaw) {
+      const stored = parseStoredDraft(ownRaw);
+      if (stored === "invalid") {
+        await deleteKeyIfCurrent(owner, ownKey);
+        return null;
+      }
+      return normalizeWritingDraft(stored.draft);
+    }
+  } else {
     const guestRaw = await SecureStore.getItemAsync(guestKey);
     if (guestRaw) {
       const stored = parseStoredDraft(guestRaw);
       if (stored === "invalid") {
         await deleteKeyIfCurrent(owner, guestKey);
-      } else {
-        return claimDraft(owner, guestKey, stored.draft);
+        return null;
       }
+      // 로그인한 계정이 이어받은 원본이면 게스트에게 보이지 않는다
+      return resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other"
+        ? null
+        : normalizeWritingDraft(stored.draft);
     }
+    return claimFromSharedKey(owner, legacyKey);
   }
 
-  const legacyKey = buildLegacyDraftKey(promptId, draftType);
-  const legacyRaw = await SecureStore.getItemAsync(legacyKey);
-  if (!legacyRaw) {
-    return null;
-  }
-  const stored = parseStoredDraft(legacyRaw);
-  if (stored === "invalid") {
-    await deleteKeyIfCurrent(owner, legacyKey);
-    return null;
-  }
-  if (resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other") {
-    return null;
-  }
-  return claimDraft(owner, legacyKey, stored.draft);
+  // 이 기기에서 게스트로 저장한 초안(게스트 키)과 계정 구분이 없던 예전 키의 초안은 로그인한 계정이 이어받는다
+  return (await claimFromSharedKey(owner, guestKey)) ?? claimFromSharedKey(owner, legacyKey);
 }
 
 /**
- * 지금 계정의 초안을 지운다. 이 계정이 이어받을 수 있는 초안(게스트 키, 이 계정 것이거나 게스트 것인 예전 키)도 함께
- * 지워, 지운 초안이 다음에 읽을 때 다시 나타나지 않게 한다. 다른 계정의 초안은 건드리지 않는다.
+ * 지금 계정의 초안을 지운다. 이 계정이 이어받을 수 있는 초안(게스트 키, 예전 키)도 함께 지워, 지운 초안이 다음에 읽을 때
+ * 다시 나타나지 않게 한다. 다른 계정의 초안이나 다른 계정이 이어받은 원본은 건드리지 않는다.
  */
 export async function deleteLocalWritingDraft(promptId: string, draftType: WritingDraftType) {
   await enqueueOwnedDraftTask(undefined, async (owner) => {
-    await deleteKeyIfCurrent(owner, buildDraftKey(owner.ownerScope, promptId, draftType));
     if (!isGuestStorageOwnerScope(owner.ownerScope)) {
-      await deleteKeyIfCurrent(owner, buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType));
+      await deleteKeyIfCurrent(owner, buildDraftKey(owner.ownerScope, promptId, draftType));
     }
-
-    const legacyKey = buildLegacyDraftKey(promptId, draftType);
-    const legacyRaw = await SecureStore.getItemAsync(legacyKey);
-    if (!legacyRaw) {
-      return;
-    }
-    const stored = parseStoredDraft(legacyRaw);
-    if (stored === "invalid" || resolveStoredOwnership(stored.ownerScope, owner.ownerScope) !== "other") {
-      await deleteKeyIfCurrent(owner, legacyKey);
-    }
+    await deleteSharedKeyIfClaimable(owner, buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType));
+    await deleteSharedKeyIfClaimable(owner, buildLegacyDraftKey(promptId, draftType));
   });
 }

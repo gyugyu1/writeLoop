@@ -27,10 +27,11 @@ export interface MirrorSheetProps {
   onBalance?: (balance: number) => void;
 }
 
-type Status = "loading" | "ready" | "error" | "saving";
+type Status = "loading" | "ready" | "error" | "signedOut" | "saving";
 
 const LOAD_FAILED = "거울을 불러오지 못했어요.";
 const SAVE_FAILED = "바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+const SIGNED_OUT = "로그인하면 내 모습을 바꿀 수 있어요.";
 
 export default function MirrorSheet({ visible, shop, onClose, onBalance }: MirrorSheetProps) {
   const insets = useSafeAreaInsets();
@@ -49,8 +50,9 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
     Promise.resolve()
       .then(() => getAppearance())
       .then((appearance) => {
+        // 로그인하지 않았다(외모는 계정에 저장한다)
         if (!appearance) {
-          setStatus("error");
+          setStatus("signedOut");
           return;
         }
         const look = fillAppearance(appearance.look);
@@ -132,6 +134,10 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
           <View style={styles.center}>
             <ActivityIndicator color={colors.line} />
           </View>
+        ) : status === "signedOut" ? (
+          <View style={styles.center}>
+            <Text style={styles.centerText}>{SIGNED_OUT}</Text>
+          </View>
         ) : status === "error" ? (
           <View style={styles.center}>
             <Text style={styles.centerText}>{LOAD_FAILED}</Text>
@@ -152,7 +158,7 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
             size="large"
             onPress={() => void apply()}
             loading={busy}
-            disabled={status === "loading" || status === "error" || !dirty}
+            disabled={status === "loading" || status === "error" || status === "signedOut" || !dirty}
             testID="mirror-apply"
           />
         </View>

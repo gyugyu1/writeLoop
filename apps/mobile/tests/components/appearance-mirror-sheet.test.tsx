@@ -126,4 +126,11 @@ describe("거울 창", () => {
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "다시 시도" })));
     await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
   });
+
+  it("로그인하지 않았으면 로그인 안내를 보이고 바꿀 수 없다", async () => {
+    jest.mocked(getAppearance).mockResolvedValueOnce(null);
+    await render(<MirrorSheet visible shop="makeup" onClose={jest.fn()} />);
+    await waitFor(() => expect(screen.getByText("로그인하면 내 모습을 바꿀 수 있어요.")).toBeTruthy());
+    expect(screen.getByTestId("mirror-apply").props.accessibilityState).toMatchObject({ disabled: true });
+  });
 });

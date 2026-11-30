@@ -78,6 +78,9 @@ import {
   subscribeShopVacancy
 } from "@/lib/lobby3d/shop";
 import { retryShopFiles } from "@/lib/lobby3d/shop-files";
+import { PetSim, type PetButtonKind, type PetLeader } from "@/lib/lobby3d/pet";
+import { petLine } from "@/lib/lobby3d/pet-lines";
+import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import FurnitureCartSheet from "@/components/lobby3d/furniture-cart-sheet";
 import ClothingProductSheet, { clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
 import ClothingFittingSheet, { fittingItemId, outfitPieces, ownsWearable } from "@/components/lobby3d/clothing-fitting-sheet";
@@ -269,6 +272,9 @@ interface ViewState {
   idleBubble: boolean;
   /** 가구점 버들의 말풍선 글(없으면 빈 글). */
   npcText: string;
+  /** 라룹이 펫의 말풍선 글(없으면 빈 글)과 버튼. */
+  petText: string;
+  petButton: { label: string; kind: PetButtonKind } | null;
 }
 
 /** 홈의 카툰 명암(3단)과 외곽선(1배). 시험판에서만 바꿀 수 있다. */
@@ -289,7 +295,10 @@ function sameView(a: ViewState, b: ViewState) {
     a.bubbleButton === b.bubbleButton &&
     a.place === b.place &&
     a.idleBubble === b.idleBubble &&
-    a.npcText === b.npcText
+    a.npcText === b.npcText &&
+    a.petText === b.petText &&
+    a.petButton?.label === b.petButton?.label &&
+    a.petButton?.kind === b.petButton?.kind
   );
 }
 
@@ -340,6 +349,10 @@ interface LobbyBubblesProps {
   onPlaceButton: (id: PlaceId) => void;
   /** 가구점 버들 이름표 화면 자리(버들 말풍선을 그 위에 띄운다). */
   npcAnchor: { left: Animated.Value; top: Animated.Value };
+  /** 라룹이 펫 머리 위 화면 자리와 보임(펫이 숨으면 0). */
+  petAnchor: { left: Animated.Value; top: Animated.Value; shown: Animated.Value };
+  /** 펫 말풍선 버튼을 눌렀을 때. */
+  onPetButton: (kind: PetButtonKind) => void;
 }
 
 /**
@@ -360,13 +373,16 @@ const LobbyBubbles = memo(function LobbyBubbles({
   applyOverlay,
   idleButton,
   onPlaceButton,
-  npcAnchor
+  npcAnchor,
+  petAnchor,
+  onPetButton
 }: LobbyBubblesProps) {
   const view = useStore(viewStore);
   useStore(settleStore);
   // 말풍선 높이(재어 본 값). 꼬리 끝이 머리 위 점에 오도록 이만큼 올린다.
   const [bubbleHeight, setBubbleHeight] = useState(60);
   const [npcHeight, setNpcHeight] = useState(48);
+  const [petHeight, setPetHeight] = useState(80);
   // 재지 않은 장소(처음 보이는 옷장)는 80으로 본다
   const [placeHeights, setPlaceHeights] = useState<Partial<Record<PlaceId, number>>>(
     () => Object.fromEntries(ALL_PLACE_IDS.map((id) => [id, 80])) as Record<PlaceId, number>
@@ -489,6 +505,44 @@ const LobbyBubbles = memo(function LobbyBubbles({
           <View style={styles.bubbleTail} />
         </Animated.View>
       ) : null}
+
+      {/* 라룹이 펫 말풍선: 펫 머리 위. 모양은 라룹이 말풍선(loop-card의 MascotBubble)과 같은 흰 바탕·진갈색 테두리다 */}
+      {view.petText && !hidden ? (
+        <Animated.View
+          testID="lobby-pet-bubble"
+          pointerEvents="box-none"
+          accessibilityLiveRegion="polite"
+          onLayout={(e) => {
+            const h = Math.round(e.nativeEvent.layout.height);
+            if (h > 0 && h !== petHeight) setPetHeight(h);
+          }}
+          style={[
+            styles.bubbleWrap,
+            {
+              opacity: petAnchor.shown,
+              transform: [
+                { translateX: petAnchor.left },
+                { translateY: petAnchor.top },
+                { translateX: -BUBBLE_WIDTH / 2 },
+                { translateY: -petHeight - 12 }
+              ]
+            }
+          ]}
+        >
+          <View style={[styles.bubble, styles.petBubble]} pointerEvents="box-none">
+            <View pointerEvents="none">
+              <Text style={styles.npcName}>라룹이</Text>
+              <Text style={styles.bubbleText}>{view.petText}</Text>
+            </View>
+            {view.petButton ? (
+              <Pressable accessibilityRole="button" style={styles.bubbleButton} onPress={() => onPetButton(view.petButton!.kind)}>
+                <Text style={styles.bubbleButtonText}>{view.petButton.label}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <View style={[styles.bubbleTail, styles.petBubbleTail]} pointerEvents="none" />
+        </Animated.View>
+      ) : null}
     </>
   );
 });
@@ -542,6 +596,8 @@ export interface Lobby3dScreenProps {
   idleButton?: { label: string; onPress: () => void } | null;
   /** 로비에 들어올 때의 인사. key가 바뀔 때마다 라이트루프가 이 말과 동작으로 인사한다(lobby-greeting). */
   greeting?: { line: string; action: ActionType; key: number } | null;
+  /** 홈: 학습 상태. 라룹이 펫을 누르면 이 상태로 할 말(쓰기 권유·연속 칭찬·영어 팁)을 고른다. 없으면 모르는 상태의 말(쓰기 권유)이다. */
+  petStatus?: LearningStatus | null;
   /** 시트를 연 동안처럼 로비 누르기를 막을 때. */
   inputBlocked?: boolean;
   /** 장소 이름표·말풍선의 화면 좌표(로비 안내가 장소를 짚을 때 쓴다). */
@@ -623,6 +679,7 @@ export default function Lobby3dScreen({
   onEnterMark,
   idleButton = null,
   greeting = null,
+  petStatus = null,
   inputBlocked = false,
   onProjection,
   bottomInset,
@@ -658,6 +715,21 @@ export default function Lobby3dScreen({
     simRef.current = new LobbySim();
   }
   const sim = simRef.current;
+  // 플레이어를 따라다니는 라룹이 펫(처음 프레임에 플레이어 옆에 선다)
+  const petRef = useRef<PetSim | null>(null);
+  if (!petRef.current) petRef.current = new PetSim();
+  const pet = petRef.current;
+  const petStatusRef = useRef(petStatus);
+  petStatusRef.current = petStatus;
+  // 펫을 누른 횟수(상태 말과 영어 팁을 번갈아 한다)
+  const petTaps = useRef(0);
+  // 지금 누르기가 펫에서 시작했는지
+  const petDownRef = useRef(false);
+  /** 펫이 따라갈 플레이어의 지금 모습. */
+  const petLeader = useCallback(
+    (): PetLeader => ({ x: sim.x, z: sim.z, heading: sim.heading, moving: sim.walking || sim.dragging || Math.hypot(sim.vx, sim.vz) > 0.3 }),
+    [sim]
+  );
   // 지금 구역(방·마을·가구점). 방의 '나가기'·마을 집의 '들어가기'·가구점의 '들어가기'·'나가기'(검게 어두워지는 전환)와
   // 개발 화면 시험판(바로 바뀜)에서 바꾼다
   const [area, setArea] = useState<LobbyArea>("room");
@@ -744,7 +816,9 @@ export default function Lobby3dScreen({
 
   // 말풍선·장소 안내·메뉴 강조의 상태. 화면 상태로 두면 바뀔 때마다 로비 화면 전체가 다시 그려져(개발 빌드에서 한 번 26~34ms) 한 프레임이 끊겼다.
   // 그래서 화면 밖 저장소에 두고, 그 상태를 쓰는 말풍선 묶음(LobbyBubbles)과 아래 팻말 줄(LobbySigns)만 구독해 다시 그린다
-  const viewStore = useRef(createStore<ViewState>({ bubbleText: "", bubbleButton: null, place: null, idleBubble: false, npcText: "" })).current;
+  const viewStore = useRef(
+    createStore<ViewState>({ bubbleText: "", bubbleButton: null, place: null, idleBubble: false, npcText: "", petText: "", petButton: null })
+  ).current;
   // 초당 프레임 표시. 값이 바뀔 때만 다시 그린다(이름표·말풍선 자리는 아래 Animated 값으로 옮긴다).
   // 초당 프레임 수는 작은 표시(FpsText)만 다시 그린다(로비 화면 전체를 1초마다 다시 그리면 그때마다 프레임이 끊겼다)
   const fpsListener = useRef<((fps: number) => void) | null>(null);
@@ -761,6 +835,8 @@ export default function Lobby3dScreen({
   const sound = useSoundSettings();
   const reduceMotion = useReduceMotion();
   const [panelOpen, setPanelOpen] = useState(false);
+  // 시험판: 라룹이 펫 보이기(끄고 켜며 초당 프레임을 견준다)
+  const [petShown, setPetShown] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   // 방의 시각: 폰의 지금 시각. 시험판에서 시각·달을 고르면 "지금 시각으로"를 누르기 전까지 그 시각으로 본다.
   const [clockOverride, setClockOverride] = useState<ClockOverride | null>(null);
@@ -853,16 +929,19 @@ export default function Lobby3dScreen({
 
   const syncView = useCallback((given?: LobbySnapshot) => {
     const snap = given ?? sim.snapshot(Date.now());
+    const petSays = pet.bubble(Date.now());
     const next: ViewState = {
       bubbleText: snap.bubbleText,
       bubbleButton: snap.bubbleButton,
       place: snap.place,
       idleBubble: snap.idleBubble,
-      npcText: snap.npcText
+      npcText: snap.npcText,
+      petText: petSays?.line ?? "",
+      petButton: petSays?.button ?? null
     };
     if (!sameView(viewStore.get(), next)) viewStore.set(next);
     actionListener.current?.(snap.action?.type ?? null);
-  }, [sim, viewStore]);
+  }, [sim, pet, viewStore]);
 
   // 편집 모드('꾸미기'). editorRef가 편집 중인 배치와 고른 가구를 갖고, editView는 그릴 때 쓰는 그 모습이다(바뀔 때만 다시 그린다).
   const editorRef = useRef<LobbyEditor | null>(null);
@@ -991,17 +1070,21 @@ export default function Lobby3dScreen({
     syncView();
     void AccessibilityInfo.isReduceMotionEnabled()
       .then((enabled) => {
-        if (alive) sim.reduceMotion = enabled;
+        if (alive) {
+          sim.reduceMotion = enabled;
+          pet.reduceMotion = enabled;
+        }
       })
       .catch(() => undefined);
     const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled) => {
       sim.reduceMotion = enabled;
+      pet.reduceMotion = enabled;
     });
     return () => {
       alive = false;
       subscription?.remove();
     };
-  }, [sim, syncView]);
+  }, [sim, pet, syncView]);
 
   useEffect(() => {
     let alive = true;
@@ -1065,8 +1148,16 @@ export default function Lobby3dScreen({
   const labelPos = useRef(placeValues(() => ({ left: nativeValue(0), top: nativeValue(0) }))).current;
   // 옷집에서 선택한 상품의 화면 이름표 자리(그 진열대 textAnchor를 따라간다)
   const productLabelPos = useRef({ left: nativeValue(0), top: nativeValue(0), shown: nativeValue(0) }).current;
+  // 라룹이 펫 말풍선 자리(펫 머리 위)와 보임(펫이 숨으면 0). 플레이어 말풍선처럼 자리가 멈추면 한 번 다시 그려 버튼 누르는 자리를 맞춘다
+  const petAnchor = useRef({ left: nativeValue(0), top: nativeValue(0), shown: nativeValue(0) }).current;
+  const petSettledAt = useRef({ left: Number.NaN, top: Number.NaN });
   const onOverlayFrame = useCallback(
-    (bubble: { x: number; y: number }, labels: Partial<Record<PlaceId, { x: number; y: number }>>, productLabel?: { x: number; y: number } | null) => {
+    (
+      bubble: { x: number; y: number },
+      labels: Partial<Record<PlaceId, { x: number; y: number }>>,
+      productLabel?: { x: number; y: number } | null,
+      petBubble?: { x: number; y: number } | null
+    ) => {
       const left = Math.max(8, Math.min(bubble.x - BUBBLE_WIDTH / 2, screenWidthRef.current - BUBBLE_WIDTH - 8));
       const top = Math.max(120, bubble.y);
       const movedLeft = send(bubbleLeft, left, 0.5);
@@ -1092,8 +1183,21 @@ export default function Lobby3dScreen({
         send(productLabelPos.top, productLabel.y, 0.5);
       }
       send(productLabelPos.shown, productLabel ? 1 : 0, 0);
+      if (petBubble) {
+        const petLeft = Math.max(8 + BUBBLE_WIDTH / 2, Math.min(petBubble.x, screenWidthRef.current - BUBBLE_WIDTH / 2 - 8));
+        const petTop = Math.max(120, petBubble.y);
+        const petMovedLeft = send(petAnchor.left, petLeft, 0.5);
+        const petMovedTop = send(petAnchor.top, petTop, 0.5);
+        const petSettled = petSettledAt.current;
+        if ((petMovedLeft || petMovedTop) && !(Math.abs(petLeft - petSettled.left) <= 4 && Math.abs(petTop - petSettled.top) <= 4)) {
+          petSettledAt.current = { left: petLeft, top: petTop };
+          if (settleTimer.current) clearTimeout(settleTimer.current);
+          settleTimer.current = setTimeout(() => settleStore.set(settleStore.get() + 1), 150);
+        }
+      }
+      send(petAnchor.shown, petBubble ? 1 : 0, 0);
     },
-    [bubbleLeft, bubbleTop, labelPos, productLabelPos, send, lastSent, settleStore]
+    [bubbleLeft, bubbleTop, labelPos, productLabelPos, petAnchor, send, lastSent, settleStore]
   );
 
   /** 스냅숏대로 장소 안내 말풍선·인사 말풍선·메뉴 강조의 보임을 네이티브 쪽에서 바로 바꾼다. */
@@ -1158,6 +1262,8 @@ export default function Lobby3dScreen({
       sim.placeAt(at, at.heading, nowMs);
     } else if (next === "clothing2") sim.placeAt(CLOTHING_NODES.fromLower, CLOTHING_NODES.fromLower.heading, nowMs);
     else sim.placeAt(MARKS.door.approach[0], Math.PI, nowMs);
+    // 라룹이 펫도 함께 와서 플레이어 옆에 선다
+    pet.placeBeside(petLeader(), nowMs);
     setArea(next);
     syncView();
   };
@@ -1336,6 +1442,7 @@ export default function Lobby3dScreen({
   const onFrame = useCallback(
     (dt: number, nowMs: number) => {
       sim.update(dt, nowMs);
+      pet.update(dt, nowMs, petLeader());
       // '들어가기' 동작이 끝나면 들어간다. 맡을 판이 없으면(개발 화면) 안내만 띄우고 바로 제자리로 돌아온다
       const entered = sim.consumeSceneEntered();
       if (entered && !enterPlaceRef.current(entered)) sim.endScene();
@@ -1394,7 +1501,7 @@ export default function Lobby3dScreen({
       applyOverlay(snap);
       syncView(snap);
     },
-    [sim, syncView, applyOverlay]
+    [sim, pet, petLeader, syncView, applyOverlay]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -1439,19 +1546,30 @@ export default function Lobby3dScreen({
         // 새로 누르면 걸어가던 상품은 잊는다. 진열 상품을 눌렀으면 톡으로 끝날 때 그 상품 앞으로 간다
         pendingProductRef.current = null;
         productDownRef.current = hit?.product ?? null;
+        // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다
+        petDownRef.current = hit?.onPet === true;
+        if (!petDownRef.current) pet.hush();
         sim.pointerDown(hit ?? EMPTY_HIT, x, y, now);
       } else if (phase === "move") sim.pointerMove(hit ?? EMPTY_HIT, x, y);
       else if (phase === "up") {
         const result = sim.pointerUp(now);
         pendingProductRef.current = result === "walk" ? productDownRef.current : null;
         productDownRef.current = null;
+        petDownRef.current = false;
+        // 펫을 톡 누르면 학습 상태에 맞는 말(짝수 번째)과 영어 팁(홀수 번째)을 번갈아 한다
+        if (result === "pet") {
+          const said = petLine(petStatusRef.current, petTaps.current);
+          petTaps.current += 1;
+          pet.talk({ line: said.line, button: said.button }, said.action, now);
+        }
       } else {
         productDownRef.current = null;
+        petDownRef.current = false;
         sim.pointerCancel();
       }
       syncView();
     },
-    [sim, syncView, showToast, refreshEdit]
+    [sim, pet, syncView, showToast, refreshEdit]
   );
 
   const changeViewWidth = (value: number) => {
@@ -1818,6 +1936,19 @@ export default function Lobby3dScreen({
     else showToast(`${item.label} 화면으로 가요`);
   };
   const pressMenu = useCallback((item: (typeof MENU)[number]) => pressMenuRef.current(item), []);
+  // 펫 말풍선 버튼: 이어 쓰기(홈의 이어 쓰기 버튼과 같은 일, 없으면 질문 고르기) 또는 질문 고르기('질문에 답하기' 팻말과 같은 일)
+  const idleButtonRef = useRef(idleButton);
+  idleButtonRef.current = idleButton;
+  const pressPetButton = useCallback(
+    (kind: PetButtonKind) => {
+      pet.hush();
+      syncView();
+      const resume = idleButtonRef.current;
+      if (kind === "resume" && resume) resume.onPress();
+      else pressMenuRef.current(MENU[0]);
+    },
+    [pet, syncView]
+  );
   // 옷집 피팅 창이 떠 있는 동안
   const fittingShown = fittingLook !== null && clothingFloorOf(area) !== null;
   // ---------- 위·오른쪽·아래 버튼(연속 칩, 둥근 버튼 줄, 할 일 팻말) ----------
@@ -1894,6 +2025,8 @@ export default function Lobby3dScreen({
       {roomReady ? (
       <LobbyCanvas
         sim={sim}
+        pet={pet}
+        petShown={petShown}
         viewWidth={editing ? editViewWidth ?? viewWidth : viewWidth}
         toon={shownToon}
         onFrame={onFrame}
@@ -1991,6 +2124,8 @@ export default function Lobby3dScreen({
         idleButton={idleButton}
         onPlaceButton={pressPlace}
         npcAnchor={labelPos.shopCounter}
+        petAnchor={petAnchor}
+        onPetButton={pressPetButton}
       />
 
       {/* 옷집 피팅 중에는 위쪽 버튼·표시를 숨겨 라룹이 머리를 가리지 않게 한다 */}
@@ -2142,6 +2277,18 @@ export default function Lobby3dScreen({
                   <Text style={styles.actionText}>{ACTION_LABELS[type]}</Text>
                 </Pressable>
               ))}
+            </View>
+            <Text style={styles.panelLabel}>라룹이 펫</Text>
+            <View style={styles.row}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="라룹이 펫 보이기"
+                accessibilityState={{ selected: petShown }}
+                style={[styles.stepButton, petShown && styles.stepButtonOn]}
+                onPress={() => setPetShown((shown) => !shown)}
+              >
+                <Text style={[styles.stepText, petShown && styles.stepTextOn]}>{petShown ? "보임" : "숨김"}</Text>
+              </Pressable>
             </View>
             <Text style={styles.panelLabel}>구역</Text>
             <View style={styles.row}>
@@ -2611,6 +2758,9 @@ const styles = StyleSheet.create({
   },
   bubbleText: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("500"), color: "#2B1810", textAlign: "center" },
   npcName: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("800"), color: ACCENT, textAlign: "center" },
+  // 라룹이 말풍선(MascotBubble)처럼 모서리를 조금 더 둥글게 둔다
+  petBubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
+  petBubbleTail: { marginTop: -6 },
   bubbleButton: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: ACCENT, justifyContent: "center" },
   bubbleButtonText: { color: "#FFFFFF", fontSize: 13, fontFamily: fontFamilyFor("700") },
   bubbleTail: {

@@ -23,6 +23,7 @@ import {
   type PlaceId,
   type PointerHit
 } from "@/lib/lobby3d/engine";
+import type { PetSim } from "@/lib/lobby3d/pet";
 import { VILLAGE_FOUNTAIN, VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import { SHOP_LABEL_POINTS, shopDisplay, subscribeShopDisplay, type ShopPlaceId } from "@/lib/lobby3d/shop";
 import { CLOTHING_LABEL_POINTS, CLOTHING_PLACE_IDS, type ClothingFloor, type ClothingPlaceId } from "@/lib/lobby3d/clothing-shop";
@@ -37,6 +38,7 @@ import type { EditMark, EditWallMark, EditZone } from "@/lib/lobby3d/lobby-edit"
 import type { Daylight } from "@/lib/lobby3d/daylight";
 import { buildPlacements, furniturePlacements, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { BUBBLE_HEIGHT, Character, CharacterErrorBoundary, type CharacterHandle, type ToonKit } from "./lobby3d-character";
+import { Pet, PetErrorBoundary, type PetHandle } from "./lobby3d-pet";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import { playFootstep, releaseFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
@@ -100,6 +102,10 @@ export interface LobbyCanvasEdit {
 
 export interface Lobby3dCanvasProps {
   sim: LobbySim;
+  /** 플레이어를 따라다니는 라룹이 펫(화면이 매 프레임 진행한다). 없으면 펫을 그리지 않는다. */
+  pet?: PetSim | null;
+  /** 펫을 보일지(개발 화면 시험판에서 끄고 초당 프레임을 견준다). 기본은 보인다. 꾸미기·피팅 중에는 늘 숨는다. */
+  petShown?: boolean;
   /** 화면 가로에 보이는 바닥 폭(칸). */
   viewWidth: number;
   toon: ToonSettings;
@@ -115,7 +121,9 @@ export interface Lobby3dCanvasProps {
     bubble: { x: number; y: number },
     labels: Partial<Record<PlaceId, { x: number; y: number }>>,
     /** 옷집에서 선택한 상품의 이름표 자리(없으면 null). */
-    productLabel?: { x: number; y: number } | null
+    productLabel?: { x: number; y: number } | null,
+    /** 라룹이 펫 말풍선 꼬리가 닿을 화면 좌표(펫이 없거나 숨었으면 null). */
+    petBubble?: { x: number; y: number } | null
   ) => void;
   /** 화면이 다른 화면 아래에 깔려 있을 때처럼 그리기를 멈출 때. */
   paused?: boolean;
@@ -879,6 +887,8 @@ function wallUnderRay(ray: THREE.Ray): { wall: WallSide; along: number } | null 
 
 function Scene({
   sim,
+  pet = null,
+  petShown = true,
   viewWidth,
   toon,
   onFrame,
@@ -960,6 +970,8 @@ function Scene({
   useEffect(() => () => roomFrozen.current.thaw.forEach((thaw) => thaw()), []);
   const target = useRef(new THREE.Vector3(sim.x, 0, sim.z));
   const character = useRef<CharacterHandle | null>(null);
+  const petHandle = useRef<PetHandle | null>(null);
+  const petPoint = useMemo(() => new THREE.Vector3(), []);
   const fps = useRef({ frames: 0, since: 0, value: 0, lastSent: 0 });
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const editRef = useRef(edit);
@@ -1051,6 +1063,14 @@ function Scene({
 
   // 누르기 판정. 장면 부분이 다시 만들어질 때 새 것이 먼저 넣고 옛 것의 정리가 뒤에 돌 수 있어, 정리는 자기가 넣은 판정일 때만 지운다
   useEffect(() => {
+    // 누를 수 있는 인물: 플레이어와 (보이는) 라룹이 펫. 모델을 다 불러오기 전에는 누를 수 없다(그 자리는 바닥으로 본다)
+    const actorTargets = (): THREE.Object3D[] => {
+      const list: THREE.Object3D[] = [];
+      if (character.current) list.push(character.current.group);
+      if (petHandle.current?.group.visible) list.push(petHandle.current.group);
+      return list;
+    };
+    const onPet = (hit: THREE.Intersection | undefined) => Boolean(hit && (hit.object.userData as { isPet?: boolean }).isPet);
     const pick = (x: number, y: number, phase?: LobbyPointerPhase): PointerHit | null => {
       if (size.width <= 0 || size.height <= 0) return null;
       const ndc = new THREE.Vector2((x / size.width) * 2 - 1, -(y / size.height) * 2 + 1);
@@ -1083,8 +1103,9 @@ function Scene({
           const ly = ((1 - p.y) / 2) * size.height;
           if (p.z < 1 && Math.abs(x - lx) <= LABEL_HALF_WIDTH && Math.abs(y - ly) <= LABEL_HALF_HEIGHT) return { point: floorPoint(), mark: id, onCharacter: false };
         }
-        const targets: THREE.Object3D[] = [...(character.current ? [character.current.group] : []), ...shopPick.current];
+        const targets: THREE.Object3D[] = [...actorTargets(), ...shopPick.current];
         const hit = raycaster.intersectObjects(targets, true)[0];
+        if (onPet(hit)) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
         if (hit && (hit.object.userData as { isCharacter?: boolean }).isCharacter) return { point: floorPoint(), mark: null, onCharacter: true };
         const place = (hit?.object.userData as ShopModule.ShopPickData | undefined)?.shopPlace ?? null;
         if (place) return { point: floorPoint(), mark: place, onCharacter: false };
@@ -1100,8 +1121,9 @@ function Scene({
           const ly = ((1 - p.y) / 2) * size.height;
           if (p.z < 1 && Math.abs(x - lx) <= LABEL_HALF_WIDTH && Math.abs(y - ly) <= LABEL_HALF_HEIGHT) return { point: floorPoint(), mark: id, onCharacter: false };
         }
-        const targets: THREE.Object3D[] = [...(character.current ? [character.current.group] : []), ...clothingPick.current];
+        const targets: THREE.Object3D[] = [...actorTargets(), ...clothingPick.current];
         const hit = raycaster.intersectObjects(targets, true)[0];
+        if (onPet(hit)) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
         if (hit && (hit.object.userData as { isCharacter?: boolean }).isCharacter) return { point: floorPoint(), mark: null, onCharacter: true };
         // 진열 상품: 그 상품의 서는 자리로 걸어간다(누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다)
         const productId = (hit?.object.userData as ClothingModule.ClothingPickData | undefined)?.clothingProduct;
@@ -1121,8 +1143,9 @@ function Scene({
           const ly = ((1 - p.y) / 2) * size.height;
           if (p.z < 1 && Math.abs(x - lx) <= LABEL_HALF_WIDTH && Math.abs(y - ly) <= LABEL_HALF_HEIGHT) return { point: floorPoint(), mark: id, onCharacter: false };
         }
-        const targets: THREE.Object3D[] = [...(character.current ? [character.current.group] : []), ...villagePick.current];
+        const targets: THREE.Object3D[] = [...actorTargets(), ...villagePick.current];
         const hit = raycaster.intersectObjects(targets, true)[0];
+        if (onPet(hit)) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
         if (hit && (hit.object.userData as { isCharacter?: boolean }).isCharacter) return { point: floorPoint(), mark: null, onCharacter: true };
         // 건물·소품: 장소가 있는 건물(bld-<id>)이면 그 장소(문 앞으로 간다), 아니면 맞은 자리
         if (hit) return { point: { x: hit.point.x, z: hit.point.z }, mark: null, onCharacter: false, onScenery: true, building: villageBuildingMark(hit.object) };
@@ -1132,8 +1155,9 @@ function Scene({
         return { point: ground, mark: null, onCharacter: false };
       }
       // 모델을 다 불러오기 전에는 캐릭터를 누를 수 없다(그 자리는 바닥으로 본다).
-      const objects: THREE.Object3D[] = [...(character.current ? [character.current.group] : []), ...world.markObjects.map((m) => m.object), ...world.blockers];
+      const objects: THREE.Object3D[] = [...actorTargets(), ...world.markObjects.map((m) => m.object), ...world.blockers];
       const hits = raycaster.intersectObjects(objects, true).filter((h) => !h.object.userData.stowed && !h.object.userData.widePick);
+      if (onPet(hits[0])) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
       let mark: PlaceId | null = null;
       let onCharacter = false;
       const first = hits[0]?.object.userData as { mark?: PlaceId; isCharacter?: boolean; blocker?: boolean } | undefined;
@@ -1336,6 +1360,12 @@ function Scene({
     editGrid.visible = Boolean(editing);
     world.shadow.visible = !editing;
     const lift = character.current?.update(sim, dt, nowMs / 1000) ?? 0;
+    // 라룹이 펫: 꾸미기·피팅 중에는 숨긴다(숨긴 동안은 믹서도 돌지 않는다)
+    const petVisible = pet !== null && petShown && !editing && fittingFocusRef.current === null;
+    if (petHandle.current) {
+      petHandle.current.setVisible(petVisible);
+      if (pet && petVisible) petHandle.current.update(pet, dt);
+    }
     // '들어가기' 때 의자를 책상 밑에서 뒤로 뺀다
     if (chairs.current.list.length < 2 && nowMs - chairs.current.scannedAt > 1000) {
       const list: THREE.Object3D[] = [];
@@ -1403,7 +1433,8 @@ function Scene({
       const point = clothingBuilt.current?.textAnchorPoint(selectedId) ?? null;
       if (point && point.clone().project(camera).z < 1) productLabel = toScreen(point);
     }
-    onOverlayFrame?.(bubble, labels, productLabel);
+    const petBubble = petVisible && petHandle.current ? toScreen(petHandle.current.bubblePoint(petPoint)) : null;
+    onOverlayFrame?.(bubble, labels, productLabel, petBubble);
 
     // 초당 프레임 수, 말풍선·이름표 위치(초당 약 15번 보낸다)
     const f = fps.current;
@@ -1495,6 +1526,14 @@ function Scene({
           <Settled onSettled={characterSettled} />
         </Suspense>
       </CharacterErrorBoundary>
+      {/* 라룹이 펫은 따로 불러온다(늦거나 불러오지 못해도 방·플레이어가 뜨는 것을 기다리게 하지 않는다) */}
+      {pet ? (
+        <PetErrorBoundary>
+          <Suspense fallback={null}>
+            <Pet kit={world.kit} outline={toon.outline} handleRef={petHandle} shadowSource={world.shadow} />
+          </Suspense>
+        </PetErrorBoundary>
+      ) : null}
     </>
   );
 }

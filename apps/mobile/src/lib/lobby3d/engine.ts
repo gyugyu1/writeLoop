@@ -69,6 +69,8 @@ export interface PointerHit {
   mark: PlaceId | null;
   /** 라이트루프를 눌렀는지. */
   onCharacter: boolean;
+  /** 따라다니는 라룹이 펫을 눌렀는지(lobby3d-pet). 톡이면 펫이 말한다. */
+  onPet?: boolean;
   /** 마을에서 건물·소품(걸을 수 없는 물체)을 눌렀는지. 그 위에서 누르기 시작하면 누르고 있어도 끌기가 되지 않는다. */
   onScenery?: boolean;
   /** 마을에서 누른 건물이 장소가 있는 건물이면 그 장소. 톡하면 그 장소의 문 앞으로 간다(이름표를 누른 것과 같다). */
@@ -1585,7 +1587,7 @@ export class LobbySim {
   }
 
   /** 손을 뗐을 때. 톡이면 그에 맞는 일을 하고 무엇을 했는지 돌려준다. */
-  pointerUp(nowMs: number): "drag-end" | "poke" | "walk" | "none" {
+  pointerUp(nowMs: number): "drag-end" | "poke" | "pet" | "walk" | "none" {
     if (!this.down) return "none";
     const { hit } = this.down;
     // 프레임이 끊겨 꾹으로 바뀌지 못했어도, 누른 시간이 길면 톡이 아니다.
@@ -1598,6 +1600,8 @@ export class LobbySim {
       this.checkZoneWhenStopped = true;
       return "drag-end";
     }
+    // 펫을 톡 누르면 펫이 말한다(화면이 맡는다). 플레이어는 하던 일을 이어 간다
+    if (hit.onPet) return "pet";
     if (hit.onCharacter) {
       this.startAction("poke");
       this.say(POKE_LINES[this.pokeIndex % POKE_LINES.length], nowMs, 1600);

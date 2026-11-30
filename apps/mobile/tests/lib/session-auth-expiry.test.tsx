@@ -4,7 +4,7 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { getCurrentUser, logout } from "@/lib/api";
-import { notifyAuthSessionExpired } from "@/lib/auth-expiry";
+import { advanceAuthGeneration, currentAuthGeneration, notifyAuthSessionExpired } from "@/lib/auth-expiry";
 import { getPracticeFeedbackState, savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { SessionProvider, useSession } from "@/lib/session";
 import { getActiveStorageOwnerScope } from "@/lib/storage-owner";
@@ -59,7 +59,9 @@ it("api가 로그인 만료를 알리면 세션의 사용자를 비우고, 서�
   });
 
   await act(async () => {
-    notifyAuthSessionExpired();
+    // api가 토큰을 지우며 세대를 올린 뒤, 넘어간 세대를 붙여 알린다
+    advanceAuthGeneration();
+    notifyAuthSessionExpired(currentAuthGeneration());
   });
 
   expect(screen.getByTestId("probe")).toHaveTextContent("signed-out");

@@ -390,3 +390,82 @@ it("같은 로그인 안에서 다른 요청이 토큰만 갱신했으면 지금
     expect(callsWithToken("access-a2").filter(([url]) => url.includes("/api/drafts"))).toHaveLength(1);
   });
 });
+
+// ---------- 로그인 세대 취소 신호(2026-11-30 사용자 승인: 계정이 바뀔 때 진행 중인 요청을 모두 취소) ----------
+
+/** 진짜 fetch처럼 취소 신호를 받으면 AbortError로 끝나는 응답 대기 */
+function abortable(init: RequestInit | undefined, pending: Promise<FakeResponse>) {
+  return new Promise<FakeResponse>((resolve, reject) => {
+    const signal = init?.signal;
+    if (signal?.aborted) {
+      reject(Object.assign(new Error("Aborted"), { name: "AbortError" }));
+      return;
+    }
+    signal?.addEventListener("abort", () => reject(Object.assign(new Error("Aborted"), { name: "AbortError" })));
+    pending.then(resolve, reject);
+  });
+}
+
+it("A의 요청 둘 중 하나가 먼저 세션을 만료시키고 B가 로그인해도, 늦게 온 다른 요청의 401 뒤 A의 초안을 B의 토큰으로 보내지 않는다", async () => {
+  storeTokens();
+  const lateSave = deferred<FakeResponse>();
+  let draftCalls = 0;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (url.includes("/api/auth/token/login")) {
+      return respond(200, { accessToken: "access-new", refreshToken: "refresh-new", user: USER });
+    }
+    if (url.includes("/api/auth/token/refresh")) {
+      return respond(401);
+    }
+    if (url.includes("/api/drafts")) {
+      draftCalls += 1;
+      return draftCalls === 1 ? abortable(init, lateSave.promise) : respond(401);
+    }
+    return respond(401);
+  });
+
+  await withFreshApi(async (api) => {
+    // 순서: 늦은 저장(Y) 시작 → 다른 저장(X)이 401·갱신 거절로 세션 만료 → B 로그인 → Y의 401 도착
+    const late = api.saveWritingDraft("prompt-1", DRAFT).catch((error: unknown) => error);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await api.saveWritingDraft("prompt-1", DRAFT).catch(() => undefined);
+    expect(hasTokens()).toBe(false);
+    await api.login({ email: "b@example.com", password: "pw" });
+    lateSave.resolve(respond(401));
+
+    await expect(late).resolves.toMatchObject({ code: "ACCOUNT_CHANGED" });
+    expect(callsWithToken("access-new").filter(([url]) => url.includes("/api/drafts"))).toHaveLength(0);
+    expect(mockSecureStore.get("writeloop_access_token")).toBe("access-new");
+  });
+});
+
+it("피드백 제출이 기기의 게스트 ID를 읽는 사이 B가 로그인하면 A의 답을 B의 토큰으로 제출하지 않는다", async () => {
+  storeTokens();
+  const SecureStore = jest.requireMock("expo-secure-store");
+  const guestIdRead = deferred<string | null>();
+  const defaultGet = SecureStore.getItemAsync.getMockImplementation();
+  SecureStore.getItemAsync.mockImplementation(async (key: string) =>
+    key === "writeloop_guest_id" ? guestIdRead.promise : mockSecureStore.get(key) ?? null
+  );
+  fetchMock.mockImplementation(async (url) =>
+    url.includes("/api/auth/token/login")
+      ? respond(200, { accessToken: "access-new", refreshToken: "refresh-new", user: USER })
+      : respond(200, {})
+  );
+
+  try {
+    await withFreshApi(async (api) => {
+      const submit = api
+        .submitFeedback({ promptId: "prompt-1", answer: "A의 첫 답", attemptType: "INITIAL" })
+        .catch((error: unknown) => error);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await api.login({ email: "b@example.com", password: "pw" });
+      guestIdRead.resolve("guest-old");
+
+      await expect(submit).resolves.toMatchObject({ code: "ACCOUNT_CHANGED" });
+      expect(requestedUrls().some((url) => url.includes("/api/feedback"))).toBe(false);
+    });
+  } finally {
+    SecureStore.getItemAsync.mockImplementation(defaultGet);
+  }
+});

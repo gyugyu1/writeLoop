@@ -80,7 +80,7 @@ import type {
   WritingDraft,
   WritingDraftType
 } from "./types";
-import { advanceAuthGeneration, currentAuthGeneration, notifyAuthSessionExpired } from "./auth-expiry";
+import { advanceAuthGeneration, currentAuthGeneration, currentAuthSignal, notifyAuthSessionExpired } from "./auth-expiry";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -732,20 +732,23 @@ async function beginLoginSession(payload: TokenAuthResponse) {
   return writeTokenSession(payload);
 }
 
-// 만료로 끝낸 세대. 그 세대의 요청은 세대가 바뀐 것을 '계정이 바뀜'이 아니라 만료(401)로 끝낸다
-let lastExpiredGeneration: number | null = null;
-
 /**
- * 실패한 요청의 세대(generation)가 아직 지금 세대이고 토큰이 있을 때만 토큰을 지우고 만료를 알린다.
+ * 실패한 요청의 세대(generation)가 아직 지금 세대이고 토큰이 있을 때만 토큰을 지우고 만료를 알린다. 만료하면 true.
  * 그사이 다시 로그인했으면 새 토큰을 지키고, 이미 토큰이 없으면(로그인하지 않음) 알릴 것도 없다.
+ * 알림에는 만료로 넘어간 세대를 붙여, 토큰을 지우는 사이 다른 계정이 로그인했으면 그 계정에는 적용되지 않게 한다.
  */
 async function expireTokenSessionIfCurrent(generation: number) {
   if (currentAuthGeneration() !== generation || !(await getStoredTokenSession())) {
-    return;
+    return false;
   }
-  lastExpiredGeneration = generation;
-  await clearTokenSession();
-  notifyAuthSessionExpired();
+  if (currentAuthGeneration() !== generation) {
+    return false;
+  }
+  const clearing = clearTokenSession();
+  const expiredInto = currentAuthGeneration();
+  await clearing;
+  notifyAuthSessionExpired(expiredInto);
+  return true;
 }
 
 function accountChangedError() {
@@ -773,26 +776,42 @@ function loginRequiredError() {
 
 async function requestTokenRefresh(): Promise<TokenSession | null> {
   const generation = currentAuthGeneration();
+  const signal = currentAuthSignal();
   const currentSession = await getStoredTokenSession();
+  if (currentAuthGeneration() !== generation) {
+    throw accountChangedError();
+  }
   if (!currentSession?.refreshToken) {
     await clearTokenSession();
     return null;
   }
 
-  const response = await fetch(`${apiBaseUrl}/api/auth/token/refresh`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      refreshToken: currentSession.refreshToken
-    })
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}/api/auth/token/refresh`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        refreshToken: currentSession.refreshToken
+      }),
+      signal
+    });
+  } catch (error) {
+    // 계정이 바뀌어 이 세대의 신호가 취소됐다
+    if (signal.aborted) {
+      throw accountChangedError();
+    }
+    throw error;
+  }
 
   if (!response.ok) {
     // 갱신 토큰이 거절되면(만료·폐기) 로그인이 끝난 것이다. 서버 오류(5xx)는 만료가 아니라 토큰을 남긴다
     if (response.status === 400 || response.status === 401 || response.status === 403) {
-      await expireTokenSessionIfCurrent(generation);
+      if (await expireTokenSessionIfCurrent(generation)) {
+        refreshExpiredGeneration = generation;
+      }
     }
     return null;
   }
@@ -805,16 +824,26 @@ async function requestTokenRefresh(): Promise<TokenSession | null> {
   return writeTokenSession(payload);
 }
 
+let refreshPromiseGeneration: number | null = null;
+// 토큰 갱신이 거절되어 만료로 끝낸 세대. 그 세대의 요청은 '계정이 바뀜'이 아니라 만료(401)로 끝난다
+let refreshExpiredGeneration: number | null = null;
+
 async function refreshTokenSession(): Promise<TokenSession | null> {
-  if (refreshPromise) {
+  // 같은 세대의 갱신만 함께 기다린다(다른 세대의 갱신은 취소되어 끝난다)
+  if (refreshPromise && refreshPromiseGeneration === currentAuthGeneration()) {
     return refreshPromise;
   }
 
-  refreshPromise = requestTokenRefresh().finally(() => {
-    refreshPromise = null;
+  const promise = requestTokenRefresh().finally(() => {
+    if (refreshPromise === promise) {
+      refreshPromise = null;
+      refreshPromiseGeneration = null;
+    }
   });
+  refreshPromise = promise;
+  refreshPromiseGeneration = currentAuthGeneration();
 
-  return refreshPromise;
+  return promise;
 }
 
 function shouldRetryTransientFailure(init: RequestInit = {}) {
@@ -841,12 +870,19 @@ function normalizeNetworkError(error: unknown) {
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
-  timeoutMs = resolveFetchTimeoutMs(url)
+  timeoutMs = resolveFetchTimeoutMs(url),
+  authSignal?: AbortSignal
 ) {
+  if (authSignal?.aborted) {
+    throw accountChangedError();
+  }
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
     controller.abort();
   }, timeoutMs);
+  // 로그인 세대가 바뀌면(계정 전환·로그아웃·만료) 이 요청도 취소한다
+  const abortForAuth = () => controller.abort();
+  authSignal?.addEventListener("abort", abortForAuth);
 
   try {
     return await fetch(url, {
@@ -854,18 +890,26 @@ async function fetchWithTimeout(
       signal: controller.signal
     });
   } catch (error) {
+    if (authSignal?.aborted) {
+      throw accountChangedError();
+    }
     throw normalizeNetworkError(error);
   } finally {
     clearTimeout(timeoutId);
+    authSignal?.removeEventListener("abort", abortForAuth);
   }
 }
 
-async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+function isAccountChangedError(error: unknown) {
+  return error instanceof ApiError && error.code === "ACCOUNT_CHANGED";
+}
+
+async function fetchWithRetry(url: string, init: RequestInit, authSignal?: AbortSignal): Promise<Response> {
   const canRetry = shouldRetryTransientFailure(init);
 
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const response = await fetchWithTimeout(url, init);
+      const response = await fetchWithTimeout(url, init, undefined, authSignal);
       if (
         canRetry &&
         RETRYABLE_STATUS_CODES.has(response.status) &&
@@ -877,7 +921,7 @@ async function fetchWithRetry(url: string, init: RequestInit): Promise<Response>
 
       return response;
     } catch (error) {
-      if (!canRetry || attempt >= RETRY_DELAYS_MS.length) {
+      if (isAccountChangedError(error) || !canRetry || attempt >= RETRY_DELAYS_MS.length) {
         throw normalizeNetworkError(error);
       }
 
@@ -886,46 +930,58 @@ async function fetchWithRetry(url: string, init: RequestInit): Promise<Response>
   }
 }
 
-async function apiFetch(path: string, init: RequestInit = {}, allowRefresh = true): Promise<Response> {
+/**
+ * startGeneration: 이 요청을 시작한 로그인 세대(제출 버튼을 누른 때 등). 보내기 직전(첫 전송과 다시 보내기 모두)과
+ * 응답을 받은 뒤 그 세대가 지금 세대인지 확인하고, 다르면 ACCOUNT_CHANGED로 끝낸다. 세대가 바뀌면 이 세대의 취소 신호도
+ * 취소되어 기다리던 요청이 끝난다(auth-expiry.ts). 부른 쪽은 그 뒤 기기 저장(초안·이어 쓰기 상태·차수 기록)을 하지 않는다.
+ */
+async function apiFetch(
+  path: string,
+  init: RequestInit = {},
+  allowRefresh = true,
+  startGeneration = currentAuthGeneration()
+): Promise<Response> {
   const url = `${apiBaseUrl}${path}`;
-  // 이 요청을 시작한 로그인 세대. 끝났을 때 세대가 바뀌었으면(그사이 로그인·로그아웃) 결과를 버린다(auth-expiry.ts)
-  const generation = currentAuthGeneration();
+  const ensureSameGeneration = () => {
+    if (currentAuthGeneration() !== startGeneration) {
+      throw accountChangedError();
+    }
+  };
+  ensureSameGeneration();
+  const authSignal = currentAuthSignal();
   const tokenSession = await getStoredTokenSession();
+  ensureSameGeneration();
   const accessToken = tokenSession?.accessToken ?? null;
-  const headers = new Headers(init.headers);
   const hadAccessToken = Boolean(accessToken);
 
-  if (hadAccessToken) {
-    headers.set("Authorization", `Bearer ${accessToken}`);
-  } else if (requiresSignedInWrite(path, init)) {
+  if (!hadAccessToken && requiresSignedInWrite(path, init)) {
     // 토큰 없이(만료 뒤, 앱을 다시 연 직후 등) 로그인이 필요한 쓰기를 보내지 않는다
-    notifyAuthSessionExpired();
+    notifyAuthSessionExpired(currentAuthGeneration());
     throw loginRequiredError();
   }
 
-  // 세대가 바뀌었으면 결과를 버린다. 이 요청이 그 세대를 만료로 끝냈으면 401을 그대로 돌려준다
-  const settle = (result: Response) => {
-    if (currentAuthGeneration() === generation) {
-      return result;
+  // 보내기 직전과 응답을 받은 뒤 모두 시작 세대인지 확인한다
+  const send = async (token: string | null) => {
+    ensureSameGeneration();
+    const headers = new Headers(init.headers);
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
     }
-    if (lastExpiredGeneration === generation && result.status === 401) {
-      return result;
-    }
-    throw accountChangedError();
+    const result = await fetchWithRetry(url, { ...init, headers }, authSignal);
+    ensureSameGeneration();
+    return result;
   };
 
   // 같은 세대의 토큰으로 다시 보낸다. 그래도 401이면 그 토큰도 거절된 것이라 만료로 끝낸다
-  const sendWith = async (token: string) => {
-    const retryHeaders = new Headers(init.headers);
-    retryHeaders.set("Authorization", `Bearer ${token}`);
-    const retried = settle(await fetchWithRetry(url, { ...init, headers: retryHeaders }));
+  const resendWith = async (token: string) => {
+    const retried = await send(token);
     if (retried.status === 401) {
-      await expireTokenSessionIfCurrent(generation);
+      await expireTokenSessionIfCurrent(startGeneration);
     }
     return retried;
   };
 
-  const response = settle(await fetchWithRetry(url, { ...init, headers }));
+  const response = await send(accessToken);
 
   if (response.status !== 401 || !allowRefresh || !hadAccessToken) {
     return response;
@@ -933,15 +989,22 @@ async function apiFetch(path: string, init: RequestInit = {}, allowRefresh = tru
 
   // 같은 로그인 안에서 다른 요청이 토큰만 갱신했으면 지금 토큰으로 한 번 다시 보낸다
   const currentSession = await getStoredTokenSession();
+  ensureSameGeneration();
   if (currentSession && currentSession.accessToken !== accessToken) {
-    return sendWith(currentSession.accessToken);
+    return resendWith(currentSession.accessToken);
   }
 
   if (tokenSession?.refreshToken) {
     const refreshedSession = await refreshTokenSession();
-    settle(response);
     if (refreshedSession?.accessToken) {
-      return sendWith(refreshedSession.accessToken);
+      return resendWith(refreshedSession.accessToken);
+    }
+    // 이 갱신이 세션을 만료시켰으면(갱신 거절) 이 요청은 401로 끝난다. 그 밖에 세대가 바뀌었으면 계정이 바뀐 것이다
+    if (currentAuthGeneration() !== startGeneration) {
+      if (refreshExpiredGeneration === startGeneration) {
+        return response;
+      }
+      throw accountChangedError();
     }
     // 갱신이 서버 오류로 실패해 토큰이 남아 있으면 만료가 아니다. 401(만료)과 구별되게 일시 오류로 알려
     // 부른 쪽(로그인 상태 확인 등)이 토큰을 지우지 않게 하고, 인증 없이 다시 보내지도 않는다
@@ -2136,6 +2199,8 @@ export async function requestNowInEnglishReflection(
 }
 
 export async function submitFeedback(request: FeedbackRequest): Promise<Feedback> {
+  // 부른 때의 로그인 세대. 아래에서 기기의 guestId를 읽는 사이 계정이 바뀌면 이 답을 새 계정으로 보내지 않는다
+  const generation = currentAuthGeneration();
   // 로그인 전에 게스트로 시작한 세션은 guestId가 있어야 서버가 이 사용자에게 넘겨준다.
   // 그래서 로그인 상태에서도 이 기기의 guestId를 함께 보낸다. 사용자 세션에서는 서버가 guestId를 보지 않는다.
   const feedbackRequest = {
@@ -2143,13 +2208,18 @@ export async function submitFeedback(request: FeedbackRequest): Promise<Feedback
     guestId: request.guestId ?? (await getExistingGuestId()) ?? undefined
   };
 
-  const response = await apiFetch("/api/feedback", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
+  const response = await apiFetch(
+    "/api/feedback",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(feedbackRequest)
     },
-    body: JSON.stringify(feedbackRequest)
-  });
+    true,
+    generation
+  );
 
   if (!response.ok) {
     throw await parseApiError(response, "피드백을 생성하지 못했어요.");
@@ -2162,16 +2232,24 @@ export async function completeFeedbackSession(
   sessionId: string,
   guestId?: string
 ): Promise<FeedbackSessionStatus> {
+  // 부른 때의 로그인 세대(submitFeedback과 같은 까닭). guestId를 읽는 사이 계정이 바뀌면 보내지 않는다
+  const generation = currentAuthGeneration();
   // submitFeedback과 같은 이유로 로그인 상태에서도 이 기기의 guestId를 함께 보낸다.
-  const response = await apiFetch(`/api/feedback/${encodeURIComponent(sessionId)}/complete`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      guestId: guestId ?? (await getExistingGuestId()) ?? undefined
-    })
+  const body = JSON.stringify({
+    guestId: guestId ?? (await getExistingGuestId()) ?? undefined
   });
+  const response = await apiFetch(
+    `/api/feedback/${encodeURIComponent(sessionId)}/complete`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body
+    },
+    true,
+    generation
+  );
 
   if (!response.ok) {
     throw await parseApiError(response, "답변 루프를 완료하지 못했어요.");

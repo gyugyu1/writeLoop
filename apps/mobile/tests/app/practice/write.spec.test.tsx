@@ -1830,6 +1830,47 @@ describe("[spec] 임시저장", () => {
     expect(saveIncompleteLoop).not.toHaveBeenCalled();
   });
 
+  // 계정이 바뀔 때 진행 중인 요청을 모두 취소(2026-11-30 사용자 승인): 제출 버튼을 누른 뒤 요청을 보내기 전에 계정이
+  // 바뀌면 그 답을 새 계정으로 제출하지 않는다(누른 때의 세대를 api의 첫 전송 직전까지 확인)
+  it("[spec] 제출 버튼을 누른 뒤 요청을 보내기 전에 로그인 계정이 바뀌면 그 답을 제출하지 않는다", async () => {
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+
+    // 누른 처리의 첫 대기(게스트 아이디 확인) 사이에 다른 계정이 로그인한다
+    const pressing = fireEvent.press(screen.getByText(SUBMIT_INITIAL));
+    advanceAuthGeneration();
+    await pressing;
+    await flushAsync();
+
+    expect(submitFeedback).not.toHaveBeenCalled();
+  });
+
+  // 제출 뒤 초안을 지우는 사이 계정이 바뀌면, 서버 지우기가 '계정이 바뀜'으로 끝나도 같은 질문의 이 기기 초안을 지우거나
+  // 이전 세션의 이어 쓰기 상태를 새 계정에 저장하지 않는다
+  it("[spec] 제출 뒤 초안을 지우는 사이 로그인 계정이 바뀌면 이 기기 초안을 지우지 않고 이어 쓰기 상태를 저장하지 않는다", async () => {
+    let rejectDelete!: (reason: unknown) => void;
+    jest.mocked(deleteWritingDraft).mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectDelete = reject;
+      })
+    );
+    await renderLoaded();
+    await typeAnswer("I drink coffee.");
+    jest.mocked(submitFeedback).mockResolvedValueOnce(nextFeedback());
+    await pressText(SUBMIT_INITIAL);
+    await flushAsync();
+    expect(deleteWritingDraft).toHaveBeenCalledTimes(1);
+
+    advanceAuthGeneration();
+    await act(async () => {
+      rejectDelete(new ApiError("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.", 409, "ACCOUNT_CHANGED"));
+    });
+    await flushAsync();
+
+    expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
+    expect(saveIncompleteLoop).not.toHaveBeenCalled();
+  });
+
   it("[spec] 로그인 사용자가 화면을 떠나면 서버에 바로 저장한다", async () => {
     await renderLoaded();
     await typeAnswer("I drink coffee.");

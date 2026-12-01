@@ -4442,6 +4442,8 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
             <View
               style={
                 {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
                   "gap": 8,
                 }
               }
@@ -4449,21 +4451,28 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
+                    "alignItems": "stretch",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
                     "borderRadius": 18,
-                    "gap": 2,
-                    "paddingLeft": 16,
-                    "paddingRight": 8,
-                    "paddingVertical": 10,
+                    "borderWidth": 2,
+                    "flexDirection": "row",
+                    "flexShrink": 1,
+                    "maxWidth": "100%",
+                    "overflow": "hidden",
                   }
                 }
               >
                 <View
+                  accessibilityLabel="take a walk, 산책하다"
+                  accessible={true}
                   style={
                     {
-                      "alignItems": "center",
-                      "flexDirection": "row",
-                      "gap": 8,
+                      "flexShrink": 1,
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
                     }
                   }
                 >
@@ -4471,98 +4480,90 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                     style={
                       {
                         "color": "#2B1810",
-                        "flex": 1,
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 24,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     take a walk
                   </Text>
-                  <View
-                    accessibilityLabel="표현 저장"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": false,
-                      }
-                    }
-                    accessible={true}
-                    collapsable={false}
+                  <Text
                     style={
                       {
-                        "alignItems": "center",
-                        "borderRadius": 999,
-                        "height": 48,
-                        "justifyContent": "center",
-                        "width": 48,
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 12,
+                        "lineHeight": 16,
                       }
                     }
                   >
-                    <ExpoSymbolView
-                      name={
-                        {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
-                        }
-                      }
-                      size={18}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
-                  </View>
+                    산책하다
+                  </Text>
                 </View>
-                <Text
+                <View
+                  accessibilityLabel="표현 저장"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": false,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
                   style={
                     {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "paddingRight": 8,
+                      "alignItems": "center",
+                      "borderLeftColor": "#8A6A4F",
+                      "borderLeftWidth": 0.5,
+                      "justifyContent": "center",
+                      "minWidth": 40,
                     }
                   }
                 >
-                  산책하다
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "paddingRight": 8,
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "bookmark_border",
+                        "ios": "bookmark",
+                        "web": "bookmark_border",
+                      }
                     }
-                  }
-                >
-                  I took a walk after dinner.
-                </Text>
+                    size={16}
+                    tintColor="#6B4C36"
+                    weight="semibold"
+                  />
+                </View>
               </View>
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
+                    "alignItems": "stretch",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
                     "borderRadius": 18,
-                    "gap": 2,
-                    "paddingLeft": 16,
-                    "paddingRight": 8,
-                    "paddingVertical": 10,
+                    "borderWidth": 2,
+                    "flexDirection": "row",
+                    "flexShrink": 1,
+                    "maxWidth": "100%",
+                    "overflow": "hidden",
                   }
                 }
               >
                 <View
+                  accessibilityLabel="feel refreshed, 상쾌하다"
+                  accessible={true}
                   style={
                     {
-                      "alignItems": "center",
-                      "flexDirection": "row",
-                      "gap": 8,
+                      "flexShrink": 1,
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
                     }
                   }
                 >
@@ -4570,66 +4571,64 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                     style={
                       {
                         "color": "#2B1810",
-                        "flex": 1,
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 24,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     feel refreshed
                   </Text>
-                  <View
-                    accessibilityLabel="표현 저장"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": false,
-                      }
-                    }
-                    accessible={true}
-                    collapsable={false}
+                  <Text
                     style={
                       {
-                        "alignItems": "center",
-                        "borderRadius": 999,
-                        "height": 48,
-                        "justifyContent": "center",
-                        "width": 48,
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 12,
+                        "lineHeight": 16,
                       }
                     }
                   >
-                    <ExpoSymbolView
-                      name={
-                        {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
-                        }
-                      }
-                      size={18}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
-                  </View>
+                    상쾌하다
+                  </Text>
                 </View>
-                <Text
+                <View
+                  accessibilityLabel="표현 저장"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": false,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
                   style={
                     {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "paddingRight": 8,
+                      "alignItems": "center",
+                      "borderLeftColor": "#8A6A4F",
+                      "borderLeftWidth": 0.5,
+                      "justifyContent": "center",
+                      "minWidth": 40,
                     }
                   }
                 >
-                  상쾌하다
-                </Text>
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "bookmark_border",
+                        "ios": "bookmark",
+                        "web": "bookmark_border",
+                      }
+                    }
+                    size={16}
+                    tintColor="#6B4C36"
+                    weight="semibold"
+                  />
+                </View>
               </View>
             </View>
           </View>
@@ -7404,6 +7403,8 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
               <View
                 style={
                   {
+                    "flexDirection": "row",
+                    "flexWrap": "wrap",
                     "gap": 8,
                   }
                 }
@@ -7411,21 +7412,28 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                 <View
                   style={
                     {
-                      "backgroundColor": "#EAD8BB",
+                      "alignItems": "stretch",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
                       "borderRadius": 18,
-                      "gap": 2,
-                      "paddingLeft": 16,
-                      "paddingRight": 8,
-                      "paddingVertical": 10,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "flexShrink": 1,
+                      "maxWidth": "100%",
+                      "overflow": "hidden",
                     }
                   }
                 >
                   <View
+                    accessibilityLabel="take a walk, 산책하다"
+                    accessible={true}
                     style={
                       {
-                        "alignItems": "center",
-                        "flexDirection": "row",
-                        "gap": 8,
+                        "flexShrink": 1,
+                        "justifyContent": "center",
+                        "minHeight": 40,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 6,
                       }
                     }
                   >
@@ -7433,98 +7441,90 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                       style={
                         {
                           "color": "#2B1810",
-                          "flex": 1,
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 16,
-                          "lineHeight": 24,
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
                         }
                       }
                     >
                       take a walk
                     </Text>
-                    <View
-                      accessibilityLabel="표현 저장"
-                      accessibilityRole="button"
-                      accessibilityState={
-                        {
-                          "busy": undefined,
-                          "checked": undefined,
-                          "disabled": false,
-                          "expanded": undefined,
-                          "selected": false,
-                        }
-                      }
-                      accessible={true}
-                      collapsable={false}
+                    <Text
                       style={
                         {
-                          "alignItems": "center",
-                          "borderRadius": 999,
-                          "height": 48,
-                          "justifyContent": "center",
-                          "width": 48,
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 12,
+                          "lineHeight": 16,
                         }
                       }
                     >
-                      <ExpoSymbolView
-                        name={
-                          {
-                            "android": "bookmark_border",
-                            "ios": "bookmark",
-                            "web": "bookmark_border",
-                          }
-                        }
-                        size={18}
-                        tintColor="#6B4C36"
-                        weight="semibold"
-                      />
-                    </View>
+                      산책하다
+                    </Text>
                   </View>
-                  <Text
+                  <View
+                    accessibilityLabel="표현 저장"
+                    accessibilityRole="button"
+                    accessibilityState={
+                      {
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": false,
+                        "expanded": undefined,
+                        "selected": false,
+                      }
+                    }
+                    accessible={true}
+                    collapsable={false}
                     style={
                       {
-                        "color": "#6B4C36",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
-                        "paddingRight": 8,
+                        "alignItems": "center",
+                        "borderLeftColor": "#8A6A4F",
+                        "borderLeftWidth": 0.5,
+                        "justifyContent": "center",
+                        "minWidth": 40,
                       }
                     }
                   >
-                    산책하다
-                  </Text>
-                  <Text
-                    style={
-                      {
-                        "color": "#6B4C36",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
-                        "paddingRight": 8,
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
                       }
-                    }
-                  >
-                    I took a walk after dinner.
-                  </Text>
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
                 <View
                   style={
                     {
-                      "backgroundColor": "#EAD8BB",
+                      "alignItems": "stretch",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
                       "borderRadius": 18,
-                      "gap": 2,
-                      "paddingLeft": 16,
-                      "paddingRight": 8,
-                      "paddingVertical": 10,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "flexShrink": 1,
+                      "maxWidth": "100%",
+                      "overflow": "hidden",
                     }
                   }
                 >
                   <View
+                    accessibilityLabel="feel refreshed, 상쾌하다"
+                    accessible={true}
                     style={
                       {
-                        "alignItems": "center",
-                        "flexDirection": "row",
-                        "gap": 8,
+                        "flexShrink": 1,
+                        "justifyContent": "center",
+                        "minHeight": 40,
+                        "paddingHorizontal": 12,
+                        "paddingVertical": 6,
                       }
                     }
                   >
@@ -7532,66 +7532,64 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                       style={
                         {
                           "color": "#2B1810",
-                          "flex": 1,
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 16,
-                          "lineHeight": 24,
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
                         }
                       }
                     >
                       feel refreshed
                     </Text>
-                    <View
-                      accessibilityLabel="표현 저장"
-                      accessibilityRole="button"
-                      accessibilityState={
-                        {
-                          "busy": undefined,
-                          "checked": undefined,
-                          "disabled": false,
-                          "expanded": undefined,
-                          "selected": false,
-                        }
-                      }
-                      accessible={true}
-                      collapsable={false}
+                    <Text
                       style={
                         {
-                          "alignItems": "center",
-                          "borderRadius": 999,
-                          "height": 48,
-                          "justifyContent": "center",
-                          "width": 48,
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 12,
+                          "lineHeight": 16,
                         }
                       }
                     >
-                      <ExpoSymbolView
-                        name={
-                          {
-                            "android": "bookmark_border",
-                            "ios": "bookmark",
-                            "web": "bookmark_border",
-                          }
-                        }
-                        size={18}
-                        tintColor="#6B4C36"
-                        weight="semibold"
-                      />
-                    </View>
+                      상쾌하다
+                    </Text>
                   </View>
-                  <Text
+                  <View
+                    accessibilityLabel="표현 저장"
+                    accessibilityRole="button"
+                    accessibilityState={
+                      {
+                        "busy": undefined,
+                        "checked": undefined,
+                        "disabled": false,
+                        "expanded": undefined,
+                        "selected": false,
+                      }
+                    }
+                    accessible={true}
+                    collapsable={false}
                     style={
                       {
-                        "color": "#6B4C36",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 14,
-                        "lineHeight": 20,
-                        "paddingRight": 8,
+                        "alignItems": "center",
+                        "borderLeftColor": "#8A6A4F",
+                        "borderLeftWidth": 0.5,
+                        "justifyContent": "center",
+                        "minWidth": 40,
                       }
                     }
                   >
-                    상쾌하다
-                  </Text>
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
+                      }
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
               </View>
             </View>
@@ -9096,6 +9094,8 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
             <View
               style={
                 {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
                   "gap": 8,
                 }
               }
@@ -9103,22 +9103,28 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
+                    "alignItems": "stretch",
+                    "backgroundColor": "#FFF6E6",
                     "borderColor": "#2E6B30",
                     "borderRadius": 18,
-                    "gap": 2,
-                    "paddingLeft": 16,
-                    "paddingRight": 8,
-                    "paddingVertical": 10,
+                    "borderWidth": 2,
+                    "flexDirection": "row",
+                    "flexShrink": 1,
+                    "maxWidth": "100%",
+                    "overflow": "hidden",
                   }
                 }
               >
                 <View
+                  accessibilityLabel="take a walk, 산책하다"
+                  accessible={true}
                   style={
                     {
-                      "alignItems": "center",
-                      "flexDirection": "row",
-                      "gap": 8,
+                      "flexShrink": 1,
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
                     }
                   }
                 >
@@ -9126,99 +9132,90 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                     style={
                       {
                         "color": "#2B1810",
-                        "flex": 1,
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 24,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     take a walk
                   </Text>
-                  <View
-                    accessibilityLabel="표현 저장 취소"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": true,
-                      }
-                    }
-                    accessible={true}
-                    collapsable={false}
+                  <Text
                     style={
                       {
-                        "alignItems": "center",
-                        "backgroundColor": "#E3F0DD",
-                        "borderRadius": 999,
-                        "height": 48,
-                        "justifyContent": "center",
-                        "width": 48,
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 12,
+                        "lineHeight": 16,
                       }
                     }
                   >
-                    <ExpoSymbolView
-                      name={
-                        {
-                          "android": "bookmark",
-                          "ios": "bookmark.fill",
-                          "web": "bookmark",
-                        }
-                      }
-                      size={18}
-                      tintColor="#2E6B30"
-                      weight="semibold"
-                    />
-                  </View>
+                    산책하다
+                  </Text>
                 </View>
-                <Text
+                <View
+                  accessibilityLabel="표현 저장 취소"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": false,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
                   style={
                     {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "paddingRight": 8,
+                      "alignItems": "center",
+                      "borderLeftColor": "#8A6A4F",
+                      "borderLeftWidth": 0.5,
+                      "justifyContent": "center",
+                      "minWidth": 40,
                     }
                   }
                 >
-                  산책하다
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "paddingRight": 8,
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "bookmark",
+                        "ios": "bookmark.fill",
+                        "web": "bookmark",
+                      }
                     }
-                  }
-                >
-                  I took a walk after dinner.
-                </Text>
+                    size={16}
+                    tintColor="#2E6B30"
+                    weight="semibold"
+                  />
+                </View>
               </View>
               <View
                 style={
                   {
-                    "backgroundColor": "#EAD8BB",
+                    "alignItems": "stretch",
+                    "backgroundColor": "#FFF6E6",
+                    "borderColor": "#8A6A4F",
                     "borderRadius": 18,
-                    "gap": 2,
-                    "paddingLeft": 16,
-                    "paddingRight": 8,
-                    "paddingVertical": 10,
+                    "borderWidth": 2,
+                    "flexDirection": "row",
+                    "flexShrink": 1,
+                    "maxWidth": "100%",
+                    "overflow": "hidden",
                   }
                 }
               >
                 <View
+                  accessibilityLabel="feel refreshed, 상쾌하다"
+                  accessible={true}
                   style={
                     {
-                      "alignItems": "center",
-                      "flexDirection": "row",
-                      "gap": 8,
+                      "flexShrink": 1,
+                      "justifyContent": "center",
+                      "minHeight": 40,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
                     }
                   }
                 >
@@ -9226,66 +9223,64 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                     style={
                       {
                         "color": "#2B1810",
-                        "flex": 1,
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 24,
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
                       }
                     }
                   >
                     feel refreshed
                   </Text>
-                  <View
-                    accessibilityLabel="표현 저장"
-                    accessibilityRole="button"
-                    accessibilityState={
-                      {
-                        "busy": undefined,
-                        "checked": undefined,
-                        "disabled": false,
-                        "expanded": undefined,
-                        "selected": false,
-                      }
-                    }
-                    accessible={true}
-                    collapsable={false}
+                  <Text
                     style={
                       {
-                        "alignItems": "center",
-                        "borderRadius": 999,
-                        "height": 48,
-                        "justifyContent": "center",
-                        "width": 48,
+                        "color": "#76563E",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 12,
+                        "lineHeight": 16,
                       }
                     }
                   >
-                    <ExpoSymbolView
-                      name={
-                        {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
-                        }
-                      }
-                      size={18}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
-                  </View>
+                    상쾌하다
+                  </Text>
                 </View>
-                <Text
+                <View
+                  accessibilityLabel="표현 저장"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": false,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
                   style={
                     {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                      "paddingRight": 8,
+                      "alignItems": "center",
+                      "borderLeftColor": "#8A6A4F",
+                      "borderLeftWidth": 0.5,
+                      "justifyContent": "center",
+                      "minWidth": 40,
                     }
                   }
                 >
-                  상쾌하다
-                </Text>
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "bookmark_border",
+                        "ios": "bookmark",
+                        "web": "bookmark_border",
+                      }
+                    }
+                    size={16}
+                    tintColor="#6B4C36"
+                    weight="semibold"
+                  />
+                </View>
               </View>
             </View>
           </View>

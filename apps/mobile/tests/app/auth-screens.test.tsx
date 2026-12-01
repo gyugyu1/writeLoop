@@ -115,6 +115,14 @@ describe("로그인", () => {
     await fireEvent.press(screen.getByRole("button", { name: "뒤로" }));
     expect(router.replace).toHaveBeenCalledWith("/login");
   });
+
+  it("한 줄 입력 칸(이메일·비밀번호)은 알약처럼 보이지 않게 일기 제목 칸과 같은 모서리 10이다(2026-12-01 화면 점검)", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ mode: "email" });
+    await render(<LoginScreen />);
+
+    expect(screen.getByPlaceholderText("이메일을 입력해 주세요")).toHaveStyle({ borderRadius: 10 });
+    expect(screen.getByPlaceholderText("비밀번호를 입력해 주세요")).toHaveStyle({ borderRadius: 10 });
+  });
 });
 
 describe("회원가입", () => {

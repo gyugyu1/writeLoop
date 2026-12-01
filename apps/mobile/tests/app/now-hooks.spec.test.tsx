@@ -682,7 +682,7 @@ describe("[spec] 기록 보기·돌아보기와 E5 사이 값 전달", () => {
     await pressText("달력");
     await press(within(openModal()).getAllByText("5")[0]);
 
-    expect(screen.getByText(/^2026년 11월 5일 목요일 \d+개의 순간을 영어로 남겼어요\.$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^2026년 11월 5일 목요일 \d+줄을 영어로 남겼어요\.$/)).toBeOnTheScreen();
     expect(findHost(reflectionAiCard(), "Text").map(textOf)).toEqual(["남긴 문장들을 살펴보고 있어요."]);
   });
 });

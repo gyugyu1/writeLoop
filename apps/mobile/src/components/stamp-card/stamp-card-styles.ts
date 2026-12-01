@@ -18,6 +18,7 @@ export const styles = StyleSheet.create({
   card: { gap: space.sm, paddingVertical: space.lg },
   question: { ...type.question, color: colors.ink },
   questionKo: { ...type.caption, color: colors.inkMute },
+  questionMeta: { ...type.caption, color: colors.inkMute },
   translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
   translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   stamps: { marginTop: space.xs },
@@ -214,41 +215,6 @@ export const styles = StyleSheet.create({
   },
   coachButtonText: { ...type.label, color: colors.ink },
   errorText: { ...type.label, color: colors.removed },
-
-  // 표현 칩
-  chipGroup: { gap: space.sm },
-  chipGroupLabel: { ...type.label, color: colors.inkSoft },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  chip: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    borderRadius: radius.chip,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel,
-    overflow: "hidden",
-    maxWidth: "100%",
-    flexShrink: 1
-  },
-  chipSaved: { borderColor: colors.added },
-  chipInsert: {
-    minHeight: 40,
-    paddingVertical: space.xs + 2,
-    paddingHorizontal: space.md,
-    justifyContent: "center",
-    // flexGrow를 주지 않는다. 안드로이드에서 칩이 한 줄에 둘 이상 들어갈 때 줄 높이를 칩마다 한 줄씩으로 잘못 재서
-    // 칩 줄 아래에 빈 공간이 생긴다(2026-11-30 폰에서 확인)
-    flexShrink: 1
-  },
-  chipText: { ...type.label, color: colors.ink },
-  chipMeaning: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkMute },
-  chipSave: {
-    minWidth: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: colors.stampEmpty
-  },
 
   // 모범답안
   modelAnswerEn: { ...type.body, color: colors.ink },

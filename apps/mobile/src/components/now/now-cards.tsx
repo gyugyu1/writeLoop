@@ -103,7 +103,7 @@ export function YesterdayReflectionCard({
     <View style={styles.reflectionStack} testID="now-reflection">
       <Panel tone="flat" style={styles.reflectionCard} testID="now-reflection-card">
         <Text style={styles.reflectionTitle}>
-          {dateLabel} {entries.length}개의 순간을 영어로 남겼어요.
+          {dateLabel} {entries.length}줄을 영어로 남겼어요.
         </Text>
         <Text style={styles.reflectionBody}>그날의 생각이 이렇게 남아 있어요.</Text>
         <View style={styles.reflectionSentenceList} testID="now-reflection-sentences">

@@ -388,8 +388,8 @@ function instantCard() {
   return screen.getByTestId("now-instant-coach");
 }
 
-// 돌아보기 카드 제목("어제 2개의 순간을 영어로 남겼어요." 같은 것). 2026-11-29 개편으로 제목 위 작은 라벨("어제의 영어 조각")을 빼고 제목이 날짜를 말한다.
-const REFLECTION_KICKER = /^(오늘|어제|\d{4}년 \d{1,2}월 \d{1,2}일 \S+요일) \d+개의 순간을 영어로 남겼어요\.$/;
+// 돌아보기 카드 제목("어제 2줄을 영어로 남겼어요." 같은 것). 2026-11-29 개편으로 제목 위 작은 라벨("어제의 영어 조각")을 빼고 제목이 날짜를 말한다.
+const REFLECTION_KICKER = /^(오늘|어제|\d{4}년 \d{1,2}월 \d{1,2}일 \S+요일) \d+줄을 영어로 남겼어요\.$/;
 
 function reflectionCard() {
   return screen.getByTestId("now-reflection-card");
@@ -1884,7 +1884,7 @@ describe("[spec] 기록 보기", () => {
         o1.text
       ]
     ]);
-    expect(screen.getByText(`${LABEL_1105} 2개의 순간을 영어로 남겼어요.`)).toBeOnTheScreen();
+    expect(screen.getByText(`${LABEL_1105} 2줄을 영어로 남겼어요.`)).toBeOnTheScreen();
     expect(getNowInEnglishAiReflection).toHaveBeenLastCalledWith("2026-11-05");
     const tabs = screen.getByText("전체").parent!.parent!.children.map((tab) => findHost(tab as TestInstance, "Text")[0]);
     const colors = tabs.map((node) => StyleSheet.flatten(node.props.style).color);
@@ -1926,12 +1926,12 @@ describe("[spec] 기록 보기", () => {
     await pressText("달력");
     await press(calendarCell(12));
     expect(historyHeader()).toEqual(["오늘", "2줄을 남겼어요", "달력"]);
-    expect(screen.getByText(/^오늘 \d+개의 순간을 영어로 남겼어요\.$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^오늘 \d+줄을 영어로 남겼어요\.$/)).toBeOnTheScreen();
 
     await pressText("달력");
     await press(calendarCell(11));
     expect(historyHeader()).toEqual(["어제", "1줄을 남겼어요", "달력"]);
-    expect(screen.getByText(/^어제 \d+개의 순간을 영어로 남겼어요\.$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^어제 \d+줄을 영어로 남겼어요\.$/)).toBeOnTheScreen();
   });
 
   it("[spec] 기록 없는 날(다른 달 칸 포함)을 고르면 그 날짜 빈 상태 문구를 보인다", async () => {
@@ -1954,7 +1954,7 @@ describe("[spec] 돌아보기 카드", () => {
     await renderScreen();
 
     expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 2)).toEqual([
-      "오늘 2개의 순간을 영어로 남겼어요.",
+      "오늘 2줄을 영어로 남겼어요.",
       "그날의 생각이 이렇게 남아 있어요."
     ]);
     expect(reflectionSentences()).toEqual([deviceTime(t1.createdAt), t1.text, deviceTime(t2.createdAt), t2.text]);
@@ -2099,7 +2099,7 @@ describe("[spec] 돌아보기 카드", () => {
     expect(jest.mocked(requestNowInEnglishReflection).mock.calls.at(-1)).toStrictEqual([
       { dateKey: YESTERDAY, forceRefresh: false, entries: [{ text: y1.text, createdAt: y1.createdAt }] }
     ]);
-    expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 1)).toEqual(["어제 1개의 순간을 영어로 남겼어요."]);
+    expect(findHost(reflectionCard(), "Text").map(textOf).slice(0, 1)).toEqual(["어제 1줄을 영어로 남겼어요."]);
     expect(within(reflectionAiCard()).getByText(`${YESTERDAY} 회고`)).toBeOnTheScreen();
 
     const callsBeforeAll = jest.mocked(getNowInEnglishAiReflection).mock.calls.length;
@@ -2164,7 +2164,7 @@ describe("[spec] 돌아보기 카드", () => {
     jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(yesterdayPending.promise);
     await pressText("어제");
 
-    expect(screen.getByText(/^어제 \d+개의 순간을 영어로 남겼어요\.$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^어제 \d+줄을 영어로 남겼어요\.$/)).toBeOnTheScreen();
     expect(within(reflectionAiCard()).getByText("점심과 책으로 채운 하루")).toBeOnTheScreen();
     expect(spinners(reflectionAiCard())).toHaveLength(1);
 
@@ -2198,7 +2198,7 @@ describe("[spec] 돌아보기 카드", () => {
         ]
       }
     ]);
-    expect(screen.getByText("오늘 3개의 순간을 영어로 남겼어요.")).toBeOnTheScreen();
+    expect(screen.getByText("오늘 3줄을 영어로 남겼어요.")).toBeOnTheScreen();
 
     // 다시 받은 목록은 내용이 같아도 새 목록이라 한 번 더 확인한다.
     await act(async () => {

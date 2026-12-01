@@ -71,8 +71,8 @@ describe("힌트 창", () => {
     expect(screen.getByText(guide.title)).toBeOnTheScreen();
     expect(screen.getByText("첫 문장 예시")).toBeOnTheScreen();
     expect(screen.getByText(guide.starter)).toBeOnTheScreen();
-    expect(screen.getByText("coffee · 커피")).toBeOnTheScreen();
-    expect(screen.getByText("in the morning · 아침에")).toBeOnTheScreen();
+    expect(screen.getByLabelText("coffee, 커피")).toBeOnTheScreen();
+    expect(screen.getByLabelText("in the morning, 아침에")).toBeOnTheScreen();
   });
 
   // 2026-12-01 화면 점검: 첫 작성 화면의 '써 볼 만한 표현'과 창의 '추천 표현'이 같은 다섯 개였다
@@ -80,9 +80,9 @@ describe("힌트 창", () => {
     await render(<HintSheet {...hintProps({ arePhrasesOnScreen: true })} />);
 
     expect(screen.queryByText("써 볼 표현")).toBeNull();
-    expect(screen.queryByText("in the morning · 아침에")).toBeNull();
+    expect(screen.queryByLabelText("in the morning, 아침에")).toBeNull();
     expect(screen.getByText("써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
-    expect(screen.getByText("coffee · 커피")).toBeOnTheScreen();
+    expect(screen.getByLabelText("coffee, 커피")).toBeOnTheScreen();
     expect(screen.queryByText("이 질문에는 아직 추천 단어와 표현이 없어요.")).toBeNull();
   });
 
@@ -90,7 +90,7 @@ describe("힌트 창", () => {
     await render(<HintSheet {...hintProps({ arePhrasesOnScreen: false })} />);
 
     expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
-    expect(screen.getByText("in the morning · 아침에")).toBeOnTheScreen();
+    expect(screen.getByLabelText("in the morning, 아침에")).toBeOnTheScreen();
     expect(screen.queryByText(/답 칸 아래에서/)).toBeNull();
   });
 

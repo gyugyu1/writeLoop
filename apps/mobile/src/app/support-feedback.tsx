@@ -12,7 +12,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
 import { submitUserFeedback } from "@/lib/api";
 import type { UserFeedbackCategory } from "@/lib/types";
-import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputFrame, inputLineFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 const MAX_MESSAGE_LENGTH = 2_000;
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.md
   },
   emailInput: {
-    ...inputFrame,
+    ...inputLineFrame,
     ...type.body,
     minHeight: minTouch + 4,
     color: colors.ink,

@@ -612,7 +612,9 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일): 그대로 둘
     expect(screen.queryByPlaceholderText(DEFAULT_PLACEHOLDER)).toBeNull();
   });
 
-  it("[spec] 기록 상세(작문 기록 상세 창)는 문장 교정 피드백의 '이번에 고친 문장', 교정 줄의 고친 표현, 서버 안내를 처음부터 다 보이고 보기 버튼이 없다", async () => {
+  // 2026-12-01 화면 점검 6: 기록 창을 연습 화면 부품으로 다시 짜, 지난 기록에는 '이번에' 대신 '고친 문장'이라 하고
+  // 교정 줄은 연습 화면처럼 고치기 전 표현 → 고친 표현을 따로 보인다
+  it("[spec] 기록 상세(작문 기록 상세 창)는 문장 교정 피드백의 '고친 문장', 교정 줄의 고친 표현, 서버 안내를 처음부터 다 보이고 보기 버튼이 없다", async () => {
     const session: HistorySession = {
       sessionId: "session-history-052",
       promptId: prompt.id,
@@ -643,12 +645,10 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일): 그대로 둘
     };
     await render(<HistorySessionDetailModal session={session} onClose={jest.fn()} onResume={jest.fn()} />);
 
-    expect(screen.getByText("이번에 고친 문장")).toBeOnTheScreen();
+    expect(screen.getByText("고친 문장")).toBeOnTheScreen();
+    expect(screen.queryByText("이번에 고친 문장")).toBeNull();
     expect(screen.getByText(REVISED_SENTENCE)).toBeOnTheScreen();
-    expect(screen.getByText("I go → I went")).toBeOnTheScreen();
-    expect(screen.getByText("Because tired. → Because I was tired.")).toBeOnTheScreen();
-    expect(screen.getByText("a apple → an apple")).toBeOnTheScreen();
-    expect(screen.getByText("the morning")).toBeOnTheScreen();
+    CORRECTIONS.forEach((row) => expect(screen.getByText(row.after)).toBeOnTheScreen());
     expect(screen.getByText(SERVER_INSTRUCTION)).toBeOnTheScreen();
     expect(screen.queryByText(NEW_INSTRUCTION)).toBeNull();
     expect(screen.queryByRole("button", { name: REVEAL_ROW })).toBeNull();

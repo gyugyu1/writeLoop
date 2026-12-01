@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors, inputFrame, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
+import { colors, inputLineFrame, lineWidth, minTouch, panelShadow, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 기록 화면(src/app/records.tsx)과 그 조각·상세 창이 함께 쓰는 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
@@ -152,6 +152,20 @@ const listStyles = StyleSheet.create({
   showMoreButtonBusy: { borderColor: colors.stampEmpty },
   showMoreButtonText: { ...type.button, color: colors.ink },
 
+  // 영어일기 목록
+  diaryRecordCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md + 2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.sunken
+  },
+  diaryRecordCopy: { flex: 1, gap: space.xs },
+  diaryRecordTitle: { ...type.question, fontSize: 16, lineHeight: 23, color: colors.ink },
+  diaryRecordPreview: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+
   // 지금 생각나는 대로
   nowRecordCard: {
     gap: 2,
@@ -166,7 +180,7 @@ const listStyles = StyleSheet.create({
   // 저장 표현
   savedExpressionControls: { gap: space.sm + 2 },
   savedExpressionSearchInput: {
-    ...inputFrame,
+    ...inputLineFrame,
     ...type.body,
     minHeight: minTouch,
     color: colors.ink,
@@ -399,40 +413,6 @@ const detailStyles = StyleSheet.create({
   modalTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
   modalContent: { paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.xxl },
   sessionDetailStack: { gap: space.lg },
-  promptCard: { gap: space.sm },
-  promptQuestionEn: { ...type.question, color: colors.ink },
-  promptQuestionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
-  detailHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: space.md
-  },
-  detailTitle: { ...type.title, color: colors.ink },
-  detailMeta: { ...type.caption, color: colors.inkMute },
-  attemptStack: { gap: space.xl },
-  attemptCard: { gap: space.md },
-  attemptHeader: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
-  attemptHeaderCopy: { flex: 1, gap: 2 },
-  attemptChipRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  attemptTypeChipText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("800") },
-  latestChip: {
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel,
-    paddingHorizontal: space.sm + 2,
-    paddingVertical: 2
-  },
-  latestChipText: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
-  attemptMeta: { ...type.caption, color: colors.inkMute },
-  attemptAnswerBlock: {
-    borderRadius: radius.field,
-    backgroundColor: colors.sunken,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg
-  },
-  attemptAnswer: { ...type.body, color: colors.ink },
   resumeSessionButton: { flex: 1 }
 });
 

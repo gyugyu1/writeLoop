@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import type { DiaryEntry } from "@/lib/types";
 import { goToLobby } from "@/lib/lobby-navigation";
 import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -28,6 +29,7 @@ import {
   resolveSavedExpressionPracticeTarget
 } from "./records-helpers";
 import type { RecordsScreenValues } from "./records-screen-values";
+import type { DiaryRecordGroup } from "./use-diary-records";
 import { styles } from "./records-styles";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -107,7 +109,7 @@ type RecordsErrorMessagesProps = Pick<
   | "historyError"
   | "nowEnglishError"
   | "savedExpressionError"
->;
+> & { diaryError?: string };
 type RecordsMonthCalendarModalProps = Pick<
   RecordsScreenValues,
   | "canGoToNextCalendarMonth"
@@ -498,19 +500,89 @@ export function RecordsHistoryTab({
 }
 
 // 영어일기 탭
-export function RecordsDiaryTab() {
+export type RecordsDiaryTabProps = {
+  diaryRecordGroups: DiaryRecordGroup[];
+  diaryEntryCount: number;
+  isDiaryLoading: boolean;
+};
+
+const CHEVRON_RIGHT_ICON: SymbolName = { ios: "chevron.right", android: "chevron_right", web: "chevron_right" };
+
+/** 목록 카드의 미리 보기: 마지막으로 고쳐 쓴 글(없으면 처음 글) 한 줄로 */
+function getDiaryPreview(entry: DiaryEntry) {
+  const latestAttempt = entry.attempts?.[entry.attempts.length - 1];
+  return (latestAttempt?.diaryText || entry.content || "").trim().replace(/\s+/g, " ");
+}
+
+function getDiaryFeedbackLabel(entry: DiaryEntry) {
+  const count = entry.attempts?.length ?? 0;
+  return count > 0 ? `피드백 ${count}번` : "피드백 전";
+}
+
+// 영어일기 탭: 다른 탭처럼 날짜별 일기 목록(누르면 그 일기). 달력은 머리 줄의 보조 버튼으로 일기 화면의 달력을 연다
+export function RecordsDiaryTab({ diaryRecordGroups, diaryEntryCount, isDiaryLoading }: RecordsDiaryTabProps) {
   return (
     <View style={styles.historyBoard}>
-      <SectionHeader title="영어일기 기록" meta="일기는 날짜별 달력에서 이어서 볼 수 있어요." />
-
-      <MascotEmpty
-        title="일기 기록은 일기 달력에 모아둘게요"
-        body="긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요."
-        actionLabel="일기 기록 보기"
+      <SectionHeader
+        title="영어일기 기록"
+        meta={`모두 ${diaryEntryCount}편`}
+        actionLabel="달력"
+        actionIcon={CALENDAR_ICON}
         onAction={() => router.push("/diary" as never)}
-      >
-        <PillButton label="오늘 일기 쓰기" onPress={() => router.push("/diary/write" as never)} />
-      </MascotEmpty>
+      />
+
+      {isDiaryLoading ? (
+        <LoadingPanel title="영어일기 기록을 불러오고 있어요" />
+      ) : diaryRecordGroups.length === 0 ? (
+        <MascotEmpty
+          title="아직 쓴 일기가 없어요"
+          body="오늘 있었던 일을 영어로 몇 줄 남겨 보세요."
+          actionLabel="오늘 일기 쓰기"
+          onAction={() => router.push("/diary/write" as never)}
+        />
+      ) : (
+        <View style={styles.dateFeed}>
+          {diaryRecordGroups.map((group) => (
+            <View key={group.dateKey} style={styles.dateGroup} testID="diary-date-group">
+              <View style={styles.dateHeading}>
+                <View style={styles.dateHeadingCopy}>
+                  <Text style={styles.dateTitle}>{group.label}</Text>
+                  <Text style={styles.dateMeta}>{`${group.entries.length}편`}</Text>
+                </View>
+              </View>
+
+              <View style={styles.questionStack}>
+                {group.entries.map((entry) => {
+                  const preview = getDiaryPreview(entry);
+                  const title = entry.title?.trim() || "제목 없는 일기";
+                  return (
+                    <Pressable
+                      key={entry.entryId}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${title} 열기`}
+                      style={({ pressed }) => [styles.diaryRecordCard, pressed && styles.questionCardPressed]}
+                      onPress={() =>
+                        router.push({ pathname: "/diary/[entryId]", params: { entryId: entry.entryId } } as never)
+                      }
+                    >
+                      <View style={styles.diaryRecordCopy}>
+                        <Text style={styles.diaryRecordTitle}>{title}</Text>
+                        {preview ? (
+                          <Text style={styles.diaryRecordPreview} numberOfLines={2}>
+                            {preview}
+                          </Text>
+                        ) : null}
+                        <Text style={styles.difficultyMeta}>{getDiaryFeedbackLabel(entry)}</Text>
+                      </View>
+                      <SymbolView name={CHEVRON_RIGHT_ICON} size={18} weight="semibold" tintColor={colors.inkSoft} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -525,7 +597,7 @@ export function RecordsNowTab({
     <View style={styles.historyBoard}>
       <SectionHeader
         title="지금 생각나는 대로 기록"
-        meta={`${nowEnglishEntries.length}개의 한 줄`}
+        meta={`모두 ${nowEnglishEntries.length}줄`}
         actionLabel="지금 쓰기"
         actionIcon={PENCIL_ICON}
         onAction={() => router.push("/now" as never)}
@@ -547,7 +619,7 @@ export function RecordsNowTab({
               <View style={styles.dateHeading}>
                 <View style={styles.dateHeadingCopy}>
                   <Text style={styles.dateTitle}>{group.label}</Text>
-                  <Text style={styles.dateMeta}>{`${group.entries.length}개 한 줄`}</Text>
+                  <Text style={styles.dateMeta}>{`${group.entries.length}줄`}</Text>
                 </View>
               </View>
 
@@ -883,6 +955,7 @@ export function RecordsSavedExpressionsTab({
 // 탭마다 오류 문구
 export function RecordsErrorMessages({
   activeTab,
+  diaryError = "",
   historyError,
   nowEnglishError,
   savedExpressionError
@@ -894,6 +967,9 @@ export function RecordsErrorMessages({
       ) : null}
       {activeTab === "expressions" && savedExpressionError ? (
         <Text style={styles.errorText} accessibilityLiveRegion="polite">{savedExpressionError}</Text>
+      ) : null}
+      {activeTab === "diary" && diaryError ? (
+        <Text style={styles.errorText} accessibilityLiveRegion="polite">{diaryError}</Text>
       ) : null}
       {activeTab === "now" && nowEnglishError ? (
         <Text style={styles.errorText} accessibilityLiveRegion="polite">{nowEnglishError}</Text>

@@ -41,6 +41,8 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("@/lib/api", () => ({
   deleteSavedExpression: jest.fn(),
   getAnswerHistory: jest.fn(),
+  // 일기 탭 목록(2026-12-01). 이 파일은 일기가 없는 경우만 본다
+  getDiaryEntries: jest.fn(() => Promise.resolve([])),
   getSavedExpressions: jest.fn(),
   getTodayWritingStatus: jest.fn()
 }));
@@ -1022,13 +1024,14 @@ describe("[spec] C1 '오늘 일기 쓰기'는 쓰기 화면으로", () => {
     expect(screen.queryByText("오늘 일기 쓰기")).toBeNull();
   });
 
-  it("[spec] 그대로: 영어일기 탭의 '오늘 일기 쓰기'는 쓰기 화면, '일기 기록 보기'는 /diary로 간다", async () => {
+  // 2026-12-01 화면 점검 8: 일기 탭이 날짜별 목록으로 바뀌어 '일기 기록 보기'는 머리 줄의 '달력'(일기 달력 화면)이 됐다
+  it("[spec] 영어일기 탭(일기 없음)의 '오늘 일기 쓰기'는 쓰기 화면, '달력'은 /diary로 간다", async () => {
     setParams({ tab: "diary" });
     await renderScreen();
 
     await pressText("오늘 일기 쓰기");
     expect(router.push).toHaveBeenLastCalledWith("/diary/write");
-    await pressText("일기 기록 보기");
+    await fireEvent.press(screen.getByRole("button", { name: "달력" }));
     expect(router.push).toHaveBeenLastCalledWith("/diary");
   });
 });

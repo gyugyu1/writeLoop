@@ -1,62 +1,35 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { Modal, ScrollView, Text, View } from "react-native";
 import BottomBar from "@/components/loop-card/bottom-bar";
-import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
-import StampRow from "@/components/loop-card/stamp-row";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
-import { VisiblePracticeFeedbackContent } from "@/components/visible-practice-feedback-content";
+import { QuestionStampCard } from "@/components/stamp-card/stamp-card-parts";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import type { HistorySession } from "@/lib/types";
-import {
-  buildSessionStampSlots,
-  getLatestAttempt,
-  formatHistoryTime,
-  getHistoryWordCount,
-  getAttemptCardLabel
-} from "./records-helpers";
+import { HistoryAttemptDetail } from "./history-attempt-detail";
+import { buildHistoryPrompt, buildSessionStampSlots, getLatestAttempt } from "./records-helpers";
 import { styles } from "./records-styles";
 
-// 작문 기록 상세 창: 질문 도장 카드(찍힌 차수와 완료 칸), 차수 순서대로 쓴 답과 그때 피드백, 닫기와 이어 쓰기.
-// 도장 카드 화면의 '찍힌 도장 다시 보기' 창과 같은 모양이다(같은 피드백 부품을 쓴다).
+// 작문 기록 상세 창: 연습 완료 화면과 같은 부품으로 보인다(2026-12-01 화면 점검 6).
+// 도장 카드(질문·해석·난이도·찍힌 차수와 완료 칸) → 고른 차수의 'N차에 쓴 답' 묶음(화살표로 1차부터 마지막 차수까지 오감)과
+// 그때 받은 피드백 → 아래 고정 줄의 이어 쓰기. 처음엔 마지막 차수를 보이고, 도장을 눌러도 그 차수로 바꾼다.
 export type HistorySessionDetailModalProps = {
   onClose: () => void;
   onResume: (session: HistorySession) => void;
   session: HistorySession | null;
 };
 
-export function HistorySessionDetailModal({
-  onClose,
-  onResume,
-  session
-}: HistorySessionDetailModalProps) {
-  const orderedAttempts = useMemo(
-    () =>
-      session
-        ? [...session.attempts].sort(
-            (left, right) =>
-              left.attemptNo - right.attemptNo ||
-              new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
-          )
-        : [],
-    [session]
-  );
-
-  const latestAttempt = useMemo(() => (session ? getLatestAttempt(session) : null), [session]);
-  const stampSlots = useMemo(() => (session ? buildSessionStampSlots(session) : []), [session]);
+export function HistorySessionDetailModal({ onClose, onResume, session }: HistorySessionDetailModalProps) {
   if (!session) {
     return null;
   }
 
+  const latestAttempt = getLatestAttempt(session);
   const canResume = session.status !== "COMPLETED" && Boolean(latestAttempt?.visibleFeedback);
 
   return (
-    <Modal
-      visible
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible animationType="slide" onRequestClose={onClose}>
       {/* 아래 고정 줄이 있으면 그 줄이 아래 안전 영역을 맡는다 */}
       <ModalSafeAreaView style={styles.modalSafeArea} edges={canResume ? ["top"] : ["top", "bottom"]}>
         <View style={[styles.modalHeader, sheetHeaderRow]}>
@@ -68,59 +41,8 @@ export function HistorySessionDetailModal({
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.sessionDetailStack}>
-            <Panel style={styles.promptCard}>
-              <Text style={styles.promptQuestionEn}>{session.questionEn}</Text>
-              <Text style={styles.promptQuestionKo}>{session.questionKo}</Text>
-              <Text style={styles.difficultyMeta}>{`난이도 ${getDifficultyLabel(session.difficulty)}`}</Text>
-              {stampSlots.length > 0 ? (
-                <View style={styles.cardStamps}>
-                  <StampRow slots={stampSlots} />
-                </View>
-              ) : null}
-            </Panel>
-
-            <View style={styles.detailHeader}>
-              <Text style={styles.detailTitle}>이 질문에 남긴 답변</Text>
-              <Text style={styles.detailMeta}>{`${orderedAttempts.length}개 시도`}</Text>
-            </View>
-
-            <View style={styles.attemptStack}>
-              {orderedAttempts.map((attempt) => {
-                const isLatest = latestAttempt?.id === attempt.id;
-
-                return (
-                  <View key={attempt.id} style={styles.attemptCard}>
-                    <View style={styles.attemptHeader}>
-                      <View style={styles.attemptHeaderCopy}>
-                        <View style={styles.attemptChipRow}>
-                          <Text style={styles.attemptTypeChipText}>{getAttemptCardLabel(attempt)}</Text>
-                          {isLatest ? (
-                            <View style={styles.latestChip}>
-                              <Text style={styles.latestChipText}>마지막 답변</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                        <Text style={styles.attemptMeta}>
-                          {`${formatHistoryTime(attempt.createdAt)} · ${getHistoryWordCount(attempt.answerText)}단어`}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.attemptAnswerBlock}>
-                      <Text style={styles.attemptAnswer}>{attempt.answerText}</Text>
-                    </View>
-                    <VisiblePracticeFeedbackContent
-                      snapshot={attempt.visibleFeedback}
-                      learnerAnswer={attempt.answerText}
-                    />
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        </ScrollView>
+        {/* 다른 기록을 열면 고른 차수·펼친 칸을 처음부터 */}
+        <HistorySessionDetailContent key={session.sessionId} session={session} />
 
         {canResume ? (
           <BottomBar>
@@ -135,5 +57,56 @@ export function HistorySessionDetailModal({
         ) : null}
       </ModalSafeAreaView>
     </Modal>
+  );
+}
+
+function HistorySessionDetailContent({ session }: { session: HistorySession }) {
+  const orderedAttempts = useMemo(
+    () =>
+      [...session.attempts].sort(
+        (left, right) =>
+          left.attemptNo - right.attemptNo ||
+          new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime()
+      ),
+    [session]
+  );
+  const stampSlots = useMemo(() => buildSessionStampSlots(session), [session]);
+  const prompt = useMemo(() => buildHistoryPrompt(session), [session]);
+  const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
+  const [isTranslationVisible, setIsTranslationVisible] = useState(true);
+
+  const selectedAttempt =
+    orderedAttempts.find((attempt) => attempt.attemptNo === selectedAttemptNo) ??
+    orderedAttempts[orderedAttempts.length - 1] ??
+    null;
+  const canPressAttempt = (attemptNo: number) => orderedAttempts.some((attempt) => attempt.attemptNo === attemptNo);
+
+  return (
+    <ScrollView contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.sessionDetailStack}>
+        <QuestionStampCard
+          prompt={prompt}
+          isTranslationVisible={isTranslationVisible}
+          onToggleTranslation={() => setIsTranslationVisible((current) => !current)}
+          slots={stampSlots}
+          justStampedAttempt={null}
+          onPressAttempt={setSelectedAttemptNo}
+          canPressAttempt={canPressAttempt}
+          rewardLabel={session.status === "COMPLETED" ? "완료했어요" : ""}
+          meta={`난이도 ${getDifficultyLabel(session.difficulty)}`}
+        />
+
+        {selectedAttempt ? (
+          <HistoryAttemptDetail
+            // 차수를 바꾸면 펼친 칸을 접은 채로 시작한다
+            key={selectedAttempt.id}
+            session={session}
+            attempt={selectedAttempt}
+            attempts={orderedAttempts}
+            onSelectAttempt={setSelectedAttemptNo}
+          />
+        ) : null}
+      </View>
+    </ScrollView>
   );
 }

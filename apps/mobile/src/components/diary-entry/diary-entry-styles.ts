@@ -193,27 +193,8 @@ export const styles = StyleSheet.create({
   fixSupport: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   // 예문은 기울임 대신 옅은 글자색으로 구별한다(앱 글꼴에 기울임이 없어 Android가 세리프 글꼴로 바꿔 그림)
   exampleText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  expressionList: { gap: space.sm },
-  expressionCard: {
-    borderRadius: radius.field,
-    backgroundColor: colors.sunken,
-    paddingVertical: space.sm + 2,
-    paddingLeft: space.lg,
-    paddingRight: space.sm,
-    gap: 2
-  },
-  expressionCardSaved: { borderColor: colors.added },
-  expressionHeaderRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  expressionText: { ...type.body, flex: 1, color: colors.ink, fontFamily: fontFamilyFor("700") },
-  expressionMeaning: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft, paddingRight: space.sm },
-  expressionSaveButton: {
-    width: minTouch,
-    height: minTouch,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  expressionSaveButtonSaved: { backgroundColor: "#E3F0DD" },
+  // 표현 칩 줄(공용 PhraseChip이 감싸 흐른다)
+  expressionList: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   flowGroup: { gap: space.xs },
   flowSubTitle: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   flowItemText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink },

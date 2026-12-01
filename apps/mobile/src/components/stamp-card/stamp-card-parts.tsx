@@ -7,6 +7,7 @@ import { CheckDraw, useHighlighterSweep, type ArrivalMotion } from "@/components
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
+import { PhraseChip, PhraseChipGroup } from "@/components/loop-card/phrase-chip";
 import StampRow, { type StampSlot } from "@/components/loop-card/stamp-row";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import ProblemReportLink from "@/components/problem-report-link";
@@ -40,7 +41,8 @@ export function QuestionStampCard({
   justStampedAttempt,
   onPressAttempt,
   canPressAttempt,
-  rewardLabel
+  rewardLabel,
+  meta = null
 }: {
   prompt: Prompt;
   isTranslationVisible: boolean;
@@ -50,11 +52,14 @@ export function QuestionStampCard({
   onPressAttempt: (attempt: number) => void;
   canPressAttempt: (attempt: number) => boolean;
   rewardLabel: string;
+  /** 질문 아래 작은 글자(기록 창의 난이도 등) */
+  meta?: string | null;
 }) {
   return (
     <Panel testID="stamp-card" style={styles.card}>
       <Text style={styles.question}>{prompt.questionEn}</Text>
       {isTranslationVisible ? <Text style={styles.questionKo}>{prompt.questionKo}</Text> : null}
+      {meta ? <Text style={styles.questionMeta}>{meta}</Text> : null}
       <Pressable
         accessibilityRole="button"
         onPress={onToggleTranslation}
@@ -185,7 +190,7 @@ const PREVIOUS_MISSION_ICON: Record<string, SymbolName> = {
   UNRESOLVED: { ios: "circle", android: "radio_button_unchecked", web: "radio_button_unchecked" }
 };
 
-function PreviousMissionResultRow({
+export function PreviousMissionResultRow({
   result,
   arrival = null
 }: {
@@ -232,7 +237,7 @@ function PreviousMissionResultRow({
 const CHEVRON_LEFT: SymbolName = { ios: "chevron.left", android: "chevron_left", web: "chevron_left" };
 const CHEVRON_RIGHT: SymbolName = { ios: "chevron.right", android: "chevron_right", web: "chevron_right" };
 
-function AttemptArrow({
+export function AttemptArrow({
   direction,
   targetAttemptNo,
   onPress
@@ -431,7 +436,7 @@ function insertMarkPiece(addedText: string, offset: number, drawn: number, key: 
   );
 }
 
-function DiffText({
+export function DiffText({
   before,
   after,
   mode,
@@ -583,7 +588,8 @@ export function FixBlock({
   onRevealCorrection,
   why,
   showWhyLabel,
-  hideOriginal = false
+  hideOriginal = false,
+  labels = null
 }: {
   before: string;
   after: string;
@@ -604,6 +610,8 @@ export function FixBlock({
   showWhyLabel: boolean;
   /** 지금 답을 위 인용에 고칠 곳 표시와 함께 이미 보였으면 '지금' 줄을 빼고 고친 문장만 둔다 */
   hideOriginal?: boolean;
+  /** 비교 줄 이름. 기본은 다시 쓰는 중의 '지금' / '이번에 고친 문장'(문장 교정)·'적용'. 지난 기록은 '지금'을 쓰지 않는다 */
+  labels?: { original: string; revised: string } | null;
 }) {
   const comparisonHere = showComparison && !(hideOriginal && isLanguageFix);
   const hasContent =
@@ -627,7 +635,7 @@ export function FixBlock({
         <View style={styles.swap}>
           {before ? (
             <View style={styles.swapRow}>
-              <Text style={styles.swapLabel}>지금</Text>
+              <Text style={styles.swapLabel}>{labels?.original ?? "지금"}</Text>
               <DiffText before={before} after={after} mode="original" />
             </View>
           ) : null}
@@ -643,7 +651,7 @@ export function FixBlock({
             </View>
           ) : after ? (
             <View style={[styles.swapRow, styles.swapRowAfter]}>
-              <Text style={styles.swapLabel}>{isLanguageFix ? "이번에 고친 문장" : "적용"}</Text>
+              <Text style={styles.swapLabel}>{labels?.revised ?? (isLanguageFix ? "이번에 고친 문장" : "적용")}</Text>
               <DiffText before={before} after={after} mode="revised" />
             </View>
           ) : null}
@@ -800,7 +808,10 @@ export function AnswerField({
 
 export type ChipPhrase = { phrase: string; meaningKo?: string | null };
 
-/** 칩을 누르면 쓰기 칸에 넣는다. 저장(책갈피)은 칩 오른쪽의 따로 누르는 버튼이다 */
+/**
+ * 표현 칩 묶음. 칩 모양은 공용 PhraseChip 하나다(DESIGN.md "Chips").
+ * onInsert가 있으면 칩을 눌러 쓰기 칸에 넣는다. 저장(책갈피)은 칩 오른쪽의 따로 누르는 칸이다
+ */
 export function PhraseChips({
   label,
   phrases,
@@ -808,71 +819,43 @@ export function PhraseChips({
   onToggleSave,
   savedExpressionIdsByKey,
   savingExpressionKeys,
-  canInsert
+  canInsert = true
 }: {
   label: string;
   phrases: ChipPhrase[];
-  onInsert: (phrase: string) => void;
+  onInsert?: (phrase: string) => void;
   onToggleSave?: (phrase: ChipPhrase) => void;
   savedExpressionIdsByKey?: Record<string, number>;
   savingExpressionKeys?: string[];
-  canInsert: boolean;
+  canInsert?: boolean;
 }) {
   if (phrases.length === 0) {
     return null;
   }
   return (
-    <View style={styles.chipGroup}>
-      <Text style={styles.chipGroupLabel}>{label}</Text>
-      <View style={styles.chips}>
-        {phrases.map((phrase, index) => {
-          const key = normalizeExpressionKey(phrase.phrase);
-          const isSaved = Boolean(savedExpressionIdsByKey?.[key]);
-          const isSaving = Boolean(savingExpressionKeys?.includes(key));
-          return (
-            <View key={`${phrase.phrase}-${index}`} style={[styles.chip, isSaved ? styles.chipSaved : null]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${phrase.phrase} 넣기`}
-                accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
-                accessibilityState={{ disabled: !canInsert }}
-                disabled={!canInsert}
-                onPress={() => onInsert(phrase.phrase)}
-                style={({ pressed }) => [styles.chipInsert, pressed ? styles.pressed : null]}
-              >
-                <Text style={styles.chipText}>{phrase.phrase}</Text>
-                {phrase.meaningKo ? <Text style={styles.chipMeaning}>{phrase.meaningKo}</Text> : null}
-              </Pressable>
-              {onToggleSave ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={isSaved ? `${phrase.phrase} 저장 취소` : `${phrase.phrase} 저장`}
-                  accessibilityState={{ disabled: isSaving, selected: isSaved }}
-                  disabled={isSaving}
-                  onPress={() => onToggleSave(phrase)}
-                  style={({ pressed }) => [styles.chipSave, pressed ? styles.pressed : null]}
-                >
-                  {isSaving ? (
-                    <ActivityIndicator color={colors.inkSoft} size="small" />
-                  ) : (
-                    <SymbolView
-                      name={{
-                        ios: isSaved ? "bookmark.fill" : "bookmark",
-                        android: isSaved ? "bookmark" : "bookmark_border",
-                        web: isSaved ? "bookmark" : "bookmark_border"
-                      }}
-                      size={16}
-                      weight="semibold"
-                      tintColor={isSaved ? colors.added : colors.inkSoft}
-                    />
-                  )}
-                </Pressable>
-              ) : null}
-            </View>
-          );
-        })}
-      </View>
-    </View>
+    <PhraseChipGroup label={label}>
+      {phrases.map((phrase, index) => {
+        const key = normalizeExpressionKey(phrase.phrase);
+        return (
+          <PhraseChip
+            key={`${phrase.phrase}-${index}`}
+            phrase={phrase.phrase}
+            meaningKo={phrase.meaningKo}
+            onInsert={onInsert ? () => onInsert(phrase.phrase) : undefined}
+            canInsert={canInsert}
+            save={
+              onToggleSave
+                ? {
+                    isSaved: Boolean(savedExpressionIdsByKey?.[key]),
+                    isSaving: Boolean(savingExpressionKeys?.includes(key)),
+                    onToggle: () => onToggleSave(phrase)
+                  }
+                : undefined
+            }
+          />
+        );
+      })}
+    </PhraseChipGroup>
   );
 }
 

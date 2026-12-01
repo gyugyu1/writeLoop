@@ -1554,13 +1554,16 @@ describe("[spec] 피드백 패널", () => {
     expect(screen.getByText("연결 표현: 시간 순서대로 이어 보세요. Later")).toBeOnTheScreen();
   });
 
-  it("[spec] 써볼 표현: 쓴 표현과 추천 표현을 합쳐 같은 표현은 한 번만, 뜻·예문과 저장 버튼을 보인다", async () => {
+  // 2026-12-01 화면 점검 C4: 표현 칩을 연습 화면과 같은 공용 칩(영어/뜻 두 줄, 오른쪽 저장 칸) 하나로 맞춰 예문 줄은 칩에 보이지 않는다
+  // (저장할 때는 예문을 그대로 넘긴다)
+  it("[spec] 써볼 표현: 쓴 표현과 추천 표현을 합쳐 같은 표현은 한 번만, 공용 칩(영어·뜻 두 줄)과 저장 칸을 보인다", async () => {
     await renderFeedbackStep();
 
     expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
     expect(screen.getByText("take a walk")).toBeOnTheScreen();
     expect(screen.getByText("산책하다")).toBeOnTheScreen();
-    expect(screen.getByText("I took a walk after dinner.")).toBeOnTheScreen();
+    expect(screen.queryByText("I took a walk after dinner.")).toBeNull();
+    expect(screen.getAllByTestId("phrase-chip")).toHaveLength(2);
     expect(screen.queryByText("Take a  Walk")).toBeNull();
     expect(screen.queryByText("중복이라 안 보여요")).toBeNull();
     expect(screen.getByText("feel refreshed")).toBeOnTheScreen();
@@ -1571,7 +1574,7 @@ describe("[spec] 피드백 패널", () => {
     const icon = findHost(saveButtons[0], "ExpoSymbolView")[0];
     expect(icon.props).toMatchObject({
       name: { ios: "bookmark", android: "bookmark_border", web: "bookmark_border" },
-      size: 18,
+      size: 16,
       weight: "semibold",
       tintColor: "#6B4C36"
     });
@@ -1601,8 +1604,9 @@ describe("[spec] 표현 저장", () => {
 
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
     const cancel = screen.getByRole("button", { name: "표현 저장 취소" });
-    expect(styleOf(cancel)).toMatchObject({ backgroundColor: "#E3F0DD" });
-    expect(styleOf(cancel.parent!.parent!)).toMatchObject({ borderColor: "#2E6B30" });
+    // 저장한 표현은 칩 선이 초록이다(공용 칩)
+    const savedChip = screen.getAllByTestId("phrase-chip").find((chip) => within(chip).queryByRole("button", { name: "표현 저장 취소" }));
+    expect(savedChip).toHaveStyle({ borderColor: "#2E6B30" });
     expect(findHost(cancel, "ExpoSymbolView")[0].props).toMatchObject({
       name: { ios: "bookmark.fill", android: "bookmark", web: "bookmark" },
       tintColor: "#2E6B30"

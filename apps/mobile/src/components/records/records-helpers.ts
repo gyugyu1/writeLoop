@@ -1,9 +1,9 @@
 import type { StampSlot } from "@/components/loop-card/stamp-row";
 import { isDailyDifficulty, normalizeDailyDifficulty } from "@/lib/practice";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
+import { buildHistoryFeedback } from "@/lib/practice-history-feedback";
 import { formatNowInEnglishDateLabel, type NowInEnglishEntry } from "@/lib/now-in-english";
 import type {
-  Feedback,
   HistoryAttempt,
   HistorySession,
   Prompt,
@@ -469,36 +469,6 @@ export function buildHistoryPrompt(session: HistorySession): Prompt {
     questionEn: session.questionEn,
     questionKo: session.questionKo,
     tip: ""
-  };
-}
-
-export function buildHistoryFeedback(session: HistorySession, attempt: HistoryAttempt): Feedback {
-  const visibleFeedback = attempt.visibleFeedback ?? null;
-  const readyToFinish = visibleFeedback?.state === "READY_TO_FINISH";
-  return {
-    promptId: session.promptId,
-    sessionId: session.sessionId,
-    attemptNo: attempt.attemptNo,
-    loopComplete: readyToFinish,
-    completionMessage: visibleFeedback?.completion?.headline ?? null,
-    summary: attempt.feedbackSummary ?? "",
-    strengths: visibleFeedback?.strength ? [visibleFeedback.strength] : [],
-    inlineFeedback: null,
-    revisedAnswer: null,
-    refinementExpressions: visibleFeedback?.refinementExpressions ?? [],
-    modelAnswer: visibleFeedback?.modelAnswer ?? "",
-    modelAnswerKo: visibleFeedback?.modelAnswerKo ?? null,
-    rewriteChallenge:
-      visibleFeedback?.coachMove?.instruction ?? visibleFeedback?.coachMove?.focus ?? "",
-    ui: null,
-    loop: {
-      status: visibleFeedback?.state ?? "NEEDS_REWRITE",
-      nextAction: readyToFinish ? "finish" : "rewrite",
-      nextActionLabel: readyToFinish ? "루프 완료하기" : "다시 써보기"
-    },
-    coachMove: visibleFeedback?.coachMove ?? null,
-    completion: visibleFeedback?.completion ?? null,
-    visibleFeedback
   };
 }
 

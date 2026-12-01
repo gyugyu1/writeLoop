@@ -18,6 +18,7 @@ import {
   deleteDiaryEntry,
   deleteSavedExpression,
   getDiaryEntry,
+  getLoopPoints,
   getSavedExpressions,
   requestCoachHelp,
   requestDiaryFeedback,
@@ -56,6 +57,7 @@ jest.mock("@/lib/api", () => ({
   deleteDiaryEntry: jest.fn(),
   deleteSavedExpression: jest.fn(),
   getDiaryEntry: jest.fn(),
+  getLoopPoints: jest.fn(),
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestDiaryFeedback: jest.fn(),
@@ -514,6 +516,7 @@ function screenStructure() {
 }
 
 beforeEach(() => {
+  jest.mocked(getLoopPoints).mockReset().mockResolvedValue(null);
   jest.useFakeTimers({ now: NOW });
   appStateListeners.length = 0;
   appStateRemove.mockReset();
@@ -2345,6 +2348,10 @@ describe("[spec] 이 기기 임시저장", () => {
 // 기다림 화면(FeedbackLoadingOverlay)은 이번에 옮기지 않는 컴포넌트이고 움직이는 값이 들어 있어 찍지 않는다.
 
 describe("[spec] 화면 구조", () => {
+  beforeEach(() => {
+    jest.mocked(getLoopPoints).mockResolvedValue({ balance: 1234 });
+  });
+
   it("[spec] 불러오는 중 화면", async () => {
     setSessionUser(null, true);
     await renderNew();

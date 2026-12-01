@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { CheckDraw, useHighlighterSweep, type ArrivalMotion } from "@/components/loop-card/card-motion";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -9,14 +8,11 @@ import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import { PhraseChip, PhraseChipGroup } from "@/components/loop-card/phrase-chip";
 import StampRow, { type StampSlot } from "@/components/loop-card/stamp-row";
-import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import ProblemReportLink from "@/components/problem-report-link";
-import { VisiblePracticeFeedbackContent } from "@/components/visible-practice-feedback-content";
 import type { FeedbackLoadingStage } from "@/components/feedback-loading-overlay";
 import { canBuildCoachMoveDiff, normalizeExpressionKey, trimText } from "@/components/practice-feedback/feedback-helpers";
 import type { IndexedLanguageCorrection } from "@/components/practice-feedback/feedback-view";
 import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
-import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
 import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import type { PreviousMissionResult, Prompt } from "@/lib/types";
 import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
@@ -926,44 +922,3 @@ export function EmptyStatePanel({
     </Panel>
   );
 }
-
-// ---------- 찍힌 차수 다시 보기 ----------
-
-export function AttemptSheet({
-  record,
-  hideLanguageFixAnswers,
-  onClose
-}: {
-  record: PracticeAttemptRecord | null;
-  hideLanguageFixAnswers: boolean;
-  onClose: () => void;
-}) {
-  return (
-    <Modal visible={record !== null} animationType="slide" onRequestClose={onClose}>
-      <ModalSafeAreaView style={styles.sheetRoot}>
-        <View style={[styles.sheetHeader, sheetHeaderRow]}>
-          <SheetCloseButton onPress={onClose} />
-          <Text style={styles.sheetTitle} accessibilityRole="header">
-            {record ? `${record.attemptNo}차 답과 피드백` : ""}
-          </Text>
-        </View>
-        <ScrollView contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false}>
-          {record ? (
-            <>
-              <View style={styles.lastAnswer}>
-                <Text style={styles.lastAnswerLabel}>{`${record.attemptNo}차에 쓴 답`}</Text>
-                <Text style={styles.lastAnswerText}>{record.answer}</Text>
-              </View>
-              <VisiblePracticeFeedbackContent
-                snapshot={record.feedback.visibleFeedback}
-                learnerAnswer={record.answer}
-                hideLanguageFixAnswers={hideLanguageFixAnswers}
-              />
-            </>
-          ) : null}
-        </ScrollView>
-      </ModalSafeAreaView>
-    </Modal>
-  );
-}
-

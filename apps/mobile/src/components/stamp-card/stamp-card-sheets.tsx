@@ -14,12 +14,15 @@ import {
   type WritingGuide,
   type WritingGuideHintCard
 } from "@/components/practice-write/write-helpers";
+import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
+import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
+import { buildHistoryFeedback } from "@/lib/practice-history-feedback";
 import type { CoachHelpResponse } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
+import { AttemptFeedbackDetail } from "./attempt-feedback-detail";
 
-// 도장 카드 화면에서 여는 창 둘: 힌트(작성 가이드)와 AI 코치.
-// 찍힌 차수 다시 보기 창과 같은 틀(크림 바탕, 제목과 '닫기' 알약)을 쓰고, 안내는 라룹이 말풍선이 건넨다.
+// 도장 카드의 힌트, AI 코치, 찍힌 차수 다시 보기 창은 같은 틀을 쓴다.
 
 /** 창 틀: 위에 제목과 닫기, 그 아래 내용. 안드로이드 뒤로 가기(닫기 요청)로도 닫힌다. 일기 날짜 고르기 창도 같은 틀을 쓴다 */
 export function SheetFrame({
@@ -68,6 +71,42 @@ export function SheetFrame({
         )}
       </ModalSafeAreaView>
     </Modal>
+  );
+}
+
+// ---------- 찍힌 차수 다시 보기 ----------
+
+export function AttemptSheet({
+  record,
+  feedbackState,
+  hideLanguageFixAnswers,
+  onClose
+}: {
+  record: PracticeAttemptRecord | null;
+  feedbackState: PracticeFeedbackState | null;
+  hideLanguageFixAnswers: boolean;
+  onClose: () => void;
+}) {
+  if (!record || !feedbackState) {
+    return null;
+  }
+
+  const attemptState: PracticeFeedbackState = {
+    ...feedbackState,
+    answer: record.answer,
+    feedback: buildHistoryFeedback(record.feedback, {
+      attemptNo: record.attemptNo,
+      feedbackSummary: record.feedback.summary,
+      visibleFeedback: record.feedback.visibleFeedback
+    })
+  };
+
+  return (
+    <SheetFrame visible title={`${record.attemptNo}차 답과 피드백`} onClose={onClose}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <AttemptFeedbackDetail key={record.attemptNo} feedbackState={attemptState} hideLanguageFixAnswers={hideLanguageFixAnswers} />
+      </ScrollView>
+    </SheetFrame>
   );
 }
 

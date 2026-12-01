@@ -5620,6 +5620,7 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
           "gap": 16,
           "paddingBottom": 32,
           "paddingHorizontal": 16,
+          "paddingTop": 4,
         }
       }
       showsVerticalScrollIndicator={false}
@@ -5648,48 +5649,18 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
           >
             1차에 쓴 답
           </Text>
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 16,
-                "lineHeight": 24,
-              }
-            }
-          >
-            I wake up early.
-          </Text>
-        </View>
-        <View
-          style={
-            {
-              "gap": 12,
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "backgroundColor": "#EAD8BB",
-                "borderRadius": 18,
-                "gap": 4,
-                "paddingHorizontal": 16,
-                "paddingVertical": 12,
-              }
-            }
-          >
+          <View>
             <Text
               style={
                 {
-                  "color": "#2E6B30",
+                  "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Bold",
                   "fontSize": 13,
                   "lineHeight": 18,
                 }
               }
             >
-              잘한 점
+              고칠 문장
             </Text>
             <Text
               style={
@@ -5701,145 +5672,162 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
                 }
               }
             >
-              아침 일과를 분명하게 말했어요.
+              I wake up early.
             </Text>
           </View>
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "gap": 12,
-                "paddingHorizontal": 16,
-                "paddingVertical": 14,
+                "borderTopColor": "#8A6A4F",
+                "borderTopWidth": 0.5,
+                "gap": 2,
+                "paddingTop": 8,
               }
             }
           >
             <Text
               style={
                 {
-                  "color": "#2B1810",
+                  "color": "#76563E",
                   "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 17,
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              고친 문장
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#2B1810",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 16,
                   "lineHeight": 24,
                 }
               }
             >
-              이유를 한 문장 더해 보세요
+              I wake up early because I have class.
             </Text>
+          </View>
+          <View
+            accessibilityHint="잘한 점을 펼쳐 봐요"
+            accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": false,
+                "selected": undefined,
+              }
+            }
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "minHeight": 32,
+              }
+            }
+          >
             <View
               style={
                 {
+                  "alignItems": "baseline",
+                  "flex": 1,
+                  "flexDirection": "row",
                   "gap": 8,
                 }
               }
             >
-              <View
-                style={
-                  {
-                    "gap": 4,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  지금
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  I wake up early.
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "borderTopColor": "#8A6A4F",
-                    "borderTopWidth": 0.5,
-                    "gap": 4,
-                    "paddingTop": 8,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  적용
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  I wake up early because I have class.
-                </Text>
-              </View>
-            </View>
-            <View
-              style={
-                {
-                  "borderTopColor": "#8A6A4F",
-                  "borderTopWidth": 0.5,
-                  "gap": 4,
-                  "paddingTop": 12,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                다시 쓸 때
-              </Text>
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 16,
-                    "lineHeight": 24,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   }
                 }
               >
-                because로 이유를 붙여 다시 써 보세요.
+                잘한 점
+              </Text>
+              <Text
+                style={
+                  {
+                    "color": "#6B4C36",
+                    "flex": 1,
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                아침 일과를 분명하게 말했어요.
               </Text>
             </View>
+            <ViewManagerAdapter_SymbolModule
+              style={
+                {
+                  "height": 20,
+                  "width": 20,
+                }
+              }
+            />
           </View>
+        </View>
+        <View
+          style={
+            {
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 20,
+              "borderWidth": 2,
+              "gap": 8,
+              "paddingHorizontal": 16,
+              "paddingVertical": 14,
+            }
+          }
+        >
+          <Text
+            style={
+              {
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 13,
+                "lineHeight": 18,
+              }
+            }
+          >
+            1차 답에 받은 미션
+          </Text>
+          <Text
+            style={
+              {
+                "color": "#2B1810",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 16,
+                "lineHeight": 22,
+              }
+            }
+          >
+            이유를 한 문장 더해 보세요
+          </Text>
+          <Text
+            style={
+              {
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 15,
+                "lineHeight": 22,
+              }
+            }
+          >
+            because로 이유를 붙여 다시 써 보세요.
+          </Text>
         </View>
       </View>
     </RCTScrollView>

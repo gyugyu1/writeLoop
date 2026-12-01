@@ -297,7 +297,7 @@ afterEach(() => {
 // ---------- 바뀔 동작 ----------
 
 describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면의 이전 피드백 창): 바뀔 동작", () => {
-  it("[spec] 이전 피드백 창에서 문장 교정 미션의 교정 줄은 배지·고치기 전 표현·이유만 보이고 고친 표현은 가려져 줄마다 '고친 표현 보기'가 있으며, 고친 문장 전체는 가려져 '고친 문장 전체 보기'가 있다. '지금' 줄(내 원래 답)은 보인다", async () => {
+  it("[spec] 이전 피드백 창에서 문장 교정 미션의 교정 줄은 배지·고치기 전 표현·이유만 보이고 고친 표현은 가려져 줄마다 '고친 표현 보기'가 있으며, 고친 문장 전체는 가려져 '고친 문장 전체 보기'가 있다. '고칠 문장'에 내 원래 답이 보인다", async () => {
     const modal = await openPreviousFeedback(coachFeedback(languageFixMove()));
 
     CORRECTIONS.slice(0, 4).forEach((correction) => expectRowHidden(correction, modal));
@@ -305,14 +305,15 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면�
     CORRECTIONS.forEach((correction) =>
       expect(within(modal).queryAllByText(correction.after, { exact: false })).toHaveLength(0)
     );
-    expect(within(modal).getByText("지금")).toBeOnTheScreen();
-    // 그 차수에 쓴 답(인용)과 피드백의 '지금' 줄 두 곳에 내 원래 답이 보인다
-    expect(within(modal).getAllByText(ORIGINAL_SENTENCE)).toHaveLength(2);
+    const markedAnswer = within(modal).getByTestId("history-attempt-marked");
+    expect(within(markedAnswer).getByText("고칠 문장")).toBeOnTheScreen();
+    expect(markedAnswer).toHaveTextContent(`고칠 문장${ORIGINAL_SENTENCE}고친 문장 전체 보기`);
+    expect(within(modal).queryByText("지금")).toBeNull();
     expect(within(modal).queryByText(REVISED_SENTENCE)).toBeNull();
     expect(within(modal).getAllByRole("button", { name: REVEAL_SENTENCE })).toHaveLength(1);
   });
 
-  it("[spec] 이전 피드백 창에서 한 줄의 '고친 표현 보기'를 누르면 그 줄의 고친 표현만 보이고, '고친 문장 전체 보기'를 누르면 '이번에 고친 문장' 줄에 고친 문장이 보인다", async () => {
+  it("[spec] 이전 피드백 창에서 한 줄의 '고친 표현 보기'를 누르면 그 줄의 고친 표현만 보이고, '고친 문장 전체 보기'를 누르면 '고친 문장'에 고친 문장이 보인다", async () => {
     const modal = await openPreviousFeedback(coachFeedback(languageFixMove()));
 
     await fireEvent.press(revealButtonOf(CORRECTIONS[1], modal));
@@ -321,8 +322,9 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면�
     expect(within(modal).queryByText(REVISED_SENTENCE)).toBeNull();
 
     await fireEvent.press(within(modal).getByRole("button", { name: REVEAL_SENTENCE }));
-    expect(within(modal).getByText("이번에 고친 문장")).toBeOnTheScreen();
-    expect(within(modal).getByText(REVISED_SENTENCE)).toBeOnTheScreen();
+    const revisedAnswer = within(modal).getByTestId("history-attempt-revised");
+    expect(within(revisedAnswer).getByText("고친 문장")).toBeOnTheScreen();
+    expect(revisedAnswer).toHaveTextContent(`고친 문장${REVISED_SENTENCE}`);
     [CORRECTIONS[0], CORRECTIONS[2], CORRECTIONS[3]].forEach((correction) => expectRowHidden(correction, modal));
   });
 
@@ -342,17 +344,18 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면�
 // ---------- 그대로 둘 동작 ----------
 
 describe("[spec] 문장 교정 미션 정답 가리기(모바일 작문 화면의 이전 피드백 창): 그대로 둘 동작", () => {
-  it("[spec] 문장 교정이 아닌 고치기 미션(GRAMMAR_FIX)은 이전 피드백 창에서 '적용' 줄의 고친 문장과 교정 줄의 고친 표현이 지금처럼 다 보이고 보기 버튼이 없다", async () => {
+  it("[spec] 문장 교정이 아닌 고치기 미션(GRAMMAR_FIX)은 이전 피드백 창에서 '고친 문장'과 교정의 고친 표현을 가리지 않으며, 세부 교정은 접어 둔다", async () => {
     const modal = await openPreviousFeedback(
       coachFeedback(languageFixMove({ focusType: "GRAMMAR_FIX", instruction: "고친 문장을 넣어 다시 써 보세요." }))
     );
 
-    expect(within(modal).getByText("적용")).toBeOnTheScreen();
-    expect(within(modal).getByText(REVISED_SENTENCE)).toBeOnTheScreen();
-    expect(within(modal).getByText("I go → I went")).toBeOnTheScreen();
-    expect(within(modal).getByText("Because tired. → Because I was tired.")).toBeOnTheScreen();
-    expect(within(modal).getByText("a apple → an apple")).toBeOnTheScreen();
-    expect(within(modal).getByText("the morning")).toBeOnTheScreen();
+    const revisedAnswer = within(modal).getByTestId("history-attempt-revised");
+    expect(within(revisedAnswer).getByText("고친 문장")).toBeOnTheScreen();
+    expect(revisedAnswer).toHaveTextContent(`고친 문장${REVISED_SENTENCE}`);
+    [CORRECTIONS[0], CORRECTIONS[1], CORRECTIONS[5]].forEach((correction) => expectRowRevealed(correction, modal));
+    expect(within(modal).queryByText(CORRECTIONS[2].reason)).toBeNull();
+    await fireEvent.press(within(modal).getByRole("button", { name: "알아 두면 좋은 것 3개" }));
+    CORRECTIONS.slice(2, 5).forEach((correction) => expectRowRevealed(correction, modal));
     expect(within(modal).getByText("고친 문장을 넣어 다시 써 보세요.")).toBeOnTheScreen();
     expect(within(modal).queryByRole("button", { name: REVEAL_ROW })).toBeNull();
     expect(within(modal).queryByRole("button", { name: REVEAL_SENTENCE })).toBeNull();

@@ -1,6 +1,7 @@
 import { playPointsSfx } from "@/lib/audio/sfx";
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
+import { LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
 import { router, type Href } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -48,6 +49,7 @@ import {
 import { styles } from "@/components/diary-entry/diary-entry-styles";
 import { useDiaryCoach } from "@/components/diary-entry/use-diary-coach";
 import { useDiaryExpressions } from "@/components/diary-entry/use-diary-expressions";
+import { useDiaryLoopBalance } from "@/components/diary-entry/use-diary-loop-balance";
 import {
   createDiaryEntry,
   deleteDiaryEntry,
@@ -89,6 +91,8 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   const [isCoachOpen, setIsCoachOpen] = useState(false);
   // 이 화면에서 받은 첫 피드백의 룹 적립 안내(서버 응답 값). 완료 화면에 '받은 룹'으로 넘긴다.
   const [sessionLoopNotice, setSessionLoopNotice] = useState<string | null>(null);
+  const { applyReward, rootRef, balanceRef, shownBalance, chipStyle, flight, clearFlight, earned } =
+    useDiaryLoopBalance(!isHydrating && !isLoading && !isLoadFailed && !isReadOnly ? currentUser?.id : undefined);
   // 임시 저장: 서버에 저장된 상태의 서명, 화면을 떠날 때 저장할 최신 임시본, 불러오기를 마쳤는지
   const savedSignatureRef = useRef("");
   const latestDraftRef = useRef<DiaryDraft | null>(null);
@@ -391,6 +395,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       setContent(targetText);
       setFeedback(nextFeedback);
       playPointsSfx(nextFeedback.loopPoints);
+      applyReward(nextFeedback.loopPoints);
       const nextLoopNotice = loopPointsNotice(nextFeedback.loopPoints);
       if (nextLoopNotice) {
         setSessionLoopNotice((current) => current ?? nextLoopNotice);
@@ -622,8 +627,14 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   }
 
   return (
-    <View style={styles.safeArea}>
-      <DiaryTopBar handleHeaderBackPress={handleHeaderBackPress} leading={initialEntryId ? "back" : "close"} />
+    <View ref={rootRef} collapsable={false} style={styles.safeArea}>
+      <DiaryTopBar
+        handleHeaderBackPress={handleHeaderBackPress}
+        leading={initialEntryId ? "back" : "close"}
+        balance={shownBalance}
+        balanceRef={balanceRef}
+        balanceStyle={chipStyle}
+      />
       {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
           쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
       <KeyboardFrame style={styles.keyboardFrame} iosOffset={8}>
@@ -726,6 +737,9 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
         setCoachQuestion={setCoachQuestion}
         setIsCoachOpen={setIsCoachOpen}
       />
+      {flight && earned > 0 ? (
+        <LoopCoinFlight from={flight.from} to={flight.to} earned={earned} onDone={clearFlight} />
+      ) : null}
     </View>
   );
 }

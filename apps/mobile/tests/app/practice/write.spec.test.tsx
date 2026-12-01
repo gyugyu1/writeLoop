@@ -1994,8 +1994,9 @@ describe("[spec] 찍힌 차수 다시 보기", () => {
     const modal = openModal();
     expect(within(modal).getByText(ATTEMPT_SHEET_1)).toBeOnTheScreen();
     expect(within(modal).getByText("1차에 쓴 답")).toBeOnTheScreen();
-    // 그때 쓴 답(인용)과 그때 피드백의 '지금' 문장
-    expect(within(modal).getAllByText("I wake up early.")).toHaveLength(2);
+    expect(within(modal).getAllByText("I wake up early.")).toHaveLength(1);
+    expect(within(modal).getByText("1차 답에 받은 미션")).toBeOnTheScreen();
+    expect(within(modal).queryByText("지금")).toBeNull();
     expect(within(modal).getByText("잘한 점")).toBeOnTheScreen();
     expect(within(modal).getByText("아침 일과를 분명하게 말했어요.")).toBeOnTheScreen();
     expect(within(modal).getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();

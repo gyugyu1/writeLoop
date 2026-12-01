@@ -687,6 +687,40 @@ describe("[spec] 도장 카드", () => {
     expect(findHost(screen.root!, "Modal")).toHaveLength(0);
   });
 
+  it("지난 도장은 기록 창 문구로 미션을 보여 주고 교정을 모두 펼친다", async () => {
+    jest.mocked(submitFeedback).mockResolvedValue(coachFeedback(detailCoachMove, { attemptNo: 2 }));
+    await renderScreen(makeState(coachFeedback(languageFixCoachMove), { answer: "I go to school yesterday." }));
+    await fireEvent.changeText(rewriteInput(), "I went to school yesterday.");
+    await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
+    await flushAsync();
+
+    await fireEvent.press(screen.getByRole("button", { name: "1차 제출함" }));
+
+    const sheet = within(findHost(screen.root!, "Modal")[0]);
+    expect(sheet.getByText("고칠 문장")).toBeOnTheScreen();
+    expect(sheet.getByText("고친 문장")).toBeOnTheScreen();
+    expect(sheet.getByText(sixCorrections[5].reason)).toBeOnTheScreen();
+    expect(sheet.getByText("1차 답에 받은 미션")).toBeOnTheScreen();
+    expect(sheet.queryByRole("button", { name: /넣기/ })).toBeNull();
+    expect(sheet.queryByText("지금")).toBeNull();
+  });
+
+  it("마칠 준비가 된 도장은 모범답안과 더 다듬어 보기를 접어서 보여 준다", async () => {
+    const modelAnswer = "I get up early and go for a walk.";
+    await renderScreen(makeState(readyFeedback({ modelAnswer, refinementExpressions })));
+    await fireEvent.press(screen.getByRole("button", { name: "1차 제출함" }));
+
+    const sheet = within(findHost(screen.root!, "Modal")[0]);
+    expect(sheet.getByText("완료할 준비가 됐어요")).toBeOnTheScreen();
+    expect(sheet.queryByText(modelAnswer)).toBeNull();
+    expect(sheet.queryByText("start my day")).toBeNull();
+    await fireEvent.press(sheet.getByRole("button", { name: "모범답안 펼치기" }));
+    expect(sheet.getByText(modelAnswer)).toBeOnTheScreen();
+    await fireEvent.press(sheet.getByRole("button", { name: REFINE_LABEL }));
+    expect(sheet.getByLabelText("start my day, 하루를 시작하다")).toBeOnTheScreen();
+    expect(sheet.queryByRole("button", { name: /넣기/ })).toBeNull();
+  });
+
   it("[spec] 다시 써서 낸 차수는 이 화면에서 도장으로 남아 앞 차수와 함께 다시 볼 수 있다", async () => {
     jest
       .mocked(submitFeedback)

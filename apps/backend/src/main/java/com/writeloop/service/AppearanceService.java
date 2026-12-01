@@ -56,12 +56,24 @@ public class AppearanceService {
      */
     @Transactional
     public AppearanceDto saveLook(Long userId, AppearanceDto.Look requested) {
+        return saveLook(userId, requested, false);
+    }
+
+    /**
+     * firstPickOnly가 참이면 처음 고르기 화면의 저장이다. 잠근 뒤 보니 이미 처음 고르기를 마쳤으면(다른 기기가 먼저 저장함)
+     * 아무것도 바꾸지 않고 지금 외모를 돌려준다.
+     */
+    @Transactional
+    public AppearanceDto saveLook(Long userId, AppearanceDto.Look requested, boolean firstPickOnly) {
         // 잔액 행이 없으면(룹을 처음 다룸) 먼저 만든다(시작 선물). 그 뒤 이 트랜잭션의 첫 문장이 잠금이라 아래 읽기는 최신 값이다
         loopPointService.ensureAccount(userId);
         loopPointService.lockAccount(userId);
         List<AppearanceItemEntity> items = itemRepository.findAllByUserIdOrderByAcquiredAtAscIdAsc(userId);
         AppearanceLookEntity saved = lookRepository.findById(userId).orElse(null);
         boolean firstPick = saved == null;
+        if (firstPickOnly && !firstPick) {
+            return toDto(items, saved);
+        }
         Set<String> owned = items.stream().map(AppearanceItemEntity::getItemId).collect(Collectors.toSet());
         Map<String, String> next = currentLook(saved);
         for (Map.Entry<String, String> entry : asMap(requested).entrySet()) {

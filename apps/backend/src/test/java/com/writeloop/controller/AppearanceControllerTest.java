@@ -74,6 +74,38 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void firstPickSaveKeepsLookChosenFirstOnAnotherDevice() throws Exception {
+        TestUser u = newUser("first-twice");
+        // 기기 A가 먼저 처음 고르기를 마친다
+        HttpResponse<String> a = send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "crop"));
+        assertThat(a.statusCode()).as(a.body()).isEqualTo(200);
+        // 같이 열어 둔 기기 B의 처음 고르기 저장은 A의 외모를 덮지 않고 지금 외모를 돌려준다
+        HttpResponse<String> b = send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "bob"));
+        assertThat(b.statusCode()).as(b.body()).isEqualTo(200);
+        JsonNode body = JSON.readTree(b.body());
+        assertThat(body.path("needsFirstPick").asBoolean()).isFalse();
+        assertThat(lookOf(body)).containsEntry("hair", "crop");
+        assertThat(lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body()))).containsEntry("hair", "crop");
+        // 처음 고르기가 아닌 저장(거울 창)은 지금처럼 바꾼다
+        HttpResponse<String> later = send(u.token(), "PUT", "/api/appearance/look", look("hair", "bob"));
+        assertThat(lookOf(JSON.readTree(later.body()))).containsEntry("hair", "bob");
+    }
+
+    @Test
+    void concurrentFirstPicksKeepOneChoice() throws Exception {
+        TestUser u = newUser("first-race");
+        List<HttpResponse<String>> r = together(
+                () -> send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "crop")),
+                () -> send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "bob")));
+        assertThat(r.stream().map(HttpResponse::statusCode).toList()).containsOnly(200);
+        String kept = lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body())).get("hair");
+        assertThat(kept).isIn("crop", "bob");
+        // 두 응답 모두 남은 하나의 선택을 돌려준다
+        for (HttpResponse<String> each : r) assertThat(lookOf(JSON.readTree(each.body()))).containsEntry("hair", kept);
+        assertThat(lookRows(u.id())).isEqualTo(1);
+    }
+
+    @Test
     void concurrentSavesOfDifferentSlotsKeepBoth() throws Exception {
         TestUser u = newUser("concurrent");
         // 처음 저장이 겹쳐도 외모 행은 하나다

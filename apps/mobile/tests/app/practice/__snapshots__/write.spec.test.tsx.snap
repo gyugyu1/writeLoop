@@ -4877,7 +4877,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
         <View
           style={
             {
-              "opacity": 0,
+              "opacity": 0.3,
               "transform": [
                 {
                   "translateY": 12,
@@ -4969,7 +4969,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
         <View
           style={
             {
-              "opacity": 0,
+              "opacity": 0.3,
               "transform": [
                 {
                   "translateY": 12,
@@ -5018,7 +5018,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
         <View
           style={
             {
-              "opacity": 0,
+              "opacity": 0.3,
               "transform": [
                 {
                   "translateY": 12,

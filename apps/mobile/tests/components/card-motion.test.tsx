@@ -86,6 +86,8 @@ describe("움직임 길이", () => {
     }
     // 말풍선이 먼저 바뀌고, 그 뒤에 칸이 올라온다
     expect(timings[0].delay).toBeLessThan(timings[1].delay ?? 0);
+    // 첫 칸은 말풍선이 바뀌기 시작한 직후(0.2초)부터 올라와, 말풍선 아래가 비어 있는 동안이 길지 않다(2026-12-01 2차 촬영)
+    expect(riseDelay(0)).toBeLessThanOrEqual(200);
   });
 });
 
@@ -116,10 +118,11 @@ describe("RiseIn", () => {
     expect(translateYOf(wrapper)).toBeUndefined();
   });
 
-  it("움직임이면 아래에서 투명하게 기다렸다가 차례가 되면 올라오며 나타난다", async () => {
+  // 2026-12-01 2차 촬영: 투명(0)하게 기다리면 도착 순간 말풍선 아래가 비어 보여, 흐리게(0.3) 자리에 둔다
+  it("움직임이면 아래에서 흐리게 기다렸다가 차례가 되면 올라오며 또렷해진다(빈 자리로 보이지 않음)", async () => {
     await renderRise(full);
     const wrapper = () => screen.getByTestId("content").parent!;
-    expect(styleOf(wrapper()).opacity).toBe(0);
+    expect(styleOf(wrapper()).opacity).toBe(0.3);
     expect(translateYOf(wrapper())).toBe(12);
 
     await advance(riseDelay(1) + 400);
@@ -130,7 +133,7 @@ describe("RiseIn", () => {
   it("동작 줄이기면 올라오지 않고 페이드만 한다", async () => {
     await renderRise(fade);
     const wrapper = () => screen.getByTestId("content").parent!;
-    expect(styleOf(wrapper()).opacity).toBe(0);
+    expect(styleOf(wrapper()).opacity).toBe(0.3);
     expect(translateYOf(wrapper())).toBeUndefined();
     await advance(300);
     expect(styleOf(wrapper()).opacity).toBe(1);

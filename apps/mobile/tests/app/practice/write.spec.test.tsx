@@ -2595,7 +2595,8 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(scaleY).toBeLessThan(1);
     for (const id of ["rewrite-strength", "last-answer", "answer-field"]) {
       const wrapper = screen.getByTestId(id).parent!;
-      expect(look(wrapper).opacity).toBe(0);
+      // 올라오기 전에도 흐리게(0.3) 자리에 있어 도착 순간 말풍선 아래가 비어 보이지 않는다(2026-12-01 2차 촬영, 전에는 0)
+      expect(look(wrapper).opacity).toBe(0.3);
       expect(look(wrapper).transform?.find((item) => "translateY" in item)?.translateY).toBe(12);
     }
 

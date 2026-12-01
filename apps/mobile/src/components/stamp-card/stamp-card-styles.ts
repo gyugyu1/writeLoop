@@ -18,6 +18,7 @@ export const styles = StyleSheet.create({
   card: { gap: space.sm, paddingVertical: space.lg },
   question: { ...type.question, color: colors.ink },
   questionKo: { ...type.caption, color: colors.inkMute },
+  questionMeta: { ...type.caption, color: colors.inkMute },
   translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
   translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   stamps: { marginTop: space.xs },

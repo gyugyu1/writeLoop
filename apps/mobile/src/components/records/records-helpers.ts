@@ -186,10 +186,6 @@ export function buildSessionStampSlots(session: HistorySession): StampSlot[] {
   ];
 }
 
-export function getAttemptCardLabel(attempt: HistoryAttempt) {
-  return `${attempt.attemptNo}차 ${attempt.attemptType === "REWRITE" ? "다시쓰기" : "초안"}`;
-}
-
 export function getSavedExpressionSourceLabel(sourceType: SavedExpression["sourceType"]) {
   switch (sourceType) {
     case "USED_EXPRESSION":

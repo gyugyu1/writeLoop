@@ -1291,7 +1291,9 @@ describe("[spec] 고른 날짜로 스크롤", () => {
 // ---------- 기록 상세 모달 ----------
 
 describe("[spec] 기록 상세 모달", () => {
-  it("[spec] 난이도·마지막 시도 종류·질문과 시도 수를 보이고(주제는 보이지 않음), 시도를 순서대로 문장·시각·단어 수·피드백과 함께 보인다", async () => {
+  // 2026-12-01 화면 점검 6: 연습 완료 화면과 같은 부품·이름으로 다시 짰다. 차수 카드를 세로로 쌓지 않고 도장 카드 아래
+  // 'N차에 쓴 답' 묶음 하나를 화살표로 넘긴다('1차 초안/2차 다시쓰기'·'마지막 답변'·'이 질문에 남긴 답변 N개 시도'는 없앰)
+  it("[spec] 도장 카드(질문·해석·난이도·차수 도장)와 마지막 차수의 'N차에 쓴 답'(시각·단어 수·답·잘한 점·받은 미션)을 보인다", async () => {
     await renderScreen();
     await pressText(s1.questionEn);
 
@@ -1300,28 +1302,59 @@ describe("[spec] 기록 상세 모달", () => {
     expect(modal.props.transparent).toBeUndefined();
     const inModal = within(modal);
     expect(inModal.queryByText("Morning")).toBeNull();
+    expect(inModal.getByTestId("stamp-card")).toBeOnTheScreen();
     expect(inModal.getByText("난이도 쉬움")).toBeOnTheScreen();
     expect(stampLabels(modal)).toEqual(["1차 제출함", "2차 제출함", "완료 칸, 아직 비어 있음"]);
     expect(inModal.getByText(s1.questionKo)).toBeOnTheScreen();
-    expect(inModal.getByText("이 질문에 남긴 답변")).toBeOnTheScreen();
-    expect(inModal.getByText("2개 시도")).toBeOnTheScreen();
+    expect(inModal.queryByText("이 질문에 남긴 답변")).toBeNull();
+    expect(inModal.queryByText("마지막 답변")).toBeNull();
+    expect(inModal.queryByText(/^\d차 (초안|다시쓰기)$/)).toBeNull();
 
-    const labels = inModal.getAllByText(/^\d차 (초안|다시쓰기)$/).map((node) => node.children.join(""));
-    expect(labels).toEqual(["1차 초안", "2차 다시쓰기"]);
-    expect(inModal.getAllByText("마지막 답변")).toHaveLength(1);
-    expect(inModal.getByText(`${seoulTime("2026-11-10T01:00:00.000Z")} · 3단어`)).toBeOnTheScreen();
+    expect(inModal.getByText("2차에 쓴 답")).toBeOnTheScreen();
     expect(inModal.getByText(`${seoulTime("2026-11-12T02:00:00.000Z")} · 6단어`)).toBeOnTheScreen();
-    expect(inModal.getByText("I drink coffee.")).toBeOnTheScreen();
     expect(inModal.getByText("I drink hot coffee every morning.")).toBeOnTheScreen();
-    // 그때 화면에 보였던 피드백(VisiblePracticeFeedbackContent)
-    expect(inModal.getAllByText("잘한 점")).toHaveLength(2);
-    expect(inModal.getByText("커피 이야기를 분명하게 했어요.")).toBeOnTheScreen();
-    expect(inModal.getByText("언제 마시는지 더해 보세요.")).toBeOnTheScreen();
-    expect(inModal.getByText("왜 마시는지 한 문장 더 써 보세요.")).toBeOnTheScreen();
+    expect(inModal.queryByText("I drink coffee.")).toBeNull();
+    expect(inModal.getByText("잘한 점")).toBeOnTheScreen();
+    expect(inModal.getByText("문장이 자세해졌어요.")).toBeOnTheScreen();
+    const mission = within(inModal.getByTestId("history-mission"));
+    expect(mission.getByText("2차 답에 받은 미션")).toBeOnTheScreen();
+    expect(mission.getByText("이유 더하기")).toBeOnTheScreen();
+    expect(mission.getByText("왜 마시는지 한 문장 더 써 보세요.")).toBeOnTheScreen();
+    // 지난 기록이라 '지금' 라벨을 쓰지 않는다
+    expect(inModal.queryByText("지금")).toBeNull();
     expect(inModal.getByText("이어서 다시 쓰기")).toBeOnTheScreen();
   });
 
-  it("[spec] 시도는 시도 번호 순으로 보이고, '마지막 답변'은 받은 목록의 마지막 시도에 붙는다", async () => {
+  it("[spec] 'N차에 쓴 답'의 화살표로 1차와 2차를 오가고, 끝에서는 그 방향 화살표가 막힌다", async () => {
+    await renderScreen();
+    await pressText(s1.questionEn);
+    const inModal = () => within(openModal());
+
+    expect(inModal().getByRole("button", { name: "다음 차수 답 보기" })).toBeDisabled();
+    await press(inModal().getByRole("button", { name: "이전 차수 답 보기" }));
+
+    expect(inModal().getByText("1차에 쓴 답")).toBeOnTheScreen();
+    expect(inModal().getByText(`${seoulTime("2026-11-10T01:00:00.000Z")} · 3단어`)).toBeOnTheScreen();
+    expect(inModal().getByText("I drink coffee.")).toBeOnTheScreen();
+    expect(inModal().getByText("커피 이야기를 분명하게 했어요.")).toBeOnTheScreen();
+    expect(within(inModal().getByTestId("history-mission")).getByText("1차 답에 받은 미션")).toBeOnTheScreen();
+    expect(inModal().getByText("언제 마시는지 더해 보세요.")).toBeOnTheScreen();
+    expect(inModal().getByRole("button", { name: "이전 차수 답 보기" })).toBeDisabled();
+
+    await press(inModal().getByRole("button", { name: "다음 차수 답 보기" }));
+    expect(inModal().getByText("2차에 쓴 답")).toBeOnTheScreen();
+  });
+
+  it("[spec] 도장 카드의 차수 도장을 누르면 그 차수의 답을 보인다", async () => {
+    await renderScreen();
+    await pressText(s1.questionEn);
+
+    await press(within(openModal()).getByRole("button", { name: "1차 제출함" }));
+    expect(within(openModal()).getByText("1차에 쓴 답")).toBeOnTheScreen();
+    expect(within(openModal()).getByText("I drink coffee.")).toBeOnTheScreen();
+  });
+
+  it("[spec] 차수가 순서 없이 와도 차수 순으로 넘기고, 처음엔 가장 큰 차수를 보인다", async () => {
     const reordered = historySession({
       sessionId: "session-r",
       promptId: "prompt-r",
@@ -1337,9 +1370,27 @@ describe("[spec] 기록 상세 모달", () => {
     expect(stampLabels(sessionCard("Reordered question?"))).toEqual(["1차 제출함", "2차 제출함", "완료 칸, 아직 비어 있음"]);
     await pressText("Reordered question?");
 
-    const inModal = within(openModal());
-    const labels = inModal.getAllByText(/^(\d차 (초안|다시쓰기)|마지막 답변)$/).map((node) => node.children.join(""));
-    expect(labels).toEqual(["1차 초안", "마지막 답변", "2차 다시쓰기"]);
+    expect(within(openModal()).getByText("2차에 쓴 답")).toBeOnTheScreen();
+    expect(within(openModal()).getByText("Second answer.")).toBeOnTheScreen();
+    await press(within(openModal()).getByRole("button", { name: "이전 차수 답 보기" }));
+    expect(within(openModal()).getByText("First answer.")).toBeOnTheScreen();
+  });
+
+  it("[spec] 마칠 준비 차수는 완료 준비 한 줄과 접힌 '모범답안'을 보이고, 펼치면 모범답안을 보인다", async () => {
+    await renderScreen();
+    await pressText(s2.questionEn);
+    const inModal = () => within(openModal());
+
+    expect(inModal().getByText("1차에 쓴 답")).toBeOnTheScreen();
+    expect(inModal().queryByRole("button", { name: "이전 차수 답 보기" })).toBeNull();
+    expect(inModal().getByText("완료할 준비가 됐어요")).toBeOnTheScreen();
+    expect(inModal().getByText("점심 이야기를 잘 마쳤어요.")).toBeOnTheScreen();
+    expect(inModal().queryByText("모범답안 펼쳐보기")).toBeNull();
+    expect(inModal().queryByText("I ate kimchi stew for lunch.")).toBeNull();
+
+    await press(inModal().getByRole("button", { name: "모범답안 펼치기" }));
+    expect(inModal().getByText("I ate kimchi stew for lunch.")).toBeOnTheScreen();
+    expect(inModal().queryByTestId("history-mission")).toBeNull();
   });
 
   it("[spec] 닫기 버튼과 닫기 요청으로 닫힌다", async () => {

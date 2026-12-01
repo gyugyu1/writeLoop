@@ -41,7 +41,8 @@ export function QuestionStampCard({
   justStampedAttempt,
   onPressAttempt,
   canPressAttempt,
-  rewardLabel
+  rewardLabel,
+  meta = null
 }: {
   prompt: Prompt;
   isTranslationVisible: boolean;
@@ -51,11 +52,14 @@ export function QuestionStampCard({
   onPressAttempt: (attempt: number) => void;
   canPressAttempt: (attempt: number) => boolean;
   rewardLabel: string;
+  /** 질문 아래 작은 글자(기록 창의 난이도 등) */
+  meta?: string | null;
 }) {
   return (
     <Panel testID="stamp-card" style={styles.card}>
       <Text style={styles.question}>{prompt.questionEn}</Text>
       {isTranslationVisible ? <Text style={styles.questionKo}>{prompt.questionKo}</Text> : null}
+      {meta ? <Text style={styles.questionMeta}>{meta}</Text> : null}
       <Pressable
         accessibilityRole="button"
         onPress={onToggleTranslation}
@@ -186,7 +190,7 @@ const PREVIOUS_MISSION_ICON: Record<string, SymbolName> = {
   UNRESOLVED: { ios: "circle", android: "radio_button_unchecked", web: "radio_button_unchecked" }
 };
 
-function PreviousMissionResultRow({
+export function PreviousMissionResultRow({
   result,
   arrival = null
 }: {
@@ -233,7 +237,7 @@ function PreviousMissionResultRow({
 const CHEVRON_LEFT: SymbolName = { ios: "chevron.left", android: "chevron_left", web: "chevron_left" };
 const CHEVRON_RIGHT: SymbolName = { ios: "chevron.right", android: "chevron_right", web: "chevron_right" };
 
-function AttemptArrow({
+export function AttemptArrow({
   direction,
   targetAttemptNo,
   onPress
@@ -432,7 +436,7 @@ function insertMarkPiece(addedText: string, offset: number, drawn: number, key: 
   );
 }
 
-function DiffText({
+export function DiffText({
   before,
   after,
   mode,
@@ -584,7 +588,8 @@ export function FixBlock({
   onRevealCorrection,
   why,
   showWhyLabel,
-  hideOriginal = false
+  hideOriginal = false,
+  labels = null
 }: {
   before: string;
   after: string;
@@ -605,6 +610,8 @@ export function FixBlock({
   showWhyLabel: boolean;
   /** 지금 답을 위 인용에 고칠 곳 표시와 함께 이미 보였으면 '지금' 줄을 빼고 고친 문장만 둔다 */
   hideOriginal?: boolean;
+  /** 비교 줄 이름. 기본은 다시 쓰는 중의 '지금' / '이번에 고친 문장'(문장 교정)·'적용'. 지난 기록은 '지금'을 쓰지 않는다 */
+  labels?: { original: string; revised: string } | null;
 }) {
   const comparisonHere = showComparison && !(hideOriginal && isLanguageFix);
   const hasContent =
@@ -628,7 +635,7 @@ export function FixBlock({
         <View style={styles.swap}>
           {before ? (
             <View style={styles.swapRow}>
-              <Text style={styles.swapLabel}>지금</Text>
+              <Text style={styles.swapLabel}>{labels?.original ?? "지금"}</Text>
               <DiffText before={before} after={after} mode="original" />
             </View>
           ) : null}
@@ -644,7 +651,7 @@ export function FixBlock({
             </View>
           ) : after ? (
             <View style={[styles.swapRow, styles.swapRowAfter]}>
-              <Text style={styles.swapLabel}>{isLanguageFix ? "이번에 고친 문장" : "적용"}</Text>
+              <Text style={styles.swapLabel}>{labels?.revised ?? (isLanguageFix ? "이번에 고친 문장" : "적용")}</Text>
               <DiffText before={before} after={after} mode="revised" />
             </View>
           ) : null}

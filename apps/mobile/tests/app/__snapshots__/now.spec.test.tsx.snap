@@ -2855,8 +2855,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                       {
                         "color": "#2B1810",
                         "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 22,
+                        "fontSize": 18,
+                        "lineHeight": 24,
                       }
                     }
                   >
@@ -12256,8 +12256,8 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                       {
                         "color": "#2B1810",
                         "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 22,
+                        "fontSize": 18,
+                        "lineHeight": 24,
                       }
                     }
                   >

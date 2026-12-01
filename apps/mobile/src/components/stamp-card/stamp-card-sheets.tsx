@@ -358,7 +358,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
 
   // 말풍선 안
-  tipTitle: { ...type.mission, color: colors.ink },
+  // 창 안의 난이도 팁은 미션이 아니라 안내라 안내 제목 크기
+  tipTitle: { ...type.guide, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   bubbleLead: { ...type.body, color: colors.ink },
   bubbleNote: { ...type.caption, color: colors.inkMute },

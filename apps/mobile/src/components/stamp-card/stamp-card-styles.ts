@@ -44,7 +44,7 @@ export const styles = StyleSheet.create({
   frameMeaning: { ...type.caption, color: colors.inkMute },
   loadingRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   loadingText: { flex: 1, gap: 2 },
-  loadingTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  loadingTitle: { ...type.guide, color: colors.ink },
   loadingMessage: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
 
   // 지난 답

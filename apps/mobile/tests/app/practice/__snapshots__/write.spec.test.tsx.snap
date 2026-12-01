@@ -3496,9 +3496,9 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 style={
                   {
                     "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 24,
-                    "lineHeight": 32,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -3890,9 +3890,9 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
                 style={
                   {
                     "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 24,
-                    "lineHeight": 32,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -4132,9 +4132,9 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
                 style={
                   {
                     "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 24,
-                    "lineHeight": 32,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >

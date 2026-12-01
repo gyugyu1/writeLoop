@@ -94,6 +94,13 @@ describe("힌트 창", () => {
     expect(screen.queryByText(/써 볼 만한 표현/)).toBeNull();
   });
 
+  // 2026-12-01 화면 점검: 말풍선 제목 크기를 미션 24/800, 안내 18/700 두 단계로 맞췄다. 창 안의 팁은 안내다
+  it("난이도 팁 말풍선 제목은 미션 크기가 아니라 안내 크기(18/700)다", async () => {
+    await render(<HintSheet {...hintProps()} />);
+
+    expect(screen.getByText(guide.title)).toHaveStyle({ fontSize: 18, lineHeight: 24, fontFamily: "WriteLoopSans-Bold" });
+  });
+
   it("닫기를 누르면 창을 닫는다", async () => {
     const props = hintProps();
     await render(<HintSheet {...props} />);

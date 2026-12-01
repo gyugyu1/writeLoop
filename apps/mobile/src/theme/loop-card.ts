@@ -89,6 +89,10 @@ export const minTouch = 48;
 export const type = {
   /** 미션 제목. 화면에 하나 */
   mission: { fontSize: 24, lineHeight: 32, fontFamily: fontFamilyFor("800") },
+  /**
+   * 안내 제목. 라룹이 말풍선 제목은 미션(지금 할 일·화면의 큰 제목)이면 mission, 빈 화면·창 안의 안내면 이것 두 단계만 쓴다(2026-12-01 화면 점검)
+   */
+  guide: { fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("700") },
   /** 영어 질문 */
   question: { fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("700") },
   /** 화면 제목(알약 줄) */

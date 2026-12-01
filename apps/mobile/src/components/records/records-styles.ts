@@ -42,7 +42,7 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: space.lg
   },
   emptyCopy: { flex: 1, gap: 2 },
-  emptyTitle: { ...type.title, fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  emptyTitle: { ...type.guide, color: colors.ink },
   emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
 

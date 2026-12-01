@@ -271,7 +271,7 @@ const LOBBY_NOW_BODY = "떠오른 생각을 영어 한 줄로 남겨 보세요."
 
 const sheetStyles = StyleSheet.create({
   root: { gap: space.md },
-  bubbleTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  bubbleTitle: { ...type.guide, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   statusCard: { paddingVertical: space.xs, gap: 0 },
   statusRow: {

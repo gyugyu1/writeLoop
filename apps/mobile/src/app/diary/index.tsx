@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper
   },
   todayBadgeText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
-  emptyTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  emptyTitle: { ...type.guide, color: colors.ink },
   emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   entryList: { gap: space.md },
   entryCard: {

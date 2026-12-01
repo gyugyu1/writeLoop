@@ -247,7 +247,7 @@ export const styles = StyleSheet.create({
   polishedLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   polishedBeforeText: { ...type.body, color: colors.inkSoft, textDecorationLine: "line-through" },
   polishedAfterText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("600") },
-  emptyListTitle: { ...type.title, color: colors.ink },
+  emptyListTitle: { ...type.guide, color: colors.ink },
   emptyListBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
 
   // 창(알림 설정, 달력)

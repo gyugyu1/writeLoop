@@ -2886,8 +2886,8 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
                     style={
                       {
                         "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-ExtraBold",
-                        "fontSize": 17,
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 18,
                         "lineHeight": 24,
                       }
                     }
@@ -3489,8 +3489,8 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-ExtraBold",
-                          "fontSize": 17,
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 18,
                           "lineHeight": 24,
                         }
                       }
@@ -9397,8 +9397,8 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-ExtraBold",
-                          "fontSize": 17,
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 18,
                           "lineHeight": 24,
                         }
                       }
@@ -13556,8 +13556,8 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   style={
                     {
                       "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 18,
                       "lineHeight": 24,
                     }
                   }
@@ -14445,8 +14445,8 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-ExtraBold",
-                          "fontSize": 17,
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 18,
                           "lineHeight": 24,
                         }
                       }
@@ -22078,8 +22078,8 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   style={
                     {
                       "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 18,
                       "lineHeight": 24,
                     }
                   }
@@ -22550,8 +22550,8 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-ExtraBold",
-                          "fontSize": 17,
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 18,
                           "lineHeight": 24,
                         }
                       }
@@ -23983,8 +23983,8 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
                   style={
                     {
                       "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-ExtraBold",
-                      "fontSize": 17,
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 18,
                       "lineHeight": 24,
                     }
                   }
@@ -24508,8 +24508,8 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                       style={
                         {
                           "color": "#2B1810",
-                          "fontFamily": "WriteLoopSans-ExtraBold",
-                          "fontSize": 17,
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 18,
                           "lineHeight": 24,
                         }
                       }

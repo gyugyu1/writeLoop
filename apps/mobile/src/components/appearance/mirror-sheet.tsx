@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppearancePicker from "@/components/appearance/appearance-picker";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import PillButton from "@/components/loop-card/pill-button";
-import { ApiError, getAppearance, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
+import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { DEFAULT_APPEARANCE, fillAppearance, setPlayerAppearance, type Appearance, type AppearanceSlot } from "@/lib/lobby3d/appearance";
 import { appearanceOptions, MAKEUP_SLOTS, SALON_SLOTS, unownedSpecials, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
@@ -95,14 +95,17 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
           setOwned(result.appearance.owned);
           onBalance?.(result.balance);
         } catch (error) {
-          // 산 결과를 모르거나(응답을 받지 못함) 이미 가졌다고 하면, 서버 외모를 다시 읽어 이 모양을 가졌으면 이어서 무료로 바꾼다.
+          // 산 결과를 모르거나(응답을 받지 못함, 서버·게이트웨이 오류 5xx) 이미 가졌다고 하면, 서버 외모를 다시 읽어 이 모양을 가졌으면 이어서 무료로 바꾼다.
           // (구매는 됐는데 응답만 잃으면 룹은 빠졌는데 다시 사려다 '이미 가진 모양'에 막혀 바꾸지 못하던 것을 막는다)
-          const unclear = !(error instanceof ApiError) || error.code === "ALREADY_OWNED";
+          const unclear = !(error instanceof ApiError) || error.code === "ALREADY_OWNED" || error.status >= 500;
           if (!unclear) throw error;
           const fresh = await getAppearance().catch(() => null);
           if (!fresh) throw error;
           setOwned(fresh.owned);
           if (!fresh.owned.some((o) => o.slot === option.slot && o.id === option.id)) throw error;
+          // 산 것이 확인되면 서버 잔액으로 홈 표시를 맞춘다(응답을 잃어 차감 뒤 잔액을 받지 못했다)
+          const points = await getLoopPoints().catch(() => null);
+          if (points) onBalance?.(points.balance);
         }
       }
       // 바꾼 부위만 보낸다(그사이 다른 기기가 바꾼 다른 부위를 덮지 않게. 서버는 빠진 부위를 지금 값으로 둔다)

@@ -2,7 +2,7 @@
 // 기본·산 모양은 무료로 바꾸며, 아직 사지 않은 특별 모양을 고르면 'N룹에 사고 바꾸기'로 사고 나서 바꾼다. 룹이 모자라면 서버 안내를 보이고 바꾸지 않는다.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import MirrorSheet from "@/components/appearance/mirror-sheet";
-import { ApiError, getAppearance, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
+import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
 import { setItemCatalog, type CatalogItem } from "@/lib/item-catalog-store";
 import { currentPlayerAppearance, DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
 
@@ -17,7 +17,7 @@ jest.mock("@/lib/api", () => {
       this.code = code;
     }
   }
-  return { ApiError, getAppearance: jest.fn(), purchaseAppearance: jest.fn(), saveAppearanceLook: jest.fn() };
+  return { ApiError, getAppearance: jest.fn(), getLoopPoints: jest.fn(), purchaseAppearance: jest.fn(), saveAppearanceLook: jest.fn() };
 });
 jest.mock("@/components/lobby-hud/use-hud-motion", () => ({ useReduceMotion: () => true }));
 jest.mock("@/components/home/closet-preview", () => {
@@ -45,6 +45,7 @@ beforeEach(() => {
   });
   jest.mocked(getAppearance).mockReset().mockResolvedValue({ look: DEFAULT_APPEARANCE, owned: [{ slot: "hair", id: "quiff", acquiredAt: "2026-12-01T00:00:00Z" }], needsFirstPick: false });
   jest.mocked(purchaseAppearance).mockReset();
+  jest.mocked(getLoopPoints).mockReset().mockResolvedValue({ balance: 380 } as never);
   jest.mocked(saveAppearanceLook).mockReset();
 });
 
@@ -137,19 +138,21 @@ describe("거울 창", () => {
 
   it.each([
     ["응답을 받지 못함(연결 끊김)", new TypeError("Network request failed")],
+    ["게이트웨이 오류(504)", new ApiError("잠시 뒤 다시 시도해 주세요", 504)],
     ["이미 가졌다는 응답", new ApiError("이미 가진 모양이에요.", 409, "ALREADY_OWNED")]
-  ])("구매 결과가 %s이면 외모를 다시 읽어, 가졌으면 그대로 무료로 바꾼다", async (_name, failure) => {
+  ])("구매 결과가 %s이면 외모를 다시 읽어, 가졌으면 그대로 무료로 바꾸고 서버 잔액으로 홈 잔액을 맞춘다", async (_name, failure) => {
     const saved = { ...DEFAULT_APPEARANCE, hair: "ponytail" };
     jest.mocked(purchaseAppearance).mockRejectedValue(failure);
     jest.mocked(getAppearance)
       .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false })
       .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [{ slot: "hair", id: "ponytail", acquiredAt: "x" }], needsFirstPick: false });
     jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
-    const { onClose } = await open("salon");
+    const { onClose, onBalance } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "ponytail" });
     expect(currentPlayerAppearance()).toEqual(saved);
+    expect(onBalance).toHaveBeenCalledWith(380);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -162,5 +165,16 @@ describe("거울 창", () => {
     expect(saveAppearanceLook).not.toHaveBeenCalled();
     expect(screen.getByText("바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.")).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("룹 부족처럼 처리 결과가 분명한 거절은 다시 읽지 않고 안내한다", async () => {
+    jest.mocked(purchaseAppearance).mockRejectedValue(new ApiError("룹이 모자라요", 409, "NOT_ENOUGH_LOOP_POINTS"));
+    await open("salon");
+    const calls = jest.mocked(getAppearance).mock.calls.length;
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(jest.mocked(getAppearance).mock.calls.length).toBe(calls);
+    expect(getLoopPoints).not.toHaveBeenCalled();
+    expect(screen.getByText("룹이 모자라요")).toBeTruthy();
   });
 });

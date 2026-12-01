@@ -18,7 +18,7 @@ import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-c
 import { fontFamilyFor } from "@/theme/fonts";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-// 영어일기 완료 화면. 질문 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판과 받은 룹, 라룹이 말풍선,
+// 영어일기 완료 화면. 질문에 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판과 받은 룹, 라룹이 말풍선,
 // 처음 쓴 일기와 마지막 일기 비교. 하단 버튼은 '일기 기록'과 '로비로' 둘이다.
 
 const COMPLETION_TITLE = "영어일기를 끝냈어요";
@@ -57,9 +57,20 @@ function formatDiaryDate(value?: string | null) {
   return `${year}년 ${Number(month)}월 ${Number(day)}일`;
 }
 
-function getFeedbackSummary(entry: DiaryEntry | null) {
-  const latestAttempt = entry?.attempts?.[entry.attempts.length - 1];
-  return latestAttempt?.feedback?.summaryKo || latestAttempt?.feedbackSummary || "";
+const IMPROVED_NOTE = "처음 쓴 일기에서 바꾼 곳은 아래에 칠해 두었어요.";
+
+/**
+ * 끝낸 일기의 말풍선 글. 피드백 요약(summaryKo)은 'me를 고치고 …'처럼 다음에 고칠 것까지 말해 끝낸 일기에 맞지 않아 쓰지 않는다.
+ * 피드백의 잘한 점 하나와, 처음보다 고쳤으면 바꾼 곳 안내를 보인다(2026-12-01 화면 점검)
+ */
+function getCompletionMessage(entry: DiaryEntry | null, improved: boolean) {
+  const attempts = entry?.attempts ?? [];
+  const strength = attempts
+    .map((attempt) => (attempt.feedback?.strengths ?? []).map(trimText).find(Boolean) ?? "")
+    .filter(Boolean)
+    .pop();
+  const lines = [strength, improved ? IMPROVED_NOTE : ""].filter(Boolean);
+  return lines.length > 0 ? lines.join(" ") : DEFAULT_MESSAGE;
 }
 
 /** 비교 조각을 원래 띄어쓰기대로 잇는다. 띄어쓰기는 칠하지 않고 낱말만 칠한다 */
@@ -146,7 +157,8 @@ function DiaryCompleteScreenContent() {
   const initialText = trimText(entry?.attempts?.[0]?.diaryText);
   const wordCount = useMemo(() => countWords(finalText), [finalText]);
   const attemptCount = entry?.attempts?.length ?? 0;
-  const feedbackSummary = useMemo(() => getFeedbackSummary(entry), [entry]);
+  const isImproved = useMemo(() => buildAnswerComparison(initialText, finalText) !== null, [finalText, initialText]);
+  const completionMessage = useMemo(() => getCompletionMessage(entry, isImproved), [entry, isImproved]);
 
   useEffect(() => {
     let cancelled = false;
@@ -276,7 +288,7 @@ function DiaryCompleteScreenContent() {
           <Text style={styles.title} accessibilityRole="header">
             {COMPLETION_TITLE}
           </Text>
-          <Text style={styles.message}>{feedbackSummary || DEFAULT_MESSAGE}</Text>
+          <Text style={styles.message}>{completionMessage}</Text>
         </MascotBubble>
 
         <DiaryComparisonBlocks initialText={initialText} finalText={finalText} />

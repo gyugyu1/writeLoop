@@ -123,6 +123,22 @@ describe("아래 할 일 팻말", () => {
   });
 });
 
+// 2026-12-01 2차 촬영(글자 1.3배): 연속 칩이 '일 연속 / 이어가는 중' 두 줄이 되고, 팻말 '질문에 답하기'가 팻말 폭을 꽉 채웠다
+describe("폰 글자 크기", () => {
+  it("연속 칩·팻말·잔액 알약 글자는 그림 위에 얹혀 자리를 미리 계산하므로 폰 글자 크기를 따르지 않는다(최대 1배)", async () => {
+    await renderLobby({ onSaveLayout: saveLayout, onOpenShop: jest.fn(), shopBalance: 1234 });
+    const texts = [
+      ...within(screen.getByTestId("lobby-hanging-signs")).getAllByText(/./),
+      ...within(screen.getByTestId("lobby-balance-pill")).getAllByText(/./)
+    ];
+    expect(texts.length).toBeGreaterThan(3);
+    for (const text of texts) {
+      expect(text.props.maxFontSizeMultiplier).toBe(1);
+    }
+    expect(screen.getByText(/연속/).props.maxFontSizeMultiplier).toBe(1);
+  });
+});
+
 describe("맨 윗줄", () => {
   it("룹 잔액 알약: 동전과 '1,234룹'이 보이고, 누르면 홈쇼핑을 연다(화면 읽기 이름 '1,234룹, 홈쇼핑 열기')", async () => {
     const onOpenShop = jest.fn();

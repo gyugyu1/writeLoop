@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { SymbolView } from "expo-symbols";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
+import QuickQuestionChips from "@/components/loop-card/quick-question-chips";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import {
   normalizeExpressionKey,
@@ -18,8 +20,8 @@ import { fontFamilyFor } from "@/theme/fonts";
 // 도장 카드 화면에서 여는 창 둘: 힌트(작성 가이드)와 AI 코치.
 // 찍힌 차수 다시 보기 창과 같은 틀(크림 바탕, 제목과 '닫기' 알약)을 쓰고, 안내는 라룹이 말풍선이 건넨다.
 
-/** 창 틀: 위에 제목과 닫기, 그 아래 내용. 안드로이드 뒤로 가기(닫기 요청)로도 닫힌다 */
-function SheetFrame({
+/** 창 틀: 위에 제목과 닫기, 그 아래 내용. 안드로이드 뒤로 가기(닫기 요청)로도 닫힌다. 일기 날짜 고르기 창도 같은 틀을 쓴다 */
+export function SheetFrame({
   visible,
   title,
   onClose,
@@ -37,11 +39,11 @@ function SheetFrame({
   keyboardAware?: boolean;
 }) {
   const header = (
-    <View style={styles.header}>
+    <View style={[styles.header, sheetHeaderRow]}>
+      <SheetCloseButton onPress={onClose} />
       <Text style={styles.headerTitle} accessibilityRole="header">
         {title}
       </Text>
-      <PillButton label="닫기" onPress={onClose} />
     </View>
   );
 
@@ -99,7 +101,14 @@ type HintSheetProps = {
   setIsGuideOpen: (open: boolean) => void;
   vocabularyPhraseHintItems: WritingGuideHintCard[];
   vocabularyWordHintItems: WritingGuideHintCard[];
+  /**
+   * 추천 표현이 지금 화면(첫 작성 답 칸 아래 '써 볼 표현')에 이미 칩으로 보이는지.
+   * 보이면 같은 다섯 개를 창에서 또 늘어놓지 않고 화면의 칩을 가리킨다(2026-12-01 화면 점검)
+   */
+  arePhrasesOnScreen?: boolean;
 };
+
+export const HINT_PHRASES_ON_SCREEN_NOTE = "써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.";
 
 /** 힌트 창: 난이도 팁, 첫 문장 예시, 이 질문의 추천 단어·표현 */
 export function HintSheet({
@@ -108,8 +117,10 @@ export function HintSheet({
   isLoadingPromptHints,
   setIsGuideOpen,
   vocabularyPhraseHintItems,
-  vocabularyWordHintItems
+  vocabularyWordHintItems,
+  arePhrasesOnScreen = false
 }: HintSheetProps) {
+  const sheetPhraseItems = arePhrasesOnScreen ? [] : vocabularyPhraseHintItems;
   const hasHints = vocabularyWordHintItems.length > 0 || vocabularyPhraseHintItems.length > 0;
 
   return (
@@ -132,7 +143,10 @@ export function HintSheet({
         ) : hasHints ? (
           <>
             <HintWordGroup label="추천 단어" items={vocabularyWordHintItems} />
-            <HintWordGroup label="추천 표현" items={vocabularyPhraseHintItems} />
+            <HintWordGroup label="써 볼 표현" items={sheetPhraseItems} />
+            {arePhrasesOnScreen && vocabularyPhraseHintItems.length > 0 ? (
+              <Text style={styles.note}>{HINT_PHRASES_ON_SCREEN_NOTE}</Text>
+            ) : null}
           </>
         ) : (
           <Text style={styles.note}>이 질문에는 아직 추천 단어와 표현이 없어요.</Text>
@@ -272,19 +286,11 @@ export function CoachSheet({
             value={coachQuestion}
             onChangeText={changeQuestion}
           />
-          <View style={styles.quickQuestions}>
-            {coachQuickQuestions.map((question) => (
-              <Pressable
-                key={question}
-                accessibilityRole="button"
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                onPress={() => changeQuestion(question)}
-                style={({ pressed }) => [styles.quickQuestion, pressed && styles.pressed]}
-              >
-                <Text style={styles.quickQuestionText}>{question}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <QuickQuestionChips
+            questions={coachQuickQuestions}
+            onPick={changeQuestion}
+            accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+          />
         </View>
 
         <PillButton
@@ -352,7 +358,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
 
   // 말풍선 안
-  tipTitle: { ...type.mission, color: colors.ink },
+  // 창 안의 난이도 팁은 미션이 아니라 안내라 안내 제목 크기
+  tipTitle: { ...type.guide, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   bubbleLead: { ...type.body, color: colors.ink },
   bubbleNote: { ...type.caption, color: colors.inkMute },
@@ -396,19 +403,6 @@ const styles = StyleSheet.create({
     paddingBottom: space.md,
     paddingHorizontal: space.md
   },
-  quickQuestions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  quickQuestion: {
-    minHeight: 40,
-    maxWidth: "100%",
-    justifyContent: "center",
-    borderRadius: radius.chip,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel,
-    paddingVertical: space.xs + 2,
-    paddingHorizontal: space.md
-  },
-  quickQuestionText: { ...type.label, color: colors.ink },
   error: { ...type.label, color: colors.removed },
   expressions: { gap: space.md },
   expression: { gap: space.xs },

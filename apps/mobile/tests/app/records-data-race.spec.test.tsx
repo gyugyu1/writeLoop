@@ -260,6 +260,12 @@ async function flushAsync() {
   }
 }
 
+// 창의 닫기는 왼쪽 위 둥근 × 버튼(이름 '닫기', 글자 없음)이다(2026-12-01). 화면 위 줄의 닫기와 이름이 같아 마지막(창 쪽)을 누른다
+async function pressSheetClose() {
+  await fireEvent.press(screen.getAllByRole("button", { name: "닫기" }).at(-1)!);
+  await flushAsync();
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -721,7 +727,7 @@ describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
 // ---------- A4. 새로고침 한 번에 같은 요청이 두 번 ----------
 
 describe("[spec] A4 새로고침 한 번에 같은 요청이 두 번", () => {
-  it("[spec] 세션 다시 확인이 같은 id의 새 사용자 객체를 넣어도, 새로고침 한 번에 작문 기록·오늘 상태·저장 표현·영어조각 요청이 한 번씩만 나간다", async () => {
+  it("[spec] 세션 다시 확인이 같은 id의 새 사용자 객체를 넣어도, 새로고침 한 번에 작문 기록·오늘 상태·저장 표현·지금 생각나는 대로 요청이 한 번씩만 나간다", async () => {
     await renderScreen();
     clearApiCalls();
     sessionStore.refreshSession.mockImplementation(async () => {
@@ -803,10 +809,10 @@ describe("[spec] A5 로그아웃하면 '더 보기' 상태를 처음 값으로",
   });
 });
 
-// ---------- A6. 영어조각 기록을 로그인 사용자가 바뀐 뒤 다시 불러오지 않음 ----------
+// ---------- A6. 지금 생각나는 대로 기록을 로그인 사용자가 바뀐 뒤 다시 불러오지 않음 ----------
 
-describe("[spec] A6 로그인 사용자가 바뀌면 영어조각 기록을 다시 불러옴", () => {
-  it("[spec] 영어조각 탭에 머문 채 다른 계정으로 바뀌면 영어조각 기록을 다시 불러와 새 사용자의 기록을 보인다", async () => {
+describe("[spec] A6 로그인 사용자가 바뀌면 지금 생각나는 대로 기록을 다시 불러옴", () => {
+  it("[spec] 지금 생각나는 대로 탭에 머문 채 다른 계정으로 바뀌면 지금 생각나는 대로 기록을 다시 불러와 새 사용자의 기록을 보인다", async () => {
     setParams({ tab: "now" });
     await renderScreen();
     expect(screen.getByText("A is having lunch.")).toBeOnTheScreen();
@@ -820,7 +826,7 @@ describe("[spec] A6 로그인 사용자가 바뀌면 영어조각 기록을 다�
     expect(screen.queryByText("A is having lunch.")).toBeNull();
   });
 
-  it("[spec] 영어조각 탭에 머문 채 로그아웃·로그인해도 그때마다 영어조각 기록을 다시 불러온다", async () => {
+  it("[spec] 지금 생각나는 대로 탭에 머문 채 로그아웃·로그인해도 그때마다 지금 생각나는 대로 기록을 다시 불러온다", async () => {
     setParams({ tab: "now" });
     await renderScreen();
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
@@ -837,7 +843,7 @@ describe("[spec] A6 로그인 사용자가 바뀌면 영어조각 기록을 다�
     expect(screen.getByText("B is reading.")).toBeOnTheScreen();
   });
 
-  it("[spec] 바뀌기 전에 보낸 영어조각 요청의 응답이 늦게 와도 새 사용자의 영어조각 기록을 덮지 않는다", async () => {
+  it("[spec] 바뀌기 전에 보낸 지금 생각나는 대로 요청의 응답이 늦게 와도 새 사용자의 지금 생각나는 대로 기록을 덮지 않는다", async () => {
     setParams({ tab: "now" });
     const nowALate = deferred<NowInEnglishSummary>();
     jest.mocked(getNowInEnglishSummary).mockReturnValueOnce(nowALate.promise).mockResolvedValueOnce(nowB);
@@ -851,16 +857,16 @@ describe("[spec] A6 로그인 사용자가 바뀌면 영어조각 기록을 다�
     expect(screen.queryByText("A is having lunch.")).toBeNull();
   });
 
-  it("[spec] 바뀌기 전에 보낸 영어조각 요청이 늦게 실패해도 그 오류 문구가 뜨지 않는다", async () => {
+  it("[spec] 바뀌기 전에 보낸 지금 생각나는 대로 요청이 늦게 실패해도 그 오류 문구가 뜨지 않는다", async () => {
     setParams({ tab: "now" });
     const nowALate = deferred<NowInEnglishSummary>();
     jest.mocked(getNowInEnglishSummary).mockReturnValueOnce(nowALate.promise).mockResolvedValueOnce(nowB);
     await renderScreen();
 
     await changeUser(userB);
-    await settle(() => nowALate.reject(new Error("A 영어조각 오류")));
+    await settle(() => nowALate.reject(new Error("A 지금 생각나는 대로 오류")));
 
-    expect(screen.queryByText("A 영어조각 오류")).toBeNull();
+    expect(screen.queryByText("A 지금 생각나는 대로 오류")).toBeNull();
     expect(screen.getByText("B is reading.")).toBeOnTheScreen();
   });
 });
@@ -951,7 +957,7 @@ describe("[spec] B1 날짜로 스크롤할 때 스크롤 내용 전체에서의 
     await pressText("어떤 질문에서 저장했는지 보기");
     await pressText("질문 히스토리로 가기");
     // 상세 창이 함께 열리므로 닫고, 작문 기록 탭의 배치를 알린다.
-    await pressText("닫기");
+    await pressSheetClose();
     await layoutContent(LAYOUT);
     await advance(200);
 
@@ -1007,23 +1013,20 @@ describe("[spec] B2 고른 날짜 하나마다 스크롤은 한 번, 지금 그�
 });
 
 // ---------- C1. "오늘 일기 쓰기" 버튼이 가는 곳 ----------
+// 2026-12-01 화면 점검: 맨 위 계정 판의 '오늘 일기 쓰기'를 빼서 일기 탭 안의 버튼 하나만 남았다.
 
-describe("[spec] C1 '오늘 일기 쓰기'는 두 곳 모두 쓰기 화면으로", () => {
-  it("[spec] 작문 기록 탭 프로필 카드의 '오늘 일기 쓰기'는 쓰기 화면(/diary/write)으로 간다", async () => {
+describe("[spec] C1 '오늘 일기 쓰기'는 쓰기 화면으로", () => {
+  it("[spec] 작문 기록 탭에는 '오늘 일기 쓰기' 버튼이 없다(맨 위는 한 줄 요약)", async () => {
     await renderScreen();
 
-    await pressText("오늘 일기 쓰기");
-
-    expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith("/diary/write");
+    expect(screen.queryByText("오늘 일기 쓰기")).toBeNull();
   });
 
   it("[spec] 그대로: 영어일기 탭의 '오늘 일기 쓰기'는 쓰기 화면, '일기 기록 보기'는 /diary로 간다", async () => {
     setParams({ tab: "diary" });
     await renderScreen();
 
-    // 프로필 카드의 버튼이 먼저(0), 탭 안의 버튼이 다음(1)이다.
-    await pressText("오늘 일기 쓰기", 1);
+    await pressText("오늘 일기 쓰기");
     expect(router.push).toHaveBeenLastCalledWith("/diary/write");
     await pressText("일기 기록 보기");
     expect(router.push).toHaveBeenLastCalledWith("/diary");
@@ -1058,7 +1061,7 @@ describe("[spec] C2 로그인 안내의 돌아올 곳에 지금 탭을 넣음", 
     expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Frecords%3Ftab%3Ddiary");
   });
 
-  it("[spec] 영어조각 탭에서 저장 표현 탭을 눌러 나온 로그인 안내도 누른 탭(expressions)으로 돌아온다", async () => {
+  it("[spec] 지금 생각나는 대로 탭에서 저장 표현 탭을 눌러 나온 로그인 안내도 누른 탭(expressions)으로 돌아온다", async () => {
     setParams({ tab: "now" });
     await renderScreen();
     await pressText("저장 표현");

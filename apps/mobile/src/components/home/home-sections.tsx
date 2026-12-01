@@ -271,7 +271,7 @@ const LOBBY_NOW_BODY = "떠오른 생각을 영어 한 줄로 남겨 보세요."
 
 const sheetStyles = StyleSheet.create({
   root: { gap: space.md },
-  bubbleTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  bubbleTitle: { ...type.guide, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   statusCard: { paddingVertical: space.xs, gap: 0 },
   statusRow: {
@@ -401,7 +401,7 @@ export function MonthCalendarModal({
                 ]
                   .filter(Boolean)
                   .join(", ");
-                const completeActivityLabel = [activityLabel, hasNowInEnglishActivity ? "영어조각 작성" : null]
+                const completeActivityLabel = [activityLabel, hasNowInEnglishActivity ? "지금 생각나는 대로 작성" : null]
                   .filter(Boolean)
                   .join(", ");
 
@@ -473,7 +473,7 @@ export function MonthCalendarModal({
               </View>
               <View style={styles.calendarActivityLegendItem}>
                 <View style={[styles.calendarActivityDot, styles.calendarActivityDotNow]} />
-                <Text style={styles.calendarActivityLegendText}>영어조각</Text>
+                <Text style={styles.calendarActivityLegendText}>지금 생각나는 대로</Text>
               </View>
             </View>
 

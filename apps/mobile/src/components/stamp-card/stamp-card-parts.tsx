@@ -1,4 +1,5 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
@@ -17,7 +18,7 @@ import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
 import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
 import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import type { PreviousMissionResult, Prompt } from "@/lib/types";
-import { colors, minTouch } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
 import { styles } from "./stamp-card-styles";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -78,21 +79,47 @@ export function QuestionStampCard({
 // ---------- 라룹이 말풍선 ----------
 
 const STAGE_ROTATION_MS = 2300;
+/** 마지막 단계 뒤 기다림 문구를 바꾸는 간격 */
+const LONG_WAIT_ROTATION_MS = 4000;
 
-/** 피드백을 기다리는 동안 말풍선 문구를 단계별로 바꾼다. 마지막 단계에서 멈춘다 */
+/**
+ * 단계 문구를 다 보인 뒤에도 피드백이 오지 않으면 번갈아 보일 문구. 실제 진행을 아는 것처럼 꾸미지 않고 기다림만 말한다
+ * (2026-12-01 2차 촬영: 마지막 단계 '다음 다시쓰기 힌트를 만들고 있어요'가 약 14초 그대로라 멈춘 것처럼 보였다)
+ */
+export const LONG_WAIT_STAGES: FeedbackLoadingStage[] = [
+  { title: "조금만 더 기다려 주세요", message: "답을 꼼꼼히 보느라 시간이 조금 더 걸리고 있어요." },
+  { title: "피드백이 오면 바로 보여 드릴게요", message: "답이 길거나 고칠 곳이 많으면 조금 더 걸릴 수 있어요." }
+];
+
+/**
+ * 피드백을 기다리는 동안 말풍선 문구를 단계별로 바꾼다(2.3초마다). 마지막 단계 뒤에는 기다림 문구 둘을 4초마다 번갈아 보여
+ * 한 문구에 오래 멈춰 보이지 않게 한다
+ */
 function useLoadingStage(stages: FeedbackLoadingStage[], active: boolean) {
   const [index, setIndex] = useState(0);
   useEffect(() => {
     setIndex(0);
-    if (!active || stages.length <= 1) {
+    if (!active || stages.length === 0) {
       return;
     }
-    const timer = setInterval(() => {
-      setIndex((current) => Math.min(current + 1, stages.length - 1));
-    }, STAGE_ROTATION_MS);
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const step = (current: number) => {
+      const delay = current < stages.length ? STAGE_ROTATION_MS : LONG_WAIT_ROTATION_MS;
+      timer = setTimeout(() => {
+        const next = current + 1;
+        setIndex(next);
+        step(next);
+      }, delay);
+    };
+    step(0);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [active, stages]);
-  return stages[Math.min(index, stages.length - 1)] ?? null;
+  if (index < stages.length) {
+    return stages[index] ?? null;
+  }
+  return LONG_WAIT_STAGES[(index - stages.length) % LONG_WAIT_STAGES.length] ?? null;
 }
 
 export function LoadingBubble({ stages }: { stages: FeedbackLoadingStage[] }) {
@@ -387,6 +414,23 @@ function markedPieces(text: string, offset: number, drawn: number, key: string) 
   );
 }
 
+/** 넣을 자리 표시. 앱 글꼴(줄인 글자 모음)에 없는 기호 대신 칠한 빈칸을 쓴다 */
+const INSERT_MARK = "\u00A0\u00A0\u00A0";
+
+/** 넣을 자리 표시 하나. 넣을 말 앞뒤 띄어쓰기를 살려 낱말이 붙어 보이지 않게 한다 */
+function insertMarkPiece(addedText: string, offset: number, drawn: number, key: string) {
+  const isDrawn = drawn - offset > 0;
+  return (
+    <Fragment key={key}>
+      {/^\s/.test(addedText) ? " " : null}
+      <Text testID="insert-mark" style={isDrawn ? styles.insertMark : styles.insertMarkBlank}>
+        {INSERT_MARK}
+      </Text>
+      {/\s$/.test(addedText) ? " " : null}
+    </Fragment>
+  );
+}
+
 function DiffText({
   before,
   after,
@@ -407,7 +451,13 @@ function DiffText({
       ? segments.reduce(
           (sum, segment) =>
             sum +
-            (segment.kind === "replace" ? segment.removed.length : segment.kind === "remove" ? segment.text.length : 0),
+            (segment.kind === "replace"
+              ? segment.removed.length
+              : segment.kind === "remove"
+                ? segment.text.length
+                : segment.kind === "add"
+                  ? INSERT_MARK.length
+                  : 0),
           0
         )
       : 0;
@@ -443,11 +493,17 @@ function DiffText({
               return piece;
             }
             if (segment.kind === "add") {
-              return mode === "revised" ? (
-                <Text key={key} style={styles.addedText}>
-                  {segment.text}
-                </Text>
-              ) : null;
+              if (mode === "revised") {
+                return (
+                  <Text key={key} style={styles.addedText}>
+                    {segment.text}
+                  </Text>
+                );
+              }
+              // 넣기만 하는 교정(of ex-girlfriend → of my ex-girlfriend)도 고칠 곳이다. 지울 글자가 없으니 넣을 자리를 빈 표시로 칠한다
+              const piece = insertMarkPiece(segment.text, markedOffset, drawn, key);
+              markedOffset += INSERT_MARK.length;
+              return piece;
             }
             return null;
           })}
@@ -723,7 +779,7 @@ export function AnswerField({
                 weight="semibold"
                 tintColor={colors.ink}
               />
-              <Text style={styles.coachButtonText}>AI 코치</Text>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>
           ) : null}
         </View>
@@ -902,11 +958,11 @@ export function AttemptSheet({
   return (
     <Modal visible={record !== null} animationType="slide" onRequestClose={onClose}>
       <ModalSafeAreaView style={styles.sheetRoot}>
-        <View style={styles.sheetHeader}>
+        <View style={[styles.sheetHeader, sheetHeaderRow]}>
+          <SheetCloseButton onPress={onClose} />
           <Text style={styles.sheetTitle} accessibilityRole="header">
             {record ? `${record.attemptNo}차 답과 피드백` : ""}
           </Text>
-          <PillButton label="닫기" onPress={onClose} />
         </View>
         <ScrollView contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false}>
           {record ? (

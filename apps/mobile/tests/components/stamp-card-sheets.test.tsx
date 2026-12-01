@@ -75,6 +75,32 @@ describe("힌트 창", () => {
     expect(screen.getByText("in the morning · 아침에")).toBeOnTheScreen();
   });
 
+  // 2026-12-01 화면 점검: 첫 작성 화면의 '써 볼 만한 표현'과 창의 '추천 표현'이 같은 다섯 개였다
+  it("추천 표현이 화면에 이미 칩으로 보이면 창에서는 같은 표현을 다시 늘어놓지 않고 화면의 칩을 가리킨다", async () => {
+    await render(<HintSheet {...hintProps({ arePhrasesOnScreen: true })} />);
+
+    expect(screen.queryByText("써 볼 표현")).toBeNull();
+    expect(screen.queryByText("in the morning · 아침에")).toBeNull();
+    expect(screen.getByText("써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
+    expect(screen.getByText("coffee · 커피")).toBeOnTheScreen();
+    expect(screen.queryByText("이 질문에는 아직 추천 단어와 표현이 없어요.")).toBeNull();
+  });
+
+  it("화면에 칩이 없으면(다시 쓰기) 창에 추천 표현을 보이고 가리키는 안내는 없다", async () => {
+    await render(<HintSheet {...hintProps({ arePhrasesOnScreen: false })} />);
+
+    expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
+    expect(screen.getByText("in the morning · 아침에")).toBeOnTheScreen();
+    expect(screen.queryByText(/답 칸 아래에서/)).toBeNull();
+  });
+
+  // 2026-12-01 화면 점검: 말풍선 제목 크기를 미션 24/800, 안내 18/700 두 단계로 맞췄다. 창 안의 팁은 안내다
+  it("난이도 팁 말풍선 제목은 미션 크기가 아니라 안내 크기(18/700)다", async () => {
+    await render(<HintSheet {...hintProps()} />);
+
+    expect(screen.getByText(guide.title)).toHaveStyle({ fontSize: 18, lineHeight: 24, fontFamily: "WriteLoopSans-Bold" });
+  });
+
   it("닫기를 누르면 창을 닫는다", async () => {
     const props = hintProps();
     await render(<HintSheet {...props} />);
@@ -141,5 +167,18 @@ describe("AI 코치 창", () => {
     expect(props.setCoachQuestion).toHaveBeenCalledWith("첫 문장을 어떻게 시작하면 좋을까?");
     expect(props.setCoachHelp).toHaveBeenCalledWith(null);
     expect(props.setCoachHelpError).toHaveBeenCalledWith("");
+  });
+
+  it("빠른 질문은 세로로 쌓지 않고 가로로 넘기는 칩 한 줄이며, 칩은 터치 크기(48)를 지킨다", async () => {
+    const questions = ["이 질문에 어울리는 표현 3개 알려줘.", "첫 문장을 어떻게 시작하면 좋을까?", "마무리 문장을 어떻게 쓰면 좋을까?"];
+    await render(<CoachSheet {...coachProps({ coachQuickQuestions: questions })} />);
+
+    const row = screen.getByTestId("quick-question-chips");
+    expect(row).toHaveProp("horizontal", true);
+    for (const question of questions) {
+      const chip = within(row).getByRole("button", { name: question });
+      expect(chip).toHaveStyle({ minHeight: 48 });
+      expect(chip).toHaveProp("accessibilityHint", "물어볼 것 칸에 이 질문을 채워요");
+    }
   });
 });

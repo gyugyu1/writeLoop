@@ -14,13 +14,16 @@ import ProblemReportLink from "@/components/problem-report-link";
 import { Fold, LoadingBubble } from "@/components/stamp-card/stamp-card-parts";
 import { buildLoginHref } from "@/lib/login-redirect";
 import type { DiaryFeedback } from "@/lib/types";
-import { colors } from "@/theme/loop-card";
-import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline } from "./diary-entry-helpers";
+import { CONTROL_MAX_FONT_SCALE, colors } from "@/theme/loop-card";
+import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
+import DiaryDateField from "./diary-date-field";
 import { DiaryFeedbackPanel, ScorePill, getDiaryFeedbackSummary, getDiaryMissionText } from "./diary-feedback-panel";
 import type { DiaryEntryScreenValues } from "./diary-entry-screen-values";
 import { styles } from "./diary-entry-styles";
 
 export const DIARY_SCREEN_TITLE = "영어일기";
+/** 피드백을 기다리는 동안 버튼에 보일 글(2026-12-01 2차 촬영: 회색 버튼에 작은 점 하나뿐이었다) */
+export const DIARY_SUBMITTING_LABEL = "피드백 받는 중";
 export const DIARY_LOADING_STAGES = [
   { title: "영어일기를 읽고 있어요", message: "문장 흐름과 자연스러운 표현을 함께 확인할게요." }
 ];
@@ -230,6 +233,7 @@ export function DiaryReadOnlyContent({
         >
           <DiaryFeedbackPanel
             feedback={feedback}
+            isFinished
             onSaveDiaryExpression={handleToggleDiaryExpression}
             isDiaryExpressionSaved={(expression) =>
               Boolean(savedExpressionIdsByKey[normalizeExpressionKey(expression)])
@@ -349,14 +353,7 @@ export function DiaryPageCard({
     <Panel testID="diary-page-card" style={styles.pageCard}>
       <View style={styles.metaRow}>
         <Text style={styles.metaLabel}>날짜</Text>
-        <AppTextInput
-          value={entryDate}
-          onChangeText={handleEntryDateChange}
-          style={styles.dateInput}
-          accessibilityLabel="날짜"
-          placeholder="2026-04-23"
-          placeholderTextColor={colors.inkMute}
-        />
+        <DiaryDateField value={entryDate} todayKey={todayDateKey()} onChange={handleEntryDateChange} />
       </View>
       <Text style={styles.metaLabel}>제목</Text>
       <AppTextInput
@@ -447,7 +444,7 @@ export function DiaryEditor({
                 weight="semibold"
                 tintColor={colors.ink}
               />
-              <Text style={styles.coachButtonText}>AI 코치</Text>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>
           ) : null}
         </View>
@@ -493,6 +490,7 @@ export function DiaryBottomActions({
           size="large"
           disabled={!canSubmit}
           loading={isSubmitting}
+          loadingLabel={DIARY_SUBMITTING_LABEL}
           onPress={() => void handleRequestFeedback("REWRITE")}
           style={styles.bottomPrimary}
         />
@@ -515,6 +513,7 @@ export function DiaryBottomActions({
         size="large"
         disabled={!canSubmit}
         loading={isSubmitting}
+        loadingLabel={DIARY_SUBMITTING_LABEL}
         onPress={() => void handleRequestFeedback("INITIAL")}
         style={styles.bottomPrimary}
       />

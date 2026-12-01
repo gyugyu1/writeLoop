@@ -402,7 +402,7 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     await renderScreen(makeState(rewriteMissionFeedback({ previousMissionResult: p1.result })));
 
     const texts = textsInOrder();
-    const header = indexOfText(texts, "질문 답하기");
+    const header = indexOfText(texts, "질문에 답하기");
     const mission = indexOfText(texts, CURRENT_MISSION_TITLE);
     const answer = indexOfText(texts, ANSWER);
     const cardTitle = indexOfText(texts, p1.title);
@@ -432,7 +432,7 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     const cardTitle = indexOfText(texts, p2.title);
     const cardMessage = indexOfText(texts, p2.message);
     const strength = indexOfText(texts, "잘한 점");
-    const completionHeadline = indexOfText(texts, "좋아요! 지금 단계에서 마무리해도 충분해요.");
+    const completionHeadline = indexOfText(texts, "좋아요! 이제 완료해도 돼요.");
     expect(cardTitle).toBeLessThan(cardMessage);
     expect(cardMessage).toBeLessThan(strength);
     // 마무리 단계의 말풍선(완료 문구)이 먼저, 지난 답 인용 안의 카드가 그 아래다(2026-11-29 개편).
@@ -505,7 +505,7 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 필드
     await renderScreen(makeState(makeFeedback({ attemptNo: 1, coachMove: slotMission })));
 
     expect(screen.queryAllByText(NO_CARD)).toHaveLength(0);
-    expect(screen.getByText("질문 답하기")).toBeOnTheScreen();
+    expect(screen.getByText("질문에 답하기")).toBeOnTheScreen();
     expect(screen.getByText("잘한 점")).toBeOnTheScreen();
     expect(screen.getByText(CURRENT_MISSION_TITLE)).toBeOnTheScreen();
     expect(screen.getByDisplayValue(ANSWER)).toBeOnTheScreen();

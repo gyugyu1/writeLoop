@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { randomUUID } from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
@@ -6,7 +7,6 @@ import {
   ActivityIndicator,
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   Text,
@@ -36,7 +36,7 @@ import { useWriteCoach } from "@/components/practice-write/use-write-coach";
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
-import { trimText } from "@/components/practice-feedback/feedback-helpers";
+import { COMPLETION_READY_BODY, trimText } from "@/components/practice-feedback/feedback-helpers";
 import {
   ApiError,
   completeFeedbackSession,
@@ -138,6 +138,7 @@ const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세�
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
 // 더 다듬어 보기의 두 칩 줄. 화면 이름만이고, 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
 const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
+export const EXPRESSION_GROUP_LABEL = "써 볼 표현";
 const OTHER_PHRASES_LABEL = "다른 표현";
 
 function recommendationOf(difficulty: DailyDifficulty, prompt: Prompt): DailyPromptRecommendation {
@@ -231,6 +232,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   const [loopBalance, setLoopBalance] = useState<number | null>(null);
   const [refineFieldY, setRefineFieldY] = useState<number | null>(null);
   const scrollViewRef = useRef<ScrollView | null>(null);
+  const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   const latestAnswerRef = useRef(answer);
   const latestSelectedPromptRef = useRef<Prompt | null>(initialFeedbackState?.prompt ?? null);
   const pendingSubmissionRef = useRef<{ answer: string; submissionId: string } | null>(null);
@@ -965,6 +967,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
     // 완료하기를 누른 로그인 세대. 그사이 계정이 바뀌면 초안을 지우거나, 세션을 마치거나, 완료 화면으로 가지 않는다
     const finishGeneration = currentAuthGeneration();
+    let navigatedToComplete = false;
     try {
       isFinishingRef.current = true;
       setIsFinishing(true);
@@ -995,8 +998,25 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       playPointsSfx(finished?.loopPoints);
       const completedState = { ...feedbackState, sessionCompleted: true };
       savePracticeFeedbackState(completedState);
-      setFeedbackState(completedState);
-      setIsRefineOpen(false);
+      // 이 화면을 '완료한 질문' 모양으로 바꾸는 것은 완료 화면으로 넘어간 뒤 이 화면에 돌아올 때 한다. 넘어가기 전에 바꾸면
+      // 전환 동안 펼친 모범답안·더 다듬어 보기가 잠깐 비치고 무거운 다시 그리기로 화면이 멈칫했다(2026-12-01 2차 촬영)
+      const showCompleted = () => {
+        setFeedbackState(completedState);
+        setIsRefineOpen(false);
+        isFinishingRef.current = false;
+        setIsFinishing(false);
+      };
+      let waitsForReturn = false;
+      const listen = (navigation as { addListener?: (event: "focus", callback: () => void) => () => void }).addListener;
+      if (typeof listen === "function") {
+        const unsubscribe = listen.call(navigation, "focus", () => {
+          unsubscribe();
+          showCompleted();
+        });
+        waitsForReturn = true;
+      } else {
+        showCompleted();
+      }
       router.push({
         pathname: "/practice/complete",
         params: {
@@ -1007,11 +1027,15 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
           ...(earnedLoop ? { loopBalance: String(earnedLoop.balance), loopEarned: String(earnedLoop.earned) } : {})
         }
       });
+      navigatedToComplete = waitsForReturn;
     } catch (caughtError) {
       Alert.alert("완료하지 못했어요", caughtError instanceof Error ? caughtError.message : "잠시 후 다시 시도해 주세요.");
     } finally {
-      isFinishingRef.current = false;
-      setIsFinishing(false);
+      // 완료 화면으로 넘어갔으면 돌아올 때(showCompleted)까지 완료하기 버튼을 누른 모양 그대로 둔다
+      if (!navigatedToComplete) {
+        isFinishingRef.current = false;
+        setIsFinishing(false);
+      }
     }
   }
 
@@ -1136,7 +1160,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     }
     return (
       <BubbleSwap motion={arrivalMotion}>
-        <MissionBubble title={completionHeadline} hop={missionHop} />
+        <MissionBubble title={completionHeadline} body={isLoopReadyToFinish ? COMPLETION_READY_BODY : null} hop={missionHop} />
       </BubbleSwap>
     );
   }
@@ -1415,15 +1439,14 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
   return (
     <View style={styles.safeArea}>
-      <TopPillBar title="질문 답하기" leading="close" onPressLeading={handleClose} balance={loopBalance} />
-      <KeyboardAvoidingView
-        style={styles.keyboardFrame}
-        // Android는 창이 키보드만큼 줄어들므로(adjustResize) 높이를 다시 줄이지 않는다. 줄이면 키보드를 닫은 뒤 바닥 줄 아래가 빈다.
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
-      >
+      <TopPillBar title="질문에 답하기" leading="close" onPressLeading={handleClose} balance={loopBalance} />
+      {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
+          쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
+      <KeyboardFrame style={styles.keyboardFrame} iosOffset={8}>
         <ScrollView
           ref={scrollViewRef}
+          onScroll={handleKeyboardScroll}
+          scrollEventThrottle={32}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -1507,7 +1530,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
                 <>
                   {rise(3, renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답"))}
                   <PhraseChips
-                    label={phase === "answer" ? "써 볼 만한 표현" : "넣어볼 표현"}
+                    // 표현 칩 묶음 이름은 첫 작성·다시 쓰기·힌트 창·일기 피드백 모두 '써 볼 표현' 하나다(2026-12-01 화면 점검)
+                    label={EXPRESSION_GROUP_LABEL}
                     phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
                     onInsert={appendExpression}
                     onToggleSave={phase === "rewrite" ? toggleSuggestedPhrase : undefined}
@@ -1536,7 +1560,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
           ) : null}
         </ScrollView>
         {renderBottomBar()}
-      </KeyboardAvoidingView>
+      </KeyboardFrame>
 
       <AttemptSheet
         record={viewingAttempt}
@@ -1552,6 +1576,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         setIsGuideOpen={setIsGuideOpen}
         vocabularyPhraseHintItems={vocabularyPhraseHintItems}
         vocabularyWordHintItems={vocabularyWordHintItems}
+        arePhrasesOnScreen={answerChips.length > 0}
       />
 
       <CoachSheet

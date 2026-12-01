@@ -44,7 +44,7 @@ export const styles = StyleSheet.create({
   frameMeaning: { ...type.caption, color: colors.inkMute },
   loadingRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   loadingText: { flex: 1, gap: 2 },
-  loadingTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  loadingTitle: { ...type.guide, color: colors.ink },
   loadingMessage: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
 
   // 지난 답
@@ -120,6 +120,14 @@ export const styles = StyleSheet.create({
     color: colors.removed,
     backgroundColor: colors.highlight,
     textDecorationLine: "line-through"
+  },
+  // 넣을 자리 표시: 지울 글자 없이 고칠 곳 바탕만 칠한 빈칸. 밑줄로 빈칸임을 보인다
+  insertMarkBlank: { fontFamily: fontFamilyFor("500") },
+  insertMark: {
+    fontFamily: fontFamilyFor("500"),
+    backgroundColor: colors.highlight,
+    textDecorationLine: "underline",
+    textDecorationColor: colors.removed
   },
   addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
   correctionList: { gap: space.sm },
@@ -202,7 +210,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs
+    gap: space.sm
   },
   coachButtonText: { ...type.label, color: colors.ink },
   errorText: { ...type.label, color: colors.removed },

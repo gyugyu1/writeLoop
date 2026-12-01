@@ -23,6 +23,7 @@ export const styles = StyleSheet.create({
   heroTitle: { ...type.mission, color: colors.ink },
   heroBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   coachHint: { ...type.caption, color: colors.inkMute },
+  coachHintHidden: { opacity: 0 },
   polishModeBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -57,10 +58,22 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs
+    gap: space.sm
   },
   coachButtonText: { ...type.label, color: colors.ink },
   statusText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("500") },
+  savedNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    borderRadius: radius.field,
+    borderWidth: lineWidth,
+    borderColor: colors.added,
+    backgroundColor: colors.panel,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md
+  },
+  savedNoticeText: { ...type.label, flex: 1, color: colors.ink, fontFamily: fontFamilyFor("700") },
 
   // 방금 문장 코치(라룹이 말풍선)
   instantStack: { gap: space.md },
@@ -150,7 +163,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs
+    gap: space.sm
   },
   calendarOpenButtonText: { ...type.button, color: colors.ink },
   historyTabs: {
@@ -235,7 +248,7 @@ export const styles = StyleSheet.create({
   polishedLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   polishedBeforeText: { ...type.body, color: colors.inkSoft, textDecorationLine: "line-through" },
   polishedAfterText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("600") },
-  emptyListTitle: { ...type.title, color: colors.ink },
+  emptyListTitle: { ...type.guide, color: colors.ink },
   emptyListBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
 
   // 창(알림 설정, 달력)

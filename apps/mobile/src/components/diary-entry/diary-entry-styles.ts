@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputLineFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기 화면(작성·피드백·다시 쓰기·읽기 전용)의 모양. 값은 src/theme/loop-card.ts의 공통 값만 쓴다.
@@ -63,17 +63,9 @@ export const styles = StyleSheet.create({
   pageCard: { gap: space.sm, paddingVertical: space.lg },
   metaRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   metaLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700"), minWidth: 32 },
-  dateInput: {
-    ...inputFrame,
-    ...type.label,
-    flex: 1,
-    color: colors.ink,
-    minHeight: 40,
-    paddingVertical: space.xs,
-    paddingHorizontal: space.md
-  },
+  // 한 줄 입력 칸은 모서리를 줄인 inputLineFrame(radius 18이면 높이 48 칸이 알약처럼 보인다)
   titleInput: {
-    ...inputFrame,
+    ...inputLineFrame,
     ...type.question,
     color: colors.ink,
     minHeight: minTouch,
@@ -120,7 +112,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs
+    gap: space.sm
   },
   coachButtonText: { ...type.label, color: colors.ink },
   pressed: { opacity: 0.7 },
@@ -229,15 +221,18 @@ export const styles = StyleSheet.create({
   ideaItem: { gap: 2 },
   ideaTitle: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink, fontFamily: fontFamilyFor("700") },
   ideaNote: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  // 다시 써보기 미션: 판 안 묶음이라 테두리 없는 가라앉은 면. 주황은 지금 쓰는 쓰기 칸·주 버튼에만 쓴다(2026-12-01 화면 점검)
   missionBlock: {
     borderRadius: radius.field,
-    borderWidth: 2.5,
-    borderColor: colors.accent,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.sunken,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs
   },
-  missionLabel: { ...type.caption, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
-  missionText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("600") }
+  missionLabel: { ...type.caption, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  missionText: { ...type.body, color: colors.ink, fontFamily: fontFamilyFor("600") },
+  // 끝낸 일기의 지난 미션 기록 한 줄(연습 화면의 '지난 미션' 줄과 같은 글자)
+  missionRecord: { gap: 2 },
+  missionRecordLabel: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  missionRecordText: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft }
 });

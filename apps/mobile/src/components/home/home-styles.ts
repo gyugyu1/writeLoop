@@ -164,24 +164,25 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 5
   },
+  // 학습 일지 연속 칩: 지금 할 미션이 아니라 주황 대신 크림 판·갈색 선·잉크로 그린다(2026-12-01 화면 점검, The One Orange Rule)
   statusBadge: {
     alignSelf: "flex-start",
     borderRadius: 999,
-    backgroundColor: "#FFE7C2",
+    backgroundColor: colors.panel,
     borderWidth: 1,
-    borderColor: "#F0C586",
+    borderColor: colors.stampEmpty,
     paddingHorizontal: 8,
     paddingVertical: 5
   },
   statusBadgeSecondary: {
-    backgroundColor: "#FFF5E8",
-    borderColor: "#EAD5B9"
+    backgroundColor: colors.panel,
+    borderColor: colors.stampEmpty
   },
   statusBadgeText: {
     fontSize: 11,
     lineHeight: 14,
     fontFamily: fontFamilyFor("900"),
-    color: "#8A5A1E"
+    color: colors.ink
   },
   statusMetaGroup: {
     gap: 2

@@ -30,8 +30,14 @@ import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-c
 import { fontFamilyFor } from "@/theme/fonts";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-// 질문 답하기 완료 화면. 도장 카드의 완료 칸이 찍히는 화면이다.
+// 질문에 답하기 완료 화면. 도장 카드의 완료 칸이 찍히는 화면이다.
 // 보이는 것: 완료 도장과 받은 룹(서버 응답), 처음 답과 마지막 답 비교, 접어 둔 모범답안. 버튼은 '다른 질문'과 '로비로' 둘.
+
+/**
+ * 화면이 들어오는 전환(Android 기본 약 0.35초) 동안 완료 도장이 찍혀 버려 움직임이 안 보였다(2026-12-01 2차 촬영).
+ * 도장과 동전 연출을 이만큼 늦게 시작한다
+ */
+export const COMPLETE_ENTER_MS = 350;
 
 const COMPLETION_TITLE = "질문 하나를 끝냈어요";
 
@@ -146,7 +152,8 @@ function PracticeCompleteScreenContent() {
     balance: loopBalance,
     earned: loopEarned,
     toRef: balanceRef,
-    rootRef
+    rootRef,
+    startDelayMs: COMPLETE_ENTER_MS
   });
   const rawDifficulty = typeof params.difficulty === "string" ? params.difficulty : "";
   const requestedDifficulty: DailyDifficulty = isDailyDifficulty(rawDifficulty) ? rawDifficulty : "I";
@@ -273,14 +280,17 @@ function PracticeCompleteScreenContent() {
 
   return (
     <View ref={rootRef} style={[styles.safeArea, { paddingTop: insets.top }]}>
+      {/* 잔액 알약이 있으면 스크롤 칸을 그 줄 아래에서 시작해, 내려도 글자가 알약 밑으로 지나가지 않는다(2026-12-01 2차 촬영) */}
       <ScrollView
-        contentContainerStyle={[styles.content, shownBalance !== null ? styles.contentBelowBalance : null]}
+        style={shownBalance !== null ? styles.scrollBelowBalance : null}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        testID="complete-scroll"
       >
         <Panel testID="complete-stamp-card">
           <Text style={styles.question}>{prompt.questionEn}</Text>
           <View style={styles.stamps}>
-            <StampRow slots={stampSlots} justStampedFinish />
+            <StampRow slots={stampSlots} justStampedFinish stampDelayMs={COMPLETE_ENTER_MS} />
           </View>
           {loopNotice ? (
             <View
@@ -346,9 +356,9 @@ function PracticeCompleteScreenContent() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.ground },
-  // 적립 연출 때 위 오른쪽에 띄우는 잔액 알약 자리. 내용은 그 아래에서 시작한다
+  // 적립 연출 때 위 오른쪽에 띄우는 잔액 알약 자리. 스크롤 칸은 이 줄 아래(scrollBelowBalance)에서 시작해 내용이 알약과 겹치지 않는다
   balanceRow: { position: "absolute", right: space.lg, flexDirection: "row" },
-  contentBelowBalance: { paddingTop: space.sm + minTouch + space.sm },
+  scrollBelowBalance: { marginTop: space.sm + minTouch },
   centered: { alignItems: "center", justifyContent: "center" },
   emptyShell: { paddingHorizontal: space.lg, justifyContent: "center" },
   content: {

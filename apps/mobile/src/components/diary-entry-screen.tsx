@@ -1,4 +1,5 @@
 import { playPointsSfx } from "@/lib/audio/sfx";
+import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { router, type Href } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
@@ -6,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   AppState,
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
   ScrollView,
   Text,
@@ -62,6 +63,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   const { currentUser, isHydrating } = useSession();
   const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView | null>(null);
+  const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   const diaryInputRef = useRef<TextInput | null>(null);
   const editorYRef = useRef(0);
   const [entryId, setEntryId] = useState(initialEntryId ?? "");
@@ -377,6 +379,9 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     try {
       setIsSubmitting(true);
       setError("");
+      // 기다리는 동안 맨 위 라룹이 말풍선이 무엇을 하는지 글로 보인다. 아래 버튼만 보이면 회색 버튼의 작은 점 하나뿐이었다(2026-12-01 2차 촬영)
+      Keyboard.dismiss();
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       const saved = await saveEntry(targetText, true);
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,
@@ -619,14 +624,13 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   return (
     <View style={styles.safeArea}>
       <DiaryTopBar handleHeaderBackPress={handleHeaderBackPress} leading={initialEntryId ? "back" : "close"} />
-      <KeyboardAvoidingView
-        style={styles.keyboardFrame}
-        // Android는 창이 키보드만큼 줄어들므로(adjustResize) 높이를 다시 줄이지 않는다(도장 카드 화면과 같다).
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
-      >
+      {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
+          쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
+      <KeyboardFrame style={styles.keyboardFrame} iosOffset={8}>
         <ScrollView
           ref={scrollViewRef}
+          onScroll={handleKeyboardScroll}
+          scrollEventThrottle={32}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -704,7 +708,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
           isSubmitting={isSubmitting}
           step={step}
         />
-      </KeyboardAvoidingView>
+      </KeyboardFrame>
       <DiaryCoachModal
         appendCoachExpression={appendCoachExpression}
         coachHelp={coachHelp}

@@ -3,7 +3,7 @@
 import { AccessibilityInfo, Animated, Keyboard, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import PracticeCompleteScreen from "@/app/practice/complete";
+import PracticeCompleteScreen, { COMPLETE_ENTER_MS } from "@/app/practice/complete";
 import { COIN_LAND_MS, LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
 import { deleteWritingDraft } from "@/lib/api";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
@@ -202,6 +202,16 @@ describe("룹 적립 연출", () => {
     jest.restoreAllMocks();
   });
 
+  // 2026-12-01 2차 촬영: 내리면 위에 띄운 잔액 알약이 질문 글자 위에 겹쳤다. 스크롤 칸을 알약 줄 아래에서 시작한다
+  it("잔액 알약이 있으면 스크롤 칸이 알약 줄(위 여백 8 + 48) 아래에서 시작해 내려도 글자가 알약 밑을 지나지 않는다", async () => {
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
+    expect(screen.getByTestId("complete-scroll")).toHaveStyle({ marginTop: 56 });
+
+    await screen.unmount();
+    await renderWith(state(), {});
+    expect(screen.getByTestId("complete-scroll")).not.toHaveStyle({ marginTop: 56 });
+  });
+
   // 2026-12-01: 동전을 화면 가운데에서 확대해 한 번 강조한 뒤 칩으로 날리고, 칩에 닿는 순간 칩이 살짝 흔들린 다음 숫자가 올라간다
   it("새로 받은 룹이 있으면 위에 잔액 알약을 두고, 동전이 닿는 순간 알약이 흔들린 뒤 받기 전 잔액에서 서버 잔액까지 숫자가 올라간다(약 1.5초 안)", async () => {
     jest.useFakeTimers();
@@ -225,6 +235,8 @@ describe("룹 적립 연출", () => {
     };
 
     expect(shown()).toBe(200);
+    // 화면이 들어오는 전환(COMPLETE_ENTER_MS)이 끝난 뒤 도장부터 시작한다(2026-12-01 2차 촬영)
+    await advance(COMPLETE_ENTER_MS);
     // 동전이 강조되고 날아가는 동안(닿기 전)은 숫자도 알약도 그대로다
     await advance(COIN_LAND_MS - 50);
     expect(shown()).toBe(200);
@@ -235,7 +247,7 @@ describe("룹 적립 연출", () => {
     await advance(120);
     expect(shown()).toBeGreaterThan(200);
     expect(shown()).toBeLessThan(230);
-    // 1.5초 안에 끝나고 서버 잔액으로 맞는다
+    // 들어온 뒤 1.5초 안에 끝나고 서버 잔액으로 맞는다
     await advance(1500 - (COIN_LAND_MS + 180));
     expect(shown()).toBe(230);
     expect(chipShift()).toBe(0);
@@ -246,7 +258,7 @@ describe("룹 적립 연출", () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
 
-    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+    expect(balanceText()).toHaveAccessibleName("230룹 있어요");
     expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
   });
 
@@ -255,7 +267,7 @@ describe("룹 적립 연출", () => {
     jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
     await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
 
-    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+    expect(balanceText()).toHaveAccessibleName("230룹 있어요");
   });
 
   it("동전은 화면 가운데 근처에서 '+N룹'과 크게 튀어 올랐다가 칩으로 날아가고, 한 번의 네이티브 움직임으로 끝난다", async () => {

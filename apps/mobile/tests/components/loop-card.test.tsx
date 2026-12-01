@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import PillButton from "@/components/loop-card/pill-button";
 import StampRow from "@/components/loop-card/stamp-row";
-import TopPillBar, { topBarBalanceText } from "@/components/loop-card/top-pill-bar";
-import { lobbyTopRowLayout } from "@/lib/lobby-top-row";
+import TopPillBar, { TOP_BAR_MAX_FONT_SCALE, topBarBalanceText, topBarLayout } from "@/components/loop-card/top-pill-bar";
+import { balanceTextWidth, lobbyTopRowLayout } from "@/lib/lobby-top-row";
 
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -144,6 +144,28 @@ describe("도장 칸 줄", () => {
     expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Medium);
   });
 
+  // 2026-12-01 2차 촬영: 완료 화면이 들어오는 전환 동안 도장이 찍혀 버려 찍히는 움직임이 안 보였다
+  it("찍는 움직임을 늦추면(stampDelayMs) 그 시간이 지난 뒤에 찍고 진동한다", async () => {
+    jest.useFakeTimers();
+    jest.mocked(Haptics.impactAsync).mockClear();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(false);
+    await render(<StampRow slots={[{ kind: "done", attempt: 1 }, { kind: "finish", stamped: true }]} justStampedFinish stampDelayMs={350} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(349);
+    });
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
   it("동작 줄이기여도 진동은 주고, 찍히는 칸의 크기는 바꾸지 않는다(페이드만)", async () => {
     jest.mocked(Haptics.impactAsync).mockClear();
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(true);
@@ -231,6 +253,37 @@ describe("위 알약 줄", () => {
     expect(lobbyTopRowLayout(500, 99_999_680).balanceText).toBe("99,999,680룹");
     expect(topBarBalanceText(99_999_680, 500, "아주아주긴화면제목아주아주긴화면")).toBe("9,999만룹");
     expect(topBarBalanceText(1200, 300, "질문 답하기")).toBe("1,200룹");
+  });
+
+  // 2026-12-01 화면 점검: 로비 알약에는 동전이 있고 2D 알약에는 없었다. 같은 동전과 같은 화면 읽기 이름을 쓴다
+  it("룹 잔액 알약은 로비 알약과 같은 동전 + 잔액이고, 화면 읽기 이름은 로비와 같은 'N룹 있어요'다", async () => {
+    await render(<TopPillBar title="질문 답하기" leading="close" onPressLeading={() => undefined} balance={1200} />);
+
+    const pill = screen.getByLabelText("1,200룹 있어요");
+    const coin = within(pill).getByTestId("top-bar-balance-coin");
+    expect(coin).toHaveStyle({ width: 13, height: 13, backgroundColor: "#F2A93B", borderColor: "#D98A1C" });
+    expect(pill).toHaveStyle({ flexDirection: "row", borderColor: "#3D1B0F" });
+  });
+
+  // 2026-12-01 2차 촬영: 지금 생각나는 대로에서 잔액이 생기면 제목 알약이 '지금 생각나...'로 잘렸다
+  it.each([360, 384, 411])("폭 %idp 폰에서 잔액이 커도(9,999만룹) 제목 알약('지금 생각나는 대로'·'질문에 답하기')이 잘리지 않을 만큼 자리를 나눈다", (width) => {
+    for (const title of ["지금 생각나는 대로", "질문에 답하기"]) {
+      for (const fontScale of [1, 1.3]) {
+        const layout = topBarLayout(99_999_850, width, title, fontScale);
+        const fontSize = 16 * Math.min(fontScale, layout.maxFontScale, TOP_BAR_MAX_FONT_SCALE);
+        const pill = (text: string, size: number) => balanceTextWidth(text, size) + layout.pillPadding * 2 + 4;
+        const used =
+          16 * 2 + 48 + layout.gap * 2 + pill(title, fontSize) + pill(layout.balanceText, fontSize * layout.balanceFontRatio) + 13 + 4;
+        expect(used).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  it("제목과 잔액 글자는 폰 글자 크기를 1.15배까지만 따른다(본문은 막지 않음)", async () => {
+    await render(<TopPillBar title="질문에 답하기" leading="close" onPressLeading={() => undefined} balance={1200} />);
+
+    expect(screen.getByRole("header", { name: "질문에 답하기" }).props.maxFontSizeMultiplier).toBe(1.15);
+    expect(screen.getByText("1,200룹").props.maxFontSizeMultiplier).toBe(1.15);
   });
 
   it("잔액을 모르면 룹 칸을 숨긴다", async () => {

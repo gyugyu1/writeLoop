@@ -279,6 +279,12 @@ async function flushAsync() {
   }
 }
 
+// 창의 닫기는 왼쪽 위 둥근 × 버튼(이름 '닫기', 글자 없음)이다(2026-12-01). 화면 위 줄의 닫기와 이름이 같아 마지막(창 쪽)을 누른다
+async function pressSheetClose() {
+  await fireEvent.press(screen.getAllByRole("button", { name: "닫기" }).at(-1)!);
+  await flushAsync();
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -344,7 +350,7 @@ async function askCoachAndClose() {
   await fireEvent.press(screen.getByText(COACH_REQUEST));
   await flushAsync();
   expect(screen.getByText(COACH_REPLY)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText("닫기"));
+  await pressSheetClose();
   await flushAsync();
   expect(screen.queryByText(COACH_REPLY)).toBeNull();
 }

@@ -424,11 +424,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 2,
     borderStyle: "dashed",
-    borderColor: colors.accent,
+    // 오늘 표시는 달력의 오늘 칸과 같은 진갈색 점선(주황은 지금 할 미션 자리에만)
+    borderColor: colors.ink,
     backgroundColor: colors.paper
   },
-  todayBadgeText: { ...type.label, color: colors.accentInk, fontFamily: fontFamilyFor("700") },
-  emptyTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
+  todayBadgeText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  emptyTitle: { ...type.guide, color: colors.ink },
   emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   entryList: { gap: space.md },
   entryCard: {

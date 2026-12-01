@@ -45,10 +45,18 @@ export const colors = {
 
 export const lineWidth = 2;
 
+/**
+ * 아이콘과 글이 함께 든 작은 버튼(AI 코치, 달력)·탭·위 알약 줄 글자가 따를 폰 글자 크기 배율의 끝. 1.3배에서 아이콘과 글자가 붙고
+ * 탭이 한 글자씩 끊겼다(2026-12-01 2차 촬영). 본문 글자는 막지 않는다
+ */
+export const CONTROL_MAX_FONT_SCALE = 1.15;
+
 export const radius = {
   pill: 999,
   panel: 20,
   field: 18,
+  /** 한 줄 입력 칸(높이 48 안팎). 18이면 높이의 반에 가까워 알약처럼 보여 줄였다(2026-12-01 화면 점검) */
+  fieldLine: 10,
   chip: 18
 } as const;
 
@@ -72,6 +80,12 @@ export const inputFrame = {
   backgroundColor: colors.paper
 } as const;
 
+/** 한 줄 입력 칸(제목, 날짜처럼 높이 48 안팎)의 테두리. inputFrame과 같고 모서리만 radius.fieldLine이라 알약으로 보이지 않는다 */
+export const inputLineFrame = {
+  ...inputFrame,
+  borderRadius: radius.fieldLine
+} as const;
+
 /** 터치 영역 최소 크기. Android 48dp를 지키면 iOS 44pt도 넘는다 */
 export const minTouch = 48;
 
@@ -81,6 +95,10 @@ export const minTouch = 48;
 export const type = {
   /** 미션 제목. 화면에 하나 */
   mission: { fontSize: 24, lineHeight: 32, fontFamily: fontFamilyFor("800") },
+  /**
+   * 안내 제목. 라룹이 말풍선 제목은 미션(지금 할 일·화면의 큰 제목)이면 mission, 빈 화면·창 안의 안내면 이것 두 단계만 쓴다(2026-12-01 화면 점검)
+   */
+  guide: { fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("700") },
   /** 영어 질문 */
   question: { fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("700") },
   /** 화면 제목(알약 줄) */

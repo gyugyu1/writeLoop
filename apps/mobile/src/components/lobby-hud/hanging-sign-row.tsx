@@ -1,4 +1,5 @@
 import { SymbolView } from "expo-symbols";
+import { HUD_MAX_FONT_SCALE } from "./hud-text";
 import { memo, useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { type } from "@/theme/loop-card";
@@ -207,7 +208,7 @@ function SwayingSign<Id extends string>({
                 ) : null}
                 <View style={[styles.plateContent, { top: plateTop, width: signWidth, height: plateHeight }]}>
                   <SymbolView name={item.icon} size={22 * scale} weight="bold" tintColor={item.primary ? WOOD.labelOnWood : WOOD.iconOnWood} />
-                  <Text
+                  <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE}
                     style={[styles.label, { fontSize: signLabelSize(item.label) * scale, lineHeight: 19 * scale }, item.primary ? styles.labelPrimary : styles.labelWood]}
                     numberOfLines={1}
                     adjustsFontSizeToFit

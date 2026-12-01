@@ -1,7 +1,9 @@
 import { memo } from "react";
+import { HUD_MAX_FONT_SCALE } from "./hud-text";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BALANCE_PILL, balancePillWidth, fullBalanceText } from "@/lib/lobby-top-row";
 import { fontFamilyFor } from "@/theme/fonts";
+import LoopCoin from "@/components/loop-card/loop-coin";
 
 // 로비 맨 윗줄 오른쪽의 룹 잔액 알약(연속 칩과 같은 크림 판·진갈색 테두리). 동전 모양은 홈쇼핑의 동전과 같다.
 // 누르면 홈쇼핑을 연다(꾸미기 메뉴의 '홈쇼핑'과 같다). onPress가 없으면(방 밖) 누를 수 없고 잔액만 보인다. 글은 자리에 맞춰 줄인 것(text)이고, 화면 읽기 이름은 늘 쉼표 붙인 전체 잔액이다.
@@ -23,8 +25,8 @@ function BalancePill({ balance, text, fontScale = 1, onPress }: BalancePillProps
   const width = balancePillWidth(text, fontScale);
   const content = (
     <>
-      <View style={styles.coin} testID="lobby-balance-coin" />
-      <Text style={[styles.text, fontScale !== 1 && { fontSize: BALANCE_PILL.fontSize * fontScale, lineHeight: 18 * fontScale }]} numberOfLines={1}>
+      <LoopCoin size={BALANCE_PILL.coin} testID="lobby-balance-coin" />
+      <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={[styles.text, fontScale !== 1 && { fontSize: BALANCE_PILL.fontSize * fontScale, lineHeight: 18 * fontScale }]} numberOfLines={1}>
         {text}
       </Text>
     </>
@@ -71,7 +73,5 @@ const styles = StyleSheet.create({
     elevation: 5
   },
   pressed: { transform: [{ scale: 0.97 }] },
-  // 홈쇼핑(src/components/home/home-shopping-sheet.tsx)의 동전과 같은 모양
-  coin: { width: BALANCE_PILL.coin, height: BALANCE_PILL.coin, borderRadius: 7, backgroundColor: "#F2A93B", borderWidth: 2, borderColor: "#D98A1C" },
   text: { fontSize: BALANCE_PILL.fontSize, lineHeight: 18, fontFamily: fontFamilyFor("700"), color: INK }
 });

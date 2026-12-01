@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { Modal, ScrollView, Text, View } from "react-native";
 import BottomBar from "@/components/loop-card/bottom-bar";
 import Panel from "@/components/loop-card/panel";
@@ -58,13 +59,13 @@ export function HistorySessionDetailModal({
     >
       {/* 아래 고정 줄이 있으면 그 줄이 아래 안전 영역을 맡는다 */}
       <ModalSafeAreaView style={styles.modalSafeArea} edges={canResume ? ["top"] : ["top", "bottom"]}>
-        <View style={styles.modalHeader}>
+        <View style={[styles.modalHeader, sheetHeaderRow]}>
+          <SheetCloseButton onPress={onClose} />
           <View style={styles.modalHeaderCopy}>
             <Text style={styles.modalTitle} accessibilityRole="header">
               질문 기록
             </Text>
           </View>
-          <PillButton label="닫기" onPress={onClose} />
         </View>
 
         <ScrollView contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>

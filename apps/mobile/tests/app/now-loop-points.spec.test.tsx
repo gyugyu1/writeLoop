@@ -7,12 +7,13 @@
 // 코치 피드백 등)까지만 둔다. 기기 저장 층의 저장 함수(saveNowInEnglishEntry)는 실제 것을 써서, 서버 응답의 loopPoints가 저장 층을
 // 지나 화면까지 오는지를 본다. 화면이 열릴 때·저장 뒤 부르는 기록 불러오기(getNowInEnglishSummary)와 알림·회고 함수는 가짜다.
 // 기기 저장소는 AsyncStorage 가짜, 알림(expo-notifications)은 비운다. 날짜가 오늘에 기대므로 가짜 시계로 돌린다.
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert, Keyboard } from "react-native";
 import type { TestInstance } from "test-renderer";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NowInEnglishScreen from "@/app/now";
+import { COIN_LAND_MS } from "@/components/loop-card/loop-coin-flight";
 import {
   createNowInEnglishEntry,
   deleteSavedExpression,
@@ -106,7 +107,7 @@ const N_EARNED: LoopPointsReward = { activity: "nowInEnglish", earned: 10, balan
 const N_LIMIT: LoopPointsReward = { activity: "nowInEnglish", earned: 0, balance: 270, dailyLimitReached: true };
 const N_NEITHER: LoopPointsReward = { activity: "nowInEnglish", earned: 0, balance: 270, dailyLimitReached: false };
 
-const SAVED = "좋아요. 오늘의 영어 조각이 하나 쌓였어요.";
+const SAVED = "좋아요. 지금 생각나는 대로 한 줄 남겼어요.";
 const POLISHED = "좋아요. 다듬은 문장의 전후를 기록했어요.";
 const REFRESH_FAILED = "저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.";
 
@@ -251,13 +252,14 @@ beforeEach(async () => {
 
 afterEach(() => {
   alertSpy.mockRestore();
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
 // ---------- 3-2절 ----------
 
 describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립 안내(시나리오 3-2절)", () => {
-  it("[spec] N3 새 조각 저장 응답이 적립 10이면 상태 문구가 '… 쌓였어요. +10룹 쌓였어요'다", async () => {
+  it("[spec] N3 새 조각 저장 응답이 적립 10이면 상태 문구가 '… 남겼어요. +10룹 쌓였어요'다", async () => {
     serverLoopPoints = [N_EARNED];
     await renderScreen();
     await saveText("I am reading a book.");
@@ -266,7 +268,7 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(screen.getByText(`${SAVED} +10룹 쌓였어요`)).toBeOnTheScreen();
   });
 
-  it("[spec] N4 새 조각 저장 응답이 한도(적립 0)면 상태 문구가 '… 쌓였어요. 오늘 지금 생각나는 대로 룹은 다 모았어요'다", async () => {
+  it("[spec] N4 새 조각 저장 응답이 한도(적립 0)면 상태 문구가 '… 남겼어요. 오늘 지금 생각나는 대로 룹은 다 모았어요'다", async () => {
     serverLoopPoints = [N_LIMIT];
     await renderScreen();
     await saveText("I am reading a book.");
@@ -321,8 +323,8 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     expect(screen.getByText(SAVED)).toBeOnTheScreen();
     expect(screen.queryAllByText(/룹/)).toHaveLength(0);
     expect(alertSpy).not.toHaveBeenCalledWith("저장하지 못했어요", expect.anything());
-    expect(screen.getByText("1개 남겼어요")).toBeOnTheScreen();
-    const timeline = screen.getByText("1개 남겼어요").parent!.parent!;
+    expect(screen.getByText("1줄 남겼어요")).toBeOnTheScreen();
+    const timeline = screen.getByText("1줄 남겼어요").parent!.parent!;
     const timelineTexts = timeline
       .queryAll((instance) => instance.type === "Text")
       .map((node) => node.children.filter((child): child is string => typeof child === "string").join(""));
@@ -339,7 +341,8 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
 
     expect(createNowInEnglishEntry).toHaveBeenCalledTimes(2);
     expect(screen.getByText(SAVED)).toBeOnTheScreen();
-    expect(screen.queryAllByText(/룹/)).toHaveLength(0);
+    // 저장 안내에는 룹 문구가 없다. 위 알약 줄의 잔액 칩은 앞에서 받은 룹으로 남아 있다(2026-12-01 룹 동전 연출)
+    expect(within(screen.getByTestId("now-saved-notice")).queryAllByText(/룹/)).toHaveLength(0);
   });
 
   it("[spec] N11(04 결정 3) 적립 10으로 저장된 뒤 기록을 다시 불러오지 못하면 '저장은 됐어요. … +10룹 쌓였어요'다", async () => {
@@ -349,5 +352,101 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
     await saveText("I am reading a book.");
 
     expect(screen.getByText(`${REFRESH_FAILED} +10룹 쌓였어요`)).toBeOnTheScreen();
+  });
+});
+
+// ---------- 2026-12-01 저장 뒤 안내 다듬기 ----------
+
+function balanceChip() {
+  return screen.queryByLabelText(/^[0-9,.만억]+룹 있어요$/);
+}
+
+function shownBalance() {
+  const chip = balanceChip();
+  return chip ? Number(String(chip.props.accessibilityLabel).replace(/\D/g, "")) : null;
+}
+
+async function advance(ms: number) {
+  await act(async () => {
+    jest.advanceTimersByTime(ms);
+  });
+}
+
+describe("[spec] 저장 뒤 안내(2026-12-01): 저장 완료 표시와 룹 동전 연출", () => {
+  it("[spec] 저장하면 초록 체크 줄에 안내가 보이고 버튼이 '저장 완료'로 막히며, 새 글을 쓰면 안내가 사라지고 '저장하기'로 돌아온다", async () => {
+    serverLoopPoints = [N_NEITHER];
+    await renderScreen();
+    await saveText("I am reading a book.");
+
+    const notice = screen.getByTestId("now-saved-notice");
+    expect(within(notice).getByText(SAVED)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "저장 완료" })).toBeDisabled();
+    expect(screen.queryByText("저장하기")).toBeNull();
+
+    await typeInto(mainInput(), "I am drinking coffee.");
+
+    expect(screen.queryByTestId("now-saved-notice")).toBeNull();
+    expect(screen.getByRole("button", { name: "저장하기" })).not.toBeDisabled();
+  });
+
+  it("[spec] 룹을 새로 받으면 위 알약 줄에 잔액 칩이 받기 전 잔액으로 나타나고, 동전이 닿은 뒤 서버 잔액까지 올라간다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    serverLoopPoints = [N_EARNED];
+    await renderScreen();
+    expect(balanceChip()).toBeNull();
+
+    await saveText("I am reading a book.");
+
+    expect(shownBalance()).toBe(260);
+    await advance(COIN_LAND_MS - 50);
+    expect(shownBalance()).toBe(260);
+    await advance(1500 - (COIN_LAND_MS - 50));
+    expect(shownBalance()).toBe(270);
+    expect(screen.getByText("270룹")).toBeOnTheScreen();
+  });
+
+  it("[spec] 동작 줄이기면 동전 없이 바로 서버 잔액을 보인다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    serverLoopPoints = [N_EARNED];
+    await renderScreen();
+    await saveText("I am reading a book.");
+
+    expect(shownBalance()).toBe(270);
+    expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("[spec] 저장하면 키보드를 내리고, 키보드가 내려간 뒤에 잔액 칩과 연출을 시작한다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    let keyboardOpen = true;
+    jest.spyOn(Keyboard, "isVisible").mockImplementation(() => keyboardOpen);
+    // 내리라고 해도 키보드는 조금 뒤에 내려간다
+    const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
+    serverLoopPoints = [N_EARNED];
+    await renderScreen();
+    await saveText("I am reading a book.");
+
+    expect(dismiss).toHaveBeenCalled();
+    expect(balanceChip()).toBeNull();
+    // 내려간 소식은 오지 않는 것으로 두고, 기다리는 시간(600ms)이 지나면 시작하는지 본다
+    keyboardOpen = false;
+    await advance(600);
+    // 내려간 뒤에는 움직임을 막지 않으므로 받기 전 잔액에서 시작한다
+    expect(shownBalance()).toBe(260);
+    await advance(1500);
+    expect(shownBalance()).toBe(270);
+  });
+
+  it("[spec] 첫 저장이 하루 한도(적립 0)면 잔액 칩을 두지 않고, 룹을 받은 뒤의 한도 저장은 칩을 서버 잔액으로 둔다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    serverLoopPoints = [N_LIMIT, N_EARNED, { ...N_LIMIT, balance: 280 }];
+    await renderScreen();
+    await saveText("I am reading a book.");
+    expect(balanceChip()).toBeNull();
+
+    await saveText("I am drinking coffee.");
+    expect(shownBalance()).toBe(270);
+
+    await saveText("I am going to bed.");
+    expect(shownBalance()).toBe(280);
   });
 });

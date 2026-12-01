@@ -23,7 +23,7 @@ import {
 import { styles } from "./diary-entry-styles";
 
 // 영어일기 피드백 패널: 글 전체에 대한 피드백이라 연습의 '미션 하나'와 달리 고칠 곳 여러 개를 한 번에 보인다.
-// 먼저 볼 것(좋았던 점, 고칠 곳, 써볼 표현, 다시 써보기 미션)은 펼쳐 두고, 흐름 코칭과 아이디어는 접어 둔다.
+// 먼저 볼 것(좋았던 점, 고칠 곳, 써 볼 표현, 다시 써보기 미션)은 펼쳐 두고, 흐름 코칭과 아이디어는 접어 둔다.
 export function renderDiaryDiffSegment(
   segment: RenderedInlineFeedbackSegment,
   mode: "original" | "revised",
@@ -156,6 +156,8 @@ export type DiaryFeedbackPanelProps = {
   showHeadline?: boolean;
   /** 다시 써보기 미션을 보일지. 다시 쓰는 동안 말풍선이 미션을 보이면 숨긴다 */
   showMission?: boolean;
+  /** 끝낸 일기의 피드백인지. 끝낸 일기는 미션을 할 일 카드가 아니라 '지난 미션' 기록 한 줄로 보인다 */
+  isFinished?: boolean;
 };
 
 export function getDiaryFeedbackSummary(feedback: DiaryFeedback) {
@@ -172,7 +174,8 @@ export function DiaryFeedbackPanel({
   isDiaryExpressionSaved,
   isSavingDiaryExpression,
   showHeadline = true,
-  showMission = true
+  showMission = true,
+  isFinished = false
 }: DiaryFeedbackPanelProps) {
   const [isFlowOpen, setIsFlowOpen] = useState(false);
   const fixPoints = (feedback.fixPoints ?? []).filter(
@@ -272,7 +275,7 @@ export function DiaryFeedbackPanel({
 
       {diaryExpressions.length > 0 ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>일기에 써볼 표현</Text>
+          <Text style={styles.sectionTitle}>써 볼 표현</Text>
           <View style={styles.expressionList}>
             {diaryExpressions.slice(0, 6).map((item, index) => {
               const saved = Boolean(isDiaryExpressionSaved?.(item.expression));
@@ -314,8 +317,16 @@ export function DiaryFeedbackPanel({
         </View>
       ) : null}
 
-      {showMission && missionText ? (
-        <View style={styles.missionBlock}>
+      {showMission && missionText && isFinished ? (
+        // 끝낸 일기: 아직 할 일처럼 보이지 않게 연습 화면의 지난 미션 기록과 같은 결의 한 줄로 둔다(2026-12-01 화면 점검)
+        <View style={styles.missionRecord} testID="diary-mission-record">
+          <Text style={styles.missionRecordLabel}>지난 미션</Text>
+          <Text style={styles.missionRecordText}>{missionText}</Text>
+        </View>
+      ) : null}
+
+      {showMission && missionText && !isFinished ? (
+        <View style={styles.missionBlock} testID="diary-mission-card">
           <Text style={styles.missionLabel}>다시 써보기 미션</Text>
           <Text style={styles.missionText}>{missionText}</Text>
           {feedback.nextDiaryMission?.starterEn ? (

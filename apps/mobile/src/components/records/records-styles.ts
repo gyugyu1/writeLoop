@@ -18,33 +18,15 @@ const baseStyles = StyleSheet.create({
   },
   pressed: { transform: [{ scale: 0.97 }] },
 
-  // 프로필 판
-  profileCard: {
-    backgroundColor: colors.panel,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    borderRadius: radius.panel,
-    paddingVertical: space.lg,
-    paddingHorizontal: space.lg,
-    gap: space.md,
-    ...panelShadow
-  },
-  profileIdentity: { gap: 2 },
-  name: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
-  email: { ...type.caption, color: colors.inkMute },
-  metricLine: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  diaryShortcutButton: {
-    minHeight: minTouch,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
+  // 계정 요약 한 줄: 판이 아닌 가라앉은 면 한 줄
+  profileSummary: {
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
-  diaryShortcutButtonText: { ...type.button, color: colors.ink, flex: 1 },
+  profileSummaryText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  name: { fontFamily: fontFamilyFor("800"), color: colors.ink },
 
   // 빈 화면, 불러오는 중
   mascotEmpty: { gap: space.md },
@@ -60,7 +42,7 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: space.lg
   },
   emptyCopy: { flex: 1, gap: 2 },
-  emptyTitle: { ...type.title, fontSize: 17, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
+  emptyTitle: { ...type.guide, color: colors.ink },
   emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
 
@@ -74,17 +56,23 @@ const baseStyles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.panel
   },
+  // 칸 폭은 이름 길이를 따른다('지금 생각나는 대로'가 길어 같은 폭 넷이면 잘린다). 좁은 폰에서는 두 줄로 접힌다
   contentTabButton: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
     minHeight: minTouch - 4,
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.xs
   },
-  contentTabButtonActive: { backgroundColor: colors.sunken },
-  contentTabButtonText: { ...type.label, color: colors.inkMute },
-  contentTabButtonTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
+  // 고른 탭은 질문 판 난이도 탭·지금 생각나는 대로 보기 탭과 같은 진갈색 채움에 크림 글자(2026-12-01 화면 점검)
+  // 짧은 이름 칸은 줄어들지 않는다(긴 이름 칸만 두 줄로 접힌다)
+  contentTabButtonFixed: { flexShrink: 0 },
+  contentTabButtonActive: { backgroundColor: colors.ink },
+  contentTabButtonText: { ...type.label, color: colors.inkSoft, textAlign: "center" },
+  contentTabButtonTextActive: { color: colors.panel, fontFamily: fontFamilyFor("700") },
 
   // 탭 안 머리
   historyBoard: { gap: space.md },
@@ -102,7 +90,7 @@ const baseStyles = StyleSheet.create({
     minHeight: minTouch,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs + 2,
+    gap: space.sm + 2,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
     borderColor: colors.line,
@@ -164,7 +152,7 @@ const listStyles = StyleSheet.create({
   showMoreButtonBusy: { borderColor: colors.stampEmpty },
   showMoreButtonText: { ...type.button, color: colors.ink },
 
-  // 영어조각
+  // 지금 생각나는 대로
   nowRecordCard: {
     gap: 2,
     paddingHorizontal: space.lg,

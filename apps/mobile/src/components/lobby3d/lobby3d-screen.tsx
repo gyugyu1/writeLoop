@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
-import { AccessibilityInfo, ActivityIndicator, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Alert, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HangingSignRow, { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
 import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/components/lobby-hud/hud-round-button";
@@ -647,6 +647,11 @@ export interface Lobby3dScreenProps {
    * 실패하면 서버 안내 글로 거부. 개발 화면은 주지 않는다.
    */
   onFurnitureOrder?: (items: { type: string; price: number }[]) => Promise<FurnitureShop | null>;
+  /**
+   * 방에서 Android 뒤로 키를 누르면 종료 확인 창을 띄운다(홈: 앱 스택의 첫 화면이라 뒤로 갈 곳이 없어 기기가 앱을 닫는다).
+   * 주지 않으면(개발 화면처럼 스택 위에 쌓인 화면) 방에서는 뒤로 키를 가로채지 않아 내비게이션이 뒤로 간다.
+   */
+  confirmExitOnBack?: boolean;
 }
 
 /** 꾸미기 보관함 줄의 가구 한 칸: 가구 모양 그림(없으면 이름 첫 글자)과 이름. 보관함은 가구 하나마다 한 칸이다. */
@@ -703,7 +708,8 @@ export default function Lobby3dScreen({
   onSaveLook,
   onClothingOrder,
   onFurnitureShopLoad,
-  onFurnitureOrder
+  onFurnitureOrder,
+  confirmExitOnBack = false
 }: Lobby3dScreenProps = {}) {
   // 옷장 말풍선(로그인 안내인지)은 그리기 전에 맞춘다
   setClosetSignedIn(signedIn);
@@ -790,6 +796,8 @@ export default function Lobby3dScreen({
   // 옷집: 선택한 진열 상품(이름표·명패), 연 상품 창, 상품을 누르고 걸어가는 중인 상품
   // 진열대 앞 상호작용 칸의 상품(= 선택한 상품: 이름표·명패). 멈춰 서 있을 때 누른 상품(멀어질 때까지) 또는 가장 가까운 상품
   const [clothingSelected, setClothingSelected] = useState<string | null>(null);
+  // 뒤로 키로 닫은 상품 창의 상품(그 상품이 상호작용 칸에 있는 동안 창을 숨긴다)
+  const [dismissedProduct, setDismissedProduct] = useState<string | null>(null);
   const clothingSelectedRef = useRef<string | null>(null);
   const pinnedProductRef = useRef<string | null>(null);
   // 옷집 피팅룸: 들어가는 중(walk-in)·안(inside)·나오는 중(walk-out)과 들어오기 전 착장, 피팅 중 임시 착장
@@ -1693,17 +1701,6 @@ export default function Lobby3dScreen({
     // key가 바뀔 때만 한 번 한다
   }, [placeRequestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cancelEditRef = useRef(cancelEdit);
-  cancelEditRef.current = cancelEdit;
-  // 안드로이드 뒤로 가기는 '취소'와 같다(저장하는 동안에는 아무 일도 하지 않는다)
-  useEffect(() => {
-    if (!editing) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      cancelEditRef.current();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [editing]);
   const onEditingChangeRef = useRef(onEditingChange);
   onEditingChangeRef.current = onEditingChange;
   const editingSent = useRef(false);
@@ -1991,15 +1988,6 @@ export default function Lobby3dScreen({
   useEffect(() => {
     setHudMenu(null);
   }, [area]);
-  // 안드로이드 뒤로 가기는 열린 메뉴를 닫는다
-  useEffect(() => {
-    if (!openHudMenu) return undefined;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      setHudMenu(null);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [openHudMenu]);
   const hudColumnTop = insets.top + 10 + STREAK_HERO_HEIGHT + HUD_BELOW_HERO;
   const hudSlotTop = (id: HudMenuId) => hudColumnTop + hudButtons.indexOf(id) * (HUD_ROUND_SLOT_HEIGHT + HUD_COLUMN_GAP);
   const toggleHudMenu = (id: HudMenuId) => setHudMenu((current) => (current === id ? null : id));
@@ -2030,8 +2018,79 @@ export default function Lobby3dScreen({
     }
     return ids;
   }, [shopLook, ownedSet, clothingDisplayedNow, clothingCartNow]);
-  // 진열대 앞 상호작용 칸의 상품(피팅·계산대 창 중에는 없다)
-  const productPanelId = clothingFloorOf(area) && fittingLook === null && !cartOpen ? clothingSelected : null;
+  // 진열대 앞 상호작용 칸의 상품(피팅·계산대 창 중에는 없다. 뒤로 키로 닫은 상품은 다른 상품을 고르거나 멀어질 때까지 숨긴다)
+  const productPanelId =
+    clothingFloorOf(area) && fittingLook === null && !cartOpen && clothingSelected !== dismissedProduct ? clothingSelected : null;
+  useEffect(() => {
+    if (dismissedProduct !== null && clothingSelected !== dismissedProduct) setDismissedProduct(null);
+  }, [clothingSelected, dismissedProduct]);
+
+  /**
+   * Android 뒤로 키(2026-12-01): 하나씩 닫는다. 이동 중(어두운 화면·가게 NPC 인사 기다림)에는 삼키기만 한다 →
+   * 꾸미기(카메라 거리 창 → 꾸미기 취소) → 계산대 창 → 피팅룸 → 오른쪽 메뉴 → 상품 창 → '들어가기' 동작 → 라룹이 펫 말풍선 →
+   * 가게 안이면 마을로(출입문 '나가기'와 같다) → 마을이면 방으로 → 방이면 종료 확인(confirmExitOnBack일 때만. 아니면 가로채지 않는다).
+   * 계산대·피팅 창은 Modal이라 기기에서는 창이 먼저 받지만, 처리기도 같은 순서로 닫게 둔다.
+   */
+  const handleBack = (): boolean => {
+    if (travelingRef.current || farewellTimer.current) return true;
+    if (editorRef.current) {
+      if (cameraOpen) setCameraOpen(false);
+      else cancelEdit();
+      return true;
+    }
+    if (cartOpenRef.current) {
+      if (!buying) setCartOpen(false);
+      return true;
+    }
+    const fitting = fittingRef.current;
+    if (fitting) {
+      // 걸어 들어가고 나오는 동안은 기다린다
+      if (fitting.phase === "inside") leaveFitting(null);
+      return true;
+    }
+    if (openHudMenu) {
+      setHudMenu(null);
+      return true;
+    }
+    if (productPanelId !== null) {
+      setDismissedProduct(productPanelId);
+      return true;
+    }
+    if (sim.scene?.phase === "in") {
+      sim.cancelScene();
+      syncView();
+      return true;
+    }
+    if (pet.bubble(Date.now())) {
+      pet.hush();
+      syncView();
+      return true;
+    }
+    const now = areaRef.current;
+    if (now === "shop" || clothingFloorOf(now)) {
+      leaveShop();
+      return true;
+    }
+    if (now === "village") {
+      travel("room");
+      return true;
+    }
+    if (!confirmExitOnBack) return false;
+    Alert.alert(EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, [
+      { text: "취소", style: "cancel" },
+      { text: "닫기", style: "destructive", onPress: () => BackHandler.exitApp() }
+    ]);
+    return true;
+  };
+  const handleBackRef = useRef(handleBack);
+  handleBackRef.current = handleBack;
+  // 다른 화면 아래에 깔려 있거나(2D 스택 화면이 위에 있음) 홈의 판이 열려 있으면 가로채지 않는다(그 화면·판의 뒤로 가기 그대로)
+  const backActive = !paused && !inputBlocked;
+  useEffect(() => {
+    if (!backActive) return undefined;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => handleBackRef.current());
+    return () => subscription.remove();
+  }, [backActive]);
 
   return (
     <View style={styles.root}>
@@ -2659,6 +2718,10 @@ export default function Lobby3dScreen({
     </View>
   );
 }
+
+/** 방에서 Android 뒤로 키를 누르면 뜨는 종료 확인 창의 글. */
+const EXIT_CONFIRM_TITLE = "WriteLoop을 닫을까요?";
+const EXIT_CONFIRM_MESSAGE = "라룹이는 방에서 기다리고 있을게요.";
 
 /** 말풍선 폭. 방 전체가 보이는 먼 카메라에서 장소를 덜 가리게 줄였다(2026-11-07). */
 const BUBBLE_WIDTH = 196;

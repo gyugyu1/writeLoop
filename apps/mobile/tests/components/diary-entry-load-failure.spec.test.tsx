@@ -311,7 +311,8 @@ describe("[spec] 기존 일기 불러오기 실패 화면(APP-ETC-102)", () => {
     expect(screen.queryByText("일기 목록으로")).toBeNull();
     expect(screen.queryByText("일기 서버 오류")).toBeNull();
     expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeOnTheScreen();
-    expect(screen.getByDisplayValue("2026-11-03")).toBeOnTheScreen();
+    // 날짜 칸은 '11월 3일 (화)' 글자로 보인다(2026-12-01, 글자 입력 칸에서 달력 고르기로 바뀜)
+    expect(screen.getByLabelText("날짜 11월 3일 (화)")).toBeOnTheScreen();
     expect(screen.getByDisplayValue("Rainy Tuesday")).toBeOnTheScreen();
     expect(screen.getByDisplayValue("I walked in the rain.")).toBeOnTheScreen();
     expect(screen.getByText("임시저장")).toBeOnTheScreen();

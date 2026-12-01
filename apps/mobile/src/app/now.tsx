@@ -1,7 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, ScrollView, TextInput, View } from "react-native";
+import { Alert, Keyboard, ScrollView, TextInput, View } from "react-native";
 import { KeyboardFrame } from "@/components/keyboard-frame";
+import { afterKeyboardHides } from "@/components/loop-card/card-motion";
+import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
 import { playPointsSfx } from "@/lib/audio/sfx";
 import { loopPointsNotice } from "@/lib/loop-points";
 import {
@@ -48,6 +50,18 @@ function NowInEnglishScreenContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  // 이 화면에서 받은 룹 적립(서버 저장 응답의 잔액·적립). 위 알약 줄의 잔액 칩과 동전 연출에만 쓴다(지급은 서버가 이미 했다)
+  const [loopReward, setLoopReward] = useState<{ balance: number; earned: number } | null>(null);
+  const rootRef = useRef<View>(null);
+  const balanceRef = useRef<View>(null);
+  const cancelRewardRef = useRef<(() => void) | null>(null);
+  const { shownBalance, flight, clearFlight, chipStyle } = useLoopRewardMotion({
+    balance: loopReward?.balance ?? null,
+    earned: loopReward?.earned ?? 0,
+    toRef: balanceRef,
+    rootRef
+  });
   const [pendingPolishSource, setPendingPolishSource] = useState<PendingPolishSource | null>(null);
   const [isReminderSettingsOpen, setIsReminderSettingsOpen] = useState(false);
   const didOpenReminderSettingsFromParamRef = useRef(false);
@@ -214,6 +228,15 @@ function NowInEnglishScreenContent() {
     yesterdayEntries.length
   ]);
 
+  // 새 글을 쓰기 시작하면 저장 완료 안내를 지우고 버튼을 '저장하기'로 되돌린다
+  useEffect(() => {
+    if (text.trim()) {
+      setSavedNotice(null);
+    }
+  }, [text]);
+
+  useEffect(() => () => cancelRewardRef.current?.(), []);
+
   useEffect(() => {
     if (!remindersEnabled) {
       return undefined;
@@ -253,16 +276,31 @@ function NowInEnglishScreenContent() {
       setText("");
       setPendingPolishSource(null);
       setEntries((current) => mergeSavedNowInEnglishEntry(current, savedEntry));
-      const savedMessage = polishSource ? "좋아요. 다듬은 문장의 전후를 기록했어요." : "좋아요. 오늘의 영어 조각이 하나 쌓였어요.";
+      // 다 쓴 한 줄이니 키보드를 내려 저장 완료 안내와 AI 코치 말풍선이 보이게 한다
+      Keyboard.dismiss();
+      // 뒤에 붙는 룹 안내('+10룹 쌓였어요')와 말이 겹치지 않게 '남겼어요'로 쓴다
+      const savedMessage = polishSource ? "좋아요. 다듬은 문장의 전후를 기록했어요." : "좋아요. 지금 생각나는 대로 한 줄 남겼어요.";
       const loopNotice = loopPointsNotice(savedEntry.loopPoints);
       playPointsSfx(savedEntry.loopPoints);
-      setStatusMessage(loopNotice ? `${savedMessage} ${loopNotice}` : savedMessage);
+      setStatusMessage("");
+      setSavedNotice(loopNotice ? `${savedMessage} ${loopNotice}` : savedMessage);
+      const reward = savedEntry.loopPoints;
+      if (reward) {
+        // 잔액 칩은 룹을 처음 받을 때 나타나고, 그 뒤로는 받은 잔액으로 고친다. 키보드가 내려간 뒤에 날려야 동전 연출이 보인다
+        cancelRewardRef.current?.();
+        cancelRewardRef.current = afterKeyboardHides(() => {
+          cancelRewardRef.current = null;
+          setLoopReward((current) =>
+            reward.earned > 0 || current ? { balance: reward.balance, earned: reward.earned } : current
+          );
+        });
+      }
       void loadInstantCoachFeedback(savedEntry);
       try {
         await loadSummary();
       } catch {
         const refreshFailed = "저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.";
-        setStatusMessage(loopNotice ? `${refreshFailed} ${loopNotice}` : refreshFailed);
+        setSavedNotice(loopNotice ? `${refreshFailed} ${loopNotice}` : refreshFailed);
       }
     } finally {
       setIsSaving(false);
@@ -295,22 +333,26 @@ function NowInEnglishScreenContent() {
   function handleCancelPolish() {
     setText("");
     setPendingPolishSource(null);
-    setStatusMessage("수정을 취소했어요. 새 영어 조각을 남겨볼까요?");
+    setStatusMessage("수정을 취소했어요. 새 한 줄을 남겨볼까요?");
   }
 
   const isPolishingEntry = pendingPolishSource !== null;
-  const isSaveDisabled = isSaving || isLoading;
+  // 방금 저장했고 새 글을 아직 쓰지 않았으면 버튼이 '저장 완료'로 멈춰 있어 저장이 끝났음을 보인다
+  const isJustSaved = savedNotice !== null && !isSaving && !isPolishingEntry && !text.trim();
+  const isSaveDisabled = isSaving || isLoading || isJustSaved;
   const saveButtonLabel = isSaving
     ? isPolishingEntry
       ? "수정 저장 중..."
       : "저장 중..."
-    : isPolishingEntry
-      ? "수정 저장하기"
-      : "저장하기";
+    : isJustSaved
+      ? "저장 완료"
+      : isPolishingEntry
+        ? "수정 저장하기"
+        : "저장하기";
 
   return (
-    <View style={styles.safeArea}>
-      <NowHeaderRow />
+    <View ref={rootRef} style={styles.safeArea}>
+      <NowHeaderRow balance={shownBalance} balanceRef={balanceRef} balanceStyle={chipStyle} />
       <KeyboardFrame style={styles.screen} iosOffset={12}>
         <ScrollView
           ref={scrollViewRef}
@@ -348,6 +390,7 @@ function NowInEnglishScreenContent() {
               isSaveDisabled={isSaveDisabled}
               saveButtonLabel={saveButtonLabel}
               statusMessage={statusMessage}
+              savedNotice={savedNotice}
             />
           </View>
 
@@ -421,6 +464,11 @@ function NowInEnglishScreenContent() {
         setCalendarMonthCursor={setCalendarMonthCursor}
         setIsCalendarOpen={setIsCalendarOpen}
       />
+
+      {/* 룹을 새로 받으면 연습 완료 화면과 같은 동전이 화면 가운데에서 커졌다가 위 잔액 칩으로 날아간다. 창들 위에 그린다 */}
+      {flight && loopReward ? (
+        <LoopCoinFlight from={flight.from} to={flight.to} earned={loopReward.earned} onDone={clearFlight} />
+      ) : null}
     </View>
   );
 }

@@ -3,7 +3,7 @@ import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import type { ComponentProps } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import { colors, lineWidth, minTouch, radius } from "@/theme/loop-card";
+import { colors, lineWidth, minTouch, radius, space } from "@/theme/loop-card";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
 
@@ -45,6 +45,22 @@ export function goBackOrLobby() {
 export function BackToLobbyButton() {
   return <RoundIconButton icon={BACK_ICON} accessibilityLabel="뒤로 가기" onPress={goBackOrLobby} />;
 }
+
+/**
+ * 창(시트)의 닫기. 화면의 위 알약 줄과 같이 왼쪽 위 둥근 × 버튼이다(2026-12-01 화면 점검: 화면은 왼쪽 둥근 ×, 창은 오른쪽 '닫기' 알약으로 달랐다).
+ * 창 머리 줄은 sheetHeaderRow처럼 이 버튼을 먼저, 제목을 그 오른쪽에 둔다
+ */
+export function SheetCloseButton({ onPress }: { onPress: () => void }) {
+  return <RoundIconButton icon={CLOSE_ICON} accessibilityLabel="닫기" onPress={onPress} />;
+}
+
+/** 창 머리 줄: 왼쪽 닫기 버튼, 그 오른쪽 제목 */
+export const sheetHeaderRow = {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "flex-start",
+  gap: space.md
+} as const;
 
 const styles = StyleSheet.create({
   round: {

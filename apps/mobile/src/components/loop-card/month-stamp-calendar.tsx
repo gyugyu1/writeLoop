@@ -41,7 +41,7 @@ type MonthStampCalendarProps = {
 
 /**
  * 한 달 달력. 판(Panel) 안이나 창 안에 그대로 넣는다(스스로 판을 두르지 않는다).
- * 칸 모양은 색만이 아니라 모양으로도 구별한다: 기록 있음은 채운 원을 기울임, 오늘은 주황 점선 테두리,
+ * 칸 모양은 색만이 아니라 모양으로도 구별한다: 기록 있음은 채운 원을 기울임, 오늘은 진갈색 점선 테두리,
  * 고른 날은 진갈색 굵은 테두리, 다른 달과 미래는 흐리게.
  */
 export default function MonthStampCalendar({
@@ -195,12 +195,13 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "-12deg" }]
   },
   // 오늘: 도장 카드의 '지금 칸'과 같은 주황 점선
-  cellToday: { borderColor: colors.accent, borderStyle: "dashed", borderWidth: 2.5 },
+  // 오늘: 진갈색 점선. 주황 점선은 도장 카드의 '지금 차수' 자리에만 쓴다(2026-12-01 화면 점검). 고른 날은 진갈색 실선이라 모양으로 구별된다
+  cellToday: { borderColor: colors.ink, borderStyle: "dashed", borderWidth: 2 },
   cellSelected: { borderColor: colors.line, borderStyle: "solid", borderWidth: 3 },
   cellOutside: { opacity: 0.4 },
   cellFuture: { opacity: 0.3 },
   cellText: { ...type.label, fontSize: 15, color: colors.ink },
-  cellTextToday: { color: colors.accentInk, fontFamily: fontFamilyFor("800") },
+  cellTextToday: { color: colors.ink, fontFamily: fontFamilyFor("800") },
   cellTextStamped: { color: colors.panel, fontFamily: fontFamilyFor("800") },
   cellTextOutside: { color: colors.inkMute }
 });

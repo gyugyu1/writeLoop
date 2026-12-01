@@ -171,8 +171,9 @@ async function advance(ms: number) {
   await flushAsync();
 }
 
+// 입력 칸 순서: 제목, 본문. 날짜는 달력으로 고르는 버튼이라 입력 칸이 아니다(2026-12-01).
 function bodyInput() {
-  return screen.root!.queryAll((instance: TestInstance) => instance.type === "TextInput")[2];
+  return screen.root!.queryAll((instance: TestInstance) => instance.type === "TextInput")[1];
 }
 
 function draftAlertCalls() {

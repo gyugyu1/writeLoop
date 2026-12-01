@@ -14,7 +14,8 @@ export const FADE_MS = 180;
 /** 도장이 거의 자리 잡은 뒤 말풍선이 바뀐다(도장 움직임은 stamp-row, 320ms) */
 export const BUBBLE_SWAP_DELAY = 160;
 export const BUBBLE_SWAP_MS = 300;
-const RISE_BASE = 280;
+// 말풍선이 바뀌기 시작한 직후(160)부터 칸이 올라온다. 280에서 시작해 도착 순간 말풍선 아래가 약 0.13초 비어 보였다(2026-12-01 2차 촬영)
+const RISE_BASE = 200;
 const RISE_STEP = 60;
 export const RISE_MS = 260;
 export const HIGHLIGHT_MS = 320;
@@ -31,6 +32,32 @@ export function riseDelay(index: number) {
 /** 키보드가 지금 올라와 있는지 */
 export function isKeyboardOpen() {
   return Keyboard.isVisible?.() ?? false;
+}
+
+/**
+ * 키보드가 내려간 뒤 한 번 부른다(이미 내려가 있으면 바로). 내려간 소식이 오지 않으면 fallbackMs 뒤에 부른다.
+ * 돌려준 함수를 부르면 취소한다. Keyboard.dismiss() 바로 뒤에는 isKeyboardOpen()이 아직 참이라 연출이 건너뛰어지므로 이것으로 기다린다
+ */
+export function afterKeyboardHides(callback: () => void, fallbackMs = 600): () => void {
+  if (!isKeyboardOpen()) {
+    callback();
+    return () => {};
+  }
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    subscription.remove();
+    clearTimeout(timer);
+    callback();
+  };
+  const subscription = Keyboard.addListener("keyboardDidHide", finish);
+  const timer = setTimeout(finish, fallbackMs);
+  return () => {
+    done = true;
+    subscription.remove();
+    clearTimeout(timer);
+  };
 }
 
 /** 지금 보일 움직임의 종류. 동작 줄이기 설정을 아직 모르면 페이드만 한다 */
@@ -125,6 +152,11 @@ export function useArrivalProgress(motion: ArrivalMotion | null, delay: number, 
   return progress;
 }
 
+/**
+ * 올라오기 전 칸의 흐린 정도. 0이면 도착 순간 말풍선 아래가 비어 보여, 자리에 흐리게 두었다가 올라오며 또렷해진다(2026-12-01 2차 촬영)
+ */
+export const RISE_START_OPACITY = 0.3;
+
 /** 피드백이 도착하면 살짝 올라오며 나타나는 칸 */
 export function RiseIn({
   motion,
@@ -144,7 +176,7 @@ export function RiseIn({
       style={[
         style,
         {
-          opacity: progress,
+          opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [RISE_START_OPACITY, 1] }),
           transform: moving ? [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] : []
         }
       ]}

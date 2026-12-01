@@ -1,7 +1,9 @@
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import PillButton from "@/components/loop-card/pill-button";
+import QuickQuestionChips from "@/components/loop-card/quick-question-chips";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import type { CoachExpression, CoachHelpResponse } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
@@ -65,11 +67,11 @@ export default function FreeWritingCoachSheet({
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
         >
-          <View style={styles.header}>
+          <View style={[styles.header, sheetHeaderRow]}>
+            <SheetCloseButton onPress={onClose} />
             <Text style={styles.title} accessibilityRole="header">
               AI 코치
             </Text>
-            <PillButton label="닫기" onPress={onClose} />
           </View>
 
           <ScrollView
@@ -93,18 +95,7 @@ export default function FreeWritingCoachSheet({
               onChangeText={onChangeQuestion}
             />
 
-            <View style={styles.quickWrap}>
-              {quickQuestions.map((item) => (
-                <Pressable
-                  key={item}
-                  accessibilityRole="button"
-                  onPress={() => onPickQuickQuestion(item)}
-                  style={({ pressed }) => [styles.quickChip, pressed && styles.pressed]}
-                >
-                  <Text style={styles.quickChipText}>{item}</Text>
-                </Pressable>
-              ))}
-            </View>
+            <QuickQuestionChips questions={quickQuestions} onPick={onPickQuickQuestion} />
 
             <PillButton label="코치에게 물어보기" variant="primary" size="large" loading={isLoading} onPress={onAsk} />
 
@@ -185,20 +176,6 @@ const styles = StyleSheet.create({
     paddingTop: space.md,
     paddingBottom: space.md
   },
-  quickWrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  quickChip: {
-    minHeight: 40,
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs + 2,
-    borderRadius: radius.chip,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel,
-    maxWidth: "100%"
-  },
-  quickChipText: { ...type.label, color: colors.ink },
-  pressed: { opacity: 0.7 },
   meta: { ...type.caption, color: colors.inkMute },
   error: { ...type.label, color: colors.removed },
   result: { gap: space.md },

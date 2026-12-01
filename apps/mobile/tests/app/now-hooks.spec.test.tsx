@@ -454,16 +454,16 @@ describe("[spec] 효과 순서와 다시 도는 때", () => {
     await pressText(QUICK_QUESTION);
     await pressText("코치에게 물어보기");
     expect(screen.getByText("코치 답변")).toBeOnTheScreen();
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
 
     await pressLabel("알림 설정 열기");
     await press(within(openModal()).getByText("정각 기준"));
     await press(stepper("시작").plus);
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
 
     await pressText("달력");
     await press(within(openModal()).getByLabelText("이전 달"));
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
 
     await advance(60_000);
     await advance(60_000);

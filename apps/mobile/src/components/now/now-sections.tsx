@@ -1,7 +1,9 @@
 import { router } from "expo-router";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Modal, Pressable, Switch, Text, View } from "react-native";
+import type { Ref } from "react";
+import { ActivityIndicator, Animated, Modal, Pressable, Switch, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
 import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
@@ -10,7 +12,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { formatNowInEnglishQuietHours } from "@/lib/now-in-english";
-import { colors } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors } from "@/theme/loop-card";
 import {
   EntryTimeline,
   YesterdayReflectionCard,
@@ -60,6 +62,7 @@ type NowSaveAreaProps = Pick<
   | "isSaveDisabled"
   | "saveButtonLabel"
   | "statusMessage"
+  | "savedNotice"
 >;
 type NowReminderSummaryButtonProps = Pick<
   NowScreenValues,
@@ -132,14 +135,36 @@ type NowCalendarModalProps = Pick<
 >;
 
 // 위 알약 줄(뒤로 가기)
-export function NowHeaderRow() {
+// 룹 잔액은 이 화면에서 룹을 받은 뒤에만 보인다(그 전에는 잔액을 모른다). 동전이 날아와 닿으면 알약이 흔들린다
+export function NowHeaderRow({
+  balance = null,
+  balanceRef,
+  balanceStyle
+}: {
+  balance?: number | null;
+  balanceRef?: Ref<View>;
+  balanceStyle?: Animated.WithAnimatedValue<StyleProp<ViewStyle>>;
+} = {}) {
   return (
     <TopPillBar
       title={NOW_SCREEN_TITLE}
       leading="back"
       onPressLeading={() => (router.canGoBack() ? router.back() : goToLobby())}
+      balance={balance}
+      balanceRef={balanceRef}
+      balanceStyle={balance === null ? undefined : balanceStyle}
     />
   );
+}
+
+/**
+ * 쓰기 칸 아래 글자 수. 다른 쓰기 칸(질문 답하기, 영어일기)과 같이 'N단어'로 보이고(2026-12-01 화면 점검: '0/500'과 '0단어'가 섞여 있었다),
+ * 글자 한도(500자)에 가까워지면 남은 글자 수를 붙인다
+ */
+export function nowInputCounterText(text: string) {
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const left = NOW_IN_ENGLISH_TEXT_LIMIT - text.length;
+  return left <= 50 ? `${words}단어 · ${Math.max(0, left)}자 남음` : `${words}단어`;
 }
 
 // 쓰기 판: 큰 질문 하나, 다듬기 표시, 쓰기 칸(글자 수, AI 코치 열기)
@@ -189,9 +214,7 @@ export function NowComposerCard({
           style={styles.input}
         />
         <View style={styles.inputFooter}>
-          <Text style={styles.inputCounter}>
-            {text.length}/{NOW_IN_ENGLISH_TEXT_LIMIT}
-          </Text>
+          <Text style={styles.inputCounter}>{nowInputCounterText(text)}</Text>
           {!isCoachOpen ? (
             <Pressable
               accessibilityRole="button"
@@ -206,12 +229,20 @@ export function NowComposerCard({
                 weight="semibold"
                 tintColor={colors.ink}
               />
-              <Text style={styles.coachButtonText}>AI 코치</Text>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>
           ) : null}
         </View>
       </View>
-      {!text.trim() ? <Text style={styles.coachHint}>{NOW_COACH_HINT}</Text> : null}
+      {/* 글을 넣으면 안내는 감추되 자리는 그대로 둔다. 줄을 빼면 아래 저장 버튼이 올라가 첫 탭이 빗나갔다(2026-12-01 2차 촬영) */}
+      <Text
+        style={[styles.coachHint, text.trim() ? styles.coachHintHidden : null]}
+        accessibilityElementsHidden={Boolean(text.trim())}
+        importantForAccessibility={text.trim() ? "no-hide-descendants" : "auto"}
+        testID="now-coach-hint"
+      >
+        {NOW_COACH_HINT}
+      </Text>
     </Panel>
   );
 }
@@ -229,10 +260,24 @@ export function NowSaveArea({
   isLoadingInstantCoachFeedback,
   isSaveDisabled,
   saveButtonLabel,
-  statusMessage
+  statusMessage,
+  savedNotice
 }: NowSaveAreaProps) {
   return (
     <>
+      {/* 저장을 마치면 초록 체크 줄로 분명히 알린다(저장한 표현의 초록 선과 같은 뜻). 버튼도 '저장 완료'로 바뀐다 */}
+      {savedNotice ? (
+        <View style={styles.savedNotice} testID="now-saved-notice" accessible accessibilityLiveRegion="polite">
+          <SymbolView
+            name={{ ios: "checkmark.circle.fill", android: "check_circle", web: "check_circle" }}
+            size={22}
+            weight="semibold"
+            tintColor={colors.added}
+          />
+          <Text style={styles.savedNoticeText}>{savedNotice}</Text>
+        </View>
+      ) : null}
+
       {statusMessage ? (
         <Text style={styles.statusText} accessibilityLiveRegion="polite">
           {statusMessage}
@@ -328,7 +373,7 @@ export function NowHistorySection({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="달력"
-          accessibilityHint="날짜를 골라 그날 남긴 영어 조각을 봐요."
+          accessibilityHint="날짜를 골라 그날 남긴 한 줄을 봐요."
           style={({ pressed }) => [styles.calendarOpenButton, pressed && styles.pressed]}
           onPress={handleOpenCalendar}
         >
@@ -338,7 +383,7 @@ export function NowHistorySection({
             weight="semibold"
             tintColor={colors.ink}
           />
-          <Text style={styles.calendarOpenButtonText}>달력</Text>
+          <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.calendarOpenButtonText}>달력</Text>
         </Pressable>
       </View>
       <View style={styles.historyTabs} accessibilityRole="tablist">
@@ -399,11 +444,11 @@ export function NowReminderSettingsModal({
         <Pressable accessibilityRole="button" accessibilityLabel="알림 설정 닫기" style={styles.backdrop} onPress={close} />
         <ModalSafeAreaView style={styles.modalFrame}>
           <Panel style={styles.modalCard} testID="now-reminder-settings">
-            <View style={styles.modalHeader}>
+            <View style={[styles.modalHeader, sheetHeaderRow]}>
+              <SheetCloseButton onPress={close} />
               <Text style={styles.modalTitle} accessibilityRole="header">
                 언제마다 알려드릴까요?
               </Text>
-              <PillButton label="닫기" onPress={close} />
             </View>
 
             <Text style={styles.modalBody}>
@@ -575,10 +620,10 @@ export function NowCalendarModal({
               onNextMonth={() => shiftMonth(1)}
               cellAccessibilityLabel={(cell) => {
                 const found = calendarCells.find((item) => item.key === cell.key);
-                return found && found.entryCount > 0 ? `${cell.key}, ${found.entryCount}개 남김` : cell.key;
+                return found && found.entryCount > 0 ? `${cell.key}, ${found.entryCount}줄 남김` : cell.key;
               }}
             />
-            <Text style={styles.calendarFooterMeta}>날짜를 누르면 그날 남긴 영어 조각을 바로 볼 수 있어요.</Text>
+            <Text style={styles.calendarFooterMeta}>날짜를 누르면 그날 남긴 한 줄을 바로 볼 수 있어요.</Text>
             <PillButton label="닫기" onPress={close} />
           </Panel>
         </ModalSafeAreaView>

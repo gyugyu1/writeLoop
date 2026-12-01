@@ -29,12 +29,47 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
+        <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessible={true}
+          style={
+            {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 999,
+              "borderWidth": 2,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            }
+          }
+        >
+          <ViewManagerAdapter_SymbolModule
+            style={
+              {
+                "height": 20,
+                "width": 20,
+              }
+            }
+          />
+        </View>
         <Text
           accessibilityRole="header"
           style={
@@ -49,45 +84,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
         >
           AI 코치
         </Text>
-        <View
-          accessibilityLabel="닫기"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": false,
-              "checked": undefined,
-              "disabled": false,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessible={true}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
-              }
-            }
-          >
-            닫기
-          </Text>
-        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -252,176 +248,181 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
               textAlignVertical="top"
               value="근력을 키우고 싶다"
             />
-            <View
+            <RCTScrollView
+              contentContainerStyle={
+                {
+                  "gap": 8,
+                  "paddingHorizontal": 16,
+                }
+              }
+              horizontal={true}
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
               style={
                 {
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
-                  "gap": 8,
+                  "marginHorizontal": -16,
                 }
               }
             >
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+              <View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="이 질문에 어울리는 표현 3개 알려줘."
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  Morning 주제에 어울리는 표현 3개 알려줘.
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    이 질문에 어울리는 표현 3개 알려줘.
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="첫 문장을 어떻게 시작하면 좋을까?"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  첫 문장을 어떻게 시작하면 좋을까?
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    첫 문장을 어떻게 시작하면 좋을까?
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="이유를 자연스럽게 붙이는 표현을 알려줘."
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  이유를 자연스럽게 붙이는 표현을 알려줘.
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    이유를 자연스럽게 붙이는 표현을 알려줘.
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="마무리 문장을 어떻게 쓰면 좋을까?"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  마무리 문장을 어떻게 쓰면 좋을까?
-                </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    마무리 문장을 어떻게 쓰면 좋을까?
+                  </Text>
+                </View>
               </View>
-            </View>
+            </RCTScrollView>
           </View>
           <View
             accessibilityLabel="표현 추천받기"
@@ -832,12 +833,47 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
+        <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessible={true}
+          style={
+            {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 999,
+              "borderWidth": 2,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            }
+          }
+        >
+          <ViewManagerAdapter_SymbolModule
+            style={
+              {
+                "height": 20,
+                "width": 20,
+              }
+            }
+          />
+        </View>
         <Text
           accessibilityRole="header"
           style={
@@ -852,45 +888,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
         >
           AI 코치
         </Text>
-        <View
-          accessibilityLabel="닫기"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": false,
-              "checked": undefined,
-              "disabled": false,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessible={true}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
-              }
-            }
-          >
-            닫기
-          </Text>
-        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -1055,176 +1052,181 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
               textAlignVertical="top"
               value="근력을 키우고 싶다"
             />
-            <View
+            <RCTScrollView
+              contentContainerStyle={
+                {
+                  "gap": 8,
+                  "paddingHorizontal": 16,
+                }
+              }
+              horizontal={true}
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
               style={
                 {
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
-                  "gap": 8,
+                  "marginHorizontal": -16,
                 }
               }
             >
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+              <View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="이 질문에 어울리는 표현 3개 알려줘."
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  Morning 주제에 어울리는 표현 3개 알려줘.
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    이 질문에 어울리는 표현 3개 알려줘.
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="첫 문장을 어떻게 시작하면 좋을까?"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  첫 문장을 어떻게 시작하면 좋을까?
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    첫 문장을 어떻게 시작하면 좋을까?
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="이유를 자연스럽게 붙이는 표현을 알려줘."
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  이유를 자연스럽게 붙이는 표현을 알려줘.
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    이유를 자연스럽게 붙이는 표현을 알려줘.
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="마무리 문장을 어떻게 쓰면 좋을까?"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  마무리 문장을 어떻게 쓰면 좋을까?
-                </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    마무리 문장을 어떻게 쓰면 좋을까?
+                  </Text>
+                </View>
               </View>
-            </View>
+            </RCTScrollView>
           </View>
           <View
             accessibilityLabel="표현 추천받기"
@@ -1292,12 +1294,47 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
+        <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessible={true}
+          style={
+            {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 999,
+              "borderWidth": 2,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            }
+          }
+        >
+          <ViewManagerAdapter_SymbolModule
+            style={
+              {
+                "height": 20,
+                "width": 20,
+              }
+            }
+          />
+        </View>
         <Text
           accessibilityRole="header"
           style={
@@ -1312,45 +1349,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
         >
           AI 코치
         </Text>
-        <View
-          accessibilityLabel="닫기"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": false,
-              "checked": undefined,
-              "disabled": false,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessible={true}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
-              }
-            }
-          >
-            닫기
-          </Text>
-        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -1515,176 +1513,181 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
               textAlignVertical="top"
               value="근력을 키우고 싶다"
             />
-            <View
+            <RCTScrollView
+              contentContainerStyle={
+                {
+                  "gap": 8,
+                  "paddingHorizontal": 16,
+                }
+              }
+              horizontal={true}
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
               style={
                 {
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
-                  "gap": 8,
+                  "marginHorizontal": -16,
                 }
               }
             >
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+              <View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="이 질문에 어울리는 표현 3개 알려줘."
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  Morning 주제에 어울리는 표현 3개 알려줘.
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    이 질문에 어울리는 표현 3개 알려줘.
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="첫 문장을 어떻게 시작하면 좋을까?"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  첫 문장을 어떻게 시작하면 좋을까?
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    첫 문장을 어떻게 시작하면 좋을까?
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="이유를 자연스럽게 붙이는 표현을 알려줘."
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  이유를 자연스럽게 붙이는 표현을 알려줘.
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    이유를 자연스럽게 붙이는 표현을 알려줘.
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="마무리 문장을 어떻게 쓰면 좋을까?"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  마무리 문장을 어떻게 쓰면 좋을까?
-                </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    마무리 문장을 어떻게 쓰면 좋을까?
+                  </Text>
+                </View>
               </View>
-            </View>
+            </RCTScrollView>
           </View>
           <View
             accessibilityLabel="표현 추천받기"
@@ -1774,12 +1777,47 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
+        <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessible={true}
+          style={
+            {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 999,
+              "borderWidth": 2,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            }
+          }
+        >
+          <ViewManagerAdapter_SymbolModule
+            style={
+              {
+                "height": 20,
+                "width": 20,
+              }
+            }
+          />
+        </View>
         <Text
           accessibilityRole="header"
           style={
@@ -1794,45 +1832,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
         >
           AI 코치
         </Text>
-        <View
-          accessibilityLabel="닫기"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": false,
-              "checked": undefined,
-              "disabled": false,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessible={true}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
-              }
-            }
-          >
-            닫기
-          </Text>
-        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -1997,176 +1996,181 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
               textAlignVertical="top"
               value=""
             />
-            <View
+            <RCTScrollView
+              contentContainerStyle={
+                {
+                  "gap": 8,
+                  "paddingHorizontal": 16,
+                }
+              }
+              horizontal={true}
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
               style={
                 {
-                  "flexDirection": "row",
-                  "flexWrap": "wrap",
-                  "gap": 8,
+                  "marginHorizontal": -16,
                 }
               }
             >
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+              <View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="이 질문에 어울리는 표현 3개 알려줘."
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  Morning 주제에 어울리는 표현 3개 알려줘.
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    이 질문에 어울리는 표현 3개 알려줘.
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="첫 문장을 어떻게 시작하면 좋을까?"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  첫 문장을 어떻게 시작하면 좋을까?
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    첫 문장을 어떻게 시작하면 좋을까?
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="이유를 자연스럽게 붙이는 표현을 알려줘."
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  이유를 자연스럽게 붙이는 표현을 알려줘.
-                </Text>
-              </View>
-              <View
-                accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": undefined,
-                    "expanded": undefined,
-                    "selected": undefined,
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    이유를 자연스럽게 붙이는 표현을 알려줘.
+                  </Text>
+                </View>
+                <View
+                  accessibilityHint="물어볼 것 칸에 이 질문을 채워요"
+                  accessibilityLabel="마무리 문장을 어떻게 쓰면 좋을까?"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
                   }
-                }
-                accessible={true}
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "maxWidth": "100%",
-                    "minHeight": 40,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 6,
-                  }
-                }
-              >
-                <Text
+                  accessible={true}
                   style={
                     {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 18,
+                      "borderWidth": 2,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
                     }
                   }
                 >
-                  마무리 문장을 어떻게 쓰면 좋을까?
-                </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    마무리 문장을 어떻게 쓰면 좋을까?
+                  </Text>
+                </View>
               </View>
-            </View>
+            </RCTScrollView>
           </View>
           <View
             accessibilityLabel="표현 추천받기"
@@ -2295,7 +2299,7 @@ exports[`[spec] 화면 구조 [spec] 불러오는 중 화면 1`] = `
           }
         }
       >
-        질문 답하기
+        질문에 답하기
       </Text>
     </View>
   </View>
@@ -2437,7 +2441,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
           }
         }
       >
-        질문 답하기
+        질문에 답하기
       </Text>
     </View>
   </View>
@@ -3105,7 +3109,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 4,
+                      "gap": 8,
                       "minHeight": 40,
                       "paddingHorizontal": 12,
                     }
@@ -3390,12 +3394,47 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
           "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
-          "justifyContent": "space-between",
+          "justifyContent": "flex-start",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
     >
+      <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 48,
+            "justifyContent": "center",
+            "width": 48,
+          }
+        }
+      >
+        <ViewManagerAdapter_SymbolModule
+          style={
+            {
+              "height": 20,
+              "width": 20,
+            }
+          }
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={
@@ -3410,45 +3449,6 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
       >
         힌트
       </Text>
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 24,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          닫기
-        </Text>
-      </View>
     </View>
     <RCTScrollView
       contentContainerStyle={
@@ -3496,9 +3496,9 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
                 style={
                   {
                     "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 24,
-                    "lineHeight": 32,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -3749,124 +3749,18 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
             </View>
           </View>
         </View>
-        <View
+        <Text
           style={
             {
-              "gap": 8,
+              "color": "#6B4C36",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 15,
+              "lineHeight": 22,
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 14,
-                "lineHeight": 20,
-              }
-            }
-          >
-            추천 표현
-          </Text>
-          <View
-            style={
-              {
-                "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
-              }
-            }
-          >
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "maxWidth": "100%",
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "fontFamily": "WriteLoopSans-Bold",
-                    }
-                  }
-                >
-                  in the morning
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                    }
-                  }
-                >
-                   · 아침에
-                </Text>
-              </Text>
-            </View>
-            <View
-              style={
-                {
-                  "backgroundColor": "#FFF6E6",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
-                  "maxWidth": "100%",
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "fontFamily": "WriteLoopSans-Bold",
-                    }
-                  }
-                >
-                  get ready
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                    }
-                  }
-                >
-                   · 준비하다
-                </Text>
-              </Text>
-            </View>
-          </View>
-        </View>
+          써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.
+        </Text>
       </View>
     </RCTScrollView>
   </View>
@@ -3894,12 +3788,47 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
           "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
-          "justifyContent": "space-between",
+          "justifyContent": "flex-start",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
     >
+      <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 48,
+            "justifyContent": "center",
+            "width": 48,
+          }
+        }
+      >
+        <ViewManagerAdapter_SymbolModule
+          style={
+            {
+              "height": 20,
+              "width": 20,
+            }
+          }
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={
@@ -3914,45 +3843,6 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
       >
         힌트
       </Text>
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 24,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          닫기
-        </Text>
-      </View>
     </View>
     <RCTScrollView
       contentContainerStyle={
@@ -4000,9 +3890,9 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
                 style={
                   {
                     "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 24,
-                    "lineHeight": 32,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -4140,12 +4030,47 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
           "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
-          "justifyContent": "space-between",
+          "justifyContent": "flex-start",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
     >
+      <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 48,
+            "justifyContent": "center",
+            "width": 48,
+          }
+        }
+      >
+        <ViewManagerAdapter_SymbolModule
+          style={
+            {
+              "height": 20,
+              "width": 20,
+            }
+          }
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={
@@ -4160,45 +4085,6 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
       >
         힌트
       </Text>
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 24,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          닫기
-        </Text>
-      </View>
     </View>
     <RCTScrollView
       contentContainerStyle={
@@ -4246,9 +4132,9 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
                 style={
                   {
                     "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 24,
-                    "lineHeight": 32,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 18,
+                    "lineHeight": 24,
                   }
                 }
               >
@@ -4622,7 +4508,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
           }
         }
       >
-        질문 답하기
+        질문에 답하기
       </Text>
     </View>
   </View>
@@ -4991,7 +4877,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
         <View
           style={
             {
-              "opacity": 0,
+              "opacity": 0.3,
               "transform": [
                 {
                   "translateY": 12,
@@ -5083,7 +4969,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
         <View
           style={
             {
-              "opacity": 0,
+              "opacity": 0.3,
               "transform": [
                 {
                   "translateY": 12,
@@ -5132,7 +5018,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
         <View
           style={
             {
-              "opacity": 0,
+              "opacity": 0.3,
               "transform": [
                 {
                   "translateY": 12,
@@ -5249,7 +5135,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 4,
+                      "gap": 8,
                       "minHeight": 40,
                       "paddingHorizontal": 12,
                     }
@@ -5505,7 +5391,7 @@ exports[`[spec] 화면 구조 [spec] 질문을 찾지 못한 화면 1`] = `
           }
         }
       >
-        질문 답하기
+        질문에 답하기
       </Text>
     </View>
   </View>
@@ -5644,12 +5530,47 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
           "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
-          "justifyContent": "space-between",
+          "justifyContent": "flex-start",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
     >
+      <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 48,
+            "justifyContent": "center",
+            "width": 48,
+          }
+        }
+      >
+        <ViewManagerAdapter_SymbolModule
+          style={
+            {
+              "height": 20,
+              "width": 20,
+            }
+          }
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={
@@ -5664,45 +5585,6 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
       >
         1차 답과 피드백
       </Text>
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 24,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          닫기
-        </Text>
-      </View>
     </View>
     <RCTScrollView
       contentContainerStyle={
@@ -6018,7 +5900,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
           }
         }
       >
-        질문 답하기
+        질문에 답하기
       </Text>
     </View>
   </View>
@@ -6329,7 +6211,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 4,
+                      "gap": 8,
                       "minHeight": 40,
                       "paddingHorizontal": 12,
                     }
@@ -6585,7 +6467,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
           }
         }
       >
-        질문 답하기
+        질문에 답하기
       </Text>
     </View>
   </View>
@@ -7082,7 +6964,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 4,
+                      "gap": 8,
                       "minHeight": 40,
                       "paddingHorizontal": 12,
                     }

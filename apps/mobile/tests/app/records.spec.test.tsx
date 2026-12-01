@@ -14,6 +14,7 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
+import { recordsTabsFitOneLine } from "@/components/records/records-sections";
 import { deleteSavedExpression, getAnswerHistory, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
@@ -511,7 +512,7 @@ async function pressText(text: string | RegExp, index = 0) {
   await press(screen.getAllByText(text)[index]);
 }
 
-async function openTab(label: "영어 답변" | "영어조각" | "일기" | "저장 표현") {
+async function openTab(label: "영어 답변" | "지금 생각나는 대로" | "일기" | "저장 표현") {
   await pressText(label);
 }
 
@@ -763,7 +764,7 @@ describe("[spec] 진입", () => {
 
   it.each([
     ["diary", "영어일기 기록"],
-    ["now", "영어조각 기록"],
+    ["now", "지금 생각나는 대로 기록"],
     ["expressions", "저장한 표현"],
     ["history", "날짜별 기록"],
     ["weird", "날짜별 기록"]
@@ -785,7 +786,7 @@ describe("[spec] 진입", () => {
 
     setParams({ tab: "now" });
     await rerenderScreen();
-    expect(screen.getByText("영어조각 기록")).toBeOnTheScreen();
+    expect(screen.getByText("지금 생각나는 대로 기록")).toBeOnTheScreen();
   });
 
   it("[spec] 경로 값 date가 기록 있는 날이면 그 날짜 묶음만 열고 다른 묶음은 닫는다", async () => {
@@ -852,14 +853,14 @@ describe("[spec] 로그인 전", () => {
     expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Frecords%3Ftab%3Dexpressions");
   });
 
-  it("[spec] 영어조각 탭은 로그인 전에도 프로필 없이 탭 줄과 기록을 보이고, 다른 탭을 누르면 로그인 안내로 바뀐다", async () => {
+  it("[spec] 지금 생각나는 대로 탭은 로그인 전에도 프로필 없이 탭 줄과 기록을 보이고, 다른 탭을 누르면 로그인 안내로 바뀐다", async () => {
     setParams({ tab: "now" });
     await renderScreen();
 
     expect(screen.queryByText("로그인이 필요해요")).toBeNull();
     expect(screen.queryByText("연속 학습")).toBeNull();
     expect(screen.getByText("영어 답변")).toBeOnTheScreen();
-    expect(screen.getByText("영어조각 기록")).toBeOnTheScreen();
+    expect(screen.getByText("지금 생각나는 대로 기록")).toBeOnTheScreen();
     expect(screen.getByText("I am reading a book.")).toBeOnTheScreen();
 
     await openTab("저장 표현");
@@ -913,13 +914,19 @@ describe("[spec] 로그인 전", () => {
 // ---------- 프로필 카드 ----------
 
 describe("[spec] 프로필 카드", () => {
-  // 큰 숫자 띠 대신 문장 한 줄로 보인다(2026-11-30 마무리 검토)
-  it("[spec] 이름·이메일과 연속 학습·질문 기록·총 문장 수를 문장 한 줄로 보인다", async () => {
+  // 큰 숫자 띠 대신 문장 한 줄로 보인다(2026-11-30 마무리 검토).
+  // 2026-12-01 화면 점검: 이름·이메일·통계·'오늘 일기 쓰기' 판이 화면 1/3을 차지해, 이름과 통계 한 줄 요약으로 줄였다.
+  // 이메일은 내정보에, 오늘 일기 쓰기는 일기 탭에 있다.
+  it("[spec] 맨 위는 판이 아닌 한 줄 요약(이름과 연속 학습·질문 기록·총 문장 수)이고, 이메일과 오늘 일기 쓰기 버튼은 없다", async () => {
     await renderScreen();
 
-    expect(screen.getByText("학습자")).toBeOnTheScreen();
-    expect(screen.getByText("learner@example.com")).toBeOnTheScreen();
-    expect(screen.getByText("3일 연속 학습 · 질문 42개 · 문장 1,234개")).toBeOnTheScreen();
+    const summary = within(screen.getByTestId("records-profile-summary"));
+    expect(summary.getByText("학습자")).toBeOnTheScreen();
+    expect(summary.getByText("3일 연속 학습 · 질문 42개 · 문장 1,234개")).toBeOnTheScreen();
+    expect(screen.getByTestId("records-profile-summary")).toHaveStyle({ backgroundColor: "#EAD8BB" });
+    expect(screen.getByTestId("records-profile-summary")).not.toHaveStyle({ borderWidth: 2 });
+    expect(screen.queryByText("learner@example.com")).toBeNull();
+    expect(screen.queryByRole("button", { name: "오늘 일기 쓰기" })).toBeNull();
   });
 
   it("[spec] 오늘 상태를 못 받으면 연속 0, 질문 기록은 받은 기록 수, 총 문장 0을 보인다", async () => {
@@ -930,46 +937,58 @@ describe("[spec] 프로필 카드", () => {
     expect(screen.getByText("5개의 질문")).toBeOnTheScreen();
     expect(screen.queryByText("오늘 상태 실패")).toBeNull();
   });
-
-  it("[spec] 오늘 일기 쓰기를 누르면 일기 쓰기 화면으로 간다", async () => {
-    await renderScreen();
-
-    expect(screen.getByRole("button", { name: "오늘 일기 쓰기" })).toBeOnTheScreen();
-    await pressText("오늘 일기 쓰기");
-
-    expect(router.push).toHaveBeenCalledWith("/diary/write");
-  });
 });
 
 // ---------- 탭 줄 ----------
 
 describe("[spec] 탭 줄", () => {
-  it("[spec] 네 탭을 영어 답변·영어조각·일기·저장 표현 순서로 보이고, 고른 탭만 선택 모양이다", async () => {
+  it("[spec] 네 탭을 영어 답변·지금 생각나는 대로·일기·저장 표현 순서로 보이고, 고른 탭만 선택 모양이다", async () => {
     await renderScreen();
 
-    const labels = ["영어 답변", "영어조각", "일기", "저장 표현"];
+    const labels = ["영어 답변", "지금 생각나는 대로", "일기", "저장 표현"];
     const tabTexts = labels.map((label) => screen.getByText(label));
     const row = tabTexts[0].parent!.parent!;
     expect(row.children.map((child) => (child as TestInstance).children.map((text) => (text as TestInstance).children.join("")).join(""))).toEqual(labels);
 
-    expect(tabTexts[0]).toHaveStyle({ color: "#2B1810", fontFamily: "WriteLoopSans-ExtraBold" });
-    expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#EAD8BB" });
+    // 고른 탭은 질문 판·지금 생각나는 대로의 탭과 같은 진갈색 채움에 크림 글자다(2026-12-01 화면 점검, 전에는 가라앉은 크림에 잉크)
+    expect(tabTexts[0]).toHaveStyle({ color: "#FFF6E6", fontFamily: "WriteLoopSans-Bold" });
+    expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#2B1810" });
     expect(screen.getByRole("tab", { name: "영어 답변" })).toBeSelected();
     for (const [index, text] of tabTexts.slice(1).entries()) {
-      expect(text).toHaveStyle({ color: "#76563E" });
-      expect(text.parent).not.toHaveStyle({ backgroundColor: "#EAD8BB" });
+      expect(text).toHaveStyle({ color: "#6B4C36" });
+      expect(text.parent).not.toHaveStyle({ backgroundColor: "#2B1810" });
       expect(screen.getByRole("tab", { name: labels[index + 1] })).not.toBeSelected();
     }
+  });
+
+  // 2026-12-01 2차 촬영(글자 1.3배): '일/기', '영어/답변'처럼 한 글자씩 끊겼다
+  it("탭 글자는 폰 글자 크기를 1.15배까지만 따르고, 짧은 이름 칸은 줄지 않으며 한 줄이다", async () => {
+    await renderScreen();
+
+    for (const label of ["영어 답변", "일기", "저장 표현"]) {
+      const text = screen.getByText(label);
+      expect(text.props.numberOfLines).toBe(1);
+      expect(text.props.maxFontSizeMultiplier).toBe(1.15);
+      expect(text.parent).toHaveStyle({ flexShrink: 0 });
+    }
+    expect(screen.getByRole("tab", { name: "지금 생각나는 대로" })).toBeOnTheScreen();
+  });
+
+  it("넷이 한 줄에 다 들어가지 않는 폭·글자 크기면 긴 이름만 낱말 사이에서 두 줄로 나눈다", () => {
+    expect(recordsTabsFitOneLine(411, 1)).toBe(true);
+    expect(recordsTabsFitOneLine(411, 1.3)).toBe(true);
+    expect(recordsTabsFitOneLine(384, 1.3)).toBe(false);
+    expect(recordsTabsFitOneLine(360, 1)).toBe(false);
   });
 
   it("[spec] 탭을 누르면 그 탭 내용으로 바뀌고 선택 모양이 옮겨 간다", async () => {
     await renderScreen();
 
-    await openTab("영어조각");
-    expect(screen.getByText("영어조각 기록")).toBeOnTheScreen();
-    expect(screen.getByText("영어조각")).toHaveStyle({ color: "#2B1810" });
-    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#76563E" });
-    expect(screen.getByRole("tab", { name: "영어조각" })).toBeSelected();
+    await openTab("지금 생각나는 대로");
+    expect(screen.getByText("지금 생각나는 대로 기록")).toBeOnTheScreen();
+    expect(screen.getByText("지금 생각나는 대로")).toHaveStyle({ color: "#FFF6E6" });
+    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#6B4C36" });
+    expect(screen.getByRole("tab", { name: "지금 생각나는 대로" })).toBeSelected();
     expect(screen.getByRole("tab", { name: "영어 답변" })).not.toBeSelected();
 
     await openTab("일기");
@@ -1326,7 +1345,7 @@ describe("[spec] 기록 상세 모달", () => {
   it("[spec] 닫기 버튼과 닫기 요청으로 닫힌다", async () => {
     await renderScreen();
     await pressText(s1.questionEn);
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
 
     await pressText(s1.questionEn);
@@ -1444,7 +1463,7 @@ describe("[spec] 기록 상세 모달", () => {
     expect(inModal.getByText("난이도 도전")).toBeOnTheScreen();
     expect(inModal.queryByText("이어서 다시 쓰기")).toBeNull();
     expect(inModal.queryByText("완료 화면으로 이어가기")).toBeNull();
-    await press(inModal.getByText("닫기"));
+    await press(inModal.getByRole("button", { name: "닫기" }));
 
     await pressText(s5.questionEn);
     inModal = within(openModal());
@@ -1469,9 +1488,9 @@ describe("[spec] 영어일기 탭", () => {
     await pressText("일기 기록 보기");
     expect(router.push).toHaveBeenLastCalledWith("/diary");
 
-    // 프로필 카드의 "오늘 일기 쓰기"가 먼저(0), 탭 안의 버튼이 다음(1)이다.
-    expect(screen.getAllByText("오늘 일기 쓰기")).toHaveLength(2);
-    await pressText("오늘 일기 쓰기", 1);
+    // 맨 위 요약에서 '오늘 일기 쓰기'를 빼(2026-12-01) 탭 안의 버튼 하나만 있다.
+    expect(screen.getAllByText("오늘 일기 쓰기")).toHaveLength(1);
+    await pressText("오늘 일기 쓰기");
     expect(router.push).toHaveBeenLastCalledWith("/diary/write");
   });
 });
@@ -1482,16 +1501,16 @@ describe("[spec] Now in English 탭", () => {
   it("[spec] 불러오는 동안 불러오는 중 카드를 보인다", async () => {
     jest.mocked(getNowInEnglishSummary).mockReturnValue(new Promise(() => undefined));
     await renderScreen();
-    await openTab("영어조각");
+    await openTab("지금 생각나는 대로");
 
-    expect(screen.getByText("영어조각 기록을 불러오고 있어요")).toBeOnTheScreen();
+    expect(screen.getByText("지금 생각나는 대로 기록을 불러오고 있어요")).toBeOnTheScreen();
     expect(screen.getByText("잠시만 기다려 주세요.")).toBeOnTheScreen();
     expect(screen.getByText("0개의 한 줄")).toBeOnTheScreen();
   });
 
   it("[spec] 날짜별로 최근 날짜부터 묶고(오늘·어제·그 밖은 날짜), 묶음 안은 늦은 시각부터 시각과 문장을 보인다", async () => {
     await renderScreen();
-    await openTab("영어조각");
+    await openTab("지금 생각나는 대로");
 
     expect(screen.getByText("4개의 한 줄")).toBeOnTheScreen();
     const groupTitles = screen.getAllByText(/^(오늘|어제|2026년 11월 5일 목요일)$/).map((node) => node.children.join(""));
@@ -1511,9 +1530,9 @@ describe("[spec] Now in English 탭", () => {
   it("[spec] 기록이 없으면 빈 상태를 보이고 지금 쓰기는 Now in English 화면으로 간다", async () => {
     jest.mocked(getNowInEnglishSummary).mockResolvedValue(nowSummary([]));
     await renderScreen();
-    await openTab("영어조각");
+    await openTab("지금 생각나는 대로");
 
-    expect(screen.getByText("아직 남긴 영어조각이 없어요")).toBeOnTheScreen();
+    expect(screen.getByText("아직 남긴 한 줄이 없어요")).toBeOnTheScreen();
     expect(screen.getByText("지금 하고 있는 일이나 떠오른 생각을 한 줄로 먼저 남겨보세요.")).toBeOnTheScreen();
     expect(screen.getAllByText("지금 쓰기")).toHaveLength(2);
     await pressText("지금 쓰기", 1);
@@ -1818,10 +1837,11 @@ describe("[spec] 저장 표현 탭", () => {
 
     const modal = openModal();
     expect(within(modal).getByText(s3.questionEn)).toBeOnTheScreen();
-    await press(within(modal).getByText("닫기"));
+    await press(within(modal).getByRole("button", { name: "닫기" }));
 
     expect(screen.getByText("날짜별 기록")).toBeOnTheScreen();
-    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#2B1810" });
+    expect(screen.getByRole("tab", { name: "영어 답변" })).toBeSelected();
+    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#FFF6E6" });
     expect(groupToggle(HEADING_1111)).toBeExpanded();
     expect(groupToggle(HEADING_1112)).toBeExpanded();
     expect(groupToggle(HEADING_1109)).toBeCollapsed();
@@ -1967,7 +1987,7 @@ describe("[spec] 오류 문구", () => {
     expect(screen.getByText("아직 기록이 없어요")).toBeOnTheScreen();
     await openTab("저장 표현");
     expect(screen.queryByText("기록 서버 오류")).toBeNull();
-    await openTab("영어조각");
+    await openTab("지금 생각나는 대로");
     expect(screen.queryByText("기록 서버 오류")).toBeNull();
   });
 
@@ -1994,21 +2014,21 @@ describe("[spec] 오류 문구", () => {
     expect(screen.getByText("저장한 표현을 불러오지 못했어요.")).toBeOnTheScreen();
   });
 
-  it("[spec] Now in English 오류는 영어조각 탭에만 보인다", async () => {
-    jest.mocked(getNowInEnglishSummary).mockRejectedValue(new Error("영어조각 서버 오류"));
+  it("[spec] Now in English 오류는 지금 생각나는 대로 탭에만 보인다", async () => {
+    jest.mocked(getNowInEnglishSummary).mockRejectedValue(new Error("지금 생각나는 대로 서버 오류"));
     await renderScreen();
 
-    expect(screen.queryByText("영어조각 서버 오류")).toBeNull();
-    await openTab("영어조각");
-    expect(screen.getByText("영어조각 서버 오류")).toBeOnTheScreen();
-    expect(screen.getByText("아직 남긴 영어조각이 없어요")).toBeOnTheScreen();
+    expect(screen.queryByText("지금 생각나는 대로 서버 오류")).toBeNull();
+    await openTab("지금 생각나는 대로");
+    expect(screen.getByText("지금 생각나는 대로 서버 오류")).toBeOnTheScreen();
+    expect(screen.getByText("아직 남긴 한 줄이 없어요")).toBeOnTheScreen();
   });
 
   it("[spec] Now in English 오류가 Error가 아니면 기본 문구를 보인다", async () => {
     jest.mocked(getNowInEnglishSummary).mockRejectedValue("문자열 오류");
     setParams({ tab: "now" });
     await renderScreen();
-    expect(screen.getByText("영어조각 기록을 불러오지 못했어요.")).toBeOnTheScreen();
+    expect(screen.getByText("지금 생각나는 대로 기록을 불러오지 못했어요.")).toBeOnTheScreen();
   });
 });
 
@@ -2158,7 +2178,7 @@ describe("[spec] 월 달력 모달", () => {
 
     await pressText("달력");
     await press(within(openModal()).getByRole("button", { name: "이전 달" }));
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
 
     await pressText("달력");
@@ -2226,7 +2246,7 @@ describe("[spec] 당겨서 새로고침", () => {
     expect(screen.getByText("아직 저장한 표현이 없어요")).toBeOnTheScreen();
   });
 
-  it("[spec] 새로고침한 Now in English 기록을 영어조각 탭에 보인다", async () => {
+  it("[spec] 새로고침한 Now in English 기록을 지금 생각나는 대로 탭에 보인다", async () => {
     setParams({ tab: "now" });
     await renderScreen();
     jest.mocked(getNowInEnglishSummary).mockResolvedValue(nowSummary([nowEntries[3]]));
@@ -2257,7 +2277,7 @@ describe("[spec] 화면 구조", () => {
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 로그인 전 영어조각 탭", async () => {
+  it("[spec] 로그인 전 지금 생각나는 대로 탭", async () => {
     setSessionUser(null);
     setParams({ tab: "now" });
     await renderScreen();
@@ -2310,25 +2330,25 @@ describe("[spec] 화면 구조", () => {
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 영어조각 탭(목록)", async () => {
+  it("[spec] 지금 생각나는 대로 탭(목록)", async () => {
     await renderScreen();
-    await openTab("영어조각");
+    await openTab("지금 생각나는 대로");
 
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 영어조각 탭(불러오는 중)", async () => {
+  it("[spec] 지금 생각나는 대로 탭(불러오는 중)", async () => {
     jest.mocked(getNowInEnglishSummary).mockReturnValue(new Promise(() => undefined));
     await renderScreen();
-    await openTab("영어조각");
+    await openTab("지금 생각나는 대로");
 
     expect(screenStructure()).toMatchSnapshot();
   });
 
-  it("[spec] 영어조각 탭(빈 상태와 오류)", async () => {
-    jest.mocked(getNowInEnglishSummary).mockRejectedValue(new Error("영어조각 서버 오류"));
+  it("[spec] 지금 생각나는 대로 탭(빈 상태와 오류)", async () => {
+    jest.mocked(getNowInEnglishSummary).mockRejectedValue(new Error("지금 생각나는 대로 서버 오류"));
     await renderScreen();
-    await openTab("영어조각");
+    await openTab("지금 생각나는 대로");
 
     expect(screenStructure()).toMatchSnapshot();
   });

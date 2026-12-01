@@ -358,13 +358,13 @@ describe("[spec] 기록·표현 불러오기(E3)가 다시 도는 때", () => {
     await typeSearch("coffee");
     await pressText("동사 표현", 0);
     await typeSearch("");
-    await pressText("영어조각");
+    await pressText("지금 생각나는 대로");
     await pressText("일기");
     setParams({ tab: "now", date: "2026-11-09" });
     await rerenderScreen();
     await rerenderScreen();
 
-    expect(screen.getByText("영어조각 기록")).toBeOnTheScreen();
+    expect(screen.getByText("지금 생각나는 대로 기록")).toBeOnTheScreen();
     expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 1 });
   });
 
@@ -487,7 +487,7 @@ describe("[spec] 데이터 훅 → 월 달력 훅", () => {
     await pressText("달력");
     expect(within(openModal()).getByText("2026년 11월")).toBeOnTheScreen();
     expect(within(openModal()).getByRole("button", { name: "이전 달" })).toBeDisabled();
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
 
     jest.mocked(getAnswerHistory).mockResolvedValue([sessionOn("2026-10-20T03:00:00.000Z", "1020")]);
     await pressText("이전 기록 더 보기");

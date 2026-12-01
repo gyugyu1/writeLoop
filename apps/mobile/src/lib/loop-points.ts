@@ -1,7 +1,7 @@
 import type { LoopPointsReward } from "./types";
 
 const ACTIVITY_NAMES: Record<LoopPointsReward["activity"], string> = {
-  question: "질문 답하기",
+  question: "질문에 답하기",
   diary: "영어일기",
   nowInEnglish: "지금 생각나는 대로"
 };

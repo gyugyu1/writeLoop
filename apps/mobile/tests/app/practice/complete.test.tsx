@@ -202,6 +202,16 @@ describe("룹 적립 연출", () => {
     jest.restoreAllMocks();
   });
 
+  // 2026-12-01 2차 촬영: 내리면 위에 띄운 잔액 알약이 질문 글자 위에 겹쳤다. 스크롤 칸을 알약 줄 아래에서 시작한다
+  it("잔액 알약이 있으면 스크롤 칸이 알약 줄(위 여백 8 + 48) 아래에서 시작해 내려도 글자가 알약 밑을 지나지 않는다", async () => {
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
+    expect(screen.getByTestId("complete-scroll")).toHaveStyle({ marginTop: 56 });
+
+    await screen.unmount();
+    await renderWith(state(), {});
+    expect(screen.getByTestId("complete-scroll")).not.toHaveStyle({ marginTop: 56 });
+  });
+
   // 2026-12-01: 동전을 화면 가운데에서 확대해 한 번 강조한 뒤 칩으로 날리고, 칩에 닿는 순간 칩이 살짝 흔들린 다음 숫자가 올라간다
   it("새로 받은 룹이 있으면 위에 잔액 알약을 두고, 동전이 닿는 순간 알약이 흔들린 뒤 받기 전 잔액에서 서버 잔액까지 숫자가 올라간다(약 1.5초 안)", async () => {
     jest.useFakeTimers();

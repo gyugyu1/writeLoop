@@ -273,9 +273,12 @@ function PracticeCompleteScreenContent() {
 
   return (
     <View ref={rootRef} style={[styles.safeArea, { paddingTop: insets.top }]}>
+      {/* 잔액 알약이 있으면 스크롤 칸을 그 줄 아래에서 시작해, 내려도 글자가 알약 밑으로 지나가지 않는다(2026-12-01 2차 촬영) */}
       <ScrollView
-        contentContainerStyle={[styles.content, shownBalance !== null ? styles.contentBelowBalance : null]}
+        style={shownBalance !== null ? styles.scrollBelowBalance : null}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        testID="complete-scroll"
       >
         <Panel testID="complete-stamp-card">
           <Text style={styles.question}>{prompt.questionEn}</Text>
@@ -346,9 +349,9 @@ function PracticeCompleteScreenContent() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.ground },
-  // 적립 연출 때 위 오른쪽에 띄우는 잔액 알약 자리. 내용은 그 아래에서 시작한다
+  // 적립 연출 때 위 오른쪽에 띄우는 잔액 알약 자리. 스크롤 칸은 이 줄 아래(scrollBelowBalance)에서 시작해 내용이 알약과 겹치지 않는다
   balanceRow: { position: "absolute", right: space.lg, flexDirection: "row" },
-  contentBelowBalance: { paddingTop: space.sm + minTouch + space.sm },
+  scrollBelowBalance: { marginTop: space.sm + minTouch },
   centered: { alignItems: "center", justifyContent: "center" },
   emptyShell: { paddingHorizontal: space.lg, justifyContent: "center" },
   content: {

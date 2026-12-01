@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
@@ -395,13 +395,13 @@ const INSERT_MARK = "\u00A0\u00A0\u00A0";
 function insertMarkPiece(addedText: string, offset: number, drawn: number, key: string) {
   const isDrawn = drawn - offset > 0;
   return (
-    <Text key={key}>
+    <Fragment key={key}>
       {/^\s/.test(addedText) ? " " : null}
-      <Text testID="insert-mark" style={isDrawn ? styles.insertMark : undefined}>
+      <Text testID="insert-mark" style={isDrawn ? styles.insertMark : styles.insertMarkBlank}>
         {INSERT_MARK}
       </Text>
       {/\s$/.test(addedText) ? " " : null}
-    </Text>
+    </Fragment>
   );
 }
 

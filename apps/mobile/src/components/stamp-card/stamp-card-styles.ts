@@ -122,7 +122,9 @@ export const styles = StyleSheet.create({
     textDecorationLine: "line-through"
   },
   // 넣을 자리 표시: 지울 글자 없이 고칠 곳 바탕만 칠한 빈칸. 밑줄로 빈칸임을 보인다
+  insertMarkBlank: { fontFamily: fontFamilyFor("500") },
   insertMark: {
+    fontFamily: fontFamilyFor("500"),
     backgroundColor: colors.highlight,
     textDecorationLine: "underline",
     textDecorationColor: colors.removed

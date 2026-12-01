@@ -41,6 +41,8 @@ test("굵기마다 등록한 글꼴 이름을 고른다(글꼴은 셋: 400·600�
 test("글자 스타일(type)은 크기·줄간격은 그대로이고 굵기를 글꼴 이름으로 준다", () => {
   expect(type).toEqual({
     mission: { fontSize: 24, lineHeight: 32, fontFamily: "WriteLoopSans-ExtraBold" },
+    // 라룹이 말풍선 안내 제목(2026-12-01 화면 점검에서 더함)
+    guide: { fontSize: 18, lineHeight: 24, fontFamily: "WriteLoopSans-Bold" },
     question: { fontSize: 17, lineHeight: 24, fontFamily: "WriteLoopSans-Bold" },
     title: { fontSize: 16, lineHeight: 22, fontFamily: "WriteLoopSans-Bold" },
     body: { fontSize: 16, lineHeight: 24, fontFamily: "WriteLoopSans-Medium" },

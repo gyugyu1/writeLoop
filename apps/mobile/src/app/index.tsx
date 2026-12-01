@@ -616,7 +616,7 @@ export default function HomeScreen() {
           petStatus={petStatus}
           inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirrorShop !== null}
           onProjection={handleProjection}
-          paused={!isFocused || isClosetOpen}
+          paused={!isFocused || isClosetOpen || mirrorShop !== null}
           layout={lobbyLayout}
           layoutReady={lobbyLayoutReady}
           onSaveLayout={saveLobbyLayoutForHome}

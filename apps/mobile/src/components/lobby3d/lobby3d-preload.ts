@@ -48,7 +48,8 @@ export function preloadLobbyModels(): void {
   // 광장 가로등 모델(마을 모델과 따로 읽는다. lobby3d-village가 같은 파일을 읽는다)
   useLoader.preload(GLTFLoader, villageStreetlampAsset());
   // 마을에 따로 놓는 건물(미용실·메이크업 숍)
-  for (const asset of separateVillageBuildingAssets()) useLoader.preload(GLTFLoader, asset);
+  // 마을이 읽는 것과 같은 배열로 미리 읽는다(react-three-fiber 캐시 키가 같아야 마을에 들어갈 때 다시 읽지 않는다)
+  useLoader.preload(GLTFLoader, separateVillageBuildingAssets());
   // 마을 땅 꾸밈의 그림 여덟 장과 꽃 모델도 읽어 둔다. 마을에 나가는 순간 읽기 시작하면 3D 화면이 읽기를 기다렸다가 크게 다시 그리고,
   // 땅 무늬·흩뿌림·꽃이 몇 초 늦게 뜬다(땅 꾸밈이 같은 목록을 읽는다)
   useLoader.preload(THREE.TextureLoader, villageGroundTextureAssets());

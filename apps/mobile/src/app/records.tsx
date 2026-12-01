@@ -32,6 +32,7 @@ import {
   buildHistoryFeedbackState
 } from "@/components/records/records-helpers";
 import { styles } from "@/components/records/records-styles";
+import { useDiaryRecords } from "@/components/records/use-diary-records";
 import { useNowEnglishRecords } from "@/components/records/use-now-english-records";
 import { useRecordsData } from "@/components/records/use-records-data";
 import { useRecordsDateScroll } from "@/components/records/use-records-date-scroll";
@@ -74,6 +75,11 @@ export default function RecordsScreen() {
     nowEnglishError,
     nowEnglishRecordGroups
   } = useNowEnglishRecords(currentUser?.id ?? null);
+
+  const { diaryEntries, diaryError, diaryRecordGroups, isDiaryLoading, refreshDiaryRecords } = useDiaryRecords(
+    currentUser?.id ?? null,
+    activeTab === "diary"
+  );
 
   const {
     handleRefresh,
@@ -451,7 +457,13 @@ export default function RecordsScreen() {
             ref={scrollViewRef}
             contentContainerStyle={styles.content}
             refreshControl={
-              <RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={() => {
+                  void handleRefresh();
+                  void refreshDiaryRecords();
+                }}
+              />
             }
           >
             <MobileScreenHeader title="기록" leftAccessory={<BackToLobbyButton />} />
@@ -493,7 +505,11 @@ export default function RecordsScreen() {
                   visibleGroupedHistoryEntries={visibleGroupedHistoryEntries}
                 />
                 ) : activeTab === "diary" ? (
-                  <RecordsDiaryTab />
+                  <RecordsDiaryTab
+                    diaryEntryCount={diaryEntries.length}
+                    diaryRecordGroups={diaryRecordGroups}
+                    isDiaryLoading={isDiaryLoading}
+                  />
                 ) : activeTab === "now" ? (
                   <RecordsNowTab
                     isNowEnglishLoading={isNowEnglishLoading}
@@ -528,6 +544,7 @@ export default function RecordsScreen() {
 
                 <RecordsErrorMessages
                   activeTab={activeTab}
+                  diaryError={diaryError}
                   historyError={historyError}
                   nowEnglishError={nowEnglishError}
                   savedExpressionError={savedExpressionError}

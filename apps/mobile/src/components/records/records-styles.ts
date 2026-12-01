@@ -152,6 +152,20 @@ const listStyles = StyleSheet.create({
   showMoreButtonBusy: { borderColor: colors.stampEmpty },
   showMoreButtonText: { ...type.button, color: colors.ink },
 
+  // 영어일기 목록
+  diaryRecordCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md + 2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.sunken
+  },
+  diaryRecordCopy: { flex: 1, gap: space.xs },
+  diaryRecordTitle: { ...type.question, fontSize: 16, lineHeight: 23, color: colors.ink },
+  diaryRecordPreview: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+
   // 지금 생각나는 대로
   nowRecordCard: {
     gap: 2,

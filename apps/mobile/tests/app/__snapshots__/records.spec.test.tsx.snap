@@ -3183,7 +3183,60 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                       }
                     }
                   >
-                    일기는 날짜별 달력에서 이어서 볼 수 있어요.
+                    모두 0편
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="달력"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#FFF6E6",
+                      "borderColor": "#3D1B0F",
+                      "borderRadius": 999,
+                      "borderWidth": 2,
+                      "flexDirection": "row",
+                      "gap": 10,
+                      "minHeight": 48,
+                      "paddingHorizontal": 16,
+                    }
+                  }
+                >
+                  <ExpoSymbolView
+                    name={
+                      {
+                        "android": "calendar_month",
+                        "ios": "calendar",
+                        "web": "calendar_month",
+                      }
+                    }
+                    size={16}
+                    tintColor="#2B1810"
+                    weight="semibold"
+                  />
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 15,
+                        "lineHeight": 22,
+                      }
+                    }
+                  >
+                    달력
                   </Text>
                 </View>
               </View>
@@ -3235,7 +3288,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                         }
                       }
                     >
-                      일기 기록은 일기 달력에 모아둘게요
+                      아직 쓴 일기가 없어요
                     </Text>
                   </View>
                   <Text
@@ -3248,7 +3301,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                       }
                     }
                   >
-                    긴 글은 일기 화면에서 종이 노트처럼 읽고, 날짜별로 다시 열어볼 수 있어요.
+                    오늘 있었던 일을 영어로 몇 줄 남겨 보세요.
                   </Text>
                 </View>
                 <View
@@ -3299,7 +3352,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                 </View>
               </View>
               <View
-                accessibilityLabel="일기 기록 보기"
+                accessibilityLabel="오늘 일기 쓰기"
                 accessibilityRole="button"
                 accessibilityState={
                   {
@@ -3333,47 +3386,6 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                       "fontFamily": "WriteLoopSans-ExtraBold",
                       "fontSize": 19,
                       "lineHeight": 24,
-                    }
-                  }
-                >
-                  일기 기록 보기
-                </Text>
-              </View>
-              <View
-                accessibilityLabel="오늘 일기 쓰기"
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": false,
-                    "checked": undefined,
-                    "disabled": false,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFF6E6",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 999,
-                    "borderWidth": 2,
-                    "justifyContent": "center",
-                    "minHeight": 48,
-                    "paddingHorizontal": 24,
-                  }
-                }
-              >
-                <Text
-                  numberOfLines={1}
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 16,
-                      "lineHeight": 22,
                     }
                   }
                 >

@@ -27,6 +27,7 @@
 // - K1: 배치 파일을 견줄 때 양쪽에서 풍차와 경계 원 열쇠를 빼고, 바위는 원 안의 것만 둔다(withoutBoundary115. 나무는 이 테스트가 원래 보지 않는다).
 // - K2: 견주는 칸에서 115가 바꾸는 곳(원 밖, 사각형 가장자리 줄, 빠지는 나무·바위 칸)도 뺀다. 기대값은 115 기준 커밋 de49aef에서 잰 값(169개).
 // - K3: 빠진 나무 자리에서 115가 빼는 나무(원 가운데까지 24.5 넘게 먼 것)는 뺀다.
+import { inNewPath, NEW_BUILDING_LABELS } from "../__fixtures__/village-separate-buildings";
 import { LobbySim, VILLAGE_MARK_IDS, applyArea, findPath, hasPlaceBubble, isFree, markInfo, type FloorPoint, type PlaceId } from "@/lib/lobby3d/engine";
 import { VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
@@ -89,13 +90,17 @@ afterEach(() => {
 
 describe("[spec] 106 바뀔 동작: 건물·장소(명세 1·2·3)", () => {
   it("V1 건물은 셋(라룹이 집·가구점·옷집)이고 카페·도서관은 없다: 앱 데이터와 배치 파일(마을 모델 스크립트가 읽는다) 모두", () => {
-    expect(VILLAGE_BUILDINGS.map((b) => b.label).sort()).toEqual(LABELS);
-    expect(LAYOUT.buildings.map((b) => b.label).sort()).toEqual(LABELS);
+    // 2026-12-01: 미용실·메이크업 숍이 더해졌다(카페·도서관은 여전히 없다)
+    const labels = [...LABELS, ...NEW_BUILDING_LABELS].sort();
+    expect(VILLAGE_BUILDINGS.map((b) => b.label).sort()).toEqual(labels);
+    expect(LAYOUT.buildings.map((b) => b.label).sort()).toEqual(labels);
   });
 
   it("V2 장소(문 앞 누르기·말풍선)도 셋이다: 마을 장소 목록(VILLAGE_MARK_IDS)과 장소 자리(VILLAGE_PLACES)의 이름이 라룹이 집·가구점·옷집", () => {
-    expect(VILLAGE_MARK_IDS.map((id) => markInfo(id).label).sort()).toEqual(LABELS);
-    expect(Object.values(VILLAGE_PLACES).map((p) => p.label).sort()).toEqual(LABELS);
+    // 2026-12-01: 미용실·메이크업 숍 장소가 더해졌다
+    const labels = [...LABELS, ...NEW_BUILDING_LABELS].sort();
+    expect(VILLAGE_MARK_IDS.map((id) => markInfo(id).label).sort()).toEqual(labels);
+    expect(Object.values(VILLAGE_PLACES).map((p) => p.label).sort()).toEqual(labels);
   });
 
   it("V3 카페·도서관 땅은 풀밭이 된다: 옛 카페 땅 [56,22,62,28]과 옛 도서관 땅 [22,45,31,48]의 모든 칸이 걸어갈 수 있다(115: 칸 가운데가 원 안인 칸만 본다)", () => {
@@ -113,7 +118,8 @@ describe("[spec] 106 바뀔 동작: 건물·장소(명세 1·2·3)", () => {
     const expected = rectTiles(EXPECTED_PATH_RECTS);
     expect(expected.size).toBe(148);
     const now = rectTiles(VILLAGE_PATH_RECTS as readonly Rect[]);
-    const extra = sorted(now).filter((t) => !expected.has(t));
+    // 2026-12-01: 미용실·메이크업 숍 문 앞 길은 빼고 본다
+    const extra = sorted(now).filter((t) => !expected.has(t) && !inNewPath(t));
     const missing = sorted(expected).filter((t) => !now.has(t));
     expect({ extra, missing }).toEqual({ extra: [], missing: [] });
     const removed = sorted(rectTiles(REMOVED_PATH_RECTS)).filter((t) => now.has(t));

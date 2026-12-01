@@ -6,6 +6,7 @@
 #     clothing-shop=C:\WriteLoop-asset\마을-건물\옷집\단계\02-옥상-다듬기\clothing-shop-app2.glb
 #     bench=C:\WriteLoop-asset\벤치\3d\WriteLoop_Village_Bench.glb  (벤치. 배치 파일 benches 자리마다 BENCH_SCALE배로 놓는다)
 #   배치 파일에서 'model'이 있는 건물은 부품으로 조립하지 않고 그 모델을 땅(rect)에 맞춰 놓는다.
+#   배치 파일에서 'separate'가 true인 건물(미용실·메이크업 숍)은 굽지 않는다. 앱이 따로 놓는다(components/lobby3d/village-buildings.ts).
 #   모델의 유리(재질 이름 glass)는 이름 그대로 남긴다(앱이 반투명 유리로 그린다)
 #   (Blender 5.2에서 확인. 출력은 apps/mobile/assets/models/lobby-village.glb로 복사한다)
 # 배치는 앱과 같은 apps/mobile/src/lib/lobby3d/village-layout.json을 읽는다(앱은 같은 파일로 막힌 칸·장소를 계산한다).
@@ -303,6 +304,8 @@ def place_model(b, path):
 
 
 for b in LAYOUT["buildings"]:
+    if b.get("separate"):
+        continue
     if b.get("model"):
         if b["model"] not in MODELS:
             raise SystemExit("모델 파일이 없습니다: --model " + b["model"] + "=<glb>")

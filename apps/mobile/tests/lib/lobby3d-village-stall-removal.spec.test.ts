@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { applyArea, findPath, isFree } from "@/lib/lobby3d/engine";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import { withoutNewBuildings, withoutSeparateScriptLines } from "../__fixtures__/village-separate-buildings";
 import {
   CREDITS_PATH,
   REPO,
@@ -69,26 +70,12 @@ describe("[spec] 127 마을에 노점이 없다(명세 1)", () => {
       return rest;
     };
     const base = JSON.parse(baseText("apps/mobile/src/lib/lobby3d/village-layout.json")) as Record<string, unknown>;
-    expect(strip(LAYOUT as unknown as Record<string, unknown>)).toEqual(strip(base));
+    // 2026-12-01: 미용실·메이크업 숍 건물과 문 앞 길(village-separate-buildings)은 빼고 견준다
+    expect(strip(withoutNewBuildings(LAYOUT) as unknown as Record<string, unknown>)).toEqual(strip(base));
   });
 });
 
-describe("[spec] 127 노점이 있던 자리는 걸을 수 있다(명세 3)", () => {
-  beforeAll(() => applyArea("village"));
-
-  it("[바뀔] N3 노점 자리 가운데(27.5, 29.5)·(43.5, 29.5)에 설 수 있다", () => {
-    for (const [x, z] of STALLS) expect({ x, z, free: isFree(x, z) }).toEqual({ x, z, free: true });
-  });
-
-  it("[바뀔] N4 그 자리를 누르면 그 자리로 걸어간다: 집 문 앞에서 길을 찾으면 끝이 노점 자리 가운데다", () => {
-    const start = VILLAGE_PLACES.home.approach[0];
-    for (const [x, z] of STALLS) {
-      const path = findPath(start, [{ x, z }]);
-      expect({ x, z, found: path !== null }).toEqual({ x, z, found: true });
-      expect(path![path!.length - 1]).toEqual({ x, z });
-    }
-  });
-});
+// 127 명세 3(노점이 있던 자리는 걸을 수 있다)은 2026-12-01 사용자가 없앴다("노점 관련 규칙을 없애줘"). 메이크업 숍이 그 자리에 선다
 
 describe("[spec] 127 마을 모델과 만드는 스크립트(명세 2, 2-1)", () => {
   it("[바뀔] G1 마을 모델의 소품 묶음(props)에서 노점 자리 둘레에 삼각형이 없다(기준 커밋 모델에는 있었다)", () => {
@@ -118,7 +105,8 @@ describe("[spec] 127 마을 모델과 만드는 스크립트(명세 2, 2-1)", ()
     expect(from).toBeGreaterThanOrEqual(0);
     // 반복문 줄과 바로 뒤 들여쓴 본문 한 줄(stall-red·stall-green을 놓는 줄)을 뺀다
     const without = base.filter((_, i) => i !== from && i !== from + 1);
-    expect(codeLines(nowText(SCRIPT))).toEqual(without);
+    // 2026-12-01: 따로 놓는 건물을 굽지 않게 더한 줄은 빼고 견준다
+    expect(codeLines(withoutSeparateScriptLines(nowText(SCRIPT)))).toEqual(without);
   });
 
   it("[바뀔] S3 스크립트 머리말과 앱 막힌 칸 코드의 설명에 노점이 없다(village.ts, build-village.py)", () => {
@@ -139,7 +127,7 @@ describe("[spec] 127 출처 기록(명세 4)", () => {
   });
 
   it("[그대로] C2 CREDITS.md의 다른 줄(마을 모델 줄 밖)과 마을 모델 줄의 Kenney 부품 목록 밖의 글은 기준 커밋과 같다", () => {
-    const others = (text: string) => text.split(/\r?\n/).filter((l) => !l.includes("`lobby-village.glb`") && !l.startsWith("| `player-human.glb`") && !l.startsWith("| `wear-goggles-human.glb`") && !l.startsWith("| `writeloop.glb`") && !l.startsWith("| `shop/") && !l.startsWith("| `clothing-shop/") && !l.startsWith("| `appearance/")); // 128(가구점 실내, 03 결정 2): 가구점 모델 줄(`shop/…`)은 양쪽에서 뺀다
+    const others = (text: string) => text.split(/\r?\n/).filter((l) => !l.includes("`lobby-village.glb`") && !l.startsWith("| `player-human.glb`") && !l.startsWith("| `wear-goggles-human.glb`") && !l.startsWith("| `writeloop.glb`") && !l.startsWith("| `shop/") && !l.startsWith("| `clothing-shop/") && !l.startsWith("| `appearance/") && !l.startsWith("| `village-buildings/")); // 128(가구점 실내, 03 결정 2): 가구점 모델 줄(`shop/…`)은 양쪽에서 뺀다
     expect(others(nowText(CREDITS_PATH))).toEqual(others(baseText(CREDITS_PATH)));
     const rest = (text: string) => {
       const line = villageLine(text);

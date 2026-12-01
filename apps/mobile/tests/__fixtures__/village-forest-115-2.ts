@@ -190,8 +190,9 @@ export const decorDigest115b = (spots: readonly DecorLike[]): { count: number; s
 /** 기준 커밋 be29bd1에서 잰 값: 계절마다 흩뿌림 조각 가운데 원 안(가운데까지 26 이하)의 것. */
 export const SCATTER_INSIDE_115_2: Record<"autumn" | "spring" | "summer", { count: number; sha256: string }> = {
   autumn: { count: 915, sha256: "981ea556b157854fd5a22115b44ef87ec44e85e83692245a8a79679dc1643cd9" },
-  spring: { count: 550, sha256: "6b75296fec052157df1533f57d547333fe99dc649bb5fb44efd60b7576a80b2d" },
-  summer: { count: 288, sha256: "35c4d049f669d705c98840b18ca75bce433d555923a6077dbcaac932d7162249" }
+  // 2026-12-01: 미용실·메이크업 숍 땅과 문 앞 길이 더해져 그 자리 조각이 빠졌다(그 전 기대값 봄 { count: 550, sha256: "6b75296f…" }, 여름 { count: 288, sha256: "35c4d049…" })
+  spring: { count: 531, sha256: "c562f554cb4467e95521b810267cd494683afc9efebbef4b6b2faddb50a86699" },
+  summer: { count: 273, sha256: "85b448155ad2c206e3de5f078f54f96bc2b2ba444ab32d30bd1e7a90c3610f1e" }
 };
 /** 기준 커밋 be29bd1에서 잰 값: 장식 전부(127개, 모두 원 안이다. 원 가운데에서 가장 먼 것이 25.35). */
 export const DECOR_115_2 = { count: 127, sha256: "69594c4c8b43d1c7449ca8e75d5e4cb859e5c39c72516d7f7dec3411e485fae5" };
@@ -221,4 +222,5 @@ export function placeMapKeepDigest115b(map: PlaceMapLike): { bare: string; mossC
   return { bare: sha256b(bare), mossCount: moss.length, moss: sha256b(Buffer.from(moss)) };
 }
 /** 기준 커밋 be29bd1에서 잰 값. */
-export const PLACE_MAP_KEEP_115_2 = { bare: "e4585d45f34f9405fb417d40d44d496f05fd805d3f9723b7d7954b46a3e0b185", mossCount: 5024, moss: "69e100853edaab7dd67e7203f2a9a237dcffaa2beaab8967a5ba3218e6f7d1b5" };
+// 2026-12-01: 미용실·메이크업 숍 문 앞 길이 더해져 맨땅 몫(R)이 바뀌었다(그 전 기대값 bare "e4585d45…")
+export const PLACE_MAP_KEEP_115_2 = { bare: "9de7ff74b76d56999bd00b6606436f93bac80b89d07b5ca8229bd101edb12b25", mossCount: 5024, moss: "69e100853edaab7dd67e7203f2a9a237dcffaa2beaab8967a5ba3218e6f7d1b5" };

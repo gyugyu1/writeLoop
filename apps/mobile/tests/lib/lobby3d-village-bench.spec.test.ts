@@ -19,6 +19,7 @@
 // - K2: 배치 파일을 견줄 때 양쪽에서 풍차와 경계 원 열쇠를 빼고, 나무는 원 가운데까지 24.5 안, 바위는 원 안의 것만 둔다(withoutBoundary115).
 // - K3: 견주는 칸에서 115가 바꾸는 곳(원 밖, 사각형 가장자리 줄, 빠지는 나무·바위 칸)도 뺀다. 기대값은 115 기준 커밋 de49aef에서 잰 값(231개).
 // - K4: 장면 뿌리 이름에서 빠지는 묶음(생울타리·울타리·풍차·풍차 날개)을 빼고, 소품 묶음에서 빠지는 바위 다섯의 삼각형을 뺀 뒤 견준다(withoutBoundaryGlb115).
+import { withoutNewBuildings } from "../__fixtures__/village-separate-buildings";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { VILLAGE_SOLID_TILES } from "@/lib/lobby3d/village";
@@ -203,7 +204,8 @@ describe("[spec] 114 그대로 둘 동작: 벤치 자리, 배치 파일, 다른 
       const { _comment: _c, ...rest } = withoutBoundary115(withoutBenchRot(layout));
       return rest;
     };
-    expect(strip(LAYOUT as Layout)).toEqual(strip(baseLayout114()));
+    // 2026-12-01: 미용실·메이크업 숍 건물과 문 앞 길(village-separate-buildings)은 빼고 견준다
+    expect(strip(withoutNewBuildings(LAYOUT) as Layout)).toEqual(strip(baseLayout114()));
   });
 
   it("K3 막힌 칸 가운데 벤치가 바꿀 수 있는 곳(지금 벤치 칸과 새 벤치 칸) 밖은 기준 커밋과 같다(개수와 목록의 sha256)", () => {

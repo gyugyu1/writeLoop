@@ -81,6 +81,7 @@ import { retryShopFiles } from "@/lib/lobby3d/shop-files";
 import { PetSim, type PetButtonKind, type PetLeader } from "@/lib/lobby3d/pet";
 import { petLine } from "@/lib/lobby3d/pet-lines";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
+import type { MirrorShop } from "@/components/appearance/mirror-sheet";
 import FurnitureCartSheet from "@/components/lobby3d/furniture-cart-sheet";
 import ClothingProductSheet, { clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
 import ClothingFittingSheet, { fittingItemId, outfitPieces, ownsWearable } from "@/components/lobby3d/clothing-fitting-sheet";
@@ -629,6 +630,8 @@ export interface Lobby3dScreenProps {
   look?: WearLook | null;
   /** 옷장의 '들어가기'(홈이 꾸미기 화면을 연다). 없으면(개발 화면) 아무것도 열지 않는다. */
   onEnterCloset?: () => void;
+  /** 마을 미용실·메이크업 숍 문의 '거울 보기': 홈이 거울 창을 연다. */
+  onOpenMirror?: (shop: MirrorShop) => void;
   /** 로그인했는지. 손님이면 옷장 말풍선이 로그인 안내만 하고 버튼이 없다. 주지 않으면 로그인한 것으로 본다(개발 화면). */
   signedIn?: boolean;
   /** 홈: 가진 옷(옷장의 아이템 종류). 옷집이 가진 옷을 가린다. 주지 않거나 null이면 가진 옷이 없는 것으로 본다(개발 화면 시험판은 늘 없음). */
@@ -694,6 +697,7 @@ export default function Lobby3dScreen({
   wear: wearProp,
   look: lookProp = null,
   onEnterCloset,
+  onOpenMirror,
   signedIn = true,
   ownedItems = null,
   onSaveLook,
@@ -1843,6 +1847,8 @@ export default function Lobby3dScreen({
     if (!sim.goTo({ x: approach.x, z: approach.z }, null)) fittingRef.current = null;
     syncView();
   };
+  const onOpenMirrorRef = useRef(onOpenMirror);
+  onOpenMirrorRef.current = onOpenMirror;
   const pressPlaceRef = useRef<(id: PlaceId) => void>(() => {});
   pressPlaceRef.current = (id: PlaceId) => {
     // 걷기 시작해 이 안내가 사라졌는데 아직 다시 그리기 전이면 누르지 않은 것으로 본다
@@ -1865,6 +1871,13 @@ export default function Lobby3dScreen({
     }
     if (id === "shopExit") {
       leaveShop();
+      return;
+    }
+    // 마을 미용실·메이크업 숍의 '거울 보기': 실내 없이 홈이 거울 창을 연다(맡을 홈이 없으면 안내만)
+    if (id === "hairSalon" || id === "makeupShop") {
+      if (onOpenMirrorRef.current) onOpenMirrorRef.current(id === "hairSalon" ? "salon" : "makeup");
+      else showToast("곧 열려요");
+      syncView();
       return;
     }
     // 마을 옷집의 '들어가기'는 1층으로, 1층 출입문의 '나가기'는 마을 옷집 문 앞으로, 계단은 다른 층으로

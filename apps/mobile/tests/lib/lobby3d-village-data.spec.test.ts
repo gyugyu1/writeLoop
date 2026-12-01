@@ -60,10 +60,11 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     expect({ width: VILLAGE.width, depth: VILLAGE.depth }).toEqual({ width: 70, depth: 60 });
   });
 
-  it("A2: 장소는 정확히 셋이고 이름표는 라룹이 집·가구점·옷집(106)", () => {
+  // 2026-12-01 캐릭터 외모(사용자 결정): 미용실·메이크업 숍이 더해져 장소·건물은 다섯이다
+  it("A2: 장소는 정확히 다섯이고 이름표는 라룹이 집·가구점·옷집(106)·미용실·메이크업 숍(2026-12-01)", () => {
     const labels = Object.values(VILLAGE_PLACES).map((p) => p.label);
-    expect(labels).toHaveLength(3);
-    expect([...labels].sort()).toEqual(["가구점", "라룹이 집", "옷집"].sort());
+    expect(labels).toHaveLength(5);
+    expect([...labels].sort()).toEqual(["가구점", "라룹이 집", "옷집", "미용실", "메이크업 숍"].sort());
   });
 
   it("A3: 장소 셋의 서는 자리는 모두 걸어갈 수 있고 마을 칸 안이다", () => {
@@ -113,8 +114,8 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     expect(LAYOUT.lanterns).toHaveLength(4);
   });
 
-  it("A8: 건물 셋의 가운데 자리는 걸어갈 수 없다(106)", () => {
-    expect(VILLAGE_BUILDINGS).toHaveLength(3);
+  it("A8: 건물 다섯(106 셋, 2026-12-01 미용실·메이크업 숍)의 가운데 자리는 걸어갈 수 없다", () => {
+    expect(VILLAGE_BUILDINGS).toHaveLength(5);
     for (const b of VILLAGE_BUILDINGS) {
       const [x0, z0, x1, z1] = b.rect;
       expect({ id: b.id, free: isFree((x0 + x1) / 2, (z0 + z1) / 2) }).toEqual({ id: b.id, free: false });

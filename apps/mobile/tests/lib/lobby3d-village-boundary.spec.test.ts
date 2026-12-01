@@ -15,6 +15,7 @@
 // - B3: "원 밖 칸"은 길찾기 칸 범위(x 0~69, z 0~59) 안의 칸으로 본다(명세 2의 칸 가운데 거리 > 반지름).
 // - B7: 빠지는 바위의 마을 모델 조각은 바위 가운데에서 가로·깊이 1.5칸 안의 삼각형으로 본다(지금 바위 하나는 1.11칸 안의 삼각형 200개).
 // - B8: 카메라 범위 상자의 화면 아래 바닥은 "화면 아래 모서리 둘과 아래 가운데가 바닥에 닿는 점"으로 본다(카메라 테스트 C3과 같은 방법).
+import { inNewBuilding, withoutNewBuildings } from "../__fixtures__/village-separate-buildings";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_BOUNDS, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
@@ -117,7 +118,8 @@ describe("[spec] 115 ① 바뀔 동작: 경계 원, 막힌 칸, 빠지는 나무
     // 115 전 기대값 SOLID_ALL_115 = { count: 2309, sha256: "975d2f05…" }(마을 안 나무가 옛 28자리일 때). 117: 바뀌는 나무 칸(옛·새 자리)은 solidKeep115가 빼므로 새 자리 칸을 따로 더한다
     const expected = [...new Set([...allTiles().filter(tileOutside115), ...solidKeep115(), ...rectTiles(NEW_TREES_117.map(trunkRect117))])].sort();
     // 127: 노점이 막던 칸(stallTiles127)은 양쪽에서 뺀다(solidKeep115가 이미 뺐다. 노점을 없애는 일은 127 테스트가 본다)
-    expect(digest115([...VILLAGE_SOLID_TILES].filter((t) => !stallTiles127().has(t)).sort())).toEqual(digest115(expected));
+    // 2026-12-01: 미용실·메이크업 숍 땅이 막는 칸은 양쪽에서 뺀다(solidKeep115가 이미 뺐다)
+    expect(digest115([...VILLAGE_SOLID_TILES].filter((t) => !stallTiles127().has(t) && !inNewBuilding(t)).sort())).toEqual(digest115(expected));
   });
 
   it("B5 마을 나무(명세 3, 117 명세 1): 마을 안 나무는 28자리이고 원 가운데까지 24.5(반지름 − 1.5) 안에 있으며, 자리는 117 명세 표의 28자리다. VILLAGE_TREES도 같다", () => {
@@ -206,7 +208,8 @@ describe("[spec] 115 ① 그대로 둘 동작: 배치 파일의 다른 값, 원 
       const { _comment: _c, ...rest } = withoutBoundary115(layout) as typeof layout & { _comment?: string };
       return rest;
     };
-    expect(strip(LAYOUT)).toEqual(strip(baseLayout115()));
+    // 2026-12-01: 미용실·메이크업 숍 건물과 문 앞 길(village-separate-buildings)은 빼고 견준다
+    expect(strip(withoutNewBuildings(LAYOUT))).toEqual(strip(baseLayout115()));
     expect({ width: LAYOUT.width, depth: LAYOUT.depth }).toEqual({ width: 70, depth: 60 });
   });
 

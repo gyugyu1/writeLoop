@@ -83,7 +83,8 @@ export async function refreshItemCatalog(options: { store: boolean }): Promise<v
   if (!received) return;
   if (stored && received.version === stored.version) {
     if (currentItemCatalog()?.version !== stored.version) setItemCatalog(stored);
-    await removeLegacy();
+    // 새 키가 이미 있다. 예전 키는 기기에 적는 요청일 때만 지운다(손님·세션 확인 중에는 남긴다)
+    if (options.store) await removeLegacy();
     return;
   }
   setItemCatalog(received);

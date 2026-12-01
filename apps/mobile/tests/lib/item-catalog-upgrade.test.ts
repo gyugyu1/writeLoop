@@ -70,4 +70,16 @@ describe("아이템 목록 업그레이드", () => {
     expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).not.toBeNull();
     expect(await AsyncStorage.getItem("writeloop.item-catalog.v2")).toBeNull();
   });
+
+  it("예전 키와 새 키가 함께 있어도 기기에 적지 않는 요청은 예전 키를 지우지 않는다(같은 version)", async () => {
+    await AsyncStorage.setItem("writeloop.item-catalog.v1", JSON.stringify({ version: "2026-12-01", items: [wearable] }));
+    await AsyncStorage.setItem("writeloop.item-catalog.v2", JSON.stringify({ version: "2026-12-01", items: [wearable, look] }));
+    const { catalog } = freshModules();
+    await catalog.refreshItemCatalog({ store: false });
+    expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).not.toBeNull();
+    // 기기에 적는 요청이면 지운다
+    const again = freshModules();
+    await again.catalog.refreshItemCatalog({ store: true });
+    expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).toBeNull();
+  });
 });

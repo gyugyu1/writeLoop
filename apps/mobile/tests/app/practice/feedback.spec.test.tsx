@@ -2097,6 +2097,34 @@ describe("[spec] 마무리 단계", () => {
     expect(screen.getByLabelText("완료 도장 찍힘")).toBeOnTheScreen();
   });
 
+  // 2026-12-01 2차 촬영: 완료 응답을 받자마자 이 화면을 '완료한 질문' 모양(모범답안·제안 펼침)으로 다시 그려, 완료 화면으로 넘어가는 동안 잠깐 비쳤다
+  it("완료하면 이 화면은 그대로 둔 채 완료 화면으로 가고, '완료한 질문' 모양은 이 화면에 다시 돌아왔을 때 보인다", async () => {
+    jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
+    let onFocus: (() => void) | null = null;
+    const unsubscribe = jest.fn();
+    const addListener = jest.fn((event: string, callback: () => void) => {
+      if (event === "focus") onFocus = callback;
+      return unsubscribe;
+    });
+    jest.mocked(useNavigation).mockReturnValue({ ...navigation, addListener } as unknown as ReturnType<typeof useNavigation>);
+    await renderScreen(makeState(readyFeedback({ modelAnswer: "I usually start my day with tea." })));
+
+    await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
+    await flushAsync();
+
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(getPracticeFeedbackState("A", "prompt-1")?.sessionCompleted).toBe(true);
+    // 넘어가는 동안 이 화면은 바뀌지 않는다(완료한 질문 버튼·펼친 모범답안 없음)
+    expect(screen.queryByRole("button", { name: "완료 화면으로 돌아가기" })).toBeNull();
+    expect(screen.queryByText("I usually start my day with tea.")).toBeNull();
+
+    await act(async () => {
+      onFocus?.();
+    });
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "완료 화면으로 돌아가기" })).toBeEnabled();
+  });
+
   it("[spec] 더 다듬던 글이 있으면 완료하기 전에 다시 쓰기 초안을 지운다", async () => {
     jest.mocked(completeFeedbackSession).mockResolvedValue({ sessionId: "session-1", status: "COMPLETED" });
     await renderScreen(makeState(readyFeedback()));

@@ -27,6 +27,8 @@ type StampRowProps = {
   justStampedFinish?: boolean;
   /** 완료 칸 아래 보상 안내(예: "+30룹", "오늘 룹은 다 받았어요") */
   rewardLabel?: string | null;
+  /** 찍는 움직임을 이만큼 늦게 시작한다(ms). 화면이 들어오는 전환 동안 찍혀 버려 움직임이 안 보이지 않게(완료 화면) */
+  stampDelayMs?: number;
 };
 
 const STAMP = 40;
@@ -37,7 +39,8 @@ export default function StampRow({
   canPressAttempt,
   justStampedAttempt = null,
   justStampedFinish = false,
-  rewardLabel
+  rewardLabel,
+  stampDelayMs = 0
 }: StampRowProps) {
   return (
     <View style={styles.row}>
@@ -50,6 +53,7 @@ export default function StampRow({
               (slot.kind === "done" && slot.attempt === justStampedAttempt) ||
               (slot.kind === "finish" && slot.stamped && justStampedFinish)
             }
+            delayMs={stampDelayMs}
             onPressAttempt={
               slot.kind === "done" && canPressAttempt && !canPressAttempt(slot.attempt) ? undefined : onPressAttempt
             }
@@ -68,15 +72,17 @@ export default function StampRow({
 function StampCell({
   slot,
   animate,
+  delayMs = 0,
   onPressAttempt
 }: {
   slot: StampSlot;
   animate: boolean;
+  delayMs?: number;
   onPressAttempt?: (attempt: number) => void;
 }) {
   const stamped = slot.kind === "done" || (slot.kind === "finish" && slot.stamped);
   const label = slot.kind === "finish" ? "완료" : `${slot.attempt}차`;
-  const { progress, reduceMotion } = useStampProgress(animate);
+  const { progress, reduceMotion } = useStampProgress(animate, delayMs);
 
   const face = (
     <Animated.View
@@ -143,7 +149,7 @@ function StampCell({
  * 도장 찍는 움직임: 크게 떠 있다가 눌리며 자리를 잡고, 찍히는 순간 진동을 한 번 준다.
  * 동작 줄이기면 크기 변화 없이 짧게 페이드하고 진동은 그대로 준다.
  */
-function useStampProgress(animate: boolean) {
+function useStampProgress(animate: boolean, delayMs = 0) {
   const progress = useRef(new Animated.Value(animate ? 0 : 1)).current;
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
 
@@ -167,21 +173,32 @@ function useStampProgress(animate: boolean) {
       return;
     }
     if (reduceMotion === null) return;
-    // 진동은 꾸밈이라, 기기가 진동을 못 하거나 실패해도 도장은 그대로 찍는다
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
-    if (reduceMotion) {
-      progress.setValue(0);
-      Animated.timing(progress, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+    progress.setValue(0);
+    let animation: Animated.CompositeAnimation | null = null;
+    const stamp = () => {
+      // 진동은 꾸밈이라, 기기가 진동을 못 하거나 실패해도 도장은 그대로 찍는다
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+      animation = reduceMotion
+        ? Animated.timing(progress, { toValue: 1, duration: 180, useNativeDriver: true })
+        : Animated.timing(progress, {
+            toValue: 1,
+            duration: 320,
+            easing: Easing.out(Easing.exp),
+            useNativeDriver: true
+          });
+      animation.start();
+    };
+    if (delayMs <= 0) {
+      stamp();
       return;
     }
-    progress.setValue(0);
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: 320,
-      easing: Easing.out(Easing.exp),
-      useNativeDriver: true
-    }).start();
-  }, [animate, progress, reduceMotion]);
+    const timer = setTimeout(stamp, delayMs);
+    return () => {
+      clearTimeout(timer);
+      animation?.stop();
+      progress.setValue(1);
+    };
+  }, [animate, delayMs, progress, reduceMotion]);
 
   return { progress, reduceMotion: reduceMotion === true };
 }

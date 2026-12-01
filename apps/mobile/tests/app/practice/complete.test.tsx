@@ -3,7 +3,7 @@
 import { AccessibilityInfo, Animated, Keyboard, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import PracticeCompleteScreen from "@/app/practice/complete";
+import PracticeCompleteScreen, { COMPLETE_ENTER_MS } from "@/app/practice/complete";
 import { COIN_LAND_MS, LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
 import { deleteWritingDraft } from "@/lib/api";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
@@ -235,6 +235,8 @@ describe("룹 적립 연출", () => {
     };
 
     expect(shown()).toBe(200);
+    // 화면이 들어오는 전환(COMPLETE_ENTER_MS)이 끝난 뒤 도장부터 시작한다(2026-12-01 2차 촬영)
+    await advance(COMPLETE_ENTER_MS);
     // 동전이 강조되고 날아가는 동안(닿기 전)은 숫자도 알약도 그대로다
     await advance(COIN_LAND_MS - 50);
     expect(shown()).toBe(200);
@@ -245,7 +247,7 @@ describe("룹 적립 연출", () => {
     await advance(120);
     expect(shown()).toBeGreaterThan(200);
     expect(shown()).toBeLessThan(230);
-    // 1.5초 안에 끝나고 서버 잔액으로 맞는다
+    // 들어온 뒤 1.5초 안에 끝나고 서버 잔액으로 맞는다
     await advance(1500 - (COIN_LAND_MS + 180));
     expect(shown()).toBe(230);
     expect(chipShift()).toBe(0);

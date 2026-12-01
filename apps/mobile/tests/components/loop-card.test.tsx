@@ -144,6 +144,28 @@ describe("도장 칸 줄", () => {
     expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Medium);
   });
 
+  // 2026-12-01 2차 촬영: 완료 화면이 들어오는 전환 동안 도장이 찍혀 버려 찍히는 움직임이 안 보였다
+  it("찍는 움직임을 늦추면(stampDelayMs) 그 시간이 지난 뒤에 찍고 진동한다", async () => {
+    jest.useFakeTimers();
+    jest.mocked(Haptics.impactAsync).mockClear();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(false);
+    await render(<StampRow slots={[{ kind: "done", attempt: 1 }, { kind: "finish", stamped: true }]} justStampedFinish stampDelayMs={350} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(349);
+    });
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
   it("동작 줄이기여도 진동은 주고, 찍히는 칸의 크기는 바꾸지 않는다(페이드만)", async () => {
     jest.mocked(Haptics.impactAsync).mockClear();
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValueOnce(true);

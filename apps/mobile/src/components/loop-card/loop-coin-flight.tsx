@@ -54,12 +54,15 @@ export function useLoopRewardMotion({
   balance,
   earned,
   toRef,
-  rootRef
+  rootRef,
+  startDelayMs = 0
 }: {
   balance: number | null;
   earned: number;
   toRef: RefObject<View | null>;
   rootRef: RefObject<View | null>;
+  /** 연출 시작을 이만큼 늦춘다(ms). 완료 화면은 화면이 들어오는 전환이 끝난 뒤 도장부터 시작한다 */
+  startDelayMs?: number;
 }) {
   const animate = balance !== null && earned > 0;
   const reduceMotion = useReduceMotion(animate);
@@ -93,7 +96,7 @@ export function useLoopRewardMotion({
           to: { x: chip.x - root.x + chip.width / 2, y: chip.y - root.y + chip.height / 2 }
         });
       });
-    }, COIN_DELAY_MS);
+    }, startDelayMs + COIN_DELAY_MS);
     const land = setTimeout(() => {
       chipHit.setValue(0);
       shake = Animated.timing(chipHit, {
@@ -115,7 +118,7 @@ export function useLoopRewardMotion({
         }
         setShownBalance(Math.round(start + (earned * step) / steps));
       }, COUNT_STEP_MS);
-    }, COIN_LAND_MS);
+    }, startDelayMs + COIN_LAND_MS);
     return () => {
       alive = false;
       clearTimeout(launch);
@@ -125,7 +128,7 @@ export function useLoopRewardMotion({
       chipHit.setValue(0);
       setShownBalance(balance);
     };
-  }, [animate, balance, earned, reduceMotion, toRef, rootRef, chipHit]);
+  }, [animate, balance, earned, reduceMotion, toRef, rootRef, chipHit, startDelayMs]);
 
   // 칩이 동전을 받는 순간: 살짝 눌렸다가 좌우로 흔들리고 제자리로
   const chipStyle = {
@@ -197,9 +200,10 @@ export function LoopCoinFlight({
               })
             },
             {
+              // 머무는 동안에도 천천히 떠올라, 화면이 멈춘 것처럼 보이지 않게 한다(2026-12-01 2차 촬영: 머묾 200ms 동안 갱신 없음)
               translateY: progress.interpolate({
                 inputRange: [0, pop * 0.6, pop, hold, mid, 1],
-                outputRange: [from.y + 16, from.y - 14, from.y, from.y, arcTop, to.y]
+                outputRange: [from.y + 16, from.y - 14, from.y, from.y - 8, arcTop, to.y]
               })
             }
           ]
@@ -214,7 +218,7 @@ export function LoopCoinFlight({
               {
                 scale: progress.interpolate({
                   inputRange: [0, pop * 0.6, pop, hold, 1],
-                  outputRange: [0.3, 2.1, 1.8, 1.8, 0.55]
+                  outputRange: [0.3, 2.1, 1.8, 1.95, 0.55]
                 })
               }
             ]

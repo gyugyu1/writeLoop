@@ -966,6 +966,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
     // 완료하기를 누른 로그인 세대. 그사이 계정이 바뀌면 초안을 지우거나, 세션을 마치거나, 완료 화면으로 가지 않는다
     const finishGeneration = currentAuthGeneration();
+    let navigatedToComplete = false;
     try {
       isFinishingRef.current = true;
       setIsFinishing(true);
@@ -996,8 +997,25 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       playPointsSfx(finished?.loopPoints);
       const completedState = { ...feedbackState, sessionCompleted: true };
       savePracticeFeedbackState(completedState);
-      setFeedbackState(completedState);
-      setIsRefineOpen(false);
+      // 이 화면을 '완료한 질문' 모양으로 바꾸는 것은 완료 화면으로 넘어간 뒤 이 화면에 돌아올 때 한다. 넘어가기 전에 바꾸면
+      // 전환 동안 펼친 모범답안·더 다듬어 보기가 잠깐 비치고 무거운 다시 그리기로 화면이 멈칫했다(2026-12-01 2차 촬영)
+      const showCompleted = () => {
+        setFeedbackState(completedState);
+        setIsRefineOpen(false);
+        isFinishingRef.current = false;
+        setIsFinishing(false);
+      };
+      let waitsForReturn = false;
+      const listen = (navigation as { addListener?: (event: "focus", callback: () => void) => () => void }).addListener;
+      if (typeof listen === "function") {
+        const unsubscribe = listen.call(navigation, "focus", () => {
+          unsubscribe();
+          showCompleted();
+        });
+        waitsForReturn = true;
+      } else {
+        showCompleted();
+      }
       router.push({
         pathname: "/practice/complete",
         params: {
@@ -1008,11 +1026,15 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
           ...(earnedLoop ? { loopBalance: String(earnedLoop.balance), loopEarned: String(earnedLoop.earned) } : {})
         }
       });
+      navigatedToComplete = waitsForReturn;
     } catch (caughtError) {
       Alert.alert("완료하지 못했어요", caughtError instanceof Error ? caughtError.message : "잠시 후 다시 시도해 주세요.");
     } finally {
-      isFinishingRef.current = false;
-      setIsFinishing(false);
+      // 완료 화면으로 넘어갔으면 돌아올 때(showCompleted)까지 완료하기 버튼을 누른 모양 그대로 둔다
+      if (!navigatedToComplete) {
+        isFinishingRef.current = false;
+        setIsFinishing(false);
+      }
     }
   }
 

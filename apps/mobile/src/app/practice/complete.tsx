@@ -33,6 +33,12 @@ import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 // 질문에 답하기 완료 화면. 도장 카드의 완료 칸이 찍히는 화면이다.
 // 보이는 것: 완료 도장과 받은 룹(서버 응답), 처음 답과 마지막 답 비교, 접어 둔 모범답안. 버튼은 '다른 질문'과 '로비로' 둘.
 
+/**
+ * 화면이 들어오는 전환(Android 기본 약 0.35초) 동안 완료 도장이 찍혀 버려 움직임이 안 보였다(2026-12-01 2차 촬영).
+ * 도장과 동전 연출을 이만큼 늦게 시작한다
+ */
+export const COMPLETE_ENTER_MS = 350;
+
 const COMPLETION_TITLE = "질문 하나를 끝냈어요";
 
 function trimText(value?: string | null) {
@@ -146,7 +152,8 @@ function PracticeCompleteScreenContent() {
     balance: loopBalance,
     earned: loopEarned,
     toRef: balanceRef,
-    rootRef
+    rootRef,
+    startDelayMs: COMPLETE_ENTER_MS
   });
   const rawDifficulty = typeof params.difficulty === "string" ? params.difficulty : "";
   const requestedDifficulty: DailyDifficulty = isDailyDifficulty(rawDifficulty) ? rawDifficulty : "I";
@@ -283,7 +290,7 @@ function PracticeCompleteScreenContent() {
         <Panel testID="complete-stamp-card">
           <Text style={styles.question}>{prompt.questionEn}</Text>
           <View style={styles.stamps}>
-            <StampRow slots={stampSlots} justStampedFinish />
+            <StampRow slots={stampSlots} justStampedFinish stampDelayMs={COMPLETE_ENTER_MS} />
           </View>
           {loopNotice ? (
             <View

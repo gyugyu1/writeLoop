@@ -126,8 +126,11 @@ public class ItemCatalogHumanWearablesSpecTest {
         return icons;
     }
 
-    /** 옷집 재고 파일(서버 사본)은 바꾸지 않는다: 기준 커밋의 sha256. */
-    static final String STOCK_SHA = "261420f62340e9ca0978009f2aff0162616a8c630955001816f4fb57687e71bc";
+    /**
+     * 옷집 재고 파일(서버 사본)은 바꾸지 않는다: 기준 커밋의 sha256.
+     * 2026-12-01 사용자 요청으로 옷집 진열을 새 몸 기준으로 다시 만들며 진열 상품의 출처 정보(wearableSource·wearableSHA256·wear.body)만 바뀌었다(그 전 261420f6…).
+     */
+    static final String STOCK_SHA = "99c86a2ff8c1d1c6f9a32d6792f24ba8319a8e093992458736aa02f1773aa411";
     public static final String VEST_MODEL_SHA = "c8609e5fcc00cdffd29943c980f8db556255c92fd9d9d82f667c3f7614e04eda";
     /** 기존 옷 31개의 id·kind·name·shopName·description·category·price·slot·alwaysOwned를 줄로 이은 글의 sha256(기준 커밋). */
     static final String OLD_META_SHA = "67debee4f8b8bb7e889d7453b7d4c92f3596347ebc0299c87f1afc2b15a3239c";

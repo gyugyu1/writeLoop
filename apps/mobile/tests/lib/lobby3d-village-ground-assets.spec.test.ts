@@ -87,9 +87,10 @@ describe("[spec] 101 그대로 둘 동작: 앱 크기와 마을 모델 파일", 
   // 로비 메뉴 개편(2026-11-30, 사용자 결정 "연속 칩 그림 전체 약 518KB를 앱에 복사"): 연속 칩 그림(assets/images/streak/, 약 515KB)과
   // 로비 나무 버튼 그림(assets/images/lobby-hud/, 약 50KB)도 크기 증가에서 뺀다. 한도는 그대로다.
   // 캐릭터 외모 고르기(2026-12-01, 사용자 결정 "동물의 숲처럼 피부색 머리, 눈 코 입을 고를 수 있게", 이번 출시): 외모 부품 폴더(assets/models/appearance/, 약 1.94MB)도 크기 증가에서 뺀다. 한도는 그대로다.
+  // 마을 미용실·메이크업 숍(2026-12-01, 사용자 결정 "따로 모델로 두는게 낫지않아?", 이번 출시): 따로 놓는 건물 폴더(assets/models/village-buildings/, 약 1.05MB)도 크기 증가에서 뺀다. 한도는 그대로다.
   it("A3 앱 자산 폴더(apps/mobile/assets)의 크기 증가가 기준 커밋보다 2,500,000바이트 이하다(134 ①: 1,100,000에서 올림)(그림과 모델을 합쳐 약 1MB 안. 106이 키우는 마을 모델 파일과 113이 넣는 나무 폴더와 122가 넣는 오디오 폴더와 128이 넣는 가구점 실내·버들 폴더(assets/models/shop)와 133이 넣는 옷집 실내 폴더(assets/models/clothing-shop)와 앱 글꼴 폴더(assets/fonts)는 뺀다)", () => {
     const sum = (m: Map<string, number>) =>
-      [...m.entries()].filter(([path]) => path !== VILLAGE_GLB_PATH_106 && !path.startsWith(`${ASSETS}/models/trees/`) && !path.startsWith(`${ASSETS}/audio/`) && !path.startsWith(`${ASSETS}/models/shop/`) && !path.startsWith(`${ASSETS}/models/clothing-shop/`) && !path.startsWith(`${ASSETS}/fonts/`) && !path.startsWith(`${ASSETS}/images/streak/`) && !path.startsWith(`${ASSETS}/images/lobby-hud/`) && !path.startsWith(`${ASSETS}/models/appearance/`)).reduce((a, [, b]) => a + b, 0);
+      [...m.entries()].filter(([path]) => path !== VILLAGE_GLB_PATH_106 && !path.startsWith(`${ASSETS}/models/trees/`) && !path.startsWith(`${ASSETS}/audio/`) && !path.startsWith(`${ASSETS}/models/shop/`) && !path.startsWith(`${ASSETS}/models/clothing-shop/`) && !path.startsWith(`${ASSETS}/fonts/`) && !path.startsWith(`${ASSETS}/images/streak/`) && !path.startsWith(`${ASSETS}/images/lobby-hud/`) && !path.startsWith(`${ASSETS}/models/appearance/`) && !path.startsWith(`${ASSETS}/models/village-buildings/`)).reduce((a, [, b]) => a + b, 0);
     const base = baseAssets();
     expect(base.size).toBeGreaterThan(0);
     const growth = sum(nowAssets()) - sum(base);

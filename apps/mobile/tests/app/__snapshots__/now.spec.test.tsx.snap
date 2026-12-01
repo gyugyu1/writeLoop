@@ -2377,9 +2377,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                       }
                     }
                   >
-                    0
-                    /
-                    500
+                    0단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -3153,9 +3151,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                       }
                     }
                   >
-                    0
-                    /
-                    500
+                    0단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -4702,9 +4698,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                       }
                     }
                   >
-                    0
-                    /
-                    500
+                    0단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -6149,9 +6143,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       }
                     }
                   >
-                    10
-                    /
-                    500
+                    2단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -8114,9 +8106,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       }
                     }
                   >
-                    13
-                    /
-                    500
+                    3단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -9882,9 +9872,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       }
                     }
                   >
-                    13
-                    /
-                    500
+                    3단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -11789,9 +11777,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                       }
                     }
                   >
-                    0
-                    /
-                    500
+                    0단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -12554,9 +12540,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                       }
                     }
                   >
-                    0
-                    /
-                    500
+                    0단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."
@@ -20361,9 +20345,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                       }
                     }
                   >
-                    0
-                    /
-                    500
+                    0단어
                   </Text>
                   <View
                     accessibilityHint="지금 생각나는 대로 한 줄 기록을 도와주는 AI 코치를 엽니다."

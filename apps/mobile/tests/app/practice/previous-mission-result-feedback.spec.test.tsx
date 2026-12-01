@@ -402,7 +402,7 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     await renderScreen(makeState(rewriteMissionFeedback({ previousMissionResult: p1.result })));
 
     const texts = textsInOrder();
-    const header = indexOfText(texts, "질문 답하기");
+    const header = indexOfText(texts, "질문에 답하기");
     const mission = indexOfText(texts, CURRENT_MISSION_TITLE);
     const answer = indexOfText(texts, ANSWER);
     const cardTitle = indexOfText(texts, p1.title);
@@ -505,7 +505,7 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 필드
     await renderScreen(makeState(makeFeedback({ attemptNo: 1, coachMove: slotMission })));
 
     expect(screen.queryAllByText(NO_CARD)).toHaveLength(0);
-    expect(screen.getByText("질문 답하기")).toBeOnTheScreen();
+    expect(screen.getByText("질문에 답하기")).toBeOnTheScreen();
     expect(screen.getByText("잘한 점")).toBeOnTheScreen();
     expect(screen.getByText(CURRENT_MISSION_TITLE)).toBeOnTheScreen();
     expect(screen.getByDisplayValue(ANSWER)).toBeOnTheScreen();

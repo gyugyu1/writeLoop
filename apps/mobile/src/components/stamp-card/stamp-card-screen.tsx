@@ -138,6 +138,7 @@ const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세�
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
 // 더 다듬어 보기의 두 칩 줄. 화면 이름만이고, 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
 const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
+export const EXPRESSION_GROUP_LABEL = "써 볼 표현";
 const OTHER_PHRASES_LABEL = "다른 표현";
 
 function recommendationOf(difficulty: DailyDifficulty, prompt: Prompt): DailyPromptRecommendation {
@@ -1415,7 +1416,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
   return (
     <View style={styles.safeArea}>
-      <TopPillBar title="질문 답하기" leading="close" onPressLeading={handleClose} balance={loopBalance} />
+      <TopPillBar title="질문에 답하기" leading="close" onPressLeading={handleClose} balance={loopBalance} />
       <KeyboardAvoidingView
         style={styles.keyboardFrame}
         // Android는 창이 키보드만큼 줄어들므로(adjustResize) 높이를 다시 줄이지 않는다. 줄이면 키보드를 닫은 뒤 바닥 줄 아래가 빈다.
@@ -1507,7 +1508,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
                 <>
                   {rise(3, renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답"))}
                   <PhraseChips
-                    label={phase === "answer" ? "써 볼 만한 표현" : "넣어볼 표현"}
+                    // 표현 칩 묶음 이름은 첫 작성·다시 쓰기·힌트 창·일기 피드백 모두 '써 볼 표현' 하나다(2026-12-01 화면 점검)
+                    label={EXPRESSION_GROUP_LABEL}
                     phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
                     onInsert={appendExpression}
                     onToggleSave={phase === "rewrite" ? toggleSuggestedPhrase : undefined}

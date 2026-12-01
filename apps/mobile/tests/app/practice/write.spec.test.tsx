@@ -681,7 +681,7 @@ describe("[spec] 질문 불러오기", () => {
 
     await renderScreen();
 
-    expect(screen.getByText("질문 답하기")).toBeOnTheScreen();
+    expect(screen.getByText("질문에 답하기")).toBeOnTheScreen();
     const spinners = findHost(screen.root!, "ActivityIndicator");
     expect(spinners).toHaveLength(1);
     expect(spinners[0].props.color).toBe("#E36A00");
@@ -1079,7 +1079,7 @@ describe("[spec] 머리", () => {
   it("[spec] 작문 제목과 뒤로가기 버튼이 있고, 돌아갈 화면이 있으면 뒤로 간다", async () => {
     await renderLoaded();
 
-    expect(screen.getByText("질문 답하기")).toBeOnTheScreen();
+    expect(screen.getByText("질문에 답하기")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
 
@@ -2095,9 +2095,9 @@ describe("[spec] 작성 가이드 창", () => {
     expect(within(modal).getByText("relax · 휴식을 취하다")).toBeOnTheScreen();
     expect(within(modal).getByText("alarm")).toBeOnTheScreen();
     // 첫 작성에서는 추천 표현이 답 칸 아래 칩으로 이미 보여, 창은 같은 표현을 다시 늘어놓지 않고 그 칩을 가리킨다(2026-12-01)
-    expect(within(modal).queryByText("추천 표현")).toBeNull();
+    expect(within(modal).queryByText("써 볼 표현")).toBeNull();
     expect(within(modal).queryByText("in the morning · 아침에")).toBeNull();
-    expect(within(modal).getByText("추천 표현은 답 칸 아래 '써 볼 만한 표현'에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
+    expect(within(modal).getByText("써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: /in the morning/ })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: /get ready/ })).toBeOnTheScreen();
     expect(within(modal).queryByText(HINTS_EMPTY)).toBeNull();
@@ -2536,7 +2536,7 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(screen.queryByTestId("mission-bubble", { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByText("완벽하지 않아도 일단 쓰는 것!")).toBeNull();
     expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
-    expect(screen.getByText("써 볼 만한 표현")).toBeOnTheScreen();
+    expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "get ready 넣기" }));
     expect(answerInput()).toHaveDisplayValue("get ready");

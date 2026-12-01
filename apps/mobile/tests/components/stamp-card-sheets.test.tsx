@@ -79,9 +79,9 @@ describe("힌트 창", () => {
   it("추천 표현이 화면에 이미 칩으로 보이면 창에서는 같은 표현을 다시 늘어놓지 않고 화면의 칩을 가리킨다", async () => {
     await render(<HintSheet {...hintProps({ arePhrasesOnScreen: true })} />);
 
-    expect(screen.queryByText("추천 표현")).toBeNull();
+    expect(screen.queryByText("써 볼 표현")).toBeNull();
     expect(screen.queryByText("in the morning · 아침에")).toBeNull();
-    expect(screen.getByText("추천 표현은 답 칸 아래 '써 볼 만한 표현'에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
+    expect(screen.getByText("써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
     expect(screen.getByText("coffee · 커피")).toBeOnTheScreen();
     expect(screen.queryByText("이 질문에는 아직 추천 단어와 표현이 없어요.")).toBeNull();
   });
@@ -89,9 +89,9 @@ describe("힌트 창", () => {
   it("화면에 칩이 없으면(다시 쓰기) 창에 추천 표현을 보이고 가리키는 안내는 없다", async () => {
     await render(<HintSheet {...hintProps({ arePhrasesOnScreen: false })} />);
 
-    expect(screen.getByText("추천 표현")).toBeOnTheScreen();
+    expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
     expect(screen.getByText("in the morning · 아침에")).toBeOnTheScreen();
-    expect(screen.queryByText(/써 볼 만한 표현/)).toBeNull();
+    expect(screen.queryByText(/답 칸 아래에서/)).toBeNull();
   });
 
   // 2026-12-01 화면 점검: 말풍선 제목 크기를 미션 24/800, 안내 18/700 두 단계로 맞췄다. 창 안의 팁은 안내다

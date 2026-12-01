@@ -788,19 +788,29 @@ describe("[spec] 머리 줄", () => {
 // ---------- 쓰기와 저장 ----------
 
 describe("[spec] 쓰기와 저장", () => {
+  it("글자 한도(500자)에 50자 이내로 가까워지면 단어 수 옆에 남은 글자 수를 보인다", async () => {
+    await renderScreen();
+
+    await typeInto(mainInput(), "a ".repeat(224));
+    expect(screen.getByText("224단어")).toBeOnTheScreen();
+    await typeInto(mainInput(), "a ".repeat(230));
+    expect(screen.getByText("230단어 · 40자 남음")).toBeOnTheScreen();
+  });
+
   it("[spec] 입력하면 글자 수가 바뀌고, 입력이 비어 있을(공백만 포함) 때만 코치 말풍선이 보인다", async () => {
     await renderScreen();
 
     expect(mainInput().props.maxLength).toBe(500);
-    expect(screen.getByText("0/500")).toBeOnTheScreen();
+    // 글자 수는 다른 쓰기 칸과 같은 'N단어'다(2026-12-01 화면 점검, 전에는 '0/500' 글자 수)
+    expect(screen.getByText("0단어")).toBeOnTheScreen();
     expect(screen.getByText(COACH_BUBBLE)).toBeOnTheScreen();
 
     await typeInto(mainInput(), "  ");
-    expect(screen.getByText("2/500")).toBeOnTheScreen();
+    expect(screen.getByText("0단어")).toBeOnTheScreen();
     expect(screen.getByText(COACH_BUBBLE)).toBeOnTheScreen();
 
     await typeInto(mainInput(), "I am walking.");
-    expect(screen.getByText("13/500")).toBeOnTheScreen();
+    expect(screen.getByText("3단어")).toBeOnTheScreen();
     expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByLabelText("AI 코치 열기")).toBeOnTheScreen();
   });

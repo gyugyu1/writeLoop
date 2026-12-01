@@ -18,7 +18,7 @@ import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-c
 import { fontFamilyFor } from "@/theme/fonts";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-// 영어일기 완료 화면. 질문 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판과 받은 룹, 라룹이 말풍선,
+// 영어일기 완료 화면. 질문에 답하기 완료 화면과 같은 결: 완료 도장이 찍힌 판과 받은 룹, 라룹이 말풍선,
 // 처음 쓴 일기와 마지막 일기 비교. 하단 버튼은 '일기 기록'과 '로비로' 둘이다.
 
 const COMPLETION_TITLE = "영어일기를 끝냈어요";

@@ -30,7 +30,7 @@ import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-c
 import { fontFamilyFor } from "@/theme/fonts";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-// 질문 답하기 완료 화면. 도장 카드의 완료 칸이 찍히는 화면이다.
+// 질문에 답하기 완료 화면. 도장 카드의 완료 칸이 찍히는 화면이다.
 // 보이는 것: 완료 도장과 받은 룹(서버 응답), 처음 답과 마지막 답 비교, 접어 둔 모범답안. 버튼은 '다른 질문'과 '로비로' 둘.
 
 const COMPLETION_TITLE = "질문 하나를 끝냈어요";

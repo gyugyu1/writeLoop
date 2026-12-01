@@ -126,7 +126,7 @@ const GUEST_ID = "guest-device-0123456789abcdef";
 
 // 도장 카드 화면의 문구(2026-11-29 개편). 다시 쓰기 칸의 안내 문구와 '다시 다듬어 보기'·'이 내용 넣어서 다시 써 보기' 버튼은
 // 없어지고, 선택 과제는 '더 다듬어 보기(선택)' 하나로 접는다. 완료 버튼은 내부 용어 없이 '완료하기'다.
-const SCREEN_TITLE = "질문 답하기";
+const SCREEN_TITLE = "질문에 답하기";
 const FIELD_LABEL = "고쳐 쓸 답";
 const DEFAULT_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
 const SUBMIT_LABEL = "다시 제출";
@@ -784,7 +784,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("I wake up early because I have class.")).toBeNull();
     expect(screen.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
     expect(screen.queryByText("왜 고치나요")).toBeNull();
-    expect(screen.getByText("넣어볼 표현")).toBeOnTheScreen();
+    expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "it helps me focus 저장" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "I feel refreshed 저장" })).toBeOnTheScreen();
     expect(screen.getByText("상쾌해요")).toBeOnTheScreen();
@@ -824,7 +824,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.getByText("루프의 제목이에요")).toBeOnTheScreen();
     expect(screen.getByText("다시 쓰기 과제예요")).toBeOnTheScreen();
     expect(screen.queryByText("문장 틀")).toBeNull();
-    expect(screen.queryByText("넣어볼 표현")).toBeNull();
+    expect(screen.queryByText("써 볼 표현")).toBeNull();
   });
 
   it("[spec] 그것도 없으면 기본 제목과 기본 다시 쓸 때 문구를 쓴다", async () => {
@@ -944,8 +944,8 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       expect(quote.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
       expect(treeIndexOf("rewrite-strength")).toBeLessThan(treeIndexOf("last-answer"));
       expect(treeIndexOf("fix-block")).toBeLessThan(treeIndexOf("answer-input"));
-      expect(treeIndexOf("answer-input")).toBeLessThan(textIndexOf("넣어볼 표현"));
-      expect(textIndexOf("넣어볼 표현")).toBeLessThan(textIndexOf("작문 취소"));
+      expect(treeIndexOf("answer-input")).toBeLessThan(textIndexOf("써 볼 표현"));
+      expect(textIndexOf("써 볼 표현")).toBeLessThan(textIndexOf("작문 취소"));
     });
   });
 
@@ -1016,7 +1016,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     expect(screen.queryByText("고친 문장을 넣어 다시 써 보세요.")).toBeNull();
     expect(screen.queryByText("문장 틀")).toBeNull();
     expect(screen.queryByText("Yesterday, I ____.")).toBeNull();
-    expect(screen.queryByText("넣어볼 표현")).toBeNull();
+    expect(screen.queryByText("써 볼 표현")).toBeNull();
     expect(screen.queryByRole("button", { name: "went to school 저장" })).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE }));
@@ -1249,7 +1249,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     await renderScreen(makeState(coachFeedback({ focus: "  ", suggestedPhrases: [" "], languageCorrections: [] })));
 
     expect(screen.queryByTestId("fix-block")).toBeNull();
-    expect(screen.queryByText("넣어볼 표현")).toBeNull();
+    expect(screen.queryByText("써 볼 표현")).toBeNull();
     const bubble = within(screen.getByTestId("mission-bubble"));
     expect(bubble.getByText("오늘은 이것 하나만 적용해 볼게요.")).toBeOnTheScreen();
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");

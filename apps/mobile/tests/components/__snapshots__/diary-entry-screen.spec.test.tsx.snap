@@ -4437,7 +4437,7 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                 }
               }
             >
-              일기에 써볼 표현
+              써 볼 표현
             </Text>
             <View
               style={
@@ -7399,7 +7399,7 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                   }
                 }
               >
-                일기에 써볼 표현
+                써 볼 표현
               </Text>
               <View
                 style={
@@ -9091,7 +9091,7 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                 }
               }
             >
-              일기에 써볼 표현
+              써 볼 표현
             </Text>
             <View
               style={

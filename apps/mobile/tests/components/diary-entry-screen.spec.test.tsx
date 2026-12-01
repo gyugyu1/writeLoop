@@ -1442,7 +1442,7 @@ describe("[spec] 피드백 패널", () => {
     expect(screen.queryByText("다시 써보기 미션")).toBeNull();
     expect(screen.queryByText("좋았던 점")).toBeNull();
     expect(screen.queryByText("고치면 더 자연스러운 부분")).toBeNull();
-    expect(screen.queryByText("일기에 써볼 표현")).toBeNull();
+    expect(screen.queryByText("써 볼 표현")).toBeNull();
     expect(screen.queryByText("다시 쓸 때 붙여볼 아이디어")).toBeNull();
   });
 
@@ -1549,7 +1549,7 @@ describe("[spec] 피드백 패널", () => {
   it("[spec] 써볼 표현: 쓴 표현과 추천 표현을 합쳐 같은 표현은 한 번만, 뜻·예문과 저장 버튼을 보인다", async () => {
     await renderFeedbackStep();
 
-    expect(screen.getByText("일기에 써볼 표현")).toBeOnTheScreen();
+    expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
     expect(screen.getByText("take a walk")).toBeOnTheScreen();
     expect(screen.getByText("산책하다")).toBeOnTheScreen();
     expect(screen.getByText("I took a walk after dinner.")).toBeOnTheScreen();

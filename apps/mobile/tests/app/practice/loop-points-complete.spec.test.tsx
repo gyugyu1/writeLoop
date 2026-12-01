@@ -139,7 +139,7 @@ const Q_NEITHER = { activity: "question", earned: 0, balance: 260, dailyLimitRea
 const Q_EARNED_AND_LIMIT = { activity: "question", earned: 30, balance: 290, dailyLimitReached: true } as const;
 
 const EARNED_30 = "+30룹 쌓였어요";
-const LIMIT_QUESTION = "오늘 질문 답하기 룹은 다 모았어요";
+const LIMIT_QUESTION = "오늘 질문에 답하기 룹은 다 모았어요";
 const ANY_EARNED = /룹 쌓였어요/;
 const ANY_LIMIT = /룹은 다 모았어요/;
 // 2026-11-29 완료 화면 개편: 제목이 "루프를 완주했어요!"에서 바뀜("루프"는 내부 용어라 화면에 쓰지 않는다)

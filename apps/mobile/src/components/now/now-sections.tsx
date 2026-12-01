@@ -157,6 +157,16 @@ export function NowHeaderRow({
   );
 }
 
+/**
+ * 쓰기 칸 아래 글자 수. 다른 쓰기 칸(질문 답하기, 영어일기)과 같이 'N단어'로 보이고(2026-12-01 화면 점검: '0/500'과 '0단어'가 섞여 있었다),
+ * 글자 한도(500자)에 가까워지면 남은 글자 수를 붙인다
+ */
+export function nowInputCounterText(text: string) {
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const left = NOW_IN_ENGLISH_TEXT_LIMIT - text.length;
+  return left <= 50 ? `${words}단어 · ${Math.max(0, left)}자 남음` : `${words}단어`;
+}
+
 // 쓰기 판: 큰 질문 하나, 다듬기 표시, 쓰기 칸(글자 수, AI 코치 열기)
 export function NowComposerCard({
   handleCancelPolish,
@@ -204,9 +214,7 @@ export function NowComposerCard({
           style={styles.input}
         />
         <View style={styles.inputFooter}>
-          <Text style={styles.inputCounter}>
-            {text.length}/{NOW_IN_ENGLISH_TEXT_LIMIT}
-          </Text>
+          <Text style={styles.inputCounter}>{nowInputCounterText(text)}</Text>
           {!isCoachOpen ? (
             <Pressable
               accessibilityRole="button"

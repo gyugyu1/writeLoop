@@ -268,6 +268,18 @@ describe("마을·가게", () => {
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
+  // 2026-12-01 화면 점검 13번: 상품 창이 이름·가격을 보이는 동안 진열대 위 이름표를 숨겨 이름이 두 번 나오지 않게 한다
+  it("옷집 상품 창이 떠 있는 동안에는 진열대 위 상품 이름표가 없고, 뒤로 키로 창을 닫으면 이름표가 보인다", async () => {
+    await renderLobby();
+    await goClothing1();
+    await openProductPanel();
+    expect(screen.queryAllByTestId("clothing-product-label", ALL)).toHaveLength(0);
+    expect(await pressBack()).toBe(true);
+    await frames(0.2);
+    expect(screen.queryAllByText("입어보기", ALL)).toHaveLength(0);
+    expect(screen.queryAllByTestId("clothing-product-label", ALL)).toHaveLength(1);
+  });
+
   it("이동 중(어두운 화면)에는 뒤로 키를 가로채기만 하고 이동을 겹치지 않는다: 마을→방 이동 중 다시 눌러도 종료 확인이 뜨지 않고 방에 머문다", async () => {
     await renderLobby();
     await goVillage();

@@ -213,11 +213,14 @@ describe("[spec] 상품 창 버튼(명세 1)", () => {
     expect(texts("장바구니에 담았어요").length).toBeGreaterThan(0);
   });
 
-  it("'장바구니'는 가진 옷이면 막히고 '이미 가진 옷이에요'를 보인다(그대로)", async () => {
+  // 2026-12-01 화면 점검 13번: 가진 옷이면 장바구니 버튼 자리에 '가진 옷' 표 하나만 둔다(막힌 버튼과 '이미 가진 옷이에요' 대신)
+  it("가진 옷이면 '장바구니' 버튼 대신 '가진 옷' 표 하나만 있고 담기지 않는다", async () => {
     await renderShop({ ownedItems: ["tshirtOrange", "capOrange"] });
     await tapProduct("capOrange");
-    expect(texts("이미 가진 옷이에요").length).toBeGreaterThan(0);
-    await press("장바구니");
+    expect(texts("가진 옷")).toHaveLength(1);
+    expect(texts("이미 가진 옷이에요")).toHaveLength(0);
+    expect(buttons("장바구니")).toHaveLength(0);
+    expect(buttons("입어보기").length).toBeGreaterThan(0);
     expect(stock.clothingCart()).toEqual([]);
   });
 

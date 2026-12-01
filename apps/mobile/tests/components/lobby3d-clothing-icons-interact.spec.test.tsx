@@ -357,8 +357,10 @@ describe("[spec] 진열대 앞 상호작용 칸(명세 4)", () => {
   it("막힘 사유·안내는 지금 상품 창과 같다: 가진 옷·미등록", async () => {
     await renderShop({ ownedItems: ["tshirtOrange", "capOrange"] });
     await standAt("capOrange");
-    expect(texts("이미 가진 옷이에요").length).toBeGreaterThan(0);
-    await press("장바구니");
+    // 2026-12-01 화면 점검 13번: 가진 옷은 장바구니 버튼 자리에 '가진 옷' 표 하나만
+    expect(texts("가진 옷")).toHaveLength(1);
+    expect(texts("이미 가진 옷이에요")).toHaveLength(0);
+    expect(buttons("장바구니")).toHaveLength(0);
     expect(stock.clothingCart()).toEqual([]);
     await standAt("wear-top-kiln-jacket");
     expect(texts("판매 준비 중인 옷이에요").length).toBeGreaterThan(0);

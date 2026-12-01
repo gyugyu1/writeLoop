@@ -2173,10 +2173,12 @@ export default function Lobby3dScreen({
         </Animated.View>
       ))}
 
-      {/* 옷집에서 선택한 상품의 이름표: 그 진열대의 이름표 자리(textAnchor)를 따라간다. 이름과 가격 글(판매 준비 중·가진 옷) */}
-      {editing || !roomShown || returning || !clothingSelected || !clothingFloorOf(area) ? null : (
+      {/* 옷집에서 선택한 상품의 이름표: 그 진열대의 이름표 자리(textAnchor)를 따라간다. 이름과 가격 글(판매 준비 중·가진 옷).
+          아래 상품 창이 떠 있으면 창이 이름·가격을 보이므로 숨긴다(이름이 두 번 나오지 않게) */}
+      {editing || !roomShown || returning || !clothingSelected || !clothingFloorOf(area) || productPanelId !== null ? null : (
         <Animated.View
           pointerEvents="none"
+          testID="clothing-product-label"
           style={[
             styles.productLabel,
             {

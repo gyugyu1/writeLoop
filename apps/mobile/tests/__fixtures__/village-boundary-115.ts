@@ -10,6 +10,7 @@ import { accessorValues, meshNodesUnder, rootIndex, sceneRoots, worldMatrices, t
 import { changedSolidRegion, gitShow, rectTiles, sha256, type Rect } from "./village-shops-106";
 import { inStallArea127, stallTiles127 } from "./village-stalls-127";
 import { treeChangeFootprint117 } from "./village-trees-117";
+import { inNewBuilding } from "./village-separate-buildings";
 
 /** 작업 115의 기준 커밋(명세 첫 줄). */
 export const BASE_115 = "de49aef";
@@ -100,7 +101,8 @@ export const edgeTile115 = (tile: string): boolean => {
  * 그대로 둘 막힌 칸(건물·분수·가로등·벤치·남는 나무·바위)은 이 안에서 견준다.
  */
 // 117: 마을 안 나무 28자리가 바뀌므로(옛 28자리·새 28자리) 그 나무가 막는 칸도 "바뀔 수 있는 곳"으로 보고 뺀다.
-export const inKeepRegion115 = (tile: string): boolean => !tileOutside115(tile) && !edgeTile115(tile) && !removedFootprint115().has(tile) && !treeChangeFootprint117().has(tile) && !stallTiles127().has(tile);
+export const inKeepRegion115 = (tile: string): boolean => !tileOutside115(tile) && !edgeTile115(tile) && !removedFootprint115().has(tile) && !treeChangeFootprint117().has(tile) && !stallTiles127().has(tile) && !inNewBuilding(tile);
+// 2026-12-01: 미용실·메이크업 숍 땅(village-separate-buildings)도 바뀌는 곳으로 보고 뺀다
 
 export const digest115 = (tiles: readonly string[]): { count: number; sha256: string } => ({ count: tiles.length, sha256: sha256(tiles.join("\n")) });
 

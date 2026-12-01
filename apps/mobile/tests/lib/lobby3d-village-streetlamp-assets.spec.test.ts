@@ -18,6 +18,7 @@ import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { CREDITS_PATH, REPO, meshNodesUnder, nowVillageGlb, rootIndex, sceneRoots, triangleCount } from "../__fixtures__/village-glb-098";
 import { describeGroups } from "../__fixtures__/village-shops-106";
 import { STALL_TRIANGLES_127 } from "../__fixtures__/village-stalls-127";
+import { withoutNewBuildings, withoutSeparateScriptLines } from "../__fixtures__/village-separate-buildings";
 import {
   BASE_120,
   LAMP_ASSET_FILE,
@@ -120,14 +121,14 @@ describe("[spec] 120 마을 모델 만드는 스크립트(명세 바뀌는 동�
 
   it("[바뀔] S1 build-village.py에 Kenney 가로등을 놓는 코드(place(\"lantern\")·LANTERN_SCALE)와 가로등 불빛 판(glow-lamp-) 코드가 없다", () => {
     const base = codeLines(gitShow(SCRIPT));
-    const now = codeLines(readFileSync(join(REPO, SCRIPT), "utf8"));
+    const now = codeLines(withoutSeparateScriptLines(readFileSync(join(REPO, SCRIPT), "utf8")));
     expect(base.filter(lampLine).length).toBeGreaterThan(0);
     expect(now.filter(lampLine)).toEqual([]);
   });
 
   it("[그대로] S2 build-village.py의 가로등 줄 밖의 코드 줄(건물·벤치·바위·길·창 불빛·나무 틀)은 기준 커밋과 같다(분수 줄은 118이 뺐다. 127: 노점 줄도 양쪽에서 뺀다)", () => {
     const base = codeLines(gitShow(SCRIPT));
-    const now = codeLines(readFileSync(join(REPO, SCRIPT), "utf8"));
+    const now = codeLines(withoutSeparateScriptLines(readFileSync(join(REPO, SCRIPT), "utf8")));
     const stallLine = (l: string) => /stall|LAYOUT\["stalls"\]/.test(l);
     expect(now.filter((l) => !lampLine(l) && !stallLine(l))).toEqual(base.filter((l) => !lampLine(l) && !stallLine(l)));
   });
@@ -147,7 +148,8 @@ describe("[spec] 120 자리와 막힌 칸(명세 3, 그대로 둘 동작)", () =
       const { _comment: _c, stalls: _s, ...rest } = layout;
       return rest;
     };
-    expect(strip(LAYOUT as unknown as Record<string, unknown>)).toEqual(strip(base));
+    // 2026-12-01: 미용실·메이크업 숍 건물과 문 앞 길(village-separate-buildings)은 빼고 견준다
+    expect(strip(withoutNewBuildings(LAYOUT) as unknown as Record<string, unknown>)).toEqual(strip(base));
   });
 
   it("[그대로] L2 가로등이 걷기를 막는 넓이는 각 자리 0.6 × 0.6칸이다: 가로등이 선 칸 하나씩(31,18 · 39,18 · 31,26 · 39,26)이 막혀 있고, 그 칸 둘레 여덟 칸은 막히지 않는다", () => {
@@ -190,7 +192,7 @@ describe("[spec] 120 자산 출처(명세 6, docs 커밋)", () => {
   });
 
   it("[그대로] C3 CREDITS.md의 다른 줄(마을 모델 줄과 가로등 줄 밖)은 기준 커밋과 같다(차례 포함). 마을 모델 줄은 Kenney 부품 목록 밖의 글이 같다", () => {
-    const others = (text: string) => text.split(/\r?\n/).filter((l) => !l.includes("`lobby-village.glb`") && !l.startsWith("| `player-human.glb`") && !l.startsWith("| `wear-goggles-human.glb`") && !l.startsWith("| `writeloop.glb`") && !l.includes(`\`${LAMP_ASSET_NAME}\``) && !l.includes("WriteLoop_Tree") && !l.includes("`village-fountain.glb`") && !l.startsWith("| `shop/") && !l.startsWith("| `clothing-shop/") && !l.startsWith("| `appearance/")); // 128(가구점 실내, 03 결정 2): 가구점 모델 줄(`shop/…`)은 양쪽에서 뺀다
+    const others = (text: string) => text.split(/\r?\n/).filter((l) => !l.includes("`lobby-village.glb`") && !l.startsWith("| `player-human.glb`") && !l.startsWith("| `wear-goggles-human.glb`") && !l.startsWith("| `writeloop.glb`") && !l.includes(`\`${LAMP_ASSET_NAME}\``) && !l.includes("WriteLoop_Tree") && !l.includes("`village-fountain.glb`") && !l.startsWith("| `shop/") && !l.startsWith("| `clothing-shop/") && !l.startsWith("| `appearance/") && !l.startsWith("| `village-buildings/")); // 128(가구점 실내, 03 결정 2): 가구점 모델 줄(`shop/…`)은 양쪽에서 뺀다
     expect(others(readFileSync(join(REPO, CREDITS_PATH), "utf8"))).toEqual(others(gitShow(CREDITS_PATH)));
     const rest = (text: string) => {
       const line = text.split(/\r?\n/).filter((l) => l.includes("`lobby-village.glb`"))[0];

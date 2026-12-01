@@ -38,6 +38,7 @@ import {
 // 120(마을 가로등 교체, 명세 "고칠 기존 테스트"): 마을 모델에서 옛 Kenney 가로등 넷(소품 묶음 632 삼각형)과 가로등 불빛 판(glow-lamp-0~3)도 빠지므로 아래 견주기에 그만큼을 반영한다
 import { isLampGlowRoot } from "../__fixtures__/village-streetlamp-120";
 import { STALL_TRIANGLES_127 } from "../__fixtures__/village-stalls-127";
+import { withoutSeparateScriptLines } from "../__fixtures__/village-separate-buildings";
 const OLD_LAMP_TRIANGLES_120 = 632;
 
 const gitShow = (path: string) => execFileSync("git", ["show", `${BASE_118}:${path}`], { cwd: REPO, maxBuffer: 64 * 1024 * 1024 }).toString("utf8");
@@ -103,7 +104,7 @@ describe("[spec] 118 마을 모델 만드는 스크립트(명세 바뀌는 동�
     const base = codeLines(gitShow(SCRIPT));
     // 127: 노점을 놓는 코드 줄(노점 반복문과 그 안의 줄)은 양쪽에서 뺀다(노점 코드가 빠진 것은 127 테스트가 본다)
     const stall = (l: string) => /stall|LAYOUT\["stalls"\]/.test(l);
-    const now = codeLines(readFileSync(join(REPO, SCRIPT), "utf8")).filter((l) => !stall(l));
+    const now = codeLines(withoutSeparateScriptLines(readFileSync(join(REPO, SCRIPT), "utf8"))).filter((l) => !stall(l));
     expect(base.some((l) => l.includes("fountain-round-detail"))).toBe(true);
     expect(now.filter((l) => l.includes("fountain-round-detail"))).toEqual([]);
     const placing = (l: string) => l.includes("fountain-round-detail");
@@ -119,7 +120,7 @@ describe("[spec] 118 마을 모델 만드는 스크립트(명세 바뀌는 동�
     const pick = (text: string) => codeLines(text).filter((l) => /place\("rock|BENCH_SCALE|LAYOUT\["(benches|rocks)"\]/.test(l));
     const base = pick(gitShow(SCRIPT));
     expect(base.length).toBeGreaterThan(0);
-    expect(pick(readFileSync(join(REPO, SCRIPT), "utf8"))).toEqual(base);
+    expect(pick(withoutSeparateScriptLines(readFileSync(join(REPO, SCRIPT), "utf8")))).toEqual(base);
   });
 });
 
@@ -169,7 +170,7 @@ describe("[spec] 118 자산 출처(명세 6, docs 커밋)", () => {
   });
 
   it("[그대로] C3 CREDITS.md의 다른 줄(마을 모델 줄과 분수 줄 밖)은 기준 커밋과 같다(차례 포함)", () => {
-    const others = (text: string) => text.split(/\r?\n/).filter((l) => !l.includes("`lobby-village.glb`") && !l.startsWith("| `player-human.glb`") && !l.startsWith("| `wear-goggles-human.glb`") && !l.startsWith("| `writeloop.glb`") && !l.includes(`\`${FOUNTAIN_ASSET_NAME}\``) && !l.includes("WriteLoop_Tree") && !l.includes("`village-streetlamp.glb`") && !l.startsWith("| `shop/") && !l.startsWith("| `clothing-shop/") && !l.startsWith("| `appearance/")); // 128(가구점 실내, 03 결정 2): 가구점 모델 줄(`shop/…`)은 양쪽에서 뺀다
+    const others = (text: string) => text.split(/\r?\n/).filter((l) => !l.includes("`lobby-village.glb`") && !l.startsWith("| `player-human.glb`") && !l.startsWith("| `wear-goggles-human.glb`") && !l.startsWith("| `writeloop.glb`") && !l.includes(`\`${FOUNTAIN_ASSET_NAME}\``) && !l.includes("WriteLoop_Tree") && !l.includes("`village-streetlamp.glb`") && !l.startsWith("| `shop/") && !l.startsWith("| `clothing-shop/") && !l.startsWith("| `appearance/") && !l.startsWith("| `village-buildings/")); // 128(가구점 실내, 03 결정 2): 가구점 모델 줄(`shop/…`)은 양쪽에서 뺀다
     expect(others(readFileSync(join(REPO, CREDITS_PATH), "utf8"))).toEqual(others(gitShow(CREDITS_PATH)));
   });
 });

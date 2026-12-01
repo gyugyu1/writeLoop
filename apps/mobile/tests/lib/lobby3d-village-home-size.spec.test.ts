@@ -21,6 +21,7 @@
 // - K1: 배치 파일을 견줄 때 양쪽에서 풍차와 경계 원 열쇠를 빼고, 나무는 원 가운데까지 24.5 안, 바위는 원 안의 것만 둔다(withoutBoundary115).
 // - K2: 견주는 칸에서 115가 바꾸는 곳(원 밖, 사각형 가장자리 줄, 빠지는 나무·바위 칸)도 뺀다. 기대값은 115 기준 커밋 de49aef에서 잰 값(206개).
 // - K4: 장면 뿌리 이름에서 빠지는 묶음(생울타리·울타리·풍차·풍차 날개)을 빼고, 소품 묶음에서 빠지는 바위 다섯의 삼각형을 뺀 뒤 견준다(withoutBoundaryGlb115).
+import { withoutNewBuildings } from "../__fixtures__/village-separate-buildings";
 import { applyArea, isFree, markInfo } from "@/lib/lobby3d/engine";
 import { VILLAGE_BUILDINGS, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
@@ -138,7 +139,8 @@ describe("[spec] 107 그대로 둘 동작: 배치 파일, 막힌 칸, 장소, �
       const { _comment: _c, buildings, ...rest } = withoutBoundary115(withoutBenchRot(layout));
       return { ...rest, buildings: buildings.map((b) => (b.id === "home" ? { ...b, rect: "home-rect" } : b)) };
     };
-    expect(strip(LAYOUT as Layout)).toEqual(strip(baseLayout107()));
+    // 2026-12-01: 미용실·메이크업 숍 건물과 문 앞 길(village-separate-buildings)은 빼고 견준다
+    expect(strip(withoutNewBuildings(LAYOUT) as Layout)).toEqual(strip(baseLayout107()));
     const home = layoutHome107();
     expect({ id: home.id, label: home.label, floors: home.floors, model: home.model, door: home.door }).toEqual({ id: "home", label: "라룹이 집", floors: 1, model: "laroopi-house", door: 35.5 });
   });
@@ -150,8 +152,9 @@ describe("[spec] 107 그대로 둘 동작: 배치 파일, 막힌 칸, 장소, �
     expect({ count: outside.length, sha256: sha256(outside.join("\n")) }).toEqual(SOLID_OUTSIDE_HOME_107_115);
   });
 
-  it("K3 장소 셋(문 앞 자리·바라볼 곳·이름표)과 라룹이가 나타나는 자리, 집 말풍선('집으로 들어갈까?', '들어가기')이 그대로다", () => {
-    expect(VILLAGE_PLACES).toEqual({
+  it("K3 장소 셋(문 앞 자리·바라볼 곳·이름표)과 라룹이가 나타나는 자리, 집 말풍선('집으로 들어갈까?', '들어가기')이 그대로다(2026-12-01에 더한 미용실·메이크업 숍 장소는 빼고 본다)", () => {
+    const { hairSalon: _h, makeupShop: _m, ...places } = VILLAGE_PLACES;
+    expect(places).toEqual({
       home: { id: "home", label: "라룹이 집", faceTo: { x: 35.5, z: 12 }, approach: [{ x: 35.5, z: 12.9 }], labelPoint: { x: 35.5, y: 3 * 0.92, z: 12.2 } },
       furnitureShop: { id: "furnitureShop", label: "가구점", faceTo: { x: 13, z: 31 }, approach: [{ x: 13, z: 31.9 }], labelPoint: { x: 13, y: 3 * 0.92, z: 31.2 } },
       clothingShop: { id: "clothingShop", label: "옷집", faceTo: { x: 49.2, z: 22 }, approach: [{ x: 49.2, z: 22.9 }], labelPoint: { x: 49.2, y: 3 * 0.92, z: 22.2 } }
@@ -159,7 +162,8 @@ describe("[spec] 107 그대로 둘 동작: 배치 파일, 막힌 칸, 장소, �
     expect({ ...VILLAGE_START }).toEqual({ x: 35.5, z: 12.9, heading: 0 });
     const info = markInfo("home");
     expect({ prompt: info.prompt, buttonLabel: info.buttonLabel }).toEqual({ prompt: "집으로 들어갈까?", buttonLabel: "들어가기" });
-    expect(VILLAGE_BUILDINGS.map((b) => b.id)).toEqual(["home", "furnitureShop", "clothingShop"]);
+    // 2026-12-01: 미용실·메이크업 숍이 뒤에 더해졌다(앞 셋의 차례는 그대로)
+    expect(VILLAGE_BUILDINGS.map((b) => b.id)).toEqual(["home", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"]);
   });
 
   it("K4 마을 모델(lobby-village.glb)에서 장면 뿌리 묶음 이름이 기준 커밋과 같고, bld-home 밖 묶음(가구점·옷집, 길, 소품, 생울타리, 울타리, 풍차, 나무 틀, 불빛 판)의 메시(삼각형 수·점 자리)가 기준 커밋과 같다", () => {

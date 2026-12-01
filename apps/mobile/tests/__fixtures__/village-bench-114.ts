@@ -14,6 +14,7 @@ import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { VILLAGE_SOLID_TILES } from "@/lib/lobby3d/village";
 import { accessorValues, meshNodesUnder, rootIndex, worldMatrices, type Glb, type Gltf } from "./village-glb-098";
 import { gitShow, rectTiles, type Rect } from "./village-shops-106";
+import { inNewBuilding } from "./village-separate-buildings";
 
 /** 작업 114의 기준 커밋(명세 첫 줄). */
 export const BASE_114 = "d256ff4";
@@ -70,7 +71,8 @@ export const benchTileRegion = (): Set<string> => rectTiles(BENCH_TILE_RECTS);
 /** 막힌 칸 가운데 벤치가 바꿀 수 있는 곳(BENCH_TILE_RECTS) 밖. */
 export function solidOutsideBench(): string[] {
   const region = benchTileRegion();
-  return [...VILLAGE_SOLID_TILES].filter((t) => !region.has(t)).sort();
+  // 2026-12-01: 미용실·메이크업 숍 땅(village-separate-buildings)도 뺀다
+  return [...VILLAGE_SOLID_TILES].filter((t) => !region.has(t) && !inNewBuilding(t)).sort();
 }
 
 // ---------- 배치 파일 ----------

@@ -24,6 +24,7 @@
 // (115 ① qa 보고 02-경계와-마을-모델/02-qa-tests.md). 경계·풍차·빠지는 나무·바위 말고 다른 것의 기대는 그대로다(도우미·값은 tests/__fixtures__/village-boundary-115.ts):
 // - K4: 견주는 칸에서 115가 바꾸는 곳(원 밖, 사각형 가장자리 줄, 빠지는 나무·바위 칸)도 뺀다. 기대값은 115 기준 커밋 de49aef에서 잰 값(169개). 마을 크기 70×60은 그대로 본다.
 // - K7: 장면 뿌리 이름에서 빠지는 묶음(생울타리·울타리·풍차·풍차 날개)을 빼고, 소품 묶음에서 빠지는 바위 다섯의 삼각형을 뺀 뒤 견준다(withoutBoundaryGlb115).
+import { inNewPath } from "../__fixtures__/village-separate-buildings";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -64,7 +65,8 @@ describe("[spec] 099 그대로 둘 동작: 마을 데이터와 파일", () => {
   it("K6 길 칸은 지금처럼 배치 파일의 paths 사각형들에서 나온다: 106이 빼는 길 칸 밖의 길 칸이 기준 커밋과 같다", () => {
     const base = JSON.parse(baseFile("apps/mobile/src/lib/lobby3d/village-layout.json").toString("utf8")) as { paths: number[][] };
     const removed = rectTiles(REMOVED_PATH_RECTS);
-    const kept = (paths: number[][]) => [...rectTiles(paths as unknown as Rect[])].filter((t) => !removed.has(t)).sort();
+    // 2026-12-01: 미용실·메이크업 숍 문 앞 길(village-separate-buildings)은 빼고 견준다
+    const kept = (paths: number[][]) => [...rectTiles(paths as unknown as Rect[])].filter((t) => !removed.has(t) && !inNewPath(t)).sort();
     expect(kept(base.paths).length).toBeGreaterThan(0);
     expect(kept(LAYOUT.paths as unknown as number[][])).toEqual(kept(base.paths));
   });

@@ -29,7 +29,7 @@ function item(slot: string, part: string, tier: "basic" | "special", name: strin
 const look = { ...DEFAULT_APPEARANCE, hair: "crop" };
 
 beforeEach(() => {
-  jest.mocked(useSession).mockReturnValue({ currentUser: { id: 7 } } as never);
+  jest.mocked(useSession).mockReturnValue({ currentUser: { id: 7 }, isHydrating: false } as never);
   jest.mocked(getAppearance).mockReset().mockResolvedValue({ look, owned: [], needsFirstPick: true });
   jest.mocked(saveAppearanceLook).mockReset();
   jest.mocked(router.back).mockReset();
@@ -84,15 +84,33 @@ describe("처음 고르기 화면", () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
-  it("외모를 불러오지 못해도 처음 값이 골라진 채로 고를 수 있다", async () => {
-    jest.mocked(getAppearance).mockRejectedValue(new Error("offline"));
+  // 2026-12-01 검토 지적 4: 읽지 못하면 처음 값으로 저장해 지금 외모를 덮어쓰지 않게, 저장을 막고 다시 시도하게 한다(그 전: 처음 값으로 고를 수 있었다)
+  it("외모를 불러오지 못하면 저장을 막고, 다시 시도해 읽으면 고를 수 있다", async () => {
+    jest.mocked(getAppearance).mockRejectedValueOnce(new Error("offline"));
     await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(screen.getByText("내 모습을 불러오지 못했어요.")).toBeTruthy());
+    expect(screen.getByTestId("appearance-setup-start").props.accessibilityState).toMatchObject({ disabled: true });
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "다시 시도" })));
     await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
-    expect(JSON.parse(screen.getByTestId("preview-look").props.children)).toMatchObject({ hair: "buzz-cut" });
+    expect(screen.getByTestId("appearance-setup-start").props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  it("이미 고른 계정(다른 기기에서 먼저 골랐거나 링크로 다시 열었음)이면 저장하지 않고 돌아간다", async () => {
+    jest.mocked(getAppearance).mockResolvedValue({ look, owned: [], needsFirstPick: false });
+    await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    expect(saveAppearanceLook).not.toHaveBeenCalled();
+  });
+
+  it("세션을 확인하는 동안에는 외모를 읽지도, 홈으로 보내지도 않는다", async () => {
+    jest.mocked(useSession).mockReturnValue({ currentUser: null, isHydrating: true } as never);
+    await render(<AppearanceSetupScreen />);
+    expect(getAppearance).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("로그인하지 않았으면 홈으로 보낸다", async () => {
-    jest.mocked(useSession).mockReturnValue({ currentUser: null } as never);
+    jest.mocked(useSession).mockReturnValue({ currentUser: null, isHydrating: false } as never);
     await render(<AppearanceSetupScreen />);
     expect(router.replace).toHaveBeenCalledWith("/");
   });

@@ -1,5 +1,5 @@
 import { router, type Href } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AppearancePicker from "@/components/appearance/appearance-picker";
@@ -17,38 +17,58 @@ import { colors, space, type } from "@/theme/loop-card";
 // 홈이 외모를 불러와 처음 고르기가 필요하면 이 화면을 연다. 지금 모습(처음 값)이 골라진 채로 열려 '이대로 시작'만 눌러도 된다.
 // 특별 모양은 보이지 않는다(마을 미용실·메이크업 숍에서 룹으로 산다).
 
-type Status = "loading" | "ready" | "saving";
+type Status = "loading" | "ready" | "error" | "saving";
+
+/** 처음 고르기를 할 일이 없으면(이미 골랐음, 로그인하지 않음) 앞 화면(없으면 홈)으로 돌아간다. */
+function leave() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/" as Href);
+}
 
 export default function AppearanceSetupScreen() {
-  const { currentUser } = useSession();
+  const { currentUser, isHydrating } = useSession();
   const reduceMotion = useReduceMotion();
   const catalog = useItemCatalog();
   const [status, setStatus] = useState<Status>("loading");
   const [draft, setDraft] = useState<Appearance>(DEFAULT_APPEARANCE);
   const [error, setError] = useState<string | null>(null);
+  const userId = currentUser?.id ?? null;
 
-  // 로그인하지 않았으면 고를 것이 없다(외모는 계정에 저장한다)
-  useEffect(() => {
-    if (!currentUser) router.replace("/" as Href);
-  }, [currentUser]);
-
-  useEffect(() => {
+  // 서버 외모를 읽어, 처음 고르기가 필요할 때만 고르게 한다. 이미 골랐으면(다른 기기에서 먼저 골랐거나 링크로 다시 열었음) 저장하지 않고 돌아간다.
+  // 읽지 못하면 처음 값으로 저장하지 않는다(지금 외모를 덮어쓸 수 있어서). 다시 시도하게 한다
+  const load = useCallback(() => {
     let alive = true;
-    void refreshItemCatalog({ store: true }).catch(() => undefined);
+    setStatus("loading");
+    setError(null);
     Promise.resolve()
       .then(() => getAppearance())
       .then((appearance) => {
         if (!alive) return;
-        if (appearance) setDraft(fillAppearance(appearance.look));
+        if (!appearance || !appearance.needsFirstPick) {
+          leave();
+          return;
+        }
+        setDraft(fillAppearance(appearance.look));
         setStatus("ready");
       })
       .catch(() => {
-        if (alive) setStatus("ready");
+        if (alive) setStatus("error");
       });
     return () => {
       alive = false;
     };
   }, []);
+
+  // 세션을 확인한 뒤에만 본다. 로그인하지 않았으면 고를 것이 없다(외모는 계정에 저장한다)
+  useEffect(() => {
+    if (isHydrating) return;
+    if (userId === null) {
+      router.replace("/" as Href);
+      return;
+    }
+    void refreshItemCatalog({ store: true }).catch(() => undefined);
+    return load();
+  }, [isHydrating, userId, load]);
 
   const options = useMemo(() => {
     const map: Partial<Record<AppearanceSlot, AppearanceOption[]>> = {};
@@ -68,8 +88,7 @@ export default function AppearanceSetupScreen() {
       .then(() => saveAppearanceLook(draft))
       .then((saved) => {
         setPlayerAppearance(saved.look);
-        if (router.canGoBack()) router.back();
-        else router.replace("/" as Href);
+        leave();
       })
       .catch(() => {
         setStatus("ready");
@@ -89,6 +108,11 @@ export default function AppearanceSetupScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={colors.line} />
         </View>
+      ) : status === "error" ? (
+        <View style={styles.center}>
+          <Text style={styles.caption}>내 모습을 불러오지 못했어요.</Text>
+          <PillButton label="다시 시도" onPress={() => void load()} />
+        </View>
       ) : (
         <AppearancePicker value={draft} slots={FIRST_PICK_SLOTS} options={options} onSelect={select} reduceMotion={reduceMotion} />
       )}
@@ -104,7 +128,7 @@ export default function AppearanceSetupScreen() {
           size="large"
           onPress={start}
           loading={status === "saving"}
-          disabled={status === "loading"}
+          disabled={status === "loading" || status === "error"}
           testID="appearance-setup-start"
         />
       </View>
@@ -117,7 +141,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.md, gap: space.xs },
   title: { ...type.mission, color: colors.ink },
   caption: { ...type.caption, color: colors.inkMute },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
   footer: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, gap: space.sm },
   error: { ...type.caption, color: colors.removed, textAlign: "center" }
 });

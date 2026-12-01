@@ -22,7 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * 플레이어 캐릭터 외모 API: 조회(처음 고르기 필요 여부), 고르기 저장(처음에는 기본만, 그 뒤에는 기본·가진 것),
  * 특별 모양 구매(룹 차감과 소유를 함께, 실패하면 아무것도 바뀌지 않음), 로그인한 계정만, 아이템 목록에 외모가 보이는지.
  * 모양은 부위와 part(앱의 부품·색 id)로 가리킨다. 목록 값: 처음 값 hair buzz-cut·eyes button·nose none·mouth classic·skin peach·hairColor ink,
- * 기본 eyes pebble·skin wheat, 특별 hair curl-cloud(120룹)·eyes starry(80룹).
+ * 기본 eyes sharp·skin wheat, 특별 hair curl-cloud(120룹)·eyes wink-charm(80룹).
  */
 class AppearanceControllerTest extends IntegrationTestSupport {
 
@@ -49,6 +49,33 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void legacyLookIsNormalizedOnReadAndPartialSave() throws Exception {
+        TestUser u = newUser("legacy");
+        jdbc.update("INSERT INTO appearance_looks (user_id,hair_item,eyes_item,nose_item,mouth_item,skin_item,hair_color_item,chosen_at,updated_at) "
+                + "VALUES (?, 'crop', 'pebble', 'none', 'smile', 'peach', 'ink', NOW(), NOW())", u.id());
+        jdbc.update("INSERT INTO appearance_items (user_id,item_id,acquired_at) VALUES (?, 'look-mouth-kitty', NOW()), (?, 'look-hair-ponytail', NOW())", u.id(), u.id());
+        JsonNode legacy = JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body());
+        assertThat(legacy.path("owned").size()).isZero();
+        assertThat(lookOf(legacy)).isEqualTo(defaults());
+        Map<String, String> expected = defaults();
+        expected.put("skin", "amber");
+        for (String mouth : new String[]{null, "", "smile", "classic"}) {
+            Map<String, Object> request = look("skin", "amber");
+            if (mouth != null) request.put("mouth", mouth);
+            HttpResponse<String> response = send(u.token(), "PUT", "/api/appearance/look", request);
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+            assertThat(lookOf(JSON.readTree(response.body()))).isEqualTo(expected);
+            assertThat(jdbc.queryForObject("SELECT CONCAT_WS('/',hair_item,eyes_item,nose_item,mouth_item) FROM appearance_looks WHERE user_id = ?",
+                    String.class, u.id())).isEqualTo("buzz-cut/button/triangle/classic");
+        }
+        assertInvalid(u, look("hair", "crop"));
+        assertInvalid(u, look("eyes", "pebble"));
+        assertInvalid(u, look("nose", "none"));
+        assertInvalid(u, look("skin", "unknown"));
+        assertInvalid(u, look("hairColor", "unknown"));
+    }
+
+    @Test
     void loginRequired() throws Exception {
         assertThat(send(null, "GET", "/api/appearance", null).statusCode()).isEqualTo(401);
         assertThat(send(null, "PUT", "/api/appearance/look", look("hair", "buzz-cut")).statusCode()).isEqualTo(401);
@@ -58,14 +85,14 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     @Test
     void firstPickSavesBasicsAndKeepsMissingSlotsAtDefault() throws Exception {
         TestUser u = newUser("first");
-        Map<String, Object> body = look("eyes", "pebble");
+        Map<String, Object> body = look("eyes", "sharp");
         body.put("skin", "wheat");
         HttpResponse<String> r = send(u.token(), "PUT", "/api/appearance/look", body);
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
         JsonNode b = JSON.readTree(r.body());
         assertThat(b.path("needsFirstPick").asBoolean()).isFalse();
         Map<String, String> expected = defaults();
-        expected.put("eyes", "pebble");
+        expected.put("eyes", "sharp");
         expected.put("skin", "wheat");
         assertThat(lookOf(b)).containsExactlyEntriesOf(expected);
         assertThat(lookRows(u.id())).isEqualTo(1);
@@ -77,15 +104,15 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     void firstPickSaveKeepsLookChosenFirstOnAnotherDevice() throws Exception {
         TestUser u = newUser("first-twice");
         // 기기 A가 먼저 처음 고르기를 마친다
-        HttpResponse<String> a = send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "crop"));
+        HttpResponse<String> a = send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "spiky-crop"));
         assertThat(a.statusCode()).as(a.body()).isEqualTo(200);
         // 같이 열어 둔 기기 B의 처음 고르기 저장은 A의 외모를 덮지 않고 지금 외모를 돌려준다
         HttpResponse<String> b = send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "bob"));
         assertThat(b.statusCode()).as(b.body()).isEqualTo(200);
         JsonNode body = JSON.readTree(b.body());
         assertThat(body.path("needsFirstPick").asBoolean()).isFalse();
-        assertThat(lookOf(body)).containsEntry("hair", "crop");
-        assertThat(lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body()))).containsEntry("hair", "crop");
+        assertThat(lookOf(body)).containsEntry("hair", "spiky-crop");
+        assertThat(lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body()))).containsEntry("hair", "spiky-crop");
         // 처음 고르기가 아닌 저장(거울 창)은 지금처럼 바꾼다
         HttpResponse<String> later = send(u.token(), "PUT", "/api/appearance/look", look("hair", "bob"));
         assertThat(lookOf(JSON.readTree(later.body()))).containsEntry("hair", "bob");
@@ -95,11 +122,11 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     void concurrentFirstPicksKeepOneChoice() throws Exception {
         TestUser u = newUser("first-race");
         List<HttpResponse<String>> r = together(
-                () -> send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "crop")),
+                () -> send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "spiky-crop")),
                 () -> send(u.token(), "PUT", "/api/appearance/look?firstPick=true", look("hair", "bob")));
         assertThat(r.stream().map(HttpResponse::statusCode).toList()).containsOnly(200);
         String kept = lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body())).get("hair");
-        assertThat(kept).isIn("crop", "bob");
+        assertThat(kept).isIn("spiky-crop", "bob");
         // 두 응답 모두 남은 하나의 선택을 돌려준다
         for (HttpResponse<String> each : r) assertThat(lookOf(JSON.readTree(each.body()))).containsEntry("hair", kept);
         assertThat(lookRows(u.id())).isEqualTo(1);
@@ -110,13 +137,13 @@ class AppearanceControllerTest extends IntegrationTestSupport {
         TestUser u = newUser("concurrent");
         // 처음 저장이 겹쳐도 외모 행은 하나다
         List<HttpResponse<String>> first = together(
-                () -> send(u.token(), "PUT", "/api/appearance/look", look("hair", "crop")),
-                () -> send(u.token(), "PUT", "/api/appearance/look", look("eyes", "pebble")));
+                () -> send(u.token(), "PUT", "/api/appearance/look", look("hair", "spiky-crop")),
+                () -> send(u.token(), "PUT", "/api/appearance/look", look("eyes", "sharp")));
         assertThat(first.stream().map(HttpResponse::statusCode).toList()).as("%s", first.stream().map(HttpResponse::body).toList()).containsOnly(200);
         assertThat(lookRows(u.id())).isEqualTo(1);
-        assertThat(lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body()))).containsEntry("hair", "crop").containsEntry("eyes", "pebble");
+        assertThat(lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body()))).containsEntry("hair", "spiky-crop").containsEntry("eyes", "sharp");
         // 두 기기가 서로 다른 부위(머리 모양, 눈)를 동시에 바꿔도 둘 다 남는다(여러 번 겨룬다)
-        String[][] rounds = {{"bob", "oval"}, {"swept", "mellow"}, {"side-part", "crescent"}, {"soft-fringe", "pebble"}, {"crop", "oval"}, {"bob", "crescent"}};
+        String[][] rounds = {{"bob", "relaxed"}, {"long-straight", "happy-arc"}, {"side-part", "round-lash"}, {"soft-fringe", "sharp"}, {"spiky-crop", "relaxed"}, {"bob", "round-lash"}};
         for (String[] round : rounds) {
             List<HttpResponse<String>> r = together(
                     () -> send(u.token(), "PUT", "/api/appearance/look", look("hair", round[0])),
@@ -154,7 +181,7 @@ class AppearanceControllerTest extends IntegrationTestSupport {
         setBalance(u, 500);
         assertThat(send(u.token(), "POST", "/api/appearance/purchases", purchase("hair", "curl-cloud", 120)).statusCode()).isEqualTo(200);
         Map<String, Object> body = look("hair", "curl-cloud");
-        body.put("eyes", "pebble");
+        body.put("eyes", "sharp");
         assertInvalid(u, body);
         assertThat(lookRows(u.id())).isZero();
         assertThat(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body()).path("needsFirstPick").asBoolean()).isTrue();
@@ -163,14 +190,14 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     @Test
     void laterSaveAllowsOwnedSpecialButNotUnownedSpecial() throws Exception {
         TestUser u = newUser("later");
-        assertThat(send(u.token(), "PUT", "/api/appearance/look", look("eyes", "pebble")).statusCode()).isEqualTo(200);
+        assertThat(send(u.token(), "PUT", "/api/appearance/look", look("eyes", "sharp")).statusCode()).isEqualTo(200);
         assertInvalid(u, look("hair", "curl-cloud"));
         setBalance(u, 500);
         assertThat(send(u.token(), "POST", "/api/appearance/purchases", purchase("hair", "curl-cloud", 120)).statusCode()).isEqualTo(200);
         HttpResponse<String> r = send(u.token(), "PUT", "/api/appearance/look", look("hair", "curl-cloud"));
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
         Map<String, String> expected = defaults();
-        expected.put("eyes", "pebble");
+        expected.put("eyes", "sharp");
         expected.put("hair", "curl-cloud");
         assertThat(lookOf(JSON.readTree(r.body()))).containsExactlyEntriesOf(expected);
         // 기본으로 되돌리는 것도 무료다
@@ -183,12 +210,12 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     void saveRejectsUnknownWrongSlotAndNonAppearanceIds() throws Exception {
         TestUser u = newUser("invalid");
         assertInvalid(u, look("hair", "nope"));
-        assertInvalid(u, look("hair", "pebble"));
+        assertInvalid(u, look("hair", "sharp"));
         assertInvalid(u, look("hair", "capOrange"));
         // 목록 id(look-부위-part)가 아니라 part를 보낸다
-        assertInvalid(u, look("hair", "look-hair-crop"));
+        assertInvalid(u, look("hair", "look-hair-spiky-crop"));
         // 하나라도 틀리면 맞는 부위도 저장하지 않는다
-        Map<String, Object> mixed = look("eyes", "pebble");
+        Map<String, Object> mixed = look("eyes", "sharp");
         mixed.put("nose", "curl-cloud");
         assertInvalid(u, mixed);
         assertThat(lookRows(u.id())).isZero();
@@ -198,50 +225,52 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     void purchaseSpendsLoopPointsAndGrantsOwnership() throws Exception {
         TestUser u = newUser("buy");
         setBalance(u, 250);
-        HttpResponse<String> r = send(u.token(), "POST", "/api/appearance/purchases", purchase("eyes", "starry", 80));
+        HttpResponse<String> r = send(u.token(), "POST", "/api/appearance/purchases", purchase("eyes", "wink-charm", 80));
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
         JsonNode b = JSON.readTree(r.body());
         List<String> keys = new ArrayList<>();
         b.fieldNames().forEachRemaining(keys::add);
         assertThat(keys).containsExactly("slot", "id", "price", "balance", "appearance");
         assertThat(b.path("slot").asText()).isEqualTo("eyes");
-        assertThat(b.path("id").asText()).isEqualTo("starry");
+        assertThat(b.path("id").asText()).isEqualTo("wink-charm");
         assertThat(b.path("price").asInt()).isEqualTo(80);
         assertThat(b.path("balance").asInt()).isEqualTo(170);
         JsonNode owned = b.path("appearance").path("owned");
         assertThat(owned.size()).isEqualTo(1);
         assertThat(owned.get(0).path("slot").asText()).isEqualTo("eyes");
-        assertThat(owned.get(0).path("id").asText()).isEqualTo("starry");
+        assertThat(owned.get(0).path("id").asText()).isEqualTo("wink-charm");
         assertThat(owned.get(0).path("acquiredAt").isTextual()).isTrue();
         // 사는 것만으로 고른 모양은 바뀌지 않는다
         assertThat(lookOf(b.path("appearance"))).containsExactlyEntriesOf(defaults());
         assertThat(balanceRow(u.id())).isEqualTo(170);
-        assertThat(ownedRows(u.id())).containsExactly("look-eyes-starry");
-        assertThat(purchaseEntries(u.id())).containsExactly("PURCHASE:appearance-look-eyes-starry:-80");
+        assertThat(ownedRows(u.id())).containsExactly("look-eyes-wink-charm");
+        assertThat(purchaseEntries(u.id())).containsExactly("PURCHASE:appearance-look-eyes-wink-charm:-80");
     }
 
     @Test
     void purchaseFailuresChangeNothing() throws Exception {
         TestUser u = newUser("buy-fail");
         setBalance(u, 79);
-        rejected(u, purchase("eyes", "starry", 80), 409, "NOT_ENOUGH_LOOP_POINTS", 79, List.of());
+        rejected(u, purchase("eyes", "wink-charm", 80), 409, "NOT_ENOUGH_LOOP_POINTS", 79, List.of());
+        rejected(u, purchase("mouth", "kitty", 70), 404, "APPEARANCE_NOT_FOUND", 79, List.of());
+        rejected(u, purchase("nose", "bridge", 60), 404, "APPEARANCE_NOT_FOUND", 79, List.of());
         rejected(u, purchase("eyes", "nope", 80), 404, "APPEARANCE_NOT_FOUND", 79, List.of());
-        rejected(u, purchase("hair", "starry", 80), 404, "APPEARANCE_NOT_FOUND", 79, List.of());
+        rejected(u, purchase("hair", "wink-charm", 80), 404, "APPEARANCE_NOT_FOUND", 79, List.of());
         rejected(u, purchase("hat", "capOrange", 60), 404, "APPEARANCE_NOT_FOUND", 79, List.of());
-        rejected(u, purchase("eyes", "pebble", 0), 409, "NOT_FOR_SALE", 79, List.of());
+        rejected(u, purchase("eyes", "sharp", 0), 409, "NOT_FOR_SALE", 79, List.of());
         rejected(u, purchase("skin", "wheat", 0), 409, "NOT_FOR_SALE", 79, List.of());
-        rejected(u, purchase("eyes", "starry", 70), 409, "PRICE_CHANGED", 79, List.of());
-        rejected(u, purchase(null, "starry", 80), 400, "INVALID_ORDER", 79, List.of());
+        rejected(u, purchase("eyes", "wink-charm", 70), 409, "PRICE_CHANGED", 79, List.of());
+        rejected(u, purchase(null, "wink-charm", 80), 400, "INVALID_ORDER", 79, List.of());
         rejected(u, purchase("eyes", null, 80), 400, "INVALID_ORDER", 79, List.of());
-        rejected(u, purchase("eyes", "starry", null), 400, "INVALID_ORDER", 79, List.of());
+        rejected(u, purchase("eyes", "wink-charm", null), 400, "INVALID_ORDER", 79, List.of());
 
         setBalance(u, 300);
-        assertThat(send(u.token(), "POST", "/api/appearance/purchases", purchase("eyes", "starry", 80)).statusCode()).isEqualTo(200);
-        HttpResponse<String> again = send(u.token(), "POST", "/api/appearance/purchases", purchase("eyes", "starry", 80));
+        assertThat(send(u.token(), "POST", "/api/appearance/purchases", purchase("eyes", "wink-charm", 80)).statusCode()).isEqualTo(200);
+        HttpResponse<String> again = send(u.token(), "POST", "/api/appearance/purchases", purchase("eyes", "wink-charm", 80));
         assertThat(again.statusCode()).as(again.body()).isEqualTo(409);
         assertThat(JSON.readTree(again.body()).path("code").asText()).isEqualTo("ALREADY_OWNED");
         assertThat(balanceRow(u.id())).isEqualTo(220);
-        assertThat(ownedRows(u.id())).containsExactly("look-eyes-starry");
+        assertThat(ownedRows(u.id())).containsExactly("look-eyes-wink-charm");
     }
 
     @Test
@@ -249,13 +278,13 @@ class AppearanceControllerTest extends IntegrationTestSupport {
         TestUser u = newUser("same-id");
         Map<String, Object> body = look("skin", "chestnut");
         body.put("hairColor", "chestnut");
-        body.put("nose", "button");
+        body.put("nose", "small-button");
         HttpResponse<String> r = send(u.token(), "PUT", "/api/appearance/look", body);
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
         Map<String, String> look = lookOf(JSON.readTree(r.body()));
         assertThat(look.get("skin")).isEqualTo("chestnut");
         assertThat(look.get("hairColor")).isEqualTo("chestnut");
-        assertThat(look.get("nose")).isEqualTo("button");
+        assertThat(look.get("nose")).isEqualTo("small-button");
         assertThat(look.get("eyes")).isEqualTo("button");
     }
 
@@ -311,7 +340,7 @@ class AppearanceControllerTest extends IntegrationTestSupport {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("hair", "buzz-cut");
         m.put("eyes", "button");
-        m.put("nose", "none");
+        m.put("nose", "triangle");
         m.put("mouth", "classic");
         m.put("skin", "peach");
         m.put("hairColor", "ink");

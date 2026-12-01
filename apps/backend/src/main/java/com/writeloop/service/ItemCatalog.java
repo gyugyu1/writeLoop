@@ -35,7 +35,7 @@ public class ItemCatalog {
     public static final String FILES_PATH = "/api/catalog/files/";
 
     /** 외모 부위(플레이어 캐릭터). 부위마다 하나를 고른다. 앱 types.ts의 AppearanceSlot과 같다. */
-    public static final List<String> APPEARANCE_SLOTS = List.of("hair", "eyes", "nose", "mouth", "skin", "hairColor");
+    public static final List<String> APPEARANCE_SLOTS = List.of("hair", "eyes", "nose", "skin", "hairColor");
     static final String APPEARANCE_BASIC = "basic";
     static final String APPEARANCE_SPECIAL = "special";
     /** 피부색은 모두 기본(무료)이다(명세 정책). */

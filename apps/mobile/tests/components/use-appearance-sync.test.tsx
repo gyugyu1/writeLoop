@@ -12,7 +12,7 @@ jest.mock("@/lib/api", () => ({ getAppearance: jest.fn() }));
 // 화면 묶음 없이 돌리므로 '보일 때' 효과를 그릴 때 한 번 부르는 효과로 둔다
 jest.mock("@react-navigation/native", () => {
   const { useEffect } = jest.requireActual("react");
-  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+  return { useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) };
 });
 
 function Probe({ userId }: { userId: string | number | null }) {
@@ -69,5 +69,16 @@ describe("홈 외모 맞추기", () => {
     await render(<Probe userId={7} />);
     await new Promise((r) => setTimeout(r, 0));
     expect(currentPlayerAppearance()).toEqual({ hair: "bob" });
+  });
+
+  it("홈을 떠난(포커스를 잃었거나 사라진) 뒤 늦게 온 응답으로는 외모를 입히지도, 고르기 화면을 열지도 않는다", async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    jest.mocked(getAppearance).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
+    const view = await render(<Probe userId={7} />);
+    await view.unmount();
+    resolve({ look: { ...DEFAULT_APPEARANCE, hair: "bob" }, owned: [], needsFirstPick: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(currentPlayerAppearance()).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

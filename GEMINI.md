@@ -66,7 +66,8 @@
   - 수석 자문(`.claude/agents/advisor.md`)은 막힌 문제의 원인 분석을 맡는 선택 역할이다. 늘 사용자 승인 뒤에 투입한다(2026-11-29 사용자 결정. `work-process/senior-advisor.md`).
   - 구현은 메인 세션이 Paseo 워크스페이스를 만들어 그 안의 작업 세션에 맡긴다(2026-11-29 사용자 결정. `work-process`의 "하위 작업 에이전트로 나눠 하기").
   - 역할(메인 세션, 작업 세션, 검토 에이전트, 전문 작업 에이전트, 수석 자문)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
-  - 이 세션은 Gemini 오케스트레이터다(2026-12-01 사용자 결정). 지침·스킬의 "Claude 하위 에이전트(`Agent` 도구)로 대신 부른다"는 대체 경로는 쓰지 않고, Antigravity 내장 하위 에이전트 도구(`invoke_subagent`, `swarm`, `run_workflow`)도 쓰지 않는다. 하위 에이전트는 Paseo(`mcp_paseo_*`)로만 만들고, Paseo를 쓸 수 없으면 사용자에게 알린다.
+  - 이 세션은 Gemini 오케스트레이터다(2026-12-01 사용자 결정). **작업 지침 변경과 오케스트레이션(사용자 대화·질문·설명, 작업 분류, 명세·`backlog.md` 관리, Paseo 워크스페이스/junction 준비·지시·결과 확인·병합·정리, 독립 검토 요청, 운영/push) 외의 모든 작업은 직접 처리하지 않고 Paseo 하위 에이전트(워커)에게 위임한다**(몇 줄 수정·단순 수정 포함).
+  - 지침·스킬의 "Claude 하위 에이전트(`Agent` 도구)로 대신 부른다"는 대체 경로는 쓰지 않고, Antigravity 내장 하위 에이전트 도구(`invoke_subagent`, `swarm`, `run_workflow`)도 쓰지 않는다. 하위 에이전트는 Paseo(`mcp_paseo_*`)로만 만들고, Paseo를 쓸 수 없으면 사용자에게 알린다.
   - Claude Code·Codex에 있는 마이그레이션·DDL 검사 훅(`.claude/hooks`, `.codex/hooks`)이 이 세션에는 없다. DB 스키마·마이그레이션·엔티티는 직접 고치지 않고 작업 세션에 맡긴다.
   - 작업 지침을 바꿀 때(`instruction-change` 스킬) `.claude/CLAUDE.md`에 넣은 변경을 이 파일에도 넣을지 보고, Gemini 규칙과 부딪치면 사용자에게 묻는다.
 - Paseo(`mcp_paseo_*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항과 관련 지침 파일은 `initialPrompt`로 따로 넘긴다(2026-11-23 사용자 결정).

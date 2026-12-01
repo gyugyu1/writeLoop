@@ -1,0 +1,48 @@
+// 아이템 목록 기기 저장(lib/item-catalog)의 업그레이드 경로(2026-12-01 외모 검토 지적 2): 외모(kind appearance)를 모르는 앱은
+// 서버 목록에서 외모 항목을 걸러 낸 채 서버 version과 함께 예전 키(writeloop.item-catalog.v1)에 적어 둔다. 업데이트한 앱은 그 목록을 쓰지 않고
+// 서버 목록(외모 포함)을 쓰며, 예전 키는 지운다. 새 키(v2)에 같은 version이 있으면 그것을 쓴다.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getItemCatalog } from "@/lib/api";
+
+jest.mock("@/lib/api", () => ({ getItemCatalog: jest.fn() }));
+jest.mock("@/lib/item-files", () => ({ pruneItemFiles: jest.fn() }));
+
+const wearable = { id: "tshirtOrange", kind: "wearable", name: "주황 티셔츠", shopName: "주황 티셔츠", description: "", category: "clothes", price: 60, slot: "top", draw: null, assets: null };
+const look = { id: "look-hair-crop", kind: "appearance", name: "단정한 머리", shopName: "단정한 머리", description: "", category: null, price: null, slot: "hair", part: "crop", tier: "basic", isDefault: false, draw: null, assets: null };
+
+function freshModules() {
+  let mods: { catalog: typeof import("@/lib/item-catalog"); store: typeof import("@/lib/item-catalog-store") } | null = null;
+  jest.isolateModules(() => {
+    mods = {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      catalog: require("@/lib/item-catalog"),
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      store: require("@/lib/item-catalog-store")
+    };
+  });
+  return mods!;
+}
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  jest.mocked(getItemCatalog).mockReset().mockResolvedValue({ version: "2026-12-01", items: [wearable, look] });
+});
+
+describe("아이템 목록 업그레이드", () => {
+  it("예전 키에 외모가 빠진 같은 version 목록이 있어도 서버 목록(외모 포함)을 쓰고, 예전 키는 지우고 새 키에 적는다", async () => {
+    await AsyncStorage.setItem("writeloop.item-catalog.v1", JSON.stringify({ version: "2026-12-01", items: [wearable] }));
+    const { catalog, store } = freshModules();
+    await catalog.refreshItemCatalog({ store: true });
+    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+    expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).toBeNull();
+    const saved = JSON.parse((await AsyncStorage.getItem("writeloop.item-catalog.v2"))!) as { items: { id: string }[] };
+    expect(saved.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+  });
+
+  it("새 키에 같은 version 목록이 있으면 그것을 쓴다", async () => {
+    await AsyncStorage.setItem("writeloop.item-catalog.v2", JSON.stringify({ version: "2026-12-01", items: [wearable, look] }));
+    const { catalog, store } = freshModules();
+    await catalog.refreshItemCatalog({ store: true });
+    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+  });
+});

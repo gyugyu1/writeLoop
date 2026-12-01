@@ -9,7 +9,12 @@ import { pruneItemFiles } from "./item-files";
 
 export { useItemCatalog } from "./item-catalog-store";
 
-const STORAGE_KEY = "writeloop.item-catalog.v1";
+/**
+ * 기기 저장 키. v1은 외모(kind appearance)를 모르는 앱이 외모 항목을 걸러 낸 목록을 서버 version과 함께 적어 두어,
+ * 업데이트한 앱이 같은 version의 그 목록을 다시 쓰면 외모 선택지가 빠진다(2026-12-01 검토). 그래서 키를 바꾸고 v1은 지운다.
+ */
+const STORAGE_KEY = "writeloop.item-catalog.v2";
+const LEGACY_STORAGE_KEYS = ["writeloop.item-catalog.v1"] as const;
 const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 /** 목록이 가리키는 모델·아이콘·명패 그림 파일의 해시. */
@@ -50,6 +55,12 @@ export async function refreshItemCatalog(options: { store: boolean }): Promise<v
   const day = seoulDay(Date.now());
   if (fetchedDay === day) return;
   fetchedDay = day;
+  // 예전 형식으로 저장해 둔 목록은 쓰지 않고 지운다(위 STORAGE_KEY 설명)
+  try {
+    await AsyncStorage.multiRemove([...LEGACY_STORAGE_KEYS]);
+  } catch {
+    // 지우지 못해도 읽지 않으므로 괜찮다
+  }
   const stored = await loadStored();
   // 앱을 켠 뒤 처음이면 받기 전에 저장해 둔 목록부터 쓴다
   if (stored && !currentItemCatalog()) setItemCatalog(stored);

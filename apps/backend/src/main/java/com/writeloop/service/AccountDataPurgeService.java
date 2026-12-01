@@ -3,6 +3,10 @@ package com.writeloop.service;
 import com.writeloop.persistence.AnswerAttemptRepository;
 import com.writeloop.persistence.AnswerSessionEntity;
 import com.writeloop.persistence.AnswerSessionRepository;
+import com.writeloop.persistence.AppearanceItemEntity;
+import com.writeloop.persistence.AppearanceItemRepository;
+import com.writeloop.persistence.AppearanceLookEntity;
+import com.writeloop.persistence.AppearanceLookRepository;
 import com.writeloop.persistence.CoachInteractionEntity;
 import com.writeloop.persistence.CoachInteractionRepository;
 import com.writeloop.persistence.DiaryAttemptRepository;
@@ -60,6 +64,8 @@ public class AccountDataPurgeService {
 
     static final Set<Class<?>> PURGED_USER_ENTITIES = Set.of(
             AnswerSessionEntity.class,
+            AppearanceItemEntity.class,
+            AppearanceLookEntity.class,
             CoachInteractionEntity.class,
             DiaryEntryEntity.class,
             EmailVerificationTokenEntity.class,
@@ -116,6 +122,12 @@ public class AccountDataPurgeService {
     @Autowired(required = false)
     private WardrobeOutfitRepository wardrobeOutfitRepository;
 
+    @Autowired(required = false)
+    private AppearanceItemRepository appearanceItemRepository;
+
+    @Autowired(required = false)
+    private AppearanceLookRepository appearanceLookRepository;
+
     @Transactional
     public void purgeUserData(Long userId) {
         // 하위 기록을 먼저 지운다. DB에 ON DELETE CASCADE가 없어도 고아 행이 남지 않게 한다.
@@ -146,6 +158,13 @@ public class AccountDataPurgeService {
         }
         if (wardrobeOutfitRepository != null) {
             wardrobeOutfitRepository.deleteAllByUserId(userId);
+        }
+        // 플레이어 캐릭터 외모(산 특별 모양·고른 모양)
+        if (appearanceItemRepository != null) {
+            appearanceItemRepository.deleteAllByUserId(userId);
+        }
+        if (appearanceLookRepository != null) {
+            appearanceLookRepository.deleteAllByUserId(userId);
         }
         userFeedbackRepository.purgeByUserId(userId);
 

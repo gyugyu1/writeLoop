@@ -7,7 +7,9 @@ import { characterClipState, footPlanted, footstepGait, locomotionPhaseRate } fr
 import { outlineAttributes, type OutlineAttributeChoice } from "@/lib/lobby3d/outline-attributes";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import { PLAYER_RATIO, PLAYER_SCALE } from "@/lib/lobby3d/player";
-import { NO_WEAR, wearsAnything, type WearLook, type WearState } from "@/lib/lobby3d/wear";
+import { fillAppearance, hairColorOf, skinToneColor, usePlayerAppearance, type AppearanceValue } from "@/lib/lobby3d/appearance";
+import { NO_WEAR, shownLook, wearsAnything, type WearLook, type WearState } from "@/lib/lobby3d/wear";
+import { APPEARANCE_BASE_MESHES, AppearanceParts, applyAppearanceColors, patchAppearanceMaterial, type AppearanceHost } from "./lobby3d-appearance";
 import type * as WearablesModule from "./lobby3d-wearables";
 
 // 로비의 메인 플레이어 3D 모델(사람형. 라룹이 writeloop.glb는 영어 조언 캐릭터용으로 남겨 둔다).
@@ -144,12 +146,17 @@ interface CharacterProps {
   wear?: WearState;
   /** 부위 일곱마다 입은 아이템 종류(⑤). 주면 이 값으로 모델·색을 고르고, 없으면 wear의 넷을 기본 아이템으로 그린다. */
   look?: WearLook | null;
+  /**
+   * 외모(머리 모양·눈·코·입·피부색·머리색). 주지 않으면(undefined) 지금 플레이어 외모 저장소(usePlayerAppearance)를 따르고,
+   * 저장소도 비었거나 null이면 기본 외모(지금 모델 그대로)다. 미리보기처럼 고르는 중인 외모를 보일 때 준다.
+   */
+  appearance?: AppearanceValue | null;
   /** 걸으며 발을 디딜 때마다(걸음 위상 0·0.5) 부른다. gait는 걷기·달리기, loudness(0.5~1)는 움직이는 몫이다. */
   onFootstep?: (gait: "walk" | "run", loudness: number) => void;
 }
 
 /** 모델을 불러와 장면에 붙인다. 다 불러올 때까지는 아무것도 그리지 않는다(Suspense). */
-export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null, onFootstep }: CharacterProps) {
+export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null, appearance, onFootstep }: CharacterProps) {
   // 발 디딤 알림은 렌더마다 바뀔 수 있어, 손잡이를 다시 만들지 않게 ref로 읽는다
   const footstepRef = useRef(onFootstep);
   footstepRef.current = onFootstep;
@@ -167,6 +174,8 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     const uniforms: OutlineUniforms = { thickness: { value: OUTLINE_THICKNESS }, scale: { value: MODEL_SCALE } };
     const shellMaterials: THREE.Material[] = [];
     const materials: THREE.MeshToonMaterial[] = [];
+    // 피부색·머리색을 따르는 재질(몸·얼굴·눈·입·눈썹·머리카락)
+    const appearanceMaterials: THREE.MeshToonMaterial[] = [];
     const skinned: THREE.SkinnedMesh[] = [];
     model.traverse((o) => {
       if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
@@ -181,6 +190,11 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       const toon = new THREE.MeshToonMaterial({ map: source.map, side: THREE.DoubleSide });
       mesh.material = toon;
       materials.push(toon);
+      const appearanceBase = APPEARANCE_BASE_MESHES[mesh.name];
+      if (appearanceBase) {
+        patchAppearanceMaterial(toon, { hair: appearanceBase.hairBase });
+        appearanceMaterials.push(toon);
+      }
       mesh.frustumCulled = false;
       // 뼈대로 휘는 메시를 누르기 판정에 쓰면 three가 꼭짓점마다 휜 자리를 다시 계산해, 끄는 동안(초당 120번) 앱이 멈춘다.
       // 판정은 아래의 보이지 않는 통이 맡는다.
@@ -229,7 +243,28 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     book.group.visible = false;
     group.add(book.group);
     materials.push(...book.materials);
-    return { group, lift, model, mixer, actions, materials, shellMaterials, uniforms, head, hips, hit, handR, handL, book, body: skinned[0] ?? null, baseMeshes };
+    // 외모 부품 중 모프 순서가 기본 메시와 다른 것이 동작을 섞은 뒤 모프 값을 옮겨 적는 함수
+    const morphSyncs = new Set<() => void>();
+    return {
+      group,
+      lift,
+      model,
+      mixer,
+      actions,
+      materials,
+      appearanceMaterials,
+      shellMaterials,
+      uniforms,
+      head,
+      hips,
+      hit,
+      handR,
+      handL,
+      book,
+      body: skinned[0] ?? null,
+      baseMeshes,
+      morphSyncs
+    };
   }, [gltf]);
 
   // 카툰 명암 단계·외곽선 굵기 설정을 따른다.
@@ -310,6 +345,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         if (built.head) built.head.quaternion.premultiply(appliedYaw.invert());
         appliedYaw.identity();
         built.mixer.update(dt);
+        for (const sync of built.morphSyncs) sync();
 
         // 가만히 있을 때 가끔 고개를 돌린다(도형 캐릭터와 같은 규칙). 클립 위에 머리 뼈를 더 돌린다.
         const idle = state.idleWeight > 0.95 && !sim.action;
@@ -379,6 +415,31 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     };
   }, [built, handleRef]);
 
+  // 외모: 피부색·머리색은 재질 값만 바꾸고, 부품은 AppearanceParts가 붙인다
+  const storedAppearance = usePlayerAppearance();
+  const filled = fillAppearance(appearance === undefined ? storedAppearance : appearance);
+  const appearanceKey = Object.values(filled).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shownAppearance = useMemo(() => filled, [appearanceKey]);
+  const skinColor = skinToneColor(shownAppearance.skin);
+  const hairColor = hairColorOf(shownAppearance.hairColor);
+  useEffect(() => {
+    applyAppearanceColors(built.appearanceMaterials, skinColor, hairColor);
+  }, [built, skinColor, hairColor]);
+  const appearanceHost = useMemo<AppearanceHost | null>(
+    () =>
+      built.body
+        ? {
+            body: built.body,
+            kit,
+            baseMeshes: built.baseMeshes,
+            outline: (geometry) => characterOutlineMaterial(built.uniforms, geometry),
+            morphSyncs: built.morphSyncs
+          }
+        : null,
+    [built, kit]
+  );
+
   // 착용 아이템(라룹이 고글 포함): 한 번이라도 입으면 착용 모듈을 불러와 붙인다(벗어도 붙인 채 숨긴다).
   // 입은 것을 모르면(look 없음) 고글을 쓴 모습이라 처음부터 붙인다
   const [wearHost, setWearHost] = useState<WearablesModule.WearHost | null>(null);
@@ -394,6 +455,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       {/* react-three-fiber의 three 객체 속성(object)이라 RN 린트 규칙이 모르는 속성으로 본다. */}
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={built.group} />
+      {appearanceHost ? <AppearanceParts host={appearanceHost} appearance={shownAppearance} hat={shownLook(wear, look).hat} /> : null}
       {wearHost ? <WearLayer host={wearHost} wear={wear} look={look} /> : null}
     </>
   );

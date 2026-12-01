@@ -95,7 +95,7 @@ class CatalogShopModelsSpecTest extends IntegrationTestSupport {
         }
         for (JsonNode item : items.values()) {
             assertThat(item.path("kind").asText()).as("B2 kind of %s", item.path("id").asText())
-                    .isIn("furniture", "wearable");
+                    .isIn("furniture", "wearable", "appearance"); // 외모(appearance)는 이 테스트 뒤에 더해진 종류다
         }
     }
 
@@ -162,7 +162,7 @@ class CatalogShopModelsSpecTest extends IntegrationTestSupport {
         }
         for (JsonNode item : byId.values()) {
             assertThat(item.path("kind").asText()).as("B6 kind of %s", item.path("id").asText())
-                    .isIn("furniture", "wearable");
+                    .isIn("furniture", "wearable", "appearance"); // 외모(appearance)는 이 테스트 뒤에 더해진 종류다
         }
     }
 
@@ -231,12 +231,16 @@ class CatalogShopModelsSpecTest extends IntegrationTestSupport {
         Set<String> kinds = new LinkedHashSet<>();
         JsonNode body = catalog();
         for (JsonNode item : body.get("items")) {
+            kinds.add(item.path("kind").asText());
+            // 외모(appearance)는 이 테스트 뒤에 더해진 종류이고 tier·isDefault 칸이 더 있다(ItemCatalogAppearanceTest·AppearanceControllerTest가 본다)
+            if ("appearance".equals(item.path("kind").asText())) {
+                continue;
+            }
             Set<String> keys = new LinkedHashSet<>();
             item.fieldNames().forEachRemaining(keys::add);
             assertThat(keys).as("B9 keys of %s", item.path("id").asText()).isEqualTo(expectedKeys);
-            kinds.add(item.path("kind").asText());
         }
-        assertThat(kinds).as("B9 kinds").containsExactlyInAnyOrder("furniture", "wearable");
+        assertThat(kinds).as("B9 kinds").containsExactlyInAnyOrder("furniture", "wearable", "appearance");
         Map<String, JsonNode> byId = byId(body);
         assertThat(byId.get("lamp").path("kind").asText()).isEqualTo("furniture");
         assertThat(byId.get("capOrange").path("kind").asText()).isEqualTo("wearable");

@@ -91,10 +91,10 @@ describe("[spec] 자료 읽기(S01~S04)", () => {
 
   it("S04: 앱 자산 진열 상품 GLB와 stock.json이 애셋 최종본과 같고 CREDITS.md에 진열 상품 모델 줄이 있다", () => {
     const glb = join(MOBILE, "assets", "models", "clothing-shop", "clothing-display-samples.glb");
-    expect(readFileSync(glb).length).toBe(2694924);
-    expect(sha256(glb)).toBe("b1a9078e910e00433b33e34cf353477aad2f67e33ae59ad3983c39ddb277e62f");
+    expect(readFileSync(glb).length).toBe(2081620);
+    expect(sha256(glb)).toBe("c48748d168f400a6e1650b496c18c362f5e38ae2cc249bb9d70c2dd812f7e82a");
     expect(sha256(join(MOBILE, "src", "lib", "lobby3d", "clothing-shop-stock.json"))).toBe(
-      "261420f62340e9ca0978009f2aff0162616a8c630955001816f4fb57687e71bc"
+      "99c86a2ff8c1d1c6f9a32d6792f24ba8319a8e093992458736aa02f1773aa411"
     );
     const lines = readFileSync(join(MOBILE, "assets", "models", "CREDITS.md"), "utf8").split(/\r?\n/);
     const found = lines.filter((l) => l.includes("`clothing-shop/clothing-display-samples.glb`"));

@@ -232,9 +232,16 @@ public class ItemCatalogHumanWearablesSpecTest {
     @Test
     void h6_idsAreUniqueAndFiftySevenItems() throws Exception {
         List<String> ids = new ArrayList<>();
-        items().path("items").forEach(item -> ids.add(item.path("id").asText()));
+        List<String> withoutAppearance = new ArrayList<>();
+        items().path("items").forEach(item -> {
+            ids.add(item.path("id").asText());
+            // 외모(appearance)는 이 테스트 뒤에 더해진 종류라 셈에서 뺀다
+            if (!"appearance".equals(item.path("kind").asText())) {
+                withoutAppearance.add(item.path("id").asText());
+            }
+        });
         assertThat(ids).as("H6 ids are unique").doesNotHaveDuplicates();
-        assertThat(ids).as("H6 52 old items + 5 new").hasSize(57);
+        assertThat(withoutAppearance).as("H6 52 old items + 5 new").hasSize(57);
     }
 
     // =====================================================================
@@ -298,7 +305,8 @@ public class ItemCatalogHumanWearablesSpecTest {
     void k6_furnitureItemsAndFilesAreUnchanged() throws Exception {
         StringBuilder text = new StringBuilder();
         for (JsonNode item : items().path("items")) {
-            if ("wearable".equals(item.path("kind").asText())) {
+            // 외모(appearance)는 이 테스트 뒤에 더해진 종류라 가구 비교에서 뺀다
+            if ("wearable".equals(item.path("kind").asText()) || "appearance".equals(item.path("kind").asText())) {
                 continue;
             }
             text.append(item.toString()).append('\n');

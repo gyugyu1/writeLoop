@@ -118,7 +118,9 @@ class ClothingShopIconsSpecTest extends IntegrationTestSupport {
         List<JsonNode> others = new ArrayList<>();
         for (JsonNode item : now.get("items")) {
             String id = item.path("id").asText();
-            if (!thirteen.contains(id) && !com.writeloop.service.ItemCatalogHumanWearablesSpecTest.NEW_NAMES.containsKey(id)) {
+            // 외모(appearance)는 이 테스트 뒤에 더해진 종류라 견주지 않는다
+            if (!thirteen.contains(id) && !com.writeloop.service.ItemCatalogHumanWearablesSpecTest.NEW_NAMES.containsKey(id)
+                    && !"appearance".equals(item.path("kind").asText())) {
                 others.add(stripHumanFields(item, humanBase.contains(id)));
             }
         }

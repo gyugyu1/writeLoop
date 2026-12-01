@@ -40,4 +40,38 @@ describe("parseItemCatalog", () => {
       items: [{ id: "bed", kind: "furniture", name: "침대", shopName: "침대", description: "하루를 마무리하는 포근한 자리예요.", category: "furniture", slot: null, price: 300, draw: null, assets: null }]
     });
   });
+
+  test("외모는 part·기본·특별·처음 값을 함께 읽고, tier를 모르거나 part가 없으면 그 아이템만 건너뛴다", () => {
+    const buzz = {
+      id: "look-hair-buzz-cut",
+      kind: "appearance",
+      name: "짧은 머리",
+      shopName: "짧은 머리",
+      description: "짧게 다듬은 기본 머리예요.",
+      category: null,
+      slot: "hair",
+      price: null,
+      assets: null,
+      draw: null,
+      part: "buzz-cut",
+      tier: "basic",
+      isDefault: true
+    };
+    const parsed = parseItemCatalog({
+      version: "v3",
+      items: [
+        buzz,
+        { ...buzz, id: "look-hair-curl-cloud", part: "curl-cloud", tier: "special", price: 120, isDefault: false },
+        { ...buzz, id: "look-hair-odd", part: "odd", tier: "limited" },
+        { ...buzz, id: "look-hair-nopart", part: undefined },
+        bed
+      ]
+    });
+
+    expect(parsed?.items.map((item) => item.id)).toEqual(["look-hair-buzz-cut", "look-hair-curl-cloud", "bed"]);
+    expect(parsed?.items[0]).toEqual(buzz);
+    expect(parsed?.items[1]).toMatchObject({ kind: "appearance", part: "curl-cloud", tier: "special", isDefault: false, price: 120 });
+    expect(parsed?.items[2]).not.toHaveProperty("tier");
+    expect(parsed?.items[2]).not.toHaveProperty("part");
+  });
 });

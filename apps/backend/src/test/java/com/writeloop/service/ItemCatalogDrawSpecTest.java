@@ -47,12 +47,16 @@ public class ItemCatalogDrawSpecTest {
             "wear-bottom-field-trousers", "wear-shoe-combat-boot", "wear-top-quilted-liner", "wear-hat-peddler-straw",
             "wear-hat-bramble-beret");
 
-    /** 목록(응답 또는 파일)에서 옷집 미등록 13종 항목을 뺀 사본. */
+    /**
+     * 목록(응답 또는 파일)에서 옷집 미등록 13종 항목과 외모(kind appearance) 항목을 뺀 사본.
+     * 외모(플레이어 머리·눈·코·입·피부색·머리색)는 가구·옷 목록을 고정해 둔 이 테스트들 뒤에 더해진 새 종류라 셈과 비교에서 뺀다
+     * (외모 항목은 ItemCatalogAppearanceTest·AppearanceControllerTest가 본다).
+     */
     public static JsonNode withoutClothingUnregistered(JsonNode catalog) {
         com.fasterxml.jackson.databind.node.ObjectNode copy = ((com.fasterxml.jackson.databind.node.ObjectNode) catalog).deepCopy();
         com.fasterxml.jackson.databind.node.ArrayNode items = copy.putArray("items");
         for (JsonNode item : catalog.get("items")) {
-            if (!CLOTHING_UNREGISTERED.contains(item.path("id").asText())) {
+            if (!CLOTHING_UNREGISTERED.contains(item.path("id").asText()) && !"appearance".equals(item.path("kind").asText())) {
                 items.add(item);
             }
         }

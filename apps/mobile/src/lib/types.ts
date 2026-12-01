@@ -501,6 +501,35 @@ export interface Wardrobe {
   equipped: Record<WardrobeSlot, string | null>;
 }
 
+/** 플레이어 캐릭터 외모 부위. 부위마다 하나를 고른다(서버 ItemCatalog.APPEARANCE_SLOTS와 같다). */
+export type AppearanceSlot = "hair" | "eyes" | "nose" | "mouth" | "skin" | "hairColor";
+
+/** 산 특별 외모 하나(기본 외모는 모두가 가져 넣지 않는다). id는 그 부위의 부품·색 id(아이템 목록의 part)다. */
+export interface AppearanceOwned {
+  slot: AppearanceSlot;
+  id: string;
+  acquiredAt: string;
+}
+
+/**
+ * GET /api/appearance, PUT /api/appearance/look 응답. look은 부위별로 고른 부품·색 id(아이템 목록의 part, 부위 안에서만 하나. 처음 고르기 전이면 처음 값),
+ * needsFirstPick은 처음 고르기가 필요한지(이미 있는 계정도 처음에는 true). 외모 항목의 이름·tier·가격은 아이템 목록(kind appearance)에 있다.
+ */
+export interface Appearance {
+  look: Record<AppearanceSlot, string>;
+  owned: AppearanceOwned[];
+  needsFirstPick: boolean;
+}
+
+/** POST /api/appearance/purchases 결과: 산 외모(부위·id)와 가격, 산 뒤 잔액과 외모(고른 모양은 바뀌지 않는다). */
+export interface AppearancePurchaseResult {
+  slot: AppearanceSlot;
+  id: string;
+  price: number;
+  balance: number;
+  appearance: Appearance;
+}
+
 /** 완료 응답에 붙는 이번 룹 적립 결과(라룹 홈쇼핑에서 쓰는 포인트). 적립 시점이 아니면 null이다. */
 export interface LoopPointsReward {
   activity: "question" | "diary" | "nowInEnglish";

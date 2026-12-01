@@ -185,9 +185,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#E6D3B8",
     justifyContent: "center"
   },
-  trackOn: { backgroundColor: "#E36A00" },
+  // 켬은 잉크 채움(주황은 지금 할 일에만. DESIGN.md The One Orange Rule)
+  trackOn: { backgroundColor: INK },
   trackText: { ...type.caption, fontSize: 11, lineHeight: 14, color: MUTE, position: "absolute", right: 8 },
-  trackTextOn: { color: "#FFFFFF", right: undefined, left: 8 },
+  trackTextOn: { color: CREAM, right: undefined, left: 8 },
   knob: { position: "absolute", top: 2, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: LINE, backgroundColor: CREAM },
   knobOn: { right: 2 },
   knobOff: { left: 2 }

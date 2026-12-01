@@ -164,7 +164,7 @@ export function buildPart(host: AppearanceHost, part: AppearancePart, gltf: GLTF
     if (!geometry.attributes.normal) geometry.computeVertexNormals();
     const sourceMaterial = source.material as THREE.MeshStandardMaterial;
     if (sourceMaterial.map) sourceMaterial.map.colorSpace = THREE.SRGBColorSpace;
-    // 부품 색은 정점 색에 있다(머리는 중립 회색이라 재질 색에 머리색을 넣어 곱한다)
+    // 헤어 v3는 회색조 텍스처와 정점 색의 명암에 선택한 머리색(재질 색)을 곱한다.
     const material = new THREE.MeshToonMaterial({
       name: sourceMaterial.name,
       map: sourceMaterial.map ?? null,

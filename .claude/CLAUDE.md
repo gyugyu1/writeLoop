@@ -61,8 +61,8 @@
   - 수석 자문(`.claude/agents/advisor.md`)은 막힌 문제의 원인 분석을 맡는 선택 역할이다. 늘 사용자 승인 뒤에 투입한다(2026-11-29 사용자 결정. `work-process/senior-advisor.md`).
   - 구현은 메인 세션이 Paseo 워크스페이스를 만들어 그 안의 작업 세션에 맡긴다(2026-11-29 사용자 결정. `work-process`의 "하위 작업 에이전트로 나눠 하기").
   - 역할(메인 세션, 작업 세션, 검토 에이전트, 전문 작업 에이전트, 수석 자문)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
-  - 메인 세션이 Claude Code가 아닐 수 있다(2026-12-01부터 Gemini 오케스트레이터). 이 파일과 스킬은 어느 메인 세션이든 따른다. 다른 도구의 입구는 `AGENTS.md`(공용)와 `GEMINI.md`(Gemini 메인 세션 지침. 이 파일을 옮겨 Gemini 규칙을 더한 것이라 따로 고친다)다. Gemini용 스킬은 `.gemini/skills/`(원본 스킬을 Gemini에 맞게 옮긴 것)다. `AGENTS.md`는 이 PC에만 있고(`.git/info/exclude`), `GEMINI.md`·`.gemini/skills/`·`.agents/skills.json`은 저장소에 함께 둔다. Claude 하위 에이전트(`Agent` 도구)는 메인 세션이 Claude Code일 때만 쓸 수 있다.
-- Paseo(`mcp__paseo__*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항과 관련 지침 파일은 `initialPrompt`로 따로 넘긴다(2026-11-23 사용자 결정).
+  - 메인 세션이 Claude Code가 아닐 수 있다(2026-12-01부터 Gemini 오케스트레이터). 이 파일과 스킬은 어느 메인 세션이든 따른다. Gemini 메인 세션 입구는 `GEMINI.md`(이 파일을 옮겨 Gemini 규칙을 더한 것이라 따로 고친다)이고, Gemini용 스킬은 `.gemini/skills/`(원본 스킬을 Gemini에 맞게 옮긴 것, `.agents/skills.json`으로 연결)다. Codex(워커)가 오케스트레이터 지침이나 스킬을 자동 로드하지 않도록 루트 `AGENTS.md`와 `.agents/skills/`는 두지 않는다(2026-12-01 사용자 결정). Claude 하위 에이전트(`Agent` 도구)는 메인 세션이 Claude Code일 때만 쓸 수 있다.
+- Paseo(`mcp__paseo__*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항·관련 지침 파일과 함께 **워커 안전 규칙(하위 세션은 운영 접속 금지, push 금지, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 지시받은 범위 밖 수정 금지, 한국어 보고)**을 `initialPrompt`에 반드시 포함한다(2026-11-23, 2026-12-01 사용자 결정).
 - 3D 모델·그림 같은 그래픽 작업은 메인 세션이 직접 하지 않고 Codex에 맡긴다(2026-11-18 사용자 결정). 맡기는 법(Paseo 프로필, 지시서, 결과 폴더)은 `.claude/skills/work-process/graphics.md`를 읽고 따른다.
 
 ## 운영과 비밀 정보

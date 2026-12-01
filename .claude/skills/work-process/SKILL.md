@@ -81,7 +81,7 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
   - 작업 사본을 지우기 전에는(`git worktree remove`, Paseo 워크스페이스 보관·삭제, 폴더 삭제 모두) junction을 모두 먼저 뗀다. junction이 붙은 채로 지우면 `--force` 없이도 링크를 따라 원본(`private/`, `node_modules`)의 내용까지 지운다(2026-11-29, `C:\WriteLoop\apps\mobile\node_modules`의 패키지 180개와 `private/` 전체가 지워짐).
   - 찾기(PowerShell): `Get-ChildItem <사본> -Recurse -Depth 3 -Force -Attributes ReparsePoint | Where-Object { $_.FullName -notmatch '\\node_modules\\.+' }`
   - 링크만 지우기: `cmd /c rmdir <링크 경로>`(대상 폴더는 남는다). 다 지운 뒤 다시 찾아 아무것도 없을 때 사본을 지운다.
-- 넘기는 것: 명세의 절대경로와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, 이 스킬, `code-rules`), 커밋은 하되 push·다른 브랜치 병합·작업 사본 삭제는 하지 않는다는 것.
+- 넘기는 것: 명세의 절대경로와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, 이 스킬, `code-rules`, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md`도), **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제 금지, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 한국어 보고)**. 커밋까지만 하도록 명시한다.
 - 명세는 메인 세션만 고친다. 하위 작업 에이전트는 명세에 적을 것(정한 기술 결정, 가정)을 보고로 돌려주고, 메인 세션이 옮겨 적는다.
 - 하위 작업 에이전트의 결과는 완료 보고만 믿지 않고, 메인 세션이 변경분을 읽고 확인을 돌린 뒤 합친다. 일반 작업이면 합친 뒤 독립 검토를 받는다.
 

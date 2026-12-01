@@ -2,7 +2,7 @@
 
 이 파일은 Gemini(Antigravity) 메인 세션(오케스트레이터)의 지침이다. 2026-12-01 `.claude/CLAUDE.md`에서 옮겨 왔고, 그 뒤로는 따로 고친다. Gemini에만 맞는 규칙은 여기에만 적는다(2026-12-01 사용자 결정).
 - `.claude/CLAUDE.md` 대신 이 파일을, `.claude/skills/` 대신 `.gemini/skills/`(Gemini에 맞게 옮긴 스킬)를 따른다. 에이전트 지침(`.claude/agents/`)은 원본을 그대로 쓴다. 작업 세션·검토자에게는 원본(`.claude/`) 경로를 넘긴다.
-- 지침의 "메인 세션"은 이 세션이다. `AGENTS.md`의 하위 세션 규칙(4번)은 이 세션에 해당하지 않는다.
+- 지침의 "메인 세션"은 이 세션이다. Codex(워커)가 오케스트레이터 지침이나 스킬을 자동 로드하지 않도록 저장소 루트의 `AGENTS.md`와 `.agents/skills/`는 두지 않는다(2026-12-01 사용자 결정).
 
 영어 쓰기 연습 앱이다. 질문에 영어로 답하면 LLM이 진단하고, 백엔드가 미션 하나를 골라 다시 쓰게 하는 루프가 핵심이다.
 
@@ -70,7 +70,7 @@
   - 지침·스킬의 "Claude 하위 에이전트(`Agent` 도구)로 대신 부른다"는 대체 경로는 쓰지 않고, Antigravity 내장 하위 에이전트 도구(`invoke_subagent`, `swarm`, `run_workflow`)도 쓰지 않는다. 하위 에이전트는 Paseo(`mcp_paseo_*`)로만 만들고, Paseo를 쓸 수 없으면 사용자에게 알린다.
   - Claude Code·Codex에 있는 마이그레이션·DDL 검사 훅(`.claude/hooks`, `.codex/hooks`)이 이 세션에는 없다. DB 스키마·마이그레이션·엔티티는 직접 고치지 않고 작업 세션에 맡긴다.
   - 작업 지침을 바꿀 때(`instruction-change` 스킬) `.claude/CLAUDE.md`에 넣은 변경을 이 파일에도 넣을지 보고, Gemini 규칙과 부딪치면 사용자에게 묻는다.
-- Paseo(`mcp_paseo_*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항과 관련 지침 파일은 `initialPrompt`로 따로 넘긴다(2026-11-23 사용자 결정).
+- Paseo(`mcp_paseo_*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항·관련 지침 파일과 함께 **워커 안전 규칙(하위 세션은 운영 접속 금지, push 금지, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 지시받은 범위 밖 수정 금지, 한국어 보고)**을 `initialPrompt`에 반드시 포함한다(2026-11-23, 2026-12-01 사용자 결정).
 - 3D 모델·그림 같은 그래픽 작업은 메인 세션이 직접 하지 않고 Codex에 맡긴다(2026-11-18 사용자 결정). 맡기는 법(Paseo 프로필, 지시서, 결과 폴더)은 `.gemini/skills/work-process/graphics.md`를 읽고 따른다.
 
 ## 운영과 비밀 정보

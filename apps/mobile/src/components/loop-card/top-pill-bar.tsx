@@ -9,6 +9,7 @@ import {
   lobbyTopRowLayout
 } from "@/lib/lobby-top-row";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import LoopCoin, { LOOP_COIN } from "./loop-coin";
 import RoundIconButton, { BACK_ICON, CLOSE_ICON } from "./round-icon-button";
 
 type TopPillBarProps = {
@@ -37,7 +38,8 @@ export function topBarBalanceText(balance: number, screenWidth: number, title: s
     return compactBalanceText(balance);
   }
   const titlePill = balanceTextWidth(title, type.title.fontSize) + PILL_OVERHEAD;
-  const room = screenWidth - space.lg * 2 - minTouch - BAR_GAP * 2 - titlePill - PILL_OVERHEAD - 2;
+  // 잔액 알약 안에는 글 앞에 동전과 그 간격이 있다
+  const room = screenWidth - space.lg * 2 - minTouch - BAR_GAP * 2 - titlePill - PILL_OVERHEAD - LOOP_COIN.size - LOOP_COIN.gap - 2;
   return fittedBalanceText(balance, room, type.title.fontSize);
 }
 
@@ -90,9 +92,10 @@ export function BalancePill({
       ref={pillRef}
       style={[styles.pill, styles.balancePill, style]}
       accessible
-      accessibilityLabel={`가진 룹 ${balance}`}
+      accessibilityLabel={`${fullBalanceText(balance)} 있어요`}
       testID={testID}
     >
+      <LoopCoin testID="top-bar-balance-coin" />
       <Text style={styles.balanceText} numberOfLines={1}>
         {topBarBalanceText(balance, width, title)}
       </Text>
@@ -121,6 +124,7 @@ const styles = StyleSheet.create({
   title: { ...type.title, color: colors.ink },
   // 룹 알약은 다른 알약과 같은 진갈색 선·잉크다. 주황은 지금 할 미션과 그 주 버튼에만 쓴다
   balance: { marginLeft: "auto" },
-  balancePill: { flexShrink: 0 },
+  // 로비 잔액 알약과 같이 동전 + 잔액(2026-12-01 화면 점검). 화면 읽기 이름도 로비와 같은 '1,234룹 있어요'
+  balancePill: { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: LOOP_COIN.gap },
   balanceText: { ...type.title, color: colors.ink }
 });

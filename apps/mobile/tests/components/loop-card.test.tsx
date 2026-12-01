@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import PillButton from "@/components/loop-card/pill-button";
@@ -231,6 +231,16 @@ describe("위 알약 줄", () => {
     expect(lobbyTopRowLayout(500, 99_999_680).balanceText).toBe("99,999,680룹");
     expect(topBarBalanceText(99_999_680, 500, "아주아주긴화면제목아주아주긴화면")).toBe("9,999만룹");
     expect(topBarBalanceText(1200, 300, "질문 답하기")).toBe("1,200룹");
+  });
+
+  // 2026-12-01 화면 점검: 로비 알약에는 동전이 있고 2D 알약에는 없었다. 같은 동전과 같은 화면 읽기 이름을 쓴다
+  it("룹 잔액 알약은 로비 알약과 같은 동전 + 잔액이고, 화면 읽기 이름은 로비와 같은 'N룹 있어요'다", async () => {
+    await render(<TopPillBar title="질문 답하기" leading="close" onPressLeading={() => undefined} balance={1200} />);
+
+    const pill = screen.getByLabelText("1,200룹 있어요");
+    const coin = within(pill).getByTestId("top-bar-balance-coin");
+    expect(coin).toHaveStyle({ width: 13, height: 13, backgroundColor: "#F2A93B", borderColor: "#D98A1C" });
+    expect(pill).toHaveStyle({ flexDirection: "row", borderColor: "#3D1B0F" });
   });
 
   it("잔액을 모르면 룹 칸을 숨긴다", async () => {

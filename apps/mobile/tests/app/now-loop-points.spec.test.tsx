@@ -358,7 +358,7 @@ describe("[spec] 086-④ 지금 영어로 저장 뒤 상태 문구의 룹 적립
 // ---------- 2026-12-01 저장 뒤 안내 다듬기 ----------
 
 function balanceChip() {
-  return screen.queryByLabelText(/^가진 룹 /);
+  return screen.queryByLabelText(/^[0-9,.만억]+룹 있어요$/);
 }
 
 function shownBalance() {

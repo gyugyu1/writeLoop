@@ -636,7 +636,7 @@ describe("[spec] 머리", () => {
     jest.mocked(getLoopPoints).mockResolvedValueOnce({ balance: 1234 });
     await renderScreen(makeState(coachFeedback()));
 
-    expect(await screen.findByLabelText("가진 룹 1234")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("1,234룹 있어요")).toBeOnTheScreen();
     expect(screen.getByText("1,234룹")).toBeOnTheScreen();
   });
 

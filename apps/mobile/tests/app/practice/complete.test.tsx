@@ -246,7 +246,7 @@ describe("룹 적립 연출", () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
 
-    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+    expect(balanceText()).toHaveAccessibleName("230룹 있어요");
     expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
   });
 
@@ -255,7 +255,7 @@ describe("룹 적립 연출", () => {
     jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
     await renderWith(state(), { loopNotice: "+30룹 쌓였어요", loopBalance: "230", loopEarned: "30" });
 
-    expect(balanceText()).toHaveAccessibleName("가진 룹 230");
+    expect(balanceText()).toHaveAccessibleName("230룹 있어요");
   });
 
   it("동전은 화면 가운데 근처에서 '+N룹'과 크게 튀어 올랐다가 칩으로 날아가고, 한 번의 네이티브 움직임으로 끝난다", async () => {

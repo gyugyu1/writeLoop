@@ -3,8 +3,8 @@ import * as Haptics from "expo-haptics";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import PillButton from "@/components/loop-card/pill-button";
 import StampRow from "@/components/loop-card/stamp-row";
-import TopPillBar, { topBarBalanceText } from "@/components/loop-card/top-pill-bar";
-import { lobbyTopRowLayout } from "@/lib/lobby-top-row";
+import TopPillBar, { TOP_BAR_MAX_FONT_SCALE, topBarBalanceText, topBarLayout } from "@/components/loop-card/top-pill-bar";
+import { balanceTextWidth, lobbyTopRowLayout } from "@/lib/lobby-top-row";
 
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -241,6 +241,27 @@ describe("위 알약 줄", () => {
     const coin = within(pill).getByTestId("top-bar-balance-coin");
     expect(coin).toHaveStyle({ width: 13, height: 13, backgroundColor: "#F2A93B", borderColor: "#D98A1C" });
     expect(pill).toHaveStyle({ flexDirection: "row", borderColor: "#3D1B0F" });
+  });
+
+  // 2026-12-01 2차 촬영: 지금 생각나는 대로에서 잔액이 생기면 제목 알약이 '지금 생각나...'로 잘렸다
+  it.each([360, 384, 411])("폭 %idp 폰에서 잔액이 커도(9,999만룹) 제목 알약('지금 생각나는 대로'·'질문에 답하기')이 잘리지 않을 만큼 자리를 나눈다", (width) => {
+    for (const title of ["지금 생각나는 대로", "질문에 답하기"]) {
+      for (const fontScale of [1, 1.3]) {
+        const layout = topBarLayout(99_999_850, width, title, fontScale);
+        const fontSize = 16 * Math.min(fontScale, layout.maxFontScale, TOP_BAR_MAX_FONT_SCALE);
+        const pill = (text: string, size: number) => balanceTextWidth(text, size) + layout.pillPadding * 2 + 4;
+        const used =
+          16 * 2 + 48 + layout.gap * 2 + pill(title, fontSize) + pill(layout.balanceText, fontSize * layout.balanceFontRatio) + 13 + 4;
+        expect(used).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  it("제목과 잔액 글자는 폰 글자 크기를 1.15배까지만 따른다(본문은 막지 않음)", async () => {
+    await render(<TopPillBar title="질문에 답하기" leading="close" onPressLeading={() => undefined} balance={1200} />);
+
+    expect(screen.getByRole("header", { name: "질문에 답하기" }).props.maxFontSizeMultiplier).toBe(1.15);
+    expect(screen.getByText("1,200룹").props.maxFontSizeMultiplier).toBe(1.15);
   });
 
   it("잔액을 모르면 룹 칸을 숨긴다", async () => {

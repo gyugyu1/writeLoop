@@ -26,44 +26,94 @@ type TopPillBarProps = {
 };
 
 const BAR_GAP = space.sm + 2;
-/** 알약 하나의 글자 밖 폭: 좌우 안쪽 여백과 테두리 */
-const PILL_OVERHEAD = space.lg * 2 + lineWidth * 2;
 
 /**
  * 잔액 알약에 쓸 글. 같은 폰의 로비 알약과 같은 글을 보인다(같은 것에 같은 숫자, 8단계 마무리 검토). 로비가 줄인 표기('1.2만룹')면 여기서도 줄이고,
  * 로비가 쉼표 표기여도 이 줄(닫기 단추와 제목 알약 옆)에 자리가 모자라면 줄인다. 글자 폭은 앱 글꼴 Bold 글자 너비로 미리 잰다
  */
 export function topBarBalanceText(balance: number, screenWidth: number, title: string) {
-  if (lobbyTopRowLayout(screenWidth, balance).balanceText !== fullBalanceText(balance)) {
-    return compactBalanceText(balance);
+  return topBarLayout(balance, screenWidth, title).balanceText;
+}
+
+/**
+ * 위 줄 글자는 폰 글자 크기를 이 배율까지만 따른다. 줄 하나에 닫기·제목·잔액이 함께 있어 더 키우면 제목이 잘린다(2026-12-01 2차 촬영, 1.3배에서
+ * '질문에 ...'). 본문 글자는 막지 않는다
+ */
+export const TOP_BAR_MAX_FONT_SCALE = 1.15;
+
+export type TopBarLayout = {
+  /** 잔액 알약 글 */
+  balanceText: string;
+  /** 두 알약의 좌우 안쪽 여백 */
+  pillPadding: number;
+  /** 줄 안 간격 */
+  gap: number;
+  /** 이 줄 글자가 따를 폰 글자 크기 배율의 끝(maxFontSizeMultiplier) */
+  maxFontScale: number;
+  /** 잔액 글자 크기(제목 글자 크기에 대한 비율) */
+  balanceFontRatio: number;
+};
+
+/**
+ * 위 줄 자리 나누기. 제목 알약은 자르지 않는 것이 먼저다(2026-12-01 2차 촬영: 지금 생각나는 대로에서 잔액이 생기면 '지금 생각나...'로 잘림).
+ * 잔액 글은 로비 알약과 같은 규칙(로비가 줄였으면 줄임, 자리가 모자라면 줄임)으로 고르고, 그래도 모자라면 차례로
+ * 알약 안쪽 여백·간격을 줄이고 → 잔액 글자를 조금 줄이고 → 이 줄만 폰 글자 확대를 따르지 않는다.
+ * 글자 폭은 앱 글꼴 Bold 글자 너비로 미리 잰다. fontScale은 폰 글자 크기
+ */
+export function topBarLayout(balance: number, screenWidth: number, title: string, fontScale = 1): TopBarLayout {
+  const scale = Math.min(Math.max(fontScale, 1), TOP_BAR_MAX_FONT_SCALE);
+  const lobbyCompact = lobbyTopRowLayout(screenWidth, balance).balanceText !== fullBalanceText(balance);
+  const steps: Omit<TopBarLayout, "balanceText">[] = [
+    { pillPadding: space.lg, gap: BAR_GAP, maxFontScale: TOP_BAR_MAX_FONT_SCALE, balanceFontRatio: 1 },
+    { pillPadding: space.md, gap: space.xs + 2, maxFontScale: TOP_BAR_MAX_FONT_SCALE, balanceFontRatio: 1 },
+    { pillPadding: space.sm, gap: space.xs, maxFontScale: TOP_BAR_MAX_FONT_SCALE, balanceFontRatio: 0.875 },
+    { pillPadding: space.sm, gap: space.xs, maxFontScale: 1, balanceFontRatio: 0.875 }
+  ];
+  for (const step of steps) {
+    const fontSize = type.title.fontSize * Math.min(scale, step.maxFontScale);
+    const balanceFontSize = fontSize * step.balanceFontRatio;
+    const overhead = step.pillPadding * 2 + lineWidth * 2;
+    const titlePill = title ? balanceTextWidth(title, fontSize) + overhead + 2 : 0;
+    // 잔액 알약 안에는 글 앞에 동전과 그 간격이 있다
+    const room =
+      screenWidth - space.lg * 2 - minTouch - step.gap * 2 - titlePill - overhead - LOOP_COIN.size - LOOP_COIN.gap - 2;
+    const text = lobbyCompact ? compactBalanceText(balance) : fittedBalanceText(balance, room, balanceFontSize);
+    if (balanceTextWidth(text, balanceFontSize) <= room) {
+      return { balanceText: text, ...step };
+    }
   }
-  const titlePill = balanceTextWidth(title, type.title.fontSize) + PILL_OVERHEAD;
-  // 잔액 알약 안에는 글 앞에 동전과 그 간격이 있다
-  const room = screenWidth - space.lg * 2 - minTouch - BAR_GAP * 2 - titlePill - PILL_OVERHEAD - LOOP_COIN.size - LOOP_COIN.gap - 2;
-  return fittedBalanceText(balance, room, type.title.fontSize);
+  return { balanceText: compactBalanceText(balance), ...steps[steps.length - 1] };
 }
 
 /** 로비 위 알약 줄과 같은 모양의 화면 머리 */
 export default function TopPillBar({ title, leading, onPressLeading, balance, balanceRef, balanceStyle }: TopPillBarProps) {
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const layout = typeof balance === "number" ? topBarLayout(balance, width, title, fontScale) : null;
+  const pillPadding = layout ? { paddingHorizontal: layout.pillPadding } : null;
   return (
-    <View style={[styles.bar, { paddingTop: insets.top + space.sm }]}>
+    <View style={[styles.bar, { paddingTop: insets.top + space.sm }, layout ? { gap: layout.gap } : null]}>
       <RoundIconButton
         icon={leading === "close" ? CLOSE_ICON : BACK_ICON}
         accessibilityLabel={leading === "close" ? "닫기" : "뒤로 가기"}
         onPress={onPressLeading}
       />
-      <View style={styles.pill}>
-        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+      <View style={[styles.pill, pillPadding]} testID="top-bar-title-pill">
+        <Text
+          style={styles.title}
+          numberOfLines={1}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={layout?.maxFontScale ?? TOP_BAR_MAX_FONT_SCALE}
+        >
           {title}
         </Text>
       </View>
-      {typeof balance !== "number" ? null : balanceStyle ? (
+      {typeof balance !== "number" || !layout ? null : balanceStyle ? (
         <Animated.View style={[styles.balance, balanceStyle]} testID="top-bar-balance-chip">
-          <BalancePill balance={balance} title={title} pillRef={balanceRef} />
+          <BalancePill balance={balance} layout={layout} style={pillPadding} pillRef={balanceRef} />
         </Animated.View>
       ) : (
-        <BalancePill balance={balance} title={title} style={styles.balance} pillRef={balanceRef} />
+        <BalancePill balance={balance} layout={layout} style={[styles.balance, pillPadding]} pillRef={balanceRef} />
       )}
     </View>
   );
@@ -76,17 +126,21 @@ export default function TopPillBar({ title, leading, onPressLeading, balance, ba
 export function BalancePill({
   balance,
   title = "",
+  layout,
   style,
   pillRef,
   testID
 }: {
   balance: number;
   title?: string;
+  /** 위 줄이 나눈 자리. 없으면 title로 자리를 계산한다 */
+  layout?: TopBarLayout;
   style?: StyleProp<ViewStyle>;
   pillRef?: Ref<View>;
   testID?: string;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const shown = layout ?? topBarLayout(balance, width, title, fontScale);
   return (
     <View
       ref={pillRef}
@@ -96,8 +150,12 @@ export function BalancePill({
       testID={testID}
     >
       <LoopCoin testID="top-bar-balance-coin" />
-      <Text style={styles.balanceText} numberOfLines={1}>
-        {topBarBalanceText(balance, width, title)}
+      <Text
+        style={[styles.balanceText, { fontSize: type.title.fontSize * shown.balanceFontRatio }]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={shown.maxFontScale}
+      >
+        {shown.balanceText}
       </Text>
     </View>
   );

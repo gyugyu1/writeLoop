@@ -104,6 +104,8 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
         sameAccount();
         try {
           const result = await purchaseAppearance({ slot: option.slot, id: option.id, price: option.price ?? 0 });
+          // 응답을 받는 사이 계정이 바뀌었으면 이전 계정의 잔액·소유를 반영하지 않는다
+          sameAccount();
           setOwned(result.appearance.owned);
           onBalance?.(result.balance);
         } catch (error) {
@@ -128,6 +130,7 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
       for (const slot of slots) if (draft[slot] !== original[slot]) change[slot] = draft[slot];
       sameAccount();
       const saved = await saveAppearanceLook(change);
+      sameAccount();
       setPlayerAppearance(saved.look);
       const look = fillAppearance(saved.look);
       setOriginal(look);

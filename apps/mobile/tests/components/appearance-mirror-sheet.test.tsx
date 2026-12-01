@@ -215,11 +215,28 @@ describe("거울 창", () => {
       auth.advanceAuthGeneration();
       return { slot: "hair", id: "ponytail", price: 120, balance: 380, appearance: { look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false } };
     });
-    const { onClose } = await open("salon");
+    const { onClose, onBalance } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(saveAppearanceLook).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+    // 이전 계정의 잔액·외모를 반영하지 않는다
+    expect(onBalance).not.toHaveBeenCalled();
+    expect(currentPlayerAppearance()).toBeNull();
     expect(screen.getByText("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.")).toBeTruthy();
+  });
+
+  it("저장 응답을 받는 사이 로그인 세대가 바뀌면 이전 계정의 외모를 반영하지 않고 창도 닫지 않는다", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const auth = require("@/lib/auth-expiry") as typeof import("@/lib/auth-expiry");
+    jest.mocked(saveAppearanceLook).mockImplementation(async () => {
+      auth.advanceAuthGeneration();
+      return { look: { ...DEFAULT_APPEARANCE, hair: "quiff" }, owned: [], needsFirstPick: false };
+    });
+    const { onClose } = await open("salon");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 올린 앞머리, 가진 모양" })));
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(currentPlayerAppearance()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

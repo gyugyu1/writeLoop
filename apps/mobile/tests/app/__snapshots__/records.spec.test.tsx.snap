@@ -2303,7 +2303,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                       }
                     }
                   >
-                    4개의 한 줄
+                    모두 4줄
                   </Text>
                 </View>
                 <View
@@ -2422,7 +2422,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                         }
                       }
                     >
-                      2개 한 줄
+                      2줄
                     </Text>
                   </View>
                 </View>
@@ -2562,7 +2562,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                         }
                       }
                     >
-                      1개 한 줄
+                      1줄
                     </Text>
                   </View>
                 </View>
@@ -2666,7 +2666,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                         }
                       }
                     >
-                      1개 한 줄
+                      1줄
                     </Text>
                   </View>
                 </View>
@@ -14036,7 +14036,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   {
                     "backgroundColor": "#FFFFFF",
                     "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
+                    "borderRadius": 10,
                     "borderWidth": 1,
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Medium",
@@ -15018,7 +15018,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   {
                     "backgroundColor": "#FFFFFF",
                     "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
+                    "borderRadius": 10,
                     "borderWidth": 1,
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Medium",
@@ -17029,7 +17029,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   {
                     "backgroundColor": "#FFFFFF",
                     "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
+                    "borderRadius": 10,
                     "borderWidth": 1,
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Medium",
@@ -19650,7 +19650,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   {
                     "backgroundColor": "#FFFFFF",
                     "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
+                    "borderRadius": 10,
                     "borderWidth": 1,
                     "color": "#2B1810",
                     "fontFamily": "WriteLoopSans-Medium",
@@ -23133,7 +23133,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                       }
                     }
                   >
-                    4개의 한 줄
+                    모두 4줄
                   </Text>
                 </View>
                 <View
@@ -23252,7 +23252,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                         }
                       }
                     >
-                      2개 한 줄
+                      2줄
                     </Text>
                   </View>
                 </View>
@@ -23392,7 +23392,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                         }
                       }
                     >
-                      1개 한 줄
+                      1줄
                     </Text>
                   </View>
                 </View>
@@ -23496,7 +23496,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                         }
                       }
                     >
-                      1개 한 줄
+                      1줄
                     </Text>
                   </View>
                 </View>
@@ -23955,7 +23955,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
                       }
                     }
                   >
-                    0개의 한 줄
+                    모두 0줄
                   </Text>
                 </View>
                 <View
@@ -24473,7 +24473,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                       }
                     }
                   >
-                    0개의 한 줄
+                    모두 0줄
                   </Text>
                 </View>
                 <View

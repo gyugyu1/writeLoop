@@ -18,7 +18,7 @@ import { deleteAccount, updateProfile } from "@/lib/api";
 import { requestHomeTutorialReplay } from "@/lib/home-tutorial";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
-import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, inputLineFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "0.0.0";
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
   fieldGroup: { gap: space.xs + 2 },
   fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   input: {
-    ...inputFrame,
+    ...inputLineFrame,
     ...type.body,
     minHeight: minTouch + 4,
     color: colors.ink,

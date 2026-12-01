@@ -525,7 +525,7 @@ export function RecordsNowTab({
     <View style={styles.historyBoard}>
       <SectionHeader
         title="지금 생각나는 대로 기록"
-        meta={`${nowEnglishEntries.length}개의 한 줄`}
+        meta={`모두 ${nowEnglishEntries.length}줄`}
         actionLabel="지금 쓰기"
         actionIcon={PENCIL_ICON}
         onAction={() => router.push("/now" as never)}
@@ -547,7 +547,7 @@ export function RecordsNowTab({
               <View style={styles.dateHeading}>
                 <View style={styles.dateHeadingCopy}>
                   <Text style={styles.dateTitle}>{group.label}</Text>
-                  <Text style={styles.dateMeta}>{`${group.entries.length}개 한 줄`}</Text>
+                  <Text style={styles.dateMeta}>{`${group.entries.length}줄`}</Text>
                 </View>
               </View>
 

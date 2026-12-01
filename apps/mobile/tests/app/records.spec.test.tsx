@@ -1505,18 +1505,18 @@ describe("[spec] Now in English 탭", () => {
 
     expect(screen.getByText("지금 생각나는 대로 기록을 불러오고 있어요")).toBeOnTheScreen();
     expect(screen.getByText("잠시만 기다려 주세요.")).toBeOnTheScreen();
-    expect(screen.getByText("0개의 한 줄")).toBeOnTheScreen();
+    expect(screen.getByText("모두 0줄")).toBeOnTheScreen();
   });
 
   it("[spec] 날짜별로 최근 날짜부터 묶고(오늘·어제·그 밖은 날짜), 묶음 안은 늦은 시각부터 시각과 문장을 보인다", async () => {
     await renderScreen();
     await openTab("지금 생각나는 대로");
 
-    expect(screen.getByText("4개의 한 줄")).toBeOnTheScreen();
+    expect(screen.getByText("모두 4줄")).toBeOnTheScreen();
     const groupTitles = screen.getAllByText(/^(오늘|어제|2026년 11월 5일 목요일)$/).map((node) => node.children.join(""));
     expect(groupTitles).toEqual(["오늘", "어제", "2026년 11월 5일 목요일"]);
-    expect(screen.getByText("2개 한 줄")).toBeOnTheScreen();
-    expect(screen.getAllByText("1개 한 줄")).toHaveLength(2);
+    expect(screen.getByText("2줄")).toBeOnTheScreen();
+    expect(screen.getAllByText("1줄")).toHaveLength(2);
     const texts = screen.getAllByText(/^I am /).map((node) => node.children.join(""));
     expect(texts).toEqual(["I am reading a book.", "I am having lunch.", "I am tired.", "I am cooking."]);
     for (const entry of nowEntries) {
@@ -2253,7 +2253,7 @@ describe("[spec] 당겨서 새로고침", () => {
 
     await pullToRefresh();
 
-    expect(screen.getByText("1개의 한 줄")).toBeOnTheScreen();
+    expect(screen.getByText("모두 1줄")).toBeOnTheScreen();
     expect(screen.queryByText("I am reading a book.")).toBeNull();
   });
 });

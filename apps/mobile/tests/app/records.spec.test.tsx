@@ -913,13 +913,19 @@ describe("[spec] 로그인 전", () => {
 // ---------- 프로필 카드 ----------
 
 describe("[spec] 프로필 카드", () => {
-  // 큰 숫자 띠 대신 문장 한 줄로 보인다(2026-11-30 마무리 검토)
-  it("[spec] 이름·이메일과 연속 학습·질문 기록·총 문장 수를 문장 한 줄로 보인다", async () => {
+  // 큰 숫자 띠 대신 문장 한 줄로 보인다(2026-11-30 마무리 검토).
+  // 2026-12-01 화면 점검: 이름·이메일·통계·'오늘 일기 쓰기' 판이 화면 1/3을 차지해, 이름과 통계 한 줄 요약으로 줄였다.
+  // 이메일은 내정보에, 오늘 일기 쓰기는 일기 탭에 있다.
+  it("[spec] 맨 위는 판이 아닌 한 줄 요약(이름과 연속 학습·질문 기록·총 문장 수)이고, 이메일과 오늘 일기 쓰기 버튼은 없다", async () => {
     await renderScreen();
 
-    expect(screen.getByText("학습자")).toBeOnTheScreen();
-    expect(screen.getByText("learner@example.com")).toBeOnTheScreen();
-    expect(screen.getByText("3일 연속 학습 · 질문 42개 · 문장 1,234개")).toBeOnTheScreen();
+    const summary = within(screen.getByTestId("records-profile-summary"));
+    expect(summary.getByText("학습자")).toBeOnTheScreen();
+    expect(summary.getByText("3일 연속 학습 · 질문 42개 · 문장 1,234개")).toBeOnTheScreen();
+    expect(screen.getByTestId("records-profile-summary")).toHaveStyle({ backgroundColor: "#EAD8BB" });
+    expect(screen.getByTestId("records-profile-summary")).not.toHaveStyle({ borderWidth: 2 });
+    expect(screen.queryByText("learner@example.com")).toBeNull();
+    expect(screen.queryByRole("button", { name: "오늘 일기 쓰기" })).toBeNull();
   });
 
   it("[spec] 오늘 상태를 못 받으면 연속 0, 질문 기록은 받은 기록 수, 총 문장 0을 보인다", async () => {
@@ -929,15 +935,6 @@ describe("[spec] 프로필 카드", () => {
     expect(screen.getByText("0일 연속 학습 · 질문 5개 · 문장 0개")).toBeOnTheScreen();
     expect(screen.getByText("5개의 질문")).toBeOnTheScreen();
     expect(screen.queryByText("오늘 상태 실패")).toBeNull();
-  });
-
-  it("[spec] 오늘 일기 쓰기를 누르면 일기 쓰기 화면으로 간다", async () => {
-    await renderScreen();
-
-    expect(screen.getByRole("button", { name: "오늘 일기 쓰기" })).toBeOnTheScreen();
-    await pressText("오늘 일기 쓰기");
-
-    expect(router.push).toHaveBeenCalledWith("/diary/write");
   });
 });
 
@@ -1469,9 +1466,9 @@ describe("[spec] 영어일기 탭", () => {
     await pressText("일기 기록 보기");
     expect(router.push).toHaveBeenLastCalledWith("/diary");
 
-    // 프로필 카드의 "오늘 일기 쓰기"가 먼저(0), 탭 안의 버튼이 다음(1)이다.
-    expect(screen.getAllByText("오늘 일기 쓰기")).toHaveLength(2);
-    await pressText("오늘 일기 쓰기", 1);
+    // 맨 위 요약에서 '오늘 일기 쓰기'를 빼(2026-12-01) 탭 안의 버튼 하나만 있다.
+    expect(screen.getAllByText("오늘 일기 쓰기")).toHaveLength(1);
+    await pressText("오늘 일기 쓰기");
     expect(router.push).toHaveBeenLastCalledWith("/diary/write");
   });
 });

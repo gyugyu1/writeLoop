@@ -261,44 +261,28 @@ export function RecordsLoginCard({ activeTab }: Pick<RecordsScreenValues, "activ
   );
 }
 
-// 프로필 판: 이름, 연속 학습·질문·문장 수(문장 한 줄), 일기 쓰기
+// 계정 요약 한 줄: 이름과 연속 학습·질문·문장 수. 이메일은 내정보에, 오늘 일기 쓰기는 일기 탭에 있어 여기서는 뺐다
+// (2026-12-01 화면 점검: 이름·이메일·통계·버튼 판이 화면 1/3을 차지하고 내정보와 겹쳤다)
 export function RecordsProfileCard({
   currentUser,
   history,
   todayStatus
 }: RecordsProfileCardProps) {
+  if (!currentUser) {
+    return null;
+  }
   return (
-    <>
-      {currentUser ? (
-        <View style={styles.profileCard}>
-          <View style={styles.profileIdentity}>
-            <Text style={styles.name} numberOfLines={1}>
-              {currentUser.displayName}
-            </Text>
-            <Text style={styles.email} numberOfLines={1}>
-              {currentUser.email}
-            </Text>
-          </View>
-          {/* 숫자를 크게 늘어놓는 띠 대신 문장 한 줄로 쓴다 */}
-          <Text style={styles.metricLine} testID="records-metric-line">
-            {`${todayStatus?.streakDays ?? 0}일 연속 학습 · 질문 ${(
-              todayStatus?.totalAnswerSessions ?? history.length
-            ).toLocaleString("ko-KR")}개 · 문장 ${(todayStatus?.totalWrittenSentences ?? 0).toLocaleString("ko-KR")}개`}
-          </Text>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="오늘 일기 쓰기"
-            style={({ pressed }) => [styles.diaryShortcutButton, pressed && styles.pressed]}
-            onPress={() => router.push("/diary/write" as never)}
-          >
-            <SymbolView name={PENCIL_ICON} size={18} weight="semibold" tintColor={colors.ink} />
-            <Text style={styles.diaryShortcutButtonText}>오늘 일기 쓰기</Text>
-            <SymbolView name={CHEVRON_RIGHT} size={16} weight="bold" tintColor={colors.inkSoft} />
-          </Pressable>
-        </View>
-      ) : null}
-    </>
+    <View style={styles.profileSummary} testID="records-profile-summary">
+      <Text style={styles.profileSummaryText} numberOfLines={2}>
+        <Text style={styles.name}>{currentUser.displayName}</Text>
+        {"  "}
+        <Text testID="records-metric-line">
+          {`${todayStatus?.streakDays ?? 0}일 연속 학습 · 질문 ${(
+            todayStatus?.totalAnswerSessions ?? history.length
+          ).toLocaleString("ko-KR")}개 · 문장 ${(todayStatus?.totalWrittenSentences ?? 0).toLocaleString("ko-KR")}개`}
+        </Text>
+      </Text>
+    </View>
   );
 }
 

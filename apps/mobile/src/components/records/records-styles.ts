@@ -18,33 +18,15 @@ const baseStyles = StyleSheet.create({
   },
   pressed: { transform: [{ scale: 0.97 }] },
 
-  // 프로필 판
-  profileCard: {
-    backgroundColor: colors.panel,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    borderRadius: radius.panel,
-    paddingVertical: space.lg,
-    paddingHorizontal: space.lg,
-    gap: space.md,
-    ...panelShadow
-  },
-  profileIdentity: { gap: 2 },
-  name: { ...type.title, fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: colors.ink },
-  email: { ...type.caption, color: colors.inkMute },
-  metricLine: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  diaryShortcutButton: {
-    minHeight: minTouch,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
+  // 계정 요약 한 줄: 판이 아닌 가라앉은 면 한 줄
+  profileSummary: {
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken,
+    paddingVertical: space.md,
     paddingHorizontal: space.lg
   },
-  diaryShortcutButtonText: { ...type.button, color: colors.ink, flex: 1 },
+  profileSummaryText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
+  name: { fontFamily: fontFamilyFor("800"), color: colors.ink },
 
   // 빈 화면, 불러오는 중
   mascotEmpty: { gap: space.md },

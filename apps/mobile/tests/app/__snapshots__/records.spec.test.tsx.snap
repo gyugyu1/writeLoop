@@ -3177,59 +3177,15 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -3239,74 +3195,21 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -7971,59 +7874,15 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -8033,74 +7892,21 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -9226,59 +9032,15 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -9288,74 +9050,21 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                 }
               }
             >
-              0일 연속 학습 · 질문 0개 · 문장 0개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                0일 연속 학습 · 질문 0개 · 문장 0개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -9949,59 +9658,15 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -10011,74 +9676,21 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -11818,59 +11430,15 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -11880,74 +11448,21 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -13687,59 +13202,15 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -13749,74 +13220,21 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                 }
               }
             >
-              0일 연속 학습 · 질문 0개 · 문장 0개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                0일 연속 학습 · 질문 0개 · 문장 0개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -14298,59 +13716,15 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -14360,74 +13734,21 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -15373,59 +14694,15 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -15435,74 +14712,21 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -17477,59 +16701,15 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -17539,74 +16719,21 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -20191,59 +19318,15 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -20253,74 +19336,21 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -22747,59 +21777,15 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -22809,74 +21795,21 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -23305,59 +22238,15 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -23367,74 +22256,21 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -23975,59 +22811,15 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -24037,74 +22829,21 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -24890,59 +23629,15 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -24952,74 +23647,21 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"
@@ -25501,59 +24143,15 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
           <View
             style={
               {
-                "backgroundColor": "#FFF6E6",
-                "borderColor": "#3D1B0F",
-                "borderRadius": 20,
-                "borderWidth": 2,
-                "elevation": 4,
-                "gap": 12,
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 18,
                 "paddingHorizontal": 16,
-                "paddingVertical": 16,
-                "shadowColor": "#3D1B0F",
-                "shadowOffset": {
-                  "height": 6,
-                  "width": 0,
-                },
-                "shadowOpacity": 0.16,
-                "shadowRadius": 12,
+                "paddingVertical": 12,
               }
             }
           >
-            <View
-              style={
-                {
-                  "gap": 2,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#2B1810",
-                    "fontFamily": "WriteLoopSans-ExtraBold",
-                    "fontSize": 18,
-                    "lineHeight": 24,
-                  }
-                }
-              >
-                학습자
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
-              >
-                learner@example.com
-              </Text>
-            </View>
             <Text
+              numberOfLines={2}
               style={
                 {
                   "color": "#6B4C36",
@@ -25563,74 +24161,21 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                 }
               }
             >
-              3일 연속 학습 · 질문 42개 · 문장 1,234개
-            </Text>
-            <View
-              accessibilityLabel="오늘 일기 쓰기"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#3D1B0F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 48,
-                  "paddingHorizontal": 16,
-                }
-              }
-            >
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "edit",
-                    "ios": "square.and.pencil",
-                    "web": "edit",
-                  }
-                }
-                size={18}
-                tintColor="#2B1810"
-                weight="semibold"
-              />
               <Text
                 style={
                   {
                     "color": "#2B1810",
-                    "flex": 1,
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 16,
-                    "lineHeight": 22,
+                    "fontFamily": "WriteLoopSans-ExtraBold",
                   }
                 }
               >
-                오늘 일기 쓰기
+                학습자
               </Text>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "chevron_right",
-                    "ios": "chevron.right",
-                    "web": "chevron_right",
-                  }
-                }
-                size={16}
-                tintColor="#6B4C36"
-                weight="bold"
-              />
-            </View>
+                
+              <Text>
+                3일 연속 학습 · 질문 42개 · 문장 1,234개
+              </Text>
+            </Text>
           </View>
           <View
             accessibilityRole="tablist"

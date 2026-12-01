@@ -30,7 +30,7 @@
 | `.github/workflows` | CI(`ci.yml`: 테스트·빌드·마이그레이션 확인·설정 문법 검사·이미지 빌드)와 운영 배포(`deploy.yml`) |
 | `scripts/ops` | 운영 서버에서 실행하는 배포(`deploy.sh`)와 운영 DB 접속(`prod-db.sh`) 스크립트 |
 | `scripts/feedback-quality` | 문장 피드백 회귀 테스트 케이스와 채점 규칙 |
-| `.agents/skills/writeloop-feedback-logic` | 문장 피드백 계약과 품질 기준 문서 |
+| `.gemini/skills/writeloop-feedback-logic` | 문장 피드백 계약과 품질 기준 문서 |
 | `docs/` | `decisions/`(ADR), `guides/`(구조·동작 설명), `reports/<주제>/`(날짜가 붙은 실험·회귀·점검 보고서). 규칙은 `docs/README.md` |
 | `private/` | 비공개 저장소의 clone(작업 목록 `backlog.md`, 기능 명세 `specs/`, 실행 기록 `runs/`, 비공개 보고서, 2026-11-29 전의 작업 폴더 `work/`). 공개 저장소는 `.gitignore`로 무시한다. 구조는 `private/README.md` |
 

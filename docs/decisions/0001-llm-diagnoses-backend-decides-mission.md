@@ -39,5 +39,5 @@ Chosen option: "LLM은 진단, 백엔드가 미션 결정", because 미션 선�
 ## More Information
 
 * 커밋: `9779119` (피드백 교정 계약과 노출 이력 구조를 개편)
-* 계약 문서: `.agents/skills/writeloop-feedback-logic/SKILL.md`, `references/feedback-schema.md`
+* 계약 문서: `.gemini/skills/writeloop-feedback-logic/SKILL.md`, `references/feedback-schema.md`
 * 이 문서는 2026-10-22에 사후 기록했다.

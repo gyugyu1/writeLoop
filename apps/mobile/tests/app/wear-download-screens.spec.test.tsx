@@ -193,7 +193,8 @@ describe("[spec] 090-③ B1·B6: 목록이 없을 때와 저장한 목록으로 
     expect(currentItemCatalog()).toBeNull();
     round += 1;
     const cat = catW(`screen-b6-${round}`);
-    await AsyncStorage.setItem("writeloop.item-catalog.v1", JSON.stringify(parseItemCatalog(cat.catalog)));
+    // 2026-12-01: 기기 저장 키가 v2로 바뀌었다
+    await AsyncStorage.setItem("writeloop.item-catalog.v2", JSON.stringify(parseItemCatalog(cat.catalog)));
     jest.mocked(getItemCatalog).mockRejectedValue(new Error("500"));
     await act(async () => {
       await refreshItemCatalog({ store: true });

@@ -132,7 +132,8 @@ const SERVER_FILES = join(MOBILE, "..", "backend", "src", "main", "resources", "
 const SEVEN = ["desk", "bookcase", "board", "window", "wardrobe", "rug", "lamp"];
 const SEVEN_ICONS = ["wardrobe", "rug", "lamp"];
 const OTHER_SEVEN = ["bed", "nightstand", "floorLamp", "plant", "smallPlant", "books", "frame"];
-const STORAGE_KEY = "writeloop.item-catalog.v1";
+// 2026-12-01 외모 검토 지적 2: 기기 저장 키가 v2로 바뀌었다(v1은 외모를 모르는 앱이 걸러 낸 목록이라 지운다)
+const STORAGE_KEY = "writeloop.item-catalog.v2";
 
 const sha = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 function fileRef(path: string) {
@@ -948,7 +949,7 @@ describe("[spec] 090-② G: 손님(02 결정 4)", () => {
     expect(mockDevice.writes.map(nameOf)).toEqual([`${BI}.png`]);
   });
 
-  test("G3 손님은 목록을 기기에 적지 않는다(writeloop.item-catalog.v1에 아무것도 쓰지 않음)", async () => {
+  test("G3 손님은 목록을 기기에 적지 않는다(writeloop.item-catalog.v2에 아무것도 쓰지 않음)", async () => {
     mockApi.getItemCatalog = () => Promise.resolve(W2_CATALOG());
     const app = load();
     await app.catalog.refreshItemCatalog({ store: false });

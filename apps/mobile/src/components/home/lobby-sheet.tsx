@@ -18,9 +18,11 @@ interface LobbySheetProps {
   dimBackdrop?: boolean;
   /** 바깥 판의 터치 응답(주면 바깥 판을 눌러도 닫히지 않고 이 응답이 끌기를 받는다. 옷집 피팅 회전판). */
   backdropHandlers?: GestureResponderHandlers;
+  /** 로비 HUD 모양(크림 판, 위·옆 2.5px 진갈색 선). 가게 3D 위에 뜨는 창(장바구니, 피팅룸)이 쓴다. 기본은 지금 모양. */
+  hud?: boolean;
 }
 
-export default function LobbySheet({ visible, title, onClose, children, maxHeight, dimBackdrop = true, backdropHandlers }: LobbySheetProps) {
+export default function LobbySheet({ visible, title, onClose, children, maxHeight, dimBackdrop = true, backdropHandlers, hud = false }: LobbySheetProps) {
   const insets = useSafeAreaInsets();
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose} statusBarTranslucent>
@@ -35,7 +37,7 @@ export default function LobbySheet({ visible, title, onClose, children, maxHeigh
             onPress={onClose}
           />
         )}
-        <View accessibilityViewIsModal style={[styles.panel, { paddingBottom: insets.bottom + 12 }, maxHeight !== undefined && { maxHeight }]}>
+        <View accessibilityViewIsModal style={[styles.panel, hud && styles.panelHud, { paddingBottom: insets.bottom + 12 }, maxHeight !== undefined && { maxHeight }]}>
           <View style={[styles.header, sheetHeaderRow]}>
             {/* 닫기는 다른 화면의 위 알약 줄과 같은 왼쪽 위 둥근 × 버튼이다 */}
             <SheetCloseButton onPress={onClose} />
@@ -60,6 +62,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: 10
+  },
+  panelHud: {
+    backgroundColor: "#FFF6E6",
+    borderTopWidth: 2.5,
+    borderLeftWidth: 2.5,
+    borderRightWidth: 2.5,
+    borderColor: "#3D1B0F"
   },
   header: {
     flexDirection: "row",

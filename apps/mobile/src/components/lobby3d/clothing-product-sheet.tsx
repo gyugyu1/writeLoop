@@ -12,14 +12,14 @@ import {
   subscribeClothingCart,
   type ClothingCartBlock
 } from "@/lib/lobby3d/clothing-stock";
-import { fontFamilyFor } from "@/theme/fonts";
+import { colors, type } from "@/theme/loop-card";
+import { shopHud } from "./shop-hud-style";
 
 // 옷집 진열대 앞 상호작용 칸(로비를 막지 않는 화면 아래 작은 칸). 진열 상품의 서는 자리 가까이 멈춰 서면(또는 상품을 눌러 그 앞에 도착하면) 뜬다.
-// 이름, 이름표와 같은 가격 글, '입어보기'(입고 있으면 '벗기'), '장바구니'. 멀어지면 로비 화면이 칸을 거둔다.
+// 로비 HUD 메뉴 판과 같은 크림 판·진갈색 선·알약 버튼이다. 이름과 가격 글, '입어보기'(입고 있으면 '벗기'), '장바구니'
+// (가진 옷이면 그 자리에 '가진 옷' 표). 이 칸이 떠 있는 동안 로비 화면은 진열대 위 상품 이름표를 숨긴다(이름이 두 번 나오지 않게). 멀어지면 로비 화면이 칸을 거둔다.
 // 입어보기는 옷집 임시 착장에 바로 입힌다(로비 화면이 맡는다). 그릴 줄 모르는 옷은 입어 볼 수 없다.
 // 담을 수 없으면(판매 준비 중·가진 옷·이미 담음) '장바구니'를 막고 이유를 보인다.
-
-const ACCENT = "#E36A00";
 
 /** 담을 수 없는 이유 글. */
 const BLOCK_TEXT: Record<Exclude<ClothingCartBlock, null>, string> = {
@@ -65,45 +65,54 @@ export default function ClothingProductSheet({ productId, owned, bottom = 16, on
   const block = product ? clothingCartBlock(product, price, isOwned) : "not-for-sale";
   const canTry = product ? isWearableDrawable(fittingItemId(product)) : false;
   if (!product) return null;
+  // 가진 옷은 장바구니 버튼 자리에 '가진 옷' 표 하나만 둔다(가격 글·막힘 사유를 따로 보이지 않는다)
+  const shownPrice = isOwned ? null : priceText;
+  const shownBlock = block === "owned" ? null : block;
   return (
     <View style={[styles.panel, { bottom }]} pointerEvents="box-none">
-      {(
-        <View style={styles.body}>
-          <Text style={styles.title} numberOfLines={1}>
-            {product.name}
-          </Text>
-          {priceText ? <Text style={styles.price}>{priceText}</Text> : null}
-          {block ? <Text style={styles.reason}>{BLOCK_TEXT[block]}</Text> : null}
-          {!canTry ? <Text style={styles.reason}>입어 볼 수 없는 옷이에요</Text> : null}
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canTry }}
-              disabled={!canTry}
-              style={[styles.secondary, styles.grow, !canTry && styles.primaryOff]}
-              onPress={() => {
-                if (!canTry) return;
-                if (worn) onUntry?.(product.id);
-                else onTry?.(product.id);
-              }}
-            >
-              <Text style={styles.secondaryText}>{worn ? "벗기" : "입어보기"}</Text>
-            </Pressable>
+      <View style={[shopHud.panel, styles.body]}>
+        {/* '이름 · 가격'(진열대 이름표와 같은 글). 가격은 이름보다 작게 */}
+        <Text style={styles.title} numberOfLines={1}>
+          <Text>{product.name}</Text>
+          {shownPrice ? <Text style={styles.price}>{" · "}</Text> : null}
+          {shownPrice ? <Text style={styles.price}>{shownPrice}</Text> : null}
+        </Text>
+        {shownBlock ? <Text style={styles.reason}>{BLOCK_TEXT[shownBlock]}</Text> : null}
+        {!canTry ? <Text style={styles.reason}>입어 볼 수 없는 옷이에요</Text> : null}
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canTry }}
+            disabled={!canTry}
+            style={({ pressed }) => [shopHud.secondary, styles.grow, !canTry && shopHud.secondaryOff, pressed && styles.pressed]}
+            onPress={() => {
+              if (!canTry) return;
+              if (worn) onUntry?.(product.id);
+              else onTry?.(product.id);
+            }}
+          >
+            <Text style={[shopHud.secondaryText, !canTry && shopHud.secondaryTextOff]}>{worn ? "벗기" : "입어보기"}</Text>
+          </Pressable>
+          {isOwned ? (
+            <View style={[shopHud.tag, styles.grow]} testID="clothing-product-owned">
+              <Text style={shopHud.tagText}>가진 옷</Text>
+            </View>
+          ) : (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: block !== null }}
               disabled={block !== null}
-              style={[styles.primary, block !== null && styles.primaryOff]}
+              style={({ pressed }) => [shopHud.primary, styles.grow, block !== null && shopHud.primaryOff, pressed && styles.pressed]}
               onPress={() => {
                 if (block !== null) return;
                 if (addToClothingCart(product.id)) onAdded(product.id);
               }}
             >
-              <Text style={styles.primaryText}>장바구니</Text>
+              <Text style={[shopHud.primaryText, block !== null && shopHud.primaryTextOff]}>장바구니</Text>
             </Pressable>
-          </View>
+          )}
         </View>
-      )}
+      </View>
     </View>
   );
 }
@@ -117,62 +126,29 @@ const styles = StyleSheet.create({
   body: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    gap: 6,
-    borderRadius: 16,
-    backgroundColor: "rgba(255, 253, 248, 0.97)",
-    borderWidth: 1,
-    borderColor: "#E6D7C7"
+    gap: 6
   },
   title: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("800"),
-    color: "#2B1810"
+    ...type.title,
+    color: colors.ink
   },
   price: {
-    fontSize: 18,
-    fontFamily: fontFamilyFor("700"),
-    color: "#3B2A1E"
+    ...type.label,
+    color: colors.inkSoft
   },
   reason: {
-    fontSize: 14,
-    color: "#7A6655",
-    fontFamily: fontFamilyFor("500")
+    ...type.caption,
+    color: colors.inkMute
   },
   actions: {
     flexDirection: "row",
     gap: 10,
     marginTop: 4
   },
-  primary: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ACCENT
-  },
-  primaryOff: {
-    backgroundColor: "#D9CFC6"
-  },
-  primaryText: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("700"),
-    color: "#FFFFFF"
-  },
-  secondary: {
-    minHeight: 48,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F3ECE6"
-  },
   grow: {
     flex: 1
   },
-  secondaryText: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("600"),
-    color: "#3B2A1E"
+  pressed: {
+    transform: [{ scale: 0.97 }]
   }
 });

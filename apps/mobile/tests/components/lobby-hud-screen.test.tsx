@@ -331,6 +331,24 @@ describe("오른쪽 둥근 버튼 줄", () => {
     await fireEvent.press(screen.getByRole("switch", { name: "배경음악" }));
     expect(soundSettings()).toEqual({ bgm: true, sfx: false });
   });
+
+  // 2026-12-01 화면 점검 12번: 주황은 지금 할 일 하나에만 쓴다. 옵션 메뉴의 켠 스위치와 '기본값' 링크는 잉크로 그린다
+  it("옵션 메뉴의 켠 소리 스위치와 '기본값' 링크에는 주황이 없다", async () => {
+    await renderLobby();
+    await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
+    const ORANGE = ["#E36A00", "#A84F00"];
+    const colorsIn = (node: { props: { style?: unknown }; children: unknown[] }): string[] => {
+      const style = StyleSheet.flatten(node.props.style as never) as { color?: string; backgroundColor?: string } | undefined;
+      const own = [style?.color, style?.backgroundColor].filter((value): value is string => typeof value === "string");
+      const kids = node.children.filter((child): child is typeof node => typeof child === "object" && child !== null);
+      return [...own, ...kids.flatMap(colorsIn)];
+    };
+    const sound = screen.getByRole("switch", { name: "배경음악" });
+    expect(sound.props.accessibilityState).toEqual({ checked: true });
+    expect(colorsIn(sound).map((value) => value.toUpperCase()).filter((value) => ORANGE.includes(value))).toEqual([]);
+    const reset = screen.getByText("기본값");
+    expect(ORANGE).not.toContain(String(StyleSheet.flatten(reset.props.style).color).toUpperCase());
+  });
 });
 
 describe("쉬는 동안 움직임(불꽃·얼굴·팻말 흔들림)", () => {

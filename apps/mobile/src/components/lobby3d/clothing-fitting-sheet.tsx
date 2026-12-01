@@ -8,6 +8,8 @@ import { CLOTHING_OUTFITS, CLOTHING_PRODUCTS, clothingDisplayed, subscribeClothi
 import { BODY_WEARABLES, isWearableDrawable, wearableLabel, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, type } from "@/theme/loop-card";
+import { shopHud } from "./shop-hud-style";
 import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 옷집 피팅 창(아래에서 올라오는 판). 피팅룸에 들어가 커튼이 닫히면 연다. 두 층 피팅룸이 같은 목록을 쓴다.
@@ -17,7 +19,6 @@ import { fullBalanceText } from "@/lib/lobby-top-row";
 // 착장은 로비 화면이 임시로 들고 있다(이 창은 바꾸자고 알리기만 한다). '취소'는 들어오기 전으로, '장바구니에 넣기'는 장바구니·옷장으로.
 // 창은 화면 아래쪽만 덮고 바깥 판을 어둡게 하지 않는다(위쪽에 라룹이가 입은 모습이 보인다).
 
-const ACCENT = "#E36A00";
 
 const SLOT_ORDER: readonly { slot: WardrobeSlot; label: string }[] = [
   { slot: "hat", label: "모자" },
@@ -137,7 +138,7 @@ export default function ClothingFittingSheet({ visible, look, owned, onWear, onO
   const displayed = useSyncExternalStore(subscribeClothingDisplay, clothingDisplayed, clothingDisplayed);
   const items = fittingItems(displayed, owned);
   return (
-    <LobbySheet visible={visible} title="피팅룸" onClose={onCancel} maxHeight="46%" dimBackdrop={false} backdropHandlers={responder.panHandlers}>
+    <LobbySheet visible={visible} title="피팅룸" onClose={onCancel} maxHeight="46%" dimBackdrop={false} backdropHandlers={responder.panHandlers} hud>
       {showRotateHint ? <Text style={styles.hint}>옆으로 밀어 돌려 보세요</Text> : null}
       <View style={styles.outfits}>
         {CLOTHING_OUTFITS.map((outfit) => (
@@ -187,11 +188,11 @@ export default function ClothingFittingSheet({ visible, look, owned, onWear, onO
         })}
       </ScrollView>
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" style={styles.secondary} onPress={onCancel}>
-          <Text style={styles.secondaryText}>취소</Text>
+        <Pressable accessibilityRole="button" style={shopHud.secondary} onPress={onCancel}>
+          <Text style={shopHud.secondaryText}>취소</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" style={styles.primary} onPress={onFinish}>
-          <Text style={styles.primaryText}>장바구니에 넣기</Text>
+        <Pressable accessibilityRole="button" style={[shopHud.primary, styles.grow]} onPress={onFinish}>
+          <Text style={shopHud.primaryText}>장바구니에 넣기</Text>
         </Pressable>
       </View>
     </LobbySheet>
@@ -200,10 +201,9 @@ export default function ClothingFittingSheet({ visible, look, owned, onWear, onO
 
 const styles = StyleSheet.create({
   hint: {
+    ...type.caption,
     paddingHorizontal: 16,
-    fontSize: 13,
-    color: "#7A6655",
-    fontFamily: fontFamilyFor("500")
+    color: colors.inkMute
   },
   outfits: {
     flexDirection: "row",
@@ -212,29 +212,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8
   },
+  // 코디 버튼: 판 안의 작은 알약(누르는 것)
   outfit: {
     minHeight: 40,
     paddingHorizontal: 14,
-    borderRadius: 20,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: colors.line,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F3ECE6"
+    backgroundColor: colors.panel
   },
   outfitText: {
-    fontSize: 14,
-    fontFamily: fontFamilyFor("600"),
-    color: "#3B2A1E"
+    ...type.label,
+    color: colors.ink
   },
   list: {
     maxHeight: 200,
     paddingHorizontal: 16
   },
   slotLabel: {
+    ...type.caption,
     marginTop: 12,
     marginBottom: 4,
-    fontSize: 13,
     fontFamily: fontFamilyFor("700"),
-    color: "#7A6655"
+    color: colors.inkSoft
   },
   grid: {
     flexDirection: "row",
@@ -250,9 +252,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "transparent"
   },
+  // 입은 옷: 미션이 아니라 주황 대신 진갈색 선과 가라앉은 면(The One Orange Rule)
   tileWorn: {
-    borderColor: "#E36A00",
-    backgroundColor: "#FDEBDC"
+    borderColor: colors.line,
+    backgroundColor: colors.sunken
   },
   tileBox: {
     width: 64,
@@ -260,7 +263,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F3ECE6"
+    backgroundColor: colors.paper
   },
   tileImage: {
     width: 60,
@@ -269,17 +272,17 @@ const styles = StyleSheet.create({
   tileInitial: {
     fontSize: 22,
     fontFamily: fontFamilyFor("700"),
-    color: "#7A6655"
+    color: colors.inkMute
   },
   tileName: {
     marginTop: 4,
     fontSize: 12,
-    color: "#3B2A1E",
+    color: colors.ink,
     fontFamily: fontFamilyFor("500")
   },
   tileTag: {
     fontSize: 11,
-    color: "#7A6655",
+    color: colors.inkMute,
     fontFamily: fontFamilyFor("500")
   },
   actions: {
@@ -288,30 +291,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12
   },
-  primary: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ACCENT
-  },
-  primaryText: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("700"),
-    color: "#FFFFFF"
-  },
-  secondary: {
-    minHeight: 48,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F3ECE6"
-  },
-  secondaryText: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("600"),
-    color: "#3B2A1E"
+  grow: {
+    flex: 1
   }
 });

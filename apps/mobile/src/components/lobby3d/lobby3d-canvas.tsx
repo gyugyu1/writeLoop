@@ -141,6 +141,12 @@ export interface Lobby3dCanvasProps {
   editLive?: MutableRefObject<LobbyCanvasEdit | null>;
   /** 방이 처음 보였을 때 한 번. 방 껍데기(기본 방일 때)·가구·라이트루프가 모두 모델로 들어오거나(못 읽으면 대신 그린 채) 그 장면을 한 번 그린 뒤다. */
   onRoomShown?: () => void;
+  /**
+   * 3D 장면을 새로 짓기 시작할 때마다(장면 부분이 들어올 때). 처음 한 번과, GL 화면이 버려졌다 다시 생겨 장면 전체를 새로 지을 때다
+   * (Android는 다른 화면이 위에 쌓이면 아래 화면을 떼어 GL 화면을 버리고, 돌아오면 새 GL 화면에 장면을 처음부터 짓는다).
+   * 새로 지은 장면이 그려지면 onRoomShown을 다시 알린다.
+   */
+  onSceneStart?: () => void;
   /** 바뀌면(0 빼고) 그때부터 방이 부드럽게 그려지는지 다시 세어 onRoomSettled로 알린다(꾸미기 '완료' 뒤 로딩 표시). */
   settleKey?: number;
   /** settleKey가 바뀐 뒤 연달아 ROOM_SMOOTH_FRAMES 프레임이 ROOM_SMOOTH_FRAME_S 안에 그려지거나 ROOM_SETTLE_LIMIT_S가 지나면 한 번. */
@@ -899,6 +905,7 @@ function Scene({
   edit = null,
   editLive,
   onRoomShown,
+  onSceneStart,
   settleKey = 0,
   onRoomSettled,
   area = "room",
@@ -1278,7 +1285,7 @@ function Scene({
   // 방이 처음 보였는지 알린다(onRoomShown). 부분마다 모델이 장면에 들어오거나 못 읽어 대신 그리게 되면 끝난 것으로 센다.
   // 다 끝나면 화면이 준비 표시로 가린 동안 셰이더와 그림을 미리 준비하고(warmUpScenes), 프레임이 고르게 그려지면
   // (연달아 ROOM_SMOOTH_FRAMES 프레임이 각각 ROOM_SMOOTH_FRAME_S 안) 알린다. 다 끝난 때부터 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다.
-  // 그 뒤로는 방을 다시 지어도 알리지 않는다
+  // 그 뒤로는 방을 다시 지어도 알리지 않는다(장면 부분이 새로 들어오면, 곧 GL 화면이 바뀌어 장면을 다시 지으면 다시 센다)
   const roomShown = useRef<{ settled: Set<string>; told: boolean; warmed: boolean; since: number; smooth: number }>({
     settled: new Set(),
     told: false,
@@ -1286,6 +1293,12 @@ function Scene({
     since: 0,
     smooth: 0
   });
+  // 장면을 새로 짓기 시작했음을 알린다(처음과 GL 화면이 바뀌어 장면을 다시 지을 때). 이 장면 부분이 들어올 때 한 번
+  const sceneStart = useRef(onSceneStart);
+  sceneStart.current = onSceneStart;
+  useEffect(() => {
+    sceneStart.current?.();
+  }, []);
   const outdoorScene = useRef<THREE.Scene | null>(null);
   const roomSettled = useCallback(() => {
     roomShown.current.settled.add("room");

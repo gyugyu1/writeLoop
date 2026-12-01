@@ -274,13 +274,15 @@ describe("[spec] 이름표와 상품 창(S19~S21, S24~S29)", () => {
 });
 
 describe("[spec] 가진 옷(S21·S27·S44·S45)", () => {
-  it("S21·S27·S44: 옷장에 있는 옷은 이름표가 '가진 옷', 창에 '이미 가진 옷이에요', 담을 수 없다", async () => {
+  // 2026-12-01 화면 점검 13번: 상품 창이 떠 있으면 진열대 이름표를 숨기고(이름이 두 번 나오지 않게), 가진 옷은 장바구니 버튼 자리에 '가진 옷' 표 하나만 둔다
+  it("S21·S27·S44: 옷장에 있는 옷은 창에 이름과 '가진 옷' 표 하나뿐이고(가격·'이미 가진 옷이에요'·'장바구니' 버튼 없음) 담을 수 없다", async () => {
     await enterClothing({ ownedItems: ["tshirtOrange"] });
     await tapProduct("tshirtOrange");
-    expect(textsContaining("주황 티셔츠", "가진 옷").length).toBeGreaterThan(0);
+    expect(texts("주황 티셔츠")).toHaveLength(1);
+    expect(texts("가진 옷")).toHaveLength(1);
     expect(textsContaining("주황 티셔츠", "80룹")).toHaveLength(0);
-    expect(texts("이미 가진 옷이에요")).toHaveLength(1);
-    await press("장바구니");
+    expect(texts("이미 가진 옷이에요")).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: "장바구니" })).toHaveLength(0);
     expect(stock.clothingCart()).toEqual([]);
   });
 

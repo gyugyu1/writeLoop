@@ -8,7 +8,8 @@
 // 네이티브 모듈(expo-symbols, 안전 영역). 날짜가 오늘에 기대므로 가짜 시계(2026-11-12T03:00:00Z)로 돌린다.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Alert, AppState, type AppStateStatus } from "react-native";
+import { AccessibilityInfo, Alert, AppState, type AppStateStatus } from "react-native";
+import { COIN_LAND_MS } from "@/components/loop-card/loop-coin-flight";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
 import {
@@ -16,6 +17,7 @@ import {
   deleteDiaryEntry,
   deleteSavedExpression,
   getDiaryEntry,
+  getLoopPoints,
   getSavedExpressions,
   requestCoachHelp,
   requestDiaryFeedback,
@@ -46,6 +48,7 @@ jest.mock("@/lib/api", () => ({
   deleteDiaryEntry: jest.fn(),
   deleteSavedExpression: jest.fn(),
   getDiaryEntry: jest.fn(),
+  getLoopPoints: jest.fn(),
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestDiaryFeedback: jest.fn(),
@@ -216,6 +219,7 @@ async function getFirstFeedback(feedback: DiaryFeedback) {
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
   jest.mocked(AppState.addEventListener).mockReset().mockImplementation(((
     _type: string,
     _listener: (state: AppStateStatus) => void
@@ -224,6 +228,7 @@ beforeEach(() => {
   jest.mocked(router.push).mockReset();
   jest.mocked(router.replace).mockReset();
   jest.mocked(getDiaryEntry).mockReset().mockResolvedValue(otherEntry);
+  jest.mocked(getLoopPoints).mockReset().mockResolvedValue(null);
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
   jest.mocked(createDiaryEntry).mockReset().mockResolvedValue(makeEntry());
   jest.mocked(updateDiaryEntry).mockReset().mockImplementation(async (entryId) => makeEntry({ entryId }));
@@ -242,6 +247,53 @@ beforeEach(() => {
 afterEach(() => {
   alertSpy.mockRestore();
   jest.useRealTimers();
+});
+
+describe("영어일기 위 알약 줄", () => {
+  it("쓰기 화면부터 서버 잔액과 공용 룹 동전을 보인다", async () => {
+    jest.mocked(getLoopPoints).mockResolvedValue({ balance: 1234 });
+
+    await render(<DiaryEntryScreen />);
+    await flushAsync();
+
+    expect(getLoopPoints).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("header", { name: "영어일기" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("1,234룹 있어요")).toBeOnTheScreen();
+    expect(screen.getByTestId("top-bar-balance-coin")).toBeOnTheScreen();
+  });
+
+  it("피드백으로 룹을 받으면 적립 전 잔액에서 서버 잔액으로 올라가고 늦은 조회는 무시한다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    let resolveBalance!: (value: { balance: number }) => void;
+    jest.mocked(getLoopPoints).mockReturnValue(new Promise((resolve) => {
+      resolveBalance = resolve;
+    }));
+
+    await getFirstFeedback(withLoopPoints(D_EARNED));
+
+    expect(screen.getByLabelText("230룹 있어요")).toBeOnTheScreen();
+    await act(async () => {
+      resolveBalance({ balance: 200 });
+      jest.advanceTimersByTime(COIN_LAND_MS - 50);
+    });
+    expect(screen.getByLabelText("230룹 있어요")).toBeOnTheScreen();
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    expect(screen.getByLabelText("260룹 있어요")).toBeOnTheScreen();
+    expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
+  });
+
+  it("잔액 조회에 실패해도 피드백 응답의 잔액을 표시하고 적립이 0이면 동전을 날리지 않는다", async () => {
+    jest.mocked(getLoopPoints).mockRejectedValue(new Error("offline"));
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+
+    await getFirstFeedback(withLoopPoints(D_LIMIT));
+
+    expect(screen.getByLabelText("260룹 있어요")).toBeOnTheScreen();
+    expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText(LIMIT_DIARY)).toBeOnTheScreen();
+  });
 });
 
 // ---------- 2절 ----------

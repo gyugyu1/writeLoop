@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import type { ComponentProps } from "react";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
@@ -54,7 +55,8 @@ type DiaryDeleteAreaProps = Pick<
   | "handleDeleteEntry"
   | "isDeleting"
 >;
-type DiaryTopBarProps = Pick<DiaryEntryScreenValues, "handleHeaderBackPress"> & {
+type DiaryTopBarProps = Pick<DiaryEntryScreenValues, "handleHeaderBackPress"> &
+  Pick<ComponentProps<typeof TopPillBar>, "balance" | "balanceRef" | "balanceStyle"> & {
   /** 새 일기는 흐름을 닫고 로비로(닫기), 기존 일기는 일기 목록으로(뒤로 가기) */
   leading: "close" | "back";
 };
@@ -173,8 +175,8 @@ export function DiaryLoadFailedState({
 }
 
 // 위 알약 줄
-export function DiaryTopBar({ handleHeaderBackPress, leading }: DiaryTopBarProps) {
-  return <TopPillBar title={DIARY_SCREEN_TITLE} leading={leading} onPressLeading={handleHeaderBackPress} />;
+export function DiaryTopBar({ handleHeaderBackPress, leading, ...balanceProps }: DiaryTopBarProps) {
+  return <TopPillBar title={DIARY_SCREEN_TITLE} leading={leading} onPressLeading={handleHeaderBackPress} {...balanceProps} />;
 }
 
 // 읽기 전용 화면: 완료 도장이 찍힌 일기장(날짜·제목·기분·본문), 접어 둔 피드백, 오류

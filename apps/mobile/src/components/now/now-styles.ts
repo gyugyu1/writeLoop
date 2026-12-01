@@ -23,6 +23,7 @@ export const styles = StyleSheet.create({
   heroTitle: { ...type.mission, color: colors.ink },
   heroBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   coachHint: { ...type.caption, color: colors.inkMute },
+  coachHintHidden: { opacity: 0 },
   polishModeBanner: {
     flexDirection: "row",
     alignItems: "center",

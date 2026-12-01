@@ -788,6 +788,18 @@ describe("[spec] 머리 줄", () => {
 // ---------- 쓰기와 저장 ----------
 
 describe("[spec] 쓰기와 저장", () => {
+  // 2026-12-01 2차 촬영: 글을 넣으면 안내 줄이 빠져 저장 버튼이 위로 올라가 첫 탭이 빗나갔다
+  it("글을 넣어도 '막히면 AI 코치에게' 줄의 자리는 남아(보이지 않게만) 저장 버튼 자리가 움직이지 않는다", async () => {
+    await renderScreen();
+    const hint = () => screen.getByTestId("now-coach-hint", { includeHiddenElements: true });
+    expect(hint()).not.toHaveStyle({ opacity: 0 });
+
+    await typeInto(mainInput(), "I am walking.");
+    expect(hint()).toHaveStyle({ opacity: 0 });
+    expect(hint().props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
+  });
+
   it("글자 한도(500자)에 50자 이내로 가까워지면 단어 수 옆에 남은 글자 수를 보인다", async () => {
     await renderScreen();
 

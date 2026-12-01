@@ -6201,6 +6201,19 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </View>
                 </View>
               </View>
+              <Text
+                style={
+                  {
+                    "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 13,
+                    "lineHeight": 18,
+                    "opacity": 0,
+                  }
+                }
+              >
+                막히면 AI 코치에게 물어봐요.
+              </Text>
             </View>
             <View
               accessibilityLabel="저장하기"
@@ -8164,6 +8177,19 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </View>
                 </View>
               </View>
+              <Text
+                style={
+                  {
+                    "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 13,
+                    "lineHeight": 18,
+                    "opacity": 0,
+                  }
+                }
+              >
+                막히면 AI 코치에게 물어봐요.
+              </Text>
             </View>
             <View
               accessibilityLabel="저장 중..."
@@ -9930,6 +9956,19 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   </View>
                 </View>
               </View>
+              <Text
+                style={
+                  {
+                    "color": "#76563E",
+                    "fontFamily": "WriteLoopSans-Medium",
+                    "fontSize": 13,
+                    "lineHeight": 18,
+                    "opacity": 0,
+                  }
+                }
+              >
+                막히면 AI 코치에게 물어봐요.
+              </Text>
             </View>
             <Text
               style={

@@ -234,7 +234,15 @@ export function NowComposerCard({
           ) : null}
         </View>
       </View>
-      {!text.trim() ? <Text style={styles.coachHint}>{NOW_COACH_HINT}</Text> : null}
+      {/* 글을 넣으면 안내는 감추되 자리는 그대로 둔다. 줄을 빼면 아래 저장 버튼이 올라가 첫 탭이 빗나갔다(2026-12-01 2차 촬영) */}
+      <Text
+        style={[styles.coachHint, text.trim() ? styles.coachHintHidden : null]}
+        accessibilityElementsHidden={Boolean(text.trim())}
+        importantForAccessibility={text.trim() ? "no-hide-descendants" : "auto"}
+        testID="now-coach-hint"
+      >
+        {NOW_COACH_HINT}
+      </Text>
     </Panel>
   );
 }

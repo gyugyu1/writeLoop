@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, type } from "@/theme/loop-card";
+import { SMALL_HIT_SLOP, shopHud } from "./shop-hud-style";
 import LobbySheet from "@/components/home/lobby-sheet";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { furnitureCart, furnitureCartOrder, removeFromFurnitureCart, subscribeFurnitureCart } from "@/lib/lobby3d/shop";
@@ -9,8 +11,6 @@ import { fullBalanceText } from "@/lib/lobby-top-row";
 // 가구점 계산대의 장바구니 창(아래에서 올라오는 판). 버들 계산대 '계산하기'로 연다. 옷집 장바구니 창과 같은 모양이다.
 // 담은 가구마다 이름·가구점 가격·'빼기', 합계, 잔액(모르면 숨김), '구매'. 비었거나 잔액이 합계보다 적으면 '구매'를 누를 수 없다.
 // 구매는 로비 화면이 맡는다(홈이 서버에 주문한다). 주문하는 동안 '구매'와 '빼기'를 누를 수 없다. 산 가구는 방 보관함에 들어간다.
-
-const ACCENT = "#E36A00";
 
 interface FurnitureCartSheetProps {
   visible: boolean;
@@ -32,7 +32,7 @@ export default function FurnitureCartSheet({ visible, balance, buying, onClose, 
   const shortage = balance !== null ? total - balance : 0;
   const blocked = rows.length === 0 || shortage > 0 || buying;
   return (
-    <LobbySheet visible={visible} title="장바구니" onClose={onClose}>
+    <LobbySheet visible={visible} title="장바구니" onClose={onClose} hud>
       <View style={styles.body}>
         {rows.length === 0 ? <Text style={styles.empty}>장바구니가 비었어요</Text> : null}
         {rows.map((row) => (
@@ -42,11 +42,12 @@ export default function FurnitureCartSheet({ visible, balance, buying, onClose, 
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${row.name} 빼기`}
-              style={styles.remove}
+              hitSlop={SMALL_HIT_SLOP}
+              style={shopHud.small}
               disabled={buying}
               onPress={() => removeFromFurnitureCart(row.type)}
             >
-              <Text style={styles.removeText}>빼기</Text>
+              <Text style={shopHud.smallText}>빼기</Text>
             </Pressable>
           </View>
         ))}
@@ -62,10 +63,10 @@ export default function FurnitureCartSheet({ visible, balance, buying, onClose, 
           accessibilityRole="button"
           accessibilityState={{ disabled: blocked, busy: buying }}
           disabled={blocked}
-          style={[styles.primary, blocked && styles.primaryOff]}
+          style={[shopHud.primary, styles.buy, blocked && shopHud.primaryOff]}
           onPress={() => onBuy(rows.map((row) => ({ type: row.type, price: row.price })))}
         >
-          <Text style={styles.primaryText}>{buying ? "사는 중…" : "구매"}</Text>
+          <Text style={[shopHud.primaryText, blocked && shopHud.primaryTextOff]}>{buying ? "사는 중…" : "구매"}</Text>
         </Pressable>
       </View>
     </LobbySheet>
@@ -79,9 +80,9 @@ const styles = StyleSheet.create({
     gap: 8
   },
   empty: {
+    ...type.body,
     fontSize: 15,
-    fontFamily: fontFamilyFor("500"),
-    color: "#7A6655",
+    color: colors.inkMute,
     paddingVertical: 8
   },
   row: {
@@ -91,67 +92,39 @@ const styles = StyleSheet.create({
     minHeight: 48
   },
   name: {
+    ...type.body,
     flex: 1,
     fontSize: 15,
-    fontFamily: fontFamilyFor("500"),
-    color: "#3B2A1E"
+    color: colors.ink
   },
   price: {
-    fontSize: 15,
-    fontFamily: fontFamilyFor("600"),
-    color: "#3B2A1E"
-  },
-  remove: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F3ECE6"
-  },
-  removeText: {
-    fontSize: 14,
-    fontFamily: fontFamilyFor("500"),
-    color: "#3B2A1E"
+    ...type.label,
+    color: colors.ink
   },
   summary: {
     marginTop: 4,
     gap: 2
   },
   total: {
+    ...type.title,
     fontSize: 17,
-    fontFamily: fontFamilyFor("700"),
-    color: "#3B2A1E"
+    color: colors.ink
   },
   balance: {
-    fontSize: 14,
+    ...type.label,
     fontFamily: fontFamilyFor("500"),
-    color: "#7A6655"
+    color: colors.inkMute
   },
   shortage: {
-    fontSize: 14,
+    ...type.label,
     fontFamily: fontFamilyFor("500"),
-    color: "#B4441C"
+    color: colors.removed
+  },
+  buy: {
+    marginTop: 8
   },
   note: {
-    fontSize: 13,
-    fontFamily: fontFamilyFor("500"),
-    color: "#7A6655"
-  },
-  primary: {
-    marginTop: 8,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ACCENT
-  },
-  primaryOff: {
-    backgroundColor: "#D9CFC6"
-  },
-  primaryText: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("700"),
-    color: "#FFFFFF"
+    ...type.caption,
+    color: colors.inkMute
   }
 });

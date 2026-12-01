@@ -5,6 +5,8 @@ import { useItemCatalog } from "@/lib/item-catalog-store";
 import { clothingCart, clothingProduct, removeFromClothingCart, subscribeClothingCart } from "@/lib/lobby3d/clothing-stock";
 import { clothingCatalogPrice } from "./clothing-product-sheet";
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, type } from "@/theme/loop-card";
+import { SMALL_HIT_SLOP, shopHud } from "./shop-hud-style";
 import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 옷집 계산대의 장바구니 창(아래에서 올라오는 판). 계산대 '계산하기'로 연다.
@@ -12,8 +14,6 @@ import { fullBalanceText } from "@/lib/lobby-top-row";
 // 구매는 로비 화면이 맡는다(홈이 서버에 주문한다). 주문하는 동안 '구매'를 다시 누를 수 없다.
 // 위에는 '지금 입고 있는 옷'(옷집에서 걸쳐 본, 아직 안 가지고 장바구니에도 없는 상품)을 따로 보인다. 처음엔 모두 체크되어 함께 사고,
 // 체크를 풀면 뺀다. 가격이 없는(판매 준비 중) 옷은 체크할 수 없다. 장바구니가 비어도 입은 옷만으로 살 수 있다.
-
-const ACCENT = "#E36A00";
 
 /** 장바구니 상품의 주문 줄(아이템 ID = 카탈로그 ID, 가격). 가격을 모르는 상품은 뺀다. */
 export function clothingCartOrder(cart: readonly string[]): { type: string; price: number; name: string; productId: string }[] {
@@ -73,7 +73,7 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
       return next;
     });
   return (
-    <LobbySheet visible={visible} title="장바구니" onClose={onClose}>
+    <LobbySheet visible={visible} title="장바구니" onClose={onClose} hud>
       <View style={styles.body}>
         {wornRows.length > 0 ? <Text style={styles.section}>지금 입고 있는 옷</Text> : null}
         {wornRows.map((row) => {
@@ -104,11 +104,12 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${row.name} 빼기`}
-              style={styles.remove}
+              hitSlop={SMALL_HIT_SLOP}
+              style={shopHud.small}
               disabled={buying}
               onPress={() => removeFromClothingCart(row.productId)}
             >
-              <Text style={styles.removeText}>빼기</Text>
+              <Text style={shopHud.smallText}>빼기</Text>
             </Pressable>
           </View>
         ))}
@@ -124,7 +125,7 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
           accessibilityRole="button"
           accessibilityState={{ disabled: blocked, busy: buying }}
           disabled={blocked}
-          style={[styles.primary, blocked && styles.primaryOff]}
+          style={[shopHud.primary, styles.buy, blocked && shopHud.primaryOff]}
           onPress={() =>
             onBuy(
               order.map((row) => ({ type: row.type, price: row.price })),
@@ -132,7 +133,7 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
             )
           }
         >
-          <Text style={styles.primaryText}>{buying ? "사는 중…" : "구매"}</Text>
+          <Text style={[shopHud.primaryText, blocked && shopHud.primaryTextOff]}>{buying ? "사는 중…" : "구매"}</Text>
         </Pressable>
       </View>
     </LobbySheet>
@@ -146,46 +147,46 @@ const styles = StyleSheet.create({
     gap: 8
   },
   section: {
+    ...type.caption,
     marginTop: 4,
-    fontSize: 13,
     fontFamily: fontFamilyFor("700"),
-    color: "#7A6655"
+    color: colors.inkSoft
   },
+  // 체크 칸: 미션이 아니라 주황 대신 진갈색 선·잉크 채움(The One Orange Rule)
   check: {
     width: 24,
     height: 24,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#C9B8A8",
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
     alignItems: "center",
     justifyContent: "center"
   },
   checkOn: {
-    borderColor: ACCENT,
-    backgroundColor: ACCENT
+    backgroundColor: colors.ink
   },
   checkOff: {
-    borderColor: "#E4DAD1",
-    backgroundColor: "#F3ECE6"
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.disabled
   },
   checkMark: {
     fontSize: 15,
     fontFamily: fontFamilyFor("700"),
-    color: "#FFFFFF"
+    color: colors.panel
   },
   nameOff: {
-    color: "#A8988A"
+    color: colors.inkMute
   },
   tag: {
-    fontSize: 13,
-    color: "#7A6655",
-    fontFamily: fontFamilyFor("500")
+    ...type.caption,
+    color: colors.inkMute
   },
   empty: {
+    ...type.body,
     fontSize: 15,
-    color: "#7A6655",
-    paddingVertical: 8,
-    fontFamily: fontFamilyFor("500")
+    color: colors.inkMute,
+    paddingVertical: 8
   },
   row: {
     flexDirection: "row",
@@ -194,62 +195,35 @@ const styles = StyleSheet.create({
     minHeight: 48
   },
   name: {
+    ...type.body,
     flex: 1,
     fontSize: 15,
-    color: "#3B2A1E",
-    fontFamily: fontFamilyFor("500")
+    color: colors.ink
   },
   price: {
-    fontSize: 15,
-    fontFamily: fontFamilyFor("600"),
-    color: "#3B2A1E"
-  },
-  remove: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F3ECE6"
-  },
-  removeText: {
-    fontSize: 14,
-    color: "#3B2A1E",
-    fontFamily: fontFamilyFor("500")
+    ...type.label,
+    color: colors.ink
   },
   summary: {
     marginTop: 4,
     gap: 2
   },
   total: {
+    ...type.title,
     fontSize: 17,
-    fontFamily: fontFamilyFor("700"),
-    color: "#3B2A1E"
+    color: colors.ink
   },
   balance: {
-    fontSize: 14,
-    color: "#7A6655",
-    fontFamily: fontFamilyFor("500")
+    ...type.label,
+    fontFamily: fontFamilyFor("500"),
+    color: colors.inkMute
   },
   shortage: {
-    fontSize: 14,
-    color: "#B4441C",
-    fontFamily: fontFamilyFor("500")
+    ...type.label,
+    fontFamily: fontFamilyFor("500"),
+    color: colors.removed
   },
-  primary: {
-    marginTop: 8,
-    minHeight: 48,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ACCENT
-  },
-  primaryOff: {
-    backgroundColor: "#D9CFC6"
-  },
-  primaryText: {
-    fontSize: 16,
-    fontFamily: fontFamilyFor("700"),
-    color: "#FFFFFF"
+  buy: {
+    marginTop: 8
   }
 });

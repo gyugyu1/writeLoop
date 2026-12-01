@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { SymbolView } from "expo-symbols";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
@@ -38,11 +39,11 @@ export function SheetFrame({
   keyboardAware?: boolean;
 }) {
   const header = (
-    <View style={styles.header}>
+    <View style={[styles.header, sheetHeaderRow]}>
+      <SheetCloseButton onPress={onClose} />
       <Text style={styles.headerTitle} accessibilityRole="header">
         {title}
       </Text>
-      <PillButton label="닫기" onPress={onClose} />
     </View>
   );
 

@@ -211,6 +211,12 @@ async function flushAsync() {
   }
 }
 
+// 창의 닫기는 왼쪽 위 둥근 × 버튼(이름 '닫기', 글자 없음)이다(2026-12-01). 화면 위 줄의 닫기와 이름이 같아 마지막(창 쪽)을 누른다
+async function pressSheetClose() {
+  await fireEvent.press(screen.getAllByRole("button", { name: "닫기" }).at(-1)!);
+  await flushAsync();
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -383,7 +389,7 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
       { text: "저장", disabled: false },
       { text: "저장", disabled: false }
     ]);
-    await pressText("닫기");
+    await pressSheetClose();
     expect(screen.getAllByRole("button", { name: "표현 저장" })).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "표현 저장 취소" })).toBeNull();
 
@@ -436,7 +442,7 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
     await askCoach("Help me");
     await fireEvent.press(within(openModal()).getAllByText("저장")[0]);
     await flushAsync();
-    await pressText("닫기");
+    await pressSheetClose();
     await pressButton("표현 저장 취소");
 
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
@@ -450,19 +456,19 @@ describe("[spec] 코치에게 다시 묻기", () => {
     await renderFeedbackStep(coachPairFeedback);
     await openCoach();
     await askCoach("Help me");
-    await pressText("닫기");
+    await pressSheetClose();
 
     await typeInto(bodyInput(), "I changed my diary.");
     await openCoach();
     expect(coachInput().props.value).toBe("Help me");
     await pressText("코치에게 물어보기");
-    await pressText("닫기");
+    await pressSheetClose();
 
     await pressText("다시 써보기");
     await advance(80);
     await openCoach();
     await pressText("코치에게 물어보기");
-    await pressText("닫기");
+    await pressSheetClose();
 
     await typeInto(bodyInput(), "Rewritten again.");
     await openCoach();
@@ -492,7 +498,7 @@ describe("[spec] 코치 표현과 패널 표현", () => {
     await fireEvent.press(within(openModal()).getAllByText("저장")[0]);
     await flushAsync();
     expect(saveExpression).toHaveBeenCalledTimes(1);
-    await pressText("닫기");
+    await pressSheetClose();
 
     await pressButton("표현 저장 취소");
     expect(deleteSavedExpression).toHaveBeenCalledTimes(1);
@@ -533,7 +539,7 @@ describe("[spec] 코치 표현과 패널 표현", () => {
       { text: "저장", disabled: false }
     ]);
 
-    await pressText("닫기");
+    await pressSheetClose();
     await pressButton("표현 저장 취소");
     expect(deleteSavedExpression).toHaveBeenCalledWith(91);
   });

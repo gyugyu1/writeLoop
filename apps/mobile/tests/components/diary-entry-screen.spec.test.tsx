@@ -306,6 +306,12 @@ async function flushAsync() {
   }
 }
 
+// 창의 닫기는 왼쪽 위 둥근 × 버튼(이름 '닫기', 글자 없음)이다(2026-12-01). 화면 위 줄의 닫기와 이름이 같아 마지막(창 쪽)을 누른다
+async function pressSheetClose() {
+  await fireEvent.press(screen.getAllByRole("button", { name: "닫기" }).at(-1)!);
+  await flushAsync();
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -1710,7 +1716,7 @@ describe("[spec] AI 코치", () => {
     const modal = openModal();
     expect(modal.props.animationType).toBe("slide");
     expect(within(modal).getByText("AI 코치")).toBeOnTheScreen();
-    expect(within(modal).getByText("닫기")).toBeOnTheScreen();
+    expect(within(modal).getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     expect(coachInput().props.value).toBe("");
     QUICK_QUESTIONS.forEach((question) => {
       expect(within(modal).getByText(question)).toBeOnTheScreen();
@@ -1724,7 +1730,7 @@ describe("[spec] AI 코치", () => {
   it("[spec] 닫기나 닫기 요청(뒤로 가기)으로 창을 닫는다", async () => {
     await renderNew();
     await openCoach();
-    await pressText("닫기");
+    await pressSheetClose();
     expect(modalHosts()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "AI 코치 열기" })).toBeOnTheScreen();
 
@@ -1922,7 +1928,7 @@ describe("[spec] AI 코치", () => {
     expect(styleOf(saved)).toMatchObject({ color: "#2E6B30" });
     expect(styleOf(saved.parent!)).toMatchObject({ backgroundColor: "#E3F0DD", borderColor: "#2E6B30" });
 
-    await pressText("닫기");
+    await pressSheetClose();
     expect(screen.getByRole("button", { name: "표현 저장 취소" })).toBeOnTheScreen();
   });
 

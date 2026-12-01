@@ -29,12 +29,47 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
+        <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessible={true}
+          style={
+            {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 999,
+              "borderWidth": 2,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            }
+          }
+        >
+          <ViewManagerAdapter_SymbolModule
+            style={
+              {
+                "height": 20,
+                "width": 20,
+              }
+            }
+          />
+        </View>
         <Text
           accessibilityRole="header"
           style={
@@ -49,45 +84,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
         >
           AI 코치
         </Text>
-        <View
-          accessibilityLabel="닫기"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": false,
-              "checked": undefined,
-              "disabled": false,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessible={true}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
-              }
-            }
-          >
-            닫기
-          </Text>
-        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -837,12 +833,47 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
+        <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessible={true}
+          style={
+            {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 999,
+              "borderWidth": 2,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            }
+          }
+        >
+          <ViewManagerAdapter_SymbolModule
+            style={
+              {
+                "height": 20,
+                "width": 20,
+              }
+            }
+          />
+        </View>
         <Text
           accessibilityRole="header"
           style={
@@ -857,45 +888,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
         >
           AI 코치
         </Text>
-        <View
-          accessibilityLabel="닫기"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": false,
-              "checked": undefined,
-              "disabled": false,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessible={true}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
-              }
-            }
-          >
-            닫기
-          </Text>
-        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -1302,12 +1294,47 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
+        <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessible={true}
+          style={
+            {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 999,
+              "borderWidth": 2,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            }
+          }
+        >
+          <ViewManagerAdapter_SymbolModule
+            style={
+              {
+                "height": 20,
+                "width": 20,
+              }
+            }
+          />
+        </View>
         <Text
           accessibilityRole="header"
           style={
@@ -1322,45 +1349,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
         >
           AI 코치
         </Text>
-        <View
-          accessibilityLabel="닫기"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": false,
-              "checked": undefined,
-              "disabled": false,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessible={true}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
-              }
-            }
-          >
-            닫기
-          </Text>
-        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -1789,12 +1777,47 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
+        <View
+          accessibilityLabel="닫기"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessible={true}
+          style={
+            {
+              "alignItems": "center",
+              "backgroundColor": "#FFF6E6",
+              "borderColor": "#3D1B0F",
+              "borderRadius": 999,
+              "borderWidth": 2,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            }
+          }
+        >
+          <ViewManagerAdapter_SymbolModule
+            style={
+              {
+                "height": 20,
+                "width": 20,
+              }
+            }
+          />
+        </View>
         <Text
           accessibilityRole="header"
           style={
@@ -1809,45 +1832,6 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
         >
           AI 코치
         </Text>
-        <View
-          accessibilityLabel="닫기"
-          accessibilityRole="button"
-          accessibilityState={
-            {
-              "busy": false,
-              "checked": undefined,
-              "disabled": false,
-              "expanded": undefined,
-              "selected": undefined,
-            }
-          }
-          accessible={true}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
-              "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
-            }
-          }
-        >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
-              }
-            }
-          >
-            닫기
-          </Text>
-        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -3410,12 +3394,47 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
           "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
-          "justifyContent": "space-between",
+          "justifyContent": "flex-start",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
     >
+      <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 48,
+            "justifyContent": "center",
+            "width": 48,
+          }
+        }
+      >
+        <ViewManagerAdapter_SymbolModule
+          style={
+            {
+              "height": 20,
+              "width": 20,
+            }
+          }
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={
@@ -3430,45 +3449,6 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
       >
         힌트
       </Text>
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 24,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          닫기
-        </Text>
-      </View>
     </View>
     <RCTScrollView
       contentContainerStyle={
@@ -3808,12 +3788,47 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
           "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
-          "justifyContent": "space-between",
+          "justifyContent": "flex-start",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
     >
+      <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 48,
+            "justifyContent": "center",
+            "width": 48,
+          }
+        }
+      >
+        <ViewManagerAdapter_SymbolModule
+          style={
+            {
+              "height": 20,
+              "width": 20,
+            }
+          }
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={
@@ -3828,45 +3843,6 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 불러오는 �
       >
         힌트
       </Text>
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 24,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          닫기
-        </Text>
-      </View>
     </View>
     <RCTScrollView
       contentContainerStyle={
@@ -4054,12 +4030,47 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
           "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
-          "justifyContent": "space-between",
+          "justifyContent": "flex-start",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
     >
+      <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 48,
+            "justifyContent": "center",
+            "width": 48,
+          }
+        }
+      >
+        <ViewManagerAdapter_SymbolModule
+          style={
+            {
+              "height": 20,
+              "width": 20,
+            }
+          }
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={
@@ -4074,45 +4085,6 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(추천 없음, B 난�
       >
         힌트
       </Text>
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 24,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          닫기
-        </Text>
-      </View>
     </View>
     <RCTScrollView
       contentContainerStyle={
@@ -5558,12 +5530,47 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
           "alignItems": "center",
           "flexDirection": "row",
           "gap": 12,
-          "justifyContent": "space-between",
+          "justifyContent": "flex-start",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
     >
+      <View
+        accessibilityLabel="닫기"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#FFF6E6",
+            "borderColor": "#3D1B0F",
+            "borderRadius": 999,
+            "borderWidth": 2,
+            "height": 48,
+            "justifyContent": "center",
+            "width": 48,
+          }
+        }
+      >
+        <ViewManagerAdapter_SymbolModule
+          style={
+            {
+              "height": 20,
+              "width": 20,
+            }
+          }
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={
@@ -5578,45 +5585,6 @@ exports[`[spec] 화면 구조 [spec] 찍힌 차수 다시 보기 창(그때 보�
       >
         1차 답과 피드백
       </Text>
-      <View
-        accessibilityLabel="닫기"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": false,
-            "checked": undefined,
-            "disabled": false,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessible={true}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFF6E6",
-            "borderColor": "#3D1B0F",
-            "borderRadius": 999,
-            "borderWidth": 2,
-            "justifyContent": "center",
-            "minHeight": 48,
-            "paddingHorizontal": 24,
-          }
-        }
-      >
-        <Text
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 16,
-              "lineHeight": 22,
-            }
-          }
-        >
-          닫기
-        </Text>
-      </View>
     </View>
     <RCTScrollView
       contentContainerStyle={

@@ -461,6 +461,12 @@ async function flushAsync() {
   }
 }
 
+// 창의 닫기는 왼쪽 위 둥근 × 버튼(이름 '닫기', 글자 없음)이다(2026-12-01). 화면 위 줄의 닫기와 이름이 같아 마지막(창 쪽)을 누른다
+async function pressSheetClose() {
+  await fireEvent.press(screen.getAllByRole("button", { name: "닫기" }).at(-1)!);
+  await flushAsync();
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -1380,7 +1386,7 @@ describe("[spec] 답 쓰기 카드", () => {
     await openCoach();
     await askCoach("근력을 키우고 싶다");
     await fireEvent.press(screen.getAllByText("문장에 넣기")[0]);
-    await pressText("닫기");
+    await pressSheetClose();
 
     expect(answerInput()).toHaveDisplayValue("I drink coffee. build muscle");
     expect(answerInput()).toBeEnabled();
@@ -1994,7 +2000,7 @@ describe("[spec] 찍힌 차수 다시 보기", () => {
     expect(within(modal).getByText("아침 일과를 분명하게 말했어요.")).toBeOnTheScreen();
     expect(within(modal).getByText("이유를 한 문장 더해 보세요")).toBeOnTheScreen();
 
-    await fireEvent.press(within(modal).getByText("닫기"));
+    await fireEvent.press(within(modal).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
   });
 
@@ -2139,7 +2145,7 @@ describe("[spec] 작성 가이드 창", () => {
     await renderLoaded();
 
     await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
-    await fireEvent.press(within(openModal()).getByText("닫기"));
+    await fireEvent.press(within(openModal()).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
 
     await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
@@ -2167,7 +2173,7 @@ describe("[spec] AI 코치 창", () => {
     expect(within(modal).getByText(COACH_META)).toBeOnTheScreen();
     expect(within(modal).queryByText(COACH_REPLY)).toBeNull();
 
-    await fireEvent.press(within(modal).getByText("닫기"));
+    await fireEvent.press(within(modal).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "AI 코치 열기" })).toBeOnTheScreen();
   });
@@ -2309,7 +2315,7 @@ describe("[spec] AI 코치 창", () => {
     await openCoach();
     await askCoach("근력을 키우고 싶다");
 
-    await pressText("닫기");
+    await pressSheetClose();
     await openCoach();
 
     expect(coachInput()).toHaveDisplayValue("근력을 키우고 싶다");

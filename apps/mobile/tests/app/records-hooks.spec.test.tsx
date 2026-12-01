@@ -487,7 +487,7 @@ describe("[spec] 데이터 훅 → 월 달력 훅", () => {
     await pressText("달력");
     expect(within(openModal()).getByText("2026년 11월")).toBeOnTheScreen();
     expect(within(openModal()).getByRole("button", { name: "이전 달" })).toBeDisabled();
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
 
     jest.mocked(getAnswerHistory).mockResolvedValue([sessionOn("2026-10-20T03:00:00.000Z", "1020")]);
     await pressText("이전 기록 더 보기");

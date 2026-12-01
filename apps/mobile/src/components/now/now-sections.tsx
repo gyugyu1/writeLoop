@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import type { Ref } from "react";
@@ -427,11 +428,11 @@ export function NowReminderSettingsModal({
         <Pressable accessibilityRole="button" accessibilityLabel="알림 설정 닫기" style={styles.backdrop} onPress={close} />
         <ModalSafeAreaView style={styles.modalFrame}>
           <Panel style={styles.modalCard} testID="now-reminder-settings">
-            <View style={styles.modalHeader}>
+            <View style={[styles.modalHeader, sheetHeaderRow]}>
+              <SheetCloseButton onPress={close} />
               <Text style={styles.modalTitle} accessibilityRole="header">
                 언제마다 알려드릴까요?
               </Text>
-              <PillButton label="닫기" onPress={close} />
             </View>
 
             <Text style={styles.modalBody}>

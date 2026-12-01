@@ -30,33 +30,20 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
-        <Text
-          accessibilityRole="header"
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 18,
-              "lineHeight": 24,
-            }
-          }
-        >
-          AI 코치
-        </Text>
         <View
           accessibilityLabel="닫기"
           accessibilityRole="button"
           accessibilityState={
             {
-              "busy": false,
+              "busy": undefined,
               "checked": undefined,
-              "disabled": false,
+              "disabled": undefined,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -70,25 +57,38 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
               "borderColor": "#3D1B0F",
               "borderRadius": 999,
               "borderWidth": 2,
+              "height": 48,
               "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
+              "width": 48,
             }
           }
         >
-          <Text
-            style={
+          <ExpoSymbolView
+            name={
               {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
+                "android": "close",
+                "ios": "xmark",
+                "web": "close",
               }
             }
-          >
-            닫기
-          </Text>
+            size={20}
+            tintColor="#2B1810"
+            weight="bold"
+          />
         </View>
+        <Text
+          accessibilityRole="header"
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 18,
+              "lineHeight": 24,
+            }
+          }
+        >
+          AI 코치
+        </Text>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -899,33 +899,20 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
-        <Text
-          accessibilityRole="header"
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 18,
-              "lineHeight": 24,
-            }
-          }
-        >
-          AI 코치
-        </Text>
         <View
           accessibilityLabel="닫기"
           accessibilityRole="button"
           accessibilityState={
             {
-              "busy": false,
+              "busy": undefined,
               "checked": undefined,
-              "disabled": false,
+              "disabled": undefined,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -939,25 +926,38 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
               "borderColor": "#3D1B0F",
               "borderRadius": 999,
               "borderWidth": 2,
+              "height": 48,
               "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
+              "width": 48,
             }
           }
         >
-          <Text
-            style={
+          <ExpoSymbolView
+            name={
               {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
+                "android": "close",
+                "ios": "xmark",
+                "web": "close",
               }
             }
-          >
-            닫기
-          </Text>
+            size={20}
+            tintColor="#2B1810"
+            weight="bold"
+          />
         </View>
+        <Text
+          accessibilityRole="header"
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 18,
+              "lineHeight": 24,
+            }
+          }
+        >
+          AI 코치
+        </Text>
       </View>
       <RCTScrollView
         contentContainerStyle={
@@ -1344,33 +1344,20 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
             "alignItems": "center",
             "flexDirection": "row",
             "gap": 12,
-            "justifyContent": "space-between",
+            "justifyContent": "flex-start",
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           }
         }
       >
-        <Text
-          accessibilityRole="header"
-          style={
-            {
-              "color": "#2B1810",
-              "fontFamily": "WriteLoopSans-Bold",
-              "fontSize": 18,
-              "lineHeight": 24,
-            }
-          }
-        >
-          AI 코치
-        </Text>
         <View
           accessibilityLabel="닫기"
           accessibilityRole="button"
           accessibilityState={
             {
-              "busy": false,
+              "busy": undefined,
               "checked": undefined,
-              "disabled": false,
+              "disabled": undefined,
               "expanded": undefined,
               "selected": undefined,
             }
@@ -1384,25 +1371,38 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
               "borderColor": "#3D1B0F",
               "borderRadius": 999,
               "borderWidth": 2,
+              "height": 48,
               "justifyContent": "center",
-              "minHeight": 48,
-              "paddingHorizontal": 24,
+              "width": 48,
             }
           }
         >
-          <Text
-            style={
+          <ExpoSymbolView
+            name={
               {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
+                "android": "close",
+                "ios": "xmark",
+                "web": "close",
               }
             }
-          >
-            닫기
-          </Text>
+            size={20}
+            tintColor="#2B1810"
+            weight="bold"
+          />
         </View>
+        <Text
+          accessibilityRole="header"
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 18,
+              "lineHeight": 24,
+            }
+          }
+        >
+          AI 코치
+        </Text>
       </View>
       <RCTScrollView
         contentContainerStyle={

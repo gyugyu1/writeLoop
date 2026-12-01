@@ -949,12 +949,13 @@ describe("[spec] 탭 줄", () => {
     const row = tabTexts[0].parent!.parent!;
     expect(row.children.map((child) => (child as TestInstance).children.map((text) => (text as TestInstance).children.join("")).join(""))).toEqual(labels);
 
-    expect(tabTexts[0]).toHaveStyle({ color: "#2B1810", fontFamily: "WriteLoopSans-ExtraBold" });
-    expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#EAD8BB" });
+    // 고른 탭은 질문 판·지금 생각나는 대로의 탭과 같은 진갈색 채움에 크림 글자다(2026-12-01 화면 점검, 전에는 가라앉은 크림에 잉크)
+    expect(tabTexts[0]).toHaveStyle({ color: "#FFF6E6", fontFamily: "WriteLoopSans-Bold" });
+    expect(tabTexts[0].parent).toHaveStyle({ backgroundColor: "#2B1810" });
     expect(screen.getByRole("tab", { name: "영어 답변" })).toBeSelected();
     for (const [index, text] of tabTexts.slice(1).entries()) {
-      expect(text).toHaveStyle({ color: "#76563E" });
-      expect(text.parent).not.toHaveStyle({ backgroundColor: "#EAD8BB" });
+      expect(text).toHaveStyle({ color: "#6B4C36" });
+      expect(text.parent).not.toHaveStyle({ backgroundColor: "#2B1810" });
       expect(screen.getByRole("tab", { name: labels[index + 1] })).not.toBeSelected();
     }
   });
@@ -964,8 +965,8 @@ describe("[spec] 탭 줄", () => {
 
     await openTab("지금 생각나는 대로");
     expect(screen.getByText("지금 생각나는 대로 기록")).toBeOnTheScreen();
-    expect(screen.getByText("지금 생각나는 대로")).toHaveStyle({ color: "#2B1810" });
-    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#76563E" });
+    expect(screen.getByText("지금 생각나는 대로")).toHaveStyle({ color: "#FFF6E6" });
+    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#6B4C36" });
     expect(screen.getByRole("tab", { name: "지금 생각나는 대로" })).toBeSelected();
     expect(screen.getByRole("tab", { name: "영어 답변" })).not.toBeSelected();
 
@@ -1323,7 +1324,7 @@ describe("[spec] 기록 상세 모달", () => {
   it("[spec] 닫기 버튼과 닫기 요청으로 닫힌다", async () => {
     await renderScreen();
     await pressText(s1.questionEn);
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
 
     await pressText(s1.questionEn);
@@ -1441,7 +1442,7 @@ describe("[spec] 기록 상세 모달", () => {
     expect(inModal.getByText("난이도 도전")).toBeOnTheScreen();
     expect(inModal.queryByText("이어서 다시 쓰기")).toBeNull();
     expect(inModal.queryByText("완료 화면으로 이어가기")).toBeNull();
-    await press(inModal.getByText("닫기"));
+    await press(inModal.getByRole("button", { name: "닫기" }));
 
     await pressText(s5.questionEn);
     inModal = within(openModal());
@@ -1815,10 +1816,11 @@ describe("[spec] 저장 표현 탭", () => {
 
     const modal = openModal();
     expect(within(modal).getByText(s3.questionEn)).toBeOnTheScreen();
-    await press(within(modal).getByText("닫기"));
+    await press(within(modal).getByRole("button", { name: "닫기" }));
 
     expect(screen.getByText("날짜별 기록")).toBeOnTheScreen();
-    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#2B1810" });
+    expect(screen.getByRole("tab", { name: "영어 답변" })).toBeSelected();
+    expect(screen.getByText("영어 답변")).toHaveStyle({ color: "#FFF6E6" });
     expect(groupToggle(HEADING_1111)).toBeExpanded();
     expect(groupToggle(HEADING_1112)).toBeExpanded();
     expect(groupToggle(HEADING_1109)).toBeCollapsed();
@@ -2155,7 +2157,7 @@ describe("[spec] 월 달력 모달", () => {
 
     await pressText("달력");
     await press(within(openModal()).getByRole("button", { name: "이전 달" }));
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
 
     await pressText("달력");

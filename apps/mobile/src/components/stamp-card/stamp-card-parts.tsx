@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
@@ -931,11 +932,11 @@ export function AttemptSheet({
   return (
     <Modal visible={record !== null} animationType="slide" onRequestClose={onClose}>
       <ModalSafeAreaView style={styles.sheetRoot}>
-        <View style={styles.sheetHeader}>
+        <View style={[styles.sheetHeader, sheetHeaderRow]}>
+          <SheetCloseButton onPress={onClose} />
           <Text style={styles.sheetTitle} accessibilityRole="header">
             {record ? `${record.attemptNo}차 답과 피드백` : ""}
           </Text>
-          <PillButton label="닫기" onPress={onClose} />
         </View>
         <ScrollView contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false}>
           {record ? (

@@ -1,4 +1,5 @@
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import PillButton from "@/components/loop-card/pill-button";
@@ -66,11 +67,11 @@ export default function FreeWritingCoachSheet({
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
         >
-          <View style={styles.header}>
+          <View style={[styles.header, sheetHeaderRow]}>
+            <SheetCloseButton onPress={onClose} />
             <Text style={styles.title} accessibilityRole="header">
               AI 코치
             </Text>
-            <PillButton label="닫기" onPress={onClose} />
           </View>
 
           <ScrollView

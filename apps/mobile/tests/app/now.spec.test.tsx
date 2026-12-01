@@ -747,7 +747,7 @@ describe("[spec] 진입과 불러오기", () => {
 
     expect(within(openModal()).getByText("언제마다 알려드릴까요?")).toBeOnTheScreen();
 
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
 
     await rerenderScreen();
@@ -1234,7 +1234,7 @@ describe("[spec] 쓰기와 저장", () => {
     await typeInto(coachInput(), "피곤하다를 어떻게 말해?");
     await pressText("코치에게 물어보기");
     expect(screen.getByText("코치 답변")).toBeOnTheScreen();
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
 
     await saveText("I am walking.");
     await pressText("AI 코치에게 더 물어보기");
@@ -1258,9 +1258,10 @@ describe("[spec] AI 코치 창", () => {
     await press(trigger);
     const modal = openModal();
     expect(modal.props.animationType).toBe("slide");
+    expect(within(modal).getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     expect(findHost(modal, "Text").map(textOf)).toEqual([
       "AI 코치",
-      "닫기",
+      // 창의 닫기는 글자 없는 왼쪽 위 둥근 × 버튼이다(2026-12-01). 이름은 아래에서 따로 본다
       "지금 상황을 영어로 쓰는 걸 도와드릴게요.",
       ...QUICK_QUESTIONS,
       "코치에게 물어보기",
@@ -1268,7 +1269,7 @@ describe("[spec] AI 코치 창", () => {
     ]);
     expect(screen.queryByLabelText("AI 코치 열기")).toBeNull();
 
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
     expect(screen.getByLabelText("AI 코치 열기")).toBeOnTheScreen();
 
@@ -1498,9 +1499,10 @@ describe("[spec] 알림", () => {
     const modal = openModal();
     expect(modal.props.transparent).toBe(true);
     expect(modal.props.animationType).toBe("fade");
+    expect(within(modal).getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     expect(findHost(modal, "Text").map(textOf)).toEqual([
       "언제마다 알려드릴까요?",
-      "닫기",
+      // 창의 닫기는 글자 없는 왼쪽 위 둥근 × 버튼이다(2026-12-01). 이름은 아래에서 따로 본다
       "지금 하고 있는 일이나 떠오른 생각을 영어로 남길 수 있게 가볍게 알려드릴게요.",
       "알림이 꺼져 있어요",
       "알림 주기",
@@ -1521,7 +1523,7 @@ describe("[spec] 알림", () => {
     expect(stepper("알림 주기").minus).toBeEnabled();
     expect(stepper("시작").plus).toBeEnabled();
 
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
     expect(modalHosts()).toHaveLength(0);
 
     await pressLabel("알림 설정 열기");
@@ -1866,7 +1868,7 @@ describe("[spec] 기록 보기", () => {
     expect(historyHeader()).toEqual([LABEL_1020, "1줄을 남겼어요", "달력"]);
     await pressText("달력");
     expect(within(openModal()).getByText(monthLabel(2026, 9))).toBeOnTheScreen();
-    await press(within(openModal()).getByText("닫기"));
+    await press(within(openModal()).getByRole("button", { name: "닫기" }));
 
     await pressText("오늘", 0);
     expect(historyHeader()).toEqual(["오늘 남긴 문장", "2줄을 남겼어요", "달력"]);

@@ -67,9 +67,10 @@ const baseStyles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: space.xs
   },
-  contentTabButtonActive: { backgroundColor: colors.sunken },
-  contentTabButtonText: { ...type.label, color: colors.inkMute, textAlign: "center" },
-  contentTabButtonTextActive: { color: colors.ink, fontFamily: fontFamilyFor("800") },
+  // 고른 탭은 질문 판 난이도 탭·지금 생각나는 대로 보기 탭과 같은 진갈색 채움에 크림 글자(2026-12-01 화면 점검)
+  contentTabButtonActive: { backgroundColor: colors.ink },
+  contentTabButtonText: { ...type.label, color: colors.inkSoft, textAlign: "center" },
+  contentTabButtonTextActive: { color: colors.panel, fontFamily: fontFamilyFor("700") },
 
   // 탭 안 머리
   historyBoard: { gap: space.md },

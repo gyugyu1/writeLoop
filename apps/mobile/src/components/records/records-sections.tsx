@@ -293,7 +293,7 @@ const CONTENT_TABS: { key: RecordsContentTabRowProps["activeTab"]; label: string
   { key: "expressions", label: "저장 표현" }
 ];
 
-// 탭 줄: 영어 답변, 지금 생각나는 대로, 일기, 저장 표현. 알약 안에 나눈 칸으로, 고른 칸은 가라앉은 크림
+// 탭 줄: 영어 답변, 지금 생각나는 대로, 일기, 저장 표현. 알약 안에 나눈 칸으로, 고른 칸은 진갈색 채움
 export function RecordsContentTabRow({
   activeTab,
   setActiveTab

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderHandlers } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import PillButton from "@/components/loop-card/pill-button";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 홈(로비) 위로 아래에서 올라오는 판. 닫기 버튼, 뒤로가기, 판 바깥 누르기로 닫힌다.
@@ -36,12 +36,12 @@ export default function LobbySheet({ visible, title, onClose, children, maxHeigh
           />
         )}
         <View accessibilityViewIsModal style={[styles.panel, { paddingBottom: insets.bottom + 12 }, maxHeight !== undefined && { maxHeight }]}>
-          <View style={styles.header}>
+          <View style={[styles.header, sheetHeaderRow]}>
+            {/* 닫기는 다른 화면의 위 알약 줄과 같은 왼쪽 위 둥근 × 버튼이다 */}
+            <SheetCloseButton onPress={onClose} />
             <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
-            {/* 닫기는 다른 화면과 같은 테두리 알약이다 */}
-            <PillButton label="닫기" onPress={onClose} />
           </View>
           <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
         </View>

@@ -6,6 +6,7 @@ import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
+import { PhraseChip } from "@/components/loop-card/phrase-chip";
 import QuickQuestionChips from "@/components/loop-card/quick-question-chips";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import {
@@ -72,7 +73,7 @@ export function SheetFrame({
 
 // ---------- 힌트 ----------
 
-/** 추천 단어·표현 한 묶음. 읽기만 하는 낱말 조각이다(넣기는 도장 카드 화면의 표현 칩이 한다) */
+/** 추천 단어·표현 한 묶음. 읽기만 하는 표현 칩이다(넣기는 도장 카드 화면의 표현 칩이 한다). 칩 모양은 공용 PhraseChip */
 function HintWordGroup({ label, items }: { label: string; items: WritingGuideHintCard[] }) {
   if (items.length === 0) {
     return null;
@@ -82,12 +83,7 @@ function HintWordGroup({ label, items }: { label: string; items: WritingGuideHin
       <Text style={styles.groupLabel}>{label}</Text>
       <View style={styles.words}>
         {items.map((hint) => (
-          <View key={hint.id} style={styles.word}>
-            <Text style={styles.wordLine}>
-              <Text style={styles.wordContent}>{hint.content}</Text>
-              {hint.meaningKo ? <Text style={styles.wordMeaning}>{` · ${hint.meaningKo}`}</Text> : null}
-            </Text>
-          </View>
+          <PhraseChip key={hint.id} phrase={hint.content} meaningKo={hint.meaningKo} />
         ))}
       </View>
     </View>
@@ -380,18 +376,6 @@ const styles = StyleSheet.create({
   },
   starterText: { ...type.body, color: colors.ink },
   words: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  word: {
-    maxWidth: "100%",
-    borderRadius: radius.chip,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel,
-    paddingVertical: space.xs + 2,
-    paddingHorizontal: space.md
-  },
-  wordLine: { ...type.label, color: colors.ink },
-  wordContent: { fontFamily: fontFamilyFor("700") },
-  wordMeaning: { color: colors.inkSoft, fontFamily: fontFamilyFor("500") },
 
   // AI 코치
   input: {

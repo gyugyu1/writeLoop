@@ -2091,12 +2091,12 @@ describe("[spec] 작성 가이드 창", () => {
     expect(within(modal).getByText("Every morning, I ...")).toBeOnTheScreen();
     expect(within(modal).queryByText("I think ... because ...")).toBeNull();
     expect(within(modal).getByText("추천 단어")).toBeOnTheScreen();
-    expect(within(modal).getByText("coffee · 커피")).toBeOnTheScreen();
-    expect(within(modal).getByText("relax · 휴식을 취하다")).toBeOnTheScreen();
-    expect(within(modal).getByText("alarm")).toBeOnTheScreen();
+    expect(within(modal).getByLabelText("coffee, 커피")).toBeOnTheScreen();
+    expect(within(modal).getByLabelText("relax, 휴식을 취하다")).toBeOnTheScreen();
+    expect(within(modal).getByLabelText("alarm")).toBeOnTheScreen();
     // 첫 작성에서는 추천 표현이 답 칸 아래 칩으로 이미 보여, 창은 같은 표현을 다시 늘어놓지 않고 그 칩을 가리킨다(2026-12-01)
     expect(within(modal).queryByText("써 볼 표현")).toBeNull();
-    expect(within(modal).queryByText("in the morning · 아침에")).toBeNull();
+    expect(within(modal).queryByLabelText("in the morning, 아침에")).toBeNull();
     expect(within(modal).getByText("써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: /in the morning/ })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: /get ready/ })).toBeOnTheScreen();

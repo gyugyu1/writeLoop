@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   buildInlineFeedbackSegments,
   type RenderedInlineFeedbackSegment
@@ -20,6 +20,7 @@ import {
   formatConnectionTipSuggestion,
   getDiaryFeedbackHeadline
 } from "./diary-entry-helpers";
+import { PhraseChip } from "@/components/loop-card/phrase-chip";
 import { styles } from "./diary-entry-styles";
 
 // 영어일기 피드백 패널: 글 전체에 대한 피드백이라 연습의 '미션 하나'와 달리 고칠 곳 여러 개를 한 번에 보인다.
@@ -68,25 +69,6 @@ export function renderDiaryFixDiffText(original: string, revised: string, mode: 
   }
 
   return mode === "original" ? original : revised;
-}
-
-export function renderExpressionSaveIcon(saved: boolean, saving: boolean) {
-  if (saving) {
-    return <ActivityIndicator color={colors.inkSoft} size="small" />;
-  }
-
-  return (
-    <SymbolView
-      name={{
-        ios: saved ? "bookmark.fill" : "bookmark",
-        android: saved ? "bookmark" : "bookmark_border",
-        web: saved ? "bookmark" : "bookmark_border"
-      }}
-      size={18}
-      weight="semibold"
-      tintColor={saved ? colors.added : colors.inkSoft}
-    />
-  );
 }
 
 /** 판 안에서 접고 펴는 줄(판 안에 판을 다시 넣지 않으려고 Fold 대신 쓴다) */
@@ -276,43 +258,32 @@ export function DiaryFeedbackPanel({
       {diaryExpressions.length > 0 ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>써 볼 표현</Text>
+          {/* 표현 칩은 연습 화면과 같은 공용 칩(영어/뜻 두 줄, 오른쪽 저장 칸)이다(2026-12-01 화면 점검 C4) */}
           <View style={styles.expressionList}>
-            {diaryExpressions.slice(0, 6).map((item, index) => {
-              const saved = Boolean(isDiaryExpressionSaved?.(item.expression));
-              const saving = Boolean(isSavingDiaryExpression?.(item.expression));
-              return (
-                <View
-                  key={`${normalizeExpressionKey(item.expression)}-${index}`}
-                  style={[styles.expressionCard, saved && styles.expressionCardSaved]}
-                >
-                  <View style={styles.expressionHeaderRow}>
-                    <Text style={styles.expressionText}>{item.expression}</Text>
-                    {onSaveDiaryExpression ? (
-                      <Pressable
-                        style={[styles.expressionSaveButton, saved && styles.expressionSaveButtonSaved]}
-                        onPress={() =>
+            {diaryExpressions.slice(0, 6).map((item, index) => (
+              <PhraseChip
+                key={`${normalizeExpressionKey(item.expression)}-${index}`}
+                phrase={item.expression}
+                meaningKo={item.meaningKo}
+                save={
+                  onSaveDiaryExpression
+                    ? {
+                        isSaved: Boolean(isDiaryExpressionSaved?.(item.expression)),
+                        isSaving: Boolean(isSavingDiaryExpression?.(item.expression)),
+                        onToggle: () =>
                           onSaveDiaryExpression(
                             item.expression,
                             item.meaningKo || undefined,
                             item.exampleEn || undefined,
                             item.usageTipKo || undefined,
                             item.tags
-                          )
-                        }
-                        disabled={saving}
-                        accessibilityRole="button"
-                        accessibilityLabel={saved ? "표현 저장 취소" : "표현 저장"}
-                        accessibilityState={{ disabled: saving, selected: saved }}
-                      >
-                        {renderExpressionSaveIcon(saved, saving)}
-                      </Pressable>
-                    ) : null}
-                  </View>
-                  {item.meaningKo ? <Text style={styles.expressionMeaning}>{item.meaningKo}</Text> : null}
-                  {item.exampleEn ? <Text style={styles.expressionMeaning}>{item.exampleEn}</Text> : null}
-                </View>
-              );
-            })}
+                          ),
+                        labels: { save: "표현 저장", unsave: "표현 저장 취소" }
+                      }
+                    : undefined
+                }
+              />
+            ))}
           </View>
         </View>
       ) : null}

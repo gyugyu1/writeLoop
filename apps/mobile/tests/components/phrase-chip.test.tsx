@@ -1,0 +1,53 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { PhraseChip } from "@/components/loop-card/phrase-chip";
+
+// 2026-12-01 화면 점검 C4: 표현 칩 모양이 네 가지(첫 작성 두 줄 칩, 힌트 창 'word · 뜻' 한 줄, 기록 창 판 폭 선 카드,
+// 일기 피드백 가라앉은 카드에 책갈피)였다. DESIGN.md "Chips" 하나(영어/뜻 두 줄, 오른쪽 저장 칸)로 맞춘다.
+jest.mock("expo-symbols", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
+});
+
+describe("표현 칩", () => {
+  it("영어와 뜻을 두 줄(따로 된 글자)로 보이고, 크림 바탕·2px 선·모서리 18이다", async () => {
+    await render(<PhraseChip phrase="coffee" meaningKo="커피" />);
+
+    expect(screen.getByText("coffee")).toBeOnTheScreen();
+    expect(screen.getByText("커피")).toBeOnTheScreen();
+    expect(screen.getByTestId("phrase-chip")).toHaveStyle({ borderRadius: 18, borderWidth: 2, backgroundColor: "#FFF6E6" });
+  });
+
+  it("넣기와 저장이 없으면 읽기만 하는 칩이고 버튼이 없다", async () => {
+    await render(<PhraseChip phrase="coffee" meaningKo="커피" />);
+
+    expect(screen.getByLabelText("coffee, 커피")).toBeOnTheScreen();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("넣기가 있으면 칩 몸통을 눌러 넣고, 저장 칸은 따로 눌린다", async () => {
+    const onInsert = jest.fn();
+    const onToggle = jest.fn();
+    await render(
+      <PhraseChip phrase="coffee" meaningKo="커피" onInsert={onInsert} save={{ isSaved: false, isSaving: false, onToggle }} />
+    );
+
+    await fireEvent.press(screen.getByRole("button", { name: "coffee 넣기" }));
+    expect(onInsert).toHaveBeenCalledTimes(1);
+    expect(onToggle).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole("button", { name: "coffee 저장" }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("저장한 표현은 칩 선이 초록이고, 저장 칸 이름을 바꿔 줄 수 있다", async () => {
+    await render(
+      <PhraseChip
+        phrase="coffee"
+        save={{ isSaved: true, isSaving: false, onToggle: jest.fn(), labels: { save: "표현 저장", unsave: "표현 저장 취소" } }}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "표현 저장 취소" })).toBeOnTheScreen();
+    expect(screen.getByTestId("phrase-chip")).toHaveStyle({ borderColor: "#2E6B30" });
+  });
+});

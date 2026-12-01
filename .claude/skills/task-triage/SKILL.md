@@ -9,7 +9,7 @@ description: WriteLoop에서 질문·설명·조사가 아닌 변경 작업(코�
 
 ## 1. 작업 지침 변경인지
 
-- 작업 지침(`.claude/CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/*/SKILL.md`, 저장소 루트의 `GEMINI.md`·`AGENTS.md`)을 바꾸면 작업 지침 변경이다. 아래 2를 정하지 않고 `instruction-change`를 따른다.
+- 작업 지침(`.claude/CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/*/SKILL.md`, 저장소 루트의 `GEMINI.md`·`AGENTS.md`, `.gemini/skills/`)을 바꾸면 작업 지침 변경이다. 아래 2를 정하지 않고 `instruction-change`를 따른다.
 - 작업 지침과 다른 파일을 함께 바꾸면 두 작업으로 나눈다. 작업 지침은 작업 지침 변경으로, 나머지는 아래 2로 정한다.
   - 다만 지침이 가리키는 안내 파일(`private/README.md`, `private/.gitignore`, `docs/README.md`, `docs/guides/claude-work-process.ko.md`처럼 지침 규칙을 설명하거나 따르는 파일)을 지침과 함께 고칠 때는 지침 변경에 넣어 함께 반영한다.
   - `private/backlog.md`의 항목 추가·정리, 명세(`private/specs/`), 실행 기록(`private/runs/`)은 다른 파일로 치지 않는다.

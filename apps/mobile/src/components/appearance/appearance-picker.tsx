@@ -6,7 +6,7 @@ import type { Appearance, AppearanceSlot } from "@/lib/lobby3d/appearance";
 import { APPEARANCE_SLOT_LABELS, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
-// 외모 고르기 판: 위에 고르는 중인 외모의 3D 미리보기, 그 아래 칸 탭(머리 모양·머리색·눈·코·입·피부색 가운데 넘겨받은 칸),
+// 외모 고르기 판: 위에 고르는 중인 외모의 3D 미리보기, 그 아래 칸 탭(머리 모양·머리색·눈·코·피부색 가운데 넘겨받은 칸),
 // 탭 아래 그 칸의 선택지(부품은 이름 칩, 색은 둥근 색 칸). 처음 고르기와 미용실·메이크업 숍 거울 창이 함께 쓴다.
 // 특별 모양은 가격을 보이고, 아직 사지 않았으면 '룹' 표시를 단다(사는 일은 판을 쓰는 화면이 맡는다).
 

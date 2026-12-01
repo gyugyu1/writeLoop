@@ -8,7 +8,7 @@ jest.mock("@/lib/api", () => ({ getItemCatalog: jest.fn() }));
 jest.mock("@/lib/item-files", () => ({ pruneItemFiles: jest.fn() }));
 
 const wearable = { id: "tshirtOrange", kind: "wearable", name: "주황 티셔츠", shopName: "주황 티셔츠", description: "", category: "clothes", price: 60, slot: "top", draw: null, assets: null };
-const look = { id: "look-hair-crop", kind: "appearance", name: "단정한 머리", shopName: "단정한 머리", description: "", category: null, price: null, slot: "hair", part: "crop", tier: "basic", isDefault: false, draw: null, assets: null };
+const look = { id: "look-hair-side-part", kind: "appearance", name: "단정한 머리", shopName: "단정한 머리", description: "", category: null, price: null, slot: "hair", part: "side-part", tier: "basic", isDefault: false, draw: null, assets: null };
 
 function freshModules() {
   let mods: { catalog: typeof import("@/lib/item-catalog"); store: typeof import("@/lib/item-catalog-store") } | null = null;
@@ -33,17 +33,27 @@ describe("아이템 목록 업그레이드", () => {
     await AsyncStorage.setItem("writeloop.item-catalog.v1", JSON.stringify({ version: "2026-12-01", items: [wearable] }));
     const { catalog, store } = freshModules();
     await catalog.refreshItemCatalog({ store: true });
-    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-side-part"]);
     expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).toBeNull();
     const saved = JSON.parse((await AsyncStorage.getItem("writeloop.item-catalog.v2"))!) as { items: { id: string }[] };
-    expect(saved.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+    expect(saved.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-side-part"]);
+  });
+
+  it("같은 저장 키에 옛 외모가 있어도 서버 버전이 바뀌면 새 부품으로 교체한다", async () => {
+    const key = "writeloop.item-catalog.v2";
+    const old = { ...look, id: "look-hair-crop", part: "crop" };
+    await AsyncStorage.setItem(key, JSON.stringify({ version: "old", items: [wearable, old] }));
+    const { catalog, store } = freshModules();
+    await catalog.refreshItemCatalog({ store: true });
+    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual([wearable.id, look.id]);
+    expect(JSON.parse((await AsyncStorage.getItem(key))!).items.map((item: { id: string }) => item.id)).toEqual([wearable.id, look.id]);
   });
 
   it("새 키에 같은 version 목록이 있으면 그것을 쓴다", async () => {
     await AsyncStorage.setItem("writeloop.item-catalog.v2", JSON.stringify({ version: "2026-12-01", items: [wearable, look] }));
     const { catalog, store } = freshModules();
     await catalog.refreshItemCatalog({ store: true });
-    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-side-part"]);
   });
 
   it("업데이트 직후 목록을 받지 못하면 예전 키의 목록(옷·가구)을 임시로 쓰고 지우지 않으며, 다음에 받으면 새 키에 적고 예전 키를 지운다", async () => {
@@ -57,7 +67,7 @@ describe("아이템 목록 업그레이드", () => {
     // 다음에 앱을 켜서(같은 version) 받으면 외모가 든 목록을 쓰고 새 키에 적은 뒤 예전 키를 지운다
     mods = freshModules();
     await mods.catalog.refreshItemCatalog({ store: true });
-    expect(mods.store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+    expect(mods.store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-side-part"]);
     expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).toBeNull();
     expect(JSON.parse((await AsyncStorage.getItem("writeloop.item-catalog.v2"))!).items).toHaveLength(2);
   });
@@ -66,7 +76,7 @@ describe("아이템 목록 업그레이드", () => {
     await AsyncStorage.setItem("writeloop.item-catalog.v1", JSON.stringify({ version: "2026-12-01", items: [wearable] }));
     const { catalog, store } = freshModules();
     await catalog.refreshItemCatalog({ store: false });
-    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-side-part"]);
     expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).not.toBeNull();
     expect(await AsyncStorage.getItem("writeloop.item-catalog.v2")).toBeNull();
   });

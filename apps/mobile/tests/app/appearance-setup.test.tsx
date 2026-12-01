@@ -48,7 +48,7 @@ function item(slot: string, part: string, tier: "basic" | "special", name: strin
   return { id: `look-${slot}-${part}`, kind: "appearance", name, shopName: name, description: "", category: null, slot, price, draw: null, assets: null, part, tier, isDefault: false } as unknown as CatalogItem;
 }
 
-const look = { ...DEFAULT_APPEARANCE, hair: "crop" };
+const look = { ...DEFAULT_APPEARANCE, hair: "side-part" };
 
 beforeEach(() => {
   mockFocus.cleanups = [];
@@ -63,8 +63,8 @@ beforeEach(() => {
     version: "t",
     items: [
       item("hair", "buzz-cut", "basic", "짧은 머리"),
-      item("hair", "crop", "basic", "단정한 머리"),
-      item("hair", "ponytail", "special", "포니테일", 120),
+      item("hair", "side-part", "basic", "단정한 머리"),
+      item("hair", "wolf-cut", "special", "울프컷", 120),
       item("hairColor", "ink", "basic", "먹빛"),
       item("hairColor", "mint", "basic", "민트")
     ]
@@ -75,10 +75,11 @@ describe("처음 고르기 화면", () => {
   it("서버의 지금 외모가 골라진 채로 열리고, 머리 모양 탭에는 기본 모양만 보인다", async () => {
     await render(<AppearanceSetupScreen />);
     await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
-    expect(JSON.parse(screen.getByTestId("preview-look").props.children)).toMatchObject({ hair: "crop" });
+    expect(JSON.parse(screen.getByTestId("preview-look").props.children)).toMatchObject({ hair: "side-part" });
     expect(screen.getByRole("radio", { name: "머리 모양 단정한 머리" }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByRole("radio", { name: "머리 모양 짧은 머리" })).toBeTruthy();
-    expect(screen.queryByText("포니테일")).toBeNull();
+    expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["머리 모양", "머리색", "눈", "코", "피부색"]);
+    expect(screen.queryByText("울프컷")).toBeNull();
     expect(screen.getByText("나중에 마을 미용실과 메이크업 숍에서 바꿀 수 있어요.")).toBeTruthy();
   });
 
@@ -205,7 +206,7 @@ describe("처음 고르기 화면", () => {
     const auth = require("@/lib/auth-expiry") as typeof import("@/lib/auth-expiry");
     jest.mocked(saveAppearanceLook).mockImplementationOnce(async () => {
       auth.advanceAuthGeneration();
-      return { look: { ...look, hair: "crop" }, owned: [], needsFirstPick: false };
+      return { look: { ...look, hair: "side-part" }, owned: [], needsFirstPick: false };
     });
     await render(<AppearanceSetupScreen />);
     await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());

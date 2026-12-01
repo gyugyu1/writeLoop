@@ -15,7 +15,7 @@ import { appearanceOptions, FIRST_PICK_SLOTS, type AppearanceOption } from "@/li
 import { useSession } from "@/lib/session";
 import { colors, space, type } from "@/theme/loop-card";
 
-// 처음 고르기: 처음 접속한 계정(이미 있던 계정도 한 번)이 내 캐릭터의 머리 모양·머리색·눈·코·입·피부색을 기본 스타일에서 고른다.
+// 처음 고르기: 처음 접속한 계정(이미 있던 계정도 한 번)이 내 캐릭터의 머리 모양·머리색·눈·코·피부색을 기본 스타일에서 고른다.
 // 홈이 외모를 불러와 처음 고르기가 필요하면 이 화면을 연다. 지금 모습(처음 값)이 골라진 채로 열려 '이대로 시작'만 눌러도 된다.
 // 특별 모양은 보이지 않는다(마을 미용실·메이크업 숍에서 룹으로 산다).
 

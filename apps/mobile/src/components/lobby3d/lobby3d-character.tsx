@@ -7,19 +7,16 @@ import { characterClipState, footPlanted, footstepGait, locomotionPhaseRate } fr
 import { outlineAttributes, type OutlineAttributeChoice } from "@/lib/lobby3d/outline-attributes";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import { PLAYER_RATIO, PLAYER_SCALE } from "@/lib/lobby3d/player";
-import { fillAppearance, hairColorOf, skinToneColor, usePlayerAppearance, type AppearanceValue } from "@/lib/lobby3d/appearance";
+import { fillAppearance, skinToneColor, usePlayerAppearance, type AppearanceValue } from "@/lib/lobby3d/appearance";
 import { NO_WEAR, shownLook, wearsAnything, type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import {
   AppearanceParts,
-  BROW_MESH,
   hasSkinMask,
-  mergeDefaultNose,
   paintAppearanceBase,
   SKIN_TINT_MESHES,
   type AppearanceBase,
   type AppearanceHost
 } from "./lobby3d-appearance";
-import { hideObjects } from "./base-mesh-visibility";
 import type * as WearablesModule from "./lobby3d-wearables";
 
 // 로비의 메인 플레이어 3D 모델(사람형. 라룹이 writeloop.glb는 영어 조언 캐릭터용으로 남겨 둔다).
@@ -32,6 +29,7 @@ export const MODEL_SCALE = PLAYER_SCALE;
 const LINE = 0x3d1b0f;
 /** 외곽선 껍질을 부풀리는 거리(키 1 기준). 설정의 외곽선 굵기 배율을 곱한다. */
 export const OUTLINE_THICKNESS = 0.012;
+const NOSE_OUTLINE_THICKNESS = 0.004;
 /** 말풍선 꼬리가 닿을 높이(바닥에서): 서 있을 때 머리 꼭대기 바로 위(키의 1.13배, 라룹이 때와 같은 비율). 몸이 들리면 머리를 따라 올라간다. */
 export const BUBBLE_HEIGHT = MODEL_SCALE * 1.13;
 
@@ -158,8 +156,8 @@ interface CharacterProps {
   /** 부위 일곱마다 입은 아이템 종류(⑤). 주면 이 값으로 모델·색을 고르고, 없으면 wear의 넷을 기본 아이템으로 그린다. */
   look?: WearLook | null;
   /**
-   * 외모(머리 모양·눈·코·입·피부색·머리색). 주지 않으면(undefined) 지금 플레이어 외모 저장소(usePlayerAppearance)를 따르고,
-   * 저장소도 비었거나 null이면 기본 외모(지금 모델 그대로)다. 미리보기처럼 고르는 중인 외모를 보일 때 준다.
+   * 외모(머리 모양·눈·코·피부색·머리색). 주지 않으면(undefined) 지금 플레이어 외모 저장소(usePlayerAppearance)를 따르고,
+   * 저장소도 비었거나 null이면 기본 외모다. 미리보기처럼 고르는 중인 외모를 보일 때 준다.
    */
   appearance?: AppearanceValue | null;
   /** 걸으며 발을 디딜 때마다(걸음 위상 0·0.5) 부른다. gait는 걷기·달리기, loudness(0.5~1)는 움직이는 몫이다. */
@@ -185,22 +183,12 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     const uniforms: OutlineUniforms = { thickness: { value: OUTLINE_THICKNESS }, scale: { value: MODEL_SCALE } };
     const shellMaterials: THREE.Material[] = [];
     const materials: THREE.MeshToonMaterial[] = [];
-    // 이 복제본만 가진 기하(코를 합친 머리, 피부색을 칠하는 눈·입). 버릴 때 함께 버린다
+    // 이 복제본만 가진 기하(피부색을 칠하는 눈·입). 버릴 때 함께 버린다
     const ownGeometries: THREE.BufferGeometry[] = [];
-    let skinned: THREE.SkinnedMesh[] = [];
+    const skinned: THREE.SkinnedMesh[] = [];
     model.traverse((o) => {
       if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
     });
-    // 기본 코(nose_default)는 머리(head_skin)에 합쳐 한 번에 그린다(코가 따로 떨어지기 전과 그리기 횟수가 같게). 코 부품을 고르면 머리만 그린다
-    const headMesh = skinned.find((m) => m.name === "head_skin");
-    const noseMesh = skinned.find((m) => m.name === "nose_default");
-    const mergedNose = headMesh && noseMesh ? mergeDefaultNose(headMesh, noseMesh) : null;
-    if (headMesh && noseMesh && mergedNose) {
-      headMesh.geometry = mergedNose.merged;
-      ownGeometries.push(mergedNose.merged);
-      noseMesh.removeFromParent();
-      skinned = skinned.filter((m) => m !== noseMesh);
-    }
     // 기본 착장 메시(이름 → 메시와 외곽선 껍질). 옷의 hide가 이 이름으로 숨긴다
     const baseMeshes = new Map<string, THREE.Object3D[]>();
     // 몸의 외곽선 껍질
@@ -235,40 +223,20 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       shellMaterials.push(shellMaterial);
       const shell = new THREE.SkinnedMesh(mesh.geometry, shellMaterial);
       shell.bind(mesh.skeleton, mesh.bindMatrix);
+      shell.morphTargetInfluences = mesh.morphTargetInfluences;
       shell.frustumCulled = false;
       shell.raycast = () => {};
       mesh.parent?.add(shell);
       if (mesh.name) baseMeshes.set(mesh.name, [mesh, shell]);
     }
-    // 외모: 피부색을 곱하는 재질(몸·머리·기본 코), 피부 자리를 칠하는 눈·입, 머리색을 따르는 눈썹(머리색을 바꿀 때만 쓰는 단색 재질)
+    // 외모: 피부색을 곱하는 재질(몸·머리·기본 코), 피부 자리를 칠하는 눈·입
     const toonOf = (name: string) => baseMeshes.get(name)?.[0] as THREE.Mesh | undefined;
-    const browMesh = toonOf(BROW_MESH);
-    const browTinted = browMesh ? new THREE.MeshToonMaterial({ side: THREE.DoubleSide }) : null;
-    if (browTinted) materials.push(browTinted);
     const appearanceBase: AppearanceBase = {
       skinMaterials: SKIN_TINT_MESHES.flatMap((name) => {
         const material = toonOf(name)?.material;
         return material instanceof THREE.MeshToonMaterial ? [material] : [];
       }),
-      skinMasks: skinned.map((m) => m.geometry).filter(hasSkinMask),
-      brows: browMesh && browTinted ? { mesh: browMesh, drawn: browMesh.material as THREE.Material, tinted: browTinted } : null
-    };
-    // 코 부품을 그리는 동안 기본 코를 숨긴다. 머리에 합쳤으면 머리를 코 없는 기하로 바꿔 그린다(외곽선 껍질도 같은 기하)
-    let noseHidden = 0;
-    const setHeadGeometry = (geometry: THREE.BufferGeometry) => {
-      for (const object of baseMeshes.get("head_skin") ?? []) (object as THREE.Mesh).geometry = geometry;
-    };
-    const hideDefaultNose = (): (() => void) => {
-      if (!mergedNose) return hideObjects(baseMeshes.get("nose_default") ?? []);
-      noseHidden += 1;
-      if (noseHidden === 1) setHeadGeometry(mergedNose.headOnly);
-      let restored = false;
-      return () => {
-        if (restored) return;
-        restored = true;
-        noseHidden -= 1;
-        if (noseHidden === 0) setHeadGeometry(mergedNose.merged);
-      };
+      skinMasks: skinned.map((m) => m.geometry).filter(hasSkinMask)
     };
     // 누르기 판정용 보이지 않는 통. 플레이어와 함께 움직이고 돈다. 폭은 머리 폭(귀 포함 키의 약 62%),
     // 높이는 점프로 몸이 들려도 머리까지 들게 키의 1.2배다. (Raycaster는 보이지 않는 물체도 맞힌다.)
@@ -309,7 +277,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       actions,
       materials,
       appearanceBase,
-      hideDefaultNose,
+      noseUniforms: { thickness: { value: NOSE_OUTLINE_THICKNESS }, scale: uniforms.scale },
       ownGeometries,
       shellMaterials,
       uniforms,
@@ -319,7 +287,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       handR,
       handL,
       book,
-      body: skinned[0] ?? null,
+      body: skinned.find((mesh) => mesh.name === "body_skin") ?? skinned[0] ?? null,
       baseMeshes,
       morphSyncs
     };
@@ -328,6 +296,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
   // 카툰 명암 단계·외곽선 굵기 설정을 따른다.
   useEffect(() => {
     built.uniforms.thickness.value = OUTLINE_THICKNESS * outline;
+    built.noseUniforms.thickness.value = NOSE_OUTLINE_THICKNESS * outline;
   }, [built, outline]);
   // 모델 재질도 명암 목록에 넣어, 지금 명암 단계를 바로 쓰고 나중에 바꿀 때도 함께 바뀌게 한다.
   useEffect(() => {
@@ -481,10 +450,9 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shownAppearance = useMemo(() => filled, [appearanceKey]);
   const skinColor = skinToneColor(shownAppearance.skin);
-  const hairColor = hairColorOf(shownAppearance.hairColor);
   useEffect(() => {
-    paintAppearanceBase(built.appearanceBase, skinColor, hairColor);
-  }, [built, skinColor, hairColor]);
+    paintAppearanceBase(built.appearanceBase, skinColor);
+  }, [built, skinColor]);
   const appearanceHost = useMemo<AppearanceHost | null>(
     () =>
       built.body
@@ -492,8 +460,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
             body: built.body,
             kit,
             baseMeshes: built.baseMeshes,
-            hideDefaultNose: built.hideDefaultNose,
-            outline: (geometry) => characterOutlineMaterial(built.uniforms, geometry),
+            outline: (geometry, slot) => characterOutlineMaterial(slot === "nose" ? built.noseUniforms : built.uniforms, geometry),
             morphSyncs: built.morphSyncs
           }
         : null,

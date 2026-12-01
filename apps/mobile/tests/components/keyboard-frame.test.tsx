@@ -3,7 +3,7 @@
 import { act, render } from "@testing-library/react-native";
 import { createRef, type RefObject } from "react";
 import { DeviceEventEmitter, Keyboard, TextInput, type ScrollView } from "react-native";
-import { FOCUSED_INPUT_SETTLE_MS, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
+import { FOCUSED_INPUT_SETTLE_MS, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 
 type Box = [number, number, number, number];
 
@@ -14,8 +14,16 @@ function fakeScroll(box: Box) {
   };
 }
 
-function Probe({ scrollRef, onHandler }: { scrollRef: RefObject<ScrollView | null>; onHandler: (handler: unknown) => void }) {
-  onHandler(useKeepFocusedInputVisible(scrollRef));
+function Probe({
+  scrollRef,
+  onHandler,
+  extraBottom = 0
+}: {
+  scrollRef: RefObject<ScrollView | null>;
+  onHandler: (handler: unknown) => void;
+  extraBottom?: number;
+}) {
+  onHandler(useKeepFocusedInputVisible(scrollRef, extraBottom));
   return null;
 }
 
@@ -73,4 +81,17 @@ it("입력 칸이 이미 보이거나 고른 입력 칸이 없으면 움직이�
   await showKeyboard();
 
   expect(scroll.scrollTo).not.toHaveBeenCalled();
+});
+
+it("입력 칸 아래 같은 틀 안의 줄(단어 수·AI 코치, extraBottom)까지 보이게 그 높이만큼 더 내린다", async () => {
+  const scroll = fakeScroll([0, 100, 390, 340]);
+  jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue({
+    measureInWindow: (callback: (...args: Box) => void) => callback(16, 200, 358, 220) // 입력 200~420, 아래 줄까지 480
+  } as never);
+  const scrollRef = { current: scroll as unknown as ScrollView };
+  await render(<Probe scrollRef={scrollRef} onHandler={() => undefined} extraBottom={WRITING_FIELD_FOOTER} />);
+
+  await showKeyboard();
+
+  expect(scroll.scrollTo).toHaveBeenCalledWith({ y: 420 + WRITING_FIELD_FOOTER + 12 - 440, animated: true });
 });

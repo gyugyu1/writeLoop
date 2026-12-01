@@ -1,5 +1,5 @@
 import { playPointsSfx } from "@/lib/audio/sfx";
-import { KeyboardFrame, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
+import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { router, type Href } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
@@ -63,7 +63,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   const { currentUser, isHydrating } = useSession();
   const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView | null>(null);
-  const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef);
+  const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   const diaryInputRef = useRef<TextInput | null>(null);
   const editorYRef = useRef(0);
   const [entryId, setEntryId] = useState(initialEntryId ?? "");

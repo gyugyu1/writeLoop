@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { KeyboardFrame, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
+import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { randomUUID } from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
@@ -232,7 +232,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   const [loopBalance, setLoopBalance] = useState<number | null>(null);
   const [refineFieldY, setRefineFieldY] = useState<number | null>(null);
   const scrollViewRef = useRef<ScrollView | null>(null);
-  const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef);
+  const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   const latestAnswerRef = useRef(answer);
   const latestSelectedPromptRef = useRef<Prompt | null>(initialFeedbackState?.prompt ?? null);
   const pendingSubmissionRef = useRef<{ answer: string; submissionId: string } | null>(null);

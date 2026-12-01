@@ -140,6 +140,8 @@ public class AppearanceService {
     /** 지금 고른 외모(부위 순서). 줄이 없거나 저장한 값이 목록에서 사라졌으면 그 부위는 처음 값이다. */
     private static Map<String, String> currentLook(AppearanceLookEntity saved) {
         Map<String, String> look = new LinkedHashMap<>(ItemCatalog.DEFAULT.appearanceDefaults());
+        // 입 선택을 지원하던 앱과 DB 행은 항상 기본 입을 사용한다.
+        look.put("mouth", "classic");
         if (saved != null) {
             saved.look().forEach((slot, part) -> {
                 if (ItemCatalog.DEFAULT.findAppearance(slot, part) != null) {
@@ -158,7 +160,6 @@ public class AppearanceService {
         bySlot.put("hair", look.hair());
         bySlot.put("eyes", look.eyes());
         bySlot.put("nose", look.nose());
-        bySlot.put("mouth", look.mouth());
         bySlot.put("skin", look.skin());
         bySlot.put("hairColor", look.hairColor());
         return bySlot;
@@ -170,7 +171,7 @@ public class AppearanceService {
         List<AppearanceDto.Owned> owned = new ArrayList<>();
         for (AppearanceItemEntity entity : items) {
             ItemCatalog.Item item = ItemCatalog.DEFAULT.find(entity.getItemId());
-            if (item != null && item.isAppearance()) {
+            if (item != null && item.isAppearance() && !item.isBasicAppearance()) {
                 owned.add(new AppearanceDto.Owned(item.slot(), item.part(), entity.getAcquiredAt()));
             }
         }

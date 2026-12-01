@@ -1,5 +1,5 @@
 import type { CatalogItem, ItemCatalogData } from "@/lib/item-catalog-store";
-import { DEFAULT_APPEARANCE, HAIR_COLORS, SKIN_TONES, type AppearanceColor, type AppearanceSlot } from "./appearance";
+import { DEFAULT_APPEARANCE, HAIR_COLORS, SKIN_TONES, supportsAppearance, type AppearanceColor, type AppearanceSlot } from "./appearance";
 
 // 외모 고르기 창(처음 고르기, 미용실, 메이크업 숍)에 보일 선택지. 받은 아이템 목록(kind appearance)의 차례·이름·가격을 쓰고,
 // 피부색·머리색은 앱의 색 목록에서 칠할 색을 붙인다. 목록을 아직 받지 못했으면 그 칸의 처음 값(색 칸은 색 목록)만 보인다.
@@ -15,11 +15,11 @@ export const APPEARANCE_SLOT_LABELS: Readonly<Record<AppearanceSlot, string>> = 
 };
 
 /** 처음 고르기 창의 칸 차례. */
-export const FIRST_PICK_SLOTS: readonly AppearanceSlot[] = ["hair", "hairColor", "eyes", "nose", "mouth", "skin"];
+export const FIRST_PICK_SLOTS: readonly AppearanceSlot[] = ["hair", "hairColor", "eyes", "nose", "skin"];
 /** 미용실 칸. */
 export const SALON_SLOTS: readonly AppearanceSlot[] = ["hair", "hairColor"];
 /** 메이크업 숍 칸. */
-export const MAKEUP_SLOTS: readonly AppearanceSlot[] = ["eyes", "nose", "mouth", "skin"];
+export const MAKEUP_SLOTS: readonly AppearanceSlot[] = ["eyes", "nose", "skin"];
 
 export interface AppearanceOption {
   slot: AppearanceSlot;
@@ -52,10 +52,11 @@ function colorList(slot: AppearanceSlot): readonly AppearanceColor[] | null {
 
 /** 한 칸의 선택지(목록 차례). */
 export function appearanceOptions({ catalog, slot, includeSpecial, owned = [] }: OptionsInput): AppearanceOption[] {
+  if (slot === "mouth") return [];
   const colors = colorList(slot);
   const colorOf = (id: string) => colors?.find((c) => c.id === id)?.color;
   const items = (catalog?.items ?? []).filter(
-    (item): item is CatalogItem & { part: string } => item.kind === "appearance" && item.slot === slot && typeof item.part === "string"
+    (item): item is CatalogItem & { part: string } => item.kind === "appearance" && item.slot === slot && typeof item.part === "string" && supportsAppearance(slot, item.part)
   );
   if (items.length === 0) {
     // 목록을 아직 받지 못했다: 색 칸은 앱의 색 목록, 부품 칸은 처음 값만
@@ -67,9 +68,7 @@ export function appearanceOptions({ catalog, slot, includeSpecial, owned = [] }:
   for (const item of items) {
     const special = item.tier === "special";
     if (special && !includeSpecial) continue;
-    // 색 칸인데 앱이 칠할 색을 모르는 id는 고를 수 없게 뺀다(그려도 기본색으로 보인다)
     const color = colorOf(item.part);
-    if (colors && !color) continue;
     list.push({
       slot,
       id: item.part,

@@ -66,6 +66,16 @@ OUT=$(cd "$R" && bash "$SCRIPT" "$c_empty" "$c_quoted_be" 2>&1)
 RC=$?
 expect '경로에 큰따옴표(")가 든 배포 경로(apps/backend)가 섞이면 deploy=true' "$([ "$RC" = 0 ] && [ "$(first)" = deploy=true ] && echo "$OUT" | sed -n 2p | grep -qF 'apps/backend/a"b.java'; echo $?)" "$OUT"
 
+t_lf_be=$(printf '100644 blob %s\ta\nb.java\0' "$blob" | g mktree -z)
+t_lf_apps=$(printf '040000 tree %s\tbackend\0' "$t_lf_be" | g mktree -z)
+t_lf_root=$(printf '040000 tree %s\tapps\0' "$t_lf_apps" | g mktree -z)
+c_lf_be=$(g commit-tree "$t_lf_root" -p "$c_empty" -m lf-backend)
+OUT=$(cd "$R" && bash "$SCRIPT" "$c_empty" "$c_lf_be" 2>&1)
+RC=$?
+LINES=$(printf '%s\n' "$OUT" | wc -l)
+expect '경로에 줄바꿈(LF)이 든 배포 경로도 두 줄로 출력하고 \n으로 표시' \
+  "$([ "$RC" = 0 ] && [ "$LINES" -eq 2 ] && [ "$(first)" = deploy=true ] && echo "$OUT" | sed -n 2p | grep -qF 'apps/backend/a\nb.java'; echo $?)" "$OUT"
+
 for f in .gemini-old/a.json .gemini.json .agents-old/a.json .agents.json; do
   change "$f"
   expect "$f(비슷한 이름)가 바뀌면 deploy=true" "$([ "$(first)" = deploy=true ]; echo $?)" "$OUT"

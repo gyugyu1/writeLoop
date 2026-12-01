@@ -50,5 +50,7 @@ if [ ${#needed[@]} = 0 ]; then
   decide false "all changed paths are deploy-irrelevant (dev tools, feedback rules, mobile, docs)"
 fi
 shown="${needed[*]:0:5}"
+shown=${shown//$'\n'/\\n}
+shown=${shown//$'\r'/\\r}
 [ ${#needed[@]} -gt 5 ] && shown="$shown (and $((${#needed[@]} - 5)) more)"
 decide true "deploy-relevant paths changed: $shown"

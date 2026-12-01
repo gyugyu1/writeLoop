@@ -74,6 +74,49 @@ class AppearanceControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void concurrentSavesOfDifferentSlotsKeepBoth() throws Exception {
+        TestUser u = newUser("concurrent");
+        // 처음 저장이 겹쳐도 외모 행은 하나다
+        List<HttpResponse<String>> first = together(
+                () -> send(u.token(), "PUT", "/api/appearance/look", look("hair", "crop")),
+                () -> send(u.token(), "PUT", "/api/appearance/look", look("eyes", "pebble")));
+        assertThat(first.stream().map(HttpResponse::statusCode).toList()).as("%s", first.stream().map(HttpResponse::body).toList()).containsOnly(200);
+        assertThat(lookRows(u.id())).isEqualTo(1);
+        assertThat(lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body()))).containsEntry("hair", "crop").containsEntry("eyes", "pebble");
+        // 두 기기가 서로 다른 부위(머리 모양, 눈)를 동시에 바꿔도 둘 다 남는다(여러 번 겨룬다)
+        String[][] rounds = {{"bob", "oval"}, {"swept", "mellow"}, {"side-part", "crescent"}, {"soft-fringe", "pebble"}, {"crop", "oval"}, {"bob", "crescent"}};
+        for (String[] round : rounds) {
+            List<HttpResponse<String>> r = together(
+                    () -> send(u.token(), "PUT", "/api/appearance/look", look("hair", round[0])),
+                    () -> send(u.token(), "PUT", "/api/appearance/look", look("eyes", round[1])));
+            assertThat(r.stream().map(HttpResponse::statusCode).toList()).containsOnly(200);
+            Map<String, String> now = lookOf(JSON.readTree(send(u.token(), "GET", "/api/appearance", null).body()));
+            assertThat(now).as("round %s", String.join(",", round)).containsEntry("hair", round[0]).containsEntry("eyes", round[1]);
+        }
+    }
+
+    /** 요청 둘을 동시에 보낸다(같이 출발). */
+    private List<HttpResponse<String>> together(java.util.concurrent.Callable<HttpResponse<String>> a, java.util.concurrent.Callable<HttpResponse<String>> b) throws Exception {
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            List<java.util.concurrent.Future<HttpResponse<String>>> futures = new ArrayList<>();
+            for (java.util.concurrent.Callable<HttpResponse<String>> call : List.of(a, b)) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return call.call();
+                }));
+            }
+            start.countDown();
+            List<HttpResponse<String>> out = new ArrayList<>();
+            for (java.util.concurrent.Future<HttpResponse<String>> f : futures) out.add(f.get(60, java.util.concurrent.TimeUnit.SECONDS));
+            return out;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     void firstPickRejectsSpecialEvenIfOwned() throws Exception {
         TestUser u = newUser("first-special");
         setBalance(u, 500);

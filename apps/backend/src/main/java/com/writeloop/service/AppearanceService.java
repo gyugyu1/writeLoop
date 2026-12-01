@@ -51,9 +51,14 @@ public class AppearanceService {
      * 부위별 외모를 한꺼번에 바꾼다. 빠진 부위(null)는 지금 값(처음이면 처음 값)을 둔다.
      * 모르는 외모, 다른 부위의 외모, 가지지 않은 특별 모양, 처음 고르기의 특별 모양이 하나라도 있으면 400 APPEARANCE_INVALID이고 아무것도 바꾸지 않는다.
      * 처음 저장하면 처음 고르기를 마친 것이 된다.
+     * 계정별 저장은 룹 잔액 행 잠금(구매와 같은 잠금)으로 줄 세운다. 두 기기가 서로 다른 부위를 동시에 바꿔도
+     * 뒤의 저장이 앞의 저장을 읽은 뒤 자기 부위만 바꾸므로 둘 다 남고, 처음 저장이 겹쳐도 외모 행을 두 번 만들지 않는다.
      */
     @Transactional
     public AppearanceDto saveLook(Long userId, AppearanceDto.Look requested) {
+        // 잔액 행이 없으면(룹을 처음 다룸) 먼저 만든다(시작 선물). 그 뒤 이 트랜잭션의 첫 문장이 잠금이라 아래 읽기는 최신 값이다
+        loopPointService.ensureAccount(userId);
+        loopPointService.lockAccount(userId);
         List<AppearanceItemEntity> items = itemRepository.findAllByUserIdOrderByAcquiredAtAscIdAsc(userId);
         AppearanceLookEntity saved = lookRepository.findById(userId).orElse(null);
         boolean firstPick = saved == null;

@@ -89,15 +89,25 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
     setStatus("saving");
     setMessage(null);
     try {
-      let nextOwned = owned;
       for (const option of toBuy) {
-        const result = await purchaseAppearance({ slot: option.slot, id: option.id, price: option.price ?? 0 });
-        nextOwned = result.appearance.owned;
-        setOwned(nextOwned);
-        onBalance?.(result.balance);
+        try {
+          const result = await purchaseAppearance({ slot: option.slot, id: option.id, price: option.price ?? 0 });
+          setOwned(result.appearance.owned);
+          onBalance?.(result.balance);
+        } catch (error) {
+          // 산 결과를 모르거나(응답을 받지 못함) 이미 가졌다고 하면, 서버 외모를 다시 읽어 이 모양을 가졌으면 이어서 무료로 바꾼다.
+          // (구매는 됐는데 응답만 잃으면 룹은 빠졌는데 다시 사려다 '이미 가진 모양'에 막혀 바꾸지 못하던 것을 막는다)
+          const unclear = !(error instanceof ApiError) || error.code === "ALREADY_OWNED";
+          if (!unclear) throw error;
+          const fresh = await getAppearance().catch(() => null);
+          if (!fresh) throw error;
+          setOwned(fresh.owned);
+          if (!fresh.owned.some((o) => o.slot === option.slot && o.id === option.id)) throw error;
+        }
       }
+      // 바꾼 부위만 보낸다(그사이 다른 기기가 바꾼 다른 부위를 덮지 않게. 서버는 빠진 부위를 지금 값으로 둔다)
       const change: Partial<Record<AppearanceSlot, string>> = {};
-      for (const slot of slots) change[slot] = draft[slot];
+      for (const slot of slots) if (draft[slot] !== original[slot]) change[slot] = draft[slot];
       const saved = await saveAppearanceLook(change);
       setPlayerAppearance(saved.look);
       const look = fillAppearance(saved.look);

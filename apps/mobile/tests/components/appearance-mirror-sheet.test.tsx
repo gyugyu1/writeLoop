@@ -82,7 +82,8 @@ describe("거울 창", () => {
     expect(screen.getByText("이대로 바꾸기")).toBeTruthy();
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(purchaseAppearance).not.toHaveBeenCalled();
-    expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "quiff", hairColor: "ink" });
+    // 바꾼 부위(머리 모양)만 보낸다
+    expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "quiff" });
     expect(currentPlayerAppearance()).toEqual(saved);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -103,7 +104,7 @@ describe("거울 창", () => {
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(purchaseAppearance).toHaveBeenCalledWith({ slot: "hair", id: "ponytail", price: 120 });
     expect(onBalance).toHaveBeenCalledWith(380);
-    expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "ponytail", hairColor: "ink" });
+    expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "ponytail" });
     expect(currentPlayerAppearance()).toEqual(saved);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -132,5 +133,34 @@ describe("거울 창", () => {
     await render(<MirrorSheet visible shop="makeup" onClose={jest.fn()} />);
     await waitFor(() => expect(screen.getByText("로그인하면 내 모습을 바꿀 수 있어요.")).toBeTruthy());
     expect(screen.getByTestId("mirror-apply").props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it.each([
+    ["응답을 받지 못함(연결 끊김)", new TypeError("Network request failed")],
+    ["이미 가졌다는 응답", new ApiError("이미 가진 모양이에요.", 409, "ALREADY_OWNED")]
+  ])("구매 결과가 %s이면 외모를 다시 읽어, 가졌으면 그대로 무료로 바꾼다", async (_name, failure) => {
+    const saved = { ...DEFAULT_APPEARANCE, hair: "ponytail" };
+    jest.mocked(purchaseAppearance).mockRejectedValue(failure);
+    jest.mocked(getAppearance)
+      .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false })
+      .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [{ slot: "hair", id: "ponytail", acquiredAt: "x" }], needsFirstPick: false });
+    jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
+    const { onClose } = await open("salon");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "ponytail" });
+    expect(currentPlayerAppearance()).toEqual(saved);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("응답을 받지 못했고 다시 읽어도 가지지 않았으면 바꾸지 않고 안내한다", async () => {
+    jest.mocked(purchaseAppearance).mockRejectedValue(new TypeError("Network request failed"));
+    jest.mocked(getAppearance).mockResolvedValue({ look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false });
+    const { onClose } = await open("salon");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(saveAppearanceLook).not.toHaveBeenCalled();
+    expect(screen.getByText("바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.")).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

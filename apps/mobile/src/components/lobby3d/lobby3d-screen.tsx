@@ -136,6 +136,13 @@ const TEST_ACTIONS: ActionType[] = ["wave", "jump", "hop", "point", "spin", "loo
 const ALL_PLACE_IDS: readonly PlaceId[] = [...ROOM_MARK_IDS, ...VILLAGE_MARK_IDS, ...SHOP_MARK_IDS, ...CLOTHING_PLACE_IDS[1], ...CLOTHING_PLACE_IDS[2]];
 /** 구역 전환(방↔마을↔가구점): 검게 어두워지는 시간과 밝아지는 시간(밀리초). */
 const TRAVEL_FADE_MS = 300;
+/** 3D 장면을 (다시) 짓는 동안 덮개에 보이는 글. 처음 열 때는 늘 방이고, 다른 화면에서 돌아와 다시 지을 때는 그 자리 이름이다. */
+export function preparingTextOf(area: LobbyArea): string {
+  if (area === "village") return "마을을 준비하고 있어요";
+  if (area === "shop") return "가구점을 준비하고 있어요";
+  if (area === "clothing1" || area === "clothing2") return "옷집을 준비하고 있어요";
+  return "방을 준비하고 있어요";
+}
 const VILLAGE_LOADING = "마을로 나가는 중…";
 const SHOP_LOADING = "가구점에 들어가는 중…";
 /** 가구점에서 산 뒤 버들의 말. */
@@ -1027,9 +1034,12 @@ export default function Lobby3dScreen({
   useEffect(() => {
     if (layoutReady) setRoomReady(true);
   }, [layoutReady]);
-  // 방이 처음 보였는지(3D 그림판이 알린다). 그 전에는 준비 표시를 띄우고 이름표·장소 안내·말풍선을 숨긴다. 한 번 보이면 다시 띄우지 않는다
+  // 방이 보였는지(3D 그림판이 알린다). 그 전에는 준비 표시를 띄우고 이름표·장소 안내·말풍선을 숨긴다. 한 번 보이면 배치를 바꿔 다시 지어도 다시 띄우지 않는다.
+  // 다만 3D 그림판이 장면 전체를 새로 지으면(다른 화면에서 돌아와 GL 화면이 새로 생김) 새 장면이 그려질 때까지 다시 띄운다.
+  // 그러지 않으면 새 장면을 짓는 몇 초 동안 검은 3D 위에 이름표·말풍선만 떠 있다
   const [roomShown, setRoomShown] = useState(false);
   const showRoom = useCallback(() => setRoomShown(true), []);
+  const restartScene = useCallback(() => setRoomShown(false), []);
   // 꾸미기 '완료'로 나온 뒤 방이 부드럽게 그려질 때까지 띄우는 작은 로딩 표시. 3D 그리기가 settleKey가 바뀐 뒤 부드러운 프레임을 세어 알리고,
   // 알리지 못해도 늦어도 RETURN_SETTLE_LIMIT_MS 뒤에는 내린다. 떠 있는 동안 이름표·장소 안내·말풍선을 숨긴다
   const [returning, setReturning] = useState(false);
@@ -2111,6 +2121,7 @@ export default function Lobby3dScreen({
         edit={editView}
         editLive={editLive}
         onRoomShown={showRoom}
+        onSceneStart={restartScene}
         settleKey={settleKey}
         onRoomSettled={settleRoom}
         area={area}
@@ -2131,7 +2142,7 @@ export default function Lobby3dScreen({
       {roomShown ? null : (
         <View pointerEvents="none" style={styles.preparing}>
           <ActivityIndicator color="#FFFFFF" />
-          <Text style={styles.preparingText}>방을 준비하고 있어요</Text>
+          <Text style={styles.preparingText}>{preparingTextOf(area)}</Text>
         </View>
       )}
 

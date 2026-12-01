@@ -24,7 +24,7 @@ describe("[spec] 앱 자산 다섯이 최신 판과 같다(명세 바뀌는 동�
     [join(MODELS, "clothing-shop-interior-2f.glb"), 1991252, "a5d40c375013ae0489de670a7a9eeef53994ec62f3fe65b8d93f4b429fb9d5df"],
     [join(MODELS, "clothing-display-samples.glb"), 2081620, "c48748d168f400a6e1650b496c18c362f5e38ae2cc249bb9d70c2dd812f7e82a"],
     [join(LIB, "clothing-shop-layout.json"), null, "9c49ee2257ee27d285a668b65d55735d0fe07f329994c5a51dfc9b0caad51a77"],
-    [join(LIB, "clothing-shop-stock.json"), null, "99c86a2ff8c1d1c6f9a32d6792f24ba8319a8e093992458736aa02f1773aa411"]
+    [join(LIB, "clothing-shop-stock.json"), null, "f09cf53f09114ac93390cbcafb9a2406ada8c69dc7d489f8970ec81727026427"]
   ])("%s 바이트 수·sha256", (path, size, hash) => {
     if (size !== null) expect(statSync(path).size).toBe(size);
     expect(sha256(path)).toBe(hash);

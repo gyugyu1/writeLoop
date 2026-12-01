@@ -4,3 +4,6 @@ scripts/dev/**/*.sh text eol=lf
 apps/backend/gradlew text eol=lf
 apps/mobile/tests/app/__fixtures__/*.txt text eol=lf
 apps/mobile/patches/*.patch text eol=lf
+# 옷집 진열 파일: 테스트가 sha256을 견주므로 Windows·CI 모두 LF로 꺼낸다(2026-12-01)
+apps/mobile/src/lib/lobby3d/clothing-shop-stock.json text eol=lf
+apps/backend/src/main/resources/catalog/clothing-shop-stock.json text eol=lf

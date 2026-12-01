@@ -165,7 +165,10 @@ export const MARKS: Record<MarkId, MarkInfo> = {
 const VILLAGE_PROMPTS: Record<VillageBuildingId, { prompt: string; buttonLabel: string }> = {
   home: { prompt: "집으로 들어갈까?", buttonLabel: "들어가기" },
   furnitureShop: { prompt: "가구점에 들어갈까?", buttonLabel: "들어가기" },
-  clothingShop: { prompt: "옷집에 들어갈까?", buttonLabel: "들어가기" }
+  clothingShop: { prompt: "옷집에 들어갈까?", buttonLabel: "들어가기" },
+  // 미용실·메이크업 숍은 실내 없이 거울 창을 연다(실내는 나중)
+  hairSalon: { prompt: "미용실에서 머리를 바꿔 볼까?", buttonLabel: "거울 보기" },
+  makeupShop: { prompt: "메이크업 숍에서 얼굴을 꾸며 볼까?", buttonLabel: "거울 보기" }
 };
 
 /** 마을의 장소(건물 문 앞). */
@@ -355,7 +358,7 @@ export function roomPlaceIds(): readonly PlaceId[] {
   return roomPlaces;
 }
 /** 마을의 장소. */
-export const VILLAGE_MARK_IDS: readonly PlaceId[] = ["home", "furnitureShop", "clothingShop"];
+export const VILLAGE_MARK_IDS: readonly PlaceId[] = ["home", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"];
 /** 가구점 실내의 장소. */
 export const SHOP_MARK_IDS: readonly PlaceId[] = SHOP_PLACE_IDS;
 

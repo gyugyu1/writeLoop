@@ -9,6 +9,7 @@ import { useItemCatalog } from "@/lib/item-catalog-store";
 import { DEFAULT_APPEARANCE, fillAppearance, setPlayerAppearance, type Appearance, type AppearanceSlot } from "@/lib/lobby3d/appearance";
 import { appearanceOptions, MAKEUP_SLOTS, SALON_SLOTS, unownedSpecials, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
 import type { AppearanceOwned } from "@/lib/types";
+import { fontFamilyFor } from "@/theme/fonts";
 import { colors, space, type } from "@/theme/loop-card";
 
 // 미용실·메이크업 숍 거울 창: 마을 가게 문을 누르면 연다(실내는 나중). 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·입·피부색.
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.ground },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.md, paddingBottom: space.sm, gap: space.sm },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  closeText: { fontSize: 22, color: colors.ink },
+  closeText: { fontSize: 22, color: colors.ink, fontFamily: fontFamilyFor("700") },
   title: { ...type.title, color: colors.ink },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
   centerText: { ...type.body, color: colors.inkSoft },

@@ -37,6 +37,7 @@ import { useHomeMonthCalendar } from "@/components/home/use-home-month-calendar"
 import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
 import { useLobbyLayout } from "@/components/home/use-lobby-layout";
 import { useAppearanceSync } from "@/components/home/use-appearance-sync";
+import MirrorSheet, { type MirrorShop } from "@/components/appearance/mirror-sheet";
 import { useLobbyTutorial } from "@/components/home/use-lobby-tutorial";
 import { getFurnitureShop, getLoopPoints, getWardrobe, orderClothingShop, orderFurnitureShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
 import { playSfx } from "@/lib/audio/sfx";
@@ -107,6 +108,8 @@ export default function HomeScreen() {
   const wardrobeUserId = useRef<string | number | null>(null);
   // 옷장(캐릭터 꾸미기 화면): 방의 옷장 '들어가기'로 연다. 열린 동안 뒤의 방은 그리기를 멈춘다
   const [isClosetOpen, setIsClosetOpen] = useState(false);
+  // 마을 미용실·메이크업 숍의 거울 창(외모 바꾸기·특별 모양 사기). 열린 가게, 닫혔으면 null
+  const [mirrorShop, setMirrorShop] = useState<MirrorShop | null>(null);
   const homeUserId = currentUser?.id ?? null;
   // 홈이 보일 때 아이템 목록(이름·설명·분류)을 서울 날짜로 하루 한 번 받는다. 로그인했으면 기기에 저장한다(손님은 기기에 적지 않는다)
   useFocusEffect(
@@ -611,7 +614,7 @@ export default function HomeScreen() {
           idleButton={incompleteLoopRoute ? { label: "이어 쓰기", onPress: handleResumeLoop } : null}
           greeting={lobbyGreeting}
           petStatus={petStatus}
-          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen}
+          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirrorShop !== null}
           onProjection={handleProjection}
           paused={!isFocused || isClosetOpen}
           layout={lobbyLayout}
@@ -623,6 +626,7 @@ export default function HomeScreen() {
           wear={lobbyWear}
           look={lobbyLook}
           onEnterCloset={() => setIsClosetOpen(true)}
+          onOpenMirror={setMirrorShop}
           signedIn={currentUser !== null}
           ownedItems={lobbyOwned}
           onSaveLook={handleSaveLook}
@@ -633,6 +637,8 @@ export default function HomeScreen() {
       </View>
 
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
+
+      <MirrorSheet visible={isFocused && mirrorShop !== null} shop={mirrorShop ?? "salon"} onClose={() => setMirrorShop(null)} onBalance={handleShopBalance} />
 
       <HomeShoppingSheet
         visible={isFocused && isShopOpen}

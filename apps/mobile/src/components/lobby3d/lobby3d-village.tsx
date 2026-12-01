@@ -15,6 +15,7 @@ import { SEASON_COLORS } from "./lobby3d-outdoor";
 import { InstanceCulling } from "./instance-culling";
 import { freezeMatrices } from "./static-matrices";
 import { buildTreeKit, dropsLeavesInWinter, treeModelAssets } from "./tree-models";
+import { buildSeparateBuildings, useSeparateBuildingGltfs } from "./village-buildings";
 import { buildVillageFountain, startFountainFlow, villageFountainAsset } from "./village-fountain";
 import { accelerateRaycast, releaseRaycast } from "./raycast-acceleration";
 import { buildVillageStreetlamps, villageStreetlampAsset } from "./village-streetlamp";
@@ -665,6 +666,8 @@ interface VillageModelProps {
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
 export function VillageModel({ sim, daylight, pickTargets }: VillageModelProps) {
   const gltf = useLoader(GLTFLoader, VILLAGE_ASSET as string) as GLTF;
+  // 마을 모델에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍). 아래에서 마을 모델과 같은 묶음 이름(bld-<id>)으로 붙여 같은 방식으로 다룬다
+  const separateGltfs = useSeparateBuildingGltfs();
   const fountainGltf = useLoader(GLTFLoader, villageFountainAsset()) as GLTF;
   const fountain = useMemo(() => buildVillageFountain(fountainGltf), [fountainGltf]);
   // 분수의 누르기 대상: 돌만(가속 판정). 물은 모양이 움직여 가속할 수 없다. 돌 모델에는 수조 안쪽 바닥이 없어 물을 누르면 광선이 땅에 닿는데,
@@ -697,6 +700,7 @@ export function VillageModel({ sim, daylight, pickTargets }: VillageModelProps) 
   const built = useMemo(() => {
     // useLoader가 준 장면은 앱 전체에서 함께 쓰므로 복제해서 재질을 바꾼다
     const root = gltf.scene.clone(true);
+    for (const building of buildSeparateBuildings(separateGltfs)) root.add(building);
     // 건물마다: 메시와 그 평소(불투명) 재질·옅어질 때 바꿔 끼울 반투명 재질, 지금 불투명도
     const buildings = new Map<VillageBuildingId, { parts: BuildingPart[]; opacity: number }>();
     const glows: THREE.Mesh[] = [];
@@ -819,7 +823,7 @@ export function VillageModel({ sim, daylight, pickTargets }: VillageModelProps) 
     // 지을 때 한 번 가속 구조를 만들어 둔다(마을이 검게 가린 동안 짓는다). 맞는 결과는 같다
     for (const o of pick) if (o instanceof THREE.Mesh) accelerateRaycast(o);
     return { root, buildings, glows, glowMat, glasses, owned, pick };
-  }, [gltf]);
+  }, [gltf, separateGltfs]);
 
   // 반투명 재질은 마을을 처음 그릴 때 미리 컴파일한다(처음 옅어질 때 컴파일로 끊기지 않게). 장면의 빛으로 컴파일해야 같은 셰이더가 된다.
   // 첫 프레임에 한다: 3D 화면의 프레임 처리가 먼저 돌아 그때는 방(방 조명 포함)이 이미 숨겨져 있다(마을에 다시 들어올 때도)

@@ -12,11 +12,15 @@ on:
       - "docs/**"
       - "**/*.md"
       - ".claude/**"
+      - ".gemini/**"
+      - ".agents/**"
   pull_request:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
       - ".claude/**"
+      - ".gemini/**"
+      - ".agents/**"
 
 permissions:
   contents: read

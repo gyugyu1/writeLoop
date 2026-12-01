@@ -38,8 +38,16 @@ first() { echo "$OUT" | head -1; }
 change scripts/dev/a.sh scripts/dev/tests/b.test.sh
 expect "scripts/dev만 바뀌면 deploy=false" "$([ "$RC" = 0 ] && [ "$(first)" = deploy=false ]; echo $?)" "$OUT"
 
-change scripts/feedback-quality/rules.mjs scripts/run-feedback-quality-check.mjs apps/mobile/src/app/x.tsx docs/x.txt apps/backend/README.md .claude/skills/a/SKILL.md
-expect "채점 규칙·모바일·문서·.md·.claude만 바뀌면 deploy=false" "$([ "$(first)" = deploy=false ]; echo $?)" "$OUT"
+change scripts/feedback-quality/rules.mjs scripts/run-feedback-quality-check.mjs apps/mobile/src/app/x.tsx docs/x.txt apps/backend/README.md .claude/skills/a/SKILL.md .gemini/skills/a/SKILL.md .agents/skills.json
+expect "채점 규칙·모바일·문서·.md·.claude·.gemini·.agents만 바뀌면 deploy=false" "$([ "$(first)" = deploy=false ]; echo $?)" "$OUT"
+
+change .agents/skills.json .gemini/settings.json
+expect ".agents·.gemini의 비-.md 파일만 바뀌면 deploy=false" "$([ "$RC" = 0 ] && [ "$(first)" = deploy=false ]; echo $?)" "$OUT"
+
+for f in .gemini-old/a.json .gemini.json .agents-old/a.json .agents.json; do
+  change "$f"
+  expect "$f(비슷한 이름)가 바뀌면 deploy=true" "$([ "$(first)" = deploy=true ]; echo $?)" "$OUT"
+done
 
 change scripts/dev/a.sh apps/backend/src/main/A.java
 expect "백엔드가 하나라도 섞이면 deploy=true와 그 경로" \

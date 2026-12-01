@@ -19,7 +19,7 @@ decide() { echo "deploy=$1"; echo "$2"; exit 0; }
 # 배포와 무관한 경로. case의 *는 /도 맞추므로 하위 폴더와 어느 폴더의 .md든 맞춘다.
 irrelevant() {
   case "$1" in
-    docs/* | *.md | .claude/* | scripts/dev/* | scripts/feedback-quality/* | scripts/run-feedback-quality-check.mjs | apps/mobile/*) return 0 ;;
+    docs/* | *.md | .claude/* | .gemini/* | .agents/* | scripts/dev/* | scripts/feedback-quality/* | scripts/run-feedback-quality-check.mjs | apps/mobile/*) return 0 ;;
   esac
   return 1
 }

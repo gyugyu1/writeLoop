@@ -44,6 +44,28 @@ expect "채점 규칙·모바일·문서·.md·.claude·.gemini·.agents만 바�
 change .agents/skills.json .gemini/settings.json
 expect ".agents·.gemini의 비-.md 파일만 바뀌면 deploy=false" "$([ "$RC" = 0 ] && [ "$(first)" = deploy=false ]; echo $?)" "$OUT"
 
+# Windows 파일시스템에서 금지된 큰따옴표(")가 든 경로도 mktree/commit-tree로 재현한다.
+blob=$(printf 'quoted\n' | g hash-object -w --stdin)
+t_empty=$(printf '' | g mktree -z)
+c_empty=$(g commit-tree "$t_empty" -m empty)
+t_agents=$(printf '100644 blob %s\ta"b.json\0' "$blob" | g mktree -z)
+t_gemini=$(printf '100644 blob %s\tc"d.json\0' "$blob" | g mktree -z)
+t_quoted=$(printf '040000 tree %s\t%s\0' "$t_agents" ".agents" "$t_gemini" ".gemini" | g mktree -z)
+c_quoted=$(g commit-tree "$t_quoted" -p "$c_empty" -m quoted-path)
+raw_diff=$(g -c core.quotepath=false diff --name-only "$c_empty" "$c_quoted")
+expect 'setup: 큰따옴표(") 경로는 --name-only에서 따옴표로 감싸져 출력됨' "$(printf '%s\n' "$raw_diff" | grep -q '^"\.agents/'; echo $?)" "$raw_diff"
+OUT=$(cd "$R" && bash "$SCRIPT" "$c_empty" "$c_quoted" 2>&1)
+RC=$?
+expect '경로에 큰따옴표(")가 든 .agents·.gemini 파일만 바뀌면 deploy=false' "$([ "$RC" = 0 ] && [ "$(first)" = deploy=false ]; echo $?)" "$OUT"
+
+t_be=$(printf '100644 blob %s\ta"b.java\0' "$blob" | g mktree -z)
+t_apps=$(printf '040000 tree %s\tbackend\0' "$t_be" | g mktree -z)
+t_quoted_be=$(printf '040000 tree %s\t%s\0' "$t_agents" ".agents" "$t_apps" "apps" | g mktree -z)
+c_quoted_be=$(g commit-tree "$t_quoted_be" -p "$c_empty" -m quoted-backend)
+OUT=$(cd "$R" && bash "$SCRIPT" "$c_empty" "$c_quoted_be" 2>&1)
+RC=$?
+expect '경로에 큰따옴표(")가 든 배포 경로(apps/backend)가 섞이면 deploy=true' "$([ "$RC" = 0 ] && [ "$(first)" = deploy=true ] && echo "$OUT" | sed -n 2p | grep -qF 'apps/backend/a"b.java'; echo $?)" "$OUT"
+
 for f in .gemini-old/a.json .gemini.json .agents-old/a.json .agents.json; do
   change "$f"
   expect "$f(비슷한 이름)가 바뀌면 deploy=true" "$([ "$(first)" = deploy=true ]; echo $?)" "$OUT"

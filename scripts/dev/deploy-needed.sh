@@ -31,16 +31,21 @@ for c in "$before" "$after"; do
 done
 
 # --no-renames: 옮긴 파일은 옛 경로와 새 경로가 모두 나와, 앱에서 빼낸 파일도 배포로 친다.
-paths=$(git -c core.quotepath=false diff --no-renames --name-only "$before" "$after") ||
+# -z: 큰따옴표 등 특수문자가 든 경로도 따옴표로 감싸지 않고 NUL 구분자로 읽는다.
+tmp_paths=$(mktemp) || decide true "mktemp failed"
+trap 'rm -f "$tmp_paths"' EXIT
+git diff --no-renames --name-only -z "$before" "$after" > "$tmp_paths" ||
   decide true "git diff $before $after failed"
 
+any=0
 needed=()
-while IFS= read -r p; do
+while IFS= read -r -d '' p; do
   [ -n "$p" ] || continue
+  any=1
   irrelevant "$p" || needed+=("$p")
-done <<< "$paths"
+done < "$tmp_paths"
 
-[ -n "$paths" ] || decide false "no paths changed"
+[ "$any" = 1 ] || decide false "no paths changed"
 if [ ${#needed[@]} = 0 ]; then
   decide false "all changed paths are deploy-irrelevant (dev tools, feedback rules, mobile, docs)"
 fi

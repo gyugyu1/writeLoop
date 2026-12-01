@@ -2930,7 +2930,8 @@ describe("Android 키보드", () => {
         persist: () => undefined
       });
     });
-    const bottomPadding = () => Number(StyleSheet.flatten(frameOf().props.style as never)?.paddingBottom ?? 0);
+    const bottomPadding = () =>
+      Number((StyleSheet.flatten(frameOf().props.style as never) as { paddingBottom?: number } | undefined)?.paddingBottom ?? 0);
     expect(bottomPadding()).toBe(0);
 
     await act(async () => {

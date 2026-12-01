@@ -228,18 +228,5 @@ export const styles = StyleSheet.create({
   // 빈 화면과 불러오는 중
   emptyTitle: { ...type.title, color: colors.ink },
   emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  loadingCard: { minHeight: 160, alignItems: "center", justifyContent: "center" },
-
-  // 차수 다시 보기
-  sheetRoot: { flex: 1, backgroundColor: colors.ground },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md
-  },
-  sheetTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink, flexShrink: 1 },
-  sheetContent: { paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.lg }
+  loadingCard: { minHeight: 160, alignItems: "center", justifyContent: "center" }
 });

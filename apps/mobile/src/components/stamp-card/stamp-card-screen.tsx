@@ -79,7 +79,6 @@ import type {
 } from "@/lib/types";
 import {
   AnswerField,
-  AttemptSheet,
   EmptyStatePanel,
   FixBlock,
   Fold,
@@ -103,7 +102,7 @@ import {
   type ArrivalMotion
 } from "@/components/loop-card/card-motion";
 import BubbleReveal, { animateBubbleReveal } from "./bubble-reveal";
-import { CoachSheet, HintSheet } from "./stamp-card-sheets";
+import { AttemptSheet, CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
 import { useAnswerAttemptViews, type AnswerAttemptView } from "./use-answer-attempt-views";
 import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
@@ -1564,6 +1563,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
       <AttemptSheet
         record={viewingAttempt}
+        feedbackState={feedbackState}
         // 지금 고칠 문장 교정 미션의 답은 다시 보기에서도 가린다
         hideLanguageFixAnswers={Boolean(viewingAttempt && viewingAttempt.attemptNo === submittedCount && phase === "rewrite")}
         onClose={() => setViewingAttempt(null)}

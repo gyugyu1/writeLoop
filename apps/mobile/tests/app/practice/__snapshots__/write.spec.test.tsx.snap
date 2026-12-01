@@ -3109,7 +3109,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 4,
+                      "gap": 8,
                       "minHeight": 40,
                       "paddingHorizontal": 12,
                     }
@@ -5135,7 +5135,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 4,
+                      "gap": 8,
                       "minHeight": 40,
                       "paddingHorizontal": 12,
                     }
@@ -6211,7 +6211,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 4,
+                      "gap": 8,
                       "minHeight": 40,
                       "paddingHorizontal": 12,
                     }
@@ -6964,7 +6964,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 4,
+                      "gap": 8,
                       "minHeight": 40,
                       "paddingHorizontal": 12,
                     }

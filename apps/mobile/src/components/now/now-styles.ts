@@ -58,7 +58,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs
+    gap: space.sm
   },
   coachButtonText: { ...type.label, color: colors.ink },
   statusText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("500") },
@@ -163,7 +163,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs
+    gap: space.sm
   },
   calendarOpenButtonText: { ...type.button, color: colors.ink },
   historyTabs: {

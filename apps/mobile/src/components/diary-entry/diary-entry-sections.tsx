@@ -14,7 +14,7 @@ import ProblemReportLink from "@/components/problem-report-link";
 import { Fold, LoadingBubble } from "@/components/stamp-card/stamp-card-parts";
 import { buildLoginHref } from "@/lib/login-redirect";
 import type { DiaryFeedback } from "@/lib/types";
-import { colors } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors } from "@/theme/loop-card";
 import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
 import DiaryDateField from "./diary-date-field";
 import { DiaryFeedbackPanel, ScorePill, getDiaryFeedbackSummary, getDiaryMissionText } from "./diary-feedback-panel";
@@ -444,7 +444,7 @@ export function DiaryEditor({
                 weight="semibold"
                 tintColor={colors.ink}
               />
-              <Text style={styles.coachButtonText}>AI 코치</Text>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>
           ) : null}
         </View>

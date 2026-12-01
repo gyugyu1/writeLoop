@@ -8,7 +8,7 @@ import {
   fullBalanceText,
   lobbyTopRowLayout
 } from "@/lib/lobby-top-row";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import LoopCoin, { LOOP_COIN } from "./loop-coin";
 import RoundIconButton, { BACK_ICON, CLOSE_ICON } from "./round-icon-button";
 
@@ -39,7 +39,7 @@ export function topBarBalanceText(balance: number, screenWidth: number, title: s
  * 위 줄 글자는 폰 글자 크기를 이 배율까지만 따른다. 줄 하나에 닫기·제목·잔액이 함께 있어 더 키우면 제목이 잘린다(2026-12-01 2차 촬영, 1.3배에서
  * '질문에 ...'). 본문 글자는 막지 않는다
  */
-export const TOP_BAR_MAX_FONT_SCALE = 1.15;
+export const TOP_BAR_MAX_FONT_SCALE = CONTROL_MAX_FONT_SCALE;
 
 export type TopBarLayout = {
   /** 잔액 알약 글 */

@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import type { ComponentProps, ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
@@ -12,7 +12,8 @@ import StampRow from "@/components/loop-card/stamp-row";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { formatNowInEnglishTime } from "@/lib/now-in-english";
-import { colors } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, space, type } from "@/theme/loop-card";
+import { balanceTextWidth } from "@/lib/lobby-top-row";
 import {
   INITIAL_VISIBLE_DATE_GROUPS,
   CALENDAR_WEEKDAY_LABELS,
@@ -184,7 +185,7 @@ function SectionHeader({
             onPress={onAction}
           >
             {actionIcon ? <SymbolView name={actionIcon} size={16} weight="semibold" tintColor={colors.ink} /> : null}
-            <Text style={styles.calendarOpenButtonText}>{actionLabel}</Text>
+            <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.calendarOpenButtonText}>{actionLabel}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -286,35 +287,51 @@ export function RecordsProfileCard({
   );
 }
 
-const CONTENT_TABS: { key: RecordsContentTabRowProps["activeTab"]; label: string }[] = [
+const CONTENT_TABS: { key: RecordsContentTabRowProps["activeTab"]; label: string; twoLineLabel?: string }[] = [
   { key: "history", label: "영어 답변" },
-  { key: "now", label: "지금 생각나는 대로" },
+  { key: "now", label: "지금 생각나는 대로", twoLineLabel: "지금 생각나는\n대로" },
   { key: "diary", label: "일기" },
   { key: "expressions", label: "저장 표현" }
 ];
+
+/**
+ * 탭 이름이 한 줄에 다 들어가는지. 앱 글꼴 글자 너비로 미리 잰다(칸 안쪽 여백 4·간격 4·줄 안쪽 여백 4·선 2).
+ * 안 들어가면 긴 이름만 낱말 사이에서 두 줄로 나눈다. Android는 한글을 글자마다 끊어 '일/기', '영어/답변'처럼 끊겼다(2026-12-01 2차 촬영, 1.3배)
+ */
+export function recordsTabsFitOneLine(screenWidth: number, fontScale: number) {
+  const fontSize = type.label.fontSize * Math.min(Math.max(fontScale, 1), CONTROL_MAX_FONT_SCALE);
+  const labels = CONTENT_TABS.reduce((sum, tab) => sum + balanceTextWidth(tab.label, fontSize) + space.xs * 2 + 2, 0);
+  const row = space.xs * (CONTENT_TABS.length - 1) + space.xs * 2 + lineWidth * 2;
+  return labels + row <= screenWidth - space.lg * 2;
+}
 
 // 탭 줄: 영어 답변, 지금 생각나는 대로, 일기, 저장 표현. 알약 안에 나눈 칸으로, 고른 칸은 진갈색 채움
 export function RecordsContentTabRow({
   activeTab,
   setActiveTab
 }: RecordsContentTabRowProps) {
+  const { width, fontScale } = useWindowDimensions();
+  const oneLine = recordsTabsFitOneLine(width, fontScale);
   return (
     <View style={styles.contentTabRow} accessibilityRole="tablist">
       {CONTENT_TABS.map((tab) => {
         const isActive = activeTab === tab.key;
+        const shownLabel = !oneLine && tab.twoLineLabel ? tab.twoLineLabel : tab.label;
         return (
           <Pressable
             key={tab.key}
             accessibilityRole="tab"
+            accessibilityLabel={tab.label}
             accessibilityState={{ selected: isActive }}
-            style={[styles.contentTabButton, isActive && styles.contentTabButtonActive]}
+            style={[styles.contentTabButton, !tab.twoLineLabel && styles.contentTabButtonFixed, isActive && styles.contentTabButtonActive]}
             onPress={() => setActiveTab(tab.key)}
           >
             <Text
-              numberOfLines={2}
+              numberOfLines={shownLabel.includes("\n") ? 2 : 1}
+              maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
               style={[styles.contentTabButtonText, isActive && styles.contentTabButtonTextActive]}
             >
-              {tab.label}
+              {shownLabel}
             </Text>
           </Pressable>
         );

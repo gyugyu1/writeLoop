@@ -18,7 +18,7 @@ import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
 import type { PracticeAttemptRecord } from "@/lib/practice-attempt-history";
 import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import type { PreviousMissionResult, Prompt } from "@/lib/types";
-import { colors, minTouch } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
 import { styles } from "./stamp-card-styles";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -779,7 +779,7 @@ export function AnswerField({
                 weight="semibold"
                 tintColor={colors.ink}
               />
-              <Text style={styles.coachButtonText}>AI 코치</Text>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>
           ) : null}
         </View>

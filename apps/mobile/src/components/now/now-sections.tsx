@@ -12,7 +12,7 @@ import PillButton from "@/components/loop-card/pill-button";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { formatNowInEnglishQuietHours } from "@/lib/now-in-english";
-import { colors } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors } from "@/theme/loop-card";
 import {
   EntryTimeline,
   YesterdayReflectionCard,
@@ -229,7 +229,7 @@ export function NowComposerCard({
                 weight="semibold"
                 tintColor={colors.ink}
               />
-              <Text style={styles.coachButtonText}>AI 코치</Text>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.coachButtonText}>AI 코치</Text>
             </Pressable>
           ) : null}
         </View>
@@ -383,7 +383,7 @@ export function NowHistorySection({
             weight="semibold"
             tintColor={colors.ink}
           />
-          <Text style={styles.calendarOpenButtonText}>달력</Text>
+          <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.calendarOpenButtonText}>달력</Text>
         </Pressable>
       </View>
       <View style={styles.historyTabs} accessibilityRole="tablist">

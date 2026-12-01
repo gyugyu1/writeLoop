@@ -788,6 +788,16 @@ describe("[spec] 머리 줄", () => {
 // ---------- 쓰기와 저장 ----------
 
 describe("[spec] 쓰기와 저장", () => {
+  // 2026-12-01 2차 촬영(글자 1.3배): AI 코치·달력 버튼의 아이콘과 글자가 붙었다
+  it("AI 코치·달력 버튼 글자는 폰 글자 크기를 1.15배까지만 따르고 아이콘과 8 떨어진다", async () => {
+    await renderScreen();
+    for (const label of ["AI 코치", "달력"]) {
+      const text = screen.getByText(label);
+      expect(text.props.maxFontSizeMultiplier).toBe(1.15);
+      expect(text.parent).toHaveStyle({ gap: 8 });
+    }
+  });
+
   // 2026-12-01 2차 촬영: 글을 넣으면 안내 줄이 빠져 저장 버튼이 위로 올라가 첫 탭이 빗나갔다
   it("글을 넣어도 '막히면 AI 코치에게' 줄의 자리는 남아(보이지 않게만) 저장 버튼 자리가 움직이지 않는다", async () => {
     await renderScreen();

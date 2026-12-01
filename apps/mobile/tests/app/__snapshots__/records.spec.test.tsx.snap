@@ -2079,6 +2079,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -2097,7 +2098,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -2105,7 +2106,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -2120,6 +2121,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -2147,7 +2149,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -2162,6 +2164,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -2180,7 +2183,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -2188,7 +2191,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -2203,6 +2206,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -2221,7 +2225,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -2229,7 +2233,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -2324,7 +2328,7 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }
@@ -3223,6 +3227,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -3241,7 +3246,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -3249,7 +3254,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -3264,6 +3269,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -3290,7 +3296,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -3305,6 +3311,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -3324,7 +3331,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -3332,7 +3339,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -3347,6 +3354,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -3365,7 +3373,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -3373,7 +3381,7 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -7920,6 +7928,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -7939,7 +7948,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -7947,7 +7956,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -7962,6 +7971,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -7988,7 +7998,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -8003,6 +8013,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -8021,7 +8032,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -8029,7 +8040,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -8044,6 +8055,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -8062,7 +8074,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -8070,7 +8082,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -8165,7 +8177,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }
@@ -9078,6 +9090,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -9097,7 +9110,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -9105,7 +9118,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -9120,6 +9133,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -9146,7 +9160,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -9161,6 +9175,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -9179,7 +9194,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -9187,7 +9202,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -9202,6 +9217,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -9220,7 +9236,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -9228,7 +9244,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -9323,7 +9339,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }
@@ -9704,6 +9720,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -9723,7 +9740,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -9731,7 +9748,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -9746,6 +9763,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -9772,7 +9790,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -9787,6 +9805,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -9805,7 +9824,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -9813,7 +9832,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -9828,6 +9847,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -9846,7 +9866,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -9854,7 +9874,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -9949,7 +9969,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }
@@ -11476,6 +11496,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -11495,7 +11516,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -11503,7 +11524,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -11518,6 +11539,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -11544,7 +11566,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -11559,6 +11581,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -11577,7 +11600,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -11585,7 +11608,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -11600,6 +11623,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -11618,7 +11642,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -11626,7 +11650,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -11721,7 +11745,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }
@@ -13248,6 +13272,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -13267,7 +13292,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -13275,7 +13300,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -13290,6 +13315,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -13316,7 +13342,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -13331,6 +13357,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -13349,7 +13376,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -13357,7 +13384,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -13372,6 +13399,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -13390,7 +13418,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -13398,7 +13426,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -13493,7 +13521,7 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }
@@ -13762,6 +13790,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -13780,7 +13809,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -13788,7 +13817,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -13803,6 +13832,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -13829,7 +13859,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -13844,6 +13874,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -13862,7 +13893,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -13870,7 +13901,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -13885,6 +13916,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -13904,7 +13936,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -13912,7 +13944,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -14740,6 +14772,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -14758,7 +14791,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -14766,7 +14799,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -14781,6 +14814,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -14807,7 +14841,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -14822,6 +14856,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -14840,7 +14875,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -14848,7 +14883,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -14863,6 +14898,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -14882,7 +14918,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -14890,7 +14926,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -16747,6 +16783,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -16765,7 +16802,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -16773,7 +16810,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -16788,6 +16825,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -16814,7 +16852,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -16829,6 +16867,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -16847,7 +16886,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -16855,7 +16894,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -16870,6 +16909,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -16889,7 +16929,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -16897,7 +16937,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -19364,6 +19404,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -19382,7 +19423,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -19390,7 +19431,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -19405,6 +19446,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -19431,7 +19473,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -19446,6 +19488,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -19464,7 +19507,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -19472,7 +19515,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -19487,6 +19530,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -19506,7 +19550,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -19514,7 +19558,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -21823,6 +21867,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -21841,7 +21886,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -21849,7 +21894,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -21864,6 +21909,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -21890,7 +21936,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -21905,6 +21951,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -21923,7 +21970,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -21931,7 +21978,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -21946,6 +21993,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -21965,7 +22013,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -21973,7 +22021,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -22284,6 +22332,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -22302,7 +22351,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -22310,7 +22359,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -22325,6 +22374,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -22351,7 +22401,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -22366,6 +22416,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -22384,7 +22435,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -22392,7 +22443,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -22407,6 +22458,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -22426,7 +22478,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -22434,7 +22486,7 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -22857,6 +22909,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -22875,7 +22928,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -22883,7 +22936,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -22898,6 +22951,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -22925,7 +22979,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -22940,6 +22994,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -22958,7 +23013,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -22966,7 +23021,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -22981,6 +23036,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -22999,7 +23055,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -23007,7 +23063,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -23102,7 +23158,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }
@@ -23675,6 +23731,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -23693,7 +23750,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -23701,7 +23758,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -23716,6 +23773,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -23743,7 +23801,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -23758,6 +23816,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -23776,7 +23835,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -23784,7 +23843,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -23799,6 +23858,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -23817,7 +23877,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -23825,7 +23885,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -23920,7 +23980,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }
@@ -24189,6 +24249,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
             }
           >
             <View
+              accessibilityLabel="영어 답변"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -24207,7 +24268,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -24215,7 +24276,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -24230,6 +24291,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
               </Text>
             </View>
             <View
+              accessibilityLabel="지금 생각나는 대로"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -24257,7 +24319,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#FFF6E6",
@@ -24272,6 +24334,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
               </Text>
             </View>
             <View
+              accessibilityLabel="일기"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -24290,7 +24353,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -24298,7 +24361,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -24313,6 +24376,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
               </Text>
             </View>
             <View
+              accessibilityLabel="저장 표현"
               accessibilityRole="tab"
               accessibilityState={
                 {
@@ -24331,7 +24395,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                   "borderRadius": 999,
                   "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 1,
+                  "flexShrink": 0,
                   "justifyContent": "center",
                   "minHeight": 44,
                   "paddingHorizontal": 4,
@@ -24339,7 +24403,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
               }
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 style={
                   {
                     "color": "#6B4C36",
@@ -24434,7 +24498,7 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                       "borderRadius": 999,
                       "borderWidth": 2,
                       "flexDirection": "row",
-                      "gap": 6,
+                      "gap": 10,
                       "minHeight": 48,
                       "paddingHorizontal": 16,
                     }

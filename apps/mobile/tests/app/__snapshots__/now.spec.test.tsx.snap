@@ -2402,7 +2402,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -2662,7 +2662,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }
@@ -3176,7 +3176,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -3424,7 +3424,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }
@@ -4723,7 +4723,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -4971,7 +4971,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }
@@ -6168,7 +6168,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -6854,7 +6854,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }
@@ -8144,7 +8144,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -8545,7 +8545,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }
@@ -9923,7 +9923,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -10537,7 +10537,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }
@@ -11841,7 +11841,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -12090,7 +12090,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }
@@ -12604,7 +12604,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -12852,7 +12852,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }
@@ -20409,7 +20409,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                         "borderRadius": 999,
                         "borderWidth": 2,
                         "flexDirection": "row",
-                        "gap": 4,
+                        "gap": 8,
                         "minHeight": 40,
                         "paddingHorizontal": 12,
                       }
@@ -20657,7 +20657,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                     "borderRadius": 999,
                     "borderWidth": 2,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
                     "minHeight": 48,
                     "paddingHorizontal": 16,
                   }

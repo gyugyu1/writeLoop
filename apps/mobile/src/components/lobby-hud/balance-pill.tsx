@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { HUD_MAX_FONT_SCALE } from "./hud-text";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BALANCE_PILL, balancePillWidth, fullBalanceText } from "@/lib/lobby-top-row";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -25,7 +26,7 @@ function BalancePill({ balance, text, fontScale = 1, onPress }: BalancePillProps
   const content = (
     <>
       <LoopCoin size={BALANCE_PILL.coin} testID="lobby-balance-coin" />
-      <Text style={[styles.text, fontScale !== 1 && { fontSize: BALANCE_PILL.fontSize * fontScale, lineHeight: 18 * fontScale }]} numberOfLines={1}>
+      <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={[styles.text, fontScale !== 1 && { fontSize: BALANCE_PILL.fontSize * fontScale, lineHeight: 18 * fontScale }]} numberOfLines={1}>
         {text}
       </Text>
     </>

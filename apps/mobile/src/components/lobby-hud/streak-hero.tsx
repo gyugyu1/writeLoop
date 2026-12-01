@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from "react";
+import { HUD_MAX_FONT_SCALE } from "./hud-text";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { STREAK_HERO_WIDTH_FULL } from "@/lib/lobby-top-row";
 import type { StreakHero as StreakHeroState, WeekStamp } from "@/lib/streak-hero";
@@ -79,7 +80,7 @@ function TodayStamp({ stamp, playing }: { stamp: WeekStamp; playing: boolean }) 
         pending ? { transform: [{ scale }] } : stamp.isStamped ? styles.dayTilt : null
       ]}
     >
-      <Text style={[styles.dayText, stamp.isStamped && styles.dayTextStamped, pending && styles.dayTextPending]}>{stamp.label}</Text>
+      <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={[styles.dayText, stamp.isStamped && styles.dayTextStamped, pending && styles.dayTextPending]}>{stamp.label}</Text>
     </Animated.View>
   );
 }
@@ -144,15 +145,15 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
           </View>
           <View style={[styles.seal, off && styles.sealOff]} testID="streak-seal">
             <View pointerEvents="none" style={[styles.sealRing, off && styles.sealRingOff]} />
-            <Text style={[styles.sealText, off && styles.sealTextOff]}>{hero.days}</Text>
+            <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={[styles.sealText, off && styles.sealTextOff]}>{hero.days}</Text>
           </View>
           {showWeek ? (
-            <Text style={styles.title} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.title} numberOfLines={1}>
               {hero.title}
             </Text>
           ) : (
             <View pointerEvents="none" style={styles.titleNarrowBox}>
-              <Text style={styles.titleNarrow} numberOfLines={2}>
+              <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.titleNarrow} numberOfLines={2}>
                 {hero.title}
               </Text>
             </View>
@@ -174,7 +175,7 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
           {hero.nudge ? (
             <Animated.View style={[styles.nudge, { transform: [{ translateY: floatY }] }]}>
               <View style={styles.nudgeTail} />
-              <Text style={styles.nudgeText}>{hero.nudge}</Text>
+              <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.nudgeText}>{hero.nudge}</Text>
             </Animated.View>
           ) : null}
         </>

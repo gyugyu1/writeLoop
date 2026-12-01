@@ -68,6 +68,8 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: space.xs
   },
   // 고른 탭은 질문 판 난이도 탭·지금 생각나는 대로 보기 탭과 같은 진갈색 채움에 크림 글자(2026-12-01 화면 점검)
+  // 짧은 이름 칸은 줄어들지 않는다(긴 이름 칸만 두 줄로 접힌다)
+  contentTabButtonFixed: { flexShrink: 0 },
   contentTabButtonActive: { backgroundColor: colors.ink },
   contentTabButtonText: { ...type.label, color: colors.inkSoft, textAlign: "center" },
   contentTabButtonTextActive: { color: colors.panel, fontFamily: fontFamilyFor("700") },
@@ -88,7 +90,7 @@ const baseStyles = StyleSheet.create({
     minHeight: minTouch,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs + 2,
+    gap: space.sm + 2,
     borderRadius: radius.pill,
     borderWidth: lineWidth,
     borderColor: colors.line,

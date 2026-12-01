@@ -45,6 +45,12 @@ export const colors = {
 
 export const lineWidth = 2;
 
+/**
+ * 아이콘과 글이 함께 든 작은 버튼(AI 코치, 달력)·탭·위 알약 줄 글자가 따를 폰 글자 크기 배율의 끝. 1.3배에서 아이콘과 글자가 붙고
+ * 탭이 한 글자씩 끊겼다(2026-12-01 2차 촬영). 본문 글자는 막지 않는다
+ */
+export const CONTROL_MAX_FONT_SCALE = 1.15;
+
 export const radius = {
   pill: 999,
   panel: 20,

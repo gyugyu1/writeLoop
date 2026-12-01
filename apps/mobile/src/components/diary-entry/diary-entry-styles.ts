@@ -112,7 +112,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs
+    gap: space.sm
   },
   coachButtonText: { ...type.label, color: colors.ink },
   pressed: { opacity: 0.7 },

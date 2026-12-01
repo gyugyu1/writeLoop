@@ -89,10 +89,8 @@ export async function refreshItemCatalog(options: { store: boolean }): Promise<v
   setItemCatalog(received);
   // 새 목록에 없는 모델·아이콘 파일은 기기에서 지운다(받지 못했을 때는 지우지 않는다)
   pruneItemFiles(catalogFileHashes(received));
-  if (!options.store) {
-    await removeLegacy();
-    return;
-  }
+  // 기기에 적지 않는 요청(손님, 세션을 확인하는 중)은 예전 키를 남긴다. 새 키에 적은 뒤에만 지운다(다음 실행이 오프라인이어도 목록을 잃지 않게)
+  if (!options.store) return;
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(received));
     await removeLegacy();

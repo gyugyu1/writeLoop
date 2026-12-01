@@ -61,4 +61,13 @@ describe("아이템 목록 업그레이드", () => {
     expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).toBeNull();
     expect(JSON.parse((await AsyncStorage.getItem("writeloop.item-catalog.v2"))!).items).toHaveLength(2);
   });
+
+  it("기기에 적지 않는 요청(세션을 확인하는 중·손님)은 받아도 예전 키를 지우지 않는다(새 키에 적은 뒤에만 지운다)", async () => {
+    await AsyncStorage.setItem("writeloop.item-catalog.v1", JSON.stringify({ version: "2026-12-01", items: [wearable] }));
+    const { catalog, store } = freshModules();
+    await catalog.refreshItemCatalog({ store: false });
+    expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+    expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).not.toBeNull();
+    expect(await AsyncStorage.getItem("writeloop.item-catalog.v2")).toBeNull();
+  });
 });

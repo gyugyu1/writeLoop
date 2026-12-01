@@ -69,7 +69,8 @@ describe("처음 고르기 화면", () => {
     expect(JSON.parse(screen.getByTestId("preview-look").props.children)).toMatchObject({ hair: "buzz-cut", hairColor: "mint" });
 
     await act(async () => fireEvent.press(screen.getByTestId("appearance-setup-start")));
-    expect(saveAppearanceLook).toHaveBeenCalledWith(expect.objectContaining({ hair: "buzz-cut", hairColor: "mint", eyes: "button" }));
+    // 처음 고르기 저장으로 보낸다(그사이 다른 기기가 먼저 마쳤으면 서버가 그 외모를 둔다)
+    expect(saveAppearanceLook).toHaveBeenCalledWith(expect.objectContaining({ hair: "buzz-cut", hairColor: "mint", eyes: "button" }), { firstPick: true });
     expect(currentPlayerAppearance()).toEqual(saved);
     expect(router.back).toHaveBeenCalledTimes(1);
   });
@@ -113,5 +114,19 @@ describe("처음 고르기 화면", () => {
     jest.mocked(useSession).mockReturnValue({ currentUser: null, isHydrating: false } as never);
     await render(<AppearanceSetupScreen />);
     expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("'다시 시도'로 보낸 조회가 화면을 떠난 뒤 늦게 오면 돌아가기를 하지 않는다(사용자가 간 화면을 닫지 않게)", async () => {
+    jest.mocked(getAppearance).mockRejectedValueOnce(new Error("offline"));
+    const view = await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(screen.getByText("내 모습을 불러오지 못했어요.")).toBeTruthy());
+    let resolve: (value: unknown) => void = () => undefined;
+    jest.mocked(getAppearance).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "다시 시도" })));
+    await view.unmount();
+    resolve({ look, owned: [], needsFirstPick: false });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

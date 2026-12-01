@@ -1853,9 +1853,13 @@ export async function getAppearance(): Promise<Appearance | null> {
 /**
  * 부위별 외모를 한꺼번에 바꾼다(무료). 빼거나 null인 부위는 지금 값을 둔다. 처음 고르기에서는 기본만,
  * 그 뒤에는 기본·산 모양만 고를 수 있다(아니면 400 APPEARANCE_INVALID). 처음 저장하면 처음 고르기를 마친 것이 된다.
+ * options.firstPick: 처음 고르기 화면의 저장(?firstPick=true). 그사이 다른 기기에서 처음 고르기를 마쳤으면 서버가 바꾸지 않고 지금 외모를 돌려준다.
  */
-export async function saveAppearanceLook(look: Partial<Record<AppearanceSlot, string | null>>): Promise<Appearance> {
-  const response = await apiFetch("/api/appearance/look", {
+export async function saveAppearanceLook(
+  look: Partial<Record<AppearanceSlot, string | null>>,
+  options: { firstPick?: boolean } = {}
+): Promise<Appearance> {
+  const response = await apiFetch(options.firstPick ? "/api/appearance/look?firstPick=true" : "/api/appearance/look", {
     method: "PUT",
     headers: {
       "Content-Type": "application/json"

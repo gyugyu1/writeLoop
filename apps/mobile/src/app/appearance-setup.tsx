@@ -1,5 +1,5 @@
 import { router, type Href } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AppearancePicker from "@/components/appearance/appearance-picker";
@@ -36,14 +36,17 @@ export default function AppearanceSetupScreen() {
 
   // 서버 외모를 읽어, 처음 고르기가 필요할 때만 고르게 한다. 이미 골랐으면(다른 기기에서 먼저 골랐거나 링크로 다시 열었음) 저장하지 않고 돌아간다.
   // 읽지 못하면 처음 값으로 저장하지 않는다(지금 외모를 덮어쓸 수 있어서). 다시 시도하게 한다
+  // 조회 요청 번호: 다시 시도·화면을 떠남·세션 바뀜에 늘려, 늦게 온 응답(특히 '이미 골랐음'의 돌아가기)이 다른 화면을 닫지 않게 한다
+  const request = useRef(0);
   const load = useCallback(() => {
-    let alive = true;
+    request.current += 1;
+    const mine = request.current;
     setStatus("loading");
     setError(null);
     Promise.resolve()
       .then(() => getAppearance())
       .then((appearance) => {
-        if (!alive) return;
+        if (mine !== request.current) return;
         if (!appearance || !appearance.needsFirstPick) {
           leave();
           return;
@@ -52,11 +55,8 @@ export default function AppearanceSetupScreen() {
         setStatus("ready");
       })
       .catch(() => {
-        if (alive) setStatus("error");
+        if (mine === request.current) setStatus("error");
       });
-    return () => {
-      alive = false;
-    };
   }, []);
 
   // 세션을 확인한 뒤에만 본다. 로그인하지 않았으면 고를 것이 없다(외모는 계정에 저장한다)
@@ -67,7 +67,10 @@ export default function AppearanceSetupScreen() {
       return;
     }
     void refreshItemCatalog({ store: true }).catch(() => undefined);
-    return load();
+    load();
+    return () => {
+      request.current += 1;
+    };
   }, [isHydrating, userId, load]);
 
   const options = useMemo(() => {
@@ -85,7 +88,8 @@ export default function AppearanceSetupScreen() {
     setStatus("saving");
     setError(null);
     Promise.resolve()
-      .then(() => saveAppearanceLook(draft))
+      // 처음 고르기 저장: 그사이 다른 기기가 먼저 마쳤으면 서버가 그 외모를 그대로 두고 돌려준다
+      .then(() => saveAppearanceLook(draft, { firstPick: true }))
       .then((saved) => {
         setPlayerAppearance(saved.look);
         leave();
@@ -111,7 +115,7 @@ export default function AppearanceSetupScreen() {
       ) : status === "error" ? (
         <View style={styles.center}>
           <Text style={styles.caption}>내 모습을 불러오지 못했어요.</Text>
-          <PillButton label="다시 시도" onPress={() => void load()} />
+          <PillButton label="다시 시도" onPress={load} />
         </View>
       ) : (
         <AppearancePicker value={draft} slots={FIRST_PICK_SLOTS} options={options} onSelect={select} reduceMotion={reduceMotion} />

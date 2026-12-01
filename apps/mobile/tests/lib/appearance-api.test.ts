@@ -62,6 +62,12 @@ describe("appearance api", () => {
     expect(url).toContain("/api/appearance/look");
     expect(init?.method).toBe("PUT");
     expect(JSON.parse(String(init?.body))).toEqual({ eyes: "pebble" });
+    expect(String(url)).not.toContain("firstPick");
+
+    // 처음 고르기 화면의 저장은 ?firstPick=true 를 붙인다
+    fetchMock.mockResolvedValueOnce(respond(200, saved));
+    await saveAppearanceLook({ eyes: "pebble" }, { firstPick: true });
+    expect(String(fetchMock.mock.calls[1][0])).toContain("/api/appearance/look?firstPick=true");
 
     fetchMock.mockResolvedValueOnce(respond(400, { code: "APPEARANCE_INVALID", message: "고를 수 없는 모양이에요" }));
     await expect(saveAppearanceLook({ hair: "curl-cloud" })).rejects.toThrow("고를 수 없는 모양이에요");

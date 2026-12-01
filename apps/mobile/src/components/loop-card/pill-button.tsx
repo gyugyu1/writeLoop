@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 type PillButtonProps = {
@@ -10,6 +10,8 @@ type PillButtonProps = {
   size?: "large" | "medium";
   disabled?: boolean;
   loading?: boolean;
+  /** 도는 동안 도는 표시 옆에 보일 글(예: '피드백 받는 중'). 없으면 도는 표시만 */
+  loadingLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -22,6 +24,7 @@ export default function PillButton({
   size = "medium",
   disabled = false,
   loading = false,
+  loadingLabel,
   accessibilityHint,
   style,
   testID
@@ -47,7 +50,15 @@ export default function PillButton({
         style
       ]}
     >
-      {loading ? (
+      {loading && loadingLabel ? (
+        // 막힌 버튼(흐린 바탕) 위라 흰 글자 대신 잉크로 쓴다
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={colors.ink} />
+          <Text numberOfLines={1} style={styles.loadingText}>
+            {loadingLabel}
+          </Text>
+        </View>
+      ) : loading ? (
         <ActivityIndicator color={primary ? colors.onAccent : colors.ink} />
       ) : (
         <Text
@@ -66,6 +77,8 @@ export default function PillButton({
 }
 
 const styles = StyleSheet.create({
+  loadingRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  loadingText: { ...type.button, color: colors.ink },
   base: {
     borderRadius: radius.pill,
     borderWidth: lineWidth,

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   AppState,
+  Keyboard,
   Platform,
   ScrollView,
   Text,
@@ -378,6 +379,9 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     try {
       setIsSubmitting(true);
       setError("");
+      // 기다리는 동안 맨 위 라룹이 말풍선이 무엇을 하는지 글로 보인다. 아래 버튼만 보이면 회색 버튼의 작은 점 하나뿐이었다(2026-12-01 2차 촬영)
+      Keyboard.dismiss();
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       const saved = await saveEntry(targetText, true);
       const nextFeedback = await requestDiaryFeedback(saved.entryId, {
         bodyText: targetText,

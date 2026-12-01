@@ -10,7 +10,7 @@
 // 날짜가 오늘에 기대므로 모든 테스트를 가짜 시계로 돌린다(2026-11-12T03:00:00Z = 서울 2026-11-12 12:00에서 멈춤).
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Alert, AppState, ScrollView, StyleSheet, TextInput, type AppStateStatus } from "react-native";
+import { Alert, AppState, Keyboard, ScrollView, StyleSheet, TextInput, type AppStateStatus } from "react-native";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
 import {
@@ -1156,6 +1156,8 @@ describe("[spec] 피드백 요청", () => {
   });
 
   it("[spec] 피드백을 기다리는 동안 기다림 화면을 보이고 버튼을 막는다", async () => {
+    const scrollToSpy = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+    const keyboardDismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
     const pending = deferred<DiaryFeedback>();
     jest.mocked(requestDiaryFeedback).mockReturnValue(pending.promise);
     await renderNew();
@@ -1170,6 +1172,10 @@ describe("[spec] 피드백 요청", () => {
     const submit = screen.getByRole("button", { name: "AI 피드백 받기" });
     expect(submit).toBeDisabled();
     expect(submit.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+    // 버튼에도 무엇을 하는지 글로 보이고, 기다림 말풍선이 보이게 맨 위로 올리며 키보드를 내린다(2026-12-01 2차 촬영)
+    expect(within(submit).getByText("피드백 받는 중")).toBeOnTheScreen();
+    expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: true });
+    expect(keyboardDismissSpy).toHaveBeenCalled();
     expect(bodyInput().props.editable).toBe(false);
     expect(screen.getByRole("button", { name: "임시저장" })).toBeDisabled();
 
@@ -1179,6 +1185,8 @@ describe("[spec] 피드백 요청", () => {
     await flushAsync();
     expect(screen.queryByLabelText(OVERLAY_NAME)).toBeNull();
     expect(screen.getByText("완료하기")).toBeOnTheScreen();
+    scrollToSpy.mockRestore();
+    keyboardDismissSpy.mockRestore();
   });
 
   it("[spec] 피드백 요청이 실패하면 오류 줄과 '피드백 실패' 창을 보이고 쓰기 단계에 남는다", async () => {

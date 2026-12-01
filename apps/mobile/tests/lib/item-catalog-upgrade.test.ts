@@ -45,4 +45,20 @@ describe("아이템 목록 업그레이드", () => {
     await catalog.refreshItemCatalog({ store: true });
     expect(store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
   });
+
+  it("업데이트 직후 목록을 받지 못하면 예전 키의 목록(옷·가구)을 임시로 쓰고 지우지 않으며, 다음에 받으면 새 키에 적고 예전 키를 지운다", async () => {
+    await AsyncStorage.setItem("writeloop.item-catalog.v1", JSON.stringify({ version: "2026-12-01", items: [wearable] }));
+    jest.mocked(getItemCatalog).mockRejectedValueOnce(new Error("offline"));
+    let mods = freshModules();
+    await mods.catalog.refreshItemCatalog({ store: true });
+    expect(mods.store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange"]);
+    expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).not.toBeNull();
+    expect(await AsyncStorage.getItem("writeloop.item-catalog.v2")).toBeNull();
+    // 다음에 앱을 켜서(같은 version) 받으면 외모가 든 목록을 쓰고 새 키에 적은 뒤 예전 키를 지운다
+    mods = freshModules();
+    await mods.catalog.refreshItemCatalog({ store: true });
+    expect(mods.store.currentItemCatalog()?.items.map((i) => i.id)).toEqual(["tshirtOrange", "look-hair-crop"]);
+    expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).toBeNull();
+    expect(JSON.parse((await AsyncStorage.getItem("writeloop.item-catalog.v2"))!).items).toHaveLength(2);
+  });
 });

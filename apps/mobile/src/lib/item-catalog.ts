@@ -11,7 +11,8 @@ export { useItemCatalog } from "./item-catalog-store";
 
 /**
  * 기기 저장 키. v1은 외모(kind appearance)를 모르는 앱이 외모 항목을 걸러 낸 목록을 서버 version과 함께 적어 두어,
- * 업데이트한 앱이 같은 version의 그 목록을 다시 쓰면 외모 선택지가 빠진다(2026-12-01 검토). 그래서 키를 바꾸고 v1은 지운다.
+ * 업데이트한 앱이 같은 version의 그 목록을 다시 쓰면 외모 선택지가 빠진다(2026-12-01 검토). 그래서 키를 바꾼다.
+ * v1은 새 목록을 받아 v2에 적을 때까지만 임시로 쓰고 그 뒤에 지운다(업데이트 직후 받지 못해도 목록을 잃지 않게).
  */
 const STORAGE_KEY = "writeloop.item-catalog.v2";
 const LEGACY_STORAGE_KEYS = ["writeloop.item-catalog.v1"] as const;
@@ -36,13 +37,22 @@ function seoulDay(nowMs: number): string {
 }
 
 /** 기기에 저장해 둔 목록(없거나 읽지 못하면 null). */
-async function loadStored(): Promise<ItemCatalogData | null> {
+async function loadStored(key: string = STORAGE_KEY): Promise<ItemCatalogData | null> {
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const raw = await AsyncStorage.getItem(key);
     return raw === null ? null : parseItemCatalog(JSON.parse(raw));
   } catch {
     return null;
   }
+}
+
+/** 예전 키에 저장해 둔 목록(외모가 빠졌을 수 있다). 새 목록을 받기 전까지만 임시로 쓴다. */
+async function loadLegacy(): Promise<ItemCatalogData | null> {
+  for (const key of LEGACY_STORAGE_KEYS) {
+    const data = await loadStored(key);
+    if (data) return data;
+  }
+  return null;
 }
 
 /**
@@ -55,15 +65,15 @@ export async function refreshItemCatalog(options: { store: boolean }): Promise<v
   const day = seoulDay(Date.now());
   if (fetchedDay === day) return;
   fetchedDay = day;
-  // 예전 형식으로 저장해 둔 목록은 쓰지 않고 지운다(위 STORAGE_KEY 설명)
-  try {
-    await AsyncStorage.multiRemove([...LEGACY_STORAGE_KEYS]);
-  } catch {
-    // 지우지 못해도 읽지 않으므로 괜찮다
-  }
   const stored = await loadStored();
+  // 새 키가 없으면(업데이트 뒤 처음) 예전 키의 목록을 받기 전까지만 임시로 쓴다(받지 못해도 옷·가구 목록을 잃지 않게).
+  // 예전 목록은 외모 항목이 빠졌을 수 있어 version이 같아도 받은 목록으로 바꾸고, 새 키에 적은 뒤에 지운다
+  const legacy = stored ? null : await loadLegacy();
   // 앱을 켠 뒤 처음이면 받기 전에 저장해 둔 목록부터 쓴다
-  if (stored && !currentItemCatalog()) setItemCatalog(stored);
+  if (!currentItemCatalog()) {
+    if (stored) setItemCatalog(stored);
+    else if (legacy) setItemCatalog(legacy);
+  }
   let received: ItemCatalogData | null = null;
   try {
     received = parseItemCatalog(await getItemCatalog());
@@ -73,15 +83,29 @@ export async function refreshItemCatalog(options: { store: boolean }): Promise<v
   if (!received) return;
   if (stored && received.version === stored.version) {
     if (currentItemCatalog()?.version !== stored.version) setItemCatalog(stored);
+    await removeLegacy();
     return;
   }
   setItemCatalog(received);
   // 새 목록에 없는 모델·아이콘 파일은 기기에서 지운다(받지 못했을 때는 지우지 않는다)
   pruneItemFiles(catalogFileHashes(received));
-  if (!options.store) return;
+  if (!options.store) {
+    await removeLegacy();
+    return;
+  }
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(received));
+    await removeLegacy();
   } catch {
-    // 이번 화면은 받은 목록을 쓴다. 다음에 켜면 다시 받는다
+    // 이번 화면은 받은 목록을 쓴다. 다음에 켜면 다시 받는다(새 키에 적지 못했으면 예전 키를 남겨 둔다)
+  }
+}
+
+/** 예전 키의 목록을 지운다(지우지 못해도 새 키가 있으면 읽지 않는다). */
+async function removeLegacy(): Promise<void> {
+  try {
+    await AsyncStorage.multiRemove([...LEGACY_STORAGE_KEYS]);
+  } catch {
+    // 다음에 다시 지운다
   }
 }

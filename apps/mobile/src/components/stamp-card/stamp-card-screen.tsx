@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { KeyboardFrame, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { randomUUID } from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
@@ -6,7 +7,6 @@ import {
   ActivityIndicator,
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   Text,
@@ -232,6 +232,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   const [loopBalance, setLoopBalance] = useState<number | null>(null);
   const [refineFieldY, setRefineFieldY] = useState<number | null>(null);
   const scrollViewRef = useRef<ScrollView | null>(null);
+  const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef);
   const latestAnswerRef = useRef(answer);
   const latestSelectedPromptRef = useRef<Prompt | null>(initialFeedbackState?.prompt ?? null);
   const pendingSubmissionRef = useRef<{ answer: string; submissionId: string } | null>(null);
@@ -1439,14 +1440,13 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   return (
     <View style={styles.safeArea}>
       <TopPillBar title="질문에 답하기" leading="close" onPressLeading={handleClose} balance={loopBalance} />
-      <KeyboardAvoidingView
-        style={styles.keyboardFrame}
-        // Android는 창이 키보드만큼 줄어들므로(adjustResize) 높이를 다시 줄이지 않는다. 줄이면 키보드를 닫은 뒤 바닥 줄 아래가 빈다.
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
-      >
+      {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
+          쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
+      <KeyboardFrame style={styles.keyboardFrame} iosOffset={8}>
         <ScrollView
           ref={scrollViewRef}
+          onScroll={handleKeyboardScroll}
+          scrollEventThrottle={32}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -1560,7 +1560,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
           ) : null}
         </ScrollView>
         {renderBottomBar()}
-      </KeyboardAvoidingView>
+      </KeyboardFrame>
 
       <AttemptSheet
         record={viewingAttempt}

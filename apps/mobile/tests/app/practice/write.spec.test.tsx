@@ -12,7 +12,7 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
-import { Alert, Animated, AppState, Keyboard, LayoutAnimation, StyleSheet } from "react-native";
+import { Alert, Animated, AppState, DeviceEventEmitter, Keyboard, LayoutAnimation, Platform, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
 import {
@@ -2894,5 +2894,68 @@ describe("[spec] 화면 구조", () => {
     await askCoach("근력을 키우고 싶다");
 
     expect(structureOf(openModal())).toMatchSnapshot();
+  });
+});
+
+// 2026-12-01 2차 촬영: Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는데(adjustResize가 듣지 않음) 이 화면은 Android에서
+// 자리를 내주지 않아, 아래 '힌트·다시 제출' 줄이 키보드에 완전히 가렸다
+describe("Android 키보드", () => {
+  const originalOS = Platform.OS;
+  afterEach(() => {
+    (Platform as { OS: string }).OS = originalOS;
+  });
+
+  function ancestorsOf(node: { parent: unknown }) {
+    const chain: { props: Record<string, unknown>; parent: unknown }[] = [];
+    let current = node.parent as { props: Record<string, unknown>; parent: unknown } | null;
+    while (current) {
+      chain.push(current);
+      current = current.parent as typeof current;
+    }
+    return chain;
+  }
+
+  it("키보드가 떠 있는 동안 쓰기 칸과 아래 버튼 줄을 감싼 틀이 키보드가 덮는 높이만큼 아래 여백을 두고, 내리면 없앤다", async () => {
+    (Platform as { OS: string }).OS = "android";
+    await renderLoaded();
+    const frameOf = () =>
+      // 쓰기 칸의 조상 중 크기를 받는(onLayout) 틀이면서 아래 버튼 줄('힌트')까지 감싼 것
+      ancestorsOf(screen.getByTestId("answer-input")).find(
+        (node) => typeof node.props.onLayout === "function" && within(node as never).queryByRole("button", { name: "힌트" })
+      )!;
+    const frame = frameOf();
+    await act(async () => {
+      await (frame.props.onLayout as (event: unknown) => Promise<void>)({
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } },
+        persist: () => undefined
+      });
+    });
+    const bottomPadding = () => Number(StyleSheet.flatten(frameOf().props.style as never)?.paddingBottom ?? 0);
+    expect(bottomPadding()).toBe(0);
+
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardDidShow", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: 800, width: 390, height: 0 },
+        endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }
+      });
+    });
+    await flushAsync();
+    expect(bottomPadding()).toBe(300);
+    expect(within(frameOf() as never).getByRole("button", { name: SUBMIT_INITIAL })).toBeOnTheScreen();
+
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 },
+        endCoordinates: { screenX: 0, screenY: 800, width: 390, height: 0 }
+      });
+    });
+    await flushAsync();
+    expect(bottomPadding()).toBe(0);
   });
 });

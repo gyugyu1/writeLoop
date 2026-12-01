@@ -34,16 +34,25 @@ export default function AppearanceSetupScreen() {
   const [draft, setDraft] = useState<Appearance>(DEFAULT_APPEARANCE);
   const [error, setError] = useState<string | null>(null);
   const userId = currentUser?.id ?? null;
+  // 고르는 중인 외모를 읽어 온 계정. 그 계정의 선택안만 저장한다(고르는 사이 계정이 바뀌면 다시 읽는다)
+  const [owner, setOwner] = useState<string | number | null>(null);
+
+  // 조회 요청 번호: 다시 읽음·포커스를 잃음·계정 바뀜에 늘려, 늦게 온 응답(특히 '이미 골랐음'의 돌아가기)이 다른 화면을 닫지 않게 한다
+  const request = useRef(0);
+  // 지금 이 화면이 보이는지(저장 응답이 왔을 때 바로 다시 읽을지 정한다)
+  const focused = useRef(false);
+  const userRef = useRef(userId);
+  userRef.current = userId;
 
   // 서버 외모를 읽어, 처음 고르기가 필요할 때만 고르게 한다. 이미 골랐으면(다른 기기에서 먼저 골랐거나 링크로 다시 열었음) 저장하지 않고 돌아간다.
   // 읽지 못하면 처음 값으로 저장하지 않는다(지금 외모를 덮어쓸 수 있어서). 다시 시도하게 한다
-  // 조회 요청 번호: 다시 시도·화면을 떠남·세션 바뀜에 늘려, 늦게 온 응답(특히 '이미 골랐음'의 돌아가기)이 다른 화면을 닫지 않게 한다
-  const request = useRef(0);
   const load = useCallback(() => {
     request.current += 1;
     const mine = request.current;
+    const forUser = userRef.current;
     setStatus("loading");
     setError(null);
+    setOwner(null);
     Promise.resolve()
       .then(() => getAppearance())
       .then((appearance) => {
@@ -53,6 +62,7 @@ export default function AppearanceSetupScreen() {
           return;
         }
         setDraft(fillAppearance(appearance.look));
+        setOwner(forUser);
         setStatus("ready");
       })
       .catch(() => {
@@ -60,22 +70,26 @@ export default function AppearanceSetupScreen() {
       });
   }, []);
 
-  // 화면이 보일 때(세션을 확인한 뒤) 아직 읽지 못했으면 읽는다. 로그인하지 않았으면 고를 것이 없다(외모는 계정에 저장한다).
-  // 포커스를 잃으면(다른 화면을 위에 열었거나 화면을 떠남) 읽던 요청을 버린다. 늦은 '이미 골랐음'이 그 화면을 닫지 않게
-  const statusRef = useRef(status);
-  statusRef.current = status;
+  // 화면이 보일 때(세션을 확인한 뒤): 아직 읽지 못했거나 읽은 선택안이 다른 계정 것이면 다시 읽는다(저장 중이면 저장 응답이 맡는다).
+  // 로그인하지 않았으면 고를 것이 없다(외모는 계정에 저장한다). 포커스를 잃으면 읽던 요청을 버린다
+  const stateRef = useRef({ status, owner });
+  stateRef.current = { status, owner };
   useFocusEffect(
     useCallback(() => {
-      if (isHydrating) return;
-      if (userId === null) {
-        router.replace("/" as Href);
-        return;
-      }
-      if (statusRef.current === "loading" || statusRef.current === "error") {
-        void refreshItemCatalog({ store: true }).catch(() => undefined);
-        load();
+      focused.current = true;
+      if (!isHydrating) {
+        if (userId === null) {
+          router.replace("/" as Href);
+        } else {
+          const now = stateRef.current;
+          if (now.status !== "saving" && (now.status !== "ready" || now.owner !== userId)) {
+            void refreshItemCatalog({ store: true }).catch(() => undefined);
+            load();
+          }
+        }
       }
       return () => {
+        focused.current = false;
         request.current += 1;
       };
     }, [isHydrating, userId, load])
@@ -92,22 +106,33 @@ export default function AppearanceSetupScreen() {
     setDraft((current) => ({ ...current, [slot]: id }));
   };
 
+  /** 저장하는 사이 포커스를 잃었다: 지금 보이면 바로, 가려져 있으면 다음에 보일 때 다시 읽어(이미 골랐음이면) 돌아간다. */
+  const reloadAfterSave = () => {
+    setStatus("loading");
+    if (focused.current) load();
+  };
+
   const start = () => {
+    // 선택안이 지금 계정 것이 아니면(고르는 사이 계정이 바뀜) 저장하지 않고 지금 계정의 외모를 다시 읽는다
+    if (owner === null || owner !== userId) {
+      load();
+      return;
+    }
     const mine = request.current;
     setStatus("saving");
     setError(null);
     Promise.resolve()
-      // 처음 고르기 저장: 그사이 다른 기기가 먼저 마쳤으면 서버가 그 외모를 그대로 두고 돌려준다
+      // 처음 고르기 저장: 그사이 다른 기기가 먼저 마쳤으면 서버가 그 외모를 그대로 두고 돌려준다.
+      // 그사이 계정이 바뀌면 요청이 ACCOUNT_CHANGED로 끝나 아래 외모 반영을 하지 않는다
       .then(() => saveAppearanceLook(draft, { firstPick: true }))
       .then((saved) => {
         setPlayerAppearance(saved.look);
-        // 저장하는 사이 포커스를 잃었으면 지금 화면을 닫지 않는다. 다시 보이면 다시 읽어(이미 골랐음) 돌아간다
         if (mine === request.current) leave();
-        else setStatus("loading");
+        else reloadAfterSave();
       })
       .catch(() => {
         if (mine !== request.current) {
-          setStatus("loading");
+          reloadAfterSave();
           return;
         }
         setStatus("ready");

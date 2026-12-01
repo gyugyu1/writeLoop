@@ -12,15 +12,21 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) }
 }));
 // 화면 묶음 없이 돌리므로 '보일 때' 효과를 그릴 때 부르고, 포커스를 잃는 것은 blur()로 그 정리 함수를 부른다(언마운트 없이)
-const mockFocus: { cleanups: (() => void)[] } = { cleanups: [] };
+const mockFocus: { effect: (() => void | (() => void)) | null; cleanups: (() => void)[] } = { effect: null, cleanups: [] };
 function blur() {
   mockFocus.cleanups.splice(0).forEach((cleanup) => cleanup());
+}
+/** 다시 보이게 한다(마지막 '보일 때' 효과를 다시 부른다). */
+function focus() {
+  const cleanup = mockFocus.effect?.();
+  if (typeof cleanup === "function") mockFocus.cleanups.push(cleanup);
 }
 jest.mock("@react-navigation/native", () => {
   const { useEffect } = jest.requireActual("react");
   return {
     useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
+        mockFocus.effect = effect;
         const cleanup = effect();
         if (typeof cleanup === "function") mockFocus.cleanups.push(cleanup);
         return cleanup;
@@ -46,6 +52,7 @@ const look = { ...DEFAULT_APPEARANCE, hair: "crop" };
 
 beforeEach(() => {
   mockFocus.cleanups = [];
+  mockFocus.effect = null;
   jest.mocked(useSession).mockReturnValue({ currentUser: { id: 7 }, isHydrating: false } as never);
   jest.mocked(getAppearance).mockReset().mockResolvedValue({ look, owned: [], needsFirstPick: true });
   jest.mocked(saveAppearanceLook).mockReset();
@@ -159,5 +166,37 @@ describe("처음 고르기 화면", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(router.back).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("'이대로 시작' 뒤 저장 응답 전에 다른 화면에 갔다 돌아오면, 응답 뒤 바로 다시 읽어 이미 골랐으면 돌아간다(로딩에서 멈추지 않는다)", async () => {
+    let resolveSave: (value: unknown) => void = () => undefined;
+    jest.mocked(saveAppearanceLook).mockImplementationOnce(() => new Promise((r) => (resolveSave = r)) as never);
+    await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
+    await act(async () => fireEvent.press(screen.getByTestId("appearance-setup-start")));
+    await act(async () => {
+      blur();
+      focus();
+    });
+    expect(router.back).not.toHaveBeenCalled();
+    jest.mocked(getAppearance).mockResolvedValueOnce({ look, owned: [], needsFirstPick: false });
+    await act(async () => {
+      resolveSave({ look, owned: [], needsFirstPick: false });
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+  });
+
+  it("고르는 사이 계정이 바뀌면 앞 계정의 선택안을 저장하지 않고, 새 계정의 외모를 다시 읽어 그것으로 고른다", async () => {
+    await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
+    jest.mocked(getAppearance).mockResolvedValueOnce({ look: { ...DEFAULT_APPEARANCE, hair: "bob" }, owned: [], needsFirstPick: true });
+    jest.mocked(useSession).mockReturnValue({ currentUser: { id: 8 }, isHydrating: false } as never);
+    await screen.rerender(<AppearanceSetupScreen />);
+    await waitFor(() => expect(JSON.parse(screen.getByTestId("preview-look").props.children)).toMatchObject({ hair: "bob" }));
+    jest.mocked(saveAppearanceLook).mockResolvedValue({ look: { ...DEFAULT_APPEARANCE, hair: "bob" }, owned: [], needsFirstPick: false });
+    await act(async () => fireEvent.press(screen.getByTestId("appearance-setup-start")));
+    expect(saveAppearanceLook).toHaveBeenCalledTimes(1);
+    expect(saveAppearanceLook).toHaveBeenCalledWith(expect.objectContaining({ hair: "bob" }), { firstPick: true });
   });
 });

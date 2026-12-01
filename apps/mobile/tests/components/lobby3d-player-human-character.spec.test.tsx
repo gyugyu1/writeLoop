@@ -17,6 +17,7 @@
 import { act, render } from "@testing-library/react-native";
 import { Suspense, useLayoutEffect, type MutableRefObject, type ReactElement } from "react";
 import * as THREE from "three";
+import { defaultPartModels, DEFAULT_PART_FILES } from "../__fixtures__/appearance-models";
 import { BUBBLE_HEIGHT, Character, CharacterErrorBoundary, MODEL_SCALE, type CharacterHandle, type ToonKit } from "@/components/lobby3d/lobby3d-character";
 import { ACTION_SECONDS, BOOK_TURN_BACK_SECONDS, LobbySim, type ActionType, type PostureKind, type SceneKind, type ScenePhase } from "@/lib/lobby3d/engine";
 import type { WearLook } from "@/lib/lobby3d/wear";
@@ -24,6 +25,8 @@ import type { WearLook } from "@/lib/lobby3d/wear";
 const mockLoaded: string[] = [];
 const mockClones: THREE.Object3D[] = [];
 const mockActions = new Map<string, THREE.AnimationAction>();
+
+const mockParts = defaultPartModels();
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -33,6 +36,7 @@ jest.mock("three", () => {
 jest.mock("@react-three/fiber/native", () => ({
   useLoader: (_loader: unknown, url: unknown) => {
     mockLoaded.push(String(url));
+    if (mockParts.has(String(url))) return mockParts.get(String(url));
     if (String(url) === "player-human.glb" || String(url) === "writeloop.glb") return mockModel.value;
     // 작업 134 ② 결정(사용자 2026-11-22 09): 사람형 고글 앱 파일 이름을 안다(얼굴장식 goggles일 때 읽는 파일. 가짜 고글 모델은 따로 없고 모델 없이 빈 장면을 준다)
     if (String(url) === "wear-goggles-human.glb") return mockHumanGoggles.value;
@@ -268,14 +272,14 @@ describe("[spec] 134-① 플레이어 모델 파일과 배율", () => {
 // ---------- 재질 ----------
 
 describe("[spec] 134-① 재질: 메시 열한 개 모두 카툰 명암과 갈색 외곽선 껍질", () => {
-  it("[그대로] 뼈대 메시 열한 개가 모두 카툰 재질(그림은 원래 그림 그대로)이고, 각각 뒷면만 그리는 외곽선 껍질이 하나씩 붙고, 모두 보인다", async () => {
+  it("뼈대 메시 열한 개가 모두 카툰 재질(그림은 원래 그림 그대로)이고 각각 갈색 외곽선이 붙으며 교체된 부위의 본체와 셸만 숨긴다", async () => {
     const { model } = await draw();
     const source = mockModel.value as ReturnType<typeof fakePlayer>;
     const skinned: THREE.SkinnedMesh[] = [];
     model.traverse((o) => {
-      if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh && !o.name.startsWith("appearance_")) skinned.push(o as THREE.SkinnedMesh);
     });
-    // 몸 메시 11 + 외곽선 껍질 11
+    // 본체 메시 11 + 본체 외곽선 11. 부품의 재질·셸은 외모 테스트에서 검증한다.
     expect(skinned).toHaveLength(22);
     const shells = skinned.filter((m) => (m.material as THREE.Material).side === THREE.BackSide);
     const bodies = skinned.filter((m) => (m.material as THREE.Material).side !== THREE.BackSide);
@@ -284,11 +288,11 @@ describe("[spec] 134-① 재질: 메시 열한 개 모두 카툰 명암과 갈�
     for (const mesh of bodies) {
       expect((mesh.material as THREE.MeshToonMaterial).isMeshToonMaterial).toBe(true);
       expect((mesh.material as THREE.MeshToonMaterial).map).toBe(source.texture);
-      expect(mesh.visible).toBe(true);
+      expect(mesh.visible).toBe(!["buzz_cut", "eyes", "brows"].includes(mesh.name));
     }
     for (const shell of shells) {
       expect((shell.material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x3d1b0f);
-      expect(shell.visible).toBe(true);
+      expect(shell.visible).toBe(bodies.find((mesh) => mesh.geometry === shell.geometry)!.visible);
     }
     expect(bodies.map((m) => m.name).sort()).toEqual([...MESHES].sort());
   });
@@ -521,10 +525,11 @@ describe("[spec] 134-① 기본 착장은 GLB의 티셔츠·반바지·양말·�
     expect(mockLoaded).not.toContain("wear-goggles.glb");
   });
 
-  it("[그대로] 아무것도 입지 않아도(look이 모두 없음) 기본 착장 메시 열한 개가 모두 보이고 읽는 모델 파일은 플레이어 하나뿐이다", async () => {
+  it("아무것도 입지 않으면 기본 옷과 v2 외모가 보이고 본체와 기본 외모 세 파일만 읽는다", async () => {
     const { model } = await draw(NO_LOOK_ALL);
     const shown = MESHES.filter((name) => model.getObjectByName(name)?.visible === true);
-    expect(shown.sort()).toEqual([...MESHES].sort());
-    expect(new Set(mockLoaded).size).toBe(1);
+    expect(shown.sort()).toEqual(MESHES.filter((name) => !["buzz_cut", "eyes", "brows"].includes(name)).sort());
+    for (const part of ["hair", "eyes", "brows", "nose"]) expect(model.getObjectByName(`appearance_${part}`)?.visible).toBe(true);
+    expect([...new Set(mockLoaded)].sort()).toEqual(["player-human.glb", ...DEFAULT_PART_FILES].sort());
   });
 });

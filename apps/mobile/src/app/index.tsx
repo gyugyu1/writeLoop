@@ -227,6 +227,19 @@ export default function HomeScreen() {
     loopBalanceRequest.current += 1;
     setLoopBalance(balance);
   }, []);
+  // 거울 창의 잔액: null이면(구매를 복구했지만 잔액을 읽지 못함) 모르는 것으로 두고 다시 읽는다
+  const handleMirrorBalance = useCallback((balance: number | null) => {
+    loopBalanceRequest.current += 1;
+    const request = loopBalanceRequest.current;
+    setLoopBalance(balance);
+    if (balance !== null) return;
+    Promise.resolve()
+      .then(() => getLoopPoints())
+      .then((summary) => {
+        if (request === loopBalanceRequest.current) setLoopBalance(summary ? summary.balance : null);
+      })
+      .catch(() => undefined);
+  }, []);
   const handleShopOrdered = useCallback(
     (result: HomeShoppingAnyOrderResult) => {
       playSfx("purchase");
@@ -638,7 +651,7 @@ export default function HomeScreen() {
 
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 
-      <MirrorSheet visible={isFocused && mirrorShop !== null} shop={mirrorShop ?? "salon"} onClose={() => setMirrorShop(null)} onBalance={handleShopBalance} />
+      <MirrorSheet visible={isFocused && mirrorShop !== null} shop={mirrorShop ?? "salon"} onClose={() => setMirrorShop(null)} onBalance={handleMirrorBalance} />
 
       <HomeShoppingSheet
         visible={isFocused && isShopOpen}

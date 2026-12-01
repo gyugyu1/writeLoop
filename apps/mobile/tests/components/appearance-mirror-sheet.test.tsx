@@ -177,4 +177,49 @@ describe("거울 창", () => {
     expect(getLoopPoints).not.toHaveBeenCalled();
     expect(screen.getByText("룹이 모자라요")).toBeTruthy();
   });
+
+  it("구매를 복구했지만 잔액을 읽지 못하면 잔액을 모른다(null)고 알려 홈이 다시 읽게 한다", async () => {
+    const saved = { ...DEFAULT_APPEARANCE, hair: "ponytail" };
+    jest.mocked(purchaseAppearance).mockRejectedValue(new TypeError("Network request failed"));
+    jest.mocked(getAppearance)
+      .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false })
+      .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [{ slot: "hair", id: "ponytail", acquiredAt: "x" }], needsFirstPick: false });
+    jest.mocked(getLoopPoints).mockRejectedValue(new TypeError("Network request failed"));
+    jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
+    const { onBalance } = await open("salon");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(onBalance).toHaveBeenCalledWith(null);
+    expect(currentPlayerAppearance()).toEqual(saved);
+  });
+
+  it("구매를 복구하는 사이 계정이 바뀌면(ACCOUNT_CHANGED) 외모를 저장하지 않고 멈춘다", async () => {
+    jest.mocked(purchaseAppearance).mockRejectedValue(new TypeError("Network request failed"));
+    jest.mocked(getAppearance)
+      .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false })
+      .mockRejectedValueOnce(new ApiError("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.", 409, "ACCOUNT_CHANGED"));
+    const { onClose, onBalance } = await open("salon");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(saveAppearanceLook).not.toHaveBeenCalled();
+    expect(getLoopPoints).not.toHaveBeenCalled();
+    expect(onBalance).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(currentPlayerAppearance()).toBeNull();
+  });
+
+  it("구매한 뒤 저장하기 전에 로그인 세대가 바뀌면 저장하지 않는다", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const auth = require("@/lib/auth-expiry") as typeof import("@/lib/auth-expiry");
+    jest.mocked(purchaseAppearance).mockImplementation(async () => {
+      auth.advanceAuthGeneration();
+      return { slot: "hair", id: "ponytail", price: 120, balance: 380, appearance: { look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false } };
+    });
+    const { onClose } = await open("salon");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 포니테일, 120룹" })));
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(saveAppearanceLook).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.")).toBeTruthy();
+  });
 });

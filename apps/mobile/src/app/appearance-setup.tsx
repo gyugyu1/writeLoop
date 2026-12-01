@@ -7,6 +7,7 @@ import AppearancePicker from "@/components/appearance/appearance-picker";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import PillButton from "@/components/loop-card/pill-button";
 import { getAppearance, saveAppearanceLook } from "@/lib/api";
+import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { refreshItemCatalog } from "@/lib/item-catalog";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { DEFAULT_APPEARANCE, fillAppearance, setPlayerAppearance, type Appearance, type AppearanceSlot } from "@/lib/lobby3d/appearance";
@@ -119,6 +120,8 @@ export default function AppearanceSetupScreen() {
       return;
     }
     const mine = request.current;
+    // 저장을 시작한 로그인 세대. 응답을 반영하기 직전에 다시 확인한다(응답 본문을 읽는 사이 계정이 바뀌면 이전 계정의 외모를 넣지 않게)
+    const generation = currentAuthGeneration();
     setStatus("saving");
     setError(null);
     Promise.resolve()
@@ -126,6 +129,11 @@ export default function AppearanceSetupScreen() {
       // 그사이 계정이 바뀌면 요청이 ACCOUNT_CHANGED로 끝나 아래 외모 반영을 하지 않는다
       .then(() => saveAppearanceLook(draft, { firstPick: true }))
       .then((saved) => {
+        if (currentAuthGeneration() !== generation) {
+          // 계정이 바뀌었다: 이전 계정의 외모를 반영하지 않고 지금 계정의 외모를 다시 읽는다
+          reloadAfterSave();
+          return;
+        }
         setPlayerAppearance(saved.look);
         if (mine === request.current) leave();
         else reloadAfterSave();

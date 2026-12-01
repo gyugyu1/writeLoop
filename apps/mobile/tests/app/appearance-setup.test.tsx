@@ -199,4 +199,20 @@ describe("처음 고르기 화면", () => {
     expect(saveAppearanceLook).toHaveBeenCalledTimes(1);
     expect(saveAppearanceLook).toHaveBeenCalledWith(expect.objectContaining({ hair: "bob" }), { firstPick: true });
   });
+
+  it("저장 응답을 받는 사이 로그인 세대가 바뀌면 이전 계정의 외모를 반영하지 않고, 지금 계정의 외모를 다시 읽는다", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const auth = require("@/lib/auth-expiry") as typeof import("@/lib/auth-expiry");
+    jest.mocked(saveAppearanceLook).mockImplementationOnce(async () => {
+      auth.advanceAuthGeneration();
+      return { look: { ...look, hair: "crop" }, owned: [], needsFirstPick: false };
+    });
+    await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
+    const reads = jest.mocked(getAppearance).mock.calls.length;
+    await act(async () => fireEvent.press(screen.getByTestId("appearance-setup-start")));
+    expect(currentPlayerAppearance()).toBeNull();
+    expect(router.back).not.toHaveBeenCalled();
+    await waitFor(() => expect(jest.mocked(getAppearance).mock.calls.length).toBe(reads + 1));
+  });
 });

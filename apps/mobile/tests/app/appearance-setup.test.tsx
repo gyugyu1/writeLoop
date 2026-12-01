@@ -11,6 +11,22 @@ import { useSession } from "@/lib/session";
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) }
 }));
+// 화면 묶음 없이 돌리므로 '보일 때' 효과를 그릴 때 부르고, 포커스를 잃는 것은 blur()로 그 정리 함수를 부른다(언마운트 없이)
+const mockFocus: { cleanups: (() => void)[] } = { cleanups: [] };
+function blur() {
+  mockFocus.cleanups.splice(0).forEach((cleanup) => cleanup());
+}
+jest.mock("@react-navigation/native", () => {
+  const { useEffect } = jest.requireActual("react");
+  return {
+    useFocusEffect: (effect: () => void | (() => void)) =>
+      useEffect(() => {
+        const cleanup = effect();
+        if (typeof cleanup === "function") mockFocus.cleanups.push(cleanup);
+        return cleanup;
+      }, [effect])
+  };
+});
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({ getAppearance: jest.fn(), saveAppearanceLook: jest.fn() }));
 jest.mock("@/lib/item-catalog", () => ({ refreshItemCatalog: jest.fn(() => Promise.resolve()) }));
@@ -29,6 +45,7 @@ function item(slot: string, part: string, tier: "basic" | "special", name: strin
 const look = { ...DEFAULT_APPEARANCE, hair: "crop" };
 
 beforeEach(() => {
+  mockFocus.cleanups = [];
   jest.mocked(useSession).mockReturnValue({ currentUser: { id: 7 }, isHydrating: false } as never);
   jest.mocked(getAppearance).mockReset().mockResolvedValue({ look, owned: [], needsFirstPick: true });
   jest.mocked(saveAppearanceLook).mockReset();
@@ -124,6 +141,20 @@ describe("처음 고르기 화면", () => {
     jest.mocked(getAppearance).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "다시 시도" })));
     await view.unmount();
+    resolve({ look, owned: [], needsFirstPick: false });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("'다시 시도' 중 다른 화면을 위에 열어 포커스만 잃은 뒤 늦게 온 '이미 골랐음'으로는 돌아가지 않는다(그 화면을 닫지 않게)", async () => {
+    jest.mocked(getAppearance).mockRejectedValueOnce(new Error("offline"));
+    await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(screen.getByText("내 모습을 불러오지 못했어요.")).toBeTruthy());
+    let resolve: (value: unknown) => void = () => undefined;
+    jest.mocked(getAppearance).mockImplementationOnce(() => new Promise((r) => (resolve = r)) as never);
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "다시 시도" })));
+    blur();
     resolve({ look, owned: [], needsFirstPick: false });
     await new Promise((r) => setTimeout(r, 0));
     expect(router.back).not.toHaveBeenCalled();

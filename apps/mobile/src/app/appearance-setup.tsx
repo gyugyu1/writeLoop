@@ -1,5 +1,6 @@
+import { useFocusEffect } from "@react-navigation/native";
 import { router, type Href } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AppearancePicker from "@/components/appearance/appearance-picker";
@@ -59,19 +60,26 @@ export default function AppearanceSetupScreen() {
       });
   }, []);
 
-  // 세션을 확인한 뒤에만 본다. 로그인하지 않았으면 고를 것이 없다(외모는 계정에 저장한다)
-  useEffect(() => {
-    if (isHydrating) return;
-    if (userId === null) {
-      router.replace("/" as Href);
-      return;
-    }
-    void refreshItemCatalog({ store: true }).catch(() => undefined);
-    load();
-    return () => {
-      request.current += 1;
-    };
-  }, [isHydrating, userId, load]);
+  // 화면이 보일 때(세션을 확인한 뒤) 아직 읽지 못했으면 읽는다. 로그인하지 않았으면 고를 것이 없다(외모는 계정에 저장한다).
+  // 포커스를 잃으면(다른 화면을 위에 열었거나 화면을 떠남) 읽던 요청을 버린다. 늦은 '이미 골랐음'이 그 화면을 닫지 않게
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  useFocusEffect(
+    useCallback(() => {
+      if (isHydrating) return;
+      if (userId === null) {
+        router.replace("/" as Href);
+        return;
+      }
+      if (statusRef.current === "loading" || statusRef.current === "error") {
+        void refreshItemCatalog({ store: true }).catch(() => undefined);
+        load();
+      }
+      return () => {
+        request.current += 1;
+      };
+    }, [isHydrating, userId, load])
+  );
 
   const options = useMemo(() => {
     const map: Partial<Record<AppearanceSlot, AppearanceOption[]>> = {};
@@ -85,6 +93,7 @@ export default function AppearanceSetupScreen() {
   };
 
   const start = () => {
+    const mine = request.current;
     setStatus("saving");
     setError(null);
     Promise.resolve()
@@ -92,9 +101,15 @@ export default function AppearanceSetupScreen() {
       .then(() => saveAppearanceLook(draft, { firstPick: true }))
       .then((saved) => {
         setPlayerAppearance(saved.look);
-        leave();
+        // 저장하는 사이 포커스를 잃었으면 지금 화면을 닫지 않는다. 다시 보이면 다시 읽어(이미 골랐음) 돌아간다
+        if (mine === request.current) leave();
+        else setStatus("loading");
       })
       .catch(() => {
+        if (mine !== request.current) {
+          setStatus("loading");
+          return;
+        }
         setStatus("ready");
         setError("저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.");
       });

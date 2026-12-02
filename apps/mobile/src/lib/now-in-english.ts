@@ -1,4 +1,5 @@
 import type { LoopPointsReward } from "./types";
+import { activeStorageOwnerScopeNow, getSessionStorageOwner, type SessionStorageOwner } from "./storage-owner";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -334,97 +335,67 @@ function getPermissionStatus(permission: unknown) {
   return isPermissionGranted(permission) ? "granted" : "unknown";
 }
 
-async function readEntries() {
-  const raw = await AsyncStorage.getItem(ENTRIES_KEY);
-  if (!raw) {
-    return [];
-  }
+type EntryCache = { entries: NowInEnglishEntry[]; pendingIds: string[] };
 
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.filter(isNowInEnglishEntry);
-  } catch {
-    return [];
-  }
+function currentOwner() {
+  const scope = activeStorageOwnerScopeNow();
+  return scope?.startsWith("user:") ? getSessionStorageOwner(Number(scope.slice(5))) : null;
 }
 
-async function writeEntries(entries: NowInEnglishEntry[]) {
-  const nextEntries = entries
-    .slice()
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
-    .slice(0, MAX_STORED_ENTRIES);
-  await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(nextEntries));
-  return nextEntries;
+function isCurrentOwner(owner: SessionStorageOwner) {
+  return getSessionStorageOwner(owner.userId) === owner;
 }
 
-async function getCurrentEntryOwnerId() {
+function entryCacheKey(owner: SessionStorageOwner) {
+  return `writeloop:now-in-english:entries:v2:user:${owner.userId}`;
+}
+
+// 같은 키의 읽기-변경-쓰기는 호출 순서대로 처리한다. 다른 계정은 앞 계정의 통신을 기다리지 않는다.
+const pendingOperations = new Map<string, Promise<unknown>>();
+function inCallOrder<T>(key: string, operation: () => Promise<T>): Promise<T> {
+  const previous = pendingOperations.get(key) ?? Promise.resolve();
+  const result = previous.catch(() => undefined).then(operation);
+  pendingOperations.set(key, result);
+  return result.finally(() => {
+    if (pendingOperations.get(key) === result) pendingOperations.delete(key);
+  });
+}
+
+function parseStoredValue(raw: string | null): unknown {
   try {
-    const user = await getCurrentUser();
-    return user ? String(user.id) : null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
-async function readEntriesForOwner(ownerId: string | null) {
-  const cachedOwnerId = await AsyncStorage.getItem(ENTRIES_OWNER_KEY);
-  if (ownerId) {
-    if (cachedOwnerId && cachedOwnerId !== ownerId) {
-      return [];
-    }
-    return readEntries();
-  }
-
-  if (cachedOwnerId) {
-    return [];
-  }
-
-  return readEntries();
+function entryCache(entries: unknown, pendingIds: unknown): EntryCache {
+  const records = Array.isArray(entries) ? entries.filter(isNowInEnglishEntry) : [];
+  const pending = new Set(Array.isArray(pendingIds) ? pendingIds : []);
+  return { entries: records, pendingIds: records.filter((entry) => pending.has(entry.id)).map((entry) => entry.id) };
 }
 
-async function writeEntriesForOwner(entries: NowInEnglishEntry[], ownerId: string | null) {
-  const nextEntries = await writeEntries(entries);
-  if (ownerId) {
-    await AsyncStorage.setItem(ENTRIES_OWNER_KEY, ownerId);
-  } else {
-    await AsyncStorage.removeItem(ENTRIES_OWNER_KEY);
-  }
-  return nextEntries;
-}
-
-async function readPendingSyncEntryIds() {
-  const raw = await AsyncStorage.getItem(PENDING_SYNC_ENTRY_IDS_KEY);
-  if (!raw) {
-    return new Set<string>();
+async function readEntryCache(owner: SessionStorageOwner): Promise<EntryCache> {
+  const key = entryCacheKey(owner);
+  const raw = await AsyncStorage.getItem(key);
+  if (raw !== null) {
+    const cache = parseStoredValue(raw) as Partial<EntryCache> | null;
+    return entryCache(cache?.entries, cache?.pendingIds);
   }
 
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return new Set<string>();
-    }
-    return new Set(parsed.filter((item): item is string => typeof item === "string"));
-  } catch {
-    return new Set<string>();
-  }
+  // 옛 키는 읽기 전용이다. 주인이 확인된 본문과 그 본문에 실제로 있는 대기 ID만 함께 옮긴다.
+  const legacyOwner = await AsyncStorage.getItem(ENTRIES_OWNER_KEY);
+  if (legacyOwner !== String(owner.userId)) return { entries: [], pendingIds: [] };
+  const [entries, pending] = await Promise.all([
+    AsyncStorage.getItem(ENTRIES_KEY), AsyncStorage.getItem(PENDING_SYNC_ENTRY_IDS_KEY)
+  ]);
+  const cache = entryCache(parseStoredValue(entries), parseStoredValue(pending));
+  await AsyncStorage.setItem(key, JSON.stringify(cache));
+  return cache;
 }
 
-async function writePendingSyncEntryIds(entryIds: Set<string>) {
-  await AsyncStorage.setItem(PENDING_SYNC_ENTRY_IDS_KEY, JSON.stringify(Array.from(entryIds)));
-}
-
-async function addPendingSyncEntryId(entryId: string) {
-  const pendingEntryIds = await readPendingSyncEntryIds();
-  pendingEntryIds.add(entryId);
-  await writePendingSyncEntryIds(pendingEntryIds);
-}
-
-async function clearPendingSyncEntryIds() {
-  await AsyncStorage.removeItem(PENDING_SYNC_ENTRY_IDS_KEY);
+async function writeEntryCache(owner: SessionStorageOwner, entries: NowInEnglishEntry[], pendingIds: string[]) {
+  await AsyncStorage.setItem(entryCacheKey(owner), JSON.stringify(entryCache(entries, pendingIds)));
 }
 
 function mergeEntries(...entryLists: NowInEnglishEntry[][]) {
@@ -441,56 +412,34 @@ function mergeEntries(...entryLists: NowInEnglishEntry[][]) {
     .slice(0, MAX_STORED_ENTRIES);
 }
 
-async function readEntriesWithServerSync() {
-  const ownerId = await getCurrentEntryOwnerId();
-  const cachedOwnerId = await AsyncStorage.getItem(ENTRIES_OWNER_KEY);
-  const localEntries = await readEntriesForOwner(ownerId);
-  if (!ownerId) {
-    return localEntries;
-  }
-
+async function readEntriesWithServerSync(owner: SessionStorageOwner) {
+  const { entries, pendingIds } = await readEntryCache(owner);
+  if (!isCurrentOwner(owner)) return [];
   try {
+    const user = await getCurrentUser();
+    if (user?.id !== owner.userId || !isCurrentOwner(owner)) return [];
     const serverEntries = await getNowInEnglishEntries();
-    const pendingEntryIds = await readPendingSyncEntryIds();
-    const entriesToSync = cachedOwnerId
-      ? localEntries.filter((entry) => pendingEntryIds.has(entry.id))
-      : localEntries;
-    const syncedEntries = entriesToSync.length > 0 ? await syncNowInEnglishEntries(entriesToSync) : [];
-    if (entriesToSync.length > 0) {
-      await clearPendingSyncEntryIds();
-    }
-    const mergedEntries = mergeEntries(syncedEntries, serverEntries, localEntries);
-    return writeEntriesForOwner(mergedEntries, ownerId);
+    if (!isCurrentOwner(owner)) return [];
+    const pending = entries.filter((entry) => pendingIds.includes(entry.id));
+    const synced = pending.length ? await syncNowInEnglishEntries(pending) : [];
+    if (!isCurrentOwner(owner)) return [];
+    const acknowledged = new Set(synced.map((entry) => entry.id));
+    const remaining = pending.filter((entry) => !acknowledged.has(entry.id));
+    const merged = mergeEntries(remaining, synced, serverEntries, entries);
+    await writeEntryCache(owner, merged, remaining.map((entry) => entry.id));
+    return merged;
   } catch {
-    return localEntries;
+    return isCurrentOwner(owner) ? entries : [];
   }
 }
 
-async function readAiReflections() {
-  const raw = await AsyncStorage.getItem(AI_REFLECTIONS_KEY);
-  if (!raw) {
-    return [];
-  }
-
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.filter(isNowInEnglishAiReflection);
-  } catch {
-    return [];
-  }
+function reflectionCacheKey(owner: SessionStorageOwner) {
+  return `${AI_REFLECTIONS_KEY}:user:${owner.userId}`;
 }
 
-async function writeAiReflections(reflections: NowInEnglishAiReflection[]) {
-  const nextReflections = reflections
-    .slice()
-    .sort((left, right) => right.dateKey.localeCompare(left.dateKey))
-    .slice(0, MAX_STORED_AI_REFLECTIONS);
-  await AsyncStorage.setItem(AI_REFLECTIONS_KEY, JSON.stringify(nextReflections));
-  return nextReflections;
+async function readAiReflections(key: string) {
+  const parsed = parseStoredValue(await AsyncStorage.getItem(key));
+  return Array.isArray(parsed) ? parsed.filter(isNowInEnglishAiReflection) : [];
 }
 
 export async function getNowInEnglishSettings() {
@@ -512,12 +461,17 @@ async function saveNowInEnglishSettings(settings: NowInEnglishReminderSettings) 
 }
 
 export async function getNowInEnglishSummary(): Promise<NowInEnglishSummary> {
-  const [entries, settings] = await Promise.all([readEntriesWithServerSync(), getNowInEnglishSettings()]);
+  const owner = currentOwner();
+  const [loaded, settings] = await Promise.all([
+    owner ? inCallOrder(entryCacheKey(owner), () => readEntriesWithServerSync(owner)) : [],
+    getNowInEnglishSettings()
+  ]);
   const currentSettings = await migrateReminderScheduleIfNeeded(settings);
   if (currentSettings.enabled) {
     await cancelOrphanedReminderNotifications(currentSettings.notificationIds);
   }
   const todayKey = toDateKey(new Date());
+  const entries = owner && isCurrentOwner(owner) ? loaded : [];
   const todayEntries = entries.filter((entry) => entry.dateKey === todayKey);
 
   return {
@@ -545,8 +499,8 @@ export async function saveNowInEnglishEntry(
 
   const polishedFromText = options.polishedFromText ? normalizeEntryText(options.polishedFromText) : "";
   const now = new Date();
-  const ownerId = await getCurrentEntryOwnerId();
-  const entries = await readEntriesForOwner(ownerId);
+  const owner = currentOwner();
+  if (!owner) throw new Error("로그인 정보를 확인해 주세요.");
   const createdAt = options.createdAt || now.toISOString();
   const entry: NowInEnglishEntry = {
     id: options.entryId || createEntryId(),
@@ -557,25 +511,31 @@ export async function saveNowInEnglishEntry(
     dateKey: options.dateKey || toDateKey(new Date(createdAt))
   };
 
-  if (ownerId) {
-    try {
-      const savedEntry = await createNowInEnglishEntry(entry);
-      if (savedEntry) {
-        // 룹 적립 결과는 화면에만 넘기고 기기에 기억하는 조각에는 넣지 않는다
-        const { loopPoints, ...storedEntry } = savedEntry;
-        const serverEntries = await getNowInEnglishEntries();
-        await writeEntriesForOwner(mergeEntries([storedEntry], serverEntries, entries), ownerId);
-        return { ...storedEntry, loopPoints: loopPoints ?? null };
+  return inCallOrder(entryCacheKey(owner), async () => {
+    const { entries, pendingIds } = await readEntryCache(owner);
+    let savedEntry: NowInEnglishEntry | null = null;
+    let serverEntries: NowInEnglishEntry[] = [];
+    if (isCurrentOwner(owner)) {
+      // 통신 실패면 오프라인 기록을 남기고, 서버가 다른 사용자를 확인했으면 저장을 멈춘다.
+      const user = await getCurrentUser().catch(() => undefined);
+      if (isCurrentOwner(owner) && user !== undefined) {
+        if (user?.id !== owner.userId) throw new Error("로그인 정보를 확인해 주세요.");
+        const response = await createNowInEnglishEntry(entry).catch(() => null);
+        if (response && isCurrentOwner(owner)) {
+          savedEntry = response;
+          const latest = await getNowInEnglishEntries().catch(() => []);
+          if (isCurrentOwner(owner)) serverEntries = latest;
+        }
       }
-      await addPendingSyncEntryId(entry.id);
-    } catch {
-      // Keep a local copy and sync it when the API is reachable again.
-      await addPendingSyncEntryId(entry.id);
     }
-  }
-
-  await writeEntriesForOwner(mergeEntries([entry], entries), ownerId);
-  return entry;
+    const { loopPoints, ...stored } = savedEntry ?? entry;
+    const remaining = pendingIds.filter((id) => id !== entry.id);
+    if (!savedEntry) remaining.push(entry.id);
+    const pendingEntries = entries.filter((item) => remaining.includes(item.id));
+    const merged = mergeEntries([stored], pendingEntries, serverEntries, entries);
+    await writeEntryCache(owner, merged, remaining);
+    return savedEntry ? { ...stored, loopPoints: loopPoints ?? null } : entry;
+  });
 }
 
 export function buildNowInEnglishEntrySignature(entries: NowInEnglishEntry[]) {
@@ -583,18 +543,25 @@ export function buildNowInEnglishEntrySignature(entries: NowInEnglishEntry[]) {
 }
 
 export async function getNowInEnglishAiReflection(dateKey: string) {
-  const reflections = await readAiReflections();
-  return reflections.find((reflection) => reflection.dateKey === dateKey) ?? null;
+  const owner = currentOwner();
+  if (!owner) return null;
+  const key = reflectionCacheKey(owner);
+  const reflections = await inCallOrder(key, () => readAiReflections(key));
+  return isCurrentOwner(owner) ? reflections.find((reflection) => reflection.dateKey === dateKey) ?? null : null;
 }
 
 export async function saveNowInEnglishAiReflection(reflection: NowInEnglishAiReflection) {
-  const reflections = await readAiReflections();
-  const nextReflections = [
-    reflection,
-    ...reflections.filter((savedReflection) => savedReflection.dateKey !== reflection.dateKey)
-  ];
-  await writeAiReflections(nextReflections);
-  return reflection;
+  const owner = currentOwner();
+  if (!owner) throw new Error("로그인 정보를 확인해 주세요.");
+  const key = reflectionCacheKey(owner);
+  return inCallOrder(key, async () => {
+    const reflections = await readAiReflections(key);
+    const next = [reflection, ...reflections.filter((item) => item.dateKey !== reflection.dateKey)]
+      .sort((left, right) => right.dateKey.localeCompare(left.dateKey))
+      .slice(0, MAX_STORED_AI_REFLECTIONS);
+    await AsyncStorage.setItem(key, JSON.stringify(next));
+    return reflection;
+  });
 }
 
 function isNowInEnglishNotification(notification: { content?: { data?: unknown } }) {

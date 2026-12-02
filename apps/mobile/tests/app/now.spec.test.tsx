@@ -38,6 +38,7 @@ import {
   type NowInEnglishSummary
 } from "@/lib/now-in-english";
 import { useSession } from "@/lib/session";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type {
   AuthUser,
   CoachHelpResponse,
@@ -268,6 +269,7 @@ let storedSettings: NowInEnglishReminderSettings = reminderSettings();
 let savedEntryCount = 0;
 
 function setSessionUser(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert, Keyboard, ScrollView, TextInput, View } from "react-native";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { afterKeyboardHides } from "@/components/loop-card/card-motion";
@@ -34,14 +34,24 @@ import {
   saveNowInEnglishEntry
 } from "@/lib/now-in-english";
 import { useSession } from "@/lib/session";
+import { getSessionStorageOwner, type SessionStorageOwner } from "@/lib/storage-owner";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import SignInGate, { buildReturnPath } from "@/components/sign-in-gate";
 
-function NowInEnglishScreenContent() {
+function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
   const params = useLocalSearchParams<{ reminder?: string }>();
   const { currentUser } = useSession();
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const isCurrent = useCallback(
+    () => mounted.current && getSessionStorageOwner(owner.userId) === owner,
+    [owner]
+  );
   const shouldOpenReminderSettings = params.reminder === "open";
   const scrollViewRef = useRef<ScrollView | null>(null);
   const writeSectionYRef = useRef(0);
@@ -151,6 +161,7 @@ function NowInEnglishScreenContent() {
     yesterdayAiReflection,
     yesterdayAiReflectionError
   } = useNowYesterdayReflection({
+    isCurrent,
     reflectionDateKey,
     yesterdayEntries,
     yesterdayEntrySignature
@@ -158,28 +169,30 @@ function NowInEnglishScreenContent() {
 
   const loadSummary = useCallback(async () => {
     const summary = await getNowInEnglishSummary();
+    if (!isCurrent()) return;
     setEntries(summary.entries);
     applyReminderSettings(summary.settings);
-  }, [applyReminderSettings]);
+  }, [applyReminderSettings, isCurrent]);
 
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
+      if (!isCurrent()) return;
       try {
         setIsLoading(true);
         const summary = await getNowInEnglishSummary();
-        if (cancelled) {
+        if (cancelled || !isCurrent()) {
           return;
         }
         setEntries(summary.entries);
         applyReminderSettings(summary.settings);
       } catch {
-        if (!cancelled) {
+        if (!cancelled && isCurrent()) {
           setStatusMessage("기록을 불러오지 못했어요. 잠시 후 다시 열어 확인해 주세요.");
         }
       } finally {
-        if (!cancelled) {
+        if (!cancelled && isCurrent()) {
           setIsLoading(false);
         }
       }
@@ -190,14 +203,15 @@ function NowInEnglishScreenContent() {
     return () => {
       cancelled = true;
     };
-  }, [applyReminderSettings]);
+  }, [applyReminderSettings, isCurrent]);
 
   const {
     handleToggleReflectionExpression,
     savedExpressionIdsByKey,
     savingExpressionKeys
   } = useNowSavedExpressions({
-    currentUser
+    currentUser,
+    isCurrent
   });
 
   useEffect(() => {
@@ -251,6 +265,7 @@ function NowInEnglishScreenContent() {
   }, [remindersEnabled, setReminderClockTick]);
 
   async function handleSave() {
+    if (!isCurrent()) return;
     const trimmed = text.trim();
     if (!trimmed) {
       Alert.alert("한 줄을 적어볼까요?", "지금 하고 있는 일이나 떠오른 생각을 영어로 짧게 남겨보세요.");
@@ -270,10 +285,12 @@ function NowInEnglishScreenContent() {
           polishedFromText: polishSource?.text ?? null
         });
       } catch (error) {
+        if (!isCurrent()) return;
         Alert.alert("저장하지 못했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
         return;
       }
 
+      if (!isCurrent()) return;
       setText("");
       setPendingPolishSource(null);
       setEntries((current) => mergeSavedNowInEnglishEntry(current, savedEntry));
@@ -291,6 +308,7 @@ function NowInEnglishScreenContent() {
         cancelRewardRef.current?.();
         cancelRewardRef.current = afterKeyboardHides(() => {
           cancelRewardRef.current = null;
+          if (!isCurrent()) return;
           setLoopReward((current) =>
             reward.earned > 0 || current ? { balance: reward.balance, earned: reward.earned } : current
           );
@@ -300,11 +318,12 @@ function NowInEnglishScreenContent() {
       try {
         await loadSummary();
       } catch {
+        if (!isCurrent()) return;
         const refreshFailed = "저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.";
         setSavedNotice(loopNotice ? `${refreshFailed} ${loopNotice}` : refreshFailed);
       }
     } finally {
-      setIsSaving(false);
+      if (isCurrent()) setIsSaving(false);
     }
   }
 
@@ -492,9 +511,11 @@ function NowInEnglishScreenContent() {
 
 // 로그인하지 않았으면 로그인 화면으로 보낸다(모바일은 게스트 쓰기가 없다. components/sign-in-gate.tsx)
 export default function NowInEnglishScreen() {
+  const { currentUser } = useSession();
+  const owner = getSessionStorageOwner(currentUser?.id);
   return (
     <SignInGate returnPath={buildReturnPath("/now", useLocalSearchParams<Record<string, string>>())}>
-      <NowInEnglishScreenContent />
+      {owner && <NowInEnglishScreenContent key={`${owner.userId}:${owner.generation}`} owner={owner} />}
     </SignInGate>
   );
 }

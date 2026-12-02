@@ -13,6 +13,7 @@ import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
 import { fontFamilyFor } from "@/theme/fonts";
 import { type } from "@/theme/loop-card";
 import Lobby3dCanvas, {
+  type Lobby3dCanvasProps,
   type LobbyCanvasEdit,
   type LobbyPointerPhase,
   type LobbyProjection,
@@ -339,6 +340,83 @@ function createStore<T>(initial: T): Store<T> {
 
 function useStore<T>(store: Store<T>): T {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+
+interface CameraDistance {
+  viewWidth: number;
+  /** 꾸미기에 들어갈 때 방이 가로로 다 보이게 잠시 물러난 거리. */
+  editViewWidth: number | null;
+}
+
+function CameraDistanceControls({ store, onClose }: { store: Store<CameraDistance>; onClose?: () => void }) {
+  const { viewWidth } = useStore(store);
+  // 슬라이더는 왼쪽이 멀리(넓게 보임), 오른쪽이 가까이다.
+  const closeness = VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - viewWidth;
+  const percent = Math.round(((closeness - VIEW_WIDTH_MIN) / (VIEW_WIDTH_MAX - VIEW_WIDTH_MIN)) * 100);
+  const valueText = `${percent}%`;
+  const applyWidth = (next: number) => {
+    const current = store.get();
+    if (next !== current.viewWidth || current.editViewWidth !== null) {
+      store.set({ viewWidth: next, editViewWidth: null });
+    }
+  };
+  const changeDistance = (value: number) => {
+    const next = clampViewWidth(VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - value);
+    applyWidth(next);
+    void saveLobbyViewWidth(next);
+  };
+  const resetDistance = () => {
+    applyWidth(VIEW_WIDTH_DEFAULT);
+    void resetLobbyViewWidth();
+  };
+  const slider = (
+    <SimpleSlider
+      testID="lobby3d-zoom-slider"
+      label="카메라 거리"
+      value={closeness}
+      min={VIEW_WIDTH_MIN}
+      max={VIEW_WIDTH_MAX}
+      step={0.1}
+      valueText={valueText}
+      onChange={changeDistance}
+    />
+  );
+
+  return onClose ? (
+    <>
+      <View style={styles.rowBetween}>
+        <Text style={styles.popTitle}>카메라 거리</Text>
+        <Text style={styles.popValue}>{valueText}</Text>
+      </View>
+      {slider}
+      <View style={styles.rowBetween}>
+        <Text style={styles.smallMuted}>멀리</Text>
+        <Text style={styles.smallMuted}>가까이</Text>
+      </View>
+      <View style={styles.row}>
+        <Pressable accessibilityRole="button" style={[styles.popButton, styles.popGhost]} onPress={resetDistance}>
+          <Text style={styles.popGhostText}>기본값</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={[styles.popButton, styles.popSolid]} onPress={onClose}>
+          <Text style={styles.popSolidText}>닫기</Text>
+        </Pressable>
+      </View>
+    </>
+  ) : (
+    <>
+      <HudMenuHeading icon={HUD_ICONS.camera} label="카메라 거리" value={valueText} />
+      <View style={styles.hudSlider}>
+        {slider}
+        <View style={styles.rowBetween}>
+          <Text style={styles.smallMuted}>멀리</Text>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={resetDistance}>
+            <Text style={styles.hudResetText}>기본값</Text>
+          </Pressable>
+          <Text style={styles.smallMuted}>가까이</Text>
+        </View>
+      </View>
+    </>
+  );
 }
 
 interface LobbyBubblesProps {
@@ -844,7 +922,7 @@ export default function Lobby3dScreen({
   const fpsListener = useRef<((fps: number) => void) | null>(null);
   // 지금 동작(개발용 표시)도 같은 까닭으로 표시만 바꾼다(화면 상태에 두면 걷기·몸짓이 바뀔 때마다 화면 전체를 다시 그렸다)
   const actionListener = useRef<((type: ActionType | null) => void) | null>(null);
-  const [viewWidth, setViewWidth] = useState(VIEW_WIDTH_DEFAULT);
+  const cameraDistance = useMemo(() => createStore<CameraDistance>({ viewWidth: VIEW_WIDTH_DEFAULT, editViewWidth: null }), []);
   const [toon, setToon] = useState<ToonSettings>(HOME_TOON);
   const [speed, setSpeed] = useState(sim.settings.speed);
   const [turn, setTurn] = useState(sim.settings.turn);
@@ -973,8 +1051,6 @@ export default function Lobby3dScreen({
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   savingRef.current = saving;
-  // 편집 모드의 카메라 거리. 들어갈 때 방이 가로로 다 보이게 물러나고, 편집 중에 카메라 거리를 바꾸면 그 거리를 따른다.
-  const [editViewWidth, setEditViewWidth] = useState<number | null>(null);
   // 3D 그리기가 매 프레임 직접 읽는 편집 모습. 끄는 동안 다시 그리기가 밀려도 가구가 바로 따라가게 한다
   const editLive = useRef<LobbyCanvasEdit | null>(null);
   const editShape = useRef<{ layout: LobbyLayout; selected: string | null; red: string | null; dragging: string | null } | null>(null);
@@ -1126,12 +1202,14 @@ export default function Lobby3dScreen({
   useEffect(() => {
     let alive = true;
     void loadLobbyViewWidth().then((value) => {
-      if (alive) setViewWidth(value);
+      if (!alive) return;
+      const current = cameraDistance.get();
+      if (current.viewWidth !== value) cameraDistance.set({ ...current, viewWidth: value });
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [cameraDistance]);
 
   useEffect(() => {
     sim.settings = { speed, turn };
@@ -1609,13 +1687,6 @@ export default function Lobby3dScreen({
     [sim, pet, syncView, showToast, refreshEdit]
   );
 
-  const changeViewWidth = (value: number) => {
-    const next = clampViewWidth(value);
-    setViewWidth(next);
-    setEditViewWidth(null);
-    void saveLobbyViewWidth(next);
-  };
-
   // ---------- 편집 모드 ----------
   const aliveRef = useRef(true);
   useEffect(
@@ -1633,7 +1704,9 @@ export default function Lobby3dScreen({
     syncView();
     setCameraOpen(false);
     editorRef.current = new LobbyEditor(activeLobbyLayout());
-    setEditViewWidth(Math.max(viewWidth, roomFitViewWidth(screenWidth / Math.max(1, screenHeight))));
+    const { viewWidth } = cameraDistance.get();
+    const editViewWidth = Math.max(viewWidth, roomFitViewWidth(screenWidth / Math.max(1, screenHeight)));
+    cameraDistance.set({ viewWidth, editViewWidth });
     refreshEdit();
   };
   /**
@@ -1643,7 +1716,8 @@ export default function Lobby3dScreen({
   const finishEdit = (saved: LobbyLayout | null, done = false) => {
     editorRef.current = null;
     setSaving(false);
-    setEditViewWidth(null);
+    const distance = cameraDistance.get();
+    if (distance.editViewWidth !== null) cameraDistance.set({ ...distance, editViewWidth: null });
     refreshEdit();
     if (saved) applyLayout(saved, true);
     if (done) startReturning();
@@ -1734,9 +1808,6 @@ export default function Lobby3dScreen({
     editingSent.current = editing;
     onEditingChangeRef.current?.(editing);
   }, [editing]);
-  // 슬라이더는 왼쪽이 멀리(넓게 보임), 오른쪽이 가까이다.
-  const closeness = VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - viewWidth;
-  const closenessPercent = Math.round(((closeness - VIEW_WIDTH_MIN) / (VIEW_WIDTH_MAX - VIEW_WIDTH_MIN)) * 100);
   const handleProjection = useCallback(
     (next: LobbyProjection) => {
       fpsListener.current?.(next.fps);
@@ -2022,12 +2093,6 @@ export default function Lobby3dScreen({
     sim.cancelScene();
     run();
   };
-  const resetCameraDistance = () => {
-    setViewWidth(VIEW_WIDTH_DEFAULT);
-    // 편집 중이면 슬라이더처럼 편집 카메라도 이 거리를 따른다
-    setEditViewWidth(null);
-    void resetLobbyViewWidth();
-  };
   // 계산 창의 '지금 입고 있는 옷': 옷집 임시 착장 중 가지지 않았고 장바구니에 없는 진열 상품(같은 옷은 한 번)
   const wornToBuy = useMemo(() => {
     const ids: string[] = [];
@@ -2125,7 +2190,7 @@ export default function Lobby3dScreen({
         sim={sim}
         pet={pet}
         petShown={petShown}
-        viewWidth={editing ? editViewWidth ?? viewWidth : viewWidth}
+        cameraDistance={cameraDistance}
         toon={shownToon}
         onFrame={onFrame}
         onPointer={onPointer}
@@ -2320,36 +2385,7 @@ export default function Lobby3dScreen({
 
       {editing && cameraOpen && !fittingShown ? (
         <View accessibilityLabel="카메라 거리" style={[styles.popover, { top: insets.top + 62 }]}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.popTitle}>카메라 거리</Text>
-            <Text style={styles.popValue}>{closenessPercent}%</Text>
-          </View>
-          <SimpleSlider
-            testID="lobby3d-zoom-slider"
-            label="카메라 거리"
-            value={closeness}
-            min={VIEW_WIDTH_MIN}
-            max={VIEW_WIDTH_MAX}
-            step={0.1}
-            valueText={`${closenessPercent}%`}
-            onChange={(value) => changeViewWidth(VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - value)}
-          />
-          <View style={styles.rowBetween}>
-            <Text style={styles.smallMuted}>멀리</Text>
-            <Text style={styles.smallMuted}>가까이</Text>
-          </View>
-          <View style={styles.row}>
-            <Pressable
-              accessibilityRole="button"
-              style={[styles.popButton, styles.popGhost]}
-              onPress={resetCameraDistance}
-            >
-              <Text style={styles.popGhostText}>기본값</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" style={[styles.popButton, styles.popSolid]} onPress={() => setCameraOpen(false)}>
-              <Text style={styles.popSolidText}>닫기</Text>
-            </Pressable>
-          </View>
+          <CameraDistanceControls store={cameraDistance} onClose={() => setCameraOpen(false)} />
         </View>
       ) : null}
 
@@ -2649,26 +2685,7 @@ export default function Lobby3dScreen({
       ) : null}
       {openHudMenu === "options" ? (
         <HudMenuPanel label="옵션 메뉴" top={hudSlotTop("options")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
-          <HudMenuHeading icon={HUD_ICONS.camera} label="카메라 거리" value={`${closenessPercent}%`} />
-          <View style={styles.hudSlider}>
-            <SimpleSlider
-              testID="lobby3d-zoom-slider"
-              label="카메라 거리"
-              value={closeness}
-              min={VIEW_WIDTH_MIN}
-              max={VIEW_WIDTH_MAX}
-              step={0.1}
-              valueText={`${closenessPercent}%`}
-              onChange={(value) => changeViewWidth(VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - value)}
-            />
-            <View style={styles.rowBetween}>
-              <Text style={styles.smallMuted}>멀리</Text>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={resetCameraDistance}>
-                <Text style={styles.hudResetText}>기본값</Text>
-              </Pressable>
-              <Text style={styles.smallMuted}>가까이</Text>
-            </View>
-          </View>
+          <CameraDistanceControls store={cameraDistance} />
           <HudMenuSeparator />
           <HudMenuSwitchRow icon={HUD_ICONS.music} label="배경음악" value={sound.bgm} onChange={(next) => setSoundSetting("bgm", next)} />
           <HudMenuSwitchRow icon={HUD_ICONS.sfx} label="효과음" value={sound.sfx} onChange={(next) => setSoundSetting("sfx", next)} />
@@ -2795,7 +2812,12 @@ function FpsText({
  * 3D 화면. 로비 화면이 말풍선·안내 같은 화면 글 때문에 다시 그려질 때, 받는 값이 같으면 3D 장면 전체를 다시 그리지 않는다
  * (3D 장면을 다시 그리는 데 개발 빌드에서 40~55ms가 걸려, 그때마다 프레임이 끊겼다).
  */
-const LobbyCanvas = memo(Lobby3dCanvas);
+const LobbyCanvas = memo(function LobbyCanvas({ cameraDistance, ...props }: Omit<Lobby3dCanvasProps, "viewWidth"> & {
+  cameraDistance: Store<CameraDistance>;
+}) {
+  const { viewWidth, editViewWidth } = useStore(cameraDistance);
+  return <Lobby3dCanvas {...props} viewWidth={props.edit ? editViewWidth ?? viewWidth : viewWidth} />;
+});
 
 const styles = StyleSheet.create({
   productLabel: {

@@ -3,7 +3,7 @@ import "@/lib/lobby3d/hermes-polyfills";
 // 모델 파일을 바이트로 바로 읽게 r3f의 파일 읽기를 바꾼다.
 import "@/lib/lobby3d/model-file-loader";
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject } from "react";
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
 import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -179,7 +179,18 @@ export interface Lobby3dCanvasProps {
 
 const LINE = 0x3d1b0f;
 
-export default function Lobby3dCanvas(props: Lobby3dCanvasProps) {
+export default function Lobby3dCanvas({ viewWidth, ...props }: Lobby3dCanvasProps) {
+  const viewWidthRef = useRef(viewWidth);
+  useLayoutEffect(() => {
+    viewWidthRef.current = viewWidth;
+  }, [viewWidth]);
+  return <Lobby3dSurface {...props} viewWidthRef={viewWidthRef} />;
+}
+
+type Lobby3dSurfaceProps = Omit<Lobby3dCanvasProps, "viewWidth"> & { viewWidthRef: RefObject<number> };
+
+// 카메라 거리는 프레임에서 직접 읽는다. 슬라이더를 움직여도 3D 장면을 다시 그리지 않는다.
+const Lobby3dSurface = memo(function Lobby3dSurface(props: Lobby3dSurfaceProps) {
   const pickRef = useRef<((x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null) | null>(null);
   const send = (phase: LobbyPointerPhase, event: GestureResponderEvent) => {
     const { locationX, locationY } = event.nativeEvent;
@@ -207,7 +218,7 @@ export default function Lobby3dCanvas(props: Lobby3dCanvasProps) {
       </Canvas>
     </View>
   );
-}
+});
 
 // ---------- 재질·외곽선 ----------
 
@@ -895,7 +906,7 @@ function Scene({
   sim,
   pet = null,
   petShown = true,
-  viewWidth,
+  viewWidthRef,
   toon,
   onFrame,
   onProject,
@@ -921,7 +932,7 @@ function Scene({
   wear,
   look,
   pickRef
-}: Lobby3dCanvasProps & { pickRef: MutableRefObject<((x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null) | null> }) {
+}: Lobby3dSurfaceProps & { pickRef: MutableRefObject<((x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null) | null> }) {
   // 3D 가구는 지금 배치(보관함 가구는 숨겨서)로 만들고, 배치 표시 수(layoutKey)가 바뀌면 다시 만든다(서버 배치 받기 등).
   // 그 밖에는 다시 만들지 않는다. 끌기·돌리기는 자리만, 치우기·꺼내기는 보이기만 바꾼다(poseFurniture).
   // 꾸미기 '완료'로 지금 배치가 바뀌어도(layoutKey는 그대로) 꾸미던 3D를 그대로 쓰고, poseFurniture가 지금 배치로 맞춘다.
@@ -1414,7 +1425,7 @@ function Scene({
     target.current.z += (follow.z - target.current.z) * k;
     // 피팅 중에는 라룹이 앞(매장 앞쪽)에서 전신을 크게 비춘다(피팅 창이 화면 아래쪽을 덮어 라룹이가 화면 위쪽에 오게 아래를 본다)
     const focus = fittingFocusRef.current;
-    const pose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidth, aspect), near: CAMERA_NEAR };
+    const pose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidthRef.current, aspect), near: CAMERA_NEAR };
     if (Math.abs(persp.fov - pose.fovDeg) > 0.01 || Math.abs(persp.aspect - aspect) > 0.001 || Math.abs(persp.near - pose.near) > 0.001) {
       persp.fov = pose.fovDeg;
       persp.aspect = aspect;

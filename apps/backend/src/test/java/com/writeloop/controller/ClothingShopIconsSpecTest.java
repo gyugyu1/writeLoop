@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.service.ItemCatalogHumanWearablesSpecTest;
 import com.writeloop.support.IntegrationTestSupport;
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -20,8 +21,7 @@ import org.springframework.http.ResponseEntity;
 
 /**
  * [spec] 작업 133 09 피팅 아이콘·상호작용 칸, 명세 "바뀌는 동작 1": 미등록 13종의 아이콘 그림을 서버 아이템 목록에 넣는다.
- * 기대값은 명세(01-main-spec.md)와 앱 자산 clothing-shop-stock.json(미등록 13종 id)에서만 가져온다. 기준 커밋 d1cd7ea는 "등록된 9종 아이콘과
- * 나머지 항목은 그대로"를 견주는 데만 쓴다.
+ * 미등록 13종 id는 clothing-shop-stock.json에서 읽고 기존 9종 아이콘은 사람형 렌더링 원본과 비교한다. 다른 항목은 기준 커밋 d1cd7ea와 견준다.
  * 확인하는 것: 13종마다 files.icon이 "<id>.png"이고 그 파일이 256x256 투명(RGBA) PNG이며, 응답 assets.icon으로 받아지고, 서로 다른 그림이다.
  */
 class ClothingShopIconsSpecTest extends IntegrationTestSupport {
@@ -106,7 +106,7 @@ class ClothingShopIconsSpecTest extends IntegrationTestSupport {
     }
 
     @Test
-    void i4_nineRegisteredIconsAndEveryOtherItemAreUnchanged() throws Exception {
+    void i4_nineRegisteredIconsMatchHumanRendersAndOtherItemsAreUnchanged() throws Exception {
         List<String> thirteen = thirteen();
         JsonNode now = JSON.readTree(repo().resolve(ITEMS_PATH).toFile());
         JsonNode base = JSON.readTree(gitShow(ITEMS_PATH));
@@ -131,9 +131,10 @@ class ClothingShopIconsSpecTest extends IntegrationTestSupport {
             }
         }
         assertThat(others).as("items other than the thirteen and the five new equal the base items in order").isEqualTo(baseItems);
+        var renderedIcons = ItemCatalogHumanWearablesSpecTest.renderedIcons();
         for (String id : NINE) {
             String path = FILES_PATH + "/" + id + ".png";
-            assertThat(Files.readAllBytes(repo().resolve(path))).as("registered icon %s unchanged", id).isEqualTo(gitShow(path));
+            assertThat(sha256(Files.readAllBytes(repo().resolve(path)))).as("registered icon %s", id).isEqualTo(renderedIcons.get(id).sha256());
         }
     }
 

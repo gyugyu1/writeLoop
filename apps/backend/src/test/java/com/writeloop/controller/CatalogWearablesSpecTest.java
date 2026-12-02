@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.writeloop.service.ItemCatalogDrawSpecTest;
 import com.writeloop.service.ItemCatalogHumanWearablesSpecTest;
+import com.writeloop.service.ItemCatalogHumanWearablesSpecTest.IconFile;
 import com.writeloop.service.ItemCatalogWearablesSpecTest;
 import com.writeloop.service.ItemCatalogWearablesSpecTest.Wear;
 import com.writeloop.support.IntegrationTestSupport;
@@ -76,37 +77,6 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
     private static final Set<String> WEAR_NODES = Set.of(
             "wear-backpack", "wear-hat", "wear-hat-blue", "wear-hat-green", "wear-muffler", "wear-necklace", "wear-shoe-l",
             "wear-sunglasses", "wear-bottom", "wear-top", "wear-shoe-r");
-
-    /**
-     * 부록 B: 기준 커밋 apps/mobile/assets/icons/wearables/&lt;id&gt;.png의 sha256·bytes(고글은 결정 05로 파일 없음).
-     * 작업 089 ⑤ 24-main-decision(사용자 결정 "qa가 새 동작에 맞게 고침"): 22 결정으로 옷 그림을 새 몸·새 옷으로 다시 찍어(커밋 057a534)
-     * 값을 그 파일의 sha256·bytes로 고쳤다(확인하는 내용은 그대로).
-     */
-    private record IconFile(String sha256, long bytes) {
-    }
-
-    private static final Map<String, IconFile> ICONS = icons();
-
-    private static Map<String, IconFile> icons() {
-        Map<String, IconFile> map = new LinkedHashMap<>();
-        map.put("backpackRed", new IconFile("24c7298089190c99af17b7bf11dec11ded773c8cb39aaf0e37a7dc093bba2a4b", 76948));
-        map.put("capBlue", new IconFile("9bc5a7bffbe4658e844c1b6791673498379724022f11bc8db50055f7b5ae6497", 65565));
-        map.put("capGreen", new IconFile("2ea7b9743e1437bed0954cb8e4b29f050d6776ba8e94990df1f7b8ed2483ac01", 66136));
-        map.put("capOrange", new IconFile("a2543a504b6a67915d9960b3bf9230de8117e6be1e2ec36f720205672a679d6f", 65182));
-        map.put("mufflerRed", new IconFile("55b99c90ef81793b70c4a7816aa828cf20f9ce388e5c123cdd4ad2c26a32129f", 87227));
-        map.put("necklaceGold", new IconFile("fd0cbf3ab20ad78399106b7e9b112eb531078c80d3a11b460e4ef611c9dee320", 89565));
-        map.put("shoesBrown", new IconFile("b93d139fa891ce1d1b1e7a4522285125b6c61ed2461c58e4a3eab7ae89173b75", 63744));
-        map.put("shoesRed", new IconFile("830c587f7112b5279908971d8c15745260857a10531e577613c3564e7b7459b8", 65270));
-        map.put("shoesWhite", new IconFile("b9fa9691b646cf88722e12bcee0ba4eb0f99c65f426ef30ebf65130b7cf076c8", 61177));
-        map.put("shortsBrown", new IconFile("58d0c6000fed57ebf629d042c3bb5d7cee2dd78f7fe51906065224e6d7fd6bc0", 73232));
-        map.put("shortsNavy", new IconFile("fd22834c97ecb7e68666bd3d8471c6316ebb6c39d6fe1e27f2e61e113a7fef01", 73129));
-        map.put("shortsRed", new IconFile("f4c113791092606bdc8123a96effb82fd43a10525886d5ec85e546445bc7f8e4", 75146));
-        map.put("sunglassesBlack", new IconFile("8cf1cf5df29eeb55deec48a814bb78c3a5acaeb8f306d95ae398d01c1d96d94e", 83951));
-        map.put("tshirtOrange", new IconFile("6f943fdc2ffbf6e76bb1428a1b47205875af78b8942be1f750513eab22653f4f", 89174));
-        map.put("tshirtWhite", new IconFile("0b9575a888ad6588824cc717f633facc9d10743ae1cf14feaba34abbd804a147", 81290));
-        map.put("tshirtYellow", new IconFile("104fe133b1d375123d93c81a6ad5acc8be96ce067f6166a2f217db09be79b501", 88954));
-        return map;
-    }
 
     /**
      * 부록 C: 메시 경계 상자와 텍스처 없는 재질 색(조각마다). colors가 null이면 텍스처(모자).
@@ -257,9 +227,9 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
     }
 
     @Test
-    void w11_iconsAreTheAppWearablePictures() throws Exception {
-        Map<String, JsonNode> byId = byId(catalog());
-        for (Map.Entry<String, IconFile> entry : ICONS.entrySet()) {
+    void w11_allServerIconsDownloadAsTheHumanRenders() throws Exception {
+        Map<String, JsonNode> byId = byId(fullCatalog());
+        for (Map.Entry<String, IconFile> entry : ItemCatalogHumanWearablesSpecTest.renderedIcons().entrySet()) {
             String id = entry.getKey();
             IconFile expected = entry.getValue();
             JsonNode icon = byId.get(id).path("assets").path("icon");
@@ -280,8 +250,8 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
     void w13_w14_everyClothFileIsServedAtItsContentHash() throws Exception {
         TestUser user = newUser("w13");
         List<JsonNode> entries = clothFileEntries(catalog());
-        // 열일곱 옷(열여섯 + 시험 옷) × 모델·아이콘 + 새 사람형 옷 다섯 × 모델(아이콘 없음)
-        assertThat(entries).as("W13 cloth file entries").hasSize(39);
+        // 열일곱 옷(열여섯 + 시험 옷) 과 새 사람형 옷 다섯에 각각 모델·아이콘
+        assertThat(entries).as("W13 cloth file entries").hasSize(44);
         for (JsonNode entry : entries) {
             String url = entry.path("url").asText();
             String sha = entry.path("sha256").asText();
@@ -521,9 +491,13 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
     // =====================================================================
 
     private JsonNode catalog() throws Exception {
+        return ItemCatalogDrawSpecTest.withoutClothingUnregistered(fullCatalog());
+    }
+
+    private JsonNode fullCatalog() throws Exception {
         HttpResponse<String> response = getString(null, "/api/catalog");
         assertThat(response.statusCode()).as("GET /api/catalog, body %s", response.body()).isEqualTo(200);
-        return ItemCatalogDrawSpecTest.withoutClothingUnregistered(JSON.readTree(response.body()));
+        return JSON.readTree(response.body());
     }
 
     private static List<String> sixteenIds() {

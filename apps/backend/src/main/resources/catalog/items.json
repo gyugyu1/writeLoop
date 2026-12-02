@@ -1645,7 +1645,8 @@
         ]
       },
       "files": {
-        "model": "wear-top-henley-oatmeal.glb"
+        "model": "wear-top-henley-oatmeal.glb",
+        "icon": "wear-top-henley-oatmeal.png"
       }
     },
     {
@@ -1665,7 +1666,8 @@
         ]
       },
       "files": {
-        "model": "wear-bottom-chino-graphite.glb"
+        "model": "wear-bottom-chino-graphite.glb",
+        "icon": "wear-bottom-chino-graphite.png"
       }
     },
     {
@@ -1688,7 +1690,8 @@
         ]
       },
       "files": {
-        "model": "wear-shoe-strap-sneaker.glb"
+        "model": "wear-shoe-strap-sneaker.glb",
+        "icon": "wear-shoe-strap-sneaker.png"
       }
     },
     {
@@ -1707,7 +1710,8 @@
         "hide": []
       },
       "files": {
-        "model": "wear-hat-newsboy-walnut.glb"
+        "model": "wear-hat-newsboy-walnut.glb",
+        "icon": "wear-hat-newsboy-walnut.png"
       }
     },
     {
@@ -1726,7 +1730,8 @@
         "hide": []
       },
       "files": {
-        "model": "wear-hat-pawprint-cap.glb"
+        "model": "wear-hat-pawprint-cap.glb",
+        "icon": "wear-hat-pawprint-cap.png"
       }
     },
     {

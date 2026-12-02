@@ -14,6 +14,7 @@ jest.mock("expo-secure-store", () => ({
 }));
 
 const store = new Map<string, string>();
+let failedWriteKey: string | null;
 
 function encodeKeyPart(value: string) {
   return Array.from(value, (char) => (char.codePointAt(0) ?? 0).toString(16).padStart(6, "0")).join("_");
@@ -62,8 +63,12 @@ function switchAccount(userId: number | null) {
 
 beforeEach(() => {
   store.clear();
+  failedWriteKey = null;
   jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key: string) => store.get(key) ?? null);
   jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key: string, value: string) => {
+    if (key === failedWriteKey) {
+      throw new Error("저장소 쓰기 실패");
+    }
     store.set(key, value);
   });
   jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key: string) => {
@@ -195,13 +200,42 @@ describe("같은 원본의 이어받기와 계정 전환", () => {
 // 2026-11-30 검토 지적: 예전에는 지금 계정 것인 예전 초안을 읽는 데 쓰기가 필요 없었다. 새 키로 옮기기(저장·원본 삭제)가
 // 실패해도 주인을 확인한 초안은 돌려주고, 원본은 남겨 다음에 다시 옮긴다.
 describe("예전 키 초안 옮기기 실패", () => {
+  const scopedKey = (scope: string) => `writeloop_mobile_draft.${encodeKeyPart(scope)}.${encodeKeyPart("prompt-1")}.ANSWER`;
+  const sharedDraft = draft("guest answer");
+  const sources = [
+    { name: "게스트 키", key: scopedKey("guest"), raw: JSON.stringify({ ownerScope: "guest", draft: sharedDraft }) },
+    { name: "예전 키", key: legacyKey("prompt-1", "ANSWER"), raw: JSON.stringify(sharedDraft) }
+  ];
+
+  it.each(sources)("$name 원본에 주인 적기가 실패하면 본문을 넘기지 않고 원본만 남긴다", async ({ key, raw }) => {
+    store.set(key, raw);
+    failedWriteKey = key;
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    expect([...store.entries()]).toEqual([[key, raw]]);
+  });
+
+  it.each(sources)("$name 원본에 주인을 적고 A 키 복사만 실패하면 A만 이어받는다", async ({ key, raw }) => {
+    store.set(key, raw);
+    failedWriteKey = scopedKey("user:1");
+
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(sharedDraft);
+    expect(JSON.parse(store.get(key)!)).toEqual({ ownerScope: "user:1", draft: sharedDraft });
+    expect(store.has(scopedKey("user:1"))).toBe(false);
+    switchAccount(2);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toBeNull();
+    switchAccount(1);
+    expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(sharedDraft);
+  });
+
   it("새 키 저장이 실패해도 초안을 돌려주고 예전 키의 원본을 남긴다", async () => {
     store.set(legacyKey("prompt-1", "ANSWER"), JSON.stringify({ ownerScope: "user:1", draft: draft("old A") }));
-    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error("저장소 쓰기 실패"));
+    failedWriteKey = scopedKey("user:1");
 
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
     expect(store.has(legacyKey("prompt-1", "ANSWER"))).toBe(true);
     // 다음 읽기에서 다시 옮긴다
+    failedWriteKey = null;
     expect(await getLocalWritingDraft("prompt-1", "ANSWER")).toEqual(draft("old A"));
     expect(store.has(legacyKey("prompt-1", "ANSWER"))).toBe(false);
   });

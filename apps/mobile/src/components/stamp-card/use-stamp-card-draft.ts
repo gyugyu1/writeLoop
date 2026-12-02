@@ -150,14 +150,12 @@ export function useStampCardDraftAutosave({
   clearPersistedDraft,
   setDraftStatusMessage
 }: DraftAutosaveOptions) {
-  const draftAutosaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelScheduledDraftRef = useRef<(() => void) | null>(null);
   const pendingDraftSavesRef = useRef(new Set<Promise<void>>());
 
   const cancelDraftAutosave = useCallback(() => {
-    if (draftAutosaveTimeoutRef.current) {
-      clearTimeout(draftAutosaveTimeoutRef.current);
-      draftAutosaveTimeoutRef.current = null;
-    }
+    cancelScheduledDraftRef.current?.();
+    cancelScheduledDraftRef.current = null;
   }, []);
 
   // 진행 중인 임시저장(서버·이 기기 초안, 이어 쓰기 상태)을 모아 둔다.
@@ -332,19 +330,32 @@ export function useStampCardDraftAutosave({
     [activeDraftType, buildDraftPayload, clearPersistedDraft, currentUser, feedback, saveIncompleteLoopSnapshot]
   );
 
-  // 다시 쓰기 단계는 학습자가 고친 뒤에만, 첫 답 단계는 언제나 저장한다(불러온 초안도 새 시각으로 다시 저장)
+  const canAutosaveAnswer = useCallback(async (draftText: string, prompt: Prompt) => {
+    if (hasEditedRewriteRef.current) {
+      return true;
+    }
+    if (activeDraftType === "REWRITE") {
+      return false;
+    }
+    if (draftText.trim()) {
+      return true;
+    }
+    // 복원하지 못해 비어 있는 첫 답은 원본을 이어받거나 지우지 않는다.
+    try {
+      return (await getLocalWritingDraft(prompt.id, activeDraftType, "readOnly")) !== "unclaimed";
+    } catch {
+      return false;
+    }
+  }, [activeDraftType, hasEditedRewriteRef]);
+
   const persistDraftSnapshot = useCallback(
     async (draftText: string, prompt: Prompt | null, origin: DraftEditOrigin) => {
-      if (!canPersistDraft || !prompt) {
+      if (!canPersistDraft || !prompt || !(await canAutosaveAnswer(draftText, prompt))) {
         return;
       }
-      if (activeDraftType === "REWRITE" && !hasEditedRewriteRef.current) {
-        return;
-      }
-      cancelDraftAutosave();
       await saveDraftNow(draftText, prompt, undefined, origin);
     },
-    [activeDraftType, canPersistDraft, cancelDraftAutosave, hasEditedRewriteRef, saveDraftNow]
+    [canAutosaveAnswer, canPersistDraft, saveDraftNow]
   );
 
   // 마지막 답·질문을 쓴 때의 세대·주인. 답·질문이 바뀔 때만 새로 잡는다(세션이 바뀌어 다시 그려질 때는 그대로)
@@ -367,15 +378,18 @@ export function useStampCardDraftAutosave({
     if (!isFocused || !canPersistDraft || !selectedPrompt) {
       return;
     }
-    if (activeDraftType === "REWRITE" && !hasEditedRewriteRef.current) {
-      return;
-    }
-
-    let cancelled = false;
     // 이 답을 쓴 때의 세대·주인(위 효과가 먼저 돌아 잡아 둔다). 세션이 바뀌어 이 효과가 다시 돌아도 그대로 들고 간다
     const origin = latestEditOriginRef.current;
     cancelDraftAutosave();
-    const timeoutId = setTimeout(() => {
+    let cancelled = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const cancel = () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+    cancelScheduledDraftRef.current = cancel;
+
+    const save = () => {
       void trackDraftSave(
         saveDraftNow(
           answer,
@@ -388,22 +402,24 @@ export function useStampCardDraftAutosave({
           origin
         )
       );
-    }, 900);
-    draftAutosaveTimeoutRef.current = timeoutId;
+    };
+    void canAutosaveAnswer(answer, selectedPrompt).then((allowed) => {
+      if (allowed && !cancelled) {
+        timeoutId = setTimeout(save, 900);
+      }
+    });
 
     return () => {
-      cancelled = true;
-      if (draftAutosaveTimeoutRef.current === timeoutId) {
-        draftAutosaveTimeoutRef.current = null;
+      cancel();
+      if (cancelScheduledDraftRef.current === cancel) {
+        cancelScheduledDraftRef.current = null;
       }
-      clearTimeout(timeoutId);
     };
   }, [
-    activeDraftType,
     answer,
+    canAutosaveAnswer,
     canPersistDraft,
     cancelDraftAutosave,
-    hasEditedRewriteRef,
     isFocused,
     saveDraftNow,
     selectedPrompt,

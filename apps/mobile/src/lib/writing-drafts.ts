@@ -17,6 +17,8 @@ type StoredWritingDraft = {
   draft: WritingDraft;
 };
 
+type DraftReadResult = WritingDraft | "unclaimed" | null;
+
 function normalizeWritingDraft(draft: WritingDraft): WritingDraft {
   return {
     ...draft,
@@ -135,18 +137,25 @@ async function deleteKeyIfCurrent(owner: DraftStorageOwner, key: string) {
  * 1) 원본에 이어받은 주인을 먼저 적는다. 이때부터 이어받기가 정해져, 원본이 남아도 다른 계정에는 "다른 계정 것"으로 보여
  *    다시 이어받지 못한다(옮긴 뒤 원본 삭제가 실패해 앱을 다시 켜도 같다. 2026-11-30 다시 검토 지적).
  * 2) 이 계정 키로 저장하고 3) 원본을 지운다. 2·3은 이어받기가 정해진 뒤라 그사이 계정이 바뀌어도 마저 한다.
- * 주인을 확인한 초안이므로 어느 단계가 실패해도 돌려준다. 1이 실패하면 원본은 그대로 남고, 2가 실패하면 이 계정이 적힌
- * 원본이 남아 다음 읽기에서 다시 옮긴다. 3이 실패해도 다음에는 이 계정의 키를 먼저 읽는다.
+ * 원본에 이미 이 계정이 적혀 있으면 1은 건너뛴다. 1이 실패하면 본문을 넘기지 않는다.
+ * 2·3만 실패한 경우에는 이 계정의 본문을 돌려줄 수 있다.
  */
-async function claimDraft(owner: DraftStorageOwner, fromKey: string, draft: WritingDraft) {
+async function claimDraft(
+  owner: DraftStorageOwner,
+  fromKey: string,
+  draft: WritingDraft,
+  ownership: "owned" | "claim"
+): Promise<DraftReadResult> {
   if (!owner.isCurrent()) {
-    return normalizeWritingDraft(draft);
+    return ownership === "owned" ? normalizeWritingDraft(draft) : "unclaimed";
   }
   const claimed = JSON.stringify({ ownerScope: owner.ownerScope, draft } satisfies StoredWritingDraft);
-  try {
-    await SecureStore.setItemAsync(fromKey, claimed);
-  } catch {
-    return normalizeWritingDraft(draft);
+  if (ownership === "claim") {
+    try {
+      await SecureStore.setItemAsync(fromKey, claimed);
+    } catch {
+      return "unclaimed";
+    }
   }
   try {
     await SecureStore.setItemAsync(buildDraftKey(owner.ownerScope, draft.promptId, draft.draftType), claimed);
@@ -161,20 +170,26 @@ async function claimDraft(owner: DraftStorageOwner, fromKey: string, draft: Writ
  * 여러 계정이 이어받을 수 있는 원본 키를 읽어, 이 계정이 이어받을 수 있으면 이어받는다. 다른 계정이 이미 이어받은(그 주인이
  * 적힌) 원본이면 null. 읽을 수 없는 값은 지운다
  */
-async function claimFromSharedKey(owner: DraftStorageOwner, key: string): Promise<WritingDraft | null> {
+async function readSharedDraft(owner: DraftStorageOwner, key: string, readOnly: boolean): Promise<DraftReadResult> {
   const raw = await SecureStore.getItemAsync(key);
   if (!raw) {
     return null;
   }
   const stored = parseStoredDraft(raw);
   if (stored === "invalid") {
-    await deleteKeyIfCurrent(owner, key);
+    if (!readOnly) {
+      await deleteKeyIfCurrent(owner, key);
+    }
     return null;
   }
-  if (resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other") {
+  const ownership = resolveStoredOwnership(stored.ownerScope, owner.ownerScope);
+  if (ownership === "other") {
     return null;
   }
-  return claimDraft(owner, key, stored.draft);
+  if (readOnly) {
+    return ownership === "claim" ? "unclaimed" : normalizeWritingDraft(stored.draft);
+  }
+  return claimDraft(owner, key, stored.draft, ownership);
 }
 
 /** 원본 키를 이 계정이 이어받을 수 있는 값일 때만 지운다(다른 계정이 이어받은 원본은 남긴다) */
@@ -193,48 +208,47 @@ export async function saveLocalWritingDraft(draft: WritingDraft) {
   await enqueueOwnedDraftTask(false, (owner) => writeOwnedDraft(owner, draft));
 }
 
-export function getLocalWritingDraft(promptId: string, draftType: WritingDraftType): Promise<WritingDraft | null> {
-  return enqueueOwnedDraftTask<WritingDraft | null>(null, (owner) => readOwnedDraft(owner, promptId, draftType));
+export function getLocalWritingDraft(promptId: string, draftType: WritingDraftType): Promise<WritingDraft | null>;
+/** 원본을 바꾸지 않고 확인한다. 이어받기 전인 초안은 본문 대신 "unclaimed"를 돌려준다. */
+export function getLocalWritingDraft(promptId: string, draftType: WritingDraftType, mode: "readOnly"): Promise<DraftReadResult>;
+export async function getLocalWritingDraft(promptId: string, draftType: WritingDraftType, mode?: "readOnly") {
+  const result = await enqueueOwnedDraftTask<DraftReadResult>(null, (owner) =>
+    readOwnedDraft(owner, promptId, draftType, mode === "readOnly")
+  );
+  return result === "unclaimed" && !mode ? null : result;
 }
 
 async function readOwnedDraft(
   owner: DraftStorageOwner,
   promptId: string,
-  draftType: WritingDraftType
-): Promise<WritingDraft | null> {
-  const guestKey = buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType);
+  draftType: WritingDraftType,
+  readOnly: boolean
+): Promise<DraftReadResult> {
   const legacyKey = buildLegacyDraftKey(promptId, draftType);
-
-  // 게스트의 자기 키는 게스트 키라 로그인한 계정이 이어받은 원본일 수 있다. 그 판정은 아래 원본 읽기가 한다
-  if (!isGuestStorageOwnerScope(owner.ownerScope)) {
-    const ownKey = buildDraftKey(owner.ownerScope, promptId, draftType);
-    const ownRaw = await SecureStore.getItemAsync(ownKey);
-    if (ownRaw) {
-      const stored = parseStoredDraft(ownRaw);
-      if (stored === "invalid") {
+  const ownKey = buildDraftKey(owner.ownerScope, promptId, draftType);
+  const ownRaw = await SecureStore.getItemAsync(ownKey);
+  const isGuest = isGuestStorageOwnerScope(owner.ownerScope);
+  if (ownRaw) {
+    const stored = parseStoredDraft(ownRaw);
+    if (stored === "invalid") {
+      if (!readOnly) {
         await deleteKeyIfCurrent(owner, ownKey);
-        return null;
       }
-      return normalizeWritingDraft(stored.draft);
+      return null;
     }
-  } else {
-    const guestRaw = await SecureStore.getItemAsync(guestKey);
-    if (guestRaw) {
-      const stored = parseStoredDraft(guestRaw);
-      if (stored === "invalid") {
-        await deleteKeyIfCurrent(owner, guestKey);
-        return null;
-      }
-      // 로그인한 계정이 이어받은 원본이면 게스트에게 보이지 않는다
-      return resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other"
-        ? null
-        : normalizeWritingDraft(stored.draft);
+    // 게스트 키에 로그인 계정이 주인으로 적힌 원본이 남아 있을 수 있다.
+    if (isGuest && resolveStoredOwnership(stored.ownerScope, owner.ownerScope) === "other") {
+      return null;
     }
-    return claimFromSharedKey(owner, legacyKey);
+    return normalizeWritingDraft(stored.draft);
+  }
+  if (isGuest) {
+    return readSharedDraft(owner, legacyKey, readOnly);
   }
 
   // 이 기기에서 게스트로 저장한 초안(게스트 키)과 계정 구분이 없던 예전 키의 초안은 로그인한 계정이 이어받는다
-  return (await claimFromSharedKey(owner, guestKey)) ?? claimFromSharedKey(owner, legacyKey);
+  const guestKey = buildDraftKey(GUEST_STORAGE_OWNER_SCOPE, promptId, draftType);
+  return (await readSharedDraft(owner, guestKey, readOnly)) ?? readSharedDraft(owner, legacyKey, readOnly);
 }
 
 /**

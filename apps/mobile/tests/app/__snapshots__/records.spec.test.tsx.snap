@@ -1988,6 +1988,47 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
                     저장 표현
                   </Text>
                 </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
+                  </Text>
+                </View>
               </View>
             </RCTScrollView>
           </View>
@@ -3145,6 +3186,47 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                     }
                   >
                     저장 표현
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
                   </Text>
                 </View>
               </View>
@@ -7871,6 +7953,47 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
                     저장 표현
                   </Text>
                 </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
+                  </Text>
+                </View>
               </View>
             </RCTScrollView>
           </View>
@@ -9044,6 +9167,47 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                     저장 표현
                   </Text>
                 </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
+                  </Text>
+                </View>
               </View>
             </RCTScrollView>
           </View>
@@ -9683,6 +9847,47 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
                     }
                   >
                     저장 표현
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
                   </Text>
                 </View>
               </View>
@@ -11472,6 +11677,47 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
                     저장 표현
                   </Text>
                 </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
+                  </Text>
+                </View>
               </View>
             </RCTScrollView>
           </View>
@@ -13259,6 +13505,47 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
                     저장 표현
                   </Text>
                 </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
+                  </Text>
+                </View>
               </View>
             </RCTScrollView>
           </View>
@@ -13786,6 +14073,47 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                     }
                   >
                     저장 표현
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
                   </Text>
                 </View>
               </View>
@@ -14779,6 +15107,47 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
                     }
                   >
                     저장 표현
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
                   </Text>
                 </View>
               </View>
@@ -16801,6 +17170,47 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
                     }
                   >
                     저장 표현
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
                   </Text>
                 </View>
               </View>
@@ -19435,6 +19845,47 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
                     저장 표현
                   </Text>
                 </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
+                  </Text>
+                </View>
               </View>
             </RCTScrollView>
           </View>
@@ -21909,6 +22360,47 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
                     저장 표현
                   </Text>
                 </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
+                  </Text>
+                </View>
               </View>
             </RCTScrollView>
           </View>
@@ -22383,6 +22875,47 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                     }
                   >
                     저장 표현
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
                   </Text>
                 </View>
               </View>
@@ -22971,6 +23504,47 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
                     }
                   >
                     저장 표현
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
                   </Text>
                 </View>
               </View>
@@ -23806,6 +24380,47 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
                     저장 표현
                   </Text>
                 </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
+                  </Text>
+                </View>
               </View>
             </RCTScrollView>
           </View>
@@ -24333,6 +24948,47 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                     }
                   >
                     저장 표현
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="이웃 대화"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    이웃 대화
                   </Text>
                 </View>
               </View>

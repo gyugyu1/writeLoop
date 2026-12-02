@@ -24,7 +24,7 @@ export type RecordsMonthCalendarData = {
   cells: RecordsMonthCalendarCell[];
 };
 
-export type RecordsContentTab = "history" | "diary" | "now" | "expressions";
+export type RecordsContentTab = "history" | "diary" | "now" | "expressions" | "neighbors";
 export type NowEnglishRecordGroup = {
   dateKey: string;
   label: string;
@@ -137,7 +137,7 @@ export function buildRecordsMonthCalendar(
 }
 
 export function normalizeRecordsContentTab(value: unknown): RecordsContentTab {
-  if (value === "diary" || value === "now" || value === "expressions") {
+  if (value === "diary" || value === "now" || value === "expressions" || value === "neighbors") {
     return value;
   }
 

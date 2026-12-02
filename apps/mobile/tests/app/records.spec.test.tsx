@@ -14,7 +14,8 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
-import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
+import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getNpcMissionRecords, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
+import { cleared, mission } from "../__fixtures__/npc-mission";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
@@ -79,6 +80,7 @@ jest.mock("@/lib/api", () => ({
   deleteSavedExpression: jest.fn(),
   getAnswerHistory: jest.fn(),
   getDiaryEntries: jest.fn(),
+  getNpcMissionRecords: jest.fn(),
   getSavedExpressions: jest.fn(),
   getTodayWritingStatus: jest.fn()
 }));
@@ -742,6 +744,7 @@ beforeEach(() => {
   jest.mocked(deleteSavedExpression).mockReset().mockResolvedValue(undefined);
   jest.mocked(getNowInEnglishSummary).mockReset().mockResolvedValue(nowSummary());
   jest.mocked(getDiaryEntries).mockReset().mockResolvedValue([]);
+  jest.mocked(getNpcMissionRecords).mockReset().mockResolvedValue([]);
   jest.mocked(savePracticeFeedbackState).mockReset();
   scrollViewScrollTo.mockClear();
   refreshSession.mockReset().mockResolvedValue(signedInUser);
@@ -969,10 +972,10 @@ describe("[spec] 프로필 카드", () => {
 // ---------- 탭 줄 ----------
 
 describe("[spec] 탭 줄", () => {
-  it("[spec] 네 탭을 영어 답변·지금 생각나는 대로·일기·저장 표현 순서로 보이고, 고른 탭만 선택 모양이다", async () => {
+  it("[spec] 이웃 대화를 포함한 다섯 탭을 순서대로 보이고, 고른 탭만 선택 모양이다", async () => {
     await renderScreen();
 
-    const labels = ["영어 답변", "지금 생각나는 대로", "일기", "저장 표현"];
+    const labels = ["영어 답변", "지금 생각나는 대로", "일기", "저장 표현", "이웃 대화"];
     const tabTexts = labels.map((label) => screen.getByText(label));
     const row = tabTexts[0].parent!.parent!;
     expect(row.children.map((child) => (child as TestInstance).children.map((text) => (text as TestInstance).children.join("")).join(""))).toEqual(labels);
@@ -992,7 +995,7 @@ describe("[spec] 탭 줄", () => {
   it("탭 글자는 폰 글자 크기를 1.15배까지만 따르고, 모든 탭이 줄지 않는 한 줄 48dp 칸이다", async () => {
     await renderScreen();
 
-    for (const label of ["영어 답변", "지금 생각나는 대로", "일기", "저장 표현"]) {
+    for (const label of ["영어 답변", "지금 생각나는 대로", "일기", "저장 표현", "이웃 대화"]) {
       const text = screen.getByText(label);
       expect(text.props.numberOfLines).toBe(1);
       expect(text.props.maxFontSizeMultiplier).toBe(1.15);
@@ -2451,6 +2454,62 @@ describe("[spec] 당겨서 새로고침", () => {
 // ---------- 화면 구조 ----------
 // 문구·구조·접근성 속성·스타일 값이 지금과 같은지 호스트 트리 스냅샷으로 기록한다(tests/app/__snapshots__).
 // 실행 환경의 ko-KR 형식·시간대에 따라 달라지는 시각·저장 날짜는 자리 표시로 바꿔 찍는다.
+
+describe("이웃 대화 기록", () => {
+  it("탭을 열 때 조회하고 사용자 답장이 있는 미션만 날짜별로 모아 보여 준다", async () => {
+    const earlier = { ...cleared, missionDate: "2026-12-02", sessionId: 9, missionTitleKo: "어제의 편지" };
+    jest.mocked(getNpcMissionRecords).mockResolvedValue([earlier, { ...mission, missionTitleKo: "인사만 한 미션" }, cleared]);
+    await renderScreen();
+    expect(getNpcMissionRecords).not.toHaveBeenCalled();
+    await press(screen.getByRole("tab", { name: "이웃 대화" }));
+    expect(screen.queryByText("인사만 한 미션")).toBeNull();
+    expect(screen.getByText(cleared.missionTitleKo)).toBeOnTheScreen();
+    expect(screen.getByText("어제의 편지")).toBeOnTheScreen();
+    for (const text of ["올리버 · 구름 우체부", "미션 완료 · +20룹 적립됨", "It is for my friend.",
+      "제가 전해 줄게요!", "표현 팁 · for 뒤에 받는 사람을 써요."]) {
+      expect(screen.getAllByText(text)).toHaveLength(2);
+    }
+    jest.mocked(getNpcMissionRecords).mockResolvedValue([mission]);
+    await refocus();
+    expect(screen.getByText("아직 이웃과 나눈 대화가 없어요")).toBeOnTheScreen();
+    jest.mocked(getNpcMissionRecords).mockResolvedValue([cleared]);
+    await pullToRefresh();
+    expect(screen.getByText(cleared.missionTitleKo)).toBeOnTheScreen();
+  });
+
+  it("계정 전환·로그아웃 시 기록을 지우고 이전 계정의 늦은 조회를 버린다", async () => {
+    setParams({ tab: "neighbors" });
+    jest.mocked(getNpcMissionRecords).mockResolvedValueOnce([cleared]);
+    await renderScreen();
+    expect(screen.getByText(cleared.missionTitleKo)).toBeOnTheScreen();
+    const pending = deferred<typeof cleared[]>();
+    jest.mocked(getNpcMissionRecords).mockReturnValueOnce(pending.promise);
+    await refocus();
+    setSessionUser({ ...signedInUser, id: 88 });
+    await rerenderScreen();
+    await act(async () => pending.resolve([cleared]));
+    expect(screen.queryByText(cleared.missionTitleKo)).toBeNull();
+    expect(screen.getByText("아직 이웃과 나눈 대화가 없어요")).toBeOnTheScreen();
+    jest.mocked(getNpcMissionRecords).mockResolvedValueOnce([cleared]);
+    await refocus();
+    setSessionUser(null);
+    await rerenderScreen();
+    expect(screen.queryByText(cleared.missionTitleKo)).toBeNull();
+    expect(screen.getByText("로그인이 필요해요")).toBeOnTheScreen();
+  });
+
+  it("로딩 후 조회 오류가 나면 다시 불러올 수 있다", async () => {
+    const pending = deferred<typeof cleared[]>();
+    jest.mocked(getNpcMissionRecords).mockReturnValueOnce(pending.promise);
+    setParams({ tab: "neighbors" });
+    await renderScreen();
+    expect(screen.getByLabelText("이웃 대화 불러오는 중")).toBeOnTheScreen();
+    await act(async () => pending.reject(new Error("이웃 기록 조회 실패")));
+    expect(screen.getByText("이웃 기록 조회 실패")).toBeOnTheScreen();
+    await press(screen.getByRole("button", { name: "다시 불러오기" }));
+    expect(screen.getByText("아직 이웃과 나눈 대화가 없어요")).toBeOnTheScreen();
+  });
+});
 
 describe("[spec] 화면 구조", () => {
   it("[spec] 세션 확인 중 화면", async () => {

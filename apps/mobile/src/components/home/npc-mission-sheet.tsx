@@ -1,0 +1,211 @@
+import { router } from "expo-router";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AppTextInput from "@/components/app-text-input";
+import PillButton from "@/components/loop-card/pill-button";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
+import { NpcMissionConversation, NpcMissionRewardBadge } from "@/components/npc-mission-conversation";
+import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
+import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
+import { buildLoginHref } from "@/lib/login-redirect";
+import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
+import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+
+type Props = {
+  npcId: NeighborId | null;
+  userId: number | null;
+  onClose: () => void;
+  onBalance: (balance: number) => void;
+  onReaction: (clip: NeighborReaction["clip"]) => void;
+};
+
+const MAX_LENGTH = 400;
+const neighborTitles = { oliver: "올리버 · 구름 우체부", hazel: "헤이즐 · 버섯 온실 원예가" };
+
+export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction }: Props) {
+  // 시트를 닫아도 이미 보낸 답장은 적립될 수 있다. 같은 계정의 홈에만 그 잔액을 전달한다.
+  const account = useRef(0);
+  useLayoutEffect(() => () => { account.current += 1; }, [userId]);
+  if (!npcId) return null;
+
+  async function reply(id: NeighborId, message: string) {
+    const generation = account.current;
+    const response = await replyNpcMission(id, message);
+    const reward = response.loopReward;
+    if (generation === account.current && reward && reward.earned > 0) onBalance(reward.balance);
+    return response;
+  }
+
+  return <MissionSheetContent key={`${userId}:${npcId}`} npcId={npcId} userId={userId}
+    onClose={onClose} reply={reply} onReaction={onReaction} />;
+}
+
+type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction"> & {
+  npcId: NeighborId;
+  reply: (id: NeighborId, message: string) => Promise<NpcMissionReplyResponse>;
+};
+
+function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: ContentProps) {
+  const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollView>(null);
+  const scrollAfterReply = useRef(false);
+  const request = useRef(0);
+  const sending = useRef(false);
+  const [session, setSession] = useState<NpcMissionSession | null>(null);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [limited, setLimited] = useState(false);
+  const [reward, setReward] = useState(0);
+  const atLimit = limited || (session?.turns.filter((turn) => turn.speaker === "USER").length ?? 0) >= 10;
+  const title = session ? `${session.npcName} · ${session.npcRoleKo}` : neighborTitles[npcId];
+
+  const load = useCallback(async () => {
+    const id = ++request.current;
+    setLoading(true);
+    setError("");
+    try {
+      const latest = await getTodayNpcMission(npcId);
+      if (id === request.current) setSession(latest);
+    } catch (cause) {
+      if (id !== request.current) return;
+      setSession(null);
+      setError(cause instanceof Error ? cause.message : "대화를 불러오지 못했어요.");
+    } finally {
+      if (id === request.current) setLoading(false);
+    }
+  }, [npcId]);
+
+  useLayoutEffect(() => {
+    if (userId !== null) void load();
+    return () => { request.current += 1; };
+  }, [load, userId]);
+
+  async function send() {
+    const message = draft.trim();
+    if (!session || !message || loading || atLimit || sending.current) return;
+    const id = request.current;
+    sending.current = true;
+    Keyboard.dismiss();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setReward(0);
+    try {
+      const { session: latest, loopReward } = await reply(npcId, message);
+      if (id !== request.current) return;
+      scrollAfterReply.current = true;
+      setSession(latest);
+      setDraft("");
+      const earned = loopReward?.earned ?? 0;
+      setReward(earned);
+      onReaction(loopReward && latest.status === "CLEARED" ? "Surprised" : "Talk");
+    } catch (cause) {
+      if (id !== request.current) return;
+      if (cause instanceof ApiError && cause.status === 409 && cause.code !== "ACCOUNT_CHANGED") {
+        setNotice("이미 처리 중인 답장이 있어요. 최신 대화를 확인해 주세요.");
+        await load();
+      } else if (cause instanceof ApiError && cause.status === 429) {
+        setLimited(true);
+      } else {
+        setError(cause instanceof Error ? cause.message : "답장을 받지 못했어요. 다시 보내 주세요.");
+      }
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" onPress={onClose} style={styles.backdrop} />
+        <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: insets.bottom + space.sm }]}>
+          <View style={sheetHeaderRow}>
+            <SheetCloseButton onPress={onClose} />
+            <Text style={styles.title} accessibilityRole="header">{title}</Text>
+          </View>
+          <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
+            onContentSizeChange={() => {
+              if (scrollAfterReply.current) {
+                scrollAfterReply.current = false;
+                scroll.current?.scrollToEnd({ animated: true });
+              }
+            }}>
+            {userId === null ? (
+              <View style={styles.group}>
+                <Text style={styles.title}>로그인하고 이웃과 대화해요</Text>
+                <Text style={styles.body}>영어로 답장하고 오늘의 미션을 마치면 20룹을 받아요.</Text>
+                <PillButton label="로그인하기" variant="primary" onPress={() => router.push(buildLoginHref("/"))} />
+              </View>
+            ) : (
+              <>
+                {notice ? <Text accessibilityLiveRegion="polite" style={styles.detail}>{notice}</Text> : null}
+                {loading ? <ActivityIndicator accessibilityLabel="오늘의 미션 불러오는 중" color={colors.ink} /> : null}
+                {session ? (
+                  <>
+                    <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
+                    <Text style={styles.body}>{session.missionGuideKo}</Text>
+                    <NpcMissionRewardBadge session={session} />
+                    <NpcMissionConversation session={session} />
+                    {reward > 0 ? (
+                      <View accessibilityLiveRegion="polite" style={styles.group}>
+                        <Text style={styles.title}>+{reward}룹 적립!</Text>
+                        {session.clearReasonKo ? <Text style={styles.body}>{session.clearReasonKo}</Text> : null}
+                      </View>
+                    ) : null}
+                    {atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
+                    {!atLimit && session.suggestedPhrases.length > 0 ? (
+                      <>
+                        <Text style={styles.detail}>써 볼 표현</Text>
+                        <View style={styles.chips}>
+                          {session.suggestedPhrases.map((phrase) => (
+                            <Pressable key={phrase} accessibilityRole="button" disabled={busy || loading}
+                              style={styles.chip} onPress={() => setDraft(phrase.slice(0, MAX_LENGTH))}>
+                              <Text style={styles.detail}>{phrase}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </>
+                    ) : null}
+                    <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
+                      editable={!atLimit && !busy && !loading} maxLength={MAX_LENGTH} value={draft}
+                      onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={styles.input} />
+                    <Text style={styles.count}>{draft.length} / {MAX_LENGTH}자</Text>
+                  </>
+                ) : null}
+                {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
+                {session ? (
+                  <PillButton label={error ? "다시 보내기" : "답장 보내기"} variant="primary" size="large"
+                    loading={busy} loadingLabel="답장 기다리는 중" disabled={!draft.trim() || atLimit || loading} onPress={() => void send()} />
+                ) : error ? <PillButton label="다시 불러오기" onPress={load} /> : null}
+              </>
+            )}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, justifyContent: "flex-end" },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
+  sheet: { maxHeight: "80%", backgroundColor: colors.panel, borderColor: colors.line, borderWidth: lineWidth,
+    borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, padding: space.lg, gap: space.md },
+  content: { gap: space.md, paddingBottom: space.sm },
+  title: { ...type.guide, color: colors.ink, flexShrink: 1 },
+  mission: { ...type.mission, color: colors.ink },
+  body: { ...type.body, color: colors.ink },
+  detail: { ...type.label, color: colors.inkSoft },
+  group: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  chip: { borderColor: colors.stampEmpty, borderWidth: lineWidth, borderRadius: radius.chip, minHeight: minTouch,
+    justifyContent: "center", paddingHorizontal: space.md, maxWidth: "100%" },
+  input: { ...inputFrame, ...type.body, color: colors.ink, padding: space.md, minHeight: 80, textAlignVertical: "top" },
+  count: { ...type.caption, color: colors.inkMute, textAlign: "right" },
+  error: { ...type.label, color: colors.removed }
+});

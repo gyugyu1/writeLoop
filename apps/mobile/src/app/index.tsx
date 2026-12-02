@@ -5,6 +5,8 @@ import { Text, useWindowDimensions, View } from "react-native";
 import HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import QuestionCardContent from "@/components/home/question-card-content";
 import LobbySheet from "@/components/home/lobby-sheet";
+import NpcMissionSheet from "@/components/home/npc-mission-sheet";
+import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
 import ClosetSheet from "@/components/home/closet-sheet";
 import {
@@ -110,7 +112,15 @@ export default function HomeScreen() {
   const [isClosetOpen, setIsClosetOpen] = useState(false);
   // 마을 미용실·메이크업 숍의 거울 창(외모 바꾸기·특별 모양 사기). 열린 가게, 닫혔으면 null
   const [mirrorShop, setMirrorShop] = useState<MirrorShop | null>(null);
+  const [missionNpc, setMissionNpc] = useState<NeighborId | null>(null);
+  const [npcReaction, setNpcReaction] = useState<NeighborReaction>();
+  const reactionSequence = useRef(0);
+  const openNpcMission = useCallback((npcId: NeighborId) => {
+    setNpcReaction(undefined);
+    setMissionNpc(npcId);
+  }, []);
   const homeUserId = currentUser?.id ?? null;
+  useEffect(() => setNpcReaction(undefined), [homeUserId]);
   // 홈이 보일 때 아이템 목록(이름·설명·분류)을 서울 날짜로 하루 한 번 받는다. 로그인했으면 기기에 저장한다(손님은 기기에 적지 않는다)
   useFocusEffect(
     useCallback(() => {
@@ -400,7 +410,7 @@ export default function HomeScreen() {
     currentUser,
     isFeaturedRecommendationLoading,
     isInitialHomeLoadComplete,
-    isOverlayOpen: isCalendarOpen || openSheet !== null,
+    isOverlayOpen: isCalendarOpen || openSheet !== null || missionNpc !== null,
     projection: tutorialProjection,
     windowHeight,
     windowWidth
@@ -574,9 +584,18 @@ export default function HomeScreen() {
     );
   }
 
-  if (!currentUser) {
-    return <Redirect href="/login" />;
-  }
+  const missionSheet = (
+    <NpcMissionSheet
+      npcId={isFocused ? missionNpc : null}
+      userId={homeUserId}
+      onClose={() => setMissionNpc(null)}
+      onBalance={handleShopBalance}
+      onReaction={(clip) => {
+        if (missionNpc) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });
+      }}
+    />
+  );
+  if (!currentUser) return missionNpc ? missionSheet : <Redirect href="/login" />;
 
   const closeSheet = () => setOpenSheet(null);
   // 할 일(아래 팻말·장소 말풍선): 학습 기록(책장)은 기록 화면으로 가고, 나머지는 그 판을 연다.
@@ -627,7 +646,7 @@ export default function HomeScreen() {
           idleButton={incompleteLoopRoute ? { label: "이어 쓰기", onPress: handleResumeLoop } : null}
           greeting={lobbyGreeting}
           petStatus={petStatus}
-          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirrorShop !== null}
+          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirrorShop !== null || missionNpc !== null}
           onProjection={handleProjection}
           paused={!isFocused || isClosetOpen || mirrorShop !== null}
           layout={lobbyLayout}
@@ -640,6 +659,8 @@ export default function HomeScreen() {
           look={lobbyLook}
           onEnterCloset={() => setIsClosetOpen(true)}
           onOpenMirror={setMirrorShop}
+          onOpenNpcMission={openNpcMission}
+          npcReaction={missionNpc === npcReaction?.npcId ? npcReaction : undefined}
           signedIn={currentUser !== null}
           ownedItems={lobbyOwned}
           onSaveLook={handleSaveLook}
@@ -651,6 +672,7 @@ export default function HomeScreen() {
         />
       </View>
 
+      {missionSheet}
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 
       <MirrorSheet visible={isFocused && mirrorShop !== null} shop={mirrorShop ?? "salon"} onClose={() => setMirrorShop(null)} onBalance={handleMirrorBalance} />

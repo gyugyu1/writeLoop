@@ -122,7 +122,7 @@ function HintWordGroup({ label, items }: { label: string; items: WritingGuideHin
       <Text style={styles.groupLabel}>{label}</Text>
       <View style={styles.words}>
         {items.map((hint) => (
-          <PhraseChip key={hint.id} phrase={hint.content} meaningKo={hint.meaningKo} />
+          <PhraseChip key={hint.id} phrase={hint.content} meaningKo={hint.meaningKo} tone="tag" />
         ))}
       </View>
     </View>

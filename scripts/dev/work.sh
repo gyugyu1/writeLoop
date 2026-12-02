@@ -18,11 +18,11 @@
 #         일반 작업: NN-main-diff-all.txt(기준..끝 커밋). -runner-test 기록이 있으면 NN-main-diff-tests.txt(테스트 커밋..끝 커밋)도.
 #                    끝 커밋은 --head, 없으면 구현 기록(-runner-test가 아닌 것)이 있을 때 번호가 가장 큰 runner 기록
 #                    summary.txt의 커밋, 구현 기록이 아직 없으면 HEAD.
-#         지침 작업: NN-main-diff.txt(기준 커밋부터 커밋하지 않은 변경까지, .claude와 안내 파일).
+#         지침 작업: NN-main-diff.txt(기준 커밋부터 커밋하지 않은 변경까지, .claude·GEMINI.md·.gemini와 안내 파일).
 #                    둘째 줄에 안내 파일 목록, 그 아래 기준 커밋 뒤 커밋 목록을 적는다. 다음 diff는 앞 목록을 다시 쓰고
 #                    --guide를 더하고 --drop-guide를 뺀다. 목록을 잃었을 수 있으면(검토 보고만 있음) --guide나 --no-guides가 필요하다.
 #                    앞 목록이 남아 있으면 --no-guides는 거부한다(빼려면 --drop-guide). 공백이 든 --guide 경로는 거부한다.
-#                    .claude와 안내 파일의 새 파일은 git add -N 한다. private/ 안의 안내 파일은 비공개 저장소 diff를 이어 붙인다.
+#                    지침과 안내 파일의 새 파일은 git add -N 한다. private/ 안의 안내 파일은 비공개 저장소 diff를 이어 붙인다.
 # status  최근 작업 폴더 5개(--all이면 전부)의 파일 수와 마지막 파일, 커밋하지 않은 작업 폴더 파일, push 안 된 커밋 수.
 # run     실행 기록 도구. 커밋하지 않은 변경이 있거나 다른 run이 돌고 있으면 거부한다. 기준 커밋부터 HEAD까지 바뀐 경로로
 #         돌릴 항목을 고르고(--only면 그 항목만), 다음 번호의 NN-runner-<이름>/에 항목별 기록과 summary.txt를 남긴다.
@@ -278,15 +278,16 @@ instr_diff() {
     [ -e "$PRIV/$g" ] || git -C "$PRIV" cat-file -e "$PBASE:$g" 2> /dev/null || die "--guide path not found: private/$g"
   done
 
-  add_intent "$ROOT" .claude "${pub[@]}"
+  local paths=(.claude GEMINI.md .gemini "${pub[@]}")
+  add_intent "$ROOT" "${paths[@]}"
   out="$d/$no-main-diff.txt"
-  log=$(git -C "$ROOT" log --oneline "$BASE..HEAD" -- .claude "${pub[@]}")
+  log=$(git -C "$ROOT" log --oneline "$BASE..HEAD" -- "${paths[@]}")
   {
-    echo "기준 커밋: $BASE / HEAD: $(git -C "$ROOT" rev-parse --short HEAD) / 명령: git diff $BASE -- .claude${pub[*]:+ ${pub[*]}} (커밋하지 않은 변경 포함, 새 파일은 git add -N 뒤)"
+    echo "기준 커밋: $BASE / HEAD: $(git -C "$ROOT" rev-parse --short HEAD) / 명령: git diff $BASE -- ${paths[*]} (커밋하지 않은 변경 포함, 새 파일은 git add -N 뒤)"
     if [ ${#list[@]} -gt 0 ]; then echo "안내 파일: ${list[*]}"; else echo "안내 파일: 없음"; fi
     echo "기준 커밋 뒤 커밋:"
     indent_log "$log"
-    git -C "$ROOT" diff "$BASE" -- .claude "${pub[@]}"
+    git -C "$ROOT" diff "$BASE" -- "${paths[@]}"
   } > "$out"
   if [ ${#priv[@]} -gt 0 ]; then
     add_intent "$PRIV" "${priv[@]}"
@@ -417,7 +418,7 @@ DOCKER_ITEMS=" backend-test db-check llm-smoke actionlint "
 # case의 *는 /도 맞추므로 하위 폴더까지 포함한다.
 path_items() {
   case "$1" in
-    docs/* | *.md | .claude/agents/* | .claude/skills/* | .claude/CLAUDE.md | private/*) echo - ;;
+    docs/* | *.md | .claude/agents/* | .claude/skills/* | .claude/CLAUDE.md | .gemini/* | .agents/* | private/*) echo - ;;
     apps/backend/src/main/resources/db/migration/* | apps/backend/src/main/resources/application*.yml) echo "backend-test db-check" ;;
     apps/backend/*) echo backend-test ;;
     scripts/feedback-quality/* | scripts/run-feedback-quality-check.mjs) echo rules-test ;;

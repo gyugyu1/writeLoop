@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { applyArea, findPath, isFree } from "@/lib/lobby3d/engine";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
-import { withoutNewBuildings, withoutSeparateScriptLines } from "../__fixtures__/village-separate-buildings";
+import { isResidentCredit, withoutNewBuildings, withoutSeparateScriptLines } from "../__fixtures__/village-separate-buildings";
 import {
   CREDITS_PATH,
   REPO,
@@ -128,7 +128,7 @@ describe("[spec] 127 출처 기록(명세 4)", () => {
 
   it("[그대로] C2 CREDITS.md의 다른 줄(마을 모델 줄 밖)과 마을 모델 줄의 Kenney 부품 목록 밖의 글은 기준 커밋과 같다", () => {
     const others = (text: string) => text.split(/\r?\n/).filter((l) => !l.includes("`lobby-village.glb`") && !l.startsWith("| `player-human.glb`") && !l.startsWith("| `wear-goggles-human.glb`") && !l.startsWith("| `writeloop.glb`") && !l.startsWith("| `shop/") && !l.startsWith("| `clothing-shop/") && !l.startsWith("| `appearance/") && !l.startsWith("| `village-buildings/")); // 128(가구점 실내, 03 결정 2): 가구점 모델 줄(`shop/…`)은 양쪽에서 뺀다
-    expect(others(nowText(CREDITS_PATH))).toEqual(others(baseText(CREDITS_PATH)));
+    expect(others(nowText(CREDITS_PATH)).filter((line) => !isResidentCredit(line))).toEqual(others(baseText(CREDITS_PATH)));
     const rest = (text: string) => {
       const line = villageLine(text);
       return line.slice(0, line.indexOf("Fantasy Town Kit")) + line.slice(line.indexOf("`scripts/lobby3d/build-village.py`", line.indexOf("Fantasy Town Kit")));

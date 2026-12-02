@@ -116,18 +116,25 @@ function lambertOf(source: THREE.MeshStandardMaterial, vertexColors: boolean): T
 }
 
 /** 묶음 안 메시의 재질을 모두 가벼운 재질로 바꾸고, 만든 재질을 owned에 모은다(같은 원본 재질은 하나를 함께 쓴다). */
-export function convertMaterials(root: THREE.Object3D, owned: THREE.Material[]): void {
+export function convertMaterials(root: THREE.Object3D, owned: THREE.Material[], glows?: Map<THREE.MeshLambertMaterial, number>): void {
   const made = new Map<string, THREE.MeshLambertMaterial>();
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
     const sources = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     const vertexColors = mesh.geometry.hasAttribute("color");
+    const glow = glows && mesh.name.startsWith("glow-");
     const next = sources.map((m) => {
-      const key = `${m.uuid}|${vertexColors}`;
+      const key = `${m.uuid}|${vertexColors}|${Boolean(glow)}`;
       let material = made.get(key);
       if (!material) {
-        material = lambertOf(m as THREE.MeshStandardMaterial, vertexColors);
+        const source = m as THREE.MeshStandardMaterial;
+        material = lambertOf(source, vertexColors);
+        if (glow && source.emissive) {
+          material.emissive.copy(source.emissive);
+          material.emissiveIntensity = 0;
+          glows.set(material, source.emissiveIntensity);
+        }
         made.set(key, material);
         owned.push(material);
       }

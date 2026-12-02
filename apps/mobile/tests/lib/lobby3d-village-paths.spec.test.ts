@@ -259,8 +259,8 @@ describe("[spec] 099 바뀔 동작: 둥근 길 경계 함수(명세 1)", () => {
   it("S10 배치 파일의 길: 길 칸 가운데는 모두 길 안이고, 길이 아닌 칸 가운데는 길 밖이며, 분수 자리는 길이 아니다. 바깥 모서리는 깎이고 안쪽 모서리는 채워졌다", () => {
     const shapes = load()(LAYOUT_PATHS);
     const tiles = tilesOf(LAYOUT_PATHS);
-    // 2026-12-01: 미용실·메이크업 숍 문 앞 길(10칸)이 더해져 158칸이다. 둥근 경계 규칙은 새 길에도 그대로 본다
-    expect(tiles.size).toBe(158);
+    // 이웃집 두 채의 문 앞길 54칸을 포함한다.
+    expect(tiles.size).toBe(212);
     expect(uncoveredTileCenters(LAYOUT_PATHS, shapes)).toEqual([]);
     const wrong: string[] = [];
     for (let c = 0; c < LAYOUT.width; c += 1) {
@@ -271,8 +271,7 @@ describe("[spec] 099 바뀔 동작: 둥근 길 경계 함수(명세 1)", () => {
     expect(wrong).toEqual([]);
     expect(inShapes(shapes, { x: LAYOUT.fountain.x, z: LAYOUT.fountain.z })).toBe(false);
     const { convex, concave } = cornersOf(tiles);
-    // 2026-12-01: 미용실·메이크업 숍 문 앞 길 둘이 남쪽 길에 붙어 바깥·안쪽 모서리가 넷씩 늘었다(12 → 16)
-    expect({ convex: convex.length, concave: concave.length }).toEqual({ convex: 16, concave: 16 });
+    expect({ convex: convex.length, concave: concave.length }).toEqual({ convex: 21, concave: 21 });
     // 바깥 모서리: 모서리에서 길 쪽 대각선 0.07칸(각 축 0.05칸, 칸 안) 점이 깎여 길 밖이다
     const sharp = convex.filter((c) => inShapes(shapes, alongDiagonal(c, 0.07))).map((c) => `${c.x},${c.z}`);
     expect(sharp).toEqual([]);

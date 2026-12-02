@@ -113,6 +113,7 @@ import { useLobbyClock, type ClockOverride } from "@/lib/lobby3d/use-lobby-clock
 import { loadLobbyViewWidth, resetLobbyViewWidth, saveLobbyViewWidth } from "@/lib/lobby3d/view-storage";
 import { playSfx, releaseSfx, travelSfx } from "@/lib/audio/sfx";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
+import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 
 // 3D 로비(라이트루프의 방). 3D 그리기(Lobby3dCanvas) 위에 말풍선·이름표·메뉴·설정을 겹친다.
 // 홈은 시험판 없이 쓰고(devPanel=false), 개발 진입 화면(/dev/lobby-3d)은 시험판을 켠 기본값 그대로 쓴다.
@@ -135,11 +136,13 @@ export const ACTION_LABELS: Record<ActionType, string> = {
 };
 const TEST_ACTIONS: ActionType[] = ["wave", "jump", "hop", "point", "spin", "look"];
 /** 방·마을·가구점·옷집의 장소 모두(이름표·말풍선 자리를 미리 만들어 둔다). */
-const ALL_PLACE_IDS: readonly PlaceId[] = [...ROOM_MARK_IDS, ...VILLAGE_MARK_IDS, ...SHOP_MARK_IDS, ...CLOTHING_PLACE_IDS[1], ...CLOTHING_PLACE_IDS[2]];
+const ALL_PLACE_IDS: readonly PlaceId[] = [...ROOM_MARK_IDS, ...VILLAGE_MARK_IDS, ...SHOP_MARK_IDS, ...CLOTHING_PLACE_IDS[1], ...CLOTHING_PLACE_IDS[2],
+  ...Object.values(NEIGHBOR_HOUSES).flatMap((h) => h.placeIds)];
 /** 구역 전환(방↔마을↔가구점): 검게 어두워지는 시간과 밝아지는 시간(밀리초). */
 const TRAVEL_FADE_MS = 300;
 /** 3D 장면을 (다시) 짓는 동안 덮개에 보이는 글. 처음 열 때는 늘 방이고, 다른 화면에서 돌아와 다시 지을 때는 그 자리 이름이다. */
 export function preparingTextOf(area: LobbyArea): string {
+  if (isNeighborHouse(area)) return `${VILLAGE_PLACES[area].label}을 준비하고 있어요`;
   if (area === "village") return "마을을 준비하고 있어요";
   if (area === "shop") return "가구점을 준비하고 있어요";
   if (area === "clothing1" || area === "clothing2") return "옷집을 준비하고 있어요";
@@ -175,12 +178,13 @@ function productLabelText(id: string, owned: ReadonlySet<string>): string {
 
 /** 시험판의 구역 버튼. */
 /** 가구점은 마을 이름표 "가구점"과 헷갈리지 않게 "가구점 실내"로 쓴다. */
-const AREA_LABELS: Record<LobbyArea, string> = { room: "방", village: "마을", shop: "가구점 실내", clothing1: "옷집 실내", clothing2: "옷집 실내 2층" };
+const AREA_LABELS: Record<LobbyArea, string> = { room: "방", village: "마을", shop: "가구점 실내", clothing1: "옷집 실내", clothing2: "옷집 실내 2층", oliverHouse: "올리버 집 실내", hazelHouse: "헤이즐 집 실내" };
 /** 시험판 구역 버튼(옷집은 1층으로 들어간다. 마을 이름표 "옷집"과 헷갈리지 않게 "옷집 실내"로 쓴다). */
-const DEV_AREAS: readonly LobbyArea[] = ["room", "village", "shop", "clothing1"];
+const DEV_AREAS: readonly LobbyArea[] = ["room", "village", "shop", "clothing1", "oliverHouse", "hazelHouse"];
 
 /** 그 구역의 장소들(방은 지금 배치의 옷장 포함). */
 function placesOf(area: LobbyArea): readonly PlaceId[] {
+  if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].placeIds;
   if (area === "shop") return SHOP_MARK_IDS;
   const floor = clothingFloorOf(area);
   if (floor) return CLOTHING_PLACE_IDS[floor];
@@ -718,6 +722,9 @@ export interface Lobby3dScreenProps {
   onEnterCloset?: () => void;
   /** 마을 미용실·메이크업 숍 문의 '거울 보기': 홈이 거울 창을 연다. */
   onOpenMirror?: (shop: MirrorShop) => void;
+  /** 주민에게 다가가 인사를 마치면 호출한다. 대화 중에는 sequence를 늘려 표정을 재생한다. */
+  onOpenNpcMission?: (npcId: NeighborId) => void;
+  npcReaction?: NeighborReaction;
   /** 로그인했는지. 손님이면 옷장 말풍선이 로그인 안내만 하고 버튼이 없다. 주지 않으면 로그인한 것으로 본다(개발 화면). */
   signedIn?: boolean;
   /** 홈: 가진 옷(옷장의 아이템 종류). 옷집이 가진 옷을 가린다. 주지 않거나 null이면 가진 옷이 없는 것으로 본다(개발 화면 시험판은 늘 없음). */
@@ -789,6 +796,8 @@ export default function Lobby3dScreen({
   look: lookProp = null,
   onEnterCloset,
   onOpenMirror,
+  onOpenNpcMission,
+  npcReaction,
   signedIn = true,
   ownedItems = null,
   onSaveLook,
@@ -830,6 +839,8 @@ export default function Lobby3dScreen({
   // 개발 화면 시험판(바로 바뀜)에서 바꾼다
   const [area, setArea] = useState<LobbyArea>("room");
   const areaRef = useRef<LobbyArea>("room");
+  const neighborDown = useRef<NeighborId | null>(null);
+  const visit = useRef<{ id: NeighborId; greeting: boolean } | null>(null);
   // 라룹이가 입은 것: 개발 화면 시험판은 '착용 시험' 버튼으로(서버와 상관없이), 홈은 받은 값(wear)으로
   // 시험판은 부위 일곱마다 아이템을 고른다(①의 넷 버튼은 켜면 그 부위의 첫 아이템, ⑤의 '바꾸기'는 그 부위 아이템을 차례로)
   const [testLook, setTestLook] = useState<WearLook>(DEFAULT_LOOK);
@@ -943,7 +954,8 @@ export default function Lobby3dScreen({
   const daylight = useMemo(() => daylightAt(new Date(clockMinute * 60_000)), [clockMinute]);
   // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다
   useEffect(() => {
-    setVillageBgmArea(area === "village" ? "village" : area === "shop" ? "shop" : clothingFloorOf(area) !== null ? "clothing" : null, daylight.phase);
+    const place = area === "clothing1" || area === "clothing2" ? "clothing" : area === "room" ? null : area;
+    setVillageBgmArea(place, daylight.phase);
   }, [area, daylight.phase]);
   useEffect(() => () => setVillageBgmArea(null, "day"), []);
   // 효과음(문·계단·커튼) 플레이어는 로비가 닫히면 놓는다
@@ -1359,17 +1371,17 @@ export default function Lobby3dScreen({
    * (그 밖에 마을로 나오면 라룹이 집 문 앞).
    */
   const placeInArea = (next: LobbyArea, from: LobbyArea = areaRef.current) => {
+    visit.current = null;
+    neighborDown.current = null;
     applyArea(next);
     areaRef.current = next;
     const nowMs = Date.now();
     if (next === "village") {
-      const at =
-        from === "shop"
-          ? { ...VILLAGE_PLACES.furnitureShop.approach[0], heading: 0 }
-          : clothingFloorOf(from)
-            ? { ...VILLAGE_PLACES.clothingShop.approach[0], heading: 0 }
-            : VILLAGE_START;
-      sim.placeAt(at, at.heading, nowMs);
+      const building = isNeighborHouse(from) ? from : from === "shop" ? "furnitureShop" : clothingFloorOf(from) ? "clothingShop" : "home";
+      sim.placeAt(VILLAGE_PLACES[building].approach[0], VILLAGE_START.heading, nowMs);
+    } else if (isNeighborHouse(next)) {
+      const { spawn } = NEIGHBOR_HOUSES[next];
+      sim.placeAt(spawn, spawn.heading, nowMs);
     } else if (next === "shop") sim.placeAt(SHOP_NODES.playerSpawn, SHOP_SPAWN_HEADING, nowMs);
     else if (next === "clothing1") {
       // 2층에서 내려오면 계단 아래, 그 밖(마을·시험판)은 출입문 안쪽 입장 자리
@@ -1437,11 +1449,11 @@ export default function Lobby3dScreen({
         showLoadingLater(VILLAGE_LOADING, waitingVillage);
         return;
       }
-      if (next === "shop") {
+      if (next === "shop" || isNeighborHouse(next)) {
         // 가구점 실내·아서·진열 상품이 뜰 때까지 검은 채 기다린다
         travelFade.setValue(1);
         waitingShop.current = reveal;
-        showLoadingLater(SHOP_LOADING, waitingShop);
+        showLoadingLater(next === "shop" ? SHOP_LOADING : `${VILLAGE_PLACES[next].label}에 들어가는 중…`, waitingShop);
         return;
       }
       if (clothingFloorOf(next)) {
@@ -1518,10 +1530,11 @@ export default function Lobby3dScreen({
   const onShopFailed = useCallback(() => {
     const waiting = waitingShop.current;
     waitingShop.current = null;
-    placeInAreaRef.current("village", "shop");
+    const failed = areaRef.current;
+    placeInAreaRef.current("village", failed);
     stopLoadingText();
     waiting?.();
-    showToast(SHOP_FAILED);
+    showToast(isNeighborHouse(failed) ? "이웃집을 불러오지 못했어요" : SHOP_FAILED);
   }, [showToast]);
   // 옷집 층 모델이 장면에 들어오면 밝아진다(들어올 때·층을 옮길 때마다)
   const onClothingReady = useCallback(() => {
@@ -1554,6 +1567,14 @@ export default function Lobby3dScreen({
   const placeInAreaRef = useRef(placeInArea);
   placeInAreaRef.current = placeInArea;
 
+  const onNeighborGreeted = useCallback((id: NeighborId) => {
+    if (visit.current?.id !== id || !visit.current.greeting) return;
+    visit.current = null;
+    if (travelingRef.current || inputBlockedRef.current || paused) return;
+    if (onOpenNpcMission) onOpenNpcMission(id);
+    else showToast("이웃과의 대화는 준비 중이에요");
+  }, [onOpenNpcMission, paused, showToast]);
+
   const onFrame = useCallback(
     (dt: number, nowMs: number) => {
       sim.update(dt, nowMs);
@@ -1562,6 +1583,15 @@ export default function Lobby3dScreen({
       const entered = sim.consumeSceneEntered();
       if (entered && !enterPlaceRef.current(entered)) sim.endScene();
       const snap = sim.snapshot(Date.now());
+      const pendingVisit = visit.current;
+      const here = areaRef.current;
+      if (pendingVisit && !pendingVisit.greeting && isNeighborHouse(here) && snap.arrived === pendingVisit.id && !sim.walking) {
+        const { heading } = NEIGHBOR_HOUSES[here].interact;
+        if (Math.cos(snap.heading - heading) > 0.995) {
+          pendingVisit.greeting = true;
+          if (!sim.cueNpcGreet()) onNeighborGreeted(pendingVisit.id);
+        }
+      }
       // 옷집 피팅룸: 방 안까지 걸어 들어가 멈추면 그 방향으로 서고 커튼을 닫고(입구를 막음) 피팅 창을 연다. 나오는 길이 끝나면 피팅을 마친다
       const fitting = fittingRef.current;
       if (fitting && !sim.walking && !snap.moving) {
@@ -1616,12 +1646,16 @@ export default function Lobby3dScreen({
       applyOverlay(snap);
       syncView(snap);
     },
-    [sim, pet, petLeader, syncView, applyOverlay]
+    [sim, pet, petLeader, syncView, applyOverlay, onNeighborGreeted]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
   const interactive = !inputBlocked && !paused;
   useEffect(() => {
+    if (!interactive) {
+      visit.current = null;
+      neighborDown.current = null;
+    }
     if (interactive && sim.scene?.phase === "hold") sim.endScene();
   }, [interactive, sim]);
   // 들어가는 동작 중에 다른 화면으로 가면 들어가기를 거두고 원래 자리에 선다(돌아와 남은 동작이 끝나며 판이 열리지 않게)
@@ -1660,6 +1694,8 @@ export default function Lobby3dScreen({
         setCameraOpen(false);
         // 새로 누르면 걸어가던 상품은 잊는다. 진열 상품을 눌렀으면 톡으로 끝날 때 그 상품 앞으로 간다
         pendingProductRef.current = null;
+        visit.current = null;
+        neighborDown.current = hit?.mark === "oliver" || hit?.mark === "hazel" ? hit.mark : null;
         productDownRef.current = hit?.product ?? null;
         // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다
         petDownRef.current = hit?.onPet === true;
@@ -1668,6 +1704,8 @@ export default function Lobby3dScreen({
       } else if (phase === "move") sim.pointerMove(hit ?? EMPTY_HIT, x, y);
       else if (phase === "up") {
         const result = sim.pointerUp(now);
+        if (result === "walk" && neighborDown.current) visit.current = { id: neighborDown.current, greeting: false };
+        neighborDown.current = null;
         pendingProductRef.current = result === "walk" ? productDownRef.current : null;
         productDownRef.current = null;
         petDownRef.current = false;
@@ -1962,7 +2000,11 @@ export default function Lobby3dScreen({
       travel("shop");
       return;
     }
-    if (id === "shopExit") {
+    if (isNeighborHouse(id)) {
+      travel(id);
+      return;
+    }
+    if (id === "shopExit" || id === "oliverExit" || id === "hazelExit") {
       leaveShop();
       return;
     }
@@ -2157,7 +2199,7 @@ export default function Lobby3dScreen({
       return true;
     }
     const now = areaRef.current;
-    if (now === "shop" || clothingFloorOf(now)) {
+    if (now === "shop" || isNeighborHouse(now) || clothingFloorOf(now)) {
       leaveShop();
       return true;
     }
@@ -2210,6 +2252,8 @@ export default function Lobby3dScreen({
         onVillageFailed={onVillageFailed}
         onShopReady={onShopReady}
         onShopFailed={onShopFailed}
+        npcReaction={npcReaction}
+        onNeighborGreeted={onNeighborGreeted}
         onClothingReady={onClothingReady}
         onClothingFailed={onClothingFailed}
         clothingSelected={clothingSelected}

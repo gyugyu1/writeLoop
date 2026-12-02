@@ -14,7 +14,11 @@ const SEPARATE_MODELS: Partial<Record<VillageBuildingId, () => string>> = {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   hairSalon: () => require("../../../assets/models/village-buildings/hair-salon.glb") as string,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  makeupShop: () => require("../../../assets/models/village-buildings/makeup-shop.glb") as string
+  makeupShop: () => require("../../../assets/models/village-buildings/makeup-shop.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  oliverHouse: () => require("../../../assets/models/village-buildings/oliver-house.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  hazelHouse: () => require("../../../assets/models/village-buildings/hazel-house.glb") as string
 };
 
 /** 따로 놓는 건물(배치 파일 차례). */
@@ -35,18 +39,21 @@ export function separateVillageBuildingAssets(): string[] {
 export function placeSeparateBuilding(scene: THREE.Object3D, building: VillageBuilding): THREE.Group {
   const [x0, , x1, z1] = building.rect;
   scene.updateWorldMatrix(true, true);
-  const points: THREE.Vector3[] = [];
+  // 정점 수만큼 벡터를 보관하지 않고 높이와 하부 벽 경계를 두 번에 나누어 잰다.
+  const top = new THREE.Box3().setFromObject(scene, true).max.y;
+  const wall = new THREE.Box3();
   const v = new THREE.Vector3();
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const position = o.geometry.getAttribute("position");
-    for (let i = 0; i < position.count; i += 1) points.push(v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld).clone());
+    for (let i = 0; i < position.count; i += 1) {
+      v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
+      if (v.y < top / 4) wall.expandByPoint(v);
+    }
   });
-  const top = Math.max(...points.map((p) => p.y));
-  const low = points.filter((p) => p.y < top / 4);
-  const wx0 = Math.min(...low.map((p) => p.x));
-  const wx1 = Math.max(...low.map((p) => p.x));
-  const wfront = Math.max(...low.map((p) => p.z));
+  const wx0 = wall.min.x;
+  const wx1 = wall.max.x;
+  const wfront = wall.max.z;
   const k = (x1 - x0) / (wx1 - wx0);
   const group = new THREE.Group();
   group.name = `bld-${building.id}`;

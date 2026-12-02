@@ -755,7 +755,7 @@ export function VillageModel({ sim, daylight, pickTargets }: VillageModelProps) 
       for (const child of parent.children) {
         if (!(child instanceof THREE.Mesh) || child.children.length > 0) continue;
         const source = child.material as THREE.MeshStandardMaterial;
-        if (Array.isArray(child.material) || /^glass/.test(source.name)) continue;
+        if (groupOf(child) !== group || Array.isArray(child.material) || /^glass/.test(source.name)) continue;
         const key = `${source.map ? source.map.source.uuid : "none"}|${child.geometry.hasAttribute("color")}`;
         const list = byKind.get(key) ?? [];
         list.push(child);

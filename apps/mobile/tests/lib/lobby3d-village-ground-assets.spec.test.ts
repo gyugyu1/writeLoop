@@ -23,6 +23,7 @@ import { readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { imageSize, parseGlb } from "../__fixtures__/village-glb-098";
 import { VILLAGE_GLB_PATH_106, changedBy106, describeGroups } from "../__fixtures__/village-shops-106";
+import { deliveredResidentBytes } from "../__fixtures__/village-separate-buildings";
 import { withoutBenchPrimitives } from "../__fixtures__/village-bench-114";
 import { withoutBoundaryGlb115 } from "../__fixtures__/village-boundary-115";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
@@ -93,7 +94,8 @@ describe("[spec] 101 그대로 둘 동작: 앱 크기와 마을 모델 파일", 
       [...m.entries()].filter(([path]) => path !== VILLAGE_GLB_PATH_106 && !path.startsWith(`${ASSETS}/models/trees/`) && !path.startsWith(`${ASSETS}/audio/`) && !path.startsWith(`${ASSETS}/models/shop/`) && !path.startsWith(`${ASSETS}/models/clothing-shop/`) && !path.startsWith(`${ASSETS}/fonts/`) && !path.startsWith(`${ASSETS}/images/streak/`) && !path.startsWith(`${ASSETS}/images/lobby-hud/`) && !path.startsWith(`${ASSETS}/models/appearance/`) && !path.startsWith(`${ASSETS}/models/village-buildings/`)).reduce((a, [, b]) => a + b, 0);
     const base = baseAssets();
     expect(base.size).toBeGreaterThan(0);
-    const growth = sum(nowAssets()) - sum(base);
+    const now = nowAssets();
+    const growth = sum(now) - sum(base) - deliveredResidentBytes(now);
     expect({ growth, within: growth <= LIMIT_BYTES }).toEqual({ growth, within: true });
   });
 

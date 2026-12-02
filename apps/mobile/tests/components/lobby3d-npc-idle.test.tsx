@@ -46,6 +46,10 @@ jest.mock("@react-three/fiber/native", () => ({
 }));
 jest.mock("../../assets/models/shop/furniture-shop-interior.glb", () => "interior.glb");
 jest.mock("../../assets/models/shop/beodeul.glb", () => "beodeul.glb");
+jest.mock("../../assets/models/neighbors/oliver.glb", () => "oliver.glb");
+jest.mock("../../assets/models/neighbors/hazel.glb", () => "hazel.glb");
+jest.mock("../../assets/models/neighbors/oliver-house-interior.glb", () => "oliver-house-interior.glb");
+jest.mock("../../assets/models/neighbors/hazel-house-interior.glb", () => "hazel-house-interior.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-1f.glb", () => "f1.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-2f.glb", () => "f2.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-display-samples.glb", () => "samples.glb");
@@ -72,6 +76,37 @@ const engine = require("@/lib/lobby3d/engine") as typeof import("@/lib/lobby3d/e
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const MOBILE = join(__dirname, "../..");
+
+it.each([
+  ["oliverHouse", "oliver", ["glow-bankers-lamp", "glow-porthole", "glow-letter-slot"]],
+  ["hazelHouse", "hazel", ["glow-lanterns", "glow-specimens"]]
+] as const)("%s 실제 모델의 야간 발광과 대화 동작", async (area, id, lights) => {
+  const { buildNeighborHouse } = require("@/components/lobby3d/lobby3d-neighbor-house") as typeof import("@/components/lobby3d/lobby3d-neighbor-house");
+  const room = await load(`neighbors/${id}-house-interior.glb`);
+  const resident = await load(`neighbors/${id}.glb`);
+  const built = buildNeighborHouse(area, room, resident, kit());
+  expect(built.keeper.model.scale.toArray()).toEqual([2.27, 2.27, 2.27]);
+  expect(built.targets.map((target) => target.userData.shopPlace)).toEqual([id, `${id}Exit`]);
+  for (const ceiling of [0, 0.5, 1, 0]) {
+    built.light({ ambience: { ambientColor: 0xffffff, sunColor: 0xffffff, ambientIntensity: 1, sunIntensity: 1 }, ceiling } as never);
+    for (const name of lights) {
+      const source = (room.scene.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material;
+      const converted = (built.root.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>).material;
+      expect(source.emissive.getHex()).not.toBe(0);
+      expect(converted.emissive.toArray()).toEqual(source.emissive.toArray());
+      expect(converted.emissiveIntensity).toBeCloseTo(source.emissiveIntensity * ceiling);
+    }
+  }
+  expect(built.keeper.greet()).toBe(true);
+  for (const clip of ["Talk", "Surprised"] as const) {
+    expect(built.keeper.react(clip)).toBe(true);
+    built.keeper.update(0.35, null);
+    expect(built.keeper.mixer.existingAction(clipOf(resident, clip))?.getEffectiveWeight()).toBeCloseTo(1);
+    built.keeper.update(3, null);
+    expect(built.keeper.motion()).toBe("idle");
+  }
+  built.dispose();
+});
 const DEG = Math.PI / 180;
 const FRAME_S = 1 / 30;
 

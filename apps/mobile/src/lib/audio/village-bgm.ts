@@ -18,7 +18,8 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
 /** 배경음악이 나오는 로비 구역. 방은 넣지 않는다(틀지 않는다). */
-export type VillageBgmPlace = "village" | "shop" | "clothing";
+// 이웃집은 마을의 시간대 곡을 이어 듣고, 야외 환경음은 문 밖에서만 들린다.
+export type VillageBgmPlace = "village" | "shop" | "clothing" | "oliverHouse" | "hazelHouse";
 export type VillageBgmGroup = "day" | "night" | "shop" | "clothing";
 type TrackId = "dayCozy" | "dayCheerful" | "night" | "shop" | "clothing";
 

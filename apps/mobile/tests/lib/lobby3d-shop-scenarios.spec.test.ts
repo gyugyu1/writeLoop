@@ -130,8 +130,7 @@ describe("[spec] 구역과 좌표(S03~S05, S08)", () => {
     expect(activePlaceIds()).toHaveLength(8);
     applyArea("village");
     expect(currentArea()).toBe("village");
-    // 2026-12-01: 마을 장소는 다섯(집·가구점·옷집, 미용실·메이크업 숍)
-    expect(activePlaceIds()).toHaveLength(5);
+    expect(activePlaceIds()).toHaveLength(7);
     applyArea("room");
     expect(activePlaceIds().some((id) => (shopMarks().map((m) => m.id) as PlaceId[]).includes(id))).toBe(false);
   });

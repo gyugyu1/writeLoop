@@ -22,7 +22,7 @@ import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { clothingId } from "../__fixtures__/village-shops-106";
 
 const CLOTHING = clothingId();
-const PLACE_IDS: readonly string[] = ["home", "furnitureShop", CLOTHING];
+const PLACE_IDS: readonly string[] = ["home", "furnitureShop", CLOTHING, "hairSalon", "makeupShop", "oliverHouse", "hazelHouse"];
 type PlaceKey = string;
 
 function spot(id: PlaceKey): FloorPoint {
@@ -60,14 +60,13 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     expect({ width: VILLAGE.width, depth: VILLAGE.depth }).toEqual({ width: 70, depth: 60 });
   });
 
-  // 2026-12-01 캐릭터 외모(사용자 결정): 미용실·메이크업 숍이 더해져 장소·건물은 다섯이다
-  it("A2: 장소는 정확히 다섯이고 이름표는 라룹이 집·가구점·옷집(106)·미용실·메이크업 숍(2026-12-01)", () => {
+  it("A2: 라룹이 집과 상점 네 곳, 이웃집 두 채의 이름표가 있다", () => {
     const labels = Object.values(VILLAGE_PLACES).map((p) => p.label);
-    expect(labels).toHaveLength(5);
-    expect([...labels].sort()).toEqual(["가구점", "라룹이 집", "옷집", "미용실", "메이크업 숍"].sort());
+    expect(labels).toHaveLength(7);
+    expect([...labels].sort()).toEqual(["가구점", "라룹이 집", "옷집", "미용실", "메이크업 숍", "올리버의 우체통 집", "헤이즐의 버섯 온실"].sort());
   });
 
-  it("A3: 장소 셋의 서는 자리는 모두 걸어갈 수 있고 마을 칸 안이다", () => {
+  it("A3: 일곱 장소의 문 앞에 모두 걸어서 설 수 있다", () => {
     for (const id of PLACE_IDS) {
       const p = spot(id);
       expect({ id, free: isFree(p.x, p.z), inside: p.x >= 0 && p.x <= VILLAGE.width && p.z >= 0 && p.z <= VILLAGE.depth }).toEqual({ id, free: true, inside: true });
@@ -114,8 +113,8 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     expect(LAYOUT.lanterns).toHaveLength(4);
   });
 
-  it("A8: 건물 다섯(106 셋, 2026-12-01 미용실·메이크업 숍)의 가운데 자리는 걸어갈 수 없다", () => {
-    expect(VILLAGE_BUILDINGS).toHaveLength(5);
+  it("A8: 건물 일곱의 가운데 자리는 걸어갈 수 없다", () => {
+    expect(VILLAGE_BUILDINGS).toHaveLength(7);
     for (const b of VILLAGE_BUILDINGS) {
       const [x0, z0, x1, z1] = b.rect;
       expect({ id: b.id, free: isFree((x0 + x1) / 2, (z0 + z1) / 2) }).toEqual({ id: b.id, free: false });
@@ -137,7 +136,7 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
   // 길이 있다는 것은 칸끼리 이어져 있다는 것이고(길 찾기는 칸 단위로 찾는다), 이어짐은 주고받는 관계라
   // "모든 칸이 라룹이 집 서는 자리와 이어져 있다" + "라룹이 집 서는 자리에서 나머지 세 서는 자리까지 길이 있다"면 모든 칸에서 넷까지 길이 있다.
   // 칸마다 이미 이어진 것으로 확인된 자리들까지의 길을 찾아(라룹이 집에서 가까운 칸부터) 확인한다.
-  it("A10: 걸어갈 수 있는 모든 칸에서 장소 셋의 서는 자리까지 길이 있고, 길의 끝은 그 서는 자리다", () => {
+  it("A10: 걸어갈 수 있는 모든 칸에서 일곱 장소의 문 앞까지 길이 이어진다", () => {
     const home = spot("home");
     const tiles = freeTileCenters().sort((a, b) => Math.hypot(a.x - home.x, a.z - home.z) - Math.hypot(b.x - home.x, b.z - home.z));
     expect(tiles.length).toBeGreaterThan(0);

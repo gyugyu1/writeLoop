@@ -48,6 +48,8 @@ import { BakedRoom, BakedRoomErrorBoundary } from "./lobby3d-room";
 import { freezeMatrices } from "./static-matrices";
 import type * as VillageModule from "./lobby3d-village";
 import type * as ShopModule from "./lobby3d-shop";
+import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
+import type * as NeighborModule from "./lobby3d-neighbor-house";
 import type * as ClothingModule from "./lobby3d-clothing-shop";
 import type { NpcCue } from "./lobby3d-npc";
 
@@ -159,6 +161,8 @@ export interface Lobby3dCanvasProps {
   onVillageFailed?: () => void;
   /** 가구점 실내 모델(실내·아서·진열 상품)이 장면에 들어왔을 때(가구점에 들어올 때마다). */
   onShopReady?: () => void;
+  npcReaction?: NeighborReaction;
+  onNeighborGreeted?: (id: NeighborId) => void;
   /** 가구점 모델을 불러오지 못했을 때. */
   onShopFailed?: () => void;
   /** 옷집 지금 층의 실내 모델이 장면에 들어왔을 때(옷집에 들어올 때·층을 옮길 때마다). */
@@ -923,6 +927,8 @@ function Scene({
   onVillageReady,
   onVillageFailed,
   onShopReady,
+  npcReaction,
+  onNeighborGreeted,
   onShopFailed,
   onClothingReady,
   onClothingFailed,
@@ -1032,7 +1038,13 @@ function Scene({
   const shopLabels = useMemo(
     () =>
       Object.fromEntries(
-        (Object.keys(SHOP_LABEL_POINTS) as ShopPlaceId[]).map((id) => [id, new THREE.Vector3(SHOP_LABEL_POINTS[id].x, SHOP_LABEL_POINTS[id].y, SHOP_LABEL_POINTS[id].z)])
+        [
+          ...(Object.keys(SHOP_LABEL_POINTS) as ShopPlaceId[]).map((id) => [id, new THREE.Vector3(SHOP_LABEL_POINTS[id].x, SHOP_LABEL_POINTS[id].y, SHOP_LABEL_POINTS[id].z)]),
+          ...Object.values(NEIGHBOR_HOUSES).flatMap((h) => [
+            [h.exit.id, new THREE.Vector3(h.door.x, 0.55, h.door.z)],
+            [h.id, new THREE.Vector3(h.stand.x, h.id === "oliver" ? 2.7 : 2.3, h.stand.z)]
+          ])
+        ]
       ) as Record<PlaceId, THREE.Vector3>,
     []
   );
@@ -1114,8 +1126,9 @@ function Scene({
       if (phase === "move") return { point: floorPoint(), mark: null, onCharacter: false };
       // 가구점: 이름표를 누르면 그 장소, 아서·계산대·진열대(상품)·문을 누르면 그 장소, 그 밖의 실내 부품(벽·선반)은 맞은 자리를 누른 곳으로 본다.
       // 걸어갈 수 없는 곳이면 sim이 가장 가까운 곳으로 간다
-      if (areaRef.current === "shop") {
-        for (const id of SHOP_MARK_IDS) {
+      const indoor = areaRef.current;
+      if (indoor === "shop" || isNeighborHouse(indoor)) {
+        for (const id of indoor === "shop" ? SHOP_MARK_IDS : NEIGHBOR_HOUSES[indoor].placeIds) {
           const p = shopLabels[id].clone().project(camera);
           const lx = ((p.x + 1) / 2) * size.width;
           const ly = ((1 - p.y) / 2) * size.height;
@@ -1444,8 +1457,9 @@ function Scene({
     const labels: Partial<Record<PlaceId, { x: number; y: number }>> = {};
     if (areaRef.current === "village") {
       for (const id of VILLAGE_MARK_IDS) labels[id] = toScreen(villageLabels[id]);
-    } else if (areaRef.current === "shop") {
-      for (const id of SHOP_MARK_IDS) labels[id] = toScreen(shopLabels[id]);
+    } else if (areaRef.current === "shop" || isNeighborHouse(areaRef.current)) {
+      const ids = areaRef.current === "shop" ? SHOP_MARK_IDS : NEIGHBOR_HOUSES[areaRef.current].placeIds;
+      for (const id of ids) labels[id] = toScreen(shopLabels[id]);
     } else if (clothingFloorOf(areaRef.current)) {
       for (const id of CLOTHING_PLACE_IDS[clothingFloorOf(areaRef.current)!]) labels[id] = toScreen(clothingLabels[id]);
     } else {
@@ -1526,6 +1540,10 @@ function Scene({
       </primitive>
       {area === "village" ? (
         <VillageLayer sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={onVillageReady} onFailed={onVillageFailed} />
+      ) : null}
+      {isNeighborHouse(area) ? (
+        <NeighborLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
+          lookAt={character} npcCue={sim} reaction={npcReaction} onGreeted={onNeighborGreeted} onReady={onShopReady} onFailed={onShopFailed} />
       ) : null}
       {area === "shop" ? (
         <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} npcCue={sim} onReady={onShopReady} onFailed={onShopFailed} />
@@ -1637,6 +1655,19 @@ function VillageLayer({
 }
 
 const noop = () => undefined;
+
+function NeighborLayer({ onReady, onFailed, ...props }: NeighborModule.NeighborHouseProps & { onReady?: () => void; onFailed?: () => void }) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const model = require("./lobby3d-neighbor-house") as typeof NeighborModule;
+  return (
+    <model.NeighborHouseErrorBoundary area={props.area} onFailed={onFailed}>
+      <Suspense fallback={null}>
+        <model.NeighborHouseModel {...props} />
+        <VillageWarmUp onReady={onReady ?? noop} />
+      </Suspense>
+    </model.NeighborHouseErrorBoundary>
+  );
+}
 
 /**
  * 마을 가구점 실내(실내 모델·아서·진열 상품과 실내 빛). 가구점 모듈은 가구점에 처음 들어올 때 불러온다.

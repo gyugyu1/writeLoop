@@ -41,7 +41,7 @@ export const NPC_MOTION = {
 } as const;
 
 /** 지금 하는 동작: 서 있기(Idle), 인사, 딴짓. */
-export type NpcMotion = "idle" | "greet" | "fidget";
+export type NpcMotion = "idle" | "greet" | "fidget" | "Talk" | "Surprised";
 
 /** 시선 목표(라디안). yaw는 몸 왼쪽(+X)이 양수, pitch는 위가 양수. */
 export interface GazeAngles {
@@ -86,6 +86,7 @@ export interface BuiltNpc {
   motion(): NpcMotion;
   /** 인사(Greet)를 한 번 한다. 딴짓 중이면 인사가 이긴다(딴짓을 섞어 내린다). 이미 인사 중이거나, 클립이 없거나, 동작 줄이기면 하지 않고 false. */
   greet(): boolean;
+  react(clip: "Talk" | "Surprised"): boolean;
   /** 동작을 delta초만큼 진행하고, 바라볼 곳(세계 좌표, 없으면 null: 정면으로 돌아온다)으로 머리를 돌린다. */
   update(delta: number, lookAt: THREE.Vector3 | null): void;
   /** 외곽선 굵기(배율). */
@@ -173,6 +174,10 @@ export function buildNpc(
     return { clip, action: null, duration, fadeIn: Math.min(fadeIn, duration / 2), fadeOut: Math.min(fadeOut, duration / 2) };
   };
   const greetShot = oneShot("Greet", NPC_MOTION.greetIn, NPC_MOTION.greetOut);
+  const reactions = {
+    Talk: oneShot("Talk", NPC_MOTION.greetIn, NPC_MOTION.greetOut),
+    Surprised: oneShot("Surprised", NPC_MOTION.greetIn, NPC_MOTION.greetOut)
+  };
   const fidgetShot = oneShot("Fidget", NPC_MOTION.fidgetIn, NPC_MOTION.fidgetOut);
   // 넘기지 않으면 부를 때마다 Math.random을 찾는다(테스트가 지은 뒤에 바꿔 끼워도 따른다)
   const random = options.random ?? (() => Math.random());
@@ -305,6 +310,13 @@ export function buildNpc(
     greet() {
       if (!greetShot || npc.reduceMotion || state === "greet") return false;
       start("greet", greetShot);
+      setWeights();
+      return true;
+    },
+    react(clip) {
+      const shot = reactions[clip];
+      if (!shot || npc.reduceMotion || state === clip) return false;
+      start(clip, shot);
       setWeights();
       return true;
     },

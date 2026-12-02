@@ -74,6 +74,24 @@
       "model": "makeup-shop",
       "door": 25.95,
       "separate": true
+    },
+    {
+      "id": "oliverHouse",
+      "label": "올리버의 우체통 집",
+      "rect": [15, 6, 21, 12],
+      "floors": 1,
+      "model": "oliver-house",
+      "door": 17.6400424026,
+      "separate": true
+    },
+    {
+      "id": "hazelHouse",
+      "label": "헤이즐의 버섯 온실",
+      "rect": [20, 36, 26, 42],
+      "floors": 1,
+      "model": "hazel-house",
+      "door": 22.10104088,
+      "separate": true
     }
   ],
   "fountain": {
@@ -327,6 +345,10 @@
       31,
       27,
       32
-    ]
+    ],
+    [17, 12, 25, 14],
+    [25, 12, 35, 13],
+    [18, 34, 20, 44],
+    [20, 42, 24, 44]
   ]
 }

@@ -1,0 +1,42 @@
+package com.writeloop.controller;
+
+import com.writeloop.dto.NpcMissionDto;
+import com.writeloop.service.AuthService;
+import com.writeloop.service.NpcMissionService;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/npc-missions")
+@RequiredArgsConstructor
+public class NpcMissionController {
+    private final AuthService auth;
+    private final NpcMissionService missions;
+
+    @GetMapping("/{npcId}/today")
+    public NpcMissionDto today(@PathVariable String npcId, HttpServletRequest request) {
+        return missions.today(user(request), npcId);
+    }
+
+    @PostMapping("/{npcId}/today/reply")
+    public NpcMissionDto.ReplyResponse reply(@PathVariable String npcId,
+            @RequestBody(required = false) NpcMissionDto.ReplyRequest body, HttpServletRequest request) {
+        return missions.reply(user(request), npcId, body == null ? null : body.message());
+    }
+
+    @GetMapping("/records")
+    public List<NpcMissionDto> records(@RequestParam(defaultValue = "30") int limit, HttpServletRequest request) {
+        return missions.records(user(request), limit);
+    }
+
+    private Long user(HttpServletRequest request) {
+        Long id = auth.getCurrentUserIdOrNull(request);
+        if (id == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요해요.");
+        return id;
+    }
+}

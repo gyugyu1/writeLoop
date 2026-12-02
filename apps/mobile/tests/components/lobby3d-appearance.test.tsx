@@ -293,7 +293,7 @@ describe("부품 목록", () => {
     expect(APPEARANCE_PARTS.filter((p) => p.slot === "hair").map((p) => p.id)[0]).toBe(DEFAULT_APPEARANCE.hair);
   });
 
-  it("헤어 v3와 얼굴 v2의 번들 파일 44개가 메시·모프·재질·크기 기준을 충족한다", () => {
+  it("외모 v3 번들 파일 44개가 메시·모프·재질·크기 기준을 충족한다", () => {
     const files: string[] = [];
     let bytes = 0;
     for (const part of APPEARANCE_PARTS) {
@@ -316,7 +316,10 @@ describe("부품 목록", () => {
           expect(primitive.attributes.COLOR_0).toBeDefined();
           expect(material.name).toBe({ hair: "hair_tint", eyes: "eyes", brows: "brow_tint", nose: "nose_skin_tint" }[mesh.name as string]);
           expect(mesh.extras?.targetNames).toEqual({ eyes: ["blink"], brows: ["brow_raise"] }[mesh.name as string]);
-          if (part.slot === "hair") {
+          if (mesh.name === "eyes" && part.id === "happy-arc") {
+            // 웃는 반달 눈은 눈동자 그림 없이 눈꺼풀 곡선을 그린다.
+            expect(material.pbrMetallicRoughness.baseColorTexture).toBeUndefined();
+          } else if (mesh.name === "hair" || mesh.name === "eyes") {
             expect(primitive.attributes.TEXCOORD_0).toBeDefined();
             const pbr = material.pbrMetallicRoughness;
             expect(pbr.baseColorFactor).toEqual([1, 1, 1, 1]);
@@ -327,9 +330,8 @@ describe("부품 목록", () => {
             const png = jsonEnd + 8 + gltf.bufferViews[image.bufferView].byteOffset;
             expect(buffer.readUInt32BE(png)).toBe(0x89504e47);
             expect(buffer.toString("ascii", png + 12, png + 16)).toBe("IHDR");
-            expect(buffer.readUInt32BE(png + 16)).toBe(256);
-            expect(buffer.readUInt32BE(png + 20)).toBe(256);
-            expect(buffer.readUInt8(png + 25)).toBe(0);
+            expect([buffer.readUInt32BE(png + 16), buffer.readUInt32BE(png + 20)]).toEqual(mesh.name === "hair" ? [256, 256] : [352, 176]);
+            if (mesh.name === "hair") expect(buffer.readUInt8(png + 25)).toBe(0);
           }
         }
       }
@@ -338,14 +340,14 @@ describe("부품 목록", () => {
     const onDisk = readdirSync(dir).flatMap((slot) => readdirSync(join(dir, slot)).map((file) => `assets/models/appearance/${slot}/${file}`));
     expect(files).toHaveLength(44);
     expect(onDisk.sort()).toEqual(files.sort());
-    expect(bytes).toBeLessThanOrEqual(2_980_000);
+    expect(bytes).toBeLessThanOrEqual(3_265_124);
   });
 });
 
 // ---------- 색 ----------
 
 describe("피부색·머리색 칠하기", () => {
-  it("기본 외모는 헤어 v3와 얼굴 v2 부품을 읽고 본체 피부와 입술에는 기본 피부색을 칠한다", async () => {
+  it("기본 외모는 v3 부품을 읽고 본체 피부와 입술에는 기본 피부색을 칠한다", async () => {
     const { base, toon, parts } = await draw();
     expect(rgb(toon(base("body_skin")).color)).toEqual(rgb(MODEL_SKIN));
     expect(rgb(toon(base("head_skin")).color)).toEqual(rgb(MODEL_SKIN));
@@ -360,7 +362,7 @@ describe("피부색·머리색 칠하기", () => {
       expect(rgb(toon(base(name)).color)).toEqual([1, 1, 1]);
       expect(toon(base(name)).map).not.toBeNull();
     }
-    expect(parts()).toHaveLength(6);
+    expect(parts()).toHaveLength(5);
     expect(mockLoaded).toEqual(["player-human.glb", PART_FILE("hair", "buzz-cut"), PART_FILE("eyes", "button"), PART_FILE("nose", "triangle")]);
   });
 
@@ -402,6 +404,19 @@ describe("피부색·머리색 칠하기", () => {
     expect(rgb(material("hair").color)).toEqual(rgb(new THREE.Color("#232427")));
   });
 
+  it("눈 Toon 재질은 원본 눈동자 맵을 sRGB로 사용한다", async () => {
+    const model = fakePart("eyes", ["blink"]);
+    const source = model.scene.getObjectByName("eyes") as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    const map = new THREE.Texture();
+    source.material.map = map;
+    mockModels.set(PART_FILE("eyes", "button"), model);
+
+    const { parts, toon } = await draw();
+    const material = toon(parts().find((mesh) => mesh.name === "appearance_eyes")!);
+    expect(material.map).toBe(map);
+    expect(material.map?.colorSpace).toBe(THREE.SRGBColorSpace);
+  });
+
   it("헤어 Toon 재질은 머리색을 바꿔도 sRGB 텍스처와 정점 색을 유지한다", async () => {
     const map = new THREE.DataTexture(new Uint8Array([192, 192, 192, 255]), 1, 1);
     const model = fakePart("hair");
@@ -436,7 +451,7 @@ describe("부품 바꾸기", () => {
       expect(shellOf(name).visible).toBe(false);
     }
     const meshes = new Map(parts().map((m) => [m.name, m]));
-    expect([...meshes.keys()].sort()).toEqual(["appearance_brows", "appearance_eyes", "appearance_hair", "appearance_hair_outline", "appearance_nose", "appearance_nose_outline"]);
+    expect([...meshes.keys()].sort()).toEqual(["appearance_brows", "appearance_eyes", "appearance_hair", "appearance_hair_outline", "appearance_nose"]);
     for (const mesh of meshes.values()) {
       expect(mesh.skeleton).toBe(base("body_skin").skeleton);
       expect(mesh.bindMatrix.equals(base("body_skin").bindMatrix)).toBe(true);
@@ -456,18 +471,19 @@ describe("부품 바꾸기", () => {
     expect(base("brows").visible).toBe(false);
   });
 
-  it("헤어 외곽선은 0.006이며 코·몸과 함께 설정 배율을 따른다", async () => {
+  it("코는 외곽선이 없고 헤어와 몸의 외곽선은 설정 배율을 따른다", async () => {
     const { parts, shellOf, rerender } = await draw();
-    const shells = [parts().find((mesh) => mesh.name === "appearance_hair_outline")!, parts().find((mesh) => mesh.name === "appearance_nose_outline")!, shellOf("body_skin")];
+    const shells = [parts().find((mesh) => mesh.name === "appearance_hair_outline")!, shellOf("body_skin")];
     const thicknesses = shells.map((shell) => {
       const material = shell.material as THREE.MeshBasicMaterial;
       const shader = { uniforms: {}, vertexShader: "" } as Parameters<typeof material.onBeforeCompile>[0];
       material.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
       return shader.uniforms.outlineThickness;
     });
-    expect(thicknesses.map(({ value }) => value)).toEqual([0.006, 0.004, 0.012]);
+    expect(thicknesses.map(({ value }) => value)).toEqual([0.006, 0.012]);
     await rerender({ outline: 2 });
-    expect(thicknesses.map(({ value }) => value)).toEqual([0.012, 0.008, 0.024]);
+    expect(thicknesses.map(({ value }) => value)).toEqual([0.012, 0.024]);
+    expect(parts().map((mesh) => mesh.name)).not.toContain("appearance_nose_outline");
   });
 
   it("모자 착용·해제는 기본 머리와 선택한 머리 모두 모자용 파일과 일반 파일을 오간다", async () => {

@@ -58,8 +58,8 @@ export interface AppearanceHost {
   kit: { gradient: THREE.Texture; toonMaterials: THREE.MeshToonMaterial[] };
   /** 기본 메시(이름 → 메시와 외곽선 껍질). 첫 번째가 메시다. */
   baseMeshes: ReadonlyMap<string, readonly THREE.Object3D[]>;
-  /** 플레이어와 같은 외곽선 재질을 만든다. */
-  outline: (geometry: THREE.BufferGeometry, slot: AppearancePartSlot) => THREE.Material;
+  /** 헤어 부품의 외곽선 재질을 만든다. */
+  outline: (geometry: THREE.BufferGeometry) => THREE.Material;
   /** 동작을 섞은 뒤 매 프레임 부르는 모프 값 맞추기(기본 메시와 모프 순서가 다른 부품만). */
   morphSyncs: Set<() => void>;
 }
@@ -140,7 +140,7 @@ interface BuiltPart {
   disposables: (THREE.Material | THREE.BufferGeometry)[];
 }
 
-/** 부품 모델의 뼈대로 휘는 메시마다 플레이어 뼈대에 다시 묶은 메시와 외곽선 껍질을 만든다. */
+/** 부품 메시를 플레이어 뼈대에 다시 묶고 헤어에 외곽선 껍질을 붙인다. */
 export function buildPart(host: AppearanceHost, part: AppearancePart, gltf: GLTF): BuiltPart {
   const built: BuiltPart = { objects: [], materials: [], syncs: [], disposables: [] };
   const skeleton = host.body.skeleton;
@@ -184,11 +184,11 @@ export function buildPart(host: AppearanceHost, part: AppearancePart, gltf: GLTF
     mesh.frustumCulled = false;
     built.objects.push(mesh);
     if (part.slot === "eyes") {
-      // 눈과 눈썹은 각각 본체의 동명 메시를 따른다. 윤곽은 정점 색에 포함된다.
+      // 눈과 눈썹은 각각 본체의 동명 메시를 따른다.
       const base = host.baseMeshes.get(source.name)?.[0] as THREE.SkinnedMesh | undefined;
       shareMorphs(source, mesh, base, built.syncs);
-    } else {
-      const shellMaterial = host.outline(geometry, part.slot);
+    } else if (part.slot === "hair") {
+      const shellMaterial = host.outline(geometry);
       built.disposables.push(shellMaterial);
       const shell = new THREE.SkinnedMesh(geometry, shellMaterial);
       shell.name = `${mesh.name}_outline`;

@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppearancePicker from "@/components/appearance/appearance-picker";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import PillButton from "@/components/loop-card/pill-button";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { DEFAULT_APPEARANCE, fillAppearance, setPlayerAppearance, type Appearance, type AppearanceSlot } from "@/lib/lobby3d/appearance";
 import { appearanceOptions, MAKEUP_SLOTS, SALON_SLOTS, unownedSpecials, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
 import type { AppearanceOwned } from "@/lib/types";
-import { fontFamilyFor } from "@/theme/fonts";
-import { colors, space, type } from "@/theme/loop-card";
+import { colors, CONTROL_MAX_FONT_SCALE, space, type } from "@/theme/loop-card";
 
-// 미용실·메이크업 숍 거울 창: 마을 가게 문을 누르면 연다(실내는 나중). 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·입·피부색.
+// 미용실·메이크업 숍 거울 창: 마을 가게 문을 누르면 연다(실내는 나중). 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·피부색.
 // 기본 모양과 산 특별 모양은 무료로 바꾸고, 아직 사지 않은 특별 모양을 고르면 버튼이 'N룹에 사고 바꾸기'가 되어 사고 나서 바꾼다.
 // 사기는 모양마다 서버가 룹 차감과 소유 지급을 한 번에 한다. 바꾸기(저장)가 실패해도 산 모양은 가진 채로 남는다.
 
@@ -156,10 +156,8 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
     <Modal animationType="slide" visible={visible} onRequestClose={close} statusBarTranslucent>
       <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${title} 닫기`} disabled={busy} hitSlop={6} style={styles.close} onPress={close}>
-            <Text style={styles.closeText}>✕</Text>
-          </Pressable>
-          <Text accessibilityRole="header" style={styles.title}>
+          <SheetCloseButton onPress={close} />
+          <Text accessibilityRole="header" maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.title}>
             {title}
           </Text>
         </View>
@@ -179,7 +177,7 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
         ) : (
           <AppearancePicker value={draft} slots={slots} options={options} onSelect={select} reduceMotion={reduceMotion} />
         )}
-        <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
           {message ? (
             <Text style={styles.message} accessibilityLiveRegion="polite">
               {message}
@@ -202,12 +200,18 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.ground },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.md, paddingBottom: space.sm, gap: space.sm },
-  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  closeText: { fontSize: 22, color: colors.ink, fontFamily: fontFamilyFor("700") },
-  title: { ...type.title, color: colors.ink },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
-  centerText: { ...type.body, color: colors.inkSoft },
-  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
+  header: { ...sheetHeaderRow, paddingHorizontal: space.lg, paddingBottom: space.md },
+  title: { ...type.guide, color: colors.ink },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, paddingHorizontal: space.xl },
+  centerText: { ...type.body, color: colors.inkSoft, textAlign: "center" },
+  // 하단 고정 줄: 바탕은 화면과 같고 위에 가는 가름줄(BottomBar와 같은 규칙)
+  footer: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    gap: space.sm,
+    backgroundColor: colors.ground,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.sunken
+  },
   message: { ...type.caption, color: colors.removed, textAlign: "center" }
 });

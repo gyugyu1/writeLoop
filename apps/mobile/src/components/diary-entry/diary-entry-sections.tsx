@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
@@ -15,12 +15,18 @@ import ProblemReportLink from "@/components/problem-report-link";
 import { Fold, LoadingBubble } from "@/components/stamp-card/stamp-card-parts";
 import { buildLoginHref } from "@/lib/login-redirect";
 import type { DiaryFeedback } from "@/lib/types";
-import { CONTROL_MAX_FONT_SCALE, colors } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
 import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
-import DiaryDateField from "./diary-date-field";
+import DiaryDateField, { formatDiaryDateLabel } from "./diary-date-field";
 import { DiaryFeedbackPanel, ScorePill, getDiaryFeedbackSummary, getDiaryMissionText } from "./diary-feedback-panel";
 import type { DiaryEntryScreenValues } from "./diary-entry-screen-values";
 import { styles } from "./diary-entry-styles";
+
+// AI 코치 버튼은 높이 40이라 위아래로 4씩 더해 터치 영역 48을 맞춘다
+const COACH_HIT_SLOP = { top: (minTouch - 40) / 2, bottom: (minTouch - 40) / 2, left: 4, right: 4 } as const;
+
+// 밑줄 글자 버튼은 글자 높이 20 + 위아래 여백으로 48을 채우지만 폭이 좁아, 둘레에 터치 여유를 더한다
+const TEXT_ACTION_HIT_SLOP = { top: 4, bottom: 4, left: 8, right: 8 } as const;
 
 export const DIARY_SCREEN_TITLE = "영어일기";
 /** 피드백을 기다리는 동안 버튼에 보일 글(2026-12-01 2차 촬영: 회색 버튼에 작은 점 하나뿐이었다) */
@@ -63,6 +69,8 @@ type DiaryTopBarProps = Pick<DiaryEntryScreenValues, "handleHeaderBackPress"> &
 type DiaryGuideBubbleProps = Pick<DiaryEntryScreenValues, "feedback" | "step"> & {
   isSubmitting: boolean;
   isTextEmpty: boolean;
+  /** 받은 룹 안내(서버 응답으로 만든 문구). 있으면 말풍선 맨 위에 붙는다 */
+  loopNotice?: string | null;
 };
 type DiaryPageCardProps = Pick<
   DiaryEntryScreenValues,
@@ -281,7 +289,7 @@ export function DiaryDeleteArea({
 }
 
 // 라룹이 말풍선: 쓰기 안내, 기다림, 받은 피드백의 제목·요약, 다시 쓰기 미션
-export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: DiaryGuideBubbleProps) {
+export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, loopNotice = null }: DiaryGuideBubbleProps) {
   if (isSubmitting) {
     return <LoadingBubble stages={DIARY_LOADING_STAGES} />;
   }
@@ -290,9 +298,12 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: 
     const summary = getDiaryFeedbackSummary(feedback);
     return (
       <MascotBubble testID="diary-guide-bubble">
-        <Text style={styles.bubbleTitle} accessibilityRole="header">
-          {getDiaryFeedbackHeadline(feedback)}
-        </Text>
+        <View style={styles.bubbleLead}>
+          <DiaryLoopNotice notice={loopNotice} />
+          <Text style={styles.bubbleTitle} accessibilityRole="header">
+            {getDiaryFeedbackHeadline(feedback)}
+          </Text>
+        </View>
         {summary ? <Text style={styles.bubbleBody}>{summary}</Text> : null}
         <ScorePill score={feedback.score} />
       </MascotBubble>
@@ -304,9 +315,12 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: 
     const starter = feedback.nextDiaryMission?.starterEn?.trim();
     return (
       <MascotBubble testID="diary-guide-bubble">
-        <Text style={styles.bubbleTitle} accessibilityRole="header">
-          피드백을 반영해 다시 써 보세요
-        </Text>
+        <View style={styles.bubbleLead}>
+          <DiaryLoopNotice notice={loopNotice} />
+          <Text style={styles.bubbleTitle} accessibilityRole="header">
+            피드백을 반영해 다시 써 보세요
+          </Text>
+        </View>
         {missionText ? <Text style={styles.bubbleBody}>{missionText}</Text> : null}
         {starter ? (
           <View style={styles.starterBox}>
@@ -329,7 +343,7 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty }: 
   );
 }
 
-// 받은 룹(서버 응답의 적립 결과로 만든 문구)
+// 받은 룹(서버 응답의 적립 결과로 만든 문구). 눌리지 않는 안내라 테두리 없는 가라앉은 면 배지로, 말풍선 안 맨 위에 붙는다
 export function DiaryLoopNotice({ notice }: { notice: string | null }) {
   if (!notice) {
     return null;
@@ -393,6 +407,44 @@ export function DiaryPageCard({
   );
 }
 
+// 피드백을 받은 뒤의 일기장 머리: 날짜·제목을 한 줄로 접어 두고, 펼치면 날짜·제목·기분 태그를 고칠 수 있다.
+// 피드백(좋았던 점 등)이 첫 화면에 바로 보이도록 입력 칸 240dp를 통째로 펼치지 않는다
+export function DiaryMetaFold({
+  displayTitle,
+  entryDate,
+  isOpen,
+  onToggle,
+  children
+}: {
+  displayTitle: string;
+  entryDate: string;
+  isOpen: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const summary = `${formatDiaryDateLabel(entryDate, todayDateKey())} · ${displayTitle}`;
+  return (
+    <View style={styles.metaFold}>
+      <Pressable
+        testID="diary-meta-toggle"
+        accessibilityRole="button"
+        accessibilityLabel={`${summary}, 날짜·제목·기분 ${isOpen ? "접기" : "펼치기"}`}
+        accessibilityState={{ expanded: isOpen }}
+        onPress={onToggle}
+        style={({ pressed }) => [styles.metaFoldRow, pressed && styles.pressed]}
+      >
+        <Text style={styles.metaFoldSummary} numberOfLines={1}>
+          {summary}
+        </Text>
+        <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.metaFoldAction}>
+          {isOpen ? "접기" : "펼치기"}
+        </Text>
+      </Pressable>
+      {isOpen ? children : null}
+    </View>
+  );
+}
+
 // 쓰기 칸: 본문(다시 쓰기 단계면 다시 쓴 글), 단어 수, AI 코치 열기
 export function DiaryEditor({
   content,
@@ -409,6 +461,9 @@ export function DiaryEditor({
 }: DiaryEditorProps) {
   const isRewrite = step === "rewrite";
   const label = isRewrite ? "다시 써보기" : "오늘의 영어일기";
+  // 피드백을 읽는 동안(다시 쓰기 전)에는 주황 활성 선을 아래 주 버튼에 양보한다. 칸을 눌러 고치기 시작하면 주황이 된다
+  const [isFocused, setIsFocused] = useState(false);
+  const isResting = step === "feedback" && !isFocused;
   return (
     <View
       style={styles.editor}
@@ -417,7 +472,7 @@ export function DiaryEditor({
       }}
     >
       <Text style={styles.fieldLabel}>{label}</Text>
-      <View style={[styles.inputFrame, !editable && styles.inputFrameLocked]}>
+      <View style={[styles.inputFrame, (!editable || isResting) && styles.inputFrameLocked]}>
         <AppTextInput
           ref={diaryInputRef}
           value={isRewrite ? rewriteText : content}
@@ -425,6 +480,8 @@ export function DiaryEditor({
           multiline
           textAlignVertical="top"
           editable={editable}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           accessibilityLabel={label}
           style={styles.diaryInput}
           placeholder={isRewrite ? "피드백을 반영해서 다시 써보세요." : "Today, I..."}
@@ -438,6 +495,7 @@ export function DiaryEditor({
               accessibilityLabel="AI 코치 열기"
               accessibilityHint="일기 표현과 문장 아이디어를 물어볼 수 있어요."
               onPress={() => setIsCoachOpen(true)}
+              hitSlop={COACH_HIT_SLOP}
               style={({ pressed }) => [styles.coachButton, pressed && styles.pressed]}
             >
               <SymbolView
@@ -536,11 +594,17 @@ export function DiaryFeedbackSideActions({
         accessibilityState={{ disabled: isSaving }}
         disabled={isSaving}
         onPress={() => void handleSaveDraft()}
+        hitSlop={TEXT_ACTION_HIT_SLOP}
         style={styles.textAction}
       >
         <Text style={styles.textActionText}>{isSaving ? "저장 중" : "임시저장"}</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={handleNewDiary} style={styles.textAction}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={handleNewDiary}
+        hitSlop={TEXT_ACTION_HIT_SLOP}
+        style={styles.textAction}
+      >
         <Text style={styles.textActionText}>새 일기</Text>
       </Pressable>
     </View>

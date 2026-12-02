@@ -6,7 +6,7 @@
 // 속성(initialEntryId), 버튼 문구를 알려고만 읽었다.
 // 가짜로 두는 것: API(@/lib/api), 이 기기 임시저장(@/lib/diary-drafts), 로그인 상태(@/lib/session), 라우터, Alert(spyOn),
 // 네이티브 모듈(expo-symbols, 안전 영역). 날짜가 오늘에 기대므로 가짜 시계(2026-11-12T03:00:00Z)로 돌린다.
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Alert, AppState, type AppStateStatus } from "react-native";
 import { COIN_LAND_MS } from "@/components/loop-card/loop-coin-flight";
@@ -178,7 +178,8 @@ function textInputs() {
 
 // 편집 화면의 입력 칸 순서: 제목, 본문. 날짜는 달력으로 고르는 버튼이라 입력 칸이 아니다(2026-12-01).
 function bodyInput() {
-  return textInputs()[1];
+  // 피드백을 받은 뒤에는 날짜·제목·기분이 접혀 제목 칸이 없으므로 라벨로 찾는다(2026-12-02)
+  return textInputs().find((node) => ["오늘의 영어일기", "다시 써보기"].includes(node.props.accessibilityLabel))!;
 }
 
 async function pressText(text: string) {
@@ -311,6 +312,15 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     expect(texts.indexOf(FIRST_SUMMARY)).toBeGreaterThan(noticeIndex);
   });
 
+  it("D1b 받은 룹 안내는 말풍선 안 맨 위에 붙고, 테두리 없는 가라앉은 면 배지다(2026-12-02 점검)", async () => {
+    await getFirstFeedback(withLoopPoints(D_EARNED));
+
+    const bubble = screen.getByTestId("diary-guide-bubble");
+    const notice = within(bubble).getByText(EARNED_30);
+    expect(notice.parent!.props.style).toMatchObject({ backgroundColor: "#EAD8BB" });
+    expect(notice.parent!.props.style).not.toHaveProperty("borderWidth");
+  });
+
   it("[spec] D2 첫 피드백이 한도(적립 0)면 '오늘 영어일기 룹은 다 모았어요'가 보이고 적립 문구는 없다", async () => {
     await getFirstFeedback(withLoopPoints(D_LIMIT));
 
@@ -379,6 +389,8 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     await getFirstFeedback(withLoopPoints(D_EARNED));
     expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
 
+    // 새 일기 링크는 본문을 고친 뒤에 나타난다
+    await typeInto(bodyInput(), "I changed it after the feedback.");
     await pressText("새 일기");
 
     expect(router.replace).toHaveBeenCalledWith("/diary/write");

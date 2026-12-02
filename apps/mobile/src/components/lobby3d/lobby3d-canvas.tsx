@@ -3,7 +3,7 @@ import "@/lib/lobby3d/hermes-polyfills";
 // 모델 파일을 바이트로 바로 읽게 r3f의 파일 읽기를 바꾼다.
 import "@/lib/lobby3d/model-file-loader";
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject } from "react";
 import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -1296,8 +1296,12 @@ function Scene({
   // 장면을 새로 짓기 시작했음을 알린다(처음과 GL 화면이 바뀌어 장면을 다시 지을 때). 이 장면 부분이 들어올 때 한 번
   const sceneStart = useRef(onSceneStart);
   sceneStart.current = onSceneStart;
-  useEffect(() => {
+  const readyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useLayoutEffect(() => {
     sceneStart.current?.();
+    return () => {
+      if (readyTimer.current !== null) clearTimeout(readyTimer.current);
+    };
   }, []);
   const outdoorScene = useRef<THREE.Scene | null>(null);
   const roomSettled = useCallback(() => {
@@ -1323,7 +1327,7 @@ function Scene({
     shown.smooth = delta <= ROOM_SMOOTH_FRAME_S ? shown.smooth + 1 : 0;
     if (shown.smooth < ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
     shown.told = true;
-    setTimeout(() => onRoomShown?.(), 0);
+    readyTimer.current = setTimeout(() => onRoomShown?.(), 0);
   });
 
   // settleKey가 바뀌면(꾸미기 '완료' 뒤) 방이 부드럽게 그려지는지 다시 센다

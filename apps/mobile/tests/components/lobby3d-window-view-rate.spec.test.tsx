@@ -183,7 +183,14 @@ let root: THREE.Object3D | null = null;
 /** 화면(그림판이 아닌 곳). 3D 화면이 방을 그리는 곳이다. */
 const SCREEN_TARGET = null;
 
+const context = { isContextLost: () => false, createFramebuffer: (): unknown => ({}) };
+const framebuffers = new WeakMap<object, unknown>();
 const gl = {
+  getContext: () => context,
+  getActiveCubeFace: () => 0,
+  getActiveMipmapLevel: () => 0,
+  properties: { get: (target: object) => ({ __webglFramebuffer: framebuffers.get(target) }) },
+  initRenderTarget: (target: object) => framebuffers.set(target, context.createFramebuffer()),
   getRenderTarget: () => currentTarget,
   setRenderTarget: (target: unknown) => {
     // 창밖을 그린 바로 뒤에 화면으로 돌려놓는지 적는다
@@ -242,13 +249,13 @@ async function mount() {
 }
 
 /** 한 프레임을 돈다. before는 그 프레임 전에(앞 프레임 뒤에) 카메라·창문을 바꾸는 조작이다. */
-async function frame(before?: () => void) {
+async function frame(before?: () => void, renderer = gl) {
   before?.();
   frameNo += 1;
   elapsedMs += FRAME_MS;
   const state: FrameState = {
     camera,
-    gl,
+    gl: renderer,
     clock: { elapsedTime: elapsedMs / 1000, getElapsedTime: () => elapsedMs / 1000 },
     scene: new THREE.Scene()
   };
@@ -313,6 +320,80 @@ afterEach(() => {
 });
 
 // ---------- 바뀔 동작 ----------
+
+describe("GL 화면을 다시 만드는 동안 창밖 그림판", () => {
+  it.each([undefined, null, 0])("프레임버퍼가 %s이면 창밖을 바인딩하지 않고, 유효해지면 다시 그린다", async (invalid) => {
+    await mount();
+    const create = jest.spyOn(context, "createFramebuffer").mockReturnValue(invalid);
+    const bind = jest.spyOn(gl, "setRenderTarget").mockImplementation((target) => {
+      currentTarget = target; // Three는 drawBuffers 전에 현재 타깃부터 바꾼다
+      if (target instanceof THREE.WebGLRenderTarget) {
+        if (!framebuffers.has(target)) gl.initRenderTarget(target);
+        new WeakMap().set(framebuffers.get(target) as object, []);
+      }
+    });
+    await frame();
+    expect(bind.mock.calls.filter(([target]) => target !== SCREEN_TARGET)).toHaveLength(0);
+    expect(draws).toHaveLength(0);
+    expect(currentTarget).toBe(SCREEN_TARGET);
+    create.mockReturnValue({});
+    await frames(100);
+    expect(draws.length).toBeGreaterThan(0);
+    expect(currentTarget).toBe(SCREEN_TARGET);
+  });
+
+  it("렌더러 또는 컨텍스트가 교체되면 이전 타깃을 폐기하고 새 타깃에 그린다", async () => {
+    const mounted = await mount();
+    await frame();
+    const first = draws[0].target as THREE.WebGLRenderTarget;
+    const disposed = jest.spyOn(first, "dispose");
+    const next = { ...gl };
+    await frame(() => moveCamera(0.1), next);
+    const second = draws[1].target as THREE.WebGLRenderTarget;
+    expect(second).not.toBe(first);
+    expect(disposed).toHaveBeenCalledTimes(1);
+    const disposedSecond = jest.spyOn(second, "dispose");
+    next.getContext = () => ({ ...context });
+    await frame(() => moveCamera(0.1), next);
+    expect(draws[2].target).not.toBe(second);
+    expect(disposedSecond).toHaveBeenCalledTimes(1);
+    const disposedLast = jest.spyOn(draws[2].target as THREE.WebGLRenderTarget, "dispose");
+    await mounted.unmount();
+    expect(disposedLast).toHaveBeenCalledTimes(1);
+  });
+
+  it("창밖 렌더가 실패해도 프레임이 끝나고 이전 렌더 타깃이 복원된다", async () => {
+    await mount();
+    const previous = new THREE.WebGLRenderTarget();
+    currentTarget = previous;
+    jest.spyOn(gl, "render").mockImplementationOnce(() => { throw new Error("창밖 그리기 실패"); });
+    await frame();
+    expect(currentTarget).toBe(previous);
+    await frames(100);
+    expect(draws.length).toBeGreaterThan(0);
+  });
+
+  it("타깃 바인딩 도중 예외가 나도 이전 타깃으로 복원한다", async () => {
+    await mount();
+    const previous = new THREE.WebGLRenderTarget();
+    currentTarget = previous;
+    jest.spyOn(gl, "setRenderTarget").mockImplementationOnce((target) => {
+      currentTarget = target;
+      throw new TypeError("WeakMap key must be an Object");
+    });
+    await frame();
+    expect(draws).toHaveLength(0);
+    expect(currentTarget).toBe(previous);
+  });
+
+  it("복귀하며 프레임 시계가 0부터 다시 시작하면 첫 프레임만큼 창밖을 움직인다", async () => {
+    await mount();
+    await frames(10);
+    const before = mockOutdoor.dtSum;
+    await frame(() => { elapsedMs = 0; });
+    expect(mockOutdoor.dtSum - before).toBeCloseTo(FRAME_MS / 1000, 9);
+  });
+});
 
 describe("[spec] 076 창밖을 초당 10번만 그린다(바뀔 동작)", () => {
   it("C1: 카메라·창문이 그대로면 처음 한 번 그리고, 그 뒤에는 앞서 그린 뒤 0.1초가 지난 프레임에만 그린다(1.12초에 10번)", async () => {

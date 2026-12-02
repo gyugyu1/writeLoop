@@ -745,7 +745,7 @@ describe("[spec] 089-⑤ S8·S9: 방송 할인과 가진 옷", () => {
     expect(hasText("빨강 백팩", broadcast)).toBe(true);
     expect(within(broadcast).queryAllByText(/^\d+룹$/, ALL).filter(isStruck).map(textOf)).toEqual(["120룹"]);
     expect(hasText("96룹", broadcast)).toBe(true);
-    expect(hasText("20%", broadcast)).toBe(true);
+    expect(hasText(/20% 할인/, broadcast)).toBe(true);
     expect(imageSourcesIn(broadcast)).toContainEqual(wearableIcon("backpackRed"));
     await pressTab("옷");
     expect(labelOf(cardOf("빨강 백팩"))).toBe("빨강 백팩, 96룹, 20% 할인, 자세히 보기");

@@ -40,10 +40,8 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
         style={
           {
             "alignSelf": "flex-start",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#C8452F",
-            "borderRadius": 999,
-            "borderWidth": 2,
+            "backgroundColor": "#EAD8BB",
+            "borderRadius": 10,
             "paddingHorizontal": 12,
             "paddingVertical": 2,
           }
@@ -52,7 +50,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
         <Text
           style={
             {
-              "color": "#C8452F",
+              "color": "#2B1810",
               "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 14,
               "lineHeight": 20,
@@ -2289,7 +2287,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
             }
           }
         >
-          오늘 남긴 조각
+          오늘 남긴 줄
         </Text>
         <Text
           style={
@@ -2301,7 +2299,7 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
             }
           }
         >
-          1개
+          1줄
         </Text>
       </View>
       <View
@@ -2351,31 +2349,18 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
             }
           }
         >
-          <View
+          <Text
             style={
               {
-                "backgroundColor": "#E3F0DD",
-                "borderColor": "#2E6B30",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "paddingHorizontal": 12,
-                "paddingVertical": 2,
+                "color": "#2E6B30",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 14,
+                "lineHeight": 20,
               }
             }
           >
-            <Text
-              style={
-                {
-                  "color": "#2E6B30",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                }
-              }
-            >
-              켜짐
-            </Text>
-          </View>
+            켜짐
+          </Text>
           <ExpoSymbolView
             name={
               {
@@ -2548,10 +2533,8 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
         style={
           {
             "alignSelf": "flex-start",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#C8452F",
-            "borderRadius": 999,
-            "borderWidth": 2,
+            "backgroundColor": "#EAD8BB",
+            "borderRadius": 10,
             "paddingHorizontal": 12,
             "paddingVertical": 2,
           }
@@ -2560,7 +2543,7 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
         <Text
           style={
             {
-              "color": "#C8452F",
+              "color": "#2B1810",
               "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 14,
               "lineHeight": 20,
@@ -4766,7 +4749,7 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
             }
           }
         >
-          오늘 남긴 조각
+          오늘 남긴 줄
         </Text>
         <Text
           style={
@@ -4778,7 +4761,7 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
             }
           }
         >
-          0개
+          0줄
         </Text>
       </View>
       <View
@@ -4828,31 +4811,18 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
             }
           }
         >
-          <View
+          <Text
             style={
               {
-                "backgroundColor": "#FFFFFF",
-                "borderColor": "#8A6A4F",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "paddingHorizontal": 12,
-                "paddingVertical": 2,
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 14,
+                "lineHeight": 20,
               }
             }
           >
-            <Text
-              style={
-                {
-                  "color": "#6B4C36",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                }
-              }
-            >
-              꺼짐
-            </Text>
-          </View>
+            꺼짐
+          </Text>
           <ExpoSymbolView
             name={
               {
@@ -12515,10 +12485,8 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
         style={
           {
             "alignSelf": "flex-start",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#C8452F",
-            "borderRadius": 999,
-            "borderWidth": 2,
+            "backgroundColor": "#EAD8BB",
+            "borderRadius": 10,
             "paddingHorizontal": 12,
             "paddingVertical": 2,
           }
@@ -12527,7 +12495,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
         <Text
           style={
             {
-              "color": "#C8452F",
+              "color": "#2B1810",
               "fontFamily": "WriteLoopSans-Bold",
               "fontSize": 14,
               "lineHeight": 20,
@@ -14754,7 +14722,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
             }
           }
         >
-          오늘 남긴 조각
+          오늘 남긴 줄
         </Text>
         <Text
           style={
@@ -14766,7 +14734,7 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
             }
           }
         >
-          1개
+          1줄
         </Text>
       </View>
       <View
@@ -14816,31 +14784,18 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
             }
           }
         >
-          <View
+          <Text
             style={
               {
-                "backgroundColor": "#E3F0DD",
-                "borderColor": "#2E6B30",
-                "borderRadius": 999,
-                "borderWidth": 2,
-                "paddingHorizontal": 12,
-                "paddingVertical": 2,
+                "color": "#2E6B30",
+                "fontFamily": "WriteLoopSans-Bold",
+                "fontSize": 14,
+                "lineHeight": 20,
               }
             }
           >
-            <Text
-              style={
-                {
-                  "color": "#2E6B30",
-                  "fontFamily": "WriteLoopSans-Bold",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                }
-              }
-            >
-              켜짐
-            </Text>
-          </View>
+            켜짐
+          </Text>
           <ExpoSymbolView
             name={
               {

@@ -17,6 +17,27 @@ const BACKGROUND = "#F3E2CB";
 /** 끈 거리(px)당 도는 각도(라디안). 화면 폭을 한 번 끌면 대략 한 바퀴 반. */
 const TURN_PER_PX = 0.012;
 
+/**
+ * 카메라 구도. full은 옷장 화면의 전신, face는 눈·코·머리 모양을 보는 머리 확대, upper는 머리색·피부색을 보는 상반신.
+ * 모델 높이를 1로 보았을 때 머리는 0.58~1.0, 머리 장식(올림머리)은 1.07까지, 긴 머리는 0.48까지, 쌍꼬리는 좌우 ±0.36이다.
+ * face는 세로 0.40~1.16을 담아 가장 높은(올림머리)·가장 긴 머리도 잘리지 않는다
+ */
+export type ClosetPreviewFocus = "full" | "face" | "upper";
+
+const DISTANCE = 7.2 * (MODEL_SCALE / LAROOP_HEIGHT);
+
+/** 구도마다 카메라 높이(y), 거리(z), 바라보는 높이(look)다. 높이는 모델 크기(MODEL_SCALE)에 비례한다 */
+export function closetPreviewPose(focus: ClosetPreviewFocus = "full"): { y: number; z: number; look: number } {
+  switch (focus) {
+    case "face":
+      return { y: MODEL_SCALE * 0.82, z: DISTANCE * 0.46, look: MODEL_SCALE * 0.78 };
+    case "upper":
+      return { y: MODEL_SCALE * 0.7, z: DISTANCE * 0.62, look: MODEL_SCALE * 0.62 };
+    default:
+      return { y: MODEL_SCALE * 0.62, z: DISTANCE, look: MODEL_SCALE * 0.48 };
+  }
+}
+
 export interface ClosetPreviewProps {
   wear: WearState;
   /** 부위 일곱마다 입은 아이템 종류(모델·색을 고른다). */
@@ -27,6 +48,8 @@ export interface ClosetPreviewProps {
   appearance?: AppearanceValue | null;
   /** 화면 읽기 이름(없으면 옷장 미리보기 이름). */
   accessibilityLabel?: string;
+  /** 카메라 구도(기본 full: 옷장 화면 그대로의 전신). 외모 고르기 창은 탭에 따라 face·upper로 바꾼다 */
+  focus?: ClosetPreviewFocus;
 }
 
 /** 라룹이와 같은 카툰 명암 3단. */
@@ -41,7 +64,7 @@ function toonKit(): ToonKit {
   return { gradient, toonMaterials: [] };
 }
 
-function PreviewScene({ wear, look, reduceMotion, appearance, heading }: ClosetPreviewProps & { heading: MutableRefObject<number> }) {
+function PreviewScene({ wear, look, reduceMotion, appearance, focus = "full", heading }: ClosetPreviewProps & { heading: MutableRefObject<number> }) {
   const kit = useMemo(toonKit, []);
   const sim = useMemo(() => new LobbySim({ x: 0, z: 0, reduceMotion }), [reduceMotion]);
   const handle = useRef<CharacterHandle | null>(null);
@@ -66,8 +89,17 @@ function PreviewScene({ wear, look, reduceMotion, appearance, heading }: ClosetP
   useEffect(() => {
     scene.background = new THREE.Color(BACKGROUND);
   }, [scene]);
+  // 지금 카메라 구도. 탭을 바꾸면 목표 구도로 부드럽게 다가가고(동작 줄이기면 바로 바뀐다), 첫 구도는 Canvas가 이미 잡아 둔다
+  const pose = useRef(closetPreviewPose(focus));
   useFrame(({ clock, camera }, dt) => {
-    camera.lookAt(0, MODEL_SCALE * 0.48, 0);
+    const target = closetPreviewPose(focus);
+    const ease = reduceMotion ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * 9);
+    const now = pose.current;
+    now.y += (target.y - now.y) * ease;
+    now.z += (target.z - now.z) * ease;
+    now.look += (target.look - now.look) * ease;
+    camera.position.set(0, now.y, now.z);
+    camera.lookAt(0, now.look, 0);
     sim.heading = heading.current;
     handle.current?.update(sim, reduceMotion ? 0 : Math.min(dt, 0.1), clock.elapsedTime);
   });
@@ -84,8 +116,10 @@ function PreviewScene({ wear, look, reduceMotion, appearance, heading }: ClosetP
   );
 }
 
-export default function ClosetPreview({ wear, look, reduceMotion, appearance, accessibilityLabel }: ClosetPreviewProps) {
+export default function ClosetPreview({ wear, look, reduceMotion, appearance, accessibilityLabel, focus = "full" }: ClosetPreviewProps) {
   const heading = useRef(0);
+  // Canvas의 처음 카메라(만든 뒤 구도 변화는 PreviewScene이 부드럽게 맡는다. 값이 바뀌어 카메라를 다시 만들지 않게 처음 값을 둔다)
+  const firstPose = useRef(closetPreviewPose(focus)).current;
   const start = useRef(0);
   const pan = useMemo(
     () =>
@@ -105,10 +139,10 @@ export default function ClosetPreview({ wear, look, reduceMotion, appearance, ac
     <View style={styles.fill} {...pan.panHandlers} accessibilityLabel={accessibilityLabel ?? "내 캐릭터 미리보기. 좌우로 끌면 돌아요"}>
       <Canvas
         style={styles.fill}
-        camera={{ position: [0, MODEL_SCALE * 0.62, 7.2 * (MODEL_SCALE / LAROOP_HEIGHT)], fov: 30, near: 0.3, far: 50 }}
+        camera={{ position: [0, firstPose.y, firstPose.z], fov: 30, near: 0.3, far: 50 }}
         gl={{ antialias: true }}
       >
-        <PreviewScene wear={wear} look={look} reduceMotion={reduceMotion} appearance={appearance} heading={heading} />
+        <PreviewScene wear={wear} look={look} reduceMotion={reduceMotion} appearance={appearance} focus={focus} heading={heading} />
       </Canvas>
     </View>
   );

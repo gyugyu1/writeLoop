@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Keyboard, ScrollView, TextInput, View } from "react-native";
 import { KeyboardFrame } from "@/components/keyboard-frame";
@@ -14,7 +14,8 @@ import {
   NowHistorySection,
   NowReminderSettingsModal,
   NowReminderSummaryButton,
-  NowSaveArea
+  NowSaveArea,
+  NowSavedActions
 } from "@/components/now/now-sections";
 import {
   type PendingPolishSource,
@@ -336,19 +337,31 @@ function NowInEnglishScreenContent() {
     setStatusMessage("수정을 취소했어요. 새 한 줄을 남겨볼까요?");
   }
 
+  // 저장을 마친 뒤 '한 줄 더 쓰기'를 누르면 입력 모드로 돌아간다(저장 완료 안내를 지우고 쓰기 칸에 초점을 둔다)
+  function handleWriteAnother() {
+    setSavedNotice(null);
+    setStatusMessage("");
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+  }
+
+  function handleOpenRecords() {
+    router.push({ pathname: "/records", params: { tab: "now" } } as Href);
+  }
+
   const isPolishingEntry = pendingPolishSource !== null;
-  // 방금 저장했고 새 글을 아직 쓰지 않았으면 버튼이 '저장 완료'로 멈춰 있어 저장이 끝났음을 보인다
+  // 방금 저장했고 새 글을 아직 쓰지 않은 상태: 쓰기 칸과 저장 버튼 대신 저장 완료 줄, 코치 말풍선, 방금 남긴 문장을 첫 화면에 보인다
   const isJustSaved = savedNotice !== null && !isSaving && !isPolishingEntry && !text.trim();
-  const isSaveDisabled = isSaving || isLoading || isJustSaved;
+  const isSaveDisabled = isSaving || isLoading;
   const saveButtonLabel = isSaving
     ? isPolishingEntry
       ? "수정 저장 중..."
       : "저장 중..."
-    : isJustSaved
-      ? "저장 완료"
-      : isPolishingEntry
-        ? "수정 저장하기"
-        : "저장하기";
+    : isPolishingEntry
+      ? "수정 저장하기"
+      : "저장하기";
 
   return (
     <View ref={rootRef} style={styles.safeArea}>
@@ -366,16 +379,18 @@ function NowInEnglishScreenContent() {
               writeSectionYRef.current = event.nativeEvent.layout.y;
             }}
           >
-            <NowComposerCard
-              handleCancelPolish={handleCancelPolish}
-              inputRef={inputRef}
-              isCoachOpen={isCoachOpen}
-              isLoading={isLoading}
-              isPolishingEntry={isPolishingEntry}
-              setIsCoachOpen={setIsCoachOpen}
-              setText={setText}
-              text={text}
-            />
+            {isJustSaved ? null : (
+              <NowComposerCard
+                handleCancelPolish={handleCancelPolish}
+                inputRef={inputRef}
+                isCoachOpen={isCoachOpen}
+                isLoading={isLoading}
+                isPolishingEntry={isPolishingEntry}
+                setIsCoachOpen={setIsCoachOpen}
+                setText={setText}
+                text={text}
+              />
+            )}
 
             <NowSaveArea
               handleAskCoachAboutInstantEntry={handleAskCoachAboutInstantEntry}
@@ -386,6 +401,7 @@ function NowInEnglishScreenContent() {
               instantCoachEntry={instantCoachEntry}
               instantCoachFeedback={instantCoachFeedback}
               instantCoachFeedbackError={instantCoachFeedbackError}
+              isJustSaved={isJustSaved}
               isLoadingInstantCoachFeedback={isLoadingInstantCoachFeedback}
               isSaveDisabled={isSaveDisabled}
               saveButtonLabel={saveButtonLabel}
@@ -422,6 +438,7 @@ function NowInEnglishScreenContent() {
             yesterdayEntries={yesterdayEntries}
           />
         </ScrollView>
+        {isJustSaved ? <NowSavedActions handleOpenRecords={handleOpenRecords} handleWriteAnother={handleWriteAnother} /> : null}
       </KeyboardFrame>
 
       <NowReminderSettingsModal

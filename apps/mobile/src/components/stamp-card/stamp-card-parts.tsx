@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { CheckDraw, useHighlighterSweep, type ArrivalMotion } from "@/components/loop-card/card-motion";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -15,7 +15,7 @@ import type { IndexedLanguageCorrection } from "@/components/practice-feedback/f
 import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
 import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import type { PreviousMissionResult, Prompt } from "@/lib/types";
-import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { styles } from "./stamp-card-styles";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -136,7 +136,7 @@ export function LoadingBubble({ stages }: { stages: FeedbackLoadingStage[] }) {
         accessibilityLabel={message ? `${title}. ${message}` : title}
         accessibilityLiveRegion="polite"
       >
-        <ActivityIndicator color={colors.accent} importantForAccessibility="no" accessibilityElementsHidden />
+        <ActivityIndicator color={colors.inkSoft} importantForAccessibility="no" accessibilityElementsHidden />
         <View style={styles.loadingText}>
           <Text style={styles.loadingTitle}>{title}</Text>
           {message ? <Text style={styles.loadingMessage}>{message}</Text> : null}
@@ -854,6 +854,74 @@ export function PhraseChips({
     </PhraseChipGroup>
   );
 }
+
+// ---------- 키보드 위 표현 줄 ----------
+
+/**
+ * 키보드가 떠 있는 동안 쓰기 칸 아래의 '써 볼 표현' 칩이 키보드 밑에 가려 눌리지 않던 문제(2026-12-02 점검)를 위한 가로 한 줄.
+ * 아래 버튼 줄 바로 위에 붙어 옆으로 밀면서 표현을 눌러 쓰기 칸에 넣는다. 같은 표현이 칸 아래에도 있으므로 화면 읽기 프로그램에는 숨긴다.
+ */
+export function KeyboardPhraseStrip({
+  phrases,
+  onInsert,
+  canInsert = true
+}: {
+  phrases: ChipPhrase[];
+  onInsert: (phrase: string) => void;
+  canInsert?: boolean;
+}) {
+  if (phrases.length === 0) {
+    return null;
+  }
+  return (
+    <View
+      testID="keyboard-phrase-strip"
+      style={stripStyles.strip}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={stripStyles.row}
+      >
+        {phrases.map((phrase, index) => (
+          <Pressable
+            key={`${phrase.phrase}-${index}`}
+            testID="keyboard-phrase-chip"
+            accessibilityRole="button"
+            accessibilityLabel={`${phrase.phrase} 넣기`}
+            disabled={!canInsert}
+            onPress={() => onInsert(phrase.phrase)}
+            style={({ pressed }) => [stripStyles.chip, pressed ? stripStyles.pressed : null]}
+          >
+            <Text style={stripStyles.chipText} numberOfLines={1}>
+              {phrase.phrase}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const stripStyles = StyleSheet.create({
+  strip: { backgroundColor: colors.ground, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken },
+  row: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.xs },
+  chip: {
+    minHeight: minTouch,
+    maxWidth: 260,
+    justifyContent: "center",
+    paddingHorizontal: space.md,
+    borderRadius: radius.chip,
+    borderWidth: lineWidth,
+    borderColor: colors.stampEmpty,
+    backgroundColor: colors.panel
+  },
+  chipText: { ...type.label, color: colors.ink },
+  pressed: { opacity: 0.7 }
+});
 
 // ---------- 접는 칸 ----------
 

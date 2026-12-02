@@ -10,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type KeyboardFrameProps = {
   style?: StyleProp<ViewStyle>;
@@ -20,8 +21,23 @@ type KeyboardFrameProps = {
    * 틀의 위치가 상태 표시줄 높이만큼 덜 잡히는 화면(내 정보)에서 그 높이를 준다.
    */
   androidOffset?: number;
+  /**
+   * 아래에 BottomBar(버튼 줄)가 붙은 화면에서 켠다. Android는 키보드가 시스템 내비게이션 바 자리까지 덮는데, BottomBar는
+   * 내비게이션 바 높이만큼의 아래 여백(안전 영역)을 그대로 두어서 키보드가 떠 있어도 버튼 줄과 키보드 사이에 그 높이(3버튼 내비게이션 약 48dp)의
+   * 빈 크림 간격이 남았다(2026-12-02 점검). 키보드가 떠 있는 동안 그 여백을 키보드 밑으로 밀어 넣어 버튼 줄이 키보드 바로 위에 오게 한다.
+   * BottomBar가 최소로 두는 아래 여백(space.lg)은 남긴다.
+   */
+  tuckBottomInset?: boolean;
   children: ReactNode;
 };
+
+/** BottomBar가 아래 안전 영역과 관계없이 늘 두는 아래 여백(loop-card/bottom-bar.tsx의 Math.max(insets.bottom, space.lg)와 같은 값) */
+const BOTTOM_BAR_MIN_PADDING = 16;
+
+/** 키보드가 떠 있는 동안 키보드 밑으로 밀어 넣을 높이: 아래 안전 영역 중 BottomBar가 최소 여백 위로 더한 만큼 */
+export function bottomInsetToTuck(bottomInset: number) {
+  return Math.max(bottomInset - BOTTOM_BAR_MIN_PADDING, 0);
+}
 
 /** Android에서 키보드가 떠 있는가(다른 플랫폼은 늘 false). */
 function useAndroidKeyboardShown() {
@@ -44,7 +60,11 @@ function useAndroidKeyboardShown() {
  * 내린 뒤에도 그만큼 여백이 남는다. 그래서 Android에서는 키보드가 떠 있는 동안만 여백을 둔다
  * (끄면 여백이 0이 된다. height 방식은 끈 뒤에도 고정 높이가 남아 쓰지 않는다).
  */
-export function KeyboardFrame({ style, iosOffset = 0, androidOffset = 0, children }: KeyboardFrameProps) {
+export function KeyboardFrame({ tuckBottomInset = false, ...props }: KeyboardFrameProps) {
+  return tuckBottomInset ? <TuckedKeyboardFrame {...props} /> : <PlainKeyboardFrame {...props} />;
+}
+
+function PlainKeyboardFrame({ style, iosOffset = 0, androidOffset = 0, children }: Omit<KeyboardFrameProps, "tuckBottomInset">) {
   const androidKeyboardShown = useAndroidKeyboardShown();
   return (
     <KeyboardAvoidingView
@@ -52,6 +72,22 @@ export function KeyboardFrame({ style, iosOffset = 0, androidOffset = 0, childre
       behavior="padding"
       enabled={Platform.OS !== "android" || androidKeyboardShown}
       keyboardVerticalOffset={Platform.OS === "ios" ? iosOffset : androidOffset}
+    >
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
+
+// 안전 영역 훅이 필요한 화면만 이 틀을 쓴다. 음수 오프셋은 KeyboardAvoidingView가 키보드 위끝을 그만큼 아래로 보고 덜 띄우게 한다
+function TuckedKeyboardFrame({ style, iosOffset = 0, androidOffset = 0, children }: Omit<KeyboardFrameProps, "tuckBottomInset">) {
+  const insets = useSafeAreaInsets();
+  const androidKeyboardShown = useAndroidKeyboardShown();
+  return (
+    <KeyboardAvoidingView
+      style={style}
+      behavior="padding"
+      enabled={Platform.OS !== "android" || androidKeyboardShown}
+      keyboardVerticalOffset={Platform.OS === "ios" ? iosOffset : androidOffset - bottomInsetToTuck(insets.bottom)}
     >
       {children}
     </KeyboardAvoidingView>

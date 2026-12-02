@@ -4,7 +4,7 @@
 
 ## 실행 도구
 
-- 일반 작업의 자체 검증: 구현을 커밋한 뒤 실행 도구로 기록을 남긴다. 검토 에이전트는 테스트를 다시 돌리지 않고 이 기록을 읽는다.
+- 일반 작업의 자체 검증: 구현을 커밋한 뒤 실행 도구로 기록을 남긴다. 실행 도구(`work.sh run`)는 메인 세션이 직접 돌리지 않고 로컬 실행 에이전트("When to use"가 로컬 개발 환경·앱 실행인 Paseo 프로필)에 위임해 실행하며, 메인 세션은 생성된 `summary.txt`를 확인한다(2026-12-02 사용자 결정). 검토 에이전트는 테스트를 다시 돌리지 않고 이 기록을 읽는다.
 
   ```
   & 'C:\Program Files\Git\bin\bash.exe' scripts/dev/work.sh run private/runs/<날짜>-<작업 이름> --base <기준 커밋> --name impl [--only <항목>[,<항목>...]] [--tests <패턴>]... [--db-tables <a,b>] [--db-api <요청 파일>] [--llm-approved <요청 수>] [--llm-cases <파일>]...

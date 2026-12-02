@@ -15,7 +15,7 @@ import { appearanceOptions, FIRST_PICK_SLOTS, type AppearanceOption } from "@/li
 import { useSession } from "@/lib/session";
 import { colors, space, type } from "@/theme/loop-card";
 
-// 처음 고르기: 처음 접속한 계정(이미 있던 계정도 한 번)이 내 캐릭터의 머리 모양·머리색·눈·코·입·피부색을 기본 스타일에서 고른다.
+// 처음 고르기: 처음 접속한 계정(이미 있던 계정도 한 번)이 내 캐릭터의 머리 모양·머리색·눈·코·피부색을 기본 스타일에서 고른다.
 // 홈이 외모를 불러와 처음 고르기가 필요하면 이 화면을 연다. 지금 모습(처음 값)이 골라진 채로 열려 '이대로 시작'만 눌러도 된다.
 // 특별 모양은 보이지 않는다(마을 미용실·메이크업 숍에서 룹으로 산다).
 
@@ -162,7 +162,7 @@ export default function AppearanceSetupScreen() {
         </View>
       ) : status === "error" ? (
         <View style={styles.center}>
-          <Text style={styles.caption}>내 모습을 불러오지 못했어요.</Text>
+          <Text style={styles.centerText}>내 모습을 불러오지 못했어요.</Text>
           <PillButton label="다시 시도" onPress={load} />
         </View>
       ) : (
@@ -192,8 +192,18 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground },
   header: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.md, gap: space.xs },
   title: { ...type.mission, color: colors.ink },
-  caption: { ...type.caption, color: colors.inkMute },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
-  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, gap: space.sm },
+  caption: { ...type.body, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, paddingHorizontal: space.xl },
+  centerText: { ...type.body, color: colors.inkSoft, textAlign: "center" },
+  // 하단 고정 줄: 바탕은 화면과 같고 위에 가는 가름줄(BottomBar와 같은 규칙). 아래 안전 영역은 SafeAreaView가 맡는다
+  footer: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.md,
+    gap: space.sm,
+    backgroundColor: colors.ground,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.sunken
+  },
   error: { ...type.caption, color: colors.removed, textAlign: "center" }
 });

@@ -65,7 +65,7 @@ public class AppearanceLookEntity {
         this.updatedAt = now;
     }
 
-    /** 부위 → 외모 part(부위 순서는 ItemCatalog.APPEARANCE_SLOTS와 같다). */
+    /** 부위 → 외모 part(옛 앱 호환용 입 포함). */
     public Map<String, String> look() {
         Map<String, String> look = new LinkedHashMap<>();
         look.put("hair", hairItem);

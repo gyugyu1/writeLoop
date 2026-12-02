@@ -173,7 +173,13 @@ let roomGroup: THREE.Group;
 
 const SCREEN_TARGET = null;
 
+const context = { isContextLost: () => false };
 const gl = {
+  getContext: () => context,
+  getActiveCubeFace: () => 0,
+  getActiveMipmapLevel: () => 0,
+  initRenderTarget: () => {},
+  properties: { get: () => ({ __webglFramebuffer: {} }) },
   getRenderTarget: () => currentTarget,
   setRenderTarget: (target: unknown) => {
     if (target !== SCREEN_TARGET) targetSwitches.push(frameNo);

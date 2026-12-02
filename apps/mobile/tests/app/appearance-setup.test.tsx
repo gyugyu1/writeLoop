@@ -33,6 +33,10 @@ jest.mock("@react-navigation/native", () => {
       }, [effect])
   };
 });
+jest.mock("expo-symbols", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
+});
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({ getAppearance: jest.fn(), saveAppearanceLook: jest.fn() }));
 jest.mock("@/lib/item-catalog", () => ({ refreshItemCatalog: jest.fn(() => Promise.resolve()) }));
@@ -41,14 +45,22 @@ jest.mock("@/components/lobby-hud/use-hud-motion", () => ({ useReduceMotion: () 
 // 3D 미리보기는 그리지 않는 대역(넘겨받은 외모만 글로 보인다)
 jest.mock("@/components/home/closet-preview", () => {
   const { Text } = jest.requireActual("react-native");
-  return { __esModule: true, default: ({ appearance }: { appearance: Record<string, string> }) => <Text testID="preview-look">{JSON.stringify(appearance)}</Text> };
+  return {
+    __esModule: true,
+    default: ({ appearance, focus }: { appearance: Record<string, string>; focus?: string }) => (
+      <>
+        <Text testID="preview-look">{JSON.stringify(appearance)}</Text>
+        <Text testID="preview-focus">{focus ?? "full"}</Text>
+      </>
+    )
+  };
 });
 
 function item(slot: string, part: string, tier: "basic" | "special", name: string, price: number | null = null): CatalogItem {
   return { id: `look-${slot}-${part}`, kind: "appearance", name, shopName: name, description: "", category: null, slot, price, draw: null, assets: null, part, tier, isDefault: false } as unknown as CatalogItem;
 }
 
-const look = { ...DEFAULT_APPEARANCE, hair: "crop" };
+const look = { ...DEFAULT_APPEARANCE, hair: "side-part" };
 
 beforeEach(() => {
   mockFocus.cleanups = [];
@@ -63,8 +75,8 @@ beforeEach(() => {
     version: "t",
     items: [
       item("hair", "buzz-cut", "basic", "짧은 머리"),
-      item("hair", "crop", "basic", "단정한 머리"),
-      item("hair", "ponytail", "special", "포니테일", 120),
+      item("hair", "side-part", "basic", "단정한 머리"),
+      item("hair", "wolf-cut", "special", "울프컷", 120),
       item("hairColor", "ink", "basic", "먹빛"),
       item("hairColor", "mint", "basic", "민트")
     ]
@@ -75,11 +87,23 @@ describe("처음 고르기 화면", () => {
   it("서버의 지금 외모가 골라진 채로 열리고, 머리 모양 탭에는 기본 모양만 보인다", async () => {
     await render(<AppearanceSetupScreen />);
     await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
-    expect(JSON.parse(screen.getByTestId("preview-look").props.children)).toMatchObject({ hair: "crop" });
+    expect(JSON.parse(screen.getByTestId("preview-look").props.children)).toMatchObject({ hair: "side-part" });
     expect(screen.getByRole("radio", { name: "머리 모양 단정한 머리" }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByRole("radio", { name: "머리 모양 짧은 머리" })).toBeTruthy();
-    expect(screen.queryByText("포니테일")).toBeNull();
+    expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["머리 모양", "머리색", "눈", "코", "피부색"]);
+    expect(screen.queryByText("울프컷")).toBeNull();
     expect(screen.getByText("나중에 마을 미용실과 메이크업 숍에서 바꿀 수 있어요.")).toBeTruthy();
+  });
+
+  it("탭에 따라 미리보기 구도가 바뀐다: 머리 모양·눈·코는 얼굴 확대, 머리색·피부색은 상반신", async () => {
+    await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(screen.getByTestId("preview-focus")).toBeTruthy());
+    const focusOf = () => screen.getByTestId("preview-focus").props.children;
+    expect(focusOf()).toBe("face");
+    for (const [tab, focus] of [["머리색", "upper"], ["눈", "face"], ["피부색", "upper"], ["코", "face"], ["머리 모양", "face"]] as const) {
+      await act(async () => fireEvent.press(screen.getByRole("tab", { name: tab })));
+      expect({ tab, focus: focusOf() }).toEqual({ tab, focus });
+    }
   });
 
   it("고르면 미리보기가 바뀌고, '이대로 시작'은 고른 외모를 저장해 플레이어에 입히고 돌아간다", async () => {
@@ -205,7 +229,7 @@ describe("처음 고르기 화면", () => {
     const auth = require("@/lib/auth-expiry") as typeof import("@/lib/auth-expiry");
     jest.mocked(saveAppearanceLook).mockImplementationOnce(async () => {
       auth.advanceAuthGeneration();
-      return { look: { ...look, hair: "crop" }, owned: [], needsFirstPick: false };
+      return { look: { ...look, hair: "side-part" }, owned: [], needsFirstPick: false };
     });
     await render(<AppearanceSetupScreen />);
     await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());

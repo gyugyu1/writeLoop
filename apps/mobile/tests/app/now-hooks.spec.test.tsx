@@ -309,6 +309,10 @@ async function typeInto(input: TestInstance, value: string) {
 }
 
 async function saveText(value: string) {
+  // 저장을 마친 화면(쓰기 칸 대신 저장 완료 줄과 코치 말풍선)이면 '한 줄 더 쓰기'로 입력 모드로 돌아간 뒤 쓴다(2026-12-02 점검)
+  if (screen.queryByText("한 줄 더 쓰기")) {
+    await pressText("한 줄 더 쓰기");
+  }
   await typeInto(mainInput(), value);
   await pressText("저장하기");
 }

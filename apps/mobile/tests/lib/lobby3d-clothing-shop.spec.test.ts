@@ -26,10 +26,11 @@ function glbJson(path: string): { nodes: { name?: string }[] } {
 afterEach(() => applyArea("room"));
 
 describe("[spec] 앱 자산(S1~S3)", () => {
-  it("S1: 두 층 GLB와 배치 JSON이 애셋 최종본과 바이트가 같다(sha256)", () => {
+  it("S1: 두 층 GLB와 LF 기준 배치 JSON이 애셋 최종본과 바이트가 같다(sha256)", () => {
     expect(sha256(FILE_1F)).toBe("b3cb6966abe24feac3c36ee080a8f9ade6e3eba29d871189520607a858ea9da9");
     expect(sha256(FILE_2F)).toBe("a5d40c375013ae0489de670a7a9eeef53994ec62f3fe65b8d93f4b429fb9d5df");
-    expect(sha256(join(MOBILE, "src", "lib", "lobby3d", "clothing-shop-layout.json"))).toBe("9c49ee2257ee27d285a668b65d55735d0fe07f329994c5a51dfc9b0caad51a77");
+    const layout = readFileSync(join(MOBILE, "src", "lib", "lobby3d", "clothing-shop-layout.json"), "utf8").replace(/\r\n/g, "\n");
+    expect(createHash("sha256").update(layout, "utf8").digest("hex")).toBe("b9be44c33bf1cbd142f4a70f6c7ee67aa529babe1d71fd45d373ef285b94c788");
   });
 
   it("S2: CREDITS.md에 두 층 모델 줄이 하나씩 있고 WriteLoop이 Blender로 만들었다고 적혀 있다", () => {

@@ -93,7 +93,8 @@ describe("[spec] 자료 읽기(S01~S04)", () => {
     const glb = join(MOBILE, "assets", "models", "clothing-shop", "clothing-display-samples.glb");
     expect(readFileSync(glb).length).toBe(2081620);
     expect(sha256(glb)).toBe("c48748d168f400a6e1650b496c18c362f5e38ae2cc249bb9d70c2dd812f7e82a");
-    expect(sha256(join(MOBILE, "src", "lib", "lobby3d", "clothing-shop-stock.json"))).toBe(
+    const stock = readFileSync(join(MOBILE, "src", "lib", "lobby3d", "clothing-shop-stock.json"), "utf8").replace(/\r\n/g, "\n");
+    expect(createHash("sha256").update(stock, "utf8").digest("hex")).toBe(
       "f09cf53f09114ac93390cbcafb9a2406ada8c69dc7d489f8970ec81727026427"
     );
     const lines = readFileSync(join(MOBILE, "assets", "models", "CREDITS.md"), "utf8").split(/\r?\n/);

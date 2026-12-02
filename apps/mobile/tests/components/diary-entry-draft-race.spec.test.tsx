@@ -264,6 +264,158 @@ describe("[spec] 새 일기 첫 서버 저장과 자동 저장의 경쟁(APP-ETC
   );
 });
 
+it.each(["임시저장", "AI 피드백 받기"])(
+  "새 일기 '%s' 요청 중 화면을 떠나면 서버 저장이 끝난 뒤 기기 초안을 지운다",
+  async (buttonText) => {
+    let finish!: (entry: DiaryEntry) => void;
+    jest.mocked(createDiaryEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    await render(<DiaryEntryScreen />);
+    await flushAsync();
+    await fireEvent.changeText(bodyInput(), "I went home.");
+    await fireEvent.press(screen.getByText(buttonText));
+    expect(createDiaryEntry).toHaveBeenCalledTimes(1);
+    expect(control.store.has(NEW_KEY)).toBe(false);
+
+    await screen.unmount();
+    await flushAsync();
+    expect(JSON.parse(control.store.get(NEW_KEY)!)).toMatchObject({ content: "I went home." });
+
+    await act(async () => { finish(makeEntry()); });
+    await flushAsync();
+    expect(control.store.has(NEW_KEY)).toBe(false);
+    expect(requestDiaryFeedback).not.toHaveBeenCalled();
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    await render(<DiaryEntryScreen />);
+    await flushAsync();
+    expect(draftAlertCalls()).toHaveLength(0);
+  }
+);
+
+it("기존 일기 수정 요청 중 화면을 떠나면 서버 저장이 끝난 뒤 해당 일기의 기기 초안을 지운다", async () => {
+  const original = makeEntry();
+  const draftKey = `writeloop_diary_draft.user:7.${original.entryId}`;
+  let finish!: (entry: DiaryEntry) => void;
+  jest.mocked(getDiaryEntry).mockResolvedValue(original);
+  jest.mocked(updateDiaryEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+  await render(<DiaryEntryScreen initialEntryId={original.entryId} />);
+  await flushAsync();
+  await fireEvent.changeText(bodyInput(), "I went back home.");
+  await fireEvent.press(screen.getByText("임시저장"));
+  expect(updateDiaryEntry).toHaveBeenCalledWith(original.entryId, expect.objectContaining({ content: "I went back home." }));
+
+  await screen.unmount();
+  await flushAsync();
+  expect(JSON.parse(control.store.get(draftKey)!)).toMatchObject({ content: "I went back home." });
+
+  await act(async () => { finish(makeEntry({ content: "I went back home." })); });
+  await flushAsync();
+  expect(control.store.has(draftKey)).toBe(false);
+  expect(alertSpy).not.toHaveBeenCalled();
+});
+
+it("기존 일기 저장 후 피드백을 기다리는 동안 자동 저장이나 화면 이탈이 지운 초안을 다시 쓰지 않는다", async () => {
+  const original = makeEntry();
+  const draftKey = `writeloop_diary_draft.user:7.${original.entryId}`;
+  jest.mocked(getDiaryEntry).mockResolvedValue(original);
+  let finishFeedback!: (result: DiaryFeedback) => void;
+  jest.mocked(requestDiaryFeedback).mockReturnValueOnce(new Promise((resolve) => { finishFeedback = resolve; }));
+  await render(<DiaryEntryScreen initialEntryId={original.entryId} />);
+  await flushAsync();
+  await fireEvent.changeText(bodyInput(), "I went back home.");
+  await advance(800);
+  expect(control.store.has(draftKey)).toBe(true);
+
+  const content = "I went back home and cooked dinner.";
+  await fireEvent.changeText(bodyInput(), content);
+  await fireEvent.press(screen.getByText("AI 피드백 받기"));
+  await flushAsync();
+  expect(updateDiaryEntry).toHaveBeenCalledWith(original.entryId, expect.objectContaining({ content }));
+  expect(requestDiaryFeedback).toHaveBeenCalledWith(original.entryId, { bodyText: content, attemptType: "INITIAL" });
+  const hasDraftAfterSave = control.store.has(draftKey);
+  await advance(800);
+  const hasDraftAfterAutosave = control.store.has(draftKey);
+  await screen.unmount();
+  await act(async () => { finishFeedback(feedback); });
+  await flushAsync();
+
+  expect(hasDraftAfterSave).toBe(false);
+  expect(hasDraftAfterAutosave).toBe(false);
+  expect(control.store.has(draftKey)).toBe(false);
+});
+
+it("같은 계정에서 다시 연 쓰기 화면의 새 초안은 이전 화면의 저장 응답이 지우지 않는다", async () => {
+  let finish!: (entry: DiaryEntry) => void;
+  jest.mocked(createDiaryEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+  await render(<DiaryEntryScreen />);
+  await flushAsync();
+  await fireEvent.changeText(bodyInput(), "I went home.");
+  await fireEvent.press(screen.getByText("임시저장"));
+  await screen.unmount();
+  await flushAsync();
+
+  await render(<DiaryEntryScreen />);
+  await flushAsync();
+  const [discard] = draftAlertCalls()[0][2];
+  await act(async () => { discard.onPress(); });
+  await fireEvent.changeText(bodyInput(), "This is my second diary.");
+  await advance(800);
+  const secondDraft = control.store.get(NEW_KEY);
+  expect(JSON.parse(secondDraft!)).toMatchObject({ content: "This is my second diary." });
+
+  await act(async () => { finish(makeEntry()); });
+  await flushAsync();
+  expect(control.store.get(NEW_KEY)).toBe(secondDraft);
+  expect(bodyInput().props.value).toBe("This is my second diary.");
+});
+
+it.each(["새 일기", "기존 일기"])("%s 저장 중에 추가로 입력한 본문은 기기 초안에 남긴다", async (kind) => {
+  const original = makeEntry();
+  const draftKey = `writeloop_diary_draft.user:7.${original.entryId}`;
+  const isNew = kind === "새 일기";
+  let finish!: (entry: DiaryEntry) => void;
+  const pending = new Promise<DiaryEntry>((resolve) => { finish = resolve; });
+  jest.mocked(createDiaryEntry).mockReturnValueOnce(pending);
+  jest.mocked(updateDiaryEntry).mockReturnValueOnce(pending);
+  jest.mocked(getDiaryEntry).mockResolvedValue(original);
+  await render(<DiaryEntryScreen initialEntryId={isNew ? null : original.entryId} />);
+  await flushAsync();
+  await fireEvent.changeText(bodyInput(), "I went back home.");
+  await fireEvent.press(screen.getByText("임시저장"));
+  const content = "I went back home and cooked dinner.";
+  await fireEvent.changeText(bodyInput(), content);
+  await advance(800);
+
+  await act(async () => { finish(makeEntry({ content: "I went back home." })); });
+  await screen.unmount();
+  await flushAsync();
+  expect(JSON.parse(control.store.get(draftKey)!)).toMatchObject({ entryId: original.entryId, content });
+  expect(control.store.has(NEW_KEY)).toBe(false);
+});
+
+it("기존 일기 저장 중에 본문을 제출한 내용으로 되돌리면 중간에 기기에 쓴 초안을 지운다", async () => {
+  const original = makeEntry();
+  const draftKey = `writeloop_diary_draft.user:7.${original.entryId}`;
+  let finish!: (entry: DiaryEntry) => void;
+  jest.mocked(getDiaryEntry).mockResolvedValue(original);
+  jest.mocked(updateDiaryEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+  await render(<DiaryEntryScreen initialEntryId={original.entryId} />);
+  await flushAsync();
+  const submitted = "I went back home.";
+  await fireEvent.changeText(bodyInput(), submitted);
+  await fireEvent.press(screen.getByText("임시저장"));
+  await fireEvent.changeText(bodyInput(), "I went back home and cooked dinner.");
+  await advance(800);
+  expect(control.store.has(draftKey)).toBe(true);
+  await fireEvent.changeText(bodyInput(), submitted);
+
+  await act(async () => { finish(makeEntry({ content: submitted })); });
+  await flushAsync();
+  await screen.unmount();
+  expect(control.store.has(draftKey)).toBe(false);
+});
+
 async function switchUser(id: number) {
   jest.mocked(getCurrentUser).mockResolvedValue({ ...signedInUser, id });
   setActiveStorageOwnerScope(id);
@@ -288,22 +440,35 @@ it("전환 시 A의 마지막 입력을 A에 보관하고 B의 본문과 초안�
   expect(JSON.parse(control.store.get("writeloop_diary_draft.user:8.new")!)).toMatchObject({ content: "B's diary" });
 });
 
-it("A의 서버 저장이 늦게 끝나도 B의 새 일기를 지우거나 피드백을 요청하지 않는다", async () => {
-  let finish!: (entry: DiaryEntry) => void;
-  jest.mocked(createDiaryEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-  await render(<DiaryEntryScreen />);
-  await flushAsync();
-  await fireEvent.changeText(bodyInput(), "A's entry");
-  await fireEvent.press(screen.getByText("AI 피드백 받기"));
-  await switchUser(8);
-  await fireEvent.changeText(bodyInput(), "B's entry");
-  await advance(800);
-  await act(async () => { finish(makeEntry()); });
-  await flushAsync();
-  expect(requestDiaryFeedback).not.toHaveBeenCalled();
-  expect(bodyInput().props.value).toBe("B's entry");
-  expect(JSON.parse(control.store.get("writeloop_diary_draft.user:8.new")!)).toMatchObject({ content: "B's entry" });
-});
+it.each(["임시저장", "AI 피드백 받기"])(
+  "A의 '%s' 요청 중 B로 전환하면 서버 저장 성공 후 A의 초안만 지운다",
+  async (buttonText) => {
+    const bDraftKey = "writeloop_diary_draft.user:8.new";
+    let finish!: (entry: DiaryEntry) => void;
+    jest.mocked(createDiaryEntry).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    await render(<DiaryEntryScreen />);
+    await flushAsync();
+    await fireEvent.changeText(bodyInput(), "A's entry");
+    await fireEvent.press(screen.getByText(buttonText));
+    expect(createDiaryEntry).toHaveBeenCalledTimes(1);
+    await switchUser(8);
+    expect(bodyInput().props.value).toBe("");
+    await fireEvent.changeText(bodyInput(), "B's entry");
+    await advance(800);
+    expect(JSON.parse(control.store.get(NEW_KEY)!)).toMatchObject({ content: "A's entry" });
+    const bDraft = control.store.get(bDraftKey);
+    expect(JSON.parse(bDraft!)).toMatchObject({ content: "B's entry" });
+
+    await act(async () => { finish(makeEntry({ content: "A's entry" })); });
+    await flushAsync();
+    expect(requestDiaryFeedback).not.toHaveBeenCalled();
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(bodyInput().props.value).toBe("B's entry");
+    expect(control.store.get(bDraftKey)).toBe(bDraft);
+    expect(control.store.has(NEW_KEY)).toBe(false);
+  }
+);
 
 it("전환 전에 뜬 복원 알림의 두 버튼 모두 이전 초안에 영향을 주지 않는다", async () => {
   const previous = JSON.stringify({

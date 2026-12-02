@@ -35,6 +35,7 @@ import {
   type NowInEnglishSummary
 } from "@/lib/now-in-english";
 import { useSession } from "@/lib/session";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type {
   AuthUser,
   LoopPointsReward,
@@ -147,6 +148,7 @@ let serverLoopPoints: (LoopPointsReward | null | undefined)[] = [];
 let serverEntries: NowInEnglishEntryPayload[] = [];
 
 function setSessionUser(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,

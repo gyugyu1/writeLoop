@@ -10,10 +10,12 @@ import {
 // Now in English 화면의 돌아보기: 결과·오류·불러오는 중, 보는 날짜 ref(E1), 저장된 돌아보기 쓰기 또는 새로 만들기.
 // E1은 요약 불러오기(E2)보다 먼저, 자동 불러오기(E5, 화면)보다 먼저 돌아야 하므로 E1 자리에서 부른다.
 export function useNowYesterdayReflection({
+  isCurrent,
   reflectionDateKey,
   yesterdayEntries,
   yesterdayEntrySignature
 }: {
+  isCurrent: () => boolean;
   reflectionDateKey: string | null;
   yesterdayEntries: NowInEnglishEntry[];
   yesterdayEntrySignature: string;
@@ -30,6 +32,7 @@ export function useNowYesterdayReflection({
 
   const loadOrCreateYesterdayAiReflection = useCallback(
     async (forceRefresh = false) => {
+      if (!isCurrent()) return;
       if (!reflectionDateKey || yesterdayEntries.length === 0 || !yesterdayEntrySignature) {
         setYesterdayAiReflection(null);
         setYesterdayAiReflectionError("");
@@ -37,13 +40,14 @@ export function useNowYesterdayReflection({
       }
 
       const requestedDateKey = reflectionDateKey;
-      const isStillShown = () => shownReflectionDateKeyRef.current === requestedDateKey;
+      const isStillShown = () => isCurrent() && shownReflectionDateKeyRef.current === requestedDateKey;
       try {
         setIsLoadingYesterdayAiReflection(true);
         setYesterdayAiReflectionError("");
 
         if (!forceRefresh) {
           const cachedReflection = await getNowInEnglishAiReflection(reflectionDateKey);
+          if (!isCurrent()) return;
           if (cachedReflection?.entrySignature === yesterdayEntrySignature) {
             if (isStillShown()) {
               setYesterdayAiReflection(cachedReflection);
@@ -60,6 +64,7 @@ export function useNowYesterdayReflection({
             createdAt: entry.createdAt
           }))
         });
+        if (!isCurrent()) return;
         const nextReflection: NowInEnglishAiReflection = {
           ...response,
           entrySignature: yesterdayEntrySignature,
@@ -71,6 +76,7 @@ export function useNowYesterdayReflection({
           setYesterdayAiReflection(nextReflection);
         }
       } catch (error) {
+        if (!isCurrent()) return;
         const cachedReflection = await getNowInEnglishAiReflection(reflectionDateKey);
         if (!isStillShown()) {
           return;
@@ -85,7 +91,7 @@ export function useNowYesterdayReflection({
         }
       }
     },
-    [yesterdayEntries, yesterdayEntrySignature, reflectionDateKey]
+    [isCurrent, yesterdayEntries, yesterdayEntrySignature, reflectionDateKey]
   );
 
   return {

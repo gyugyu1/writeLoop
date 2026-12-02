@@ -9,9 +9,11 @@ import { useSession } from "@/lib/session";
 // Now in English 화면의 표현 저장: 저장된 표현 불러오기·로그아웃 때 비우기(E3), 돌아보기 표현 저장·저장 취소.
 // E3 자리에서 부른다.
 export function useNowSavedExpressions({
-  currentUser
+  currentUser,
+  isCurrent
 }: {
   currentUser: ReturnType<typeof useSession>["currentUser"];
+  isCurrent: () => boolean;
 }) {
   const [savedExpressionIdsByKey, setSavedExpressionIdsByKey] = useState<Record<string, number>>({});
   const [savingExpressionKeys, setSavingExpressionKeys] = useState<string[]>([]);
@@ -66,6 +68,7 @@ export function useNowSavedExpressions({
     if (savingExpressionKeys.includes(normalizedKey)) {
       return;
     }
+    if (!isCurrent()) return;
 
     const savedExpressionId = savedExpressionIdsByKey[normalizedKey];
     setSavingExpressionKeys((current) =>
@@ -75,6 +78,7 @@ export function useNowSavedExpressions({
     try {
       if (savedExpressionId) {
         await deleteSavedExpression(savedExpressionId);
+        if (!isCurrent()) return;
         setSavedExpressionIdsByKey((current) => {
           const next = { ...current };
           delete next[normalizedKey];
@@ -90,14 +94,16 @@ export function useNowSavedExpressions({
         exampleEn: expression.example || undefined,
         sourceType: "COACH_RECOMMENDATION"
       });
+      if (!isCurrent()) return;
       setSavedExpressionIdsByKey((current) => ({
         ...current,
         [normalizedKey]: savedExpression.id
       }));
     } catch (error) {
+      if (!isCurrent()) return;
       Alert.alert("표현 저장에 실패했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
     } finally {
-      setSavingExpressionKeys((current) => current.filter((key) => key !== normalizedKey));
+      if (isCurrent()) setSavingExpressionKeys((current) => current.filter((key) => key !== normalizedKey));
     }
   }
 

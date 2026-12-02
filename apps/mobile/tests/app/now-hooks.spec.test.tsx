@@ -41,6 +41,7 @@ import {
   type NowInEnglishSummary
 } from "@/lib/now-in-english";
 import { useSession } from "@/lib/session";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type {
   AuthUser,
   CoachHelpResponse,
@@ -213,6 +214,7 @@ let storedSettings: NowInEnglishReminderSettings = reminderSettings();
 let savedEntryCount = 0;
 
 function setSessionUser(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,
@@ -429,6 +431,33 @@ afterEach(() => {
 });
 
 // ---------- 효과 순서와 다시 도는 때 ----------
+
+it("저장과 회고가 진행 중에 계정을 바꾸면 새 목록만 보이고 이전 요청의 후속 작업은 멈춘다", async () => {
+  const saving = deferred<NowInEnglishEntry>();
+  const reflecting = deferred<NowInEnglishReflectionResponse>();
+  jest.mocked(requestNowInEnglishReflection).mockReturnValueOnce(reflecting.promise);
+  jest.mocked(saveNowInEnglishEntry).mockReturnValueOnce(saving.promise);
+  await renderScreen();
+  await saveText("A's private draft");
+  expect(saveNowInEnglishEntry).toHaveBeenCalledTimes(1);
+  expect(requestNowInEnglishReflection).toHaveBeenCalledTimes(1);
+  storedEntries = [nowEntry("b", TODAY, t1.createdAt, "B's entry")];
+  setSessionUser({ ...signedInUser, id: 8 });
+  await rerenderScreen();
+  await act(async () => {
+    saving.resolve(t1);
+    reflecting.resolve(reflectionResponse(TODAY, 2, { headlineKo: "A의 늦은 회고" }));
+  });
+  await flushAsync();
+  expect(requestNowInEnglishCoachFeedback).not.toHaveBeenCalled();
+  expect(saveNowInEnglishAiReflection).toHaveBeenCalledTimes(1);
+  expect(jest.mocked(saveNowInEnglishAiReflection).mock.calls[0][0].entrySignature).toBe(`b:${t1.createdAt}:B's entry`);
+  const timeline = screen.getByText("1줄 남겼어요").parent!.parent!;
+  expect(within(timeline).getByText("B's entry")).toBeOnTheScreen();
+  expect(screen.queryByText("A의 늦은 회고")).toBeNull();
+  expect(screen.queryByText(t1.text)).toBeNull();
+  expect(screen.queryByTestId("now-saved-notice")).toBeNull();
+});
 
 describe("[spec] 효과 순서와 다시 도는 때", () => {
   it("[spec] 처음 그릴 때 요약(E2)을 먼저 부르고 그다음 저장 표현(E3)을 부르며, 돌아보기(E5)는 요약을 받은 뒤 부른다", async () => {

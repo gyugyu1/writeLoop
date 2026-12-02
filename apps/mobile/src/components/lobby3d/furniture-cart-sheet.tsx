@@ -8,7 +8,7 @@ import { useItemCatalog } from "@/lib/item-catalog-store";
 import { furnitureCart, furnitureCartOrder, removeFromFurnitureCart, subscribeFurnitureCart } from "@/lib/lobby3d/shop";
 import { fullBalanceText } from "@/lib/lobby-top-row";
 
-// 가구점 계산대의 장바구니 창(아래에서 올라오는 판). 버들 계산대 '계산하기'로 연다. 옷집 장바구니 창과 같은 모양이다.
+// 가구점 계산대의 장바구니 창(아래에서 올라오는 판). 아서 계산대 '계산하기'로 연다. 옷집 장바구니 창과 같은 모양이다.
 // 담은 가구마다 이름·가구점 가격·'빼기', 합계, 잔액(모르면 숨김), '구매'. 비었거나 잔액이 합계보다 적으면 '구매'를 누를 수 없다.
 // 구매는 로비 화면이 맡는다(홈이 서버에 주문한다). 주문하는 동안 '구매'와 '빼기'를 누를 수 없다. 산 가구는 방 보관함에 들어간다.
 

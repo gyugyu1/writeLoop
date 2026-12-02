@@ -33,7 +33,7 @@ export const SHOP_NODES = {
   playerSpawn: at(NODES.PlayerSpawn[0], NODES.PlayerSpawn[2]),
   /** 오른쪽 초록 문을 지나 마을로 나가는 곳(ExitTrigger). */
   exitTrigger: at(NODES.ExitTrigger[0], NODES.ExitTrigger[2]),
-  /** 계산대 뒤 버들의 발 자리(CheckoutNPC). */
+  /** 계산대 뒤 아서의 발 자리(CheckoutNPC). */
   checkoutNpc: at(NODES.CheckoutNPC[0], NODES.CheckoutNPC[2]),
   /** 계산대 앞에서 손님이 서는 자리(CheckoutInteract). */
   checkoutInteract: at(NODES.CheckoutInteract[0], NODES.CheckoutInteract[2])
@@ -42,13 +42,13 @@ export const SHOP_NODES = {
 /** 들어설 때 라룹이가 보는 방향: 매장 안쪽(−z). */
 export const SHOP_SPAWN_HEADING = Math.PI;
 
-/** 버들이 보는 방향(계산대 앞 손님 쪽). 0 = +z. */
+/** 아서가 보는 방향(계산대 앞 손님 쪽). 0 = +z. */
 export const SHOPKEEPER_HEADING = Math.atan2(
   SHOP_NODES.checkoutInteract.x - SHOP_NODES.checkoutNpc.x,
   SHOP_NODES.checkoutInteract.z - SHOP_NODES.checkoutNpc.z
 );
 
-/** 버들 배율(키 1인 모델). 라룹이 그림 키(2.27)와 같다. */
+/** 아서 배율(키 1인 모델). 라룹이 그림 키(2.27)와 같다. */
 export const SHOPKEEPER_SCALE = 2.27;
 
 export interface ShopSlot {
@@ -159,7 +159,7 @@ export function shopSlotIndex(id: string): number {
   return (SHOP_SLOT_PLACES as readonly string[]).indexOf(id);
 }
 
-/** 장소 이름표 자리(앱 좌표와 높이): 출입문은 문 위, 버들은 머리 위, 진열대는 상품 위. 버들 인사 말풍선도 버들 이름표 위에 뜬다. */
+/** 장소 이름표 자리(앱 좌표와 높이): 출입문은 문 위, 아서는 머리 위, 진열대는 상품 위. 아서 인사 말풍선도 아서 이름표 위에 뜬다. */
 export const SHOP_LABEL_POINTS: Record<ShopPlaceId, { x: number; y: number; z: number }> = {
   shopExit: { x: SHOP_NODES.exitTrigger.x, y: 2.9, z: SHOP_NODES.exitTrigger.z - 0.4 },
   shopCounter: { x: SHOP_NODES.checkoutNpc.x, y: SHOPKEEPER_SCALE + 0.45, z: SHOP_NODES.checkoutNpc.z },
@@ -169,7 +169,7 @@ export const SHOP_LABEL_POINTS: Record<ShopPlaceId, { x: number; y: number; z: n
   >)
 };
 
-/** 버들 인사 말풍선과 보이는 시간. */
+/** 아서 인사 말풍선과 보이는 시간. */
 export const SHOPKEEPER_GREETING = "어서 와! 천천히 둘러보렴.";
 export const SHOPKEEPER_GREETING_MS = 3000;
 
@@ -371,7 +371,7 @@ export function setShopSlotMismatch(next: readonly boolean[]): void {
 }
 
 // ---------- 장바구니 ----------
-// 진열대 '담기'로 담고 버들 계산대 '계산하기'의 장바구니 창에서 한 번에 산다(옷집과 같다). 앱을 켜 둔 동안만 둔다.
+// 진열대 '담기'로 담고 아서 계산대 '계산하기'의 장바구니 창에서 한 번에 산다(옷집과 같다). 앱을 켜 둔 동안만 둔다.
 
 let cart: readonly ShopProductId[] = [];
 const cartListeners = new Set<() => void>();

@@ -1,4 +1,4 @@
-// 메인 세션 테스트(NPC 인사·Idle, 2026-11-30): 버들·여울의 한 번 하는 동작(인사 Greet·딴짓 Fidget) 전환과 시선,
+// 메인 세션 테스트(NPC 인사·Idle, 2026-11-30): 아서·클로이의 한 번 하는 동작(인사 Greet·딴짓 Fidget) 전환과 시선,
 // 가게 그리기가 인사 신호(npcCue)를 따르는지. 지금 모델에는 Fidget이 없어 가짜 클립을 붙여 본다.
 import { act, render } from "@testing-library/react-native";
 import { readFileSync } from "fs";
@@ -237,8 +237,8 @@ describe("한 번 하는 동작 수치", () => {
 
 describe("인사(Greet)", () => {
   it.each([
-    { who: "버들", gltf: () => beodeul },
-    { who: "여울", gltf: () => yeoul }
+    { who: "아서", gltf: () => beodeul },
+    { who: "클로이", gltf: () => yeoul }
   ])("$who: 한 번 하면 Idle에서 섞어 들어가 끝까지 하고, 끝 0.3초에 Idle로 섞어 돌아간 뒤 Idle만 남는다", ({ gltf }) => {
     const g = gltf();
     const greet = clipOf(g, "Greet");
@@ -352,8 +352,8 @@ describe("딴짓(Fidget)", () => {
   });
 
   it.each([
-    { who: "버들", gltf: () => beodeul },
-    { who: "여울", gltf: () => yeoul }
+    { who: "아서", gltf: () => beodeul },
+    { who: "클로이", gltf: () => yeoul }
   ])("$who: 모델에 든 Fidget으로 딴짓하는 동안에도 머리는 라룹이를 따라가고, 다른 뼈는 시선 없이 딴짓한 것과 같다", ({ gltf }) => {
     const g = gltf();
     expect(g.animations.some((a) => a.name === "Fidget")).toBe(true);
@@ -428,7 +428,7 @@ describe("인사 신호(followNpcCue)와 가게 그리기", () => {
     expect(followNpcCue(npc, undefined, 2)).toBe(2);
   });
 
-  it("가구점은 버들 NPC를 내보이고, 갱신하면 인사가 진행된다", () => {
+  it("가구점은 아서 NPC를 내보이고, 갱신하면 인사가 진행된다", () => {
     const shop = buildShop(interior, beodeul, [], kit());
     expect(shop.keeper.group).toBe(shop.shopkeeper);
     expect(shop.keeper.greet()).toBe(true);
@@ -436,7 +436,7 @@ describe("인사 신호(followNpcCue)와 가게 그리기", () => {
     expect(weight(shop.keeper, clipOf(beodeul, "Greet"))).toBeCloseTo(1, 6);
   });
 
-  it("옷집 1층 그리기는 붙을 때의 요청 수는 넘기고, 그 뒤 늘면 여울이 인사한다. 동작 줄이기면 하지 않는다", async () => {
+  it("옷집 1층 그리기는 붙을 때의 요청 수는 넘기고, 그 뒤 늘면 클로이가 인사한다. 동작 줄이기면 하지 않는다", async () => {
     const builtRef = { current: null as import("@/components/lobby3d/lobby3d-clothing-shop").BuiltClothingFloor | null };
     const daylight = { ambience: { ambientColor: 0xffffff, ambientIntensity: 1, sunColor: 0xffffff, sunIntensity: 1 } } as never;
     const cue = { npcGreets: 3, reduceMotion: false };

@@ -216,11 +216,11 @@ function slotMark(index: number): MarkInfo<ShopPlaceId> {
   };
 }
 
-/** 가구점 계산대(버들) 말풍선(로그인했는지에 따라). 손님은 전처럼 버들에게 인사한다. */
+/** 가구점 계산대(아서) 말풍선(로그인했는지에 따라). 손님은 전처럼 아서에게 인사한다. */
 export const SHOP_CHECKOUT_PROMPT = { prompt: "계산할까?", buttonLabel: "계산하기" } as const;
-export const SHOP_GREET_PROMPT = { prompt: "버들에게 인사할까?", buttonLabel: "인사하기" } as const;
+export const SHOP_GREET_PROMPT = { prompt: "아서에게 인사할까?", buttonLabel: "인사하기" } as const;
 
-/** 가구점 실내의 장소: 출입문, 버들(계산대), 진열대 여섯. */
+/** 가구점 실내의 장소: 출입문, 아서(계산대), 진열대 여섯. */
 export const SHOP_MARKS: Record<ShopPlaceId, MarkInfo<ShopPlaceId>> = {
   shopExit: {
     id: "shopExit",
@@ -233,7 +233,7 @@ export const SHOP_MARKS: Record<ShopPlaceId, MarkInfo<ShopPlaceId>> = {
   },
   shopCounter: {
     id: "shopCounter",
-    label: "버들",
+    label: "아서",
     faceTo: SHOP_NODES.checkoutNpc,
     approach: [SHOP_NODES.checkoutInteract],
     ...SHOP_CHECKOUT_PROMPT,
@@ -1184,7 +1184,7 @@ export interface LobbySnapshot {
   bubbleButton: string | null;
   /** 말풍선이 기본 말이나 로비 인사인지(장소 안내·짧은 말이 아님). 이어 쓰기 버튼을 붙이는 곳이다. */
   idleBubble: boolean;
-  /** 가구점 버들의 말풍선 글(버들 머리 위). 없으면 빈 글. */
+  /** 가구점 아서의 말풍선 글(아서 머리 위). 없으면 빈 글. */
   npcText: string;
 }
 
@@ -1235,11 +1235,11 @@ export class LobbySim {
   private pokeIndex = 0;
   /** 로비에 들어올 때의 인사 말. 누르기 전까지 기본 말 대신 보인다. */
   private greeting: string | null = null;
-  /** 가구점 버들의 인사 말풍선이 보이는 끝 시각(밀리초). 이때까지 라룹이의 장소 말풍선은 거둔다. */
+  /** 가구점 아서의 인사 말풍선이 보이는 끝 시각(밀리초). 이때까지 라룹이의 장소 말풍선은 거둔다. */
   private npcUntilMs = 0;
-  /** 버들 머리 위 말풍선 글(인사, 산 뒤 고맙다는 말). */
+  /** 아서 머리 위 말풍선 글(인사, 산 뒤 고맙다는 말). */
   private npcLine: string = SHOPKEEPER_GREETING;
-  /** 가게 NPC(버들·여울)에 보낸 인사 요청 수. 늘 때마다 지금 가게의 NPC가 손을 한 번 흔든다(가게 그리기가 본다). */
+  /** 가게 NPC(아서·클로이)에 보낸 인사 요청 수. 늘 때마다 지금 가게의 NPC가 손을 한 번 흔든다(가게 그리기가 본다). */
   npcGreets = 0;
   /** 마지막으로 무언가 한 때(밀리초). 이때부터 SIT_AFTER_MS가 지나면 앉는다. null이면 다음 프레임에 지금으로 잡는다. */
   private idleSinceMs: number | null = null;
@@ -1290,7 +1290,7 @@ export class LobbySim {
   }
 
   /**
-   * 가구점 계산대에서 '인사하기': 라룹이가 멈춰 손을 흔들고("동작 줄이기"면 흔들지 않는다), 버들 머리 위에 인사 말풍선이 잠시 뜬다.
+   * 가구점 계산대에서 '인사하기': 라룹이가 멈춰 손을 흔들고("동작 줄이기"면 흔들지 않는다), 아서 머리 위에 인사 말풍선이 잠시 뜬다.
    * 그동안 라룹이의 장소 말풍선은 거둔다. 몇 번이든 다시 할 수 있다(누를 때마다 처음부터 다시 보인다).
    */
   greetShopkeeper(nowMs: number, line: string = SHOPKEEPER_GREETING): void {
@@ -1306,7 +1306,7 @@ export class LobbySim {
   }
 
   /**
-   * 지금 가게의 NPC(버들·여울)에게 손을 한 번 흔들게 한다(들어올 때·나갈 때·'인사하기'). "동작 줄이기"면 하지 않고 false.
+   * 지금 가게의 NPC(아서·클로이)에게 손을 한 번 흔들게 한다(들어올 때·나갈 때·'인사하기'). "동작 줄이기"면 하지 않고 false.
    */
   cueNpcGreet(): boolean {
     if (this.reduceMotion) return false;
@@ -1761,7 +1761,7 @@ export class LobbySim {
     // 장소 구역 안에 있으면 걷거나 끌리는 중에도 그 장소 안내를 보인다. 구역 밖에서 움직이는 동안은 말풍선을 숨긴다.
     // 서 있으면 짧은 말 → 로비 인사 → 장소 안내 순서이고, 셋 다 없으면 말풍선이 없다(기본 말은 없앴다).
     // 장소에서 '들어가기'를 누른 뒤에는 말풍선을 거둔다
-    // 버들이 인사하는 동안은 라룹이의 장소 말풍선을 거둔다
+    // 아서가 인사하는 동안은 라룹이의 장소 말풍선을 거둔다
     const npcText = nowMs < this.npcUntilMs ? this.npcLine : "";
     const place = this.scene || npcText ? null : this.currentPlace();
     if (this.scene) bubbleText = "";

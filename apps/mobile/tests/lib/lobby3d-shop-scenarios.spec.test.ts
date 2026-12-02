@@ -31,7 +31,7 @@ import {
 } from "@/lib/lobby3d/shop";
 
 const MOBILE = join(__dirname, "../..");
-// 14 결정: 실내·버들은 앱 자산(assets/models/shop), 진열 상품 셋은 서버 아이템 목록 파일 폴더
+// 14 결정: 실내·아서는 앱 자산(assets/models/shop), 진열 상품 셋은 서버 아이템 목록 파일 폴더
 const SHOP_DIR = join(MOBILE, "assets/models/shop");
 const SERVER_FILES = join(MOBILE, "../backend/src/main/resources/catalog/files");
 
@@ -76,7 +76,7 @@ function shopMarks() {
 const byLabel = (label: string) => shopMarks().filter((m) => m.info.label === label);
 
 describe("[spec] 애셋(S01·S02, 14 결정)", () => {
-  it("S01: 실내·버들 GLB는 앱 assets/models/shop에 있고 크기가 약 2.64·1.75MB다(130: 새 매장 모델, 2026-11-29: 새 몸 스타일 버들)", () => {
+  it("S01: 실내·아서 GLB는 앱 assets/models/shop에 있고 크기가 약 2.64·1.75MB다(130: 새 매장 모델, 2026-11-29: 새 몸 스타일 아서)", () => {
     for (const [file, mb] of [
       ["furniture-shop-interior.glb", 2.64],
       ["beodeul.glb", 1.75]
@@ -93,7 +93,7 @@ describe("[spec] 애셋(S01·S02, 14 결정)", () => {
     }
   });
 
-  it("S01: 진열 상품 여섯은 앱에 없고(assets/models/shop에 상품 파일 없음) 서버 파일 폴더에 있다(약 0.27·0.70·0.30·0.26·1.58·0.70MB). 실내·버들은 서버 폴더에 없다", () => {
+  it("S01: 진열 상품 여섯은 앱에 없고(assets/models/shop에 상품 파일 없음) 서버 파일 폴더에 있다(약 0.27·0.70·0.30·0.26·1.58·0.70MB). 실내·아서는 서버 폴더에 없다", () => {
     const appFiles = readdirSync(SHOP_DIR).sort();
     expect(appFiles).toEqual(["beodeul.glb", "furniture-shop-interior.glb"]);
     for (const [file, mb] of [
@@ -110,7 +110,7 @@ describe("[spec] 애셋(S01·S02, 14 결정)", () => {
     for (const file of ["shop-interior.glb", "shopkeeper-beodeul.glb"]) expect({ file, exists: existsSync(join(SERVER_FILES, file)) }).toEqual({ file, exists: false });
   });
 
-  it("S02: 앱 CREDITS.md에 실내·버들 두 모델 줄이 있고 WriteLoop 제작이며, 진열 상품 여섯 줄은 없다(앱에 든 파일이 아니다)", () => {
+  it("S02: 앱 CREDITS.md에 실내·아서 두 모델 줄이 있고 WriteLoop 제작이며, 진열 상품 여섯 줄은 없다(앱에 든 파일이 아니다)", () => {
     const lines = readFileSync(join(MOBILE, "assets/models/CREDITS.md"), "utf8").split(/\r?\n/);
     for (const name of ["shop/furniture-shop-interior.glb", "shop/beodeul.glb"]) {
       const rows = lines.filter((l) => l.startsWith("| `" + name + "`"));
@@ -159,7 +159,7 @@ describe("[spec] 구역과 좌표(S03~S05, S08)", () => {
     expect(isFree(...(Object.values(app(8.0, 6.3)) as [number, number]))).toBe(false);
   });
 
-  it("S08: 스폰·버들·출입문·진열대 앞 서는 자리는 설 수 있고, 출입문 서는 자리에서 모두 걸어갈 수 있다", () => {
+  it("S08: 스폰·아서·출입문·진열대 앞 서는 자리는 설 수 있고, 출입문 서는 자리에서 모두 걸어갈 수 있다", () => {
     applyArea("shop");
     const marks = shopMarks();
     expect(marks).toHaveLength(8);
@@ -307,16 +307,16 @@ describe("[spec] 카메라(S18)", () => {
 });
 
 describe("[spec] 장소(S22~S26)", () => {
-  it("S22: 장소 여덟: 출입문·버들·진열대 여섯의 이름표·말풍선·버튼", () => {
+  it("S22: 장소 여덟: 출입문·아서·진열대 여섯의 이름표·말풍선·버튼", () => {
     const marks = shopMarks();
     expect(marks).toHaveLength(8);
     const exit = byLabel("마을로");
     expect(exit).toHaveLength(1);
     expect(exit[0].info.prompt).toBe("마을로 나갈까?");
     expect(exit[0].info.buttonLabel).toBe("나가기");
-    const keeper = byLabel("버들");
+    const keeper = byLabel("아서");
     expect(keeper).toHaveLength(1);
-    // 로그인했으면 버들은 계산대다(손님은 인사, 아래 S37)
+    // 로그인했으면 아서는 계산대다(손님은 인사, 아래 S37)
     expect(keeper[0].info.prompt).toBe("계산할까?");
     expect(keeper[0].info.buttonLabel).toBe("계산하기");
     const slots = byLabel("진열대");
@@ -325,8 +325,8 @@ describe("[spec] 장소(S22~S26)", () => {
     for (const s of slots) expect(s.info.buttonLabel).toBe("");
   });
 
-  it("S23: 서는 자리: 버들은 CheckoutInteract (10.75, 12.47), 출입문은 문 안쪽 깔개 위(ExitTrigger 가까이), 진열대는 그 진열대 앞 통로", () => {
-    const [keeper] = byLabel("버들");
+  it("S23: 서는 자리: 아서는 CheckoutInteract (10.75, 12.47), 출입문은 문 안쪽 깔개 위(ExitTrigger 가까이), 진열대는 그 진열대 앞 통로", () => {
+    const [keeper] = byLabel("아서");
     expect(keeper.info.approach[0].x).toBeCloseTo(10.75, 2);
     expect(keeper.info.approach[0].z).toBeCloseTo(12.47, 2);
     const [exit] = byLabel("마을로");
@@ -354,7 +354,7 @@ describe("[spec] 장소(S22~S26)", () => {
       const sim = new LobbySim({ x: at.x, z: at.z, random: () => 0.5 });
       expect({ id, place: sim.snapshot(now).place }).toEqual({ id, place: id });
     }
-    const [keeper] = byLabel("버들");
+    const [keeper] = byLabel("아서");
     const far = { x: keeper.info.approach[0].x, z: keeper.info.approach[0].z - 1.6 };
     expect(isFree(far.x, far.z)).toBe(true);
     const sim = new LobbySim({ x: far.x, z: far.z, random: () => 0.5 });
@@ -395,19 +395,19 @@ describe("[spec] 장소(S22~S26)", () => {
   });
 });
 
-describe("[spec] 버들 인사(S37·S38, 로그인하지 않은 손님)", () => {
+describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => {
   const GREETING = "어서 와! 천천히 둘러보렴.";
   afterEach(() => setClosetSignedIn(true));
   function keeperSim(extra: { reduceMotion?: boolean } = {}) {
     setClosetSignedIn(false);
     applyArea("shop");
-    const at = byLabel("버들")[0].info.approach[0];
+    const at = byLabel("아서")[0].info.approach[0];
     return new LobbySim({ x: at.x, z: at.z, random: () => 0.5, ...extra });
   }
 
-  it("S37: 인사하면 버들 말풍선이 약 3초 뜬 뒤 사라지고, 그동안 라룹이의 장소 말풍선은 숨고, 라룹이가 손을 흔든다", () => {
+  it("S37: 인사하면 아서 말풍선이 약 3초 뜬 뒤 사라지고, 그동안 라룹이의 장소 말풍선은 숨고, 라룹이가 손을 흔든다", () => {
     const sim = keeperSim();
-    expect(sim.snapshot(now).bubbleText).toBe("버들에게 인사할까?");
+    expect(sim.snapshot(now).bubbleText).toBe("아서에게 인사할까?");
     sim.greetShopkeeper(now);
     let snap = sim.snapshot(now + 100);
     expect(snap.npcText).toBe(GREETING);
@@ -418,7 +418,7 @@ describe("[spec] 버들 인사(S37·S38, 로그인하지 않은 손님)", () => 
     expect(snap.bubbleText).toBe("");
     snap = sim.snapshot(now + 3500);
     expect(snap.npcText).toBe("");
-    expect(snap.bubbleText).toBe("버들에게 인사할까?");
+    expect(snap.bubbleText).toBe("아서에게 인사할까?");
   });
 
   it("S37: 동작 줄이기면 손을 흔들지 않고 말풍선만 뜬다", () => {

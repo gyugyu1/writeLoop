@@ -147,7 +147,7 @@ export function preparingTextOf(area: LobbyArea): string {
 }
 const VILLAGE_LOADING = "마을로 나가는 중…";
 const SHOP_LOADING = "가구점에 들어가는 중…";
-/** 가구점에서 산 뒤 버들의 말. */
+/** 가구점에서 산 뒤 아서의 말. */
 const SHOPKEEPER_THANKS = "고마워! 예쁘게 꾸며 보렴.";
 /** 마을·가구점 모델을 이만큼 넘게 기다릴 때만 "…중"을 보인다(이미 읽었으면 바로 떠서 보이지 않는다. 어두워진 뒤 0.15초라 누른 뒤 약 0.45초). */
 const VILLAGE_LOADING_DELAY_MS = 150;
@@ -280,7 +280,7 @@ interface ViewState {
   bubbleButton: string | null;
   place: PlaceId | null;
   idleBubble: boolean;
-  /** 가구점 버들의 말풍선 글(없으면 빈 글). */
+  /** 가구점 아서의 말풍선 글(없으면 빈 글). */
   npcText: string;
   /** 라룹이 펫의 말풍선 글(없으면 빈 글)과 버튼. */
   petText: string;
@@ -434,7 +434,7 @@ interface LobbyBubblesProps {
   applyOverlay: (snap: LobbySnapshot) => void;
   idleButton: { label: string; onPress: () => void } | null;
   onPlaceButton: (id: PlaceId) => void;
-  /** 가구점 버들 이름표 화면 자리(버들 말풍선을 그 위에 띄운다). */
+  /** 가구점 아서 이름표 화면 자리(아서 말풍선을 그 위에 띄운다). */
   npcAnchor: { left: Animated.Value; top: Animated.Value };
   /** 라룹이 펫 머리 위 화면 자리와 보임(펫이 숨으면 0). */
   petAnchor: { left: Animated.Value; top: Animated.Value; shown: Animated.Value };
@@ -564,7 +564,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
         </Animated.View>
       ) : null}
 
-      {/* 가구점 버들의 인사 말풍선: 버들 이름표 바로 위(이름표 상자 위 끝에서 꼬리가 닿는다) */}
+      {/* 가구점 아서의 인사 말풍선: 아서 이름표 바로 위(이름표 상자 위 끝에서 꼬리가 닿는다) */}
       {view.npcText && !hidden ? (
         <Animated.View
           pointerEvents="none"
@@ -586,7 +586,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
           ]}
         >
           <View style={styles.bubble}>
-            <Text style={styles.npcName}>버들</Text>
+            <Text style={styles.npcName}>아서</Text>
             <Text style={styles.bubbleText}>{view.npcText}</Text>
           </View>
           <View style={styles.bubbleTail} />
@@ -1092,7 +1092,7 @@ export default function Lobby3dScreen({
       const next = withFixedPlacements(received);
       if (sameLobbyLayout(next, activeLobbyLayout())) return;
       applyLobbyLayout(next);
-      // 보관함만 바뀌었으면(구매로 보관함에 가구가 더해짐) 방 자리가 그대로라 라룹이·버들의 동작을 멈추지 않는다
+      // 보관함만 바뀌었으면(구매로 보관함에 가구가 더해짐) 방 자리가 그대로라 라룹이·아서의 동작을 멈추지 않는다
       if (!storedOnly) sim.relayout(Date.now());
       syncView();
       if (!keepScene) setLayoutKey((key) => key + 1);
@@ -1438,7 +1438,7 @@ export default function Lobby3dScreen({
         return;
       }
       if (next === "shop") {
-        // 가구점 실내·버들·진열 상품이 뜰 때까지 검은 채 기다린다
+        // 가구점 실내·아서·진열 상품이 뜰 때까지 검은 채 기다린다
         travelFade.setValue(1);
         waitingShop.current = reveal;
         showLoadingLater(SHOP_LOADING, waitingShop);
@@ -1858,7 +1858,7 @@ export default function Lobby3dScreen({
   };
   /**
    * 가구점 계산대 '구매': 홈이 서버에 주문한다. 성공하면 장바구니를 비우고 창을 닫고, 주문 뒤 진열(산 가구는 빠진다)을 적용하고,
-   * 버들이 고맙다고 말한다. 실패하면 서버 안내를 보이고 장바구니·창은 둔다.
+   * 아서가 고맙다고 말한다. 실패하면 서버 안내를 보이고 장바구니·창은 둔다.
    */
   const buyFurniture = (items: { type: string; price: number }[]) => {
     if (buying || items.length === 0) return;
@@ -2007,7 +2007,7 @@ export default function Lobby3dScreen({
       }
       return;
     }
-    // 가구점 계산대: 로그인했으면 '계산하기'(장바구니 창), 손님이면 '인사하기'(라룹이가 손을 흔들고 버들 머리 위에 인사 말풍선이 뜬다)
+    // 가구점 계산대: 로그인했으면 '계산하기'(장바구니 창), 손님이면 '인사하기'(라룹이가 손을 흔들고 아서 머리 위에 인사 말풍선이 뜬다)
     if (id === "shopCounter") {
       if (signedIn) {
         sim.pointerCancel();
@@ -2015,7 +2015,7 @@ export default function Lobby3dScreen({
         return;
       }
       sim.greetShopkeeper(Date.now());
-      // 버들도 손을 흔들어 답한다(동작 줄이기면 하지 않는다)
+      // 아서도 손을 흔들어 답한다(동작 줄이기면 하지 않는다)
       sim.cueNpcGreet();
       syncView();
       return;

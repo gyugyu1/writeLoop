@@ -96,7 +96,7 @@ function makeBook(): { group: THREE.Group; setOpen: (open: number) => void; mate
 export type CharacterOutlineUniforms = OutlineUniforms;
 
 /**
- * 라룹이와 같은 갈색 외곽선 재질. 착용 아이템과 가구점 버들이 쓴다.
+ * 라룹이와 같은 갈색 외곽선 재질. 착용 아이템과 가구점 아서가 쓴다.
  * geometry를 주면 그 모델에 구워 넣은 외곽선 속성(_outline_normal·_outline_bias)을 쓰고, 주지 않거나 속성이 없으면 법선 방향으로 부풀린다.
  */
 export function characterOutlineMaterial(uniforms: OutlineUniforms, geometry?: THREE.BufferGeometry): THREE.MeshBasicMaterial {

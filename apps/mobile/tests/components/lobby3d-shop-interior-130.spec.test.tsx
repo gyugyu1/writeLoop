@@ -1,6 +1,6 @@
 // [spec] qa 테스트(작업 130 가구점 새 매장·명패, 기능 변경, 모바일): 새 매장 모델 + 상품 여섯 + 명패를 3D 장면 짓기(buildShop)로 본다.
 // 기대값은 private 작업 폴더 130-2026-11-20-가구점-새-매장-명패/01-main-spec.md(명세 2-1·2-6, 3, 4)에서만 가져온다.
-// 구현에서 읽은 것은 부르는 방법뿐이다. 128·129의 buildShop(실내, 버들, 상품 배열, kit)·setStock·addProduct·slotItems·slotProducts·slotNodes·pickTargets는
+// 구현에서 읽은 것은 부르는 방법뿐이다. 128·129의 buildShop(실내, 아서, 상품 배열, kit)·setStock·addProduct·slotItems·slotProducts·slotNodes·pickTargets는
 // 그대로라고 가정하고, 명패 그림을 장면에 넘기는 방법은 알 수 없어 built.addNameplate(상품 id, THREE.Texture)라고 가정했다(구현과 다르면 이 부분만 고친다).
 // 명패 받침·새겨진 글자는 모델의 노드 이름(Station_NN_Nameplate, Station_NN_Nameplate_Default)으로 찾는다.
 // 상품·실내 모델은 실제 파일을 읽는다: 실내는 앱 자산, 상품 여섯은 서버 아이템 목록 파일 폴더(backend/src/main/resources/catalog/files). 파일 이름은 명세의 표.
@@ -214,7 +214,7 @@ describe("[spec] 새 매장 모델(명세 2-1, 2-2, 2-6)", () => {
     });
   });
 
-  it("I4: 버들은 CheckoutNPC 자리 (10.53, 14.56)에 선다", () => {
+  it("I4: 아서는 CheckoutNPC 자리 (10.53, 14.56)에 선다", () => {
     const built = buildShop(interior, keeper, products, kit());
     built.root.updateMatrixWorld(true);
     const at = worldPos(built.shopkeeper);
@@ -228,7 +228,7 @@ describe("[spec] 새 매장 모델(명세 2-1, 2-2, 2-6)", () => {
     expect(built.pickTargets.some((o) => shop.SHOP_HIDDEN_NODES.includes(o.name))).toBe(false);
   });
 
-  it("I6: 누르기 대상: 진열대 받침 여섯은 각각 shopSlot1~6, 버들·계산대는 shopCounter, 문은 shopExit", () => {
+  it("I6: 누르기 대상: 진열대 받침 여섯은 각각 shopSlot1~6, 아서·계산대는 shopCounter, 문은 shopExit", () => {
     const built = buildShop(interior, keeper, products, kit());
     built.setStock(shop.shopDisplay());
     const placeOf = (o: THREE.Object3D) => (o.userData as { shopPlace?: string | null }).shopPlace ?? null;
@@ -287,7 +287,7 @@ describe("[spec] 진열: 원본 배율 1.0, 자동 축소 없음(명세 3-1, 3-2
     expect(new Set([built.slotItems[0], built.slotItems[3], built.slotItems[5]]).size).toBe(3);
   });
 
-  it("D4: 원본(템플릿)은 건드리지 않는다: 다시 지어도(재입장) 슬롯마다 상품 1개, 버들 1명이고 원본 실내에는 아무것도 붙지 않는다", () => {
+  it("D4: 원본(템플릿)은 건드리지 않는다: 다시 지어도(재입장) 슬롯마다 상품 1개, 아서 1명이고 원본 실내에는 아무것도 붙지 않는다", () => {
     const k = kit();
     const before = (() => {
       let n = 0;

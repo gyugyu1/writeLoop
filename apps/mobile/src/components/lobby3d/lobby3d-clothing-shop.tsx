@@ -17,7 +17,7 @@ import { INDOOR_OUTSIDE_COLOR, convertMaterials, type ShopPickData } from "./lob
 // 상품 메시는 userData.clothingProduct(상품 ID)로 누르기 판정을 받는다. 진열 상품 모델을 읽지 못하면 진열 없이 층만 보인다.
 // 예비 진열 자리(빈 진열대·마네킹·벽걸이)에는 아무것도 붙이지 않는다(집기는 층 모델의 부품일 뿐이다).
 // 선택한 상품이 이 층에 붙어 있으면 그 진열대의 명패 노드를 보인다(화면 이름표는 로비 화면이 textAnchor 자리에 띄운다).
-// 점원 여울: 1층 계산대 뒤(F1_CheckoutNPC)에 서서 손님 자리(F1_CheckoutInteract)를 보고, Idle을 되풀이하며 시선은 라룹이를 따라간다(가구점 버들과 같은 lobby3d-npc).
+// 점원 클로이: 1층 계산대 뒤(F1_CheckoutNPC)에 서서 손님 자리(F1_CheckoutInteract)를 보고, Idle을 되풀이하며 시선은 라룹이를 따라간다(가구점 아서와 같은 lobby3d-npc).
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const CLOTHING_FLOOR_ASSETS: Record<ClothingFloor, number> = {
@@ -28,7 +28,7 @@ export const CLOTHING_STOCK_ASSET: number = require("../../../assets/models/clot
 export const CLOTHING_STAFF_ASSET: number = require("../../../assets/models/clothing-shop/yeoul.glb");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-/** 여울 배율(버들·라룹이와 같다. 모델 키 0.96 → 2.18m). */
+/** 클로이 배율(아서·라룹이와 같다. 모델 키 0.96 → 2.18m). */
 export const CLOTHING_STAFF_SCALE = 2.27;
 
 /** 피팅룸 앞면을 잘라 내는 자리: 라룹이(피팅룸 안 자리)보다 이만큼 앞(+z, m). */
@@ -65,19 +65,19 @@ export interface BuiltClothingFloor {
   setFittingCut(cut: boolean): void;
   /** 피팅룸 앞면을 잘라 내고 있는지. */
   fittingCut(): boolean;
-  /** 점원 여울(1층이고 여울 모델을 넘겼을 때만. 아니면 null). */
+  /** 점원 클로이(1층이고 클로이 모델을 넘겼을 때만. 아니면 null). */
   staff: BuiltNpc | null;
-  /** 여울 동작을 delta초만큼 진행하고 머리를 lookAt(세계 좌표, 없으면 정면)으로 돌린다. */
+  /** 클로이 동작을 delta초만큼 진행하고 머리를 lookAt(세계 좌표, 없으면 정면)으로 돌린다. */
   updateStaff(delta: number, lookAt?: THREE.Vector3 | null): void;
-  /** 여울 외곽선 굵기(배율). */
+  /** 클로이 외곽선 굵기(배율). */
   setOutline(outline: number): void;
-  /** 만든 재질을 버리고 여울 동작을 멈춘다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
+  /** 만든 재질을 버리고 클로이 동작을 멈춘다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
   dispose(): void;
 }
 
 /**
  * 층 모델로 그 층 장면을 짓는다(3D 그리기와 테스트가 부른다). 원본은 앱 전체가 함께 쓰므로 복제해서 재질을 바꾼다.
- * staff(여울 모델과 카툰 명암)를 넘기면 1층 계산대 뒤에 여울을 세운다(2층에서는 쓰지 않는다).
+ * staff(클로이 모델과 카툰 명암)를 넘기면 1층 계산대 뒤에 클로이를 세운다(2층에서는 쓰지 않는다).
  */
 export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF, staffSource?: { gltf: GLTF; kit: ToonKit } | null): BuiltClothingFloor {
   const owned: THREE.Material[] = [];
@@ -115,7 +115,7 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF, staffSource
     pickTargets.push(child);
   }
 
-  // 점원 여울: 계산대 뒤 자리에서 손님 자리를 본다. 뼈대로 휘는 메시 대신 보이지 않는 통이 누르기를 받는다
+  // 점원 클로이: 계산대 뒤 자리에서 손님 자리를 본다. 뼈대로 휘는 메시 대신 보이지 않는 통이 누르기를 받는다
   // (장소 없음: 계산대 부품처럼 누르면 그쪽으로 걸어간다)
   let staff: BuiltNpc | null = null;
   const staffHit: { geometry: THREE.BufferGeometry; material: THREE.Material } | null = floor === 1 && staffSource ? { geometry: new THREE.CapsuleGeometry(0.45, 1.2, 4, 10), material: new THREE.MeshBasicMaterial() } : null;
@@ -283,18 +283,18 @@ export interface ClothingFloorModelProps {
   curtainClosed?: boolean;
   /** 피팅 중 카메라가 라룹이 앞을 비추는 동안 피팅룸 앞면을 잘라 낼지. */
   fittingCut?: boolean;
-  /** 1층 여울의 카툰 명암(없으면 여울을 세우지 않는다)과 외곽선 굵기. */
+  /** 1층 클로이의 카툰 명암(없으면 클로이를 세우지 않는다)과 외곽선 굵기. */
   kit?: ToonKit;
   outline?: number;
-  /** 여울이 바라볼 플레이어(라룹이). 없으면 정면을 본다. */
+  /** 클로이가 바라볼 플레이어(라룹이). 없으면 정면을 본다. */
   lookAt?: MutableRefObject<CharacterHandle | null>;
-  /** 여울 인사 신호(마을에서 들어올 때·나갈 때)와 동작 줄이기. */
+  /** 클로이 인사 신호(마을에서 들어올 때·나갈 때)와 동작 줄이기. */
   npcCue?: NpcCue;
 }
 
 export function ClothingFloorModel({ floor, daylight, pickTargets, selected, builtRef, curtainClosed = false, fittingCut = false, kit, outline = 1, lookAt, npcCue }: ClothingFloorModelProps) {
   const gltf = useLoader(GLTFLoader, CLOTHING_FLOOR_ASSETS[floor] as unknown as string) as GLTF;
-  // 여울 모델은 층과 함께 읽는다(2층은 1층을 거쳐 오므로 이미 읽어 둔 것이다). 2층에서는 세우지 않는다
+  // 클로이 모델은 층과 함께 읽는다(2층은 1층을 거쳐 오므로 이미 읽어 둔 것이다). 2층에서는 세우지 않는다
   const staffGltf = useLoader(GLTFLoader, CLOTHING_STAFF_ASSET as unknown as string) as GLTF | null;
   const built = useMemo(
     () => buildClothingFloor(floor, gltf, floor === 1 && kit && staffGltf ? { gltf: staffGltf, kit } : null),

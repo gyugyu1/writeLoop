@@ -45,6 +45,7 @@ import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-e
 import { hydratePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
 import type { AuthUser, HomeShopping, HomeShoppingOrderResult, LoopPointsSummary, MobileHomeSnapshot } from "@/lib/types";
+import { colors } from "@/theme/loop-card";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
 
 type UiNode = ReturnType<typeof screen.getByRole>;
@@ -451,7 +452,7 @@ async function openShop() {
 }
 
 async function closeShopWithX() {
-  await fireEvent.press(screen.getByText("✕"));
+  await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑 닫기" }));
   await flushAsync();
 }
 
@@ -724,8 +725,11 @@ describe("[spec] 086-③ 홈쇼핑 화면(S)", () => {
 
     await openShop();
 
-    expect(screen.getByText("✕")).toBeTruthy();
-    expect(buttonOf(screen.getByText("✕"))).toBe(screen.getByRole("button", { name: SHOP_CLOSE }));
+    // 닫기는 글자 ✕가 아니라 공용 둥근 아이콘 버튼(48dp)이다
+    expect(screen.queryByText("✕")).toBeNull();
+    const closeStyle = StyleSheet.flatten(screen.getByRole("button", { name: SHOP_CLOSE }).props.style as never) as { width?: number; height?: number };
+    expect(closeStyle.width).toBe(48);
+    expect(closeStyle.height).toBe(48);
     expect(screen.getByText(TITLE)).toBeTruthy();
     expect(screen.getByText("ON AIR")).toBeTruthy();
     expect(shopBalanceText()).toBe("260룹");
@@ -741,7 +745,15 @@ describe("[spec] 086-③ 홈쇼핑 화면(S)", () => {
     expect(pricesIn(box)).toEqual(["300룹", "240룹"]);
     expect(isStruck(within(box).getByText("300룹", ALL))).toBe(true);
     expect(isStruck(within(box).getByText("240룹", ALL))).toBe(false);
-    expect(within(box).getByText("20%", ALL)).toBeTruthy();
+    // 할인율은 방송 칸에 한 번만("오늘은 20% 할인"), 머리 줄 "오늘의 방송 상품"은 보이는 글에 없다(접근성 이름만)
+    expect(within(box).queryAllByText(/^(20%|오늘은 20% 할인)$/, ALL)).toHaveLength(1);
+    expect(within(box).getByText("오늘은 20% 할인", ALL)).toBeTruthy();
+    expect(within(box).queryAllByText("오늘의 방송 상품", ALL)).toHaveLength(0);
+    // 가격·상태 표시는 주황·빨강이 아닌 잉크다(주황은 주문 버튼 하나에만)
+    const colorOf = (text: string) => (StyleSheet.flatten(within(box).getByText(text, ALL).props.style as never) as { color?: string }).color;
+    expect(colorOf("240룹")).toBe(colors.ink);
+    expect(colorOf("ON AIR")).toBe(colors.ink);
+    expect(colorOf("주문 폭주 중")).toBe(colors.ink);
     expect(within(box).getByText("자세히 보기", ALL)).toBeTruthy();
   });
 

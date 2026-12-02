@@ -1,7 +1,7 @@
 import { SymbolView } from "expo-symbols";
 import { useMemo, useState, type ComponentType } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import type { ClosetPreviewProps } from "@/components/home/closet-preview";
+import type { ClosetPreviewFocus, ClosetPreviewProps } from "@/components/home/closet-preview";
 import { NO_WEAR } from "@/lib/lobby3d/wear";
 import type { Appearance, AppearanceSlot } from "@/lib/lobby3d/appearance";
 import { APPEARANCE_SLOT_LABELS, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
@@ -44,6 +44,11 @@ function stageHeight(windowHeight: number): number {
   return Math.round(Math.min(264, Math.max(200, windowHeight * 0.3)));
 }
 
+/** 탭에 맞는 카메라 구도: 머리 모양·눈·코는 얼굴 확대, 머리색·피부색은 머리색과 피부가 함께 보이는 상반신 */
+export function previewFocusOf(slot: AppearanceSlot): ClosetPreviewFocus {
+  return slot === "hairColor" || slot === "skin" ? "upper" : "face";
+}
+
 export default function AppearancePicker({ value, slots, options, onSelect, reduceMotion, hidePreview = false }: AppearancePickerProps) {
   const [tab, setTab] = useState<AppearanceSlot>(slots[0]);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -57,7 +62,7 @@ export default function AppearancePicker({ value, slots, options, onSelect, redu
     <View style={styles.root}>
       <View style={[styles.preview, { height: stageHeight(windowHeight) }]} testID="appearance-preview">
         {Preview ? (
-          <Preview wear={NO_WEAR} reduceMotion={reduceMotion} appearance={value} accessibilityLabel="고르는 중인 내 모습. 좌우로 끌면 돌아요" />
+          <Preview wear={NO_WEAR} reduceMotion={reduceMotion} appearance={value} focus={previewFocusOf(tab)} accessibilityLabel="고르는 중인 내 모습. 좌우로 끌면 돌아요" />
         ) : null}
       </View>
 

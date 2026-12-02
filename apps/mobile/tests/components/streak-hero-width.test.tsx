@@ -5,6 +5,7 @@ import { StyleSheet } from "react-native";
 import StreakHero from "@/components/lobby-hud/streak-hero";
 import { STREAK_HERO_WIDTH_FULL, STREAK_HERO_WIDTH_NARROW } from "@/lib/lobby-top-row";
 import { buildStreakHero } from "@/lib/streak-hero";
+import { colors } from "@/theme/loop-card";
 
 const hero = buildStreakHero({ date: "2026-12-03", completed: true, streakDays: 4 }, new Date("2026-12-03T03:00:00Z"));
 
@@ -27,4 +28,30 @@ test("좁은 칩(238pt): 요일 도장 줄이 없고 제목은 두 줄까지, �
   expect(screen.queryAllByTestId(/^streak-week-/)).toHaveLength(0);
   expect(screen.getByText("일 연속 이어가는 중").props.numberOfLines).toBe(2);
   expect(widthOf("streak-flame-small")).toBe(194);
+});
+
+// 칩 아래 말풍선: 작은 글자(13px)의 대비 4.5:1을 넘게 크림 바탕·진갈색 글자로 둔다(주황 위 흰 글자는 3.3:1이었다).
+function luminance(hex: string) {
+  const channel = (index: number) => {
+    const value = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
+}
+function contrast(a: string, b: string) {
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+test("'오늘 쓰면 N일!' 말풍선은 크림 바탕·진갈색 선·진갈색 글자이고 꼬리도 같은 색이며 대비가 4.5:1을 넘는다", async () => {
+  const pending = buildStreakHero({ date: "2026-12-03", completed: false, streakDays: 2 }, new Date("2026-12-03T03:00:00Z"));
+  await render(<StreakHero hero={pending} playing={false} width={STREAK_HERO_WIDTH_FULL} showWeek />);
+  const text = screen.getByText("오늘 쓰면 3일!");
+  const textStyle = StyleSheet.flatten(text.props.style);
+  const bubble = StyleSheet.flatten(text.parent?.props.style);
+  const tail = StyleSheet.flatten(text.parent?.children.map((child) => (typeof child === "object" ? child.props.style : null)).find(Boolean));
+  expect(textStyle.color).toBe(colors.ink);
+  expect(bubble).toMatchObject({ backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 2 });
+  expect(tail).toMatchObject({ backgroundColor: colors.panel, borderColor: colors.line });
+  expect(contrast(textStyle.color as string, bubble.backgroundColor as string)).toBeGreaterThan(4.5);
 });

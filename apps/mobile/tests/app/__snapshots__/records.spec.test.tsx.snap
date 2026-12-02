@@ -1800,185 +1800,196 @@ exports[`[spec] 화면 구조 [spec] 로그인 전 지금 생각나는 대로 �
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -2948,185 +2959,196 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -7661,185 +7683,196 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(묶음 둘 열림, 시도
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -8823,185 +8856,196 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -9453,185 +9497,196 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(이전 기록을 불러�
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -11229,185 +11284,196 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(전체 보기와 이전 �
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -13005,185 +13071,196 @@ exports[`[spec] 화면 구조 [spec] 작문 기록을 불러오는 중 1`] = `
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -13523,185 +13600,196 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -14505,185 +14593,196 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색·태그 고름, �
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -16516,185 +16615,196 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(막힌 태그 연습, 막
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -19137,185 +19247,196 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(목록) 1`] = `
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -21600,185 +21721,196 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(불러오는 중) 1`] = `
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -22065,185 +22197,196 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -22642,185 +22785,196 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(목록) 1`] 
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -23464,185 +23618,196 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(불러오는
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={
@@ -23982,185 +24147,196 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
             accessibilityRole="tablist"
             style={
               {
+                "alignItems": "center",
                 "backgroundColor": "#FFF6E6",
                 "borderColor": "#3D1B0F",
                 "borderRadius": 999,
                 "borderWidth": 2,
-                "flexDirection": "row",
-                "gap": 4,
-                "padding": 4,
+                "flexGrow": 0,
+                "flexShrink": 0,
+                "overflow": "hidden",
               }
             }
           >
-            <View
-              accessibilityLabel="영어 답변"
-              accessibilityRole="tab"
-              accessibilityState={
+            <RCTScrollView
+              contentContainerStyle={
                 {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
                   "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
+                  "gap": 4,
+                  "padding": 4,
                 }
               }
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
             >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+              <View>
+                <View
+                  accessibilityLabel="영어 답변"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
                   }
-                }
-              >
-                영어 답변
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="지금 생각나는 대로"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": true,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "#2B1810",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 1,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#FFF6E6",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                지금 생각나는 대로
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="일기"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    영어 답변
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="지금 생각나는 대로"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": true,
+                    }
                   }
-                }
-              >
-                일기
-              </Text>
-            </View>
-            <View
-              accessibilityLabel="저장 표현"
-              accessibilityRole="tab"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": false,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              style={
-                {
-                  "alignItems": "center",
-                  "borderRadius": 999,
-                  "flexBasis": "auto",
-                  "flexGrow": 1,
-                  "flexShrink": 0,
-                  "justifyContent": "center",
-                  "minHeight": 44,
-                  "paddingHorizontal": 4,
-                }
-              }
-            >
-              <Text
-                numberOfLines={1}
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                    "textAlign": "center",
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#2B1810",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
                   }
-                }
-              >
-                저장 표현
-              </Text>
-            </View>
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    지금 생각나는 대로
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="일기"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    일기
+                  </Text>
+                </View>
+                <View
+                  accessibilityLabel="저장 표현"
+                  accessibilityRole="tab"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": false,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "flexGrow": 1,
+                      "flexShrink": 0,
+                      "justifyContent": "center",
+                      "minHeight": 48,
+                      "paddingHorizontal": 12,
+                    }
+                  }
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                        "textAlign": "center",
+                      }
+                    }
+                  >
+                    저장 표현
+                  </Text>
+                </View>
+              </View>
+            </RCTScrollView>
           </View>
           <View
             style={

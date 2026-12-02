@@ -45,7 +45,15 @@ jest.mock("@/components/lobby-hud/use-hud-motion", () => ({ useReduceMotion: () 
 // 3D 미리보기는 그리지 않는 대역(넘겨받은 외모만 글로 보인다)
 jest.mock("@/components/home/closet-preview", () => {
   const { Text } = jest.requireActual("react-native");
-  return { __esModule: true, default: ({ appearance }: { appearance: Record<string, string> }) => <Text testID="preview-look">{JSON.stringify(appearance)}</Text> };
+  return {
+    __esModule: true,
+    default: ({ appearance, focus }: { appearance: Record<string, string>; focus?: string }) => (
+      <>
+        <Text testID="preview-look">{JSON.stringify(appearance)}</Text>
+        <Text testID="preview-focus">{focus ?? "full"}</Text>
+      </>
+    )
+  };
 });
 
 function item(slot: string, part: string, tier: "basic" | "special", name: string, price: number | null = null): CatalogItem {
@@ -85,6 +93,17 @@ describe("처음 고르기 화면", () => {
     expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["머리 모양", "머리색", "눈", "코", "피부색"]);
     expect(screen.queryByText("울프컷")).toBeNull();
     expect(screen.getByText("나중에 마을 미용실과 메이크업 숍에서 바꿀 수 있어요.")).toBeTruthy();
+  });
+
+  it("탭에 따라 미리보기 구도가 바뀐다: 머리 모양·눈·코는 얼굴 확대, 머리색·피부색은 상반신", async () => {
+    await render(<AppearanceSetupScreen />);
+    await waitFor(() => expect(screen.getByTestId("preview-focus")).toBeTruthy());
+    const focusOf = () => screen.getByTestId("preview-focus").props.children;
+    expect(focusOf()).toBe("face");
+    for (const [tab, focus] of [["머리색", "upper"], ["눈", "face"], ["피부색", "upper"], ["코", "face"], ["머리 모양", "face"]] as const) {
+      await act(async () => fireEvent.press(screen.getByRole("tab", { name: tab })));
+      expect({ tab, focus: focusOf() }).toEqual({ tab, focus });
+    }
   });
 
   it("고르면 미리보기가 바뀌고, '이대로 시작'은 고른 외모를 저장해 플레이어에 입히고 돌아간다", async () => {

@@ -14,7 +14,6 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
-import { recordsTabsFitOneLine } from "@/components/records/records-sections";
 import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
@@ -582,7 +581,7 @@ function expressionOrder() {
 }
 
 function filterChipTexts() {
-  const scroll = findHost(screen.container, "RCTScrollView").find((node) => node.props.horizontal === true)!;
+  const scroll = findHost(screen.container, "RCTScrollView").find((node) => node.props.horizontal === true && node.props.testID !== "records-tab-scroll")!;
   return findHost(scroll, "Text").map((node) => node.children.join(""));
 }
 
@@ -965,23 +964,26 @@ describe("[spec] 탭 줄", () => {
   });
 
   // 2026-12-01 2차 촬영(글자 1.3배): '일/기', '영어/답변'처럼 한 글자씩 끊겼다
-  it("탭 글자는 폰 글자 크기를 1.15배까지만 따르고, 짧은 이름 칸은 줄지 않으며 한 줄이다", async () => {
+  it("탭 글자는 폰 글자 크기를 1.15배까지만 따르고, 모든 탭이 줄지 않는 한 줄 48dp 칸이다", async () => {
     await renderScreen();
 
-    for (const label of ["영어 답변", "일기", "저장 표현"]) {
+    for (const label of ["영어 답변", "지금 생각나는 대로", "일기", "저장 표현"]) {
       const text = screen.getByText(label);
       expect(text.props.numberOfLines).toBe(1);
       expect(text.props.maxFontSizeMultiplier).toBe(1.15);
-      expect(text.parent).toHaveStyle({ flexShrink: 0 });
+      const button = StyleSheet.flatten(text.parent?.props.style);
+      expect(button.minHeight).toBe(48);
+      expect(button.flexShrink).toBe(0);
     }
-    expect(screen.getByRole("tab", { name: "지금 생각나는 대로" })).toBeOnTheScreen();
   });
 
-  it("넷이 한 줄에 다 들어가지 않는 폭·글자 크기면 긴 이름만 낱말 사이에서 두 줄로 나눈다", () => {
-    expect(recordsTabsFitOneLine(411, 1)).toBe(true);
-    expect(recordsTabsFitOneLine(411, 1.3)).toBe(true);
-    expect(recordsTabsFitOneLine(384, 1.3)).toBe(false);
-    expect(recordsTabsFitOneLine(360, 1)).toBe(false);
+  it("탭 줄은 알약 틀이 칸을 잘라 내고(overflow hidden, 늘거나 줄지 않음) 칸은 틀 안에서 옆으로 밀린다", async () => {
+    await renderScreen();
+
+    const scroll = screen.getByTestId("records-tab-scroll");
+    expect(scroll.props.horizontal).toBe(true);
+    const frame = StyleSheet.flatten(scroll.parent?.props.style);
+    expect(frame).toMatchObject({ overflow: "hidden", flexGrow: 0, flexShrink: 0, alignItems: "center", borderWidth: 2 });
   });
 
   it("[spec] 탭을 누르면 그 탭 내용으로 바뀌고 선택 모양이 옮겨 간다", async () => {

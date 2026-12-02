@@ -3,12 +3,13 @@ import { HUD_MAX_FONT_SCALE } from "./hud-text";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { STREAK_HERO_WIDTH_FULL } from "@/lib/lobby-top-row";
 import type { StreakHero as StreakHeroState, WeekStamp } from "@/lib/streak-hero";
-import { type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
+import { colors, type } from "@/theme/loop-card";
 import FlipBook, { StillFrame } from "./flip-book";
 import { FLAME_FRAMES, FLAME_SIZE, LAROOP_FRAMES, LAROOP_SLEEPY } from "./streak-art";
 
 // 로비 맨 윗줄의 연속 칩(시안 v8의 hero). 라룹이 얼굴(칩 밖으로 살짝 큼), 빨간 숫자 도장, 'N일 연속 이어가는 중',
-// 이번 주 요일 도장 줄. 칩 뒤로 손그림 불꽃이 타고(아랫부분 10pt는 칩 뒤에 가려진다), 오늘 아직 안 썼으면 칩 아래 주황 말풍선.
+// 이번 주 요일 도장 줄. 칩 뒤로 손그림 불꽃이 타고(아랫부분 10pt는 칩 뒤에 가려진다), 오늘 아직 안 썼으면 칩 아래 크림 말풍선.
 // 움직임(불꽃·얼굴 넘기기·칩 빛·오늘 칸 깜빡임·말풍선)은 playing일 때만 돈다(화면이 안 보이거나 동작 줄이기면 멈춘다).
 // 오른쪽에 룹 잔액 알약을 두려고 칩 폭은 맨 윗줄 자리 계산(src/lib/lobby-top-row.ts)이 정한다. 좁은 칩은 요일 도장 줄을 숨기고 제목을 두 줄까지 쓴다.
 
@@ -284,8 +285,9 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: LINE,
-    backgroundColor: ACCENT
+    borderColor: colors.line,
+    // 크림 바탕에 진갈색 글자(대비 10:1 이상). 주황 위 흰 작은 글자는 대비 3.3:1이라 읽기 어려웠다(2026-12-02 실기기 점검)
+    backgroundColor: colors.panel
   },
   nudgeTail: {
     position: "absolute",
@@ -293,11 +295,11 @@ const styles = StyleSheet.create({
     left: 16,
     width: 11,
     height: 11,
-    backgroundColor: ACCENT,
+    backgroundColor: colors.panel,
     borderLeftWidth: 2,
     borderTopWidth: 2,
-    borderColor: LINE,
+    borderColor: colors.line,
     transform: [{ rotate: "45deg" }]
   },
-  nudgeText: { ...type.label, fontSize: 13, lineHeight: 17, color: "#FFFFFF" }
+  nudgeText: { ...type.label, fontFamily: fontFamilyFor("700"), fontSize: 13, lineHeight: 17, color: colors.ink }
 });

@@ -895,7 +895,7 @@ describe("[spec] 089-④ N: 옷의 이름·설명·그림", () => {
     const struck = within(broadcast).queryAllByText(/^\d+룹$/, ALL).filter(isStruck).map(textOf);
     expect(struck).toEqual(["60룹"]);
     expect(hasText("48룹", broadcast)).toBe(true);
-    expect(hasText("20%", broadcast)).toBe(true);
+    expect(hasText(/20% 할인/, broadcast)).toBe(true);
     expect(imageSourcesIn(broadcast)).toContainEqual(wearableIcon("capOrange"));
   });
 
@@ -944,7 +944,7 @@ describe("[spec] 089-④ B: 오늘의 방송이 옷일 때", () => {
     expect(hasText(TSHIRT, broadcast)).toBe(true);
     expect(within(broadcast).queryAllByText(/^\d+룹$/, ALL).filter(isStruck).map(textOf)).toEqual(["80룹"]);
     expect(hasText("64룹", broadcast)).toBe(true);
-    expect(hasText("20%", broadcast)).toBe(true);
+    expect(hasText(/20% 할인/, broadcast)).toBe(true);
     expect(imageSourcesIn(broadcast)).toContainEqual(wearableIcon("tshirtOrange"));
   });
 });
@@ -1139,10 +1139,10 @@ describe("[spec] 089-④ O: 옷 주문과 완료 판", () => {
     expect(saveLobbyLayout).not.toHaveBeenCalled();
   });
 
-  test("O5 옷을 산 뒤 홈쇼핑 위 줄 잔액은 '잔액 140룹'이고, 홈쇼핑을 닫으면 홈 잔액 칩도 140룹이다", async () => {
+  test("O5 옷을 산 뒤 홈쇼핑 위 줄 잔액은 '140룹 있어요'이고, 홈쇼핑을 닫으면 홈 잔액 칩도 140룹이다", async () => {
     await homeAndBuyCap();
 
-    expect(screen.getByLabelText("잔액 140룹", ALL)).toBeTruthy();
+    expect(screen.getByLabelText("140룹 있어요", ALL)).toBeTruthy();
     await pressNode(button(KEEP_BROWSING));
     await pressNode(button(SHOP_CLOSE));
     expect(shopOpen()).toBe(false);
@@ -1181,7 +1181,7 @@ describe("[spec] 089-④ O: 옷 주문과 완료 판", () => {
     expect(isDisabled(within(panel).getByRole("button", { name: OWNED_BUTTON, ...ALL }))).toBe(true);
     expect(homeLayoutJson()).toBe(layoutBefore);
     expect(homeWorn()).toEqual(["top", "shoes"]);
-    expect(screen.getByLabelText("잔액 200룹", ALL)).toBeTruthy();
+    expect(screen.getByLabelText("200룹 있어요", ALL)).toBeTruthy();
     await pressNode(button(DETAIL_CLOSE));
     expect(hasText(OWNED, cardOf(CAP))).toBe(true);
   });

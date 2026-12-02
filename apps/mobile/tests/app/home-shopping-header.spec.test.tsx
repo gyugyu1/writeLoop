@@ -528,7 +528,7 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     expect(await chipText()).toBe("260룹");
 
     await pressShop();
-    await fireEvent.press(screen.getByText("✕"));
+    await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑 닫기" }));
     await flushAsync();
 
     expect(shopOpen()).toBe(false);
@@ -544,7 +544,7 @@ describe("[spec] 086-③ 로비 머리 줄(H)", () => {
     expect(screen.getByText("보관함에 도착했어요")).toBeTruthy();
     await pressButton("계속 구경하기");
 
-    await fireEvent.press(screen.getByText("✕"));
+    await fireEvent.press(screen.getByRole("button", { name: "홈쇼핑 닫기" }));
     await flushAsync();
 
     expect(shopOpen()).toBe(false);

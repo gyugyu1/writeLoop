@@ -34,26 +34,19 @@ import {
   shopWearPlace,
   type ShopCategory
 } from "./home-shopping-catalog";
-import { fontFamilyFor } from "@/theme/fonts";
+import PillButton from "@/components/loop-card/pill-button";
+import RoundIconButton, { CLOSE_ICON, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
+import { BalancePill } from "@/components/loop-card/top-pill-bar";
 import { fullBalanceText } from "@/lib/lobby-top-row";
+import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 // 라룹 홈쇼핑: 로비 위에 전체 화면으로 열린다. 위 줄(닫기·제목·잔액)은 늘 보이고, 그 아래로 오늘의 방송,
 // 분류 탭, 2열 상품 카드가 스크롤된다. 상품을 누르면 아래에서 상세창이 올라오고 거기서 주문한다.
 // 산 가구는 서버가 배치의 보관함에 더하고, 주문 결과(배치·잔액)는 홈이 받아 로비에 반영한다.
 // 보유 개수는 보이지 않는다(데이터와 주문 처리는 그대로).
 
-const C = {
-  bg: "#FFF8EE",
-  paper: "#FFFEFB",
-  ink: "#3D291C",
-  muted: "#796655",
-  line: "#E7D9C5",
-  soft: "#F4E8D6",
-  accent: "#BF4C13",
-  button: "#C85720",
-  buttonText: "#FFFAF4",
-  live: "#D93A2B"
-};
+const SHOP_TITLE = "라룹 홈쇼핑";
 const ORDER_FAILED = "주문하지 못했어요. 다시 시도해 주세요";
 const WEAR_FAILED = "입지 못했어요. 다시 시도해 주세요";
 const OWNED_LABEL = "가진 옷";
@@ -385,12 +378,12 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
           <ProductImage type={item.type} size={170} />
           {discount !== null ? (
             <View style={styles.saleBadge}>
-              <Text style={styles.saleBadgeText}>{discount}%</Text>
+              <Text style={styles.statusText}>{discount}%</Text>
             </View>
           ) : null}
           {owned ? (
             <View style={styles.ownedBadge}>
-              <Text style={styles.ownedBadgeText}>{OWNED_LABEL}</Text>
+              <Text style={styles.statusText}>{OWNED_LABEL}</Text>
             </View>
           ) : null}
         </View>
@@ -425,16 +418,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
               {owned ? "" : shortage > 0 ? `${fullBalanceText(shortage)} 부족` : balance === null ? "" : fullBalanceText(balance - price)}
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={orderLabel}
-            accessibilityState={{ disabled: orderOff, busy: ordering }}
-            disabled={orderOff}
-            style={[styles.primary, orderOff && styles.primaryOff]}
-            onPress={() => void order(item)}
-          >
-            {ordering ? <ActivityIndicator color={C.buttonText} /> : <Text style={styles.primaryText}>{orderLabel}</Text>}
-          </Pressable>
+          <PillButton variant="primary" label={orderLabel} disabled={orderOff} loading={ordering} onPress={() => void order(item)} />
         </View>
       </>
     );
@@ -455,27 +439,10 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
         {shopProductName(result.type)} · 남은 룹 {result.balance}
       </Text>
       <View style={styles.successActions}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: wearing }}
-          disabled={wearing}
-          style={[styles.secondary, wearing && styles.primaryOff]}
-          onPress={closeDetail}
-        >
-          <Text style={styles.secondaryText}>계속 구경하기</Text>
-        </Pressable>
+        <PillButton label="계속 구경하기" disabled={wearing} onPress={closeDetail} style={styles.actionButton} />
         {/* 앱이 그릴 줄 모르는 옷(받은 목록에 그리기 정보가 없거나 몸 판이 다름)은 '바로 입기'를 두지 않는다 */}
         {isShopWearable(result.type) ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="바로 입기"
-            accessibilityState={{ disabled: wearing, busy: wearing }}
-            disabled={wearing}
-            style={[styles.primaryFlex, wearing && styles.primaryOff]}
-            onPress={() => void wearNow(result)}
-          >
-            {wearing ? <ActivityIndicator color={C.buttonText} /> : <Text style={styles.primaryText}>바로 입기</Text>}
-          </Pressable>
+          <PillButton variant="primary" label="바로 입기" loading={wearing} onPress={() => void wearNow(result)} style={styles.actionButton} />
         ) : null}
       </View>
     </View>
@@ -493,20 +460,17 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
         {shopProductName(result.type)} 1개 · 남은 룹 {result.balance}
       </Text>
       <View style={styles.successActions}>
-        <Pressable accessibilityRole="button" style={styles.secondary} onPress={closeDetail}>
-          <Text style={styles.secondaryText}>계속 구경하기</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          style={styles.primaryFlex}
+        <PillButton label="계속 구경하기" onPress={closeDetail} style={styles.actionButton} />
+        <PillButton
+          variant="primary"
+          label="바로 놓기"
+          style={styles.actionButton}
           onPress={() => {
             setOrdered(null);
             setDetailType(null);
             onPlaceNow(result);
           }}
-        >
-          <Text style={styles.primaryText}>바로 놓기</Text>
-        </Pressable>
+        />
       </View>
     </View>
   );
@@ -515,21 +479,18 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
     <Modal animationType="slide" visible={visible} onRequestClose={handleBack} statusBarTranslucent>
       <View style={styles.root}>
         {/* 위 줄: 스크롤해도 늘 보인다 */}
-        <View style={[styles.header, { paddingTop: insets.top + 8, paddingLeft: Math.max(8, insets.left + 4), paddingRight: Math.max(14, insets.right + 10) }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="홈쇼핑 닫기" hitSlop={6} style={styles.iconButton} onPress={() => {
+        <View style={[styles.header, { paddingTop: insets.top + space.sm, paddingLeft: Math.max(space.lg, insets.left + space.sm), paddingRight: Math.max(space.lg, insets.right + space.sm) }]}>
+          <RoundIconButton
+            icon={CLOSE_ICON}
+            accessibilityLabel="홈쇼핑 닫기"
+            onPress={() => {
               if (!wearingRef.current) onClose();
-            }}>
-            <Text style={styles.iconText}>✕</Text>
-          </Pressable>
+            }}
+          />
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-            라룹 홈쇼핑
+            {SHOP_TITLE}
           </Text>
-          {balance !== null ? (
-            <View accessibilityLabel={`잔액 ${fullBalanceText(balance)}`} style={styles.wallet}>
-              <View style={styles.coin} />
-              <Text style={styles.walletText}>{fullBalanceText(balance)}</Text>
-            </View>
-          ) : null}
+          {balance !== null ? <BalancePill balance={balance} title={SHOP_TITLE} /> : null}
         </View>
 
         {shop ? (
@@ -560,24 +521,22 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
                     <ProductImage type={broadcastItem.type} size={featureArt - 10} />
                     {ownedWearable(broadcastItem) ? (
                       <View style={styles.ownedBadge}>
-                        <Text style={styles.ownedBadgeText}>{OWNED_LABEL}</Text>
+                        <Text style={styles.statusText}>{OWNED_LABEL}</Text>
                       </View>
                     ) : (
                       <View style={styles.soldOutSoon}>
-                        <Text style={styles.soldOutSoonText}>품절 임박</Text>
+                        <Text style={styles.statusText}>품절 임박</Text>
                       </View>
                     )}
                   </View>
                   <View style={styles.featureInfo}>
-                    <Text style={styles.featureLabel}>오늘의 방송 상품</Text>
                     <Text style={styles.featureName}>{shopProductName(broadcastItem.type)}</Text>
                     <View style={styles.prices}>
                       <Text style={styles.originalPrice}>{fullBalanceText(shop.broadcast.price)}</Text>
                       <Text style={styles.salePrice}>{fullBalanceText(shop.broadcast.salePrice)}</Text>
                     </View>
-                    <Text style={styles.discount}>{discountOf(broadcastItem) ?? 20}%</Text>
                     <View style={styles.rushChip}>
-                      <Text style={styles.rushText}>주문 폭주 중</Text>
+                      <Text style={styles.statusText}>주문 폭주 중</Text>
                     </View>
                     <View style={styles.linkRow}>
                       <Text style={styles.link}>자세히 보기</Text>
@@ -627,12 +586,12 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
                       <ProductImage type={item.type} size={cardArt} />
                       {discount !== null ? (
                         <View style={styles.saleBadge}>
-                          <Text style={styles.saleBadgeText}>{discount}%</Text>
+                          <Text style={styles.statusText}>{discount}%</Text>
                         </View>
                       ) : null}
                       {ownedWearable(item) ? (
                         <View style={styles.ownedBadge}>
-                          <Text style={styles.ownedBadgeText}>{OWNED_LABEL}</Text>
+                          <Text style={styles.statusText}>{OWNED_LABEL}</Text>
                         </View>
                       ) : null}
                     </View>
@@ -648,12 +607,10 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
         ) : loadFailed ? (
           <View style={styles.center}>
             <Text style={styles.message}>홈쇼핑을 불러오지 못했어요</Text>
-            <Pressable accessibilityRole="button" style={styles.retryButton} onPress={() => void load()}>
-              <Text style={styles.retryText}>다시 시도</Text>
-            </Pressable>
+            <PillButton label="다시 시도" onPress={() => void load()} />
           </View>
         ) : (
-          <View style={styles.center}>{loading ? <ActivityIndicator color={C.accent} /> : null}</View>
+          <View style={styles.center}>{loading ? <ActivityIndicator color={colors.accent} /> : null}</View>
         )}
 
         {sheetOpen ? (
@@ -665,11 +622,11 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
               style={[styles.sheet, { paddingBottom: insets.bottom + 18, transform: [{ translateY: sheetY }] }]}
             >
               <View style={styles.handle} />
-              <View style={styles.sheetHeader}>
-                <Text style={styles.sheetLabel}>{ordered ? "주문 완료" : "상품 자세히 보기"}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="상품 상세 닫기" hitSlop={6} style={styles.iconButton} onPress={closeDetail}>
-                  <Text style={styles.iconText}>✕</Text>
-                </Pressable>
+              <View style={[styles.sheetHeader, sheetHeaderRow]}>
+                <RoundIconButton icon={CLOSE_ICON} accessibilityLabel="상품 상세 닫기" onPress={closeDetail} />
+                <Text accessibilityRole="header" style={styles.sheetLabel}>
+                  {ordered ? "주문 완료" : "상품 자세히 보기"}
+                </Text>
               </View>
               <ScrollView bounces={false} contentContainerStyle={styles.sheetBody}>
                 {ordered ? renderSuccess(ordered) : detailItem ? renderDetail(detailItem) : null}
@@ -691,90 +648,77 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
-  header: { flexDirection: "row", alignItems: "center", gap: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.paper },
-  iconButton: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  iconText: { fontSize: 18, fontFamily: fontFamilyFor("700"), color: C.ink },
-  title: { flex: 1, fontSize: 17, fontFamily: fontFamilyFor("800"), color: C.ink, letterSpacing: -0.5 },
-  wallet: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: C.soft },
-  coin: { width: 13, height: 13, borderRadius: 7, backgroundColor: "#F2A93B", borderWidth: 2, borderColor: "#D98A1C" },
-  walletText: { fontSize: 13, fontFamily: fontFamilyFor("800"), color: C.ink, fontVariant: ["tabular-nums"] },
-  content: { paddingTop: 16, gap: 0 },
-  broadcast: { borderWidth: 1, borderColor: C.line, backgroundColor: C.paper, borderRadius: 18, overflow: "hidden", marginBottom: 18 },
-  broadcastTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: 12 },
-  onAir: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: C.live },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFFFFF" },
-  onAirText: { fontSize: 11, fontFamily: fontFamilyFor("800"), color: "#FFFFFF", letterSpacing: 0.6 },
-  broadcastKicker: { fontSize: 12, fontFamily: fontFamilyFor("700"), color: C.accent },
-  feature: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 },
+  root: { flex: 1, backgroundColor: colors.ground },
+  header: { ...sheetHeaderRow, paddingBottom: space.sm },
+  title: { ...type.guide, flex: 1, color: colors.ink },
+  content: { paddingTop: space.lg, gap: 0 },
+  // 바깥 판은 2px 진갈색 선, 안쪽 묶음(시간·소개 말)은 선 없는 sunken 면이다
+  broadcast: { borderWidth: lineWidth, borderColor: colors.line, backgroundColor: colors.panel, borderRadius: radius.panel, overflow: "hidden", marginBottom: space.lg },
+  broadcastTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md },
+  // 눌리지 않는 상태 표시: 알약(누르는 모양)이 아니라 선 없는 sunken 면의 작은 배지
+  onAir: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.sunken },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink },
+  onAirText: { ...type.caption, fontFamily: fontFamilyFor("700"), color: colors.ink, letterSpacing: 0.6 },
+  broadcastKicker: { ...type.caption, flexShrink: 1, color: colors.inkSoft },
+  feature: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, paddingTop: 6, paddingBottom: space.sm },
   featureArt: { alignItems: "center", justifyContent: "center" },
-  featureHalo: { position: "absolute", backgroundColor: C.soft },
-  soldOutSoon: { position: "absolute", top: 4, left: 0, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: C.ink },
-  soldOutSoonText: { fontSize: 11, fontFamily: fontFamilyFor("800"), color: "#FFF4E0" },
-  featureInfo: { flex: 1, minWidth: 0, gap: 4 },
-  featureLabel: { fontSize: 12, fontFamily: fontFamilyFor("400"), color: C.muted },
-  featureName: { fontSize: 19, fontFamily: fontFamilyFor("800"), color: C.ink },
+  featureHalo: { position: "absolute", backgroundColor: colors.sunken },
+  soldOutSoon: { position: "absolute", top: 4, left: 0, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.sunken },
+  statusText: { ...type.caption, fontFamily: fontFamilyFor("700"), color: colors.ink },
+  featureInfo: { flex: 1, minWidth: 0, gap: space.xs },
+  featureName: { ...type.guide, color: colors.ink },
   prices: { flexDirection: "row", alignItems: "baseline", gap: 7, flexWrap: "wrap" },
-  originalPrice: { fontSize: 13, fontFamily: fontFamilyFor("400"), color: C.muted, textDecorationLine: "line-through" },
-  salePrice: { fontSize: 22, fontFamily: fontFamilyFor("800"), color: C.accent },
-  discount: { fontSize: 12, fontFamily: fontFamilyFor("800"), color: C.live },
-  rushChip: { alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, borderWidth: 1, borderColor: C.live },
-  rushText: { fontSize: 11, fontFamily: fontFamilyFor("800"), color: C.live },
+  originalPrice: { ...type.caption, color: colors.inkMute, textDecorationLine: "line-through" },
+  // 가격은 주황이 아닌 잉크다(주황은 주 구매 버튼 하나에만)
+  salePrice: { fontSize: 22, lineHeight: 28, fontFamily: fontFamilyFor("800"), color: colors.ink, fontVariant: ["tabular-nums"] },
+  rushChip: { alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.sunken },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 2 },
-  link: { fontSize: 12, fontFamily: fontFamilyFor("800"), color: C.ink },
-  countdown: { marginHorizontal: 14, marginBottom: 10, paddingVertical: 6, borderRadius: 10, alignItems: "center", backgroundColor: C.soft },
-  countdownText: { fontSize: 12, fontFamily: fontFamilyFor("800"), color: C.ink, fontVariant: ["tabular-nums"] },
-  host: { borderTopWidth: 1, borderTopColor: C.line, borderStyle: "dashed", paddingHorizontal: 14, paddingVertical: 10 },
-  hostText: { fontSize: 13, fontFamily: fontFamilyFor("400"), color: C.muted },
-  categories: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 12 },
-  categoryButton: { minHeight: 44, paddingHorizontal: 13, justifyContent: "center", borderRadius: 22 },
-  categoryButtonOn: { backgroundColor: C.ink },
-  categoryText: { fontSize: 14, fontFamily: fontFamilyFor("400"), color: C.muted },
-  categoryTextOn: { color: C.bg, fontFamily: fontFamilyFor("800") },
-  listLabel: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 11 },
-  listTitle: { fontSize: 15, fontFamily: fontFamilyFor("800"), color: C.ink },
-  listCount: { fontSize: 12, fontFamily: fontFamilyFor("400"), color: C.muted },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 16 },
-  cardArt: { alignItems: "center", justifyContent: "center", borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.paper, marginBottom: 7 },
-  cardName: { marginHorizontal: 2, fontSize: 14, fontFamily: fontFamilyFor("700"), color: C.ink },
-  cardPrice: { marginHorizontal: 2, marginTop: 1, fontSize: 14, fontFamily: fontFamilyFor("800"), color: C.accent, fontVariant: ["tabular-nums"] },
-  saleBadge: { position: "absolute", top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: C.accent },
-  ownedBadge: { position: "absolute", top: 8, right: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: C.ink },
-  ownedBadgeText: { fontSize: 11, fontFamily: fontFamilyFor("700"), color: C.buttonText },
-  saleBadgeText: { fontSize: 11, fontFamily: fontFamilyFor("800"), color: C.buttonText },
-  initial: { fontFamily: fontFamilyFor("800"), color: C.ink },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  message: { fontSize: 15, fontFamily: fontFamilyFor("400"), color: C.ink },
-  retryButton: { minHeight: 44, paddingHorizontal: 18, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.paper },
-  retryText: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: C.ink },
-  shade: { ...StyleSheet.absoluteFillObject, justifyContent: "flex-end", backgroundColor: "rgba(44, 32, 25, 0.38)" },
-  sheet: { maxHeight: "88%", paddingHorizontal: 20, paddingTop: 8, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: C.paper },
-  handle: { alignSelf: "center", width: 34, height: 4, borderRadius: 2, backgroundColor: C.line },
-  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
-  sheetLabel: { fontSize: 12, fontFamily: fontFamilyFor("400"), color: C.muted },
+  link: { ...type.label, color: colors.ink },
+  countdown: { marginHorizontal: space.md, marginBottom: space.sm, paddingVertical: 6, borderRadius: 10, alignItems: "center", backgroundColor: colors.sunken },
+  countdownText: { ...type.label, color: colors.ink, fontVariant: ["tabular-nums"] },
+  host: { marginHorizontal: space.md, marginBottom: space.md, paddingHorizontal: space.md, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.sunken },
+  hostText: { ...type.caption, color: colors.inkSoft },
+  // 분류 탭: 크림 알약 틀(2px 선) 안에 고른 칸만 ink 채움
+  categories: { flexDirection: "row", flexWrap: "wrap", gap: 2, padding: 2, marginBottom: space.md, alignSelf: "flex-start", borderRadius: radius.pill, borderWidth: lineWidth, borderColor: colors.line, backgroundColor: colors.panel },
+  categoryButton: { minHeight: minTouch, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
+  categoryButtonOn: { backgroundColor: colors.ink },
+  categoryText: { ...type.label, color: colors.inkSoft },
+  categoryTextOn: { color: colors.panel, fontFamily: fontFamilyFor("700") },
+  listLabel: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space.md },
+  listTitle: { ...type.title, color: colors.ink },
+  listCount: { ...type.caption, color: colors.inkSoft },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: space.lg },
+  cardArt: { alignItems: "center", justifyContent: "center", borderRadius: radius.panel, borderWidth: lineWidth, borderColor: colors.line, backgroundColor: colors.panel, marginBottom: 7 },
+  cardName: { ...type.label, marginHorizontal: 2, fontFamily: fontFamilyFor("700"), color: colors.ink },
+  cardPrice: { ...type.label, marginHorizontal: 2, marginTop: 1, fontFamily: fontFamilyFor("700"), color: colors.inkSoft, fontVariant: ["tabular-nums"] },
+  saleBadge: { position: "absolute", top: 8, left: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.sunken },
+  ownedBadge: { position: "absolute", top: 8, right: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.sunken },
+  initial: { fontFamily: fontFamilyFor("800"), color: colors.ink },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md },
+  message: { ...type.body, color: colors.ink },
+  shade: { ...StyleSheet.absoluteFillObject, justifyContent: "flex-end", backgroundColor: colors.scrim },
+  sheet: { maxHeight: "88%", paddingHorizontal: 20, paddingTop: 8, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: lineWidth, borderBottomWidth: 0, borderColor: colors.line, backgroundColor: colors.panel },
+  handle: { alignSelf: "center", width: 34, height: 4, borderRadius: 2, backgroundColor: colors.stampEmpty },
+  sheetHeader: { marginTop: 2, marginBottom: space.sm },
+  sheetLabel: { ...type.guide, flex: 1, color: colors.ink },
   sheetBody: { paddingBottom: 4 },
-  detailArt: { height: 180, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: C.bg },
-  detailTitle: { marginTop: 15, fontSize: 21, fontFamily: fontFamilyFor("800"), color: C.ink },
-  detailDescription: { marginTop: 5, fontSize: 14, fontFamily: fontFamilyFor("400"), lineHeight: 20, color: C.muted },
+  detailArt: { height: 180, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: colors.sunken },
+  detailTitle: { ...type.guide, marginTop: 15, color: colors.ink },
+  detailDescription: { ...type.body, marginTop: 5, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 14 },
-  fact: { flexGrow: 1, flexBasis: 120, gap: 2, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: C.soft },
-  factLabel: { fontSize: 11, fontFamily: fontFamilyFor("400"), color: C.muted },
-  factValue: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: C.ink },
-  checkout: { marginTop: 16, paddingTop: 15, borderTopWidth: 1, borderTopColor: C.line },
-  balanceLine: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 8 },
-  balanceLabel: { flexShrink: 1, fontSize: 13, fontFamily: fontFamilyFor("400"), color: C.muted },
-  balanceValue: { fontSize: 14, fontFamily: fontFamilyFor("800"), color: C.ink, fontVariant: ["tabular-nums"] },
-  shortValue: { color: C.live },
-  primary: { minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, paddingHorizontal: 14, backgroundColor: C.button },
-  primaryFlex: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, paddingHorizontal: 14, backgroundColor: C.button },
-  primaryOff: { opacity: 0.55 },
-  primaryText: { fontSize: 15, fontFamily: fontFamilyFor("800"), color: C.buttonText },
-  secondary: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, paddingHorizontal: 14, backgroundColor: C.soft },
-  secondaryText: { fontSize: 15, fontFamily: fontFamilyFor("800"), color: C.ink },
+  fact: { flexGrow: 1, flexBasis: 120, gap: 2, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.sunken },
+  factLabel: { ...type.caption, color: colors.inkSoft },
+  factValue: { ...type.label, fontFamily: fontFamilyFor("700"), color: colors.ink },
+  checkout: { marginTop: 16, paddingTop: 15, borderTopWidth: 1, borderTopColor: colors.stampEmpty },
+  balanceLine: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space.md, gap: space.sm },
+  balanceLabel: { ...type.caption, flexShrink: 1, color: colors.inkSoft },
+  balanceValue: { ...type.label, fontFamily: fontFamilyFor("700"), color: colors.ink, fontVariant: ["tabular-nums"] },
+  shortValue: { color: colors.removed },
+  actionButton: { flex: 1 },
   success: { paddingTop: 8, alignItems: "stretch" },
-  successTitle: { marginTop: 16, marginBottom: 6, fontSize: 20, fontFamily: fontFamilyFor("800"), color: C.ink, textAlign: "center" },
-  successMessage: { fontSize: 14, fontFamily: fontFamilyFor("400"), color: C.muted, textAlign: "center" },
-  successActions: { flexDirection: "row", gap: 8, marginTop: 22 },
+  successTitle: { ...type.guide, marginTop: 16, marginBottom: 6, textAlign: "center", color: colors.ink },
+  successMessage: { ...type.body, fontSize: 14, color: colors.inkSoft, textAlign: "center" },
+  successActions: { flexDirection: "row", gap: space.sm, marginTop: 22 },
   toast: { position: "absolute", left: 16, right: 16, alignItems: "center" },
-  toastText: { overflow: "hidden", paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: C.ink, color: C.bg, fontSize: 13, fontFamily: fontFamilyFor("400"), textAlign: "center" }
+  toastText: { ...type.caption, overflow: "hidden", paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.ink, color: colors.panel, textAlign: "center" }
 });

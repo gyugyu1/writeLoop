@@ -1,4 +1,5 @@
 import type { LobbyLayout } from "./lobby3d/lobby-layout";
+import type { NeighborId } from "./lobby3d/neighbor-house";
 
 export type DailyDifficulty = "I" | "A" | "B" | "C";
 export type PromptDifficulty = "I" | "A" | "B" | "C";
@@ -532,10 +533,44 @@ export interface AppearancePurchaseResult {
 
 /** 완료 응답에 붙는 이번 룹 적립 결과(라룹 홈쇼핑에서 쓰는 포인트). 적립 시점이 아니면 null이다. */
 export interface LoopPointsReward {
-  activity: "question" | "diary" | "nowInEnglish";
+  activity: "question" | "diary" | "nowInEnglish" | "npcMission";
   earned: number;
   balance: number;
   dailyLimitReached: boolean;
+}
+
+export interface NpcMissionTurn {
+  turnNo: number;
+  speaker: "NPC" | "USER";
+  messageEn: string;
+  translationKo: string | null;
+  tipKo: string | null;
+}
+
+export interface NpcMissionSession {
+  sessionId: number;
+  npcId: NeighborId;
+  npcName: string;
+  npcNameEn: string;
+  npcRoleKo: string;
+  missionDate: string;
+  missionKey: string;
+  missionTitleKo: string;
+  missionGuideKo: string;
+  openingEn: string;
+  openingKo: string;
+  suggestedPhrases: string[];
+  status: "ACTIVE" | "CLEARED";
+  clearReasonKo: string | null;
+  rewardPoints: number;
+  rewardEarned: boolean;
+  clearedAt: string | null;
+  turns: NpcMissionTurn[];
+}
+
+export interface NpcMissionReplyResponse {
+  session: NpcMissionSession;
+  loopReward: LoopPointsReward | null;
 }
 
 export interface NowInEnglishEntryPayload {

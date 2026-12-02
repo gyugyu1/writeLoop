@@ -292,11 +292,11 @@ const CONTENT_TABS: { key: RecordsContentTabRowProps["activeTab"]; label: string
   { key: "history", label: "영어 답변" },
   { key: "now", label: "지금 생각나는 대로" },
   { key: "diary", label: "일기" },
-  { key: "expressions", label: "저장 표현" }
+  { key: "expressions", label: "저장 표현" },
+  { key: "neighbors", label: "이웃 대화" }
 ];
 
-// 탭 줄: 영어 답변, 지금 생각나는 대로, 일기, 저장 표현. 알약 틀 안에 나눈 칸으로, 고른 칸은 진갈색 채움.
-// 칸은 늘 한 줄·48dp다. 좁은 폭이나 큰 글자에서 넷이 다 안 들어가면 틀 안에서 옆으로 밀어 본다(두 줄로 접으면 칸 높이가 들쑥날쑥했다)
+// 탭은 한 줄·48dp다. 좁은 폭이나 큰 글자에서도 옆으로 밀어 모든 탭을 볼 수 있다.
 export function RecordsContentTabRow({
   activeTab,
   setActiveTab

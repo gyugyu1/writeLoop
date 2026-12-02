@@ -26,6 +26,11 @@ const FEEDBACK_FETCH_TIMEOUT_MS = 90000;
 const COACH_FETCH_TIMEOUT_MS = 45000;
 
 function resolveFetchTimeoutMs(url: string) {
+  // 이웃 답장은 서버에서 최대 40초 기다린다. 조회는 기본 제한 시간을 쓴다.
+  if (url.includes("/api/npc-missions/") && url.endsWith("/today/reply")) {
+    return 48_000;
+  }
+
   if (url.includes("/api/feedback")) {
     return FEEDBACK_FETCH_TIMEOUT_MS;
   }

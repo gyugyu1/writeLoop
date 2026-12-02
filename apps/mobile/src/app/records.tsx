@@ -34,6 +34,8 @@ import {
 } from "@/components/records/records-helpers";
 import { styles } from "@/components/records/records-styles";
 import { useDiaryRecords } from "@/components/records/use-diary-records";
+import { useNpcMissionRecords } from "@/components/records/use-npc-mission-records";
+import { RecordsNeighborsTab } from "@/components/records/records-neighbors-tab";
 import { useNowEnglishRecords } from "@/components/records/use-now-english-records";
 import { useRecordsData } from "@/components/records/use-records-data";
 import { useRecordsDateScroll } from "@/components/records/use-records-date-scroll";
@@ -76,6 +78,7 @@ export default function RecordsScreen() {
     nowEnglishError,
     nowEnglishRecordGroups
   } = useNowEnglishRecords(currentUser?.id ?? null);
+  const neighbors = useNpcMissionRecords(currentUser?.id ?? null, activeTab === "neighbors");
 
   const { diaryEntries, diaryError, diaryRecordGroups, isDiaryLoading, refreshDiaryRecords } = useDiaryRecords(
     currentUser?.id ?? null,
@@ -89,6 +92,7 @@ export default function RecordsScreen() {
   refreshOnFocusRef.current = () => {
     void loadNowEnglishRecords();
     void refreshDiaryRecords();
+    void neighbors.refresh();
   };
   useFocusEffect(
     useCallback(() => {
@@ -481,6 +485,7 @@ export default function RecordsScreen() {
                 onRefresh={() => {
                   void handleRefresh();
                   void refreshDiaryRecords();
+                  void neighbors.refresh();
                 }}
               />
             }
@@ -523,6 +528,8 @@ export default function RecordsScreen() {
                   todayStatus={todayStatus}
                   visibleGroupedHistoryEntries={visibleGroupedHistoryEntries}
                 />
+                ) : activeTab === "neighbors" ? (
+                  <RecordsNeighborsTab {...neighbors} />
                 ) : activeTab === "diary" ? (
                   <RecordsDiaryTab
                     diaryEntryCount={diaryEntries.length}

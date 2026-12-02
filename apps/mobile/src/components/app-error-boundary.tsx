@@ -3,6 +3,7 @@ import { Component, type PropsWithChildren } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { captureException } from "@/lib/sentry";
+import { fontFamilyFor } from "@/theme/fonts";
 
 type AppErrorFallbackProps = {
   retry: () => Promise<void>;
@@ -77,11 +78,12 @@ const styles = StyleSheet.create({
   title: {
     color: "#2F241B",
     fontSize: 22,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   message: {
     color: "#57483C",
     fontSize: 16,
+    fontFamily: fontFamilyFor("500"),
     marginBottom: 8
   },
   primaryButton: {
@@ -104,11 +106,11 @@ const styles = StyleSheet.create({
   primaryLabel: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   },
   secondaryLabel: {
     color: "#594433",
     fontSize: 16,
-    fontWeight: "700"
+    fontFamily: fontFamilyFor("700")
   }
 });

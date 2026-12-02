@@ -28,7 +28,7 @@
 | `scripts/feedback-quality` | 문장 피드백 회귀 테스트 케이스와 채점 규칙 |
 | `.gemini/skills/writeloop-feedback-logic` | 문장 피드백 계약과 품질 기준 문서 |
 | `docs/` | `decisions/`(ADR), `guides/`(구조·동작 설명), `reports/<주제>/`(날짜가 붙은 실험·회귀·점검 보고서). 규칙은 `docs/README.md` |
-| `private/` | 비공개 저장소의 clone(작업 목록 `backlog.md`, 기능 명세 `specs/`, 실행 기록 `runs/`, 비공개 보고서, 2026-11-29 전의 작업 폴더 `work/`). 공개 저장소는 `.gitignore`로 무시한다. 구조는 `private/README.md` |
+| `private/` | 비공개 저장소의 clone(독립 검토 대기 `review-queue.md`, 기능 명세 `specs/`, 실행 기록 `runs/`, 비공개 보고서, 2026-11-29 전의 작업 폴더 `work/`, 사용자 열람·기록 전용 `backlog.md` — 명시적 요청 없이 LLM 읽기·수정 금지). 공개 저장소는 `.gitignore`로 무시한다. 구조는 `private/README.md` |
 
 ## 확인 명령 (Windows)
 
@@ -50,7 +50,7 @@
 | 질문·설명·조사가 아닌 변경 작업을 시작할 때(작업 지침 변경, 장애 수정 포함), 또는 그 작업을 이어서 할 때(새 세션, 대화 요약 뒤) | `task-triage`. 다음에 읽을 스킬은 여기서 고른다 |
 | "푸시해"를 받았을 때, 재배포·롤백, 운영 장애 조사, 스토어 빌드 | `deploy-ops` |
 
-- 질문, 설명, 조사만 할 때는 `task-triage`부터 이어지는 작업 공정과 backlog 확인을 따르지 않는다. 답하다가 고칠 것을 찾으면 고치기 전에 묻는다.
+- 질문, 설명, 조사만 할 때는 `task-triage`부터 이어지는 작업 공정과 `review-queue.md` 확인을 따르지 않는다. 답하다가 고칠 것을 찾으면 고치기 전에 묻는다.
 - 필요한 출력만 본다(2026-11-30 사용자 결정, 사용량 절약. 모든 세션에 적용).
   - 테스트·빌드·설치처럼 긴 출력은 파일로 받고 요약 줄(`Tests:`, `FAIL`, `BUILD`, 종료 코드)만 본다. 실패가 있으면 그 테스트·오류 부분만 잘라 본다. 통과한 부분과 경고는 보지 않는다.
   - 파일은 필요한 범위만 읽는다(검색, 줄 범위). 큰 파일 전체, 빌드 결과물, 자산 파일(glb·png 등)은 읽지 않는다. 그림(스크린숏·미리 보기)은 판단에 필요한 것만 연다.
@@ -62,7 +62,7 @@
   - 구현은 메인 세션이 Paseo 워크스페이스를 만들어 그 안의 작업 세션에 맡긴다(2026-11-29 사용자 결정. `work-process`의 "하위 작업 에이전트로 나눠 하기").
   - 역할(메인 세션, 작업 세션, 검토 에이전트, 전문 작업 에이전트, 수석 자문)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
   - 메인 세션이 Claude Code가 아닐 수 있다(2026-12-01부터 Gemini 오케스트레이터). 이 파일과 스킬은 어느 메인 세션이든 따른다. Gemini 메인 세션 입구는 `GEMINI.md`(이 파일을 옮겨 Gemini 규칙을 더한 것이라 따로 고친다)이고, Gemini용 스킬은 `.gemini/skills/`(원본 스킬을 Gemini에 맞게 옮긴 것, `.agents/skills.json`으로 연결)다. Codex(워커)가 오케스트레이터 지침이나 스킬을 자동 로드하지 않도록 루트 `AGENTS.md`와 `.agents/skills/`는 두지 않는다(2026-12-01 사용자 결정). Claude 하위 에이전트(`Agent` 도구)는 메인 세션이 Claude Code일 때만 쓸 수 있다.
-- Paseo(`mcp__paseo__*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항·관련 지침 파일과 함께 **워커 안전 규칙(하위 세션은 운영 접속 금지, push 금지, 자체 서브에이전트/verifier 생성 금지 — 구현 워커의 자체 검증은 본인 테스트·빌드 실행으로 끝내고 독립 검토는 메인 세션이 별도 검토 프로필에 맡김, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 지시받은 범위 밖 수정 금지, 한국어 보고)**을 `initialPrompt`에 반드시 포함한다(2026-11-23, 2026-12-01, 2026-12-02 사용자 결정).
+- Paseo(`mcp__paseo__*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항·관련 지침 파일과 함께 **워커 안전 규칙(하위 세션은 운영 접속 금지, push 금지, 자체 서브에이전트/verifier 생성 금지 — 구현 워커의 자체 검증은 본인 테스트·빌드 실행으로 끝내고 독립 검토는 메인 세션이 별도 검토 프로필에 맡김, `private/backlog.md`·`backlog-archive-2026.md` 읽기·수정 금지 — 사용자 명시 요청 시만 예외, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 지시받은 범위 밖 수정 금지, 한국어 보고)**을 `initialPrompt`에 반드시 포함한다(2026-11-23, 2026-12-01, 2026-12-02 사용자 결정).
 - 3D 모델·그림 같은 그래픽 작업은 메인 세션이 직접 하지 않고 Codex에 맡긴다(2026-11-18 사용자 결정). 맡기는 법(Paseo 프로필, 지시서, 결과 폴더)은 `.claude/skills/work-process/graphics.md`를 읽고 따른다.
 
 ## 운영과 비밀 정보
@@ -75,11 +75,11 @@
 
 ## 참고 문서
 
-- 작업 목록: `private/backlog.md`.
+- 독립 검토 대기(push 관문): `private/review-queue.md`.
+- 작업 목록(`private/backlog.md`, `private/backlog-archive-2026.md`): 사용자 열람·기록 전용이며, 사용자가 명시적으로 요청하지 않는 한 읽지도 수정하지도 않는다(2026-12-02 사용자 결정). 요청 시 수정 규칙은 `task-triage`의 "review-queue와 backlog"를 따른다.
   - 저장소 루트의 `private/`는 비공개 저장소 `gyugyu1/writeloop-private`의 clone이다. 이 공개 저장소는 `.gitignore`로 무시한다.
   - 폴더가 없으면 저장소 루트에서 `git clone https://github.com/gyugyu1/writeloop-private.git private`로 받는다.
   - 이 폴더의 내용은 공개되는 파일(ADR, README, 이 저장소의 커밋 메시지)에 옮겨 적지 않는다.
-  - 작업 중에 읽고 고치는 법(pull, 완료 처리, 새 항목, 번호)은 `task-triage` 스킬의 "backlog"에 있다.
 - 기능 명세: `private/specs/<기능 이름>.md`. 기능마다 파일 하나를 두고 바뀌면 그 자리에서 고친다(`work-process` 스킬의 "명세").
 - 결정 기록(ADR, MADR 형식): `docs/decisions/`.
   - 기존 결정을 뒤집기 전에 해당 ADR의 이유를 먼저 읽는다.

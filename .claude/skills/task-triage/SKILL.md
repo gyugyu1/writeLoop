@@ -12,7 +12,7 @@ description: WriteLoop에서 질문·설명·조사가 아닌 변경 작업(코�
 - 작업 지침(`.claude/CLAUDE.md`, `.claude/agents/*.md`, `.claude/skills/*/SKILL.md`, 저장소 루트의 `GEMINI.md`, `.gemini/skills/`)을 바꾸면 작업 지침 변경이다. 아래 2를 정하지 않고 `instruction-change`를 따른다.
 - 작업 지침과 다른 파일을 함께 바꾸면 두 작업으로 나눈다. 작업 지침은 작업 지침 변경으로, 나머지는 아래 2로 정한다.
   - 다만 지침이 가리키는 안내 파일(`private/README.md`, `private/.gitignore`, `docs/README.md`, `docs/guides/claude-work-process.ko.md`처럼 지침 규칙을 설명하거나 따르는 파일)을 지침과 함께 고칠 때는 지침 변경에 넣어 함께 반영한다.
-  - `private/backlog.md`의 항목 추가·정리, 명세(`private/specs/`), 실행 기록(`private/runs/`)은 다른 파일로 치지 않는다.
+  - `private/review-queue.md`, 명세(`private/specs/`), 실행 기록(`private/runs/`), (사용자 요청 시) `private/backlog.md` 항목 추가·정리는 다른 파일로 치지 않는다.
 
 ## 2. 검토 강도
 
@@ -41,12 +41,12 @@ description: WriteLoop에서 질문·설명·조사가 아닌 변경 작업(코�
 
 이어서 할 때(새 세션, 대화 요약 뒤)는 `work-process`의 "이어서 하기와 보고"대로 어디까지 했는지 먼저 본다.
 
-## backlog
+## review-queue와 backlog
 
-(`.claude/CLAUDE.md`의 "참고 문서"에서 옮김. 작업 목록은 `private/backlog.md`)
+(`.claude/CLAUDE.md`의 "참고 문서"에서 옮김. 독립 검토 대기: `private/review-queue.md`, 작업 목록: `private/backlog.md`)
 
-- 작업을 시작하기 전에 `private`에서 `git pull`한다. **`private/backlog.md`는 전체를 통째로 읽지 않고**, 시작/이어하기 시 앞부분(`## 검토 대기`, 약 40줄)만 읽거나 항목 번호·키워드로 검색해 필요한 줄만 읽는다(2026-12-02 사용자 결정). 항목을 끝내면 체크하고 날짜와 커밋을 적어 "최근 완료"로 옮긴 뒤, 그 폴더에서 커밋한다(push는 CLAUDE.md "대화 규칙"대로 요청받았을 때). 일반 작업은 독립 검토를 통과한 뒤에 옮긴다.
-- `## 최근 완료`에는 최신 10건만 남기고 이전 완료 항목은 `private/backlog-archive-2026.md`로 옮긴다(2026-12-02 사용자 결정).
-- 작업 중 새로 발견한 문제나 남은 일은 우선순위에 맞춰 추가한다.
-- 항목마다 번호를 붙인다. 번호 모양, 분류표, 규칙은 `backlog.md` 머리말을 따른다(2026-10-26 사용자 결정).
+- **`private/backlog.md`와 `private/backlog-archive-2026.md`는 사용자 열람·기록 전용이다.** 사용자가 명시적으로 요청하지 않는 한 읽지도, 수정하지도 않는다(2026-12-02 사용자 결정).
+- 에이전트가 작업 전후·push 전에 참조·갱신하는 파일은 **`private/review-queue.md`**(독립 검토 대기 / push 관문)뿐이다. 필요 시 `private`에서 `git pull`하고, 검토를 통과하면 해당 줄을 지워 `private`에서 커밋한다(push는 CLAUDE.md "대화 규칙"대로 요청받았을 때).
+- 작업 중 새로 발견한 문제나 남은 일·후속 과제는 `backlog.md`에 자동으로 쓰지 않고 최종 보고에 간결히 알린다.
+- 사용자가 `backlog.md` 조회·수정을 명시적으로 요청한 경우에만 전체를 통째로 읽지 않고 필요한 부분만 검색해 읽으며, 번호·분류·최근 완료 10건 유지(`backlog-archive-2026.md` 분리) 규칙은 `backlog.md` 머리말을 따른다(2026-10-26, 2026-12-02 사용자 결정).
 - 개선점 보고서(`private/reports/project/writeloop-improvement-review-2026-10-22.ko.md`)에 항목별 근거가 있다.

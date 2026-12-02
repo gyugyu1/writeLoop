@@ -43,7 +43,7 @@
 ## 순수 전달 오케스트레이션 절차
 
 1. **준비**
-   - 필요 시 `private` pull 후 확인한다. **`private/backlog.md`는 통째로 읽지 않는다**: 필요 시 `## 검토 대기` 앞부분(~40줄)만 읽거나 항목 번호·키워드로 검색해 해당 줄만 본다(2026-12-02 사용자 결정). `## 최근 완료`는 최신 10건만 유지하고 이전 완료 항목은 `private/backlog-archive-2026.md`로 옮긴다. 단순 작업은 명세(`private/specs/`) 생략 가능(기존 명세가 달라질 때만 갱신).
+   - 필요 시 `private` pull 후 확인한다. **`private/backlog.md`·`private/backlog-archive-2026.md` 접근 금지(2026-12-02 사용자 결정)**: 사용자 열람·기록 전용이므로 사용자가 명시적으로 요청하지 않는 한 읽지도 수정하지도 않는다. 새 세션·이어하기·push 전 확인은 `private/review-queue.md`만 본다. 단순 작업은 명세(`private/specs/`) 생략 가능(기존 명세가 달라질 때만 갱신).
    - `create_workspace`(기준 브랜치에서 새 worktree 브랜치) 생성. 독립적인 일은 여러 워커로 병렬 진행한다.
    - `private/`나 `node_modules`가 필요한 작업이면 원샷 스크립트로 junction 연결:
      `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-junctions.ps1 -Action setup -Worktree "<사본 경로>"`
@@ -51,12 +51,12 @@
    - 작업 사본 경로, 브랜치, 수정 가능 경로, 분류(단순/일반), 요구사항, (있으면) 명세 절대경로(`C:\WriteLoop\private\specs\...`).
    - 워커가 읽을 원본 지침 경로: `.claude/CLAUDE.md`, `.claude/skills/work-process/SKILL.md`, 코드/설정 변경 시 `.claude/skills/code-rules/SKILL.md`, 문장 피드백 로직 변경 시 `.gemini/skills/writeloop-feedback-logic/SKILL.md`·`references/feedback-schema.md`.
    - **검증·명세 완결 지시**: 워커가 자체 검증(테스트·빌드, 일반 작업은 `work.sh run` 실행 기록 포함)과 명세(`private/specs/`)의 "기술 결정"·"진행" 갱신("요구사항"은 승인 없이 변경 금지)을 직접 끝내고 작업 사본 브랜치(및 필요 시 `private`)에 커밋까지 완료한다.
-   - **워커 안전 규칙(필수)**: 운영 서버·DB 접속 금지, push·다른 브랜치 병합·작업 사본 삭제·`npm/expo install`(junction 보호) 금지, **자체 서브에이전트/verifier 생성 금지(본인의 테스트·빌드 실행으로만 자체 검증, 독립 검토는 메인이 `Claude - reviewer`에 별도 위임)**, 비밀 파일(`.env`, `env_files/`, `*.pem`, 서비스 계정 JSON) 읽기/출력 금지, 지시 범위 밖 수정 금지, 한국어 간결 보고(커밋 해시, 변경 파일 수, 검증 요약 1줄, 특이사항·사용자 직접 확인 사항).
+   - **워커 안전 규칙(필수)**: 운영 서버·DB 접속 금지, push·다른 브랜치 병합·작업 사본 삭제·`npm/expo install`(junction 보호) 금지, **자체 서브에이전트/verifier 생성 금지(본인의 테스트·빌드 실행으로만 자체 검증, 독립 검토는 메인이 `Claude - reviewer`에 별도 위임)**, `private/backlog.md`·`backlog-archive-2026.md` 읽기·수정 금지(사용자 명시 요청 시만 예외), 비밀 파일(`.env`, `env_files/`, `*.pem`, 서비스 계정 JSON) 읽기/출력 금지, 지시 범위 밖 수정 금지, 한국어 간결 보고(커밋 해시, 변경 파일 수, 검증 요약 1줄, 특이사항·사용자 직접 확인 사항).
 3. **수령·병합·정리**
    - **메인 세션은 diff를 통째로 읽거나 테스트를 다시 돌리지 않는다**(2026-12-02 사용자 결정). 워커 보고에 이상이 없으면 기준 브랜치에 병합한다.
    - 워크스페이스 삭제/보관 전 **반드시 junction 안전 해제·0개 검증** 후 정리한다(붙은 채 지우면 원본 `private/`·`node_modules` 내용까지 삭제됨 — 2026-11-29 사고):
      `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-junctions.ps1 -Action cleanup -Worktree "<사본 경로>"`
-   - **일반 작업이면** 병합 후 `Claude - reviewer`로 독립 검토를 비동기 실행(`.claude/agents/reviewer.md` 참조)하고 기다리지 않고 다음 작업을 한다. 검토 통과 후 `backlog.md`를 완료로 옮긴다.
+   - **일반 작업이면** 병합 후 `private/review-queue.md`에 검토 대기 줄을 적고 `Claude - reviewer`로 독립 검토를 비동기 실행(`.claude/agents/reviewer.md` 참조)하며, 기다리지 않고 다음 작업을 한다. 검토 통과 후 `private/review-queue.md`에서 해당 줄을 지운다.
 
 ## 결정·운영·환경 규칙
 
@@ -64,4 +64,4 @@
 - **사용자에게 물음**: 서비스 정책(가격·보상·해금 등), 요구사항 변경·축소, 되돌리기 어려운 변경, 유료 LLM 회귀(`run-llm-smoke.sh`), 운영 변경(push·배포).
 - **Windows Git Bash**: PowerShell에서 `bash` 직접 호출 금지(WSL 오작동). 모든 `bash` 명령은 `& 'C:\Program Files\Git\bin\bash.exe' ...`로 실행한다.
 - **운영과 비밀**: 운영 접속·운영 DB 조회(`bash scripts/ops/prod-db.sh mysql writeloop -e "..."`)는 메인 세션만 가능. 운영 변경은 요청 시만(DB 변경 전 백업). 운영 서버에서 `docker compose build` / `up --build` 금지. 비밀 파일 읽기·출력 금지.
-- **구조 요약**: `apps/backend`(Spring Boot/Java 21/MySQL/Redis/OpenAI), `apps/frontend`(Next.js), `apps/mobile`(Expo RN), `apps/backend/src/main/resources/db/migration`(Flyway), `infra/nginx`, `.github/workflows`, `scripts/dev`, `scripts/ops`, `docs/`(ADR·가이드·보고서), `private/`(비공개 `backlog.md`·`specs/`·`runs/` — 공개 파일·커밋 메시지에 내용 유출 금지).
+- **구조 요약**: `apps/backend`(Spring Boot/Java 21/MySQL/Redis/OpenAI), `apps/frontend`(Next.js), `apps/mobile`(Expo RN), `apps/backend/src/main/resources/db/migration`(Flyway), `infra/nginx`, `.github/workflows`, `scripts/dev`, `scripts/ops`, `docs/`(ADR·가이드·보고서), `private/`(비공개 `review-queue.md`·`specs/`·`runs/`, 사용자 전용 `backlog.md` — 공개 파일·커밋 메시지에 내용 유출 금지).

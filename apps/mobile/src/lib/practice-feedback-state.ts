@@ -1,4 +1,5 @@
 import * as SecureStore from "expo-secure-store";
+import { currentAuthGeneration } from "./auth-expiry";
 import { clearPracticeAttemptHistory } from "./practice-attempt-history";
 import { activeStorageOwnerScopeNow, getActiveStorageOwnerScope, resolveStoredOwnership } from "./storage-owner";
 import type { DailyDifficulty, Feedback, Prompt } from "./types";
@@ -86,9 +87,10 @@ export async function hydratePracticeFeedbackState(
     return memoryState;
   }
 
+  const generation = currentAuthGeneration();
   const ownerScope = await getActiveStorageOwnerScope();
   const rawValue = await SecureStore.getItemAsync(PRACTICE_FEEDBACK_STATE_KEY);
-  if (!rawValue) {
+  if (!rawValue || currentAuthGeneration() !== generation || activeStorageOwnerScopeNow() !== ownerScope) {
     return null;
   }
 
@@ -119,7 +121,7 @@ export async function hydratePracticeFeedbackState(
 
 export function clearPracticeFeedbackState() {
   practiceFeedbackState = null;
-  // 도장 카드에서 다시 볼 차수 기록도 함께 비운다(질문을 마치거나 다른 질문으로 갈 때)
+  practiceFeedbackStateOwner = null;
   clearPracticeAttemptHistory();
   void SecureStore.deleteItemAsync(PRACTICE_FEEDBACK_STATE_KEY);
 }

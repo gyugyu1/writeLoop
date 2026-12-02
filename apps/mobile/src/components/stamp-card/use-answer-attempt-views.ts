@@ -4,6 +4,7 @@ import { getAnswerHistorySession } from "@/lib/api";
 import {
   attemptViewOf,
   loadStoredAttemptViews,
+  practiceAccountSessionKey,
   type AnswerAttemptView,
   type PracticeAttemptRecord
 } from "@/lib/practice-attempt-history";
@@ -30,12 +31,14 @@ type Loaded<T> = { sessionId: string; value: T; failed?: boolean };
  * 작문 기록을 받지 못하면 화면에 다시 들어올 때(포커스) 한 번 더 받는다.
  */
 export function useAnswerAttemptViews({
+  accountSession,
   sessionId,
   latest,
   records,
   isSignedIn,
   isFocused
 }: {
+  accountSession: string;
   sessionId: string | null | undefined;
   latest: AnswerAttemptView | null;
   records: PracticeAttemptRecord[];
@@ -48,21 +51,21 @@ export function useAnswerAttemptViews({
   const storedForSession = stored && stored.sessionId === sessionId ? stored.value : null;
 
   useEffect(() => {
-    if (!sessionId) {
+    if (!sessionId || practiceAccountSessionKey() !== accountSession) {
       return;
     }
     let cancelled = false;
     loadStoredAttemptViews(sessionId)
       .catch(() => [] as AnswerAttemptView[])
       .then((views) => {
-        if (!cancelled) {
+        if (!cancelled && practiceAccountSessionKey() === accountSession) {
           setStored({ sessionId, value: views });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [sessionId]);
+  }, [accountSession, sessionId]);
 
   const missingEarlierAttempt = useMemo(() => {
     if (!storedForSession) {
@@ -88,22 +91,22 @@ export function useAnswerAttemptViews({
     }
     let cancelled = false;
     Promise.resolve()
-      .then(() => getAnswerHistorySession(sessionId))
+      .then(() => practiceAccountSessionKey() === accountSession ? getAnswerHistorySession(sessionId) : null)
       .then((session) => {
-        if (!cancelled) {
+        if (!cancelled && practiceAccountSessionKey() === accountSession) {
           setHistory({ sessionId, value: session?.attempts ?? [] });
         }
       })
       .catch(() => {
         // 받지 못하면 그 차수들은 넘길 수 없는 채로 두고, 화면에 다시 들어올 때 다시 받는다
-        if (!cancelled) {
+        if (!cancelled && practiceAccountSessionKey() === accountSession) {
           setHistory({ sessionId, value: [], failed: true });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [sessionId, shouldLoadHistory]);
+  }, [accountSession, sessionId, shouldLoadHistory]);
 
   const wasFocusedRef = useRef(isFocused);
   useEffect(() => {

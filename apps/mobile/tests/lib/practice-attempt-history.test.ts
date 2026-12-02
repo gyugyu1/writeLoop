@@ -9,16 +9,13 @@ import {
   loadStoredAttemptViews,
   recordPracticeAttempt
 } from "@/lib/practice-attempt-history";
-import { getActiveStorageOwnerScope } from "@/lib/storage-owner";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type { Feedback } from "@/lib/types";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
-jest.mock("@/lib/storage-owner", () => ({
-  ...jest.requireActual("@/lib/storage-owner"),
-  getActiveStorageOwnerScope: jest.fn()
-}));
 
 // 계정마다 따로 둔 키(이 시험의 주인은 계정 7). 모바일은 로그인해야 쓸 수 있어 게스트 기록은 없다
 const KEY = "writeloop_practice_attempt_views.user:7";
@@ -48,9 +45,9 @@ function record(sessionId: string, attemptNo: number, answer = `${sessionId} ${a
 }
 
 beforeEach(async () => {
+  setActiveStorageOwnerScope(7);
   clearPracticeAttemptHistory();
   await AsyncStorage.clear();
-  jest.mocked(getActiveStorageOwnerScope).mockReset().mockResolvedValue("user:7");
 });
 
 it("메모리 기록을 비워도(앱을 다시 켠 것처럼) 기기에 남긴 차수를 차수 순으로 읽는다", async () => {
@@ -81,6 +78,16 @@ it("피드백 응답 전체가 아니라 차수 넘기기에 필요한 값만 �
   expect(Object.keys(JSON.parse(raw).sessions[0].attempts[0]).sort()).toEqual(
     ["answer", "answerKo", "attemptNo", "previousMissionResult", "strength"].sort()
   );
+});
+
+it("기존 계정 키에 남은 예전 차수는 새 필드가 없어도 읽을 수 있다", async () => {
+  await AsyncStorage.setItem(KEY, JSON.stringify({
+    ownerScope: "user:7",
+    sessions: [{ sessionId: "old", attempts: [{ attemptNo: 1, answer: "예전 답" }] }]
+  }));
+  expect(await loadStoredAttemptViews("old")).toEqual([
+    { attemptNo: 1, answer: "예전 답", answerKo: "", previousMissionResult: null, strength: "" }
+  ]);
 });
 
 it(`세션은 ${MAX_STORED_SESSIONS}개까지 남기고, 가장 오래 손대지 않은 세션부터 지운다`, async () => {
@@ -116,7 +123,7 @@ it("다른 계정이 남긴 기록은 읽지 않는다", async () => {
   record("s-1", 1);
   await loadStoredAttemptViews("s-1");
 
-  jest.mocked(getActiveStorageOwnerScope).mockResolvedValue("user:8");
+  setActiveStorageOwnerScope(8);
   expect(await loadStoredAttemptViews("s-1")).toEqual([]);
 });
 
@@ -133,9 +140,79 @@ it("2차를 저장할 때 기기 저장소 읽기가 잠깐 실패해도 이미 
 });
 
 it("로그인하지 않았으면(게스트) 기기 기록을 남기지도 읽지도 않는다", async () => {
-  jest.mocked(getActiveStorageOwnerScope).mockResolvedValue("guest");
+  setActiveStorageOwnerScope(null);
   record("s-1", 1);
 
   expect(await loadStoredAttemptViews("s-1")).toEqual([]);
   expect(await AsyncStorage.getAllKeys()).toEqual([]);
+});
+
+function pauseNextRead() {
+  let started!: () => void;
+  const reading = new Promise<void>((resolve) => { started = resolve; });
+  let release!: (value: string | null) => void;
+  const result = new Promise<string | null>((resolve) => { release = resolve; });
+  jest.mocked(AsyncStorage.getItem).mockImplementationOnce(() => {
+    started();
+    return result;
+  });
+  return { reading, release };
+}
+
+it("A에서 대기 중인 저장은 B로 전환해도 A 키에만 쓰고 상한에 찬 B 기록을 보존한다", async () => {
+  setActiveStorageOwnerScope(8);
+  for (let index = 0; index < MAX_STORED_SESSIONS; index += 1) record(`b-${index}`, 1);
+  await loadStoredAttemptViews("b-0");
+  const keyB = "writeloop_practice_attempt_views.user:8";
+  const originalB = await AsyncStorage.getItem(keyB);
+  setActiveStorageOwnerScope(7);
+  const blocked = pauseNextRead();
+  record("first", 1);
+  await blocked.reading;
+  record("queued", 1, "A의 답");
+  setActiveStorageOwnerScope(8);
+  blocked.release(null);
+
+  expect(await loadStoredAttemptViews("queued")).toEqual([]);
+  expect(await AsyncStorage.getItem(keyB)).toBe(originalB);
+  setActiveStorageOwnerScope(7);
+  expect((await loadStoredAttemptViews("queued")).map((view) => view.answer)).toEqual(["A의 답"]);
+});
+
+it("같은 세션 ID에서도 A의 메모리 기록 조회와 삭제는 B 기록에 영향을 주지 않는다", async () => {
+  setActiveStorageOwnerScope(8);
+  record("shared", 1, "B의 답");
+  setActiveStorageOwnerScope(7);
+  expect(getPracticeAttempts("shared")).toEqual([]);
+  record("shared", 1, "A의 답");
+  clearPracticeAttemptHistory();
+  expect(getPracticeAttempts("shared")).toEqual([]);
+  setActiveStorageOwnerScope(8);
+  expect(getPracticeAttempts("shared").map((item) => item.answer)).toEqual(["B의 답"]);
+  await loadStoredAttemptViews("shared");
+});
+
+it("A의 조회가 저장을 기다리는 동안 B로 전환하면 B의 키를 읽지 않는다", async () => {
+  const blocked = pauseNextRead();
+  record("first", 1);
+  await blocked.reading;
+  const loading = loadStoredAttemptViews("shared");
+  jest.mocked(AsyncStorage.getItem).mockClear();
+  setActiveStorageOwnerScope(8);
+  blocked.release(null);
+  await expect(loading).resolves.toEqual([]);
+  expect(AsyncStorage.getItem).not.toHaveBeenCalled();
+});
+
+it.each(["계정", "인증 세대"])("기기 조회 도중 전환된 %s에서 이전 결과를 받지 않는다", async (change) => {
+  record("shared", 1, "A의 답");
+  await loadStoredAttemptViews("shared");
+  const saved = await AsyncStorage.getItem(KEY);
+  const blocked = pauseNextRead();
+  const loading = loadStoredAttemptViews("shared");
+  await blocked.reading;
+  if (change === "계정") setActiveStorageOwnerScope(8);
+  else advanceAuthGeneration();
+  blocked.release(saved);
+  await expect(loading).resolves.toEqual([]);
 });

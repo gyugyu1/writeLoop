@@ -20,10 +20,9 @@ import {
   submitFeedback
 } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
-import { clearPracticeAttemptHistory, recordPracticeAttempt } from "@/lib/practice-attempt-history";
+import { clearPracticeAttemptHistory, getPracticeAttempts, loadStoredAttemptViews, recordPracticeAttempt } from "@/lib/practice-attempt-history";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import * as authState from "@/lib/auth-expiry";
-import { getPracticeAttempts } from "@/lib/practice-attempt-history";
 import { getPracticeFeedbackState } from "@/lib/practice-feedback-state";
 import {
   clearPracticeFeedbackState,
@@ -627,6 +626,56 @@ describe("작문 기록에서 이어 쓴 뒤 완료 화면의 처음 답", () =>
 // 난이도·질문만 비교해 다른 계정이 로그인해도 이전 계정의 답을 돌려줬다. 메모리 상태도 그 계정일 때만 복원한다.
 describe("로그인이 끝난 뒤 다시 로그인했을 때 메모리의 이어 쓰기 상태", () => {
   const otherUser: AuthUser = { id: 99, email: "other@example.com", displayName: "다른 학습자", admin: false };
+
+  it("명시적으로 로그아웃하면 이전 계정의 메모리 차수 기록을 정리한다", async () => {
+    await renderScreen(stateOf(2));
+    expect(getPracticeAttempts(SESSION_ID)).toHaveLength(1);
+    await screen.unmount();
+    setActiveStorageOwnerScope(null);
+    authState.advanceAuthGeneration();
+    clearPracticeFeedbackState();
+    setActiveStorageOwnerScope(signedInUser.id);
+    expect(getPracticeAttempts(SESSION_ID)).toEqual([]);
+    expect((await loadStoredAttemptViews(SESSION_ID)).map((view) => view.answer)).toEqual([ATTEMPTS[2].answer]);
+  });
+
+  it("게스트 상태의 정리는 마지막 피드백을 남긴 다른 소유자의 차수 기록을 지우지 않는다", async () => {
+    await renderScreen(stateOf(2));
+    await screen.unmount();
+    setActiveStorageOwnerScope(otherUser.id);
+    setActiveStorageOwnerScope(null);
+    clearPracticeFeedbackState();
+    setActiveStorageOwnerScope(signedInUser.id);
+    expect(getPracticeAttempts(SESSION_ID).map((record) => record.answer)).toEqual([ATTEMPTS[2].answer]);
+  });
+
+  it("A의 완료 응답을 기다리다 소유자만 B로 바뀌면 A의 피드백을 B에게 저장하지 않는다", async () => {
+    let release!: (value: Awaited<ReturnType<typeof completeFeedbackSession>>) => void;
+    jest.mocked(completeFeedbackSession).mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+    await renderScreen(stateOf(3, { loopComplete: true, coachMove: null }));
+    await fireEvent.press(screen.getByRole("button", { name: "완료하기" }));
+    await waitFor(() => expect(completeFeedbackSession).toHaveBeenCalledWith(SESSION_ID, undefined));
+    setActiveStorageOwnerScope(otherUser.id);
+    await act(async () => { release({ sessionId: SESSION_ID, status: "COMPLETED" }); });
+    expect(getPracticeFeedbackState("A", prompt.id)).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("A의 작문 기록 응답이 늦게 와도 같은 세션 ID를 연 B 화면에는 B의 답만 보인다", async () => {
+    let release!: (session: HistorySession) => void;
+    jest.mocked(getAnswerHistorySession).mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+    await renderScreen(stateOf(2));
+    await waitFor(() => expect(getAnswerHistorySession).toHaveBeenCalledWith(SESSION_ID));
+
+    setActiveStorageOwnerScope(otherUser.id);
+    useSessionAs(otherUser);
+    savePracticeFeedbackState({ ...stateOf(2), answer: "B의 최신 답" });
+    await screen.rerender(<PracticeFeedbackScreen />);
+    await act(async () => { release(historySessionOf([historyAttemptOf(1)])); });
+
+    expect(block().getByText("B의 최신 답")).toBeOnTheScreen();
+    expect(previousArrow()).toBeDisabled();
+  });
 
   it("다른 계정으로 로그인하면 이전 계정의 답·해석을 보이지 않는다", async () => {
     savePracticeFeedbackState(stateOf(2));

@@ -9,6 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/lib/session";
 import { AppErrorBoundary, AppErrorFallback } from "@/components/app-error-boundary";
 import AppUpdateNotice from "@/components/app-update-notice";
+import OfflineBanner from "@/components/offline-banner";
 import { preloadLobbyModels } from "@/components/lobby3d/lobby3d-preload";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
 import { captureException, initSentry, wrapWithSentry } from "@/lib/sentry";
@@ -92,6 +93,7 @@ function RootLayout() {
             <AppOverlayStatusProvider>
               <StatusBar style="dark" />
               <AppUpdateNotice />
+              <OfflineBanner />
               <Stack
                 screenOptions={{
                   headerShown: false,

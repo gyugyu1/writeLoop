@@ -18,6 +18,7 @@ import {
   deleteDiaryEntry,
   deleteSavedExpression,
   getDiaryEntry,
+  getCurrentUser,
   getLoopPoints,
   getSavedExpressions,
   requestCoachHelp,
@@ -26,6 +27,8 @@ import {
   updateDiaryEntry
 } from "@/lib/api";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft, type DiaryDraft } from "@/lib/diary-drafts";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type {
   AuthUser,
@@ -57,6 +60,7 @@ jest.mock("@/lib/api", () => ({
   deleteDiaryEntry: jest.fn(),
   deleteSavedExpression: jest.fn(),
   getDiaryEntry: jest.fn(),
+  getCurrentUser: jest.fn(),
   getLoopPoints: jest.fn(),
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
@@ -278,6 +282,8 @@ const scrollViewScrollTo = (ScrollView as unknown as { prototype: { scrollTo: je
 const textInputFocus = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus;
 
 function setSessionUser(currentUser: AuthUser | null, isHydrating = false) {
+  jest.mocked(getCurrentUser).mockResolvedValue(currentUser);
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating,
@@ -517,6 +523,7 @@ function screenStructure() {
 }
 
 beforeEach(() => {
+  advanceAuthGeneration();
   jest.mocked(getLoopPoints).mockReset().mockResolvedValue(null);
   jest.useFakeTimers({ now: NOW });
   appStateListeners.length = 0;
@@ -558,7 +565,7 @@ afterEach(() => {
 // ---------- 진입 ----------
 
 describe("[spec] 진입", () => {
-  it("[spec] 세션을 확인하는 동안에는 불러오는 중 표시만 보이고, 새 일기의 임시본 확인은 그래도 돈다", async () => {
+  it("[spec] 세션을 확인하는 동안에는 불러오는 중 표시만 보이고, 새 일기의 임시본은 읽지 않는다", async () => {
     setSessionUser(null, true);
     await renderNew();
 
@@ -567,9 +574,17 @@ describe("[spec] 진입", () => {
     expect(indicators[0].props.color).toBe("#E36A00");
     expect(screen.queryByText("영어일기")).toBeNull();
     expect(screen.queryByText("로그인이 필요해요")).toBeNull();
-    expect(getDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(getDiaryDraft).toHaveBeenCalledWith("");
+    expect(getDiaryDraft).not.toHaveBeenCalled();
     expect(getSavedExpressions).not.toHaveBeenCalled();
+  });
+
+  it("세션 확인 결과가 화면 소유자와 다르면 초안을 보류하고 다시 확인할 수 있다", async () => {
+    jest.mocked(getCurrentUser).mockResolvedValueOnce(null);
+    await renderNew();
+    expect(getDiaryDraft).not.toHaveBeenCalled();
+    expect(screen.getByText("로그인 정보를 확인하지 못했어요.")).toBeOnTheScreen();
+    await pressText("다시 시도");
+    expect(getDiaryDraft).toHaveBeenCalledWith("", signedInUser.id);
   });
 
   it("[spec] 기존 일기를 불러오는 동안에는 불러오는 중 표시만 보인다", async () => {
@@ -602,16 +617,16 @@ describe("[spec] 진입", () => {
     expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Fdiary%2Fwrite");
   });
 
-  it("[spec] 기존 일기도 로그인 전이면 같은 안내와 같은 돌아올 주소(/diary/write)를 쓰고, 일기는 불러 둔다", async () => {
+  it("[spec] 기존 일기도 로그인 전이면 같은 안내와 같은 돌아올 주소(/diary/write)를 쓰고, 일기는 읽지 않는다", async () => {
     setSessionUser(null);
     await renderExisting();
 
-    expect(getDiaryEntry).toHaveBeenCalledWith("entry-1");
+    expect(getDiaryEntry).not.toHaveBeenCalled();
     await pressText("로그인하고 일기 쓰기");
     expect(router.push).toHaveBeenCalledWith("/login?redirectTo=%2Fdiary%2Fwrite");
   });
 
-  it("[spec] 로그인되면 같은 화면에서 저장된 표현을 부르지만 일기를 다시 불러오지는 않는다", async () => {
+  it("[spec] 로그인되면 같은 화면에서 처음으로 해당 계정의 일기와 표현을 불러온다", async () => {
     setSessionUser(null);
     await renderExisting();
     expect(getSavedExpressions).not.toHaveBeenCalled();
@@ -651,7 +666,7 @@ describe("[spec] 새 일기", () => {
     await renderNew();
 
     expect(getDiaryEntry).not.toHaveBeenCalled();
-    expect(getDiaryDraft).toHaveBeenCalledWith("");
+    expect(getDiaryDraft).toHaveBeenCalledWith("", 7);
     expect(screen.getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     expect(screen.getByText("영어일기")).toBeOnTheScreen();
     expect(screen.getByText("오늘을 영어로 남겨보세요.")).toBeOnTheScreen();
@@ -728,7 +743,7 @@ describe("[spec] 새 일기", () => {
     await pressAlertButton("버리기");
 
     expect(deleteDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(deleteDiaryDraft).toHaveBeenCalledWith("");
+    expect(deleteDiaryDraft).toHaveBeenCalledWith("", 7);
     expect(dateValue()).toBe(TODAY);
     expect(titleInput().props.value).toBe(TODAY_TITLE);
     expect(bodyInput().props.value).toBe("");
@@ -742,7 +757,7 @@ describe("[spec] 새 일기", () => {
 
     expect(alertSpy).not.toHaveBeenCalled();
     expect(deleteDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(deleteDiaryDraft).toHaveBeenCalledWith("");
+    expect(deleteDiaryDraft).toHaveBeenCalledWith("", 7);
   });
 
   it("[spec] 임시본을 읽다 실패하면 없는 것으로 보고 묻지 않는다", async () => {
@@ -853,7 +868,7 @@ describe("[spec] 기존 일기", () => {
     await renderExisting(makeEntry({ tags: ["calm", "happy"] }));
 
     expect(getDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(getDiaryDraft).toHaveBeenCalledWith("entry-1");
+    expect(getDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
     expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeOnTheScreen();
     expect(dateValue()).toBe("2026-11-03");
     expect(titleInput().props.value).toBe("Rainy Tuesday");
@@ -889,7 +904,7 @@ describe("[spec] 기존 일기", () => {
     // 피드백을 읽는 동안에는 임시저장·새 일기 글자 버튼이 숨고, 쓰기 칸은 주황 활성 선이 아니다(2026-12-02 점검)
     expect(screen.queryByText("임시저장")).toBeNull();
     expect(screen.queryByText("새 일기")).toBeNull();
-    expect(getDiaryDraft).toHaveBeenCalledWith("entry-1");
+    expect(getDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
   });
 
   it("[spec] 피드백이 있는 일기의 임시본(다시 써보기)을 이어 쓰면 다시 써보기 단계로 연다", async () => {
@@ -933,7 +948,7 @@ describe("[spec] 기존 일기", () => {
     await renderExisting(feedbackEntry());
 
     expect(alertSpy).not.toHaveBeenCalled();
-    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1");
+    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
   });
 });
 
@@ -1040,7 +1055,7 @@ describe("[spec] 편집 화면", () => {
       draft: true
     });
     expect(updateDiaryEntry).not.toHaveBeenCalled();
-    expect(jest.mocked(deleteDiaryDraft).mock.calls).toEqual([[""], ["entry-new"]]);
+    expect(jest.mocked(deleteDiaryDraft).mock.calls).toEqual([["", 7], ["entry-new", 7]]);
     expect(alertSpy).toHaveBeenCalledWith("저장됐어요", "영어일기 초안을 저장했어요.");
     expect(screen.getByText("임시저장")).toBeOnTheScreen();
     // 새 일기 화면이라 저장한 뒤에도 삭제 버튼은 없다.
@@ -1084,7 +1099,7 @@ describe("[spec] 편집 화면", () => {
       tags: ["calm", "happy"],
       draft: true
     });
-    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1");
+    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
     expect(alertSpy).toHaveBeenCalledWith("저장됐어요", "영어일기 초안을 저장했어요.");
   });
 
@@ -1155,7 +1170,7 @@ describe("[spec] 피드백 요청", () => {
     expect(screen.getByText("일기의 흐름을 더 살릴 수 있어요")).toBeOnTheScreen();
     expect(screen.getByText("완료하기")).toBeOnTheScreen();
     expect(screen.queryByText("AI 피드백 받기")).toBeNull();
-    expect(jest.mocked(deleteDiaryDraft).mock.calls).toEqual([[""], ["entry-new"]]);
+    expect(jest.mocked(deleteDiaryDraft).mock.calls).toEqual([["", 7], ["entry-new", 7]]);
     expect(alertSpy).not.toHaveBeenCalled();
     expect(screen.queryByLabelText(OVERLAY_NAME)).toBeNull();
   });
@@ -1205,7 +1220,7 @@ describe("[spec] 피드백 요청", () => {
     expect(screen.getByText("AI 피드백 받기")).toBeEnabled();
     expect(screen.queryByLabelText(OVERLAY_NAME)).toBeNull();
     // 일기는 만들었지만 새 일기 임시본만 지웠다.
-    expect(jest.mocked(deleteDiaryDraft).mock.calls).toEqual([[""]]);
+    expect(jest.mocked(deleteDiaryDraft).mock.calls).toEqual([["", 7]]);
 
     jest.mocked(requestDiaryFeedback).mockRejectedValueOnce("문자열 오류");
     await pressText("AI 피드백 받기");
@@ -1252,7 +1267,7 @@ describe("[spec] 피드백 요청", () => {
     expect(screen.getByText("오늘의 영어일기")).toBeOnTheScreen();
     expect(bodyInput().props.value).toBe("I walked in the rain and felt calm.");
     expect(screen.getByText("완료하기")).toBeOnTheScreen();
-    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1");
+    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
   });
 });
 
@@ -1273,7 +1288,7 @@ describe("[spec] 피드백 단계", () => {
       tags: ["calm", "happy"],
       draft: false
     });
-    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1");
+    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
     expect(router.replace).toHaveBeenCalledTimes(1);
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/diary/complete", params: { entryId: "entry-1" } });
     // 이동은 가짜라 화면에 남는다: 읽기 전용 화면으로 바뀐다.
@@ -1380,7 +1395,7 @@ describe("[spec] 피드백 단계", () => {
 
     expect(router.replace).toHaveBeenCalledWith("/diary/write");
     expect(getDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(getDiaryDraft).toHaveBeenCalledWith("");
+    expect(getDiaryDraft).toHaveBeenCalledWith("", 7);
     expect(dateValue()).toBe(TODAY);
     expect(titleInput().props.value).toBe(TODAY_TITLE);
     expect(bodyInput().props.value).toBe("");
@@ -2111,7 +2126,7 @@ describe("[spec] 삭제", () => {
 
     await pressAlertButton("삭제하기");
     expect(deleteDiaryEntry).toHaveBeenCalledWith("entry-1");
-    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1");
+    expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
     expect(router.replace).toHaveBeenCalledWith("/diary");
   });
 
@@ -2152,7 +2167,7 @@ describe("[spec] 삭제", () => {
     expect(alertSpy).toHaveBeenLastCalledWith("삭제 실패", "삭제 서버 오류");
     expect(screen.getByText("삭제 서버 오류")).toBeOnTheScreen();
     expect(router.replace).not.toHaveBeenCalled();
-    expect(deleteDiaryDraft).not.toHaveBeenCalledWith("entry-1");
+    expect(deleteDiaryDraft).not.toHaveBeenCalledWith("entry-1", 7);
     expect(screen.getByRole("button", { name: "일기 삭제" })).toBeEnabled();
     // 편집 화면의 오류에는 문제 보내기 링크가 없다.
     expect(screen.queryByText("문제가 반복되나요? 문제 보내기")).toBeNull();
@@ -2201,7 +2216,7 @@ describe("[spec] 이 기기 임시저장", () => {
       rewriteText: "",
       step: "write",
       updatedAt: typedAt
-    });
+    }, 7);
   });
 
   it("[spec] 800ms 안에 다시 바꾸면 마지막 내용만 한 번 저장한다", async () => {
@@ -2226,7 +2241,7 @@ describe("[spec] 이 기기 임시저장", () => {
 
     expect(saveDiaryDraft).not.toHaveBeenCalled();
     expect(deleteDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(deleteDiaryDraft).toHaveBeenCalledWith("");
+    expect(deleteDiaryDraft).toHaveBeenCalledWith("", 7);
   });
 
   it("[spec] 임시본을 이어 쓸지 답하기 전에는 기기에 저장하지 않는다", async () => {

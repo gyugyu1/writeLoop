@@ -6,8 +6,10 @@
 // - 앞의 작업이 실패해도 뒤의 작업은 실행되고, 각 함수의 결과(성공·실패, 돌려주는 값)는 지금과 같다.
 // AsyncStorage는 메모리 저장소로 대신한다. hold(op)로 그 종류의 다음 호출 하나를 붙잡아 두면, 풀 때(resolve) 저장소에 반영하고
 // 거부할 때(reject) 반영하지 않고 실패한다. 붙잡지 않은 호출은 부르는 순간 반영한다.
-// 주인 범위(@/lib/storage-owner)는 "user:7"을 돌려주는 가짜로 둔다. 키 모양은 지금 코드의 `writeloop_diary_draft.<주인>.<entryId 또는 new>`다.
+// 주인 범위는 세션처럼 실제 모듈에 설정한다. 키 모양은 지금 코드의 `writeloop_diary_draft.<주인>.<entryId 또는 new>`다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft, type DiaryDraft } from "@/lib/diary-drafts";
 
 type StorageOp = "getItem" | "setItem" | "removeItem";
@@ -70,9 +72,7 @@ jest.mock("@react-native-async-storage/async-storage", () => {
   };
   return { __esModule: true, default: storage };
 });
-jest.mock("@/lib/storage-owner", () => ({
-  getActiveStorageOwnerScope: jest.fn(async () => "user:7")
-}));
+jest.mock("expo-secure-store", () => ({ getItemAsync: jest.fn() }));
 
 const control = (AsyncStorage as unknown as { __control: MemoryStorageControl }).__control;
 const NEW_KEY = "writeloop_diary_draft.user:7.new";
@@ -100,6 +100,7 @@ async function settle() {
 }
 
 beforeEach(() => {
+  setActiveStorageOwnerScope(7);
   control.reset();
   jest.mocked(AsyncStorage.getItem).mockClear();
   jest.mocked(AsyncStorage.setItem).mockClear();
@@ -109,15 +110,15 @@ beforeEach(() => {
 describe("[spec] 임시본 저장·읽기·지우기의 순서(APP-ETC-103)", () => {
   it("[spec] 먼저 부른 저장이 늦게 끝나도 뒤에 부른 지우기가 이긴다(지운 뒤 읽으면 없음)", async () => {
     const heldSave = control.hold("setItem");
-    const saving = saveDiaryDraft(draft());
-    const deleting = deleteDiaryDraft("");
+    const saving = saveDiaryDraft(draft(), 7);
+    const deleting = deleteDiaryDraft("", 7);
     await settle();
 
     heldSave.resolve();
     await Promise.all([saving, deleting]);
 
     expect(control.store.has(NEW_KEY)).toBe(false);
-    await expect(getDiaryDraft("")).resolves.toBeNull();
+    await expect(getDiaryDraft("", 7)).resolves.toBeNull();
   });
 
   it("[spec] 먼저 부른 지우기가 늦게 끝나도 뒤에 부른 저장은 남는다", async () => {
@@ -125,22 +126,22 @@ describe("[spec] 임시본 저장·읽기·지우기의 순서(APP-ETC-103)", ()
     const nextDraft = draft({ entryId: "entry-1", content: "New text after delete." });
     control.store.set(ENTRY_KEY, JSON.stringify(oldDraft));
     const heldDelete = control.hold("removeItem");
-    const deleting = deleteDiaryDraft("entry-1");
-    const saving = saveDiaryDraft(nextDraft);
+    const deleting = deleteDiaryDraft("entry-1", 7);
+    const saving = saveDiaryDraft(nextDraft, 7);
     await settle();
 
     heldDelete.resolve();
     await Promise.all([deleting, saving]);
 
     expect(control.store.get(ENTRY_KEY)).toBe(JSON.stringify(nextDraft));
-    await expect(getDiaryDraft("entry-1")).resolves.toEqual(nextDraft);
+    await expect(getDiaryDraft("entry-1", 7)).resolves.toEqual(nextDraft);
   });
 
   it("[spec] 읽기는 앞서 부른 저장이 끝난 뒤의 값을 읽는다", async () => {
     const savedDraft = draft();
     const heldSave = control.hold("setItem");
-    const saving = saveDiaryDraft(savedDraft);
-    const reading = getDiaryDraft("");
+    const saving = saveDiaryDraft(savedDraft, 7);
+    const reading = getDiaryDraft("", 7);
     await settle();
 
     heldSave.resolve();
@@ -152,8 +153,8 @@ describe("[spec] 임시본 저장·읽기·지우기의 순서(APP-ETC-103)", ()
   it("[spec] 읽기는 앞서 부른 지우기가 끝난 뒤의 값을 읽는다(지운 임시본은 읽히지 않는다)", async () => {
     control.store.set(NEW_KEY, JSON.stringify(draft()));
     const heldDelete = control.hold("removeItem");
-    const deleting = deleteDiaryDraft("");
-    const reading = getDiaryDraft("");
+    const deleting = deleteDiaryDraft("", 7);
+    const reading = getDiaryDraft("", 7);
     await settle();
 
     heldDelete.resolve();
@@ -165,8 +166,8 @@ describe("[spec] 임시본 저장·읽기·지우기의 순서(APP-ETC-103)", ()
 
   it("[spec] 앞에 부른 것이 끝나기 전에는 다음 것이 AsyncStorage에 닿지 않는다(다른 일기의 지우기도 마찬가지)", async () => {
     const heldSave = control.hold("setItem");
-    const saving = saveDiaryDraft(draft());
-    const deleting = deleteDiaryDraft("entry-1");
+    const saving = saveDiaryDraft(draft(), 7);
+    const deleting = deleteDiaryDraft("entry-1", 7);
     await settle();
 
     expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
@@ -184,8 +185,8 @@ describe("[spec] 임시본 저장·읽기·지우기의 순서(APP-ETC-103)", ()
     const oldDraft = draft({ content: "Stored before." });
     control.store.set(NEW_KEY, JSON.stringify(oldDraft));
     const failingSave = control.hold("setItem");
-    const saving = saveDiaryDraft(draft({ content: "Will fail." }));
-    const reading = getDiaryDraft("");
+    const saving = saveDiaryDraft(draft({ content: "Will fail." }), 7);
+    const reading = getDiaryDraft("", 7);
     await settle();
 
     // 저장이 끝나기 전이라 읽기는 아직 AsyncStorage에 닿지 않는다.
@@ -200,8 +201,8 @@ describe("[spec] 임시본 저장·읽기·지우기의 순서(APP-ETC-103)", ()
     control.store.set(NEW_KEY, JSON.stringify(draft({ content: "Stored before." })));
     const nextDraft = draft({ content: "Saved after failed delete." });
     const failingDelete = control.hold("removeItem");
-    const deleting = deleteDiaryDraft("");
-    const saving = saveDiaryDraft(nextDraft);
+    const deleting = deleteDiaryDraft("", 7);
+    const saving = saveDiaryDraft(nextDraft, 7);
     await settle();
 
     // 지우기가 끝나기 전이라 저장은 아직 AsyncStorage에 닿지 않는다.
@@ -211,5 +212,50 @@ describe("[spec] 임시본 저장·읽기·지우기의 순서(APP-ETC-103)", ()
     await expect(deleting).rejects.toThrow("remove failed");
     await expect(saving).resolves.toBeUndefined();
     expect(control.store.get(NEW_KEY)).toBe(JSON.stringify(nextDraft));
+  });
+});
+
+describe("일기 초안의 계정 경계", () => {
+  it.each([undefined, null])("소유자가 %s이면 저장소에 접근하지 않는다", async (ownerId) => {
+    setActiveStorageOwnerScope(null);
+    await saveDiaryDraft(draft(), ownerId);
+    await expect(getDiaryDraft("", ownerId)).resolves.toBeNull();
+    await deleteDiaryDraft("", ownerId);
+    expect(AsyncStorage.getItem).not.toHaveBeenCalled();
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+    expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+  });
+
+  it("전환 전에 예약한 저장·삭제는 원래 계정 키만 사용한다", async () => {
+    const bNew = "writeloop_diary_draft.user:8.new";
+    const bEntry = "writeloop_diary_draft.user:8.entry-1";
+    const bDraft = JSON.stringify(draft({ content: "B's own diary" }));
+    control.store.set(bNew, bDraft);
+    control.store.set(bEntry, bDraft);
+    control.store.set(ENTRY_KEY, JSON.stringify(draft({ entryId: "entry-1" })));
+    const hold = control.hold("setItem");
+    const first = saveDiaryDraft(draft(), 7);
+    await settle();
+    const lastEdit = draft({ content: "A's last edit" });
+    const saving = saveDiaryDraft(lastEdit, 7);
+    const deleting = deleteDiaryDraft("entry-1", 7);
+    setActiveStorageOwnerScope(8);
+    hold.resolve();
+    await Promise.all([first, saving, deleting]);
+    expect(control.store.get(bNew)).toBe(bDraft);
+    expect(control.store.get(bEntry)).toBe(bDraft);
+    expect(control.store.get(NEW_KEY)).toBe(JSON.stringify(lastEdit));
+    expect(control.store.has(ENTRY_KEY)).toBe(false);
+  });
+
+  it.each(["다른 계정", "같은 계정 재로그인"])("읽는 동안 %s이면 이전 결과를 반환하지 않는다", async (transition) => {
+    control.store.set(NEW_KEY, JSON.stringify(draft()));
+    const hold = control.hold("getItem");
+    const reading = getDiaryDraft("", 7);
+    await settle();
+    advanceAuthGeneration();
+    setActiveStorageOwnerScope(transition === "다른 계정" ? 8 : 7);
+    hold.resolve();
+    await expect(reading).resolves.toBeNull();
   });
 });

@@ -19,6 +19,7 @@ import {
   deleteDiaryEntry,
   deleteSavedExpression,
   getDiaryEntry,
+  getCurrentUser,
   getSavedExpressions,
   requestCoachHelp,
   requestDiaryFeedback,
@@ -26,6 +27,8 @@ import {
   updateDiaryEntry
 } from "@/lib/api";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft } from "@/lib/diary-drafts";
+import { advanceAuthGeneration } from "@/lib/auth-expiry";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type {
   AuthUser,
@@ -56,6 +59,7 @@ jest.mock("@/lib/api", () => ({
   deleteDiaryEntry: jest.fn(),
   deleteSavedExpression: jest.fn(),
   getDiaryEntry: jest.fn(),
+  getCurrentUser: jest.fn(),
   getSavedExpressions: jest.fn(),
   requestCoachHelp: jest.fn(),
   requestDiaryFeedback: jest.fn(),
@@ -181,6 +185,8 @@ const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
 
 function setSessionUser(currentUser: AuthUser | null, isHydrating = false) {
+  jest.mocked(getCurrentUser).mockResolvedValue(currentUser);
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating,
@@ -296,6 +302,7 @@ function coachSaveLabels() {
 }
 
 beforeEach(() => {
+  advanceAuthGeneration();
   jest.useFakeTimers({ now: NOW });
   jest.mocked(AppState.addEventListener).mockReset().mockImplementation(((
     _type: string,
@@ -347,7 +354,7 @@ describe("[spec] 효과 실행 순서", () => {
     await flushAsync();
 
     expect(getDiaryDraft).toHaveBeenCalledTimes(1);
-    expect(getDiaryDraft).toHaveBeenCalledWith("");
+    expect(getDiaryDraft).toHaveBeenCalledWith("", 7);
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
     expect(AppState.addEventListener).toHaveBeenCalledTimes(1);
     const e1 = jest.mocked(getDiaryDraft).mock.invocationCallOrder[0];
@@ -385,9 +392,10 @@ describe("[spec] 로그인 사용자와 저장된 표현", () => {
     await rerenderScreen();
 
     expect(getSavedExpressions).toHaveBeenCalledTimes(2);
-    expect(getDiaryEntry).toHaveBeenCalledTimes(1);
-    // 코치 창은 열린 채, 답변도 그대로 남는다. 저장됨·저장 중 표시만 비었다.
-    expect(within(openModal()).getByText("이렇게 써 보세요.")).toBeOnTheScreen();
+    expect(getDiaryEntry).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("이렇게 써 보세요.")).toBeNull();
+    await openCoach();
+    await askCoach("Help me");
     expect(coachSaveLabels()).toEqual([
       { text: "저장", disabled: false },
       { text: "저장", disabled: false }

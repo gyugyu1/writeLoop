@@ -2,6 +2,7 @@
 // 질문마다 작은 도장 카드(질문, 해석 보기, 주제)를 보이고, 누르면 그 질문으로 도장 카드 화면(/practice/write)에 간다.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { StyleSheet } from "react-native";
 import PracticeQuestionScreen from "@/app/practice/[difficulty]";
 import { getDailyPrompts, trackDailyPromptClick } from "@/lib/api";
 import { getOrCreateGuestId } from "@/lib/guest-id";
@@ -45,7 +46,7 @@ function makePrompt(id: string, overrides: Partial<Prompt> = {}): Prompt {
 
 const promptA = makePrompt("a", { topic: "Morning", questionEn: "What do you do in the morning?", questionKo: "아침에 무엇을 하나요?" });
 const promptB = makePrompt("b", { topic: "Food", questionEn: "What is your favorite food?", questionKo: "가장 좋아하는 음식은?" });
-const promptC = makePrompt("c", { topic: "Hobby", questionEn: "What do you do on weekends?", questionKo: "주말에 무엇을 하나요?" });
+const promptC = makePrompt("c", { topic: "취미", questionEn: "What do you do on weekends?", questionKo: "주말에 무엇을 하나요?" });
 const promptD = makePrompt("d", { topic: "Travel", questionEn: "Where do you want to travel?", questionKo: "어디로 여행 가고 싶나요?" });
 
 function recommendation(prompts: Prompt[], featured: Prompt | null = null): DailyPromptRecommendation {
@@ -154,9 +155,27 @@ describe("질문 카드", () => {
       expect(card.queryByText(item.questionKo)).toBeNull();
       expect(card.getByRole("button", { name: "해석 보기" })).toBeOnTheScreen();
     }
-    expect(within(screen.getByTestId("question-card-a")).getByText("Morning")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("question-card-b")).getByText("Food · 오늘의 추천")).toBeOnTheScreen();
+    // 영어 내부 분류명(Morning, Food)은 보이지 않고, 한글 주제(취미)와 오늘의 추천만 보인다(2026-12-02 점검)
+    expect(screen.queryByText("Morning")).toBeNull();
+    expect(screen.queryByText(/Food/)).toBeNull();
+    expect(within(screen.getByTestId("question-card-a")).queryByText(/·/)).toBeNull();
+    expect(within(screen.getByTestId("question-card-b")).getByText("오늘의 추천")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("question-card-c")).getByText("취미")).toBeOnTheScreen();
     expect(screen.queryByText(/준비되지 않았어요/)).toBeNull();
+  });
+
+  it("카드 오른쪽 끝 표시는 주황 점선 원이 아닌 잉크색 chevron이다(2026-12-02 점검)", async () => {
+    jest.mocked(getDailyPrompts).mockResolvedValue(recommendation([promptA]));
+    await renderList("B");
+
+    const card = screen.getByTestId("question-card-a");
+    const icon = card.queryAll((node) => node.type === "ExpoSymbolView")[0];
+    expect(icon.props.tintColor).toBe("#2B1810");
+    for (const node of card.queryAll((item) => item.type === "View")) {
+      const style = StyleSheet.flatten(node.props.style) ?? {};
+      expect(style.borderStyle).not.toBe("dashed");
+      expect(style.borderColor).not.toBe("#E36A00");
+    }
   });
 
   it("카드를 누르면 그 질문으로 도장 카드 화면에 가고 누른 질문을 서버에 알린다", async () => {

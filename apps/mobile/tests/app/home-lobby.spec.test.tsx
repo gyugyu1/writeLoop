@@ -17,7 +17,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { type ComponentProps } from "react";
-import { AppState } from "react-native";
+import { AppState, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import HomeScreen from "@/app/index";
@@ -912,8 +912,8 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
     // 2026-11-29 모바일 UI 개편: 판 안 제목('지금 영어로')을 빼고 라룹이 말풍선이 묻는다. 알림은 '켜짐/꺼짐', '루프'라는 말은 뺐다
     const thought = await openSheet("thought");
     expect(within(within(thought).getByTestId("lobby-now-bubble")).getByText("지금 뭐 하고 있나요?")).toBeOnTheScreen();
-    expect(within(thought).getByText("오늘 남긴 조각")).toBeOnTheScreen();
-    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("1개");
+    expect(within(thought).getByText("오늘 남긴 줄")).toBeOnTheScreen();
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("1줄");
     const reminder = within(thought).getByRole("button", { name: "알림 설정 열기" });
     expect(within(reminder).getByText("켜짐")).toBeOnTheScreen();
 
@@ -931,6 +931,21 @@ describe("[spec] 판의 내용(S15~S18, S30)", () => {
     ["오늘 없이 어제부터 2일", homeSnapshot({ diaryCalendarSummary: diarySummary(DIARY_DAYS.slice(1)) }), "일기 2일 연속"],
     ["일기 없음", homeSnapshot({ diaryCalendarSummary: diarySummary([], 0) }), "일기 대기 중"]
   ];
+
+  it("2026-12-02 점검: 일기 연속 배지는 도장 빨강 알약이 아닌 테두리 없는 가라앉은 면 배지이고, 알림 상태는 알약이 아닌 글자다", async () => {
+    await renderHome();
+
+    const diary = await openSheet("diary");
+    const badge = StyleSheet.flatten(within(diary).getByText("일기 3일 연속").parent!.props.style);
+    expect(badge).toMatchObject({ backgroundColor: "#EAD8BB" });
+    expect(badge).not.toHaveProperty("borderWidth");
+    expect(StyleSheet.flatten(within(diary).getByText("일기 3일 연속").props.style).color).toBe("#2B1810");
+    await closeSheetWithButton("diary");
+
+    const thought = await openSheet("thought");
+    const state = within(within(thought).getByRole("button", { name: "알림 설정 열기" })).getByText(/^(켜짐|꺼짐)$/);
+    expect(StyleSheet.flatten(state.props.style)).not.toHaveProperty("borderWidth");
+  });
 
   it.each(DIARY_BADGE_CASES)("S30: 일기 판 위에 학습 일지 카드와 같은 일기 연속 배지가 있다(%s)", async (_name, snapshot, label) => {
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue(snapshot);

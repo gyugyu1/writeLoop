@@ -1149,17 +1149,17 @@ describe("[spec] 학습 일지 카드", () => {
 
 describe("[spec] 지금 영어로", () => {
   // 2026-11-29 모바일 UI 개편: 판 안의 제목('지금 영어로')을 빼고 라룹이 말풍선이 묻는다. 알림은 '켜짐/꺼짐'으로, 내부 용어 '루프'를 뺐다.
-  it("[spec] 안내 문구, 오늘 남긴 조각 수, 알림 켜짐을 보이고 알림을 누르면 /now 알림 설정을 연다", async () => {
+  it("[spec] 안내 문구, 오늘 남긴 줄 수, 알림 켜짐을 보이고 알림을 누르면 /now 알림 설정을 연다", async () => {
     await renderLoaded();
 
     const thought = await openSheet("thought");
     expect(within(within(thought).getByTestId("lobby-now-bubble")).getByText(NOW_BODY)).toBeOnTheScreen();
-    expect(within(thought).getByText("오늘 남긴 조각")).toBeOnTheScreen();
+    expect(within(thought).getByText("오늘 남긴 줄")).toBeOnTheScreen();
     const reminder = within(thought).getByRole("button", { name: REMINDER_LABEL });
     expect(within(reminder).getByText("켜짐")).toBeOnTheScreen();
     expect(within(reminder).getByText("알림")).toBeOnTheScreen();
     expect(within(thought).queryByText(/루프/)).toBeNull();
-    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("1개");
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("1줄");
 
     await fireEvent.press(reminder);
 
@@ -1173,7 +1173,7 @@ describe("[spec] 지금 영어로", () => {
 
     let thought = await openSheet("thought");
     expect(within(within(thought).getByRole("button", { name: REMINDER_LABEL })).getByText("꺼짐")).toBeOnTheScreen();
-    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("0개");
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("0줄");
     await closeSheet("thought");
     // "지금 생각나는 대로 N줄"은 학습 일지 카드(질문 판)의 통계다.
     expect(within(await openSheet("question")).getByText("지금 생각나는 대로 0줄")).toBeOnTheScreen();
@@ -1186,7 +1186,7 @@ describe("[spec] 지금 영어로", () => {
 
     thought = await openSheet("thought");
     expect(within(within(thought).getByRole("button", { name: REMINDER_LABEL })).getByText("꺼짐")).toBeOnTheScreen();
-    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("3개");
+    expect(within(thought).getByTestId("lobby-now-today-count")).toHaveTextContent("3줄");
   });
 
   it("[spec] 지금 쓰기는 /now로, 기록 보기는 기록 화면의 지금 영어로 탭으로 간다", async () => {

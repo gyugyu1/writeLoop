@@ -7,7 +7,7 @@ import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 import { WEEKDAY_LABELS } from "./home-helpers";
 import type { HomeScreenValues } from "./home-screen-values";
 import { styles } from "./home-styles";
@@ -179,9 +179,9 @@ export function NowInEnglishSectionContent({
 
       <Panel tone="flat" style={sheetStyles.statusCard}>
         <View style={sheetStyles.statusRow}>
-          <Text style={sheetStyles.statusLabel}>오늘 남긴 조각</Text>
+          <Text style={sheetStyles.statusLabel}>오늘 남긴 줄</Text>
           <Text style={sheetStyles.statusValue} testID="lobby-now-today-count">
-            {`${nowInEnglishTodayCount}개`}
+            {`${nowInEnglishTodayCount}줄`}
           </Text>
         </View>
         <Pressable
@@ -193,11 +193,9 @@ export function NowInEnglishSectionContent({
         >
           <Text style={sheetStyles.statusLabel}>알림</Text>
           <View style={sheetStyles.statusValueRow}>
-            <View style={[sheetStyles.reminderPill, nowInEnglishReminderEnabled && sheetStyles.reminderPillOn]}>
-              <Text style={[sheetStyles.reminderPillText, nowInEnglishReminderEnabled && sheetStyles.reminderPillTextOn]}>
-                {nowInEnglishReminderEnabled ? "켜짐" : "꺼짐"}
-              </Text>
-            </View>
+            <Text style={[sheetStyles.reminderValue, nowInEnglishReminderEnabled && sheetStyles.reminderValueOn]}>
+              {nowInEnglishReminderEnabled ? "켜짐" : "꺼짐"}
+            </Text>
             <SymbolView
               name={{ ios: "chevron.right", android: "chevron_right", web: "chevron_right" }}
               size={16}
@@ -286,28 +284,19 @@ const sheetStyles = StyleSheet.create({
   statusLabel: { ...type.label, color: colors.ink },
   statusValue: { ...type.title, color: colors.ink },
   statusValueRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  reminderPill: {
-    paddingVertical: 2,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper
-  },
-  reminderPillOn: { borderColor: colors.added, backgroundColor: "#E3F0DD" },
-  reminderPillText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
-  reminderPillTextOn: { color: colors.added },
+  // 알림 상태는 누르는 줄 안의 값이라 알약(누르는 모양)이 아닌 글자다(2026-12-02 점검)
+  reminderValue: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  reminderValueOn: { color: colors.added },
   diaryCard: { gap: space.md, paddingVertical: space.lg },
+  // 연속 일수는 눌리지 않는 값이라 테두리 없는 가라앉은 면 배지다. 도장 빨강은 찍힌 도장에만 쓴다
   streakPill: {
     alignSelf: "flex-start",
     paddingVertical: 2,
     paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.paper,
-    borderWidth: lineWidth,
-    borderColor: colors.stamp
+    borderRadius: radius.fieldLine,
+    backgroundColor: colors.sunken
   },
-  streakPillText: { ...type.label, color: colors.stamp, fontFamily: fontFamilyFor("700") }
+  streakPillText: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") }
 });
 
 // 월 달력 창

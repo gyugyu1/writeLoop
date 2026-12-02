@@ -6,8 +6,8 @@
 // 홈쇼핑에 보일 옷 isShopWearable(종류), 옷장 칸 closetItems(옷장, 부위), 칸 그림 wearableIcon(종류), 시험판 차례 itemsInSlot(부위),
 // 기기 파일은 item-files(가짜 expo-file-system으로 본다).
 // "Z"는 백엔드 목록 파일(apps/backend/src/main/resources/catalog/items.json)과 files/를 서버 응답 모양(assets: /api/catalog/files/<sha256>.<확장자>)으로
-// 바꿔 앱에 넣는다. 기준 커밋 be00aac의 앱 착용 모델 묶음·옷 그림과 견준다(git show).
-import { execFileSync } from "child_process";
+// 바꿔 앱에 넣는다. 옷 그림은 사람형 렌더링 원본의 지문과 견준다.
+import renderedIcons from "../../../backend/src/test/resources/human-wearable-icons.json";
 import { createHash } from "crypto";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
@@ -19,7 +19,6 @@ import { isShopWearable } from "@/components/home/home-shopping-catalog";
 import type { Wardrobe, WardrobeSlot } from "@/lib/types";
 import {
   MOBILE_DIR,
-  REPO_DIR,
   SERVER_FILES_DIR,
   catW,
   device,
@@ -451,14 +450,14 @@ describe("[spec] 090-③ Z: 실제 서버 목록 파일·모델·그림을 앱�
     }
   });
 
-  // 작업 089 ⑤ 24-main-decision.md(사용자 결정 "qa가 새 동작에 맞게 고침"): 22 결정으로 옷 그림을 새 몸·새 옷으로 다시 찍어(커밋 057a534)
-  // 견주는 기준을 기준 커밋 be00aac의 앱 그림에서 새 그림을 넣은 커밋 057a534의 같은 서버 그림으로 바꿨다(바이트가 같은지 보는 것은 그대로).
-  test("Z4 서버 옷 그림 열여섯은 새 그림 커밋(057a534)의 그림과 바이트가 같다", () => {
-    for (const type of SIXTEEN) {
-      const iconFile = rawServerItems().find((item) => item.id === type)!.files!.icon!;
-      const now = readFileSync(join(SERVER_FILES_DIR, iconFile));
-      const reference = execFileSync("git", ["show", `057a534:apps/backend/src/main/resources/catalog/files/${iconFile}`], { cwd: REPO_DIR, maxBuffer: 64 * 1024 * 1024 });
-      expect({ type, same: now.equals(reference) }).toEqual({ type, same: true });
+  test("Z4 서버 착용품 그림 35종이 사람형 렌더링 원본과 일치한다", () => {
+    const wearables = rawServerItems().filter((item) => item.kind === "wearable" && item.id !== "goggles");
+    expect(wearables.map((item) => item.id).sort()).toEqual(Object.keys(renderedIcons).sort());
+    for (const [id, expected] of Object.entries(renderedIcons)) {
+      const icon = wearables.find((item) => item.id === id)!.files!.icon!;
+      expect(icon).toBe(`${id}.png`);
+      const bytes = readFileSync(join(SERVER_FILES_DIR, icon));
+      expect({ id, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length }).toEqual({ id, ...expected });
     }
   });
 

@@ -2,8 +2,10 @@ package com.writeloop.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * [spec] 작업 134 ② 사람형 착용물 연결, 백엔드 아이템 목록 파일(items.json, catalog/files).
  * 기대값은 명세와 사람형 원본 human-wardrobe.json(경로·슬롯·부착·뼈·좌우·숨김·sha256·bytes)에서만 가져왔다.
  * 옷 모델 sha256·bytes는 원본 값을 그대로 적었다(원본 폴더가 없는 환경에서도 돌도록).
- * 그대로 둘 동작(K*: 조끼·고글·아이콘·옷집 재고·가구·바꾸지 않는 옷 정보)은 기준 커밋 f6b6612의 값이라 지금 코드에서 통과가 맞다.
+ * 그대로 둘 동작(K*: 조끼·고글·옷집 재고·가구·바꾸지 않는 옷 정보)은 기준 커밋 f6b6612의 값이라 지금 코드에서 통과가 맞다.
  * 바뀔 동작(H*)은 지금 코드에서 실패가 맞다.
  */
 public class ItemCatalogHumanWearablesSpecTest {
@@ -89,42 +91,12 @@ public class ItemCatalogHumanWearablesSpecTest {
         return map;
     }
 
-    /** 기준 커밋 f6b6612의 옷 아이콘(기존 옷 중 아이콘이 있는 것) sha256. 아이콘은 다시 그리지 않는다. */
-    public static final Map<String, String> ICON_SHA = iconSha();
+    public record IconFile(String sha256, long bytes) {
+    }
 
-    private static Map<String, String> iconSha() {
-        Map<String, String> icons = new LinkedHashMap<>();
-        icons.put("capOrange", "a2543a504b6a67915d9960b3bf9230de8117e6be1e2ec36f720205672a679d6f");
-        icons.put("capBlue", "9bc5a7bffbe4658e844c1b6791673498379724022f11bc8db50055f7b5ae6497");
-        icons.put("capGreen", "2ea7b9743e1437bed0954cb8e4b29f050d6776ba8e94990df1f7b8ed2483ac01");
-        icons.put("shortsNavy", "fd22834c97ecb7e68666bd3d8471c6316ebb6c39d6fe1e27f2e61e113a7fef01");
-        icons.put("shortsBrown", "58d0c6000fed57ebf629d042c3bb5d7cee2dd78f7fe51906065224e6d7fd6bc0");
-        icons.put("shortsRed", "f4c113791092606bdc8123a96effb82fd43a10525886d5ec85e546445bc7f8e4");
-        icons.put("tshirtOrange", "6f943fdc2ffbf6e76bb1428a1b47205875af78b8942be1f750513eab22653f4f");
-        icons.put("tshirtWhite", "0b9575a888ad6588824cc717f633facc9d10743ae1cf14feaba34abbd804a147");
-        icons.put("tshirtYellow", "104fe133b1d375123d93c81a6ad5acc8be96ce067f6166a2f217db09be79b501");
-        icons.put("shoesBrown", "b93d139fa891ce1d1b1e7a4522285125b6c61ed2461c58e4a3eab7ae89173b75");
-        icons.put("shoesRed", "830c587f7112b5279908971d8c15745260857a10531e577613c3564e7b7459b8");
-        icons.put("shoesWhite", "b9fa9691b646cf88722e12bcee0ba4eb0f99c65f426ef30ebf65130b7cf076c8");
-        icons.put("mufflerRed", "55b99c90ef81793b70c4a7816aa828cf20f9ce388e5c123cdd4ad2c26a32129f");
-        icons.put("sunglassesBlack", "8cf1cf5df29eeb55deec48a814bb78c3a5acaeb8f306d95ae398d01c1d96d94e");
-        icons.put("necklaceGold", "fd0cbf3ab20ad78399106b7e9b112eb531078c80d3a11b460e4ef611c9dee320");
-        icons.put("backpackRed", "24c7298089190c99af17b7bf11dec11ded773c8cb39aaf0e37a7dc093bba2a4b");
-        icons.put("vestGreen", "fa8fdd99656b18b1187710f8c831df71250c31ec78c0af4e6576616dc0a96f7c");
-        icons.put("wear-top-kiln-jacket", "f92b481740b0ca9b612687aa1be99e51eec8cf78dc21c123fd74a83f894f4d66");
-        icons.put("wear-bottom-sage-cargo", "4c54b4cc59b7639e56a0c4edee2f205279522e9c7b36d4b941c2b794ce40137a");
-        icons.put("wear-hat-breakwater-bucket", "5fe8e1b504a3067445e2218bdcc80f5233e4d7ad919ad9b5f76c68d534cbb0ca");
-        icons.put("wear-top-tide-sailor", "2b1354e4f96b31d6ff19b5f323a8d4ff3762fd012d4ae8ec53c94c08babd67e0");
-        icons.put("wear-bottom-jetty-denim", "132b8b19549df29b05e628f90a87579ea9a4566a03375202efc721b2edbdfa04");
-        icons.put("wear-top-field-blouse", "71fbe5ab0058e9c6b10b1d2da48bf0218a7387a0fdd5986742506fa1b296d24b");
-        icons.put("wear-bottom-field-trousers", "9ee76a242bfb65f55815e2165c0369310dcd4412ef857e8a034537b7e46921d4");
-        icons.put("wear-shoe-combat-boot", "c6f50beb8b2e2ae07b337a8c5bd573c0009f0e1dad224a3f667fdef3ae6b316b");
-        icons.put("wear-top-quilted-liner", "54398af1fac982720ea7776adb3001300f864763d3ae46752f844666a6faf16d");
-        icons.put("wear-hat-peddler-straw", "e6dfd93fe0e410fa5e46004aab1251c0b3e742730bdfb529b62f3cb4ca6e41ab");
-        icons.put("wear-hat-bramble-beret", "52d60ddf5302d566900f4060be6053a4cfe5fdc30535a6ed8561590b216506a8");
-        icons.put("wear-face-honey-panto", "f752deca992aaeefabebb32a70f31e5f195a3b7f81664e9578d9ae4c9090a935");
-        icons.put("wear-hat-field-cap", "c66dc29bc84fc73e24ae70b77544396cb39f2b95b4d168834cd8d03bb9d93126");
-        return icons;
+    /** player-human.glb v3로 렌더링한 서버 착용품 PNG 원본의 지문과 크기. */
+    public static Map<String, IconFile> renderedIcons() throws IOException {
+        return JSON.readValue(Path.of("src/test/resources/human-wearable-icons.json").toFile(), new TypeReference<>() {});
     }
 
     /**
@@ -218,7 +190,7 @@ public class ItemCatalogHumanWearablesSpecTest {
             assertThat(item.hasNonNull("price")).as("H4 %s has no price: %s", h.id(), item).isFalse();
             assertThat(item.hasNonNull("category")).as("H4 %s has no category: %s", h.id(), item).isFalse();
             assertThat(item.path("alwaysOwned").asBoolean(false)).as("H4 %s is not always owned", h.id()).isFalse();
-            assertThat(item.path("files").hasNonNull("icon")).as("H4 %s has no icon: %s", h.id(), item).isFalse();
+            assertThat(item.path("files").path("icon").asText()).as("H4 icon of %s", h.id()).isEqualTo(h.id() + ".png");
         }
     }
 
@@ -273,13 +245,14 @@ public class ItemCatalogHumanWearablesSpecTest {
     }
 
     @Test
-    void k3_iconsAreTheSameAsBefore() throws Exception {
-        assertThat(ICON_SHA).as("K3 setup: 30 icons (vest included)").hasSize(30);
+    void k3_iconsMatchHumanRenders() throws Exception {
+        Map<String, IconFile> icons = renderedIcons();
+        assertThat(icons).as("K3 server wearable icons").hasSize(35);
         Map<String, JsonNode> byId = byId(items());
-        for (Map.Entry<String, String> entry : ICON_SHA.entrySet()) {
+        for (Map.Entry<String, IconFile> entry : icons.entrySet()) {
             String name = byId.get(entry.getKey()).path("files").path("icon").asText();
-            assertThat(name).as("K3 icon name of %s", entry.getKey()).isNotBlank();
-            assertThat(sha256(Files.readAllBytes(FILES_DIR.resolve(name)))).as("K3 icon of %s", entry.getKey()).isEqualTo(entry.getValue());
+            assertThat(name).as("K3 icon name of %s", entry.getKey()).isEqualTo(entry.getKey() + ".png");
+            assertThat(sha256(Files.readAllBytes(FILES_DIR.resolve(name)))).as("K3 icon of %s", entry.getKey()).isEqualTo(entry.getValue().sha256());
         }
     }
 

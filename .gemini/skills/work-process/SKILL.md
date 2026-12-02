@@ -85,7 +85,7 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
   - 작업 사본을 지우기 전에는(`git worktree remove`, Paseo 워크스페이스 보관·삭제, 폴더 삭제 모두) junction을 모두 먼저 뗀다. junction이 붙은 채로 지우면 `--force` 없이도 링크를 따라 원본(`private/`, `node_modules`)의 내용까지 지운다(2026-11-29, `C:\WriteLoop\apps\mobile\node_modules`의 패키지 180개와 `private/` 전체가 지워짐).
   - 찾기(PowerShell): `Get-ChildItem <사본> -Recurse -Depth 3 -Force -Attributes ReparsePoint | Where-Object { $_.FullName -notmatch '\\node_modules\\.+' }`
   - 링크만 지우기: `cmd /c rmdir <링크 경로>`(대상 폴더는 남는다). 다 지운 뒤 다시 찾아 아무것도 없을 때 사본을 지운다.
-- 넘기는 것: 명세의 절대경로와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, `.claude/skills/work-process/SKILL.md`, `.claude/skills/code-rules/` — 작업 세션은 `.gemini/`가 아니라 원본을 읽고, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md` 경로도 함께 넘긴다), **워커 안전 규칙(`GEMINI.md`의 Paseo 규칙)**. 커밋까지만 하도록 명시한다.
+- 넘기는 것: 명세의 절대경로와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, `.claude/skills/work-process/SKILL.md`, `.claude/skills/code-rules/` — 작업 세션은 `.gemini/`가 아니라 원본을 읽고, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md`를, 모바일 오디오 애셋을 추가·변경하면 `.gemini/skills/audio-assets/SKILL.md` 경로도 함께 넘긴다), **워커 안전 규칙(`GEMINI.md`의 Paseo 규칙)**. 커밋까지만 하도록 명시한다.
 - 명세는 메인 세션만 고친다. 하위 작업 에이전트는 명세에 적을 것(정한 기술 결정, 가정)을 보고로 돌려주고, 메인 세션이 옮겨 적는다.
 - **완료 후 확인·병합·정리 순서**: 완료 보고만 믿지 않고 아래 순서로 마친다.
   1. 메인 세션이 변경분(`git show`/`git diff`)과 허용 경로 준수 여부를 직접 확인

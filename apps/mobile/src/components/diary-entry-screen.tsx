@@ -26,8 +26,8 @@ import {
   DiaryLoadFailedState,
   DiaryLoadingState,
   DiaryLoginGate,
-  DiaryLoopNotice,
   DiaryFeedbackSideActions,
+  DiaryMetaFold,
   DiaryPageCard,
   DiaryReadOnlyContent,
   DiaryTopBar
@@ -78,6 +78,8 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
   const [step, setStep] = useState<DiaryStep>("write");
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [isReadOnlyFeedbackOpen, setIsReadOnlyFeedbackOpen] = useState(false);
+  // 피드백을 받은 뒤에는 날짜·제목·기분을 한 줄로 접어 둔다(펼치면 고칠 수 있다)
+  const [isMetaOpen, setIsMetaOpen] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(Boolean(initialEntryId));
   // 기존 일기를 불러오지 못했는지와 다시 불러온 횟수. 실패하면 편집 화면 대신 실패 화면을 보여
@@ -426,6 +428,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     setSessionLoopNotice(null);
     setIsReadOnly(false);
     setIsReadOnlyFeedbackOpen(false);
+    setIsMetaOpen(false);
     setStep("write");
     setError("");
     latestDraftRef.current = null;
@@ -573,6 +576,19 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
     ]);
   }
 
+  const hasUnsavedChanges = buildDiaryEditableSignature(currentEditableState()) !== savedSignatureRef.current;
+  const pageCard = (
+    <DiaryPageCard
+      defaultTitle={defaultTitle}
+      entryDate={entryDate}
+      handleEntryDateChange={handleEntryDateChange}
+      handleToggleMoodTag={handleToggleMoodTag}
+      selectedMoodTags={selectedMoodTags}
+      setTitle={setTitle}
+      title={title}
+    />
+  );
+
   if (isHydrating || isLoading) {
     return <DiaryLoadingState />;
   }
@@ -637,7 +653,7 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
       />
       {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
           쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
-      <KeyboardFrame style={styles.keyboardFrame} iosOffset={8}>
+      <KeyboardFrame style={styles.keyboardFrame} iosOffset={8} tuckBottomInset>
         <ScrollView
           ref={scrollViewRef}
           onScroll={handleKeyboardScroll}
@@ -647,35 +663,37 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           showsVerticalScrollIndicator={false}
         >
-          {/* 받은 룹 안내는 피드백 제목·점수·요약보다 먼저 보인다(작업 086-④) */}
-          {feedback && !isSubmitting ? <DiaryLoopNotice notice={loopPointsNotice(feedback.loopPoints)} /> : null}
-
+          {/* 받은 룹 안내는 말풍선 맨 위에 붙어, 피드백 제목·점수·요약보다 먼저 보인다(작업 086-④) */}
           <DiaryGuideBubble
             feedback={feedback}
             step={step}
             isSubmitting={isSubmitting}
             isTextEmpty={!activeText.trim()}
-          />
-
-          <DiaryPageCard
-            defaultTitle={defaultTitle}
-            entryDate={entryDate}
-            handleEntryDateChange={handleEntryDateChange}
-            handleToggleMoodTag={handleToggleMoodTag}
-            selectedMoodTags={selectedMoodTags}
-            setTitle={setTitle}
-            title={title}
+            loopNotice={feedback && !isSubmitting ? loopPointsNotice(feedback.loopPoints) : null}
           />
 
           {feedback ? (
-            <DiaryEditFeedback
-              feedback={feedback}
-              step={step}
-              handleToggleDiaryExpression={handleToggleDiaryExpression}
-              savedExpressionIdsByKey={savedExpressionIdsByKey}
-              savingExpressionKeys={savingExpressionKeys}
-            />
-          ) : null}
+            <>
+              {/* 피드백을 받은 뒤: 말풍선 → 피드백 → (한 줄로 접은 날짜·제목·기분) → 쓰기 칸 */}
+              <DiaryEditFeedback
+                feedback={feedback}
+                step={step}
+                handleToggleDiaryExpression={handleToggleDiaryExpression}
+                savedExpressionIdsByKey={savedExpressionIdsByKey}
+                savingExpressionKeys={savingExpressionKeys}
+              />
+              <DiaryMetaFold
+                displayTitle={displayTitle}
+                entryDate={entryDate}
+                isOpen={isMetaOpen}
+                onToggle={() => setIsMetaOpen((current) => !current)}
+              >
+                {pageCard}
+              </DiaryMetaFold>
+            </>
+          ) : (
+            pageCard
+          )}
 
           <DiaryEditor
             content={content}
@@ -693,7 +711,8 @@ export default function DiaryEntryScreen({ initialEntryId = null }: DiaryEntrySc
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          {step === "feedback" ? (
+          {/* 피드백을 읽는 동안에는 숨겼다가, 본문·제목을 고쳐 저장할 것이 생기면 보인다 */}
+          {step === "feedback" && hasUnsavedChanges ? (
             <DiaryFeedbackSideActions
               handleNewDiary={handleNewDiary}
               handleSaveDraft={handleSaveDraft}

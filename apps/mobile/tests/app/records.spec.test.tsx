@@ -33,6 +33,31 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: jest.fn()
 }));
 // 아이콘(SymbolView)은 네이티브 모듈이라, 받은 속성을 그대로 가진 호스트 요소로 대신한다.
+// 포커스: 화면이 포커스를 잃었다 다시 받는 것을 흉내 낸다(@react-navigation/native의 useFocusEffect는 내비게이션 안에서만 돈다).
+// refocus()를 부르면 이미 떠 있는 화면의 포커스 효과가 다시 돈다.
+const mockFocus = { listeners: new Set<() => void>() };
+jest.mock("@react-navigation/native", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return {
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      const [tick, setTick] = React.useState(0);
+      React.useEffect(() => {
+        const listener = () => setTick((current) => current + 1);
+        mockFocus.listeners.add(listener);
+        return () => {
+          mockFocus.listeners.delete(listener);
+        };
+      }, []);
+      React.useEffect(() => effect(), [effect, tick]);
+    }
+  };
+});
+async function refocus() {
+  await act(async () => {
+    mockFocus.listeners.forEach((listener) => listener());
+  });
+  await flushAsync();
+}
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
@@ -1682,6 +1707,27 @@ describe("[spec] Now in English 탭", () => {
     await pressText("지금 쓰기", 1);
 
     expect(router.push).toHaveBeenCalledWith("/now");
+  });
+});
+
+describe("[spec] 포커스를 다시 받을 때 목록 갱신(2026-12-02 점검: 저장 직후 기록에 방금 남긴 글이 안 보임)", () => {
+  it("처음 포커스는 불러오기를 더 부르지 않고, 다른 화면에서 글을 남기고 돌아와 다시 포커스를 받으면 목록을 다시 불러와 보인다", async () => {
+    await renderScreen();
+    await openTab("지금 생각나는 대로");
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("I just saved this.")).toBeNull();
+
+    // 이 화면 위에서 지금 생각나는 대로를 열어 한 줄을 남기고 돌아온 상황
+    jest.mocked(getNowInEnglishSummary).mockResolvedValue(
+      nowSummary([
+        { id: "now-new", text: "I just saved this.", createdAt: "2026-11-12T02:00:00.000Z", dateKey: "2026-11-12" } as NowInEnglishEntry,
+        ...nowEntries
+      ])
+    );
+    await refocus();
+
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("I just saved this.")).toBeOnTheScreen();
   });
 });
 

@@ -3629,10 +3629,10 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
               style={
                 {
                   "alignItems": "stretch",
-                  "backgroundColor": "#FFF6E6",
+                  "backgroundColor": "#EAD8BB",
                   "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
+                  "borderRadius": 10,
+                  "borderWidth": 0,
                   "flexDirection": "row",
                   "flexShrink": 1,
                   "maxWidth": "100%",
@@ -3683,10 +3683,10 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
               style={
                 {
                   "alignItems": "stretch",
-                  "backgroundColor": "#FFF6E6",
+                  "backgroundColor": "#EAD8BB",
                   "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
+                  "borderRadius": 10,
+                  "borderWidth": 0,
                   "flexDirection": "row",
                   "flexShrink": 1,
                   "maxWidth": "100%",
@@ -3737,10 +3737,10 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
               style={
                 {
                   "alignItems": "stretch",
-                  "backgroundColor": "#FFF6E6",
+                  "backgroundColor": "#EAD8BB",
                   "borderColor": "#8A6A4F",
-                  "borderRadius": 18,
-                  "borderWidth": 2,
+                  "borderRadius": 10,
+                  "borderWidth": 0,
                   "flexDirection": "row",
                   "flexShrink": 1,
                   "maxWidth": "100%",
@@ -4335,7 +4335,7 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 주 버튼 1`] =
         }
       >
         <ActivityIndicator
-          color="#E36A00"
+          color="#6B4C36"
         />
         <View
           style={

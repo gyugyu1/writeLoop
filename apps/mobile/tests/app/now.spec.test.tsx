@@ -380,6 +380,10 @@ async function typeInto(input: TestInstance, value: string) {
 }
 
 async function saveText(value: string) {
+  // 저장을 마친 화면(쓰기 칸 대신 저장 완료 줄과 코치 말풍선)이면 '한 줄 더 쓰기'로 입력 모드로 돌아간 뒤 쓴다(2026-12-02 점검)
+  if (screen.queryByText("한 줄 더 쓰기")) {
+    await pressText("한 줄 더 쓰기");
+  }
   await typeInto(mainInput(), value);
   await pressText("저장하기");
 }
@@ -902,8 +906,9 @@ describe("[spec] 쓰기와 저장", () => {
     });
     await flushAsync();
 
-    // 저장을 마치면 버튼이 '저장 완료'로 막혀 저장이 끝났음을 보인다(새 글을 쓰면 '저장하기'로 돌아온다)
-    expect(screen.getByText("저장 완료")).toBeDisabled();
+    // 저장을 마치면 막힌 '저장 완료' 큰 버튼 대신 저장 완료 줄과 아래 고정 줄(한 줄 더 쓰기·기록 보기)이 보인다(2026-12-02 점검)
+    expect(screen.queryByText("저장 완료")).toBeNull();
+    expect(screen.getByText("한 줄 더 쓰기")).toBeEnabled();
     expect(historyHeader()).toEqual(["오늘 남긴 문장", "3줄을 남겼어요", "달력"]);
     expect(screen.getByText("좋아요. 지금 생각나는 대로 한 줄 남겼어요.")).toBeOnTheScreen();
   });
@@ -916,7 +921,8 @@ describe("[spec] 쓰기와 저장", () => {
     expect(screen.getByText("저장은 됐어요. 기록 목록은 잠시 후 다시 갱신해 주세요.")).toBeOnTheScreen();
     expect(screen.queryByText("좋아요. 지금 생각나는 대로 한 줄 남겼어요.")).toBeNull();
     expect(historyHeader()[1]).toBe("3줄을 남겼어요");
-    expect(screen.getByText("저장 완료")).toBeDisabled();
+    expect(screen.queryByText("저장 완료")).toBeNull();
+    expect(screen.getByText("한 줄 더 쓰기")).toBeEnabled();
   });
 
   it.each([
@@ -948,7 +954,7 @@ describe("[spec] 쓰기와 저장", () => {
       "I am walking."
     ]);
     expect(spinners(card)).toHaveLength(1);
-    expect(spinners(card)[0].props.color).toBe("#E36A00");
+    expect(spinners(card)[0].props.color).toBe("#6B4C36");
 
     await act(async () => {
       feedback.resolve(coachFeedback());
@@ -1211,7 +1217,9 @@ describe("[spec] 쓰기와 저장", () => {
 
     expect(screen.getByText("좋아요. 다듬은 문장의 전후를 기록했어요.")).toBeOnTheScreen();
     expect(screen.queryByText("기존 기록 수정 중")).toBeNull();
-    expect(screen.getByText("저장 완료")).toBeDisabled();
+    expect(screen.queryByText("저장 완료")).toBeNull();
+    // '한 줄 더 쓰기'를 누르면 입력 모드로 돌아와 빈 쓰기 칸이 보인다
+    await pressText("한 줄 더 쓰기");
     expect(mainInput().props.value).toBe("");
     expect(historyHeader()[1]).toBe("3줄을 남겼어요");
     expect(timelineGroups()[0]).toEqual([
@@ -2326,6 +2334,7 @@ describe("[spec] 화면 구조(문구·구조·접근성 속성)", () => {
   it("[spec] 바로 코치 결과와 입력 중(말풍선 없음)", async () => {
     await renderScreen();
     await saveText("I am walking.");
+    await pressText("한 줄 더 쓰기");
     await typeInto(mainInput(), "Next line.");
 
     expect(screenStructure()).toMatchSnapshot();
@@ -2494,5 +2503,73 @@ describe("지금 영어로 화면 개편(도장 카드 세계)", () => {
     expect(StyleSheet.flatten(within(openModal()).getByRole("button", { name: "알림 켜기" }).props.style)).toMatchObject({
       backgroundColor: "#E36A00"
     });
+  });
+});
+
+// ---------- 2026-12-02 P1 점검: 저장 직후 화면 ----------
+
+describe("저장 직후 화면(2026-12-02 실기기 점검)", () => {
+  function textsInOrder() {
+    return screen.getAllByText(/./).map((node) => node.children.join(""));
+  }
+
+  it("저장하면 막힌 큰 '저장 완료' 버튼 없이, 초록 체크 줄 바로 아래에 코치 말풍선과 방금 남긴 문장이 보인다", async () => {
+    await renderScreen();
+    await saveText("I am walking.");
+
+    expect(screen.queryByText("저장 완료")).toBeNull();
+    expect(screen.queryByText("저장하기")).toBeNull();
+    // 쓰기 칸 대신 저장 결과가 첫 화면에 온다
+    expect(screen.queryByPlaceholderText(MAIN_PLACEHOLDER)).toBeNull();
+    const texts = textsInOrder();
+    const notice = texts.indexOf("좋아요. 지금 생각나는 대로 한 줄 남겼어요.");
+    const quote = texts.indexOf("방금 남긴 문장");
+    expect(notice).toBeGreaterThanOrEqual(0);
+    expect(quote).toBeGreaterThan(notice);
+    expect(texts.indexOf("I am walking.")).toBeGreaterThan(notice);
+  });
+
+  it("하단 고정 줄에 '한 줄 더 쓰기'(주 버튼)와 '기록 보기'(보조 버튼)가 있고, 기록 보기는 지금 생각나는 대로 기록으로 간다", async () => {
+    await renderScreen();
+    await saveText("I am walking.");
+
+    expect(StyleSheet.flatten(screen.getByRole("button", { name: "한 줄 더 쓰기" }).props.style)).toMatchObject({
+      backgroundColor: "#E36A00"
+    });
+    expect(StyleSheet.flatten(screen.getByRole("button", { name: "기록 보기" }).props.style)).not.toMatchObject({
+      backgroundColor: "#E36A00"
+    });
+
+    await pressText("기록 보기");
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/records", params: { tab: "now" } });
+  });
+
+  it("'한 줄 더 쓰기'를 누르면 입력 모드로 돌아와 저장 완료 안내가 사라지고 빈 쓰기 칸과 '저장하기'가 보인다", async () => {
+    await renderScreen();
+    await saveText("I am walking.");
+    await pressText("한 줄 더 쓰기");
+
+    expect(screen.queryByTestId("now-saved-notice")).toBeNull();
+    expect(screen.queryByText("한 줄 더 쓰기")).toBeNull();
+    expect(mainInput().props.value).toBe("");
+    expect(screen.getByText("저장하기")).toBeOnTheScreen();
+  });
+
+  it("코치를 기다리는 말풍선은 글자가 오른쪽 테두리에 닿지 않게 줄을 바꾸고, 스피너는 주황이 아닌 진갈색 계열이다", async () => {
+    jest.mocked(requestNowInEnglishCoachFeedback).mockReturnValue(new Promise(() => undefined));
+    await renderScreen();
+    await saveText("I am walking.");
+
+    const bubble = screen.getByTestId("now-instant-bubble");
+    expect(within(bubble).getByText("저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.")).toHaveStyle({ flex: 1, paddingRight: 8 });
+    const spinner = bubble.queryAll((node: TestInstance) => node.type === "ActivityIndicator")[0];
+    expect(spinner.props.color).toBe("#6B4C36");
+  });
+
+  it("알림 상태 '켜짐·꺼짐'은 알약이 아닌 글자다(테두리 없음)", async () => {
+    await renderScreen();
+
+    const state = screen.getByText(/^(켜짐|꺼짐)$/);
+    expect(StyleSheet.flatten(state.props.style)).not.toHaveProperty("borderWidth");
   });
 });

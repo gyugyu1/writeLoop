@@ -1,6 +1,6 @@
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 /**
  * 표현 칩 하나(DESIGN.md "Chips"). 첫 작성·다시 쓰기의 써 볼 표현, 힌트 창, 기록 창, 일기 피드백이 모두 이 모양을 쓴다:
@@ -20,7 +20,8 @@ export function PhraseChip({
   meaningKo,
   onInsert,
   canInsert = true,
-  save
+  save,
+  tone = "chip"
 }: {
   phrase: string;
   meaningKo?: string | null;
@@ -28,6 +29,8 @@ export function PhraseChip({
   onInsert?: () => void;
   canInsert?: boolean;
   save?: PhraseChipSave;
+  /** 'tag'는 눌리지 않는 읽기 전용 표시(테두리 없는 가라앉은 면). 눌러 넣거나 저장하는 칩과 헷갈리지 않게 한다 */
+  tone?: "chip" | "tag";
 }) {
   const isSaved = Boolean(save?.isSaved);
   const body = (
@@ -37,7 +40,7 @@ export function PhraseChip({
     </>
   );
   return (
-    <View testID="phrase-chip" style={[styles.chip, isSaved ? styles.chipSaved : null]}>
+    <View testID="phrase-chip" style={[styles.chip, isSaved ? styles.chipSaved : null, tone === "tag" ? styles.tag : null]}>
       {onInsert ? (
         <Pressable
           accessibilityRole="button"
@@ -123,8 +126,12 @@ const styles = StyleSheet.create({
   },
   text: { ...type.label, color: colors.ink },
   meaning: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkMute },
+  // 읽기 전용 표시: 테두리 없는 가라앉은 면. 버튼처럼 보이는 크림 판·갈색 선을 쓰지 않는다
+  tag: { borderWidth: 0, borderRadius: radius.fieldLine, backgroundColor: colors.sunken },
+  // 저장 칸은 가로·세로 모두 터치 영역 48 이상(칩 몸통은 40이라 저장 칸이 있는 칩은 48 높이가 된다)
   save: {
-    minWidth: 40,
+    minWidth: minTouch,
+    minHeight: minTouch,
     alignItems: "center",
     justifyContent: "center",
     borderLeftWidth: StyleSheet.hairlineWidth,

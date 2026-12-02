@@ -49,6 +49,8 @@ export const styles = StyleSheet.create({
   input: { ...type.body, color: colors.ink, minHeight: 112, padding: 0 },
   inputFooter: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.sm },
   inputCounter: { ...type.caption, flex: 1, color: colors.inkMute },
+  // 저장 직후 하단 고정 줄: 주 버튼(한 줄 더 쓰기)이 남은 폭을 쓴다
+  savedPrimary: { flex: 1 },
   coachButton: {
     minHeight: 40,
     paddingHorizontal: space.md,
@@ -78,6 +80,8 @@ export const styles = StyleSheet.create({
   // 방금 문장 코치(라룹이 말풍선)
   instantStack: { gap: space.md },
   instantLoadingRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  // 글자가 말풍선 오른쪽 테두리에 닿지 않게 남은 폭 안에서 줄을 바꾼다(2026-12-02 점검)
+  instantLoadingText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft, flex: 1, flexShrink: 1, paddingRight: space.sm },
   instantTitle: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.ink },
   instantBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   quote: {
@@ -136,17 +140,9 @@ export const styles = StyleSheet.create({
   reminderCopy: { flex: 1, gap: 2 },
   reminderTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   reminderMeta: { ...type.caption, color: colors.inkSoft },
-  statePill: {
-    paddingVertical: 2,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.paper
-  },
-  statePillOn: { borderColor: colors.added, backgroundColor: "#E3F0DD" },
-  statePillText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
-  statePillTextOn: { color: colors.added },
+  // 알림 상태는 누르는 줄 안의 값이라 알약(누르는 모양)이 아닌 글자다(2026-12-02 점검)
+  stateValue: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
+  stateValueOn: { color: colors.added },
 
   // 기록 보기
   listSection: { gap: space.md },

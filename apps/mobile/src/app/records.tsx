@@ -1,5 +1,6 @@
+import { useFocusEffect } from "@react-navigation/native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BackToLobbyButton } from "@/components/loop-card/round-icon-button";
@@ -79,6 +80,24 @@ export default function RecordsScreen() {
   const { diaryEntries, diaryError, diaryRecordGroups, isDiaryLoading, refreshDiaryRecords } = useDiaryRecords(
     currentUser?.id ?? null,
     activeTab === "diary"
+  );
+
+  // 다른 화면(지금 생각나는 대로·일기 쓰기)에서 글을 남기고 돌아오면 이미 떠 있던 이 화면의 목록이 낡아 있다.
+  // 처음 포커스(화면을 열 때 이미 불러오는 중)는 건너뛰고, 그 뒤 포커스를 다시 받을 때마다 최신 목록을 다시 불러온다.
+  const hasFocusedOnceRef = useRef(false);
+  const refreshOnFocusRef = useRef<() => void>(() => undefined);
+  refreshOnFocusRef.current = () => {
+    void loadNowEnglishRecords();
+    void refreshDiaryRecords();
+  };
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedOnceRef.current) {
+        hasFocusedOnceRef.current = true;
+        return;
+      }
+      refreshOnFocusRef.current();
+    }, [])
   );
 
   const {

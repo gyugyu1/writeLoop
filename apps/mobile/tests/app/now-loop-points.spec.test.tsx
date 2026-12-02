@@ -187,6 +187,10 @@ async function pressText(text: string) {
 }
 
 async function saveText(value: string) {
+  // 저장을 마친 화면(쓰기 칸 대신 저장 완료 줄과 코치 말풍선)이면 '한 줄 더 쓰기'로 입력 모드로 돌아간 뒤 쓴다(2026-12-02 점검)
+  if (screen.queryByText("한 줄 더 쓰기")) {
+    await pressText("한 줄 더 쓰기");
+  }
   await typeInto(mainInput(), value);
   await pressText("저장하기");
 }
@@ -373,16 +377,19 @@ async function advance(ms: number) {
 }
 
 describe("[spec] 저장 뒤 안내(2026-12-01): 저장 완료 표시와 룹 동전 연출", () => {
-  it("[spec] 저장하면 초록 체크 줄에 안내가 보이고 버튼이 '저장 완료'로 막히며, 새 글을 쓰면 안내가 사라지고 '저장하기'로 돌아온다", async () => {
+  it("[spec] 저장하면 초록 체크 줄에 안내가 보이고 저장 버튼 대신 '한 줄 더 쓰기'·'기록 보기'가 보이며, 새 글을 쓰면 안내가 사라지고 '저장하기'로 돌아온다", async () => {
     serverLoopPoints = [N_NEITHER];
     await renderScreen();
     await saveText("I am reading a book.");
 
     const notice = screen.getByTestId("now-saved-notice");
     expect(within(notice).getByText(SAVED)).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "저장 완료" })).toBeDisabled();
+    expect(screen.queryByText("저장 완료")).toBeNull();
+    expect(screen.getByRole("button", { name: "한 줄 더 쓰기" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "기록 보기" })).toBeEnabled();
     expect(screen.queryByText("저장하기")).toBeNull();
 
+    await pressText("한 줄 더 쓰기");
     await typeInto(mainInput(), "I am drinking coffee.");
 
     expect(screen.queryByTestId("now-saved-notice")).toBeNull();

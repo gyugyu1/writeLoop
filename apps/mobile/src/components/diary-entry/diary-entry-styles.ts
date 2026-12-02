@@ -22,20 +22,21 @@ export const styles = StyleSheet.create({
   gatePrimary: { flex: 1 },
 
   // 말풍선 안
+  // 말풍선 첫 줄(얼굴 옆). 받은 룹 배지가 있으면 그 아래에 제목이 온다
+  bubbleLead: { gap: space.xs },
   bubbleTitle: { ...type.mission, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   bubbleNote: { ...type.caption, color: colors.inkMute },
   bubbleMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+  // 점수는 눌리지 않는 값이라 알약(누르는 모양)이 아닌, 테두리 없는 가라앉은 면 배지다(2026-12-02 점검)
   scorePill: {
     alignSelf: "flex-start",
     paddingVertical: 2,
     paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.panel,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty
+    borderRadius: radius.fieldLine,
+    backgroundColor: colors.sunken
   },
-  scorePillText: { ...type.label, color: colors.inkSoft },
+  scorePillText: { ...type.label, color: colors.ink },
   starterBox: {
     marginTop: space.xs,
     paddingVertical: space.sm,
@@ -47,17 +48,29 @@ export const styles = StyleSheet.create({
   starterLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   starterText: { ...type.body, color: colors.ink },
 
-  // 받은 룹
+  // 받은 룹: 말풍선 안 맨 위의 눌리지 않는 안내(가라앉은 면 배지, 테두리 없음)
   loopNotice: {
     alignSelf: "flex-start",
-    paddingVertical: space.xs + 2,
+    paddingVertical: 2,
     paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper
+    borderRadius: radius.fieldLine,
+    backgroundColor: colors.sunken
   },
-  loopNoticeText: { ...type.title, color: colors.ink },
+  loopNoticeText: { ...type.label, color: colors.ink },
+
+  // 피드백을 받은 뒤 접어 둔 일기장 머리(한 줄 요약)
+  metaFold: { gap: space.sm },
+  metaFoldRow: {
+    minHeight: minTouch,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.field,
+    backgroundColor: colors.sunken
+  },
+  metaFoldSummary: { ...type.label, flex: 1, color: colors.ink },
+  metaFoldAction: { ...type.label, color: colors.inkSoft, textDecorationLine: "underline" },
 
   // 일기장 머리(날짜·제목·기분)
   pageCard: { gap: space.sm, paddingVertical: space.lg },

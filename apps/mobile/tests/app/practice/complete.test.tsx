@@ -154,6 +154,15 @@ describe("완료 화면 구성", () => {
     expect(screen.queryByText(/루프/)).toBeNull();
   });
 
+  it("받은 룹 안내는 눌리지 않는 테두리 없는 가라앉은 면 배지다(알약이 아니다, 2026-12-02 점검)", async () => {
+    await renderWith(state(), { loopNotice: "+30룹 쌓였어요" });
+
+    const badge = StyleSheet.flatten(screen.getByTestId("complete-loop-notice").props.style);
+    expect(badge).toMatchObject({ backgroundColor: "#EAD8BB" });
+    expect(badge).not.toHaveProperty("borderWidth");
+    expect(badge.borderRadius).not.toBe(999);
+  });
+
   it("버튼은 '로비로'와 '다른 질문' 둘뿐이다", async () => {
     await renderWith(state({ feedback: feedback({ modelAnswer: "I enjoy watching movies." }) }));
 

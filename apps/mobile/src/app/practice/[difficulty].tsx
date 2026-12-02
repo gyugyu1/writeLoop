@@ -26,6 +26,7 @@ const REFRESH_ERROR = "새 질문을 불러오지 못했어요.";
 const REFRESH_EMPTY_ERROR = "새 질문을 아직 불러오지 못했어요.";
 const EMPTY_MESSAGE = "이 난이도의 질문이 아직 준비되지 않았어요.";
 
+const HANGUL = /[가-힣]/;
 const START_ICON = { ios: "chevron.right", android: "chevron_right", web: "chevron_right" } as const;
 
 function messageOf(caughtError: unknown, fallback: string) {
@@ -209,7 +210,9 @@ function QuestionCard({
   onToggleTranslation: () => void;
   onStart: () => void;
 }) {
-  const topic = prompt.topic?.trim() ?? "";
+  // 주제 이름이 영어 내부 분류명(Intro Health - Health and Exercise 등)이면 화면에 보이지 않는다. 한글 이름만 보인다
+  const rawTopic = prompt.topic?.trim() ?? "";
+  const topic = HANGUL.test(rawTopic) ? rawTopic : "";
   const meta = [topic, isFeatured ? "오늘의 추천" : ""].filter(Boolean).join(" · ");
 
   return (
@@ -226,7 +229,7 @@ function QuestionCard({
           {isTranslationVisible ? <Text style={styles.questionKo}>{prompt.questionKo}</Text> : null}
         </View>
         <View style={styles.startMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <SymbolView name={START_ICON} size={18} weight="bold" tintColor={colors.accentInk} />
+          <SymbolView name={START_ICON} size={24} weight="bold" tintColor={colors.ink} />
         </View>
       </Pressable>
       <View style={styles.cardFooter}>
@@ -249,7 +252,7 @@ function QuestionCard({
   );
 }
 
-const START_MARK = 36;
+const START_MARK = 28;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ground },
@@ -273,14 +276,10 @@ const styles = StyleSheet.create({
   cardCopy: { flex: 1, gap: space.xs },
   question: { ...type.question, color: colors.ink },
   questionKo: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkMute },
-  // 도장 칸처럼 점선 원 안에 시작 표시. 아직 찍지 않은 첫 칸이라는 뜻이다
+  // 누르면 시작한다는 표시는 잉크색 chevron만 둔다(주황 점선 원은 지금 할 미션 자리 하나에만 쓴다)
   startMark: {
     width: START_MARK,
     height: START_MARK,
-    borderRadius: START_MARK / 2,
-    borderWidth: 2,
-    borderStyle: "dashed",
-    borderColor: colors.accent,
     alignItems: "center",
     justifyContent: "center"
   },

@@ -7,6 +7,7 @@ import { ActivityIndicator, Animated, Modal, Pressable, Switch, Text, View, type
 import AppTextInput from "@/components/app-text-input";
 import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
 import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
+import BottomBar from "@/components/loop-card/bottom-bar";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import TopPillBar from "@/components/loop-card/top-pill-bar";
@@ -63,7 +64,14 @@ type NowSaveAreaProps = Pick<
   | "saveButtonLabel"
   | "statusMessage"
   | "savedNotice"
->;
+> & {
+  /** 방금 저장했고 새 글을 아직 쓰지 않은 상태. 저장 버튼 대신 코치 말풍선과 방금 남긴 문장을 보인다 */
+  isJustSaved: boolean;
+};
+type NowSavedActionsProps = {
+  handleWriteAnother: () => void;
+  handleOpenRecords: () => void;
+};
 type NowReminderSummaryButtonProps = Pick<
   NowScreenValues,
   | "isLoading"
@@ -257,6 +265,7 @@ export function NowSaveArea({
   instantCoachEntry,
   instantCoachFeedback,
   instantCoachFeedbackError,
+  isJustSaved,
   isLoadingInstantCoachFeedback,
   isSaveDisabled,
   saveButtonLabel,
@@ -284,13 +293,16 @@ export function NowSaveArea({
         </Text>
       ) : null}
 
-      <PillButton
-        label={saveButtonLabel}
-        variant="primary"
-        size="large"
-        disabled={isSaveDisabled}
-        onPress={() => void handleSave()}
-      />
+      {/* 저장을 마친 뒤에는 막힌 큰 '저장 완료' 버튼을 두지 않는다. 다음 행동은 아래 고정 줄(한 줄 더 쓰기·기록 보기)에 있다 */}
+      {isJustSaved ? null : (
+        <PillButton
+          label={saveButtonLabel}
+          variant="primary"
+          size="large"
+          disabled={isSaveDisabled}
+          onPress={() => void handleSave()}
+        />
+      )}
 
       {instantCoachEntry ? (
         <InstantCoachFeedbackCard
@@ -305,6 +317,22 @@ export function NowSaveArea({
         />
       ) : null}
     </>
+  );
+}
+
+// 저장을 마친 뒤 하단 고정 줄: 한 줄 더 쓰기(주 버튼, 입력 모드로 돌아감) / 기록 보기
+export function NowSavedActions({ handleOpenRecords, handleWriteAnother }: NowSavedActionsProps) {
+  return (
+    <BottomBar>
+      <PillButton label="기록 보기" size="large" onPress={handleOpenRecords} />
+      <PillButton
+        label="한 줄 더 쓰기"
+        variant="primary"
+        size="large"
+        onPress={handleWriteAnother}
+        style={styles.savedPrimary}
+      />
+    </BottomBar>
   );
 }
 
@@ -330,16 +358,14 @@ export function NowReminderSummaryButton({
         <Text style={styles.reminderTitle}>알림 설정</Text>
         <Text style={styles.reminderMeta}>{reminderLabel}</Text>
       </View>
-      <StatePill on={remindersEnabled} />
+      <StateValue on={remindersEnabled} />
     </Pressable>
   );
 }
 
-function StatePill({ on }: { on: boolean }) {
+function StateValue({ on }: { on: boolean }) {
   return (
-    <View style={[styles.statePill, on && styles.statePillOn]}>
-      <Text style={[styles.statePillText, on && styles.statePillTextOn]}>{on ? "켜짐" : "꺼짐"}</Text>
-    </View>
+    <Text style={[styles.stateValue, on && styles.stateValueOn]}>{on ? "켜짐" : "꺼짐"}</Text>
   );
 }
 

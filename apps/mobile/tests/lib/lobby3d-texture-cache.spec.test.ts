@@ -234,6 +234,26 @@ describe("[spec] GLB 안 그림(data:)은 내용으로 정해지는 이름 하�
     expect(getSizeCalls).toContain(uri);
   });
 
+  test("마네킹 린넨의 UV 채널을 복제해도 네이티브 업로드용 그림과 원본 UV가 유지된다", async () => {
+    const loaded = await loadTexture(dataUrl("image/png", pattern(128, 10)));
+    const uri = localUriOf(loaded);
+    const original = loaded.returned as import("three").Texture<NonNullable<TextureLike["image"]>> & { isDataTexture: boolean };
+    const linen = original.clone();
+    linen.channel = 1;
+    linen.offset.set(0.5, 0.25);
+    const transformed = original.clone().copy(linen);
+
+    expect(linen.isDataTexture).toBe(true);
+    expect(transformed.isDataTexture).toBe(true);
+    expect(transformed.image.data.localUri).toBe(uri);
+    expect(linen.image.data.localUri).toBe(uri);
+    expect(transformed.channel).toBe(1);
+    expect(original.channel).toBe(0);
+    transformed.offset.set(1, 1);
+    expect(linen.offset.toArray()).toEqual([0.5, 0.25]);
+    expect(original.offset.toArray()).toEqual([0, 0]);
+  });
+
   test("[그대로] data: 그림의 크기를 읽지 못하면 onError가 한 번 불리고 onLoad는 불리지 않는다", async () => {
     const RN = require("react-native") as typeof import("react-native");
     const failure = new Error("그림 크기 실패");

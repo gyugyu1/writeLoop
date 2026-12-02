@@ -10,6 +10,11 @@ import * as THREE from "three";
 
 type Load = THREE.TextureLoader["load"];
 
+// EXGL은 image.data의 파일 주소로 업로드한다. Texture.clone()이 같은 생성자로 복제할 때도 이 경로를 쓰게 한다.
+class NativeFileTexture extends THREE.Texture {
+  readonly isDataTexture = true;
+}
+
 /** r3f가 예전에 GLB 안 그림을 쓰던 이름(캐시 폴더 맨 위의 uuid v4 + 그림 확장자). */
 const OLD_IMAGE_FILE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|jpe?g|webp)$/;
 /** 내용 이름으로 쓴 그림 파일의 앞머리. */
@@ -111,7 +116,7 @@ if (Platform.OS !== "web") {
   const fallback = THREE.TextureLoader.prototype.load;
   THREE.TextureLoader.prototype.load = function load(this: THREE.TextureLoader, input, onLoad, onProgress, onError) {
     if (!isEmbedded(input)) return fallback.call(this, input, onLoad, onProgress, onError);
-    const texture = new THREE.Texture() as THREE.Texture<unknown>;
+    const texture = new NativeFileTexture();
     embeddedImageFile(input)
       .then(async (uri) => {
         const { width, height } = await new Promise<{ width: number; height: number }>((resolve, reject) =>
@@ -121,7 +126,6 @@ if (Platform.OS !== "web") {
         texture.image = { data: { localUri: uri }, width, height };
         texture.flipY = true;
         texture.needsUpdate = true;
-        (texture as THREE.Texture & { isDataTexture: boolean }).isDataTexture = true;
         onLoad?.(texture as THREE.Texture<HTMLImageElement>);
       })
       .catch((error: unknown) => onError?.(error));

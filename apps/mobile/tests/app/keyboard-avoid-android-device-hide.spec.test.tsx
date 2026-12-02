@@ -28,6 +28,7 @@ import {
 } from "@/lib/api";
 import { getNowInEnglishAiReflection, getNowInEnglishSummary } from "@/lib/now-in-english";
 import { useSession } from "@/lib/session";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type { AuthUser } from "@/lib/types";
 
 jest.mock("expo-router", () => ({
@@ -126,6 +127,7 @@ function setOS(os: "android" | "ios") {
 }
 
 function mockSession(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,
@@ -391,6 +393,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setActiveStorageOwnerScope(null);
   setOS(originalOS as "android" | "ios");
 });
 

@@ -108,7 +108,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         var user = user();
         call(user, "GET", BASE + "/unknown/today", null, 404);
         call(user, "POST", BASE + "/unknown/today/reply", Map.of("message", "Hi"), 404);
-        for (String message : List.of("", "   ", "\u00a0", "a".repeat(401))) {
+        for (String message : List.of("", "   ", "\u00a0", "\u0085", "a".repeat(401))) {
             reply(user, OLIVER, message, 400);
         }
         assertThat(CALLS.get()).isEqualTo(before);

@@ -22,12 +22,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class NpcMissionService {
     private static final int MAX_USER_TURNS = 10;
+    private static final Pattern BLANK_MESSAGE = Pattern.compile("[\\p{IsWhite_Space}\\p{javaWhitespace}]*");
     private final NpcMissionSessionRepository sessions;
     private final NpcMissionTurnRepository turns;
     private final LoopPointService points;
@@ -66,7 +68,7 @@ public class NpcMissionService {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ReplyResponse reply(Long userId, String npcId, String message) {
         if (message == null || message.codePointCount(0, message.length()) > 400
-                || message.codePoints().allMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c))) {
+                || BLANK_MESSAGE.matcher(message).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "답장은 1~400자로 적어 주세요.");
         }
         var npc = NpcMissionCatalog.fromId(npcId);

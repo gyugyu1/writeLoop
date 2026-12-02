@@ -2563,31 +2563,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
                 알림이 꺼져 있어요
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                꺼짐
-              </Text>
-            </View>
+              꺼짐
+            </Text>
           </View>
           <View
             style={
@@ -3325,31 +3312,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
                 알림이 꺼져 있어요
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                꺼짐
-              </Text>
-            </View>
+              꺼짐
+            </Text>
           </View>
           <View
             style={
@@ -4872,31 +4846,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
                 알림이 꺼져 있어요
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                꺼짐
-              </Text>
-            </View>
+              꺼짐
+            </Text>
           </View>
           <View
             style={
@@ -6755,31 +6716,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 알림이 꺼져 있어요
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                꺼짐
-              </Text>
-            </View>
+              꺼짐
+            </Text>
           </View>
           <View
             style={
@@ -8281,16 +8229,19 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       }
                     >
                       <ActivityIndicator
-                        color="#E36A00"
+                        color="#6B4C36"
                         size="small"
                       />
                       <Text
                         style={
                           {
                             "color": "#6B4C36",
+                            "flex": 1,
+                            "flexShrink": 1,
                             "fontFamily": "WriteLoopSans-Medium",
                             "fontSize": 15,
                             "lineHeight": 22,
+                            "paddingRight": 8,
                           }
                         }
                       >
@@ -8446,31 +8397,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 알림이 꺼져 있어요
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                꺼짐
-              </Text>
-            </View>
+              꺼짐
+            </Text>
           </View>
           <View
             style={
@@ -10438,31 +10376,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                 알림이 꺼져 있어요
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                꺼짐
-              </Text>
-            </View>
+              꺼짐
+            </Text>
           </View>
           <View
             style={
@@ -11991,31 +11916,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
                 알림이 꺼져 있어요
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                꺼짐
-              </Text>
-            </View>
+              꺼짐
+            </Text>
           </View>
           <View
             style={
@@ -12753,31 +12665,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
                 다음 알림 · &lt;시각&gt;
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#E3F0DD",
-                  "borderColor": "#2E6B30",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#2E6B30",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#2E6B30",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                켜짐
-              </Text>
-            </View>
+              켜짐
+            </Text>
           </View>
           <View
             style={
@@ -20558,31 +20457,18 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
                 알림이 꺼져 있어요
               </Text>
             </View>
-            <View
+            <Text
               style={
                 {
-                  "backgroundColor": "#FFFFFF",
-                  "borderColor": "#8A6A4F",
-                  "borderRadius": 999,
-                  "borderWidth": 2,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 2,
+                  "color": "#6B4C36",
+                  "fontFamily": "WriteLoopSans-Bold",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "color": "#6B4C36",
-                    "fontFamily": "WriteLoopSans-Bold",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  }
-                }
-              >
-                꺼짐
-              </Text>
-            </View>
+              꺼짐
+            </Text>
           </View>
           <View
             style={

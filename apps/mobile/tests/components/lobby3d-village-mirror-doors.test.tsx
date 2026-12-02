@@ -8,6 +8,7 @@ import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { CLOTHING_NODES } from "@/lib/lobby3d/clothing-shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
+import { NEIGHBOR_HOUSES, type NeighborHouseArea } from "@/lib/lobby3d/neighbor-house";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 /** 층마다 가짜 3D가 할 일: ready(onClothingReady), pending(부르지 않음), failed(onClothingFailed). */
@@ -28,6 +29,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     const area = props.area ?? "room";
     React.useEffect(() => {
       if (area === "village") mockCanvas.props?.onVillageReady?.();
+      if (area === "oliverHouse" || area === "hazelHouse") mockCanvas.props?.onShopReady?.();
       if (area !== "clothing1" && area !== "clothing2") return;
       const mode = mockClothing.mode[area === "clothing1" ? 1 : 2];
       if (mode === "ready") mockCanvas.props?.onClothingReady?.();
@@ -89,13 +91,45 @@ async function press(name: string) {
 }
 
 /** 방 → 마을 → 그 장소 문 앞. */
-async function toVillageDoor(id: "hairSalon" | "makeupShop") {
+async function toVillageDoor(id: "hairSalon" | "makeupShop" | NeighborHouseArea) {
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
   await frames(1.2);
   expect(area()).toBe("village");
   await walkTo(VILLAGE_PLACES[id].approach[0], id);
 }
+
+it.each(["oliverHouse", "hazelHouse"] as const)("%s 문에서 들어가 주민에게 다가가 인사를 마친 뒤 대화를 열고 같은 문으로 나온다", async (id) => {
+  const mission = jest.fn();
+  await render(<Lobby3dScreen onOpenNpcMission={mission} />);
+  await flushAsync();
+  await toVillageDoor(id);
+  await press("들어가기");
+  await frames(1.2);
+  const house = NEIGHBOR_HOUSES[id];
+  expect(area()).toBe(id);
+  expect(dist(pos(), house.spawn)).toBeLessThan(0.01);
+  expect(angleGap(sim().heading, house.spawn.heading)).toBeLessThan(0.01);
+
+  await walkTo({ x: house.spawn.x, z: house.spawn.z - 0.4 }, null);
+  expect(mission).not.toHaveBeenCalled();
+  const greets = sim().npcGreets;
+  await walkTo(house.interact, house.id);
+  expect(angleGap(sim().heading, house.interact.heading)).toBeLessThan(0.1);
+  expect(sim().npcGreets).toBe(greets + 1);
+  expect(mission).not.toHaveBeenCalled();
+  await act(async () => {
+    canvas().onNeighborGreeted?.(house.id);
+    canvas().onNeighborGreeted?.(house.id);
+  });
+  expect(mission.mock.calls).toEqual([[house.id]]);
+
+  await walkTo(house.spawn, house.exit.id);
+  await press("나가기");
+  await frames(3);
+  expect(area()).toBe("village");
+  expect(pos()).toEqual(VILLAGE_PLACES[id].approach[0]);
+});
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 5, 21, 12, 30) });

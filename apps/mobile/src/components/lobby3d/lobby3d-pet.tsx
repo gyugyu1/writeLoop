@@ -34,7 +34,7 @@ export interface PetHandle {
   group: THREE.Group;
   /** 펫 시뮬레이션 상태로 자세·자리를 맞춘다. */
   update(pet: PetSim, dt: number): void;
-  /** 보이기(꾸미기·피팅 중에는 숨긴다). 숨긴 동안은 믹서도 돌리지 않는다. */
+  /** 마을과 이웃집에서도 플레이어를 따라간다. 꾸미기·피팅 중에는 숨기고 믹서를 멈춘다. */
   setVisible(visible: boolean): void;
   /** 말풍선 꼬리가 닿을 월드 좌표(out을 채워 돌려준다). */
   bubblePoint(out: THREE.Vector3): THREE.Vector3;

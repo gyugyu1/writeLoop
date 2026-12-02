@@ -41,11 +41,12 @@ describe("마을", () => {
       { x: 40.5, z: 31.5 },
       { x: 49.2, z: 22.9 }
     ]);
-    expect(findPath(HOME, [{ x: 1.5, z: 1.5 }, { x: 20.5, z: 40.5 }, { x: 60.5, z: 50.5 }])).toEqual([
+    // 옛 남서쪽 목표는 헤이즐의 집 안이다. 집 바로 북쪽의 빈 칸까지 비교한다.
+    expect(findPath(HOME, [{ x: 1.5, z: 1.5 }, { x: 23.5, z: 35.5 }, { x: 60.5, z: 50.5 }])).toEqual([
       { x: 30.5, z: 17.5 },
       { x: 29.5, z: 22.5 },
-      { x: 28.5, z: 32.5 },
-      { x: 20.5, z: 40.5 }
+      { x: 28.5, z: 31.5 },
+      { x: 23.5, z: 35.5 }
     ]);
     expect(findPath(HOME, [HOME])).toEqual([{ x: 35.5, z: 12.9 }]);
     expect(findPath(HOME, [{ x: 0.2, z: 0.2 }])).toBeNull();

@@ -2,17 +2,40 @@
 // 두 건물은 마을 모델에 굽지 않고 앱이 따로 놓는다(배치 파일의 separate). 예전 마을 작업의 "그대로 둘 동작" 테스트는
 // 이 두 건물의 땅·문 앞 길·장소만 비교에서 빼고 나머지는 그대로 본다. 노점 자리 규칙(127 명세 3)은 사용자가 없앴다.
 
-export const NEW_BUILDING_IDS = ["hairSalon", "makeupShop"] as const;
-export const NEW_BUILDING_LABELS = ["미용실", "메이크업 숍"] as const;
+// 기존 야외 자산 예산에서 별도 납품분만 공제한다. 같은 파일이 이후 더 커지면 초과분은 예산에 포함된다.
+const RESIDENT_MODELS = [
+  ["neighbors/oliver.glb", 2_056_216],
+  ["neighbors/oliver-house-interior.glb", 2_345_400],
+  ["neighbors/hazel.glb", 2_054_516],
+  ["neighbors/hazel-house-interior.glb", 2_141_204]
+] as const;
+
+export function deliveredResidentBytes(assets: Map<string, number>): number {
+  return RESIDENT_MODELS.reduce((total, [file, bytes]) =>
+    total + Math.min(assets.get(`apps/mobile/assets/models/${file}`) ?? 0, bytes), 0);
+}
+
+export function isResidentCredit(line: string): boolean {
+  return RESIDENT_MODELS.some(([file]) => line.startsWith("| `" + file + "` |"));
+}
+
+export const NEW_BUILDING_IDS = ["hairSalon", "makeupShop", "oliverHouse", "hazelHouse"] as const;
+export const NEW_BUILDING_LABELS = ["미용실", "메이크업 숍", "올리버의 우체통 집", "헤이즐의 버섯 온실"] as const;
 /** 새 건물 땅 [x0, z0, x1, z1](배치 파일과 같다). */
 export const NEW_BUILDING_RECTS: readonly (readonly [number, number, number, number])[] = [
   [15, 22, 21, 28],
-  [22, 25, 28, 31]
+  [22, 25, 28, 31],
+  [15, 6, 21, 12],
+  [20, 36, 26, 42]
 ];
 /** 새 문 앞 길 [x0, z0, x1, z1]. */
 export const NEW_PATH_RECTS: readonly (readonly [number, number, number, number])[] = [
   [18, 28, 20, 32],
-  [25, 31, 27, 32]
+  [25, 31, 27, 32],
+  [17, 12, 25, 14],
+  [25, 12, 35, 13],
+  [18, 34, 20, 44],
+  [20, 42, 24, 44]
 ];
 
 /** 칸("열,행" 또는 [열, 행])이 새 건물 땅 안인가(막힌 칸 비교에서 뺀다). 땅 칸은 x0 ≤ 열 < x1, z0 ≤ 행 < z1. */

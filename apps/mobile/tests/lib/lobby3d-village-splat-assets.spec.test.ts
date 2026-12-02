@@ -13,6 +13,7 @@
 import { extname } from "node:path";
 import { baseAssets, newImageFiles, nowAssets } from "../__fixtures__/village-splat-102";
 import { VILLAGE_GLB_PATH_106 } from "../__fixtures__/village-shops-106";
+import { deliveredResidentBytes } from "../__fixtures__/village-separate-buildings";
 
 // 134 ①(사용자 결정 12): 사람형 플레이어 모델(player-human.glb 약 1.38MB)을 더하고 라룹이 파일은 남기므로 한도를 2,500,000바이트로 올린다(빼는 파일은 없다)
 const LIMIT_BYTES = 2_500_000;
@@ -39,7 +40,8 @@ describe("[spec] 102 그대로 둘 동작: 앱 크기", () => {
       [...m.entries()].filter(([path]) => path !== VILLAGE_GLB_PATH_106 && !path.startsWith("apps/mobile/assets/models/trees/") && !path.startsWith("apps/mobile/assets/audio/") && !path.startsWith("apps/mobile/assets/models/shop/") && !path.startsWith("apps/mobile/assets/models/clothing-shop/") && !path.startsWith("apps/mobile/assets/fonts/") && !path.startsWith("apps/mobile/assets/images/streak/") && !path.startsWith("apps/mobile/assets/images/lobby-hud/") && !path.startsWith("apps/mobile/assets/models/appearance/") && !path.startsWith("apps/mobile/assets/models/village-buildings/")).reduce((a, [, b]) => a + b, 0);
     const base = baseAssets();
     expect(base.size).toBeGreaterThan(0);
-    const growth = sum(nowAssets()) - sum(base);
+    const now = nowAssets();
+    const growth = sum(now) - sum(base) - deliveredResidentBytes(now);
     expect({ growth, within: growth <= LIMIT_BYTES }).toEqual({ growth, within: true });
   });
 });

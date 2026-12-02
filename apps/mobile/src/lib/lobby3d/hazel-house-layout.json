@@ -1,0 +1,176 @@
+{
+  "coordinateSpace": "GLB local metres, +Y up, +Z toward south entrance. Rectangles = [minX,minZ,maxX,maxZ]. Heading in radians from +Z.",
+  "grid": {
+    "width": 8,
+    "depth": 7,
+    "cell": 0.25,
+    "offsetXZ": [
+      4,
+      3.5
+    ]
+  },
+  "boundsModelXYZ": [
+    [
+      -3.665,
+      -0.545,
+      -3.065
+    ],
+    [
+      3.665,
+      3.9779,
+      3.495
+    ]
+  ],
+  "nodesXYZ": {
+    "ExitDoor": [
+      0,
+      0,
+      2.82
+    ],
+    "PlayerSpawn": [
+      0,
+      0.045,
+      2.54
+    ],
+    "NpcStand": [
+      0.43,
+      0,
+      -0.8
+    ],
+    "NpcInteract": [
+      0.76,
+      0.036,
+      0.55
+    ]
+  },
+  "headingRadians": {
+    "ExitDoor": 0,
+    "PlayerSpawn": 3.141592653589793,
+    "NpcStand": 0,
+    "NpcInteract": -2.9018495447193366
+  },
+  "walkableBounds": [
+    -3.4,
+    -2.62,
+    3.24,
+    2.9
+  ],
+  "blockedRects": {
+    "PottingWorkbench": [
+      -3.365,
+      -1.875,
+      -1.175,
+      -0.627
+    ],
+    "MushroomStool": [
+      -2.819,
+      -0.721,
+      -1.901,
+      0.061
+    ],
+    "SpecimenShelves": [
+      -1.375,
+      -2.765,
+      1.675,
+      -2.155
+    ],
+    "FlowerBench": [
+      2.285,
+      -1.15,
+      3.255,
+      2.39
+    ],
+    "BrassWateringCan": [
+      1.573,
+      1.863,
+      2.487,
+      2.237
+    ],
+    "TallFloorPlant": [
+      2.108,
+      -2.095,
+      2.952,
+      -1.245
+    ],
+    "NorthwestFern": [
+      -3.28,
+      -2.41,
+      -2.82,
+      -1.95
+    ],
+    "NortheastFern": [
+      2.62,
+      -1.3,
+      3.34,
+      -0.58
+    ],
+    "SillMushrooms": [
+      2.903,
+      2.543,
+      3.297,
+      2.877
+    ]
+  },
+  "insideXZ": [
+    -3.4,
+    -2.62,
+    3.24,
+    2.9
+  ],
+  "blockedRectsXZ": {
+    "PottingWorkbench": [
+      -3.365,
+      -1.875,
+      -1.175,
+      -0.627
+    ],
+    "MushroomStool": [
+      -2.819,
+      -0.721,
+      -1.901,
+      0.061
+    ],
+    "SpecimenShelves": [
+      -1.375,
+      -2.765,
+      1.675,
+      -2.155
+    ],
+    "FlowerBench": [
+      2.285,
+      -1.15,
+      3.255,
+      2.39
+    ],
+    "BrassWateringCan": [
+      1.573,
+      1.863,
+      2.487,
+      2.237
+    ],
+    "TallFloorPlant": [
+      2.108,
+      -2.095,
+      2.952,
+      -1.245
+    ],
+    "NorthwestFern": [
+      -3.28,
+      -2.41,
+      -2.82,
+      -1.95
+    ],
+    "NortheastFern": [
+      2.62,
+      -1.3,
+      3.34,
+      -0.58
+    ],
+    "SillMushrooms": [
+      2.903,
+      2.543,
+      3.297,
+      2.877
+    ]
+  }
+}

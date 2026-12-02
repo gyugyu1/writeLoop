@@ -153,7 +153,8 @@ describe("[spec] 107 그대로 둘 동작: 배치 파일, 막힌 칸, 장소, �
   });
 
   it("K3 장소 셋(문 앞 자리·바라볼 곳·이름표)과 라룹이가 나타나는 자리, 집 말풍선('집으로 들어갈까?', '들어가기')이 그대로다(2026-12-01에 더한 미용실·메이크업 숍 장소는 빼고 본다)", () => {
-    const { hairSalon: _h, makeupShop: _m, ...places } = VILLAGE_PLACES;
+    const { home, furnitureShop, clothingShop } = VILLAGE_PLACES;
+    const places = { home, furnitureShop, clothingShop };
     expect(places).toEqual({
       home: { id: "home", label: "라룹이 집", faceTo: { x: 35.5, z: 12 }, approach: [{ x: 35.5, z: 12.9 }], labelPoint: { x: 35.5, y: 3 * 0.92, z: 12.2 } },
       furnitureShop: { id: "furnitureShop", label: "가구점", faceTo: { x: 13, z: 31 }, approach: [{ x: 13, z: 31.9 }], labelPoint: { x: 13, y: 3 * 0.92, z: 31.2 } },
@@ -163,7 +164,7 @@ describe("[spec] 107 그대로 둘 동작: 배치 파일, 막힌 칸, 장소, �
     const info = markInfo("home");
     expect({ prompt: info.prompt, buttonLabel: info.buttonLabel }).toEqual({ prompt: "집으로 들어갈까?", buttonLabel: "들어가기" });
     // 2026-12-01: 미용실·메이크업 숍이 뒤에 더해졌다(앞 셋의 차례는 그대로)
-    expect(VILLAGE_BUILDINGS.map((b) => b.id)).toEqual(["home", "furnitureShop", "clothingShop", "hairSalon", "makeupShop"]);
+    expect(VILLAGE_BUILDINGS.map((b) => b.id)).toEqual(["home", "furnitureShop", "clothingShop", "hairSalon", "makeupShop", "oliverHouse", "hazelHouse"]);
   });
 
   it("K4 마을 모델(lobby-village.glb)에서 장면 뿌리 묶음 이름이 기준 커밋과 같고, bld-home 밖 묶음(가구점·옷집, 길, 소품, 생울타리, 울타리, 풍차, 나무 틀, 불빛 판)의 메시(삼각형 수·점 자리)가 기준 커밋과 같다", () => {

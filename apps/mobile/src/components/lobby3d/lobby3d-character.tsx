@@ -29,7 +29,7 @@ export const MODEL_SCALE = PLAYER_SCALE;
 const LINE = 0x3d1b0f;
 /** 외곽선 껍질을 부풀리는 거리(키 1 기준). 설정의 외곽선 굵기 배율을 곱한다. */
 export const OUTLINE_THICKNESS = 0.012;
-const NOSE_OUTLINE_THICKNESS = 0.004;
+const HAIR_OUTLINE_THICKNESS = 0.006;
 /** 말풍선 꼬리가 닿을 높이(바닥에서): 서 있을 때 머리 꼭대기 바로 위(키의 1.13배, 라룹이 때와 같은 비율). 몸이 들리면 머리를 따라 올라간다. */
 export const BUBBLE_HEIGHT = MODEL_SCALE * 1.13;
 
@@ -277,7 +277,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       actions,
       materials,
       appearanceBase,
-      noseUniforms: { thickness: { value: NOSE_OUTLINE_THICKNESS }, scale: uniforms.scale },
+      hairUniforms: { thickness: { value: HAIR_OUTLINE_THICKNESS }, scale: uniforms.scale },
       ownGeometries,
       shellMaterials,
       uniforms,
@@ -296,7 +296,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
   // 카툰 명암 단계·외곽선 굵기 설정을 따른다.
   useEffect(() => {
     built.uniforms.thickness.value = OUTLINE_THICKNESS * outline;
-    built.noseUniforms.thickness.value = NOSE_OUTLINE_THICKNESS * outline;
+    built.hairUniforms.thickness.value = HAIR_OUTLINE_THICKNESS * outline;
   }, [built, outline]);
   // 모델 재질도 명암 목록에 넣어, 지금 명암 단계를 바로 쓰고 나중에 바꿀 때도 함께 바뀌게 한다.
   useEffect(() => {
@@ -460,7 +460,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
             body: built.body,
             kit,
             baseMeshes: built.baseMeshes,
-            outline: (geometry, slot) => characterOutlineMaterial(slot === "nose" ? built.noseUniforms : built.uniforms, geometry),
+            outline: (geometry) => characterOutlineMaterial(built.hairUniforms, geometry),
             morphSyncs: built.morphSyncs
           }
         : null,

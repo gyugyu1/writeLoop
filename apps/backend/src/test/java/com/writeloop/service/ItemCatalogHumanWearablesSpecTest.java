@@ -37,10 +37,11 @@ public class ItemCatalogHumanWearablesSpecTest {
 
     /** 기존 옷 29(라룹이 몸 16 + 옷집 13)와 새 사람형 옷 5. */
     // 2026-11-29: 옷을 플레이어 새 몸에 다시 맞춰 sha256·bytes를 새 몸 맞춤 결과(C:\WriteLoop-asset\플레이어\옷_새몸_맞춤\out\manifest.json) 값으로 고쳤다. 부착·뼈·좌우·숨김은 그대로다
+    // 2026-12-02: 모자 9종과 안경 2종의 지문과 크기는 외모 부품 v3 최종 매니페스트의 headWearables를 따른다.
     public static final List<Human> HUMANS = List.of(
-            new Human("capOrange", "hat", "bone", "head", null, null, List.of(), "4fbd5057e695ef75399996636fb021555f3f63b8045ec1379dc7e966bae3b4d1", 108692, false),
-            new Human("capBlue", "hat", "bone", "head", null, null, List.of(), "a6b7bfd427cdf7e49cbb999b9819a528db580c6b3054e207a69151e6dcf7657b", 111916, false),
-            new Human("capGreen", "hat", "bone", "head", null, null, List.of(), "e9ae362e6799aac98f1773f27595a7a0867b531a8eea7d5e715e1ca6ba213d23", 109316, false),
+            new Human("capOrange", "hat", "bone", "head", null, null, List.of(), "82371815353e2a458c03ebf46291fe014ef58c18bd6cec40cc337a96cd5a1fe3", 108692, false),
+            new Human("capBlue", "hat", "bone", "head", null, null, List.of(), "5f919d2160bcb19412696ca9623cf14d5998d465c5c0622b8e8127b7ac4ac80f", 111916, false),
+            new Human("capGreen", "hat", "bone", "head", null, null, List.of(), "ac8ffbfafbc5c622ca3d9fc7b132450f42a5e2e82fae89ece468e7d714ba3ca9", 109316, false),
             new Human("shortsNavy", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb", 29584, false),
             new Human("shortsBrown", "bottom", "skin", null, null, "#8A5A3B", List.of("bottom_charcoal_cuffs"), "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb", 29584, false),
             new Human("shortsRed", "bottom", "skin", null, null, "#C8443A", List.of("bottom_charcoal_cuffs"), "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb", 29584, false),
@@ -51,12 +52,12 @@ public class ItemCatalogHumanWearablesSpecTest {
             new Human("shoesRed", "shoes", "bone", "foot_l", "foot_r", "#C8443A", List.of("shoe_canvas_l", "shoe_canvas_r"), "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8", 6548, false),
             new Human("shoesWhite", "shoes", "bone", "foot_l", "foot_r", "#DCD8CF", List.of("shoe_canvas_l", "shoe_canvas_r"), "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8", 6548, false),
             new Human("mufflerRed", "accessory", "bone", "spine", null, null, List.of(), "47f7eacdd0bc23f486f6f6d66f0b0e4cc5bab2106054312aea386faaa1df00c3", 18936, false),
-            new Human("sunglassesBlack", "face", "bone", "head", null, null, List.of(), "b609717566b96bf52a5e469eb7776d262d495ca819a83bd62fabc04b5e4d4b30", 35412, false),
+            new Human("sunglassesBlack", "face", "bone", "head", null, null, List.of(), "1bb0939c474b1294e2ea54c48836266eeee51fe454f74b71cda85c52e7bad838", 35412, false),
             new Human("necklaceGold", "accessory", "bone", "spine", null, null, List.of(), "d12d8ae09a5f0342a5505fd3eb2d134aa6dc21ac77a94beb971fb711b802480c", 32836, false),
             new Human("backpackRed", "back", "bone", "spine", null, null, List.of(), "cb6c8eef2a3d068c6f6a85d9f0f0cf874dc94469d5dc145aff1fc1a2ac96e331", 48364, false),
             new Human("wear-top-kiln-jacket", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "0dceebd3e6f1e5e6e90d746043450d7a4b29b2d7f822c5411eb3355783f389dd", 152016, false),
             new Human("wear-bottom-sage-cargo", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "d465a502517983330b89225fc11af314a4c22362f3cfa3bfb8049d50b0cb971a", 80344, false),
-            new Human("wear-hat-breakwater-bucket", "hat", "bone", "head", null, null, List.of(), "51e8f7c014ae6a5bc6623ec6c9d3b7d3313092646a3c8289fadc18afbfa62b72", 145760, false),
+            new Human("wear-hat-breakwater-bucket", "hat", "bone", "head", null, null, List.of(), "1e5765e994e069459c1b16f0bd1c5f45f3166e600c9896e8d3fc19a7cf48eff5", 145760, false),
             new Human("wear-top-tide-sailor", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "4834c44898b7dbdbb83f8c55a3919ceb9f8624e215aa126e8b3557e8077b1c73", 135440, false),
             new Human("wear-bottom-jetty-denim", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "3358c1cbff5c40316e633944c63ea8a6c2f6788ed98a70124a1ad822e6026eb9", 105172, false),
             new Human("wear-top-field-blouse", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "33e38802a39d97cfd395f0e18380de3d033397fc4ebb72d49f797a08f8afe7cd", 570812, false),
@@ -64,15 +65,15 @@ public class ItemCatalogHumanWearablesSpecTest {
             // 2026-11-29: 새 몸에서 앉을 때 정강이가 단단한 신발 목을 뚫어, 신발 목이 정강이를 따르는 뼈대로 휘는 옷(두 짝 한 메시)으로 바꿨다
             new Human("wear-shoe-combat-boot", "shoes", "skin", null, null, null, List.of("shoe_canvas_l", "shoe_canvas_r", "socks"), "029b9bef33ca99460aaf9b50c179d57b0e9486d7af7dff123383249e36114007", 363360, false),
             new Human("wear-top-quilted-liner", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "7c122fc7dad041236e0f1bf721e6fcaaf8138bd7355032378b456bfc246eb518", 298704, false),
-            new Human("wear-hat-peddler-straw", "hat", "bone", "head", null, null, List.of(), "c601b99585ae2cdde60d62d179c7fa77092b22a868d6e444f5810dc88e75322b", 639128, false),
-            new Human("wear-hat-bramble-beret", "hat", "bone", "head", null, null, List.of(), "e1c9791923b2c77349a6e7d837f95a6c4f51703ffc0059383da32467d35822fe", 123240, false),
-            new Human("wear-face-honey-panto", "face", "bone", "head", null, null, List.of(), "994b08a8c474b10cd8de34e16645055ae6e774dccfc4f824a7d2a160adf5d51b", 110088, false),
-            new Human("wear-hat-field-cap", "hat", "bone", "head", null, null, List.of(), "c62564445e49bb0531cb92fe41f7da88093428e5a8d9a5268143dbd71e3cc5a9", 125664, false),
+            new Human("wear-hat-peddler-straw", "hat", "bone", "head", null, null, List.of(), "9af4aa3e6046f4dd0fd385ef8664e800205137ce7d5b7912a24a25c717361ada", 639128, false),
+            new Human("wear-hat-bramble-beret", "hat", "bone", "head", null, null, List.of(), "a5187fffc882467c8a1729a0dfd89e8af6678e316dc4f6858618ef5287cc737f", 123240, false),
+            new Human("wear-face-honey-panto", "face", "bone", "head", null, null, List.of(), "255b5d21604cb8091ed14294e078a5ffcb7e78b03f186ca42a6d848dd406a42b", 110088, false),
+            new Human("wear-hat-field-cap", "hat", "bone", "head", null, null, List.of(), "ca9ba31bb32b5835ac270b33d19bb013dbc87dd2398e75de45e37e917a2d889b", 125664, false),
             new Human("wear-top-henley-oatmeal", "top", "skin", null, null, null, List.of("top_white_pocket_tee"), "119abd4b5f686ce45b7763cd935e1b31a5061ba75f9964319258a9645b21e3a3", 105884, true),
             new Human("wear-bottom-chino-graphite", "bottom", "skin", null, null, null, List.of("bottom_charcoal_cuffs"), "b1fa9613b3b2ebc2a784b367db08fdd2aacc56ee524005dee141dc255996097e", 42964, true),
             new Human("wear-shoe-strap-sneaker", "shoes", "bone", "foot_l", "foot_r", null, List.of("shoe_canvas_l", "shoe_canvas_r"), "d9e68014be06eba8802a9cffb8dae9d3a50eaa2d99384e2127041544861be483", 60864, true),
-            new Human("wear-hat-newsboy-walnut", "hat", "bone", "head", null, null, List.of(), "61dc2363542091212d322b1d5278f81cec64aee5267e0b27051681a22bea8f9a", 145860, true),
-            new Human("wear-hat-pawprint-cap", "hat", "bone", "head", null, null, List.of(), "e8f6c698e5525279fae63923b313c96a565a49df2f8c5f9e540bc39a3d84110c", 248448, true)
+            new Human("wear-hat-newsboy-walnut", "hat", "bone", "head", null, null, List.of(), "ed2a08732e18fcca8807bca8ec13ae7dd1016cfb7b76f305236353b9bfb686b5", 165488, true),
+            new Human("wear-hat-pawprint-cap", "hat", "bone", "head", null, null, List.of(), "0c0446988789848801306f91dcb3fdcba204321e0bcd2f771d355de8a596b89c", 248448, true)
     );
 
     /** 새 사람형 옷 5의 이름(품목 안내의 이름). */

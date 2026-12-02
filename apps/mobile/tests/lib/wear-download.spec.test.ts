@@ -9,7 +9,7 @@
 // 바꿔 앱에 넣는다. 기준 커밋 be00aac의 앱 착용 모델 묶음·옷 그림과 견준다(git show).
 import { execFileSync } from "child_process";
 import { createHash } from "crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "fs";
+import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
 import { parseItemCatalog, setItemCatalog } from "@/lib/item-catalog-store";
 import { CLOSET_SLOTS, closetItems } from "@/lib/lobby3d/closet";
@@ -425,35 +425,29 @@ describe("[spec] 090-③ Z: 실제 서버 목록 파일·모델·그림을 앱�
     }
   });
 
-  // 작업 134 ② 결정(사용자 2026-11-22 "새 목록대로 고침"): 서버 옷 모델 파일이 사람형 GLB로 바뀌었다. 예전에는 새 옷 파일 커밋(057a534)의 같은 모델과 점 자리를 견줬지만
-  // 이제 그 파일이 아니라, 사람형 뼈대(player-human.glb)에 맞는지(skin 뼈 이름이 모두 사람형 뼈대에 있고, 상의·하의만 skin 하나, 나머지는 skin 없음)와
-  // 사람형 착용물 원본(human-wardrobe.json, 이 컴퓨터에 있을 때)의 sha256과 같은지를 본다.
-  // 2026-11-29: 옷을 플레이어 새 몸에 다시 맞춰, 원본은 새 몸 맞춤 결과 폴더의 manifest.json(파일 이름마다 sha256)이다
-  test("Z3 134 ②: 서버 옷 모델 파일의 skin 뼈 이름은 모두 사람형 뼈대에 있고(상의·하의만 skin 하나, 나머지는 skin 없음), 새 몸 맞춤 원본이 있으면 sha256이 그 원본과 같다", () => {
+  // 모자·안경의 지문은 외모_부품_v3/out/manifest.json, 나머지는 옷_새몸_맞춤/out/manifest.json의 값이다.
+  test("Z3 서버 옷 모델은 승인본 지문과 일치하고 스킨은 사람형 뼈대에 맞는다", () => {
     const bones = humanBones();
-    const MANIFEST = "C:/WriteLoop-asset/플레이어/옷_새몸_맞춤/out/manifest.json";
-    const refit = existsSync(MANIFEST) ? (JSON.parse(readFileSync(MANIFEST, "utf8")) as { items: { name: string; sha256: string }[] }).items : [];
-    const pairs: [string, string][] = [
-      ["capOrange", "라룹이-착장/모자/사람형/wear-hat.glb"],
-      ["capBlue", "라룹이-착장/모자/사람형/wear-hat-blue.glb"],
-      ["capGreen", "라룹이-착장/모자/사람형/wear-hat-green.glb"],
-      ["tshirtOrange", "라룹이-착장/상의/사람형/wear-top.glb"],
-      ["shortsNavy", "라룹이-착장/하의/사람형/wear-bottom.glb"],
-      ["shoesBrown", "라룹이-착장/신발/사람형/wear-shoe.glb"],
-      ["sunglassesBlack", "라룹이-착장/선글라스/사람형/wear-sunglasses.glb"],
-      ["backpackRed", "라룹이-착장/백팩/사람형/wear-backpack.glb"],
-      ["mufflerRed", "라룹이-착장/머플러/사람형/wear-muffler.glb"],
-      ["necklaceGold", "라룹이-착장/목걸이/사람형/wear-necklace.glb"]
-    ];
-    for (const [type] of pairs) {
+    const approved = {
+      capOrange: "82371815353e2a458c03ebf46291fe014ef58c18bd6cec40cc337a96cd5a1fe3",
+      capBlue: "5f919d2160bcb19412696ca9623cf14d5998d465c5c0622b8e8127b7ac4ac80f",
+      capGreen: "ac8ffbfafbc5c622ca3d9fc7b132450f42a5e2e82fae89ece468e7d714ba3ca9",
+      tshirtOrange: "a84f9db4a9461900483635c484d1a423d6591fed7cf93a84475af3d0e19351dd",
+      shortsNavy: "74d3066a3d2c9dc9d09192521f62a5d9f44bfe7a200d70053719aa1fbd568ecb",
+      shoesBrown: "e1fc5fa382a697f56c3e08d296aae9aa44fe00bea6e7d4ef34cc819b8505fcb8",
+      sunglassesBlack: "1bb0939c474b1294e2ea54c48836266eeee51fe454f74b71cda85c52e7bad838",
+      backpackRed: "cb6c8eef2a3d068c6f6a85d9f0f0cf874dc94469d5dc145aff1fc1a2ac96e331",
+      mufflerRed: "47f7eacdd0bc23f486f6f6d66f0b0e4cc5bab2106054312aea386faaa1df00c3",
+      necklaceGold: "d12d8ae09a5f0342a5505fd3eb2d134aa6dc21ac77a94beb971fb711b802480c"
+    };
+    for (const [type, sha256] of Object.entries(approved)) {
       const data = readFileSync(join(SERVER_FILES_DIR, serverModelFile(type)));
       const server = parseGlb(data);
       const now = server.json.nodes.filter((n) => n.skin !== undefined).map((n) => skinOf(server, n.name!)!);
       const wantSkins = type === "tshirtOrange" || type === "shortsNavy" ? 1 : 0;
       expect({ type, skins: now.length }).toEqual({ type, skins: wantSkins });
       for (const skin of now) expect({ type, missing: skin.joints.filter((name) => !bones.has(name)) }).toEqual({ type, missing: [] });
-      const entry = refit.find((item) => item.name === serverModelFile(type));
-      if (entry) expect({ type, sha256: createHash("sha256").update(data).digest("hex") }).toEqual({ type, sha256: entry.sha256 });
+      expect({ type, sha256: createHash("sha256").update(data).digest("hex") }).toEqual({ type, sha256 });
     }
   });
 

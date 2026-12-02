@@ -6,6 +6,10 @@ import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppeara
 import { setItemCatalog, type CatalogItem } from "@/lib/item-catalog-store";
 import { currentPlayerAppearance, DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
 
+jest.mock("expo-symbols", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
+});
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => {
   class ApiError extends Error {

@@ -33,6 +33,10 @@ jest.mock("@react-navigation/native", () => {
       }, [effect])
   };
 });
+jest.mock("expo-symbols", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return { SymbolView: (props: object) => React.createElement("ExpoSymbolView", props) };
+});
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({ getAppearance: jest.fn(), saveAppearanceLook: jest.fn() }));
 jest.mock("@/lib/item-catalog", () => ({ refreshItemCatalog: jest.fn(() => Promise.resolve()) }));

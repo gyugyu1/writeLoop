@@ -11,10 +11,10 @@
 - 사용자에게는 항상 한국어로 답한다. 도구 출력이나 하위 에이전트 보고가 영어여도 마찬가지다.
 - 작업을 마치면 커밋까지만 한다. push는 사용자가 "푸시해"라고 할 때만, 쌓인 커밋을 한꺼번에 한다(2026-10-23). `private` 저장소도 같다.
   - main에 push하면 CI가 통과한 뒤 운영에 자동 배포된다(ADR-0015. 마지막 배포 뒤로 개발 도구·채점 규칙·모바일·문서만 바뀌었으면 배포는 건너뛴다). 그래서 push 시점은 사용자가 정한다. VS Code의 Sync Changes도 push다.
-  - 작업을 보고할 때 push하지 않은 커밋을 두 저장소 모두 알린다. 공개 저장소는 `git log origin/main..HEAD`, 비공개 저장소는 `git -C private log origin/main..HEAD`. 비공개 저장소를 push해야 작업 기록이 다른 컴퓨터로 옮겨진다.
+  - 작업을 보고할 때 push하지 않은 커밋을 두 저장소 모두 알린다.
     - 그 작업으로 새 커밋이 생겼으면 새로 생긴 커밋만 적는다(2026-11-30 사용자 결정, 사용량 절약).
     - "푸시해"를 받았을 때와 사용자가 물었을 때는 두 저장소의 push하지 않은 커밋 전체를 적는다(2026-11-30 사용자 결정).
-    - 커밋이 없는 작업을 보고할 때는 전처럼 전체 목록을 적는다.
+    - 커밋이 없는 작업을 보고할 때는 미푸시 커밋을 알리되, `main`이 아닌 작업 브랜치에서는 기준 브랜치(또는 업스트림) 대비 커밋을 적고 `origin/main` 대비 건수가 많으면 총 건수만 요약한다. 비공개 저장소는 `git -C <private 경로> log origin/main..HEAD`로 확인한다.
 - 커밋 메시지는 한국어로 쓰고, 기존 형식(`fix:`, `feat:`, `refactor:`, `test:`, `chore:`, `docs:`)을 따르며, 논리 단위로 나눈다.
 
 ## 구조
@@ -57,30 +57,20 @@
   - 기술 세부는 메인 세션이 묻지 않고 정한다. 사용자에게 묻는 때는 `work-process`의 "묻지 않고 정하는 것, 물어야 하는 것"에 있다.
   - 독립 검토는 뒤에서 돌고, 메인 세션은 기다리지 않고 다음 작업을 한다. 검토가 끝나지 않은 커밋은 push하지 않는다. 사용자가 알고도 push하라고 하면 한다(`deploy-ops` 스킬).
   - 수석 자문(`.claude/agents/advisor.md`)은 막힌 문제의 원인 분석을 맡는 선택 역할이다. 늘 사용자 승인 뒤에 투입한다(2026-11-29 사용자 결정. `work-process/senior-advisor.md`).
-  - 역할(메인 세션, 작업 세션, 검토 에이전트, 전문 작업 에이전트, 수석 자문)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
-  - 이 세션은 Gemini 오케스트레이터다(2026-12-01 사용자 결정). **작업 지침 변경, 오케스트레이션(사용자 대화·질문·설명, 작업 분류, 명세·`backlog.md` 관리, Paseo 워크스페이스/junction 준비·지시·결과 확인·병합·정리, 독립 검토 요청), 운영/push 외의 모든 작업은 직접 처리하지 않고 Paseo 작업 세션(워커)에게 위임한다**(몇 줄 수정·단순 수정·문서·테스트·DB 스키마·마이그레이션·엔티티 포함. 이 세션에는 마이그레이션·DDL 검사 훅도 없다. `work-process`의 "하위 작업 에이전트로 나눠 하기").
+  - 역할(메인 세션, 일반/단순/UI 작업 세션, 로컬 실행 에이전트, 검토 에이전트, 전문 작업 에이전트, 수석 자문)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
+  - 이 세션은 Gemini 오케스트레이터다(2026-12-01 사용자 결정). **작업 지침 변경, 오케스트레이션(사용자 대화·질문·설명, 작업 분류, 명세·`backlog.md` 관리, Paseo 워크스페이스/junction 준비·지시·결과 확인·병합·정리, 독립 검토 요청), 운영/push 외의 모든 작업은 직접 처리하지 않고 성격에 맞는 Paseo 하위 에이전트에게 위임한다**(구현·단순 수정·UI 수정·문서·테스트·DB 스키마·마이그레이션·엔티티는 작업 세션에, Metro·adb·Docker 등 로컬 개발환경 실행은 로컬 실행 프로필에 위임. 이 세션에는 마이그레이션·DDL 검사 훅도 없다. `work-process`의 "하위 작업 에이전트로 나눠 하기").
   - Antigravity 내장 하위 에이전트 도구(`invoke_subagent`, `swarm`, `run_workflow`)는 쓰지 않는다. 하위 에이전트는 Paseo(`mcp_paseo_*`)로만 만들고, Paseo를 쓸 수 없으면 사용자에게 알린다.
 - Paseo(`mcp_paseo_*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항·관련 지침 파일과 함께 **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제 금지, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 지시받은 범위 밖 수정 금지, 한국어 보고)**을 `initialPrompt`에 반드시 포함한다(2026-11-23, 2026-12-01 사용자 결정).
 - 3D 모델·그림 같은 그래픽 작업은 메인 세션이 직접 하지 않고 Codex에 맡긴다(2026-11-18 사용자 결정). 맡기는 법(Paseo 프로필, 지시서, 결과 폴더)은 `.gemini/skills/work-process/graphics.md`를 읽고 따른다.
 
 ## 운영과 비밀 정보
 
-- 운영 서버 접속과 운영 DB 조회는 메인 세션이 권한 모드와 관계없이 할 수 있다(2026-10-22, ADR-0012). 하위 에이전트는 운영에 접속하지 않는다.
-- 운영 DB 조회는 서버에서 `bash scripts/ops/prod-db.sh mysql writeloop -e "..."`로 한다.
-- 배포, 마이그레이션 적용, 설정 변경처럼 운영을 바꾸는 작업은 사용자가 요청했을 때 하고, DB를 바꾸기 전에는 백업한다.
+- 운영 서버 접속과 운영 DB 조회는 메인 세션만 권한 모드와 관계없이 할 수 있다(2026-10-22, ADR-0012). 하위 에이전트는 운영에 접속하지 않는다.
+- 배포, 마이그레이션 적용, 설정·DB 변경처럼 운영을 바꾸는 작업은 사용자 요청 시에만 한다(접속·DB 조회 명령, 백업, `docker compose build` 금지 등 세부는 `deploy-ops` 스킬).
 - `env_files/`, `.env`, `*.pem`, 서비스 계정 JSON 같은 비밀 파일은 내용을 출력하지도, 읽지도 않는다. 필요하면 변수 이름만 확인한다.
-- 운영 서버에서 `docker compose build`나 `up --build`를 하지 않는다. 메모리가 모자라 서버가 멈춘다(2026-10-22 장애).
 
 ## 참고 문서
 
-- 작업 목록: `private/backlog.md`.
-  - 저장소 루트의 `private/`는 비공개 저장소 `gyugyu1/writeloop-private`의 clone이다. 이 공개 저장소는 `.gitignore`로 무시한다.
-  - 폴더가 없으면 저장소 루트에서 `git clone https://github.com/gyugyu1/writeloop-private.git private`로 받는다.
-  - 이 폴더의 내용은 공개되는 파일(ADR, README, 이 저장소의 커밋 메시지)에 옮겨 적지 않는다.
-  - 작업 중에 읽고 고치는 법(pull, 완료 처리, 새 항목, 번호)은 `task-triage` 스킬의 "backlog"에 있다.
-- 기능 명세: `private/specs/<기능 이름>.md`. 기능마다 파일 하나를 두고 바뀌면 그 자리에서 고친다(`work-process` 스킬의 "명세").
-- 결정 기록(ADR, MADR 형식): `docs/decisions/`.
-  - 기존 결정을 뒤집기 전에 해당 ADR의 이유를 먼저 읽는다.
-  - 새로 중요한 결정을 하면 `adr-template.md`로 새 ADR을 쓰고 `README.md` 목록에 추가한다.
-- 문장 피드백 회귀 결과와 과거 판단: `docs/reports/feedback/`
-- 새 보고서는 `docs/reports/<주제>/`에 날짜를 붙여, 설명서는 `docs/guides/`에 넣는다(`docs/README.md`).
+- 비공개 저장소 `private/`(`gyugyu1/writeloop-private`, 공개 저장소는 `.gitignore`): 작업 목록 `backlog.md`(`task-triage`의 "backlog"), 기능 명세 `specs/<기능>.md`(`work-process`의 "명세"), 실행 기록 `runs/`. `private/` 내용은 공개 파일(ADR, README, 공개 커밋 메시지)에 옮겨 적지 않는다.
+- 결정 기록(ADR, MADR 형식): `docs/decisions/`. 기존 결정을 뒤집기 전에 해당 ADR을 먼저 읽고, 새 중요 결정은 `adr-template.md`로 작성해 `README.md`에 추가한다.
+- 보고서·설명서: 피드백 회귀 기록은 `docs/reports/feedback/`, 새 보고서는 `docs/reports/<주제>/`(날짜 포함), 설명서는 `docs/guides/`(`docs/README.md`).

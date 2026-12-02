@@ -10,7 +10,9 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
 ## 역할
 
 - 사용자: 무엇을 만들지와 서비스 정책을 정하고, 초기 명세를 준다.
-- 메인 세션(Gemini 오케스트레이터): 작업 분류, 명세·backlog 관리, Paseo 워크스페이스 준비와 작업 세션 지시, 결과 확인·병합·정리, 독립 검토 요청, 작업 지침 변경, 운영/push를 맡는다. 지침 변경 외의 모든 구현·수정 작업은 직접 하지 않고 하위 작업 에이전트(워커)에게 위임한다(2026-12-01 사용자 결정).
+- 메인 세션(Gemini 오케스트레이터): 작업 분류, 명세·backlog 관리, Paseo 워크스페이스 준비와 하위 에이전트 지시, 결과 확인·병합·정리, 독립 검토 요청, 작업 지침 변경, 운영/push를 맡는다. 지침 변경 외의 모든 구현·수정·로컬 환경 실행 작업은 직접 하지 않고 성격에 맞는 하위 에이전트에 위임한다(2026-12-01 사용자 결정).
+- 작업 세션(구현 워커): 작업 사본에서 구현·자체 검증·커밋을 맡는다. `list_profiles`의 `notes`를 보고 일반 구현, 단순 구현, 웹·모바일 UI 구현 중 성격에 맞는 프로필을 고른다.
+- 로컬 실행 에이전트(dev runner): Metro(Expo)·adb·Docker Compose 기동, 로컬 헬스·로그 확인 등 코드를 고치지 않는 로컬 개발환경 실행·점검을 맡는다.
 - 검토 에이전트: 일반 작업을 구현과 독립적으로 검토한다. 고치지 않고 보고만 한다. 지침은 `.claude/agents/reviewer.md`다.
 - 전문 작업 에이전트: 3D 모델·그림 같은 그래픽 작업을 맡는다(GEMINI.md의 "작업 규칙").
 - 수석 자문(선택): 막힌 문제의 원인 분석과 해결 방향을 맡는다. 사용자가 승인한 건에만 부른다. 아래 "수석 자문"(`senior-advisor.md`)과 `.claude/agents/advisor.md`.
@@ -77,13 +79,20 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
   - 메인 세션이 하는 것: 작업 분류(`task-triage`), 명세, 워크스페이스와 junction, 지시, 결과 확인, 독립 검토 요청, 기준 브랜치에 병합, 정리(junction을 먼저 뗀다). 작업 세션은 구현과 자체 검증, 그 작업 사본에서 커밋까지 한다.
   - 메인 세션이 직접 하는 것: 작업 지침 변경, 오케스트레이션(분류·명세·backlog·워크스페이스와 junction·지시·결과 확인·병합·정리), 운영 작업(`deploy-ops`), 질문·설명. 몇 줄로 끝나는 수정이나 단순 수정도 코드·설정·스크립트·테스트·문서 변경이면 직접 하지 않고 작업 세션에 위임한다.
 - 서로 기대지 않는 일(백엔드와 화면, 따로 떨어진 기능, 애셋 제작, 앞 작업의 검토)은 Paseo의 에이전트 여럿으로 동시에 한다. 같은 파일을 고치거나 한쪽 결과를 다른 쪽이 써야 하면 작업 세션 하나로 차례로 맡긴다.
-- 같은 저장소를 동시에 고치는 에이전트에는 작업 사본(`git worktree`)을 따로 준다. 작업 사본에는 `private/`와 `node_modules`가 없다. 둘 다 메인 저장소 루트(기본 `C:\WriteLoop`)의 것을 junction으로 잇는다(cmd에서 `mklink /J <사본>\private <메인 저장소>\private`, `node_modules`도 같은 식. 사용자가 링크를 유지하기로 함 2026-11-29). `private/`를 사본마다 따로 clone하지 않는다. 내용이 갈라진다.
+- 같은 저장소를 동시에 고치는 에이전트에는 작업 사본(`git worktree`)을 따로 준다. 작업 사본에는 `private/`와 `node_modules`가 없다.
+  - **필요한 경우에만** 메인 저장소 루트(기본 `C:\WriteLoop`)의 폴더를 junction으로 잇는다: 웹·모바일 작업에는 해당 `node_modules`를, 워커가 `private/`를 읽어야 하는 작업에는 `private/`를 잇는다(cmd에서 `mklink /J <사본>\private <메인 저장소>\private`, `node_modules`도 같은 식. 백엔드·스크립트 전용 작업처럼 불필요하면 잇지 않는다. 사용자가 링크를 유지하기로 함 2026-11-29). `private/`를 사본마다 따로 clone하지 않는다. 내용이 갈라진다.
+  - 메인 세션 자체가 Paseo worktree에서 실행 중이라 현재 폴더에 `private/`가 없을 때도 새로 clone하지 않고 메인 저장소 루트의 `private/`(예: `C:\WriteLoop\private`)를 직접 읽고 커밋한다(또는 필요 시 junction 연결).
   - 작업 사본을 지우기 전에는(`git worktree remove`, Paseo 워크스페이스 보관·삭제, 폴더 삭제 모두) junction을 모두 먼저 뗀다. junction이 붙은 채로 지우면 `--force` 없이도 링크를 따라 원본(`private/`, `node_modules`)의 내용까지 지운다(2026-11-29, `C:\WriteLoop\apps\mobile\node_modules`의 패키지 180개와 `private/` 전체가 지워짐).
   - 찾기(PowerShell): `Get-ChildItem <사본> -Recurse -Depth 3 -Force -Attributes ReparsePoint | Where-Object { $_.FullName -notmatch '\\node_modules\\.+' }`
   - 링크만 지우기: `cmd /c rmdir <링크 경로>`(대상 폴더는 남는다). 다 지운 뒤 다시 찾아 아무것도 없을 때 사본을 지운다.
 - 넘기는 것: 명세의 절대경로와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, `.claude/skills/work-process/SKILL.md`, `.claude/skills/code-rules/` — 작업 세션은 `.gemini/`가 아니라 원본을 읽고, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md` 경로도 함께 넘긴다), **워커 안전 규칙(`GEMINI.md`의 Paseo 규칙)**. 커밋까지만 하도록 명시한다.
 - 명세는 메인 세션만 고친다. 하위 작업 에이전트는 명세에 적을 것(정한 기술 결정, 가정)을 보고로 돌려주고, 메인 세션이 옮겨 적는다.
-- 하위 작업 에이전트의 결과는 완료 보고만 믿지 않고, 메인 세션이 변경분을 읽고 확인을 돌린 뒤 합친다. 일반 작업이면 합친 뒤 독립 검토를 받는다.
+- **완료 후 확인·병합·정리 순서**: 완료 보고만 믿지 않고 아래 순서로 마친다.
+  1. 변경분(`git show`/`git diff`)과 허용 경로 준수 여부 확인
+  2. 바뀐 영역의 테스트·문법 검증 직접 실행(일반 작업은 합친 뒤 실행 도구 `work.sh run` + 독립 검토 요청)
+  3. 기준 브랜치에 병합(`git merge --ff-only` 등)
+  4. 작업 사본에 남은 junction 확인 및 제거(0개 확인 필수)
+  5. Paseo 워크스페이스 아카이브(`archive_workspace`) 및 병합된 임시 브랜치 삭제(`git branch -d`)
 
 ## 변경 종류별로 더 할 것
 

@@ -46,7 +46,9 @@ function stageHeight(windowHeight: number): number {
 
 export default function AppearancePicker({ value, slots, options, onSelect, reduceMotion, hidePreview = false }: AppearancePickerProps) {
   const [tab, setTab] = useState<AppearanceSlot>(slots[0]);
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  // 칩은 어떤 폭·개수에서도 같은 2열 너비다(홀수 개의 마지막 칩이 늘어나지 않고, 좁은 폭에서 1열로 떨어지지 않게 정확한 값을 준다)
+  const chipWidth = Math.floor((windowWidth - space.lg * 2 - space.sm) / 2);
   const Preview = useMemo(() => (hidePreview ? null : loadPreview()), [hidePreview]);
   const shown = options[tab] ?? [];
   const colorSlot = tab === "skin" || tab === "hairColor";
@@ -60,32 +62,34 @@ export default function AppearancePicker({ value, slots, options, onSelect, redu
       </View>
 
       {/* 탭 줄은 세로로 늘어나지 않는다(flexGrow·flexShrink 0). 칸이 적으면 알약 틀을 균등하게 채우고, 많으면 옆으로 민다 */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabs}
-        contentContainerStyle={styles.tabsContent}
-        accessibilityRole="tablist"
-        testID="appearance-tabs"
-      >
-        {slots.map((slot) => {
-          const selected = slot === tab;
-          return (
-            <Pressable
-              key={slot}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={APPEARANCE_SLOT_LABELS[slot]}
-              onPress={() => setTab(slot)}
-              style={({ pressed }) => [styles.tab, selected && styles.tabOn, pressed && styles.pressed]}
-            >
-              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} numberOfLines={1} style={[styles.tabText, selected && styles.tabTextOn]}>
-                {APPEARANCE_SLOT_LABELS[slot]}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <View style={styles.tabsFrame} testID="appearance-tabs-frame">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.tabs}
+          contentContainerStyle={styles.tabsContent}
+          accessibilityRole="tablist"
+          testID="appearance-tabs"
+        >
+          {slots.map((slot) => {
+            const selected = slot === tab;
+            return (
+              <Pressable
+                key={slot}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                accessibilityLabel={APPEARANCE_SLOT_LABELS[slot]}
+                onPress={() => setTab(slot)}
+                style={({ pressed }) => [styles.tab, selected && styles.tabOn, pressed && styles.pressed]}
+              >
+                <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} numberOfLines={1} style={[styles.tabText, selected && styles.tabTextOn]}>
+                  {APPEARANCE_SLOT_LABELS[slot]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       <ScrollView style={styles.optionsScroll} contentContainerStyle={[styles.options, colorSlot && styles.colorOptions]} testID="appearance-options">
         {shown.map((option) => {
@@ -124,7 +128,7 @@ export default function AppearancePicker({ value, slots, options, onSelect, redu
               accessibilityState={{ checked: selected }}
               accessibilityLabel={label}
               onPress={() => onSelect(tab, option.id)}
-              style={({ pressed }) => [styles.chip, selected && styles.chipOn, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.chip, { width: chipWidth }, selected && styles.chipOn, pressed && styles.pressed]}
             >
               <View style={styles.chipBody}>
                 <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={[styles.chipText, selected && styles.chipTextOn]} numberOfLines={2}>
@@ -170,10 +174,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#F3E2CB",
     ...panelShadow
   },
-  // 크림 알약 틀(질문 판 난이도 탭과 같은 톤). 틀이 스크롤 뷰라 세로로 늘어나지 않게 flexGrow·flexShrink를 0으로 둔다
-  tabs: {
+  // 크림 알약 틀(질문 판 난이도 탭과 같은 톤). 가로로 미는 안쪽 선택 알약이 둥근 테두리를 넘지 않게 overflow를 자른다
+  tabsFrame: {
     flexGrow: 0,
     flexShrink: 0,
+    overflow: "hidden",
     marginHorizontal: space.lg,
     marginVertical: space.md,
     borderRadius: radius.pill,
@@ -181,6 +186,8 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.panel
   },
+  // 스크롤 뷰는 세로로 늘어나지 않게 flexGrow·flexShrink를 0으로 둔다
+  tabs: { flexGrow: 0, flexShrink: 0 },
   // alignItems center: 기본 stretch면 탭이 늘어난 높이를 채우려 위아래로 늘어난다. flexGrow 1: 칸이 적으면 틀 너비를 균등하게 나눠 채운다
   tabsContent: { flexGrow: 1, alignItems: "center", gap: space.xs, padding: space.xs },
   tab: {
@@ -199,10 +206,8 @@ const styles = StyleSheet.create({
   options: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.lg },
   // 색 칸은 4열 균등(칸 너비 25%)
   colorOptions: { columnGap: 0, rowGap: space.sm, paddingHorizontal: space.md },
-  // 2열 균등 칩. 높이 기준을 같게 두고(minHeight), 같은 줄 칩은 stretch로 높이가 맞는다
+  // 2열 칩(너비는 화면 폭에서 계산해 준다). 높이 기준을 같게 두고(minHeight), 같은 줄 칩은 stretch로 높이가 맞는다
   chip: {
-    width: "48.5%",
-    flexGrow: 1,
     minHeight: minTouch + 8,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,

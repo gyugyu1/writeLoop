@@ -1,11 +1,11 @@
 // 외모 고르기 판(components/appearance/appearance-picker): 탭 줄이 세로로 늘어나지 않고(눈·머리 같은 칸을 바꿔도 탭 높이가 그대로),
 // 선택지는 색 말고 모양(체크)으로도 골랐음을 알리며, 칩과 색 칸의 터치 영역이 48 이상이다.
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import AppearancePicker from "@/components/appearance/appearance-picker";
 import { DEFAULT_APPEARANCE } from "@/lib/lobby3d/appearance";
 import type { AppearanceOption } from "@/lib/lobby3d/appearance-options";
-import { colors, minTouch } from "@/theme/loop-card";
+import { colors, minTouch, radius, space } from "@/theme/loop-card";
 
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -53,6 +53,11 @@ describe("외모 고르기 판 탭 줄", () => {
     expect(screen.getByRole("tab", { name: "눈" }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
+  it("알약 틀은 안쪽 선택 알약이 둥근 테두리를 넘지 않게 잘라 낸다", async () => {
+    await renderPicker();
+    expect(flat(screen.getByTestId("appearance-tabs-frame"))).toMatchObject({ overflow: "hidden", borderRadius: radius.pill, flexGrow: 0, flexShrink: 0 });
+  });
+
   it("선택지 목록은 남는 높이를 차지한다", async () => {
     await renderPicker();
     const list = screen.getByTestId("appearance-options");
@@ -73,6 +78,15 @@ describe("외모 고르기 판 선택지", () => {
     // 터치 영역
     expect(flat(on).minHeight as number).toBeGreaterThanOrEqual(minTouch);
     expect(flat(off).minHeight).toBe(flat(on).minHeight);
+  });
+
+  it("칩은 홀수 개여도 늘어나지 않고 모두 같은 2열 너비다", async () => {
+    await renderPicker();
+    const styles = ["머리 모양 짧은 머리", "머리 모양 울프컷, 120룹", "머리 모양 올린 앞머리, 가진 모양"].map((name) => flat(screen.getByRole("radio", { name })));
+    expect(new Set(styles.map((s) => s.width)).size).toBe(1);
+    const { width: windowWidth } = Dimensions.get("window");
+    expect(styles[0].width).toBe(Math.floor((windowWidth - space.lg * 2 - space.sm) / 2));
+    expect(styles.every((s) => !s.flexGrow)).toBe(true);
   });
 
   it("가격 칩과 가진 모양 칩과 보통 칩의 높이 기준이 같다", async () => {

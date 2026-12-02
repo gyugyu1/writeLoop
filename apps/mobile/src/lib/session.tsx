@@ -58,8 +58,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const [isHydrating, setIsHydrating] = useState(true);
   const currentUserRef = useRef<AuthUser | null | undefined>(undefined);
   const refreshRequestIdRef = useRef(0);
+  const pendingSignOut = useRef<Promise<void> | null>(null);
 
   const applySessionUser = useCallback((user: AuthUser | null) => {
+    if (user && pendingSignOut.current) return;
     setActiveStorageOwnerScope(user?.id);
     currentUserRef.current = user;
     setCurrentUser(user);
@@ -77,6 +79,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
   }, []);
 
   const refreshSession = useCallback(async () => {
+    if (pendingSignOut.current) return null;
     const requestId = refreshRequestIdRef.current + 1;
     refreshRequestIdRef.current = requestId;
 
@@ -136,17 +139,25 @@ export function SessionProvider({ children }: PropsWithChildren) {
     [applySessionUser, invalidateRefreshRequests]
   );
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(() => {
+    if (pendingSignOut.current) return pendingSignOut.current;
     invalidateRefreshRequests();
-    try {
-      await logout();
-    } finally {
-      await clearIncompleteLoop();
-      // 이 기기에 기억해 둔 로비 배치도 지운다(서버 로그아웃이 실패해도)
-      await forgetRememberedLayouts();
-      clearPracticeFeedbackState();
-      applySessionUser(null);
-    }
+    // 홈을 떠난 뒤 도착한 주문 응답도 첫 await부터 이전 계정의 것으로 판별한다.
+    setActiveStorageOwnerScope(null);
+    pendingSignOut.current = logout()
+      .finally(async () => {
+        try {
+          await clearIncompleteLoop();
+        } finally {
+          await forgetRememberedLayouts();
+          clearPracticeFeedbackState();
+          applySessionUser(null);
+        }
+      })
+      .finally(() => {
+        pendingSignOut.current = null;
+      });
+    return pendingSignOut.current;
   }, [applySessionUser, invalidateRefreshRequests]);
 
   useEffect(
@@ -178,8 +189,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
     let cancelled = false;
 
     const hydrateSession = async () => {
+      const requestId = refreshRequestIdRef.current;
       const cachedUser = await readCachedSessionUser();
-      if (cancelled) {
+      if (cancelled || requestId !== refreshRequestIdRef.current) {
         return;
       }
 

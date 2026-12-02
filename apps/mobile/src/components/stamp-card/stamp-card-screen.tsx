@@ -52,7 +52,12 @@ import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing"
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
 import { loopPointsNotice } from "@/lib/loop-points";
-import { getPracticeAttempts, recordPracticeAttempt, type PracticeAttemptRecord } from "@/lib/practice-attempt-history";
+import {
+  getPracticeAttempts,
+  practiceAccountSessionKey,
+  recordPracticeAttempt,
+  type PracticeAttemptRecord
+} from "@/lib/practice-attempt-history";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import {
   getPracticeFeedbackState,
@@ -147,6 +152,17 @@ function recommendationOf(difficulty: DailyDifficulty, prompt: Prompt): DailyPro
 }
 
 export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
+  const session = useSession();
+  const accountSession = practiceAccountSessionKey();
+  // 같은 연습 세션 ID여도 계정이 바뀌면 조회 결과와 열려 있는 차수 상세를 새로 시작한다.
+  return <StampCard key={accountSession} entry={entry} session={session} accountSession={accountSession} />;
+}
+
+function StampCard({ entry, session, accountSession }: {
+  entry: StampCardEntry;
+  session: ReturnType<typeof useSession>;
+  accountSession: string;
+}) {
   // 마을에서 열었으면 마을 배경음악을 낮춰 이어 간다
   useVillageBgmWritingScreen();
   const params = useLocalSearchParams<ScreenParams>();
@@ -184,7 +200,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     return expressions;
   }, [rawPracticeExpressions, prefillExpression]);
   const primaryPracticeExpression = practiceExpressions[0] ?? prefillExpression;
-  const { currentUser, isHydrating: isSessionHydrating, refreshSession } = useSession();
+  const { currentUser, isHydrating: isSessionHydrating, refreshSession } = session;
   const isFocused = useIsFocused();
 
   // 피드백 경로로 들어왔고 메모리에 상태가 있으면 처음 그릴 때부터 보인다
@@ -419,8 +435,6 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
 
   // 피드백 경로: 저장된 피드백 상태로 바로 다시 쓰기 단계를 연다
   const loadFeedbackEntry = useCallback(async () => {
-    // 불러오기를 시작한 로그인 세대. 그사이 계정이 바뀌면 차수 기록·화면 상태에 넣지 않는다
-    const loadGeneration = currentAuthGeneration();
     const inMemoryState = getPracticeFeedbackState(requestedDifficulty, requestedPromptId);
     if (!inMemoryState) {
       setIsLoading(true);
@@ -431,6 +445,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       inMemoryState ??
       (await hydratePracticeFeedbackState(requestedDifficulty, requestedPromptId).catch(() => null));
 
+    if (practiceAccountSessionKey() !== accountSession) return;
     if (!state) {
       latestSelectedPromptRef.current = null;
       setRecommendation(null);
@@ -442,9 +457,6 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       return;
     }
 
-    if (currentAuthGeneration() !== loadGeneration) {
-      return;
-    }
     recordPracticeAttempt({ attemptNo: state.feedback.attemptNo, answer: state.answer, feedback: state.feedback });
     const seed = state.answer ?? state.feedback.rewriteWorkspace?.seedText ?? "";
     latestSelectedPromptRef.current = state.prompt;
@@ -476,7 +488,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     } catch {
       // 초안을 읽지 못하면 피드백 때 답으로 둔다
     }
-  }, [draftSavedMessage, findRewriteDraft, requestedDifficulty, requestedPromptId]);
+  }, [accountSession, draftSavedMessage, findRewriteDraft, requestedDifficulty, requestedPromptId]);
 
   // 작성 경로: 질문을 불러와 첫 답(또는 mode=rewrite면 저장된 피드백의 다시 쓰기)부터 시작한다
   const loadWriteEntry = useCallback(async () => {
@@ -555,7 +567,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         restoredDraftStatusMessage = "";
       }
 
-      if (currentAuthGeneration() !== loadGeneration) {
+      if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
 
@@ -585,6 +597,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       setIsLoading(false);
     }
   }, [
+    accountSession,
     clearPersistedDraft,
     currentUser,
     draftSavedMessage,
@@ -867,7 +880,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
             };
       pendingSubmissionRef.current = pendingSubmission;
       // 누른 때의 세대 그대로 api를 부른다(api는 부른 때의 세대를 첫 전송 직전까지 확인한다)
-      if (currentAuthGeneration() !== submitGeneration) {
+      if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
       const nextFeedback = await submitFeedback({
@@ -878,7 +891,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
         guestId: guestId || undefined,
         submissionId: pendingSubmission.submissionId
       });
-      if (currentAuthGeneration() !== submitGeneration) {
+      if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
 
@@ -986,11 +999,11 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       const resolvedUser = currentUser ?? (await refreshSession().catch(() => null));
       const guestId = resolvedUser ? undefined : await getOrCreateGuestId();
       // 누른 때의 세대 그대로 api를 부른다(api는 부른 때의 세대를 첫 전송 직전까지 확인한다)
-      if (currentAuthGeneration() !== finishGeneration) {
+      if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
       const finished = await completeFeedbackSession(feedbackState.feedback.sessionId, guestId || undefined);
-      if (currentAuthGeneration() !== finishGeneration) {
+      if (practiceAccountSessionKey() !== accountSession) {
         return;
       }
       const loopNotice = loopPointsNotice(finished?.loopPoints);
@@ -1086,6 +1099,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
     [feedback, feedbackState, visibleStrength]
   );
   const answerAttemptViews = useAnswerAttemptViews({
+    accountSession,
     sessionId: feedback?.sessionId,
     latest: latestAnswerView,
     records: attemptRecords,

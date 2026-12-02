@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getActiveStorageOwnerScope, isGuestStorageOwnerScope } from "./storage-owner";
+import { currentAuthGeneration, currentAuthSignal } from "./auth-expiry";
+import { activeStorageOwnerScopeNow, GUEST_STORAGE_OWNER_SCOPE } from "./storage-owner";
 import type { Feedback, PreviousMissionResult } from "./types";
 
 // 도장 카드에서 찍힌 차수를 누르면 그때 쓴 답과 피드백을 다시 본다. 그 차수들의 기록이다.
@@ -24,7 +25,18 @@ export type AnswerAttemptView = {
 };
 
 const MAX_SESSIONS = 5;
-const historyBySession = new Map<string, PracticeAttemptRecord[]>();
+type SessionsById = Map<string, PracticeAttemptRecord[]>;
+// 전체 피드백은 현재 인증 세대 안에서만 보관한다. 재로그인하면 차수 요약은 계정별 기기 키에서 복원한다.
+const memoryByAuthSession = new WeakMap<AbortSignal, Map<string, SessionsById>>();
+
+function attemptOwnerScope() {
+  return activeStorageOwnerScopeNow() ?? GUEST_STORAGE_OWNER_SCOPE;
+}
+
+/** 같은 계정으로 다시 로그인해도 이전 화면의 비동기 결과를 구분한다. */
+export function practiceAccountSessionKey() {
+  return `${currentAuthGeneration()}/${attemptOwnerScope()}`;
+}
 
 function firstNonEmpty(...values: (string | null | undefined)[]) {
   for (const value of values) {
@@ -52,6 +64,12 @@ export function recordPracticeAttempt(record: PracticeAttemptRecord) {
     return;
   }
 
+  const ownerScope = attemptOwnerScope();
+  const authSession = currentAuthSignal();
+  const historyByOwner = memoryByAuthSession.get(authSession) ?? new Map<string, SessionsById>();
+  memoryByAuthSession.set(authSession, historyByOwner);
+  const historyBySession = historyByOwner.get(ownerScope) ?? new Map<string, PracticeAttemptRecord[]>();
+  historyByOwner.set(ownerScope, historyBySession);
   const current = historyBySession.get(sessionId) ?? [];
   const next = [...current.filter((item) => item.attemptNo !== record.attemptNo), record].sort(
     (left, right) => left.attemptNo - right.attemptNo
@@ -68,19 +86,21 @@ export function recordPracticeAttempt(record: PracticeAttemptRecord) {
     historyBySession.delete(oldest);
   }
 
-  void storeAttemptView(sessionId, attemptViewOf(record.attemptNo, record.answer, record.feedback));
+  if (ownerScope !== GUEST_STORAGE_OWNER_SCOPE) {
+    void storeAttemptView(ownerScope, sessionId, attemptViewOf(record.attemptNo, record.answer, record.feedback));
+  }
 }
 
 export function getPracticeAttempts(sessionId: string | null | undefined): PracticeAttemptRecord[] {
   if (!sessionId) {
     return [];
   }
-  return historyBySession.get(sessionId) ?? [];
+  return memoryByAuthSession.get(currentAuthSignal())?.get(attemptOwnerScope())?.get(sessionId) ?? [];
 }
 
 /** 메모리 기록만 비운다(질문을 마치거나 다른 질문으로 갈 때). 기기 기록은 세션별로 남아 상한에서 정리된다 */
 export function clearPracticeAttemptHistory() {
-  historyBySession.clear();
+  memoryByAuthSession.get(currentAuthSignal())?.delete(attemptOwnerScope());
 }
 
 // ---------- 기기 기록 ----------
@@ -187,12 +207,8 @@ function addPending(ownerScope: string, sessionId: string, views: AnswerAttemptV
   pendingViews.set(ownerScope, bySession);
 }
 
-function storeAttemptView(sessionId: string, view: AnswerAttemptView) {
+function storeAttemptView(ownerScope: string, sessionId: string, view: AnswerAttemptView) {
   return enqueue(async () => {
-    const ownerScope = await getActiveStorageOwnerScope();
-    if (isGuestStorageOwnerScope(ownerScope)) {
-      return;
-    }
     addPending(ownerScope, sessionId, [view]);
     const read = await readStoredSessions(ownerScope);
     if (!read.ok) {
@@ -210,11 +226,13 @@ function storeAttemptView(sessionId: string, view: AnswerAttemptView) {
 
 /** 기기에 남긴 이 세션의 차수들(차수 순). 없거나 읽지 못했거나 로그인하지 않았으면 빈 목록 */
 export async function loadStoredAttemptViews(sessionId: string): Promise<AnswerAttemptView[]> {
+  const ownerScope = attemptOwnerScope();
+  const accountSession = practiceAccountSessionKey();
   await storeQueue;
-  const ownerScope = await getActiveStorageOwnerScope();
-  if (isGuestStorageOwnerScope(ownerScope)) {
+  if (ownerScope === GUEST_STORAGE_OWNER_SCOPE || practiceAccountSessionKey() !== accountSession) {
     return [];
   }
   const read = await readStoredSessions(ownerScope);
-  return read.ok ? (read.sessions.find((session) => session.sessionId === sessionId)?.attempts ?? []) : [];
+  if (!read.ok || practiceAccountSessionKey() !== accountSession) return [];
+  return read.sessions.find((session) => session.sessionId === sessionId)?.attempts ?? [];
 }

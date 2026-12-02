@@ -115,6 +115,7 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
      * 작업 134 ② 결정 04(사용자 "새 목록대로 고침"): 옷 모델이 사람형 파일이 되어 경계 상자를 human-wardrobe.json의 bounds로 고쳤다.
      * 메시 노드 이름·재질 색(모자는 텍스처)은 그대로다.
      * 2026-11-29: 옷을 플레이어 새 몸에 다시 맞춰 경계 상자를 새 몸 맞춤 결과(옷_새몸_맞춤/out/manifest.json)의 bounds로 고쳤다.
+     * 2026-12-02: 캡모자 3색과 선글라스의 경계 상자는 외모 v3 최종 착용품의 POSITION 기준이다.
      */
     private record Mesh(boolean skin, double[] min, double[] max, List<double[]> colors) {
     }
@@ -125,16 +126,16 @@ class CatalogWearablesSpecTest extends IntegrationTestSupport {
         Map<String, Mesh> map = new LinkedHashMap<>();
         map.put("wear-backpack", new Mesh(false, v(-0.1234, 0.3791, -0.1678), v(0.123, 0.5567, 0.0919),
                 List.of(v(0.5776, 0.0578, 0.0423, 1), v(0.3916, 0.0331, 0.0252, 1), v(0.1559, 0.0232, 0.0176, 1))));
-        map.put("wear-hat", new Mesh(false, v(-0.2288, 0.8407, -0.2793), v(0.2235, 1.0756, 0.3037), null));
-        map.put("wear-hat-blue", new Mesh(false, v(-0.2288, 0.8407, -0.2793), v(0.2235, 1.0756, 0.3037), null));
-        map.put("wear-hat-green", new Mesh(false, v(-0.2288, 0.8407, -0.2793), v(0.2235, 1.0756, 0.3037), null));
+        map.put("wear-hat", new Mesh(false, v(-0.2343, 0.8407, -0.2849), v(0.2289, 1.0756, 0.3121), null));
+        map.put("wear-hat-blue", new Mesh(false, v(-0.2343, 0.8407, -0.2849), v(0.2289, 1.0756, 0.3121), null));
+        map.put("wear-hat-green", new Mesh(false, v(-0.2343, 0.8407, -0.2849), v(0.2289, 1.0756, 0.3121), null));
         map.put("wear-muffler", new Mesh(false, v(-0.0977, 0.4131, -0.0871), v(0.0977, 0.5756, 0.124),
                 List.of(v(0.6445, 0.0452, 0.0452, 1))));
         map.put("wear-necklace", new Mesh(false, v(-0.074, 0.4465, -0.0818), v(0.0735, 0.5585, 0.1153),
                 List.of(v(0.7454, 0.4508, 0.0452, 1))));
         map.put("wear-shoe-l", new Mesh(false, v(0.0018, 0, -0.0775), v(0.1018, 0.067, 0.087),
                 List.of(v(0.1946, 0.0685, 0.0232, 1))));
-        map.put("wear-sunglasses", new Mesh(false, v(-0.2316, 0.6776, -0.1306), v(0.2317, 0.8109, 0.2059),
+        map.put("wear-sunglasses", new Mesh(false, v(-0.2316, 0.6926, -0.1186), v(0.2317, 0.8259, 0.2179),
                 List.of(v(0.013, 0.013, 0.0176, 1), v(0.0052, 0.0052, 0.007, 1))));
         map.put("wear-bottom", new Mesh(true, v(-0.1187, 0.1911, -0.1009), v(0.1187, 0.37, 0.1173),
                 List.of(v(0.0343, 0.0802, 0.1946, 1))));

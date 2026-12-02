@@ -838,7 +838,8 @@ describe("[spec] 질문 불러오기", () => {
 
     await renderLoaded();
 
-    expect(getLocalWritingDraft).not.toHaveBeenCalled();
+    // 빈 답을 자동저장해도 되는지만 확인한다. 기기 초안을 이어받거나 입력에 넣지 않는다.
+    expect(jest.mocked(getLocalWritingDraft).mock.calls).toEqual([["prompt-1", "ANSWER", "readOnly"]]);
     expect(answerInput()).toHaveDisplayValue("");
     expect(screen.queryByText(/임시저장|저장됨/)).toBeNull();
   });

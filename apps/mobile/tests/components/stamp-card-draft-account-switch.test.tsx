@@ -11,7 +11,7 @@ import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { getIncompleteLoop, saveIncompleteLoop } from "@/lib/incomplete-loop";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type { AuthUser, Prompt, WritingDraft } from "@/lib/types";
-import { getLocalWritingDraft } from "@/lib/writing-drafts";
+import { getLocalWritingDraft, saveLocalWritingDraft } from "@/lib/writing-drafts";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
@@ -190,6 +190,48 @@ describe("예약된 저장과 계정 전환", () => {
     });
     await settle();
   }
+
+  it("게스트 초안의 주인을 적지 못하면 빈 답의 예약 저장과 화면 이탈이 원본을 지우지 않는다", async () => {
+    switchAccount(null);
+    await saveLocalWritingDraft({
+      promptId: prompt.id,
+      draftType: "ANSWER",
+      answer: "Guest answer",
+      rewrite: "",
+      step: "answer",
+      selectedDifficulty: "B",
+      feedback: null,
+      lastSubmittedAnswer: "",
+      sessionId: "",
+      updatedAt: "2026-12-02T00:00:00Z"
+    });
+    const [[sourceKey, original]] = store;
+    switchAccount(userA.id);
+    jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => {
+      if (key === sourceKey) {
+        throw new Error("주인 적기 실패");
+      }
+      store.set(key, value);
+    });
+    jest.mocked(saveWritingDraft).mockRejectedValue(new Error("network"));
+    const restored = await getLocalWritingDraft(prompt.id, "ANSWER");
+    jest.mocked(SecureStore.setItemAsync).mockClear();
+    const timers = jest.spyOn(global, "setTimeout");
+    try {
+      const screen = await render(<Probe answer={restored?.answer ?? ""} />);
+      await waitForAutosave();
+      await screen.unmount();
+      await settle();
+      expect(timers).not.toHaveBeenCalledWith(expect.any(Function), 900);
+    } finally {
+      timers.mockRestore();
+    }
+
+    expect(saveWritingDraft).not.toHaveBeenCalled();
+    expect(deleteWritingDraft).not.toHaveBeenCalled();
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+    expect([...store.entries()]).toEqual([[sourceKey, original]]);
+  });
 
   it("A가 쓴 답의 900ms 저장이 B 로그인 뒤에 돌아도 B로 저장하지 않는다", async () => {
     const screen = await render(<Probe answer="A's answer" />);

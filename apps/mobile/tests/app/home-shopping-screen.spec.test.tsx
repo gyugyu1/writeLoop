@@ -44,6 +44,7 @@ import { parseLobbyLayoutPayload } from "@/lib/lobby3d/lobby-layout-payload";
 import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { hydratePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import type { AuthUser, HomeShopping, HomeShoppingOrderResult, LoopPointsSummary, MobileHomeSnapshot } from "@/lib/types";
 import { colors } from "@/theme/loop-card";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
@@ -266,6 +267,7 @@ function nowSummary(): NowInEnglishSummary {
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 
 function setSessionUser(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,

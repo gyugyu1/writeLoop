@@ -29,10 +29,11 @@ export async function getActiveStorageOwnerScope() {
   const cachedUser = parseCachedSessionUser(rawValue);
   const userId = cachedUser?.id;
 
-  activeOwnerScopeCache =
+  // 기기에서 읽는 사이 로그인·로그아웃이 정한 주인을 옛 값으로 덮지 않는다.
+  activeOwnerScopeCache ??=
     typeof userId === "number" && Number.isFinite(userId) && userId > 0
-    ? `user:${userId}`
-    : GUEST_STORAGE_OWNER_SCOPE;
+      ? `user:${userId}`
+      : GUEST_STORAGE_OWNER_SCOPE;
 
   return activeOwnerScopeCache;
 }

@@ -12,6 +12,7 @@ import * as SecureStore from "expo-secure-store";
 import { getLobbyLayout, orderHomeShopping, saveLobbyLayout } from "@/lib/api";
 import { loadRememberedLayout, rememberLayout } from "@/lib/lobby3d/layout-storage";
 import { parseLobbyLayoutPayload, toLobbyLayoutPayload } from "@/lib/lobby3d/lobby-layout-payload";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
@@ -204,6 +205,7 @@ describe("[spec] 090-① 모바일 방 배치: 서버와 주고받기", () => {
     const parsed = parseLobbyLayoutPayload(body([...defItems(), SOFA], [STORED_SOFA]));
     expect(parsed).not.toBeNull();
 
+    setActiveStorageOwnerScope(7);
     await rememberLayout(7, parsed!);
     const remembered = await loadRememberedLayout(7);
 

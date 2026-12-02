@@ -14,7 +14,6 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
-import { recordsTabsFitOneLine } from "@/components/records/records-sections";
 import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
@@ -34,6 +33,31 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: jest.fn()
 }));
 // 아이콘(SymbolView)은 네이티브 모듈이라, 받은 속성을 그대로 가진 호스트 요소로 대신한다.
+// 포커스: 화면이 포커스를 잃었다 다시 받는 것을 흉내 낸다(@react-navigation/native의 useFocusEffect는 내비게이션 안에서만 돈다).
+// refocus()를 부르면 이미 떠 있는 화면의 포커스 효과가 다시 돈다.
+const mockFocus = { listeners: new Set<() => void>() };
+jest.mock("@react-navigation/native", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return {
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      const [tick, setTick] = React.useState(0);
+      React.useEffect(() => {
+        const listener = () => setTick((current) => current + 1);
+        mockFocus.listeners.add(listener);
+        return () => {
+          mockFocus.listeners.delete(listener);
+        };
+      }, []);
+      React.useEffect(() => effect(), [effect, tick]);
+    }
+  };
+});
+async function refocus() {
+  await act(async () => {
+    mockFocus.listeners.forEach((listener) => listener());
+  });
+  await flushAsync();
+}
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
@@ -582,7 +606,7 @@ function expressionOrder() {
 }
 
 function filterChipTexts() {
-  const scroll = findHost(screen.container, "RCTScrollView").find((node) => node.props.horizontal === true)!;
+  const scroll = findHost(screen.container, "RCTScrollView").find((node) => node.props.horizontal === true && node.props.testID !== "records-tab-scroll")!;
   return findHost(scroll, "Text").map((node) => node.children.join(""));
 }
 
@@ -965,23 +989,26 @@ describe("[spec] 탭 줄", () => {
   });
 
   // 2026-12-01 2차 촬영(글자 1.3배): '일/기', '영어/답변'처럼 한 글자씩 끊겼다
-  it("탭 글자는 폰 글자 크기를 1.15배까지만 따르고, 짧은 이름 칸은 줄지 않으며 한 줄이다", async () => {
+  it("탭 글자는 폰 글자 크기를 1.15배까지만 따르고, 모든 탭이 줄지 않는 한 줄 48dp 칸이다", async () => {
     await renderScreen();
 
-    for (const label of ["영어 답변", "일기", "저장 표현"]) {
+    for (const label of ["영어 답변", "지금 생각나는 대로", "일기", "저장 표현"]) {
       const text = screen.getByText(label);
       expect(text.props.numberOfLines).toBe(1);
       expect(text.props.maxFontSizeMultiplier).toBe(1.15);
-      expect(text.parent).toHaveStyle({ flexShrink: 0 });
+      const button = StyleSheet.flatten(text.parent?.props.style);
+      expect(button.minHeight).toBe(48);
+      expect(button.flexShrink).toBe(0);
     }
-    expect(screen.getByRole("tab", { name: "지금 생각나는 대로" })).toBeOnTheScreen();
   });
 
-  it("넷이 한 줄에 다 들어가지 않는 폭·글자 크기면 긴 이름만 낱말 사이에서 두 줄로 나눈다", () => {
-    expect(recordsTabsFitOneLine(411, 1)).toBe(true);
-    expect(recordsTabsFitOneLine(411, 1.3)).toBe(true);
-    expect(recordsTabsFitOneLine(384, 1.3)).toBe(false);
-    expect(recordsTabsFitOneLine(360, 1)).toBe(false);
+  it("탭 줄은 알약 틀이 칸을 잘라 내고(overflow hidden, 늘거나 줄지 않음) 칸은 틀 안에서 옆으로 밀린다", async () => {
+    await renderScreen();
+
+    const scroll = screen.getByTestId("records-tab-scroll");
+    expect(scroll.props.horizontal).toBe(true);
+    const frame = StyleSheet.flatten(scroll.parent?.props.style);
+    expect(frame).toMatchObject({ overflow: "hidden", flexGrow: 0, flexShrink: 0, alignItems: "center", borderWidth: 2 });
   });
 
   it("[spec] 탭을 누르면 그 탭 내용으로 바뀌고 선택 모양이 옮겨 간다", async () => {
@@ -1680,6 +1707,27 @@ describe("[spec] Now in English 탭", () => {
     await pressText("지금 쓰기", 1);
 
     expect(router.push).toHaveBeenCalledWith("/now");
+  });
+});
+
+describe("[spec] 포커스를 다시 받을 때 목록 갱신(2026-12-02 점검: 저장 직후 기록에 방금 남긴 글이 안 보임)", () => {
+  it("처음 포커스는 불러오기를 더 부르지 않고, 다른 화면에서 글을 남기고 돌아와 다시 포커스를 받으면 목록을 다시 불러와 보인다", async () => {
+    await renderScreen();
+    await openTab("지금 생각나는 대로");
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("I just saved this.")).toBeNull();
+
+    // 이 화면 위에서 지금 생각나는 대로를 열어 한 줄을 남기고 돌아온 상황
+    jest.mocked(getNowInEnglishSummary).mockResolvedValue(
+      nowSummary([
+        { id: "now-new", text: "I just saved this.", createdAt: "2026-11-12T02:00:00.000Z", dateKey: "2026-11-12" } as NowInEnglishEntry,
+        ...nowEntries
+      ])
+    );
+    await refocus();
+
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("I just saved this.")).toBeOnTheScreen();
   });
 });
 

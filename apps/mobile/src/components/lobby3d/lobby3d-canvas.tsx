@@ -3,7 +3,7 @@ import "@/lib/lobby3d/hermes-polyfills";
 // 모델 파일을 바이트로 바로 읽게 r3f의 파일 읽기를 바꾼다.
 import "@/lib/lobby3d/model-file-loader";
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject } from "react";
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
 import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -157,7 +157,7 @@ export interface Lobby3dCanvasProps {
   onVillageReady?: () => void;
   /** 마을 모델을 불러오지 못했을 때. */
   onVillageFailed?: () => void;
-  /** 가구점 실내 모델(실내·버들·진열 상품)이 장면에 들어왔을 때(가구점에 들어올 때마다). */
+  /** 가구점 실내 모델(실내·아서·진열 상품)이 장면에 들어왔을 때(가구점에 들어올 때마다). */
   onShopReady?: () => void;
   /** 가구점 모델을 불러오지 못했을 때. */
   onShopFailed?: () => void;
@@ -179,7 +179,18 @@ export interface Lobby3dCanvasProps {
 
 const LINE = 0x3d1b0f;
 
-export default function Lobby3dCanvas(props: Lobby3dCanvasProps) {
+export default function Lobby3dCanvas({ viewWidth, ...props }: Lobby3dCanvasProps) {
+  const viewWidthRef = useRef(viewWidth);
+  useLayoutEffect(() => {
+    viewWidthRef.current = viewWidth;
+  }, [viewWidth]);
+  return <Lobby3dSurface {...props} viewWidthRef={viewWidthRef} />;
+}
+
+type Lobby3dSurfaceProps = Omit<Lobby3dCanvasProps, "viewWidth"> & { viewWidthRef: RefObject<number> };
+
+// 카메라 거리는 프레임에서 직접 읽는다. 슬라이더를 움직여도 3D 장면을 다시 그리지 않는다.
+const Lobby3dSurface = memo(function Lobby3dSurface(props: Lobby3dSurfaceProps) {
   const pickRef = useRef<((x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null) | null>(null);
   const send = (phase: LobbyPointerPhase, event: GestureResponderEvent) => {
     const { locationX, locationY } = event.nativeEvent;
@@ -207,7 +218,7 @@ export default function Lobby3dCanvas(props: Lobby3dCanvasProps) {
       </Canvas>
     </View>
   );
-}
+});
 
 // ---------- 재질·외곽선 ----------
 
@@ -895,7 +906,7 @@ function Scene({
   sim,
   pet = null,
   petShown = true,
-  viewWidth,
+  viewWidthRef,
   toon,
   onFrame,
   onProject,
@@ -921,7 +932,7 @@ function Scene({
   wear,
   look,
   pickRef
-}: Lobby3dCanvasProps & { pickRef: MutableRefObject<((x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null) | null> }) {
+}: Lobby3dSurfaceProps & { pickRef: MutableRefObject<((x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null) | null> }) {
   // 3D 가구는 지금 배치(보관함 가구는 숨겨서)로 만들고, 배치 표시 수(layoutKey)가 바뀌면 다시 만든다(서버 배치 받기 등).
   // 그 밖에는 다시 만들지 않는다. 끌기·돌리기는 자리만, 치우기·꺼내기는 보이기만 바꾼다(poseFurniture).
   // 꾸미기 '완료'로 지금 배치가 바뀌어도(layoutKey는 그대로) 꾸미던 3D를 그대로 쓰고, poseFurniture가 지금 배치로 맞춘다.
@@ -999,7 +1010,7 @@ function Scene({
   useEffect(() => () => releaseFootsteps(), []);
   // 마을에서 누르기 판정을 받는 건물·소품(마을 모델이 채운다)
   const villagePick = useRef<THREE.Object3D[]>([]);
-  // 가구점에서 누르기 판정을 받는 실내 부품·버들·진열 상품(가구점 모델이 채운다)과 이름표 자리
+  // 가구점에서 누르기 판정을 받는 실내 부품·아서·진열 상품(가구점 모델이 채운다)과 이름표 자리
   const shopPick = useRef<THREE.Object3D[]>([]);
   // 옷집 지금 층의 누르기 대상과 장소 이름표 자리
   const clothingPick = useRef<THREE.Object3D[]>([]);
@@ -1101,7 +1112,7 @@ function Scene({
       // 누르고 있거나 끄는 동안(이동)은 손가락 아래 바닥 점만 본다. 끌기는 바닥 점만 쓰는데, 이동 이벤트가 초당 수십 번 와서
       // 그때마다 라룹이·건물로 광선 판정을 하면(한 번 4~6ms, 가끔 60ms) 프레임이 끊겼다. 누르는 순간·꾸미기 편집은 아래 판정 그대로다
       if (phase === "move") return { point: floorPoint(), mark: null, onCharacter: false };
-      // 가구점: 이름표를 누르면 그 장소, 버들·계산대·진열대(상품)·문을 누르면 그 장소, 그 밖의 실내 부품(벽·선반)은 맞은 자리를 누른 곳으로 본다.
+      // 가구점: 이름표를 누르면 그 장소, 아서·계산대·진열대(상품)·문을 누르면 그 장소, 그 밖의 실내 부품(벽·선반)은 맞은 자리를 누른 곳으로 본다.
       // 걸어갈 수 없는 곳이면 sim이 가장 가까운 곳으로 간다
       if (areaRef.current === "shop") {
         for (const id of SHOP_MARK_IDS) {
@@ -1296,8 +1307,12 @@ function Scene({
   // 장면을 새로 짓기 시작했음을 알린다(처음과 GL 화면이 바뀌어 장면을 다시 지을 때). 이 장면 부분이 들어올 때 한 번
   const sceneStart = useRef(onSceneStart);
   sceneStart.current = onSceneStart;
-  useEffect(() => {
+  const readyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useLayoutEffect(() => {
     sceneStart.current?.();
+    return () => {
+      if (readyTimer.current !== null) clearTimeout(readyTimer.current);
+    };
   }, []);
   const outdoorScene = useRef<THREE.Scene | null>(null);
   const roomSettled = useCallback(() => {
@@ -1323,7 +1338,7 @@ function Scene({
     shown.smooth = delta <= ROOM_SMOOTH_FRAME_S ? shown.smooth + 1 : 0;
     if (shown.smooth < ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
     shown.told = true;
-    setTimeout(() => onRoomShown?.(), 0);
+    readyTimer.current = setTimeout(() => onRoomShown?.(), 0);
   });
 
   // settleKey가 바뀌면(꾸미기 '완료' 뒤) 방이 부드럽게 그려지는지 다시 센다
@@ -1410,7 +1425,7 @@ function Scene({
     target.current.z += (follow.z - target.current.z) * k;
     // 피팅 중에는 라룹이 앞(매장 앞쪽)에서 전신을 크게 비춘다(피팅 창이 화면 아래쪽을 덮어 라룹이가 화면 위쪽에 오게 아래를 본다)
     const focus = fittingFocusRef.current;
-    const pose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidth, aspect), near: CAMERA_NEAR };
+    const pose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidthRef.current, aspect), near: CAMERA_NEAR };
     if (Math.abs(persp.fov - pose.fovDeg) > 0.01 || Math.abs(persp.aspect - aspect) > 0.001 || Math.abs(persp.near - pose.near) > 0.001) {
       persp.fov = pose.fovDeg;
       persp.aspect = aspect;
@@ -1624,8 +1639,8 @@ function VillageLayer({
 const noop = () => undefined;
 
 /**
- * 마을 가구점 실내(실내 모델·버들·진열 상품과 실내 빛). 가구점 모듈은 가구점에 처음 들어올 때 불러온다.
- * 실내·버들(앱 자산)을 읽어 장면에 들어오면 마을과 같이 셰이더·그림을 미리 준비하고 알린다(VillageWarmUp). 읽지 못하면 onFailed.
+ * 마을 가구점 실내(실내 모델·아서·진열 상품과 실내 빛). 가구점 모듈은 가구점에 처음 들어올 때 불러온다.
+ * 실내·아서(앱 자산)을 읽어 장면에 들어오면 마을과 같이 셰이더·그림을 미리 준비하고 알린다(VillageWarmUp). 읽지 못하면 onFailed.
  * 진열 상품 셋의 모델은 서버에서 받는다(shop-files). 기다리지 않고, 받아 둔 상품만 그 슬롯에 붙이며 받는 대로 나타난다
  * (목록에 없거나 받지 못한 상품의 슬롯은 빈다).
  */
@@ -1669,7 +1684,7 @@ function ShopLayer({
   );
 }
 
-/** 옷집 지금 층(층을 옮기면 key가 바뀌어 새로 붙는다. 1층이면 계산대 뒤 여울까지 함께 읽는다). 다 뜨면 가구점처럼 미리 준비한 뒤 알린다. */
+/** 옷집 지금 층(층을 옮기면 key가 바뀌어 새로 붙는다. 1층이면 계산대 뒤 클로이까지 함께 읽는다). 다 뜨면 가구점처럼 미리 준비한 뒤 알린다. */
 function ClothingLayer({
   floor,
   daylight,

@@ -1,4 +1,4 @@
-// 메인 세션 테스트(작업 128 가구점 실내, 130 새 매장): 실내 데이터가 모델 파일·shop-layout.json과 맞는지, 실내에서 걷기·장소·버들 인사·진열 바꾸기·크기 검사.
+// 메인 세션 테스트(작업 128 가구점 실내, 130 새 매장): 실내 데이터가 모델 파일·shop-layout.json과 맞는지, 실내에서 걷기·장소·아서 인사·진열 바꾸기·크기 검사.
 import { readFileSync } from "fs";
 import { join } from "path";
 import { LobbySim, SHOP_MARKS, applyArea, findPath, isFree, markInfo, type FloorPoint } from "@/lib/lobby3d/engine";
@@ -156,7 +156,7 @@ describe("실내 걷기", () => {
   });
 });
 
-describe("실내 장소와 버들 인사", () => {
+describe("실내 장소와 아서 인사", () => {
   beforeEach(() => applyArea("shop"));
 
   it("들어선 자리에서는 출입문 안내가 뜬다", () => {
@@ -168,7 +168,7 @@ describe("실내 장소와 버들 인사", () => {
     expect(snap.bubbleButton).toBe("나가기");
   });
 
-  it("인사하기: 버들 말풍선이 3초 뜨고 그동안 라룹이 장소 말풍선은 거둔다", () => {
+  it("인사하기: 아서 말풍선이 3초 뜨고 그동안 라룹이 장소 말풍선은 거둔다", () => {
     const at = SHOP_NODES.checkoutInteract;
     const sim = new LobbySim({ x: at.x, z: at.z, random: () => 0.5 });
     expect(sim.snapshot(now).place).toBe("shopCounter");

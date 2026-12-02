@@ -1,4 +1,4 @@
-// 메인 세션 테스트(작업 128 가구점 실내, 130 진열 여섯): 로비 화면에서 마을 → 가구점 입장 → 실내 이동 → 버들 인사 → 진열 교체 → 퇴장 → 재입장.
+// 메인 세션 테스트(작업 128 가구점 실내, 130 진열 여섯): 로비 화면에서 마을 → 가구점 입장 → 실내 이동 → 아서 인사 → 진열 교체 → 퇴장 → 재입장.
 // 3D 그리기는 Jest에서 돌지 않으므로 가짜로 바꾼다. 가짜는 구역이 마을이면 onVillageReady, 가구점이면 mockShop.mode에 따라
 // onShopReady(ready)·onShopFailed(failed)를 부르고, pending이면 부르지 않는다(테스트가 나중에 부른다).
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -115,7 +115,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it("마을 → 가구점 입장 → 버들 계산대 → 진열대 → 퇴장 → 재입장", async () => {
+it("마을 → 가구점 입장 → 아서 계산대 → 진열대 → 퇴장 → 재입장", async () => {
   await toShopDoor();
   expect(sim().snapshot(Date.now()).bubbleText).toBe("가구점에 들어갈까?");
   await press("들어가기");
@@ -125,9 +125,9 @@ it("마을 → 가구점 입장 → 버들 계산대 → 진열대 → 퇴장 �
   expect(dist(pos(), SHOP_NODES.playerSpawn)).toBeLessThan(1e-6);
   expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);
   expect(sim().snapshot(Date.now()).bubbleText).toBe("마을로 나갈까?");
-  for (const label of ["마을로", "버들", "진열대"]) expect(screen.queryAllByText(label, ALL).length).toBeGreaterThan(0);
+  for (const label of ["마을로", "아서", "진열대"]) expect(screen.queryAllByText(label, ALL).length).toBeGreaterThan(0);
 
-  // 버들 계산대: 로그인한 계정은 '계산하기'로 장바구니 창이 열린다(담은 것이 없으면 빈 창)
+  // 아서 계산대: 로그인한 계정은 '계산하기'로 장바구니 창이 열린다(담은 것이 없으면 빈 창)
   await walkTo(SHOP_MARKS.shopCounter.approach[0], "shopCounter");
   await press("계산하기");
   expect(screen.getByText("장바구니가 비었어요")).toBeTruthy();

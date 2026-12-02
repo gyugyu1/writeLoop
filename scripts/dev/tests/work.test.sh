@@ -155,6 +155,10 @@ make_repo "$R"
 PBASE=$(short "$R/private")
 run new 규칙 --instr
 DI="private/work/001-$TODAY-지침-규칙"
+echo gemini-guide > "$R/GEMINI.md"
+g -C "$R" add GEMINI.md && g -C "$R" commit -q -m "Gemini 루트 지침 추가"
+mkdir -p "$R/.gemini/skills/a"
+echo gemini-skill > "$R/.gemini/skills/a/SKILL.md"
 echo skill-changed >> "$R/.claude/skills/a/SKILL.md"
 mkdir -p "$R/.claude/skills/b"
 echo new-skill > "$R/.claude/skills/b/SKILL.md"
@@ -167,6 +171,12 @@ F="$R/$DI/02-main-diff.txt"
 expect "diff 지침: 변경분 이름은 NN-main-diff.txt" "$([ "$RC" = 0 ] && [ -f "$F" ] && [ ! -e "$R/$DI/02-main-diff-all.txt" ]; echo $?)" "rc=$RC out=$OUT"
 expect "diff 지침: .claude의 바뀐 파일" "$(grep -q "skills/a/SKILL.md" "$F" && grep -q "+skill-changed" "$F"; echo $?)"
 expect "diff 지침: .claude의 새 파일(git add -N)" "$(grep -q "skills/b/SKILL.md" "$F" && grep -q "+new-skill" "$F"; echo $?)"
+expect "diff 지침: GEMINI.md의 변경과 커밋을 기본으로 포함" \
+  "$(grep -qxF '+++ b/GEMINI.md' "$F" && grep -qxF '+gemini-guide' "$F" && grep -qF 'Gemini 루트 지침 추가' "$F"; echo $?)"
+expect "diff 지침: .gemini의 새 파일을 기본으로 포함(git add -N)" \
+  "$(grep -qxF '+++ b/.gemini/skills/a/SKILL.md' "$F" && grep -qxF '+gemini-skill' "$F"; echo $?)"
+expect "diff 지침: 머리줄의 명령에 기본 경로와 공개 안내 파일을 표시" \
+  "$(head -1 "$F" | grep -qF -- '-- .claude GEMINI.md .gemini docs/README.md ('; echo $?)"
 expect "diff 지침: --guide로 준 공개 안내 파일" "$(grep -q "+docs-changed" "$F"; echo $?)"
 expect "diff 지침: 안내 파일이 아닌 변경은 넣지 않음" "$([ -f "$F" ] && ! grep -q "outside-guide" "$F"; echo $?)"
 expect "diff 지침: 비공개 안내 파일을 머리줄과 함께 이어 붙임" \
@@ -252,6 +262,8 @@ run new 기억 --instr
 DG="$R/private/work/001-$TODAY-지침-기억"
 run diff "private/work/001-$TODAY-지침-기억"
 F=$(latest_diff "$DG")
+expect "diff 지침: GEMINI.md와 .gemini가 없어도 Git 오류 없이 생성" \
+  "$([ "$RC" = 0 ] && [ -f "$F" ] && ! grep -qE '^(error|fatal):' <<< "$OUT"; echo $?)" "rc=$RC out=$OUT"
 expect "diff 지침: 안내 파일이 없으면 둘째 줄 '안내 파일: 없음'" "$([ "$RC" = 0 ] && sed -n 2p "$F" | grep -qx "안내 파일: 없음"; echo $?)" "rc=$RC line2=$(sed -n 2p "$F" 2>/dev/null)"
 expect "diff 지침: 끼어든 커밋이 없으면 '없음'" "$(grep -A1 "^기준 커밋 뒤 커밋:" "$F" | grep -q "^  없음"; echo $?)" "file=$(head -5 "$F" 2>/dev/null)"
 
@@ -505,6 +517,19 @@ run run private/runs/기록 --base "$B" --name fix --only backend-test
 expect "run --base: 같은 기록 폴더에 다음 번호로 이어 남긴다" "$([ "$RC" = 0 ] && [ -f "$R/private/runs/기록/02-runner-fix/summary.txt" ]; echo $?)" "rc=$RC out=$OUT"
 run run private/runs/없는커밋 --base 0000000 --name impl
 expect "run --base: 없는 커밋이면 거부하고 폴더를 만들지 않는다"   "$([ "$RC" = 2 ] && echo "$OUT" | grep -q "base commit not found" && ! [ -e "$R/private/runs/없는커밋" ]; echo $?)" "rc=$RC out=$OUT"
+
+R=$TMP/r-gemini-run
+make_repo "$R"
+B=$(git -C "$R" rev-parse HEAD)
+mkdir -p "$R/.gemini" "$R/.agents"
+echo '{}' > "$R/.gemini/settings.json"
+echo '{}' > "$R/.agents/skills.json"
+g -C "$R" add .gemini .agents && g -C "$R" commit -q -m "Gemini 지침 설정"
+H=$(git -C "$R" rev-parse HEAD)
+run run private/runs/지침 --base "$B" --name guides
+S="$R/private/runs/지침/01-runner-guides/summary.txt"
+expect "run: .gemini와 .agents 설정은 확인 항목과 NOTE 없이 건너뜀" \
+  "$([ "$RC" = 0 ] && [ "$(cat "$S")" = "HEAD $H | uncommitted 0" ]; echo $?)" "rc=$RC out=$OUT"
 
 R=$TMP/r14
 make_repo "$R"

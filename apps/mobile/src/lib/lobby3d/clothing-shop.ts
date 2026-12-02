@@ -4,7 +4,7 @@ import LAYOUT from "./clothing-shop-layout.json";
 // 배치는 실내 모델과 함께 나온 clothing-shop-layout.json 하나에서 읽는다(모델 좌표: 미터, +Y 위, +Z 출입구 쪽).
 // 층 모델(assets/models/clothing-shop/clothing-shop-interior-1f.glb·-2f.glb)의 노드 자리와 같은지는 테스트가 본다.
 // 좌표: 앱 좌표 = 모델 X·Z + CLOTHING_OFFSET. 오프셋은 여기(at)에서만 더한다. 한 칸 = 모델 1m.
-// 걸을 수 있는지는 가구점처럼 0.25칸 격자로 본다. 막힌 칸은 벽 밖과 막힌 사각형(1층은 계산대 뒤 여울 자리까지)이고, 라룹이 반지름(0.32)만큼 떨어져야 설 수 있는지는
+// 걸을 수 있는지는 가구점처럼 0.25칸 격자로 본다. 막힌 칸은 벽 밖과 막힌 사각형(1층은 계산대 뒤 클로이 자리까지)이고, 라룹이 반지름(0.32)만큼 떨어져야 설 수 있는지는
 // 길 찾기(engine의 isFree, 몸 반지름 0.32 = playerRadiusMetres)가 본다.
 // 3D 그리기와 떨어져 있어 테스트에서 바로 부를 수 있다.
 
@@ -95,7 +95,7 @@ interface FloorGeometry {
   blocks: readonly ClothingRect[];
 }
 
-/** 1층 계산대 뒤에 서 있는 점원 여울의 몸 자리(F1_CheckoutNPC 둘레, 한 변의 절반 m). 라룹이가 여울을 뚫고 지나가지 않게 막는다. */
+/** 1층 계산대 뒤에 서 있는 점원 클로이의 몸 자리(F1_CheckoutNPC 둘레, 한 변의 절반 m). 라룹이가 클로이를 뚫고 지나가지 않게 막는다. */
 export const CLOTHING_STAFF_HALF_SIZE = 0.3;
 
 const staffRect = (): Rect => {

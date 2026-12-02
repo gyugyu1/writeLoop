@@ -25,6 +25,17 @@ export function initSentry() {
   });
 }
 
+export function captureException(error: unknown): void {
+  if (__DEV__ || sentryDsn === "") {
+    return;
+  }
+  try {
+    Sentry.captureException(error);
+  } catch {
+    // 오류 보고에 실패해도 복구 화면은 열려야 한다.
+  }
+}
+
 // 소셜 가입 토큰처럼 쿼리 문자열에 들어가는 값은 기록하지 않는다.
 export function stripQuery(url: string) {
   const end = url.search(/[?#]/);

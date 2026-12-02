@@ -1,6 +1,6 @@
-// 메인 세션 테스트(작업 128 가구점 실내, 130 새 매장·명패): 실제 모델 파일(실내·버들·상품 여섯)을 GLTFLoader로 풀어 buildShop으로 지은 장면을 본다.
-// 앞 창틀 숨김, 버들 자리·방향·배율, 슬롯별 진열·축소, 한 슬롯만 바꾸기, 다시 지어도(재입장) 버들 1명·슬롯마다 상품 1개.
-// 버들 그림(PNG)은 Jest에서 풀 수 없어(그림 해석기가 없다) 모델의 그림 참조만 빼고 푼다.
+// 메인 세션 테스트(작업 128 가구점 실내, 130 새 매장·명패): 실제 모델 파일(실내·아서·상품 여섯)을 GLTFLoader로 풀어 buildShop으로 지은 장면을 본다.
+// 앞 창틀 숨김, 아서 자리·방향·배율, 슬롯별 진열·축소, 한 슬롯만 바꾸기, 다시 지어도(재입장) 아서 1명·슬롯마다 상품 1개.
+// 아서 그림(PNG)은 Jest에서 풀 수 없어(그림 해석기가 없다) 모델의 그림 참조만 빼고 푼다.
 import { readFileSync } from "fs";
 import { join } from "path";
 import * as THREE from "three";
@@ -41,7 +41,7 @@ const { buildShop } = require("@/components/lobby3d/lobby3d-shop") as typeof imp
 const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-// 실내·버들 모델은 앱에, 진열 상품 모델은 서버 아이템 목록 파일 폴더에 있다
+// 실내·아서 모델은 앱에, 진열 상품 모델은 서버 아이템 목록 파일 폴더에 있다
 const APP_MODELS = join(__dirname, "../../assets/models/shop");
 const SERVER_FILES = join(__dirname, "../../../backend/src/main/resources/catalog/files");
 
@@ -122,7 +122,7 @@ describe("가구점 장면 짓기", () => {
     expect(built.root.getObjectByName("ShopDoor")?.visible).toBe(true);
   });
 
-  it("버들은 CheckoutNPC 자리에 계산대 앞 손님 쪽을 보고, 배율 2.27로 선다(뼈대 있는 기본 자세)", () => {
+  it("아서는 CheckoutNPC 자리에 계산대 앞 손님 쪽을 보고, 배율 2.27로 선다(뼈대 있는 기본 자세)", () => {
     const built = buildShop(interior, keeper, products, kit());
     built.root.updateMatrixWorld(true);
     const at = built.shopkeeper.getWorldPosition(new THREE.Vector3());
@@ -223,7 +223,7 @@ describe("가구점 장면 짓기", () => {
     expect(built.slotItems[0]).toBe(planter);
   });
 
-  it("다시 지어도(나갔다 다시 들어옴) 버들은 1명, 슬롯마다 상품 1개이고 지금 진열을 따른다", () => {
+  it("다시 지어도(나갔다 다시 들어옴) 아서는 1명, 슬롯마다 상품 1개이고 지금 진열을 따른다", () => {
     const k = kit();
     const first = buildShop(interior, keeper, products, k);
     first.setStock(shop.shopDisplay());
@@ -239,7 +239,7 @@ describe("가구점 장면 짓기", () => {
     expect(count(interior.scene, (o) => o.name.startsWith("shop-display-"))).toBe(0);
   });
 
-  it("누르기 대상: 버들·계산대는 계산대 장소, 진열대·명패·상품은 그 진열대, 문은 출입문", () => {
+  it("누르기 대상: 아서·계산대는 계산대 장소, 진열대·명패·상품은 그 진열대, 문은 출입문", () => {
     const built = buildShop(interior, keeper, products, kit());
     built.setStock(shop.shopDisplay());
     const placeOf = (o: THREE.Object3D) => (o.userData as { shopPlace?: string | null }).shopPlace ?? null;

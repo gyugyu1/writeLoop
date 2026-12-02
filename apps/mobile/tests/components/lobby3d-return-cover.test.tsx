@@ -402,6 +402,33 @@ async function leaveAndReturn(options: { gl: boolean; props?: Partial<Lobby3dScr
 }
 
 describe("다른 화면에서 돌아와 3D 장면을 새로 지을 때", () => {
+  test("준비 완료와 재시도 타이머가 겹쳐도 덮개가 다시 뜨지 않는다", async () => {
+    preloaded(...ALL_FILES);
+    await openLobby();
+    await act(async () => {
+      mockCanvas.props!.onRoomShown!();
+      jest.advanceTimersByTime(15000);
+    });
+    expect(indicatorShown()).toBe(false);
+    expect(buttonShown("다시 시도")).toBe(false);
+    for (const { label } of MENU) expect(buttonShown(label)).toBe(true);
+  });
+
+  test("복귀 후 프레임이 끊기면 다시 시도할 수 있고 새 장면이 준비되면 팻말이 돌아온다", async () => {
+    preloaded(...ALL_FILES);
+    await openLobby();
+    await framesUntilRoomShown();
+    await leaveAndReturn({ gl: true });
+    expect(beforeRoomView()).toEqual(BEFORE_ROOM);
+    const oldFrame = [...mockFrames][0];
+    await act(async () => { jest.advanceTimersByTime(15000); });
+    await fireEvent.press(screen.getByRole("button", { name: "다시 시도" }));
+    expect(mockFrames.has(oldFrame)).toBe(false);
+    expect(beforeRoomView()).toEqual(BEFORE_ROOM);
+    await framesUntilRoomShown();
+    expect(afterRoomView()).toEqual(AFTER_ROOM);
+    for (const { label } of MENU) expect(buttonShown(label)).toBe(true);
+  });
   test(
     "새 장면이 그려질 때까지 준비 덮개를 다시 띄우고 이름표·인사 말풍선을 숨긴다. 그려지면 덮개를 내리고 이름표·말풍선을 다시 보인다",
     async () => {

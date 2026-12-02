@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * [spec] 작업 134 ② 사람형 착용물 연결, GET /api/catalog 응답(실제 서버).
- * 옷의 draw에 body 2와 hide(숨길 기본 메시)가 나가고, 모델 파일 해시가 사람형 파일이며, 새 옷 다섯은 아이콘이 없다.
+ * 옷의 draw에 body 3과 hide(숨길 기본 메시)가 나가고, 모델 파일 해시가 사람형 파일이며, 새 옷 다섯에도 사람형 착용 아이콘이 있다.
  * 옛 앱을 위해 응답 필드는 늘기만 한다(draw.hide 추가, 다른 필드는 그대로).
  */
 class CatalogHumanWearablesApiSpecTest extends IntegrationTestSupport {
@@ -58,23 +58,23 @@ class CatalogHumanWearablesApiSpecTest extends IntegrationTestSupport {
     }
 
     @Test
-    void a3_fiveNewClothesAreServedWithoutIconAndNotForSale() throws Exception {
+    void a3_fiveNewClothesAreServedWithIconsAndNotForSale() throws Exception {
         Map<String, JsonNode> served = served();
         for (String id : ItemCatalogHumanWearablesSpecTest.NEW_NAMES.keySet()) {
             JsonNode item = served.get(id);
             assertThat(item).as("A3 %s in /api/catalog", id).isNotNull();
             assertThat(item.path("name").asText()).as("A3 %s name", id).isEqualTo(ItemCatalogHumanWearablesSpecTest.NEW_NAMES.get(id));
             assertThat(item.hasNonNull("price")).as("A3 %s has no price: %s", id, item).isFalse();
-            assertThat(item.path("assets").hasNonNull("icon")).as("A3 %s has no icon asset: %s", id, item).isFalse();
+            assertThat(item.path("assets").hasNonNull("icon")).as("A3 icon asset of %s", id).isTrue();
         }
     }
 
     @Test
-    void a4_oldIconsAndVestAndGogglesStayTheSame() throws Exception {
+    void a4_servesRenderedIconsAndKeepsVestAndGogglesModels() throws Exception {
         Map<String, JsonNode> served = served();
-        for (Map.Entry<String, String> entry : ItemCatalogHumanWearablesSpecTest.ICON_SHA.entrySet()) {
+        for (var entry : ItemCatalogHumanWearablesSpecTest.renderedIcons().entrySet()) {
             assertThat(served.get(entry.getKey()).path("assets").path("icon").path("sha256").asText())
-                    .as("A4 icon sha256 of %s", entry.getKey()).isEqualTo(entry.getValue());
+                    .as("A4 icon sha256 of %s", entry.getKey()).isEqualTo(entry.getValue().sha256());
         }
         JsonNode vest = served.get("vestGreen");
         assertThat(vest.path("draw").path("body").asInt()).as("A4 vest body stays 1").isEqualTo(1);

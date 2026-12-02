@@ -46,30 +46,30 @@ const baseStyles = StyleSheet.create({
   emptyBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   errorText: { ...type.label, fontFamily: fontFamilyFor("600"), color: colors.removed },
 
-  // 탭 줄
+  // 탭 줄: 알약 틀(선 2px)이 안의 칸을 잘라 내고, 칸이 넘치면 틀 안에서 옆으로 민다
   contentTabRow: {
-    flexDirection: "row",
-    gap: space.xs,
-    padding: space.xs,
+    flexGrow: 0,
+    flexShrink: 0,
+    alignItems: "center",
+    overflow: "hidden",
     borderRadius: radius.pill,
     borderWidth: lineWidth,
     borderColor: colors.line,
     backgroundColor: colors.panel
   },
-  // 칸 폭은 이름 길이를 따른다('지금 생각나는 대로'가 길어 같은 폭 넷이면 잘린다). 좁은 폰에서는 두 줄로 접힌다
+  // 칸이 틀 폭보다 적으면 틀을 채우며 늘고(flexGrow), 많으면 옆으로 민다
+  contentTabScroll: { flexGrow: 1, gap: space.xs, padding: space.xs },
+  // 칸 폭은 글자를 따르고 줄지 않는다. 한 줄·48dp
   contentTabButton: {
     flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: "auto",
-    minHeight: minTouch - 4,
+    flexShrink: 0,
+    minHeight: minTouch,
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: space.xs
+    paddingHorizontal: space.md
   },
   // 고른 탭은 질문 판 난이도 탭·지금 생각나는 대로 보기 탭과 같은 진갈색 채움에 크림 글자(2026-12-01 화면 점검)
-  // 짧은 이름 칸은 줄어들지 않는다(긴 이름 칸만 두 줄로 접힌다)
-  contentTabButtonFixed: { flexShrink: 0 },
   contentTabButtonActive: { backgroundColor: colors.ink },
   contentTabButtonText: { ...type.label, color: colors.inkSoft, textAlign: "center" },
   contentTabButtonTextActive: { color: colors.panel, fontFamily: fontFamilyFor("700") },

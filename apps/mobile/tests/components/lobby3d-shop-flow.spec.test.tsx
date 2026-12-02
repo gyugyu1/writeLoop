@@ -260,17 +260,17 @@ describe("[spec] 입장(S10~S16)", () => {
 });
 
 describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
-  it("S25: 입장 직후 '마을로 나갈까?'와 '나가기' 버튼이 뜬다. 이름표 '마을로'·'버들'·'진열대'가 있다", async () => {
+  it("S25: 입장 직후 '마을로 나갈까?'와 '나가기' 버튼이 뜬다. 이름표 '마을로'·'아서'·'진열대'가 있다", async () => {
     await renderLobby();
     await enterShop();
     expect(bubble()).toBe("마을로 나갈까?");
     expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
     expect(textCount("마을로")).toBeGreaterThan(0);
-    expect(textCount("버들")).toBeGreaterThan(0);
+    expect(textCount("아서")).toBeGreaterThan(0);
     expect(textCount("진열대")).toBeGreaterThanOrEqual(6);
   });
 
-  it("S24: 이름표를 눌러 버들에게 가면 '계산할까?'와 '계산하기'가 뜬다. 서버 진열을 받기 전(개발 화면) 진열대는 상품 이름만 말하고 버튼이 없다('바꾸기'는 없앴다)", async () => {
+  it("S24: 이름표를 눌러 아서에게 가면 '계산할까?'와 '계산하기'가 뜬다. 서버 진열을 받기 전(개발 화면) 진열대는 상품 이름만 말하고 버튼이 없다('바꾸기'는 없앴다)", async () => {
     await renderLobby();
     await enterShop();
     await goToPlace("shopCounter");
@@ -309,20 +309,20 @@ describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
   });
 });
 
-describe("[spec] 버들 인사(S37·S38, 로그인하지 않은 손님)", () => {
-  it("S37: '인사하기'를 누르면 버들 머리 위 말풍선 '어서 와! 천천히 둘러보렴.'이 뜨고 3초쯤 뒤 사라진다. 그동안 장소 말풍선은 거둔다", async () => {
+describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => {
+  it("S37: '인사하기'를 누르면 아서 머리 위 말풍선 '어서 와! 천천히 둘러보렴.'이 뜨고 3초쯤 뒤 사라진다. 그동안 장소 말풍선은 거둔다", async () => {
     await renderLobby({ signedIn: false });
     await enterShop();
     await goToPlace("shopCounter");
     await press("인사하기");
     expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(1);
     // 숨은 말풍선(투명)은 세지 않고 보이는 것만 센다
-    expect(screen.queryAllByText("버들에게 인사할까?")).toHaveLength(0);
+    expect(screen.queryAllByText("아서에게 인사할까?")).toHaveLength(0);
     await frames(1);
     expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(1);
     await frames(2.5);
     expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(0);
-    expect(bubble()).toBe("버들에게 인사할까?");
+    expect(bubble()).toBe("아서에게 인사할까?");
   });
 
   it("S38: 인사는 몇 번이든 다시 할 수 있다", async () => {
@@ -353,7 +353,7 @@ const SERVER_SHOP: FurnitureShop = {
   ]
 };
 
-describe("가구 사기(진열대 '담기', 버들 계산대 '계산하기')", () => {
+describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", () => {
   it("마을에 나갈 때와 가구점에 들어갈 때 서버 진열을 받는다. 진열대는 이름·가격과 '담기', 빈 진열대는 준비 중 안내만 있다", async () => {
     const load = jest.fn(async () => SERVER_SHOP);
     await renderLobby({ onFurnitureShopLoad: load });
@@ -384,7 +384,7 @@ describe("가구 사기(진열대 '담기', 버들 계산대 '계산하기')", (
     expect(screen.queryAllByRole("button", { name: "담기" })).toHaveLength(0);
   });
 
-  it("'계산하기'의 장바구니 창에서 '구매'하면 담은 순서로 주문하고, 장바구니를 비우고 주문 뒤 진열을 적용하며 버들이 고맙다고 한다", async () => {
+  it("'계산하기'의 장바구니 창에서 '구매'하면 담은 순서로 주문하고, 장바구니를 비우고 주문 뒤 진열을 적용하며 아서가 고맙다고 한다", async () => {
     const after: FurnitureShop = { slots: [null, { type: "catPostDesk", price: 220 }, null, { type: "walnutBed", price: 320 }, { type: "grandmasFloorBedding", price: 200 }, null] };
     const order = jest.fn(async () => after);
     await renderLobby({ onFurnitureShopLoad: async () => SERVER_SHOP, onFurnitureOrder: order, shopBalance: 500 });
@@ -514,7 +514,7 @@ describe("가구 사기(진열대 '담기', 버들 계산대 '계산하기')", (
     expect(shopSlotPrice(0)).toBeNull();
   });
 
-  it("구매 뒤 보관함만 바뀐 배치를 받아도 버들의 고맙다는 말이 남는다", async () => {
+  it("구매 뒤 보관함만 바뀐 배치를 받아도 아서의 고맙다는 말이 남는다", async () => {
     const props = {
       onFurnitureShopLoad: async () => SERVER_SHOP,
       onFurnitureOrder: async () => SERVER_SHOP,
@@ -661,7 +661,7 @@ describe("[spec] 퇴장(S29·S30·S32)", () => {
       expect(dist(pos(), SPAWN)).toBeLessThan(0.01);
       expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);
       expect(shopDisplay()).toHaveLength(6);
-      expect(textCount("버들")).toBeGreaterThan(0);
+      expect(textCount("아서")).toBeGreaterThan(0);
     }
   });
 });

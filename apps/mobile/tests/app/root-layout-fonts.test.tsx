@@ -36,7 +36,12 @@ jest.mock("@/components/lobby3d/lobby3d-preload", () => ({ preloadLobbyModels: j
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
 const SplashScreen = jest.requireMock<{ hideAsync: jest.Mock; preventAutoHideAsync: jest.Mock }>("expo-splash-screen");
-const Notifications = jest.requireMock<{ addNotificationResponseReceivedListener: jest.Mock }>("expo-notifications");
+const Notifications = jest.requireMock<{
+  addNotificationResponseReceivedListener: jest.Mock;
+  getLastNotificationResponse: jest.Mock;
+  clearLastNotificationResponse: jest.Mock;
+}>("expo-notifications");
+const { router } = jest.requireMock<{ router: { push: jest.Mock } }>("expo-router");
 const { preloadLobbyModels } = jest.requireMock<{ preloadLobbyModels: jest.Mock }>("@/components/lobby3d/lobby3d-preload");
 
 // 모듈을 읽을 때 한 번 부르므로, 테스트마다 지우기 전에 적어 둔다
@@ -47,6 +52,9 @@ beforeEach(() => {
   mockFontState.error = null;
   SplashScreen.hideAsync.mockClear();
   Notifications.addNotificationResponseReceivedListener.mockClear();
+  Notifications.getLastNotificationResponse.mockReturnValue(null);
+  Notifications.clearLastNotificationResponse.mockClear();
+  router.push.mockClear();
   preloadLobbyModels.mockClear();
   mockUseFonts.mockClear();
 });
@@ -90,4 +98,38 @@ test("글꼴을 읽지 못해도 기기 글꼴로 화면을 열고 스플래시�
 
   expect(screen.getByText("화면 묶음")).toBeTruthy();
   expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
+});
+
+function notificationResponse(route: unknown) {
+  return { notification: { request: { content: { data: { route } } } } };
+}
+
+test("실행 중에 누른 알림은 허용 목록에 있는 경로만 연다", async () => {
+  mockFontState.loaded = true;
+  await render(<RootLayout />);
+  const [listener] = Notifications.addNotificationResponseReceivedListener.mock.calls[0];
+
+  listener(notificationResponse("  /diary/write  "));
+  listener(notificationResponse("/admin"));
+
+  expect(router.push.mock.calls).toEqual([["/diary/write"]]);
+});
+
+test("알림으로 앱을 시작하면 허용 경로를 열고 마지막 알림 응답을 지운다", async () => {
+  mockFontState.loaded = true;
+  Notifications.getLastNotificationResponse.mockReturnValue(notificationResponse("/practice/hard"));
+
+  await render(<RootLayout />);
+
+  expect(router.push.mock.calls).toEqual([["/practice/hard"]]);
+  expect(Notifications.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
+});
+
+test("알림으로 앱을 시작해도 외부 URL은 열지 않는다", async () => {
+  mockFontState.loaded = true;
+  Notifications.getLastNotificationResponse.mockReturnValue(notificationResponse("https://example.test/now"));
+
+  await render(<RootLayout />);
+
+  expect(router.push).not.toHaveBeenCalled();
 });

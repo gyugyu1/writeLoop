@@ -296,7 +296,7 @@ export default function MeScreen() {
                   <Text style={styles.sectionTitle}>내 계정 정보</Text>
                   <View style={styles.infoList}>
                     <InfoRow label="이름" value={currentUser.displayName || "-"} />
-                    <InfoRow label="이메일 주소" value={currentUser.email || "-"} />
+                    <InfoRow label="이메일 주소" value={currentUser.email || "-"} stacked />
                     <InfoRow label="로그인 방식" value={loginMethodLabel} last />
                   </View>
                 </View>
@@ -357,7 +357,7 @@ export default function MeScreen() {
                           autoCapitalize="none"
                           value={confirmNewPassword}
                           onChangeText={setConfirmNewPassword}
-                          placeholder="새 비밀번호를 한 번 더 입력해 주세요."
+                          placeholder="새 비밀번호 다시 입력"
                           placeholderTextColor={colors.inkMute}
                           accessibilityLabel="새 비밀번호 확인"
                         />
@@ -535,14 +535,19 @@ export default function MeScreen() {
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
 
-// 읽기만 하는 계정 정보 한 줄: 왼쪽 이름, 오른쪽 값
-function InfoRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
+// 읽기만 하는 계정 정보 한 줄: 왼쪽 이름, 오른쪽 값.
+// stacked는 이메일처럼 값이 길어 한 줄에 다 안 들어갈 수 있는 줄이다: 이름 아래에 값을 두고, 글자를 키워도 잘리지 않고 줄을 바꿔 도메인까지 다 보인다
+function InfoRow({ label, value, last = false, stacked = false }: { label: string; value: string; last?: boolean; stacked?: boolean }) {
   return (
-    <View style={[styles.infoRow, !last && styles.rowDivider]}>
+    <View style={[styles.infoRow, stacked && styles.infoRowStacked, !last && styles.rowDivider]}>
       <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue} numberOfLines={1}>
-        {value}
-      </Text>
+      {stacked ? (
+        <Text style={styles.infoValueStacked}>{value}</Text>
+      ) : (
+        <Text style={styles.infoValue} numberOfLines={1}>
+          {value}
+        </Text>
+      )}
     </View>
   );
 }
@@ -669,9 +674,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space.md
   },
+  infoRowStacked: { flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: 2, paddingVertical: space.sm },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.stampEmpty },
   infoLabel: { ...type.label, color: colors.inkSoft },
   infoValue: { ...type.body, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1, textAlign: "right" },
+  infoValueStacked: { ...type.body, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), textAlign: "left" },
   fieldGroup: { gap: space.xs + 2 },
   fieldLabel: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   input: {

@@ -1,7 +1,7 @@
 // 로그인 만료를 모바일 세션 상태에 반영한다(2026-11-30 검토 지적): api가 만료를 알리면 세션의 사용자를 비워
 // 쓰기 화면의 로그인 문이 로그인 화면으로 보내게 한다. 서버 로그아웃·기기 정리(이어 쓰기 상태 등)는 하지 않아
 // 같은 계정으로 다시 로그인하면 쓰던 것을 이어 간다. 만료가 아닌 실패(네트워크)로는 사용자를 비우지 않는다.
-import { act, render, screen } from "@testing-library/react-native";
+import { act, render, renderHook, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { getCurrentUser, logout } from "@/lib/api";
 import { advanceAuthGeneration, currentAuthGeneration, notifyAuthSessionExpired } from "@/lib/auth-expiry";
@@ -40,6 +40,24 @@ async function flush() {
 beforeEach(() => {
   jest.mocked(getCurrentUser).mockReset().mockResolvedValue(user);
   jest.mocked(logout).mockReset();
+});
+
+it("서버 로그아웃을 기다리는 중에 세션을 다시 확인해도 앞 계정을 저장소 주인으로 되돌리지 않는다", async () => {
+  let finishLogout!: () => void;
+  jest.mocked(logout).mockReturnValueOnce(new Promise((resolve) => { finishLogout = resolve; }));
+  const { result } = await renderHook(useSession, { wrapper: SessionProvider });
+  expect(result.current.currentUser).toEqual(user);
+
+  await act(async () => {
+    const signedOut = result.current.signOut();
+    try {
+      await result.current.refreshSession();
+      expect(await getActiveStorageOwnerScope()).toBe("guest");
+    } finally {
+      finishLogout();
+      await signedOut;
+    }
+  });
 });
 
 it("api가 로그인 만료를 알리면 세션의 사용자를 비우고, 서버 로그아웃과 이어 쓰기 상태 정리는 하지 않는다", async () => {

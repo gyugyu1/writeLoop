@@ -4,10 +4,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AppState } from "react-native";
+import { AppState, Button } from "react-native";
 import HomeScreen from "@/app/index";
 import type { Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
 import {
+  getCurrentUser,
   getDiaryCalendarSummary,
   getFeaturedDailyPrompt,
   getMobileHomeSnapshot,
@@ -23,8 +24,7 @@ import { clearIncompleteLoop, getIncompleteLoop } from "@/lib/incomplete-loop";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { hydratePracticeFeedbackState } from "@/lib/practice-feedback-state";
-import { useSession } from "@/lib/session";
-import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
+import { SessionProvider, useSession } from "@/lib/session";
 import type { AuthUser, FeaturedDailyPromptRecommendation, FurnitureShopOrderResult, MobileHomeSnapshot, TodayWritingStatus } from "@/lib/types";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
 
@@ -66,6 +66,8 @@ jest.mock("@/components/lobby3d/lobby3d-screen", () => {
   return { __esModule: true, default: MockLobby3dScreen };
 });
 jest.mock("@/lib/api", () => ({
+  getCurrentUser: jest.fn(),
+  logout: jest.fn(async () => {}),
   getDiaryCalendarSummary: jest.fn(),
   getFeaturedDailyPrompt: jest.fn(),
   getLobbyLayout: jest.fn(() => Promise.resolve(null)),
@@ -92,8 +94,7 @@ jest.mock("@/lib/now-in-english", () => ({
   NOW_IN_ENGLISH_NOTIFICATION_BODY: "지금 뭐하고 있나요?, 무슨 생각하고 있나요?",
   getNowInEnglishSummary: jest.fn()
 }));
-jest.mock("@/lib/practice-feedback-state", () => ({ hydratePracticeFeedbackState: jest.fn() }));
-jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
+jest.mock("@/lib/practice-feedback-state", () => ({ hydratePracticeFeedbackState: jest.fn(), clearPracticeFeedbackState: jest.fn() }));
 jest.mock("@/lib/writing-drafts", () => ({ getLocalWritingDraft: jest.fn() }));
 
 const NOW = new Date(2026, 5, 21, 12, 30);
@@ -153,7 +154,7 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: NOW });
   await AsyncStorage.clear();
   mockLobby.props = null;
-  setActiveStorageOwnerScope(signedInUser.id as unknown as number);
+  jest.mocked(getCurrentUser).mockResolvedValue(signedInUser);
   jest.spyOn(AppState, "addEventListener").mockImplementation(() => ({ remove: jest.fn() }));
   jest.mocked(router.push).mockReset();
   jest.mocked(router.replace).mockReset();
@@ -172,16 +173,6 @@ beforeEach(async () => {
   jest.mocked(consumeHomeTutorialReplay).mockReset().mockResolvedValue(false);
   jest.mocked(hasCompletedHomeTutorial).mockReset().mockResolvedValue(true);
   jest.mocked(completeHomeTutorial).mockReset().mockResolvedValue(undefined);
-  jest.mocked(useSession).mockReturnValue({
-    currentUser: signedInUser,
-    isHydrating: false,
-    refreshSession: jest.fn(() => Promise.resolve(signedInUser)),
-    setSessionUser: jest.fn(),
-    signIn: jest.fn(),
-    signInWithApple: jest.fn(),
-    signInWithSocial: jest.fn(),
-    signOut: jest.fn()
-  });
   jest.mocked(useAppOverlayStatus).mockReturnValue({ appUpdateNoticePhase: "settled", setAppUpdateNoticePhase: jest.fn() });
 });
 
@@ -192,6 +183,19 @@ afterEach(() => {
 });
 
 const LAYOUT_KEY = "writeloop.lobby3d.layout.v1.7";
+
+function SignOutButton() {
+  const { signOut } = useSession();
+  return <Button title="로그아웃" onPress={signOut} />;
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
 
 function orderResult(): FurnitureShopOrderResult {
   return {
@@ -206,7 +210,7 @@ function orderResult(): FurnitureShopOrderResult {
 describe("가구점 주문 응답과 세션", () => {
   it("세션이 그대로면 잔액·배치를 적용하고 기기에 배치를 기억하며 주문 뒤 진열을 돌려준다", async () => {
     jest.mocked(orderFurnitureShop).mockReset().mockResolvedValue(orderResult());
-    await render(<HomeScreen />);
+    await render(<SessionProvider><HomeScreen /></SessionProvider>);
     await flushAsync();
     let shop: unknown = undefined;
     await act(async () => {
@@ -218,27 +222,36 @@ describe("가구점 주문 응답과 세션", () => {
     expect(await AsyncStorage.getItem(LAYOUT_KEY)).toContain("bed-1");
   });
 
-  it("주문 응답 전에 홈이 빠지고 로그아웃하면(세션의 저장소 주인이 바뀜) 앞 계정의 배치를 기억하지 않고 null을 돌려준다", async () => {
-    let finish: (result: FurnitureShopOrderResult) => void = () => {};
-    jest.mocked(orderFurnitureShop).mockReset().mockImplementation(() => new Promise((resolve) => (finish = resolve)));
-    const view = await render(<HomeScreen />);
+  it("홈을 떠나 로그아웃이 배치를 지우는 동안 주문 응답이 와도 앞 계정의 배치를 되살리지 않고 null을 돌려준다", async () => {
+    const response = deferred<FurnitureShopOrderResult>();
+    jest.mocked(orderFurnitureShop).mockReturnValueOnce(response.promise);
+    const view = await render(<SessionProvider><HomeScreen /></SessionProvider>);
     await flushAsync();
     const order = lobby().onFurnitureOrder!;
     let pending: Promise<unknown> = Promise.resolve();
     await act(async () => {
       pending = order([{ type: "cloudDesk", price: 220 }]);
     });
-    // 내정보로 가 홈이 빠지고, 로그아웃해 세션이 저장소 주인을 손님으로 바꾼다
-    await view.unmount();
-    setActiveStorageOwnerScope(null);
-    let shop: unknown = "not-yet";
-    await act(async () => {
-      finish(orderResult());
-      shop = await pending;
+    await view.rerender(<SessionProvider><SignOutButton /></SessionProvider>);
+    const removed = deferred<void>();
+    const releaseRemoval = deferred<void>();
+    // 기기에서는 지워졌지만 삭제 완료가 JS에 돌아오기 전인 구간을 고정한다.
+    jest.mocked(AsyncStorage.multiRemove).mockImplementationOnce(async (keys) => {
+      await Promise.all(keys.map((key) => AsyncStorage.removeItem(key)));
+      removed.resolve();
+      await releaseRemoval.promise;
     });
-    await flushAsync();
+    const signedOut = fireEvent.press(screen.getByText("로그아웃"));
+    let shop: unknown;
+    try {
+      await removed.promise;
+      response.resolve(orderResult());
+      shop = await pending;
+    } finally {
+      releaseRemoval.resolve();
+      await signedOut;
+    }
+    expect(await AsyncStorage.getItem(LAYOUT_KEY)).toBeNull();
     expect(shop).toBeNull();
-    // 홈이 처음 불러올 때 기억한 배치는 있어도, 주문 뒤 배치(보관함 bed-1)는 기억하지 않았다
-    expect(await AsyncStorage.getItem(LAYOUT_KEY) ?? "").not.toContain("bed-1");
   });
 });

@@ -1,5 +1,5 @@
 import { useFrame, useLoader } from "@react-three/fiber/native";
-import { Component, Suspense, useEffect, useMemo, useState, type MutableRefObject, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useItemCatalog } from "@/lib/item-catalog-store";
@@ -11,6 +11,7 @@ import { viewWindow, wallPiecePose, type LobbyLayout } from "@/lib/lobby3d/lobby
 import type { DaylightState } from "./lobby3d-daylight";
 import { createOutdoor } from "./lobby3d-outdoor";
 import { treeModelAssets } from "./tree-models";
+import { WindowRenderPass } from "./window-render-pass";
 
 // 라룹이 방의 가구. 가구마다 모델 파일(glb) 하나이고, 그 안의 이름(카탈로그의 모델 이름) 붙은 묶음을 복제해 놓는다.
 // 처음 방 가구 일곱은 앱에 든 파일이라 바로 그리고, 그 밖의 가구는 서버 아이템 목록의 파일을 받아 그린다(furniture-files).
@@ -47,9 +48,6 @@ const EYE_FOLLOW = 0.5;
 
 /** 바깥 풀밭이 창 가운데보다 낮은 거리(칸). 창 너머로 덤불·울타리·나무가 알맞게 보이는 높이다. */
 const OUTDOOR_DROP = 2.05;
-
-/** 창밖 그림판의 크기(화소). 창 안쪽 비율(가로 2 : 세로 1.78 남짓)에 맞추고, 매끄럽게 보이게 화면에 보이는 크기보다 크게 그린다. */
-const VIEW_TEXTURE = { width: 768, height: 680 };
 
 /**
  * 창밖 그림판을 새로 그리는 간격(초). 마당 장면을 따로 한 번 더 그리는 일이 로비에서 가장 무거워(2026-11-11 측정: 매 프레임이면 FPS 43~53, 안 그리면 81),
@@ -104,7 +102,6 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
   const outdoor = useMemo(() => createOutdoor(0, 0, outdoorTrees ?? undefined), [outdoorTrees]);
   // 창이 높이 걸려도 창 너머 풀밭과 덤불이 창 아래쪽에 보이게, 바깥 풀밭을 창 가운데보다 OUTDOOR_DROP 아래에 둔다
   const groundY = useMemo(() => (currentFurnitureLayout().find((p) => p.view)?.y ?? OUTDOOR_DROP) - OUTDOOR_DROP, []);
-  const target = useMemo(() => new THREE.WebGLRenderTarget(VIEW_TEXTURE.width, VIEW_TEXTURE.height), []);
   const eyeCamera = useMemo(() => new THREE.PerspectiveCamera(), []);
   const built = useMemo(() => {
     const root = new THREE.Group();
@@ -135,7 +132,7 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
     if (viewSource) daylight.opening = { width: viewSize.x, height: viewSize.y };
     // 창밖 그림판(창 하나에만 붙인다. 창문 모델이 바뀌면 새 모델로 옮겨 붙인다)
     const viewPlane = viewSource
-      ? new THREE.Mesh(new THREE.PlaneGeometry(viewSize.x, viewSize.y), new THREE.MeshBasicMaterial({ map: target.texture, toneMapped: false }))
+      ? new THREE.Mesh(new THREE.PlaneGeometry(viewSize.x, viewSize.y), new THREE.MeshBasicMaterial({ toneMapped: false }))
       : null;
     if (viewPlane) {
       viewPlane.position.set(0, 0, -VIEW_DEPTH);
@@ -253,8 +250,8 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
     };
     // 보관함 가구도 만들어 숨겨 둔다(꾸미기에서 꺼내면 3D 화면이 보인다)
     for (const place of buildPlacements(layout ?? activeLobbyLayout())) addPiece(place);
-    return { root, view, addPiece, refresh, requested, requestShown };
-  }, [models, target, daylight, layout, fallback]);
+    return { root, view, viewPlane, addPiece, refresh, requested, requestShown };
+  }, [models, daylight, layout, fallback]);
   const group = built.root;
   // 꾸미기 중 붙일 가구: 이미 만든 묶음에 그 가구만 더한다(여러 번 불러도 같다)
   useMemo(() => added?.forEach(built.addPiece), [built, added]);
@@ -269,6 +266,17 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
   // 마지막으로 그린 때(시계 초)와 그때의 카메라·창 자리. 처음에는 바로 그린다
   const drawn = useMemo(() => ({ at: -Infinity, camera: new THREE.Matrix4(), place: new THREE.Vector4(), piece: new THREE.Matrix4() }), []);
   const place = useMemo(() => new THREE.Vector4(), []);
+  const windowPass = useRef<WindowRenderPass | null>(null);
+  useLayoutEffect(() => {
+    if (!built.viewPlane) return;
+    const pass = new WindowRenderPass(built.viewPlane.material);
+    windowPass.current = pass;
+    drawn.at = -Infinity;
+    return () => {
+      windowPass.current = null;
+      pass.dispose();
+    };
+  }, [built, drawn]);
   useFrame((state, frameDelta) => {
     // 꾸미기에서 꺼내 보이게 된 대체 상자는 그때 모델을 받는다
     built.requestShown();
@@ -295,38 +303,38 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
       !nearlySame(state.camera.matrixWorld.elements, drawn.camera.elements) ||
       !nearlySame(place.toArray(), drawn.place.toArray()) ||
       !nearlySame(view.piece.matrixWorld.elements, drawn.piece.elements);
-    if (!moved && now - drawn.at < VIEW_REDRAW_SECONDS) return;
-    drawn.camera.copy(state.camera.matrixWorld);
-    drawn.place.copy(place);
-    drawn.piece.copy(view.piece.matrixWorld);
-    // 움직임은 시각으로 정해져, 건너뛴 프레임이 있어도 그리는 순간의 모습이 맞다(구름처럼 흐르는 것은 지난 시간만큼 한 번에 간다)
-    const delta = drawn.at === -Infinity ? frameDelta : now - drawn.at;
-    drawn.at = now;
-    outdoor.scene.position.set(place.x, place.y, place.z);
-    outdoor.scene.rotation.y = place.w;
-    outdoor.setDaylight(daylight.ambience, daylight.target.season, daylight.target.phase);
-    outdoor.update(now, delta);
-    eye.copy(state.camera.position);
-    view.piece.worldToLocal(eye);
-    eye.set(THREE.MathUtils.clamp(eye.x * EYE_FOLLOW, -1.5, 1.5), EYE_HEIGHT, EYE_DISTANCE);
-    const near = EYE_DISTANCE + VIEW_DEPTH;
-    eyeCamera.projectionMatrix.makePerspective(
-      -view.halfWidth - eye.x,
-      view.halfWidth - eye.x,
-      view.halfHeight - eye.y,
-      -view.halfHeight - eye.y,
-      near,
-      near + 120
-    );
-    eyeCamera.projectionMatrixInverse.copy(eyeCamera.projectionMatrix).invert();
-    view.piece.localToWorld(eyeCamera.position.copy(eye));
-    view.piece.getWorldQuaternion(eyeCamera.quaternion);
-    eyeCamera.updateMatrixWorld(true);
-    const gl = state.gl;
-    const previous = gl.getRenderTarget();
-    gl.setRenderTarget(target);
-    gl.render(outdoor.scene, eyeCamera);
-    gl.setRenderTarget(previous);
+    // R3F는 화면 복귀로 frameloop가 바뀌면 같은 장면에서도 시계를 0부터 다시 센다.
+    const elapsed = now - drawn.at;
+    if (!moved && elapsed >= 0 && elapsed < VIEW_REDRAW_SECONDS) return;
+    windowPass.current?.render(state.gl, () => {
+      drawn.camera.copy(state.camera.matrixWorld);
+      drawn.place.copy(place);
+      drawn.piece.copy(view.piece.matrixWorld);
+      // 움직임은 시각으로 정해져, 건너뛴 프레임이 있어도 그리는 순간의 모습이 맞다(구름처럼 흐르는 것은 지난 시간만큼 한 번에 간다)
+      const delta = drawn.at === -Infinity || elapsed < 0 ? frameDelta : elapsed;
+      drawn.at = now;
+      outdoor.scene.position.set(place.x, place.y, place.z);
+      outdoor.scene.rotation.y = place.w;
+      outdoor.setDaylight(daylight.ambience, daylight.target.season, daylight.target.phase);
+      outdoor.update(now, delta);
+      eye.copy(state.camera.position);
+      view.piece.worldToLocal(eye);
+      eye.set(THREE.MathUtils.clamp(eye.x * EYE_FOLLOW, -1.5, 1.5), EYE_HEIGHT, EYE_DISTANCE);
+      const near = EYE_DISTANCE + VIEW_DEPTH;
+      eyeCamera.projectionMatrix.makePerspective(
+        -view.halfWidth - eye.x,
+        view.halfWidth - eye.x,
+        view.halfHeight - eye.y,
+        -view.halfHeight - eye.y,
+        near,
+        near + 120
+      );
+      eyeCamera.projectionMatrixInverse.copy(eyeCamera.projectionMatrix).invert();
+      view.piece.localToWorld(eyeCamera.position.copy(eye));
+      view.piece.getWorldQuaternion(eyeCamera.quaternion);
+      eyeCamera.updateMatrixWorld(true);
+      state.gl.render(outdoor.scene, eyeCamera);
+    });
   });
 
   useEffect(() => {
@@ -336,9 +344,6 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
       outdoor.dispose();
     };
   }, [outdoor, outdoorRef]);
-  // 창 그림판은 가구 묶음과 함께 버린다(창밖 장면을 나무와 함께 다시 지어도 그림판은 그대로 둔다)
-  useEffect(() => () => target.dispose(), [target]);
-
   useEffect(() => {
     fallback.visible = false;
     return () => {

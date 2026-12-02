@@ -85,6 +85,7 @@ import {
   LastAnswerBlock,
   LoadingBubble,
   MissionBubble,
+  KeyboardPhraseStrip,
   PhraseChips,
   QuestionStampCard,
   StrengthLine,
@@ -98,6 +99,7 @@ import {
   RiseIn,
   currentMotionMode,
   riseDelay,
+  useKeyboardOpen,
   useReduceMotion,
   type ArrivalMotion
 } from "@/components/loop-card/card-motion";
@@ -232,6 +234,8 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   const [refineFieldY, setRefineFieldY] = useState<number | null>(null);
   const scrollViewRef = useRef<ScrollView | null>(null);
   const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
+  // 키보드가 떠 있는 동안에는 쓰기 칸 아래 표현 칩이 가려지므로 아래 버튼 줄 위에 가로 한 줄로 따로 보인다
+  const isKeyboardOpen = useKeyboardOpen();
   const latestAnswerRef = useRef(answer);
   const latestSelectedPromptRef = useRef<Prompt | null>(initialFeedbackState?.prompt ?? null);
   const pendingSubmissionRef = useRef<{ answer: string; submissionId: string } | null>(null);
@@ -1441,7 +1445,7 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
       <TopPillBar title="질문에 답하기" leading="close" onPressLeading={handleClose} balance={loopBalance} />
       {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
           쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
-      <KeyboardFrame style={styles.keyboardFrame} iosOffset={8}>
+      <KeyboardFrame style={styles.keyboardFrame} iosOffset={8} tuckBottomInset>
         <ScrollView
           ref={scrollViewRef}
           onScroll={handleKeyboardScroll}
@@ -1558,6 +1562,12 @@ export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
             </>
           ) : null}
         </ScrollView>
+        {isKeyboardOpen && (phase === "answer" || phase === "rewrite") && !isInputLocked ? (
+          <KeyboardPhraseStrip
+            phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
+            onInsert={appendExpression}
+          />
+        ) : null}
         {renderBottomBar()}
       </KeyboardFrame>
 

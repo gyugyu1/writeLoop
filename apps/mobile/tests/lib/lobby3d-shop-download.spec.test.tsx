@@ -1,6 +1,6 @@
 // 작업 130(진열 상품 여섯)에 맞게 고쳤다(06 결정 1): 서버 목록 상품이 여섯이라 서버·기기에 있는 상품 번호를 [0, 1, 2, 3, 4, 5]로 넓혔다. 단언의 뜻은 그대로다.
 // [spec] qa 테스트(작업 128 가구점 실내, 07·14 결정: 진열 상품 셋을 서버에서 받기, 모바일): 08-qa-scenarios.md의 C1~C6, D1~D6을 14 결정으로 바꾼 것.
-// 기대값은 private 작업 폴더 128-2026-11-19-가구점-실내/07-main-decision.md "바뀐 명세 1"과 14-main-decision.md(실내·버들은 앱 자산, 애셋 종류 없음, 서버에서 받는 것은 상품 셋뿐)에서만 가져온다.
+// 기대값은 private 작업 폴더 128-2026-11-19-가구점-실내/07-main-decision.md "바뀐 명세 1"과 14-main-decision.md(실내·아서는 앱 자산, 애셋 종류 없음, 서버에서 받는 것은 상품 셋뿐)에서만 가져온다.
 // 구현에서 읽은 것은 부르는 방법뿐이다: item-catalog-store(parseItemCatalog·setItemCatalog), item-files(받기·기기 파일), shop-files(prefetchShopFiles·
 // retryShopFiles·shopProductFile·SHOP_FILE_ITEMS), item-catalog(refreshItemCatalog), 로비 화면과 3D 그리기 가짜(onShopReady).
 // 129 결정(05): 가구점은 상품을 기다리지 않고 들어가고 상품은 상품마다(슬롯마다) 받는 대로 붙는다. 그래서 전체 상태(loading/ready/failed) 대신

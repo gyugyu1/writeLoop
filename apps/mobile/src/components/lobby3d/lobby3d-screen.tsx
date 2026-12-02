@@ -13,6 +13,7 @@ import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
 import { fontFamilyFor } from "@/theme/fonts";
 import { type } from "@/theme/loop-card";
 import Lobby3dCanvas, {
+  type Lobby3dCanvasProps,
   type LobbyCanvasEdit,
   type LobbyPointerPhase,
   type LobbyProjection,
@@ -121,6 +122,7 @@ const LINE = "#3D1B0F";
 const TOAST_MS = 1800;
 /** 꾸미기 '완료' 뒤 로딩 표시를 늦어도 이만큼 뒤에는 내린다. */
 const RETURN_SETTLE_LIMIT_MS = 1500;
+const SCENE_RETRY_DELAY_MS = 15000;
 
 export const ACTION_LABELS: Record<ActionType, string> = {
   wave: "손 흔들기",
@@ -145,7 +147,7 @@ export function preparingTextOf(area: LobbyArea): string {
 }
 const VILLAGE_LOADING = "마을로 나가는 중…";
 const SHOP_LOADING = "가구점에 들어가는 중…";
-/** 가구점에서 산 뒤 버들의 말. */
+/** 가구점에서 산 뒤 아서의 말. */
 const SHOPKEEPER_THANKS = "고마워! 예쁘게 꾸며 보렴.";
 /** 마을·가구점 모델을 이만큼 넘게 기다릴 때만 "…중"을 보인다(이미 읽었으면 바로 떠서 보이지 않는다. 어두워진 뒤 0.15초라 누른 뒤 약 0.45초). */
 const VILLAGE_LOADING_DELAY_MS = 150;
@@ -278,7 +280,7 @@ interface ViewState {
   bubbleButton: string | null;
   place: PlaceId | null;
   idleBubble: boolean;
-  /** 가구점 버들의 말풍선 글(없으면 빈 글). */
+  /** 가구점 아서의 말풍선 글(없으면 빈 글). */
   npcText: string;
   /** 라룹이 펫의 말풍선 글(없으면 빈 글)과 버튼. */
   petText: string;
@@ -340,6 +342,83 @@ function useStore<T>(store: Store<T>): T {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
 }
 
+interface CameraDistance {
+  viewWidth: number;
+  /** 꾸미기에 들어갈 때 방이 가로로 다 보이게 잠시 물러난 거리. */
+  editViewWidth: number | null;
+}
+
+function CameraDistanceControls({ store, onClose }: { store: Store<CameraDistance>; onClose?: () => void }) {
+  const { viewWidth } = useStore(store);
+  // 슬라이더는 왼쪽이 멀리(넓게 보임), 오른쪽이 가까이다.
+  const closeness = VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - viewWidth;
+  const percent = Math.round(((closeness - VIEW_WIDTH_MIN) / (VIEW_WIDTH_MAX - VIEW_WIDTH_MIN)) * 100);
+  const valueText = `${percent}%`;
+  const applyWidth = (next: number) => {
+    const current = store.get();
+    if (next !== current.viewWidth || current.editViewWidth !== null) {
+      store.set({ viewWidth: next, editViewWidth: null });
+    }
+  };
+  const changeDistance = (value: number) => {
+    const next = clampViewWidth(VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - value);
+    applyWidth(next);
+    void saveLobbyViewWidth(next);
+  };
+  const resetDistance = () => {
+    applyWidth(VIEW_WIDTH_DEFAULT);
+    void resetLobbyViewWidth();
+  };
+  const slider = (
+    <SimpleSlider
+      testID="lobby3d-zoom-slider"
+      label="카메라 거리"
+      value={closeness}
+      min={VIEW_WIDTH_MIN}
+      max={VIEW_WIDTH_MAX}
+      step={0.1}
+      valueText={valueText}
+      onChange={changeDistance}
+    />
+  );
+
+  return onClose ? (
+    <>
+      <View style={styles.rowBetween}>
+        <Text style={styles.popTitle}>카메라 거리</Text>
+        <Text style={styles.popValue}>{valueText}</Text>
+      </View>
+      {slider}
+      <View style={styles.rowBetween}>
+        <Text style={styles.smallMuted}>멀리</Text>
+        <Text style={styles.smallMuted}>가까이</Text>
+      </View>
+      <View style={styles.row}>
+        <Pressable accessibilityRole="button" style={[styles.popButton, styles.popGhost]} onPress={resetDistance}>
+          <Text style={styles.popGhostText}>기본값</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={[styles.popButton, styles.popSolid]} onPress={onClose}>
+          <Text style={styles.popSolidText}>닫기</Text>
+        </Pressable>
+      </View>
+    </>
+  ) : (
+    <>
+      <HudMenuHeading icon={HUD_ICONS.camera} label="카메라 거리" value={valueText} />
+      <View style={styles.hudSlider}>
+        {slider}
+        <View style={styles.rowBetween}>
+          <Text style={styles.smallMuted}>멀리</Text>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={resetDistance}>
+            <Text style={styles.hudResetText}>기본값</Text>
+          </Pressable>
+          <Text style={styles.smallMuted}>가까이</Text>
+        </View>
+      </View>
+    </>
+  );
+}
+
 interface LobbyBubblesProps {
   viewStore: Store<ViewState>;
   /** 말풍선 자리가 멈출 때마다 늘어나는 수. 바뀌면 말풍선 묶음을 다시 그려 버튼을 누르는 자리를 실제 자리와 맞춘다. */
@@ -355,7 +434,7 @@ interface LobbyBubblesProps {
   applyOverlay: (snap: LobbySnapshot) => void;
   idleButton: { label: string; onPress: () => void } | null;
   onPlaceButton: (id: PlaceId) => void;
-  /** 가구점 버들 이름표 화면 자리(버들 말풍선을 그 위에 띄운다). */
+  /** 가구점 아서 이름표 화면 자리(아서 말풍선을 그 위에 띄운다). */
   npcAnchor: { left: Animated.Value; top: Animated.Value };
   /** 라룹이 펫 머리 위 화면 자리와 보임(펫이 숨으면 0). */
   petAnchor: { left: Animated.Value; top: Animated.Value; shown: Animated.Value };
@@ -485,7 +564,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
         </Animated.View>
       ) : null}
 
-      {/* 가구점 버들의 인사 말풍선: 버들 이름표 바로 위(이름표 상자 위 끝에서 꼬리가 닿는다) */}
+      {/* 가구점 아서의 인사 말풍선: 아서 이름표 바로 위(이름표 상자 위 끝에서 꼬리가 닿는다) */}
       {view.npcText && !hidden ? (
         <Animated.View
           pointerEvents="none"
@@ -507,7 +586,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
           ]}
         >
           <View style={styles.bubble}>
-            <Text style={styles.npcName}>버들</Text>
+            <Text style={styles.npcName}>아서</Text>
             <Text style={styles.bubbleText}>{view.npcText}</Text>
           </View>
           <View style={styles.bubbleTail} />
@@ -843,7 +922,7 @@ export default function Lobby3dScreen({
   const fpsListener = useRef<((fps: number) => void) | null>(null);
   // 지금 동작(개발용 표시)도 같은 까닭으로 표시만 바꾼다(화면 상태에 두면 걷기·몸짓이 바뀔 때마다 화면 전체를 다시 그렸다)
   const actionListener = useRef<((type: ActionType | null) => void) | null>(null);
-  const [viewWidth, setViewWidth] = useState(VIEW_WIDTH_DEFAULT);
+  const cameraDistance = useMemo(() => createStore<CameraDistance>({ viewWidth: VIEW_WIDTH_DEFAULT, editViewWidth: null }), []);
   const [toon, setToon] = useState<ToonSettings>(HOME_TOON);
   const [speed, setSpeed] = useState(sim.settings.speed);
   const [turn, setTurn] = useState(sim.settings.turn);
@@ -972,8 +1051,6 @@ export default function Lobby3dScreen({
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   savingRef.current = saving;
-  // 편집 모드의 카메라 거리. 들어갈 때 방이 가로로 다 보이게 물러나고, 편집 중에 카메라 거리를 바꾸면 그 거리를 따른다.
-  const [editViewWidth, setEditViewWidth] = useState<number | null>(null);
   // 3D 그리기가 매 프레임 직접 읽는 편집 모습. 끄는 동안 다시 그리기가 밀려도 가구가 바로 따라가게 한다
   const editLive = useRef<LobbyCanvasEdit | null>(null);
   const editShape = useRef<{ layout: LobbyLayout; selected: string | null; red: string | null; dragging: string | null } | null>(null);
@@ -1015,7 +1092,7 @@ export default function Lobby3dScreen({
       const next = withFixedPlacements(received);
       if (sameLobbyLayout(next, activeLobbyLayout())) return;
       applyLobbyLayout(next);
-      // 보관함만 바뀌었으면(구매로 보관함에 가구가 더해짐) 방 자리가 그대로라 라룹이·버들의 동작을 멈추지 않는다
+      // 보관함만 바뀌었으면(구매로 보관함에 가구가 더해짐) 방 자리가 그대로라 라룹이·아서의 동작을 멈추지 않는다
       if (!storedOnly) sim.relayout(Date.now());
       syncView();
       if (!keepScene) setLayoutKey((key) => key + 1);
@@ -1037,9 +1114,23 @@ export default function Lobby3dScreen({
   // 방이 보였는지(3D 그림판이 알린다). 그 전에는 준비 표시를 띄우고 이름표·장소 안내·말풍선을 숨긴다. 한 번 보이면 배치를 바꿔 다시 지어도 다시 띄우지 않는다.
   // 다만 3D 그림판이 장면 전체를 새로 지으면(다른 화면에서 돌아와 GL 화면이 새로 생김) 새 장면이 그려질 때까지 다시 띄운다.
   // 그러지 않으면 새 장면을 짓는 몇 초 동안 검은 3D 위에 이름표·말풍선만 떠 있다
-  const [roomShown, setRoomShown] = useState(false);
-  const showRoom = useCallback(() => setRoomShown(true), []);
-  const restartScene = useCallback(() => setRoomShown(false), []);
+  const [sceneStatus, setSceneStatus] = useState<"preparing" | "slow" | "shown">("preparing");
+  const [canvasKey, setCanvasKey] = useState(0);
+  const roomShown = sceneStatus === "shown";
+  const showRoom = useCallback(() => setSceneStatus("shown"), []);
+  const restartScene = useCallback(() => setSceneStatus("preparing"), []);
+  // GL 프레임이 멎어도 RN 타이머와 버튼은 동작한다. 느린 기기는 기다리는 동안에도 준비를 마칠 수 있다.
+  useEffect(() => {
+    if (paused || !roomReady || sceneStatus !== "preparing") return;
+    const timer = setTimeout(() => {
+      setSceneStatus((status) => status === "preparing" ? "slow" : status);
+    }, SCENE_RETRY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [paused, roomReady, sceneStatus, canvasKey]);
+  const retryScene = () => {
+    restartScene();
+    setCanvasKey((key) => key + 1);
+  };
   // 꾸미기 '완료'로 나온 뒤 방이 부드럽게 그려질 때까지 띄우는 작은 로딩 표시. 3D 그리기가 settleKey가 바뀐 뒤 부드러운 프레임을 세어 알리고,
   // 알리지 못해도 늦어도 RETURN_SETTLE_LIMIT_MS 뒤에는 내린다. 떠 있는 동안 이름표·장소 안내·말풍선을 숨긴다
   const [returning, setReturning] = useState(false);
@@ -1111,12 +1202,14 @@ export default function Lobby3dScreen({
   useEffect(() => {
     let alive = true;
     void loadLobbyViewWidth().then((value) => {
-      if (alive) setViewWidth(value);
+      if (!alive) return;
+      const current = cameraDistance.get();
+      if (current.viewWidth !== value) cameraDistance.set({ ...current, viewWidth: value });
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [cameraDistance]);
 
   useEffect(() => {
     sim.settings = { speed, turn };
@@ -1345,7 +1438,7 @@ export default function Lobby3dScreen({
         return;
       }
       if (next === "shop") {
-        // 가구점 실내·버들·진열 상품이 뜰 때까지 검은 채 기다린다
+        // 가구점 실내·아서·진열 상품이 뜰 때까지 검은 채 기다린다
         travelFade.setValue(1);
         waitingShop.current = reveal;
         showLoadingLater(SHOP_LOADING, waitingShop);
@@ -1594,13 +1687,6 @@ export default function Lobby3dScreen({
     [sim, pet, syncView, showToast, refreshEdit]
   );
 
-  const changeViewWidth = (value: number) => {
-    const next = clampViewWidth(value);
-    setViewWidth(next);
-    setEditViewWidth(null);
-    void saveLobbyViewWidth(next);
-  };
-
   // ---------- 편집 모드 ----------
   const aliveRef = useRef(true);
   useEffect(
@@ -1618,7 +1704,9 @@ export default function Lobby3dScreen({
     syncView();
     setCameraOpen(false);
     editorRef.current = new LobbyEditor(activeLobbyLayout());
-    setEditViewWidth(Math.max(viewWidth, roomFitViewWidth(screenWidth / Math.max(1, screenHeight))));
+    const { viewWidth } = cameraDistance.get();
+    const editViewWidth = Math.max(viewWidth, roomFitViewWidth(screenWidth / Math.max(1, screenHeight)));
+    cameraDistance.set({ viewWidth, editViewWidth });
     refreshEdit();
   };
   /**
@@ -1628,7 +1716,8 @@ export default function Lobby3dScreen({
   const finishEdit = (saved: LobbyLayout | null, done = false) => {
     editorRef.current = null;
     setSaving(false);
-    setEditViewWidth(null);
+    const distance = cameraDistance.get();
+    if (distance.editViewWidth !== null) cameraDistance.set({ ...distance, editViewWidth: null });
     refreshEdit();
     if (saved) applyLayout(saved, true);
     if (done) startReturning();
@@ -1719,9 +1808,6 @@ export default function Lobby3dScreen({
     editingSent.current = editing;
     onEditingChangeRef.current?.(editing);
   }, [editing]);
-  // 슬라이더는 왼쪽이 멀리(넓게 보임), 오른쪽이 가까이다.
-  const closeness = VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - viewWidth;
-  const closenessPercent = Math.round(((closeness - VIEW_WIDTH_MIN) / (VIEW_WIDTH_MAX - VIEW_WIDTH_MIN)) * 100);
   const handleProjection = useCallback(
     (next: LobbyProjection) => {
       fpsListener.current?.(next.fps);
@@ -1772,7 +1858,7 @@ export default function Lobby3dScreen({
   };
   /**
    * 가구점 계산대 '구매': 홈이 서버에 주문한다. 성공하면 장바구니를 비우고 창을 닫고, 주문 뒤 진열(산 가구는 빠진다)을 적용하고,
-   * 버들이 고맙다고 말한다. 실패하면 서버 안내를 보이고 장바구니·창은 둔다.
+   * 아서가 고맙다고 말한다. 실패하면 서버 안내를 보이고 장바구니·창은 둔다.
    */
   const buyFurniture = (items: { type: string; price: number }[]) => {
     if (buying || items.length === 0) return;
@@ -1921,7 +2007,7 @@ export default function Lobby3dScreen({
       }
       return;
     }
-    // 가구점 계산대: 로그인했으면 '계산하기'(장바구니 창), 손님이면 '인사하기'(라룹이가 손을 흔들고 버들 머리 위에 인사 말풍선이 뜬다)
+    // 가구점 계산대: 로그인했으면 '계산하기'(장바구니 창), 손님이면 '인사하기'(라룹이가 손을 흔들고 아서 머리 위에 인사 말풍선이 뜬다)
     if (id === "shopCounter") {
       if (signedIn) {
         sim.pointerCancel();
@@ -1929,7 +2015,7 @@ export default function Lobby3dScreen({
         return;
       }
       sim.greetShopkeeper(Date.now());
-      // 버들도 손을 흔들어 답한다(동작 줄이기면 하지 않는다)
+      // 아서도 손을 흔들어 답한다(동작 줄이기면 하지 않는다)
       sim.cueNpcGreet();
       syncView();
       return;
@@ -2006,12 +2092,6 @@ export default function Lobby3dScreen({
     setHudMenu(null);
     sim.cancelScene();
     run();
-  };
-  const resetCameraDistance = () => {
-    setViewWidth(VIEW_WIDTH_DEFAULT);
-    // 편집 중이면 슬라이더처럼 편집 카메라도 이 거리를 따른다
-    setEditViewWidth(null);
-    void resetLobbyViewWidth();
   };
   // 계산 창의 '지금 입고 있는 옷': 옷집 임시 착장 중 가지지 않았고 장바구니에 없는 진열 상품(같은 옷은 한 번)
   const wornToBuy = useMemo(() => {
@@ -2106,10 +2186,11 @@ export default function Lobby3dScreen({
     <View style={styles.root}>
       {roomReady ? (
       <LobbyCanvas
+        key={canvasKey}
         sim={sim}
         pet={pet}
         petShown={petShown}
-        viewWidth={editing ? editViewWidth ?? viewWidth : viewWidth}
+        cameraDistance={cameraDistance}
         toon={shownToon}
         onFrame={onFrame}
         onPointer={onPointer}
@@ -2140,9 +2221,14 @@ export default function Lobby3dScreen({
       ) : null}
 
       {roomShown ? null : (
-        <View pointerEvents="none" style={styles.preparing}>
+        <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.preparing}>
           <ActivityIndicator color="#FFFFFF" />
           <Text style={styles.preparingText}>{preparingTextOf(area)}</Text>
+          {sceneStatus === "slow" && (
+            <Pressable accessibilityRole="button" style={styles.retryScene} onPress={retryScene}>
+              <Text style={styles.preparingText}>다시 시도</Text>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -2299,36 +2385,7 @@ export default function Lobby3dScreen({
 
       {editing && cameraOpen && !fittingShown ? (
         <View accessibilityLabel="카메라 거리" style={[styles.popover, { top: insets.top + 62 }]}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.popTitle}>카메라 거리</Text>
-            <Text style={styles.popValue}>{closenessPercent}%</Text>
-          </View>
-          <SimpleSlider
-            testID="lobby3d-zoom-slider"
-            label="카메라 거리"
-            value={closeness}
-            min={VIEW_WIDTH_MIN}
-            max={VIEW_WIDTH_MAX}
-            step={0.1}
-            valueText={`${closenessPercent}%`}
-            onChange={(value) => changeViewWidth(VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - value)}
-          />
-          <View style={styles.rowBetween}>
-            <Text style={styles.smallMuted}>멀리</Text>
-            <Text style={styles.smallMuted}>가까이</Text>
-          </View>
-          <View style={styles.row}>
-            <Pressable
-              accessibilityRole="button"
-              style={[styles.popButton, styles.popGhost]}
-              onPress={resetCameraDistance}
-            >
-              <Text style={styles.popGhostText}>기본값</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" style={[styles.popButton, styles.popSolid]} onPress={() => setCameraOpen(false)}>
-              <Text style={styles.popSolidText}>닫기</Text>
-            </Pressable>
-          </View>
+          <CameraDistanceControls store={cameraDistance} onClose={() => setCameraOpen(false)} />
         </View>
       ) : null}
 
@@ -2628,26 +2685,7 @@ export default function Lobby3dScreen({
       ) : null}
       {openHudMenu === "options" ? (
         <HudMenuPanel label="옵션 메뉴" top={hudSlotTop("options")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
-          <HudMenuHeading icon={HUD_ICONS.camera} label="카메라 거리" value={`${closenessPercent}%`} />
-          <View style={styles.hudSlider}>
-            <SimpleSlider
-              testID="lobby3d-zoom-slider"
-              label="카메라 거리"
-              value={closeness}
-              min={VIEW_WIDTH_MIN}
-              max={VIEW_WIDTH_MAX}
-              step={0.1}
-              valueText={`${closenessPercent}%`}
-              onChange={(value) => changeViewWidth(VIEW_WIDTH_MAX + VIEW_WIDTH_MIN - value)}
-            />
-            <View style={styles.rowBetween}>
-              <Text style={styles.smallMuted}>멀리</Text>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={resetCameraDistance}>
-                <Text style={styles.hudResetText}>기본값</Text>
-              </Pressable>
-              <Text style={styles.smallMuted}>가까이</Text>
-            </View>
-          </View>
+          <CameraDistanceControls store={cameraDistance} />
           <HudMenuSeparator />
           <HudMenuSwitchRow icon={HUD_ICONS.music} label="배경음악" value={sound.bgm} onChange={(next) => setSoundSetting("bgm", next)} />
           <HudMenuSwitchRow icon={HUD_ICONS.sfx} label="효과음" value={sound.sfx} onChange={(next) => setSoundSetting("sfx", next)} />
@@ -2774,7 +2812,12 @@ function FpsText({
  * 3D 화면. 로비 화면이 말풍선·안내 같은 화면 글 때문에 다시 그려질 때, 받는 값이 같으면 3D 장면 전체를 다시 그리지 않는다
  * (3D 장면을 다시 그리는 데 개발 빌드에서 40~55ms가 걸려, 그때마다 프레임이 끊겼다).
  */
-const LobbyCanvas = memo(Lobby3dCanvas);
+const LobbyCanvas = memo(function LobbyCanvas({ cameraDistance, ...props }: Omit<Lobby3dCanvasProps, "viewWidth"> & {
+  cameraDistance: Store<CameraDistance>;
+}) {
+  const { viewWidth, editViewWidth } = useStore(cameraDistance);
+  return <Lobby3dCanvas {...props} viewWidth={props.edit ? editViewWidth ?? viewWidth : viewWidth} />;
+});
 
 const styles = StyleSheet.create({
   productLabel: {
@@ -2822,6 +2865,7 @@ const styles = StyleSheet.create({
   // 준비하는 동안 뒤에서 그리는 방이 비쳐 보이지 않게 3D 자리를 불투명한 검정으로 가린다
   preparing: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#000000" },
   preparingText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: "#FFFFFF" },
+  retryScene: { paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: "#FFFFFF", borderRadius: 10 },
   returningWrap: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
   returning: {
     flexDirection: "row",

@@ -13,6 +13,7 @@
 import { act, render } from "@testing-library/react-native";
 import { Suspense, type MutableRefObject, type ReactElement } from "react";
 import * as THREE from "three";
+import { defaultPartModels, DEFAULT_PART_FILES } from "../__fixtures__/appearance-models";
 import { Character, CharacterErrorBoundary, type CharacterHandle, type ToonKit } from "@/components/lobby3d/lobby3d-character";
 import { currentItemCatalog, parseItemCatalog, setItemCatalog } from "@/lib/item-catalog-store";
 import { LobbySim, type ActionType } from "@/lib/lobby3d/engine";
@@ -43,6 +44,8 @@ const mockFiles = new Map<string, CatWModel>();
 /** 받은 옷 모델을 읽은 기기 주소(차례대로). */
 const mockReads: string[] = [];
 
+const mockParts = defaultPartModels();
+
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
   const file = require.resolve("three");
@@ -59,6 +62,7 @@ jest.mock("@react-three/fiber/native", () => {
     },
     useLoader: (_loader: unknown, url: unknown) => {
       mockLoaderCalls.push(String(url));
+      if (mockParts.has(String(url))) return mockParts.get(String(url));
       if (String(url) === "player-human.glb") return mockCharacter.value;
       if (String(url) === "wear-goggles-human.glb") {
         if (mockGoggles.fail) throw new Error("고글 모델을 읽지 못함(테스트 가짜)");
@@ -332,11 +336,11 @@ function isAncestor(ancestor: THREE.Object3D, object: THREE.Object3D): boolean {
 }
 
 const isToon = (mesh: THREE.Mesh) => (mesh.material as THREE.Material & { isMeshToonMaterial?: boolean }).isMeshToonMaterial === true;
-const shownMeshes = (group: THREE.Object3D) => meshesUnder(group).filter((m) => drawn(m, group));
+const shownBodyAndWear = (group: THREE.Object3D) => meshesUnder(group).filter((m) => drawn(m, group) && !m.name.startsWith("appearance_"));
 
 /** 그 라룹이에 그려지는 고글 메시(겉·외곽선). */
 function goggles(group: THREE.Object3D) {
-  const list = shownMeshes(group).filter((m) => m.geometry.attributes.position.count === GOGGLES_POINTS);
+  const list = shownBodyAndWear(group).filter((m) => m.geometry.attributes.position.count === GOGGLES_POINTS);
   return { surface: list.filter(isToon), outline: list.filter((m) => !isToon(m)), all: list };
 }
 
@@ -353,7 +357,7 @@ function expectGogglesHidden(group: THREE.Object3D, label: string) {
 
 /** 그려지는 받은 옷 메시(점 수로 가린 모델 이름들, 겉만). */
 function drawnClothes(group: THREE.Object3D): CatWModel[] {
-  return shownMeshes(group)
+  return shownBodyAndWear(group)
     .filter(isToon)
     .map((m) => POINTS[m.geometry.attributes.position.count])
     .filter((model): model is CatWModel => model !== undefined)
@@ -483,28 +487,28 @@ describe("[spec] 089-⑤ 23 NR3(받은 목록 없음)", () => {
 // ---------- NR1~NR4 ----------
 
 describe("[spec] 089-⑤ 23 NR1~NR4: look이 없거나 face가 goggles면 고글이 머리 뼈에", () => {
-  it("NR1·NR4 134 ①: look 없이(wear 모두 거짓) 그려도 고글이 그려지지 않고, 옷 받기·받은 옷 읽기가 0건이고 읽는 모델은 라룹이(플레이어)뿐이다", async () => {
+  it("NR1·NR4 134 ①: look 없이(wear 모두 거짓) 그려도 고글이 그려지지 않고, 옷 받기·받은 옷 읽기가 0건이고 본체와 기본 외모만 읽는다", async () => {
     newCatW();
     const rig = makeRig();
     const { group } = await draw(rig, undefined);
     expectGogglesHidden(group, "NR1");
     expect(device.downloads).toEqual([]);
     expect(mockReads).toEqual([]);
-    expect([...new Set(mockLoaderCalls)].sort()).toEqual([CHARACTER_FILE]);
+    expect([...new Set(mockLoaderCalls)].sort()).toEqual([CHARACTER_FILE, ...DEFAULT_PART_FILES].sort());
   });
 
-  it("NR2·NR4 look { ...ALL_NULL, face: goggles }이면 고글 보임(head 자손)이고 고글 말고 더해진 메시가 없으며, 옷 받기·받은 옷 읽기가 0건이고 읽는 모델은 라룹이와 고글뿐이다", async () => {
+  it("NR2·NR4 look { ...ALL_NULL, face: goggles }이면 고글 보임(head 자손)이고 고글 말고 더해진 메시가 없으며, 옷 받기·받은 옷 읽기가 0건이고 본체·기본 외모·고글만 읽는다", async () => {
     newCatW();
     const rig = makeRig();
     const { group } = await draw(rig, look({ face: "goggles" }));
     const g = expectGogglesShown(group, "NR2");
     expect(g.all.every((m) => isAncestor(bone(group, "head"), m))).toBe(true);
-    const others = shownMeshes(group).filter((m) => m.geometry.attributes.position.count !== GOGGLES_POINTS);
+    const others = shownBodyAndWear(group).filter((m) => m.geometry.attributes.position.count !== GOGGLES_POINTS);
     expect(others.length).toBe(2);
     expect(others.every((m) => m.geometry.attributes.position.count === BODY_POINTS)).toBe(true);
     expect(device.downloads).toEqual([]);
     expect(mockReads).toEqual([]);
-    expect([...new Set(mockLoaderCalls)].sort()).toEqual([CHARACTER_FILE, GOGGLES_FILE].sort());
+    expect([...new Set(mockLoaderCalls)].sort()).toEqual([CHARACTER_FILE, ...DEFAULT_PART_FILES, GOGGLES_FILE].sort());
   });
 
   it.each([
@@ -535,7 +539,7 @@ describe("[spec] 089-⑤ 23 NR5~NR10: 다른 얼굴장식·맨얼굴·모르는 
     const rig = makeRig();
     const { group } = await draw(rig, look({ face: "sunglassesBlack" }));
     expectGogglesHidden(group, "NR5");
-    const glasses = shownMeshes(group).filter((m) => isToon(m) && m.geometry.attributes.position.count === 72);
+    const glasses = shownBodyAndWear(group).filter((m) => isToon(m) && m.geometry.attributes.position.count === 72);
     expect(glasses.length).toBe(1);
     expect(isAncestor(bone(group, "head"), glasses[0])).toBe(true);
   });
@@ -556,7 +560,7 @@ describe("[spec] 089-⑤ 23 NR5~NR10: 다른 얼굴장식·맨얼굴·모르는 
     const rig = makeRig();
     const { view, group } = await draw(rig, ALL_NULL);
     expectGogglesHidden(group, "ALL_NULL");
-    const shown = shownMeshes(group);
+    const shown = shownBodyAndWear(group);
     expect(shown.length).toBe(2);
     expect(shown.every((m) => (m as THREE.SkinnedMesh).isSkinnedMesh && m.geometry.attributes.position.count === BODY_POINTS)).toBe(true);
     await redraw(view, rig, { ...WB, face: null });
@@ -569,7 +573,7 @@ describe("[spec] 089-⑤ 23 NR5~NR10: 다른 얼굴장식·맨얼굴·모르는 
     const rig = makeRig();
     const { group } = await draw(rig, look({ face: "glassesRound" }));
     expectGogglesHidden(group, "NR8");
-    const shown = shownMeshes(group);
+    const shown = shownBodyAndWear(group);
     expect(shown.length).toBe(2);
     expect(shown.every((m) => m.geometry.attributes.position.count === BODY_POINTS)).toBe(true);
   });
@@ -604,7 +608,7 @@ describe("[spec] 089-⑤ 23 NR5~NR10: 다른 얼굴장식·맨얼굴·모르는 
     const head = bone(group, "head");
     const g = expectGogglesShown(group, "NR10");
     expect(g.all.every((m) => isAncestor(head, m))).toBe(true);
-    const hats = shownMeshes(group).filter((m) => isToon(m) && m.geometry.attributes.position.count === 24);
+    const hats = shownBodyAndWear(group).filter((m) => isToon(m) && m.geometry.attributes.position.count === 24);
     expect(hats.length).toBe(1);
     expect(isAncestor(head, hats[0])).toBe(true);
   });
@@ -732,7 +736,7 @@ describe("[spec] 089-⑤ 23 NR15~NR20: 누르기 판정, 실패해도 라룹이�
     const { group } = await draw(rig, look({ face: "goggles" }));
     expect(rig.failed).not.toHaveBeenCalled();
     expect(rig.handleRef.current !== null && rig.handleRef.current.group === group).toBe(true);
-    const shown = shownMeshes(group);
+    const shown = shownBodyAndWear(group);
     expect(shown.length).toBe(2);
     expect(shown.every((m) => m.geometry.attributes.position.count === BODY_POINTS)).toBe(true);
     expect(shown.filter(isToon).length).toBe(1);
@@ -754,7 +758,7 @@ describe("[spec] 089-⑤ 23 NR15~NR20: 누르기 판정, 실패해도 라룹이�
     putOnDevice(cat.model.GLASSES);
     const rig = makeRig();
     const { view, group } = await draw(rig, look({ face: "goggles" }));
-    const body = () => shownMeshes(group).find((m) => isToon(m) && m.geometry.attributes.position.count === BODY_POINTS)!;
+    const body = () => shownBodyAndWear(group).find((m) => isToon(m) && m.geometry.attributes.position.count === BODY_POINTS)!;
     expectGogglesShown(group, "NR18 고글");
     const mapWithGoggles = (body().material as THREE.MeshToonMaterial).map;
     expect(mapWithGoggles !== null).toBe(true);

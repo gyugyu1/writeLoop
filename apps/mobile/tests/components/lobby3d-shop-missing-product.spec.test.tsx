@@ -3,7 +3,7 @@
 // [spec] qa 테스트(작업 129 가구점 상품 없이 입장, 기능 변경, 모바일): 01-main-spec.md 명세 2(슬롯마다 따로 붙음, 파일 없는 상품의 슬롯은 비어 있음)와
 // "그대로여야 할 동작"(비어 있는 슬롯에서 상품을 바꿔도 진열 상태는 바뀜)을 3D 장면 짓기(buildShop)로 본다.
 // 기대값은 private 작업 폴더 129-2026-11-20-가구점-상품-없이-입장/01-main-spec.md에서만 가져온다.
-// 구현에서 읽은 것은 부르는 방법뿐이다: buildShop(실내, 버들, 상품 셋, kit)의 상품 배열에서 파일이 없는 상품은 빈 칸(undefined)으로 준다고 가정했다.
+// 구현에서 읽은 것은 부르는 방법뿐이다: buildShop(실내, 아서, 상품 셋, kit)의 상품 배열에서 파일이 없는 상품은 빈 칸(undefined)으로 준다고 가정했다.
 // 나중에 받은 상품이 슬롯에 붙는 것(다 받는 대로 나타남)은 구현 방식을 몰라 여기서 보지 못한다(보고에 적음).
 import { readFileSync } from "fs";
 import { join } from "path";
@@ -43,7 +43,7 @@ jest.mock("@/components/lobby3d/lobby3d-character", () => {
   };
 });
 
-// 실내·버들은 앱 자산이라 장면 짓기가 불러오는 모듈이 require한다(Jest는 GLB를 풀지 못해 이름만 준다)
+// 실내·아서는 앱 자산이라 장면 짓기가 불러오는 모듈이 require한다(Jest는 GLB를 풀지 못해 이름만 준다)
 jest.mock("../../assets/models/shop/furniture-shop-interior.glb", () => "interior.glb");
 jest.mock("../../assets/models/shop/beodeul.glb", () => "beodeul.glb");
 
@@ -53,7 +53,7 @@ const { buildShop } = require("@/components/lobby3d/lobby3d-shop") as typeof imp
 const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-// 14 결정: 실내·버들은 앱 자산, 진열 상품 셋은 서버 아이템 목록 파일 폴더에서 읽는다
+// 14 결정: 실내·아서는 앱 자산, 진열 상품 셋은 서버 아이템 목록 파일 폴더에서 읽는다
 const APP_MODELS = join(__dirname, "../../assets/models/shop");
 const SERVER_MODELS = join(__dirname, "../../../backend/src/main/resources/catalog/files");
 
@@ -151,7 +151,7 @@ describe("[spec] 파일 없는 상품의 슬롯(129 명세 2, 130 여섯)", () =
     expect(count(built.root, isDisplay)).toBe(5);
   });
 
-  it("M2: 상품 파일이 여섯 다 없어도 장면이 지어지고(오류 없음) 진열 상품은 하나도 붙지 않지만 실내·버들은 있다", () => {
+  it("M2: 상품 파일이 여섯 다 없어도 장면이 지어지고(오류 없음) 진열 상품은 하나도 붙지 않지만 실내·아서는 있다", () => {
     const built = buildShop(interior, keeper, without(0, 1, 2, 3, 4, 5), kit());
     built.setStock(shop.shopDisplay());
     expect(count(built.root, isDisplay)).toBe(0);

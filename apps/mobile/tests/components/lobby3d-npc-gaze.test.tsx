@@ -1,5 +1,5 @@
-// 메인 세션 테스트(NPC 새 몸 스타일, 2026-11-30): 옷집 1층 계산대의 여울(자리·방향·Idle·외곽선·걷기 막음·누르기)과,
-// 버들·여울의 시선이 라룹이를 따라가는지(좌우·위아래 제한, 뒤쪽·먼 곳이면 정면으로 천천히 돌아옴, 다른 뼈는 Idle 그대로).
+// 메인 세션 테스트(NPC 새 몸 스타일, 2026-11-30): 옷집 1층 계산대의 클로이(자리·방향·Idle·외곽선·걷기 막음·누르기)과,
+// 아서·클로이의 시선이 라룹이를 따라가는지(좌우·위아래 제한, 뒤쪽·먼 곳이면 정면으로 천천히 돌아옴, 다른 뼈는 Idle 그대로).
 import { act, render } from "@testing-library/react-native";
 import { readFileSync } from "fs";
 import { join } from "path";
@@ -198,7 +198,7 @@ function pointFromHead(group: THREE.Object3D, model: THREE.Object3D, yawDeg: num
   return head.add(local.applyQuaternion(body));
 }
 
-describe("옷집 1층 계산대의 여울", () => {
+describe("옷집 1층 계산대의 클로이", () => {
   it("F1_CheckoutNPC 자리에 배율 2.27로 서서 손님 자리(F1_CheckoutInteract)를 본다", () => {
     const built = buildClothingFloor(1, f1, { gltf: yeoul, kit: kit() });
     const staff = built.staff!;
@@ -245,7 +245,7 @@ describe("옷집 1층 계산대의 여울", () => {
     expect(differentBones(built.staff!.model, referenceIdle(yeoul, 0))).toEqual([]);
   });
 
-  it("2층이나 여울 모델이 없으면 여울을 세우지 않는다", () => {
+  it("2층이나 클로이 모델이 없으면 클로이를 세우지 않는다", () => {
     expect(buildClothingFloor(2, f2, { gltf: yeoul, kit: kit() }).staff).toBeNull();
     expect(buildClothingFloor(1, f1).staff).toBeNull();
     expect(buildClothingFloor(1, f1).pickTargets.some((t) => t.parent?.name === "clothing-staff")).toBe(false);
@@ -266,7 +266,7 @@ describe("옷집 1층 계산대의 여울", () => {
     });
   });
 
-  it("라룹이는 여울 자리를 지나갈 수 없고, 입구에서 계산대 손님 자리까지 길은 그대로 있다", () => {
+  it("라룹이는 클로이 자리를 지나갈 수 없고, 입구에서 계산대 손님 자리까지 길은 그대로 있다", () => {
     engine.applyArea("clothing1");
     const npc = clothing.CLOTHING_NODES.checkoutNpc;
     expect(clothing.clothingSolidAt(1, npc.x, npc.z)).toBe(true);
@@ -274,7 +274,7 @@ describe("옷집 1층 계산대의 여울", () => {
     expect(engine.findPath(clothing.CLOTHING_NODES.entranceSpawn, engine.markInfo("clothingCheckout").approach)).not.toBeNull();
   });
 
-  it("나가면(층 장면을 버리면) 여울 믹서를 멈추고 정리하고 카툰 재질 목록에서 뺀다", () => {
+  it("나가면(층 장면을 버리면) 클로이 믹서를 멈추고 정리하고 카툰 재질 목록에서 뺀다", () => {
     const stop = jest.spyOn(THREE.AnimationMixer.prototype, "stopAllAction");
     const uncache = jest.spyOn(THREE.AnimationMixer.prototype, "uncacheRoot");
     const toon = kit();
@@ -323,7 +323,7 @@ describe("시선 목표 계산(gazeGoal)", () => {
   });
 });
 
-describe("버들·여울의 머리가 라룹이를 따라간다", () => {
+describe("아서·클로이의 머리가 라룹이를 따라간다", () => {
   const FRAME = 1 / 30;
 
   /** NPC를 seconds초 동안 프레임마다 갱신한다(바라볼 곳은 그때마다 정한다). */
@@ -333,7 +333,7 @@ describe("버들·여울의 머리가 라룹이를 따라간다", () => {
 
   const cases = [
     {
-      who: "버들(가구점)",
+      who: "아서(가구점)",
       make: () => {
         const shop = buildShop(interior, beodeul, [], kit());
         const model = shop.shopkeeper.children[0];
@@ -341,7 +341,7 @@ describe("버들·여울의 머리가 라룹이를 따라간다", () => {
       }
     },
     {
-      who: "여울(옷집 1층)",
+      who: "클로이(옷집 1층)",
       make: () => {
         const floor = buildClothingFloor(1, f1, { gltf: yeoul, kit: kit() });
         return { group: floor.staff!.group, model: floor.staff!.model, gltf: yeoul, update: (d: number, l: THREE.Vector3 | null) => floor.updateStaff(d, l) };
@@ -409,7 +409,7 @@ describe("버들·여울의 머리가 라룹이를 따라간다", () => {
 });
 
 describe("옷집 1층 화면(ClothingFloorModel)", () => {
-  it("프레임마다 여울 Idle을 진행하고 라룹이(lookAt 묶음의 발 자리 + 1.75m)를 본다. 층이 빠지면 믹서를 멈춘다", async () => {
+  it("프레임마다 클로이 Idle을 진행하고 라룹이(lookAt 묶음의 발 자리 + 1.75m)를 본다. 층이 빠지면 믹서를 멈춘다", async () => {
     const stop = jest.spyOn(THREE.AnimationMixer.prototype, "stopAllAction");
     const builtRef = { current: null as import("@/components/lobby3d/lobby3d-clothing-shop").BuiltClothingFloor | null };
     const player = new THREE.Group();
@@ -420,7 +420,7 @@ describe("옷집 1층 화면(ClothingFloorModel)", () => {
     );
     const staff = builtRef.current!.staff!;
     expect(staff).not.toBeNull();
-    // 라룹이를 여울 몸 기준 왼쪽 앞 30°, 바닥 거리 3m에 세운다(머리 높이 차는 작다)
+    // 라룹이를 클로이 몸 기준 왼쪽 앞 30°, 바닥 거리 3m에 세운다(머리 높이 차는 작다)
     staff.group.updateMatrixWorld(true);
     const at = staff.group.getWorldPosition(new THREE.Vector3());
     const dir = new THREE.Vector3(Math.sin(30 * DEG), 0, Math.cos(30 * DEG)).applyQuaternion(staff.group.getWorldQuaternion(new THREE.Quaternion()));
@@ -430,7 +430,7 @@ describe("옷집 1층 화면(ClothingFloorModel)", () => {
     });
     expect(staff.gaze.yaw / DEG).toBeGreaterThan(25);
     expect(staff.gaze.yaw / DEG).toBeLessThan(35);
-    // 라룹이 머리(1.75m)가 여울 머리보다 조금 아래·위인 만큼만 든다(제한 안)
+    // 라룹이 머리(1.75m)가 클로이 머리보다 조금 아래·위인 만큼만 든다(제한 안)
     expect(Math.abs(staff.gaze.pitch / DEG)).toBeLessThan(15);
     await act(async () => {
       view.unmount();

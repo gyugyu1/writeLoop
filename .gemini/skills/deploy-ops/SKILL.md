@@ -20,7 +20,9 @@ description: WriteLoop 운영 배포·push·재배포·롤백·장애 대응·�
 
 ## 운영 서버 접속과 push 뒤 확인
 
-- 접속: `ssh -i C:/WriteLoop/env_files/was-key.pem -o BatchMode=yes -o ConnectTimeout=15 ubuntu@api.writeloop.kr '<명령>'`. 키 파일은 경로로만 쓰고 내용을 읽거나 출력하지 않는다. 메인 세션만 접속한다(GEMINI.md).
+- 접속: `ssh -i <메인 저장소 루트>/env_files/was-key.pem -o BatchMode=yes -o ConnectTimeout=15 ubuntu@api.writeloop.kr '<명령>'`(기본 경로 `C:/WriteLoop/env_files/was-key.pem`). 키 파일은 경로로만 쓰고 내용을 읽거나 출력하지 않는다. 메인 세션만 접속한다(GEMINI.md).
+- 운영 DB 조회: 서버에서 `bash scripts/ops/prod-db.sh mysql writeloop -e "..."`로 한다(메인 세션만 권한 모드와 관계없이 조회 가능, ADR-0012). 운영 DB를 바꾸기 전에는 반드시 백업한다.
+- 운영 서버에서 `docker compose build`나 `up --build`를 하지 않는다. 메모리가 모자라 서버가 멈춘다(2026-10-22 장애).
 - CI와 배포: `gh run list --limit 3`으로 실행 번호를 보고 `gh run watch <번호> --exit-status`로 끝까지 본다(오래 걸리니 백그라운드로). 운영 배포는 CI 워크플로 안의 "운영 배포" job으로 이어서 돈다.
 - Flyway와 기동: 서버에서 `sudo -n docker logs --since 30m writeLoop-backend 2>&1 | grep -iE "flyway|Successfully validated|is up to date|Migrating schema|Started WriteLoop|ERROR"`.
 - 헬스: `curl -sS https://api.writeloop.kr/health`(DB·Redis가 모두 `up`이어야 한다). 웹은 `https://writeloop.kr/healthz`.

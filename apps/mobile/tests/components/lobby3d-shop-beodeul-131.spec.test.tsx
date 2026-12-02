@@ -1,10 +1,10 @@
-// [spec] qa 테스트(작업 131 ① 버들 모델·동작, 기능 변경, 모바일): 사람형 버들 모델, Idle 첫 프레임·믹서 갱신·정리, 걷기 클립.
+// [spec] qa 테스트(작업 131 ① 아서 모델·동작, 기능 변경, 모바일): 사람형 아서 모델, Idle 첫 프레임·믹서 갱신·정리, 걷기 클립.
 // 기대값은 private 작업 폴더 131-2026-11-20-가구점-버들-구매/02-버들-모델-동작/01-main-spec.md(와 부모 01-main-spec.md의 A)에서만 가져온다.
-// 구현에서 읽은 것은 부르는 방법뿐이다: buildShop(실내, 버들, 상품 배열, kit).shopkeeper, ShopModel(products·daylight·kit·outline·pickTargets).
+// 구현에서 읽은 것은 부르는 방법뿐이다: buildShop(실내, 아서, 상품 배열, kit).shopkeeper, ShopModel(products·daylight·kit·outline·pickTargets).
 // 새 이름을 가정하지 않으려고 THREE.AnimationMixer 원형(update·clipAction·stopAllAction·uncacheRoot)을 지켜보고,
 // 프레임 갱신은 useFrame(callback(state, delta))을 가짜로 받아 직접 부른다.
-// 걷기 클립은 "Idle 말고 clipAction으로 만든 클립"으로 찾는다(가정: 버들 믹서에 clipAction(AnimationClip 객체)으로 붙이며, 장면을 짓거나 첫 프레임을 돌릴 때까지는 붙인다).
-// 걷기↔Idle 전환(약 0.2초)은 ①에서 버들이 걷지 않아 이름 없이는 부를 수 없어 여기서 보지 못한다(보고에 적음).
+// 걷기 클립은 "Idle 말고 clipAction으로 만든 클립"으로 찾는다(가정: 아서 믹서에 clipAction(AnimationClip 객체)으로 붙이며, 장면을 짓거나 첫 프레임을 돌릴 때까지는 붙인다).
+// 걷기↔Idle 전환(약 0.2초)은 ①에서 아서가 걷지 않아 이름 없이는 부를 수 없어 여기서 보지 못한다(보고에 적음).
 import { act, render } from "@testing-library/react-native";
 import { existsSync, readFileSync, statSync } from "fs";
 import { join } from "path";
@@ -66,7 +66,7 @@ const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop"
 
 const MOBILE = join(__dirname, "../..");
 const APP_MODELS = join(MOBILE, "assets/models/shop");
-// 2026-11-29: 플레이어 새 몸 스타일로 다시 만든 버들(사용자 결정 2026-11-23)
+// 2026-11-29: 플레이어 새 몸 스타일로 다시 만든 아서(사용자 결정 2026-11-23)
 const ORIGINAL = "C:/WriteLoop-asset/이웃/npc-idle-2026-11-30/out/beodeul.glb";
 
 function withoutImages(data: Buffer): ArrayBuffer {
@@ -197,10 +197,10 @@ function poseDiff(a: THREE.Object3D, b: THREE.Object3D): { name: string; positio
   return null;
 }
 
-/** 버들 모델(복제, 배율 2.27을 쓴 묶음 안쪽). */
+/** 아서 모델(복제, 배율 2.27을 쓴 묶음 안쪽). */
 const modelOf = (shopkeeper: THREE.Object3D) => shopkeeper.children[0];
 
-describe("[spec] 사람형 버들 모델 파일(명세 1)", () => {
+describe("[spec] 사람형 아서 모델 파일(명세 1)", () => {
   it("M1: 앱 beodeul.glb는 새 몸 스타일 원본(1,771,112바이트, 뼈 18개, 클립 Greet·Idle·Surprised·Talk·Walk·Fidget. 2026-11-30 Idle·Greet 다시 만들고 Fidget 더함)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
     const file = join(APP_MODELS, "beodeul.glb");
     expect(statSync(file).size).toBe(1771112);
@@ -218,7 +218,7 @@ describe("[spec] 사람형 버들 모델 파일(명세 1)", () => {
     for (const name of ["leg_l", "leg_r", "arm_l", "arm_r"]) expect(names).toContain(name);
   });
 
-  it("M3: 앱 CREDITS.md의 버들 줄은 한 줄이고 WriteLoop 제작이며, 옛 비버·19개 본 설명이 없고 사람형 모델로 적혀 있다", () => {
+  it("M3: 앱 CREDITS.md의 아서 줄은 한 줄이고 WriteLoop 제작이며, 옛 비버·19개 본 설명이 없고 사람형 모델로 적혀 있다", () => {
     const lines = readFileSync(join(MOBILE, "assets/models/CREDITS.md"), "utf8").split(/\r?\n/);
     const rows = lines.filter((l) => l.startsWith("| `shop/beodeul.glb`"));
     expect(rows).toHaveLength(1);
@@ -229,7 +229,7 @@ describe("[spec] 사람형 버들 모델 파일(명세 1)", () => {
   });
 });
 
-describe("[spec] 그대로여야 할 버들(명세 '그대로')", () => {
+describe("[spec] 그대로여야 할 아서(명세 '그대로')", () => {
   it("K1: 자리 CheckoutNPC·방향 SHOPKEEPER_HEADING·배율 2.27·카툰 재질과 외곽선 껍질·재입장 때 1명·누르기 통(계산대 장소)", () => {
     const built = buildShop(mockGltf.interior!, keeper, [], kit());
     built.root.updateMatrixWorld(true);
@@ -269,7 +269,7 @@ describe("[spec] 그대로여야 할 버들(명세 '그대로')", () => {
 });
 
 describe("[spec] Idle 첫 프레임과 믹서(명세 2·3)", () => {
-  it("I1: 장면을 짓자마자(프레임을 한 번도 돌리지 않고) 버들의 뼈 자세가 Idle의 첫 프레임이다(T포즈가 아니다)", () => {
+  it("I1: 장면을 짓자마자(프레임을 한 번도 돌리지 않고) 아서의 뼈 자세가 Idle의 첫 프레임이다(T포즈가 아니다)", () => {
     const built = buildShop(mockGltf.interior!, keeper, [], kit());
     const reference = referenceIdle(0);
     expect(poseDiff(modelOf(built.shopkeeper), reference)).toBeNull();
@@ -279,7 +279,7 @@ describe("[spec] Idle 첫 프레임과 믹서(명세 2·3)", () => {
     const arm = ref.get("arm_l")!.getWorldPosition(new THREE.Vector3());
     const forearm = ref.get("forearm_l")!.getWorldPosition(new THREE.Vector3());
     expect(arm.y - forearm.y).toBeGreaterThan(0.05);
-    // 지은 장면의 버들도 팔이 아래로 처진다
+    // 지은 장면의 아서도 팔이 아래로 처진다
     built.root.updateMatrixWorld(true);
     const bones = bonesOf(built.shopkeeper);
     const a = bones.get("arm_l")!.getWorldPosition(new THREE.Vector3());
@@ -287,7 +287,7 @@ describe("[spec] Idle 첫 프레임과 믹서(명세 2·3)", () => {
     expect(a.y - f.y).toBeGreaterThan(0.05 * 2.27);
   });
 
-  it("I2: 버들 복제본에만 자세를 적용한다: 읽어 둔 모델 원본(앱 전체가 함께 쓰는 것)의 뼈는 그대로 T포즈다", () => {
+  it("I2: 아서 복제본에만 자세를 적용한다: 읽어 둔 모델 원본(앱 전체가 함께 쓰는 것)의 뼈는 그대로 T포즈다", () => {
     const before = new Map<string, THREE.Quaternion>();
     bonesOf(keeper.scene).forEach((b, name) => before.set(name, b.quaternion.clone()));
     buildShop(mockGltf.interior!, keeper, [], kit());
@@ -295,7 +295,7 @@ describe("[spec] Idle 첫 프레임과 믹서(명세 2·3)", () => {
   });
 
   it("I3: ShopModel은 가게에 있는 동안 프레임마다 믹서를 갱신해 Idle이 되풀이된다(1초 뒤 Idle 1초 자세, Idle 한 바퀴가 지나 처음 자세로 돌아와 그 뒤에도 1초 자세와 같다)", async () => {
-    // 버들 모델에 딴짓(Fidget)이 있어 8~15초 사이 무작위 때에 낀다. 이 테스트는 Idle만 보므로 간격을 가장 길게(15초) 고정한다(아래 진행은 약 8.6초)
+    // 아서 모델에 딴짓(Fidget)이 있어 8~15초 사이 무작위 때에 낀다. 이 테스트는 Idle만 보므로 간격을 가장 길게(15초) 고정한다(아래 진행은 약 8.6초)
     jest.spyOn(Math, "random").mockReturnValue(1);
     const lastPick = { current: [] as THREE.Object3D[] };
     await render(<ShopModel products={emptyProducts()} daylight={daylight} kit={kit()} outline={1} pickTargets={lastPick} />);
@@ -317,7 +317,7 @@ describe("[spec] Idle 첫 프레임과 믹서(명세 2·3)", () => {
     expect(updated.size).toBe(1);
   });
 
-  it("I4: 가게를 나가면(ShopModel이 빠지면) 믹서를 멈추고 정리한다. 다시 들어오면 새 버들에 새 믹서가 붙어 Idle이고, 갱신되는 믹서는 하나뿐이다", async () => {
+  it("I4: 가게를 나가면(ShopModel이 빠지면) 믹서를 멈추고 정리한다. 다시 들어오면 새 아서에 새 믹서가 붙어 Idle이고, 갱신되는 믹서는 하나뿐이다", async () => {
     const pickA = { current: [] as THREE.Object3D[] };
     const first = await render(<ShopModel products={emptyProducts()} daylight={daylight} kit={kit()} outline={1} pickTargets={pickA} />);
     await settle();
@@ -429,8 +429,8 @@ describe("[spec] 걷기 클립(명세 4)", () => {
   });
 });
 
-describe("[spec] ①에서는 버들이 늘 Idle(명세 4 끝)", () => {
-  it("N1: 가게에 있는 동안 몇 초가 지나도 버들의 자리·방향은 그대로이고 몸은 Idle 자세를 따른다(걷는 자세로 바뀌지 않는다)", async () => {
+describe("[spec] ①에서는 아서가 늘 Idle(명세 4 끝)", () => {
+  it("N1: 가게에 있는 동안 몇 초가 지나도 아서의 자리·방향은 그대로이고 몸은 Idle 자세를 따른다(걷는 자세로 바뀌지 않는다)", async () => {
     const lastPick = { current: [] as THREE.Object3D[] };
     await render(<ShopModel products={emptyProducts()} daylight={daylight} kit={kit()} outline={1} pickTargets={lastPick} />);
     await settle();

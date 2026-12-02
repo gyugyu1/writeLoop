@@ -452,13 +452,12 @@ const styles = StyleSheet.create({
   entryBadge: {
     ...type.caption,
     fontFamily: fontFamilyFor("700"),
-    color: colors.inkSoft,
+    color: colors.ink,
     paddingHorizontal: space.sm + 2,
     paddingVertical: 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.paper,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.stampEmpty,
+    // 눌리지 않는 표시라 알약·테두리 대신 가라앉은 면 배지다(2026-12-02 점검)
+    borderRadius: radius.fieldLine,
+    backgroundColor: colors.sunken,
     overflow: "hidden"
   },
   // 아래 탭바 바로 위에 붙는 주 버튼 줄

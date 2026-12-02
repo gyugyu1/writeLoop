@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { PhraseChip } from "@/components/loop-card/phrase-chip";
 
 // 2026-12-01 화면 점검 C4: 표현 칩 모양이 네 가지(첫 작성 두 줄 칩, 힌트 창 'word · 뜻' 한 줄, 기록 창 판 폭 선 카드,
@@ -49,5 +50,22 @@ describe("표현 칩", () => {
 
     expect(screen.getByRole("button", { name: "표현 저장 취소" })).toBeOnTheScreen();
     expect(screen.getByTestId("phrase-chip")).toHaveStyle({ borderColor: "#2E6B30" });
+  });
+
+  it("저장 칸은 가로·세로 터치 영역이 48 이상이다(2026-12-02 점검)", async () => {
+    await render(<PhraseChip phrase="coffee" meaningKo="커피" save={{ isSaved: false, isSaving: false, onToggle: jest.fn() }} />);
+
+    expect(StyleSheet.flatten(screen.getByRole("button", { name: "coffee 저장" }).props.style)).toMatchObject({
+      minWidth: 48,
+      minHeight: 48
+    });
+  });
+
+  it("tag로 쓰면 눌리지 않는 테두리 없는 가라앉은 면이다(힌트 창의 추천 단어)", async () => {
+    await render(<PhraseChip phrase="coffee" meaningKo="커피" tone="tag" />);
+
+    const style = StyleSheet.flatten(screen.getByTestId("phrase-chip").props.style);
+    expect(style).toMatchObject({ backgroundColor: "#EAD8BB", borderWidth: 0 });
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 });

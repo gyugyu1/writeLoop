@@ -1,8 +1,11 @@
 import * as SecureStore from "expo-secure-store";
+import { currentAuthGeneration } from "./auth-expiry";
 
 const SESSION_USER_CACHE_KEY = "writeloop_session_user";
 export const GUEST_STORAGE_OWNER_SCOPE = "guest";
 let activeOwnerScopeCache: string | null = null;
+export type SessionStorageOwner = { readonly userId: number; readonly generation: number };
+let sessionOwner: SessionStorageOwner | null = null;
 
 type CachedSessionUser = {
   id?: number | null;
@@ -29,10 +32,11 @@ export async function getActiveStorageOwnerScope() {
   const cachedUser = parseCachedSessionUser(rawValue);
   const userId = cachedUser?.id;
 
-  activeOwnerScopeCache =
+  // 기기에서 읽는 사이 로그인·로그아웃(세션)이 정한 주인을 옛 값으로 덮지 않는다.
+  activeOwnerScopeCache ??=
     typeof userId === "number" && Number.isFinite(userId) && userId > 0
-    ? `user:${userId}`
-    : GUEST_STORAGE_OWNER_SCOPE;
+      ? `user:${userId}`
+      : GUEST_STORAGE_OWNER_SCOPE;
 
   return activeOwnerScopeCache;
 }
@@ -65,9 +69,22 @@ export function activeStorageOwnerScopeNow(): string | null {
   return activeOwnerScopeCache;
 }
 
+/** 세션에서 설정한 소유자. 계정이나 인증 세대가 바뀌면 이전 소유자 객체도 만료된다. */
+export function getSessionStorageOwner(userId: number | null | undefined): SessionStorageOwner | null {
+  return sessionOwner && sessionOwner.userId === userId && sessionOwner.generation === currentAuthGeneration()
+    ? sessionOwner
+    : null;
+}
+
 export function setActiveStorageOwnerScope(userId?: number | null) {
-  activeOwnerScopeCache =
-    typeof userId === "number" && Number.isFinite(userId) && userId > 0
-      ? `user:${userId}`
-      : GUEST_STORAGE_OWNER_SCOPE;
+  if (typeof userId !== "number" || !Number.isFinite(userId) || userId <= 0) {
+    activeOwnerScopeCache = GUEST_STORAGE_OWNER_SCOPE;
+    sessionOwner = null;
+    return;
+  }
+
+  activeOwnerScopeCache = `user:${userId}`;
+  if (!getSessionStorageOwner(userId)) {
+    sessionOwner = { userId, generation: currentAuthGeneration() };
+  }
 }

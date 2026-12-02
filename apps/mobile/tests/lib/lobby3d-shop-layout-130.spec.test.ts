@@ -66,7 +66,7 @@ describe("[spec] 새 매장 크기와 좌표(명세 2-2, 2-4)", () => {
     expect(shop.SHOP_OFFSET.z).toBe(8);
   });
 
-  it("L3: 들어서는 자리 (16.01, 14.65), 출입문 서는 자리 (16.11, 14.81), 버들 (10.53, 14.56), 계산대 서는 자리 (10.75, 12.47)", () => {
+  it("L3: 들어서는 자리 (16.01, 14.65), 출입문 서는 자리 (16.11, 14.81), 아서 (10.53, 14.56), 계산대 서는 자리 (10.75, 12.47)", () => {
     expect(shop.SHOP_NODES.playerSpawn.x).toBeCloseTo(16.01, 2);
     expect(shop.SHOP_NODES.playerSpawn.z).toBeCloseTo(14.65, 2);
     expect(shop.SHOP_NODES.exitTrigger.x).toBeCloseTo(16.17, 2);
@@ -180,7 +180,7 @@ describe("[spec] 걸을 수 없는 곳(명세 2-3)", () => {
 });
 
 describe("[spec] 장소와 걷기(명세 2-4, 2-7)", () => {
-  it("L14: 장소 여덟: 출입문·버들·진열대 여섯(shopSlot1~shopSlot6)", () => {
+  it("L14: 장소 여덟: 출입문·아서·진열대 여섯(shopSlot1~shopSlot6)", () => {
     expect([...shop.SHOP_PLACE_IDS]).toEqual(["shopExit", "shopCounter", "shopSlot1", "shopSlot2", "shopSlot3", "shopSlot4", "shopSlot5", "shopSlot6"]);
     expect([...shop.SHOP_SLOT_PLACES]).toEqual(["shopSlot1", "shopSlot2", "shopSlot3", "shopSlot4", "shopSlot5", "shopSlot6"]);
     expect(shop.shopSlotIndex("shopSlot6")).toBe(5);
@@ -206,7 +206,7 @@ describe("[spec] 장소와 걷기(명세 2-4, 2-7)", () => {
     });
   });
 
-  it("L16: 출입문 서는 자리 (16.11, 14.81), 버들 서는 자리는 계산대 서는 자리 (10.75, 12.47)", () => {
+  it("L16: 출입문 서는 자리 (16.11, 14.81), 아서 서는 자리는 계산대 서는 자리 (10.75, 12.47)", () => {
     expect(SHOP_MARKS.shopExit.approach[0].x).toBeCloseTo(16.11, 2);
     expect(SHOP_MARKS.shopExit.approach[0].z).toBeCloseTo(14.81, 2);
     expect(SHOP_MARKS.shopCounter.approach[0].x).toBeCloseTo(10.75, 2);
@@ -225,7 +225,7 @@ describe("[spec] 장소와 걷기(명세 2-4, 2-7)", () => {
     }
   });
 
-  it("L18: 들어서서 장소마다 걸어가는 동안 걸을 수 없는 곳을 지나지 않고 그 장소에 닿는다(진열대 여섯·버들·출입문)", () => {
+  it("L18: 들어서서 장소마다 걸어가는 동안 걸을 수 없는 곳을 지나지 않고 그 장소에 닿는다(진열대 여섯·아서·출입문)", () => {
     applyArea("shop");
     const sim = new LobbySim({ x: 16.01, z: 14.65, random: () => 0.5 });
     let now = 1_000_000;

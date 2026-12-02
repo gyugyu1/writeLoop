@@ -10,7 +10,9 @@ description: WriteLoop 작업 공정 상세(일상은 GEMINI.md 사용, graphics
 ## 역할
 
 - 사용자: 무엇을 만들지와 서비스 정책을 정하고, 초기 명세를 준다.
-- 메인 세션(Gemini 순수 오케스트레이터): 라우팅·작업 분류·프로필 선택·`review-queue.md` 관리·Paseo 워크스페이스 준비와 작업 세션 지시·사용자 정책/요구사항 확인·보고 확인·병합·정리·독립 검토 요청·작업 지침 변경·운영/push만 판단하고 맡는다. 지침 변경 외의 모든 코드 탐색·원인 진단·세부 설계 판단·구현·수정·자체 검증·diff 확인·명세 기술 결정 갱신은 직접 하지 않고 하위 작업 에이전트(워커) 및 검토 에이전트에 위임한다(2026-12-01, 2026-12-02 사용자 결정). 일상 위임 시 이 파일을 매번 읽지 않고 `GEMINI.md`만 따르며, 상세 규칙이 필요할 때만 참고한다.
+- 메인 세션(Gemini 순수 오케스트레이터): 라우팅·작업 분류·프로필 선택·`review-queue.md` 관리·Paseo 워크스페이스 준비와 하위 에이전트 지시·사용자 정책/요구사항 확인·보고 확인·병합·정리·독립 검토 요청·작업 지침 변경·운영/push만 판단하고 맡는다. 지침 변경 외의 모든 코드 탐색·원인 진단·세부 설계 판단·구현·수정·로컬 실행·로컬 검증·diff 확인·명세 기술 결정 갱신은 직접 하지 않고 성격에 맞는 하위 에이전트(워커·`dev runner`·검토 에이전트)에 위임한다(2026-12-01, 2026-12-02 사용자 결정). 일상 위임 시 이 파일을 매번 읽지 않고 `GEMINI.md`만 따르며, 상세 규칙이 필요할 때만 참고한다.
+- 작업 세션(구현 워커): 작업 사본에서 구현·자체 검증·명세 기술 결정 갱신·로컬 커밋을 맡는다. `GEMINI.md`의 프로필 요약(또는 `list_profiles`)을 보고 일반 구현, 단순 구현, 웹·모바일 UI 구현 중 성격에 맞는 프로필을 고른다.
+- 로컬 실행 에이전트(`Claude - dev runner`): 로컬 개발 환경·앱 실행·점검(Docker·로컬 백엔드/Nginx 기동, Metro 슬롯 실행, adb 연결·슬롯 앱 설치, 로컬 포트·헬스 체크 등)과 별도 로컬 검증 명령 실행(`work.sh run` 등)을 맡는다(2026-12-02 사용자 결정).
 - 검토 에이전트: 일반 작업을 구현과 독립적으로 검토한다. 고치지 않고 보고만 한다. 지침은 `.claude/agents/reviewer.md`다.
 - 전문 작업 에이전트: 3D 모델·그림 같은 그래픽 작업을 맡는다(GEMINI.md의 "작업 규칙").
 - 수석 자문(선택): 막힌 문제의 원인 분석과 해결 방향을 맡는다. 사용자가 승인한 건에만 부른다. 아래 "수석 자문"(`senior-advisor.md`)과 `.claude/agents/advisor.md`.
@@ -47,12 +49,12 @@ description: WriteLoop 작업 공정 상세(일상은 GEMINI.md 사용, graphics
 
 ## 구현과 자체 검증
 
-- 작게 만들고 작게 커밋한다. 테스트는 메인 세션이 구현과 함께 쓴다(쓰는 법은 `code-rules`의 "테스트(공통)"과 바뀐 영역의 `backend.md`·`client.md`의 "테스트").
+- 작게 만들고 작게 커밋한다. 테스트는 작업 세션이 구현과 함께 쓴다(쓰는 법은 `.claude/skills/code-rules/`의 "테스트(공통)"과 바뀐 영역의 `backend.md`·`client.md`의 "테스트").
 - 버그 수정은 재현 테스트를 먼저 써서 지금 코드에서 버그 증상대로 실패하는 것을 본 뒤 고친다. 재현 테스트를 쓸 수 없으면 이유를 보고에 적는다. 원인을 고치고, 증상만 가리지 않는다.
 - 리팩터링은 동작을 바꾸지 않는다. 반환값뿐 아니라 예외 종류, 로그, 저장 데이터, LLM 요청 본문(키 순서 포함)도 동작이다. 지금 동작을 지키는 테스트가 없으면 먼저 쓴다.
 - 통과시키려고 테스트를 고치지 않는다. 단언을 지우거나, 기대값을 느슨하게 하거나, 테스트를 끄지 않는다. 기존 테스트의 기대값은 요구사항이 바뀌었을 때만 고치고, 일반 작업이면 검토를 요청할 때 고친 테스트를 알린다.
 - 요구사항에 없으면 검사 도구(`scripts/feedback-quality/`의 회귀 케이스와 채점 규칙, `scripts/run-feedback-quality-check.mjs`, `scripts/dev`의 확인 스크립트)를 고쳐 통과시키지 않는다. 판정 기준을 바꿔 통과시키는 일이 된다.
-- 단순 작업의 자체 검증: 바뀐 영역의 확인 명령(GEMINI.md)을 돌려 통과를 보고 커밋한다. 실행 도구(`general-review.md`의 "실행 도구")를 써도 된다.
+- 단순 작업의 자체 검증: 바뀐 영역의 확인 명령(`checks.md`의 "확인 명령 (Windows)")을 돌려 통과를 보고 커밋한다. 실행 도구(`general-review.md`의 "실행 도구")를 써도 된다.
 - 일반 작업의 자체 검증: 구현을 커밋한 뒤 실행 도구(`work.sh run`)로 기록을 남긴다. 쓰는 법은 `general-review.md`의 "실행 도구"다.
 - 테스트로 볼 수 없는 것(모양, 애니메이션, 소리, 실제 기기)은 화면, 조작, 기대 결과를 "사용자가 직접 볼 것"으로 최종 보고에 적는다.
 
@@ -75,21 +77,23 @@ description: WriteLoop 작업 공정 상세(일상은 GEMINI.md 사용, graphics
 - 사용자가 작업을 시키면 메인 세션은 직접 구현·수정하지 않고 예외 없이 작업 세션에 위임한다(2026-11-29, 2026-12-01 사용자 결정).
   - 메인 세션이 Paseo 워크스페이스(`create_workspace`, 그 작업의 기준 브랜치에서 새 브랜치)를 만들고 필요 시 원샷 스크립트로 junction을 이은 뒤(아래), 그 워크스페이스에 작업 세션을 만들어(`create_agent`의 `workspaceId`, 용도에 맞는 프로필) 아래 "넘기는 것"을 `initialPrompt`로 넘긴다.
   - 메인 세션이 하는 것: 작업 분류, `review-queue.md` 관리, 워크스페이스와 junction 준비, 지시, 보고 확인, 기준 브랜치에 병합, 정리(원샷 스크립트로 junction을 먼저 뗀다), 독립 검토 요청. 작업 세션은 구현, 자체 검증(테스트·빌드·`work.sh run`), 명세의 "기술 결정"·"진행" 갱신, 작업 사본 커밋까지 끝낸다.
-  - 메인 세션이 직접 하는 것: 작업 지침 변경, 오케스트레이션(분류·`review-queue.md`·워크스페이스와 junction·지시·보고 확인·병합·정리), 운영 작업(`deploy-ops`), 질문·설명. 몇 줄로 끝나는 수정이나 단순 수정도 코드·설정·스크립트·테스트·문서 변경이면 직접 하지 않고 작업 세션에 위임한다.
+  - 메인 세션이 직접 하는 것: 작업 지침 변경, 오케스트레이션(분류·`review-queue.md`·워크스페이스와 junction·지시·보고 확인·병합·정리), 운영 작업(`deploy-ops`), 질문·설명. 몇 줄로 끝나는 수정이나 단순 수정도 코드·설정·스크립트·테스트·문서 변경이면 직접 하지 않고 작업 세션에 위임하며, 로컬 개발 환경·앱 띄우기(Docker·로컬 백엔드/Nginx·Metro 슬롯·adb 연결 등)와 별도 로컬 검증 명령 실행도 `Claude - dev runner`에 위임한다(2026-12-02 사용자 결정).
 - 서로 기대지 않는 일(백엔드와 화면, 따로 떨어진 기능, 애셋 제작, 앞 작업의 검토)은 Paseo의 에이전트 여럿으로 동시에 한다. 같은 파일을 고치거나 한쪽 결과를 다른 쪽이 써야 하면 작업 세션 하나로 차례로 맡긴다.
-- 같은 저장소를 동시에 고치는 에이전트에는 작업 사본(`git worktree`)을 따로 준다. 작업 사본에는 `private/`와 `node_modules`가 없다. 필요하면 원샷 스크립트로 저장소의 것을 junction으로 잇는다(`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-junctions.ps1 -Action setup -Worktree "<사본 경로>"`. 사용자가 링크를 유지하기로 함 2026-11-29). `private/`를 사본마다 따로 clone하지 않는다. 내용이 갈라진다.
+- 같은 저장소를 동시에 고치는 에이전트에는 작업 사본(`git worktree`)을 따로 준다. 작업 사본에는 `private/`와 `node_modules`가 없다.
+  - **필요한 경우에만** 원샷 스크립트로 메인 저장소 루트(`C:\WriteLoop`)의 폴더를 junction으로 잇는다(`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-junctions.ps1 -Action setup -Worktree "<사본 경로>"`. 사용자가 링크를 유지하기로 함 2026-11-29). 백엔드·스크립트 전용 작업처럼 불필요하면 잇지 않는다. `private/`를 사본마다 따로 clone하지 않는다. 내용이 갈라진다.
+  - 메인 세션 자체가 Paseo worktree에서 실행 중이라 현재 폴더에 `private/`가 없을 때도 새로 clone하지 않고 메인 저장소 루트의 `private/`(예: `C:\WriteLoop\private`)를 직접 읽고 커밋한다(또는 필요 시 junction 연결).
   - 작업 사본을 지우기 전에는(`git worktree remove`, Paseo 워크스페이스 보관·삭제, 폴더 삭제 모두) junction을 모두 먼저 뗀다. junction이 붙은 채로 지우면 `--force` 없이도 링크를 따라 원본(`private/`, `node_modules`)의 내용까지 지운다(2026-11-29, `C:\WriteLoop\apps\mobile\node_modules`의 패키지 180개와 `private/` 전체가 지워짐).
   - 원샷 종료(병합+해제·0개 검증): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-finish.ps1 -Branch "<브랜치>" -Worktree "<사본 경로>"` (해제만 따로 할 때는 `worktree-junctions.ps1 -Action cleanup`).
   - 수동 확인/해제(스크립트를 쓸 수 없을 때): 찾기 `Get-ChildItem <사본> -Recurse -Depth 3 -Force -Attributes ReparsePoint | Where-Object { $_.FullName -notmatch '\\node_modules\\.+' }`, 링크만 지우기 `cmd /c rmdir <링크 경로>`. 다 지운 뒤 다시 찾아 아무것도 없을 때 사본을 지운다.
-- 넘기는 것: 명세의 절대경로(있을 때, 큰 명세는 해당 섹션·단계만 부분 읽기 지시)와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(**일반적인 구현 워커는 `.claude/CLAUDE.md`·이 스킬 전체 대신 초경량 워커 지침 `.claude/agents/worker.md`와 바뀐 영역의 `code-rules/{backend|client}.md` 1개만 넘긴다**, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md` 경로도 함께 넘긴다), **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제·`npm/expo install` 금지, 자체 서브에이전트/verifier 생성 금지 — 구현 워커는 본인의 테스트·빌드 실행으로만 자체 검증하고 독립 검토는 메인 세션이 별도 `Claude - reviewer`에 위임, `private/backlog.md`·`backlog-archive-2026.md` 읽기·수정 금지 — 사용자 명시 요청 시만 예외, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 한국어 10줄 이내 간결 보고)**. 커밋까지만 하도록 명시한다.
+- 넘기는 것: 명세의 절대경로(있을 때, 큰 명세는 해당 섹션·단계만 부분 읽기 지시)와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(**일반적인 구현 워커는 `.claude/CLAUDE.md`·이 스킬 전체 대신 초경량 워커 지침 `.claude/agents/worker.md`와 바뀐 영역의 `code-rules/{backend|client}.md` 1개만 넘긴다**, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md`를, 모바일 오디오 애셋을 추가·변경하면 `.gemini/skills/audio-assets/SKILL.md` 경로도 함께 넘긴다), **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제·`npm/expo install` 금지, 자체 서브에이전트/verifier 생성 금지 — 구현 워커는 본인의 테스트·빌드 실행으로만 자체 검증하고 독립 검토는 메인 세션이 별도 `Claude - reviewer`에 위임, `private/backlog.md`·`backlog-archive-2026.md` 읽기·수정 금지 — 사용자 명시 요청 시만 예외, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 한국어 10줄 이내 간결 보고)**. 커밋까지만 하도록 명시한다.
 - 명세 갱신: 구현 워커가 명세(`private/specs/<기능>.md`)의 "기술 결정"과 "진행"을 직접 갱신하고 `private`에 커밋한다(2026-12-02 사용자 결정). 단, "요구사항"은 사용자 승인 없이 고치지 않는다. 단순 작업은 기존 명세가 달라질 때만 갱신한다.
-- 결과 확인: 구현 워커가 자체 검증(테스트·빌드, 일반 작업은 `work.sh run` 실행 기록 포함)을 끝내고 요약 보고하면, 메인 세션은 변경분(diff)을 통째로 읽거나 테스트를 다시 돌리지 않고 보고 확인 후 병합한다(2026-12-02 사용자 결정). 일반 작업이면 합친 뒤 독립 검토 에이전트(`Claude - reviewer`)가 diff와 품질을 검증한다.
+- 결과 확인: 구현 워커가 자체 검증(테스트·빌드, 일반 작업은 `work.sh run` 실행 기록 포함)을 끝내고 요약 보고하면, 메인 세션은 변경분(diff)을 통째로 읽거나 테스트를 다시 돌리지 않고 보고 확인 후 원샷 스크립트로 병합·정리한다(2026-12-02 사용자 결정). 일반 작업이면 합친 뒤 독립 검토 에이전트(`Claude - reviewer`)가 diff와 품질을 검증한다.
 
 ## 변경 종류별로 더 할 것
 
 분류와 관계없이 지킨다. 다음이 바뀌면 `.gemini/skills/work-process/checks.md`에서 그 줄을 읽고 따른다: DB 스키마, 문장 피드백 LLM(프롬프트·스키마·모델·미션 선택), 코치·영어일기·Now in English LLM, `application*.yml`, 의존성 올리기, 운영 설정(compose, 워크플로, `scripts/ops`, nginx, `deploy.yml`), Claude 설정(`.claude/hooks`, `.claude/settings.json`), 로컬 API 호출로 확인할 때.
 
-- 웹·모바일 화면 변경은 화면 테스트를 쓴다(`code-rules/client.md`의 "테스트"). 화면 버그는 재현 절차를 적는다.
+- 웹·모바일 화면 변경은 화면 테스트를 쓴다(`.claude/skills/code-rules/client.md`의 "테스트"). 화면 버그는 재현 절차를 적는다.
 
 ## 이어서 하기와 보고
 

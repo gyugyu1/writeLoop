@@ -1,6 +1,6 @@
 // [spec] qa 테스트(작업 132 가구점 품절 안내판, 기능 변경, 모바일): 새 매장 모델의 품절 안내판을 3D 장면 짓기(buildShop)와 ShopModel로 본다.
 // 기대값은 private 작업 폴더 132-2026-11-20-가구점-품절-안내판/01-main-spec.md(명세 1·3~7, "테스트가 쓸 이름")에서만 가져온다.
-// 구현에서 읽은 것은 부르는 방법뿐이다: buildShop(실내, 버들, 상품 배열, kit)·setStock(stock, vacancy?)·soldOutBoards·addProduct·addNameplate·slotItems·pickTargets,
+// 구현에서 읽은 것은 부르는 방법뿐이다: buildShop(실내, 아서, 상품 배열, kit)·setStock(stock, vacancy?)·soldOutBoards·addProduct·addNameplate·slotItems·pickTargets,
 // ShopModel(products·daylight·kit·outline·pickTargets)과 shopVacancy 구독. 상품·실내 모델은 실제 파일을 읽는다(130 테스트와 같다).
 import { act, render } from "@testing-library/react-native";
 import { readFileSync } from "fs";

@@ -24,8 +24,8 @@ import type { DaylightState } from "./lobby3d-daylight";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, followNpcCue, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 
-// 마을 가구점 실내(구역 shop, 생활 쇼룸): 실내 모델, 계산대 뒤 버들, 진열대 여섯의 상품과 그 앞 명패.
-// 실내·버들 모델은 앱에 들어 있고, 진열 상품의 모델·명패 그림은 서버 아이템 목록에서 받아 기기에 둔 것을 읽는다(shop-files).
+// 마을 가구점 실내(구역 shop, 생활 쇼룸): 실내 모델, 계산대 뒤 아서, 진열대 여섯의 상품과 그 앞 명패.
+// 실내·아서 모델은 앱에 들어 있고, 진열 상품의 모델·명패 그림은 서버 아이템 목록에서 받아 기기에 둔 것을 읽는다(shop-files).
 // 상품은 기다리지 않는다: 슬롯마다 받은 상품을 읽고 크기 검사(원본 배율)를 통과하면 그때 이전 상품과 명패를 함께 바꾼다.
 // 교체에 실패하면(목록에 없음·받기/읽기 실패·크기 초과) 이전 상품과 명패를 그대로 두고 진열 상태를 되돌린다.
 // 실내에 있는 동안만 장면에 있고, 나가면 빠진다(다시 들어오면 새로 붙인다. 모델 파일은 useLoader가 한 번만 읽어 둔다).
@@ -93,7 +93,7 @@ function loadProductModel(uri: string): Promise<GLTF | null> {
  */
 export const INDOOR_OUTSIDE_COLOR = 0x000000;
 
-/** 누르기 판정에 쓰는 물체의 표시: 장소가 있으면 그 장소(버들·계산대 → shopCounter, 진열대·상품 → shopSlotN, 문 → shopExit). */
+/** 누르기 판정에 쓰는 물체의 표시: 장소가 있으면 그 장소(아서·계산대 → shopCounter, 진열대·상품 → shopSlotN, 문 → shopExit). */
 export interface ShopPickData {
   shopPlace?: PlaceId | null;
 }
@@ -147,9 +147,9 @@ interface ProductTemplate {
 export interface BuiltShop {
   /** 장면에 붙일 뿌리(SHOP_OFFSET 자리). */
   root: THREE.Group;
-  /** 버들(뼈대째 복제한 모델을 담은 묶음). */
+  /** 아서(뼈대째 복제한 모델을 담은 묶음). */
   shopkeeper: THREE.Group;
-  /** 버들 NPC(동작·인사·시선). */
+  /** 아서 NPC(동작·인사·시선). */
   keeper: BuiltNpc;
   /** 누르기 판정을 받는 물체들. */
   pickTargets: THREE.Object3D[];
@@ -182,14 +182,14 @@ export interface BuiltShop {
   hasNameplateTexture(id: ShopProductId): boolean;
   /** 외곽선 굵기(배율). */
   setOutline(outline: number): void;
-  /** 버들 동작을 delta초만큼 진행하고 머리를 lookAt(세계 좌표, 없으면 정면)으로 돌린다(가게에 있는 동안 프레임마다 부른다). */
+  /** 아서 동작을 delta초만큼 진행하고 머리를 lookAt(세계 좌표, 없으면 정면)으로 돌린다(가게에 있는 동안 프레임마다 부른다). */
   updateShopkeeper(delta: number, lookAt?: THREE.Vector3 | null): void;
-  /** 만든 재질을 버리고 버들 동작을 멈춘다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
+  /** 만든 재질을 버리고 아서 동작을 멈춘다(모양은 useLoader의 원본과 함께 쓰므로 버리지 않는다). */
   dispose(): void;
 }
 
 /**
- * 실내·버들·상품 모델로 가구점 장면을 짓는다(3D 그리기와 테스트가 부른다). kit의 카툰 명암을 버들에 쓴다.
+ * 실내·아서·상품 모델로 가구점 장면을 짓는다(3D 그리기와 테스트가 부른다). kit의 카툰 명암을 아서에 쓴다.
  * 진열은 처음에 비어 있고, setStock으로 붙인다.
  */
 export function buildShop(
@@ -243,12 +243,12 @@ export function buildShop(
     pickTargets.push(child);
   }
 
-  // 버들: 뼈대째 복제해 Idle을 되풀이한다. 라룹이와 같은 카툰 명암·갈색 외곽선, 시선은 라룹이를 따라간다(lobby3d-npc)
+  // 아서: 뼈대째 복제해 Idle을 되풀이한다. 라룹이와 같은 카툰 명암·갈색 외곽선, 시선은 라룹이를 따라간다(lobby3d-npc)
   const keeper = buildNpc(shopkeeperGltf, kit, { name: "shopkeeper", scale: SHOPKEEPER_SCALE, heading: SHOPKEEPER_HEADING });
   const shopkeeper = keeper.group;
   const npcNode = interior.getObjectByName("CheckoutNPC");
   if (npcNode) shopkeeper.position.copy(npcNode.position);
-  // 걷기(Walk)는 버들이 걸을 때 쓰려고 믹서에 붙여만 둔다(지금은 늘 계산대에 서 있다)
+  // 걷기(Walk)는 아서가 걸을 때 쓰려고 믹서에 붙여만 둔다(지금은 늘 계산대에 서 있다)
   const walkClip = shopkeeperGltf.animations.find((clip) => clip.name === "Walk");
   if (walkClip) keeper.mixer.clipAction(walkClip).setLoop(THREE.LoopRepeat, Infinity);
   const hitMaterial = new THREE.MeshBasicMaterial();
@@ -476,14 +476,14 @@ export interface ShopModelProps {
   outline: number;
   /** 누르기 판정을 받을 물체(3D 화면이 가구점에서 누른 곳을 찾을 때 쓴다). */
   pickTargets: MutableRefObject<THREE.Object3D[]>;
-  /** 버들이 바라볼 플레이어(라룹이). 없으면 정면을 본다. */
+  /** 아서가 바라볼 플레이어(라룹이). 없으면 정면을 본다. */
   lookAt?: MutableRefObject<CharacterHandle | null>;
-  /** 버들 인사 신호(들어올 때·나갈 때·'인사하기')와 동작 줄이기. */
+  /** 아서 인사 신호(들어올 때·나갈 때·'인사하기')와 동작 줄이기. */
   npcCue?: NpcCue;
 }
 
 /**
- * 가구점 실내를 읽어 장면에 붙인다. 실내·버들(앱 자산)을 다 읽을 때까지는 아무것도 그리지 않는다(Suspense).
+ * 가구점 실내를 읽어 장면에 붙인다. 실내·아서(앱 자산)을 다 읽을 때까지는 아무것도 그리지 않는다(Suspense).
  * 진열 상품은 기다리지 않는다: 지금 진열(서버가 내려준 것)의 상품 모델·명패 그림을 받아 읽는 대로 슬롯을 맞춘다.
  * 붙일 수 없는 상품(목록에 없음·받기/읽기 실패·크기 초과)의 슬롯은 그대로 둔다.
  */
@@ -589,7 +589,7 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets, lookA
   );
 }
 
-/** 실내·버들 모델(앱 자산)을 읽지 못하면 아무것도 그리지 않고 알린다(로비 화면이 마을로 되돌린다). 다음에 다시 읽게 캐시를 비운다. */
+/** 실내·아서 모델(앱 자산)을 읽지 못하면 아무것도 그리지 않고 알린다(로비 화면이 마을로 되돌린다). 다음에 다시 읽게 캐시를 비운다. */
 export class ShopModelErrorBoundary extends Component<{ children: ReactNode; onFailed?: () => void }, { failed: boolean }> {
   state = { failed: false };
 

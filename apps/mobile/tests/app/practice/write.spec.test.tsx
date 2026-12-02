@@ -2082,6 +2082,19 @@ describe("[spec] 작성 가이드 창", () => {
     expect(within(openModal()).queryByText(HINTS_LOADING)).toBeNull();
   });
 
+  it("2026-12-02 점검: 힌트 창의 추천 단어는 눌리지 않아 버튼처럼 보이지 않는 테두리 없는 가라앉은 면 태그다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    await renderLoaded();
+    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
+
+    const chips = within(openModal()).getAllByTestId("phrase-chip");
+    expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      expect(StyleSheet.flatten(chip.props.style)).toMatchObject({ backgroundColor: "#EAD8BB", borderWidth: 0 });
+    }
+    expect(within(openModal()).queryByRole("button", { name: /넣기$/ })).toBeNull();
+  });
+
   it("[spec] 추천 단어·표현과 스타터 힌트를 보인다(뜻이 없으면 기본 뜻, 그것도 없으면 단어만, 빈 항목은 뺀다)", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
@@ -2959,5 +2972,40 @@ describe("Android 키보드", () => {
     });
     await flushAsync();
     expect(bottomPadding()).toBe(0);
+  });
+});
+
+// 2026-12-02 실기기 점검: 키보드가 떠 있는 동안 쓰기 칸 아래 '써 볼 표현' 칩이 키보드 밑에 가려 눌러 넣을 수 없었다
+describe("키보드 위 표현 줄(2026-12-02 점검)", () => {
+  function keyboardEvent(visible: boolean) {
+    return {
+      duration: 0,
+      easing: "keyboard",
+      isEventFromThisApp: true,
+      startCoordinates: { screenX: 0, screenY: visible ? 800 : 500, width: 390, height: visible ? 0 : 300 },
+      endCoordinates: { screenX: 0, screenY: visible ? 500 : 800, width: 390, height: visible ? 300 : 0 }
+    };
+  }
+
+  it("키보드가 올라오면 아래 버튼 줄 위에 가로 한 줄 표현 줄이 나타나 눌러 넣을 수 있고, 내리면 사라진다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    await renderLoaded();
+    expect(screen.queryByTestId("keyboard-phrase-strip", { includeHiddenElements: true })).toBeNull();
+
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardDidShow", keyboardEvent(true));
+    });
+    await flushAsync();
+    const strip = screen.getByTestId("keyboard-phrase-strip", { includeHiddenElements: true });
+    expect(within(strip).getAllByTestId("keyboard-phrase-chip", { includeHiddenElements: true }).length).toBeGreaterThan(0);
+
+    await fireEvent.press(within(strip).getByLabelText("get ready 넣기", { includeHiddenElements: true }));
+    expect(answerInput()).toHaveDisplayValue("get ready");
+
+    await act(async () => {
+      DeviceEventEmitter.emit("keyboardDidHide", keyboardEvent(false));
+    });
+    await flushAsync();
+    expect(screen.queryByTestId("keyboard-phrase-strip", { includeHiddenElements: true })).toBeNull();
   });
 });

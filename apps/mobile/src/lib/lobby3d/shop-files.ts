@@ -2,7 +2,7 @@ import { catalogItem } from "@/lib/item-catalog-store";
 import { cachedItemFile, fetchItemFile, itemFileFailed, retryFailedItemFiles, type ItemFileRef } from "@/lib/item-files";
 import { SHOP_PRODUCTS, shopDisplay, type ShopProductId } from "./shop";
 
-// 마을 가구점의 진열 상품은 모델과 명패 그림이 앱에 들어 있지 않고 서버 아이템 목록에서 받는다(실내·주인 버들은 앱에 들어 있다).
+// 마을 가구점의 진열 상품은 모델과 명패 그림이 앱에 들어 있지 않고 서버 아이템 목록에서 받는다(실내·주인 아서는 앱에 들어 있다).
 // 가구·옷 파일과 같이 받아 기기에 둔다(item-files). 마을에 나가면 미리 받기 시작한다.
 // 가구점은 상품을 기다리지 않고 들어간다: 상품은 슬롯마다 받아 읽고 크기 검사를 통과하면 붙는다(lobby3d-shop).
 

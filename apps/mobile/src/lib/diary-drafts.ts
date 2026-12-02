@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getActiveStorageOwnerScope } from "./storage-owner";
+import { getSessionStorageOwner } from "./storage-owner";
 
 // 작성 중인 영어일기를 기기에 임시 저장한다. 뒤로 가기, 앱 종료, 다른 화면으로 이동해도 쓰던 글이 남게 한다.
 // 일기는 길 수 있어서 값 하나에 약 2KB 제한이 있는 SecureStore 대신 AsyncStorage에 둔다.
@@ -18,8 +18,13 @@ export type DiaryDraft = {
 
 const DIARY_DRAFT_KEY_PREFIX = "writeloop_diary_draft";
 
-function buildDiaryDraftKey(ownerScope: string, entryId: string) {
-  return `${DIARY_DRAFT_KEY_PREFIX}.${ownerScope}.${entryId || "new"}`;
+type DiaryOwnerId = number | null | undefined;
+
+function buildDiaryDraftKey(ownerId: DiaryOwnerId, entryId: string) {
+  if (typeof ownerId !== "number" || !Number.isFinite(ownerId) || ownerId <= 0) {
+    return null;
+  }
+  return `${DIARY_DRAFT_KEY_PREFIX}.user:${ownerId}.${entryId || "new"}`;
 }
 
 function isDiaryDraft(value: unknown): value is DiaryDraft {
@@ -49,20 +54,23 @@ function runInCallOrder<T>(operation: () => Promise<T>): Promise<T> {
   return result;
 }
 
-export function saveDiaryDraft(draft: DiaryDraft) {
-  return runInCallOrder(async () => {
-    const ownerScope = await getActiveStorageOwnerScope();
-    await AsyncStorage.setItem(buildDiaryDraftKey(ownerScope, draft.entryId), JSON.stringify(draft));
-  });
+// 화면이 떠날 때의 마지막 저장까지 작성자의 키에 넣는다. 대기열에서 현재 계정을 다시 찾으면 안 된다.
+export function saveDiaryDraft(draft: DiaryDraft, ownerId: DiaryOwnerId) {
+  const key = buildDiaryDraftKey(ownerId, draft.entryId);
+  return key ? runInCallOrder(() => AsyncStorage.setItem(key, JSON.stringify(draft))) : Promise.resolve();
 }
 
-export function getDiaryDraft(entryId: string): Promise<DiaryDraft | null> {
+export function getDiaryDraft(entryId: string, ownerId: DiaryOwnerId): Promise<DiaryDraft | null> {
+  const key = buildDiaryDraftKey(ownerId, entryId);
+  const owner = getSessionStorageOwner(ownerId);
+  const isCurrent = () => owner !== null && getSessionStorageOwner(ownerId) === owner;
   return runInCallOrder(async () => {
-    const ownerScope = await getActiveStorageOwnerScope();
-    const key = buildDiaryDraftKey(ownerScope, entryId);
+    if (!key || !isCurrent()) {
+      return null;
+    }
     try {
       const raw = await AsyncStorage.getItem(key);
-      if (!raw) {
+      if (!raw || !isCurrent()) {
         return null;
       }
       const parsed: unknown = JSON.parse(raw);
@@ -70,16 +78,16 @@ export function getDiaryDraft(entryId: string): Promise<DiaryDraft | null> {
         return parsed;
       }
     } catch {
-      // 읽을 수 없는 임시본은 지운다.
+      // 손상된 임시본은 해당 계정 키에서만 지운다.
     }
-    await AsyncStorage.removeItem(key);
+    if (isCurrent()) {
+      await AsyncStorage.removeItem(key);
+    }
     return null;
   });
 }
 
-export function deleteDiaryDraft(entryId: string) {
-  return runInCallOrder(async () => {
-    const ownerScope = await getActiveStorageOwnerScope();
-    await AsyncStorage.removeItem(buildDiaryDraftKey(ownerScope, entryId));
-  });
+export function deleteDiaryDraft(entryId: string, ownerId: DiaryOwnerId) {
+  const key = buildDiaryDraftKey(ownerId, entryId);
+  return key ? runInCallOrder(() => AsyncStorage.removeItem(key)) : Promise.resolve();
 }

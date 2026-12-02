@@ -11,7 +11,7 @@ import java.util.List;
  */
 public record AppearanceDto(Look look, List<Owned> owned, boolean needsFirstPick) {
 
-    /** 부위 여섯의 외모 part. 요청 본문으로도 쓴다(빠진 부위는 지금 값을 둔다). */
+    /** 부위 여섯의 외모 part. 요청 본문으로도 쓴다(빠진 부위는 지금 값을 두고 mouth는 항상 classic). */
     public record Look(String hair, String eyes, String nose, String mouth, String skin, String hairColor) {
     }
 

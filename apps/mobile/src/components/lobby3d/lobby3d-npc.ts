@@ -3,7 +3,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { OUTLINE_THICKNESS, characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit } from "./lobby3d-character";
 
-// 가게 NPC(가구점 버들, 옷집 여울): 뼈대째 복제한 모델에 라룹이와 같은 카툰 명암·외곽선을 입히고, 모델에 든 Idle을 되풀이한다.
+// 가게 NPC(가구점 아서, 옷집 클로이): 뼈대째 복제한 모델에 라룹이와 같은 카툰 명암·외곽선을 입히고, 모델에 든 Idle을 되풀이한다.
 // 시선: Idle 위에 매 프레임 머리 뼈를 플레이어(라룹이) 쪽으로 돌린다(좌우·위아래 제한, 감쇠. 뒤쪽이거나 멀면 정면으로 천천히 돌아온다).
 // 한 번 하는 동작: 인사(Greet, 부르는 쪽이 정한 때)와 딴짓(Fidget, 모델에 있으면 Idle 중 무작위 간격). Idle에서 섞어 들어가고 끝나면 Idle로 섞어 돌아간다.
 

@@ -1,6 +1,6 @@
 # WriteLoop 작업 안내 (Gemini 순수 오케스트레이터)
 
-- **역할·판단 경계**: 메인은 **라우팅·분류·프로필 선택·병렬/직렬 분배·정책/요구사항 확인·병합·독립 검토 요청·push 게이트**만 맡는다. 코드 탐색·원인 진단·세부 설계·구현·수정·테스트·diff·명세 "기술 결정"은 전부 Paseo 워커(`mcp_paseo_*`)에 위임한다(구현 전 코드 조사 포함, 내장 `invoke_subagent`/`swarm`/`run_workflow` 금지).
+- **역할·판단 경계**: 메인은 **라우팅·분류·프로필 선택·병렬/직렬 분배·정책/요구사항 확인·병합·독립 검토 요청·push 게이트**만 맡는다. 코드 탐색·원인 진단·세부 설계·구현·수정·테스트·diff·명세 "기술 결정"은 전부 Paseo 워커(`mcp_paseo_*`)에, 로컬 개발 환경·앱 실행 및 별도 로컬 검증은 `Claude - dev runner`에 위임한다(구현 전 코드 조사 포함, 내장 `invoke_subagent`/`swarm`/`run_workflow` 금지).
 - **스킬 최소화**: 일반·단순 작업은 아래만 보고 바로 위임한다. 메인이 읽는 스킬은 `deploy-ops`(push·운영·스토어), `instruction-change`(지침 수정), 필요 시 `work-process/graphics.md`·`senior-advisor.md`뿐이다. 루트 `AGENTS.md`·`.agents/skills/`는 두지 않는다(Codex 자동 로드 방지).
 
 ## 대화·커밋·보고
@@ -33,7 +33,7 @@
 ## 오케스트레이션 절차
 
 1. **준비**: 필요 시 `private` pull 후 `private/review-queue.md`만 확인(**`private/backlog.md`·`backlog-archive-2026.md`는 사용자 전용이므로 명시 요청 없이 읽기·수정 금지**). 단순 작업은 명세 생략 가능. `create_workspace`(새 worktree 브랜치) 생성 후 `private/`·`node_modules` 필요 시 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-junctions.ps1 -Action setup -Worktree "<사본>"`.
-2. **위임 (`create_agent`)** — `initialPrompt` 필수: 사본 경로, 브랜치, 수정 가능 경로, 분류, 요구사항, 명세 절대경로(큰 명세는 해당 섹션·단계만 부분 읽기 지시). 지침은 **`.claude/agents/worker.md` + 바뀐 영역의 `code-rules/{backend|client}.md` 1개**만 넘김(문장 피드백은 `.gemini/skills/writeloop-feedback-logic/SKILL.md`·`references/feedback-schema.md` 추가). 자체 검증(`work.sh run` 포함)·명세("기술 결정"·"진행"만)·로컬 커밋까지 위임.
+2. **위임 (`create_agent`)** — `initialPrompt` 필수: 사본 경로, 브랜치, 수정 가능 경로, 분류, 요구사항, 명세 절대경로(큰 명세는 해당 섹션·단계만 부분 읽기 지시). 지침은 **`.claude/agents/worker.md` + 바뀐 영역의 `code-rules/{backend|client}.md` 1개**만 넘김(문장 피드백은 `.gemini/skills/writeloop-feedback-logic/SKILL.md`·`references/feedback-schema.md`, 오디오는 `.gemini/skills/audio-assets/SKILL.md` 추가). 자체 검증(`work.sh run` 포함)·명세("기술 결정"·"진행"만)·로컬 커밋까지 위임.
    - **안전 규칙(1줄 주입)**: `.claude/agents/worker.md` 준수(운영·DB·push·타 브랜치 병합·사본 삭제·`npm/expo install`·자체 verifier·`backlog.md`·비밀파일 금지, 범위 밖 수정 금지, 한국어 10줄 이내 보고).
 3. **병합·정리·검토**: 메인은 **diff 통째 읽기·테스트 재실행 금지**. 보고 이상 없으면 원샷 스크립트로 병합+junction 0개 검증 후 `archive_workspace`(붙은 채 삭제 시 원본 삭제 사고 주의): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-finish.ps1 -Branch "<브랜치>" -Worktree "<사본>"`. 일반 작업이면 `private/review-queue.md` 등록 + `Claude - reviewer` 비동기 검토(기다리지 않음, 통과 후 줄 삭제).
 

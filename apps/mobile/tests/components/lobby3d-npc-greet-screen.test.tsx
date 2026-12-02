@@ -226,7 +226,7 @@ describe("나갈 때 인사", () => {
 });
 
 describe("가구점 '인사하기'(손님)", () => {
-  it("버들 말풍선과 함께 버들이 손을 흔드는 신호를 보낸다", async () => {
+  it("아서 말풍선과 함께 아서가 손을 흔드는 신호를 보낸다", async () => {
     await renderLobby({ signedIn: false });
     await enterShop();
     await goToPlace("shopCounter");

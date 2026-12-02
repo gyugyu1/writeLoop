@@ -246,8 +246,8 @@ export function InstantCoachFeedbackCard({
       <MascotBubble testID="now-instant-bubble">
         {isLoading ? (
           <View style={styles.instantLoadingRow} accessible accessibilityRole="progressbar" accessibilityLabel="방금 문장을 살펴보는 중">
-            <ActivityIndicator size="small" color={colors.accent} />
-            <Text style={styles.instantBody}>저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.</Text>
+            <ActivityIndicator size="small" color={colors.inkSoft} />
+            <Text style={styles.instantLoadingText}>저장은 끝났고, AI가 문장을 짧게 살펴보고 있어요.</Text>
           </View>
         ) : feedback ? (
           <>

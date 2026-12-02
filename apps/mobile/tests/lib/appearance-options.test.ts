@@ -26,9 +26,10 @@ const catalog: ItemCatalogData = {
   version: "t",
   items: [
     { id: "chair", kind: "furniture", name: "의자", slot: null, price: 50 } as unknown as CatalogItem,
+    look("hair", "crop", "basic"), // 기기에 남아 있는 옛 목록
     look("hair", "buzz-cut", "basic", null, "짧은 머리"),
-    look("hair", "crop", "basic", null, "단정한 머리"),
-    look("hair", "ponytail", "special", 120, "포니테일"),
+    look("hair", "side-part", "basic", null, "단정한 머리"),
+    look("hair", "wolf-cut", "special", 120, "울프컷"),
     look("hair", "quiff", "special", 120, "올린 앞머리"),
     look("skin", "peach", "basic", null, "복숭아빛"),
     look("skin", "unknown-tone", "basic", null, "앱이 모르는 색"),
@@ -37,26 +38,26 @@ const catalog: ItemCatalogData = {
 };
 
 describe("외모 고르기 선택지", () => {
-  it("칸 차례: 처음 고르기는 여섯 칸, 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·입·피부색", () => {
-    expect(FIRST_PICK_SLOTS).toEqual(["hair", "hairColor", "eyes", "nose", "mouth", "skin"]);
+  it("칸 차례: 처음 고르기는 다섯 칸, 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·피부색", () => {
+    expect(FIRST_PICK_SLOTS).toEqual(["hair", "hairColor", "eyes", "nose", "skin"]);
     expect(SALON_SLOTS).toEqual(["hair", "hairColor"]);
-    expect(MAKEUP_SLOTS).toEqual(["eyes", "nose", "mouth", "skin"]);
+    expect(MAKEUP_SLOTS).toEqual(["eyes", "nose", "skin"]);
   });
 
   it("처음 고르기(includeSpecial false)는 목록 차례대로 기본 모양만 보인다", () => {
     const options = appearanceOptions({ catalog, slot: "hair", includeSpecial: false });
     expect(options.map((o) => [o.id, o.label, o.special, o.price, o.owned])).toEqual([
       ["buzz-cut", "짧은 머리", false, null, true],
-      ["crop", "단정한 머리", false, null, true]
+      ["side-part", "단정한 머리", false, null, true]
     ]);
   });
 
   it("가게에서는 특별 모양도 가격과 함께 보이고, 산 것은 owned다", () => {
-    const options = appearanceOptions({ catalog, slot: "hair", includeSpecial: true, owned: [{ slot: "hair", id: "quiff" }, { slot: "eyes", id: "ponytail" }] });
+    const options = appearanceOptions({ catalog, slot: "hair", includeSpecial: true, owned: [{ slot: "hair", id: "quiff" }, { slot: "eyes", id: "wolf-cut" }] });
     expect(options.map((o) => [o.id, o.special, o.price, o.owned])).toEqual([
       ["buzz-cut", false, null, true],
-      ["crop", false, null, true],
-      ["ponytail", true, 120, false],
+      ["side-part", false, null, true],
+      ["wolf-cut", true, 120, false],
       ["quiff", true, 120, true]
     ]);
   });
@@ -76,8 +77,8 @@ describe("외모 고르기 선택지", () => {
 
   it("unownedSpecials: 고른 외모 가운데 아직 사지 않은 특별 모양만 돌려준다", () => {
     const hair = appearanceOptions({ catalog, slot: "hair", includeSpecial: true, owned: [{ slot: "hair", id: "quiff" }] });
-    expect(unownedSpecials({ ...DEFAULT_APPEARANCE, hair: "ponytail" }, { hair }).map((o) => o.id)).toEqual(["ponytail"]);
+    expect(unownedSpecials({ ...DEFAULT_APPEARANCE, hair: "wolf-cut" }, { hair }).map((o) => o.id)).toEqual(["wolf-cut"]);
     expect(unownedSpecials({ ...DEFAULT_APPEARANCE, hair: "quiff" }, { hair })).toEqual([]);
-    expect(unownedSpecials({ ...DEFAULT_APPEARANCE, hair: "crop" }, { hair })).toEqual([]);
+    expect(unownedSpecials({ ...DEFAULT_APPEARANCE, hair: "side-part" }, { hair })).toEqual([]);
   });
 });

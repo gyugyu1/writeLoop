@@ -1,7 +1,7 @@
 // [spec] qa 테스트(작업 128 가구점 실내, 새 기능, 모바일): 3D 장면 짓기(buildShop)를 실제 모델 파일로 본다.
 // 작업 130(새 매장, 진열대 여섯, 상품 여섯, 원본 배율)에 맞게 고쳤다(06 결정 1). 좌표는 GLB 좌표 + (9, 8)이고 상품 배열은 SHOP_PRODUCTS 순서(여섯)다.
 // 기대값은 private 작업 폴더 128-2026-11-19-가구점-실내/01-main-spec.md와 02-qa-scenarios.md에서만 가져온다(S번호는 시나리오 번호).
-// 구현에서 읽은 것은 부르는 방법뿐이다: buildShop(실내, 버들, 상품 셋, kit)이 돌려주는 root·shopkeeper·slotNodes·slotItems·setStock.
+// 구현에서 읽은 것은 부르는 방법뿐이다: buildShop(실내, 아서, 상품 셋, kit)이 돌려주는 root·shopkeeper·slotNodes·slotItems·setStock.
 // 모델 그림(PNG)은 Jest에서 풀 수 없어 모델의 그림 참조만 빼고 푼다(tests/components/lobby3d-shop-build.test.tsx와 같은 방식).
 // 화면 밖에서 3D가 장면에서 빠지는 것(S31)은 Jest에서 3D 캔버스를 돌릴 수 없어 여기서 보지 못한다(보고에 적음).
 import { readFileSync } from "fs";
@@ -42,7 +42,7 @@ jest.mock("@/components/lobby3d/lobby3d-character", () => {
   };
 });
 
-// 실내·버들은 앱 자산이라 장면 짓기가 불러오는 모듈이 require한다(Jest는 GLB를 풀지 못해 이름만 준다)
+// 실내·아서는 앱 자산이라 장면 짓기가 불러오는 모듈이 require한다(Jest는 GLB를 풀지 못해 이름만 준다)
 jest.mock("../../assets/models/shop/furniture-shop-interior.glb", () => "interior.glb");
 jest.mock("../../assets/models/shop/beodeul.glb", () => "beodeul.glb");
 
@@ -52,7 +52,7 @@ const { buildShop } = require("@/components/lobby3d/lobby3d-shop") as typeof imp
 const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-// 14 결정: 실내·버들은 앱 자산, 진열 상품 셋은 서버 아이템 목록 파일 폴더에서 읽는다
+// 14 결정: 실내·아서는 앱 자산, 진열 상품 셋은 서버 아이템 목록 파일 폴더에서 읽는다
 const APP_MODELS = join(__dirname, "../../assets/models/shop");
 const SERVER_MODELS = join(__dirname, "../../../backend/src/main/resources/catalog/files");
 
@@ -156,8 +156,8 @@ describe("[spec] 창틀 숨김(S19)", () => {
   });
 });
 
-describe("[spec] 버들(S33~S36)", () => {
-  it("S33: 버들 발바닥 중앙이 앱 (10.53, 14.56)이고 바닥(y 0)에 서며 CheckoutInteract (10.75, 12.47) 쪽을 본다", () => {
+describe("[spec] 아서(S33~S36)", () => {
+  it("S33: 아서 발바닥 중앙이 앱 (10.53, 14.56)이고 바닥(y 0)에 서며 CheckoutInteract (10.75, 12.47) 쪽을 본다", () => {
     const built = buildShop(interior, keeper, products, kit());
     built.root.updateMatrixWorld(true);
     const at = built.shopkeeper.getWorldPosition(new THREE.Vector3());
@@ -177,7 +177,7 @@ describe("[spec] 버들(S33~S36)", () => {
     expect(box.min.y).toBeCloseTo(0, 1);
   });
 
-  // 131 ①(2026-11-20 사용자 확인)부터 버들은 기본 자세가 아니라 Idle을 되풀이한다. 자세는 lobby3d-shop-beodeul-131.spec.test.tsx(I1~I4)가 본다
+  // 131 ①(2026-11-20 사용자 확인)부터 아서는 기본 자세가 아니라 Idle을 되풀이한다. 자세는 lobby3d-shop-beodeul-131.spec.test.tsx(I1~I4)가 본다
   it("S35: 리깅된 뼈대가 모델 원본과 같은 뼈 이름으로 복제되고, 뼈대 메시(SkinnedMesh)로 그려진다", () => {
     const built = buildShop(interior, keeper, products, kit());
     const original = new Map<string, THREE.Bone>();
@@ -286,7 +286,7 @@ describe("[spec] 진열 붙이기(S32·S40~S43)", () => {
     expect(count(built.root, isDisplay)).toBe(6);
   });
 
-  it("S32: 다시 들어와 새로 지어도(퇴장 뒤 재입장) 버들은 1명, 진열 상품은 슬롯마다 1개(6개)이고 반복해도 늘지 않으며 원본 실내에는 아무것도 붙지 않는다", () => {
+  it("S32: 다시 들어와 새로 지어도(퇴장 뒤 재입장) 아서는 1명, 진열 상품은 슬롯마다 1개(6개)이고 반복해도 늘지 않으며 원본 실내에는 아무것도 붙지 않는다", () => {
     const k = kit();
     const interiorChildren = interior.scene.children.length;
     let previous: ReturnType<typeof buildShop> | null = null;

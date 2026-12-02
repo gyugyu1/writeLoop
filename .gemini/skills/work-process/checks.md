@@ -19,11 +19,18 @@
 - Claude 설정(`.claude/hooks`, `.claude/settings.json`)을 바꾸면 훅의 파이썬 문법(`ast.parse`, 캐시 파일을 남기지 않는다)과 JSON 문법을 확인한다(실행 도구의 `claude-config`).
 - 로컬 API 호출(`check-db-migrations.sh --api`, 실행 도구의 `--db-api <요청 파일>`. 한 줄에 `METHOD PATH [JSON 본문]`)은 로그인 없는 API만 부를 수 있다. 로그인이 필요한 API는 백엔드 테스트로 확인한다.
 
-## 문장 피드백 회귀 명령
+## 확인 명령 (Windows)
 
-(`GEMINI.md`의 "확인 명령"에서 옮김)
+(`GEMINI.md`에서 옮김. 모든 `bash` 명령은 PowerShell에서 `& 'C:\Program Files\Git\bin\bash.exe' ...`로 실행한다.)
 
-- 문장 피드백 회귀(6건, Docker 필요): `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/run-llm-smoke.sh --out <결과 폴더> --expect-requests <승인받은 요청 수> [--cases <겨냥 케이스 파일>]`(결과 폴더 조건은 GEMINI.md "확인 명령"의 마이그레이션 확인과 같다). 작업 중에는 실행 도구(`work.sh run … --llm-approved <요청 수>`, `general-review.md`의 "실행 도구")로 돌린다
+- 백엔드 테스트: `apps/backend`에서 `.\gradlew.bat test`(Docker 필요: 통합 테스트가 MySQL·Redis 컨테이너를 띄운다. 꺼져 있으면 `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/ensure-docker.sh`나 `docker desktop start`로 켠다). 종료 코드까지 보려면 Git Bash로 `& 'C:\Program Files\Git\bin\bash.exe' -c "cd apps/backend && ./gradlew test"`를 쓴다(`gradlew.bat`은 실패해도 종료 코드 0)
+- 모바일 타입 검사: `apps/mobile`에서 `npm.cmd run typecheck`
+- 모바일 테스트: `apps/mobile`에서 `npm.cmd run test`(Jest·jest-expo, 테스트는 `apps/mobile/tests/`)
+- 웹 테스트: 저장소 루트에서 `npm.cmd run test --workspace @english-learning/frontend`(Vitest, 테스트는 `apps/frontend/tests/`)
+- 웹 빌드: 저장소 루트에서 `npm.cmd run build --workspace @english-learning/frontend`
+- 채점 규칙 테스트: `node --test scripts/feedback-quality/rules.test.mjs`
+- 마이그레이션 확인(Docker 필요): `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/check-db-migrations.sh --out <결과 폴더>`(저장소 밖이나 git이 무시하는 폴더. 작업 중에는 `private/runs/` 아래)
+- 문장 피드백 회귀(6건, Docker 필요, OpenAI 비용이 들어 사용자 승인 뒤): `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/run-llm-smoke.sh --out <결과 폴더> --expect-requests <승인받은 요청 수> [--cases <겨냥 케이스 파일>]`(결과 폴더 조건은 위 마이그레이션 확인과 같다). 작업 중에는 실행 도구(`work.sh run … --llm-approved <요청 수>`, `general-review.md`의 "실행 도구")로 돌린다
   - 임시 DB로 백엔드를 띄우고 `cases.smoke.json`을 실제 OpenAI로 돌린다. 키는 스크립트가 `.env`에서 꺼내 백엔드에만 넘긴다.
   - OpenAI를 실제로 호출하므로 비용이 든다. 돌리기 전에 `--dry-run`으로 요청 수를 보고, "요청 수(요청당 OpenAI 1~3회, 재시도 포함)"로 사용자에게 알려 승인받는다. 승인받은 수를 `--expect-requests`로 주며, 케이스의 요청 수와 다르면 스크립트가 OpenAI를 부르지 않고 멈춘다.
   - 리포트는 케이스 파일마다 `reports/<케이스 파일 이름>/latest.json`에 남는다. `completion` 필드는 줄여서 저장하므로, 스크립트가 피드백 원문(`feedback_diagnosis_logs`)을 결과 폴더에 따로 남긴다.

@@ -24,6 +24,15 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), canDismiss: jest.fn(() => false), dismissAll: jest.fn() },
   useLocalSearchParams: jest.fn()
 }));
+// 화면이 포커스를 받을 때 한 번 도는 것으로 대신한다(@react-navigation/native의 useFocusEffect는 내비게이션 안에서만 돈다)
+jest.mock("@react-navigation/native", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  return {
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      React.useEffect(effect, [effect]);
+    }
+  };
+});
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {

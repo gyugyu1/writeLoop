@@ -20,6 +20,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import renderedIcons from "../../../backend/src/test/resources/human-wearable-icons.json";
 
 const MOBILE = join(__dirname, "..", "..");
 const REPO = join(MOBILE, "..", "..");
@@ -832,7 +833,7 @@ describe("[spec] 095 바뀔 동작 3: 고글 만드는 스크립트, 고글 아�
 
 describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일", () => {
   // 작업 128(가구점 실내) 10 결정(사용자 "qa가 고침")을 14 결정으로 줄인 것: 서버 목록에 가구점 진열 상품 항목 셋(walnutBed·grandmasFloorBedding·cloudDesk)과
-  // 그 모델 파일 셋이 더해졌다(130에서 여섯으로)(실내·버들 애셋 항목과 목록 머리 설명 변경은 14 결정으로 없어졌다). 그것들만 빼고 견주고, 다른 옷·가구 항목과 파일이 그대로인 단언은 그대로다.
+  // 그 모델 파일 셋이 더해졌다(130에서 여섯으로)(실내·아서 애셋 항목과 목록 머리 설명 변경은 14 결정으로 없어졌다). 그것들만 빼고 견주고, 다른 옷·가구 항목과 파일이 그대로인 단언은 그대로다.
   // 작업 130(12 결정, 사용자 "qa가 고침"): 가구점 진열 상품이 여섯이 되고 상품마다 명패 그림이 더해졌다. 여섯 항목과 그 모델·명패 그림 파일을 뺀다.
   const SHOP_IDS = ["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"];
   const SHOP_FILES = ["rainboot-planter", "cat-post-desk", "stargazer-bed", "walnut-bed", "grandmas-floor-bedding", "cloud-desk"]
@@ -849,9 +850,12 @@ describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일
     const diff = spawnSync("git", ["diff", "--name-only", BASE, "--", "apps/backend/src/main/resources/catalog"], { cwd: REPO, encoding: "utf8" });
     expect(diff.status).toBe(0);
     // 작업 134 ② 결정(사용자 2026-11-22 "새 목록대로 고침"): 사람형으로 바뀐 옷 모델 파일(wear-*.glb)과 새 사람형 옷 다섯의 모델 파일(wear-*.glb)도 뺀다
+    // 서버 착용품 그림은 wear-download의 Z4에서 각 렌더링 원본의 지문과 견준다.
+    const wearableIcons = new Set(Object.keys(renderedIcons).map((id) => `apps/backend/src/main/resources/catalog/files/${id}.png`));
     const changed = diff.stdout
       .split(/\r?\n/)
       .filter(Boolean)
+      .filter((f) => !wearableIcons.has(f))
       .filter((f) => !SHOP_FILES.includes(f) && !CLOTHING_FILES.includes(f) && f !== "apps/backend/src/main/resources/catalog/clothing-shop-stock.json" && f !== "apps/backend/src/main/resources/catalog/furniture-shop-stock.json" && !/\/catalog\/files\/wear-[^/]*\.glb$/.test(f));
     // 가구점 파일과 옷집·가구점 진열 파일(clothing-shop-stock.json, 2026-11-29 furniture-shop-stock.json) 말고는 목록 파일(items.json)만 바뀔 수 있다(다른 모델·그림 파일은 그대로)
     expect(changed).toEqual([ITEMS]);

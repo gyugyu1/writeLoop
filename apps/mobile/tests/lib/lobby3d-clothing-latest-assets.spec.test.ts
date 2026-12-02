@@ -22,12 +22,18 @@ describe("[spec] 앱 자산 다섯이 최신 판과 같다(명세 바뀌는 동�
   it.each([
     [join(MODELS, "clothing-shop-interior-1f.glb"), 2093264, "b3cb6966abe24feac3c36ee080a8f9ade6e3eba29d871189520607a858ea9da9"],
     [join(MODELS, "clothing-shop-interior-2f.glb"), 1991252, "a5d40c375013ae0489de670a7a9eeef53994ec62f3fe65b8d93f4b429fb9d5df"],
-    [join(MODELS, "clothing-display-samples.glb"), 2081620, "c48748d168f400a6e1650b496c18c362f5e38ae2cc249bb9d70c2dd812f7e82a"],
-    [join(LIB, "clothing-shop-layout.json"), null, "9c49ee2257ee27d285a668b65d55735d0fe07f329994c5a51dfc9b0caad51a77"],
-    [join(LIB, "clothing-shop-stock.json"), null, "f09cf53f09114ac93390cbcafb9a2406ada8c69dc7d489f8970ec81727026427"]
+    [join(MODELS, "clothing-display-samples.glb"), 2081620, "c48748d168f400a6e1650b496c18c362f5e38ae2cc249bb9d70c2dd812f7e82a"]
   ])("%s 바이트 수·sha256", (path, size, hash) => {
-    if (size !== null) expect(statSync(path).size).toBe(size);
+    expect(statSync(path).size).toBe(size);
     expect(sha256(path)).toBe(hash);
+  });
+
+  it.each([
+    [join(LIB, "clothing-shop-layout.json"), "b9be44c33bf1cbd142f4a70f6c7ee67aa529babe1d71fd45d373ef285b94c788"],
+    [join(LIB, "clothing-shop-stock.json"), "f09cf53f09114ac93390cbcafb9a2406ada8c69dc7d489f8970ec81727026427"]
+  ])("%s LF 기준 sha256", (path, hash) => {
+    const content = readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+    expect(createHash("sha256").update(content, "utf8").digest("hex")).toBe(hash);
   });
 
   it("CREDITS.md의 세 모델 줄이 하나씩 있고 새 판 설명(계산대 위치, 새 진열대·행거, 2층 피팅룸)을 말한다", () => {

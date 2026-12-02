@@ -121,6 +121,7 @@ const LINE = "#3D1B0F";
 const TOAST_MS = 1800;
 /** 꾸미기 '완료' 뒤 로딩 표시를 늦어도 이만큼 뒤에는 내린다. */
 const RETURN_SETTLE_LIMIT_MS = 1500;
+const SCENE_RETRY_DELAY_MS = 15000;
 
 export const ACTION_LABELS: Record<ActionType, string> = {
   wave: "손 흔들기",
@@ -1037,9 +1038,23 @@ export default function Lobby3dScreen({
   // 방이 보였는지(3D 그림판이 알린다). 그 전에는 준비 표시를 띄우고 이름표·장소 안내·말풍선을 숨긴다. 한 번 보이면 배치를 바꿔 다시 지어도 다시 띄우지 않는다.
   // 다만 3D 그림판이 장면 전체를 새로 지으면(다른 화면에서 돌아와 GL 화면이 새로 생김) 새 장면이 그려질 때까지 다시 띄운다.
   // 그러지 않으면 새 장면을 짓는 몇 초 동안 검은 3D 위에 이름표·말풍선만 떠 있다
-  const [roomShown, setRoomShown] = useState(false);
-  const showRoom = useCallback(() => setRoomShown(true), []);
-  const restartScene = useCallback(() => setRoomShown(false), []);
+  const [sceneStatus, setSceneStatus] = useState<"preparing" | "slow" | "shown">("preparing");
+  const [canvasKey, setCanvasKey] = useState(0);
+  const roomShown = sceneStatus === "shown";
+  const showRoom = useCallback(() => setSceneStatus("shown"), []);
+  const restartScene = useCallback(() => setSceneStatus("preparing"), []);
+  // GL 프레임이 멎어도 RN 타이머와 버튼은 동작한다. 느린 기기는 기다리는 동안에도 준비를 마칠 수 있다.
+  useEffect(() => {
+    if (paused || !roomReady || sceneStatus !== "preparing") return;
+    const timer = setTimeout(() => {
+      setSceneStatus((status) => status === "preparing" ? "slow" : status);
+    }, SCENE_RETRY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [paused, roomReady, sceneStatus, canvasKey]);
+  const retryScene = () => {
+    restartScene();
+    setCanvasKey((key) => key + 1);
+  };
   // 꾸미기 '완료'로 나온 뒤 방이 부드럽게 그려질 때까지 띄우는 작은 로딩 표시. 3D 그리기가 settleKey가 바뀐 뒤 부드러운 프레임을 세어 알리고,
   // 알리지 못해도 늦어도 RETURN_SETTLE_LIMIT_MS 뒤에는 내린다. 떠 있는 동안 이름표·장소 안내·말풍선을 숨긴다
   const [returning, setReturning] = useState(false);
@@ -2106,6 +2121,7 @@ export default function Lobby3dScreen({
     <View style={styles.root}>
       {roomReady ? (
       <LobbyCanvas
+        key={canvasKey}
         sim={sim}
         pet={pet}
         petShown={petShown}
@@ -2140,9 +2156,14 @@ export default function Lobby3dScreen({
       ) : null}
 
       {roomShown ? null : (
-        <View pointerEvents="none" style={styles.preparing}>
+        <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.preparing}>
           <ActivityIndicator color="#FFFFFF" />
           <Text style={styles.preparingText}>{preparingTextOf(area)}</Text>
+          {sceneStatus === "slow" && (
+            <Pressable accessibilityRole="button" style={styles.retryScene} onPress={retryScene}>
+              <Text style={styles.preparingText}>다시 시도</Text>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -2822,6 +2843,7 @@ const styles = StyleSheet.create({
   // 준비하는 동안 뒤에서 그리는 방이 비쳐 보이지 않게 3D 자리를 불투명한 검정으로 가린다
   preparing: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#000000" },
   preparingText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: "#FFFFFF" },
+  retryScene: { paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: "#FFFFFF", borderRadius: 10 },
   returningWrap: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
   returning: {
     flexDirection: "row",

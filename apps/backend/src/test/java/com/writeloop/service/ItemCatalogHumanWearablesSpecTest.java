@@ -100,8 +100,8 @@ public class ItemCatalogHumanWearablesSpecTest {
     }
 
     /**
-     * 옷집 재고 파일(서버 사본)은 바꾸지 않는다: 기준 커밋의 sha256.
-     * 2026-12-01 사용자 요청으로 옷집 진열을 새 몸 기준으로 다시 만들며 진열 상품의 출처 정보(wearableSource·wearableSHA256·wear.body)만 바뀌었다(그 전 261420f6…). 파일은 .gitattributes로 LF로 꺼내 Windows·CI가 같은 바이트를 본다.
+     * 옷집 재고 파일(서버 사본)은 바꾸지 않는다: 기준 커밋의 LF 기준 sha256.
+     * 2026-12-01 사용자 요청으로 옷집 진열을 새 몸 기준으로 다시 만들며 진열 상품의 출처 정보(wearableSource·wearableSHA256·wear.body)만 바뀌었다(그 전 261420f6…).
      */
     static final String STOCK_SHA = "f09cf53f09114ac93390cbcafb9a2406ada8c69dc7d489f8970ec81727026427";
     public static final String VEST_MODEL_SHA = "c8609e5fcc00cdffd29943c980f8db556255c92fd9d9d82f667c3f7614e04eda";
@@ -258,7 +258,9 @@ public class ItemCatalogHumanWearablesSpecTest {
 
     @Test
     void k4_clothingShopStockIsUnchanged() throws Exception {
-        assertThat(sha256(Files.readAllBytes(CATALOG_DIR.resolve("clothing-shop-stock.json")))).as("K4 stock sha256").isEqualTo(STOCK_SHA);
+        String stock = Files.readString(CATALOG_DIR.resolve("clothing-shop-stock.json"), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        assertThat(sha256(stock.getBytes(StandardCharsets.UTF_8))).as("K4 stock sha256").isEqualTo(STOCK_SHA);
     }
 
     @Test

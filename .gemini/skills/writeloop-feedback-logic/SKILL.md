@@ -1,6 +1,6 @@
 ---
 name: writeloop-feedback-logic
-description: Use when working on WriteLoop question-answer feedback logic, mission-centered feedback, OpenAI feedback schema, coachMission/languageCorrections/refinementExpressions, feedback quality regression, mobile/web feedback UI alignment, or WriteLoop mobile App Store/Play Store build and release versioning guardrails.
+description: WriteLoop 문장 피드백 계약·품질·스토어 빌드 규칙(관련 작업 워커에 경로 전달).
 ---
 
 # WriteLoop Feedback Logic

@@ -1,6 +1,6 @@
 ---
 name: instruction-change
-description: WriteLoop 작업 지침(.claude/CLAUDE.md, .claude/agents/*.md, .claude/skills/*/SKILL.md, GEMINI.md, .gemini/skills/)을 바꿀 때 읽는다. 지금은 검토 없이 바로 반영한다(2026-10-28 사용자 결정). 사용자가 검토를 요청하면 같은 폴더의 review.md(instruction-reviewer 검토 절차)를 읽는다.
+description: WriteLoop 작업 지침(.claude/, GEMINI.md, .gemini/skills/) 변경 시 읽는다.
 ---
 
 # 작업 지침 변경

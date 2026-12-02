@@ -1,6 +1,6 @@
 ---
 name: deploy-ops
-description: WriteLoop 운영 배포와 장애 대응. 사용자가 "푸시해"라고 했을 때, push 뒤 CI·배포를 지켜볼 때, 재배포·롤백할 때, 운영 장애를 조사하고 조치할 때, 모바일 스토어 빌드를 낼 때 읽는다.
+description: WriteLoop 운영 배포·push·재배포·롤백·장애 대응·스토어 빌드 시 읽는다.
 ---
 
 # 배포와 장애 대응

@@ -1,6 +1,6 @@
 ---
 name: work-process
-description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. 명세(private/specs)를 쓰고 고치는 규칙, 묻지 않고 정하는 것과 물어야 하는 것, 구현과 자체 검증(실행 도구), 일반 작업의 독립 검토(검토 에이전트)와 다시 검토, 막힌 문제를 맡기는 수석 자문(선택, 사용자 승인 뒤), 하위 작업 에이전트로 나눠 하기, 변경 종류별로 더 할 확인(LLM 회귀, 마이그레이션 확인, 운영 설정 문법 검사 등)이 있다.
+description: WriteLoop 작업 공정 상세(일상은 GEMINI.md 사용, graphics·senior-advisor 필요 시만 읽음).
 ---
 
 # 작업 공정
@@ -79,9 +79,9 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
 - 서로 기대지 않는 일(백엔드와 화면, 따로 떨어진 기능, 애셋 제작, 앞 작업의 검토)은 Paseo의 에이전트 여럿으로 동시에 한다. 같은 파일을 고치거나 한쪽 결과를 다른 쪽이 써야 하면 작업 세션 하나로 차례로 맡긴다.
 - 같은 저장소를 동시에 고치는 에이전트에는 작업 사본(`git worktree`)을 따로 준다. 작업 사본에는 `private/`와 `node_modules`가 없다. 필요하면 원샷 스크립트로 저장소의 것을 junction으로 잇는다(`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-junctions.ps1 -Action setup -Worktree "<사본 경로>"`. 사용자가 링크를 유지하기로 함 2026-11-29). `private/`를 사본마다 따로 clone하지 않는다. 내용이 갈라진다.
   - 작업 사본을 지우기 전에는(`git worktree remove`, Paseo 워크스페이스 보관·삭제, 폴더 삭제 모두) junction을 모두 먼저 뗀다. junction이 붙은 채로 지우면 `--force` 없이도 링크를 따라 원본(`private/`, `node_modules`)의 내용까지 지운다(2026-11-29, `C:\WriteLoop\apps\mobile\node_modules`의 패키지 180개와 `private/` 전체가 지워짐).
-  - 원샷 해제·0개 검증: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-junctions.ps1 -Action cleanup -Worktree "<사본 경로>"`
+  - 원샷 종료(병합+해제·0개 검증): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-finish.ps1 -Branch "<브랜치>" -Worktree "<사본 경로>"` (해제만 따로 할 때는 `worktree-junctions.ps1 -Action cleanup`).
   - 수동 확인/해제(스크립트를 쓸 수 없을 때): 찾기 `Get-ChildItem <사본> -Recurse -Depth 3 -Force -Attributes ReparsePoint | Where-Object { $_.FullName -notmatch '\\node_modules\\.+' }`, 링크만 지우기 `cmd /c rmdir <링크 경로>`. 다 지운 뒤 다시 찾아 아무것도 없을 때 사본을 지운다.
-- 넘기는 것: 명세의 절대경로(있을 때)와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, `.claude/skills/work-process/SKILL.md`, `.claude/skills/code-rules/` — 작업 세션은 `.gemini/`가 아니라 원본을 읽고, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md` 경로도 함께 넘긴다), **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제·`npm/expo install` 금지, 자체 서브에이전트/verifier 생성 금지 — 구현 워커는 본인의 테스트·빌드 실행으로만 자체 검증하고 독립 검토는 메인 세션이 별도 `Claude - reviewer`에 위임, `private/backlog.md`·`backlog-archive-2026.md` 읽기·수정 금지 — 사용자 명시 요청 시만 예외, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 한국어 간결 보고)**. 커밋까지만 하도록 명시한다.
+- 넘기는 것: 명세의 절대경로(있을 때, 큰 명세는 해당 섹션·단계만 부분 읽기 지시)와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(**일반적인 구현 워커는 `.claude/CLAUDE.md`·이 스킬 전체 대신 초경량 워커 지침 `.claude/agents/worker.md`와 바뀐 영역의 `code-rules/{backend|client}.md` 1개만 넘긴다**, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md` 경로도 함께 넘긴다), **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제·`npm/expo install` 금지, 자체 서브에이전트/verifier 생성 금지 — 구현 워커는 본인의 테스트·빌드 실행으로만 자체 검증하고 독립 검토는 메인 세션이 별도 `Claude - reviewer`에 위임, `private/backlog.md`·`backlog-archive-2026.md` 읽기·수정 금지 — 사용자 명시 요청 시만 예외, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 한국어 10줄 이내 간결 보고)**. 커밋까지만 하도록 명시한다.
 - 명세 갱신: 구현 워커가 명세(`private/specs/<기능>.md`)의 "기술 결정"과 "진행"을 직접 갱신하고 `private`에 커밋한다(2026-12-02 사용자 결정). 단, "요구사항"은 사용자 승인 없이 고치지 않는다. 단순 작업은 기존 명세가 달라질 때만 갱신한다.
 - 결과 확인: 구현 워커가 자체 검증(테스트·빌드, 일반 작업은 `work.sh run` 실행 기록 포함)을 끝내고 요약 보고하면, 메인 세션은 변경분(diff)을 통째로 읽거나 테스트를 다시 돌리지 않고 보고 확인 후 병합한다(2026-12-02 사용자 결정). 일반 작업이면 합친 뒤 독립 검토 에이전트(`Claude - reviewer`)가 diff와 품질을 검증한다.
 

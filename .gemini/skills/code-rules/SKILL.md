@@ -1,6 +1,6 @@
 ---
 name: code-rules
-description: WriteLoop 코드 규칙. 백엔드(DB 스키마·Flyway, LLM 요청·프롬프트·스키마, 설정·환경 변수)나 웹·모바일(API 응답 구조, 옛 앱 호환)을 바꾸거나, 그 테스트를 쓰거나, 그 변경을 검토할 때 읽는다.
+description: WriteLoop 코드 규칙(워커 참조용, 메인 세션은 읽지 않음).
 ---
 
 # 코드 규칙

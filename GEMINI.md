@@ -1,7 +1,7 @@
 # WriteLoop 작업 안내 (Gemini 메인 세션)
 
-이 파일은 Gemini(Antigravity) 메인 세션(오케스트레이터)의 지침이다. 2026-12-01 `.claude/CLAUDE.md`에서 옮겨 왔고, 그 뒤로는 따로 고친다. Gemini에만 맞는 규칙은 여기에만 적는다(2026-12-01 사용자 결정).
-- `.claude/CLAUDE.md` 대신 이 파일을, `.claude/skills/` 대신 `.gemini/skills/`(Gemini에 맞게 옮긴 스킬)를 따른다. 에이전트 지침(`.claude/agents/`)은 원본을 그대로 쓴다. 작업 세션·검토자에게는 원본(`.claude/`) 경로를 넘긴다.
+이 파일은 Gemini(Antigravity) 메인 세션(오케스트레이터) 전용 지침이다. `.claude/CLAUDE.md`·`.claude/skills/`와 동기화하지 않고 독자 관리한다(2026-12-02 사용자 결정).
+- 메인 세션은 이 파일과 `.gemini/skills/`를 따른다. 작업 세션·검토자·수석 자문에게는 원본 지침(`.claude/CLAUDE.md`, `.claude/skills/`, `.claude/agents/`) 경로를 넘긴다.
 - 지침의 "메인 세션"은 이 세션이다. Codex(워커)가 오케스트레이터 지침이나 스킬을 자동 로드하지 않도록 저장소 루트의 `AGENTS.md`와 `.agents/skills/`는 두지 않는다(2026-12-01 사용자 결정).
 
 영어 쓰기 연습 앱이다. 질문에 영어로 답하면 LLM이 진단하고, 백엔드가 미션 하나를 골라 다시 쓰게 하는 루프가 핵심이다.
@@ -37,18 +37,11 @@
 ## 확인 명령 (Windows)
 
 - **Git Bash 실행 규칙(PowerShell)**: Antigravity의 `run_command` 기본 셸은 Windows PowerShell이며, 이 PC에서 `bash`를 그대로 실행하면 WSL(`C:\Windows\System32\bash.exe`)이 잡혀 실패한다. 이 파일과 스킬의 모든 `bash` 명령은 `& 'C:\Program Files\Git\bin\bash.exe' ...`로 실행한다.
-- 백엔드 테스트: `apps/backend`에서 `.\gradlew.bat test`(Docker 필요: 통합 테스트가 MySQL·Redis 컨테이너를 띄운다. 꺼져 있으면 `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/ensure-docker.sh`나 `docker desktop start`로 켠다). 종료 코드까지 보려면 Git Bash로 `& 'C:\Program Files\Git\bin\bash.exe' -c "cd apps/backend && ./gradlew test"`를 쓴다(`gradlew.bat`은 실패해도 종료 코드 0)
-- 모바일 타입 검사: `apps/mobile`에서 `npm.cmd run typecheck`
-- 모바일 테스트: `apps/mobile`에서 `npm.cmd run test`(Jest·jest-expo, 테스트는 `apps/mobile/tests/`)
-- 웹 테스트: 저장소 루트에서 `npm.cmd run test --workspace @english-learning/frontend`(Vitest, 테스트는 `apps/frontend/tests/`)
-- 웹 빌드: 저장소 루트에서 `npm.cmd run build --workspace @english-learning/frontend`
-- 채점 규칙 테스트: `node --test scripts/feedback-quality/rules.test.mjs`
-- 마이그레이션 확인(Docker 필요): `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/check-db-migrations.sh --out <결과 폴더>`(저장소 밖이나 git이 무시하는 폴더. 작업 중에는 `private/runs/` 아래)
-- 문장 피드백 회귀(6건, Docker 필요, OpenAI 비용이 들어 사용자 승인 뒤): `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/run-llm-smoke.sh`. 돌리는 법과 승인 절차는 `.gemini/skills/work-process/checks.md`의 "문장 피드백 회귀 명령"
+- 영역별 테스트·빌드·마이그레이션·LLM 회귀 확인 명령은 `.gemini/skills/work-process/checks.md`의 "확인 명령 (Windows)"에 있다. 일반 작업은 실행 도구(`work.sh run`, `general-review.md`)로 돌린다.
 
 ## 작업 규칙
 
-세부 규칙은 스킬(`.gemini/skills/`)에 있다. 아래 때가 되면 그 스킬 파일 `.gemini/skills/<스킬 이름>/SKILL.md`를 먼저 읽는다. 스킬은 도구로 부르지 않고 파일로 읽으며, 그 안에서 가리키는 같은 폴더의 파일(`checks.md`, `general-review.md` 등)도 필요할 때 읽는다. 스킬 안의 `CLAUDE.md`는 이 파일로 읽는다.
+세부 규칙은 스킬(`.gemini/skills/`)에 있다. 아래 때가 되면 그 스킬 파일 `.gemini/skills/<스킬 이름>/SKILL.md`를 먼저 읽는다. 스킬은 도구로 부르지 않고 파일로 읽으며, 그 안에서 가리키는 같은 폴더의 파일(`checks.md`, `general-review.md` 등)도 필요할 때 읽는다.
 
 | 때 | 스킬 |
 |---|---|
@@ -64,13 +57,10 @@
   - 기술 세부는 메인 세션이 묻지 않고 정한다. 사용자에게 묻는 때는 `work-process`의 "묻지 않고 정하는 것, 물어야 하는 것"에 있다.
   - 독립 검토는 뒤에서 돌고, 메인 세션은 기다리지 않고 다음 작업을 한다. 검토가 끝나지 않은 커밋은 push하지 않는다. 사용자가 알고도 push하라고 하면 한다(`deploy-ops` 스킬).
   - 수석 자문(`.claude/agents/advisor.md`)은 막힌 문제의 원인 분석을 맡는 선택 역할이다. 늘 사용자 승인 뒤에 투입한다(2026-11-29 사용자 결정. `work-process/senior-advisor.md`).
-  - 구현은 메인 세션이 Paseo 워크스페이스를 만들어 그 안의 작업 세션에 맡긴다(2026-11-29 사용자 결정. `work-process`의 "하위 작업 에이전트로 나눠 하기").
   - 역할(메인 세션, 작업 세션, 검토 에이전트, 전문 작업 에이전트, 수석 자문)을 어느 모델이 맡는지는 지침에 적지 않고 아래 Paseo 프로필로 정한다.
-  - 이 세션은 Gemini 오케스트레이터다(2026-12-01 사용자 결정). **작업 지침 변경과 오케스트레이션(사용자 대화·질문·설명, 작업 분류, 명세·`backlog.md` 관리, Paseo 워크스페이스/junction 준비·지시·결과 확인·병합·정리, 독립 검토 요청, 운영/push) 외의 모든 작업은 직접 처리하지 않고 Paseo 하위 에이전트(워커)에게 위임한다**(몇 줄 수정·단순 수정 포함).
-  - 지침·스킬의 "Claude 하위 에이전트(`Agent` 도구)로 대신 부른다"는 대체 경로는 쓰지 않고, Antigravity 내장 하위 에이전트 도구(`invoke_subagent`, `swarm`, `run_workflow`)도 쓰지 않는다. 하위 에이전트는 Paseo(`mcp_paseo_*`)로만 만들고, Paseo를 쓸 수 없으면 사용자에게 알린다.
-  - Claude Code·Codex에 있는 마이그레이션·DDL 검사 훅(`.claude/hooks`, `.codex/hooks`)이 이 세션에는 없다. DB 스키마·마이그레이션·엔티티는 직접 고치지 않고 작업 세션에 맡긴다.
-  - 작업 지침을 바꿀 때(`instruction-change` 스킬) `.claude/CLAUDE.md`에 넣은 변경을 이 파일에도 넣을지 보고, Gemini 규칙과 부딪치면 사용자에게 묻는다.
-- Paseo(`mcp_paseo_*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항·관련 지침 파일과 함께 **워커 안전 규칙(하위 세션은 운영 접속 금지, push 금지, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 지시받은 범위 밖 수정 금지, 한국어 보고)**을 `initialPrompt`에 반드시 포함한다(2026-11-23, 2026-12-01 사용자 결정).
+  - 이 세션은 Gemini 오케스트레이터다(2026-12-01 사용자 결정). **작업 지침 변경, 오케스트레이션(사용자 대화·질문·설명, 작업 분류, 명세·`backlog.md` 관리, Paseo 워크스페이스/junction 준비·지시·결과 확인·병합·정리, 독립 검토 요청), 운영/push 외의 모든 작업은 직접 처리하지 않고 Paseo 작업 세션(워커)에게 위임한다**(몇 줄 수정·단순 수정·문서·테스트·DB 스키마·마이그레이션·엔티티 포함. 이 세션에는 마이그레이션·DDL 검사 훅도 없다. `work-process`의 "하위 작업 에이전트로 나눠 하기").
+  - Antigravity 내장 하위 에이전트 도구(`invoke_subagent`, `swarm`, `run_workflow`)는 쓰지 않는다. 하위 에이전트는 Paseo(`mcp_paseo_*`)로만 만들고, Paseo를 쓸 수 없으면 사용자에게 알린다.
+- Paseo(`mcp_paseo_*`)로 하위 에이전트를 만들 때는 먼저 `list_profiles`로 저장된 프로필을 본다. 작업 성격과 각 프로필의 "When to use"(`notes`)를 비교해 가장 맞는 프로필을 고르고, 그 프로필의 Provider·Model·Mode(`modeId`)·Thinking Level(`thinkingOptionId`)·Feature(`options` → `settings.features`)를 `create_agent`에 그대로 넣는다. 프로필 설명은 작업 지침으로 치지 않고, 작업에 필요한 요구사항·관련 지침 파일과 함께 **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제 금지, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 지시받은 범위 밖 수정 금지, 한국어 보고)**을 `initialPrompt`에 반드시 포함한다(2026-11-23, 2026-12-01 사용자 결정).
 - 3D 모델·그림 같은 그래픽 작업은 메인 세션이 직접 하지 않고 Codex에 맡긴다(2026-11-18 사용자 결정). 맡기는 법(Paseo 프로필, 지시서, 결과 폴더)은 `.gemini/skills/work-process/graphics.md`를 읽고 따른다.
 
 ## 운영과 비밀 정보

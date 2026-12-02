@@ -470,11 +470,13 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
   // 착용 아이템(라룹이 고글 포함): 한 번이라도 입으면 착용 모듈을 불러와 붙인다(벗어도 붙인 채 숨긴다).
   // 입은 것을 모르면(look 없음) 고글을 쓴 모습이라 처음부터 붙인다
   const [wearHost, setWearHost] = useState<WearablesModule.WearHost | null>(null);
+  const [mountedHat, setMountedHat] = useState<string | null>(null);
+  const hatOn = mountedHat !== null && mountedHat === shownLook(wear, look).hat && wearHost?.body === built.body;
   // 배치를 다시 지어 명암 목록(kit)이 새로 생기면, 착용 재질도 새 목록에 넣도록 다시 붙인다
   useEffect(() => {
     if (!built.body) return;
     if (wearHost ? wearHost.kit === kit && wearHost.body === built.body : !wearsAnything(wear, look)) return;
-    setWearHost({ model: built.model, body: built.body, uniforms: built.uniforms, kit, baseMeshes: built.baseMeshes });
+    setWearHost({ model: built.model, body: built.body, uniforms: built.uniforms, kit, baseMeshes: built.baseMeshes, onHatMounted: setMountedHat });
   }, [built, kit, wear, look, wearHost]);
 
   return (
@@ -482,7 +484,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       {/* react-three-fiber의 three 객체 속성(object)이라 RN 린트 규칙이 모르는 속성으로 본다. */}
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={built.group} />
-      {appearanceHost ? <AppearanceParts host={appearanceHost} appearance={shownAppearance} hat={shownLook(wear, look).hat} /> : null}
+      {appearanceHost ? <AppearanceParts host={appearanceHost} appearance={shownAppearance} hatOn={hatOn} /> : null}
       {wearHost ? <WearLayer host={wearHost} wear={wear} look={look} /> : null}
     </>
   );

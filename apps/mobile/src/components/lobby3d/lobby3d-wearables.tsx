@@ -29,6 +29,7 @@ export interface WearHost {
   uniforms: CharacterOutlineUniforms;
   kit: ToonKit;
   baseMeshes?: ReadonlyMap<string, readonly THREE.Object3D[]>;
+  onHatMounted?: (hat: string | null) => void;
 }
 
 const LOOK_SLOTS: readonly WardrobeSlot[] = ["hat", "top", "bottom", "shoes", "face", "back", "accessory"];
@@ -206,7 +207,7 @@ function WearPiece({ host, draw, gltf }: { host: WearHost; draw: WearDraw; gltf:
             group.add(part);
           }
         }
-        objects.push({ parent: bone, object: group });
+        if (group.children.length) objects.push({ parent: bone, object: group });
       };
       if (draw.bone) attach(draw.bone, false);
       if (draw.mirror) attach(draw.mirror, true);
@@ -247,7 +248,9 @@ function WearPiece({ host, draw, gltf }: { host: WearHost; draw: WearDraw; gltf:
   useEffect(() => {
     for (const { parent, object } of built.objects) parent.add(object);
     host.kit.toonMaterials.push(...built.materials);
-    const hidden = hideBaseMeshes(host, draw.hide);
+    const hidden = hideBaseMeshes(host, built.objects.length ? draw.hide : []);
+    const hatOnHead = draw.slot === "hat" && built.objects.some(({ parent }) => parent.name === "head");
+    if (hatOnHead) host.onHatMounted?.(draw.type);
     return () => {
       hidden();
       for (const m of built.materials) {
@@ -255,9 +258,10 @@ function WearPiece({ host, draw, gltf }: { host: WearHost; draw: WearDraw; gltf:
         if (i >= 0) host.kit.toonMaterials.splice(i, 1);
       }
       for (const { object } of built.objects) object.removeFromParent();
+      if (hatOnHead) host.onHatMounted?.(null);
       built.disposables.forEach((d) => d.dispose());
     };
-  }, [built, host, draw.hide]);
+  }, [built, host, draw]);
 
   return null;
 }

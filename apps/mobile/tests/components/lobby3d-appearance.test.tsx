@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { Suspense, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { bonesOf, fakePart, skinnedBox } from "../__fixtures__/appearance-models";
+import { deviceUri, fakeRef, hold, putOnDevice, rejectHeld } from "../__fixtures__/wear-files-090";
 import { APPEARANCE_PARTS } from "@/lib/lobby3d/appearance-parts";
 import { Character, CharacterErrorBoundary, type CharacterHandle, type ToonKit } from "@/components/lobby3d/lobby3d-character";
 import { setItemCatalog } from "@/lib/item-catalog-store";
@@ -29,6 +30,7 @@ import { NO_LOOK, type WearLook } from "@/lib/lobby3d/wear";
 
 const mockModels = new Map<string, unknown>();
 const mockLoaded: string[] = [];
+const mockLoadWear = jest.fn<Promise<{ scene: THREE.Group }>, [string]>();
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -45,8 +47,8 @@ jest.mock("@react-three/fiber/native", () => ({
 }));
 jest.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
   GLTFLoader: class {
-    loadAsync() {
-      return new Promise(() => {});
+    loadAsync(uri: string) {
+      return mockLoadWear(uri);
     }
   }
 }));
@@ -207,7 +209,11 @@ beforeEach(() => {
   for (const part of APPEARANCE_PARTS) {
     const model = fakePart(part.slot, part.slot === "eyes" ? ["blink"] : []);
     mockModels.set(part.model(), model);
-    if (part.underHat) mockModels.set(part.underHat(), model);
+    if (part.underHat) {
+      const underHat = fakePart("hair");
+      underHat.scene.getObjectByName("hair")!.name = "hair_under_hat";
+      mockModels.set(part.underHat(), underHat);
+    }
   }
   setPlayerAppearance(null);
 });
@@ -486,34 +492,67 @@ describe("부품 바꾸기", () => {
     expect(parts().map((mesh) => mesh.name)).not.toContain("appearance_nose_outline");
   });
 
-  it("모자 착용·해제는 기본 머리와 선택한 머리 모두 모자용 파일과 일반 파일을 오간다", async () => {
+  it("고른 모자 메시가 머리에 붙을 때만 모자용 헤어를 쓰고, 전환·실패·해제 시 일반 헤어를 복원한다", async () => {
+    const hats = ["ready", "broken", "missing", "empty"].map((id) => ({ id, model: fakeRef(id, "glb") }));
+    const [ready, broken, missing, empty] = hats;
+    for (const hat of [ready, broken, empty]) putOnDevice(hat.model);
+    hold(missing.model);
+    let finish!: (value: { scene: THREE.Group }) => void;
+    let fail!: (error: Error) => void;
+    mockLoadWear.mockImplementation((uri) => {
+      if (uri === deviceUri(ready.model)) return new Promise((resolve) => { finish = resolve; });
+      if (uri === deviceUri(broken.model)) return new Promise((_, reject) => { fail = reject; });
+      return Promise.resolve({ scene: new THREE.Group() });
+    });
     setItemCatalog({
       version: "appearance-test",
-      items: [
-        {
-          id: "hat-test",
-          kind: "wearable",
-          name: "모자",
-          shopName: "모자",
-          description: "",
-          category: "clothes",
-          slot: "hat",
-          price: null,
-          draw: { attach: "bone", bone: "head", body: 3 },
-          assets: { model: { url: "/api/catalog/files/hat.glb", sha256: "hat-test-sha", bytes: 10 }, icon: null }
-        }
-      ]
+      items: hats.map(({ id, model }) => ({
+        id,
+        kind: "wearable",
+        name: "모자",
+        shopName: "모자",
+        description: "",
+        category: "clothes",
+        slot: "hat",
+        price: null,
+        draw: { attach: "bone", bone: "head", body: 3 },
+        assets: { model, icon: null }
+      }))
     });
-    const hat = { ...NO_LOOK, hat: "hat-test" };
-    const { rerender, base } = await draw({ appearance: null, look: hat });
+    const { rerender, parts, handle, base } = await draw({ look: NO_LOOK });
+    const head = handle.group.getObjectByName("head")!;
+    const hair = () => parts().find((mesh) => mesh.name.startsWith("appearance_hair"))?.name;
+    const select = (hat: string | null) => rerender({ look: { ...NO_LOOK, hat } });
+    expect(hair()).toBe("appearance_hair");
+    await select(ready.id);
+    expect(hair()).toBe("appearance_hair");
+    expect(head.children).toHaveLength(0);
+    const scene = new THREE.Group();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+    await act(async () => finish({ scene }));
+    expect(head.getObjectsByProperty("isMesh", true).length).toBeGreaterThan(0);
     expect(mockLoaded).toContain(PART_FILE("hair", "buzz-cut-under-hat"));
     expect(base("buzz_cut").visible).toBe(false);
-    await rerender({ appearance: null, look: NO_LOOK });
-    expect(mockLoaded).toContain(PART_FILE("hair", "buzz-cut"));
-    await rerender({ appearance: { hair: "bob" }, look: hat });
+    expect(hair()).toBe("appearance_hair_under_hat");
+    await rerender({ appearance: { hair: "bob" }, look: { ...NO_LOOK, hat: ready.id } });
     expect(mockLoaded).toContain(PART_FILE("hair", "bob-under-hat"));
-    await rerender({ appearance: { hair: "bob" }, look: NO_LOOK });
+    await rerender({ appearance: { hair: "bob" }, look: { ...NO_LOOK, hat: broken.id } });
     expect(mockLoaded).toContain(PART_FILE("hair", "bob"));
+    expect(hair()).toBe("appearance_hair");
+    expect(head.children).toHaveLength(0);
+    await act(async () => fail(new Error("잘못된 GLB")));
+    expect(hair()).toBe("appearance_hair");
+    await select(missing.id);
+    expect(hair()).toBe("appearance_hair");
+    await act(async () => rejectHeld(missing.model));
+    expect(hair()).toBe("appearance_hair");
+    await select(empty.id);
+    expect(hair()).toBe("appearance_hair");
+    await select(ready.id);
+    expect(hair()).toBe("appearance_hair_under_hat");
+    await select(null);
+    expect(hair()).toBe("appearance_hair");
+    expect(head.children).toHaveLength(0);
   });
 
   it("부품 모델을 읽지 못하면 그 칸은 기본 메시 그대로다", async () => {

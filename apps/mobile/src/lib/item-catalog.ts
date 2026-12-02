@@ -31,6 +31,8 @@ function catalogFileHashes(data: ItemCatalogData): Set<string> {
 
 /** 마지막으로 받으러 간 서울 날짜. */
 let fetchedDay: string | null = null;
+let fetching: Promise<void> | null = null;
+let storeCatalog = false;
 
 function seoulDay(nowMs: number): string {
   return new Date(nowMs + SEOUL_OFFSET_MS).toISOString().slice(0, 10);
@@ -61,10 +63,18 @@ async function loadLegacy(): Promise<ItemCatalogData | null> {
  * - 다르면 받은 목록을 쓰고, store가 참(로그인)이면 기기에 저장한다.
  * - 못 받았거나 모양이 틀리면, 아직 쓰는 목록이 없을 때 저장해 둔 목록을 쓴다(없으면 앱 기본값).
  */
-export async function refreshItemCatalog(options: { store: boolean }): Promise<void> {
+export function refreshItemCatalog(options: { store?: boolean; force?: boolean }): Promise<void> {
+  // 파일 복구 요청은 마지막 홈 요청의 저장 정책을 따른다.
+  if (options.store !== undefined) storeCatalog = options.store;
+  if (fetching) return fetching;
   const day = seoulDay(Date.now());
-  if (fetchedDay === day) return;
+  if (!options.force && fetchedDay === day) return Promise.resolve();
   fetchedDay = day;
+  fetching = fetchCatalog(options.force === true).finally(() => { fetching = null; });
+  return fetching;
+}
+
+async function fetchCatalog(force: boolean): Promise<void> {
   const stored = await loadStored();
   // 새 키가 없으면(업데이트 뒤 처음) 예전 키의 목록을 받기 전까지만 임시로 쓴다(받지 못해도 옷·가구 목록을 잃지 않게).
   // 예전 목록은 외모 항목이 빠졌을 수 있어 version이 같아도 받은 목록으로 바꾸고, 새 키에 적은 뒤에 지운다
@@ -81,17 +91,17 @@ export async function refreshItemCatalog(options: { store: boolean }): Promise<v
     received = null;
   }
   if (!received) return;
-  if (stored && received.version === stored.version) {
+  if (!force && stored && received.version === stored.version) {
     if (currentItemCatalog()?.version !== stored.version) setItemCatalog(stored);
     // 새 키가 이미 있다. 예전 키는 기기에 적는 요청일 때만 지운다(손님·세션 확인 중에는 남긴다)
-    if (options.store) await removeLegacy();
+    if (storeCatalog) await removeLegacy();
     return;
   }
   setItemCatalog(received);
   // 새 목록에 없는 모델·아이콘 파일은 기기에서 지운다(받지 못했을 때는 지우지 않는다)
   pruneItemFiles(catalogFileHashes(received));
   // 기기에 적지 않는 요청(손님, 세션을 확인하는 중)은 예전 키를 남긴다. 새 키에 적은 뒤에만 지운다(다음 실행이 오프라인이어도 목록을 잃지 않게)
-  if (!options.store) return;
+  if (!storeCatalog) return;
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(received));
     await removeLegacy();

@@ -2,10 +2,8 @@ import { useLoader } from "@react-three/fiber/native";
 import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { useItemCatalog } from "@/lib/item-catalog-store";
 import { hairColorOf, skinToneColor, type Appearance } from "@/lib/lobby3d/appearance";
 import { APPEARANCE_PART_SLOTS, APPEARANCE_PARTS, type AppearancePartSlot, type AppearancePart } from "@/lib/lobby3d/appearance-parts";
-import { wearDraw } from "@/lib/lobby3d/wear";
 import { hideObjects } from "./base-mesh-visibility";
 
 /** 부품이 장착된 동안 본체 메시와 그 외곽선을 함께 숨긴다. */
@@ -69,11 +67,8 @@ interface AppearanceColors {
   hair: string;
 }
 
-/** 고른 머리·눈과 눈썹·코 부품을 붙인다. hat은 지금 쓴 모자 id다. */
-export function AppearanceParts({ host, appearance, hat }: { host: AppearanceHost; appearance: Appearance; hat: string | null }) {
-  // 모자를 받은 목록으로 그릴 수 있을 때만 모자를 쓴 것으로 본다(목록이 바뀌면 다시 본다)
-  useItemCatalog();
-  const hatOn = Boolean(hat) && wearDraw(hat)?.slot === "hat";
+/** 고른 머리·눈과 눈썹·코 부품을 붙인다. 고른 모자가 실제로 붙은 동안만 모자용 머리를 쓴다. */
+export function AppearanceParts({ host, appearance, hatOn }: { host: AppearanceHost; appearance: Appearance; hatOn: boolean }) {
   const skin = skinToneColor(appearance.skin);
   const hair = hairColorOf(appearance.hairColor);
   const colors = useMemo<AppearanceColors>(() => ({ skin, hair }), [skin, hair]);

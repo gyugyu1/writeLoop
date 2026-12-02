@@ -14,6 +14,7 @@ import com.writeloop.persistence.FeedbackTimingLogRepository;
 import com.writeloop.persistence.LobbyLayoutEntity;
 import com.writeloop.persistence.LobbyLayoutRepository;
 import com.writeloop.persistence.NowInEnglishEntryRepository;
+import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NowInEnglishReflectionRepository;
 import com.writeloop.persistence.PasswordResetTokenRepository;
 import com.writeloop.persistence.PromptRecommendationExposureRepository;
@@ -53,6 +54,8 @@ class AccountDataPurgeServiceLobbyLayoutSpecTest {
     @Mock private UserFeedbackRepository userFeedbackRepository;
     @Mock private RefreshTokenService refreshTokenService;
     @Mock private DraftService draftService;
+
+    @Mock private NpcMissionSessionRepository npcMissionSessionRepository;
 
     @InjectMocks
     private AccountDataPurgeService accountDataPurgeService;

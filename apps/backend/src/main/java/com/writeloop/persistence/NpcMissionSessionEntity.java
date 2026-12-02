@@ -1,0 +1,85 @@
+package com.writeloop.persistence;
+
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+@Entity
+@Table(name = "npc_mission_sessions")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class NpcMissionSessionEntity {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+    @Column(nullable = false, length = 16)
+    private String npcId;
+    @Column(nullable = false)
+    private LocalDate missionDate;
+    @Column(nullable = false, length = 48)
+    private String missionKey;
+    @Column(nullable = false, length = 100)
+    private String missionTitleKo;
+    @Column(nullable = false, columnDefinition = "text")
+    private String missionGuideKo;
+    @Column(nullable = false, columnDefinition = "text")
+    private String openingEn;
+    @Column(nullable = false, columnDefinition = "text")
+    private String openingKo;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "suggested_phrases_json", nullable = false)
+    private List<String> suggestedPhrases;
+    @Column(nullable = false, length = 8)
+    private String status = "ACTIVE";
+    @Column(columnDefinition = "text")
+    private String clearReasonKo;
+    @Column(nullable = false)
+    private int rewardPoints;
+    private Instant clearedAt;
+    private Instant replyReservedUntil;
+    @Column(nullable = false)
+    private Instant createdAt;
+    @Column(nullable = false)
+    private Instant updatedAt;
+
+    public NpcMissionSessionEntity(Long userId, String npcId, LocalDate date, String missionKey,
+                                   String title, String guide, String openingEn, String openingKo,
+                                   List<String> phrases, Instant now) {
+        this.userId = userId;
+        this.npcId = npcId;
+        this.missionDate = date;
+        this.missionKey = missionKey;
+        this.missionTitleKo = title;
+        this.missionGuideKo = guide;
+        this.openingEn = openingEn;
+        this.openingKo = openingKo;
+        this.suggestedPhrases = phrases;
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    public void reserveReplyUntil(Instant until) {
+        this.replyReservedUntil = until;
+    }
+
+    public void finishReply(String reason, boolean cleared, int points, Instant now) {
+        replyReservedUntil = null;
+        updatedAt = now;
+        if (clearedAt == null) {
+            clearReasonKo = reason;
+            if (cleared) {
+                status = "CLEARED";
+                clearedAt = now;
+                rewardPoints = points;
+            }
+        }
+    }
+}

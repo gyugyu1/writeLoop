@@ -20,7 +20,7 @@ import java.time.ZoneId;
 
 /**
  * 룹: 쓰기로 모으고 라룹 홈쇼핑에서 쓰는 포인트.
- * 계정마다 처음 다룰 때 시작 선물을 주고, 세 활동(질문 답하기·영어일기·지금 영어로)을 서울 날짜 기준 하루 한도 안에서 한 번씩 적립한다.
+ * 계정마다 처음 다룰 때 시작 선물을 주고, 활동별로 서울 날짜 기준 하루 한도 안에서 적립한다.
  * 같은 계정의 적립은 잔액 행을 잠가 하나씩 처리하므로, 같은 출처를 두 번 적립하거나 한도를 넘지 않는다.
  */
 @Slf4j
@@ -36,7 +36,8 @@ public class LoopPointService {
     public enum Activity {
         QUESTION("question", 30, 3),
         DIARY("diary", 30, 1),
-        NOW_IN_ENGLISH("nowInEnglish", 10, 5);
+        NOW_IN_ENGLISH("nowInEnglish", 10, 5),
+        NPC_MISSION("npcMission", 20, 10);
 
         private final String key;
         private final int points;
@@ -110,21 +111,24 @@ public class LoopPointService {
         }
         try {
             ensureAccount(userId);
-            return separateTransaction.execute(status -> earn(userId, activity, sourceId));
+            return separateTransaction.execute(status -> earnLocked(lockAccount(userId), activity, sourceId, today()));
         } catch (RuntimeException exception) {
             log.warn("Loop points for {} {} of user {} were not recorded", activity, sourceId, userId, exception);
             return null;
         }
     }
 
-    private LoopPointsRewardDto earn(Long userId, Activity activity, String sourceId) {
-        // 트랜잭션의 첫 문장으로 잔액 행을 잠근다. 그 뒤의 읽기(이미 적립했는지, 오늘 횟수)는 잠금을 얻은 뒤의 최신 값이다
-        LoopPointBalanceEntity balance = lockAccount(userId);
+    /** 미션 저장 트랜잭션에서 호출한다. 자정이 지나 답장이 도착해도 미션 날짜의 장부에 적립한다. */
+    LoopPointsRewardDto earnNpcMission(Long userId, String npcId, LocalDate date) {
+        return earnLocked(lockAccount(userId), Activity.NPC_MISSION, "npc:" + npcId + ":" + date, date);
+    }
+
+    private LoopPointsRewardDto earnLocked(LoopPointBalanceEntity balance, Activity activity, String sourceId, LocalDate today) {
+        Long userId = balance.getUserId();
         String reason = activity.name();
         if (entryRepository.existsByUserIdAndReasonAndSourceKey(userId, reason, sourceId)) {
             return null;
         }
-        LocalDate today = today();
         long earnedToday = entryRepository.countByUserIdAndReasonAndRewardDateAndAmountGreaterThan(userId, reason, today, 0);
         boolean limitReached = earnedToday >= activity.dailyLimit();
         int amount = limitReached ? 0 : activity.points();

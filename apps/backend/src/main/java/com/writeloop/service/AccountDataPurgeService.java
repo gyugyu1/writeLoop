@@ -31,6 +31,8 @@ import com.writeloop.persistence.LoopPointBalanceRepository;
 import com.writeloop.persistence.LoopPointEntryEntity;
 import com.writeloop.persistence.LoopPointEntryRepository;
 import com.writeloop.persistence.NowInEnglishEntryEntity;
+import com.writeloop.persistence.NpcMissionSessionEntity;
+import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NowInEnglishEntryRepository;
 import com.writeloop.persistence.NowInEnglishReflectionEntity;
 import com.writeloop.persistence.NowInEnglishReflectionRepository;
@@ -75,6 +77,7 @@ public class AccountDataPurgeService {
             LobbyLayoutEntity.class,
             LoopPointBalanceEntity.class,
             LoopPointEntryEntity.class,
+            NpcMissionSessionEntity.class,
             NowInEnglishEntryEntity.class,
             NowInEnglishReflectionEntity.class,
             PasswordResetTokenEntity.class,
@@ -97,6 +100,7 @@ public class AccountDataPurgeService {
     private final FeedbackTimingLogRepository feedbackTimingLogRepository;
     private final LobbyLayoutRepository lobbyLayoutRepository;
     private final NowInEnglishEntryRepository nowInEnglishEntryRepository;
+    private final NpcMissionSessionRepository npcMissionSessionRepository;
     private final NowInEnglishReflectionRepository nowInEnglishReflectionRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PromptRecommendationExposureRepository promptRecommendationExposureRepository;
@@ -141,6 +145,7 @@ public class AccountDataPurgeService {
         coachInteractionRepository.deleteAllByUserId(userId);
         savedExpressionRepository.deleteAllByUserId(userId);
         lobbyLayoutRepository.deleteAllByUserId(userId);
+        npcMissionSessionRepository.purgeByUserId(userId);
         // 룹 기록·잔액(사용자 행을 지울 때 외래 키로도 함께 지워진다)
         if (loopPointEntryRepository != null) {
             loopPointEntryRepository.deleteAllByUserId(userId);

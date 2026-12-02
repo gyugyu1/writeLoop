@@ -10,6 +10,7 @@ import com.writeloop.persistence.FeedbackDiagnosisLogRepository;
 import com.writeloop.persistence.FeedbackTimingLogRepository;
 import com.writeloop.persistence.LobbyLayoutRepository;
 import com.writeloop.persistence.NowInEnglishEntryRepository;
+import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NowInEnglishReflectionRepository;
 import com.writeloop.persistence.PasswordResetTokenRepository;
 import com.writeloop.persistence.PromptRecommendationExposureRepository;
@@ -74,6 +75,9 @@ class AccountDataPurgeServiceTest {
     private NowInEnglishEntryRepository nowInEnglishEntryRepository;
 
     @Mock
+    private NpcMissionSessionRepository npcMissionSessionRepository;
+
+    @Mock
     private NowInEnglishReflectionRepository nowInEnglishReflectionRepository;
 
     @Mock
@@ -115,6 +119,7 @@ class AccountDataPurgeServiceTest {
                 feedbackTimingLogRepository,
                 lobbyLayoutRepository,
                 nowInEnglishEntryRepository,
+                npcMissionSessionRepository,
                 nowInEnglishReflectionRepository,
                 passwordResetTokenRepository,
                 promptRecommendationExposureRepository,
@@ -156,6 +161,7 @@ class AccountDataPurgeServiceTest {
         childBeforeParent.verify(diaryEntryRepository).purgeByUserId(7L);
 
         verify(nowInEnglishEntryRepository).purgeByUserId(7L);
+        verify(npcMissionSessionRepository).purgeByUserId(7L);
         verify(nowInEnglishReflectionRepository).purgeByUserId(7L);
         verify(coachInteractionRepository).deleteAllByUserId(7L);
         verify(savedExpressionRepository).deleteAllByUserId(7L);

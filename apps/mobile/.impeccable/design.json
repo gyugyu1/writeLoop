@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T00:00:00+09:00",
+  "generatedAt": "2026-12-02T13:07:07+09:00",
   "title": "Design System: WriteLoop 모바일 (루프 도장 카드)",
   "extensions": {
     "colorMeta": {
@@ -24,10 +24,10 @@
       "scrim": { "role": "neutral", "displayName": "막", "canonical": "rgba(43, 24, 16, 0.45)" }
     },
     "typographyMeta": {
-      "mission": { "displayName": "Mission", "purpose": "미션 제목. 화면에 하나(말풍선 안, 완료 화면 제목)." },
+      "mission": { "displayName": "Mission", "purpose": "미션 제목(800, 24/32). 화면에 하나(말풍선 안, 완료 화면 제목). 말풍선의 그 밖의 안내 제목(빈 화면, 창 안의 팁, 불러오는 중)은 Guide(700, 18/24, type.guide)를 쓴다. 말풍선 제목은 Mission과 Guide 두 단계뿐." },
       "question": { "displayName": "Question", "purpose": "도장 카드의 영어 질문." },
-      "title": { "displayName": "Title", "purpose": "위 알약 줄의 화면 이름과 잔액, 접는 칸 머리." },
-      "body": { "displayName": "Body", "purpose": "본문과 입력 글자. 설명 문단은 15/22." },
+      "title": { "displayName": "Title", "purpose": "위 알약 줄의 화면 이름, 잔액, 접는 칸 머리. 시트 제목은 18/24로 키워 쓴다." },
+      "body": { "displayName": "Body", "purpose": "본문과 입력 글자. 설명 문단은 15/22로 낮춰 쓴다." },
       "button": { "displayName": "Button", "purpose": "보조 버튼 글자." },
       "button-large": { "displayName": "Button Large", "purpose": "주황 주 버튼의 흰 글자. 큰 글자 대비를 넘게 늘 19/800." },
       "label": { "displayName": "Label", "purpose": "라벨, 칩, 밑줄 링크. 토큰은 fontFamilyFor('600')이고 Medium으로 그려진다." },
@@ -65,9 +65,25 @@
       "name": "Top Pill Bar",
       "kind": "nav",
       "refersTo": "top-pill",
-      "description": "화면 머리: 둥근 닫기 버튼, 화면 이름 알약, 오른쪽 룹 잔액 알약(잉크, 주황 아님).",
-      "html": "<div class=\"ds-topbar\"><button class=\"ds-round\" aria-label=\"닫기\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2B1810\" stroke-width=\"2.6\" stroke-linecap=\"round\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button><div class=\"ds-pill\">질문 답하기</div><div class=\"ds-pill ds-balance\">1.2만룹</div></div>",
-      "css": ".ds-topbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: #F4E7D0; } .ds-round { width: 48px; height: 48px; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; display: flex; align-items: center; justify-content: center; cursor: pointer; } .ds-round:active { transform: scale(0.96); } .ds-round:focus-visible { outline: 3px solid #3D1B0F; outline-offset: 2px; } .ds-pill { min-height: 48px; display: flex; align-items: center; padding: 0 16px; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; color: #2B1810; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; font-size: 16px; line-height: 22px; box-sizing: border-box; } .ds-balance { margin-left: auto; }"
+      "description": "화면 머리: 둥근 닫기·뒤로 버튼, 화면 이름 알약, 오른쪽 룹 잔액 알약(로비 알약과 같은 동전 LoopCoin + 잔액, 크림·진갈색 선·잉크, 주황 아님). 게스트나 불러오는 중이면 잔액을 숨긴다.",
+      "html": "<div class=\"ds-topbar\"><button class=\"ds-round\" aria-label=\"닫기\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2B1810\" stroke-width=\"2.6\" stroke-linecap=\"round\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button><div class=\"ds-pill\">질문 답하기</div><div class=\"ds-pill ds-balance\" aria-label=\"12,345룹 있어요\"><svg class=\"ds-coin\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#FFC93C\" stroke=\"#3D1B0F\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"5.5\" fill=\"none\" stroke=\"#3D1B0F\" stroke-width=\"1.6\"/></svg>1.2만룹</div></div>",
+      "css": ".ds-topbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: #F4E7D0; } .ds-round { width: 48px; height: 48px; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; display: flex; align-items: center; justify-content: center; cursor: pointer; } .ds-round:active { transform: scale(0.96); } .ds-round:focus-visible { outline: 3px solid #3D1B0F; outline-offset: 2px; } .ds-pill { min-height: 48px; display: flex; align-items: center; padding: 0 16px; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; color: #2B1810; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; font-size: 16px; line-height: 22px; box-sizing: border-box; } .ds-balance { margin-left: auto; gap: 6px; } .ds-coin { flex: none; }"
+    },
+    {
+      "name": "Sheet Header",
+      "kind": "nav",
+      "refersTo": "round-icon-button",
+      "description": "창(시트·모달) 머리: 왼쪽 위 48 둥근 × 버튼(SheetCloseButton, 화면 읽기 이름 '닫기')을 먼저 두고 그 오른쪽에 제목(18/24)을 둔다. 오른쪽 '닫기' 알약은 쓰지 않는다.",
+      "html": "<div class=\"ds-sheet-head\"><button class=\"ds-sheet-close\" aria-label=\"닫기\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2B1810\" stroke-width=\"2.6\" stroke-linecap=\"round\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button><h2 class=\"ds-sheet-title\">써 볼 표현</h2></div>",
+      "css": ".ds-sheet-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; } .ds-sheet-close { width: 48px; height: 48px; flex: none; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; display: flex; align-items: center; justify-content: center; cursor: pointer; } .ds-sheet-close:active { transform: scale(0.96); } .ds-sheet-close:focus-visible { outline: 3px solid #3D1B0F; outline-offset: 2px; } .ds-sheet-title { margin: 0; color: #2B1810; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; font-size: 18px; line-height: 24px; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "chip",
+      "description": "알약 안에 나눈 칸. 고른 칸은 진갈색(ink) 채움에 크림(panel) 700 글자, 나머지는 ink-soft 글자. 질문 판 난이도, 지금 생각나는 대로 보기, 기록 탭이 같다. 주황은 쓰지 않는다.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-on\" role=\"tab\" aria-selected=\"true\">쉬움</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">보통</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">어려움</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 2px solid #3D1B0F; background: #FFF6E6; overflow: hidden; } .ds-tab { flex: 1; min-height: 40px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: #6B4C36; font-family: 'WriteLoopSans-Medium', Pretendard, sans-serif; font-weight: 500; font-size: 14px; line-height: 20px; cursor: pointer; } .ds-tab-on { background: #2B1810; color: #FFF6E6; font-family: 'WriteLoopSans-Bold', Pretendard, sans-serif; font-weight: 700; } .ds-tab:focus-visible { outline: 3px solid #3D1B0F; outline-offset: 2px; }"
     },
     {
       "name": "Panel (Stamp Card)",
@@ -100,6 +116,14 @@
       "description": "일반 입력 칸(inputFrame): 흰 칸, 1px 갈색 선, 모서리 18. 알약이 아니다.",
       "html": "<input class=\"ds-input\" placeholder=\"이메일\" />",
       "css": ".ds-input { min-height: 48px; padding: 12px 16px; border-radius: 18px; border: 1px solid #8A6A4F; background: #FFFFFF; color: #2B1810; font-family: 'WriteLoopSans-Medium', Pretendard, sans-serif; font-weight: 500; font-size: 16px; line-height: 24px; box-sizing: border-box; } .ds-input::placeholder { color: #76563E; } .ds-input:focus-visible { outline: 2px solid #3D1B0F; outline-offset: 1px; }"
+    },
+    {
+      "name": "Line Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "한 줄 입력 칸(일기 제목·날짜, inputLineFrame): inputFrame과 같고 모서리만 10(radius.fieldLine). 높이 48 칸이 알약처럼 보이지 않게 줄였다. 날짜는 글자로 고치지 않고 누르면 달력 창이 열린다.",
+      "html": "<input class=\"ds-input-line\" placeholder=\"제목\" />",
+      "css": ".ds-input-line { min-height: 48px; padding: 0 16px; border-radius: 10px; border: 1px solid #8A6A4F; background: #FFFFFF; color: #2B1810; font-family: 'WriteLoopSans-Medium', Pretendard, sans-serif; font-weight: 500; font-size: 16px; line-height: 24px; box-sizing: border-box; } .ds-input-line::placeholder { color: #76563E; } .ds-input-line:focus-visible { outline: 2px solid #3D1B0F; outline-offset: 1px; }"
     },
     {
       "name": "Active Writing Field",
@@ -151,7 +175,8 @@
       "Do 굵기는 fontFamilyFor(굵기)로 고른다.",
       "Do 룹 잔액은 lobby-top-row.ts의 규칙으로 로비와 같은 글을 보인다.",
       "Do 누르는 것은 48dp 이상으로 만든다.",
-      "Do 이 기능의 이름은 '지금 생각나는 대로'로 쓴다."
+      "Do 이 기능의 이름은 '지금 생각나는 대로'로 쓴다. 남긴 것의 개수는 'N줄'로 센다.",
+      "Do 같은 것에는 같은 이름을 쓴다: 질문 연습은 '질문에 답하기'(로비 팻말, 위 줄 제목, 룹 안내), 눌러 넣는 표현 칩 묶음은 '써 볼 표현'(첫 작성, 다시 쓰기, 힌트 창, 일기 피드백. 더 다듬어 보기의 '빈칸에 넣을 말'·'다른 표현'은 따로 정한 이름), 쓰기 칸 아래 글자 수는 'N단어'(한도가 있는 칸은 한도에 가까울 때만 'N자 남음'을 붙인다)."
     ],
     "donts": [
       "Don't 잔액 알약, 링크, 보조 버튼, 라벨, 칩에 주황을 쓰지 않는다.",

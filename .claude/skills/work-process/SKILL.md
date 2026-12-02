@@ -82,7 +82,8 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
   - 권장 원샷 해제·검증: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev/worktree-junctions.ps1 -Action cleanup -Worktree "<사본 경로>"`(제거 후 남은 junction 0개까지 자동 확인).
   - 수동 찾기(PowerShell): `Get-ChildItem <사본> -Recurse -Depth 3 -Force -Attributes ReparsePoint | Where-Object { $_.FullName -notmatch '\\node_modules\\.+' }`
   - 수동 링크만 지우기: `cmd /c rmdir <링크 경로>`(대상 폴더는 남는다). 다 지운 뒤 다시 찾아 아무것도 없을 때 사본을 지운다.
-- 넘기는 것: 명세의 절대경로와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, 이 스킬, `code-rules`, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md`도), **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제 금지, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 한국어 보고)**. 커밋까지만 하도록 명시한다.
+- 넘기는 것: 명세의 절대경로와 맡을 범위, 작업 사본 경로와 브랜치, 고쳐도 되는 경로, 읽을 지침(`.claude/CLAUDE.md`, 이 스킬, `code-rules`, 문장 피드백 로직을 바꾸면 `.gemini/skills/writeloop-feedback-logic/SKILL.md`와 `references/feedback-schema.md`도), **워커 안전 규칙(하위 세션은 운영 접속 금지, push·다른 브랜치 병합·작업 사본 삭제 금지, 자체 서브에이전트/verifier 생성 금지 — 구현 워커는 본인 테스트·빌드·`work.sh run`으로만 자체 검증하고 독립 검토는 메인 세션이 별도 검토 에이전트에 맡긴다, 비밀 파일 `.env`·`env_files/`·`*.pem` 읽기 금지, 한국어 보고)**. 커밋까지만 하도록 명시한다.
+- 판단 경계: Gemini 순수 오케스트레이터가 위임한 작업은 오케스트레이터가 라우팅·분류·정책 확인·병합 판단만 하고, 코드 탐색·원인 진단·세부 설계 판단은 작업 세션이 맡는다(2026-12-02 사용자 결정).
 - 명세 갱신: 기본은 메인 세션이 고치고 하위 작업 에이전트는 보고로 돌려주지만, **메인 세션(Gemini 순수 오케스트레이터 등)이 `initialPrompt`에서 명세 갱신을 위임한 경우에는 작업 세션이 명세의 "기술 결정"과 "진행"을 직접 갱신하고 `private`에 커밋한다**(2026-12-02 사용자 결정). 이 경우에도 "요구사항"은 사용자 승인 없이 고치지 않는다.
 - 결과 확인: 기본은 메인 세션이 변경분을 읽고 확인을 돌린 뒤 합치지만, **Gemini 순수 오케스트레이터가 위임한 작업은 작업 세션이 자체 검증(테스트·빌드, 일반 작업은 `work.sh run` 실행 기록 포함)을 끝까지 마치고 요약 보고하면, 메인 세션은 diff를 통째로 읽거나 테스트를 재실행하지 않고 보고 확인 후 합친다**(2026-12-02 사용자 결정). 일반 작업이면 합친 뒤 독립 검토 에이전트가 diff와 품질을 검증한다.
 

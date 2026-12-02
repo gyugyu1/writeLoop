@@ -388,11 +388,12 @@ async function pickDate(key: string) {
 
 // 편집 화면의 입력 칸 순서: 제목, 본문(코치 창이 열려 있으면 그 뒤에 질문 칸). 날짜는 입력 칸이 아니다.
 function titleInput() {
-  return textInputs()[0];
+  return textInputs().find((node) => node.props.accessibilityLabel === "제목")!;
 }
 
+// 본문 칸은 라벨로 찾는다. 피드백을 받은 뒤에는 날짜·제목·기분이 접혀 있어 제목 칸이 없을 수 있다(2026-12-02)
 function bodyInput() {
-  return textInputs()[1];
+  return textInputs().find((node) => ["오늘의 영어일기", "다시 써보기"].includes(node.props.accessibilityLabel))!;
 }
 
 function coachInput() {
@@ -882,11 +883,12 @@ describe("[spec] 기존 일기", () => {
     expect(screen.getByText("84점")).toBeOnTheScreen();
     expect(screen.getByText("완료하기")).toBeEnabled();
     expect(screen.getByText("다시 써보기")).toBeOnTheScreen();
-    expect(screen.getByText("새 일기")).toBeOnTheScreen();
     expect(screen.queryByText("AI 피드백 받기")).toBeNull();
     expect(screen.getByText("오늘의 영어일기")).toBeOnTheScreen();
     expect(bodyInput().props.value).toBe("I walked in the rain.");
-    expect(screen.getByText("임시저장")).toBeOnTheScreen();
+    // 피드백을 읽는 동안에는 임시저장·새 일기 글자 버튼이 숨고, 쓰기 칸은 주황 활성 선이 아니다(2026-12-02 점검)
+    expect(screen.queryByText("임시저장")).toBeNull();
+    expect(screen.queryByText("새 일기")).toBeNull();
     expect(getDiaryDraft).toHaveBeenCalledWith("entry-1");
   });
 
@@ -1279,7 +1281,7 @@ describe("[spec] 피드백 단계", () => {
     expect(screen.getByText("피드백 보기")).toBeOnTheScreen();
   });
 
-  it("[spec] 완료하는 동안 버튼은 '완료 중'으로 막히고, 다시 써보기·새 일기는 막히지 않는다", async () => {
+  it("[spec] 완료하는 동안 버튼은 '완료 중'으로 막히고, 다시 써보기는 막히지 않는다", async () => {
     const pending = deferred<DiaryEntry>();
     jest.mocked(updateDiaryEntry).mockReturnValueOnce(pending.promise);
     await renderFeedbackStep();
@@ -1287,7 +1289,6 @@ describe("[spec] 피드백 단계", () => {
 
     expect(screen.getByText("완료 중")).toBeDisabled();
     expect(screen.getByText("다시 써보기")).toBeEnabled();
-    expect(screen.getByText("새 일기")).toBeEnabled();
 
     await act(async () => {
       pending.resolve(makeEntry());
@@ -1372,6 +1373,8 @@ describe("[spec] 피드백 단계", () => {
 
   it("[spec] 새 일기는 오늘 날짜의 빈 쓰기 화면으로 되돌리고 새 일기 임시본을 확인한 뒤 /diary/write로 바꾼다", async () => {
     await renderFeedbackStep();
+    // 새 일기 링크는 피드백을 읽는 동안 숨었다가 본문을 고치면 나타난다
+    await typeInto(bodyInput(), "I changed it after the feedback.");
     jest.mocked(getDiaryDraft).mockClear();
     await pressText("새 일기");
 
@@ -1392,6 +1395,7 @@ describe("[spec] 피드백 단계", () => {
 
   it("[spec] 새 일기 뒤 임시본이 있으면 다시 이어 쓸지 묻는다", async () => {
     await renderFeedbackStep();
+    await typeInto(bodyInput(), "I changed it after the feedback.");
     jest.mocked(getDiaryDraft).mockResolvedValue(draft());
     await pressText("새 일기");
 
@@ -2511,5 +2515,103 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
     await renderNew();
     expect(screen.getAllByRole("header").map((node) => node.props.children)).toEqual(["영어일기", "오늘을 영어로 남겨보세요."]);
     expect(screen.queryByText(/루프/)).toBeNull();
+  });
+});
+
+// ---------- 2026-12-02 P1 점검: 피드백 단계 정리 ----------
+
+describe("피드백 단계 정리(2026-12-02 실기기 점검)", () => {
+  function textsInOrder() {
+    return screen.getAllByText(/./).map((node) => node.children.join(""));
+  }
+
+  // 쓰기 칸의 테두리 틀(2.5px 선)의 색
+  function editorFrameColor() {
+    let node = bodyInput().parent as TestInstance | null;
+    while (node) {
+      const style = StyleSheet.flatten(node.props.style) as { borderWidth?: number; borderColor?: string } | undefined;
+      if (style?.borderWidth === 2.5) {
+        return style.borderColor;
+      }
+      node = node.parent as TestInstance | null;
+    }
+    return undefined;
+  }
+
+  it("피드백이 도착해 보이는 단계는 날짜·제목·기분 입력 칸을 한 줄 요약으로 접어 두고, 펼치면 날짜·제목·기분을 고칠 수 있다", async () => {
+    await renderFeedbackStep();
+
+    const toggle = screen.getByTestId("diary-meta-toggle");
+    expect(within(toggle).getByText("11월 3일 (화) · Rainy Tuesday")).toBeOnTheScreen();
+    expect(within(toggle).getByText("펼치기")).toBeOnTheScreen();
+    expect(screen.queryByTestId("diary-page-card")).toBeNull();
+    expect(screen.queryByText("기분 태그")).toBeNull();
+
+    await fireEvent.press(toggle);
+    expect(screen.getByTestId("diary-page-card")).toBeOnTheScreen();
+    expect(titleInput().props.value).toBe("Rainy Tuesday");
+    expect(within(screen.getByTestId("diary-meta-toggle")).getByText("접기")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId("diary-meta-toggle"));
+    expect(screen.queryByTestId("diary-page-card")).toBeNull();
+  });
+
+  it("피드백 단계의 위쪽 순서는 라룹이 말풍선 → 좋았던 점 등 피드백 → 접은 날짜·제목 → 쓰기 칸이다", async () => {
+    await renderFeedbackStep();
+
+    const texts = textsInOrder();
+    const headline = texts.indexOf("일기의 흐름을 더 살릴 수 있어요");
+    const strengths = texts.indexOf("좋았던 점");
+    const meta = texts.findIndex((text) => text.startsWith("11월 3일 (화) · "));
+    const editor = texts.indexOf("오늘의 영어일기");
+    expect(headline).toBeGreaterThanOrEqual(0);
+    expect(strengths).toBeGreaterThan(headline);
+    expect(meta).toBeGreaterThan(strengths);
+    expect(editor).toBeGreaterThan(meta);
+  });
+
+  it("처음 쓰는 단계는 날짜·제목·기분을 펼친 채 보인다", async () => {
+    await renderNew();
+
+    expect(screen.getByTestId("diary-page-card")).toBeOnTheScreen();
+    expect(screen.queryByTestId("diary-meta-toggle")).toBeNull();
+  });
+
+  it("피드백을 읽는 동안에는 임시저장·새 일기 글자 버튼이 숨고, 본문을 고치면 나타난다", async () => {
+    await renderFeedbackStep();
+    expect(screen.queryByText("임시저장")).toBeNull();
+    expect(screen.queryByText("새 일기")).toBeNull();
+
+    await typeInto(bodyInput(), "I walked in the rain and smiled.");
+
+    expect(screen.getByText("임시저장")).toBeOnTheScreen();
+    expect(screen.getByText("새 일기")).toBeOnTheScreen();
+  });
+
+  it("쓰기 칸은 피드백을 읽는 동안 주황 활성 선이 아닌 보조 선이고, '다시 써보기'를 누르면 주황 활성이 된다", async () => {
+    await renderFeedbackStep();
+    expect(editorFrameColor()).toBe("#8A6A4F");
+
+    await pressText("다시 써보기");
+    expect(editorFrameColor()).toBe("#E36A00");
+  });
+
+  it("받은 룹 안내와 점수는 말풍선 안에 눌리지 않는 가라앉은 면 배지(테두리 없음)로 붙는다", async () => {
+    await renderFeedbackStep(fullFeedback);
+
+    const bubble = screen.getByTestId("diary-guide-bubble");
+    const score = within(bubble).getByLabelText("점수 84");
+    expect(score).toHaveStyle({ backgroundColor: "#EAD8BB" });
+    expect(StyleSheet.flatten(score.props.style)).not.toHaveProperty("borderWidth");
+    expect(StyleSheet.flatten(score.props.style).borderRadius).not.toBe(999);
+  });
+
+  it("AI 코치 버튼과 임시저장·새 일기 글자 버튼에 터치 여유(hitSlop)가 있다", async () => {
+    await renderFeedbackStep();
+    await typeInto(bodyInput(), "I walked in the rain and smiled.");
+
+    expect(screen.getByRole("button", { name: "AI 코치 열기" }).props.hitSlop).toMatchObject({ top: 4, bottom: 4 });
+    expect(screen.getByText("임시저장").parent!.props.hitSlop).toMatchObject({ top: 4, bottom: 4, left: 8, right: 8 });
+    expect(screen.getByText("새 일기").parent!.props.hitSlop).toMatchObject({ top: 4, bottom: 4, left: 8, right: 8 });
   });
 });

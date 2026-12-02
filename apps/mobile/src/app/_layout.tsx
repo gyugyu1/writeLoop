@@ -1,5 +1,5 @@
 import { useFonts } from "expo-font";
-import { router, Stack, type ErrorBoundaryProps, type Href } from "expo-router";
+import { router, Stack, type ErrorBoundaryProps } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
@@ -9,8 +9,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/lib/session";
 import { AppErrorBoundary, AppErrorFallback } from "@/components/app-error-boundary";
 import AppUpdateNotice from "@/components/app-update-notice";
+import OfflineBanner from "@/components/offline-banner";
 import { preloadLobbyModels } from "@/components/lobby3d/lobby3d-preload";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
+import { resolveNotificationRoute } from "@/lib/notification-routes";
 import { captureException, initSentry, wrapWithSentry } from "@/lib/sentry";
 import { fontFiles } from "@/theme/fonts";
 
@@ -63,15 +65,16 @@ function RootLayout() {
       return;
     }
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const route = response.notification.request.content.data?.route;
-      if (route === "/now") {
-        router.push("/now" as Href);
+      const route = resolveNotificationRoute(response.notification.request.content.data?.route);
+      if (route) {
+        router.push(route);
       }
     });
 
     const lastResponse = Notifications.getLastNotificationResponse();
-    if (lastResponse?.notification.request.content.data?.route === "/now") {
-      router.push("/now" as Href);
+    const lastRoute = resolveNotificationRoute(lastResponse?.notification.request.content.data?.route);
+    if (lastRoute) {
+      router.push(lastRoute);
       Notifications.clearLastNotificationResponse();
     }
 
@@ -92,6 +95,7 @@ function RootLayout() {
             <AppOverlayStatusProvider>
               <StatusBar style="dark" />
               <AppUpdateNotice />
+              <OfflineBanner />
               <Stack
                 screenOptions={{
                   headerShown: false,

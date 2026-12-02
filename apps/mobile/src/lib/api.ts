@@ -6,6 +6,7 @@ import { apiBaseUrl } from "./env";
 import { getExistingGuestId } from "./guest-id";
 import type { LobbyLayout } from "./lobby3d/lobby-layout";
 import { parseLobbyLayoutPayload, toLobbyLayoutPayload } from "./lobby3d/lobby-layout-payload";
+import { reportNetworkOffline, reportNetworkOnline } from "./network-status";
 import { normalizeDailyDifficulty } from "./practice";
 import type {
   Appearance,
@@ -903,8 +904,8 @@ function normalizeNetworkError(error: unknown) {
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
-  timeoutMs = resolveFetchTimeoutMs(url),
-  authSignal?: AbortSignal
+  authSignal: AbortSignal | undefined,
+  onNetworkFailure: () => void
 ) {
   if (authSignal?.aborted) {
     throw accountChangedError();
@@ -912,7 +913,7 @@ async function fetchWithTimeout(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
     controller.abort();
-  }, timeoutMs);
+  }, resolveFetchTimeoutMs(url));
   // 로그인 세대가 바뀌면(계정 전환·로그아웃·만료) 이 요청도 취소한다
   const abortForAuth = () => controller.abort();
   authSignal?.addEventListener("abort", abortForAuth);
@@ -925,6 +926,9 @@ async function fetchWithTimeout(
   } catch (error) {
     if (authSignal?.aborted) {
       throw accountChangedError();
+    }
+    if (controller.signal.aborted || !(error instanceof Error && error.name === "AbortError")) {
+      onNetworkFailure();
     }
     throw normalizeNetworkError(error);
   } finally {
@@ -941,20 +945,22 @@ async function fetchWithRetry(url: string, init: RequestInit, authSignal?: Abort
   const canRetry = shouldRetryTransientFailure(init);
 
   for (let attempt = 0; ; attempt += 1) {
+    const willRetry = canRetry && attempt < RETRY_DELAYS_MS.length;
     try {
-      const response = await fetchWithTimeout(url, init, undefined, authSignal);
-      if (
-        canRetry &&
-        RETRYABLE_STATUS_CODES.has(response.status) &&
-        attempt < RETRY_DELAYS_MS.length
-      ) {
+      const response = await fetchWithTimeout(url, init, authSignal, () => {
+        if (!willRetry) {
+          reportNetworkOffline();
+        }
+      });
+      reportNetworkOnline();
+      if (willRetry && RETRYABLE_STATUS_CODES.has(response.status)) {
         await delay(RETRY_DELAYS_MS[attempt]);
         continue;
       }
 
       return response;
     } catch (error) {
-      if (isAccountChangedError(error) || !canRetry || attempt >= RETRY_DELAYS_MS.length) {
+      if (isAccountChangedError(error) || !willRetry) {
         throw normalizeNetworkError(error);
       }
 

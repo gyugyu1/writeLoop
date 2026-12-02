@@ -1,6 +1,5 @@
 // 마을 배경음악 시나리오(02-qa-scenarios.md)의 [T]를 옮긴 테스트. 기대값은 시나리오에서만 가져온다.
 // expo-audio와 기기 저장소는 가짜로 대신하고, 시간은 가짜 타이머로 흘린다.
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { AppState } from "react-native";
@@ -166,13 +165,22 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
     ]);
     expect(entries.filter((e) => e.isDirectory()).map((e) => e.name).sort()).toEqual(["footsteps", "sfx"]);
   });
-  it("S02 원본 폴더의 같은 이름 파일과 바이트가 같다", () => {
-    const origin = "C:\\WriteLoop-asset\\BGM\\수노\\app";
-    if (!fs.existsSync(origin)) return;
-    for (const name of ["village_day.m4a", "village_day_cheerful.m4a", "village_night.m4a"]) {
-      const sha = (f: string) => createHash("sha256").update(fs.readFileSync(f)).digest("hex");
-      expect(sha(path.join(assetsDir, name))).toBe(sha(path.join(origin, name)));
-    }
+  it.each([
+    "village_day.m4a",
+    "village_day_cheerful.m4a",
+    "village_night.m4a",
+    "shop_furniture.m4a",
+    "shop_clothing.m4a",
+    "village_ambience_day.m4a",
+    "village_ambience_night.m4a"
+  ])("S02 %s는 유효한 ftyp 헤더가 있는 1.5 MB 이하의 파일이다", (name) => {
+    const file = fs.readFileSync(path.join(assetsDir, name));
+    expect(file.length).toBeGreaterThan(16);
+    expect(file.length).toBeLessThanOrEqual(1_500_000);
+    expect(file.toString("ascii", 4, 8)).toBe("ftyp");
+    const ftypSize = file.readUInt32BE(0);
+    expect(ftypSize).toBeGreaterThanOrEqual(16);
+    expect(ftypSize).toBeLessThan(file.length);
   });
   it("S03 expo-audio는 있고 expo-av는 없다", () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../package.json"), "utf8"));

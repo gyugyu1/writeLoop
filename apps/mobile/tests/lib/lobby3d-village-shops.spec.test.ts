@@ -97,8 +97,8 @@ describe("[spec] 106 바뀔 동작: 건물·장소(명세 1·2·3)", () => {
   });
 
   it("V2 장소(문 앞 누르기·말풍선)도 셋이다: 마을 장소 목록(VILLAGE_MARK_IDS)과 장소 자리(VILLAGE_PLACES)의 이름이 라룹이 집·가구점·옷집", () => {
-    // 2026-12-01: 미용실·메이크업 숍 장소가 더해졌다
-    const labels = [...LABELS, ...NEW_BUILDING_LABELS].sort();
+    // 2026-12-01: 미용실·메이크업 숍 장소가 더해졌다. 2026-12-04: 올리버 집 앞 우체통 장소가 더해졌다
+    const labels = [...LABELS, ...NEW_BUILDING_LABELS, "우체통"].sort();
     expect(VILLAGE_MARK_IDS.map((id) => markInfo(id).label).sort()).toEqual(labels);
     expect(Object.values(VILLAGE_PLACES).map((p) => p.label).sort()).toEqual(labels);
   });

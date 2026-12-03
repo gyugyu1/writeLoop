@@ -28,6 +28,8 @@ type Props = {
   onClose: () => void;
   onBalance: (balance: number) => void;
   onReaction: (clip: NeighborReaction["clip"]) => void;
+  /** 오늘의 이웃 미션이 클리어 상태로 확인됐다(불러오기·답장 응답). 가게 이웃의 응원 말에 쓴다 */
+  onCleared?: () => void;
 };
 
 const MAX_LENGTH = 400;
@@ -41,7 +43,7 @@ function appendPhrase(draft: string, phrase: string) {
   return merged.length <= MAX_LENGTH ? merged : draft;
 }
 
-export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction }: Props) {
+export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction, onCleared }: Props) {
   // 시트를 닫아도 이미 보낸 답장은 적립될 수 있다. 같은 계정의 홈에만 그 잔액을 전달한다.
   const account = useRef(0);
   useLayoutEffect(() => () => { account.current += 1; }, [userId]);
@@ -59,17 +61,17 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
   return (
     <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <MissionSheetContent key={`${userId}:${npcId}`} npcId={npcId} userId={userId}
-        onClose={onClose} reply={reply} onReaction={onReaction} />
+        onClose={onClose} reply={reply} onReaction={onReaction} onCleared={onCleared} />
     </SheetModal>
   );
 }
 
-type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction"> & {
+type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared"> & {
   npcId: NeighborId;
   reply: (id: NeighborId, message: string) => Promise<NpcMissionReplyResponse>;
 };
 
-function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: ContentProps) {
+function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onCleared }: ContentProps) {
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const scroll = useRef<ScrollView>(null);
@@ -106,7 +108,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
     setError("");
     try {
       const latest = await getTodayNpcMission(npcId);
-      if (id === request.current) setSession(latest);
+      if (id === request.current) {
+        setSession(latest);
+        if (latest.status === "CLEARED") onCleared?.();
+      }
     } catch {
       if (id !== request.current) return;
       setSession(null);
@@ -139,6 +144,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
       scrollAfterTurn.current = true;
       setPending("");
       setSession(response.session);
+      if (response.session.status === "CLEARED") onCleared?.();
       setDraft("");
       const total = npcReplyEarned(response);
       const balance = npcReplyBalance(response);

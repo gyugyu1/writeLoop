@@ -344,3 +344,20 @@ test("다시 들어오면 내 표현함 목록으로 저장됨 상태를 정규�
   expect(screen.queryByRole("button", { name: "keep in touch 표현 저장" })).toBeNull();
   expect(saveExpression).not.toHaveBeenCalled();
 });
+
+test("오늘 미션이 클리어 상태로 확인되면(불러오기·답장) 한 번씩 알려 가게 이웃의 응원 말에 쓴다", async () => {
+  const onCleared = jest.fn();
+  jest.mocked(getTodayNpcMission).mockResolvedValue(cleared);
+  await render(<NpcMissionSheet {...props} userId={7} onCleared={onCleared} />);
+  expect(onCleared).toHaveBeenCalledTimes(1);
+});
+
+test("아직 클리어하지 않은 미션은 알리지 않다가 답장으로 클리어하면 알린다", async () => {
+  const onCleared = jest.fn();
+  jest.mocked(replyNpcMission).mockResolvedValueOnce(firstClear);
+  await render(<NpcMissionSheet {...props} userId={7} onCleared={onCleared} />);
+  expect(onCleared).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", { name: mission.suggestedPhrases[0] }));
+  await send();
+  expect(onCleared).toHaveBeenCalledTimes(1);
+});

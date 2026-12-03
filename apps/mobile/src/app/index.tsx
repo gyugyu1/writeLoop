@@ -6,6 +6,9 @@ import HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import QuestionCardContent from "@/components/home/question-card-content";
 import LobbySheet from "@/components/home/lobby-sheet";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
+import PostcardModal from "@/components/home/postcard-modal";
+import { useVillagePostcard } from "@/components/home/use-village-postcard";
+import { postcardUnopened } from "@/lib/village-postcard";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
 import ClosetSheet from "@/components/home/closet-sheet";
@@ -20,6 +23,7 @@ import type { LobbyMenuId, LobbyProfileMenuItem } from "@/components/lobby3d/lob
 import LaunchLoading, { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
 import type { MarkId } from "@/lib/lobby3d/engine";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
+import type { ShopChatterProgress } from "@/lib/lobby3d/shop-chatter";
 import { setShopOwner } from "@/lib/lobby3d/shop";
 import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
 import { styles } from "@/components/home/home-styles";
@@ -130,6 +134,11 @@ export default function HomeScreen() {
   }, []);
   const homeUserId = currentUser?.id ?? null;
   const village = useVillageLayout(homeUserId);
+  // 오늘의 엽서: 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다
+  const postcard = useVillagePostcard(homeUserId);
+  // 오늘 이웃 미션을 마쳤는지(이웃 미션 창에서 클리어를 확인한 날짜). 가게 이웃의 응원 말에 쓰고, 계정이 바뀌면 비운다
+  const [missionClearedOn, setMissionClearedOn] = useState<{ userId: number | null; date: string } | null>(null);
+  const handleMissionCleared = useCallback(() => setMissionClearedOn({ userId: homeUserId, date: toDateKey(new Date()) }), [homeUserId]);
   useEffect(() => setNpcReaction(undefined), [homeUserId]);
   // 홈이 보일 때 아이템 목록(이름·설명·분류)을 서울 날짜로 하루 한 번 받는다. 로그인했으면 기기에 저장한다(손님은 기기에 적지 않는다)
   useFocusEffect(
@@ -420,7 +429,7 @@ export default function HomeScreen() {
     currentUser,
     isFeaturedRecommendationLoading,
     isInitialHomeLoadComplete,
-    isOverlayOpen: isCalendarOpen || openSheet !== null || missionNpc !== null,
+    isOverlayOpen: isCalendarOpen || openSheet !== null || missionNpc !== null || postcard.isOpen,
     projection: tutorialProjection,
     windowHeight,
     windowWidth
@@ -461,6 +470,17 @@ export default function HomeScreen() {
           }
         : null,
     [currentUser, todayStatus, diaryCalendarSummary, incompleteLoopRoute, displayedStreakDays]
+  );
+
+  // 가게 이웃(아서·클로이·레오·셀린)이 반응할 오늘 학습 상태. 모르는 것(불러오기 전·이웃 미션 미확인)은 null이다
+  const chatterProgress = useMemo<ShopChatterProgress>(
+    () => ({
+      writingDone: todayStatus ? Boolean(todayStatus.completed) : null,
+      diaryDone: diaryCalendarSummary ? Boolean(todayDiaryEntry) : null,
+      missionDone: missionClearedOn && missionClearedOn.userId === homeUserId && missionClearedOn.date === toDateKey(new Date()) ? true : null,
+      streakDays: todayStatus ? displayedStreakDays : null
+    }),
+    [todayStatus, diaryCalendarSummary, todayDiaryEntry, missionClearedOn, homeUserId, displayedStreakDays]
   );
 
   const {
@@ -600,6 +620,7 @@ export default function HomeScreen() {
       userId={homeUserId}
       onClose={() => setMissionNpc(null)}
       onBalance={handleShopBalance}
+      onCleared={handleMissionCleared}
       onReaction={(clip) => {
         if (missionNpc) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });
       }}
@@ -660,7 +681,7 @@ export default function HomeScreen() {
           idleButton={incompleteLoopRoute ? { label: "이어 쓰기", onPress: handleResumeLoop } : null}
           greeting={lobbyGreeting}
           petStatus={petStatus}
-          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null}
+          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null || postcard.isOpen}
           onProjection={handleProjection}
           paused={!isFocused || isShopOpen || isClosetOpen || mirror !== null}
           layout={lobbyLayout}
@@ -674,6 +695,9 @@ export default function HomeScreen() {
           onEnterCloset={() => setIsClosetOpen(true)}
           onOpenMirror={openMirror}
           onOpenNpcMission={openNpcMission}
+          onOpenPostcard={postcard.open}
+          postcardUnopened={postcardUnopened(postcard.postcard)}
+          chatterProgress={chatterProgress}
           npcReaction={missionNpc === npcReaction?.npcId ? npcReaction : undefined}
           signedIn={currentUser !== null}
           ownedItems={lobbyOwned}
@@ -687,6 +711,8 @@ export default function HomeScreen() {
       </View>
 
       {missionSheet}
+      <PostcardModal visible={isFocused && postcard.isOpen} userId={homeUserId} onClose={postcard.close}
+        onBalance={handleShopBalance} onOpened={postcard.onOpened} />
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 
       <MirrorSheet visible={isFocused && mirror !== null} shop={mirror?.shop ?? "salon"} balance={loopBalance} onClose={() => setMirror(null)} onApplied={mirror?.onApplied} onBalance={handleMirrorBalance} />

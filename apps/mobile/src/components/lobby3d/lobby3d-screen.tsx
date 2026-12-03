@@ -107,6 +107,8 @@ import {
   subscribeClothingCart,
   subscribeClothingDisplay
 } from "@/lib/lobby3d/clothing-stock";
+import { usePlayerAppearance } from "@/lib/lobby3d/appearance";
+import { formatShopLine, shopChatterLine, shopNpcName, shopNpcOf, type ShopChatterProgress, type ShopChatterState } from "@/lib/lobby3d/shop-chatter";
 import { DEFAULT_LOOK, EXTRA_WEAR_SLOTS, NO_LOOK, NO_WEAR, WEAR_SLOTS, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop, WardrobeSlot } from "@/lib/types";
 import { daylightAt } from "@/lib/lobby3d/daylight";
@@ -284,6 +286,7 @@ const HUD_ICONS = {
   profile: { ios: "person.fill", android: "person", web: "person" },
   decorate: { ios: "house.fill", android: "home", web: "home" },
   options: { ios: "gearshape.fill", android: "settings", web: "settings" },
+  mailbox: { ios: "envelope.fill", android: "mail", web: "mail" },
   brush: { ios: "paintbrush.fill", android: "brush", web: "brush" },
   bag: { ios: "bag.fill", android: "shopping_bag", web: "shopping_bag" },
   camera: { ios: "camera.fill", android: "photo_camera", web: "photo_camera" },
@@ -649,8 +652,10 @@ const LobbyBubbles = memo(function LobbyBubbles({
         >
           <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(npc.progress)]}>
             <View style={styles.bubble}>
-              <Text style={styles.npcName}>{isMirrorRoom(area) ? MIRROR_ROOMS[area].npc.label : "아서"}</Text>
-              <Text style={styles.bubbleText}>{npc.shown}</Text>
+              <Text style={styles.npcName}>{shopNpcName(shopNpcOf(area) ?? "arthur")}</Text>
+              {npc.shown.split("\n").map((text, index) => (
+                <Text key={index} style={index === 0 ? styles.bubbleText : styles.bubbleSub}>{text}</Text>
+              ))}
             </View>
             <View style={styles.bubbleTail} />
           </Animated.View>
@@ -792,6 +797,12 @@ export interface Lobby3dScreenProps {
   /** 주민에게 다가가 인사를 마치면 호출한다. 대화 중에는 sequence를 늘려 표정을 재생한다. */
   onOpenNpcMission?: (npcId: NeighborId) => void;
   npcReaction?: NeighborReaction;
+  /** 오늘의 엽서 창 열기(홈의 우체통 버튼과 마을 올리버 집 앞 우체통이 함께 쓴다). 없으면(개발 화면·손님) 버튼도 우체통도 동작하지 않는다. */
+  onOpenPostcard?: () => void;
+  /** 오늘 엽서를 아직 열지 않았는지(우체통 버튼의 새 엽서 점) */
+  postcardUnopened?: boolean;
+  /** 상점 NPC(아서·클로이·레오·셀린)가 반응할 오늘 학습 상태. 없으면 그 반응은 건너뛴다. */
+  chatterProgress?: ShopChatterProgress;
   /** 로그인했는지. 손님이면 옷장 말풍선이 로그인 안내만 하고 버튼이 없다. 주지 않으면 로그인한 것으로 본다(개발 화면). */
   signedIn?: boolean;
   /** 홈: 가진 옷(옷장의 아이템 종류). 옷집이 가진 옷을 가린다. 주지 않거나 null이면 가진 옷이 없는 것으로 본다(개발 화면 시험판은 늘 없음). */
@@ -868,6 +879,9 @@ export default function Lobby3dScreen({
   onOpenMirror,
   onOpenNpcMission,
   npcReaction,
+  onOpenPostcard,
+  postcardUnopened = false,
+  chatterProgress,
   signedIn = true,
   ownedItems = null,
   onSaveLook,
@@ -1047,6 +1061,31 @@ export default function Lobby3dScreen({
   const clock = useLobbyClock(clockOverride);
   const clockMinute = Math.floor(clock.getTime() / 60_000);
   const daylight = useMemo(() => daylightAt(new Date(clockMinute * 60_000)), [clockMinute]);
+  // 상점 NPC 한마디: 앱이 이미 가진 상태(입은 옷·외모·방 가구 수·시각·오늘 학습)만 읽는다. 렌더마다 ref에 담아 두고 말할 때만 읽는다(다시 그리지 않는다)
+  const playerAppearance = usePlayerAppearance();
+  const chatterState = useRef<ShopChatterState | null>(null);
+  const wornLook = devPanel ? testLook : lookProp;
+  chatterState.current = {
+    hour: clock.getHours(),
+    wornCount: wornLook ? Object.values(wornLook).filter((id) => id !== null).length : null,
+    appearance: playerAppearance,
+    furnitureCount: layout ? layout.items.length : null,
+    writingDone: chatterProgress?.writingDone ?? null,
+    diaryDone: chatterProgress?.diaryDone ?? null,
+    missionDone: chatterProgress?.missionDone ?? null,
+    streakDays: chatterProgress?.streakDays ?? null
+  };
+  const chatterTurn = useRef(0);
+  const chatterAt = useRef(0);
+  /** 이 가게 NPC가 지금 상태에 맞는 영어+한국어 한마디를 한다(너무 자주 하지 않게 몇 초 쉰다). */
+  const sayShopNpc = useCallback((where: LobbyArea, nowMs: number, force = false) => {
+    const npc = shopNpcOf(where);
+    if (!npc) return;
+    if (!force && nowMs - chatterAt.current < 8000) return;
+    chatterAt.current = nowMs;
+    sim.sayNpc(formatShopLine(shopChatterLine(npc, chatterState.current, chatterTurn.current)), nowMs);
+    chatterTurn.current += 1;
+  }, [sim]);
   // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다
   useEffect(() => {
     const place = isMirrorRoom(area) ? "shop" : area === "clothing1" || area === "clothing2" ? "clothing" : area === "room" ? null : area;
@@ -1647,7 +1686,10 @@ export default function Lobby3dScreen({
     const reveal = () => {
       if (sfx.end) playSfx(sfx.end);
       // 가게에 들어왔으면(못 읽어 되돌아간 때는 빼고) NPC가 인사한다
-      if (greetOnArrive && areaRef.current === next) cueNpcGreet();
+      if (greetOnArrive && areaRef.current === next) {
+        cueNpcGreet();
+        sayShopNpc(next, Date.now(), true);
+      }
       iris.open(sim.reduceMotion, finish);
     };
     const swap = () => {
@@ -1813,6 +1855,7 @@ export default function Lobby3dScreen({
         if (!nearClerk.current && distance <= 1.8) {
           nearClerk.current = true;
           cueNpcGreet();
+          sayShopNpc(here, Date.now());
         } else if (distance > 2.2) nearClerk.current = false;
         const visit = mirrorVisit.current;
         if (visit && !sim.walking && snap.arrived === visit.mark) {
@@ -1831,6 +1874,15 @@ export default function Lobby3dScreen({
             else showToast("홈에서 외모를 바꿀 수 있어요");
           }
         }
+      }
+      // 가구점·옷집 1층: 계산대 앞(점원 앞)에 다가서면 점원이 지금 상태에 맞는 한마디를 한다(떠나면 다음에 다시 다가설 때 또 한다)
+      const counter = here === "shop" ? SHOP_NODES.checkoutInteract : here === "clothing1" ? CLOTHING_NODES.checkoutInteract : null;
+      if (counter && !paused && !inputBlockedRef.current && !travelingRef.current && !fittingRef.current) {
+        const distance = Math.hypot(sim.x - counter.x, sim.z - counter.z);
+        if (!nearClerk.current && distance <= 1.6) {
+          nearClerk.current = true;
+          sayShopNpc(here, Date.now());
+        } else if (distance > 2.4) nearClerk.current = false;
       }
       if (pendingVisit && !pendingVisit.greeting && isNeighborHouse(here) && snap.arrived === pendingVisit.id && !sim.walking) {
         const { heading } = NEIGHBOR_HOUSES[here].interact;
@@ -1893,7 +1945,7 @@ export default function Lobby3dScreen({
       applyOverlay(snap);
       syncView(snap);
     },
-    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, onNeighborGreeted, onOpenMirror, paused, reactClerk, showToast]
+    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, onOpenMirror, paused, reactClerk, showToast]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -2261,6 +2313,13 @@ export default function Lobby3dScreen({
       travel(id);
       return;
     }
+    // 마을 올리버 집 앞 우체통의 '엽서 열기': 홈의 오늘의 엽서 창을 연다(로비 우체통 버튼과 같은 창)
+    if (id === "oliverMailbox") {
+      sim.pointerCancel();
+      if (onOpenPostcard) onOpenPostcard();
+      else showToast("오늘의 엽서는 홈에서 열 수 있어요");
+      return;
+    }
     if (id === "shopExit" || id === "oliverExit" || id === "hazelExit" || id === "leoExit" || id === "celineExit") {
       leaveShop();
       return;
@@ -2620,7 +2679,7 @@ export default function Lobby3dScreen({
         applyOverlay={applyOverlay}
         idleButton={idleButton}
         onPlaceButton={pressPlace}
-        npcAnchor={labelPos[isMirrorRoom(area) ? MIRROR_ROOMS[area].id : "shopCounter"]}
+        npcAnchor={labelPos[npcLabel ?? "shopCounter"]}
         petAnchor={petAnchor}
         onPetButton={pressPetButton}
       />
@@ -2978,6 +3037,16 @@ export default function Lobby3dScreen({
             <HudRoundButton label="꾸미기" icon={HUD_ICONS.decorate} active={openHudMenu === "decorate"} onPress={() => toggleHudMenu("decorate")} />
           ) : null}
           <HudRoundButton label="옵션" icon={HUD_ICONS.options} active={openHudMenu === "options"} onPress={() => toggleHudMenu("options")} />
+          {onOpenPostcard ? (
+            <HudRoundButton
+              label={postcardUnopened ? "우체통, 새 엽서가 도착했어요" : "우체통"}
+              icon={HUD_ICONS.mailbox}
+              active={false}
+              badge={postcardUnopened}
+              onPress={() => chooseHudItem(onOpenPostcard)}
+              testID="lobby-postcard-button"
+            />
+          ) : null}
         </View>
       ) : null}
       {hudVisible && profileMenu && profileMenu.length > 0 && (!openHudMenu || openHudMenu === "profile") ? (
@@ -3234,6 +3303,7 @@ const styles = StyleSheet.create({
     gap: 6
   },
   bubbleText: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("500"), color: "#2B1810", textAlign: "center" },
+  bubbleSub: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("500"), color: "#6B4C36", textAlign: "center" },
   npcName: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("800"), color: ACCENT, textAlign: "center" },
   // 라룹이 말풍선(MascotBubble)처럼 모서리를 조금 더 둥글게 둔다
   petBubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },

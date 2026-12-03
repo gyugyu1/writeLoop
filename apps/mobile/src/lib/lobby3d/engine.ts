@@ -2,7 +2,7 @@ import { DEFAULT_LOBBY_LAYOUT, isClosetPlaceId, layoutGeometry, type ClosetPlace
 import { PLAYER_RATIO } from "./player";
 import { RESIDENT_INTERIORS, RESIDENT_MARKS, isResidentInterior, type ResidentArea, type ResidentPlace } from "./resident-interiors";
 import { currentRoom, outsideExit, outsidePlace, setCurrentRoom, type RoomSpec } from "./room";
-import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES, type VillageData, type VillageBuildingId } from "./village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES, type VillageData, type VillagePlaceId } from "./village";
 import {
   SHOP,
   SHOP_BOUNDS,
@@ -44,7 +44,7 @@ export type MarkId = "board" | "window" | "desk" | "door" | "bookcase";
  * 방의 장소 다섯, 방에 놓인 옷장마다의 장소(ClosetPlaceId), 마을의 장소 넷(건물 문 앞).
  * 지금 구역(currentArea)의 장소만 쓴다(activePlaceIds).
  */
-export type PlaceId = MarkId | ClosetPlaceId | VillageBuildingId | ShopPlaceId | ClothingPlaceId | ResidentPlace;
+export type PlaceId = MarkId | ClosetPlaceId | VillagePlaceId | ShopPlaceId | ClothingPlaceId | ResidentPlace;
 export type { ClosetPlaceId, ShopPlaceId, ClothingPlaceId };
 export { isClosetPlaceId };
 /** 로비의 구역: 라룹이 방, 바깥 마을, 마을 가구점 실내, 마을 옷집 1층·2층(층마다 한 구역). */
@@ -163,10 +163,11 @@ export const MARKS: Record<MarkId, MarkInfo> = {
  * 마을 장소의 말풍선. 라룹이 집은 '들어가기'로 방에 돌아가고, 가구점은 '들어가기'로 실내에 들어간다.
  * 닫힌 건물은 버튼 없이 안내만 한다(버튼 글이 비어 있으면 버튼이 없다).
  */
-const VILLAGE_PROMPTS: Record<VillageBuildingId, { prompt: string; buttonLabel: string }> = {
+const VILLAGE_PROMPTS: Record<VillagePlaceId, { prompt: string; buttonLabel: string }> = {
   home: { prompt: "집으로 들어갈까?", buttonLabel: "들어가기" },
   furnitureShop: { prompt: "가구점에 들어갈까?", buttonLabel: "들어가기" },
   oliverHouse: { prompt: "올리버의 집에 들어갈까?", buttonLabel: "들어가기" },
+  oliverMailbox: { prompt: "올리버의 우체통이야.\n오늘의 엽서를 열어 볼까?", buttonLabel: "엽서 열기" },
   hazelHouse: { prompt: "헤이즐의 온실에 들어갈까?", buttonLabel: "들어가기" },
   clothingShop: { prompt: "옷집에 들어갈까?", buttonLabel: "들어가기" },
   hairSalon: { prompt: "미용실에 들어갈까?", buttonLabel: "들어가기" },
@@ -180,7 +181,7 @@ function buildVillageMarks(data: VillageData) {
       place.id,
       { id: place.id, label: place.label, faceTo: place.faceTo, approach: place.approach, ...VILLAGE_PROMPTS[place.id], enterMessage: "" }
     ])
-  ) as Record<VillageBuildingId, MarkInfo<VillageBuildingId>>;
+  ) as Record<VillagePlaceId, MarkInfo<VillagePlaceId>>;
 }
 export const VILLAGE_MARKS = buildVillageMarks(DEFAULT_VILLAGE_DATA);
 let village = DEFAULT_VILLAGE_DATA;
@@ -361,7 +362,7 @@ export function markInfo(id: PlaceId): MarkInfo<PlaceId> {
   if (residentMark) return residentMark;
   if (id in SHOP_MARKS) return SHOP_MARKS[id as ShopPlaceId];
   if (id in CLOTHING_MARKS) return CLOTHING_MARKS[id as ClothingPlaceId];
-  return id in villageMarks ? villageMarks[id as VillageBuildingId] : MARKS[id as MarkId];
+  return id in villageMarks ? villageMarks[id as VillagePlaceId] : MARKS[id as MarkId];
 }
 
 /** 방의 장소(옷장은 뺀 고정 장소). */
@@ -374,7 +375,7 @@ export function roomPlaceIds(): readonly PlaceId[] {
   return roomPlaces;
 }
 /** 마을의 장소. */
-export const VILLAGE_MARK_IDS: readonly PlaceId[] = Object.keys(VILLAGE_PLACES) as VillageBuildingId[];
+export const VILLAGE_MARK_IDS: readonly PlaceId[] = Object.keys(VILLAGE_PLACES) as VillagePlaceId[];
 /** 가구점 실내의 장소. */
 export const SHOP_MARK_IDS: readonly PlaceId[] = SHOP_PLACE_IDS;
 
@@ -1229,6 +1230,8 @@ interface PointerState {
 
 /** 가게 출입문 '나가기'를 누르고 NPC가 손을 흔들기 시작한 뒤 어두워지기 시작할 때까지(밀리초). "동작 줄이기"면 기다리지 않는다. */
 export const NPC_FAREWELL_MS = 600;
+/** 가게 NPC가 들어올 때·가까이 갈 때 하는 영어+한국어 한마디가 보이는 시간(밀리초). 두 줄이라 인사보다 길게 둔다. */
+export const NPC_CHATTER_MS = 4500;
 
 export class LobbySim {
   x = 4.2;
@@ -1271,6 +1274,8 @@ export class LobbySim {
   private npcUntilMs = 0;
   /** 아서 머리 위 말풍선 글(인사, 산 뒤 고맙다는 말). */
   private npcLine: string = SHOPKEEPER_GREETING;
+  /** npcLine이 한마디(sayNpc)인지. 한마디는 라룹이의 장소 말풍선(나가기·계산하기 버튼)을 거두지 않고 나란히 뜬다. */
+  private npcChatter = false;
   /** 가게 NPC(아서·클로이)에 보낸 인사 요청 수. 늘 때마다 지금 가게의 NPC가 손을 한 번 흔든다(가게 그리기가 본다). */
   npcGreets = 0;
   private npcMotionUntilMs = 0;
@@ -1336,6 +1341,7 @@ export class LobbySim {
    */
   greetShopkeeper(nowMs: number, line: string = SHOPKEEPER_GREETING): void {
     this.npcLine = line;
+    this.npcChatter = false;
     this.wake(nowMs);
     this.greeting = null;
     this.quipUntilMs = 0;
@@ -1344,6 +1350,16 @@ export class LobbySim {
     this.vz = 0;
     if (!this.reduceMotion) this.startAction("wave");
     this.npcUntilMs = nowMs + SHOPKEEPER_GREETING_MS;
+  }
+
+  /**
+   * 가게 NPC 머리 위에 한마디 말풍선만 띄운다(들어올 때·가까이 갈 때). 라룹이는 걷던 길도 동작도 그대로이고,
+   * 라룹이의 장소 말풍선(나가기·계산하기 버튼)도 거두지 않는다. 이미 떠 있던 말은 새 말로 바뀐다.
+   */
+  sayNpc(line: string, nowMs: number): void {
+    this.npcLine = line;
+    this.npcChatter = true;
+    this.npcUntilMs = nowMs + NPC_CHATTER_MS;
   }
 
   /**
@@ -1806,7 +1822,7 @@ export class LobbySim {
     // 장소에서 '들어가기'를 누른 뒤에는 말풍선을 거둔다
     // 아서가 인사하는 동안은 라룹이의 장소 말풍선을 거둔다
     const npcText = nowMs < this.npcUntilMs ? this.npcLine : "";
-    const place = this.scene || npcText ? null : this.currentPlace();
+    const place = this.scene || (npcText && !this.npcChatter) ? null : this.currentPlace();
     if (this.scene) bubbleText = "";
     else if (moving && !place) bubbleText = "";
     else if (nowMs < this.quipUntilMs) bubbleText = this.quip;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSavedExpressions, saveExpression } from "@/lib/api";
-import type { NpcSuggestedExpression } from "@/lib/types";
+import type { NpcSuggestedExpression, SavedExpressionSourceType } from "@/lib/types";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 
 export type NpcExpressionSaveState = {
@@ -10,8 +10,8 @@ export type NpcExpressionSaveState = {
   onSave: (expression: NpcSuggestedExpression) => void;
 };
 
-/** NPC 추천 표현 원탭 저장. 재진입 때 내 표현함 목록으로 저장 상태를 복원한다(정규화 키 비교). */
-export function useNpcSavedExpressions(userId: number | null): NpcExpressionSaveState {
+/** NPC 추천 표현 원탭 저장(출처는 이웃 미션, 우체통 엽서는 VILLAGE_POSTCARD). 재진입 때 내 표현함 목록으로 저장 상태를 복원한다(정규화 키 비교). */
+export function useNpcSavedExpressions(userId: number | null, sourceType: SavedExpressionSourceType = "NPC_MISSION"): NpcExpressionSaveState {
   const [savedKeys, setSavedKeys] = useState<ReadonlySet<string>>(new Set());
   const [savingKeys, setSavingKeys] = useState<ReadonlySet<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -50,7 +50,7 @@ export function useNpcSavedExpressions(userId: number | null): NpcExpressionSave
       expression: suggestion.expression,
       meaningKo: suggestion.meaningKo,
       exampleEn: suggestion.exampleEn,
-      sourceType: "NPC_MISSION"
+      sourceType
     })
       .then(() => {
         if (alive.current) setSavedKeys((current) => new Set(current).add(key));
@@ -64,7 +64,7 @@ export function useNpcSavedExpressions(userId: number | null): NpcExpressionSave
         saving.current.delete(key);
         if (alive.current) setSavingKeys(new Set(saving.current));
       });
-  }, []);
+  }, [sourceType]);
 
   return { savedKeys, savingKeys, errors, onSave };
 }

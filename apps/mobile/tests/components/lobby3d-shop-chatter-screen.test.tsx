@@ -1,0 +1,240 @@
+// 살아있는 마을: 상점 NPC 넷(아서·클로이·레오·셀린)이 들어올 때 앱 상태(방 가구·입은 옷·외모·학습)에 반응하는 영어+한국어 말풍선,
+// 로비 우체통 버튼(미개봉 점)과 마을 올리버 집 앞 우체통이 같은 엽서 창을 여는 것.
+// 3D 그리기는 가짜로 바꾼다(lobby3d-npc-greet-screen.test.tsx와 같은 방식).
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Animated } from "react-native";
+import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
+import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
+import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
+import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
+import { resetShopDisplay } from "@/lib/lobby3d/shop";
+import { NO_LOOK, wearOfLook, type WearLook } from "@/lib/lobby3d/wear";
+import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
+
+const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
+
+jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
+jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  function MockLobby3dCanvas(props: Lobby3dCanvasProps) {
+    mockCanvas.props = props;
+    const onRoomShown = props.onRoomShown;
+    const sent = React.useRef(false);
+    React.useEffect(() => {
+      if (sent.current || !onRoomShown) return;
+      sent.current = true;
+      onRoomShown();
+    }, [onRoomShown]);
+    const area = props.area ?? "room";
+    React.useEffect(() => {
+      if (area === "village") mockCanvas.props?.onVillageReady?.();
+      if (area === "shop" || area === "hairSalon" || area === "makeupShop") mockCanvas.props?.onShopReady?.();
+      if (area === "clothing1" || area === "clothing2") mockCanvas.props?.onClothingReady?.();
+    }, [area]);
+    return React.createElement("Lobby3dCanvasMock");
+  }
+  return { __esModule: true, default: MockLobby3dCanvas };
+});
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
+);
+
+const canvas = () => mockCanvas.props!;
+const sim = () => canvas().sim;
+const area = () => canvas().area ?? "room";
+const npcText = () => sim().snapshot(Date.now()).npcText;
+
+async function flushAsync() {
+  for (let i = 0; i < 8; i += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
+async function frames(seconds: number) {
+  const count = Math.round(seconds / 0.05);
+  for (let i = 0; i < count; i += 1) {
+    await act(async () => {
+      jest.advanceTimersByTime(50);
+      canvas().onFrame(0.05, Date.now());
+    });
+  }
+}
+
+async function goToPlace(id: NonNullable<PointerHit["mark"]>, point: FloorPoint | null = null) {
+  await act(async () => {
+    canvas().onPointer("down", { point, mark: id, onCharacter: false }, 100, 100);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(30);
+    canvas().onPointer("up", null, 100, 100);
+  });
+  await frames(25);
+  expect(sim().snapshot(Date.now()).arrived).toBe(id);
+}
+
+async function press(name: string) {
+  await fireEvent.press(screen.getByRole("button", { name }));
+}
+
+async function toVillage() {
+  await goToPlace("door", MARKS.door.approach[0]);
+  await press("나가기");
+  await frames(1.2);
+  expect(area()).toBe("village");
+}
+
+async function enter(id: "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop", inside: string) {
+  await toVillage();
+  await goToPlace(id, VILLAGE_PLACES[id].approach[0]);
+  await press("들어가기");
+  await frames(1.2);
+  expect(area()).toBe(inside);
+}
+
+async function renderLobby(extra: Partial<React.ComponentProps<typeof Lobby3dScreen>> = {}) {
+  await render(<Lobby3dScreen devPanel={false} {...extra} />);
+  await flushAsync();
+}
+
+/** 보이는 말풍선(숨김 포함)에서 글을 찾는다. */
+const bubbleHas = (text: string | RegExp) => screen.queryAllByText(text, { includeHiddenElements: true }).length > 0;
+const lookOf = (patch: Partial<WearLook>): WearLook => ({ ...NO_LOOK, ...patch });
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: new Date(2026, 5, 21, 9, 30) });
+  await AsyncStorage.clear();
+  mockCanvas.props = null;
+  setPlayerAppearance(null);
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+  const realTiming = Animated.timing;
+  jest.spyOn(Animated, "timing").mockImplementation((value, config) => realTiming(value, { ...config, useNativeDriver: false }));
+});
+
+afterEach(() => {
+  applyArea("room");
+  resetShopDisplay();
+  setPlayerAppearance(null);
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+describe("상점 NPC 반응 말풍선", () => {
+  it("아서: 가구점에 들어오면 방 가구 수에 반응하는 영어+한국어 말풍선이 아서 이름과 함께 뜬다", async () => {
+    await renderLobby({ layout: { ...DEFAULT_LOBBY_LAYOUT, items: DEFAULT_LOBBY_LAYOUT.items.slice(0, 3) } });
+    await enter("furnitureShop", "shop");
+    expect(npcText().split("\n")).toEqual([
+      "Your room is neat and simple. Maybe one more chair?", "방이 깔끔하고 단출하네. 의자 하나 더 어때?"
+    ]);
+    expect(bubbleHas("Your room is neat and simple. Maybe one more chair?")).toBe(true);
+    expect(bubbleHas("방이 깔끔하고 단출하네. 의자 하나 더 어때?")).toBe(true);
+    expect(bubbleHas("아서")).toBe(true);
+  });
+
+  it("클로이: 옷집에 들어오면 입은 옷에 반응하고 이름은 클로이다", async () => {
+    const look = lookOf({ hat: "beanie", top: "tee", bottom: "jeans" });
+    await renderLobby({ look, wear: wearOfLook(look) });
+    await enter("clothingShop", "clothing1");
+    expect(npcText()).toBe("Ooh, a full outfit! You look like a model.\n우와, 풀 착장이네! 모델 같아.");
+    expect(bubbleHas("클로이")).toBe(true);
+    expect(bubbleHas("아서")).toBe(false);
+  });
+
+  it("레오: 미용실에 들어오면 바꾼 머리에 반응하고, 기본 머리면 새 스타일을 권한다", async () => {
+    setPlayerAppearance({ ...DEFAULT_APPEARANCE, hair: "bob", hairColor: "mint" });
+    await renderLobby();
+    await enter("hairSalon", "hairSalon");
+    expect(npcText().split("\n")[0]).toBe("Nice hair! That style really suits you.");
+    expect(bubbleHas("레오")).toBe(true);
+  });
+
+  it("레오(기본 머리)와 셀린(기본 얼굴)은 새 모습을 권한다", async () => {
+    setPlayerAppearance(DEFAULT_APPEARANCE);
+    await renderLobby();
+    await enter("hairSalon", "hairSalon");
+    expect(npcText().split("\n")[0]).toBe("Your hair is classic. Want to try a new style?");
+  });
+
+  it("셀린: 메이크업 숍에 들어오면 바꾼 얼굴에 반응한다", async () => {
+    setPlayerAppearance({ ...DEFAULT_APPEARANCE, mouth: "smile", skin: "wheat" });
+    await renderLobby();
+    await enter("makeupShop", "makeupShop");
+    expect(npcText().split("\n")[0]).toBe("Your look is lovely! So unique and fresh.");
+    expect(bubbleHas("셀린")).toBe(true);
+  });
+
+  it("상태를 아무것도 넘기지 않아도(손님·불러오기 전) 안전한 영어+한국어 말이 나온다", async () => {
+    await renderLobby();
+    await enter("furnitureShop", "shop");
+    const [en, ko] = npcText().split("\n");
+    expect(en).toMatch(/[A-Za-z]/);
+    expect(ko).toMatch(/[가-힣]/);
+  });
+
+  it("오늘 학습 상태를 넘기면 다음에 다가설 때 응원이 나온다(들어올 때와 8초 쉼 뒤 계산대 앞)", async () => {
+    await renderLobby({
+      layout: DEFAULT_LOBBY_LAYOUT, chatterProgress: { writingDone: true, diaryDone: null, missionDone: null, streakDays: 4 }
+    });
+    await enter("furnitureShop", "shop");
+    const entry = npcText();
+    expect(entry).not.toBe("");
+    // 말풍선이 사라진 뒤 계산대에서 멀어졌다 다시 다가서면 다음 말이 나온다
+    await frames(6);
+    expect(npcText()).toBe("");
+    await goToPlace("shopExit");
+    // 계산대로 걸어가다 앞에 다가서는 순간 말이 나온다(도착을 기다리지 않는다)
+    await act(async () => {
+      canvas().onPointer("down", { point: null, mark: "shopCounter", onCharacter: false }, 100, 100);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(30);
+      canvas().onPointer("up", null, 100, 100);
+    });
+    let next = "";
+    for (let i = 0; i < 60 && next === ""; i += 1) {
+      await frames(0.5);
+      next = npcText();
+    }
+    expect(next).not.toBe("");
+    expect(next).not.toBe(entry);
+  });
+});
+
+describe("우체통", () => {
+  it("로비 우체통 버튼은 미개봉이면 점과 안내를 달고, 누르면 엽서 창을 연다", async () => {
+    const open = jest.fn();
+    await renderLobby({ onOpenPostcard: open, postcardUnopened: true });
+    expect(screen.getByTestId("lobby-postcard-button-badge")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "우체통, 새 엽서가 도착했어요" }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("이미 연 엽서면 점이 없다", async () => {
+    await renderLobby({ onOpenPostcard: jest.fn(), postcardUnopened: false });
+    expect(screen.queryByTestId("lobby-postcard-button-badge")).toBeNull();
+    expect(screen.getByRole("button", { name: "우체통" })).toBeOnTheScreen();
+  });
+
+  it("엽서 창을 열 수 없으면(손님·개발 화면) 우체통 버튼이 없다", async () => {
+    await renderLobby();
+    expect(screen.queryByRole("button", { name: "우체통" })).toBeNull();
+  });
+
+  it("마을 올리버 집 앞 우체통: 문 옆에 서서 '엽서 열기'를 누르면 같은 엽서 창을 연다", async () => {
+    const open = jest.fn();
+    await renderLobby({ onOpenPostcard: open, postcardUnopened: true });
+    await toVillage();
+    const mailbox = VILLAGE_PLACES.oliverMailbox!;
+    expect(mailbox.label).toBe("우체통");
+    expect(mailbox.approach[0].x).toBeGreaterThan(VILLAGE_PLACES.oliverHouse.approach[0].x);
+    await goToPlace("oliverMailbox", mailbox.approach[0]);
+    expect(open).not.toHaveBeenCalled();
+    await press("엽서 열기");
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(area()).toBe("village");
+  });
+});

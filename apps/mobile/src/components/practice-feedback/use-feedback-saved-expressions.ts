@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
+import { notifyExpressionSaved, notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
 import type { PracticeFeedbackState } from "@/lib/practice-feedback-state";
 import type { AuthUser, SavedExpressionSourceType } from "@/lib/types";
 import { buildSavedExpressionIdMap, normalizeExpressionKey } from "./feedback-helpers";
@@ -113,11 +114,9 @@ export function useFeedbackSavedExpressions({
         ...current,
         [normalizedKey]: savedExpression.id
       }));
+      notifyExpressionSaved();
     } catch (caughtError) {
-      Alert.alert(
-        "표현 저장에 실패했어요",
-        caughtError instanceof Error ? caughtError.message : "잠시 후 다시 시도해 주세요."
-      );
+      notifyExpressionSaveFailed(caughtError);
     } finally {
       setSavingExpressionKeys((current) => current.filter((item) => item !== normalizedKey));
     }

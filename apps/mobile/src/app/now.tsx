@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Alert, Keyboard, ScrollView, TextInput, View } from "react-native";
+import { Keyboard, ScrollView, TextInput, View } from "react-native";
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import { afterKeyboardHides } from "@/components/loop-card/card-motion";
 import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
@@ -61,6 +61,8 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+  // 저장하려다 막혔을 때(빈 한 줄, 저장 실패)의 안내. Alert 대신 입력칸 아래에 보이고, 새로 쓰기 시작하면 지운다
+  const [saveError, setSaveError] = useState("");
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // 이 화면에서 받은 룹 적립(서버 저장 응답의 잔액·적립). 위 알약 줄의 잔액 칩과 동전 연출에만 쓴다(지급은 서버가 이미 했다)
   const [loopReward, setLoopReward] = useState<{ balance: number; earned: number } | null>(null);
@@ -242,6 +244,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   useEffect(() => {
     if (text.trim()) {
       setSavedNotice(null);
+      setSaveError("");
     }
   }, [text]);
 
@@ -263,12 +266,13 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     if (!isCurrent()) return;
     const trimmed = text.trim();
     if (!trimmed) {
-      Alert.alert("한 줄을 적어볼까요?", "지금 하고 있는 일이나 떠오른 생각을 영어로 짧게 남겨보세요.");
+      setSaveError("한 줄을 적어볼까요? 지금 하고 있는 일이나 떠오른 생각을 영어로 짧게 남겨보세요.");
       return;
     }
 
     try {
       setIsSaving(true);
+      setSaveError("");
       const polishSource = pendingPolishSource;
       let savedEntry: NowInEnglishEntry;
       try {
@@ -281,7 +285,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
         });
       } catch (error) {
         if (!isCurrent()) return;
-        Alert.alert("저장하지 못했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
+        setSaveError(error instanceof Error ? error.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
         return;
       }
 
@@ -419,7 +423,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
               isLoadingInstantCoachFeedback={isLoadingInstantCoachFeedback}
               isSaveDisabled={isSaveDisabled}
               saveButtonLabel={saveButtonLabel}
-              statusMessage={statusMessage}
+              statusMessage={saveError || statusMessage}
               savedNotice={savedNotice}
             />
           </View>

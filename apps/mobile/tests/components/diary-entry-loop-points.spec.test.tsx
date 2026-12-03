@@ -404,14 +404,15 @@ describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안
     expectNoNotice();
   });
 
-  it("[spec] D9 피드백 API가 실패하면 '피드백 실패' 알림을 띄우고 안내가 없다", async () => {
+  it("[spec] D9 피드백 API가 실패하면 오류 줄만 보이고(알림 창은 없다) 룹 안내가 없다", async () => {
     jest.mocked(requestDiaryFeedback).mockRejectedValueOnce(new Error("피드백 서버 오류"));
     await render(<DiaryEntryScreen />);
     await flushAsync();
     await typeInto(bodyInput(), "I went to the park.");
     await pressText("AI 피드백 받기");
 
-    expect(alertSpy).toHaveBeenCalledWith("피드백 실패", "피드백 서버 오류");
+    expect(screen.getByText("피드백 서버 오류")).toBeOnTheScreen();
+    expect(alertSpy).not.toHaveBeenCalledWith("피드백 실패", expect.anything());
     expectNoNotice();
   });
 

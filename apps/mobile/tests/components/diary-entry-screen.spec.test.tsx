@@ -13,6 +13,7 @@ import { router } from "expo-router";
 import { Alert, AppState, Keyboard, ScrollView, StyleSheet, TextInput, type AppStateStatus } from "react-native";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
+import * as toast from "@/components/toast";
 import {
   createDiaryEntry,
   deleteDiaryEntry,
@@ -276,6 +277,7 @@ type AlertButton = { text: string; style?: string; onPress?: () => void };
 
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 const appStateListeners: ((state: AppStateStatus) => void)[] = [];
 const appStateRemove = jest.fn();
 const scrollViewScrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
@@ -536,6 +538,8 @@ beforeEach(() => {
     return { remove: appStateRemove };
   }) as unknown as typeof AppState.addEventListener);
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
+  toastSpy.mockClear();
   jest.mocked(router.push).mockReset();
   jest.mocked(router.replace).mockReset();
   jest.mocked(getDiaryEntry).mockReset().mockResolvedValue(makeEntry());
@@ -559,6 +563,7 @@ beforeEach(() => {
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   jest.useRealTimers();
 });
 
@@ -1056,7 +1061,8 @@ describe("[spec] 편집 화면", () => {
     });
     expect(updateDiaryEntry).not.toHaveBeenCalled();
     expect(jest.mocked(deleteDiaryDraft).mock.calls).toEqual([["", 7], ["entry-new", 7]]);
-    expect(alertSpy).toHaveBeenCalledWith("저장됐어요", "영어일기 초안을 저장했어요.");
+    expect(toastSpy).toHaveBeenCalledWith("영어일기 초안을 저장했어요.");
+    expect(alertSpy).not.toHaveBeenCalledWith("저장됐어요", expect.anything());
     expect(screen.getByText("임시저장")).toBeOnTheScreen();
     // 새 일기 화면이라 저장한 뒤에도 삭제 버튼은 없다.
     expect(screen.queryByText("일기 삭제")).toBeNull();
@@ -1100,7 +1106,8 @@ describe("[spec] 편집 화면", () => {
       draft: true
     });
     expect(deleteDiaryDraft).toHaveBeenCalledWith("entry-1", 7);
-    expect(alertSpy).toHaveBeenCalledWith("저장됐어요", "영어일기 초안을 저장했어요.");
+    expect(toastSpy).toHaveBeenCalledWith("영어일기 초안을 저장했어요.");
+    expect(alertSpy).not.toHaveBeenCalledWith("저장됐어요", expect.anything());
   });
 
   it("[spec] 저장하는 동안 버튼은 '저장 중'으로 막히고 피드백 버튼도 막힌다", async () => {
@@ -1122,13 +1129,13 @@ describe("[spec] 편집 화면", () => {
     expect(screen.getByText("AI 피드백 받기")).toBeEnabled();
   });
 
-  it("[spec] 임시저장이 실패하면 오류 줄과 '저장 실패' 창을 보인다(메시지가 없으면 기본 문구)", async () => {
+  it("[spec] 임시저장이 실패하면 오류 줄만 보이고 '저장 실패' 창은 띄우지 않는다(메시지가 없으면 기본 문구)", async () => {
     jest.mocked(createDiaryEntry).mockRejectedValueOnce(new Error("저장 서버 오류"));
     await renderNew();
     await pressText("임시저장");
 
     expect(screen.getByText("저장 서버 오류")).toBeOnTheScreen();
-    expect(alertSpy).toHaveBeenCalledWith("저장 실패", "저장 서버 오류");
+    expect(alertSpy).not.toHaveBeenCalledWith("저장 실패", expect.anything());
     expect(deleteDiaryDraft).not.toHaveBeenCalled();
     expect(screen.getByText("임시저장")).toBeEnabled();
     expect(screen.queryByText("문제가 반복되나요? 문제 보내기")).toBeNull();
@@ -1136,7 +1143,7 @@ describe("[spec] 편집 화면", () => {
     jest.mocked(createDiaryEntry).mockRejectedValueOnce("문자열 오류");
     await pressText("임시저장");
     expect(screen.getByText("일기를 저장하지 못했어요.")).toBeOnTheScreen();
-    expect(alertSpy).toHaveBeenLastCalledWith("저장 실패", "일기를 저장하지 못했어요.");
+    expect(alertSpy).not.toHaveBeenCalledWith("저장 실패", expect.anything());
   });
 });
 
@@ -1209,14 +1216,14 @@ describe("[spec] 피드백 요청", () => {
     keyboardDismissSpy.mockRestore();
   });
 
-  it("[spec] 피드백 요청이 실패하면 오류 줄과 '피드백 실패' 창을 보이고 쓰기 단계에 남는다", async () => {
+  it("[spec] 피드백 요청이 실패하면 오류 줄만 보이고 '피드백 실패' 창은 띄우지 않으며 쓰기 단계에 남는다", async () => {
     jest.mocked(requestDiaryFeedback).mockRejectedValueOnce(new Error("피드백 서버 오류"));
     await renderNew();
     await typeInto(bodyInput(), "I went to the park.");
     await pressText("AI 피드백 받기");
 
     expect(screen.getByText("피드백 서버 오류")).toBeOnTheScreen();
-    expect(alertSpy).toHaveBeenCalledWith("피드백 실패", "피드백 서버 오류");
+    expect(alertSpy).not.toHaveBeenCalledWith("피드백 실패", expect.anything());
     expect(screen.getByText("AI 피드백 받기")).toBeEnabled();
     expect(screen.queryByLabelText(OVERLAY_NAME)).toBeNull();
     // 일기는 만들었지만 새 일기 임시본만 지웠다.
@@ -1225,20 +1232,21 @@ describe("[spec] 피드백 요청", () => {
     jest.mocked(requestDiaryFeedback).mockRejectedValueOnce("문자열 오류");
     await pressText("AI 피드백 받기");
     expect(screen.getByText("일기 피드백을 받지 못했어요.")).toBeOnTheScreen();
-    expect(alertSpy).toHaveBeenLastCalledWith("피드백 실패", "일기 피드백을 받지 못했어요.");
+    expect(alertSpy).not.toHaveBeenCalledWith("피드백 실패", expect.anything());
     // 두 번째는 만든 일기를 고친다.
     expect(updateDiaryEntry).toHaveBeenCalledTimes(1);
     expect(jest.mocked(updateDiaryEntry).mock.calls[0][0]).toBe("entry-new");
   });
 
-  it("[spec] 저장이 실패해도 '피드백 실패'로 알리고 피드백은 요청하지 않는다", async () => {
+  it("[spec] 저장이 실패해도 오류 줄로 알리고 피드백은 요청하지 않는다", async () => {
     jest.mocked(createDiaryEntry).mockRejectedValueOnce(new Error("저장 서버 오류"));
     await renderNew();
     await typeInto(bodyInput(), "I went to the park.");
     await pressText("AI 피드백 받기");
 
     expect(requestDiaryFeedback).not.toHaveBeenCalled();
-    expect(alertSpy).toHaveBeenCalledWith("피드백 실패", "저장 서버 오류");
+    expect(screen.getByText("저장 서버 오류")).toBeOnTheScreen();
+    expect(alertSpy).not.toHaveBeenCalledWith("피드백 실패", expect.anything());
   });
 
   it("[spec] 다시 쓴 일기는 다시 쓴 본문을 저장하고 REWRITE로 요청한 뒤, 그 본문을 일기 본문으로 삼는다", async () => {
@@ -1698,13 +1706,14 @@ describe("[spec] 표현 저장", () => {
     expect(screen.getByRole("button", { name: "표현 저장 취소" })).toBeEnabled();
   });
 
-  it("[spec] 저장이 실패하면 '표현 저장에 실패했어요' 창을 보이고 그대로 '표현 저장'이다", async () => {
+  it("[spec] 저장이 실패하면 오류 토스트를 보이고(창은 띄우지 않는다) 그대로 '표현 저장'이다", async () => {
     jest.mocked(saveExpression).mockRejectedValueOnce(new Error("표현 서버 오류"));
     await renderFeedbackStep();
     await fireEvent.press(screen.getAllByRole("button", { name: "표현 저장" })[0]);
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledWith("표현 저장에 실패했어요", "표현 서버 오류");
+    expect(toastSpy).toHaveBeenCalledWith("표현 저장에 실패했어요. 표현 서버 오류", "error");
+    expect(alertSpy).not.toHaveBeenCalledWith("표현 저장에 실패했어요", expect.anything());
     expect(screen.getAllByRole("button", { name: "표현 저장" })).toHaveLength(2);
 
     jest.mocked(deleteSavedExpression).mockRejectedValueOnce("문자열 오류");
@@ -1712,7 +1721,7 @@ describe("[spec] 표현 저장", () => {
     await fireEvent.press(screen.getAllByRole("button", { name: "표현 저장" })[0]);
     await flushAsync();
     await pressButton("표현 저장 취소");
-    expect(alertSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요", "잠시 후 다시 시도해 주세요.");
+    expect(toastSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요. 잠시 후 다시 시도해 주세요.", "error");
     expect(screen.getByRole("button", { name: "표현 저장 취소" })).toBeOnTheScreen();
   });
 
@@ -1983,7 +1992,7 @@ describe("[spec] AI 코치", () => {
     expect(within(openModal()).getByText("저장됨")).toBeDisabled();
   });
 
-  it("[spec] 이미 저장된 코치 표현은 처음부터 '저장됨'이고, 저장이 실패하면 창을 띄우고 '저장'으로 돌아간다", async () => {
+  it("[spec] 이미 저장된 코치 표현은 처음부터 '저장됨'이고, 저장이 실패하면 오류 토스트를 띄우고 '저장'으로 돌아간다", async () => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(3, "FEEL relieved")]);
     jest.mocked(saveExpression).mockRejectedValueOnce(new Error("코치 표현 오류"));
     await renderNew();
@@ -1993,7 +2002,7 @@ describe("[spec] AI 코치", () => {
     expect(within(openModal()).getByText("저장됨")).toBeDisabled();
     await fireEvent.press(within(openModal()).getByText("저장"));
     await flushAsync();
-    expect(alertSpy).toHaveBeenCalledWith("표현 저장에 실패했어요", "코치 표현 오류");
+    expect(toastSpy).toHaveBeenCalledWith("표현 저장에 실패했어요. 코치 표현 오류", "error");
     expect(within(openModal()).getByText("저장")).toBeEnabled();
   });
 
@@ -2514,7 +2523,8 @@ describe("영어일기 화면 개편(도장 카드 세계)", () => {
       "entry-1",
       expect.objectContaining({ content: "I walked in the rain and smiled.", draft: true })
     );
-    expect(alertSpy).toHaveBeenCalledWith("저장됐어요", "영어일기 초안을 저장했어요.");
+    expect(toastSpy).toHaveBeenCalledWith("영어일기 초안을 저장했어요.");
+    expect(alertSpy).not.toHaveBeenCalledWith("저장됐어요", expect.anything());
   });
 
   it("편집 화면의 큰 제목은 말풍선 안 하나이고, 화면 문구에 '루프'가 없다", async () => {

@@ -1,9 +1,15 @@
-import { Fragment, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "@/components/app-text-input";
-import { CheckDraw, useHighlighterSweep, type ArrivalMotion } from "@/components/loop-card/card-motion";
+import {
+  CheckDraw,
+  FADE_MS,
+  useHighlighterSweep,
+  useReduceMotion,
+  type ArrivalMotion
+} from "@/components/loop-card/card-motion";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
@@ -187,7 +193,7 @@ export const LONG_WAIT_STAGES: FeedbackLoadingStage[] = [
  * 피드백을 기다리는 동안 말풍선 문구를 단계별로 바꾼다(2.3초마다). 마지막 단계 뒤에는 기다림 문구 둘을 4초마다 번갈아 보여
  * 한 문구에 오래 멈춰 보이지 않게 한다
  */
-function useLoadingStage(stages: FeedbackLoadingStage[], active: boolean) {
+function useLoadingStage(stages: FeedbackLoadingStage[], active: boolean): { stage: FeedbackLoadingStage | null; step: number } {
   const [index, setIndex] = useState(0);
   useEffect(() => {
     setIndex(0);
@@ -209,15 +215,116 @@ function useLoadingStage(stages: FeedbackLoadingStage[], active: boolean) {
     };
   }, [active, stages]);
   if (index < stages.length) {
-    return stages[index] ?? null;
+    return { stage: stages[index] ?? null, step: progressStepFor(index, stages.length) };
   }
-  return LONG_WAIT_STAGES[(index - stages.length) % LONG_WAIT_STAGES.length] ?? null;
+  // 단계 문구를 다 보인 뒤(기다림 문구)는 늘 마지막 '정리 중'이다
+  return {
+    stage: LONG_WAIT_STAGES[(index - stages.length) % LONG_WAIT_STAGES.length] ?? null,
+    step: PROGRESS_STEPS.length - 1
+  };
+}
+
+/** 기다림 진행 단계 이름. 실제 서버 진행을 아는 척하지 않고 문구 단계(시간)를 셋으로 묶어 보여 준다 */
+export const PROGRESS_STEPS = ["답 읽는 중", "표현 다듬는 중", "정리 중"] as const;
+
+/** 문구 단계 index(0부터)를 진행 단계 셋 중 하나로 묶는다. 문구가 4개면 0·1 → 읽기, 2 → 다듬기, 3 → 정리 */
+export function progressStepFor(index: number, stageCount: number) {
+  if (stageCount <= 0) {
+    return 0;
+  }
+  return Math.min(PROGRESS_STEPS.length - 1, Math.floor((index * PROGRESS_STEPS.length) / stageCount));
+}
+
+const STAGE_FADE_MS = 320;
+
+/**
+ * 문구가 바뀔 때마다 투명에서 부드럽게 나타난다(네이티브). 처음 그릴 때는 움직이지 않는다.
+ * 동작 줄이기(또는 아직 모름)면 위치 움직임 없이 짧은 페이드만 한다.
+ */
+function useStageFade(key: string, reduceMotion: boolean | null) {
+  const progress = useRef(new Animated.Value(1)).current;
+  const isFirst = useRef(true);
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
+  useEffect(() => {
+    if (isFirst.current) {
+      isFirst.current = false;
+      return;
+    }
+    progress.setValue(0);
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: reduceMotionRef.current === false ? STAGE_FADE_MS : FADE_MS,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true
+    });
+    animation.start();
+    return () => {
+      animation.stop();
+      progress.setValue(1);
+    };
+  }, [key, progress]);
+  return progress;
+}
+
+/** 지금 진행 중인 단계의 막대가 숨 쉬듯 옅어졌다 짙어진다. 동작 줄이기(또는 아직 모름)면 멈춘다 */
+function usePulse(running: boolean) {
+  const value = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!running) {
+      value.setValue(1);
+      return;
+    }
+    const step = (toValue: number) =>
+      Animated.timing(value, { toValue, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([step(0.35), step(1)]));
+    loop.start();
+    return () => {
+      loop.stop();
+      value.setValue(1);
+    };
+  }, [running, value]);
+  return value;
+}
+
+/** 기다림 진행 단계 표시(읽기 전용): 지난 단계와 지금 단계는 짙은 막대, 남은 단계는 옅은 막대 */
+function ProgressSteps({ step, reduceMotion }: { step: number; reduceMotion: boolean | null }) {
+  const pulse = usePulse(reduceMotion === false);
+  return (
+    <View
+      testID="loading-progress"
+      style={styles.progressRow}
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {PROGRESS_STEPS.map((label, index) => (
+        <View key={label} style={styles.progressItem} testID={`loading-progress-step-${index}`}>
+          <Animated.View
+            style={[
+              styles.progressBar,
+              index <= step ? styles.progressBarReached : null,
+              index === step ? { opacity: pulse } : null
+            ]}
+          />
+          <Text
+            numberOfLines={1}
+            style={[styles.progressLabel, index === step ? styles.progressLabelCurrent : null]}
+          >
+            {label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 export function LoadingBubble({ stages }: { stages: FeedbackLoadingStage[] }) {
-  const stage = useLoadingStage(stages, true);
+  const { stage, step } = useLoadingStage(stages, true);
+  const reduceMotion = useReduceMotion();
   const title = stage?.title ?? "피드백을 만들고 있어요";
   const message = stage?.message ?? "";
+  const fade = useStageFade(`${title}|${message}`, reduceMotion);
   return (
     <MascotBubble testID="mission-bubble" waiting>
       <View
@@ -228,11 +335,23 @@ export function LoadingBubble({ stages }: { stages: FeedbackLoadingStage[] }) {
         accessibilityLiveRegion="polite"
       >
         <ActivityIndicator color={colors.inkSoft} importantForAccessibility="no" accessibilityElementsHidden />
-        <View style={styles.loadingText}>
+        <Animated.View
+          style={[
+            styles.loadingText,
+            {
+              opacity: fade,
+              transform:
+                reduceMotion === false
+                  ? [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }]
+                  : []
+            }
+          ]}
+        >
           <Text style={styles.loadingTitle}>{title}</Text>
           {message ? <Text style={styles.loadingMessage}>{message}</Text> : null}
-        </View>
+        </Animated.View>
       </View>
+      <ProgressSteps step={step} reduceMotion={reduceMotion} />
     </MascotBubble>
   );
 }

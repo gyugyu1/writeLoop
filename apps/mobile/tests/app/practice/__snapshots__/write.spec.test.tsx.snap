@@ -4229,6 +4229,12 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 주 버튼 1`] =
             {
               "flex": 1,
               "gap": 2,
+              "opacity": 1,
+              "transform": [
+                {
+                  "translateY": 0,
+                },
+              ],
             }
           }
         >
@@ -4257,6 +4263,107 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 주 버튼 1`] =
             답변을 바탕으로 맞춤 피드백을 정리하고 있어요. 잠시만 기다려 주세요.
           </Text>
         </View>
+      </View>
+    </View>
+    <View
+      accessible={false}
+      style={
+        {
+          "flexDirection": "row",
+          "gap": 8,
+        }
+      }
+    >
+      <View
+        style={
+          {
+            "flex": 1,
+            "gap": 4,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "backgroundColor": "#2B1810",
+              "borderRadius": 2,
+              "height": 4,
+              "opacity": 1,
+            }
+          }
+        />
+        <Text
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 13,
+              "lineHeight": 18,
+            }
+          }
+        >
+          답 읽는 중
+        </Text>
+      </View>
+      <View
+        style={
+          {
+            "flex": 1,
+            "gap": 4,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "backgroundColor": "#8A6A4F",
+              "borderRadius": 2,
+              "height": 4,
+            }
+          }
+        />
+        <Text
+          style={
+            {
+              "color": "#76563E",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 13,
+              "lineHeight": 18,
+            }
+          }
+        >
+          표현 다듬는 중
+        </Text>
+      </View>
+      <View
+        style={
+          {
+            "flex": 1,
+            "gap": 4,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "backgroundColor": "#8A6A4F",
+              "borderRadius": 2,
+              "height": 4,
+            }
+          }
+        />
+        <Text
+          style={
+            {
+              "color": "#76563E",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 13,
+              "lineHeight": 18,
+            }
+          }
+        >
+          정리 중
+        </Text>
       </View>
     </View>
   </View>
@@ -4336,9 +4443,31 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 주 버튼 2`] =
     }
   }
 >
-  <ActivityIndicator
-    color="#FFFFFF"
-  />
+  <View
+    style={
+      {
+        "alignItems": "center",
+        "flexDirection": "row",
+        "gap": 8,
+      }
+    }
+  >
+    <ActivityIndicator
+      color="#2B1810"
+    />
+    <Text
+      style={
+        {
+          "color": "#2B1810",
+          "fontFamily": "WriteLoopSans-Bold",
+          "fontSize": 16,
+          "lineHeight": 22,
+        }
+      }
+    >
+      피드백 만드는 중...
+    </Text>
+  </View>
 </View>
 `;
 

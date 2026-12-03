@@ -1275,9 +1275,14 @@ describe("[spec] 답 쓰기 카드", () => {
     await flushAsync();
 
     expect(screen.queryByText(SUBMIT_INITIAL, { includeHiddenElements: true })).toBeNull();
-    const submitSpinners = findHost(screen.root!, "ActivityIndicator").filter((spinner) => spinner.props.color === "#FFFFFF");
+    // 막힌 회색 바탕 위라 흰 점 하나가 아니라 잉크색 도는 표시와 '피드백 만드는 중...' 글이 함께 보인다
+    const submitSpinners = findHost(screen.root!, "ActivityIndicator").filter((spinner) => spinner.props.color === "#2B1810");
     expect(submitSpinners).toHaveLength(1);
     expect(submitSpinners[0]).toBeDisabled();
+    expect(screen.getByText("피드백 만드는 중...")).toBeOnTheScreen();
+    expect(findHost(screen.root!, "ActivityIndicator").filter((spinner) => spinner.props.color === "#FFFFFF")).toHaveLength(0);
+    // 제출하는 순간 입력 칸이 흐려지고 편집이 잠긴다
+    expect(answerInput()).toBeDisabled();
     expect(screen.getByRole("button", { name: "작문 취소", includeHiddenElements: true })).toBeDisabled();
     expect(screen.getByRole("progressbar")).toHaveAccessibleName(INITIAL_OVERLAY_NAME);
 

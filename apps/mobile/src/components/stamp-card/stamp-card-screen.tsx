@@ -137,6 +137,9 @@ type ScreenParams = {
 
 type Phase = "loading" | "empty" | "answer" | "rewrite" | "ready" | "completed";
 
+/** 제출 중 버튼에 도는 표시 옆에 보이는 글(회색 막힌 바탕 위 점 하나만 보이던 것을 고침) */
+const SUBMITTING_LABEL = "피드백 만드는 중...";
+
 const GUEST_LIMIT_MESSAGE =
   "게스트는 질문 1개와 다시쓰기 1회까지만 체험할 수 있어요. 이어서 학습하려면 로그인해 주세요.";
 const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
@@ -1361,6 +1364,7 @@ function StampCard({ entry, session, accountSession }: {
               label="다시 제출"
               onPress={() => void handleSubmit()}
               loading={isSubmitting}
+              loadingLabel={SUBMITTING_LABEL}
               disabled={isCancellingWriting}
             />
           </>
@@ -1387,6 +1391,7 @@ function StampCard({ entry, session, accountSession }: {
             size="large"
             onPress={() => void handleSubmit()}
             loading={isSubmitting}
+            loadingLabel={SUBMITTING_LABEL}
             disabled={isCancellingWriting}
             style={styles.bottomPrimary}
           />

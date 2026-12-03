@@ -59,6 +59,13 @@ export const styles = StyleSheet.create({
   loadingText: { flex: 1, gap: 2 },
   loadingTitle: { ...type.guide, color: colors.ink },
   loadingMessage: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  // 기다림 진행 단계(읽기 전용, 누르지 않는다): 칸 셋의 가는 막대와 그 아래 이름. 주황은 쓰지 않는다
+  progressRow: { flexDirection: "row", gap: space.sm },
+  progressItem: { flex: 1, gap: space.xs },
+  progressBar: { height: 4, borderRadius: 2, backgroundColor: colors.stampEmpty },
+  progressBarReached: { backgroundColor: colors.ink },
+  progressLabel: { ...type.caption, fontSize: 13, lineHeight: 18, color: colors.inkMute },
+  progressLabelCurrent: { color: colors.ink, fontFamily: fontFamilyFor("700") },
 
   // 지난 답
   // 다시 쓰기에서 쓰기 칸 아래로 옮긴 지금 차수의 잘한 점. 인용 묶음과 같은 가라앉은 면
@@ -202,7 +209,8 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingBottom: space.sm
   },
-  inputFrameLocked: { borderColor: colors.stampEmpty },
+  // 제출해 처리 중이면 칸이 흐려져 잠긴 것이 한눈에 보인다
+  inputFrameLocked: { borderColor: colors.stampEmpty, opacity: 0.55 },
   input: {
     ...type.body,
     color: colors.ink,

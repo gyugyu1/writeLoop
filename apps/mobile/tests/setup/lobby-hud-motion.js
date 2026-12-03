@@ -24,6 +24,9 @@ jest.mock("@/components/launch-loading-messages", () => {
   return {
     ...actual,
     __esModule: true,
+    currentLaunchMessage() {
+      return actual.launchLoadingMessages[0];
+    },
     nextLaunchMessage(previous = null) {
       return actual.launchLoadingMessages.find((message) => message !== previous);
     }

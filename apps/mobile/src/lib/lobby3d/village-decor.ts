@@ -3,6 +3,7 @@
 // - 장식: 걸을 수 있는 풀밭에 몇 개씩 모아 심는다. 길 경계와 막힌 칸(건물·나무·바위·소품·가장자리)에서 떨어뜨린다.
 // - 계절 흩뿌림: 봄 꽃잎·여름 잎은 마을 땅에 흩되, 자리마다 빽빽한 정도를 부드러운 잡음으로 달리한다. 가을 낙엽은 단풍이 드는 A 그루 둘레에만
 //   떨어뜨린다(밑동에 가까울수록 빽빽하다). 길과 건물 땅 위, 경계 원 밖에는 두지 않는다. 겨울에는 없다(눈).
+import { villageWork } from "./village-work";
 import type { Season } from "./daylight";
 import { DEFAULT_VILLAGE_DATA, type VillageData } from "./village";
 import { pointInLoop, roundedPathShapes, type PathPoint } from "./village-paths";
@@ -211,17 +212,29 @@ const CLUSTER_FLOWERS: readonly VillageDecorKind[] = ["flowerWhite", "flowerYell
 /** 무리 가운데끼리 띄울 거리(칸). 무리 반지름 약 1.3칸 + 이웃 판정 1.5칸보다 넉넉하다. */
 const CLUSTER_GAP = 5;
 
-const decorCaches = new WeakMap<VillageData, VillageDecorSpot[]>();
+const decorCaches = new WeakMap<VillageData, ReturnType<typeof villageWork<VillageDecorSpot[]>>>();
 
 /** 꽃·풀 장식 자리(마을 안 약 100~150개, 6~10개씩 모인 무리). 늘 같은 결과다. */
 export function villageDecorSpots(data = DEFAULT_VILLAGE_DATA): VillageDecorSpot[] {
-  const decorCache = decorCaches.get(data);
-  if (decorCache) return decorCache.map((s) => ({ ...s }));
+  return villageDecorWork(data).finish().map((spot) => ({ ...spot }));
+}
+
+export function villageDecorWork(data: VillageData) {
+  let work = decorCaches.get(data);
+  if (!work) {
+    work = villageWork(() => buildDecor(data));
+    decorCaches.set(data, work);
+  }
+  return work;
+}
+
+function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
   const rnd = seeded(2027);
   const centers: { x: number; z: number }[] = [];
   const spots: VillageDecorSpot[] = [];
   let tries = 0;
   while (spots.length < 125 && tries < 4000) {
+    if (tries > 0 && tries % 32 === 0) yield;
     tries += 1;
     const cx = 2 + rnd() * (data.size.width - 4);
     const cz = 2 + rnd() * (data.size.depth - 4);
@@ -246,11 +259,10 @@ export function villageDecorSpots(data = DEFAULT_VILLAGE_DATA): VillageDecorSpot
     centers.push({ x: cx, z: cz });
     spots.push(...members);
   }
-  decorCaches.set(data, spots);
-  return spots.map((s) => ({ ...s }));
+  return spots;
 }
 
-const scatterCaches = new WeakMap<VillageData, Map<Season, VillageScatterPiece[]>>();
+const scatterCaches = new WeakMap<VillageData, Map<Season, ReturnType<typeof villageWork<VillageScatterPiece[]>>>>();
 
 /** 낙엽이 떨어지는 범위: 수관 반폭(모델 원본 0.92칸) × 그루 배율 × 1.6. */
 const LEAF_CROWN_HALF = 0.92;
@@ -281,16 +293,28 @@ function leafFall(data: VillageData, x: number, z: number): number {
 
 /** 계절 흩뿌림 조각 자리. 칸마다 빽빽한 정도(부드러운 잡음)만큼 찍고, 종류·방향·크기·밝기를 조금씩 달리한다. 계절마다 늘 같은 결과이고 겨울에는 빈 목록이다. */
 export function villageSeasonScatter(season: Season, data = DEFAULT_VILLAGE_DATA): VillageScatterPiece[] {
+  return villageScatterWork(season, data).finish().map((piece) => ({ ...piece }));
+}
+
+export function villageScatterWork(season: Season, data: VillageData) {
+  const seasons = scatterCaches.get(data) ?? new Map<Season, ReturnType<typeof villageWork<VillageScatterPiece[]>>>();
+  let work = seasons.get(season);
+  if (!work) {
+    work = villageWork(() => buildScatter(season, data));
+    seasons.set(season, work);
+    scatterCaches.set(data, seasons);
+  }
+  return work;
+}
+
+function* buildScatter(season: Season, data: VillageData): Generator<void, VillageScatterPiece[]> {
   if (season === "winter") return [];
-  const scatterCache = scatterCaches.get(data) ?? new Map<Season, VillageScatterPiece[]>();
-  scatterCaches.set(data, scatterCache);
-  const cached = scatterCache.get(season);
-  if (cached) return cached.map((m) => ({ ...m }));
   const conf = SCATTER_SEASONS[season];
   const rnd = seeded(conf.seed);
   const paths = villagePathIndex(data);
   const pieces: VillageScatterPiece[] = [];
   for (let c = 0; c < data.size.width; c += 1) {
+    if (c > 0) yield;
     for (let r = 0; r < data.size.depth; r += 1) {
       // 빽빽한 정도: 큰 얼룩(약 9칸)과 작은 얼룩(약 3칸)을 섞은 0~1 값 → 칸당 0~maxPerCell개
       const n = smoothNoise(c / 9, r / 9, 11) * 0.7 + smoothNoise(c / 3, r / 3, 23) * 0.3;
@@ -315,6 +339,5 @@ export function villageSeasonScatter(season: Season, data = DEFAULT_VILLAGE_DATA
   }
   // 경계 원 밖(숲 밑)의 조각은 다 계산한 뒤 뺀다(원 안 조각의 자리·종류는 그대로 두려고 난수 순서를 바꾸지 않는다)
   const kept = pieces.filter((m) => Math.hypot(m.x - data.layout.boundary.x, m.z - data.layout.boundary.z) <= data.layout.boundary.radius);
-  scatterCache.set(season, kept);
-  return kept.map((m) => ({ ...m }));
+  return kept;
 }

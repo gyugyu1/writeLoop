@@ -1,9 +1,9 @@
-import { useFonts } from "expo-font";
+import { isLoaded, useFonts } from "expo-font";
 import { router, Stack, type ErrorBoundaryProps } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/lib/session";
@@ -11,7 +11,7 @@ import { AppErrorBoundary, AppErrorFallback } from "@/components/app-error-bound
 import AppUpdateNotice from "@/components/app-update-notice";
 import OfflineBanner from "@/components/offline-banner";
 import { ToastHost } from "@/components/toast";
-import { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
+import { afterNextPaint, LobbyStartupReady, type LobbyStartup } from "@/components/launch-loading";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
 import { resolveNotificationRoute } from "@/lib/notification-routes";
 import { captureException, initSentry, wrapWithSentry } from "@/lib/sentry";
@@ -42,15 +42,20 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 function RootLayout() {
+  const [embedded] = useState(() => Platform.OS !== "web" && Object.keys(fontFiles).every((family) => isLoaded(family)));
+  return embedded ? <ReadyLayout /> : <FontFallback />;
+}
+
+function FontFallback() {
   const [fontsLoaded, fontError] = useFonts(fontFiles);
   // 글꼴을 읽지 못하면 기기 글꼴로라도 앱을 연다
-  const fontsReady = fontsLoaded || fontError != null;
-  const [lobbyReady, setLobbyReady] = useState(false);
+  return fontsLoaded || fontError != null ? <ReadyLayout /> : null;
+}
+
+function ReadyLayout() {
+  const [lobbyReady, setLobbyReady] = useState<LobbyStartup | null>(null);
 
   useEffect(() => {
-    if (!fontsReady) {
-      return;
-    }
     let active = true;
     let cancelPaint: (() => void) | undefined;
     void SplashScreen.hideAsync().catch(() => {
@@ -61,25 +66,23 @@ function RootLayout() {
         try {
           // preloadLobbyModels는 텍스처 로더를 등록한 다음 첫 모델을 요청한다.
           // eslint-disable-next-line @typescript-eslint/no-require-imports
-          const { preloadLobbyModels } = require("@/components/lobby3d/lobby3d-preload") as typeof import("@/components/lobby3d/lobby3d-preload");
+          const { preloadLobbyModels, preloadVillageModels } = require("@/components/lobby3d/lobby3d-preload") as typeof import("@/components/lobby3d/lobby3d-preload");
           preloadLobbyModels();
+          setLobbyReady({ preloadVillageModels });
         } catch (error) {
           captureException(error);
+          setLobbyReady({});
         }
-        setLobbyReady(true);
       });
     });
     return () => {
       active = false;
       cancelPaint?.();
     };
-  }, [fontsReady]);
+  }, []);
 
   useEffect(() => {
     // 화면 묶음(Stack)을 그린 뒤에야 이동할 수 있다
-    if (!fontsReady) {
-      return;
-    }
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const route = resolveNotificationRoute(response.notification.request.content.data?.route);
       if (route) {
@@ -97,11 +100,7 @@ function RootLayout() {
     return () => {
       subscription.remove();
     };
-  }, [fontsReady]);
-
-  if (!fontsReady) {
-    return null;
-  }
+  }, []);
 
   return (
     <SafeAreaProvider>

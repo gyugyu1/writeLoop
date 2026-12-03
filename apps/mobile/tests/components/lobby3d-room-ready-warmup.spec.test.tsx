@@ -1,6 +1,6 @@
-// [spec] qa 테스트(작업 082, 기능 변경, 모바일): 로비의 '방을 준비하고 있어요' 표시를 방의 모든 부분이 들어온 뒤에도 바로 내리지 않고,
+// [spec] qa 테스트(작업 082, 기능 변경, 모바일): 로비의 브랜드 로딩 표시를 방의 모든 부분이 들어온 뒤에도 바로 내리지 않고,
 // 표시 뒤에서 셰이더 미리 만들기·그림 미리 올리기를 마친 뒤 연달아 5프레임이 각각 34ms 안에 그려지면(상한 3초) 내린다.
-// 표시가 떠 있는 동안 3D 자리를 불투명한 검은 판으로 가린다.
+// 표시가 떠 있는 동안 3D 자리를 불투명한 베이지 판으로 가린다.
 // 기대값은 명세(private 작업 폴더 082-2026-11-12-로비-준비-표시-뒤에서-다-끝내기/01-main-spec.md)에서만 가져온다.
 // 테스트마다 이름 앞에 [바뀔]·[그대로]를 붙였다(02-qa-tests.md의 분류와 같다).
 //
@@ -9,8 +9,8 @@
 //     1) 방 장면과 창밖 풍경 장면이 쓰는 재질의 셰이더를 미리 만들고, 2) 두 장면이 쓰는 그림을 그래픽 메모리에 미리 올리고,
 //     3) 그 뒤 계속 그리면서 연달아 5프레임이 각각 34ms 안에 그려지면(프레임 사이 간격이 34ms 이하) "방이 보였다"를 알린다.
 //   - 상한: 방의 모든 부분이 들어온 때부터 3초가 지나면 기준을 채우지 못했어도 알린다.
-//   - 표시가 떠 있는 동안 3D 자리를 불투명한 검은 판으로 가린다. 회전 표시와 문구는 그 위 가운데에 지금처럼 둔다.
-// 명세 "그대로여야 할 동작": 표시의 모양과 자리, 위아래 버튼은 표시가 떠 있는 동안에도 보이고 누를 수 있다(검은 판은 누르기를 받지 않는다),
+//   - 표시가 떠 있는 동안 3D 자리를 불투명한 베이지 판으로 가린다. 로딩바와 문구는 그 위 가운데에 지금처럼 둔다.
+// 명세 "그대로여야 할 동작": 표시의 모양과 자리, 위아래 버튼은 표시가 떠 있는 동안에도 보이고 누를 수 있다(베이지 판은 누르기를 받지 않는다),
 //   표시 동안 이름표·장소 안내·인사 말풍선을 숨기고 표시를 내리면 함께 보인다, 표시는 처음 한 번만 띄운다,
 //   모델을 읽지 못해 대신 그린 부분도 들어온 것으로 센다.
 //
@@ -27,8 +27,8 @@
 //   붙여 둔다(프레임마다, 그리고 구현이 장면을 훑거나 compile에 넘길 때). 그래서 "방 장면" = useThree().scene이고,
 //   방 장면이 쓰는 그림으로 가짜 방 껍데기 모델의 그림(ROOM_TEXTURE)을, 창밖 풍경 장면이 쓰는 그림으로 가짜 창밖 장면의 그림을 쓴다.
 // - "보인다"·"보이지 않는다", 이름표·말풍선·버튼 찾기는 079 테스트와 같다.
-// - "검은 판"은 화면 맨 바깥(3D 자리) 말고, 화면 맨 바깥을 꽉 채우고(absolute로 위·아래·왼쪽·오른쪽 0) 바탕이 불투명한 검정이며
-//   투명도로 숨지 않은 View다. 3D 그리기보다 뒤에(위에 그려지게) 있어야 하고, 회전 표시와 문구는 그보다 뒤에(또는 안에) 있어야 한다.
+// - "베이지 판"은 화면 맨 바깥(3D 자리) 말고, 화면 맨 바깥을 꽉 채우고(absolute로 위·아래·왼쪽·오른쪽 0) 바탕이 불투명한 베이지이며
+//   투명도로 숨지 않은 View다. 3D 그리기보다 뒤에(위에 그려지게) 있어야 하고, 로딩바와 문구는 그보다 뒤에(또는 안에) 있어야 한다.
 // - 한계: 실제 GPU에서 셰이더가 만들어졌는지, 끊김이 없는지는 볼 수 없다(사용자가 폰에서 본다).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
@@ -73,6 +73,13 @@ const mockThree: {
 };
 const mockFrames = new Set<FramePart>();
 const mockModels = new Map<string, MockModel>();
+const mockTreeAssets = ["A-LOD1", "A-LOD2", "Pine-LOD1", "Pine-LOD2"];
+const mockTreeLoad = jest.fn();
+const mockTreeDaylight = jest.fn();
+jest.mock("@/components/lobby3d/tree-models", () => ({
+  ...jest.requireActual("@/components/lobby3d/tree-models"),
+  treeModelAssets: () => mockTreeAssets
+}));
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 const mockGlLog: GlCall[] = [];
 const mockClock = {
@@ -137,13 +144,14 @@ jest.mock("@react-three/fiber/native", () => {
     // 읽은 값은 파일마다 같은 가짜 모델의 배열이다(진짜 useLoader처럼 같은 모델이면 같은 배열)
     useLoader: (_loader: unknown, input: unknown) => {
       const furnitureList = Array.isArray(input);
+      if (input === mockTreeAssets) mockTreeLoad();
       const value = ((url: unknown) => {
         const model = mockModels.get(String(url));
         if (!model) throw new Error(`테스트가 모르는 모델 파일: ${String(url)}`);
         if (model.status === "loaded") return model.value;
         if (model.status === "failed") throw model.error;
         throw model.promise;
-      })(furnitureList ? "furniture/처음-방-일곱" : input);
+      })(input === mockTreeAssets ? "trees" : furnitureList ? "furniture/처음-방-일곱" : input);
       return furnitureList ? mockFurnitureListOf(value, (input as unknown[]).length) : value;
     }
   };
@@ -175,14 +183,14 @@ jest.mock("@/assets/models/furniture/lamp.glb", () => "furniture/lamp.glb");
 jest.mock("@/components/lobby3d/lobby3d-outdoor", () => {
   const T = jest.requireMock<typeof import("three")>("three");
   return {
-    createOutdoor: () => {
+    createOutdoor: (_x: number, _y: number, trees?: unknown[]) => {
       const scene = new T.Scene();
       const texture = new T.DataTexture(new Uint8Array([10, 200, 30, 255]), 1, 1, T.RGBAFormat);
       texture.needsUpdate = true;
       scene.add(new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: texture })));
       mockOutdoor.scene = scene;
       mockOutdoor.texture = texture;
-      return { scene, setDaylight: () => {}, update: () => {}, dispose: () => {} };
+      return { scene, setDaylight: trees ? mockTreeDaylight : () => {}, update: () => {}, dispose: () => {} };
     }
   };
 });
@@ -218,7 +226,6 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 // ---------- 고정 값 ----------
 
 const NOW = new Date("2026-11-12T03:00:00.000Z");
-const INDICATOR = "방을 준비하고 있어요";
 /** 장소 이름표(지금 화면의 글). "학습 기록"은 아래 메뉴 버튼과 글이 같다. */
 const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
 const MENU: { label: string; id: string }[] = [
@@ -458,7 +465,7 @@ function textShown(text: string, options: { skipButtons?: boolean } = {}): boole
 }
 
 function indicatorShown(): boolean {
-  return textShown(INDICATOR);
+  return screen.queryAllByRole("progressbar", { name: "불러오는 중" }).some((node) => !hiddenByStyle(node));
 }
 
 /** 보이는 장소 이름표(메뉴 버튼의 글은 빼고). */
@@ -470,7 +477,7 @@ function buttonShown(name: string): boolean {
   return screen.queryAllByRole("button", { name }).some((node) => !hiddenByStyle(node));
 }
 
-/** 표시가 떠 있는 모습: 표시가 있고, 이름표·인사 말풍선·장소 안내가 없다(검은 판은 B8·B9에서 따로 본다). */
+/** 표시가 떠 있는 모습: 표시가 있고, 이름표·인사 말풍선·장소 안내가 없다(베이지 판은 B8·B9에서 따로 본다). */
 function preparingView() {
   return {
     indicator: indicatorShown(),
@@ -487,7 +494,7 @@ function shownView() {
 }
 const SHOWN = { indicator: false, tags: NAME_TAGS, greeting: true };
 
-// ---------- 검은 판 찾기 ----------
+// ---------- 베이지 판 찾기 ----------
 
 /** 화면 맨 바깥(3D 자리). */
 function rootView(): TestInstance {
@@ -505,11 +512,6 @@ function inOrder(): TestInstance[] {
   return list;
 }
 
-const BLACK = new Set(["#000", "#000000", "#000f", "#000000ff", "black", "rgb(0,0,0)", "rgba(0,0,0,1)"]);
-
-function isOpaqueBlack(color: unknown): boolean {
-  return typeof color === "string" && BLACK.has(color.replace(/\s+/g, "").toLowerCase());
-}
 
 /** 감싼 것(화면 맨 바깥)을 꽉 채우는지: absolute로 위·아래·왼쪽·오른쪽 0(또는 inset 0). */
 function fillsParent(node: TestInstance): boolean {
@@ -529,13 +531,13 @@ function seeThrough(node: TestInstance): boolean {
   return false;
 }
 
-/** 3D 자리를 가리는 검은 판: 화면 맨 바깥이 아니고, 맨 바깥까지 감싼 것이 모두 꽉 채우며, 불투명한 검정 바탕이고 비치지 않는 View. */
+/** 3D 자리를 가리는 베이지 판: 화면 맨 바깥이 아니고, 맨 바깥까지 감싼 것이 모두 꽉 채우며, 불투명한 베이지 바탕이고 비치지 않는 View. */
 function coverPanels(): TestInstance[] {
   const root = rootView();
   return inOrder().filter((node) => {
     if (node === root || node.type !== "View") return false;
     const style = (StyleSheet.flatten(node.props.style) ?? {}) as { backgroundColor?: unknown };
-    if (!isOpaqueBlack(style.backgroundColor)) return false;
+    if (style.backgroundColor !== "#F7F1E8") return false;
     if (seeThrough(node)) return false;
     for (let current: TestInstance | null = node; current && current !== root; current = current.parent) {
       if (!fillsParent(current)) return false;
@@ -562,24 +564,24 @@ function ignoresTouches(node: TestInstance): boolean {
   return pressable.length === 0;
 }
 
-function indicatorNodes(): { spinner: TestInstance | undefined; text: TestInstance | undefined } {
+function indicatorNodes(): { bar: TestInstance | undefined; text: TestInstance | undefined } {
   return {
-    spinner: inOrder().find((node) => node.type === "ActivityIndicator"),
-    text: screen.queryAllByText(INDICATOR)[0]
+    bar: screen.queryAllByRole("progressbar", { name: "불러오는 중" })[0],
+    text: screen.queryAllByText(/중$/)[0]
   };
 }
 
-/** 3D 그리기 위에 있고 누르기를 받지 않으며, 회전 표시와 문구가 그 위(뒤 또는 안)에 있는 검은 판의 수. */
+/** 3D 그리기 위에 있고 누르기를 받지 않으며, 로딩바와 문구가 그 위(뒤 또는 안)에 있는 베이지 판의 수. */
 function goodPanels(): number {
   const order = inOrder();
   const canvas = canvasView();
-  const { spinner, text } = indicatorNodes();
-  if (!spinner || !text) return 0;
+  const { bar, text } = indicatorNodes();
+  if (!bar || !text) return 0;
   return coverPanels().filter(
     (panel) =>
       (canvas === null || order.indexOf(panel) > order.indexOf(canvas)) &&
       ignoresTouches(panel) &&
-      order.indexOf(spinner) > order.indexOf(panel) &&
+      order.indexOf(bar) > order.indexOf(panel) &&
       order.indexOf(text) > order.indexOf(panel)
   ).length;
 }
@@ -638,6 +640,9 @@ beforeEach(async () => {
   mockFrames.clear();
   mockCanvas.props = null;
   mockModels.clear();
+  mockModels.set("trees", pendingModel());
+  mockTreeLoad.mockClear();
+  mockTreeDaylight.mockClear();
   for (const file of ALL_FILES) mockModels.set(file, pendingModel());
   roomTexture = new THREE.DataTexture(new Uint8Array([200, 150, 100, 255]), 1, 1, THREE.RGBAFormat);
   roomTexture.needsUpdate = true;
@@ -655,6 +660,27 @@ afterEach(() => {
   warnSpy.mockRestore();
   jest.useRealTimers();
 });
+
+test("방 표시 뒤에만 나무를 요청하고, 도착한 장면에 현재 계절을 적용해 셰이더와 텍스처를 한 번 준비한다", async () => {
+  preloaded(...ALL_FILES);
+  await openLobby();
+  const initial = mockOutdoor.scene;
+  expect(initial).not.toBeNull();
+  await frameAfter(FAST_MS);
+  expect(indicatorShown()).toBe(true);
+  expect(mockTreeLoad).not.toHaveBeenCalled();
+  expect(await framesUntilShown(FAST_MS, 60)).not.toBeNull();
+  expect(mockTreeLoad).toHaveBeenCalled();
+  expect(mockOutdoor.scene).toBe(initial);
+
+  await settle("loaded", "trees");
+  const replacement = mockOutdoor.scene;
+  expect(replacement).not.toBe(initial);
+  expect(mockTreeDaylight).toHaveBeenCalledWith(expect.anything(), mockCanvas.props!.daylight.season, expect.anything());
+  await frameAfter(FAST_MS, 3);
+  expect(mockGlLog.filter((call) => call.kind === "compile" && call.scene === replacement)).toHaveLength(1);
+  expect(mockGlLog.filter((call) => call.kind === "initTexture" && call.texture === mockOutdoor.texture)).toHaveLength(1);
+}, SLOW_TEST_MS);
 
 // ---------- 바뀔 동작 ----------
 
@@ -830,7 +856,7 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
   );
 
   test(
-    "[바뀔] B8 표시가 떠 있는 동안(모델을 읽는 동안과, 모든 부분이 들어온 뒤 16ms 4프레임 동안) 3D 자리를 불투명한 검은 판이 꽉 채워 가린다: 판은 3D 그리기보다 위(뒤)에 있고 누르기를 받지 않으며, 회전 표시와 문구는 판보다 위(뒤 또는 안)에 있다. 표시를 내리면 판도 없다",
+    "[바뀔] B8 표시가 떠 있는 동안(모델을 읽는 동안과, 모든 부분이 들어온 뒤 16ms 4프레임 동안) 3D 자리를 불투명한 베이지 판이 꽉 채워 가린다: 판은 3D 그리기보다 위(뒤)에 있고 누르기를 받지 않으며, 로딩바와 문구는 판보다 위(뒤 또는 안)에 있다. 표시를 내리면 판도 없다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
@@ -855,7 +881,7 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
   );
 
   test(
-    "[바뀔] B9 처음 지을 배치가 정해지기 전(layoutReady false, 3D 그림판이 없음)에도 표시와 검은 판이 3D 자리를 가린다",
+    "[바뀔] B9 처음 지을 배치가 정해지기 전(layoutReady false, 3D 그림판이 없음)에도 표시와 베이지 판이 3D 자리를 가린다",
     async () => {
       preloaded(...ALL_FILES);
       await openLobby({ layoutReady: false });
@@ -870,48 +896,25 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
 
 describe("[spec] 082 그대로여야 할 동작", () => {
   test(
-    "[그대로] K1 표시의 모양과 자리: 흰 회전 표시(color #FFFFFF)와 문구 '방을 준비하고 있어요'(14·600·#FFFFFF)가 3D 자리를 꽉 채운 같은 칸의 가로·세로 가운데에, 회전 표시가 위·문구가 아래로 있다",
+    "K1 베이지 덮개에 브랜드 로고, 로딩바, 문구 순으로 표시한다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
-      await frameAfter(SLOW_MS, 3);
-      const { spinner, text } = indicatorNodes();
-      expect({ spinner: spinner !== undefined, text: text !== undefined }).toEqual({ spinner: true, text: true });
-      // 굵기 600은 앱 글꼴 적용(2026-11-30) 뒤로 fontWeight 대신 글꼴 이름으로 주고, 글꼴 굵기 셋으로 줄여 Medium이다(src/theme/fonts.ts)
-      const textStyle = StyleSheet.flatten(text!.props.style) as { fontSize?: unknown; fontFamily?: unknown; fontWeight?: unknown; color?: unknown };
-      expect({ spinnerColor: spinner!.props.color, fontSize: textStyle.fontSize, fontFamily: textStyle.fontFamily, fontWeight: textStyle.fontWeight, color: textStyle.color }).toEqual({
-        spinnerColor: "#FFFFFF",
-        fontSize: 14,
-        fontFamily: "WriteLoopSans-Medium",
-        fontWeight: undefined,
-        color: "#FFFFFF"
-      });
-      // 회전 표시와 문구를 함께 담은 가장 가까운 칸
-      const holder = (() => {
-        for (let current = spinner!.parent; current; current = current.parent) {
-          if (current.queryAll((node) => node === text).length > 0) return current;
-        }
-        return null;
-      })();
-      expect(holder).not.toBeNull();
-      const style = (StyleSheet.flatten(holder!.props.style) ?? {}) as Record<string, unknown>;
-      const root = rootView();
-      let fills = true;
-      for (let current: TestInstance | null = holder; current && current !== root; current = current.parent) fills = fills && fillsParent(current);
-      expect({ fills, alignItems: style.alignItems, justifyContent: style.justifyContent, direction: style.flexDirection ?? "column" }).toEqual({
-        fills: true,
-        alignItems: "center",
-        justifyContent: "center",
-        direction: "column"
-      });
+      const { bar, text } = indicatorNodes();
+      expect(bar).toBeOnTheScreen();
+      expect(text).toBeOnTheScreen();
+      expect(goodPanels()).toBeGreaterThan(0);
       const order = inOrder();
-      expect(order.indexOf(spinner!)).toBeLessThan(order.indexOf(text!));
+      const logo = order.find((node) => node.type === "Image" && node.props.resizeMode === "contain" && order.indexOf(node) < order.indexOf(bar!));
+      expect(logo).toBeDefined();
+      expect(order.indexOf(bar!)).toBeLessThan(order.indexOf(text!));
+      expect(StyleSheet.flatten(text!.props.style)).toMatchObject({ fontSize: 14, fontFamily: "WriteLoopSans-Medium" });
     },
     SLOW_TEST_MS
   );
 
   test(
-    "[바뀜 2026-11-30] K2 표시가 떠 있는 동안 위·오른쪽 버튼 셋(연속 칩·꾸미기·옵션)은 보이고 검은 판보다 위(뒤)에 있으며 누를 수 있고(연속 칩은 onStreakPress), 아래 할 일 셋은 없다. 3D 자리를 가리는 판은 모두 누르기를 받지 않는다. 방이 보이면 아래 할 일 셋이 나타나 누를 수 있다(onMenu)",
+    "[바뀜 2026-11-30] K2 표시가 떠 있는 동안 위·오른쪽 버튼 셋(연속 칩·꾸미기·옵션)은 보이고 베이지 판보다 위(뒤)에 있으며 누를 수 있고(연속 칩은 onStreakPress), 아래 할 일 셋은 없다. 3D 자리를 가리는 판은 모두 누르기를 받지 않는다. 방이 보이면 아래 할 일 셋이 나타나 누를 수 있다(onMenu)",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
@@ -945,7 +948,7 @@ describe("[spec] 082 그대로여야 할 동작", () => {
   );
 
   test(
-    "[그대로] K3 표시는 처음 한 번만: 표시가 사라진 뒤 배치가 바뀌어 방을 다시 지어도, 꾸미기에 들어갔다 '취소'로 나와도 표시·검은 판이 다시 뜨지 않고 이름표가 보인다(빠른 프레임·느린 프레임 모두)",
+    "[그대로] K3 표시는 처음 한 번만: 표시가 사라진 뒤 배치가 바뀌어 방을 다시 지어도, 꾸미기에 들어갔다 '취소'로 나와도 표시·베이지 판이 다시 뜨지 않고 이름표가 보인다(빠른 프레임·느린 프레임 모두)",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
@@ -953,8 +956,8 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       expect(await framesUntilShown(FAST_MS, 60)).not.toBeNull();
       expect(shownView()).toEqual(SHOWN);
 
-      const quiet = () => ({ indicator: indicatorShown(), blackCover: coverPanels().length > 0, tags: shownTags() });
-      const QUIET = { indicator: false, blackCover: false, tags: NAME_TAGS };
+      const quiet = () => ({ indicator: indicatorShown(), brandCover: coverPanels().length > 0, tags: shownTags() });
+      const QUIET = { indicator: false, brandCover: false, tags: NAME_TAGS };
       await screen.rerender(lobby({ layout: MOVED_DESK }));
       expect(quiet()).toEqual(QUIET);
       await flushAsync();
@@ -968,13 +971,13 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
       await fireEvent.press(screen.getByRole("button", { name: "방 꾸미기" }));
       await flushAsync();
-      expect({ cancel: buttonShown("취소"), indicator: indicatorShown(), blackCover: coverPanels().length > 0 }).toEqual({
+      expect({ cancel: buttonShown("취소"), indicator: indicatorShown(), brandCover: coverPanels().length > 0 }).toEqual({
         cancel: true,
         indicator: false,
-        blackCover: false
+        brandCover: false
       });
       await frameAfter(SLOW_MS, 3);
-      expect({ indicator: indicatorShown(), blackCover: coverPanels().length > 0 }).toEqual({ indicator: false, blackCover: false });
+      expect({ indicator: indicatorShown(), brandCover: coverPanels().length > 0 }).toEqual({ indicator: false, brandCover: false });
 
       await fireEvent.press(screen.getByRole("button", { name: "취소" }));
       await flushAsync();

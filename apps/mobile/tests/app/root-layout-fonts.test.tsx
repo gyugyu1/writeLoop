@@ -9,7 +9,8 @@ jest.unmock("@/components/launch-loading");
 const mockFontState: { loaded: boolean; error: Error | null } = { loaded: false, error: null };
 const mockUseFonts = jest.fn((_map: unknown) => [mockFontState.loaded, mockFontState.error] as const);
 
-jest.mock("expo-font", () => ({ useFonts: (map: unknown) => mockUseFonts(map) }));
+const mockIsLoaded = jest.fn((_family: string) => false);
+jest.mock("expo-font", () => ({ isLoaded: (family: string) => mockIsLoaded(family), useFonts: (map: unknown) => mockUseFonts(map) }));
 jest.mock("expo-splash-screen", () => ({
   hideAsync: jest.fn(() => Promise.resolve()),
   preventAutoHideAsync: jest.fn(() => Promise.resolve())
@@ -50,6 +51,7 @@ const { preloadLobbyModels } = jest.requireMock<{ preloadLobbyModels: jest.Mock 
 const preventCallsAtImport = SplashScreen.preventAutoHideAsync.mock.calls.length;
 
 beforeEach(() => {
+  mockIsLoaded.mockReset().mockReturnValue(false);
   mockFontState.loaded = false;
   mockFontState.error = null;
   SplashScreen.hideAsync.mockClear();
@@ -66,11 +68,21 @@ test("앱을 읽을 때 스플래시가 저절로 닫히지 않게 한다", () =
 });
 
 test("굵기 셋(Medium·Bold·ExtraBold)의 글꼴 파일을 모두 등록한다", async () => {
+  mockIsLoaded.mockImplementation((family) => family !== "WriteLoopSans-ExtraBold");
   await render(<RootLayout />);
   expect(mockUseFonts).toHaveBeenCalledWith(fontFiles);
   expect(Object.keys(fontFiles).sort()).toEqual(
     ["WriteLoopSans-Bold", "WriteLoopSans-ExtraBold", "WriteLoopSans-Medium"].sort()
   );
+});
+
+test("세 굵기가 모두 내장되어 있으면 useFonts 없이 첫 렌더에서 스플래시를 닫는다", async () => {
+  mockIsLoaded.mockReturnValue(true);
+  await render(<RootLayout />);
+  expect(mockIsLoaded.mock.calls.map(([family]) => family)).toEqual(Object.keys(fontFiles));
+  expect(mockUseFonts).not.toHaveBeenCalled();
+  expect(screen.getByText("화면 묶음")).toBeOnTheScreen();
+  expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
 });
 
 test("글꼴을 불러오는 동안에는 화면을 그리지 않고 스플래시를 닫지 않는다", async () => {

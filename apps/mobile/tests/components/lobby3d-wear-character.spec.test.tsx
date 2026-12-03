@@ -216,7 +216,6 @@ const CHARACTER_FILE = "player-human.glb";
 const FURNITURE_FILE = "furniture/처음-방-일곱";
 const VILLAGE_FILE = "lobby-village.glb";
 const WEAR_FILE = "lobby-wearables.glb";
-const INDICATOR = "방을 준비하고 있어요";
 const SLOW_TEST_MS = 60_000;
 
 type Slot = "hat" | "top" | "bottom" | "shoes";
@@ -426,7 +425,7 @@ function hiddenByStyle(node: TestInstance | null): boolean {
 }
 
 function indicatorShown(): boolean {
-  return screen.queryAllByText(INDICATOR).some((node) => !hiddenByStyle(node));
+  return screen.queryAllByRole("progressbar", { name: "불러오는 중" }).some((node) => !hiddenByStyle(node));
 }
 
 async function framesUntilRoomShown() {

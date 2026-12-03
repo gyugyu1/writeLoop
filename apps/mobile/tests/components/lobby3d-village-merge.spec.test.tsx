@@ -43,7 +43,7 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+import { buildVillageData, DEFAULT_VILLAGE_LAYOUT, VILLAGE_START } from "@/lib/lobby3d/village";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { newImageFiles103, scatterModule, type VillageScatterPiece } from "../__fixtures__/village-ground-103";
 import {
@@ -257,6 +257,35 @@ beforeEach(() => {
   resetFakeLoader();
   resetTreeLoader();
   splatLoader.failNew = false;
+});
+
+it.each(["early", "complete"])("방 프리워밍 중 입력을 양보하고 %s 진입에서 같은 메시·BVH 작업을 이어받는다", async (entry) => {
+  const data = buildVillageData(DEFAULT_VILLAGE_LAYOUT);
+  const preparation: VillageModule.VillagePreparation = {};
+  const source = syntheticVillage112().scene;
+  loaderState.village = { scene: source };
+  const clones = jest.spyOn(source, "clone");
+  let idle = false;
+  const view = await render(<village.VillageIdleAssets data={data} season="summer" preparation={preparation} idle={() => idle} />);
+  await frames(100);
+  expect(preparation.geometry).toBeUndefined();
+  expect(clones).not.toHaveBeenCalled();
+  idle = true;
+  for (let i = 0; i < 1000; i++) {
+    await frames(1);
+    if (entry === "early" ? clones.mock.calls.length : preparation.readySeason) break;
+  }
+  expect(preparation.readySeason).toBe(entry === "early" ? undefined : "summer");
+  expect(clones).toHaveBeenCalledTimes(1);
+  const work = preparation.geometry!.work;
+  const pick = { current: [] as THREE.Object3D[] };
+  await view.rerender(<village.VillageModel preparation={preparation} villageData={data} sim={{ x: 0, z: 0 } as LobbySim}
+    daylight={lightAt("summer") as DaylightState} pickTargets={pick} />);
+  expect(preparation.geometry!.work).toBe(work);
+  expect(clones).toHaveBeenCalledTimes(1);
+  expect(pick.current.some((o) => o instanceof THREE.Mesh && o.geometry.boundsTree)).toBe(true);
+  await view.unmount();
+  expect(mockFrames).toHaveLength(0);
 });
 
 const SCATTER_Y = -0.016;

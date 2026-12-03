@@ -3,7 +3,7 @@ import "@/lib/lobby3d/hermes-polyfills";
 // 모델 파일을 바이트로 바로 읽게 r3f의 파일 읽기를 바꾼다.
 import "@/lib/lobby3d/model-file-loader";
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
 import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -107,6 +107,8 @@ export interface LobbyCanvasEdit {
 
 export interface Lobby3dCanvasProps {
   villageData?: VillageData;
+  villagePreparation?: VillageModule.VillagePreparation;
+  roomIdle?: () => boolean;
   sim: LobbySim;
   /** 플레이어를 따라다니는 라룹이 펫(화면이 매 프레임 진행한다). 없으면 펫을 그리지 않는다. */
   pet?: PetSim | null;
@@ -147,6 +149,7 @@ export interface Lobby3dCanvasProps {
   editLive?: MutableRefObject<LobbyCanvasEdit | null>;
   /** 방이 처음 보였을 때 한 번. 방 껍데기(기본 방일 때)·가구·라이트루프가 모두 모델로 들어오거나(못 읽으면 대신 그린 채) 그 장면을 한 번 그린 뒤다. */
   onRoomShown?: () => void;
+  loadOutdoorTrees?: boolean;
   /**
    * 3D 장면을 새로 짓기 시작할 때마다(장면 부분이 들어올 때). 처음 한 번과, GL 화면이 버려졌다 다시 생겨 장면 전체를 새로 지을 때다
    * (Android는 다른 화면이 위에 쌓이면 아래 화면을 떼어 GL 화면을 버리고, 돌아오면 새 GL 화면에 장면을 처음부터 짓는다).
@@ -917,6 +920,8 @@ function wallUnderRay(ray: THREE.Ray): { wall: WallSide; along: number } | null 
 
 function Scene({
   villageData = DEFAULT_VILLAGE_DATA,
+  villagePreparation,
+  roomIdle,
   sim,
   pet = null,
   petShown = true,
@@ -932,6 +937,7 @@ function Scene({
   edit = null,
   editLive,
   onRoomShown,
+  loadOutdoorTrees,
   onSceneStart,
   settleKey = 0,
   onRoomSettled,
@@ -987,7 +993,10 @@ function Scene({
   // 시각에 따른 빛: 지금 보이는 색감(부드럽게 넘어가는 중인 값)과 구운 방에 곱하는 색
   const daylightState = useMemo(() => createDaylightState(daylight), []); // eslint-disable-line react-hooks/exhaustive-deps
   const roomTint = useMemo(() => new THREE.Color(0xffffff), []);
-  const { camera, size, scene, invalidate } = useThree();
+  const { camera, gl, size, scene, internal, advance, get: getRootState } = useThree();
+  const warmOutdoor = useCallback((outdoor: THREE.Scene, eye: THREE.Camera) => {
+    warmUpScenes(gl, eye, [outdoor]);
+  }, [gl]);
   // 위치 행렬: 장면 루트와 3D 묶음(방·그림자를 담은 것)은 움직이지 않으니 한 번 계산해 두고 다시 계산하지 않는다.
   // 장면이 자동 갱신이면 아래 모든 물체가 프레임마다 다시 곱해진다. 그림자는 라룹이를 따라 움직이고, 방은 아래에서 따로 다룬다
   useEffect(() => {
@@ -1377,7 +1386,7 @@ function Scene({
   }, []);
   useFrame((state, delta) => {
     const shown = roomShown.current;
-    if (shown.told) return;
+    if (shown.told || !inRoom) return;
     const parts = currentRoom().id === BASIC_ROOM.id ? ["room", "furniture", "character"] : ["furniture", "character"];
     if (!parts.every((part) => shown.settled.has(part))) return;
     if (!shown.warmed) {
@@ -1421,7 +1430,6 @@ function Scene({
     setTimeout(() => onRoomSettled?.(), 0);
   });
 
-  const frameLoop = useRef<ReturnType<typeof startLobbyFrameLoop> | null>(null);
   const frameActivity = useRef<() => boolean>(() => false);
   useLayoutEffect(() => {
     frameActivity.current = () => {
@@ -1438,16 +1446,21 @@ function Scene({
     };
   });
   useLayoutEffect(() => {
-    if (paused || !invalidate) return;
-    const loop = startLobbyFrameLoop(invalidate, () => frameActivity.current());
-    frameLoop.current = loop;
+    if (paused || !advance) return;
+    // 렌더는 이 루프가 vsync마다 직접 그린다. R3F 내부 invalidate(속성 변경·저장소 변경 등)가 따로 프레임을
+    // 만들어 60FPS 상한을 넘기지 못하게 internal.frames도 맡긴다.
+    const loop = startLobbyFrameLoop(() => {
+      const state = getRootState();
+      // 새 GL 루트가 아직 활성화되기 전이거나 화면이 멈춘 동안은 그리지 않고 다음 vsync에 다시 시도한다.
+      if (!state.internal.active || state.frameloop === "never") return false;
+      advance(performance.now() / 1000, true);
+    }, () => frameActivity.current(), internal);
     wakeRef.current = loop.wake;
     return () => {
       loop.stop();
-      if (frameLoop.current === loop) frameLoop.current = null;
       if (wakeRef.current === loop.wake) wakeRef.current = null;
     };
-  }, [invalidate, paused, wakeRef]);
+  }, [advance, getRootState, internal, paused, wakeRef]);
   useLayoutEffect(() => {
     wakeRef.current?.();
   }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylight, npcReaction,
@@ -1594,7 +1607,6 @@ function Scene({
       // 소비자(튜토리얼)가 보관하므로 재사용 객체가 아닌 복사본을 넘긴다
       onProject({ bubble: { x: bubble.x, y: bubble.y }, labels, fps: f.value });
     }
-    frameLoop.current?.rendered();
   });
 
   return (
@@ -1630,6 +1642,8 @@ function Scene({
               lightLayout={lightLayout}
               windowLift={windowLift}
               outdoorRef={outdoorScene}
+              loadOutdoorTrees={loadOutdoorTrees}
+              onOutdoorTreesReady={gl ? warmOutdoor : undefined}
             />
             <Settled onSettled={furnitureSettled} />
           </Suspense>
@@ -1644,8 +1658,11 @@ function Scene({
           </BakedRoomErrorBoundary>
         ) : null}
       </primitive>
+      {inRoom && roomIdle && villagePreparation && villagePreparation.readySeason !== daylight.season ? (
+        <RoomVillagePrewarm data={villageData} preparation={villagePreparation} season={daylight.season} idle={roomIdle} />
+      ) : null}
       {area === "village" ? (
-        <VillageLayer villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {isResidentInterior(area) ? (
         <ResidentLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
@@ -1706,34 +1723,92 @@ const ROOM_SHOW_LIMIT_S = 3;
 /** 꾸미기 '완료' 뒤 부드럽게 그려지지 않아도 이만큼 지나면 알린다(로딩 표시를 내린다). */
 const ROOM_SETTLE_LIMIT_S = 1.5;
 
-/**
- * 장면들이 쓰는 재질의 셰이더를 미리 만들고 그림을 그래픽 메모리에 올린다. 처음 그릴 때 하면 그 몇 프레임이 끊겨서,
- * 방이 준비 표시에 가려 있는 동안 해 둔다. 그림판(렌더 타깃)의 그림은 올릴 것이 없어 건너뛴다.
- */
-function warmUpScenes(gl: THREE.WebGLRenderer, camera: THREE.Camera, scenes: (THREE.Object3D | null)[]) {
-  for (const scene of scenes) {
-    if (!scene) continue;
-    if (typeof gl.compile === "function") gl.compile(scene, camera);
-    if (typeof gl.initTexture !== "function") continue;
-    const textures = new Set<THREE.Texture>();
-    scene.traverse((o) => {
+// GPU 자원은 GL 컨텍스트마다 별개다. 방·창밖은 처음 한 번, 마을은 그 방문의 마을 뿌리만 훑는다.
+const rendererWarmth = new WeakMap<THREE.WebGLRenderer, {
+  materials: WeakSet<THREE.Material>;
+  textures: WeakMap<THREE.Texture, number>;
+}>();
+
+function warmUpScenes(gl: THREE.WebGLRenderer, camera: THREE.Camera, roots: (THREE.Object3D | null)[], lighting?: THREE.Scene) {
+  let warmth = rendererWarmth.get(gl);
+  if (!warmth) {
+    warmth = { materials: new WeakSet(), textures: new WeakMap() };
+    rendererWarmth.set(gl, warmth);
+  }
+  const { materials, textures } = warmth;
+  for (const root of roots) {
+    if (!root) continue;
+    const pending = new THREE.Scene();
+    const compiling = new Set<THREE.Material>();
+    root.traverse((o) => {
       const material = (o as THREE.Mesh).material;
       if (!material) return;
+      let needsCompile = false;
       for (const m of Array.isArray(material) ? material : [material]) {
+        if (lighting) {
+          const gpu = gl.properties?.get?.(m) as { currentProgram?: unknown; __version?: number } | undefined;
+          if (gpu) {
+            // 일반 렌더·인스턴스 준비가 먼저 끝났을 수도 있고, 나간 사이 재질이 dispose됐을 수도 있다.
+            if (gpu.currentProgram && (gpu.__version === undefined || gpu.__version === m.version)) materials.add(m);
+            else materials.delete(m);
+          }
+          if (!materials.has(m)) {
+            compiling.add(m);
+            needsCompile = true;
+          }
+        }
+        if (typeof gl.initTexture !== "function") continue;
         for (const value of Object.values(m)) {
-          if (value instanceof THREE.Texture && !value.isRenderTargetTexture) textures.add(value);
+          if (!(value instanceof THREE.Texture) || value.isRenderTargetTexture) continue;
+          const gpu = gl.properties?.get?.(value) as { __version?: number } | undefined;
+          if ((gpu ? gpu.__version : textures.get(value)) === value.version) continue;
+          gl.initTexture(value);
+          textures.set(value, value.version);
         }
       }
+      // compile은 읽기만 한다. 실제 메시의 부모와 인스턴스·모프 속성을 보존한다.
+      if (needsCompile) pending.children.push(o.children.length ? o.clone(false) : o);
     });
-    for (const texture of textures) gl.initTexture(texture);
+    if (typeof gl.compile !== "function") continue;
+    if (!lighting) gl.compile(root, camera);
+    else if (pending.children.length) {
+      gl.compile(pending, camera, lighting);
+      for (const material of compiling) materials.add(material);
+    }
   }
 }
 
 /**
- * 바깥 마을(풀밭·숲·하늘과 마을 모델). 마을 모듈은 마을을 처음 그릴 때 불러온다(방만 보는 동안은 마을 모델·도형 도구를 읽지 않는다).
+ * 방이 안정되고 입력이 멈춘 뒤에 마을 모듈을 읽는다. 별도 타이머 없이 방의 기존 프레임 구독을 따른다.
  */
+function RoomVillagePrewarm(props: {
+  data: VillageData; preparation: VillageModule.VillagePreparation; season: Daylight["season"]; idle: () => boolean;
+}) {
+  const [started, setStarted] = useState(false);
+  const quietSince = useRef<number | null>(null);
+  useFrame(() => {
+    if (started) return;
+    if (!props.idle()) {
+      quietSince.current = null;
+      return;
+    }
+    const now = performance.now();
+    quietSince.current ??= now;
+    if (now - quietSince.current >= 750) setStarted(true);
+  });
+  if (!started) return null;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const village = require("./lobby3d-village") as typeof VillageModule;
+  return (
+    <village.VillageModelErrorBoundary>
+      <Suspense fallback={null}><village.VillageIdleAssets {...props} /></Suspense>
+    </village.VillageModelErrorBoundary>
+  );
+}
+
 function VillageLayer({
   villageData,
+  preparation,
   sim,
   daylight,
   pickTargets,
@@ -1741,6 +1816,7 @@ function VillageLayer({
   onFailed
 }: {
   villageData: VillageData;
+  preparation?: VillageModule.VillagePreparation;
   sim: LobbySim;
   daylight: DaylightState;
   pickTargets: MutableRefObject<THREE.Object3D[]>;
@@ -1749,16 +1825,17 @@ function VillageLayer({
 }) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const village = require("./lobby3d-village") as typeof VillageModule;
+  const root = useMemo(() => new THREE.Group(), []);
   return (
-    <>
-      <village.VillageNature villageData={villageData} daylight={daylight} />
+    <primitive object={root}>
+      <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
       <village.VillageModelErrorBoundary onFailed={onFailed}>
         <Suspense fallback={null}>
-          <village.VillageModel villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} />
-          <VillageWarmUp onReady={onReady ?? noop} />
+          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} />
+          <VillageWarmUp root={root} preparation={preparation} onReady={onReady ?? noop} />
         </Suspense>
       </village.VillageModelErrorBoundary>
-    </>
+    </primitive>
   );
 }
 
@@ -1882,17 +1959,24 @@ function ClothingLayer({
  * (화면 밖 가게·유리·분수까지. 처음 그릴 때 하면 그 프레임들이 끊긴다), 프레임이 고르게 그려지면(방과 같은 기준) 알린다.
  * 준비를 시작하고 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다. 미리 준비에 실패해도 알린다(그때는 처음 그릴 때 준비된다).
  */
-function VillageWarmUp({ onReady }: { onReady: () => void }) {
+function VillageWarmUp({ onReady, root, preparation }: {
+  onReady: () => void; root?: THREE.Group; preparation?: VillageModule.VillagePreparation;
+}) {
   const state = useRef({ warmed: false, told: false, since: 0, smooth: 0 });
   useFrame((frame, delta) => {
     const s = state.current;
     if (s.told) return;
     if (!s.warmed) {
       s.warmed = true;
+      const timing = __DEV__ ? preparation?.timing : undefined;
+      const start = timing ? performance.now() : 0;
       try {
-        warmUpScenes(frame.gl, frame.camera, [frame.scene]);
+        if (root) warmUpScenes(frame.gl, frame.camera, [root], frame.scene);
+        else warmUpScenes(frame.gl, frame.camera, [frame.scene]);
       } catch (error) {
         console.warn("[lobby3d] 마을 셰이더·그림을 미리 준비하지 못했습니다", error);
+      } finally {
+        if (timing) timing.warmUpMs += performance.now() - start;
       }
       return;
     }

@@ -7,7 +7,7 @@
 // - iOS: 이름 하나에 글꼴 하나라 fontWeight를 줘도 같은 글꼴이 골라지지만, 두 기기가 같게 보이도록 fontWeight를 함께 쓰지 않는다.
 // 그래서 글자 스타일에는 fontWeight를 쓰지 않고 fontFamily: fontFamilyFor("700")처럼 쓴다.
 
-/** 앱 시작 때 useFonts로 등록하는 글꼴. 키가 스타일에 쓰는 글꼴 이름이다. 굵기는 셋만 넣는다(2026-11-30 사용자 결정) */
+/** 내장 글꼴이 없는 클라이언트에서 useFonts로 등록할 파일. 키가 스타일에 쓰는 글꼴 이름이다. 굵기는 셋만 넣는다(2026-11-30 사용자 결정) */
 export const fontFiles = {
   "WriteLoopSans-Medium": require("@/assets/fonts/WriteLoopSans-Medium.otf"),
   "WriteLoopSans-Bold": require("@/assets/fonts/WriteLoopSans-Bold.otf"),

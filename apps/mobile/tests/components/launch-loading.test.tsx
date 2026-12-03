@@ -84,6 +84,21 @@ describe("LaunchLoading 문구", () => {
     expect(screen.getByText(launchLoadingMessages[1])).toBeOnTheScreen();
   });
 
+  it("모듈과 방 준비 화면은 직전 부트 화면에 마지막으로 보인 문구를 이어받는다", async () => {
+    jest.useFakeTimers();
+    jest.spyOn(Math, "random").mockReturnValue(0);
+    const boot = await render(<LaunchLoading />);
+    await act(async () => { jest.advanceTimersByTime(launchLoadingMessageIntervalMs); });
+    const last = launchLoadingMessages[1];
+    expect(screen.getByText(last)).toBeOnTheScreen();
+    await boot.unmount();
+    const fallback = await render(<LaunchLoading continueMessage />);
+    expect(screen.getByText(last)).toBeOnTheScreen();
+    await fallback.unmount();
+    await render(<LaunchLoading continueMessage />);
+    expect(screen.getByText(last)).toBeOnTheScreen();
+  });
+
   it("간격이 지날 때마다 직전과 다른 문구로 바뀐다", async () => {
     jest.useFakeTimers();
     jest.spyOn(Math, "random").mockReturnValue(0);

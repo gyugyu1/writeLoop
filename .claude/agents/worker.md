@@ -26,7 +26,7 @@ Paseo 작업 사본(`git worktree`) 구현 워커의 기본 지침이다. `.clau
 - 버그 수정은 재현 테스트 실패 확인 후 원인 수정. 리팩터링은 동작 보존. 테스트·검사 도구 약화 금지.
 - 셸별 실행(Windows): PowerShell(Codex 등)은 `bash` 직접 호출 금지 → `& 'C:\Program Files\Git\bin\bash.exe' ...`·`.\gradlew.bat`·`npm.cmd` 사용. Git Bash(Claude `Bash` 도구 등)는 `bash ...`·`./gradlew`·`npm` 직접 사용(`& '...'` 금지).
 - 확인: 백엔드 `apps/backend` `.\gradlew.bat test`(Git Bash `./gradlew test`), 모바일 `apps/mobile` `npm.cmd run typecheck`·`test`(Git Bash `npm`), 웹 루트 `npm.cmd run test --workspace @english-learning/frontend`·`build`, 채점 `node --test scripts/feedback-quality/rules.test.mjs`, 마이그레이션 `scripts/dev/check-db-migrations.sh --out private/runs/<폴더>`.
-- 일반 작업은 구현 커밋 후 `work.sh run`(PowerShell: `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/work.sh run ...`, Git Bash: `bash scripts/dev/work.sh run ...`)에 `private/runs/<날짜>-<이름> --name impl --base <기준 커밋>`으로 기록 남김(유료 LLM 회귀는 사전 승인 시만).
+- 일반 작업과 `Codex - worker` 구현 작업(병합 후 독립 검토 대상)은 구현 커밋 후 `work.sh run`(PowerShell: `& 'C:\Program Files\Git\bin\bash.exe' scripts/dev/work.sh run ...`, Git Bash: `bash scripts/dev/work.sh run ...`)에 `private/runs/<날짜>-<이름> --name impl --base <기준 커밋>`으로 기록 남김(유료 LLM 회귀는 사전 승인 시만).
 - 세부 규칙(필요한 1개만): 백엔드 `.claude/skills/code-rules/backend.md`, 웹·모바일 `.claude/skills/code-rules/client.md`, 피드백 `.gemini/skills/writeloop-feedback-logic/SKILL.md`·`references/feedback-schema.md`.
 
 ## 커밋·보고

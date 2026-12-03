@@ -82,9 +82,14 @@ interface BakedFurnitureProps {
   windowLift?: MutableRefObject<{ x: number; y: number; z: number }>;
   /** 창밖 장면을 알려 줄 자리. 3D 화면이 방을 처음 보이기 전에 이 장면의 셰이더와 그림도 미리 준비한다. */
   outdoorRef?: MutableRefObject<THREE.Scene | null>;
+  loadOutdoorTrees?: boolean;
+  onOutdoorTreesReady?: (scene: THREE.Scene, camera: THREE.Camera) => void;
 }
 
-export function BakedFurniture({ active = true, layout, added, fallback, daylight, lightLayout, windowLift, outdoorRef }: BakedFurnitureProps) {
+export function BakedFurniture({
+  active = true, layout, added, fallback, daylight, lightLayout, windowLift, outdoorRef,
+  loadOutdoorTrees = true, onOutdoorTreesReady
+}: BakedFurnitureProps) {
   // 앱에 든 처음 방 가구 일곱은 미리 읽어 둔 것을 함께 쓴다(로비가 처음 그릴 때 기다린다)
   const starterModules = useMemo(() => bundledFurnitureModels() as unknown as string[], []);
   const starters = useLoader(GLTFLoader, starterModules) as GLTF[];
@@ -304,6 +309,12 @@ export function BakedFurniture({ active = true, layout, added, fallback, dayligh
   useLayoutEffect(() => {
     drawn.at = -Infinity;
   }, [active, drawn]);
+  useLayoutEffect(() => {
+    if (!outdoorTrees || !onOutdoorTreesReady) return;
+    outdoor.setDaylight(daylight.ambience, daylight.target.season, daylight.target.phase);
+    onOutdoorTreesReady(outdoor.scene, eyeCamera);
+    drawn.at = -Infinity;
+  }, [outdoor, outdoorTrees, onOutdoorTreesReady, daylight, eyeCamera, drawn]);
   const updateWindow = (state: RootState, frameDelta: number) => {
     // 꾸미기에서 꺼내 보이게 된 대체 상자는 그때 모델을 받는다
     built.requestShown();
@@ -386,11 +397,13 @@ export function BakedFurniture({ active = true, layout, added, fallback, dayligh
       <primitive object={group} />
       {active && <RoomFrame update={updateWindow} />}
       {/* 창밖 나무: 나무 모델을 다 읽으면 창밖 장면에 심는다. 못 읽으면 나무만 빠진다(가구는 기다리지 않는다) */}
-      <OutdoorTreesErrorBoundary>
-        <Suspense fallback={null}>
-          <OutdoorTrees onLoaded={setOutdoorTrees} />
-        </Suspense>
-      </OutdoorTreesErrorBoundary>
+      {loadOutdoorTrees && (
+        <OutdoorTreesErrorBoundary>
+          <Suspense fallback={null}>
+            <OutdoorTrees onLoaded={setOutdoorTrees} />
+          </Suspense>
+        </OutdoorTreesErrorBoundary>
+      )}
     </>
   );
 }

@@ -145,7 +145,15 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     expect(isClearLine(spot(id), { x: doorX, z: front + 2 })).toBe(true);
   });
 
-  it.each(["hairSalon", "makeupShop", "oliverHouse", "hazelHouse"] as const)("%s 문은 모델의 앞면과 지정된 가로 비율에 맞는다", (id) => {
+  it.each([["hairSalon", 3.65], ["makeupShop", 3.95]] as const)("%s의 문, 진입점, 이름표가 모델 원본의 문 오프셋에 맞는다", (id, offset) => {
+    const [left, , , front] = building(id).rect;
+    const x = left + offset;
+    expect(VILLAGE_PLACES[id].faceTo).toEqual({ x, z: front });
+    expect(spot(id)).toEqual({ x, z: front + 0.9 });
+    expect(VILLAGE_PLACES[id].labelPoint).toMatchObject({ x, z: front + 0.2 });
+  });
+
+  it.each(["oliverHouse", "hazelHouse"] as const)("%s 문은 모델의 앞면과 지정된 가로 비율에 맞는다", (id) => {
     const [left, , right, front] = building(id).rect;
     const ratio = id === "hazelHouse" ? 0.35017348 : 0.4400070671;
     expect(VILLAGE_PLACES[id].faceTo.x).toBeCloseTo(left + ratio * (right - left), 10);

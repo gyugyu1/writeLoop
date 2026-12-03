@@ -192,7 +192,7 @@ export const SCATTER_INSIDE_115_2: Record<"autumn" | "spring" | "summer", { coun
   autumn: { count: 915, sha256: "981ea556b157854fd5a22115b44ef87ec44e85e83692245a8a79679dc1643cd9" },
   // 2026-12-01: 미용실·메이크업 숍 땅과 문 앞 길이 더해져 그 자리 조각이 빠졌다(그 전 기대값 봄 { count: 550, sha256: "6b75296f…" }, 여름 { count: 288, sha256: "35c4d049…" })
   // 분산된 네 건물과 새 문 앞길을 피해 생성한 봄·여름 조각들.
-  spring: { count: 475, sha256: "77ca2db3991a11d4421a0a29fcc245c41f74c23f12b08902c73b3e5c30f25721" },
+  spring: { count: 473, sha256: "c6fa54a875a8b10f13601d519aeb8d576c12979b3efc1c7d0a0b425fe237fd73" },
   summer: { count: 260, sha256: "bee823f06b13d2b7b9b49116ea66e6951cb6cabc620b42d3a690bd54261d074a" }
 };
 /** 기준 커밋 be29bd1에서 잰 값: 장식 전부(127개, 모두 원 안이다. 원 가운데에서 가장 먼 것이 25.35). */
@@ -225,4 +225,4 @@ export function placeMapKeepDigest115b(map: PlaceMapLike): { bare: string; mossC
 /** 기준 커밋 be29bd1에서 잰 값. */
 // 2026-12-01: 미용실·메이크업 숍 문 앞 길이 더해져 맨땅 몫(R)이 바뀌었다(그 전 기대값 bare "e4585d45…")
 // 분산된 네 건물의 연결 길을 포함한 맨땅 지도.
-export const PLACE_MAP_KEEP_115_2 = { bare: "591665cd2f19100e4fed1c97fb0a4be33528bb43302e347bbeb4308e181b2a97", mossCount: 5024, moss: "69e100853edaab7dd67e7203f2a9a237dcffaa2beaab8967a5ba3218e6f7d1b5" };
+export const PLACE_MAP_KEEP_115_2 = { bare: "b8a64efd7ab0d8e2dcabf91b0c8b315118349c66b14387ec71095702bac8748d", mossCount: 5024, moss: "69e100853edaab7dd67e7203f2a9a237dcffaa2beaab8967a5ba3218e6f7d1b5" };

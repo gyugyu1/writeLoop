@@ -259,7 +259,7 @@ describe("[spec] 099 바뀔 동작: 둥근 길 경계 함수(명세 1)", () => {
   it("S10 배치 파일의 길: 길 칸 가운데는 모두 길 안이고, 길이 아닌 칸 가운데는 길 밖이며, 분수 자리는 길이 아니다. 바깥 모서리는 깎이고 안쪽 모서리는 채워졌다", () => {
     const shapes = load()(LAYOUT_PATHS);
     const tiles = tilesOf(LAYOUT_PATHS);
-    expect(tiles.size).toBe(287);
+    expect(tiles.size).toBe(291);
     expect(uncoveredTileCenters(LAYOUT_PATHS, shapes)).toEqual([]);
     const wrong: string[] = [];
     for (let c = 0; c < LAYOUT.width; c += 1) {

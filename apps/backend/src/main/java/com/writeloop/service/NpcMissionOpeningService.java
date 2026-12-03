@@ -1,0 +1,115 @@
+package com.writeloop.service;
+
+import com.writeloop.persistence.NpcMissionSessionEntity;
+import com.writeloop.persistence.NpcMissionSessionRepository;
+import com.writeloop.persistence.NpcMissionTurnEntity;
+import com.writeloop.persistence.NpcMissionTurnRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+class NpcMissionOpeningService {
+    private final NpcMissionSessionRepository sessions;
+    private final NpcMissionTurnRepository turns;
+    private final NpcLearningContext learning;
+    private final OpenAiNpcMissionClient client;
+    private final TransactionTemplate transaction;
+
+    private record Claim(NpcMissionSessionEntity session, NpcLearningContext.Material material) {}
+
+    long open(long userId, NpcMissionCatalog npc, LocalDate date) {
+        Claim claim;
+        try {
+            claim = transaction.execute(tx -> sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date)
+                    .map(s -> new Claim(s, null)).orElseGet(() -> create(userId, npc, date)));
+        } catch (DataIntegrityViolationException race) {
+            var winner = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date).orElseThrow(() -> race);
+            claim = new Claim(winner, null);
+        }
+        var session = claim.session();
+        if (session.getOpeningReservedUntil() == null) return session.getId();
+        if (claim.material() != null) {
+            var material = claim.material();
+            var memories = memories(userId, npc.id, date);
+            OpenAiNpcMissionClient.Opening opening = null;
+            try {
+                opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
+                        () -> client.opening(npc, material, memories));
+            } catch (RuntimeException failure) {
+                log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
+            }
+            finish(session.getId(), opening);
+        } else {
+            awaitOpening(session);
+        }
+        return session.getId();
+    }
+
+    private Claim create(long userId, NpcMissionCatalog npc, LocalDate date) {
+        var mission = npc.missionOn(date);
+        var now = Instant.now();
+        var session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
+                mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
+        var material = learning.load(userId);
+        if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
+        sessions.saveAndFlush(session);
+        if (material.isEmpty()) addOpening(session);
+        return new Claim(session, material);
+    }
+
+    private void awaitOpening(NpcMissionSessionEntity session) {
+        long id = session.getId();
+        while (session.getOpeningReservedUntil() != null) {
+            if (!session.getOpeningReservedUntil().isAfter(Instant.now())) {
+                // 생성 서버가 중단됐더라도 다음 요청이 고정 오프닝을 한 번만 확정한다.
+                finish(id, null);
+                return;
+            }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "미션 조회가 중단됐어요.", e);
+            }
+            session = sessions.findById(id).orElseThrow();
+        }
+    }
+
+    private void finish(long id, OpenAiNpcMissionClient.Opening opening) {
+        transaction.executeWithoutResult(tx -> {
+            var session = sessions.lockById(id).orElseThrow();
+            if (session.getOpeningReservedUntil() == null) return;
+            if (opening != null) session.personalize(opening.titleKo(), opening.guideKo(),
+                    opening.openingEn(), opening.openingKo(), opening.targets());
+            session.reserveOpening(null);
+            addOpening(session);
+        });
+    }
+
+    private void addOpening(NpcMissionSessionEntity session) {
+        turns.save(new NpcMissionTurnEntity(session.getId(), 1, "NPC", session.getOpeningEn(),
+                session.getOpeningKo(), null, session.getCreatedAt()));
+    }
+
+    List<String> memories(long userId, String npcId, LocalDate date) {
+        try {
+            return sessions.recentMemories(userId, npcId, date, PageRequest.of(0, 6));
+        } catch (DataAccessException failure) {
+            log.warn("Previous NPC memories unavailable ({})", failure.getClass().getSimpleName());
+            return List.of();
+        }
+    }
+}

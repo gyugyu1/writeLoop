@@ -37,6 +37,14 @@ public class NpcMissionSessionEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "suggested_phrases_json", nullable = false)
     private List<String> suggestedPhrases;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "target_expressions_json")
+    private List<String> targetExpressions;
+    private Instant openingReservedUntil;
+    @Column(nullable = false)
+    private int practiceBonusPoints;
+    @Column(length = 400)
+    private String memorySummary;
     @Column(nullable = false, length = 8)
     private String status = "ACTIVE";
     @Column(columnDefinition = "text")
@@ -68,6 +76,28 @@ public class NpcMissionSessionEntity {
 
     public void reserveReplyUntil(Instant until) {
         this.replyReservedUntil = until;
+    }
+
+    public void reserveOpening(Instant until) {
+        openingReservedUntil = until;
+    }
+
+    public void personalize(String title, String guide, String english, String korean, List<String> targets) {
+        missionKey = "personalized";
+        missionTitleKo = title;
+        missionGuideKo = guide;
+        openingEn = english;
+        openingKo = korean;
+        suggestedPhrases = targets;
+        targetExpressions = targets;
+    }
+
+    public void recordPracticeBonus(int points) {
+        practiceBonusPoints = points;
+    }
+
+    public void remember(String summary) {
+        memorySummary = summary;
     }
 
     public void finishReply(String reason, boolean cleared, int points, Instant now) {

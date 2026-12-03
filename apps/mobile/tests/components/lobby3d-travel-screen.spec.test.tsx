@@ -370,12 +370,14 @@ describe("[spec] 방 → 마을(X)", () => {
     expect(screen.queryByText(OLD_DOOR_MESSAGE, ALL)).toBeNull();
   });
 
-  it("X5: 동작 줄이기면 '나가기'를 누르는 즉시(시간을 넣지 않고) 마을이고, 바로 마을 바닥을 누르면 걷기 시작한다", async () => {
+  it("X5: 동작 줄이기면 '나가기'를 누른 뒤 짧은 페이드(0.12초)로 마을이 되고, 페이드가 끝난 뒤 마을 바닥을 누르면 걷기 시작한다", async () => {
     await setReduceMotion(true);
     await renderDev();
     await arriveAtDoor();
     await pressBubble("나가기");
     await flushAsync();
+    expect(area()).toBe("room");
+    await steps(0.3);
     expect(area()).toBe("village");
     expect(dist(pos(), VILLAGE_START)).toBeLessThanOrEqual(1e-6);
     expect(angleGap(sim().heading, 0)).toBeLessThanOrEqual(1e-6);
@@ -456,13 +458,13 @@ describe("[spec] 마을 → 방(N)", () => {
     for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
   });
 
-  it("N5: 동작 줄이기면 '들어가기'를 누르는 즉시 방의 (4.0, 10.5)에 방향 π로 선다", async () => {
+  it("N5: 동작 줄이기면 '들어가기'를 누른 뒤 짧은 페이드로 방의 (4.0, 10.5)에 방향 π로 선다", async () => {
     await setReduceMotion(true);
     await renderDev();
     await goOut();
     await arriveAtHome();
     await pressBubble("들어가기");
-    await flushAsync();
+    await steps(0.3);
     expect(area()).toBe("room");
     expect(dist(pos(), ROOM_ENTRY)).toBeLessThanOrEqual(1e-6);
     expect(angleGap(sim().heading, Math.PI)).toBeLessThanOrEqual(1e-6);
@@ -612,17 +614,15 @@ describe("[spec] 마을 모델을 읽는 중·못 읽음(L2~L7, 결정 2)", () =
     expect(seen).toEqual([]);
   });
 
-  // 08 결정(사용자 2026-11-13 "L3을 보이는 것으로 고침"): 검은 판 아래의 내부 구역(area)은 보지 않고, 2초 내내 검은 판이 3D·위 줄·아래 메뉴를
-  // 덮고 있는지를 본다("검은 판" = 누르기를 받는 화면 전체 판 가운데 바탕색이 검정인 것, 03 결정 4). 글이 0.5초부터 보이는 단언은 그대로다.
-  it("L3(08 결정): 읽는 중에 '나가기'를 누르면 2초 내내 검은 판이 덮여 있고, 누른 뒤 0.5초부터 '마을로 나가는 중…'이 보인다", async () => {
+  // 08 결정(사용자 2026-11-13 "L3을 보이는 것으로 고침"): 덮개 아래의 내부 구역(area)은 보지 않고, 2초 내내 덮개가 3D·위 줄·아래 메뉴를
+  // 덮고 있는지를 본다("덮개" = 누르기를 받는 화면 전체 판 가운데 원형 조리개 덮개(testID map-iris-cover), 03 결정 4).
+  // 덮개 색은 검정에서 따뜻한 코코아(#2B1810)로 바뀌었다. 글이 0.5초부터 보이는 단언은 그대로다(닫힘 0.24초 + 대기 0.2초).
+  it("L3(08 결정): 읽는 중에 '나가기'를 누르면 2초 내내 조리개 덮개가 덮여 있고, 누른 뒤 0.5초부터 '마을로 나가는 중…'이 보인다", async () => {
     mockVillage.mode = "pending";
     await renderLobby({ onMenu: jest.fn() });
     await arriveAtDoor();
     await pressBubble("나가기");
-    const isBlack = (node: UiNode) => {
-      const style = (StyleSheet.flatten((node.props as { style?: unknown }).style as never) ?? {}) as { backgroundColor?: unknown };
-      return ["#000", "#000000", "black"].includes(String(style.backgroundColor).toLowerCase());
-    };
+    const isBlack = (node: UiNode) => (node.props as { testID?: string }).testID === "map-iris-cover";
     const uncovered: string[] = [];
     const missingText: number[] = [];
     await steps(2, (elapsed) => {
@@ -634,6 +634,53 @@ describe("[spec] 마을 모델을 읽는 중·못 읽음(L2~L7, 결정 2)", () =
     });
     expect(uncovered).toEqual([]);
     expect(missingText).toEqual([]);
+  });
+
+  it("L3b: 조리개가 완전히 닫힌 뒤 0.2초가 지나기 전에는 문구·로더가 없고, 그 뒤에 목적지 문구가 보인다. 읽음을 알리면 문구가 사라진다", async () => {
+    mockVillage.mode = "pending";
+    await renderLobby({ onMenu: jest.fn() });
+    await arriveAtDoor();
+    await pressBubble("나가기");
+    // 닫히는 동안(0.24초)과 닫힌 직후 0.2초가 지나기 전(0.4초)에는 문구가 없다
+    await steps(0.4);
+    expect(screen.queryAllByText(LOADING, ALL)).toHaveLength(0);
+    await steps(0.2);
+    expect(screen.getByText(LOADING)).toBeTruthy();
+    await act(async () => {
+      canvas().onVillageReady?.();
+    });
+    await steps(0.5);
+    expect(screen.queryAllByText(LOADING, ALL)).toHaveLength(0);
+    expect(screen.queryByTestId("map-iris-cover", ALL)?.props.pointerEvents).toBe("none");
+  });
+
+  it("L3c: 읽는 중에 읽지 못해 실패해도 조리개가 열려 덮개가 남지 않고 누르기가 통과한다(고착 방지)", async () => {
+    mockVillage.mode = "pending";
+    await renderLobby({ onMenu: jest.fn() });
+    await arriveAtDoor();
+    await pressBubble("나가기");
+    await steps(1.0);
+    expect(screen.queryByTestId("map-iris-cover", ALL)?.props.pointerEvents).toBe("auto");
+    await act(async () => {
+      canvas().onVillageFailed?.();
+    });
+    await steps(1.0);
+    expect(area()).toBe("room");
+    expect(screen.queryByTestId("map-iris-cover", ALL)?.props.pointerEvents).toBe("none");
+    expect(screen.queryAllByText(LOADING, ALL)).toHaveLength(0);
+  });
+
+  it("L3d: 이동 도중 같은 이동을 다시 눌러도(연속 이동) 한 번만 이동하고 덮개가 끝까지 열린다", async () => {
+    await renderLobby({ onMenu: jest.fn() });
+    await arriveAtDoor();
+    await pressBubble("나가기");
+    await steps(0.1);
+    // 전환 중에는 버튼이 덮개 아래라 누를 수 없고, 눌러도 한 번만 처리된다
+    const again = screen.queryByRole("button", { name: "나가기" });
+    if (again) await fireEvent.press(again);
+    await steps(1.2);
+    expect(area()).toBe("village");
+    expect(screen.queryByTestId("map-iris-cover", ALL)?.props.pointerEvents).toBe("none");
   });
 
   it("L4: 읽는 중에 나간 뒤 모델 읽음을 알리면 1.0초 안에 마을이 VILLAGE_START·방향 0으로 보이고, 글이 사라지며, 바닥을 누르면 걷는다", async () => {
@@ -707,19 +754,21 @@ describe("[spec] 마을 모델을 읽는 중·못 읽음(L2~L7, 결정 2)", () =
     expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
   });
 
-  it("L8(결정 2): 동작 줄이기 + 읽는 중이면 누르는 즉시 '마을로 나가는 중…'이 보이고, 읽음을 알리면 즉시 마을이 보이며 바로 누를 수 있다", async () => {
+  it("L8(결정 2): 동작 줄이기 + 읽는 중이면 짧은 페이드 뒤 0.2초부터 '마을로 나가는 중…'이 보이고, 읽음을 알리면 페이드로 마을이 보이며 바로 누를 수 있다", async () => {
     await setReduceMotion(true);
     mockVillage.mode = "pending";
     await renderLobby();
     await arriveAtDoor();
     await pressBubble("나가기");
-    await flushAsync();
+    await steps(0.2);
+    expect(screen.queryAllByText(LOADING, ALL)).toHaveLength(0);
+    await steps(0.2);
     expect(screen.getByText(LOADING)).toBeTruthy();
 
     await act(async () => {
       canvas().onVillageReady?.();
     });
-    await flushAsync();
+    await steps(0.3);
     expect(area()).toBe("village");
     expect(dist(pos(), VILLAGE_START)).toBeLessThanOrEqual(1e-6);
     expect(screen.queryAllByText(LOADING, ALL)).toHaveLength(0);

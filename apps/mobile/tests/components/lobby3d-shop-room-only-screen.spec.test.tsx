@@ -284,19 +284,19 @@ describe("[spec] 092 홈쇼핑은 방에서만, 룹 알약은 마을에서 보�
     expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(1);
   });
 
-  it("B4: 동작 줄이기면 '나가기'를 누르는 즉시 마을이고 '홈쇼핑'이 없고 칩은 글만 있으며, '들어가기'로 돌아오면 바로 다시 있다", async () => {
+  it("B4: 동작 줄이기면 '나가기'를 누르고 짧은 페이드(0.12초) 뒤 마을이고 '홈쇼핑'이 없고 칩은 글만 있으며, '들어가기'로 돌아오면 바로 다시 있다", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     await renderLobby();
     await walkTo(MARKS.door.approach[0], "door", 10);
     await fireEvent.press(screen.getByRole("button", { name: "나가기" }));
-    await flushAsync();
+    await steps(0.3);
     expect(area()).toBe("village");
     expect(await shopCounts(BALANCE)).toEqual(OUTSIDE);
 
     await walkTo(farVillageFloor());
     await walkTo(VILLAGE_PLACES.home.approach[0], "home");
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
-    await flushAsync();
+    await steps(0.3);
     expect(area()).toBe("room");
     expect(await shopCounts(BALANCE)).toEqual(SHOWN);
   });

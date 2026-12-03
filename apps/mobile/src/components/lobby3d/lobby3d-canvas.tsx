@@ -1370,7 +1370,7 @@ function Scene({
 
   // 방이 처음 보였는지 알린다(onRoomShown). 부분마다 모델이 장면에 들어오거나 못 읽어 대신 그리게 되면 끝난 것으로 센다.
   // 다 끝나면 화면이 준비 표시로 가린 동안 셰이더와 그림을 미리 준비하고(warmUpScenes), 프레임이 고르게 그려지면
-  // (연달아 FIRST_ROOM_SMOOTH_FRAMES 프레임이 각각 ROOM_SMOOTH_FRAME_S 안) 알린다. 다 끝난 때부터 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다.
+  // (연달아 ROOM_SMOOTH_FRAMES 프레임이 각각 ROOM_SMOOTH_FRAME_S 안) 알린다. 다 끝난 때부터 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다.
   // 그 뒤로는 방을 다시 지어도 알리지 않는다(장면 부분이 새로 들어오면, 곧 GL 화면이 바뀌어 장면을 다시 지으면 다시 센다)
   const roomShown = useRef<{ settled: Set<string>; told: boolean; warmed: boolean; since: number; smooth: number }>({
     settled: new Set(),
@@ -1412,7 +1412,7 @@ function Scene({
     }
     shown.since += delta;
     shown.smooth = delta <= ROOM_SMOOTH_FRAME_S ? shown.smooth + 1 : 0;
-    if (shown.smooth < FIRST_ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
+    if (shown.smooth < ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
     shown.told = true;
     readyTimer.current = setTimeout(() => {
       onRoomShown?.();
@@ -1744,7 +1744,6 @@ const LABEL_HALF_HEIGHT = 22;
 
 // 방을 처음 보이기 전, 프레임이 고르게 그려지는지 보는 기준(사용자 결정: 연달아 5프레임이 각각 34ms 안, 늦어도 3초)
 const ROOM_SMOOTH_FRAMES = 5;
-const FIRST_ROOM_SMOOTH_FRAMES = 2;
 const ROOM_SMOOTH_FRAME_S = 0.034;
 const ROOM_SHOW_LIMIT_S = 3;
 /** 꾸미기 '완료' 뒤 부드럽게 그려지지 않아도 이만큼 지나면 알린다(로딩 표시를 내린다). */

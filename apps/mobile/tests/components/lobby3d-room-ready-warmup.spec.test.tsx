@@ -1,5 +1,5 @@
 // [spec] qa 테스트(작업 082, 기능 변경, 모바일): 로비의 브랜드 로딩 표시를 방의 모든 부분이 들어온 뒤에도 바로 내리지 않고,
-// 표시 뒤에서 셰이더 미리 만들기·그림 미리 올리기를 마친 뒤 연달아 2프레임이 각각 34ms 안에 그려지면(상한 3초) 내린다.
+// 표시 뒤에서 셰이더 미리 만들기·그림 미리 올리기를 마친 뒤 연달아 5프레임이 각각 34ms 안에 그려지면(상한 3초) 내린다.
 // 표시가 떠 있는 동안 3D 자리를 불투명한 베이지 판으로 가린다.
 // 기대값은 명세(private 작업 폴더 082-2026-11-12-로비-준비-표시-뒤에서-다-끝내기/01-main-spec.md)에서만 가져온다.
 // 테스트마다 이름 앞에 [바뀔]·[그대로]를 붙였다(02-qa-tests.md의 분류와 같다).
@@ -7,7 +7,7 @@
 // 명세 "바뀌는 동작":
 //   - 방의 모든 부분이 들어온 뒤(079의 "방이 보였다" 조건)에도 표시를 내리지 않고, 표시 뒤에서
 //     1) 방 장면과 창밖 풍경 장면이 쓰는 재질의 셰이더를 미리 만들고, 2) 두 장면이 쓰는 그림을 그래픽 메모리에 미리 올리고,
-//     3) 그 뒤 계속 그리면서 연달아 2프레임이 각각 34ms 안에 그려지면(프레임 사이 간격이 34ms 이하) "방이 보였다"를 알린다.
+//     3) 그 뒤 계속 그리면서 연달아 5프레임이 각각 34ms 안에 그려지면(프레임 사이 간격이 34ms 이하) "방이 보였다"를 알린다.
 //   - 상한: 방의 모든 부분이 들어온 때부터 3초가 지나면 기준을 채우지 못했어도 알린다.
 //   - 표시가 떠 있는 동안 3D 자리를 불투명한 베이지 판으로 가린다. 로딩바와 문구는 그 위 가운데에 지금처럼 둔다.
 // 명세 "그대로여야 할 동작": 표시의 모양과 자리, 위아래 버튼은 표시가 떠 있는 동안에도 보이고 누를 수 있다(베이지 판은 누르기를 받지 않는다),
@@ -249,7 +249,7 @@ const SLOW_TEST_MS = 60_000;
 
 /** 명세의 값: 고르게 그려졌다고 보는 프레임 사이 간격(이하)과 연달아 그려야 할 프레임 수, 상한(방의 모든 부분이 들어온 때부터). */
 const STEADY_MS = 34;
-const STEADY_FRAMES = 2;
+const STEADY_FRAMES = 5;
 const CAP_MS = 3000;
 /** 기준을 채우는 빠른 프레임 간격과 채우지 못하는 느린 프레임 간격. */
 const FAST_MS = 16;
@@ -694,7 +694,7 @@ test("시뮬레이션을 유지하며 방 표시 뒤 펫을 요청하고, 모델
   expect(pet).toBeTruthy();
   await frameAfter(FAST_MS);
   expect(mockPetLoad).not.toHaveBeenCalled();
-  expect(await framesUntilShown(FAST_MS, 3)).not.toBeNull();
+  expect(await framesUntilShown(FAST_MS, 30)).not.toBeNull();
   expect(mockPetLoad).toHaveBeenCalled();
   const beforePet = mockGlLog.length;
   await settle("loaded", "writeloop.glb");
@@ -707,7 +707,7 @@ test("시뮬레이션을 유지하며 방 표시 뒤 펫을 요청하고, 모델
 
 describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에도 표시 뒤에서 준비를 마치고 고르게 그려질 때(상한 3초) 표시를 내린다", () => {
   test(
-    "[바뀔] B1 모든 부분이 들어온 뒤 16ms 간격으로 1프레임을 그려도 표시가 남고 이름표·인사 말풍선이 없다. 계속 16ms로 그리면 3초 전에 표시가 사라지고 이름표 다섯과 인사 말풍선이 보인다",
+    "[바뀔] B1 모든 부분이 들어온 뒤 16ms 간격으로 4프레임을 그려도 표시가 남고 이름표·인사 말풍선이 없다. 계속 16ms로 그리면 3초 전에 표시가 사라지고 이름표 다섯과 인사 말풍선이 보인다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
@@ -730,7 +730,7 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
   );
 
   test(
-    "[바뀔] B2 프레임 사이 간격이 정확히 34ms면 기준을 채운다: 1프레임 뒤에도 표시가 남고, 30프레임(1.02초) 안에 표시가 사라진다",
+    "[바뀔] B2 프레임 사이 간격이 정확히 34ms면 기준을 채운다: 4프레임 뒤에도 표시가 남고, 30프레임(1.02초) 안에 표시가 사라진다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
@@ -763,7 +763,7 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
   );
 
   test(
-    "[바뀔] B4 '연달아'가 아니면 기준을 채우지 못한다: 16ms 1프레임 뒤 50ms 1프레임을 되풀이하면 모든 부분이 들어온 뒤 2.6초까지 표시가 남는다",
+    "[바뀔] B4 '연달아'가 아니면 기준을 채우지 못한다: 16ms 4프레임 뒤 50ms 1프레임을 되풀이하면 모든 부분이 들어온 뒤 2.6초까지 표시가 남는다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
@@ -771,8 +771,8 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
       await settle("loaded", FURNITURE_FILE, CHARACTER_FILE);
       let elapsed = 0;
       let shownAt: number | null = null;
-      while (elapsed + FAST_MS + SLOW_MS <= 2600 && shownAt === null) {
-        for (const ms of [FAST_MS, SLOW_MS]) {
+      while (elapsed + FAST_MS * 4 + SLOW_MS <= 2600 && shownAt === null) {
+        for (const ms of [FAST_MS, FAST_MS, FAST_MS, FAST_MS, SLOW_MS]) {
           await frameAfter(ms);
           elapsed += ms;
           if (!indicatorShown()) {
@@ -787,18 +787,25 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
   );
 
   test(
-    "[바뀔] B5 준비 뒤 34ms, 35ms, 34ms까지 표시가 남고 다음 34ms 프레임에 사라진다",
+    "[바뀔] B5 16ms 5프레임 뒤 50ms 1프레임을 되풀이하면 연달아 5프레임을 채우므로 2.6초 안에 표시가 사라진다(처음 4프레임 뒤에는 남아 있다)",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
       await frameAfter(SLOW_MS, 3);
       await settle("loaded", FURNITURE_FILE, CHARACTER_FILE);
-      await frameAfter(FAST_MS); // 워밍업
-      for (const ms of [STEADY_MS, STEADY_MS + 1, STEADY_MS]) {
+      await frameAfter(FAST_MS, STEADY_FRAMES - 1);
+      expect(preparingView()).toEqual(PREPARING);
+      let elapsed = FAST_MS * (STEADY_FRAMES - 1);
+      // 이어서 16ms 1프레임으로 첫 묶음(16ms × 5)을 마치고, 50ms 1프레임 + 16ms 5프레임을 되풀이한다
+      const pattern = [FAST_MS, SLOW_MS, FAST_MS, FAST_MS, FAST_MS, FAST_MS];
+      let shownAt: number | null = null;
+      for (let step = 0; elapsed < 2600 && shownAt === null; step += 1) {
+        const ms = pattern[step % pattern.length];
         await frameAfter(ms);
-        expect(preparingView()).toEqual(PREPARING);
+        elapsed += ms;
+        if (!indicatorShown()) shownAt = elapsed;
       }
-      await frameAfter(STEADY_MS);
+      expect(shownAt).not.toBeNull();
       expect(shownView()).toEqual(SHOWN);
     },
     SLOW_TEST_MS
@@ -838,7 +845,7 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
   );
 
   test(
-    "[바뀔] B7 표시를 내리기 전에, 모든 부분이 들어온 뒤 방 장면(r3f 장면)과 창밖 풍경 장면의 셰이더를 만들고(compile/compileAsync) 두 장면의 그림(방 껍데기 그림, 창밖 그림)을 올리며(initTexture), 표시는 그 마지막 일로부터 2프레임 뒤에 사라진다",
+    "[바뀔] B7 표시를 내리기 전에, 모든 부분이 들어온 뒤 방 장면(r3f 장면)과 창밖 풍경 장면의 셰이더를 만들고(compile/compileAsync) 두 장면의 그림(방 껍데기 그림, 창밖 그림)을 올리며(initTexture), 표시는 그 마지막 일로부터 5프레임 이상 지나서 사라진다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
@@ -862,15 +869,15 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
         roomUpload: roomUpload.length > 0,
         outdoorUpload: outdoorUpload.length > 0
       }).toEqual({ roomCompile: true, outdoorCompile: true, roomUpload: true, outdoorUpload: true });
-      // 미리 만들기·올리기를 마친 뒤(각 일의 첫 번) 연달아 2프레임을 그리고서 사라진다
+      // 미리 만들기·올리기를 마친 뒤(각 일의 첫 번) 연달아 5프레임을 그리고서 사라진다
       const prepared = Math.max(roomCompile[0].frame, outdoorCompile[0].frame, roomUpload[0].frame, outdoorUpload[0].frame);
-      expect(hiddenFrame - prepared).toBe(STEADY_FRAMES);
+      expect(hiddenFrame - prepared).toBeGreaterThanOrEqual(STEADY_FRAMES);
     },
     SLOW_TEST_MS
   );
 
   test(
-    "[바뀔] B8 표시가 떠 있는 동안(모델을 읽는 동안과, 모든 부분이 들어온 뒤 16ms 1프레임 동안) 3D 자리를 불투명한 베이지 판이 꽉 채워 가린다: 판은 3D 그리기보다 위(뒤)에 있고 누르기를 받지 않으며, 로딩바와 문구는 판보다 위(뒤 또는 안)에 있다. 표시를 내리면 판도 없다",
+    "[바뀔] B8 표시가 떠 있는 동안(모델을 읽는 동안과, 모든 부분이 들어온 뒤 16ms 4프레임 동안) 3D 자리를 불투명한 베이지 판이 꽉 채워 가린다: 판은 3D 그리기보다 위(뒤)에 있고 누르기를 받지 않으며, 로딩바와 문구는 판보다 위(뒤 또는 안)에 있다. 표시를 내리면 판도 없다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();

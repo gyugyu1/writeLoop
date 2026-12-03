@@ -338,7 +338,7 @@ function LobbyHost({ loaded }: { loaded: LobbyLayout }) {
 async function renderLobby() {
   await render(<LobbyHost loaded={JSON.parse(JSON.stringify(DEFAULT_LOBBY_LAYOUT)) as LobbyLayout} />);
   await flushAsync();
-  await frames();
+  await frames(10);
 }
 
 beforeEach(async () => {

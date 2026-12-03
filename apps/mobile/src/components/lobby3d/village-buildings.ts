@@ -2,6 +2,7 @@ import { useLoader } from "@react-three/fiber/native";
 import { useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { villageWork } from "@/lib/lobby3d/village-work";
 import { DEFAULT_VILLAGE_DATA, type VillageBuilding, type VillageBuildingId } from "@/lib/lobby3d/village";
 
 // 마을 모델 파일(lobby-village.glb)에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍, 2026-12-01).
@@ -39,20 +40,22 @@ export interface SeparateModelMetrics {
 }
 
 /** 모델 장면(원본)마다 잰 값. 마을 배치가 바뀌어 건물을 다시 놓을 때 9만 개가 넘는 꼭짓점을 다시 돌지 않는다. */
-const metricsCache = new WeakMap<THREE.Object3D, SeparateModelMetrics>();
+const metricsCache = new WeakMap<THREE.Object3D, ReturnType<typeof villageWork<SeparateModelMetrics>>>();
 
-/** 모델의 벽 둘레를 잰다(꼭짓점을 한 번만 세계 좌표로 옮긴다). scene의 세계 행렬은 이미 갱신돼 있어야 한다. */
-export function measureSeparateModel(scene: THREE.Object3D): SeparateModelMetrics {
+/** 모델의 벽 둘레를 잰다(꼭짓점을 한 번만 세계 좌표로 옮긴다). 유휴 작업과 진입 경로가 중간 측정값을 공유한다. */
+function* measureModel(scene: THREE.Object3D): Generator<void, SeparateModelMetrics> {
   scene.updateWorldMatrix(true, true);
   const v = new THREE.Vector3();
   // 꼭짓점을 세계 좌표로 한 번만 옮겨 담아 두고(높이 최댓값도 함께), 높이 1/4 아래만 따로 훑는다(행렬 곱을 두 번 하지 않는다)
   const chunks: Float64Array[] = [];
   let top = -Infinity;
-  scene.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
+  const meshes: THREE.Mesh[] = [];
+  scene.traverse((o) => { if (o instanceof THREE.Mesh) meshes.push(o); });
+  for (const o of meshes) {
     const position = o.geometry.getAttribute("position");
     const out = new Float64Array(position.count * 3);
     for (let i = 0; i < position.count; i += 1) {
+      if (i > 0 && i % 2048 === 0) yield;
       v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
       out[i * 3] = v.x;
       out[i * 3 + 1] = v.y;
@@ -60,13 +63,15 @@ export function measureSeparateModel(scene: THREE.Object3D): SeparateModelMetric
       if (v.y > top) top = v.y;
     }
     chunks.push(out);
-  });
+    yield;
+  }
   let wx0 = Infinity;
   let wx1 = -Infinity;
   let wfront = -Infinity;
   const limit = top / 4;
   for (const out of chunks) {
     for (let i = 0; i < out.length; i += 3) {
+      if (i > 0 && i % 6144 === 0) yield;
       if (out[i + 1] >= limit) continue;
       if (out[i] < wx0) wx0 = out[i];
       if (out[i] > wx1) wx1 = out[i];
@@ -74,6 +79,10 @@ export function measureSeparateModel(scene: THREE.Object3D): SeparateModelMetric
     }
   }
   return { wx0, wx1, wfront };
+}
+
+export function measureSeparateModel(scene: THREE.Object3D): SeparateModelMetrics {
+  return villageWork(() => measureModel(scene)).finish();
 }
 
 /**
@@ -93,18 +102,21 @@ export function placeSeparateBuilding(scene: THREE.Object3D, building: VillageBu
   return group;
 }
 
+export function separateModelWork(source: THREE.Object3D) {
+  let metrics = metricsCache.get(source);
+  if (!metrics) {
+    metrics = villageWork(() => measureModel(source));
+    metricsCache.set(source, metrics);
+  }
+  return metrics;
+}
+
 /** 따로 놓는 건물 모델들을 놓은 묶음들(모델 차례는 separateVillageBuildings와 같다). 모델마다 벽 둘레는 한 번만 잰다. */
 export function buildSeparateBuildings(gltfs: readonly GLTF[], data = DEFAULT_VILLAGE_DATA): THREE.Group[] {
   return separateVillageBuildings().map((asset, i) => {
     const building = data.buildings.find((b) => b.id === asset.id)!;
     const source = gltfs[i].scene;
-    const clone = source.clone(true);
-    let metrics = metricsCache.get(source);
-    if (!metrics) {
-      metrics = measureSeparateModel(clone);
-      metricsCache.set(source, metrics);
-    }
-    return placeSeparateBuilding(clone, building, metrics);
+    return placeSeparateBuilding(source.clone(true), building, separateModelWork(source).finish());
   });
 }
 

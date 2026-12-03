@@ -322,6 +322,21 @@ afterEach(() => {
 // ---------- X. 방 → 마을 ----------
 
 describe("[spec] 방 → 마을(X)", () => {
+  it.each([true, false])("방에서 나가 밝아진 뒤 개발 빌드에서만 전환 시간을 한 번 기록한다 (__DEV__=%s)", async (dev) => {
+    await renderLobby();
+    devGlobal.__DEV__ = dev;
+    const log = jest.spyOn(console, "log").mockImplementation(() => {});
+    const prep = canvas().villagePreparation!;
+    prep.readySeason = canvas().daylight.season;
+    await goOut();
+    const entries = log.mock.calls.filter(([tag]) => tag === "[VILLAGE_LOAD]");
+    expect(entries).toHaveLength(dev ? 1 : 0);
+    if (dev) {
+      expect(JSON.parse(entries[0][1])).toEqual({ totalMs: expect.any(Number), prewarmed: true, buildMs: 0, warmUpMs: 0 });
+      expect(JSON.parse(entries[0][1]).totalMs).toBeGreaterThan(0);
+    }
+  });
+
   it("X1(개발 화면): '밖으로'에 도착하면 말풍선 글이 정확히 '밖으로 나가 볼까?'이고 버튼은 '나가기', 이름표는 '밖으로'다", async () => {
     await renderDev();
     await arriveAtDoor();

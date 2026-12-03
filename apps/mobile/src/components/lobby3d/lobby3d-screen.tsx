@@ -19,6 +19,7 @@ import Lobby3dCanvas, {
   type LobbyProjection,
   type ToonSettings
 } from "@/components/lobby3d/lobby3d-canvas";
+import type { VillagePreparation } from "./lobby3d-village";
 import SimpleSlider from "@/components/lobby3d/simple-slider";
 import {
   LobbySim,
@@ -142,6 +143,18 @@ const ALL_PLACE_IDS: readonly PlaceId[] = [...ROOM_MARK_IDS, ...VILLAGE_MARK_IDS
   ...Object.values(RESIDENT_INTERIORS).flatMap((h) => h.placeIds)];
 /** 구역 전환(방↔마을↔가구점): 검게 어두워지는 시간과 밝아지는 시간(밀리초). */
 const TRAVEL_FADE_MS = 300;
+
+function reportVillageLoad(preparation: VillagePreparation) {
+  const timing = preparation.timing;
+  if (!__DEV__ || !timing?.ready || !timing.revealed) return;
+  const totalMs = Math.round(performance.now() - timing.started);
+  const prewarmed = timing.prewarmed;
+  const buildMs = Math.round(timing.buildMs);
+  const warmUpMs = Math.round(timing.warmUpMs);
+  console.log('[VILLAGE_LOAD]', JSON.stringify({ totalMs, prewarmed, buildMs, warmUpMs }));
+  preparation.timing = undefined;
+}
+
 /** 3D 장면을 (다시) 짓는 동안 덮개에 보이는 글. 처음 열 때는 늘 방이고, 다른 화면에서 돌아와 다시 지을 때는 그 자리 이름이다. */
 export function preparingTextOf(area: LobbyArea, villageData = DEFAULT_VILLAGE_DATA): string {
   if (isMirrorRoom(area)) return area === "hairSalon" ? "미용실을 준비하고 있어요" : "메이크업 숍을 준비하고 있어요";
@@ -901,6 +914,13 @@ export default function Lobby3dScreen({
   // 마을·가구점 모델이 장면에 들어왔는지(지금 그 구역에 들어와 다 뜬 적이 있는지)와, 다 뜨면 밝아질 전환.
   // 마을은 한 번 읽으면 다시 나갈 때 바로 뜬다. 가구점은 들어올 때마다 실내를 새로 붙이므로 들어올 때마다 기다린다
   const villageReadyRef = useRef(false);
+  const villagePreparation = useMemo<VillagePreparation>(() => ({}), [villageData]);
+  const touch = useRef({ down: false, last: 0 });
+  const roomIdle = useCallback(() => {
+    const now = Date.now();
+    return sceneActive.current && areaRef.current === "room" && !travelingRef.current && !inputBlockedRef.current &&
+      !sim.scene && !touch.current.down && now - touch.current.last >= 500 && !sim.hasRenderActivity(now);
+  }, [sim]);
   const waitingVillage = useRef<(() => void) | null>(null);
   const waitingShop = useRef<(() => void) | null>(null);
   // 옷집 층 모델이 뜰 때까지 기다리는 전환(들어갈 때·층을 옮길 때)
@@ -1448,6 +1468,14 @@ export default function Lobby3dScreen({
   const enterPlaceRef = useRef(enterPlace);
   enterPlaceRef.current = enterPlace;
 
+  const beginVillageLoad = (next: LobbyArea, revealed: boolean) => {
+    const timing = __DEV__ && areaRef.current === "room" && next === "village" ? {
+      started: performance.now(), buildMs: 0, warmUpMs: 0, ready: false, revealed,
+      prewarmed: villagePreparation.readySeason === daylight.season
+    } : undefined;
+    villagePreparation.timing = timing;
+    return timing;
+  };
   /**
    * 구역을 바꾼다(개발 화면 시험판). 마을이면 라룹이 집 문 앞에서 카메라 쪽을 보고, 방이면 입구 발판 안쪽에서 방 안쪽을 보고,
    * 가구점이면 들어서는 자리에서 매장 안쪽을 보고 선다. 꾸미기 중에는 바꾸지 않는다.
@@ -1455,6 +1483,7 @@ export default function Lobby3dScreen({
   const switchArea = (next: LobbyArea) => {
     if (next === "village" && !villageLayoutReady) return;
     if (editorRef.current || travelingRef.current || next === areaRef.current) return;
+    beginVillageLoad(next, true);
     placeInArea(next);
   };
   /**
@@ -1514,6 +1543,7 @@ export default function Lobby3dScreen({
       return;
     }
     if (travelingRef.current || editorRef.current || next === areaRef.current) return;
+    const timing = beginVillageLoad(next, false);
     const greetOnArrive = (next === "shop" || next === "clothing1" || isMirrorRoom(next)) && !clothingFloorOf(areaRef.current);
     travelingRef.current = true;
     setTraveling(true);
@@ -1526,6 +1556,10 @@ export default function Lobby3dScreen({
       travelingRef.current = false;
       setTraveling(false);
       setLoadingText(null);
+      if (__DEV__ && timing && villagePreparation.timing === timing && areaRef.current === "village") {
+        timing.revealed = true;
+        reportVillageLoad(villagePreparation);
+      }
       after?.();
     };
     const reveal = () => {
@@ -1595,15 +1629,22 @@ export default function Lobby3dScreen({
   };
   const onVillageReady = useCallback(() => {
     villageReadyRef.current = true;
+    if (__DEV__ && villagePreparation.timing) {
+      villagePreparation.timing.ready = true;
+      reportVillageLoad(villagePreparation);
+    }
     const waiting = waitingVillage.current;
     waitingVillage.current = null;
     if (!waiting) return;
     stopLoadingText();
     waiting();
-  }, []);
+  }, [villagePreparation]);
   // 마을 모델을 읽지 못하면 떠나온 구역(방, 가구점)으로 돌아와 밝아지고 안내한다(전환 중이 아니면 안내만)
   const onVillageFailed = useCallback(() => {
     villageReadyRef.current = false;
+    villagePreparation.timing = undefined;
+    villagePreparation.geometry = undefined;
+    villagePreparation.readySeason = undefined;
     const waiting = waitingVillage.current;
     waitingVillage.current = null;
     if (!waiting) {
@@ -1618,7 +1659,7 @@ export default function Lobby3dScreen({
     stopLoadingText();
     waiting();
     showToast(VILLAGE_FAILED);
-  }, [showToast, sim, syncView]);
+  }, [showToast, sim, syncView, villagePreparation]);
   // 가구점 실내가 장면에 들어오면 밝아진다(들어올 때마다)
   const onShopReady = useCallback(() => {
     const waiting = waitingShop.current;
@@ -2349,10 +2390,17 @@ export default function Lobby3dScreen({
   }, [backActive]);
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root}
+      onTouchStart={() => { touch.current.down = true; }}
+      onTouchEnd={(event) => { touch.current = { down: event.nativeEvent.touches.length > 0, last: Date.now() }; }}
+      onTouchCancel={() => { touch.current = { down: false, last: Date.now() }; }}
+    >
       {roomReady ? (
       <LobbyCanvas
         villageData={villageData}
+        villagePreparation={villagePreparation}
+        roomIdle={roomShown && villageLayoutReady && !traveling && !paused && !editing && !returning &&
+          !inputBlocked && !hudMenu && !cameraOpen && !panelOpen ? roomIdle : undefined}
         key={canvasKey}
         sim={sim}
         pet={pet}

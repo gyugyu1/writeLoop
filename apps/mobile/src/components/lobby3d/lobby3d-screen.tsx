@@ -2970,7 +2970,7 @@ export default function Lobby3dScreen({
             <Text style={styles.panelLabel}>
               날씨 {weatherOverride ?? `서울 실시간 ${liveWeather.condition}`}
               {liveWeather.temperatureC !== null ? ` · ${liveWeather.temperatureC}°C` : ""}
-              {liveWeather.source === "fallback" ? " (못 받음)" : liveWeather.stale ? " (오래됨)" : ""}
+              {liveWeather.source.toLowerCase() === "fallback" ? " (못 받음)" : liveWeather.stale ? " (오래됨)" : ""}
             </Text>
             <View style={[styles.row, styles.rowWrap]}>
               {([null, ...WEATHER_CONDITIONS] as const).map((condition) => {

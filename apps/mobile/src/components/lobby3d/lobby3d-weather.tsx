@@ -13,8 +13,8 @@ import { MeteorShower, ParticleLayer, rainbowArchGeometry, seededRandom, softDot
 // - 무지개·별·별똥별: 화면 위쪽에 겹쳐 그리는 하늘 띠(카메라에 붙은 판). 카메라는 돌지 않고 옮기기만 하므로 먼 하늘처럼 화면에 머문다.
 // 그림자 없음, 이 묶음의 물체는 직접 행렬을 정하고(matrixAutoUpdate 끔) 고르기(raycast)에서 빠진다.
 
-/** 맑을 때 안개를 두는 거리(사실상 없음). */
-export const FOG_OFF = 1e5;
+/** 맑을 때 안개를 두는 거리(사실상 없음). 카메라 원거리보다 멀되 저사양 GPU mediump 정밀도 안에 둔다. */
+export const FOG_OFF = 1e4;
 
 /** 안개 짙기(0~1)와 카메라에서 보는 땅까지 거리로 안개의 가까운 끝·먼 끝을 정한다. 짙어도 라룹이 둘레는 거의 맑다. */
 export function villageFogRange(fog: number, distance: number): { near: number; far: number } {

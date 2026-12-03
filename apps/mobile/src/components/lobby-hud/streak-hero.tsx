@@ -18,13 +18,13 @@ export const STREAK_HERO_HEIGHT = 86;
 
 const LINE = "#3D1B0F";
 const INK = "#2B1810";
-const ACCENT = "#E36A00";
 const STAMP = "#C8452F";
 const CARD_LEFT = 30;
 const CARD_TOP = 8;
 const CARD_HEIGHT = 70;
 /** 불꽃 아랫부분이 칩 뒤에 가려지는 높이(pt). 불꽃 폭은 칩 판보다 양쪽 7pt씩 좁게 늘려 맞춘다. */
 const FLAME_HIDDEN = 10;
+export const STREAK_FLAME_OVERHANG = FLAME_SIZE.height - FLAME_HIDDEN - CARD_TOP;
 const FLAME_INSET = 7;
 /** 제목·요일 줄의 왼쪽(숫자 도장 오른쪽)과 칩 오른쪽 안쪽 여백 */
 const TEXT_LEFT = 121;
@@ -189,7 +189,7 @@ export default memo(StreakHero);
 
 const styles = StyleSheet.create({
   root: { height: STREAK_HERO_HEIGHT },
-  flame: { position: "absolute", top: CARD_TOP + FLAME_HIDDEN - FLAME_SIZE.height },
+  flame: { position: "absolute", top: -STREAK_FLAME_OVERHANG },
   card: {
     position: "absolute",
     left: CARD_LEFT,
@@ -273,10 +273,10 @@ const styles = StyleSheet.create({
   },
   dayStamped: { backgroundColor: STAMP, borderColor: "#8E2A18" },
   dayTilt: { transform: [{ rotate: "-12deg" }] },
-  dayPending: { borderWidth: 2, borderStyle: "dashed", borderColor: ACCENT },
+  dayPending: { borderWidth: 2, borderStyle: "dashed", borderColor: colors.inkSoft },
   dayText: { ...type.caption, fontSize: 9, lineHeight: 11, color: "#A88B6E" },
   dayTextStamped: { color: "#FFF6E6" },
-  dayTextPending: { color: "#B4560A" },
+  dayTextPending: { color: colors.ink },
   nudge: {
     position: "absolute",
     left: 160,

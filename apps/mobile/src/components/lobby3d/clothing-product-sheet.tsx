@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { catalogItem, useItemCatalog } from "@/lib/item-catalog-store";
 import { isWearableDrawable } from "@/lib/lobby3d/wear";
 import { fittingItemId } from "./clothing-fitting-sheet";
@@ -13,6 +13,7 @@ import {
   type ClothingCartBlock
 } from "@/lib/lobby3d/clothing-stock";
 import { colors, type } from "@/theme/loop-card";
+import { fadeSlide, useOverlayTransition } from "../lobby-hud/use-overlay-transition";
 import { shopHud } from "./shop-hud-style";
 
 // 옷집 진열대 앞 상호작용 칸(로비를 막지 않는 화면 아래 작은 칸). 진열 상품의 서는 자리 가까이 멈춰 서면(또는 상품을 눌러 그 앞에 도착하면) 뜬다.
@@ -35,6 +36,7 @@ interface ClothingProductSheetProps {
   owned: ReadonlySet<string>;
   /** 칸 아래 여백(로비 아래 메뉴·탭바 위에 띄운다). */
   bottom?: number;
+  reduceMotion: boolean;
   /** 장바구니에 담았을 때(로비 화면이 안내를 띄운다). */
   onAdded: (id: string) => void;
   onOpenCart: () => void;
@@ -53,11 +55,12 @@ export function clothingCatalogPrice(id: string): number | null {
   return catalogItem(product.catalogId)?.price ?? null;
 }
 
-export default function ClothingProductSheet({ productId, owned, bottom = 16, onAdded, onOpenCart, worn = false, onTry, onUntry }: ClothingProductSheetProps) {
+export default function ClothingProductSheet({ productId, owned, bottom = 16, reduceMotion, onAdded, onOpenCart, worn = false, onTry, onUntry }: ClothingProductSheetProps) {
   useItemCatalog();
   // 장바구니가 바뀌면 다시 그린다(담은 뒤 '장바구니에 담았어요')
   useSyncExternalStore(subscribeClothingCart, clothingCart, clothingCart);
-  const product = productId ? clothingProduct(productId) : undefined;
+  const { shown, progress } = useOverlayTransition(productId, reduceMotion);
+  const product = shown ? clothingProduct(shown) : undefined;
   const price = product ? clothingCatalogPrice(product.id) : null;
   const isOwned = Boolean(product?.catalogId && owned.has(product.catalogId));
   const priceText = product ? clothingPriceText(product, price, isOwned) : null;
@@ -68,7 +71,12 @@ export default function ClothingProductSheet({ productId, owned, bottom = 16, on
   const shownPrice = isOwned ? null : priceText;
   const shownBlock = block === "owned" || block === "in-cart" ? null : block;
   return (
-    <View style={[styles.panel, { bottom }]} pointerEvents="box-none">
+    <Animated.View
+      style={[styles.panel, { bottom }, fadeSlide(progress, 12)]}
+      pointerEvents={productId ? "box-none" : "none"}
+      accessibilityElementsHidden={!productId}
+      importantForAccessibility={productId ? "auto" : "no-hide-descendants"}
+    >
       <View style={[shopHud.panel, styles.body]}>
         {/* '이름 · 가격'(진열대 이름표와 같은 글). 가격은 이름보다 작게 */}
         <Text style={styles.title} numberOfLines={1}>
@@ -116,7 +124,7 @@ export default function ClothingProductSheet({ productId, owned, bottom = 16, on
           )}
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

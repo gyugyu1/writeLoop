@@ -1,6 +1,7 @@
 import { SymbolView } from "expo-symbols";
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { type ComponentProps, type ReactNode } from "react";
+import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useOverlayTransition } from "./use-overlay-transition";
 import { type } from "@/theme/loop-card";
 import { LOBBY_HUD_ART, WOOD } from "./hud-art";
 
@@ -38,25 +39,20 @@ interface HudMenuPanelProps {
   right: number;
   width: number;
   reduceMotion: boolean;
+  visible: boolean;
   children: ReactNode;
 }
 
-export function HudMenuPanel({ label, top, right, width, reduceMotion, children }: HudMenuPanelProps) {
-  const pop = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduceMotion) {
-      pop.setValue(1);
-      return undefined;
-    }
-    const animation = Animated.timing(pop, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true });
-    animation.start();
-    return () => animation.stop();
-  }, [pop, reduceMotion]);
-  // 커지며 뜬다(투명도는 바꾸지 않아 처음부터 글이 보인다)
+export function HudMenuPanel({ label, top, right, width, reduceMotion, visible, children }: HudMenuPanelProps) {
+  const { shown, progress: pop } = useOverlayTransition(visible ? true : null, reduceMotion, 200);
+  if (!shown) return null;
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] });
   return (
     <Animated.View
       accessibilityLabel={label}
+      pointerEvents={visible ? "auto" : "none"}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
       style={[styles.panel, { top, right, width, transform: [{ scale }] }]}
       testID="lobby-hud-menu"
     >

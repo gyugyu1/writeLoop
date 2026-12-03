@@ -1,14 +1,15 @@
 import { useRef, useState, useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   checkNetworkConnection,
   getNetworkOfflineDetection,
   subscribeNetworkStatus
 } from "@/lib/network-status";
-import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth, minTouch, space, type } from "@/theme/loop-card";
 
 export default function OfflineBanner() {
+  const insets = useSafeAreaInsets();
   const offlineDetection = useSyncExternalStore(
     subscribeNetworkStatus,
     getNetworkOfflineDetection,
@@ -38,53 +39,53 @@ export default function OfflineBanner() {
   }
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.banner}>
-      <Text accessibilityLiveRegion="polite" style={styles.message}>
-        인터넷 연결이 끊어졌어요 · 작성 내용은 기기에 보관돼요
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ busy: checking, disabled: checking }}
-        disabled={checking}
-        onPress={() => void handleCheck()}
-        style={styles.action}
-      >
-        <Text style={styles.actionText}>{checking ? "확인 중…" : "다시 확인"}</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => setDismissedDetection(offlineDetection)} style={styles.action}>
-        <Text style={styles.actionText}>닫기</Text>
-      </Pressable>
-    </SafeAreaView>
+    <View testID="offline-banner" pointerEvents="box-none" style={[styles.overlay, { top: insets.top, left: insets.left, right: insets.right }]}>
+      <View style={styles.banner}>
+        <Text accessibilityLiveRegion="polite" style={styles.message}>
+          인터넷 연결이 끊어졌어요 · 작성 내용은 기기에 보관돼요
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ busy: checking, disabled: checking }}
+          disabled={checking}
+          onPress={() => void handleCheck()}
+          style={styles.action}
+        >
+          <Text style={styles.actionText}>{checking ? "확인 중…" : "다시 확인"}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setDismissedDetection(offlineDetection)} style={styles.action}>
+          <Text style={styles.actionText}>닫기</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  overlay: { position: "absolute" },
   banner: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#EAD8C4",
-    backgroundColor: "#FFF4E3"
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderBottomWidth: lineWidth,
+    borderBottomColor: colors.line,
+    backgroundColor: colors.panel
   },
   message: {
     flex: 1,
-    fontFamily: fontFamilyFor("500"),
-    fontSize: 13,
-    lineHeight: 18,
-    color: "#5A4633"
+    ...type.caption,
+    color: colors.inkSoft
   },
   action: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: minTouch,
+    minHeight: minTouch,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 6
+    paddingHorizontal: space.sm
   },
   actionText: {
-    fontFamily: fontFamilyFor("700"),
-    fontSize: 13,
-    color: "#75421F"
+    ...type.button,
+    color: colors.ink
   }
 });

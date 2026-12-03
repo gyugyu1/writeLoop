@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import SheetModal from "@/components/sheet-modal";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -69,7 +70,7 @@ export default function FreeWritingCoachSheet({
   }, [visible, help]);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <SheetModal visible={visible} animationType="slide" onRequestClose={onClose}>
       <ModalSafeAreaView style={styles.root}>
         <KeyboardAvoidingView
           style={styles.keyboardFrame}
@@ -165,7 +166,7 @@ export default function FreeWritingCoachSheet({
           </ScrollView>
         </KeyboardAvoidingView>
       </ModalSafeAreaView>
-    </Modal>
+    </SheetModal>
   );
 }
 

@@ -3,6 +3,7 @@
 // 키보드를 닫은 뒤에도 줄인 높이가 남아 창 내용이 중간에서 잘리고 아래가 빈 바탕으로 남는다.
 // 그래서 Android에서는 높이를 다시 줄이지 않고(behavior 없음), iOS는 키보드만큼 띄운다(padding). 도장 카드 화면 본문과 같은 처리다.
 import { Keyboard, Platform, ScrollView } from "react-native";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { CoachHelpResponse } from "@/lib/types";
 import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
@@ -31,6 +32,10 @@ function setOS(os: string) {
 afterEach(() => setOS(originalOS));
 
 const noop = () => undefined;
+const appInsets = { top: 24, bottom: 48, left: 0, right: 0 };
+const appWindow = ({ children }: { children: React.ReactNode }) => (
+  <SafeAreaInsetsContext.Provider value={appInsets}>{children}</SafeAreaInsetsContext.Provider>
+);
 
 function renderCoachSheet() {
   return render(
@@ -49,7 +54,7 @@ function renderCoachSheet() {
       setCoachHelpError={noop}
       setCoachQuestion={noop}
       setIsCoachOpen={noop}
-    />
+    />, { wrapper: appWindow }
   );
 }
 
@@ -74,7 +79,7 @@ function freeWritingSheet(help: CoachHelpResponse | null = null, onAsk = noop) {
 }
 
 function renderFreeWritingCoachSheet() {
-  return render(freeWritingSheet());
+  return render(freeWritingSheet(), { wrapper: appWindow });
 }
 
 it("질문을 보내고 답을 받을 때 키보드를 닫고 새 답변 시작점으로 이동한다", async () => {
@@ -113,6 +118,15 @@ describe.each([
     setOS("android");
     await renderSheet();
     expect(behavior()).toBe("behavior:none");
+    // 모달 창은 이미 시스템 바를 피했다(모달 provider의 기본 inset은 0). 앱 창의 48을 또 비우지 않는다.
+    expect(screen.getByTestId("keyboard-frame").parent).toHaveStyle({ paddingBottom: 0 });
+  });
+
+  it("시트 창이 하단 바와 겹치면 그 높이만큼 콘텐츠를 띄운다", async () => {
+    await jest.mocked(useSafeAreaInsets).withImplementation(() => appInsets, async () => {
+      await renderSheet();
+      expect(screen.getByTestId("keyboard-frame").parent).toHaveStyle({ paddingBottom: 48 });
+    });
   });
 
   it("iOS에서는 키보드만큼 띄운다", async () => {

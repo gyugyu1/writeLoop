@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { SymbolView } from "expo-symbols";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import SheetModal from "@/components/sheet-modal";
 import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
@@ -52,7 +53,7 @@ export function SheetFrame({
   );
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <SheetModal visible={visible} animationType="slide" onRequestClose={onClose}>
       <ModalSafeAreaView style={styles.root}>
         {keyboardAware ? (
           <KeyboardAvoidingView
@@ -70,7 +71,7 @@ export function SheetFrame({
           </>
         )}
       </ModalSafeAreaView>
-    </Modal>
+    </SheetModal>
   );
 }
 

@@ -13,7 +13,7 @@ jest.mock("@/lib/api", () => ({
   saveWardrobeEquipped: jest.fn()
 }));
 jest.mock("@/components/home/closet-preview", () => ({ __esModule: true, default: () => null }));
-jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
 const WARDROBE: Wardrobe = {
   items: [{ type: "capOrange", slot: "hat", acquiredAt: "2026-11-13T00:00:00Z" }],

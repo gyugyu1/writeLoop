@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderHandlers } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderHandlers } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import SheetModal from "@/components/sheet-modal";
+import { space } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 
 // 홈(로비) 위로 아래에서 올라오는 판. 닫기 버튼, 뒤로가기, 판 바깥 누르기로 닫힌다.
@@ -27,52 +29,58 @@ interface LobbySheetProps {
   footer?: ReactNode;
 }
 
-export default function LobbySheet({ visible, title, onClose, children, maxHeight, dimBackdrop = true, backdropHandlers, hud = false, footer }: LobbySheetProps) {
+export default function LobbySheet({ visible, ...props }: LobbySheetProps) {
+  return (
+    <SheetModal animationType="slide" transparent visible={visible} onRequestClose={props.onClose} statusBarTranslucent navigationBarTranslucent>
+      <LobbySheetContent {...props} />
+    </SheetModal>
+  );
+}
+
+function LobbySheetContent({ title, onClose, children, maxHeight, dimBackdrop = true, backdropHandlers, hud = false, footer }: Omit<LobbySheetProps, "visible">) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.root}>
-        {backdropHandlers ? (
-          <View testID="lobby-sheet-backdrop" style={[styles.backdrop, !dimBackdrop && styles.backdropClear]} {...backdropHandlers} />
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${title} 닫기`}
-            style={[styles.backdrop, !dimBackdrop && styles.backdropClear]}
-            onPress={onClose}
-          />
-        )}
-        <View
-          accessibilityViewIsModal
-          style={[
-            styles.panel,
-            hud && styles.panelHud,
-            { paddingBottom: insets.bottom + 12 },
-            maxHeight !== undefined && (footer ? { height: maxHeight } : { maxHeight })
-          ]}
-        >
-          <View style={[styles.header, sheetHeaderRow]}>
-            {/* 닫기는 다른 화면의 위 알약 줄과 같은 왼쪽 위 둥근 × 버튼이다 */}
-            <SheetCloseButton onPress={onClose} />
-            <Text accessibilityRole="header" style={styles.title}>
-              {title}
-            </Text>
-          </View>
-          {footer ? (
-            <>
-              <View testID="lobby-sheet-body" style={styles.body}>
-                {children}
-              </View>
-              <View testID="lobby-sheet-footer" style={styles.footer}>
-                {footer}
-              </View>
-            </>
-          ) : (
-            <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
-          )}
+    <View style={styles.root}>
+      {backdropHandlers ? (
+        <View testID="lobby-sheet-backdrop" style={[styles.backdrop, !dimBackdrop && styles.backdropClear]} {...backdropHandlers} />
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${title} 닫기`}
+          style={[styles.backdrop, !dimBackdrop && styles.backdropClear]}
+          onPress={onClose}
+        />
+      )}
+      <View
+        accessibilityViewIsModal
+        style={[
+          styles.panel,
+          hud && styles.panelHud,
+          { paddingBottom: insets.bottom + space.md },
+          maxHeight !== undefined && (footer ? { height: maxHeight } : { maxHeight })
+        ]}
+      >
+        <View style={[styles.header, sheetHeaderRow]}>
+          {/* 닫기는 다른 화면의 위 알약 줄과 같은 왼쪽 위 둥근 × 버튼이다 */}
+          <SheetCloseButton onPress={onClose} />
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
         </View>
+        {footer ? (
+          <>
+            <View testID="lobby-sheet-body" style={styles.body}>
+              {children}
+            </View>
+            <View testID="lobby-sheet-footer" style={styles.footer}>
+              {footer}
+            </View>
+          </>
+        ) : (
+          <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+        )}
       </View>
-    </Modal>
+    </View>
   );
 }
 

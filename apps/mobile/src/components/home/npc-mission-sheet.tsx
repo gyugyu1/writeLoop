@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import SheetModal from "@/components/sheet-modal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "@/components/app-text-input";
 import { KeyboardFrame } from "@/components/keyboard-frame";
@@ -49,8 +50,12 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
     return response;
   }
 
-  return <MissionSheetContent key={`${userId}:${npcId}`} npcId={npcId} userId={userId}
-    onClose={onClose} reply={reply} onReaction={onReaction} />;
+  return (
+    <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <MissionSheetContent key={`${userId}:${npcId}`} npcId={npcId} userId={userId}
+        onClose={onClose} reply={reply} onReaction={onReaction} />
+    </SheetModal>
+  );
 }
 
 type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction"> & {
@@ -141,93 +146,91 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
   }
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]} tuckBottomInset>
-        <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" onPress={onClose} style={styles.backdrop} />
-        <View ref={sheetRef} collapsable={false} accessibilityViewIsModal
-          style={[styles.sheet, keyboardOpen && styles.expanded, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
-          <View style={sheetHeaderRow}>
-            <SheetCloseButton onPress={onClose} />
-            <Text style={styles.title} accessibilityRole="header">{title}</Text>
-            {reward && shownBalance !== null ? (
-              <Animated.View style={chipStyle}>
-                <BalancePill balance={shownBalance} title={title} pillRef={balanceRef} />
-              </Animated.View>
-            ) : null}
-          </View>
-          <ScrollView ref={scroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
-            onContentSizeChange={() => {
-              if (scrollAfterTurn.current) {
-                scrollAfterTurn.current = false;
-                scroll.current?.scrollToEnd({ animated: false });
-              }
-            }}>
-            {userId === null ? (
-              <View style={styles.group}>
-                <Text style={styles.title}>로그인하고 이웃과 대화해요</Text>
-                <Text style={styles.body}>영어로 답장하고 오늘의 미션을 마치면 20룹을 받아요.</Text>
-                <PillButton label="로그인하기" variant="primary" onPress={() => router.push(buildLoginHref("/"))} />
-              </View>
-            ) : (
-              <>
-                {notice ? <Text accessibilityLiveRegion="polite" style={styles.detail}>{notice}</Text> : null}
-                {loading ? <ActivityIndicator accessibilityLabel="오늘의 미션 불러오는 중" color={colors.ink} /> : null}
-                {session ? (
-                  <>
-                    <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
-                    <Text style={styles.body}>{session.missionGuideKo}</Text>
-                    <NpcMissionRewardBadge session={session} />
-                    <NpcMissionConversation session={session} pending={pending} />
-                    {earned > 0 ? (
-                      <View accessibilityLiveRegion="polite" style={styles.group}>
-                        <Text style={styles.title}>+{earned}룹 적립!</Text>
-                        {session.clearReasonKo ? <Text style={styles.body}>{session.clearReasonKo}</Text> : null}
-                      </View>
-                    ) : null}
-                    {atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
-                    {!pending && !atLimit && phrases.length > 0 ? (
-                      <>
-                        <Text style={styles.detail}>써 볼 표현</Text>
-                        <View style={styles.chips}>
-                          {phrases.map((phrase) => {
-                            const disabled = loading || appendPhrase(draft, phrase) === draft;
-                            return (
-                              <Pressable key={phrase} accessibilityRole="button" disabled={disabled}
-                                accessibilityState={{ disabled }} style={[styles.chip, disabled && styles.chipDisabled]}
-                                onPress={() => setDraft((current) => appendPhrase(current, phrase))}>
-                                <Text style={styles.detail}>{phrase}</Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      </>
-                    ) : null}
-                  </>
-                ) : null}
-                {!session && error ? (
-                  <>
-                    <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>
-                    <PillButton label="다시 불러오기" onPress={load} />
-                  </>
-                ) : null}
-              </>
-            )}
-          </ScrollView>
-          {session ? (
-            <View style={styles.composer}>
-              {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
-              <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
-                editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
-                onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={styles.input} />
-              <Text style={styles.count}>{pending ? 0 : draft.length} / {MAX_LENGTH}자</Text>
-              <PillButton label={error ? "다시 보내기" : "답장 보내기"} variant="primary" size="large"
-                disabled={!!pending || !draft.trim() || atLimit || loading} onPress={() => void send()} />
-            </View>
+    <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" onPress={onClose} style={styles.backdrop} />
+      <View ref={sheetRef} collapsable={false} accessibilityViewIsModal
+        style={[styles.sheet, keyboardOpen && styles.expanded, { paddingBottom: keyboardOpen ? space.lg : Math.max(insets.bottom, space.lg) }]}>
+        <View style={sheetHeaderRow}>
+          <SheetCloseButton onPress={onClose} />
+          <Text style={styles.title} accessibilityRole="header">{title}</Text>
+          {reward && shownBalance !== null ? (
+            <Animated.View style={chipStyle}>
+              <BalancePill balance={shownBalance} title={title} pillRef={balanceRef} />
+            </Animated.View>
           ) : null}
-          {earned > 0 && flight ? <LoopCoinFlight {...flight} earned={earned} onDone={clearFlight} /> : null}
         </View>
-      </KeyboardFrame>
-    </Modal>
+        <ScrollView ref={scroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
+          onContentSizeChange={() => {
+            if (scrollAfterTurn.current) {
+              scrollAfterTurn.current = false;
+              scroll.current?.scrollToEnd({ animated: false });
+            }
+          }}>
+          {userId === null ? (
+            <View style={styles.group}>
+              <Text style={styles.title}>로그인하고 이웃과 대화해요</Text>
+              <Text style={styles.body}>영어로 답장하고 오늘의 미션을 마치면 20룹을 받아요.</Text>
+              <PillButton label="로그인하기" variant="primary" onPress={() => router.push(buildLoginHref("/"))} />
+            </View>
+          ) : (
+            <>
+              {notice ? <Text accessibilityLiveRegion="polite" style={styles.detail}>{notice}</Text> : null}
+              {loading ? <ActivityIndicator accessibilityLabel="오늘의 미션 불러오는 중" color={colors.ink} /> : null}
+              {session ? (
+                <>
+                  <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
+                  <Text style={styles.body}>{session.missionGuideKo}</Text>
+                  <NpcMissionRewardBadge session={session} />
+                  <NpcMissionConversation session={session} pending={pending} />
+                  {earned > 0 ? (
+                    <View accessibilityLiveRegion="polite" style={styles.group}>
+                      <Text style={styles.title}>+{earned}룹 적립!</Text>
+                      {session.clearReasonKo ? <Text style={styles.body}>{session.clearReasonKo}</Text> : null}
+                    </View>
+                  ) : null}
+                  {atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
+                  {!pending && !atLimit && phrases.length > 0 ? (
+                    <>
+                      <Text style={styles.detail}>써 볼 표현</Text>
+                      <View style={styles.chips}>
+                        {phrases.map((phrase) => {
+                          const disabled = loading || appendPhrase(draft, phrase) === draft;
+                          return (
+                            <Pressable key={phrase} accessibilityRole="button" disabled={disabled}
+                              accessibilityState={{ disabled }} style={[styles.chip, disabled && styles.chipDisabled]}
+                              onPress={() => setDraft((current) => appendPhrase(current, phrase))}>
+                              <Text style={styles.detail}>{phrase}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+              {!session && error ? (
+                <>
+                  <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>
+                  <PillButton label="다시 불러오기" onPress={load} />
+                </>
+              ) : null}
+            </>
+          )}
+        </ScrollView>
+        {session ? (
+          <View style={styles.composer}>
+            {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
+            <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
+              editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
+              onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={styles.input} />
+            <Text style={styles.count}>{pending ? 0 : draft.length} / {MAX_LENGTH}자</Text>
+            <PillButton label={error ? "다시 보내기" : "답장 보내기"} variant="primary" size="large"
+              disabled={!!pending || !draft.trim() || atLimit || loading} onPress={() => void send()} />
+          </View>
+        ) : null}
+        {earned > 0 && flight ? <LoopCoinFlight {...flight} earned={earned} onDone={clearFlight} /> : null}
+      </View>
+    </KeyboardFrame>
   );
 }
 

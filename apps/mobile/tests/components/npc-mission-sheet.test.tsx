@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, DeviceEventEmitter } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COIN_LAND_MS, COUNT_UP_MS } from "@/components/loop-card/loop-coin-flight";
 import { router } from "expo-router";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
@@ -25,6 +26,23 @@ beforeEach(() => {
   jest.mocked(replyNpcMission).mockReset();
 });
 afterEach(() => jest.restoreAllMocks());
+
+test("답장 칸은 하단 바를 피하고 키보드가 열리면 기본 여백만 남긴다", async () => {
+  await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 24, bottom: 48, left: 0, right: 0 }), async () => {
+    await render(sheet());
+    const panel = () => screen.getByTestId("npc-mission-history").parent;
+    expect(panel()).toHaveStyle({ paddingBottom: 48 });
+    try {
+      await act(() => DeviceEventEmitter.emit("keyboardDidShow", {
+        duration: 0, endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }
+      }));
+      expect(panel()).toHaveStyle({ paddingBottom: 16 });
+    } finally {
+      await act(() => DeviceEventEmitter.emit("keyboardDidHide"));
+    }
+    expect(panel()).toHaveStyle({ paddingBottom: 48 });
+  });
+});
 
 test("입력과 전송은 대화 목록 밖에 있고 표현 칩은 초안을 보존한다", async () => {
   const phrase = mission.suggestedPhrases[0];

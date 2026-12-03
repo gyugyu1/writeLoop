@@ -1,4 +1,5 @@
 import { isLoaded, useFonts } from "expo-font";
+import { DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { router, Stack, type ErrorBoundaryProps } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
@@ -16,6 +17,9 @@ import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
 import { resolveNotificationRoute } from "@/lib/notification-routes";
 import { captureException, initSentry, wrapWithSentry } from "@/lib/sentry";
 import { fontFiles } from "@/theme/fonts";
+import { colors } from "@/theme/loop-card";
+
+const navigationTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.ground } };
 
 initSentry();
 
@@ -110,17 +114,12 @@ function ReadyLayout() {
             <AppOverlayStatusProvider>
               <StatusBar style="dark" />
               <AppUpdateNotice />
-              <OfflineBanner />
               <LobbyStartupReady.Provider value={lobbyReady}>
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: {
-                      backgroundColor: "#F7F1E8"
-                    }
-                  }}
-                />
+                <ThemeProvider value={navigationTheme}>
+                  <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }} />
+                </ThemeProvider>
               </LobbyStartupReady.Provider>
+              <OfflineBanner />
               <ToastHost />
             </AppOverlayStatusProvider>
           </SessionProvider>
@@ -133,8 +132,9 @@ function ReadyLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#F7F1E8"
-  }
+    backgroundColor: colors.ground
+  },
+  screen: { backgroundColor: colors.ground }
 });
 
 export default wrapWithSentry(RootLayout);

@@ -1,11 +1,21 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import OfflineBanner from "@/components/offline-banner";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { reportNetworkOffline, reportNetworkOnline, resetNetworkStatusForTest } from "@/lib/network-status";
 
 jest.mock("@/lib/env", () => ({ apiBaseUrl: "https://api.example.test" }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
 const message = "인터넷 연결이 끊어졌어요 · 작성 내용은 기기에 보관돼요";
+
+test("본문 위에 상태 표시줄을 피해 뜨고 버튼의 터치 영역은 48dp 이상이다", async () => {
+  jest.mocked(useSafeAreaInsets).mockReturnValueOnce({ top: 32, bottom: 48, left: 0, right: 0 });
+  reportNetworkOffline();
+  await render(<OfflineBanner />);
+  expect(screen.getByTestId("offline-banner")).toHaveStyle({ position: "absolute", top: 32 });
+  expect(screen.getByTestId("offline-banner").props.pointerEvents).toBe("box-none");
+  expect(screen.getByRole("button", { name: "닫기" })).toHaveStyle({ minHeight: 48, minWidth: 48 });
+});
 
 beforeEach(() => {
   resetNetworkStatusForTest();

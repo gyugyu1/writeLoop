@@ -6,6 +6,7 @@ import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop
 import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { BalancePill } from "@/components/loop-card/top-pill-bar";
+import { TranslationToggle } from "@/components/translation-toggle";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { getLoopPoints, openTodayVillagePostcard } from "@/lib/api";
@@ -147,7 +148,7 @@ function PostcardContent({ userId, account, lostResponse, onClose, onBalance, on
                 <Text style={styles.detail}>{postcardDateLabel(postcard.postcardDate)}</Text>
               </View>
               <Text style={styles.english}>{postcard.messageEn}</Text>
-              <Text style={styles.detail}>{postcard.messageKo}</Text>
+              <TranslationToggle translation={postcard.messageKo} />
             </View>
           ) : null}
           {postcard && suggestion ? (

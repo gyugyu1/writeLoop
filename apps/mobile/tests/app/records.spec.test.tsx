@@ -2466,7 +2466,7 @@ describe("이웃 대화 기록", () => {
     expect(screen.getByText(cleared.missionTitleKo)).toBeOnTheScreen();
     expect(screen.getByText("어제의 편지")).toBeOnTheScreen();
     for (const text of ["올리버 · 구름 우체부", "미션 완료 · +20룹 적립됨", "It is for my friend.",
-      "제가 전해 줄게요!", "표현 팁 · for 뒤에 받는 사람을 써요."]) {
+      "I'll deliver it!", "표현 팁 · for 뒤에 받는 사람을 써요."]) {
       expect(screen.getAllByText(text)).toHaveLength(2);
     }
     jest.mocked(getNpcMissionRecords).mockResolvedValue([mission]);
@@ -2475,6 +2475,21 @@ describe("이웃 대화 기록", () => {
     jest.mocked(getNpcMissionRecords).mockResolvedValue([cleared]);
     await pullToRefresh();
     expect(screen.getByText(cleared.missionTitleKo)).toBeOnTheScreen();
+  });
+
+  it("NPC 한국어 번역은 처음엔 숨기고 말풍선마다 번역 보기·숨기기로 토글한다", async () => {
+    jest.mocked(getNpcMissionRecords).mockResolvedValue([cleared]);
+    setParams({ tab: "neighbors" });
+    await renderScreen();
+    expect(screen.queryByText("제가 전해 줄게요!")).toBeNull();
+    expect(screen.queryByText("누구에게 보내는 편지인가요?")).toBeNull();
+    const toggles = screen.getAllByRole("button", { name: "번역 보기" });
+    expect(toggles).toHaveLength(2);
+    await press(toggles[1]);
+    expect(screen.getByText("제가 전해 줄게요!")).toBeOnTheScreen();
+    expect(screen.queryByText("누구에게 보내는 편지인가요?")).toBeNull();
+    await press(screen.getByRole("button", { name: "번역 숨기기" }));
+    expect(screen.queryByText("제가 전해 줄게요!")).toBeNull();
   });
 
   it("계정 전환·로그아웃 시 기록을 지우고 이전 계정의 늦은 조회를 버린다", async () => {

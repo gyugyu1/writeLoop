@@ -70,6 +70,7 @@ jest.mock("@/lib/api", () => ({
   logout: jest.fn(async () => {}),
   getDiaryCalendarSummary: jest.fn(),
   getFeaturedDailyPrompt: jest.fn(),
+  getVillage: jest.fn().mockRejectedValue(new Error("offline")),
   getLobbyLayout: jest.fn(() => Promise.resolve(null)),
   getMobileHomeSnapshot: jest.fn(),
   getMonthWritingStatus: jest.fn(),

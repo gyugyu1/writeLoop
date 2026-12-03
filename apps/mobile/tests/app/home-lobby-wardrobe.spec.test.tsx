@@ -39,6 +39,7 @@ import { MARKS, activeLobbyLayout, applyArea, applyLobbyLayout, type FloorPoint,
 import { DEFAULT_LOBBY_LAYOUT, makeLayout, storedItems, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { hydratePracticeFeedbackState } from "@/lib/practice-feedback-state";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { AuthUser, LoopPointsSummary, MobileHomeSnapshot, Wardrobe } from "@/lib/types";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
@@ -118,6 +119,7 @@ jest.mock("@/lib/api", () => {
     getDiaryCalendarSummary: jest.fn(),
     getFeaturedDailyPrompt: jest.fn(),
     getHomeShopping: jest.fn(),
+    getVillage: jest.fn().mockRejectedValue(new Error("offline")),
     getLobbyLayout: jest.fn(),
     getLoopPoints: jest.fn(),
     getMobileHomeSnapshot: jest.fn(),
@@ -254,6 +256,7 @@ function serverAnswers(status: number, body?: unknown) {
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 
 function setSessionUser(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,

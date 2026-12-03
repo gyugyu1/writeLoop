@@ -12,7 +12,7 @@ description: WriteLoop에서 task-triage로 작업을 분류한 뒤 읽는다. �
 - 사용자: 무엇을 만들지와 서비스 정책을 정하고, 초기 명세를 준다.
 - 메인 세션: 명세와 기존 코드를 읽고, 설계하고, 구현하고, 자체 검증하고, 명세를 맞춘다. 일을 나눠 하위 작업 에이전트에 맡길 수 있다. 총괄만 하는 에이전트는 따로 두지 않는다.
 - 검토 에이전트: 일반 작업과 `Codex - worker` 구현 작업(`Codex - 3D modeler` 제외)을 구현과 독립적으로 검토한다. 고치지 않고 보고만 한다. 지침은 `.claude/agents/reviewer.md`다.
-- 전문 작업 에이전트: 3D 모델·그림 같은 그래픽 작업을 맡는다(CLAUDE.md의 "작업 규칙").
+- 전문 작업 에이전트: Blender를 이용한 3D 모델·애셋과 그림 작업만 맡는다(`Codex - 3D modeler`, 2026-12-04 사용자 결정. CLAUDE.md의 "작업 규칙"). 코드 기반 3D·시각 효과는 `Claude - visual worker (Opus)` 작업 세션에 맡긴다.
 - 수석 자문(선택): 막힌 문제의 원인 분석과 해결 방향을 맡는다. 사용자가 승인한 건에만 부른다. 아래 "수석 자문"(`senior-advisor.md`)과 `.claude/agents/advisor.md`.
 
 ## 명세

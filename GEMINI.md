@@ -22,11 +22,12 @@
 
 | 용도 | `provider` | `modeId` | `thinkingOptionId` |
 |---|---|---|---|
-| 일반/어려운 구현 (`Codex - worker`) | `codex/gpt-6.2-astra` | `auto-review` | `high` |
+| 일반/어려운 구현(비시각 로직, `Codex - worker`) | `codex/gpt-6.2-astra` | `auto-review` | `high` |
 | 단순 구현·스크립트·테스트 (`Claude - worker (Sonnet)`) | `claude/claude-sonnet-5-5` | `auto` | `high` |
 | 웹·모바일 UI (`Claude - UI worker`) | `claude/claude-sonnet-5-5` | `auto` | `high` |
+| 코드 기반 3D·시각 효과 (`Claude - visual worker (Opus)`) | `claude/claude-opus-5-5` | `auto` | `high` |
 | 독립 검토 (`Claude - reviewer`, 읽기 전용) | `claude/claude-opus-5-5` | `auto` | `high` |
-| 3D 애셋·Blender (`Codex - 3D modeler`) | `codex/gpt-6.2-astra` | `full-access` | `ultra` |
+| Blender 3D 애셋 전용 (`Codex - 3D modeler`) | `codex/gpt-6.2-astra` | `full-access` | `ultra` |
 | 로컬 서버·Docker·기기 (`Claude - dev runner`) | `claude/claude-sonnet-5-5` | `auto` | `medium` |
 | 수석 자문 (`Claude - senior advisor`, 승인 후) | `claude/claude-fable-5-2` | `auto` | `high` |
 

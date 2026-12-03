@@ -23,6 +23,7 @@ import {
   getHomeShopping,
   getLobbyLayout,
   getLoopPoints,
+  getVillage,
   getMobileHomeSnapshot,
   getMonthWritingStatus,
   getTodayWritingStatus,
@@ -40,6 +41,7 @@ import { DEFAULT_LOBBY_LAYOUT, makeLayout, storedItems, type LobbyLayout, type S
 import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
 import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { hydratePracticeFeedbackState } from "@/lib/practice-feedback-state";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { AuthUser, HomeShopping, HomeShoppingOrderResult, LoopPointsSummary, MobileHomeSnapshot, WritingDraft } from "@/lib/types";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
@@ -119,6 +121,7 @@ jest.mock("@/lib/api", () => {
     getDiaryCalendarSummary: jest.fn(),
     getFeaturedDailyPrompt: jest.fn(),
     getHomeShopping: jest.fn(),
+    getVillage: jest.fn().mockRejectedValue(new Error("offline")),
     getLobbyLayout: jest.fn(),
     getLoopPoints: jest.fn(),
     getMobileHomeSnapshot: jest.fn(),
@@ -257,6 +260,7 @@ const backHandlers = new Set<() => boolean | null | undefined>();
 const appStateListeners: ((state: string) => void)[] = [];
 
 function setSessionUser(currentUser: AuthUser | null) {
+  setActiveStorageOwnerScope(currentUser?.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser,
     isHydrating: false,
@@ -767,4 +771,29 @@ describe("[spec] 홈: 그 밖의 동작(O1~O3·O5)", () => {
     expect(screen.getByText(roomLine)).toBeTruthy();
     expect(screen.getByRole("button", { name: "이어 쓰기" })).toBeTruthy();
   });
+});
+
+
+it("계정 전환은 마을 씬을 내리고 새 계정의 배치가 준비된 뒤 그 집 문 앞에 세운다", async () => {
+  jest.mocked(getVillage).mockResolvedValueOnce({ seed: 123, layoutVersion: 1 });
+  const view = await renderHome();
+  await goOut();
+  const first = canvas().villageData!;
+  const oldSim = sim();
+  expect(dist(pos(), first.start)).toBeLessThan(1e-6);
+  let finish!: (value: { seed: number; layoutVersion: number }) => void;
+  jest.mocked(getVillage).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+  setSessionUser({ ...userA, id: userA.id + 1 });
+  await view.rerender(<HomeScreen />);
+  expect(sim()).not.toBe(oldSim);
+  expect(area()).toBe("room");
+  expect(canvas().villageData).not.toBe(first);
+  await arriveAtDoor();
+  await pressButton("나가기");
+  await steps(1.2);
+  expect(area()).toBe("room");
+  await act(() => finish({ seed: 456, layoutVersion: 1 }));
+  await goOut();
+  expect(canvas().villageData!.buildings).not.toEqual(first.buildings);
+  expect(dist(pos(), canvas().villageData!.start)).toBeLessThan(1e-6);
 });

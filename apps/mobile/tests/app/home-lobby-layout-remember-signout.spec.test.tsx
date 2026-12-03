@@ -141,6 +141,7 @@ jest.mock("@/lib/api", () => ({
   getCurrentUser: jest.fn(),
   getDiaryCalendarSummary: jest.fn(),
   getFeaturedDailyPrompt: jest.fn(),
+  getVillage: jest.fn().mockRejectedValue(new Error("offline")),
   getLobbyLayout: jest.fn(),
   getMobileHomeSnapshot: jest.fn(),
   getMonthWritingStatus: jest.fn(),

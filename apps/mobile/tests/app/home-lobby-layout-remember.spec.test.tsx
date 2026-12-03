@@ -165,6 +165,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
 jest.mock("@/lib/api", () => ({
   getDiaryCalendarSummary: jest.fn(),
   getFeaturedDailyPrompt: jest.fn(),
+  getVillage: jest.fn().mockRejectedValue(new Error("offline")),
   getLobbyLayout: jest.fn(),
   getMobileHomeSnapshot: jest.fn(),
   getMonthWritingStatus: jest.fn(),

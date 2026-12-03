@@ -36,7 +36,8 @@ import * as THREE from "three";
 import { VillageModel } from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_BUILDINGS, VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
+import { buildVillageData, DEFAULT_VILLAGE_DATA, VILLAGE_BUILDINGS, VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
+import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import { accessorValues, nowVillageGlb, sceneRoots, type Glb } from "../__fixtures__/village-glb-098";
 import { GLASS_MATERIAL, clothingId } from "../__fixtures__/village-shops-106";
 
@@ -168,11 +169,11 @@ function sceneFromGlb(glb: Glb): THREE.Group {
 // VillageModel은 프레임마다 sim의 자리(x, z)와 daylight의 천장 조명(ceiling)을 읽는다. 그래서 다시 그리지 않고 이 두 물체의 값을 바꿔 프레임을 돌린다.
 type Drawn = { root: THREE.Object3D; pick: MutableRefObject<THREE.Object3D[]>; sim: { x: number; z: number; reduceMotion: boolean }; light: { ceiling: number; target: { season: string } } };
 
-async function draw(at: { x: number; z: number }, ceiling = 0): Promise<Drawn> {
+async function draw(at: { x: number; z: number }, ceiling = 0, villageData = DEFAULT_VILLAGE_DATA): Promise<Drawn> {
   const pick: MutableRefObject<THREE.Object3D[]> = { current: [] };
   const simState = { x: at.x, z: at.z, reduceMotion: true };
   const light = { ceiling, target: { season: "summer" } };
-  const view = await render(<VillageModel sim={simState as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />);
+  const view = await render(<VillageModel villageData={villageData} sim={simState as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />);
   const primitives = view.container.queryAll((instance: TestInstance) => instance.type === "primitive").filter(
     // 118: 분수를 따로 그리는 구현이면 분수 모델의 그림 조각도 있다. 마을 모델의 뿌리(건물 bld-home이 든 것)만 본다
     (p) => !!(p.props as { object: THREE.Object3D }).object.getObjectByName("bld-home")
@@ -292,4 +293,24 @@ describe("[spec] 098 그대로 둘 동작: 마을 모델 그리기와 라룹이 
     await frames(1);
     expect(glowNames().filter((n) => n.startsWith("glow-lamp"))).toEqual([]);
   });
+});
+
+it("시드 배치의 세 건물 루트와 누르기 메시가 함께 이동하고 원본 모델은 보존된다", async () => {
+  const village = buildVillageData(generateVillageLayout(123, 1));
+  const { root, pick } = await draw(village.start, 0, village);
+  const source = (mockGltf.value as { scene: THREE.Object3D }).scene;
+  for (const id of ["home", "furnitureShop", "clothingShop"] as const) {
+    const origin = DEFAULT_VILLAGE_DATA.buildings.find((b) => b.id === id)!.rect;
+    const rect = village.buildings.find((b) => b.id === id)!.rect;
+    const baked = source.getObjectByName(`bld-${id}`)!;
+    const moved = root.getObjectByName(baked.name)!;
+    const delta = new THREE.Vector3(rect[0] - origin[0], 0, rect[1] - origin[1]);
+    expect(delta.length()).toBeGreaterThan(0);
+    expect(baked.position.toArray()).toEqual([0, 0, 0]);
+    expect(moved.matrixAutoUpdate).toBe(false);
+    expect(new THREE.Vector3().setFromMatrixPosition(moved.matrixWorld).toArray()).toEqual(delta.toArray());
+    expect(meshesUnder(root, moved.name).some((m) =>
+      pick.current.includes(m) && new THREE.Vector3().setFromMatrixPosition(m.matrixWorld).equals(delta)
+    )).toBe(true);
+  }
 });

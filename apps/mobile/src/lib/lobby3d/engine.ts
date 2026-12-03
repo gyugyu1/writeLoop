@@ -2,7 +2,7 @@ import { DEFAULT_LOBBY_LAYOUT, isClosetPlaceId, layoutGeometry, type ClosetPlace
 import { PLAYER_RATIO } from "./player";
 import { NEIGHBOR_HOUSES, NEIGHBOR_MARKS, isNeighborHouse, type NeighborHouseArea, type NeighborPlaceId } from "./neighbor-house";
 import { currentRoom, outsideExit, outsidePlace, setCurrentRoom, type RoomSpec } from "./room";
-import { VILLAGE, VILLAGE_BOUNDARY, VILLAGE_PLACES, VILLAGE_SOLID_TILES, type VillageBuildingId } from "./village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES, type VillageData, type VillageBuildingId } from "./village";
 import {
   SHOP,
   SHOP_BOUNDS,
@@ -175,12 +175,24 @@ const VILLAGE_PROMPTS: Record<VillageBuildingId, { prompt: string; buttonLabel: 
 };
 
 /** 마을의 장소(건물 문 앞). */
-export const VILLAGE_MARKS: Record<VillageBuildingId, MarkInfo<VillageBuildingId>> = Object.fromEntries(
-  Object.values(VILLAGE_PLACES).map((place) => [
-    place.id,
-    { id: place.id, label: place.label, faceTo: place.faceTo, approach: place.approach, ...VILLAGE_PROMPTS[place.id], enterMessage: "" }
-  ])
-) as Record<VillageBuildingId, MarkInfo<VillageBuildingId>>;
+function buildVillageMarks(data: VillageData) {
+  return Object.fromEntries(
+    Object.values(data.places).map((place) => [
+      place.id,
+      { id: place.id, label: place.label, faceTo: place.faceTo, approach: place.approach, ...VILLAGE_PROMPTS[place.id], enterMessage: "" }
+    ])
+  ) as Record<VillageBuildingId, MarkInfo<VillageBuildingId>>;
+}
+export const VILLAGE_MARKS = buildVillageMarks(DEFAULT_VILLAGE_DATA);
+let village = DEFAULT_VILLAGE_DATA;
+let villageMarks = VILLAGE_MARKS;
+
+export function applyVillageData(data: VillageData) {
+  if (village === data) return;
+  village = data;
+  villageMarks = data === DEFAULT_VILLAGE_DATA ? VILLAGE_MARKS : buildVillageMarks(data);
+}
+
 
 /** 낱말 끝 글자에 받침이 있는지(한글이 아니면 없다고 본다). 이야/야를 고른다. */
 function endsWithBatchim(word: string): boolean {
@@ -349,7 +361,7 @@ export function markInfo(id: PlaceId): MarkInfo<PlaceId> {
   if (id in NEIGHBOR_MARKS) return NEIGHBOR_MARKS[id as NeighborPlaceId];
   if (id in SHOP_MARKS) return SHOP_MARKS[id as ShopPlaceId];
   if (id in CLOTHING_MARKS) return CLOTHING_MARKS[id as ClothingPlaceId];
-  return id in VILLAGE_MARKS ? VILLAGE_MARKS[id as VillageBuildingId] : MARKS[id as MarkId];
+  return id in villageMarks ? villageMarks[id as VillageBuildingId] : MARKS[id as MarkId];
 }
 
 /** 방의 장소(옷장은 뺀 고정 장소). */
@@ -393,7 +405,7 @@ function activeSize(): AreaSize {
   if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].grid;
   if (area === "shop") return SHOP;
   if (clothingFloorOf(area)) return CLOTHING_SHOP;
-  return area === "village" ? VILLAGE : currentRoom();
+  return area === "village" ? village.size : currentRoom();
 }
 
 /** 지금 구역의 막힌 칸: 방이면 지금 배치의 가구, 마을이면 건물·소품·가장자리, 가구점이면 벽·계산대·선반·진열대. */
@@ -402,7 +414,7 @@ function activeSolid(): ReadonlySet<string> {
   if (area === "shop") return SHOP_SOLID_CELLS;
   const floor = clothingFloorOf(area);
   if (floor) return clothingSolidCells(floor);
-  return area === "village" ? VILLAGE_SOLID_TILES : solidTiles;
+  return area === "village" ? village.solidTiles : solidTiles;
 }
 
 /**
@@ -713,7 +725,7 @@ export function nearestOpenSpot(from: FloorPoint): FloorPoint | null {
   const floor = clothingFloorOf(area);
   const entry = isNeighborHouse(area) ? NEIGHBOR_HOUSES[area].exit.approach :
     area === "village"
-      ? VILLAGE_MARKS.home.approach
+      ? villageMarks.home.approach
       : area === "shop"
         ? SHOP_MARKS.shopExit.approach
         : floor === 1
@@ -809,14 +821,7 @@ export const ROOM_BOUNDS = {
  * 마을 끝을 둘러싼 상자: 경계 원을 감싸는 상자(높이 0). 화면에 보이는 바닥이 이 상자를 넘지 않게 카메라가 멈춘다(그 너머는 숲이다).
  * 건물·나무는 이 상자보다 높아도 화면 위로 그대로 보인다(그 너머는 풀밭·숲이라 검지 않다).
  */
-export const VILLAGE_BOUNDS = {
-  minX: VILLAGE_BOUNDARY.x - VILLAGE_BOUNDARY.radius,
-  maxX: VILLAGE_BOUNDARY.x + VILLAGE_BOUNDARY.radius,
-  minY: 0,
-  maxY: 0,
-  minZ: VILLAGE_BOUNDARY.z - VILLAGE_BOUNDARY.radius,
-  maxZ: VILLAGE_BOUNDARY.z + VILLAGE_BOUNDARY.radius
-};
+export const VILLAGE_BOUNDS = DEFAULT_VILLAGE_DATA.bounds;
 
 /** 지금 구역의 끝 상자(카메라가 넘지 않는다). 가구점은 방과 같은 방식으로 실내 상자를 넘지 않는다. */
 export function activeBounds(): typeof ROOM_BOUNDS {
@@ -824,7 +829,7 @@ export function activeBounds(): typeof ROOM_BOUNDS {
   if (area === "shop") return SHOP_BOUNDS;
   const floor = clothingFloorOf(area);
   if (floor) return CLOTHING_BOUNDS[floor];
-  return area === "village" ? VILLAGE_BOUNDS : ROOM_BOUNDS;
+  return area === "village" ? village.bounds : ROOM_BOUNDS;
 }
 
 /**
@@ -989,7 +994,7 @@ function villageCameraPose(follow: FloorPoint, viewWidth: number, aspect: number
   const dist = viewWidth / (2 * tanH);
   const height = dist * Math.sin(pitch);
   const back = dist * Math.cos(pitch);
-  const b = VILLAGE_BOUNDS;
+  const b = village.bounds;
   // 보는 점 z가 cz면 카메라는 cz + back에 있고, 화면 아래·위 끝 줄은 카메라에서 이만큼 앞(−z)의 바닥에 닿는다
   const bottomReach = height / Math.tan(pitch + half);
   const topReach = height / Math.tan(pitch - half);

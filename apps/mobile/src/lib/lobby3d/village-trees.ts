@@ -1,6 +1,6 @@
 // 바깥 마을 나무 자리: 마을 안(배치 데이터 VILLAGE_TREES, LOD1)과 둘레 숲(경계 원 바깥, LOD2)의 그루마다 종류·크기·방향·밝기.
 // 그리기(lobby3d-village)가 이 자리에 나무 모델을 찍고, 가을 낙엽(village-decor)은 A 그루 둘레에만 흩는다. 3D 그리기와 떨어져 있어 테스트에서 바로 부를 수 있다.
-import { VILLAGE_BOUNDARY, VILLAGE_TREE_KINDS, VILLAGE_TREES, type VillageTreeSpecies } from "./village";
+import { DEFAULT_VILLAGE_DATA, type VillageData, type VillageTreeSpecies } from "./village";
 
 export type { VillageTreeSpecies };
 
@@ -34,13 +34,13 @@ export interface VillageTreeSpot {
  * 마을에서 가까이 보이는 가장자리 띠는 성기게 심어 그루마다 수관이 읽히고 사이로 풀밭이 보이게 하고, 그 뒤는 빽빽하게 심어 숲이 이어져 보이게 한다.
  * 숲은 Pine이 기본이고, A는 작은 무리(구역마다 정해진 무리 한가운데 둘레)로 섞는다.
  */
-function computeTreeSpots(): VillageTreeSpot[] {
+function computeTreeSpots(data: VillageData): VillageTreeSpot[] {
   const rnd = seeded(11);
   const spots: VillageTreeSpot[] = [];
-  VILLAGE_TREES.forEach(([x, z], i) => {
-    spots.push({ species: VILLAGE_TREE_KINDS[i], lod: 1, x, z, scale: (1.7 + rnd() * 0.35) * TREE_SIZE, turn: rnd() * Math.PI * 2, shade: TREE_SHADE_MIN + rnd() * TREE_SHADE_SPAN });
+  data.layout.trees.forEach(([x, z], i) => {
+    spots.push({ species: data.layout.treeKinds[i], lod: 1, x, z, scale: (1.7 + rnd() * 0.35) * TREE_SIZE, turn: rnd() * Math.PI * 2, shade: TREE_SHADE_MIN + rnd() * TREE_SHADE_SPAN });
   });
-  const { x: bx, z: bz, radius } = VILLAGE_BOUNDARY;
+  const { x: bx, z: bz, radius } = data.layout.boundary;
   // 숲 가장자리에서 바깥으로 잰 거리(그루 밑동은 늘 원 밖이다)
   const beyondEdge = (x: number, z: number) => Math.hypot(x - bx, z - bz) - forestEdge(Math.atan2(z - bz, x - bx), radius);
   const grid = (step: number, jitter: number, gap: number, near: number, far: number): [number, number][] => {
@@ -115,10 +115,12 @@ function forestEdge(a: number, radius: number): number {
 const TREE_SHADE_MIN = 0.9;
 const TREE_SHADE_SPAN = 0.15;
 
-let cached: readonly VillageTreeSpot[] | null = null;
+const cache = new WeakMap<VillageData, readonly VillageTreeSpot[]>();
 
-/** 마을 안과 둘레 숲의 나무 자리(늘 같은 결과. 한 번 계산해 두고 함께 쓴다). */
-export function villageTreeSpots(): readonly VillageTreeSpot[] {
-  cached ??= computeTreeSpots();
-  return cached;
+export function villageTreeSpots(data = DEFAULT_VILLAGE_DATA): readonly VillageTreeSpot[] {
+  const cached = cache.get(data);
+  if (cached) return cached;
+  const spots = computeTreeSpots(data);
+  cache.set(data, spots);
+  return spots;
 }

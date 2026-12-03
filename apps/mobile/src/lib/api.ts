@@ -6,3 +6,4 @@ export * from "./api/now";
 export * from "./api/npc-missions";
 export * from "./api/lobby";
 export * from "./api/admin";
+export * from "./api/village";

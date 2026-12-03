@@ -76,6 +76,11 @@ export function getSessionStorageOwner(userId: number | null | undefined): Sessi
     : null;
 }
 
+/** Expiry keeps draft ownership, but invalidates in-flight session-owned operations. */
+export function releaseSessionStorageOwner() {
+  sessionOwner = null;
+}
+
 export function setActiveStorageOwnerScope(userId?: number | null) {
   if (typeof userId !== "number" || !Number.isFinite(userId) || userId <= 0) {
     activeOwnerScopeCache = GUEST_STORAGE_OWNER_SCOPE;

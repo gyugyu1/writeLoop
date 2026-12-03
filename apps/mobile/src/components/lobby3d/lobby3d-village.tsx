@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { Season } from "@/lib/lobby3d/daylight";
-import { VILLAGE, VILLAGE_PATH_RECTS, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, type VillageData, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
 import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
 import { villageDecorSpots, villageSeasonScatter, type VillageDecorKind } from "@/lib/lobby3d/village-decor";
 import { villageGroundPlaceMap } from "@/lib/lobby3d/village-ground-splat";
@@ -121,9 +121,9 @@ interface Paths {
 }
 
 /** 둥근 길(안쪽 흙과 풀로 바래는 가장자리 띠). 칸 배치는 village-layout.json의 길 사각형을 따른다. */
-function buildPaths(): Paths {
+function buildPaths(data: VillageData): Paths {
   const group = new THREE.Group();
-  const outlines = buildPathOutlines(VILLAGE_PATH_RECTS);
+  const outlines = buildPathOutlines(data.layout.paths);
   const loops = outlines.flatMap((o) => [o.outer, ...o.holes]);
   const inner = outlines.map((o) => ({ outer: insetLoop(o.outer, PATH_FADE), holes: o.holes.map((h) => insetLoop(h, PATH_FADE)) }));
   const fillMat = new THREE.MeshLambertMaterial({ color: PATH_COLOR });
@@ -152,15 +152,15 @@ function buildPaths(): Paths {
 }
 
 /** 풀밭(마을 안팎)과 둥근 길. 풀밭은 계절 색을 따른다. */
-function buildNature(): Nature {
+function buildNature(data: VillageData): Nature {
   const group = new THREE.Group();
   const groundMat = new THREE.MeshLambertMaterial({ color: 0x8cc76a });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(VILLAGE.width + FOREST_MARGIN * 6, VILLAGE.depth + FOREST_MARGIN * 6), groundMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(data.size.width + FOREST_MARGIN * 6, data.size.depth + FOREST_MARGIN * 6), groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(VILLAGE.width / 2, -0.02, VILLAGE.depth / 2);
+  ground.position.set(data.size.width / 2, -0.02, data.size.depth / 2);
   ground.raycast = () => {};
   group.add(ground);
-  const paths = buildPaths();
+  const paths = buildPaths(data);
   group.add(paths.group);
   let shownSeason: Season | null = null;
   return {
@@ -182,19 +182,20 @@ function buildNature(): Nature {
 }
 
 interface VillageNatureProps {
+  villageData?: VillageData;
   daylight: DaylightState;
 }
 
 /** 풀밭·나무·숲과 하늘색 배경, 마을 빛(하늘빛 반사광과 햇빛). 마을 모델이 없어도 보인다. */
-export function VillageNature({ daylight }: VillageNatureProps) {
-  const nature = useMemo(buildNature, []);
+export function VillageNature({ daylight, villageData = DEFAULT_VILLAGE_DATA }: VillageNatureProps) {
+  const nature = useMemo(() => buildNature(villageData), [villageData]);
   const hemi = useMemo(() => new THREE.HemisphereLight(0xe4f4ff, 0x6f9f55, 1.5), []);
   const sun = useMemo(() => {
     const light = new THREE.DirectionalLight(0xfff0d8, 1.7);
-    light.position.set(VILLAGE.width / 2 - 10, 18, VILLAGE.depth / 2 + 12);
-    light.target.position.set(VILLAGE.width / 2, 0, VILLAGE.depth / 2);
+    light.position.set(villageData.size.width / 2 - 10, 18, villageData.size.depth / 2 + 12);
+    light.target.position.set(villageData.size.width / 2, 0, villageData.size.depth / 2);
     return light;
-  }, []);
+  }, [villageData]);
   const { scene } = useThree();
   const sky = useMemo(() => new THREE.Color(), []);
 
@@ -234,12 +235,12 @@ export function VillageNature({ daylight }: VillageNatureProps) {
       <primitive object={sun.target} />
       <Suspense fallback={null}>
         <VillageGroundErrorBoundary>
-          <VillageGround daylight={daylight} pathMaterials={nature.paths.materials} groundMaterial={nature.groundMaterial} />
+          <VillageGround villageData={villageData} daylight={daylight} pathMaterials={nature.paths.materials} groundMaterial={nature.groundMaterial} />
         </VillageGroundErrorBoundary>
       </Suspense>
       <VillageTreesErrorBoundary>
         <Suspense fallback={null}>
-          <VillageTrees daylight={daylight} />
+          <VillageTrees villageData={villageData} daylight={daylight} />
         </Suspense>
       </VillageTreesErrorBoundary>
     </>
@@ -314,8 +315,8 @@ function groundNoiseTexture(): THREE.DataTexture {
 }
 
 /** 섞을 자리 지도(맨땅·이끼)를 그림으로. 선형 거르기로 경계가 부드럽다. */
-function groundPlaceTexture(): { texture: THREE.DataTexture; min: THREE.Vector2; size: THREE.Vector2 } {
-  const map = villageGroundPlaceMap();
+function groundPlaceTexture(data: VillageData): { texture: THREE.DataTexture; min: THREE.Vector2; size: THREE.Vector2 } {
+  const map = villageGroundPlaceMap(data);
   const texture = new THREE.DataTexture(map.data, map.width, map.height);
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearFilter;
@@ -434,6 +435,7 @@ uniform float pathEdgeNoise;`
 }
 
 interface VillageGroundProps {
+  villageData: VillageData;
   daylight: DaylightState;
   /** 흙 무늬를 입힐 길 재질. */
   pathMaterials: THREE.MeshLambertMaterial[];
@@ -445,7 +447,7 @@ interface VillageGroundProps {
  * 땅 꾸밈: 풀밭 바탕의 무늬 섞기(셰이더), 계절 흩뿌림(그림 모음의 조각 16가지 중 그 계절 것, 인스턴스), 3D 꽃·풀 장식(종류마다 인스턴스), 길의 흙 무늬.
  * 흩뿌림은 계절 색을 곱하지 않고 그 계절 조각만 보이며, 겨울에는 흩뿌림과 장식을 숨기고 맨땅도 눈으로 덮는다. 모두 누르기 대상이 아니고 걷기를 막지 않는다.
  */
-function VillageGround({ daylight, pathMaterials, groundMaterial }: VillageGroundProps) {
+function VillageGround({ villageData, daylight, pathMaterials, groundMaterial }: VillageGroundProps) {
   // 불러온 그림 목록은 불러오기가 같은 배열을 돌려주므로 그대로 의존값으로 쓴다(나눠 담은 새 배열은 그릴 때마다 달라진다)
   // 앱이 시작될 때 미리 읽기 시작한 것(lobby3d-preload)을 함께 쓴다
   const textures = useLoader(THREE.TextureLoader, villageGroundTextureAssets()) as THREE.Texture[];
@@ -475,7 +477,7 @@ function VillageGround({ daylight, pathMaterials, groundMaterial }: VillageGroun
     const scatterMeshes = new Map<Season, THREE.InstancedMesh[]>();
     const shade = new THREE.Color();
     for (const season of SCATTER_SEASONS) {
-      const pieces = villageSeasonScatter(season);
+      const pieces = villageSeasonScatter(season, villageData);
       if (pieces.length === 0) {
         scatterMeshes.set(season, []);
         continue;
@@ -505,7 +507,7 @@ function VillageGround({ daylight, pathMaterials, groundMaterial }: VillageGroun
       scatterMeshes.set(season, [mesh]);
     }
     // 3D 꽃·풀 장식: 종류마다 모델 메시 하나를 인스턴스로 찍는다
-    const decor = villageDecorSpots();
+    const decor = villageDecorSpots(villageData);
     const decorMeshes: THREE.InstancedMesh[] = [];
     for (const kind of Object.keys(DECOR_MESH) as VillageDecorKind[]) {
       const mine = decor.filter((d) => d.kind === kind);
@@ -536,7 +538,7 @@ function VillageGround({ daylight, pathMaterials, groundMaterial }: VillageGroun
       t.needsUpdate = true;
     }
     const noise = groundNoiseTexture();
-    const place = groundPlaceTexture();
+    const place = groundPlaceTexture(villageData);
     owned.push(noise, place.texture);
     const splatUniforms: Record<string, THREE.IUniform> = {
       groundLayerMaps: { value: layerTextures },
@@ -553,7 +555,7 @@ function VillageGround({ daylight, pathMaterials, groundMaterial }: VillageGroun
     // 꽃·풀 장식은 카메라 시야에 드는 포기만 그린다(흩뿌림은 조각이 납작해 그대로 둔다)
     const decorCulling = new InstanceCulling(decorMeshes);
     return { root, scatterMeshes, decorMeshes, decorCulling, owned, splatUniforms, pathUniforms, season: { shown: null as Season | null } };
-  }, [scatterTexture, dirtTexture, dirtBTexture, textures, flowers]);
+  }, [villageData, scatterTexture, dirtTexture, dirtBTexture, textures, flowers]);
 
   useEffect(() => {
     // 풀밭 바탕 재질에 섞기를 더한다(못 불러오면 이 컴포넌트가 그려지지 않아 한 가지 색 풀밭 그대로)
@@ -655,7 +657,20 @@ interface BuildingPart {
   fade: THREE.MeshLambertMaterial;
 }
 
+/** The baked vertices use the default lots as their world-space origin. */
+function translateBakedBuildings(root: THREE.Object3D, data: VillageData) {
+  for (const id of ["home", "furnitureShop", "clothingShop"] as const) {
+    const node = root.getObjectByName(`bld-${id}`);
+    if (!node) continue;
+    const origin = DEFAULT_VILLAGE_DATA.buildings.find((b) => b.id === id)!.rect;
+    const rect = data.buildings.find((b) => b.id === id)!.rect;
+    node.position.x += rect[0] - origin[0];
+    node.position.z += rect[1] - origin[1];
+  }
+}
+
 interface VillageModelProps {
+  villageData?: VillageData;
   sim: LobbySim;
   daylight: DaylightState;
   /** 누르기 판정을 받을 건물·소품. 3D 화면이 마을에서 누른 곳을 찾을 때 쓴다. */
@@ -664,7 +679,7 @@ interface VillageModelProps {
 
 
 /** 건물·소품 모델과 광장 분수·가로등. 라룹이를 가리는 건물은 반투명하게 하고, 밤에는 창 불빛 판과 가로등 유리창을 켠다. 분수 물은 고리 클립으로 흐른다. */
-export function VillageModel({ sim, daylight, pickTargets }: VillageModelProps) {
+export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT_VILLAGE_DATA }: VillageModelProps) {
   const gltf = useLoader(GLTFLoader, VILLAGE_ASSET as string) as GLTF;
   // 마을 모델에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍). 아래에서 마을 모델과 같은 묶음 이름(bld-<id>)으로 붙여 같은 방식으로 다룬다
   const separateGltfs = useSeparateBuildingGltfs();
@@ -700,7 +715,8 @@ export function VillageModel({ sim, daylight, pickTargets }: VillageModelProps) 
   const built = useMemo(() => {
     // useLoader가 준 장면은 앱 전체에서 함께 쓰므로 복제해서 재질을 바꾼다
     const root = gltf.scene.clone(true);
-    for (const building of buildSeparateBuildings(separateGltfs)) root.add(building);
+    translateBakedBuildings(root, villageData);
+    for (const building of buildSeparateBuildings(separateGltfs, villageData)) root.add(building);
     // 건물마다: 메시와 그 평소(불투명) 재질·옅어질 때 바꿔 끼울 반투명 재질, 지금 불투명도
     const buildings = new Map<VillageBuildingId, { parts: BuildingPart[]; opacity: number }>();
     const glows: THREE.Mesh[] = [];
@@ -823,7 +839,7 @@ export function VillageModel({ sim, daylight, pickTargets }: VillageModelProps) 
     // 지을 때 한 번 가속 구조를 만들어 둔다(마을이 검게 가린 동안 짓는다). 맞는 결과는 같다
     for (const o of pick) if (o instanceof THREE.Mesh) accelerateRaycast(o);
     return { root, buildings, glows, glowMat, glasses, owned, pick };
-  }, [gltf, separateGltfs]);
+  }, [gltf, separateGltfs, villageData]);
 
   // 반투명 재질은 마을을 처음 그릴 때 미리 컴파일한다(처음 옅어질 때 컴파일로 끊기지 않게). 장면의 빛으로 컴파일해야 같은 셰이더가 된다.
   // 첫 프레임에 한다: 3D 화면의 프레임 처리가 먼저 돌아 그때는 방(방 조명 포함)이 이미 숨겨져 있다(마을에 다시 들어올 때도)
@@ -871,7 +887,7 @@ export function VillageModel({ sim, daylight, pickTargets }: VillageModelProps) 
     warmUp(state);
     fountainFlow.current?.update(delta);
     // 가리는 건물: 0.25초에 걸쳐 0.35까지 옅어지고, 벗어나면 같은 빠르기로 돌아온다
-    const hiding = new Set(occludingBuildings({ x: sim.x, z: sim.z }));
+    const hiding = new Set(occludingBuildings(sim, undefined, villageData));
     const step = Math.min(1, delta / FADE_SECONDS) * (1 - FADED_OPACITY);
     for (const [id, entry] of built.buildings) {
       const goal = hiding.has(id) ? FADED_OPACITY : 1;
@@ -956,13 +972,13 @@ function mergeParts(geos: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
  * 잎은 그 계절 그림 칸을 그리고 겨울에는 A 잎만 숨긴다(Pine 잎은 눈 덮인 칸, 줄기는 눈 칸). 시야에 드는 그루만 그리고(InstanceCulling), 위치 행렬은 얼린다.
  * 누르기 대상이 아니고 걷기를 막지 않는다. 모델을 못 불러오면 나무만 빠진다(VillageTreesErrorBoundary).
  */
-function VillageTrees({ daylight }: { daylight: DaylightState }) {
+function VillageTrees({ daylight, villageData }: { daylight: DaylightState; villageData: VillageData }) {
   const gltfs = useLoader(GLTFLoader, treeModelAssets()) as GLTF[];
   const built = useMemo(() => {
     const kit = buildTreeKit(gltfs);
     const root = new THREE.Group();
     root.name = "village-trees";
-    const spots = villageTreeSpots();
+    const spots = villageTreeSpots(villageData);
     const matrix = new THREE.Matrix4();
     const turn = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
@@ -995,7 +1011,7 @@ function VillageTrees({ daylight }: { daylight: DaylightState }) {
     const bareFoliageCulling = new InstanceCulling(bareFoliage);
     const cullings = [bareFoliageCulling, new InstanceCulling(evergreenFoliage), new InstanceCulling(wood)];
     return { kit, root, bareFoliageCulling, cullings, season: { shown: null as Season | null } };
-  }, [gltfs]);
+  }, [gltfs, villageData]);
 
   useEffect(() => () => built.kit.dispose(), [built]);
   // 나무는 움직이지 않는다(인스턴스 행렬은 따로): 위치 행렬을 한 번 계산해 두고 다시 계산하지 않는다

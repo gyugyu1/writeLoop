@@ -27,6 +27,7 @@ import { clearIncompleteLoop, getIncompleteLoop } from "@/lib/incomplete-loop";
 import { MARKS, applyArea, type PointerHit } from "@/lib/lobby3d/engine";
 import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { hydratePracticeFeedbackState } from "@/lib/practice-feedback-state";
+import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 import { useSession } from "@/lib/session";
 import type { AuthUser, FeaturedDailyPromptRecommendation, MobileHomeSnapshot, TodayWritingStatus } from "@/lib/types";
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
@@ -82,6 +83,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
 jest.mock("@/lib/api", () => ({
   getDiaryCalendarSummary: jest.fn(),
   getFeaturedDailyPrompt: jest.fn(),
+  getVillage: jest.fn().mockRejectedValue(new Error("offline")),
   getLobbyLayout: jest.fn(() => Promise.resolve(null)),
   getMobileHomeSnapshot: jest.fn(),
   getMonthWritingStatus: jest.fn(),
@@ -179,6 +181,7 @@ beforeEach(async () => {
   jest.mocked(consumeHomeTutorialReplay).mockReset().mockResolvedValue(false);
   jest.mocked(hasCompletedHomeTutorial).mockReset().mockResolvedValue(true);
   jest.mocked(completeHomeTutorial).mockReset().mockResolvedValue(undefined);
+  setActiveStorageOwnerScope(signedInUser.id);
   jest.mocked(useSession).mockReturnValue({
     currentUser: signedInUser,
     isHydrating: false,

@@ -89,7 +89,8 @@ async function press(name: string) {
 
 /** 동작 줄이기면 시간을 넣지 않아도 바뀐다. 아니면 어두워졌다 밝아질 때까지. */
 async function settle() {
-  if (reduceMotion) await flushAsync();
+  // 동작 줄이기도 조리개 대신 짧은 페이드(0.12초 + 0.12초)를 거친다
+  if (reduceMotion) await frames(0.3);
   else await frames(1.2);
 }
 
@@ -242,7 +243,7 @@ describe("가구점 '인사하기'(손님)", () => {
 });
 
 describe("동작 줄이기", () => {
-  it("들어올 때·'인사하기'에 인사를 보내지 않고, '나가기'는 기다리지 않고 바로 나간다", async () => {
+  it("들어올 때·'인사하기'에 인사를 보내지 않고, '나가기'는 인사를 기다리지 않고 짧은 페이드 뒤 나간다", async () => {
     reduceMotion = true;
     await renderLobby({ signedIn: false });
     const before = greets();
@@ -253,7 +254,7 @@ describe("동작 줄이기", () => {
     expect(greets()).toBe(before);
     await goToPlace("shopExit");
     await press("나가기");
-    await flushAsync();
+    await frames(0.3);
     expect(area()).toBe("village");
     expect(greets()).toBe(before);
   });

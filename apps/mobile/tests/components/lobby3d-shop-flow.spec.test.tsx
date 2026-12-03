@@ -198,12 +198,12 @@ describe("[spec] 입장(S10~S16)", () => {
     expect(area()).toBe("shop");
   });
 
-  it("S12: 동작 줄이기면 전환 없이 바로 shop이 된다(시간을 넣지 않아도)", async () => {
+  it("S12: 동작 줄이기면 조리개 없이 짧은 페이드(0.12초) 뒤 shop이 된다", async () => {
     reduceMotion = true;
     await renderLobby();
     await toShopDoor();
     await press("들어가기");
-    await flushAsync();
+    await frames(0.3);
     expect(area()).toBe("shop");
   });
 
@@ -634,16 +634,16 @@ describe("[spec] 퇴장(S29·S30·S32)", () => {
     expect(angleGap(sim().heading, 0)).toBeLessThan(1e-3);
   });
 
-  it("S29: 동작 줄이기면 전환 없이 바로 마을이 된다(시간을 넣지 않아도)", async () => {
+  it("S29: 동작 줄이기면 조리개 없이 짧은 페이드 뒤 마을이 된다", async () => {
     reduceMotion = true;
     await renderLobby();
     await toShopDoor();
     await press("들어가기");
-    await flushAsync();
+    await frames(0.3);
     expect(area()).toBe("shop");
     await goToPlace("shopExit");
     await press("나가기");
-    await flushAsync();
+    await frames(0.5);
     expect(area()).toBe("village");
   });
 

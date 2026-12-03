@@ -3,6 +3,7 @@ import { AccessibilityInfo, ActivityIndicator, Alert, Animated, BackHandler, Ima
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { afterNextPaint, LobbyStartupReady, RoomLaunchCover } from "@/components/launch-loading";
+import MapIrisTransition, { IRIS_LOADER_DELAY_MS, travelLoadingTextOf, useIrisController } from "@/components/lobby3d/map-iris-transition";
 import HangingSignRow, { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
 import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/components/lobby-hud/hud-round-button";
 import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
@@ -147,9 +148,6 @@ const TEST_ACTIONS: ActionType[] = ["wave", "jump", "hop", "point", "spin", "loo
 /** 방·마을·가구점·옷집의 장소 모두(이름표·말풍선 자리를 미리 만들어 둔다). */
 const ALL_PLACE_IDS: readonly PlaceId[] = [...ROOM_MARK_IDS, ...VILLAGE_MARK_IDS, ...SHOP_MARK_IDS, ...CLOTHING_PLACE_IDS[1], ...CLOTHING_PLACE_IDS[2],
   ...Object.values(RESIDENT_INTERIORS).flatMap((h) => h.placeIds)];
-/** 구역 전환(방↔마을↔가구점): 검게 어두워지는 시간과 밝아지는 시간(밀리초). */
-const TRAVEL_FADE_MS = 300;
-
 function reportVillageLoad(preparation: VillagePreparation) {
   const timing = preparation.timing;
   if (!__DEV__ || !timing?.ready || !timing.revealed) return;
@@ -170,15 +168,13 @@ export function preparingTextOf(area: LobbyArea, villageData = DEFAULT_VILLAGE_D
   if (area === "clothing1" || area === "clothing2") return "옷집을 준비하고 있어요";
   return "방을 준비하고 있어요";
 }
-const VILLAGE_LOADING = "마을로 나가는 중…";
-const SHOP_LOADING = "가구점에 들어가는 중…";
+const VILLAGE_LOADING = travelLoadingTextOf("village");
 /** 가구점에서 산 뒤 아서의 말. */
 const SHOPKEEPER_THANKS = "고마워! 예쁘게 꾸며 보렴.";
-/** 마을·가구점 모델을 이만큼 넘게 기다릴 때만 "…중"을 보인다(이미 읽었으면 바로 떠서 보이지 않는다. 어두워진 뒤 0.15초라 누른 뒤 약 0.45초). */
-const VILLAGE_LOADING_DELAY_MS = 150;
+/** 마을·가구점 모델을 이만큼 넘게 기다릴 때만 "…중"을 보인다(이미 읽었으면 바로 떠서 보이지 않는다. 조리개가 닫힌 뒤 0.2초라 누른 뒤 약 0.44초). */
+const VILLAGE_LOADING_DELAY_MS = IRIS_LOADER_DELAY_MS;
 const VILLAGE_FAILED = "마을을 불러오지 못했어요. 잠시 뒤 다시 나가 주세요";
 const SHOP_FAILED = "가구점을 불러오지 못했어요";
-const CLOTHING_LOADING = "옷집에 들어가는 중…";
 const CLOTHING_FAILED = "옷집에 들어가지 못했어요";
 /** 옷집 층을 옮기지 못했을 때(가려던 층마다). */
 const CLOTHING_FLOOR_FAILED: Record<ClothingFloor, string> = { 1: "1층으로 가지 못했어요", 2: "2층으로 가지 못했어요" };
@@ -957,8 +953,8 @@ export default function Lobby3dScreen({
       const at = current[slot] ? list.indexOf(current[slot]!) : -1;
       return { ...current, [slot]: list[(at + 1) % list.length] ?? null };
     });
-  // 전환 중(어두워지는 동안·마을을 읽는 동안·밝아지는 동안)에는 로비를 누르지 못한다
-  const travelFade = useRef(new Animated.Value(0)).current;
+  // 전환 중(조리개가 닫히는 동안·마을을 읽는 동안·열리는 동안)에는 로비를 누르지 못한다
+  const iris = useIrisController();
   const [traveling, setTraveling] = useState(false);
   const travelingRef = useRef(false);
   // 마을·가구점 모델을 기다리는 동안 어두운 화면에 보이는 글("마을로 나가는 중…" 등). 없으면 null
@@ -1608,22 +1604,18 @@ export default function Lobby3dScreen({
     setArea(next);
     syncView();
   };
-  /** 모델을 기다리는 어두운 화면에서, 조금 넘게 걸리면 글을 보인다(동작 줄이기면 어두워지는 움직임이 없으니 바로 보인다). */
+  /** 모델을 기다리는 닫힌 화면에서, 조금 넘게 걸리면(IRIS_LOADER_DELAY_MS) 목적지 글과 로더를 보인다. 동작 줄이기도 같다. */
   const showLoadingLater = (text: string, waiting: MutableRefObject<(() => void) | null>) => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current);
-    if (sim.reduceMotion) {
-      setLoadingText(text);
-      return;
-    }
     loadingTimer.current = setTimeout(() => {
       loadingTimer.current = null;
       if (waiting.current) setLoadingText(text);
     }, VILLAGE_LOADING_DELAY_MS);
   };
   /**
-   * 구역 전환(방↔마을↔가구점): 검게 어두워진 뒤(약 0.3초) 구역을 바꾸고, 밝아진다(약 0.3초). 마을로 갈 때 마을 모델을 아직 다 읽지 못했으면
-   * 어두운 채 "마을로 나가는 중…"을 보이고 다 뜨면 밝아진다. 가구점은 들어올 때마다 실내를 새로 붙이므로, 다 뜰 때까지 어두운 채
-   * 기다린다(조금 넘게 걸리면 "가구점에 들어가는 중…"). 동작 줄이기면 어두워지기·밝아지기 없이 바로 바꾼다.
+   * 구역 전환(방↔마을↔가게): 원형 조리개가 중앙으로 닫힌 뒤(약 0.24초) 구역을 바꾸고, 중앙에서 화면 밖으로 열린다(약 0.26초). 마을로 갈 때 마을 모델을
+   * 아직 다 읽지 못했으면 닫힌 채 "마을로 나가는 중…"을 보이고 다 뜨면 열린다. 가구점은 들어올 때마다 실내를 새로 붙이므로, 다 뜰 때까지 닫힌 채
+   * 기다린다(0.2초 넘게 걸리면 "가구점에 들어가는 중…"). 동작 줄이기면 조리개 대신 짧은 페이드(약 0.12초)로 덮고 연다.
    * after는 밝아진 뒤 한다(마을·가구점에서 '바로 놓기': 방으로 와서 꾸미기를 연다).
    * 마을에서 가구점·옷집 1층으로 들어오면 밝아지기 시작할 때 그 가게 NPC가 손을 흔든다(옷집 층 사이는 하지 않는다).
    */
@@ -1656,42 +1648,36 @@ export default function Lobby3dScreen({
       if (sfx.end) playSfx(sfx.end);
       // 가게에 들어왔으면(못 읽어 되돌아간 때는 빼고) NPC가 인사한다
       if (greetOnArrive && areaRef.current === next) cueNpcGreet();
-      if (sim.reduceMotion) {
-        travelFade.setValue(0);
-        finish();
-        return;
-      }
-      Animated.timing(travelFade, { toValue: 0, duration: TRAVEL_FADE_MS, useNativeDriver: true }).start(finish);
+      iris.open(sim.reduceMotion, finish);
     };
     const swap = () => {
       if (!sceneActive.current) return;
       travelFrom.current = { area: areaRef.current, x: sim.x, z: sim.z, heading: sim.heading };
       placeInAreaRef.current(next);
       if (next === "village" && !villageReadyRef.current) {
-        // 마을 모델이 뜰 때까지 검은 채 기다린다
-        travelFade.setValue(1);
+        // 마을 모델이 뜰 때까지 닫힌 채 기다린다
+        iris.hold(sim.reduceMotion);
         waitingVillage.current = reveal;
         showLoadingLater(VILLAGE_LOADING, waitingVillage);
         return;
       }
       if (next === "shop" || isResidentInterior(next)) {
-        // 가구점 실내·아서·진열 상품이 뜰 때까지 검은 채 기다린다
-        travelFade.setValue(1);
+        // 가구점 실내·아서·진열 상품이 뜰 때까지 닫힌 채 기다린다
+        iris.hold(sim.reduceMotion);
         waitingShop.current = reveal;
-        showLoadingLater(next === "shop" ? SHOP_LOADING : `${villageData.places[next].label}에 들어가는 중…`, waitingShop);
+        showLoadingLater(travelLoadingTextOf(next, villageData), waitingShop);
         return;
       }
       if (clothingFloorOf(next)) {
-        // 옷집 층 모델이 뜰 때까지 검은 채 기다린다(마을에서 들어올 때만 "옷집에 들어가는 중…")
-        travelFade.setValue(1);
+        // 옷집 층 모델이 뜰 때까지 닫힌 채 기다린다(마을에서 들어올 때만 "옷집에 들어가는 중…")
+        iris.hold(sim.reduceMotion);
         waitingClothing.current = reveal;
-        if (!clothingFloorOf(travelFrom.current?.area ?? "room")) showLoadingLater(CLOTHING_LOADING, waitingClothing);
+        if (!clothingFloorOf(travelFrom.current?.area ?? "room")) showLoadingLater(travelLoadingTextOf(next, villageData), waitingClothing);
         return;
       }
       reveal();
     };
-    if (sim.reduceMotion) swap();
-    else Animated.timing(travelFade, { toValue: 1, duration: TRAVEL_FADE_MS, useNativeDriver: true }).start(swap);
+    iris.close(sim.reduceMotion, swap);
   };
   const travelRef = useRef(travel);
   travelRef.current = travel;
@@ -3066,20 +3052,8 @@ export default function Lobby3dScreen({
         </View>
       )}
 
-      {/* 방↔마을 전환: 검게 어두워졌다 밝아진다. 로비의 맨 위에 덮여, 전환 중에는 3D·위 줄·아래 메뉴 모두 누르기가 닿지 않는다 */}
-      <Animated.View
-        pointerEvents={traveling ? "auto" : "none"}
-        accessibilityElementsHidden={!loadingText}
-        importantForAccessibility={loadingText ? "auto" : "no-hide-descendants"}
-        style={[styles.travelShade, { opacity: travelFade }]}
-      >
-        {loadingText ? (
-          <View style={styles.travelLoading} accessibilityLiveRegion="polite">
-            <ActivityIndicator color="#FFFFFF" />
-            <Text style={styles.preparingText}>{loadingText}</Text>
-          </View>
-        ) : null}
-      </Animated.View>
+      {/* 맵 이동: 원형 조리개가 닫혔다 열린다. 로비의 맨 위에 덮여, 전환 중에는 3D·위 줄·아래 메뉴 모두 누르기가 닿지 않는다 */}
+      <MapIrisTransition controller={iris} active={traveling} loadingText={loadingText} reduceMotion={reduceMotion} />
       <FurnitureCartSheet
         visible={cartOpen && area === "shop"}
         balance={shopBalance}
@@ -3218,16 +3192,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilyFor("700"),
     color: "#3B2A1E",
     textAlign: "center"
-  },
-  travelShade: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#000000",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  travelLoading: {
-    alignItems: "center",
-    gap: 10
   },
   root: { flex: 1, backgroundColor: "#000000" },
   label: {

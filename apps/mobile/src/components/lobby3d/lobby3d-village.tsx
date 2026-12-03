@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { Season } from "@/lib/lobby3d/daylight";
-import { DEFAULT_VILLAGE_DATA, type VillageData, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, type VillageData, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
 import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
 import { villageDecorSpots, villageSeasonScatter, villageDecorWork, villageScatterWork, type VillageDecorKind } from "@/lib/lobby3d/village-decor";
 import { villageWork } from "@/lib/lobby3d/village-work";
@@ -133,7 +133,7 @@ function buildPaths(data: VillageData): Paths {
   const fade = new THREE.Mesh(fadeBandGeometry(loops.map((l) => [insetLoop(l, PATH_FADE), insetLoop(l, -PATH_FADE)])), fadeMat);
   // 풀밭(-0.02)과 계절 흩뿌림 위, 바래는 띠 위에 안쪽 흙을 조금씩 띄워 겹친 면이 깜빡이지 않게 한다
   fade.position.y = 0.004;
-  fill.position.y = 0.008;
+  fill.position.y = VILLAGE_PATH_Y;
   for (const m of [fade, fill]) {
     m.raycast = () => {};
     group.add(m);
@@ -157,7 +157,7 @@ function buildNature(data: VillageData): Nature {
   const groundMat = new THREE.MeshLambertMaterial({ color: 0x8cc76a });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(data.size.width + FOREST_MARGIN * 6, data.size.depth + FOREST_MARGIN * 6), groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(data.size.width / 2, -0.02, data.size.depth / 2);
+  ground.position.set(data.size.width / 2, VILLAGE_GROUND_Y, data.size.depth / 2);
   ground.raycast = () => {};
   group.add(ground);
   const paths = buildPaths(data);

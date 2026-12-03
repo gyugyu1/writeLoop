@@ -10,7 +10,13 @@ import { villagePathIndex } from "./village-decor";
 // - 방: 나무 마루. 깔개(덮개형 가구) 위에서는 깔개를 밟는다.
 // - 가구점·옷집·올리버와 헤이즐의 집은 나무 마루다.
 
-export type FootstepSurface = "grass" | "dirt" | "snow" | "wood" | "rug";
+export type VillageFootstepSurface = "grass" | "dirt" | "snow";
+export type FootstepSurface = VillageFootstepSurface | "wood" | "rug";
+
+export function villageFootstepSurfaceAt(x: number, z: number, season: Season, data?: VillageData): VillageFootstepSurface {
+  if (villagePathIndex(data).inside(x, z)) return "dirt";
+  return season === "winter" ? "snow" : "grass";
+}
 
 export interface FootstepSurfaceInput {
   villageData?: VillageData;
@@ -23,10 +29,7 @@ export interface FootstepSurfaceInput {
 }
 
 export function footstepSurfaceAt({ area, x, z, season, layout, villageData }: FootstepSurfaceInput): FootstepSurface {
-  if (area === "village") {
-    if (villagePathIndex(villageData).inside(x, z)) return "dirt";
-    return season === "winter" ? "snow" : "grass";
-  }
+  if (area === "village") return villageFootstepSurfaceAt(x, z, season, villageData);
   if (area === "room" && layout && onCover(layout, x, z)) return "rug";
   return "wood";
 }

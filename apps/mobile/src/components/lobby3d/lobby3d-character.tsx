@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { setClipWeight, shareClonedSkeletons } from "@/lib/lobby3d/model-animation";
-import { characterClipState, footPlanted, footstepGait, locomotionPhaseRate } from "@/lib/lobby3d/character-clips";
+import { characterClipState, plantedFoot, footstepGait, locomotionPhaseRate } from "@/lib/lobby3d/character-clips";
 import { outlineAttributes, type OutlineAttributeChoice } from "@/lib/lobby3d/outline-attributes";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import { PLAYER_RATIO, PLAYER_SCALE } from "@/lib/lobby3d/player";
@@ -162,7 +162,7 @@ interface CharacterProps {
    */
   appearance?: AppearanceValue | null;
   /** 걸으며 발을 디딜 때마다(걸음 위상 0·0.5) 부른다. gait는 걷기·달리기, loudness(0.5~1)는 움직이는 몫이다. */
-  onFootstep?: (gait: "walk" | "run", loudness: number) => void;
+  onFootstep?: (gait: "walk" | "run", loudness: number, foot: THREE.Object3D | undefined) => void;
 }
 
 /** 모델을 불러와 장면에 붙인다. 다 불러올 때까지는 아무것도 그리지 않는다(Suspense). */
@@ -293,6 +293,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       shellMaterials,
       uniforms,
       head,
+      feet: { left: model.getObjectByName("foot_l"), right: model.getObjectByName("foot_r") },
       hips,
       hit,
       handR,
@@ -354,10 +355,6 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         // 위상은 이동 거리만큼 나아가 발이 미끄러지지 않는다(한 클립만 쓸 때는 walkTimeScale 등 배속으로 트는 것과 같다).
         const prevPhase = stepPhase;
         stepPhase = (stepPhase + locomotionPhaseRate(speed, state) * dt) % 1;
-        if (footPlanted(prevPhase, stepPhase)) {
-          const gait = footstepGait(state);
-          if (gait) footstepRef.current?.(gait, (state.walkWeight + state.runWeight + state.sprintWeight) * base);
-        }
         const moves: [string, number][] = [
           ["walk", state.walkWeight],
           ["run", state.runWeight],
@@ -399,6 +396,11 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         built.group.rotation.y = sim.heading + state.spinAngle;
         // 의자에 올라앉으면 몸 전체를 의자 높이로 올린다
         built.lift.position.y = state.spinLift + sim.sceneLift();
+        const foot = plantedFoot(prevPhase, stepPhase);
+        if (foot) {
+          const gait = footstepGait(state);
+          if (gait) footstepRef.current?.(gait, (state.walkWeight + state.runWeight + state.sprintWeight) * base, built.feet[foot]);
+        }
 
         // 손에 든 책: 오른손에서 두 손 사이로 옮겨 가고, 앞으로 기울여 펼친다
         const book = sim.sceneBook();

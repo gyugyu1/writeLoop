@@ -654,6 +654,40 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(CALLS.get()).isEqualTo(calls);
     }
 
+    @ParameterizedTest
+    @CsvSource({"oliver,hazel,헤이즐,달빛을 먹는 씨앗", "hazel,oliver,올리버,달빛 우체통의 편지"})
+    void bothPromptsGetOneOptionalLineFromTheOtherNeighbor(String npc, String neighbor, String name, String story)
+            throws Exception {
+        var user = user();
+        String path = BASE + "/" + npc + "/today";
+        String otherPath = BASE + "/" + neighbor + "/today";
+        String newsKey = "다른 이웃 최근 소식";
+        LocalDate day = LocalDate.of(2026, 12, 3);
+        visitOn(day.minusDays(1));
+        save(user, "look forward to");
+        reply(user, otherPath, "I saw a tiny silver star.", 200);
+        assertThat(input().has(newsKey)).isFalse();
+        visitOn(day);
+        get(user, otherPath); // 새 에피소드가 시작돼도 전날의 최근 기억을 함께 전달한다.
+        int calls = CALLS.get();
+        get(user, path);
+        String news = input().required(newsKey).asText();
+        assertThat(news).contains(name, story, "2/3일차 진행 중", "tiny silver star").doesNotContain("\n");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("only if it fits naturally");
+        reply(user, path, "I have a new letter.", 200);
+        assertThat(input().required(newsKey).asText()).isEqualTo(news);
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("Never force a reference");
+        assertThat(CALLS.get()).isEqualTo(calls + 2);
+
+        reply(user, otherPath, "I found a blue flower this morning.", 200);
+        reply(user, path, "Lovely!", 200);
+        assertThat(input().required(newsKey).asText()).contains("blue flower", "2/3일차 완료").doesNotContain("silver star");
+        var otherUser = user();
+        save(otherUser, "look forward to");
+        get(otherUser, path);
+        assertThat(input().has(newsKey)).isFalse();
+    }
+
     private void save(User user, String expression) throws Exception {
         call(user, "POST", "/api/saved-expressions", Map.of("sourceType", "COACH_RECOMMENDATION", "expression", expression), 200);
     }

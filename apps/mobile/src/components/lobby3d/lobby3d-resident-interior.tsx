@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RESIDENT_INTERIORS, type ResidentArea, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { buildNpc, followNpcCue, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
+import { buildNpc, followNpcCue, neighborGreetOpenNow, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
 import { convertMaterials, INDOOR_OUTSIDE_COLOR } from "./lobby3d-shop";
@@ -104,6 +104,8 @@ export function ResidentInteriorModel({ area, daylight, kit, outline, pickTarget
   useEffect(() => built.keeper.setOutline(outline), [built, outline]);
   const seenGreets = useRef(npcCue.npcGreets);
   const lookPoint = useMemo(() => new THREE.Vector3(), []);
+  const wasGreeting = useRef(false);
+  const greetOpened = useRef(false);
   const id = RESIDENT_INTERIORS[area].id;
   const clip = reaction?.npcId === id ? reaction.clip : undefined;
   const sequence = reaction?.sequence;
@@ -112,10 +114,17 @@ export function ResidentInteriorModel({ area, daylight, kit, outline, pickTarget
   }, [built, clip, sequence]);
   useFrame((_, delta) => {
     seenGreets.current = followNpcCue(built.keeper, npcCue, seenGreets.current);
-    const greeting = built.keeper.motion() === "greet";
     built.keeper.update(delta, playerLookPoint(lookAt.current?.group, lookPoint));
     built.light(daylight);
-    if ((id === "oliver" || id === "hazel") && greeting && built.keeper.motion() !== "greet") onGreeted?.(id);
+    if (id !== "oliver" && id !== "hazel") return;
+    // 인사를 끝까지 기다리지 않고 손 흔들기가 보일 만큼만 기다렸다 대화창을 연다
+    const greeting = built.keeper.motion() === "greet";
+    if (neighborGreetOpenNow(built.keeper.motion(), built.keeper.motionTime(), wasGreeting.current, greetOpened.current)) {
+      greetOpened.current = true;
+      onGreeted?.(id);
+    }
+    if (!greeting) greetOpened.current = false;
+    wasGreeting.current = greeting;
   });
   // eslint-disable-next-line react/no-unknown-property
   return <primitive object={built.root} />;

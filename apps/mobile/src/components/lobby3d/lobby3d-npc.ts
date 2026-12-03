@@ -40,6 +40,20 @@ export const NPC_MOTION = {
   fidgetMaxGap: 15
 } as const;
 
+/**
+ * 이웃(올리버·헤이즐)에게 말을 걸면 인사(Greet 2.4초)를 시작하고 이만큼(초) 지나면 대화창이 열린다.
+ * 인사가 끝나길 다 기다리면 답답해서(2026-12-03 사용자 피드백) 손 흔들기가 한 번 보일 만큼만 기다린다. 인사는 대화창 뒤에서 계속된다.
+ */
+export const NEIGHBOR_GREET_OPEN_S = 0.8;
+
+/** 이웃 인사 중 대화창을 열 때인지. opened는 이번 인사에서 이미 열었는지, wasGreeting은 앞 프레임에 인사 중이었는지. */
+export function neighborGreetOpenNow(motion: NpcMotion, motionTime: number, wasGreeting: boolean, opened: boolean): boolean {
+  if (opened) return false;
+  if (motion === "greet") return motionTime >= NEIGHBOR_GREET_OPEN_S;
+  // 인사가 (클립이 짧아) 그 전에 끝났어도 연다
+  return wasGreeting;
+}
+
 /** 지금 하는 동작: 서 있기(Idle), 인사, 딴짓. */
 export type NpcMotion = "idle" | "greet" | "fidget" | "Talk" | "Surprised";
 
@@ -84,6 +98,8 @@ export interface BuiltNpc {
   reduceMotion: boolean;
   /** 지금 하는 동작. */
   motion(): NpcMotion;
+  /** 지금 동작을 시작하고 지난 시간(초). 서 있을 때는 0. */
+  motionTime(): number;
   /** 인사(Greet)를 한 번 한다. 딴짓 중이면 인사가 이긴다(딴짓을 섞어 내린다). 이미 인사 중이거나, 클립이 없거나, 동작 줄이기면 하지 않고 false. */
   greet(): boolean;
   react(clip: "Talk" | "Surprised"): boolean;
@@ -307,6 +323,7 @@ export function buildNpc(
     gaze,
     reduceMotion: false,
     motion: () => state,
+    motionTime: () => (current ? t : 0),
     greet() {
       if (!greetShot || npc.reduceMotion || state === "greet") return false;
       start("greet", greetShot);

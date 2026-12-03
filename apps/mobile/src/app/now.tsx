@@ -97,7 +97,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
   });
 
   const {
-    appendCoachExpression,
     coachHelp,
     coachHelpError,
     coachQuestion,
@@ -110,11 +109,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     setCoachHelpError,
     setCoachQuestion,
     setIsCoachOpen
-  } = useNowCoach({
-    setStatusMessage,
-    setText,
-    text
-  });
+  } = useNowCoach({ text });
 
   const {
     handleKeepInstantEntry,
@@ -478,7 +473,6 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
       />
 
       <NowCoachModal
-        appendCoachExpression={appendCoachExpression}
         coachHelp={coachHelp}
         coachHelpError={coachHelpError}
         coachQuestion={coachQuestion}

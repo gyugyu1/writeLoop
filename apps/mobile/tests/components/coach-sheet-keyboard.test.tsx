@@ -68,8 +68,6 @@ function renderFreeWritingCoachSheet() {
       metaText=""
       error=""
       help={null}
-      insertLabel="넣기"
-      onInsert={noop}
     />
   );
 }

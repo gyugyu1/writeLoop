@@ -5,7 +5,6 @@ import type { DiaryStep } from "./diary-entry-helpers";
 
 // 영어일기 화면(src/components/diary-entry-screen.tsx)이 화면 조각에 넘기는 값. 조각마다 필요한 것만 Pick으로 받는다.
 export type DiaryEntryScreenValues = {
-  appendCoachExpression: (expression: string) => void;
   canSubmit: boolean;
   coachHelp: CoachHelpResponse | null;
   coachHelpError: string;

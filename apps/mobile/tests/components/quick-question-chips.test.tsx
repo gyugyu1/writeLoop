@@ -53,8 +53,6 @@ describe("빠른 질문 칩 줄", () => {
         metaText=""
         error=""
         help={null}
-        insertLabel="넣기"
-        onInsert={() => undefined}
       />
     );
 

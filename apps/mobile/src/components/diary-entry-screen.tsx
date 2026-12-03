@@ -605,29 +605,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
     );
   }
 
-  function appendCoachExpression(expression: string) {
-    const cleanedExpression = expression.trim();
-    if (!cleanedExpression) {
-      return;
-    }
-
-    const currentText = activeText.trimEnd();
-    const nextText = currentText ? `${currentText} ${cleanedExpression}` : cleanedExpression;
-    if (step === "rewrite") {
-      setRewriteText(nextText);
-    } else {
-      setContent(nextText);
-    }
-    setIsCoachOpen(false);
-    setTimeout(() => {
-      scrollViewRef.current?.scrollTo({
-        y: Math.max(editorYRef.current - 16, 0),
-        animated: true
-      });
-      diaryInputRef.current?.focus();
-    }, 80);
-  }
-
   async function handleCompleteDiary() {
     if (!isCurrent() || isCompleting) {
       return;
@@ -884,7 +861,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
         />
       </KeyboardFrame>
       <DiaryCoachModal
-        appendCoachExpression={appendCoachExpression}
         coachHelp={coachHelp}
         coachHelpError={coachHelpError}
         coachQuestion={coachQuestion}

@@ -11,6 +11,7 @@ import { fontFamilyFor } from "@/theme/fonts";
 
 // 영어일기와 지금 영어로가 함께 쓰는 AI 코치 창(자유 쓰기 코치, 질문 id diary-free-writing).
 // 라룹이 말풍선이 무엇을 물을지 안내하고, 답도 말풍선으로 돌려준다. 주 버튼은 '코치에게 물어보기' 하나다.
+// 직접 써 보는 연습이라 코치 표현을 입력칸에 넣는 버튼은 없다(2026-12-03). 표현은 읽고 저장만 한다.
 
 type CoachSaveControls = {
   isSaved: (expression: CoachExpression) => boolean;
@@ -34,8 +35,6 @@ type FreeWritingCoachSheetProps = {
   metaText: string;
   error: string;
   help: CoachHelpResponse | null;
-  insertLabel: string;
-  onInsert: (expression: string) => void;
   /** 표현 저장(영어일기만) */
   save?: CoachSaveControls;
 };
@@ -54,8 +53,6 @@ export default function FreeWritingCoachSheet({
   metaText,
   error,
   help,
-  insertLabel,
-  onInsert,
   save
 }: FreeWritingCoachSheetProps) {
   return (
@@ -123,9 +120,8 @@ export default function FreeWritingCoachSheet({
                       <Text style={styles.expressionMeaning}>{expression.meaningKo}</Text>
                       <Text style={styles.expressionTip}>{expression.usageTip}</Text>
                       <Text style={styles.expressionExample}>{expression.example}</Text>
-                      <View style={styles.expressionActions}>
-                        <PillButton label={insertLabel} onPress={() => onInsert(expression.expression)} style={styles.insertButton} />
-                        {save ? (
+                      {save ? (
+                        <View style={styles.expressionActions}>
                           <Pressable
                             accessibilityRole="button"
                             accessibilityState={{ disabled: isSaved || isSaving, selected: isSaved }}
@@ -137,8 +133,8 @@ export default function FreeWritingCoachSheet({
                               {isSaving ? "저장 중" : isSaved ? "저장됨" : "저장"}
                             </Text>
                           </Pressable>
-                        ) : null}
-                      </View>
+                        </View>
+                      ) : null}
                     </View>
                   );
                 })}
@@ -193,7 +189,6 @@ const styles = StyleSheet.create({
   expressionTip: { ...type.caption, color: colors.inkMute },
   expressionExample: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink },
   expressionActions: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.sm },
-  insertButton: { flexGrow: 1 },
   saveButton: {
     minHeight: minTouch,
     minWidth: 88,

@@ -773,7 +773,7 @@ describe("[spec] 089-⑤ S8·S9: 방송 할인과 가진 옷", () => {
 // ---------- S10~S14. 새 옷 주문과 바로 입기 ----------
 
 describe("[spec] 089-⑤ S10~S14: 새 옷의 완료 판과 '바로 입기'", () => {
-  test("S10 빨강 백팩을 사면 주문이 { type: 'backpackRed', price: 120 }이고 완료 판이 '옷장에 도착했어요', '빨강 백팩 · 남은 룹 80', 버튼 둘, 그 그림이며 홈 배치는 그대로다", async () => {
+  test("S10 빨강 백팩을 사면 주문이 { type: 'backpackRed', price: 120 }이고 완료 판이 '옷장에 도착했어요', '빨강 백팩 · 남은 잔액 80룹', 버튼 둘, 그 그림이며 홈 배치는 그대로다", async () => {
     jest.mocked(getWardrobe).mockResolvedValue(wardrobe({ items: H0_ITEMS, equipped: H0_EQUIPPED }));
     await renderHome();
     const before = homeLayoutJson();
@@ -782,7 +782,7 @@ describe("[spec] 089-⑤ S10~S14: 새 옷의 완료 판과 '바로 입기'", () 
     expect(wearableOrders()).toEqual([{ type: "backpackRed", price: 120 }]);
     const panel = successPanel();
     expect(within(panel).getByRole("header", { name: ARRIVED_CLOTHES, ...ALL })).toBeTruthy();
-    expect(within(panel).getByText("빨강 백팩 · 남은 룹 80", ALL)).toBeTruthy();
+    expect(within(panel).getByText("빨강 백팩 · 남은 잔액 80룹", ALL)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: KEEP_BROWSING, ...ALL })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: WEAR_NOW, ...ALL })).toBeTruthy();
     expect(imageSourcesIn(panel)).toContainEqual(wearableIcon("backpackRed"));

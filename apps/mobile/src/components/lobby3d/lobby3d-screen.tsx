@@ -8,7 +8,7 @@ import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSepar
 import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero, { STREAK_FLAME_OVERHANG, STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
-import { fullBalanceText, lobbyTopRowLayout } from "@/lib/lobby-top-row";
+import { formatBalance, lobbyTopRowLayout } from "@/lib/lobby-top-row";
 import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
@@ -2353,6 +2353,7 @@ export default function Lobby3dScreen({
   // 누르면 홈쇼핑을 여는 것은 방에서만이다(홈쇼핑에서 산 가구를 바로 방에 놓기 때문). 밖에서는 잔액만 보인다.
   // 잔액을 모르면 알약은 숨기고, 칩은 알약이 들어갈 자리를 0룹 기준으로 남겨 잔액이 늦게 와도 칩 모양이 바뀌지 않게 한다
   const balanceSlot = Boolean(onOpenShop) && !editing;
+  const menuBalance = shopBalance !== null ? formatBalance(shopBalance, screenWidth) : null;
   const topRow = lobbyTopRowLayout(screenWidth, balanceSlot ? (shopBalance ?? 0) : null);
   const openHudMenu = hudMenu && hudColumnShown && !paused && !traveling && hudButtons.includes(hudMenu) ? hudMenu : null;
   useEffect(() => {
@@ -2975,7 +2976,8 @@ export default function Lobby3dScreen({
               <HudMenuRow
                 icon={HUD_ICONS.bag}
                 label="홈쇼핑"
-                sub={shopBalance !== null ? `${fullBalanceText(shopBalance)} 있어요` : "룹으로 가구·옷을 사요"}
+                sub={menuBalance ? `${menuBalance.text} 있어요` : "룹으로 가구·옷을 사요"}
+                accessibilityHint={menuBalance?.accessibilityLabel}
                 onPress={() => chooseHudItem(onOpenShop)}
               />
             </>

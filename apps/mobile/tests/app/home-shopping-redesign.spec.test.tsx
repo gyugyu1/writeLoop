@@ -948,7 +948,7 @@ describe("[spec] 087 오늘의 방송(B)", () => {
 // ---------- F. 주문 완료 ----------
 
 describe("[spec] 087 주문 완료(F)", () => {
-  test("F1 '장식' 탭에서 러그를 주문하면 같은 판이 완료로 바뀌어 러그 그림, '보관함에 도착했어요', '러그 1개 · 남은 룹 110', '계속 구경하기'·'바로 놓기'가 보이고 위 줄 잔액이 '110룹'이다", async () => {
+  test("F1 '장식' 탭에서 러그를 주문하면 같은 판이 완료로 바뀌어 러그 그림, '보관함에 도착했어요', '러그 1개 · 남은 잔액 110룹', '계속 구경하기'·'바로 놓기'가 보이고 위 줄 잔액이 '110룹'이다", async () => {
     jest.mocked(orderHomeShopping).mockResolvedValue(okRug());
     await renderHome(N0);
     await openShop();
@@ -960,7 +960,7 @@ describe("[spec] 087 주문 완료(F)", () => {
     expect(jest.mocked(orderHomeShopping).mock.calls[0][0]).toEqual({ type: "rug", price: 150 });
     const panel = completionPanel();
     expect(imageSourcesIn(panel)).toContainEqual(actualIcon("rug"));
-    expect(within(panel).getByText("러그 1개 · 남은 룹 110", ALL)).toBeTruthy();
+    expect(within(panel).getByText("러그 1개 · 남은 잔액 110룹", ALL)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "계속 구경하기", ...ALL })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "바로 놓기", ...ALL })).toBeTruthy();
     expect(shopBalanceText()).toBe("110룹");
@@ -997,7 +997,7 @@ describe("[spec] 087 주문 완료(F)", () => {
     expect(listCards().map(cardName)).toEqual(["책", "액자", "러그"]);
   });
 
-  test("F4 완료 판의 이름은 홈쇼핑 이름이다(앱 가구 목록 이름 '화분'이 아니라, plant를 사면 '큰 화분 1개 · 남은 룹 180')", async () => {
+  test("F4 완료 판의 이름은 홈쇼핑 이름이다(앱 가구 목록 이름 '화분'이 아니라, plant를 사면 '큰 화분 1개 · 남은 잔액 180룹')", async () => {
     jest
       .mocked(orderHomeShopping)
       .mockResolvedValue({ type: "plant", price: 80, balance: 180, owned: 1, itemId: "plant-1", layout: withStored([{ id: "plant-1", type: "plant" }]) });
@@ -1007,7 +1007,7 @@ describe("[spec] 087 주문 완료(F)", () => {
 
     await pressOrder(80);
 
-    expect(within(completionPanel()).getByText("큰 화분 1개 · 남은 룹 180", ALL)).toBeTruthy();
+    expect(within(completionPanel()).getByText("큰 화분 1개 · 남은 잔액 180룹", ALL)).toBeTruthy();
   });
 });
 

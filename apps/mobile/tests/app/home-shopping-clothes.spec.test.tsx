@@ -1099,14 +1099,14 @@ describe("[spec] 089-④ G: 가진 옷", () => {
 // ---------- O. 옷 주문과 완료 판 ----------
 
 describe("[spec] 089-④ O: 옷 주문과 완료 판", () => {
-  test("O1·O2 주황 야구모자를 사면 옷 주문이 { type: 'capOrange', price: 60 }로 한 번 불리고, 완료 판이 '옷장에 도착했어요', '주황 야구모자 · 남은 룹 140', '계속 구경하기'·'바로 입기'이며 가구 완료 판 글이 없다", async () => {
+  test("O1·O2 주황 야구모자를 사면 옷 주문이 { type: 'capOrange', price: 60 }로 한 번 불리고, 완료 판이 '옷장에 도착했어요', '주황 야구모자 · 남은 잔액 140룹', '계속 구경하기'·'바로 입기'이며 가구 완료 판 글이 없다", async () => {
     await homeAndBuyCap();
 
     expect(wearableOrders()).toEqual([{ type: "capOrange", price: 60 }]);
     expect(orderHomeShopping).not.toHaveBeenCalled();
     const panel = successPanel();
     expect(within(panel).getByRole("header", { name: ARRIVED_CLOTHES, ...ALL })).toBeTruthy();
-    expect(within(panel).getByText("주황 야구모자 · 남은 룹 140", ALL)).toBeTruthy();
+    expect(within(panel).getByText("주황 야구모자 · 남은 잔액 140룹", ALL)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: KEEP_BROWSING, ...ALL })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: WEAR_NOW, ...ALL })).toBeTruthy();
     expect(hasText(ARRIVED_FURNITURE)).toBe(false);
@@ -1114,7 +1114,7 @@ describe("[spec] 089-④ O: 옷 주문과 완료 판", () => {
     expect(hasText(/주황 야구모자 1개/)).toBe(false);
   });
 
-  test("O3 갈색 운동화를 사면 완료 판이 '옷장에 도착했어요', '갈색 운동화 · 남은 룹 110', 버튼 둘이다", async () => {
+  test("O3 갈색 운동화를 사면 완료 판이 '옷장에 도착했어요', '갈색 운동화 · 남은 잔액 110룹', 버튼 둘이다", async () => {
     await renderHome();
     await openShop();
 
@@ -1122,7 +1122,7 @@ describe("[spec] 089-④ O: 옷 주문과 완료 판", () => {
 
     const panel = successPanel();
     expect(within(panel).getByRole("header", { name: ARRIVED_CLOTHES, ...ALL })).toBeTruthy();
-    expect(within(panel).getByText("갈색 운동화 · 남은 룹 110", ALL)).toBeTruthy();
+    expect(within(panel).getByText("갈색 운동화 · 남은 잔액 110룹", ALL)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: KEEP_BROWSING, ...ALL })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: WEAR_NOW, ...ALL })).toBeTruthy();
   });
@@ -1504,7 +1504,7 @@ describe("[spec] 089-④ H: 산 옷은 다음에 옷장을 열면 그 부위 칸
 // ---------- F. 가구 주문은 그대로 ----------
 
 describe("[spec] 089-④ F: 가구 주문은 그대로", () => {
-  test("F1·F2·F5 침대를 사면 완료 판이 '보관함에 도착했어요', '침대 1개 · 남은 룹 0', '계속 구경하기'·'바로 놓기'이고 옷 완료 판 글이 없으며, 배치 보관함에 bed-1이 있고 홈 착용은 그대로다", async () => {
+  test("F1·F2·F5 침대를 사면 완료 판이 '보관함에 도착했어요', '침대 1개 · 남은 잔액 0룹', '계속 구경하기'·'바로 놓기'이고 옷 완료 판 글이 없으며, 배치 보관함에 bed-1이 있고 홈 착용은 그대로다", async () => {
     jest.mocked(getHomeShopping).mockResolvedValue(shop14({ balance: 300 }));
     jest.mocked(orderHomeShopping).mockResolvedValueOnce(oBed());
     await renderHome();
@@ -1517,7 +1517,7 @@ describe("[spec] 089-④ F: 가구 주문은 그대로", () => {
     expect(orderHomeShoppingWearable).not.toHaveBeenCalled();
     const panel = successPanel();
     expect(within(panel).getByRole("header", { name: ARRIVED_FURNITURE, ...ALL })).toBeTruthy();
-    expect(within(panel).getByText("침대 1개 · 남은 룹 0", ALL)).toBeTruthy();
+    expect(within(panel).getByText("침대 1개 · 남은 잔액 0룹", ALL)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: KEEP_BROWSING, ...ALL })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: PLACE_NOW, ...ALL })).toBeTruthy();
     expect(hasText(ARRIVED_CLOTHES)).toBe(false);
@@ -1541,7 +1541,7 @@ describe("[spec] 089-④ F: 가구 주문은 그대로", () => {
     expect(saveWardrobeEquipped).not.toHaveBeenCalled();
   });
 
-  test("F4 가구 옷장(wardrobe)은 상세창이 '바닥에 놓기'·'1 × 1칸'이고 '입는 곳'이 없으며, 사면 가구 주문으로 '보관함에 도착했어요', '옷장 1개 · 남은 룹 20', '바로 놓기'이고 보관함에 wardrobe-2가 있다", async () => {
+  test("F4 가구 옷장(wardrobe)은 상세창이 '바닥에 놓기'·'1 × 1칸'이고 '입는 곳'이 없으며, 사면 가구 주문으로 '보관함에 도착했어요', '옷장 1개 · 남은 잔액 20룹', '바로 놓기'이고 보관함에 wardrobe-2가 있다", async () => {
     jest.mocked(orderHomeShopping).mockResolvedValueOnce(oWardrobeFurniture());
     await renderHome();
     await openShop();
@@ -1557,7 +1557,7 @@ describe("[spec] 089-④ F: 가구 주문은 그대로", () => {
     expect(orderHomeShoppingWearable).not.toHaveBeenCalled();
     const panel = successPanel();
     expect(within(panel).getByRole("header", { name: ARRIVED_FURNITURE, ...ALL })).toBeTruthy();
-    expect(within(panel).getByText("옷장 1개 · 남은 룹 20", ALL)).toBeTruthy();
+    expect(within(panel).getByText("옷장 1개 · 남은 잔액 20룹", ALL)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: PLACE_NOW, ...ALL })).toBeTruthy();
     expect(hasText(ARRIVED_CLOTHES)).toBe(false);
     expect(screen.queryAllByRole("button", { name: WEAR_NOW, ...ALL })).toHaveLength(0);

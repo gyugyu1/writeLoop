@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppearancePicker from "@/components/appearance/appearance-picker";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
@@ -8,7 +8,7 @@ import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-i
 import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { useItemCatalog } from "@/lib/item-catalog-store";
-import { fullBalanceText } from "@/lib/lobby-top-row";
+import { formatBalance, fullBalanceText } from "@/lib/lobby-top-row";
 import { DEFAULT_APPEARANCE, fillAppearance, setPlayerAppearance, type Appearance, type AppearanceSlot } from "@/lib/lobby3d/appearance";
 import { appearanceOptions, MAKEUP_SLOTS, SALON_SLOTS, unownedSpecials, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
 import type { AppearanceOwned } from "@/lib/types";
@@ -39,6 +39,7 @@ const SAVE_FAILED = "바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.
 const SIGNED_OUT = "로그인하면 내 모습을 바꿀 수 있어요.";
 
 export default function MirrorSheet({ visible, shop, balance, onClose, onApplied, onBalance }: MirrorSheetProps) {
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const catalog = useItemCatalog();
@@ -159,6 +160,13 @@ export default function MirrorSheet({ visible, shop, balance, onClose, onApplied
     else onClose();
   };
 
+  const balanceSummary = (amount: number, field: "text" | "full") => {
+    const funds = formatBalance(amount, width)[field];
+    return shortage > 0
+      ? `잔액 ${funds} · 구매 금액 ${fullBalanceText(cost)}`
+      : `잔액 ${funds} → 구매 후 ${formatBalance(amount - cost, width)[field]}`;
+  };
+
   const title = MIRROR_SHOP_TITLES[shop];
   const buttonLabel = shortage > 0 ? `${fullBalanceText(shortage)} 더 필요해요` : toBuy.length > 0 ? `${fullBalanceText(cost)}에 사고 바꾸기` : "이대로 바꾸기";
 
@@ -194,10 +202,8 @@ export default function MirrorSheet({ visible, shop, balance, onClose, onApplied
             </Text>
           ) : null}
           {status === "ready" && toBuy.length > 0 && balance !== null ? (
-            <Text style={styles.balance} accessibilityLiveRegion="polite">
-              {shortage > 0
-                ? `잔액 ${fullBalanceText(balance)} · 구매 금액 ${fullBalanceText(cost)}`
-                : `잔액 ${fullBalanceText(balance)} → 구매 후 ${fullBalanceText(balance - cost)}`}
+            <Text style={styles.balance} accessibilityLabel={balanceSummary(balance, "full")} accessibilityLiveRegion="polite">
+              {balanceSummary(balance, "text")}
             </Text>
           ) : null}
           <PillButton

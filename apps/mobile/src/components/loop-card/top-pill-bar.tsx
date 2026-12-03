@@ -4,9 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   balanceTextWidth,
   compactBalanceText,
-  fittedBalanceText,
-  fullBalanceText,
-  lobbyTopRowLayout
+  formatBalance
 } from "@/lib/lobby-top-row";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import LoopCoin, { LOOP_COIN } from "./loop-coin";
@@ -62,7 +60,6 @@ export type TopBarLayout = {
  */
 export function topBarLayout(balance: number, screenWidth: number, title: string, fontScale = 1): TopBarLayout {
   const scale = Math.min(Math.max(fontScale, 1), TOP_BAR_MAX_FONT_SCALE);
-  const lobbyCompact = lobbyTopRowLayout(screenWidth, balance).balanceText !== fullBalanceText(balance);
   const steps: Omit<TopBarLayout, "balanceText">[] = [
     { pillPadding: space.lg, gap: BAR_GAP, maxFontScale: TOP_BAR_MAX_FONT_SCALE, balanceFontRatio: 1 },
     { pillPadding: space.md, gap: space.xs + 2, maxFontScale: TOP_BAR_MAX_FONT_SCALE, balanceFontRatio: 1 },
@@ -77,7 +74,7 @@ export function topBarLayout(balance: number, screenWidth: number, title: string
     // 잔액 알약 안에는 글 앞에 동전과 그 간격이 있다
     const room =
       screenWidth - space.lg * 2 - minTouch - step.gap * 2 - titlePill - overhead - LOOP_COIN.size - LOOP_COIN.gap - 2;
-    const text = lobbyCompact ? compactBalanceText(balance) : fittedBalanceText(balance, room, balanceFontSize);
+    const text = formatBalance(balance, screenWidth, room, balanceFontSize).text;
     if (balanceTextWidth(text, balanceFontSize) <= room) {
       return { balanceText: text, ...step };
     }
@@ -146,7 +143,7 @@ export function BalancePill({
       ref={pillRef}
       style={[styles.pill, styles.balancePill, style]}
       accessible
-      accessibilityLabel={`${fullBalanceText(balance)} 있어요`}
+      accessibilityLabel={formatBalance(balance, width).accessibilityLabel}
       testID={testID}
     >
       <LoopCoin testID="top-bar-balance-coin" />

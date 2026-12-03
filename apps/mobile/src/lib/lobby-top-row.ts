@@ -111,3 +111,11 @@ export function lobbyTopRowLayout(screenWidth: number, balance: number | null): 
   // 그래도 모자라면(좁은 폰에 네 자리 '9,999만룹'·'9,999억룹') 좁은 칩에 줄인 잔액을 작은 글자로 둔다
   return { heroWidth: STREAK_HERO_WIDTH_NARROW, showWeek: false, balanceText: compact, balanceFontScale: BALANCE_FONT_SCALE_SMALL };
 }
+
+/** 화면에 보이는 잔액은 로비 알약을 기준으로 줄이고, 화면 읽기는 언제나 전체 금액을 사용한다. */
+export function formatBalance(balance: number, screenWidth: number, maxTextWidth = Infinity, fontSize: number = BALANCE_PILL.fontSize) {
+  const full = fullBalanceText(balance);
+  const lobbyText = lobbyTopRowLayout(screenWidth, balance).balanceText ?? full;
+  const text = lobbyText === full && Number.isFinite(maxTextWidth) ? fittedBalanceText(balance, maxTextWidth, fontSize) : lobbyText;
+  return { text, full, accessibilityLabel: `${full} 있어요` };
+}

@@ -19,14 +19,12 @@ import { shopHud } from "./shop-hud-style";
 // 로비 HUD 메뉴 판과 같은 크림 판·진갈색 선·알약 버튼이다. 이름과 가격 글, '입어보기'(입고 있으면 '벗기'), '장바구니'
 // (가진 옷이면 그 자리에 '가진 옷' 표). 이 칸이 떠 있는 동안 로비 화면은 진열대 위 상품 이름표를 숨긴다(이름이 두 번 나오지 않게). 멀어지면 로비 화면이 칸을 거둔다.
 // 입어보기는 옷집 임시 착장에 바로 입힌다(로비 화면이 맡는다). 그릴 줄 모르는 옷은 입어 볼 수 없다.
-// 담을 수 없으면(판매 준비 중·가진 옷·이미 담음) '장바구니'를 막고 이유를 보인다.
+// 이미 담은 옷은 장바구니를 열 수 있다. 판매 준비 중이면 담기를 막고 이유를 보인다.
 
 /** 담을 수 없는 이유 글. */
-const BLOCK_TEXT: Record<Exclude<ClothingCartBlock, null>, string> = {
+const BLOCK_TEXT: Record<Exclude<ClothingCartBlock, null | "owned" | "in-cart">, string> = {
   "not-for-sale": "판매 준비 중인 옷이에요",
   "no-price": "가격을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요",
-  owned: "이미 가진 옷이에요",
-  "in-cart": "장바구니에 담았어요",
   "not-displayed": "지금은 진열하지 않는 옷이에요"
 };
 
@@ -39,6 +37,7 @@ interface ClothingProductSheetProps {
   bottom?: number;
   /** 장바구니에 담았을 때(로비 화면이 안내를 띄운다). */
   onAdded: (id: string) => void;
+  onOpenCart: () => void;
   /** 지금 옷집 임시 착장에 이 상품을 입고 있는지. */
   worn?: boolean;
   /** '입어보기'(상품 ID). */
@@ -54,7 +53,7 @@ export function clothingCatalogPrice(id: string): number | null {
   return catalogItem(product.catalogId)?.price ?? null;
 }
 
-export default function ClothingProductSheet({ productId, owned, bottom = 16, onAdded, worn = false, onTry, onUntry }: ClothingProductSheetProps) {
+export default function ClothingProductSheet({ productId, owned, bottom = 16, onAdded, onOpenCart, worn = false, onTry, onUntry }: ClothingProductSheetProps) {
   useItemCatalog();
   // 장바구니가 바뀌면 다시 그린다(담은 뒤 '장바구니에 담았어요')
   useSyncExternalStore(subscribeClothingCart, clothingCart, clothingCart);
@@ -67,7 +66,7 @@ export default function ClothingProductSheet({ productId, owned, bottom = 16, on
   if (!product) return null;
   // 가진 옷은 장바구니 버튼 자리에 '가진 옷' 표 하나만 둔다(가격 글·막힘 사유를 따로 보이지 않는다)
   const shownPrice = isOwned ? null : priceText;
-  const shownBlock = block === "owned" ? null : block;
+  const shownBlock = block === "owned" || block === "in-cart" ? null : block;
   return (
     <View style={[styles.panel, { bottom }]} pointerEvents="box-none">
       <View style={[shopHud.panel, styles.body]}>
@@ -97,6 +96,10 @@ export default function ClothingProductSheet({ productId, owned, bottom = 16, on
             <View style={[shopHud.tag, styles.grow]} testID="clothing-product-owned">
               <Text style={shopHud.tagText}>가진 옷</Text>
             </View>
+          ) : block === "in-cart" ? (
+            <Pressable accessibilityRole="button" style={({ pressed }) => [shopHud.secondary, styles.inCart, styles.grow, pressed && styles.pressed]} onPress={onOpenCart}>
+              <Text style={[shopHud.secondaryText, styles.inCartText]}>담았어요 ✓ · 장바구니 보기</Text>
+            </Pressable>
           ) : (
             <Pressable
               accessibilityRole="button"
@@ -148,6 +151,8 @@ const styles = StyleSheet.create({
   grow: {
     flex: 1
   },
+  inCart: { borderColor: colors.added, paddingHorizontal: 8 },
+  inCartText: { color: colors.added, textAlign: "center" },
   pressed: {
     transform: [{ scale: 0.97 }]
   }

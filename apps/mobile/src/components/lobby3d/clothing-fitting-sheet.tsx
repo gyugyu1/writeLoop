@@ -4,11 +4,11 @@ import LobbySheet from "@/components/home/lobby-sheet";
 import { catalogItem, useItemCatalog } from "@/lib/item-catalog-store";
 import { useItemFiles } from "@/lib/item-files";
 import { wearableIcon } from "@/lib/lobby3d/wearable-icons";
-import { CLOTHING_OUTFITS, CLOTHING_PRODUCTS, clothingDisplayed, subscribeClothingDisplay, type ClothingProduct } from "@/lib/lobby3d/clothing-stock";
+import { CLOTHING_OUTFITS, CLOTHING_PRODUCTS, clothingCart, clothingCartBlock, clothingDisplayed, subscribeClothingCart, subscribeClothingDisplay, type ClothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { BODY_WEARABLES, isWearableDrawable, wearableLabel, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors, type } from "@/theme/loop-card";
+import { colors, minTouch, type } from "@/theme/loop-card";
 import { HUD_LINE_WIDTH, shopHud } from "./shop-hud-style";
 import { fullBalanceText } from "@/lib/lobby-top-row";
 
@@ -16,8 +16,7 @@ import { fullBalanceText } from "@/lib/lobby-top-row";
 // 목록: 양 층에서 지금 진열 중인 상품 + 가진 옷(같은 옷이면 한 번), 부위별 아이콘 칸. 그릴 줄 모르는 옷은 뺀다.
 // 칸은 옷 아이콘(서버 아이템 목록의 그림. 아직 받지 못했거나 없으면 이름 첫 글자), 짧은 이름, 표시(가진 옷·판매 준비 중·가격).
 // 줄을 누르면 그 부위에 입고, 입은 줄을 다시 누르면 벗는다. 세트는 구성품을 각 부위에 입힌다(진열 해제된 구성품은 건너뛴다).
-// 착장은 로비 화면이 임시로 들고 있다(이 창은 바꾸자고 알리기만 한다). '취소'는 들어오기 전으로, '장바구니에 넣기'는 장바구니·옷장으로.
-// 판은 높이가 고정이다. 머리 줄(× 피팅룸)과 아래 버튼 줄(취소·장바구니에 넣기)은 늘 보이고 가운데 옷 목록만 스크롤한다. 칸은 3열, 이름은 두 줄까지 보인다.
+// 착장은 로비 화면이 임시로 들고 있다. 나갈 때 담을 상품과 합계를 아래 버튼 줄에 보이고, 가운데 옷 목록만 스크롤한다.
 // 창은 화면 아래쪽만 덮고 바깥 판을 어둡게 하지 않는다(위쪽에 라룹이가 입은 모습이 보인다).
 
 
@@ -108,20 +107,21 @@ interface ClothingFittingSheetProps {
   visible: boolean;
   /** 지금 임시 착장. */
   look: WearLook;
+  baseLook: WearLook;
   owned: ReadonlySet<string>;
   /** 그 부위에 입는다(null이면 벗는다). */
   onWear: (slot: WardrobeSlot, id: string | null) => void;
   /** 세트를 입는다. */
   onOutfit: (outfitId: string) => void;
   onCancel: () => void;
-  onFinish: () => void;
+  onFinish: (productIds: string[]) => void;
   /** 바깥 화면(라룹이)을 옆으로 끌 때: 돌릴 각도(라디안). 화면 폭만큼 끌면 한 바퀴. */
   onRotate?: (delta: number) => void;
   /** 돌려 보라는 안내를 보일지(처음 들어가 아직 돌리지 않았을 때). */
   showRotateHint?: boolean;
 }
 
-export default function ClothingFittingSheet({ visible, look, owned, onWear, onOutfit, onCancel, onFinish, onRotate, showRotateHint = false }: ClothingFittingSheetProps) {
+export default function ClothingFittingSheet({ visible, look, baseLook, owned, onWear, onOutfit, onCancel, onFinish, onRotate, showRotateHint = false }: ClothingFittingSheetProps) {
   // 회전판: 바깥 화면을 옆으로 끈 거리만큼 라룹이를 돌린다(누르기만 해서는 닫히지 않는다)
   const { width } = useWindowDimensions();
   const rotateRef = useRef(onRotate);
@@ -152,16 +152,34 @@ export default function ClothingFittingSheet({ visible, look, owned, onWear, onO
   useItemFiles();
   const displayed = useSyncExternalStore(subscribeClothingDisplay, clothingDisplayed, clothingDisplayed);
   const items = fittingItems(displayed, owned);
+  useSyncExternalStore(subscribeClothingCart, clothingCart, clothingCart);
+  const toAdd: string[] = [];
+  let total = 0;
+  for (const { slot } of SLOT_ORDER) {
+    const id = look[slot];
+    if (!id || id === baseLook[slot] || ownsWearable(id, owned)) continue;
+    const product = CLOTHING_PRODUCTS.find((p) => p.catalogId === id);
+    const price = catalogItem(id)?.price;
+    if (product && price != null && clothingCartBlock(product, price, false) === null && !toAdd.includes(product.id)) {
+      toAdd.push(product.id);
+      total += price;
+    }
+  }
   // 3열 칸: 판 폭에서 판 선·목록 안쪽 여백·칸 사이 간격을 뺀 만큼을 셋으로 나눈다
   const tileWidth = Math.max(88, Math.floor((width - HUD_LINE_WIDTH * 2 - LIST_PADDING * 2 - TILE_GAP * (COLUMNS - 1)) / COLUMNS));
   const footer = (
-    <View style={styles.actions}>
-      <Pressable accessibilityRole="button" style={shopHud.secondary} onPress={onCancel}>
-        <Text style={shopHud.secondaryText}>취소</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" style={[shopHud.primary, styles.grow]} onPress={onFinish}>
-        <Text style={shopHud.primaryText}>장바구니에 넣기</Text>
-      </Pressable>
+    <View style={styles.footer}>
+      <Text style={styles.summary}>
+        {toAdd.length ? `입어 본 새 옷 ${toAdd.length}벌 · 합계 ${fullBalanceText(total)}` : "새로 담을 옷이 없어요"}
+      </Text>
+      <View style={styles.actions}>
+        <Pressable accessibilityRole="button" style={shopHud.secondary} onPress={onCancel}>
+          <Text style={shopHud.secondaryText}>취소</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={[shopHud.primary, styles.grow]} onPress={() => onFinish(toAdd)}>
+          <Text style={shopHud.primaryText}>{toAdd.length ? `${toAdd.length}벌 담고 나가기` : "피팅 마치기"}</Text>
+        </Pressable>
+      </View>
     </View>
   );
   // 판은 높이가 고정이고 머리 줄·아래 버튼 줄은 늘 보인다. 스크롤은 가운데 옷 목록 하나뿐이다
@@ -246,9 +264,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: LIST_PADDING,
     paddingVertical: 6
   },
-  // 코디 버튼: 판 안의 알약(누르는 것). 누르는 칸 높이 44 이상
   outfit: {
-    minHeight: 44,
+    minHeight: minTouch,
     paddingHorizontal: 16,
     borderRadius: 999,
     borderWidth: 2,
@@ -367,13 +384,14 @@ const styles = StyleSheet.create({
     color: colors.inkMute,
     fontFamily: fontFamilyFor("500")
   },
-  actions: {
-    flexDirection: "row",
-    gap: 10,
+  footer: {
+    gap: 8,
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 4
   },
+  summary: { ...type.label, color: colors.ink },
+  actions: { flexDirection: "row", gap: 10 },
   grow: {
     flex: 1
   }

@@ -53,14 +53,50 @@ beforeEach(() => {
   jest.mocked(saveAppearanceLook).mockReset();
 });
 
-async function open(shop: "salon" | "makeup", onClose = jest.fn(), onBalance = jest.fn()) {
+async function open(shop: "salon" | "makeup", balance: number | null = null) {
+  const onClose = jest.fn();
+  const onBalance = jest.fn();
   const onApplied = jest.fn();
-  await render(<MirrorSheet visible shop={shop} onClose={onClose} onBalance={onBalance} onApplied={onApplied} />);
+  await render(<MirrorSheet visible shop={shop} balance={balance} onClose={onClose} onBalance={onBalance} onApplied={onApplied} />);
   await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
   return { onClose, onBalance, onApplied };
 }
 
 describe("거울 창", () => {
+  it("여러 부위의 합계가 잔액을 넘으면 구매를 막고, 한 부위만 고르면 남는 룹을 다시 계산한다", async () => {
+    setItemCatalog({ version: "multi", items: [
+      item("hair", "wolf-cut", "special", "울프컷", 2500),
+      item("hairColor", "ink", "basic", "먹빛"),
+      item("hairColor", "mint", "special", "민트", 1500)
+    ] });
+    await open("salon", 3000);
+    await fireEvent.press(screen.getByRole("radio", { name: "머리 모양 울프컷, 2,500룹" }));
+    expect(screen.getByText("잔액 3,000룹 → 구매 후 500룹")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "머리색" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "머리색 민트, 1,500룹" }));
+    const blocked = screen.getByRole("button", { name: "1,000룹 더 필요해요" });
+    expect(blocked).toBeDisabled();
+    await fireEvent.press(blocked);
+    expect(purchaseAppearance).not.toHaveBeenCalled();
+    expect(saveAppearanceLook).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("radio", { name: "머리색 먹빛" }));
+    expect(screen.getByRole("button", { name: "2,500룹에 사고 바꾸기" })).toBeEnabled();
+  });
+
+  it("닫기 확인에서 계속 꾸미면 선택이 남고, 나가기를 눌러야 저장 없이 닫힌다", async () => {
+    const { onClose } = await open("salon");
+    await fireEvent.press(screen.getByRole("radio", { name: "머리 모양 울프컷, 120룹" }));
+    await fireEvent.press(screen.getByLabelText("닫기"));
+    expect(screen.getByText("저장하지 않고 나갈까요?")).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "계속 꾸미기" }));
+    expect(screen.getByRole("radio", { name: "머리 모양 울프컷, 120룹" })).toBeChecked();
+    await fireEvent.press(screen.getByLabelText("닫기"));
+    await fireEvent.press(screen.getByRole("button", { name: "나가기" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(purchaseAppearance).not.toHaveBeenCalled();
+    expect(saveAppearanceLook).not.toHaveBeenCalled();
+  });
   it("미용실은 머리 모양·머리색 탭이다", async () => {
     await open("salon");
     expect(screen.getAllByRole("tab").map((t) => t.props.accessibilityLabel)).toEqual(["머리 모양", "머리색"]);
@@ -131,7 +167,7 @@ describe("거울 창", () => {
 
   it("외모를 불러오지 못하면 다시 시도할 수 있다", async () => {
     jest.mocked(getAppearance).mockRejectedValueOnce(new Error("offline"));
-    await render(<MirrorSheet visible shop="salon" onClose={jest.fn()} />);
+    await render(<MirrorSheet visible shop="salon" balance={null} onClose={jest.fn()} />);
     await waitFor(() => expect(screen.getByText("거울을 불러오지 못했어요.")).toBeTruthy());
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "다시 시도" })));
     await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
@@ -139,7 +175,7 @@ describe("거울 창", () => {
 
   it("로그인하지 않았으면 로그인 안내를 보이고 바꿀 수 없다", async () => {
     jest.mocked(getAppearance).mockResolvedValueOnce(null);
-    await render(<MirrorSheet visible shop="makeup" onClose={jest.fn()} />);
+    await render(<MirrorSheet visible shop="makeup" balance={null} onClose={jest.fn()} />);
     await waitFor(() => expect(screen.getByText("로그인하면 내 모습을 바꿀 수 있어요.")).toBeTruthy());
     expect(screen.getByTestId("mirror-apply").props.accessibilityState).toMatchObject({ disabled: true });
   });

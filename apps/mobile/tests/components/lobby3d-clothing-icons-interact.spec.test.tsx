@@ -431,7 +431,7 @@ describe("[spec] 칸이 뜨지 않을 때(명세 6)", () => {
     expect(canvas().clothingFittingFocus ?? null).not.toBeNull();
     expect(panelOpen()).toBe(false);
     expect(selected()).toBeNull();
-    expect(buttons("장바구니에 넣기").length).toBeGreaterThan(0);
+    expect(buttons("피팅 마치기").length).toBeGreaterThan(0);
   });
 
   it("계산대 창이 열려 있는 동안 칸이 없다", async () => {

@@ -213,7 +213,7 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
     await frames(20);
   }
 
-  it("등록된 상품: 걸어가 상품 창이 열리고 이름표에 이름·가격, 담으면 안내와 '장바구니 1', 다시 열면 막힘", async () => {
+  it("등록된 상품의 이름·가격을 보고 담으면 층을 옮겨도 칩에서 장바구니를 열 수 있다", async () => {
     await toClothingDoor();
     await press("들어가기");
     await frames(1.2);
@@ -232,6 +232,8 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
     await frames(1.2);
     expect(canvas().clothingSelected).toBeNull();
     expect(screen.queryAllByText("장바구니 1", ALL)).toHaveLength(1);
+    await press("장바구니 1");
+    expect(screen.getByText("합계 60룹")).toBeTruthy();
   });
 
   it("옷집 안에서는 장바구니 칩이 비어 있어도(0) 보이고 층을 옮겨도 그대로 있다", async () => {
@@ -343,7 +345,7 @@ describe("옷집 피팅룸", () => {
     expect(canvas().clothingCurtainClosed).toBe(2);
     await press("항구 산책 · 마린");
     expect(canvas().look).toMatchObject({ hat: "wear-hat-breakwater-bucket", top: "wear-top-tide-sailor", bottom: "wear-bottom-jetty-denim", shoes: "shoesWhite" });
-    await press("장바구니에 넣기");
+    await press("4벌 담고 나가기");
     expect([...stock.clothingCart()].sort()).toEqual(["shoesWhite", "wear-bottom-jetty-denim", "wear-hat-breakwater-bucket", "wear-top-tide-sailor"]);
     expect(screen.queryAllByText("장바구니에 4개 담았어요", ALL).length).toBeGreaterThan(0);
     expect(canvas().look?.shoes ?? null).not.toBe("shoesWhite");
@@ -425,10 +427,10 @@ describe("옷집 계산대", () => {
     expect(stock.clothingCart()).toEqual(["capOrange"]);
   });
 
-  it("잔액이 합계보다 적으면 '룹이 N 모자라요'이고 구매가 막히며, 비었으면 '장바구니가 비었어요'", async () => {
+  it("잔액이 합계보다 적으면 'N룹 더 필요해요'이고 구매가 막히며, 비었으면 '장바구니가 비었어요'", async () => {
     stock.addToClothingCart("mufflerRed");
     await toCheckout(jest.fn(async () => {}), 50);
-    expect(screen.queryAllByText("룹이 40 모자라요", ALL)).toHaveLength(1);
+    expect(screen.queryAllByText("40룹 더 필요해요", ALL)).toHaveLength(1);
     expect(screen.getByRole("button", { name: "구매" }).props.accessibilityState).toMatchObject({ disabled: true });
     await press("빨강 머플러 빼기");
     expect(screen.queryAllByText("장바구니가 비었어요", ALL)).toHaveLength(1);
@@ -505,7 +507,7 @@ describe("옷집 즉석 입어보기와 피팅 카메라", () => {
     expect(canvas().look).toEqual(before);
   });
 
-  it("피팅룸 안에서는 카메라 초점이 그 방 안 자리이고 라룹이는 카메라 쪽을 보며, 버튼은 '장바구니에 넣기', 나오면 초점이 풀린다", async () => {
+  it("피팅룸 안에서는 카메라 초점이 그 방 안 자리이고 라룹이는 카메라 쪽을 보며, 버튼은 '피팅 마치기', 나오면 초점이 풀린다", async () => {
     await toClothingDoor();
     await press("들어가기");
     await frames(1.2);
@@ -515,7 +517,7 @@ describe("옷집 즉석 입어보기와 피팅 카메라", () => {
     const room = shopData.CLOTHING_FITTING_ROOMS[1];
     expect(canvas().clothingFittingFocus).toEqual({ x: room.inside.x, z: room.inside.z });
     expect(angleGap(sim().heading, 0)).toBeLessThan(1e-3);
-    expect(screen.getByRole("button", { name: "장바구니에 넣기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "피팅 마치기" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "끝내기" })).toBeNull();
     await press("취소");
     expect(canvas().clothingFittingFocus).toBeNull();
@@ -569,7 +571,7 @@ describe("피팅 저장이 옷집을 나간 뒤 실패할 때", () => {
     await press("들어가기");
     await frames(6);
     await press("빨강 머플러, 가진 옷");
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     expect(onSaveLook).toHaveBeenCalled();
     await frames(6);
     await walkTo(CLOTHING_MARKS.clothingExit.approach[0], "clothingExit");

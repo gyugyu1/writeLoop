@@ -118,7 +118,7 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
           <View style={styles.summary}>
             <Text style={styles.total}>합계 {fullBalanceText(total)}</Text>
             {balance !== null ? <Text style={styles.balance}>잔액 {fullBalanceText(balance)}</Text> : null}
-            {shortage > 0 ? <Text style={styles.shortage}>룹이 {shortage} 모자라요</Text> : null}
+            {shortage > 0 ? <Text style={styles.shortage}>{fullBalanceText(shortage)} 더 필요해요</Text> : null}
           </View>
         ) : null}
         <Pressable

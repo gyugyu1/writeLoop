@@ -2,6 +2,7 @@ import { SymbolView } from "expo-symbols";
 import { useMemo, useState, type ComponentType } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { ClosetPreviewFocus, ClosetPreviewProps } from "@/components/home/closet-preview";
+import { fullBalanceText } from "@/lib/lobby-top-row";
 import { NO_WEAR } from "@/lib/lobby3d/wear";
 import type { Appearance, AppearanceSlot } from "@/lib/lobby3d/appearance";
 import { APPEARANCE_SLOT_LABELS, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
@@ -99,7 +100,7 @@ export default function AppearancePicker({ value, slots, options, onSelect, redu
       <ScrollView style={styles.optionsScroll} contentContainerStyle={[styles.options, colorSlot && styles.colorOptions]} testID="appearance-options">
         {shown.map((option) => {
           const selected = value[tab] === option.id;
-          const priceText = option.special && !option.owned && option.price !== null ? `${option.price}룹` : null;
+          const priceText = option.special && !option.owned && option.price !== null ? fullBalanceText(option.price) : null;
           const label = `${APPEARANCE_SLOT_LABELS[tab]} ${option.label}${priceText ? `, ${priceText}` : option.special ? ", 가진 모양" : ""}`;
           if (colorSlot) {
             return (
@@ -123,6 +124,7 @@ export default function AppearancePicker({ value, slots, options, onSelect, redu
                 <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={[styles.swatchText, selected && styles.swatchTextOn]} numberOfLines={1}>
                   {option.label}
                 </Text>
+                {priceText ? <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.swatchText}>{priceText}</Text> : null}
               </Pressable>
             );
           }

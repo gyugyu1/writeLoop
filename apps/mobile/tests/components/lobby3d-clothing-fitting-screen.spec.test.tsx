@@ -184,7 +184,7 @@ describe("[spec] 피팅룸 장소와 들어가기(B1~B5, B31)", () => {
     expect(gap).toBeLessThan(1e-3);
     expect(canvas().clothingCurtainClosed).toBe(1);
     expect(roomReachable(1)).toBe(false);
-      expect(screen.queryAllByRole("button", { name: "장바구니에 넣기" }).length).toBeGreaterThan(0);
+      expect(screen.queryAllByRole("button", { name: "피팅 마치기" }).length).toBeGreaterThan(0);
     // 피팅 중 로비를 눌러도 가지 않는다
     const before = pos();
     await walkTo(appPoint(1, "Fitting1"), null);
@@ -319,7 +319,7 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     await frames(6);
     expect(dist(pos(), appPoint(1, "FittingApproach1"))).toBeLessThan(0.1);
     expect(screen.queryAllByRole("button", { name: "끝내기" })).toHaveLength(0);
-    expect(screen.queryAllByRole("button", { name: "장바구니에 넣기" })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: "피팅 마치기" })).toHaveLength(0);
     expect(stock.clothingCart()).toEqual([]);
     expect(onSaveLook).not.toHaveBeenCalled();
   });
@@ -339,7 +339,8 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     await enterHomeFitting(1, { onSaveLook });
     await press(rowName("capOrange", "60룹"));
     await press(rowName("shoesWhite", "90룹"));
-    await press("장바구니에 넣기");
+    expect(texts("입어 본 새 옷 2벌 · 합계 150룹")).toHaveLength(1);
+    await press("2벌 담고 나가기");
     await flushAsync();
     expect([...stock.clothingCart()].sort()).toEqual(["capOrange", "shoesWhite"]);
     expect(texts("장바구니에 2개 담았어요").length).toBeGreaterThan(0);
@@ -350,7 +351,7 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
   it("B22·B27: 하나만 담으면 '장바구니에 1개 담았어요'", async () => {
     await enterHomeFitting(1);
     await press(rowName("capOrange", "60룹"));
-    await press("장바구니에 넣기");
+    await press("1벌 담고 나가기");
     expect(stock.clothingCart()).toEqual(["capOrange"]);
     expect(texts("장바구니에 1개 담았어요").length).toBeGreaterThan(0);
   });
@@ -360,7 +361,8 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     expect(stock.clothingCart()).toEqual(["capOrange"]);
     await enterHomeFitting(1);
     await press(rowName("capOrange", "60룹"));
-    await press("장바구니에 넣기");
+    expect(texts("새로 담을 옷이 없어요")).toHaveLength(1);
+    await press("피팅 마치기");
     expect(stock.clothingCart()).toEqual(["capOrange"]);
     expect(screen.queryAllByText(/장바구니에 \d+개 담았어요/, ALL)).toHaveLength(0);
   });
@@ -370,7 +372,7 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     await enterHomeFitting(1, { onSaveLook });
     await press(rowName("wear-top-kiln-jacket", "110룹"));
     expect(look().top).toBe("wear-top-kiln-jacket");
-    await press("장바구니에 넣기");
+    await press("1벌 담고 나가기");
     await flushAsync();
     expect(stock.clothingCart()).toEqual(["wear-top-kiln-jacket"]);
     expect(canvas().look).toEqual(BASE_LOOK);
@@ -382,7 +384,7 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     const onSaveLook = jest.fn().mockResolvedValue(undefined);
     await enterHomeFitting(2, { onSaveLook });
     await press("shortsBrown, 가진 옷");
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await flushAsync();
     expect(onSaveLook).toHaveBeenCalledTimes(1);
     expect(onSaveLook).toHaveBeenCalledWith({ ...BASE_LOOK, bottom: "shortsBrown" });
@@ -392,14 +394,14 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     await frames(6);
     expect(dist(pos(), appPoint(2, "FittingApproach1"))).toBeLessThan(0.1);
     expect(screen.queryAllByRole("button", { name: "끝내기" })).toHaveLength(0);
-    expect(screen.queryAllByRole("button", { name: "장바구니에 넣기" })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: "피팅 마치기" })).toHaveLength(0);
   });
 
   it("B26: 저장이 실패하면 들어오기 전 착장으로 돌아가고 '옷을 저장하지 못했어요'가 안내된다", async () => {
     const onSaveLook = jest.fn().mockRejectedValue(new Error("fail"));
     await enterHomeFitting(1, { onSaveLook });
     await press("shortsBrown, 가진 옷");
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await flushAsync();
     expect(onSaveLook).toHaveBeenCalledTimes(1);
     expect(texts("옷을 저장하지 못했어요").length).toBeGreaterThan(0);
@@ -411,7 +413,7 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     await enterHomeFitting(1, { onSaveLook });
     await press(rowName("capOrange", "60룹"));
     await press("shortsBrown, 가진 옷");
-    await press("장바구니에 넣기");
+    await press("1벌 담고 나가기");
     await flushAsync();
     expect(stock.clothingCart()).toEqual(["capOrange"]);
     expect(onSaveLook).toHaveBeenCalledWith({ ...BASE_LOOK, bottom: "shortsBrown" });
@@ -430,7 +432,7 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     expect(canvas().clothingCurtainClosed).toBe(2);
     expect(dist(pos(), appPoint(2, "Fitting1"))).toBeLessThan(0.05);
     expect(roomReachable(2)).toBe(false);
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await frames(6);
     expect(canvas().clothingCurtainClosed ?? null).toBeNull();
     expect(dist(pos(), appPoint(2, "FittingApproach1"))).toBeLessThan(0.1);

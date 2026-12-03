@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { OUTLINE_THICKNESS, characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit } from "./lobby3d-character";
+import type { ToonKit } from "./lobby3d-character";
 
-// 가게 NPC(가구점 아서, 옷집 클로이): 뼈대째 복제한 모델에 라룹이와 같은 카툰 명암·외곽선을 입히고, 모델에 든 Idle을 되풀이한다.
+// 주민과 가게 NPC는 라룹이와 같은 카툰 명암을 쓰고 모델에 든 Idle을 되풀이한다.
 // 시선: Idle 위에 매 프레임 머리 뼈를 플레이어(라룹이) 쪽으로 돌린다(좌우·위아래 제한, 감쇠. 뒤쪽이거나 멀면 정면으로 천천히 돌아온다).
 // 한 번 하는 동작: 인사(Greet, 부르는 쪽이 정한 때)와 딴짓(Fidget, 모델에 있으면 Idle 중 무작위 간격). Idle에서 섞어 들어가고 끝나면 Idle로 섞어 돌아간다.
 
@@ -112,7 +112,7 @@ export interface BuiltNpc {
 }
 
 /**
- * NPC를 짓는다: 뼈대째 복제, 카툰 명암(kit), 모델에 구운 외곽선 속성으로 만든 껍질(본체의 표정 값을 함께 쓴다), Idle 되풀이.
+ * 뼈대째 복제한 NPC의 카툰 표면에 윤곽 명암까지 한 번에 그린다.
  * 장면에 붙기 전에 Idle 첫 프레임을 적용해 T포즈가 한 프레임도 보이지 않게 한다. 뼈대로 휘는 메시는 누르기 판정에서 뺀다.
  */
 export function buildNpc(
@@ -120,14 +120,24 @@ export function buildNpc(
   kit: ToonKit,
   options: { name: string; scale: number; heading: number; random?: () => number }
 ): BuiltNpc {
-  const owned: THREE.Material[] = [];
   const group = new THREE.Group();
   group.name = options.name;
   group.rotation.y = options.heading;
   const model = cloneSkinned(gltf.scene);
   model.scale.setScalar(options.scale);
   group.add(model);
-  const uniforms: CharacterOutlineUniforms = { thickness: { value: OUTLINE_THICKNESS }, scale: { value: options.scale } };
+  const outlineScale = { value: 1 };
+  const shadeOutline: THREE.MeshToonMaterial["onBeforeCompile"] = (shader) => {
+    shader.uniforms.npcOutlineScale = outlineScale;
+    // 카툰 조명에 쓰인 뷰 공간 법선을 재사용해 시선과 거의 직각인 표면만 어둡게 한다.
+    shader.fragmentShader = "uniform float npcOutlineScale;\n" + shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `float facing = abs(dot(normal, geometryViewDir));
+       float rim = smoothstep(0.0, 0.12, 0.22 * npcOutlineScale - facing);
+       outgoingLight *= 1.0 - 0.5 * rim;
+       #include <opaque_fragment>`
+    );
+  };
   const toonMaterials: THREE.MeshToonMaterial[] = [];
   const skinned: THREE.SkinnedMesh[] = [];
   model.traverse((o) => {
@@ -143,26 +153,13 @@ export function buildNpc(
       gradientMap: kit.gradient,
       side: THREE.DoubleSide
     });
+    toon.onBeforeCompile = shadeOutline;
     mesh.material = toon;
     toonMaterials.push(toon);
-    owned.push(toon);
     mesh.frustumCulled = false;
     // 뼈대로 휘는 메시는 누르기 판정에 쓰지 않는다(필요하면 부르는 쪽이 보이지 않는 통을 둔다)
     mesh.raycast = () => {};
     if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals();
-    // 모델에 구워 넣은 외곽선 속성을 쓴다(없으면 법선 방향). 기본 방향으로 부풀리면 안경·눈썹·입가에 짙은 선이 겹친다
-    const shellMaterial = characterOutlineMaterial(uniforms, mesh.geometry);
-    owned.push(shellMaterial);
-    const shell = new THREE.SkinnedMesh(mesh.geometry, shellMaterial);
-    shell.bind(mesh.skeleton, mesh.bindMatrix);
-    // 표정(눈 깜빡임·입·손가락 굽힘)은 동작이 본체의 모양 변형 값을 바꾼다. 껍질도 같은 값을 써야 선이 얼굴을 따라간다
-    if (mesh.morphTargetInfluences) {
-      shell.morphTargetInfluences = mesh.morphTargetInfluences;
-      shell.morphTargetDictionary = mesh.morphTargetDictionary;
-    }
-    shell.frustumCulled = false;
-    shell.raycast = () => {};
-    mesh.parent?.add(shell);
   }
   kit.toonMaterials.push(...toonMaterials);
   const mixer = new THREE.AnimationMixer(model);
@@ -348,7 +345,7 @@ export function buildNpc(
       applyGaze(bone, delta, lookAt);
     },
     setOutline(outline) {
-      uniforms.thickness.value = OUTLINE_THICKNESS * outline;
+      outlineScale.value = outline;
     },
     dispose() {
       mixer.stopAllAction();
@@ -356,8 +353,9 @@ export function buildNpc(
       for (const m of toonMaterials) {
         const at = kit.toonMaterials.indexOf(m);
         if (at >= 0) kit.toonMaterials.splice(at, 1);
+        m.dispose();
       }
-      for (const m of owned) m.dispose();
+      for (const mesh of skinned) mesh.skeleton.dispose();
     }
   };
   return npc;

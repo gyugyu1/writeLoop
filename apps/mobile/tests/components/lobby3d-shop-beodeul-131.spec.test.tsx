@@ -230,7 +230,7 @@ describe("[spec] 사람형 아서 모델 파일(명세 1)", () => {
 });
 
 describe("[spec] 그대로여야 할 아서(명세 '그대로')", () => {
-  it("K1: 자리 CheckoutNPC·방향 SHOPKEEPER_HEADING·배율 2.27·카툰 재질과 외곽선 껍질·재입장 때 1명·누르기 통(계산대 장소)", () => {
+  it("K1: 자리 CheckoutNPC·방향 SHOPKEEPER_HEADING·배율 2.27·단일 패스 카툰 재질·재입장 때 1명·누르기 통(계산대 장소)", () => {
     const built = buildShop(mockGltf.interior!, keeper, [], kit());
     built.root.updateMatrixWorld(true);
     const at = built.shopkeeper.getWorldPosition(new THREE.Vector3());
@@ -248,7 +248,7 @@ describe("[spec] 그대로여야 할 아서(명세 '그대로')", () => {
       else if (mesh.material instanceof THREE.MeshBasicMaterial && mesh.material.side === THREE.BackSide) shells.push(mesh);
     });
     expect(bodies.length).toBeGreaterThan(0);
-    expect(shells).toHaveLength(bodies.length);
+    expect(shells).toHaveLength(0);
     const hits = built.pickTargets.filter((t) => (t.userData as { shopPlace?: string }).shopPlace === "shopCounter" && t.parent === built.shopkeeper);
     expect(hits).toHaveLength(1);
     const again = buildShop(mockGltf.interior!, keeper, [], kit());

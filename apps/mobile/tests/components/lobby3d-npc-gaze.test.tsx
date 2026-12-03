@@ -8,7 +8,6 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const mockGltf: Record<string, GLTF | null> = {};
 const mockFrames = new Set<(state: unknown, delta: number) => void>();
-const mockOutlineGeometries: (THREE.BufferGeometry | undefined)[] = [];
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -50,17 +49,6 @@ jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-1f.glb", () 
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-2f.glb", () => "f2.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-display-samples.glb", () => "samples.glb");
 jest.mock("../../assets/models/clothing-shop/yeoul.glb", () => "yeoul.glb");
-jest.mock("@/components/lobby3d/lobby3d-character", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const three = require("three") as typeof import("three");
-  return {
-    OUTLINE_THICKNESS: 0.012,
-    characterOutlineMaterial: (_uniforms: unknown, geometry?: THREE.BufferGeometry) => {
-      mockOutlineGeometries.push(geometry);
-      return new three.MeshBasicMaterial({ side: three.BackSide });
-    }
-  };
-});
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { GLTFLoader } = require("three/examples/jsm/loaders/GLTFLoader.js") as typeof import("three/examples/jsm/loaders/GLTFLoader.js");
@@ -221,28 +209,60 @@ describe("옷집 1층 계산대의 클로이", () => {
     expect(box.max.y - box.min.y).toBeCloseTo(0.96 * 2.27, 1);
   });
 
-  it("카툰 명암, 모델에 구운 외곽선 속성으로 만든 껍질(본체의 표정 값을 함께 씀), Idle 첫 프레임 자세로 지어진다", () => {
-    mockOutlineGeometries.length = 0;
+  it("원본의 스킨 메시마다 복제한 본과 카툰 재질로 표면 하나만 그린다", () => {
     const toon = kit();
     const built = buildClothingFloor(1, f1, { gltf: yeoul, kit: toon });
-    const bodies: THREE.SkinnedMesh[] = [];
-    const shells: THREE.SkinnedMesh[] = [];
-    built.staff!.group.traverse((o) => {
-      const mesh = o as THREE.SkinnedMesh;
-      if (!mesh.isSkinnedMesh) return;
-      if (mesh.material instanceof THREE.MeshToonMaterial) bodies.push(mesh);
-      else shells.push(mesh);
+    const model = built.staff!.model;
+    const sources = yeoul.scene.getObjectsByProperty("isSkinnedMesh", true) as THREE.SkinnedMesh[];
+    const meshes = model.getObjectsByProperty("isSkinnedMesh", true) as THREE.SkinnedMesh[];
+    expect(sources.length).toBeGreaterThan(0);
+    expect(meshes).toHaveLength(sources.length);
+    const bones = bonesOf(model);
+    meshes.forEach((mesh, i) => {
+      const source = sources[i];
+      expect(mesh.geometry).toBe(source.geometry);
+      expect(mesh.material).toBeInstanceOf(THREE.MeshToonMaterial);
+      expect(toon.toonMaterials).toContain(mesh.material);
+      expect(mesh.skeleton).not.toBe(source.skeleton);
+      source.skeleton.bones.forEach((bone, j) => {
+        expect(mesh.skeleton.bones[j]).toBe(bones.get(bone.name));
+        expect(mesh.skeleton.bones[j]).not.toBe(bone);
+      });
     });
-    expect(bodies.length).toBeGreaterThan(0);
-    expect(shells).toHaveLength(bodies.length);
-    expect(toon.toonMaterials).toEqual(expect.arrayContaining(bodies.map((b) => b.material)));
-    expect(mockOutlineGeometries).toHaveLength(bodies.length);
-    for (const geometry of mockOutlineGeometries) expect(Boolean(geometry?.attributes._outline_normal)).toBe(true);
-    bodies.forEach((body, i) => {
-      expect(shells[i].geometry).toBe(body.geometry);
-      if (body.morphTargetInfluences) expect(shells[i].morphTargetInfluences).toBe(body.morphTargetInfluences);
-    });
-    expect(differentBones(built.staff!.model, referenceIdle(yeoul, 0))).toEqual([]);
+    expect(differentBones(model, referenceIdle(yeoul, 0))).toEqual([]);
+    built.dispose();
+  });
+
+  it("말하는 표정은 복제한 얼굴에서만 움직인다", () => {
+    const built = buildClothingFloor(1, f1, { gltf: yeoul, kit: kit() });
+    const npc = built.staff!;
+    const source = yeoul.scene.getObjectsByProperty("isSkinnedMesh", true)
+      .map((o) => o as THREE.SkinnedMesh).find((mesh) => mesh.morphTargetInfluences?.length)!;
+    const face = npc.model.getObjectByName(source.name) as THREE.SkinnedMesh;
+    const original = [...source.morphTargetInfluences!];
+    const idle = [...face.morphTargetInfluences!];
+    expect(npc.react("Talk")).toBe(true);
+    let moved = false;
+    for (let i = 0; i < 30; i++) {
+      npc.update(FRAME_S, null);
+      if (face.morphTargetInfluences!.some((v, j) => Math.abs(v - idle[j]) > 0.01)) moved = true;
+    }
+    expect(moved).toBe(true);
+    expect(source.morphTargetInfluences).toEqual(original);
+    built.dispose();
+  });
+
+  it("외곽선 굵기를 바꾸면 같은 카툰 표면의 셰이더에 반영된다", () => {
+    const toon = kit();
+    const built = buildClothingFloor(1, f1, { gltf: yeoul, kit: toon });
+    const surface = toon.toonMaterials[0];
+    const shader = { ...THREE.ShaderLib.toon, uniforms: { ...THREE.ShaderLib.toon.uniforms } };
+    surface.onBeforeCompile(shader as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+    expect(shader.fragmentShader).toContain("uniform float npcOutlineScale;");
+    expect(shader.vertexShader).toBe(THREE.ShaderLib.toon.vertexShader);
+    built.setOutline(2);
+    expect(shader.uniforms.npcOutlineScale.value).toBe(2);
+    built.dispose();
   });
 
   it("2층이나 클로이 모델이 없으면 클로이를 세우지 않는다", () => {
@@ -257,7 +277,10 @@ describe("옷집 1층 계산대의 클로이", () => {
     expect(hits).toHaveLength(1);
     expect(hits[0].visible).toBe(false);
     expect((hits[0].userData as { shopPlace?: unknown }).shopPlace).toBeNull();
-    const ray = new THREE.Raycaster();
+    built.root.updateMatrixWorld(true);
+    const center = hits[0].getWorldPosition(new THREE.Vector3());
+    const ray = new THREE.Raycaster(center.add(new THREE.Vector3(0, 0, 3)), new THREE.Vector3(0, 0, -1));
+    expect(ray.intersectObject(built.staff!.group)[0]?.object).toBe(hits[0]);
     built.staff!.model.traverse((o) => {
       if (!(o as THREE.SkinnedMesh).isSkinnedMesh) return;
       const found: THREE.Intersection[] = [];
@@ -280,10 +303,19 @@ describe("옷집 1층 계산대의 클로이", () => {
     const toon = kit();
     const built = buildClothingFloor(1, f1, { gltf: yeoul, kit: toon });
     expect(toon.toonMaterials.length).toBeGreaterThan(0);
+    const materials = toon.toonMaterials.map((m) => jest.spyOn(m, "dispose"));
+    const source = yeoul.scene.getObjectByProperty("isSkinnedMesh", true) as THREE.SkinnedMesh;
+    const mesh = built.staff!.model.getObjectByName(source.name) as THREE.SkinnedMesh;
+    mesh.skeleton.computeBoneTexture();
+    const boneTexture = jest.spyOn(mesh.skeleton.boneTexture!, "dispose");
+    const geometry = jest.spyOn(source.geometry, "dispose");
     built.dispose();
     expect(stop.mock.contexts).toContain(built.staff!.mixer);
     expect(uncache.mock.contexts).toContain(built.staff!.mixer);
     expect(toon.toonMaterials).toHaveLength(0);
+    for (const dispose of materials) expect(dispose).toHaveBeenCalledTimes(1);
+    expect(geometry).not.toHaveBeenCalled();
+    expect(boneTexture).toHaveBeenCalledTimes(1);
   });
 });
 

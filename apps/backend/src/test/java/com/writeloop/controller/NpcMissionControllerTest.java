@@ -6,11 +6,15 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -19,6 +23,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +36,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 class NpcMissionControllerTest extends IntegrationTestSupport {
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -43,6 +50,20 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     private static volatile CountDownLatch proceed;
     private final HttpClient http = HttpClient.newHttpClient();
     @Autowired private PasswordEncoder passwords;
+    @MockitoBean private Clock clock;
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+    @BeforeEach
+    void systemClock() {
+        when(clock.withZone(SEOUL)).thenReturn(Clock.system(SEOUL));
+        when(clock.instant()).thenAnswer(invocation -> Instant.now());
+    }
+
+    private void visitOn(LocalDate date) {
+        var instant = date.atStartOfDay(SEOUL).toInstant();
+        when(clock.withZone(SEOUL)).thenReturn(Clock.fixed(instant, SEOUL));
+        when(clock.instant()).thenReturn(instant);
+    }
 
     private static HttpServer startServer() {
         try {
@@ -72,6 +93,15 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             lastPayload = JSON.readTree(exchange.getRequestBody());
             if ("npc_mission_opening".equals(lastPayload.at("/text/format/name").asText())) {
                 var saved = input().path("saved");
+                if (saved.toString().contains("slow opening")) {
+                    entered.countDown();
+                    try {
+                        if (!proceed.await(15, TimeUnit.SECONDS)) throw new IOException("test timed out");
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException(interrupted);
+                    }
+                }
                 if (saved.toString().contains("upstream unavailable")) {
                     exchange.sendResponseHeaders(503, -1);
                     return;
@@ -181,9 +211,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         get(other, OLIVER);
         var records = get(user, BASE + "/records");
         assertThat(records.size()).isEqualTo(2);
-        assertThat(records.get(0)).isEqualTo(hazel.get("session"));
+        assertThat(records.get(0)).isEqualTo(get(user, HAZEL));
         assertThat(records.get(1)).isEqualTo(additional.get("session"));
-        assertThat(get(user, BASE + "/records?limit=1").get(0)).isEqualTo(hazel.get("session"));
+        assertThat(get(user, BASE + "/records?limit=1").get(0)).isEqualTo(records.get(0));
         call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
         assertThat(jdbc.queryForObject("select count(*) from npc_mission_sessions where user_id=?", Integer.class, user.id())).isZero();
         assertThat(jdbc.queryForObject("select count(*) from npc_mission_turns where session_id in (?,?)",
@@ -349,7 +379,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void invalidOpeningIsPermanentlyReplacedByTheDailyCatalogEntry() throws Exception {
+    void invalidOpeningIsPermanentlyReplacedByTheEpisodeSeed() throws Exception {
         var user = user();
         save(user, "invalid opening");
         int calls = CALLS.get();
@@ -357,6 +387,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(opening.path("personalized").asBoolean()).isFalse();
         assertThat(opening.required("targetExpressions").isEmpty()).isTrue();
         assertThat(opening.required("suggestedPhrases").size()).isEqualTo(2);
+        assertThat(opening.path("missionKey").asText()).isEqualTo("moon-seed-1");
         assertThat(get(user, HAZEL)).isEqualTo(opening);
         assertThat(CALLS.get()).isEqualTo(calls + 1);
     }
@@ -377,6 +408,150 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(fixed.required("personalized").booleanValue()).isFalse();
         assertThat(fixed.required("targetExpressions").isEmpty()).isTrue();
         assertThat(get(user, HAZEL)).isEqualTo(session);
+    }
+
+    @Test
+    void slowOpeningFallsBackToTheSameStaticChapterAsMissingMaterial() throws Exception {
+        var fixed = get(user(), OLIVER);
+        var user = user();
+        save(user, "slow opening");
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var pending = pool.submit(() -> get(user, OLIVER));
+            try {
+                assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+                var fallback = pending.get(9, TimeUnit.SECONDS);
+                for (var field : List.of("episode", "openingEn", "openingKo", "missionTitleKo", "missionGuideKo", "targetExpressions")) {
+                    assertThat(fallback.required(field)).isEqualTo(fixed.required(field));
+                }
+                assertThat(get(user, OLIVER)).isEqualTo(fallback);
+            } finally {
+                proceed.countDown();
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"oliver,lost-letter,cloud-route", "hazel,moon-seed,garden-feast"})
+    void cumulativeVisitsCompleteBothStoriesAndContinueWithNormalMissions(String npc, String first, String second) throws Exception {
+        var user = user();
+        String path = BASE + "/" + npc + "/today";
+        var date = LocalDate.of(2026, 12, 1);
+        visitOn(date);
+        var missed = get(user, path);
+        assertThat(missed.at("/episode/key").asText()).isEqualTo(first);
+        assertThat(missed.at("/episode/day").intValue()).isOne();
+        assertThat(missed.at("/friendship/nextLevelPoints").intValue()).isEqualTo(3);
+        assertThat(missed.path("personalized").asBoolean()).isFalse();
+        reply(user, path, "다시 해 볼게", 200);
+        save(user, "look forward to");
+
+        int balance = 200;
+        int friendship = 0;
+        for (int visit = 0; visit < 11; visit++) {
+            visitOn(date.plusDays(3L * (visit + 1)));
+            int day = visit % 3 + 1;
+            boolean story = visit < 6;
+            boolean finale = story && day == 3;
+            var opening = get(user, path);
+            assertThat(opening.path("personalized").asBoolean()).isTrue();
+            assertThat(opening.at("/targetExpressions/0").asText()).isEqualTo("look forward to");
+            assertThat(opening.at("/friendship/points").intValue()).isEqualTo(friendship);
+            if (story) {
+                var meta = opening.required("episode");
+                assertThat(meta.path("key").asText()).isEqualTo(visit < 3 ? first : second);
+                assertThat(meta.path("day").intValue()).isEqualTo(day);
+                assertThat(meta.required("previewKo").isNull()).isEqualTo(finale);
+                assertThat(lastPayload.at("/input/0/content/0/text").asText())
+                        .contains(meta.path("titleKo").asText(), opening.at("/friendship/titleKo").asText(), "day " + day);
+            } else {
+                assertThat(opening.required("episode").isNull()).isTrue();
+            }
+            if (visit > 0) assertThat(input().at("/memories/0").asText()).contains("look forward to");
+            var result = reply(user, path, "I look forward to our next visit.", 200);
+            var state = result.at("/session/friendship");
+            int gained = finale ? 4 : 2;
+            friendship += gained;
+            int milestone = switch (visit) { case 1 -> 30; case 2 -> 50; case 5 -> 80; case 10 -> 120; default -> 0; };
+            balance += 30 + (finale ? 30 : 0) + milestone;
+            assertThat(state.path("points").intValue()).isEqualTo(friendship);
+            assertThat(state.path("gainedPoints").intValue()).isEqualTo(gained);
+            assertThat(state.path("leveledUp").asBoolean()).isEqualTo(milestone > 0);
+            assertThat(result.at("/loopReward/balance").intValue()).isEqualTo(balance);
+            assertThat(result.at("/bonusReward/balance").intValue()).isEqualTo(balance);
+            assertThat(result.required("episodeReward").isNull()).isEqualTo(!finale);
+            if (finale) {
+                assertThat(result.at("/episodeReward/earned").intValue()).isEqualTo(30);
+                assertThat(result.at("/episodeReward/balance").intValue()).isEqualTo(balance);
+                assertThat(result.at("/session/episode/completed").asBoolean()).isTrue();
+            }
+            if (milestone > 0) {
+                assertThat(result.at("/milestoneRewards/0/reward/earned").intValue()).isEqualTo(milestone);
+                assertThat(result.at("/milestoneRewards/0/reward/balance").intValue()).isEqualTo(balance);
+                assertThat(result.at("/milestoneRewards/0/level")).isEqualTo(state.path("level"));
+            }
+            assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains(opening.at("/friendship/titleKo").asText());
+            var replay = reply(user, path, "I look forward to our next visit.", 200);
+            assertThat(replay.at("/session/friendship/gainedPoints").intValue()).isZero();
+            assertThat(replay.required("milestoneRewards").isEmpty()).isTrue();
+            assertThat(replay.required("episodeReward").isNull()).isTrue();
+            assertThat(get(user, path).required("sessionId")).isEqualTo(opening.required("sessionId"));
+        }
+        assertThat(get(user, path).at("/friendship/nextLevelPoints").isNull()).isTrue();
+        assertThat(get(user, path).at("/friendship/titleKo").asText()).isEqualTo("베스트 프렌드");
+        assertThat(get(user, npc.equals("oliver") ? HAZEL : OLIVER).at("/friendship/points").intValue()).isZero();
+        save(user, "upstream unavailable");
+        visitOn(date.plusDays(36));
+        var regular = get(user, path);
+        assertThat(regular.required("episode").isNull()).isTrue();
+        assertThat(regular.required("personalized").booleanValue()).isFalse();
+        var records = get(user, BASE + "/records");
+        int completions = 0;
+        for (var record : records) {
+            if (record.at("/episode/completed").asBoolean()) {
+                completions++;
+                assertThat(record.required("rewards").required("episodePoints").intValue()).isEqualTo(30);
+                assertThat(record.at("/friendship/gainedPoints").intValue()).isZero();
+            }
+        }
+        assertThat(completions).isEqualTo(2);
+        assertThat(get(user, "/api/loop-points").required("balance").intValue()).isEqualTo(balance);
+        call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
+        assertThat(jdbc.queryForObject("select count(*) from npc_mission_sessions where user_id=?", Integer.class, user.id())).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id=?", Integer.class, user.id())).isZero();
+    }
+
+    @Test
+    void dayThreeReplyCrossingMidnightCannotAwardCompletionTwice() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 1);
+        visitOn(day);
+        reply(user, OLIVER, "Let's try the tower.", 200);
+        visitOn(day.plusDays(1));
+        reply(user, OLIVER, "Is this your letter?", 200);
+        visitOn(day.plusDays(2));
+        entered = new CountDownLatch(1);
+        proceed = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var inFlight = pool.submit(() -> reply(user, OLIVER, "Wait for me.", 200));
+            try {
+                assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+                visitOn(day.plusDays(3));
+                assertThat(get(user, OLIVER).at("/episode/day").intValue()).isEqualTo(3);
+            } finally {
+                proceed.countDown();
+            }
+            var first = inFlight.get(10, TimeUnit.SECONDS);
+            assertThat(first.at("/episodeReward/earned").intValue()).isEqualTo(30);
+            assertThat(first.at("/session/friendship/gainedPoints").intValue()).isEqualTo(3);
+        }
+        var duplicateChapter = reply(user, OLIVER, "Thank you for inviting me.", 200);
+        assertThat(duplicateChapter.required("episodeReward").isNull()).isTrue();
+        assertThat(duplicateChapter.at("/session/friendship/gainedPoints").intValue()).isOne();
+        assertThat(duplicateChapter.at("/session/rewards/episodePoints").intValue()).isZero();
+        visitOn(day.plusDays(4));
+        assertThat(get(user, OLIVER).at("/episode/key").asText()).isEqualTo("cloud-route");
     }
 
     private void save(User user, String expression) throws Exception {

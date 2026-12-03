@@ -7,7 +7,8 @@ const ACTIVITY_NAMES: Record<LoopPointsReward["activity"], string> = {
   npcMission: "이웃 대화",
   npcPractice: "실전 활용",
   npcEpisode: "이웃 연작 완주",
-  npcFriendship: "이웃 우정"
+  npcFriendship: "이웃 우정",
+  villagePostcard: "오늘의 엽서"
 };
 
 /** 완료 응답의 룹 적립 결과를 안내 문구로 바꾼다. 적립했으면 "+N룹 쌓였어요", 하루 한도에 닿았으면 "오늘 <활동> 룹은 다 모았어요", 그 밖은 null. */

@@ -13,7 +13,8 @@ export type SavedExpressionSourceType =
   | "COACH_RECOMMENDATION"
   | "REFINEMENT_EXPRESSION"
   | "DIARY_EXPRESSION"
-  | "NPC_MISSION";
+  | "NPC_MISSION"
+  | "VILLAGE_POSTCARD";
 export type ExpressionTag = string;
 
 export interface Prompt {
@@ -534,7 +535,8 @@ export interface AppearancePurchaseResult {
 
 /** 완료 응답에 붙는 이번 룹 적립 결과(라룹 홈쇼핑에서 쓰는 포인트). 적립 시점이 아니면 null이다. */
 export interface LoopPointsReward {
-  activity: "question" | "diary" | "nowInEnglish" | "npcMission" | "npcPractice" | "npcEpisode" | "npcFriendship";
+  activity:
+    | "question" | "diary" | "nowInEnglish" | "npcMission" | "npcPractice" | "npcEpisode" | "npcFriendship" | "villagePostcard";
   earned: number;
   balance: number;
   dailyLimitReached: boolean;
@@ -545,6 +547,24 @@ export interface NpcSuggestedExpression {
   expression: string;
   meaningKo: string;
   exampleEn: string;
+}
+
+/** 올리버의 아침 우체통 엽서. 하루 1통이고 발신자는 이웃들이 번갈아 맡는다(서울 날짜 기준). */
+export interface VillagePostcard {
+  /** 서울 날짜 YYYY-MM-DD */
+  postcardDate: string;
+  /** oliver / hazel / arthur / chloe / leo / celine. 모르는 값이면 화면은 이웃 일반 이름으로 보인다 */
+  senderId: string;
+  messageEn: string;
+  messageKo: string;
+  suggestedExpression: NpcSuggestedExpression;
+  opened: boolean;
+}
+
+/** 엽서 개봉 응답. loopReward는 그날 첫 개봉(+5룹)에만 있고 재개봉에서는 null이다. */
+export interface VillagePostcardOpenResponse {
+  postcard: VillagePostcard;
+  loopReward: LoopPointsReward | null;
 }
 
 export interface NpcMissionTurn {

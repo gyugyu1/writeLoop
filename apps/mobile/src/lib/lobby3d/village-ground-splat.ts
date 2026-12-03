@@ -61,7 +61,8 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
   const height = (z1 - z0) * PIXELS_PER_CELL;
   const data = new Uint8Array(width * height * 4);
   const paths = villagePathIndex(village);
-  const doors = Object.values(village.places).map((p) => p.faceTo);
+  // 건물 문 앞만 맨땅이 된다(올리버 집 앞 우체통 장소는 땅 무늬를 바꾸지 않는다)
+  const doors = Object.values(village.places).filter((p) => p.id !== "oliverMailbox").map((p) => p.faceTo);
   for (let j = 0; j < height; j += 1) {
     if (j > 0 && j % 2 === 0) yield;
     const z = z0 + (j + 0.5) / PIXELS_PER_CELL;

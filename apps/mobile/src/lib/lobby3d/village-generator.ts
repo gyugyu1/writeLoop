@@ -152,7 +152,7 @@ export function generateVillageLayout(seed: number, layoutVersion: number): Vill
     if (!trees) continue;
     const layout = { ...base, buildings, paths, trees };
     const { places, start, size, solidTiles } = buildVillageData(layout);
-    if (Object.values(places).every(({ approach }) => isFree(approach[0].x, approach[0].z, solidTiles, size)
+    if (Object.values(places).filter((place) => place.id !== "oliverMailbox").every(({ approach }) => isFree(approach[0].x, approach[0].z, solidTiles, size)
       && findPath(start, approach, solidTiles, size) !== null)) return layout;
   }
   return base;

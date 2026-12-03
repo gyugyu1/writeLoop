@@ -143,11 +143,14 @@ class NpcMissionOpeningService {
             if (!episodes.isEmpty()) {
                 var session = episodes.getFirst();
                 var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
-                news += " · %s %d/3일차 %s".formatted(episode.titleKo(), episode.day(),
-                        session.getClearedAt() == null ? "진행 중" : "완료");
+                if (episode != null) {
+                    news += " · %s %d/3일차 %s".formatted(episode.titleKo(), episode.day(),
+                            session.getClearedAt() == null ? "진행 중" : "완료");
+                }
             }
             return news;
-        } catch (DataAccessException failure) {
+        } catch (RuntimeException failure) {
+            // 이웃 소식은 선택 보조 맥락이다. 어떤 오류든 본 오프닝·대화를 막지 않는다.
             log.warn("Neighbor news unavailable ({})", failure.getClass().getSimpleName());
             return "";
         }

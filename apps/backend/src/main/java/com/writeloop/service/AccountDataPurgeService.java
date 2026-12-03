@@ -52,6 +52,7 @@ import com.writeloop.persistence.UserVillageEntity;
 import com.writeloop.persistence.UserVillageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -136,6 +137,10 @@ public class AccountDataPurgeService {
     @Autowired(required = false)
     private AppearanceLookRepository appearanceLookRepository;
 
+    // 마을 엽서(village_postcards)는 엔티티 없이 JdbcTemplate으로만 다룬다.
+    @Autowired(required = false)
+    private JdbcTemplate jdbcTemplate;
+
     @Transactional
     public void purgeUserData(Long userId) {
         // 하위 기록을 먼저 지운다. DB에 ON DELETE CASCADE가 없어도 고아 행이 남지 않게 한다.
@@ -151,6 +156,10 @@ public class AccountDataPurgeService {
         lobbyLayoutRepository.deleteAllByUserId(userId);
         userVillageRepository.deleteById(userId);
         npcMissionSessionRepository.purgeByUserId(userId);
+        // 마을 엽서: FK CASCADE에만 기대지 않고 명시적으로 지운다.
+        if (jdbcTemplate != null) {
+            jdbcTemplate.update("delete from village_postcards where user_id = ?", userId);
+        }
         // 룹 기록·잔액(사용자 행을 지울 때 외래 키로도 함께 지워진다)
         if (loopPointEntryRepository != null) {
             loopPointEntryRepository.deleteAllByUserId(userId);

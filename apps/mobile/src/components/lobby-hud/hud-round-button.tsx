@@ -21,6 +21,8 @@ interface HudRoundButtonProps {
   active: boolean;
   onPress: () => void;
   testID?: string;
+  /** 새 알림 점(우체통의 미개봉 엽서). 이름은 label에 함께 적어 화면 읽기로도 알린다 */
+  badge?: boolean;
 }
 
 function RoundPlate({ pressed, active }: { pressed: boolean; active: boolean }) {
@@ -38,7 +40,7 @@ function RoundPlate({ pressed, active }: { pressed: boolean; active: boolean }) 
   );
 }
 
-export default function HudRoundButton({ label, icon, active, onPress, testID }: HudRoundButtonProps) {
+export default function HudRoundButton({ label, icon, active, onPress, testID, badge = false }: HudRoundButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -55,6 +57,7 @@ export default function HudRoundButton({ label, icon, active, onPress, testID }:
           <View pointerEvents="none" style={[styles.iconBox, (pressed || active) && { top: PRESS_DROP }]}>
             <SymbolView name={icon} size={24} weight="bold" tintColor={WOOD.iconOnWood} />
           </View>
+          {badge ? <View pointerEvents="none" testID={testID ? `${testID}-badge` : undefined} style={styles.badge} /> : null}
         </View>
       )}
     </Pressable>
@@ -91,5 +94,6 @@ const styles = StyleSheet.create({
   },
   faceShine: { position: "absolute", left: 0, right: 0, top: 0, height: 4, backgroundColor: "rgba(255, 235, 200, 0.45)" },
   glow: { position: "absolute", left: -5, width: FACE + 10, height: FACE + 10, borderRadius: 18, borderWidth: 3, borderColor: WOOD.glow },
+  badge: { position: "absolute", top: -2, right: -2, width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: WOOD.line, backgroundColor: "#E5483A" },
   iconBox: { position: "absolute", left: 0, top: 0, width: FACE, height: FACE, alignItems: "center", justifyContent: "center" }
 });

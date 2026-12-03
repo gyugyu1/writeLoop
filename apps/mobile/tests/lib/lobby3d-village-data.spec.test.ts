@@ -60,10 +60,11 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     expect({ width: VILLAGE.width, depth: VILLAGE.depth }).toEqual({ width: 70, depth: 60 });
   });
 
-  it("A2: 라룹이 집과 상점 네 곳, 이웃집 두 채의 이름표가 있다", () => {
+  it("A2: 라룹이 집과 상점 네 곳, 이웃집 두 채, 올리버 집 앞 우체통의 이름표가 있다", () => {
+    // 2026-12-04: 올리버 집 앞 우체통(오늘의 엽서) 장소가 더해졌다
     const labels = Object.values(VILLAGE_PLACES).map((p) => p.label);
-    expect(labels).toHaveLength(7);
-    expect([...labels].sort()).toEqual(["가구점", "라룹이 집", "옷집", "미용실", "메이크업 숍", "올리버의 우체통 집", "헤이즐의 버섯 온실"].sort());
+    expect(labels).toHaveLength(8);
+    expect([...labels].sort()).toEqual(["가구점", "라룹이 집", "옷집", "미용실", "메이크업 숍", "올리버의 우체통 집", "헤이즐의 버섯 온실", "우체통"].sort());
   });
 
   it("A3: 일곱 장소의 문 앞에 모두 걸어서 설 수 있다", () => {

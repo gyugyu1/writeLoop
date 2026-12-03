@@ -1,0 +1,166 @@
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import PostcardModal from "@/components/home/postcard-modal";
+import { getLoopPoints, getSavedExpressions, openTodayVillagePostcard, saveExpression } from "@/lib/api";
+import type { VillagePostcard, VillagePostcardOpenResponse } from "@/lib/types";
+
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@/lib/api", () => ({
+  ApiError: jest.requireActual("@/lib/api/http").ApiError,
+  openTodayVillagePostcard: jest.fn(), getSavedExpressions: jest.fn(), saveExpression: jest.fn(), getLoopPoints: jest.fn()
+}));
+
+const card: VillagePostcard = {
+  postcardDate: "2026-12-04", senderId: "hazel",
+  messageEn: "The mushrooms are blooming. Come and see!", messageKo: "버섯이 피고 있어. 와서 봐!",
+  suggestedExpression: { expression: "Come and see", meaningKo: "와서 봐", exampleEn: "Come and see my garden." },
+  opened: true
+};
+const first: VillagePostcardOpenResponse = {
+  postcard: card, loopReward: { activity: "villagePostcard", earned: 5, balance: 105, dailyLimitReached: false }
+};
+const again: VillagePostcardOpenResponse = { postcard: card, loopReward: null };
+
+const props = { onBalance: jest.fn(), onOpened: jest.fn(), onClose: jest.fn() };
+const modal = (userId: number | null = 7, visible = true) => <PostcardModal {...props} visible={visible} userId={userId} />;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+  jest.mocked(openTodayVillagePostcard).mockReset().mockResolvedValue(first);
+  jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
+  jest.mocked(saveExpression).mockReset();
+  jest.mocked(getLoopPoints).mockReset();
+});
+afterEach(() => jest.restoreAllMocks());
+
+test("열면 개봉 API를 부르고 발신자·날짜·영어 본문·한국어 해석·추천 표현을 보인다", async () => {
+  await render(modal());
+  expect(openTodayVillagePostcard).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("헤이즐 · 버섯 온실 원예가")).toBeOnTheScreen();
+  expect(screen.getByText("2026년 12월 4일")).toBeOnTheScreen();
+  expect(screen.getByText(card.messageEn)).toBeOnTheScreen();
+  expect(screen.getByText(card.messageKo)).toBeOnTheScreen();
+  expect(screen.getByText("Come and see")).toBeOnTheScreen();
+  expect(screen.getByText("와서 봐")).toBeOnTheScreen();
+  expect(props.onOpened).toHaveBeenCalledWith(card);
+});
+
+test("첫 개봉이면 +5룹 배너를 보이고 홈 잔액을 응답 잔액으로 바꾼다", async () => {
+  await render(modal());
+  expect(screen.getByTestId("postcard-reward-banner")).toBeOnTheScreen();
+  expect(screen.getByText("+5룹 쌓였어요!")).toBeOnTheScreen();
+  expect(props.onBalance).toHaveBeenCalledTimes(1);
+  expect(props.onBalance).toHaveBeenCalledWith(105);
+  expect(getLoopPoints).not.toHaveBeenCalled();
+});
+
+test("다시 열면(loopReward null) 배너도 잔액 변경도 없다", async () => {
+  jest.mocked(openTodayVillagePostcard).mockResolvedValue(again);
+  await render(modal());
+  expect(screen.getByText(card.messageEn)).toBeOnTheScreen();
+  expect(screen.queryByTestId("postcard-reward-banner")).toBeNull();
+  expect(props.onBalance).not.toHaveBeenCalled();
+});
+
+test("추천 표현 한 번 누르면 VILLAGE_POSTCARD 출처로 저장하고 저장됨으로 바뀐다", async () => {
+  jest.mocked(saveExpression).mockResolvedValue({} as never);
+  await render(modal());
+  await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
+  expect(saveExpression).toHaveBeenCalledWith({
+    expression: "Come and see", meaningKo: "와서 봐", exampleEn: "Come and see my garden.", sourceType: "VILLAGE_POSTCARD"
+  });
+  expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Come and see 표현 저장" })).toBeNull();
+});
+
+test("저장 중 다시 눌러도 요청은 한 번이다", async () => {
+  let finish: (value: never) => void = () => undefined;
+  jest.mocked(saveExpression).mockReturnValue(new Promise((resolve) => { finish = resolve as typeof finish; }));
+  await render(modal());
+  const button = screen.getByRole("button", { name: "Come and see 표현 저장" });
+  await fireEvent.press(button);
+  await fireEvent.press(button);
+  expect(saveExpression).toHaveBeenCalledTimes(1);
+  expect(screen.getByText("저장 중…")).toBeOnTheScreen();
+  await act(async () => finish({} as never));
+  expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
+});
+
+test("이미 내 표현함에 있는 표현은 공백·대소문자를 정리해 대조해 저장됨으로 복원한다", async () => {
+  jest.mocked(getSavedExpressions).mockResolvedValue([{ expression: "  come   AND see " }] as never);
+  await render(modal());
+  expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Come and see 표현 저장" })).toBeNull();
+});
+
+test("저장에 실패하면 창 안에 안내하고 다시 누를 수 있다", async () => {
+  jest.mocked(saveExpression).mockRejectedValueOnce(new Error("서버가 바빠요.")).mockResolvedValueOnce({} as never);
+  await render(modal());
+  await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
+  expect(await screen.findByText("표현을 저장하지 못했어요. 서버가 바빠요.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
+  expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.queryByText(/저장하지 못했어요/)).toBeNull();
+});
+
+test("열기에 실패하면 안내와 다시 열기 버튼을 보이고, 다시 열면 이어서 보인다", async () => {
+  jest.mocked(openTodayVillagePostcard).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(again);
+  await render(modal());
+  expect(await screen.findByText("엽서를 열지 못했어요. 잠시 후 다시 시도해 주세요.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "다시 열기" }));
+  expect(await screen.findByText(card.messageEn)).toBeOnTheScreen();
+  // 앞선 응답을 잃었을 수 있으니 룹 잔액을 서버에서 다시 읽는다
+  expect(getLoopPoints).toHaveBeenCalledTimes(1);
+});
+
+test("앞선 응답을 잃은 뒤 재개봉이면 잔액을 다시 읽어 홈에 알린다", async () => {
+  jest.mocked(getLoopPoints).mockResolvedValue({ balance: 205 } as never);
+  jest.mocked(openTodayVillagePostcard).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(again);
+  await render(modal());
+  await fireEvent.press(await screen.findByRole("button", { name: "다시 열기" }));
+  await screen.findByText(card.messageEn);
+  expect(props.onBalance).toHaveBeenCalledWith(205);
+  expect(screen.queryByTestId("postcard-reward-banner")).toBeNull();
+});
+
+test("닫혀 있거나 손님이면 아무것도 부르지 않는다", async () => {
+  const view = await render(modal(7, false));
+  expect(openTodayVillagePostcard).not.toHaveBeenCalled();
+  await view.rerender(modal(null, true));
+  expect(openTodayVillagePostcard).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("postcard-modal")).toBeNull();
+});
+
+test("계정이 바뀌면 앞 계정의 엽서·저장 상태를 지우고 새 계정으로 다시 연다", async () => {
+  jest.mocked(saveExpression).mockResolvedValue({} as never);
+  const view = await render(modal(7));
+  await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
+  await screen.findByText("✓ 저장됨");
+  const other: VillagePostcardOpenResponse = { postcard: { ...card, senderId: "arthur", messageEn: "Hello from the shop." }, loopReward: null };
+  jest.mocked(openTodayVillagePostcard).mockResolvedValue(other);
+  await view.rerender(modal(8));
+  expect(await screen.findByText("Hello from the shop.")).toBeOnTheScreen();
+  expect(screen.queryByText("✓ 저장됨")).toBeNull();
+  expect(openTodayVillagePostcard).toHaveBeenCalledTimes(2);
+});
+
+test("계정이 바뀐 뒤에 도착한 앞 계정의 응답은 홈 잔액을 바꾸지 않는다", async () => {
+  let arrive: (value: VillagePostcardOpenResponse) => void = () => undefined;
+  jest.mocked(openTodayVillagePostcard).mockReturnValueOnce(new Promise((resolve) => { arrive = resolve; }));
+  const view = await render(modal(7));
+  jest.mocked(openTodayVillagePostcard).mockResolvedValue(again);
+  await view.rerender(modal(8));
+  await act(async () => arrive(first));
+  expect(props.onBalance).not.toHaveBeenCalled();
+  expect(props.onOpened).not.toHaveBeenCalledWith(expect.objectContaining({ opened: false }));
+});
+
+test("창을 닫은 뒤에 도착한 응답이어도 같은 계정이면 홈 잔액을 맞춘다", async () => {
+  let arrive: (value: VillagePostcardOpenResponse) => void = () => undefined;
+  jest.mocked(openTodayVillagePostcard).mockReturnValueOnce(new Promise((resolve) => { arrive = resolve; }));
+  const view = await render(modal(7));
+  await view.rerender(modal(7, false));
+  await act(async () => arrive(first));
+  expect(props.onBalance).toHaveBeenCalledWith(105);
+});

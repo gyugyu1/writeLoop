@@ -7,6 +7,12 @@ import LAYOUT from "./village-layout.json";
 
 export type VillageBuildingId = "home" | "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop" | NeighborHouseArea;
 
+/** 마을의 장소: 건물 문 앞과, 올리버 집 앞 우체통(오늘의 엽서). */
+export type VillagePlaceId = VillageBuildingId | "oliverMailbox";
+
+/** 올리버 집 우체통 자리: 올리버 집 문 가운데에서 오른쪽(+x)으로 이만큼(칸) 떨어진 집 앞. */
+export const OLIVER_MAILBOX_OFFSET = 2;
+
 export interface VillagePoint {
   x: number;
   z: number;
@@ -96,7 +102,7 @@ function buildSolidTiles(layout: VillageLayout): Set<string> {
 }
 
 export interface VillagePlace {
-  id: VillageBuildingId;
+  id: VillagePlaceId;
   label: string;
   /** 바라볼 지점: 문 가운데. */
   faceTo: VillagePoint;
@@ -125,7 +131,20 @@ export function buildVillageData(layout: VillageLayout) {
         }
       ];
     })
-  ) as Record<VillageBuildingId, VillagePlace>;
+  ) as Record<VillageBuildingId, VillagePlace> & Partial<Record<"oliverMailbox", VillagePlace>>;
+  // 올리버 집 앞 우체통: 건물 문 앞 장소와 같은 모양(문 앞 0.9칸에 서서 집 쪽을 본다)이고 이름표는 우체통 높이에 둔다
+  const oliver = buildings.find((b) => b.id === "oliverHouse");
+  if (oliver) {
+    const x = oliver.doorX + OLIVER_MAILBOX_OFFSET;
+    const front = oliver.rect[3];
+    places.oliverMailbox = {
+      id: "oliverMailbox",
+      label: "우체통",
+      faceTo: { x, z: front },
+      approach: [{ x, z: front + 0.9 }],
+      labelPoint: { x, y: STORY * 0.55, z: front + 0.2 }
+    };
+  }
   const { x, z, radius } = layout.boundary;
   return {
     layout, buildings, places, size: { width: layout.width, depth: layout.depth },

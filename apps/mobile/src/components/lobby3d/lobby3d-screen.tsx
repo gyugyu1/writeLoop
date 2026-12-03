@@ -113,6 +113,9 @@ import { formatShopLine, shopChatterLine, shopNpcName, shopNpcOf, type ShopChatt
 import { DEFAULT_LOOK, EXTRA_WEAR_SLOTS, NO_LOOK, NO_WEAR, WEAR_SLOTS, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop, WardrobeSlot } from "@/lib/types";
 import { daylightAt } from "@/lib/lobby3d/daylight";
+import { WEATHER_CONDITIONS, type WeatherCondition } from "@/lib/lobby3d/weather";
+import { useVillageWeather } from "@/lib/lobby3d/use-village-weather";
+import { requestLightningFlash, useLightningFlash } from "@/lib/lobby3d/weather-events";
 import { LobbyEditor } from "@/lib/lobby3d/lobby-edit";
 import { catalogItem, useItemCatalog } from "@/lib/item-catalog-store";
 import { useItemFiles } from "@/lib/item-files";
@@ -122,7 +125,7 @@ import { sameLobbyLayout, storedItems, withFixedPlacements, type LobbyLayout, ty
 import { useLobbyClock, type ClockOverride } from "@/lib/lobby3d/use-lobby-clock";
 import { loadLobbyViewWidth, resetLobbyViewWidth, saveLobbyViewWidth } from "@/lib/lobby3d/view-storage";
 import { playSfx, releaseSfx, travelSfx } from "@/lib/audio/sfx";
-import { setVillageBgmArea } from "@/lib/audio/village-bgm";
+import { scheduleVillageThunder, setVillageBgmArea, setVillageBgmWeather } from "@/lib/audio/village-bgm";
 import { RESIDENT_INTERIORS, MIRROR_ROOMS, isResidentInterior, isMirrorRoom, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 
@@ -321,6 +324,17 @@ const HOME_TOON: ToonSettings = { steps: 3, outline: 1 };
 const EMPTY_HIT: PointerHit = { point: null, mark: null, onCharacter: false };
 
 /** 시각(0~24시)을 "7:15"처럼 쓴다. */
+/** 시험판 날씨 단추 이름 */
+const WEATHER_LABEL: Record<WeatherCondition, string> = {
+  CLEAR: "맑음",
+  PARTLY_CLOUDY: "구름 많음",
+  OVERCAST: "흐림",
+  FOG: "안개",
+  RAIN: "비",
+  THUNDERSTORM: "폭우·천둥",
+  SNOW: "눈"
+};
+
 function clockText(hours: number) {
   const whole = Math.floor(hours);
   const minutes = Math.round((hours - whole) * 60);
@@ -1066,7 +1080,18 @@ export default function Lobby3dScreen({
   const [clockOverride, setClockOverride] = useState<ClockOverride | null>(null);
   const clock = useLobbyClock(clockOverride);
   const clockMinute = Math.floor(clock.getTime() / 60_000);
-  const daylight = useMemo(() => daylightAt(new Date(clockMinute * 60_000)), [clockMinute]);
+  // 날씨: 서울 실시간(서버). 시험판에서 날씨를 고르면 그 날씨로 보고, 무지개·별똥별을 조건과 관계없이 켤 수 있다
+  const liveWeather = useVillageWeather();
+  const [weatherOverride, setWeatherOverride] = useState<WeatherCondition | null>(null);
+  const [forceRainbow, setForceRainbow] = useState(false);
+  const [forceMeteors, setForceMeteors] = useState(false);
+  const [meteorRequest, setMeteorRequest] = useState(0);
+  const weatherCondition = weatherOverride ?? liveWeather.condition;
+  const recentRainEnded = liveWeather.recentRainEnded;
+  const daylight = useMemo(
+    () => daylightAt(new Date(clockMinute * 60_000), { condition: weatherCondition, recentRainEnded, force: { rainbow: forceRainbow, meteors: forceMeteors } }),
+    [clockMinute, weatherCondition, recentRainEnded, forceRainbow, forceMeteors]
+  );
   // 상점 NPC 한마디: 앱이 이미 가진 상태(입은 옷·외모·방 가구 수·시각·오늘 학습)만 읽는다. 렌더마다 ref에 담아 두고 말할 때만 읽는다(다시 그리지 않는다)
   const playerAppearance = usePlayerAppearance();
   const chatterState = useRef<ShopChatterState | null>(null);
@@ -1092,12 +1117,21 @@ export default function Lobby3dScreen({
     sim.sayNpc(formatShopLine(shopChatterLine(npc, chatterState.current, chatterTurn.current)), nowMs);
     chatterTurn.current += 1;
   }, [sim]);
-  // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다
+  // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다.
+  // 방 안인지도 함께 알린다(방은 곡이 없지만 비·폭우 소리는 작게 남는다)
   useEffect(() => {
     const place = isMirrorRoom(area) ? "shop" : area === "clothing1" || area === "clothing2" ? "clothing" : area === "room" ? null : area;
-    setVillageBgmArea(place, daylight.phase);
+    setVillageBgmArea(place, daylight.phase, area === "room");
   }, [area, daylight.phase]);
   useEffect(() => () => setVillageBgmArea(null, "day"), []);
+  // 날씨 소리: 날씨를 알리고(흐림·안개·눈은 바람, 비·폭우는 빗소리), 번개가 치면 조금 뒤 천둥을 붙인다
+  useEffect(() => {
+    setVillageBgmWeather(weatherCondition);
+  }, [weatherCondition]);
+  useEffect(() => () => setVillageBgmWeather(null), []);
+  useLightningFlash((flash) => {
+    scheduleVillageThunder(flash.strength);
+  });
   // 효과음(문·계단·커튼) 플레이어는 로비가 닫히면 놓는다
   useEffect(() => () => releaseSfx(), []);
   // 가구점 진열: 마을에 나갈 때(미리 받기)와 가구점에 들어갈 때 서버에서 받는다. 가장 나중 요청의 응답만 쓴다(차례는 화면 밖 shop.ts에 있어,
@@ -2549,6 +2583,7 @@ export default function Lobby3dScreen({
         paused={paused}
         idleBehindSheet={inputBlocked || fittingShown || cartOpen}
         daylight={daylight}
+        meteorRequest={meteorRequest}
         layoutKey={layoutKey}
         edit={editView}
         editLive={editLive}
@@ -2932,6 +2967,53 @@ export default function Lobby3dScreen({
             >
               <Text style={styles.stepText}>지금 시각으로</Text>
             </Pressable>
+            <Text style={styles.panelLabel}>
+              날씨 {weatherOverride ?? `서울 실시간 ${liveWeather.condition}`}
+              {liveWeather.temperatureC !== null ? ` · ${liveWeather.temperatureC}°C` : ""}
+              {liveWeather.source === "fallback" ? " (못 받음)" : liveWeather.stale ? " (오래됨)" : ""}
+            </Text>
+            <View style={[styles.row, styles.rowWrap]}>
+              {([null, ...WEATHER_CONDITIONS] as const).map((condition) => {
+                const on = weatherOverride === condition;
+                return (
+                  <Pressable
+                    key={condition ?? "live"}
+                    accessibilityRole="button"
+                    accessibilityLabel={`날씨 ${condition ?? "실시간"}`}
+                    accessibilityState={{ selected: on }}
+                    style={[styles.stepButton, on && styles.stepButtonOn]}
+                    onPress={() => setWeatherOverride(condition)}
+                  >
+                    <Text style={[styles.stepText, on && styles.stepTextOn]}>{condition ? WEATHER_LABEL[condition] : "실시간"}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.panelLabel}>특수 연출 시험</Text>
+            <View style={[styles.row, styles.rowWrap]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: forceRainbow }}
+                style={[styles.stepButton, forceRainbow && styles.stepButtonOn]}
+                onPress={() => setForceRainbow((on) => !on)}
+              >
+                <Text style={[styles.stepText, forceRainbow && styles.stepTextOn]}>무지개</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: forceMeteors }}
+                style={[styles.stepButton, forceMeteors && styles.stepButtonOn]}
+                onPress={() => setForceMeteors((on) => !on)}
+              >
+                <Text style={[styles.stepText, forceMeteors && styles.stepTextOn]}>별똥별 계속</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" style={styles.stepButton} onPress={() => setMeteorRequest((n) => n + 1)}>
+                <Text style={styles.stepText}>별똥별 지금</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" style={styles.stepButton} onPress={requestLightningFlash}>
+                <Text style={styles.stepText}>번개 지금</Text>
+              </Pressable>
+            </View>
           </View>
         ) : null}
         {devPanel ? (

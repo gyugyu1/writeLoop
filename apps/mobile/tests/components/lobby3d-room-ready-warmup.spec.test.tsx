@@ -682,7 +682,8 @@ test("방 표시 뒤에만 나무를 요청하고, 도착한 장면에 현재 �
   await settle("loaded", "trees");
   const replacement = mockOutdoor.scene;
   expect(replacement).not.toBe(initial);
-  expect(mockTreeDaylight).toHaveBeenCalledWith(expect.anything(), mockCanvas.props!.daylight.season, expect.anything());
+  // 넷째 인자는 마을 날씨(맑은 날도 준다)다
+  expect(mockTreeDaylight).toHaveBeenCalledWith(expect.anything(), mockCanvas.props!.daylight.season, expect.anything(), expect.anything());
   await frameAfter(FAST_MS, 3);
   expect(mockGlLog.filter((call) => call.kind === "compile" && call.scene === replacement)).toHaveLength(1);
   expect(mockGlLog.filter((call) => call.kind === "initTexture" && call.texture === mockOutdoor.texture)).toHaveLength(1);

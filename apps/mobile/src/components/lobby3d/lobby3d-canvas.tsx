@@ -44,6 +44,7 @@ import { createVillageFootstepEffects } from "./village-footstep-effects";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
 import { DaylightRig, createDaylightState, type DaylightState } from "./lobby3d-daylight";
+import { VillageWeather, useSceneFog } from "./lobby3d-weather";
 import { BakedFurniture, BakedFurnitureErrorBoundary } from "./lobby3d-furniture";
 import { useLobbyWindowFrames } from "./window-render-pass";
 import { BakedRoom, BakedRoomErrorBoundary } from "./lobby3d-room";
@@ -142,6 +143,8 @@ export interface Lobby3dCanvasProps {
   idleBehindSheet?: boolean;
   /** 지금 시각의 햇빛·하루의 때·계절(daylightAt). 바뀌면 방 색감·창문 빛·천장 조명·창밖이 부드럽게 따라간다. */
   daylight: Daylight;
+  /** 개발 화면: 바뀔 때마다(0 빼고) 마을 하늘에 별똥별을 바로 하나 띄운다. */
+  meteorRequest?: number;
   /** 가구 배치를 바꿀 때마다(applyLobbyLayout) 바뀌는 수. 바뀌면 가구·이름표·창문 빛을 지금 배치로 다시 만든다. */
   layoutKey?: number;
   /** 편집 모드. 있으면 라이트루프와 발밑 그림자를 숨기고, 가구를 편집 중인 배치대로 그리고, 칠할 칸을 바닥에 보인다. */
@@ -942,6 +945,7 @@ function Scene({
   onProject,
   onOverlayFrame,
   daylight,
+  meteorRequest = 0,
   layoutKey = 0,
   edit = null,
   editLive,
@@ -1004,6 +1008,10 @@ function Scene({
   const daylightState = useMemo(() => createDaylightState(daylight), []); // eslint-disable-line react-hooks/exhaustive-deps
   const roomTint = useMemo(() => new THREE.Color(0xffffff), []);
   const { camera, gl, size, scene, internal, advance, get: getRootState } = useThree();
+  // 장면은 늘 안개를 단다(맑으면 아주 멀다). 마을 날씨가 안개를 당겨도 재질 셰이더를 다시 짓지 않게 처음부터 단다
+  useSceneFog(scene);
+  // 마을 날씨(비·눈·꽃잎·섬광·별똥별)가 빨리 움직이는 중인지. 그동안은 화면이 쉬지 않고 그린다
+  const weatherActivity = useRef<(() => boolean) | null>(null);
   const warmOutdoor = useCallback((outdoor: THREE.Scene, eye: THREE.Camera) => {
     warmUpScenes(gl, eye, [outdoor]);
   }, [gl]);
@@ -1059,6 +1067,8 @@ function Scene({
   // 발소리: 발을 디딘 자리의 바닥 재질(구역·계절·방의 깔개)로 소리를 고른다. 로비를 떠나면 플레이어를 놓는다
   const seasonRef = useRef(daylight.season);
   seasonRef.current = daylight.season;
+  const weatherRef = useRef(daylight.weather?.condition);
+  weatherRef.current = daylight.weather?.condition;
   const footsteps = useRef<ReturnType<typeof mountFootsteps> | null>(null);
   const footEffects = useRef<ReturnType<typeof createVillageFootstepEffects> | null>(null);
   const footPoint = useMemo(() => new THREE.Vector3(), []);
@@ -1083,12 +1093,13 @@ function Scene({
   const onFootstep = useCallback(
     (gait: FootstepGait, loudness: number, foot: THREE.Object3D | undefined) => {
       const where = areaRef.current;
-      const surface = footstepSurfaceAt({ villageData, area: where, x: sim.x, z: sim.z, season: seasonRef.current, layout: where === "room" ? activeLobbyLayout() : null });
+      const surface = footstepSurfaceAt({ villageData, area: where, x: sim.x, z: sim.z, season: seasonRef.current, weather: weatherRef.current, layout: where === "room" ? activeLobbyLayout() : null });
       footsteps.current?.playFootstep(surface, gait, loudness);
       if (where === "village" && foot && footEffects.current) {
         foot.getWorldPosition(footPoint);
         const season = seasonRef.current;
-        const ground = villageFootstepSurfaceAt(footPoint.x, footPoint.z, season, villageData);
+        // 발소리와 같은 규칙(눈이 내리면 풀밭에서도 눈가루가 튄다)
+        const ground = villageFootstepSurfaceAt(footPoint.x, footPoint.z, season, villageData, weatherRef.current);
         footEffects.current.pool.spawn(ground, season, footPoint.x, footPoint.z, sim.heading, gait, loudness, Math.random());
       }
     },
@@ -1495,7 +1506,8 @@ function Scene({
         sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || Boolean(npc && npc.motion() !== "idle") ||
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
         Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
-        Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightState.progress < 1;
+        Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightState.progress < 1 ||
+        daylightState.flash > 0 || Boolean(weatherActivity.current?.());
     };
   });
   const frameLoop = useRef<ReturnType<typeof startLobbyFrameLoop> | null>(null);
@@ -1721,6 +1733,7 @@ function Scene({
       {inRoom && roomIdle && villagePreparation && villagePreparation.readySeason !== daylight.season ? (
         <RoomVillagePrewarm key={villageLayoutKey} data={villageData} preparation={villagePreparation} season={daylight.season} idle={roomIdle} />
       ) : null}
+      {area === "village" ? <VillageWeather daylight={daylightState} activity={weatherActivity} meteorRequest={meteorRequest} /> : null}
       {area === "village" ? (
         <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={finishVisit} onFailed={failVisit} />
       ) : null}

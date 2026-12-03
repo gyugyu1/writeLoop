@@ -3,21 +3,39 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Ambience, DayPhase, Season } from "@/lib/lobby3d/daylight";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { TREE_SPECIES, buildTreeKit, dropsLeavesInWinter, type TreeKit, type TreeSpecies } from "./tree-models";
+import type { WeatherEffects, WeatherLook } from "@/lib/lobby3d/weather";
+import { MeteorShower, ParticleLayer, rainbowArchGeometry, seededRandom } from "./weather-fx";
 
 // 라룹이 방 창문 너머의 바깥(실제 풍경이 아니다). 방과 따로 둔 장면이라 방 화면에는 그려지지 않고,
 // lobby3d-furniture가 창문 자리에서 들여다본 모습을 그림판에 그려 창 안쪽에 붙인다.
 // 좌표는 방과 같은 앱 좌표(칸)다. 뒷벽 바깥면(z = -0.4) 뒤, z가 음수인 쪽에 놓는다.
 // 하늘·구름·먼 언덕·나무·울타리·덤불·꽃·나비·별. 멀수록 하늘빛으로 옅어지고, 나무가 바람에 흔들리고 구름이 흘러간다.
 // 하늘색·햇빛·별은 하루의 때를, 잎·풀·눈은 계절을 따른다(setDaylight). 나무는 마을과 같은 나무 모델(LOD2)이고, 모델이 없으면 나무만 빠진다.
+// 날씨(setDaylight의 넷째 인자)는 마을과 같은 상태로 구름 양·어두움, 안개, 비·눈, 무지개, 별똥별, 번개 섬광을 더한다.
+// 날씨 물체(더 많은 구름, 빗줄기·눈송이, 무지개, 별똥별)는 날씨가 처음 필요할 때 따로 묶어 짓는다(맑은 날 장면은 예전과 같다).
 
 /** 바깥 장면. update는 그릴 때마다 부른다(t: 지난 시간 초, dt: 앞서 그린 때와의 차이 초). */
 export interface Outdoor {
   scene: THREE.Scene;
   update(t: number, dt: number): void;
-  /** 하루의 때 색감과 계절. 매 프레임 불러도 되고, 바뀐 것만 다시 칠한다. */
-  setDaylight(ambience: Ambience, season: Season, phase: DayPhase): void;
+  /** 하루의 때 색감과 계절, 날씨. 매 프레임 불러도 되고, 바뀐 것만 다시 칠한다. 날씨를 주지 않으면 예전처럼 날씨 없이 그린다. */
+  setDaylight(ambience: Ambience, season: Season, phase: DayPhase, weather?: OutdoorWeather): void;
   dispose(): void;
 }
+
+/** 창밖에 주는 날씨(지금 보이는 값). */
+export interface OutdoorWeather {
+  look: WeatherLook;
+  effects: WeatherEffects;
+  /** 번개 섬광(0~1) */
+  flash: number;
+}
+
+/** 평소 창밖 원경 안개(가까운 끝, 먼 끝). 짙은 안개면 FOG_THICK까지 당겨진다. */
+const FOG_CLEAR = { near: 9, far: 55 };
+const FOG_THICK = { near: 1.5, far: 17 };
+/** 날씨로 더 띄우는 구름 수(맑은 날 구름 여섯에 더한다). */
+const EXTRA_CLOUDS = 8;
 
 const SKY_TOP = 0x76b8ea;
 const SKY_HORIZON = 0xd4ecf6;
@@ -402,11 +420,90 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
   paintSeason("summer");
   const cloudDay = new THREE.Color(0xc8d8e6);
   const cloudNight = new THREE.Color(0x1c2440);
+  const cloudStorm = new THREE.Color(0x5a6270);
+  const cloudWhite = new THREE.Color(0xffffff);
+  const cloudGrey = new THREE.Color(0x8a919c);
+  const flashSky = new THREE.Color(0xe8eeff);
+  const fog = scene.fog as THREE.Fog;
+
+  // 날씨 물체: 처음 필요할 때 짓는다(맑은 날에는 짓지 않는다)
+  let weatherLayer: ReturnType<typeof buildWeatherLayer> | null = null;
+  let weatherShown: OutdoorWeather | null = null;
+  const buildWeatherLayer = () => {
+    const group = new THREE.Group();
+    group.name = "outdoor-weather";
+    const wrnd = seededRandom(91);
+    // 더 띄우는 구름(같은 구름 재질). 처음에는 숨긴다
+    const extraClouds: THREE.Mesh[] = [];
+    const extraGeometries: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < EXTRA_CLOUDS; i += 1) {
+      const puffs = (
+        [
+          [0, 0, 2.4],
+          [-2.4, -0.4, 1.8],
+          [2.5, -0.3, 1.9],
+          [1.0, 1.1, 1.6],
+          [-1.2, 0.9, 1.4]
+        ] as const
+      ).map(([x, y, r]) => [x, y, 0, r * 1.25, r * 0.75, r] as const);
+      const g = balls(puffs);
+      extraGeometries.push(g);
+      const cloud = new THREE.Mesh(g, cloudMaterial);
+      cloud.position.set(centerX - 44 + i * 11 + wrnd() * 5, 11 + wrnd() * 9, -40 - wrnd() * 16);
+      cloud.visible = false;
+      group.add(cloud);
+      extraClouds.push(cloud);
+    }
+    // 비·눈: 창 앞 상자 안을 돈다(창밖 눈은 정면에서 보므로 판을 눕히지 않는다)
+    const rain = new ParticleLayer("rain", 260, 501);
+    const snow = new ParticleLayer("snow", 180, 502);
+    group.add(rain.mesh, snow.mesh);
+    // 무지개: 먼 언덕 너머 하늘에 걸린 아치
+    const rainbowMaterial = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      fog: false
+    });
+    const rainbow = new THREE.Mesh(rainbowArchGeometry(0.1), rainbowMaterial);
+    rainbow.name = "outdoor-rainbow";
+    rainbow.position.set(centerX + 6, -4, -62);
+    rainbow.scale.setScalar(34);
+    rainbow.visible = false;
+    group.add(rainbow);
+    // 별똥별: 하늘 높이 비스듬히 가로지른다
+    const meteors = new MeteorShower(2, (random) => ({
+      x: centerX - 4 + random() * 26,
+      y: 19 + random() * 11,
+      angle: Math.PI + 0.35 + random() * 0.3,
+      distance: 18 + random() * 8,
+      length: 9
+    }));
+    const sky = new THREE.Group();
+    sky.position.set(0, 0, -75);
+    for (const m of meteors.meshes) sky.add(m);
+    group.add(sky);
+    scene.add(group);
+    return { group, extraClouds, extraGeometries, rain, snow, rainbow, rainbowMaterial, meteors, rainbowOpacity: 0 };
+  };
+  const needsWeatherLayer = (w: OutdoorWeather) =>
+    w.look.cloudCover > 0.35 || w.look.rain > 0.001 || w.look.snow > 0.001 || w.effects.rainbow || w.effects.meteors;
 
   return {
     scene,
-    setDaylight(ambience, season, phase) {
-      paintSky(ambience.skyTop, ambience.skyHorizon);
+    setDaylight(ambience, season, phase, weather) {
+      const flash = weather?.flash ?? 0;
+      if (flash > 0.001) {
+        // 번개: 하늘이 희게 번쩍인다(하늘 색을 칠한 값 위에 섞어 칠한다)
+        const top = new THREE.Color(ambience.skyTop).lerp(flashSky, flash * 0.8).getHex();
+        const horizon = new THREE.Color(ambience.skyHorizon).lerp(flashSky, flash * 0.7).getHex();
+        paintSky(top, horizon);
+      } else {
+        paintSky(ambience.skyTop, ambience.skyHorizon);
+      }
       (scene.fog as THREE.Fog).color.setHex(ambience.skyHorizon);
       hemi.intensity = ambience.outdoorHemiIntensity;
       sun.color.setHex(ambience.outdoorSunColor);
@@ -414,6 +511,27 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       starMaterial.opacity = ambience.stars;
       stars.visible = ambience.stars > 0.01;
       cloudMaterial.emissive.copy(cloudNight).lerp(cloudDay, 1 - ambience.stars);
+      if (weather) {
+        const look = weather.look;
+        // 안개: 짙을수록 원경 안개가 창 가까이 당겨진다
+        fog.near = FOG_CLEAR.near + (FOG_THICK.near - FOG_CLEAR.near) * look.fog;
+        fog.far = FOG_CLEAR.far + (FOG_THICK.far - FOG_CLEAR.far) * look.fog;
+        // 구름: 비·폭우일수록 회색 먹구름이 된다
+        cloudMaterial.color.copy(cloudWhite).lerp(cloudGrey, look.cloudShade);
+        cloudMaterial.emissive.lerp(cloudStorm, look.cloudShade * 0.7);
+        if (flash > 0.001) cloudMaterial.emissive.lerp(flashSky, flash * 0.6);
+        hemi.intensity = ambience.outdoorHemiIntensity + flash * 1.6;
+        if (!weatherLayer && needsWeatherLayer(weather)) weatherLayer = buildWeatherLayer();
+        weatherShown = weather;
+        if (weatherLayer) {
+          const extra = Math.round(EXTRA_CLOUDS * Math.max(0, Math.min(1, (look.cloudCover - 0.3) / 0.7)));
+          weatherLayer.extraClouds.forEach((c, i) => {
+            c.visible = i < extra;
+          });
+        }
+      } else {
+        weatherShown = null;
+      }
       paintSeason(season);
       paintTrees(season);
       // 나비는 봄·여름·가을의 낮에만 난다
@@ -437,6 +555,29 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
         c.position.x += dt * 0.35;
         if (c.position.x > centerX + 44) c.position.x -= 88;
       }
+      if (weatherLayer) {
+        const w = weatherShown;
+        const look = w?.look;
+        const layer = weatherLayer;
+        // 날씨 구름은 조금 더 빨리 흐른다(폭우일수록)
+        const wind = 0.45 + (look?.storm ?? 0) * 0.6;
+        for (const c of layer.extraClouds) {
+          c.position.x += dt * wind;
+          if (c.position.x > centerX + 48) c.position.x -= 96;
+        }
+        const box = { cx: centerX, cz: -6.5, y: -0.2, w: 16, h: 10, d: 11 };
+        layer.rain.update(t, box, look?.rain ?? 0, look?.storm ?? 0);
+        layer.snow.update(t, box, look?.snow ?? 0);
+        // 무지개는 천천히 나타나고 사라진다
+        const goal = w?.effects.rainbow ? 1 : 0;
+        // 배경에서 돌아온 첫 그림처럼 dt가 길어도 한 번에 건너뛰지 않게 0.1초로 자른다
+        const wdt = Math.min(Math.max(dt, 0), 0.1);
+        const step = wdt / 3;
+        layer.rainbowOpacity = goal > layer.rainbowOpacity ? Math.min(goal, layer.rainbowOpacity + step) : Math.max(goal, layer.rainbowOpacity - step);
+        layer.rainbowMaterial.opacity = 0.45 * layer.rainbowOpacity;
+        layer.rainbow.visible = layer.rainbowOpacity > 0.001;
+        layer.meteors.update(wdt, Boolean(w?.effects.meteors));
+      }
       for (const b of butterflies) {
         const u = t * 0.45 + b.phase;
         b.g.position.set(centerX + Math.sin(u) * 2.6, 1.1 + Math.sin(u * 2.3) * 0.35, -1.6 + Math.cos(u * 0.7) * 0.9);
@@ -446,6 +587,14 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
     },
     dispose() {
       removeTrees();
+      if (weatherLayer) {
+        weatherLayer.rain.dispose();
+        weatherLayer.snow.dispose();
+        weatherLayer.rainbow.geometry.dispose();
+        weatherLayer.rainbowMaterial.dispose();
+        weatherLayer.meteors.dispose();
+        weatherLayer = null;
+      }
       for (const g of new Set(geometries)) g.dispose();
       for (const m of materials.values()) m.dispose();
       for (const m of [...hillMats, ...bushMats, groundMat, starMaterial]) m.dispose();

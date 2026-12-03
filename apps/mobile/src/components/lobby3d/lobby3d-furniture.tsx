@@ -12,7 +12,7 @@ import { BUNDLED_FURNITURE_TYPES, bundledFurnitureModels, furnitureModelSource, 
 import { buildPlacements, currentFurnitureLayout, placedItemType, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { viewWindow, wallPiecePose, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import type { DaylightState } from "./lobby3d-daylight";
-import { createOutdoor } from "./lobby3d-outdoor";
+import { createOutdoor, type OutdoorWeather } from "./lobby3d-outdoor";
 import { treeModelAssets } from "./tree-models";
 import { WindowRenderPass } from "./window-render-pass";
 
@@ -41,6 +41,21 @@ const OUTDOOR_DROP = 2.05;
  * 움직임(나무·구름·새)은 초당 10번만 새로 그린다. 카메라나 창이 움직이는 동안은 창 너머가 어긋나 보이지 않게 매 프레임 그린다.
  */
 const VIEW_REDRAW_SECONDS = 0.1;
+/** 비·눈이 내리거나 번개가 칠 때 창밖을 새로 그리는 간격(초). 빗줄기가 뚝뚝 끊겨 보이지 않게 초당 20번 그린다(맑은 날은 그대로 10번). */
+const WEATHER_REDRAW_SECONDS = 0.05;
+
+/** 창밖에 줄 지금 날씨(색감처럼 넘어가는 중인 값). */
+function outdoorWeatherOf(daylight: DaylightState): OutdoorWeather | undefined {
+  const effects = daylight.target.weather?.effects;
+  if (!daylight.weather || !effects) return undefined;
+  return { look: daylight.weather, effects, flash: daylight.flash ?? 0 };
+}
+
+/** 창밖에 빗줄기·눈송이·번개처럼 빨리 움직이는 날씨가 있는지. */
+function weatherMoving(daylight: DaylightState): boolean {
+  const look = daylight.weather;
+  return Boolean(look && (look.rain > 0.001 || look.snow > 0.001)) || (daylight.flash ?? 0) > 0;
+}
 
 /** 카메라·창 자리가 움직였다고 볼 차이(칸·라디안). 라이트루프를 따라가는 카메라가 멈춘 뒤 아주 조금씩 다가가는 것은 움직임으로 보지 않는다. */
 const VIEW_MOVE_EPS = 1e-4;
@@ -323,7 +338,7 @@ export function BakedFurniture({
   }, [active, drawn]);
   useLayoutEffect(() => {
     if (!outdoorTrees || !onOutdoorTreesReady) return;
-    outdoor.setDaylight(daylight.ambience, daylight.target.season, daylight.target.phase);
+    outdoor.setDaylight(daylight.ambience, daylight.target.season, daylight.target.phase, outdoorWeatherOf(daylight));
     onOutdoorTreesReady(outdoor.scene, eyeCamera);
     drawn.at = -Infinity;
   }, [outdoor, outdoorTrees, onOutdoorTreesReady, daylight, eyeCamera, drawn]);
@@ -355,7 +370,7 @@ export function BakedFurniture({
       !nearlySame(view.piece.matrixWorld.elements, drawn.piece.elements);
     // R3F는 화면 복귀로 frameloop가 바뀌면 같은 장면에서도 시계를 0부터 다시 센다.
     const elapsed = now - drawn.at;
-    if (!moved && elapsed >= 0 && elapsed < VIEW_REDRAW_SECONDS) return;
+    if (!moved && elapsed >= 0 && elapsed < (weatherMoving(daylight) ? WEATHER_REDRAW_SECONDS : VIEW_REDRAW_SECONDS)) return;
     windowPass.current?.render(state.gl, () => {
       drawn.camera.copy(state.camera.matrixWorld);
       drawn.place.copy(place);
@@ -365,7 +380,7 @@ export function BakedFurniture({
       drawn.at = now;
       outdoor.scene.position.set(place.x, place.y, place.z);
       outdoor.scene.rotation.y = place.w;
-      outdoor.setDaylight(daylight.ambience, daylight.target.season, daylight.target.phase);
+      outdoor.setDaylight(daylight.ambience, daylight.target.season, daylight.target.phase, outdoorWeatherOf(daylight));
       outdoor.update(now, delta);
       eye.copy(state.camera.position);
       view.piece.worldToLocal(eye);

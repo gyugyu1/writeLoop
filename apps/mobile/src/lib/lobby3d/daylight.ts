@@ -1,4 +1,5 @@
 import type { WallSide } from "./lobby-layout";
+import { applyWeatherToAmbience, lampLevel, weatherEffectsFor, weatherLookOf, type DaylightWeather, type WeatherInput } from "./weather";
 // 라이트루프 방의 햇빛과 하루의 때(그림을 그리지 않는 계산). 그리기는 lobby3d-canvas·lobby3d-outdoor가 한다.
 // 위치는 묻지 않고 서울(북위 37.5도)로 보고, 해가 가장 높은 때(남중)를 12시 30분으로 본다. 시각은 폰의 지금 시각(그 폰의 시간대)이다.
 // 방 뒷벽 창문은 남쪽을 본다. 앱 좌표로 남쪽은 -z(창 밖), 북쪽은 +z(방 앞), 창을 바라보면 동쪽이 왼쪽(-x)이다.
@@ -422,14 +423,37 @@ export interface Daylight {
   sun: SunPosition;
   phase: DayPhase;
   season: Season;
-  /** 천장 조명이 켜졌는지 */
+  /** 천장 조명이 켜졌는지(하루의 때만 본다) */
   ceilingLight: boolean;
+  /** 천장 조명·가로등·창문 불빛 켜짐 정도(0~1). 해가 지면 1, 낮에는 흐림·안개·비·폭우만큼 은은히 켜진다. */
+  ceilingLevel: number;
+  /** 날씨를 덧씌운 색감 */
   ambience: Ambience;
+  /** 날씨와 그 장면 값·특수 연출(weather.ts) */
+  weather: DaylightWeather;
 }
 
-/** 날짜·시각 하나로 방의 햇빛 상태를 모두 구한다. */
-export function daylightAt(date: Date): Daylight {
+/** 날짜·시각과 날씨로 방·마을의 햇빛 상태를 모두 구한다. 날씨를 주지 않으면 맑음이다. */
+export function daylightAt(date: Date, weatherInput: WeatherInput = { condition: "CLEAR" }): Daylight {
   const sun = sunPosition(date);
   const phase = dayPhaseOf(sun);
-  return { sun, phase, season: seasonOf(date.getMonth() + 1), ceilingLight: ceilingLightOn(phase), ambience: ambienceAt(sun) };
+  const season = seasonOf(date.getMonth() + 1);
+  const condition = weatherInput.condition;
+  const recentRainEnded = Boolean(weatherInput.recentRainEnded);
+  const ceilingLight = ceilingLightOn(phase);
+  const weather: DaylightWeather = {
+    condition,
+    recentRainEnded,
+    look: weatherLookOf(condition),
+    effects: weatherEffectsFor({ condition, season, phase, recentRainEnded, force: weatherInput.force })
+  };
+  return {
+    sun,
+    phase,
+    season,
+    ceilingLight,
+    ceilingLevel: lampLevel(ceilingLight, condition),
+    ambience: applyWeatherToAmbience(ambienceAt(sun), condition),
+    weather
+  };
 }

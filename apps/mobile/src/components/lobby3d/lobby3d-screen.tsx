@@ -2380,6 +2380,7 @@ export default function Lobby3dScreen({
         edit={editView}
         editLive={editLive}
         onRoomShown={showRoom}
+        loadOutdoorTrees={roomShown}
         onSceneStart={restartScene}
         settleKey={settleKey}
         onRoomSettled={settleRoom}

@@ -147,6 +147,7 @@ export interface Lobby3dCanvasProps {
   editLive?: MutableRefObject<LobbyCanvasEdit | null>;
   /** 방이 처음 보였을 때 한 번. 방 껍데기(기본 방일 때)·가구·라이트루프가 모두 모델로 들어오거나(못 읽으면 대신 그린 채) 그 장면을 한 번 그린 뒤다. */
   onRoomShown?: () => void;
+  loadOutdoorTrees?: boolean;
   /**
    * 3D 장면을 새로 짓기 시작할 때마다(장면 부분이 들어올 때). 처음 한 번과, GL 화면이 버려졌다 다시 생겨 장면 전체를 새로 지을 때다
    * (Android는 다른 화면이 위에 쌓이면 아래 화면을 떼어 GL 화면을 버리고, 돌아오면 새 GL 화면에 장면을 처음부터 짓는다).
@@ -932,6 +933,7 @@ function Scene({
   edit = null,
   editLive,
   onRoomShown,
+  loadOutdoorTrees,
   onSceneStart,
   settleKey = 0,
   onRoomSettled,
@@ -987,7 +989,10 @@ function Scene({
   // 시각에 따른 빛: 지금 보이는 색감(부드럽게 넘어가는 중인 값)과 구운 방에 곱하는 색
   const daylightState = useMemo(() => createDaylightState(daylight), []); // eslint-disable-line react-hooks/exhaustive-deps
   const roomTint = useMemo(() => new THREE.Color(0xffffff), []);
-  const { camera, size, scene, invalidate } = useThree();
+  const { camera, gl, size, scene, invalidate } = useThree();
+  const warmOutdoor = useCallback((outdoor: THREE.Scene, eye: THREE.Camera) => {
+    warmUpScenes(gl, eye, [outdoor]);
+  }, [gl]);
   // 위치 행렬: 장면 루트와 3D 묶음(방·그림자를 담은 것)은 움직이지 않으니 한 번 계산해 두고 다시 계산하지 않는다.
   // 장면이 자동 갱신이면 아래 모든 물체가 프레임마다 다시 곱해진다. 그림자는 라룹이를 따라 움직이고, 방은 아래에서 따로 다룬다
   useEffect(() => {
@@ -1630,6 +1635,8 @@ function Scene({
               lightLayout={lightLayout}
               windowLift={windowLift}
               outdoorRef={outdoorScene}
+              loadOutdoorTrees={loadOutdoorTrees}
+              onOutdoorTreesReady={gl ? warmOutdoor : undefined}
             />
             <Settled onSettled={furnitureSettled} />
           </Suspense>

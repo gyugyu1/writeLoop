@@ -40,6 +40,7 @@ jest.mock("three", () => {
   const file = require.resolve("three");
   return nodeModule.createRequire(file)(file);
 });
+jest.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({ GLTFLoader: class {} }));
 jest.mock("three/examples/jsm/geometries/RoundedBoxGeometry.js", () => {
   const T = jest.requireMock<typeof import("three")>("three");
   return {

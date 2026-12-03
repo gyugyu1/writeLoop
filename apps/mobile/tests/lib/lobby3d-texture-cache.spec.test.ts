@@ -14,7 +14,6 @@
 // - 캐시 파일 이름은 명세가 "그림 내용의 SHA-256"이라고만 해서(내용이 바이트인지 base64 글자인지, hex인지 base64인지, 확장자를 어떻게
 //   붙이는지 정하지 않았다) 이름 글자를 맞추지 않는다. 대신 "같은 내용이면 같은 파일 하나, 다시 쓰지 않음, 다른 내용이면 다른 파일"과
 //   "옛 방식(uuid v4 모양) 이름이 아님"을 본다. SHA-256으로 만든 이름은 uuid v4 모양이 될 수 없다.
-// - blob: 주소는 r3f가 XMLHttpRequest·FileReader로 푸는데, 구현이 이를 어떻게 풀지 몰라 여기서는 보지 않는다(보고에 적었다).
 /* eslint-disable @typescript-eslint/no-require-imports */
 import {
   CACHE,
@@ -51,7 +50,12 @@ jest.mock("three", () => {
   const file = require.resolve("three");
   return nodeModule.createRequire(file)(file);
 });
-jest.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({ GLTFLoader: class {} }));
+jest.mock("three/examples/jsm/loaders/GLTFLoader.js", () => {
+  const file = require.resolve("three/examples/jsm/loaders/GLTFLoader.js");
+  const { GLTFLoader } = process.getBuiltinModule("module").createRequire(file)(file);
+  // 앱을 다시 열 때마다 새 prototype에 패치를 설치한다.
+  return { GLTFLoader: class extends GLTFLoader {} };
+});
 jest.mock("three/examples/jsm/utils/SkeletonUtils.js", () => ({ clone: (o: { clone: (r: boolean) => unknown }) => o.clone(true) }));
 jest.mock("three/examples/jsm/geometries/RoundedBoxGeometry.js", () => ({ RoundedBoxGeometry: class {} }));
 jest.mock("@/assets/models/lobby-room.glb", () => 9001);
@@ -141,6 +145,109 @@ beforeEach(() => {
   resetFs();
   mockAssets.byInput.clear();
   openApp();
+});
+
+// JSON과 BIN 청크가 있는 최소 GLB. 이미지 크기 판독만 기기 대신 openApp의 대역이 맡는다.
+function imageGlb(bytes: Uint8Array) {
+  const json = Buffer.from(JSON.stringify({
+    asset: { version: "2.0" }, buffers: [{ byteLength: bytes.length }],
+    bufferViews: [{ buffer: 0, byteLength: bytes.length }],
+    images: [{ bufferView: 0, mimeType: "image/png", extras: { label: "leaf" } }],
+    textures: [{ source: 0 }]
+  }));
+  const jsonLength = Math.ceil(json.length / 4) * 4;
+  const binLength = Math.ceil(bytes.length / 4) * 4;
+  const glb = Buffer.alloc(28 + jsonLength + binLength, 0x20);
+  [0x46546c67, 2, glb.length, jsonLength, 0x4e4f534a].forEach((value, i) => glb.writeUInt32LE(value, i * 4));
+  json.copy(glb, 20);
+  glb.writeUInt32LE(binLength, 20 + jsonLength);
+  glb.writeUInt32LE(0x004e4942, 24 + jsonLength);
+  glb.set(bytes, 28 + jsonLength);
+  return glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.length) as ArrayBuffer;
+}
+
+async function parseImage(bytes: Uint8Array, fallback: jest.Mock) {
+  const { GLTFLoader } = require("three/examples/jsm/loaders/GLTFLoader.js") as typeof import("three/examples/jsm/loaders/GLTFLoader.js");
+  const loader = new GLTFLoader();
+  loader.register((parser) => {
+    // 원래 loadImageSource가 Blob URL을 만드는 경계. 이 경로가 필요할 때만 폴리필의 결과를 넘긴다.
+    parser.loadImageSource = () => new THREE.TextureLoader().loadAsync(fallback());
+    return { name: "ObserveBlobPath" };
+  });
+  const { parser } = await loader.parseAsync(imageGlb(bytes), "");
+  return parser.getDependency("texture", 0) as Promise<import("three").Texture<TextureLike["image"]>>;
+}
+
+test("GLB bufferView는 원본 바이트 SHA-256으로 저장하며, 같은 파일은 재사용하고 잘린 파일만 다시 쓴다", async () => {
+  const crypto = jest.requireMock("expo-crypto");
+  const fs = jest.requireMock("expo-file-system/legacy");
+  const write = jest.spyOn(jest.requireMock("expo-file-system").File.prototype, "write");
+  const bytes = pattern(127, 9);
+  const hash = jest.requireActual("crypto").createHash("sha256").update(bytes).digest("hex");
+  const blobPath = jest.fn();
+  const [first, second] = await Promise.all([parseImage(bytes, blobPath), parseImage(bytes, blobPath)]);
+  const uri = first.image!.data.localUri;
+  expect(second.image).toEqual({ data: { localUri: uri }, width: 64, height: 32 });
+  expect(uri.endsWith(`/model-image-${hash}.png`)).toBe(true);
+  expect(first.userData).toMatchObject({ label: "leaf", mimeType: "image/png" });
+  expect(first.flipY).toBe(false);
+  expect(crypto.digest).toHaveBeenCalledWith("SHA-256", bytes);
+  expect(write).toHaveBeenCalledWith(bytes);
+  expect(fs.moveAsync).toHaveBeenCalledWith({ from: uri + ".part", to: uri });
+  await parseImage(bytes, blobPath);
+  expect(write).toHaveBeenCalledTimes(1);
+  fsState().files.set(uri, bytes.slice(1));
+  await parseImage(bytes, blobPath);
+  expect(write).toHaveBeenCalledTimes(2);
+  expect(fsState().files.get(uri)).toEqual(bytes);
+  expect(crypto.digestStringAsync).not.toHaveBeenCalled();
+  expect(fs.writeAsStringAsync).not.toHaveBeenCalled();
+  expect(blobPath).not.toHaveBeenCalled();
+});
+
+test("네이티브 바이트 해시를 지원하지 않으면 기존 data URL 로더로 읽는다", async () => {
+  const bytes = pattern(127, 9);
+  const blobPath = jest.fn(() => dataUrl("image/png", bytes));
+  jest.requireMock("expo-crypto").digest.mockRejectedValue(new Error("unavailable"));
+  const texture = await parseImage(bytes, blobPath);
+  expect(blobPath).toHaveBeenCalledTimes(1);
+  expect(fsState().files.get(texture.image!.data.localUri)).toEqual(bytes);
+  expect(jest.requireMock("expo-file-system/legacy").writeAsStringAsync).toHaveBeenCalledTimes(1);
+});
+
+test("바이너리 API가 없고 원래 로더가 blob URL을 만들면 기존 파일 읽기로 복원한다", async () => {
+  const bytes = pattern(127, 9);
+  const url = "blob:embedded-leaf";
+  const blob = { type: "image/png" };
+  const xhr = { open: jest.fn(), send: () => xhr.onload(), response: blob, onload: () => {} };
+  const reader = { readAsText: jest.fn((): void => reader.onload()), result: base64Of(bytes), onload: () => {} };
+  const original = { XMLHttpRequest: globalThis.XMLHttpRequest, FileReader: globalThis.FileReader };
+  const file = jest.requireMock("expo-file-system").File.prototype;
+  const write = file.write;
+  Object.assign(globalThis, { XMLHttpRequest: jest.fn(() => xhr), FileReader: jest.fn(() => reader) });
+  try {
+    file.write = undefined;
+    const texture = await parseImage(bytes, jest.fn(() => url));
+    expect(xhr.open).toHaveBeenCalledWith("GET", url);
+    expect(reader.readAsText).toHaveBeenCalledWith(blob);
+    expect(fsState().files.get(texture.image!.data.localUri)).toEqual(bytes);
+  } finally {
+    file.write = write;
+    Object.assign(globalThis, original);
+  }
+});
+
+test("캐시 루트의 옛 해시 파일만 지우고 같은 이름의 폴더와 새 캐시는 보존한다", async () => {
+  const bytes = pattern(127, 9);
+  const live = (await parseImage(bytes, jest.fn())).image!.data.localUri;
+  const old = CACHE + live.split("/").pop();
+  const folder = CACHE + "model-image-" + "0".repeat(64) + ".png/";
+  fsState().files.set(old, bytes);
+  fsState().files.set(folder + "keep", bytes);
+  fsState().dirs.add(folder);
+  const { removeOldEmbeddedImageFiles } = require("@/lib/lobby3d/texture-file-loader");
+  expect(await removeOldEmbeddedImageFiles()).toBe(1);
+  expect(cacheFiles()).toEqual([live, folder + "keep"].sort());
 });
 
 afterEach(() => {

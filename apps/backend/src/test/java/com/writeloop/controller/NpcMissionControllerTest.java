@@ -70,6 +70,19 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         try (exchange) {
             CALLS.incrementAndGet();
             lastPayload = JSON.readTree(exchange.getRequestBody());
+            if ("npc_mission_opening".equals(lastPayload.at("/text/format/name").asText())) {
+                var saved = input().path("saved");
+                if (saved.toString().contains("upstream unavailable")) {
+                    exchange.sendResponseHeaders(503, -1);
+                    return;
+                }
+                var opening = JSON.createObjectNode().put("titleKo", "안부 편지").put("guideKo", "오늘의 소식을 전하세요.")
+                        .put("openingEn", "Any news for my next letter?").put("openingKo", "편지에 담을 소식이 있나요?");
+                opening.putArray("targetExpressions").add(saved.isEmpty() ? "look forward to" : saved.get(0).asText());
+                if (saved.toString().contains("invalid opening")) opening.remove("guideKo");
+                sendOutput(exchange, opening);
+                return;
+            }
             String message = input().path("learnerReply").asText();
             if ("HTTP error".equals(message)) {
                 exchange.sendResponseHeaders(503, -1);
@@ -89,10 +102,18 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                     .put("replyKo", "소식 들으니 반가워!").put("tipKo", "좋은 표현이에요.")
                     .put("cleared", cleared).put("clearReasonKo", cleared ? "마음을 잘 전했어요!" : "영어로 인사해 볼까요?");
             if ("Bad JSON shape".equals(message)) output.remove("cleared");
-            byte[] bytes = JSON.writeValueAsBytes(Map.of("output_text", JSON.writeValueAsString(output)));
-            exchange.sendResponseHeaders(200, bytes.length);
-            exchange.getResponseBody().write(bytes);
+            output.putObject("suggestedExpression").put("expression", "keep in touch")
+                    .put("meaningKo", "연락을 이어가다").put("exampleEn", "Let's keep in touch.");
+            output.put("usedTarget", "look forward to"); // 백엔드도 현재 사용자 입력을 독립 검증해야 한다.
+            if (message.contains("just quoting")) output.putNull("usedTarget");
+            sendOutput(exchange, output);
         }
+    }
+
+    private static void sendOutput(HttpExchange exchange, JsonNode output) throws IOException {
+        byte[] bytes = JSON.writeValueAsBytes(Map.of("output_text", JSON.writeValueAsString(output)));
+        exchange.sendResponseHeaders(200, bytes.length);
+        exchange.getResponseBody().write(bytes);
     }
 
     private static JsonNode input() throws IOException {
@@ -229,7 +250,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().path("learnerReply").asText()).isEqualTo("Follow up 9");
         var keys = new ArrayList<String>();
         lastPayload.at("/text/format/schema/properties").fieldNames().forEachRemaining(keys::add);
-        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo");
+        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget");
         int before = CALLS.get();
         reply(user, OLIVER, "Eleven", 429);
         assertThat(CALLS.get()).isEqualTo(before);
@@ -237,6 +258,108 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(history.size()).isEqualTo(21);
         for (int i = 0; i < history.size(); i++) assertThat(history.get(i).path("turnNo").intValue()).isEqualTo(i + 1);
         assertThat(get(user, "/api/loop-points").path("balance").intValue()).isEqualTo(220);
+    }
+
+    @Test
+    void concurrentOpeningUsesSavedLearningOnceAndLaterPracticePaysOnlyOnce() throws Exception {
+        var user = user();
+        save(user, "look forward to");
+        int calls = CALLS.get();
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var start = new CountDownLatch(1);
+            var a = pool.submit(() -> { start.await(); return get(user, OLIVER); });
+            var b = pool.submit(() -> { start.await(); return get(user, OLIVER); });
+            start.countDown();
+            var opening = a.get(15, TimeUnit.SECONDS);
+            assertThat(opening).isEqualTo(b.get(15, TimeUnit.SECONDS));
+            assertThat(opening.path("personalized").asBoolean()).isTrue();
+            assertThat(opening.at("/targetExpressions/0").asText()).isEqualTo("look forward to");
+            assertThat(CALLS.get()).isEqualTo(calls + 1);
+            assertThat(lastPayload.path("model").asText()).isEqualTo("gpt-6-luna");
+            assertThat(lastPayload.at("/reasoning/effort").asText()).isEqualTo("low");
+        }
+        var clear = reply(user, OLIVER, "I look forward together.", 200);
+        assertThat(clear.at("/loopReward/earned").asInt()).isEqualTo(20);
+        assertThat(clear.required("bonusReward").isNull()).isTrue();
+        assertThat(reply(user, OLIVER, "I am just quoting look forward to.", 200).required("bonusReward").isNull()).isTrue();
+        var practice = reply(user, OLIVER, "I'm looking forward to our trip!", 200);
+        assertThat(practice.required("loopReward").isNull()).isTrue();
+        assertThat(practice.at("/bonusReward/earned").asInt()).isEqualTo(10);
+        assertThat(practice.at("/bonusReward/balance").asInt()).isEqualTo(230);
+        assertThat(practice.at("/session/practiceSucceeded").asBoolean()).isTrue();
+        assertThat(practice.at("/session/practiceBonusPoints").asInt()).isEqualTo(10);
+        assertThat(practice.at("/session/turns/5/practicedExpression").asText()).isEqualTo("look forward to");
+        var suggestion = practice.at("/session/turns/6/suggestedExpression").deepCopy();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) suggestion).put("sourceType", "NPC_MISSION");
+        var saved = call(user, "POST", "/api/saved-expressions", suggestion, 200);
+        var duplicate = call(user, "POST", "/api/saved-expressions", suggestion, 200);
+        assertThat(duplicate.path("id")).isEqualTo(saved.path("id"));
+        assertThat(duplicate.path("saveCount").asInt()).isEqualTo(2);
+        assertThat(saved.path("sourceType").asText()).isEqualTo("NPC_MISSION");
+        var again = reply(user, OLIVER, "I look forward to Saturday.", 200);
+        assertThat(again.required("bonusReward").isNull()).isTrue();
+        assertThat(get(user, BASE + "/records").get(0)).isEqualTo(again.get("session"));
+    }
+
+    @Test
+    void diaryLearningAndPriorMemoriesAreScopedToTheAccountNeighborAndDate() throws Exception {
+        var user = user();
+        jdbc.update("insert into diary_entries (id,user_id,entry_text,is_draft) values (?,?,?,0)",
+                UUID.randomUUID().toString(), user.id(), "I look forward to the weekend.");
+        var first = reply(user, OLIVER, "I look forward to visiting my aunt.", 200);
+        assertThat(first.at("/loopReward/balance").asInt()).isEqualTo(230);
+        assertThat(first.at("/bonusReward/balance").asInt()).isEqualTo(230);
+        assertThat(first.at("/session/targetExpressions/0").asText()).isEqualTo("look forward to");
+        assertThat(input().path("memories").size()).isZero();
+        var yesterday = LocalDate.parse(first.at("/session/missionDate").asText()).minusDays(1);
+        jdbc.update("update npc_mission_sessions set mission_date=? where id=?", yesterday, first.at("/session/sessionId").asLong());
+        get(user, HAZEL);
+        assertThat(input().path("memories").size()).isZero();
+        get(user, OLIVER);
+        assertThat(input().at("/memories/0").asText()).contains("visiting my aunt");
+        reply(user, OLIVER, "Hello!", 200);
+        assertThat(input().at("/memories/0").asText()).contains("visiting my aunt");
+        var other = user();
+        save(other, "look forward to");
+        get(other, OLIVER);
+        assertThat(input().path("memories").size()).isZero();
+        call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
+        assertThat(jdbc.queryForObject("select count(*) from npc_mission_sessions where user_id=?", Integer.class, user.id())).isZero();
+    }
+
+    @Test
+    void invalidOpeningIsPermanentlyReplacedByTheDailyCatalogEntry() throws Exception {
+        var user = user();
+        save(user, "invalid opening");
+        int calls = CALLS.get();
+        var opening = get(user, HAZEL);
+        assertThat(opening.path("personalized").asBoolean()).isFalse();
+        assertThat(opening.required("targetExpressions").isEmpty()).isTrue();
+        assertThat(opening.required("suggestedPhrases").size()).isEqualTo(2);
+        assertThat(get(user, HAZEL)).isEqualTo(opening);
+        assertThat(CALLS.get()).isEqualTo(calls + 1);
+    }
+
+    @Test
+    void recentAnswerSuppliesTargetAndUpstreamErrorFallsBackOnlyForThatNeighbor() throws Exception {
+        var user = user();
+        String sessionId = UUID.randomUUID().toString();
+        jdbc.update("insert into answer_sessions (id, prompt_id, user_id) select ?, id, ? from prompts limit 1",
+                sessionId, user.id());
+        jdbc.update("insert into answer_attempts (session_id, attempt_no, attempt_type, answer_text, feedback_summary) " +
+                "values (?,1,'INITIAL',?, '')", sessionId, "I look forward to hearing from my friend.");
+        var session = get(user, HAZEL);
+        assertThat(session.at("/targetExpressions/0").asText()).isEqualTo("look forward to");
+        assertThat(input().at("/answers/0").asText()).contains("hearing from my friend");
+        save(user, "upstream unavailable");
+        var fixed = get(user, OLIVER);
+        assertThat(fixed.required("personalized").booleanValue()).isFalse();
+        assertThat(fixed.required("targetExpressions").isEmpty()).isTrue();
+        assertThat(get(user, HAZEL)).isEqualTo(session);
+    }
+
+    private void save(User user, String expression) throws Exception {
+        call(user, "POST", "/api/saved-expressions", Map.of("sourceType", "COACH_RECOMMENDATION", "expression", expression), 200);
     }
 
     private record User(long id, String token, String password) {}

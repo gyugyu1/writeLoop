@@ -20,7 +20,11 @@ public interface NpcMissionSessionRepository extends JpaRepository<NpcMissionSes
     @Query("update NpcMissionSessionEntity s set s.replyReservedUntil = null where s.id = :id and s.replyReservedUntil = :reservation")
     void releaseReply(Long id, Instant reservation);
 
-    List<NpcMissionSessionEntity> findByUserIdOrderByUpdatedAtDescIdDesc(Long userId, Pageable page);
+    List<NpcMissionSessionEntity> findByUserIdAndOpeningReservedUntilIsNullOrderByUpdatedAtDescIdDesc(Long userId, Pageable page);
+
+    @Query("select s.memorySummary from NpcMissionSessionEntity s where s.userId = :userId and s.npcId = :npcId " +
+            "and s.missionDate < :date and s.memorySummary is not null order by s.missionDate desc")
+    List<String> recentMemories(Long userId, String npcId, LocalDate date, Pageable page);
 
     @Modifying
     @Query("delete from NpcMissionSessionEntity s where s.userId = :userId")

@@ -1,6 +1,9 @@
 package com.writeloop.persistence;
 
 import jakarta.persistence.*;
+import com.writeloop.dto.NpcMissionDto.SuggestedExpression;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -26,6 +29,11 @@ public class NpcMissionTurnEntity {
     private String translationKo;
     @Column(columnDefinition = "text")
     private String tipKo;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "suggested_expression_json")
+    private SuggestedExpression suggestedExpression;
+    @Column(length = 255)
+    private String practicedExpression;
     @Column(nullable = false)
     private Instant createdAt;
 
@@ -38,5 +46,13 @@ public class NpcMissionTurnEntity {
         this.translationKo = translationKo;
         this.tipKo = tipKo;
         this.createdAt = now;
+    }
+
+    public void recordSuggestion(SuggestedExpression suggestion) {
+        suggestedExpression = suggestion;
+    }
+
+    public void recordPractice(String expression) {
+        practicedExpression = expression;
     }
 }

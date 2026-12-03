@@ -1,10 +1,11 @@
-import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { useLoader } from "@react-three/fiber/native";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { cachedItemFile, fetchItemFile, itemFileFailed, useItemFiles } from "@/lib/item-files";
 import { BODY_WEARABLES, shownLook, wearDraw, type WearDraw, type WearLook, type WearState } from "@/lib/lobby3d/wear";
+import { modelCache } from "@/lib/lobby3d/asset-cache";
 import type { WardrobeSlot } from "@/lib/types";
 import { hideObjects } from "./base-mesh-visibility";
 import { characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit } from "./lobby3d-character";
@@ -53,22 +54,6 @@ const GOGGLES_DRAW: WearDraw = {
   model: { url: "", sha256: "bundled:wear-goggles-human", bytes: 0 }
 };
 
-/** 기기에 받은 모델 파일을 읽은 것(파일 해시 → 읽기). 읽지 못하면 지워 다음에 다시 읽는다. */
-const MODELS = new Map<string, Promise<GLTF | null>>();
-
-function loadWearModel(sha256: string, uri: string): Promise<GLTF | null> {
-  let job = MODELS.get(sha256);
-  if (!job) {
-    job = new GLTFLoader().loadAsync(uri).catch((error: unknown) => {
-      console.warn("[lobby3d] 착용 모델을 읽지 못했습니다", error);
-      MODELS.delete(sha256);
-      return null;
-    });
-    MODELS.set(sha256, job);
-  }
-  return job;
-}
-
 /** 노드 아래의 메시들(여러 재질이면 glTF 불러오기가 묶음 아래 메시 여럿으로 만든다). */
 function meshesOf(node: THREE.Object3D): THREE.Mesh[] {
   if ((node as THREE.Mesh).isMesh) return [node as THREE.Mesh];
@@ -94,26 +79,11 @@ export function Wearables({ host, wear, look }: { host: WearHost; wear: WearStat
     return list;
   }, [key, catalog]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 입은 옷의 모델: 기기에 있으면 읽고, 없으면 받기 시작한다(받으면 filesTick이 바뀌어 다시 온다)
-  const [models, setModels] = useState<ReadonlyMap<string, GLTF>>(() => new Map());
   useEffect(() => {
-    let alive = true;
     for (const { model } of draws) {
-      if (models.has(model.sha256)) continue;
-      const uri = cachedItemFile(model);
-      if (!uri) {
-        if (!itemFileFailed(model)) void fetchItemFile(model);
-        continue;
-      }
-      void loadWearModel(model.sha256, uri).then((gltf) => {
-        if (!alive || !gltf) return;
-        setModels((current) => (current.has(model.sha256) ? current : new Map(current).set(model.sha256, gltf)));
-      });
+      if (!cachedItemFile(model) && !itemFileFailed(model)) void fetchItemFile(model);
     }
-    return () => {
-      alive = false;
-    };
-  }, [draws, filesTick, models]);
+  }, [draws, filesTick]);
 
   return (
     <>
@@ -126,11 +96,29 @@ export function Wearables({ host, wear, look }: { host: WearHost; wear: WearStat
         </WearablesErrorBoundary>
       ) : null}
       {draws.map((draw) => {
-        const gltf = models.get(draw.model.sha256);
-        return gltf ? <WearPiece key={`${draw.slot}:${draw.type}:${draw.model.sha256}`} host={host} draw={draw} gltf={gltf} /> : null;
+        const uri = cachedItemFile(draw.model);
+        return uri ? <DownloadedWearPiece key={draw.slot} host={host} draw={draw} uri={uri} /> : null;
       })}
     </>
   );
+}
+
+/** 원본 텍스처를 빌린 메시를 모두 떼고 나서 캐시 참조를 놓는다. */
+function DownloadedWearPiece({ host, draw, uri }: { host: WearHost; draw: WearDraw; uri: string }) {
+  useEffect(() => {
+    const lease = modelCache.acquire(uri);
+    let active = true;
+    let detach: (() => void) | undefined;
+    void lease.ready.then((gltf) => {
+      if (active) detach = attachWearPiece(host, draw, gltf);
+    }).catch((error: unknown) => console.warn("[lobby3d] 착용 모델을 읽지 못했습니다", error));
+    return () => {
+      active = false;
+      detach?.();
+      lease.release();
+    };
+  }, [host, draw, uri]);
+  return null;
 }
 
 /** 앱에 든 라룹이 고글(읽는 동안은 바깥 Suspense가 기다린다). */
@@ -150,120 +138,114 @@ export function PetGoggles({ host }: { host: WearHost }) {
 
 /**
  * 옷 하나를 라룹이에 붙인다(사라지면 떼고 버린다).
- * 메시는 그리기 중(useMemo)에 만들기만 하고, 라룹이에 붙이고 떼는 일은 화면에 들어간 뒤(useEffect)에만 한다.
- * React가 그리기를 버리고 다시 하면(동시 그리기·Suspense 등) 그리기 중에 붙인 메시는 떼어지지 않고 남기 때문이다.
+ * 실제로 붙은 장면의 effect에서만 메시를 만들어 동시 그리기가 취소돼도 참조가 남지 않는다.
  */
 function WearPiece({ host, draw, gltf }: { host: WearHost; draw: WearDraw; gltf: GLTF }) {
-  const built = useMemo(() => {
-    /** 붙일 곳과 붙일 것(useEffect가 붙이고 뗀다). */
-    const objects: { parent: THREE.Object3D; object: THREE.Object3D }[] = [];
-    const materials: THREE.MeshToonMaterial[] = [];
-    const disposables: (THREE.Material | THREE.BufferGeometry)[] = [];
-    const skeleton = host.body.skeleton;
-    const boneIndex = new Map(skeleton.bones.map((bone, i) => [bone.name, i]));
-    const toon = (source: THREE.Material) => {
-      const s = source as THREE.MeshStandardMaterial;
-      if (s.map) s.map.colorSpace = THREE.SRGBColorSpace;
-      const m = new THREE.MeshToonMaterial({ map: s.map ?? null, color: s.map ? 0xffffff : s.color.clone(), gradientMap: host.kit.gradient });
-      if (draw.color) m.color.set(draw.color);
-      materials.push(m);
-      disposables.push(m);
-      return m;
-    };
-    const outline = () => {
-      const m = characterOutlineMaterial(host.uniforms);
-      disposables.push(m);
-      return m;
-    };
-    gltf.scene.updateWorldMatrix(true, true);
+  useEffect(() => attachWearPiece(host, draw, gltf), [host, draw, gltf]);
+  return null;
+}
 
-    if (draw.attach === "bone") {
-      // 모델 파일의 맨 위 노드들(뼈대가 아닌 것)을 붙인다
-      const sources = gltf.scene.children.filter((node) => !(node as THREE.Bone).isBone && meshesOf(node).some((m) => !(m as THREE.SkinnedMesh).isSkinnedMesh));
-      const attach = (boneName: string, mirror: boolean) => {
-        const index = boneIndex.get(boneName);
-        const bone = index === undefined ? undefined : skeleton.bones[index];
-        if (!bone || index === undefined) return;
-        // 쉬는 자세의 그 뼈에 대한 자리: (뼈의 묶음 역행렬) × (몸의 묶음 행렬) × (모델 좌표의 자리)
-        const toBone = new THREE.Matrix4().multiplyMatrices(skeleton.boneInverses[index], host.body.bindMatrix);
-        // 모델 좌표에서 x를 뒤집는다(자리째 반대쪽으로 간다). 음수 배율로 그리면 three가 앞뒷면을 알아서 바꿔 그린다
-        if (mirror) toBone.multiply(new THREE.Matrix4().makeScale(-1, 1, 1));
-        const group = new THREE.Group();
-        for (const node of sources) {
-          for (const source of meshesOf(node)) {
-            const local = toBone.clone().multiply(source.matrixWorld);
-            const part = new THREE.Group();
-            local.decompose(part.position, part.quaternion, part.scale);
-            const geometry = source.geometry.clone();
-            if (!geometry.attributes.normal) geometry.computeVertexNormals();
-            disposables.push(geometry);
-            const mesh = new THREE.Mesh(geometry, toon(source.material as THREE.Material));
-            const shell = new THREE.Mesh(geometry, outline());
-            for (const m of [mesh, shell]) {
-              m.raycast = () => {};
-              m.frustumCulled = false;
-            }
-            part.add(mesh, shell);
-            group.add(part);
+function attachWearPiece(host: WearHost, draw: WearDraw, gltf: GLTF) {
+  const objects: { parent: THREE.Object3D; object: THREE.Object3D }[] = [];
+  const materials: THREE.MeshToonMaterial[] = [];
+  const disposables: (THREE.Material | THREE.BufferGeometry)[] = [];
+  const skeleton = host.body.skeleton;
+  const boneIndex = new Map(skeleton.bones.map((bone, i) => [bone.name, i]));
+  const toon = (source: THREE.Material) => {
+    const s = source as THREE.MeshStandardMaterial;
+    if (s.map) s.map.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.MeshToonMaterial({ map: s.map ?? null, color: s.map ? 0xffffff : s.color.clone(), gradientMap: host.kit.gradient });
+    if (draw.color) m.color.set(draw.color);
+    materials.push(m);
+    disposables.push(m);
+    return m;
+  };
+  const outline = () => {
+    const m = characterOutlineMaterial(host.uniforms);
+    disposables.push(m);
+    return m;
+  };
+  gltf.scene.updateWorldMatrix(true, true);
+
+  if (draw.attach === "bone") {
+    // 모델 파일의 맨 위 노드들(뼈대가 아닌 것)을 붙인다
+    const sources = gltf.scene.children.filter((node) => !(node as THREE.Bone).isBone && meshesOf(node).some((m) => !(m as THREE.SkinnedMesh).isSkinnedMesh));
+    const attach = (boneName: string, mirror: boolean) => {
+      const index = boneIndex.get(boneName);
+      const bone = index === undefined ? undefined : skeleton.bones[index];
+      if (!bone || index === undefined) return;
+      // 쉬는 자세의 그 뼈에 대한 자리: (뼈의 묶음 역행렬) × (몸의 묶음 행렬) × (모델 좌표의 자리)
+      const toBone = new THREE.Matrix4().multiplyMatrices(skeleton.boneInverses[index], host.body.bindMatrix);
+      // 모델 좌표에서 x를 뒤집는다(자리째 반대쪽으로 간다). 음수 배율로 그리면 three가 앞뒷면을 알아서 바꿔 그린다
+      if (mirror) toBone.multiply(new THREE.Matrix4().makeScale(-1, 1, 1));
+      const group = new THREE.Group();
+      for (const node of sources) {
+        for (const source of meshesOf(node)) {
+          const local = toBone.clone().multiply(source.matrixWorld);
+          const part = new THREE.Group();
+          local.decompose(part.position, part.quaternion, part.scale);
+          const geometry = source.geometry.clone();
+          if (!geometry.attributes.normal) geometry.computeVertexNormals();
+          disposables.push(geometry);
+          const mesh = new THREE.Mesh(geometry, toon(source.material as THREE.Material));
+          const shell = new THREE.Mesh(geometry, outline());
+          for (const m of [mesh, shell]) {
+            m.raycast = () => {};
+            m.frustumCulled = false;
           }
+          part.add(mesh, shell);
+          group.add(part);
         }
-        if (group.children.length) objects.push({ parent: bone, object: group });
-      };
-      if (draw.bone) attach(draw.bone, false);
-      if (draw.mirror) attach(draw.mirror, true);
-    } else {
-      const sources: THREE.SkinnedMesh[] = [];
-      gltf.scene.traverse((o) => {
-        if ((o as THREE.SkinnedMesh).isSkinnedMesh) sources.push(o as THREE.SkinnedMesh);
-      });
-      for (const source of sources) {
-        const from = source.skeleton;
-        if (!from) continue;
-        // 모델의 뼈 번호를 라룹이 뼈대의 번호로 바꾼다(이름이 같다)
-        const geometry = source.geometry.clone();
-        disposables.push(geometry);
-        const skinIndex = geometry.attributes.skinIndex as THREE.BufferAttribute | undefined;
-        if (!skinIndex) continue;
-        const remap = from.bones.map((bone) => boneIndex.get(bone.name) ?? 0);
-        for (let i = 0; i < skinIndex.count; i += 1) {
-          for (let k = 0; k < 4; k += 1) skinIndex.setComponent(i, k, remap[skinIndex.getComponent(i, k)] ?? 0);
-        }
-        skinIndex.needsUpdate = true;
-        if (!geometry.attributes.normal) geometry.computeVertexNormals();
-        const mesh = new THREE.SkinnedMesh(geometry, toon(source.material as THREE.Material));
-        const shell = new THREE.SkinnedMesh(geometry, outline());
-        const parent = host.body.parent;
-        for (const m of [mesh, shell]) {
-          m.bind(skeleton, host.body.bindMatrix);
-          m.raycast = () => {};
-          m.frustumCulled = false;
-          if (parent) objects.push({ parent, object: m });
-        }
+      }
+      if (group.children.length) objects.push({ parent: bone, object: group });
+    };
+    if (draw.bone) attach(draw.bone, false);
+    if (draw.mirror) attach(draw.mirror, true);
+  } else {
+    const sources: THREE.SkinnedMesh[] = [];
+    gltf.scene.traverse((o) => {
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) sources.push(o as THREE.SkinnedMesh);
+    });
+    for (const source of sources) {
+      const from = source.skeleton;
+      if (!from) continue;
+      // 모델의 뼈 번호를 라룹이 뼈대의 번호로 바꾼다(이름이 같다)
+      const geometry = source.geometry.clone();
+      disposables.push(geometry);
+      const skinIndex = geometry.attributes.skinIndex as THREE.BufferAttribute | undefined;
+      if (!skinIndex) continue;
+      const remap = from.bones.map((bone) => boneIndex.get(bone.name) ?? 0);
+      for (let i = 0; i < skinIndex.count; i += 1) {
+        for (let k = 0; k < 4; k += 1) skinIndex.setComponent(i, k, remap[skinIndex.getComponent(i, k)] ?? 0);
+      }
+      skinIndex.needsUpdate = true;
+      if (!geometry.attributes.normal) geometry.computeVertexNormals();
+      const mesh = new THREE.SkinnedMesh(geometry, toon(source.material as THREE.Material));
+      const shell = new THREE.SkinnedMesh(geometry, outline());
+      const parent = host.body.parent;
+      for (const m of [mesh, shell]) {
+        m.bind(skeleton, host.body.bindMatrix);
+        m.raycast = () => {};
+        m.frustumCulled = false;
+        if (parent) objects.push({ parent, object: m });
       }
     }
-    return { objects, materials, disposables };
-  }, [host, draw, gltf]);
-
-  // 플레이어에 붙이고, 카툰 명암 단계를 바꾸면 플레이어와 함께 바뀌게 명암 목록에 넣는다. 그리는 동안 이 옷의 hide 기본 메시를 숨긴다. 사라지면 떼고 버린다
-  useEffect(() => {
-    for (const { parent, object } of built.objects) parent.add(object);
-    host.kit.toonMaterials.push(...built.materials);
-    const hidden = hideBaseMeshes(host, built.objects.length ? draw.hide : []);
-    const hatOnHead = draw.slot === "hat" && built.objects.some(({ parent }) => parent.name === "head");
-    if (hatOnHead) host.onHatMounted?.(draw.type);
-    return () => {
-      hidden();
-      for (const m of built.materials) {
-        const i = host.kit.toonMaterials.indexOf(m);
-        if (i >= 0) host.kit.toonMaterials.splice(i, 1);
-      }
-      for (const { object } of built.objects) object.removeFromParent();
-      if (hatOnHead) host.onHatMounted?.(null);
-      built.disposables.forEach((d) => d.dispose());
-    };
-  }, [built, host, draw]);
-
-  return null;
+  }
+  for (const { parent, object } of objects) parent.add(object);
+  host.kit.toonMaterials.push(...materials);
+  const hidden = hideBaseMeshes(host, objects.length ? draw.hide : []);
+  const hatOnHead = draw.slot === "hat" && objects.some(({ parent }) => parent.name === "head");
+  if (hatOnHead) host.onHatMounted?.(draw.type);
+  return () => {
+    hidden();
+    for (const m of materials) {
+      const i = host.kit.toonMaterials.indexOf(m);
+      if (i >= 0) host.kit.toonMaterials.splice(i, 1);
+    }
+    for (const { object } of objects) object.removeFromParent();
+    if (hatOnHead) host.onHatMounted?.(null);
+    disposables.forEach((d) => d.dispose());
+  };
 }
 
 /** 옷의 hide 이름에 맞는 기본 착장 메시(본 메시·외곽선 껍질)를 숨기고, 되돌리는 함수를 돌려준다(외모 부품이 숨긴 것과 함께 센다). */

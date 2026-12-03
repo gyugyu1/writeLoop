@@ -6,6 +6,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { useItemFiles } from "@/lib/item-files";
 import { ROOM, activeLobbyLayout } from "@/lib/lobby3d/engine";
+import { modelCache, type AssetLease } from "@/lib/lobby3d/asset-cache";
 import { mergeFurnitureParts } from "@/lib/lobby3d/furniture-geometry";
 import { BUNDLED_FURNITURE_TYPES, bundledFurnitureModels, furnitureModelSource, requestFurnitureModel, type FurnitureModelSource } from "@/lib/lobby3d/furniture-files";
 import { buildPlacements, currentFurnitureLayout, placedItemType, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
@@ -20,22 +21,6 @@ import { WindowRenderPass } from "./window-render-pass";
 // 받기 전이거나 받지 못한 가구는 코드로 만든 대체 상자(lobby3d-canvas의 대체 가구)를 복제해 자리를 보이고, 받으면 모델로 바꾼다.
 // 보관함 가구는 꺼내져 보이게 되면 그때 모델을 받는다. 놓는 자리는 지금 배치(currentFurnitureLayout)가 정한다.
 // 누르기 판정은 코드로 만든 대체 모양이 보이지 않는 채로 맡으므로, 여기서는 판정을 받지 않는다.
-
-/** 기기에 받은 모델 파일을 읽은 것(파일마다 한 번, 앱 전체에서 함께 쓴다). */
-const REMOTE_MODELS = new Map<string, Promise<GLTF | null>>();
-
-function loadRemoteModel(source: FurnitureModelSource): Promise<GLTF | null> {
-  let job = REMOTE_MODELS.get(source.key);
-  if (!job) {
-    job = new GLTFLoader().loadAsync(source.url as string).catch((error: unknown) => {
-      console.warn("[lobby3d] 받은 가구 모델을 읽지 못했습니다", error);
-      REMOTE_MODELS.delete(source.key);
-      return null;
-    }) as Promise<GLTF | null>;
-    REMOTE_MODELS.set(source.key, job);
-  }
-  return job;
-}
 
 /** 창밖이 보이는 판을 창 기준점에서 뒤로 미는 거리(칸). 미닫이 유리와 벽 사이다. */
 const VIEW_DEPTH = 0.15;
@@ -191,19 +176,28 @@ export function BakedFurniture({
       });
       return piece;
     };
-    /** 그 자리를 지금 그릴 3D 물체로 만든다. fetch가 참이면(보이는 가구) 모델이 없을 때 받기를 시작한다. */
-    const resolveModel = (place: FurniturePlacement, type: string | undefined, fetch: boolean) => {
-      const source = type ? furnitureModelSource(type, { fetch }) : null;
-      const gltf = source ? models.get(source.key) : undefined;
-      if (source && !gltf && !source.bundled) {
-        void loadRemoteModel(source).then((loaded) => {
-          if (!loaded) return;
-          models.set(source.key, loaded);
-          setRemoteTick((n) => n + 1);
-        });
-      }
+    // 장면에 붙은 복제본은 원본 지오메트리를 공유한다. refresh에서 교체한 뒤에만 참조를 놓는다.
+    const remote = new Map<string, { lease: AssetLease<GLTF>; model?: GLTF }>();
+    const requestRemote = (source: FurnitureModelSource) => {
+      if (remote.has(source.key)) return;
+      const lease = modelCache.acquire(source.url as string);
+      const entry: { lease: AssetLease<GLTF>; model?: GLTF } = { lease };
+      remote.set(source.key, entry);
+      void lease.ready.then((model) => {
+        if (remote.get(source.key) !== entry) return;
+        entry.model = model;
+        setRemoteTick((n) => n + 1);
+      }, (error: unknown) => {
+        if (remote.get(source.key) === entry) remote.delete(source.key);
+        lease.release();
+        console.warn("[lobby3d] 받은 가구 모델을 읽지 못했습니다", error);
+      });
+    };
+    const resolveModel = (place: FurniturePlacement, source: FurnitureModelSource | null) => {
+      if (!source) return null;
+      const gltf = source.bundled ? models.get(source.key) : remote.get(source.key)?.model;
       const node = gltf?.scene.getObjectByName(place.piece);
-      return node && source ? { node, source } : null;
+      return node ? { node, source } : null;
     };
     const make = (place: FurniturePlacement, model: ReturnType<typeof resolveModel>) =>
       model ? modelPiece(place, model.node, model.source.bundled) : placeholderPiece(place);
@@ -219,7 +213,7 @@ export function BakedFurniture({
       const key = placementKey(place);
       if (entries.has(key)) return;
       const type = placedItemType(place.item);
-      const model = resolveModel(place, type, !place.stowed);
+      const model = resolveModel(place, type ? furnitureModelSource(type, { fetch: false }) : null);
       const piece = make(place, model);
       const sourceKey = model?.source.key ?? null;
       piece.position.set(place.x, place.y, place.z);
@@ -239,9 +233,18 @@ export function BakedFurniture({
      * 그릴 모델이 바뀐 가구(받은 파일을 다 읽음, 서버 파일이 바뀜)를 바꿔 끼운다. 자리·방향·숨김은 지금 물체의 것을 그대로 옮긴다
      * (편집 중 옮긴 자리를 잃지 않게). 보이는 대체 상자는 모델 받기를 시작한다.
      */
-    const refresh = () => {
+    const refresh = (disposing = false) => {
+      const needed = new Set<string>();
       for (const [key, entry] of entries) {
-        const model = resolveModel(entry.place, entry.type, !entry.object.userData.stowed);
+        if (disposing && !remote.has(entry.sourceKey ?? "")) continue;
+        const source = !disposing && entry.type
+          ? furnitureModelSource(entry.type, { fetch: !entry.object.userData.stowed })
+          : null;
+        if (source && !source.bundled) {
+          needed.add(source.key);
+          requestRemote(source);
+        }
+        const model = resolveModel(entry.place, source);
         const sourceKey = model?.source.key ?? null;
         if (sourceKey === entry.sourceKey) continue;
         const old = entry.object;
@@ -259,6 +262,11 @@ export function BakedFurniture({
         root.add(piece);
         entries.set(key, { ...entry, sourceKey, object: piece });
       }
+      for (const [key, { lease }] of remote) {
+        if (needed.has(key)) continue;
+        remote.delete(key);
+        lease.release();
+      }
     };
     /** 보이게 된 대체 상자(보관함에서 꺼냄 등)의 모델 받기를 시작한다. 같은 가구는 받은 파일이 바뀌기 전까지 한 번만 부탁한다. */
     const requested = new Set<string>();
@@ -272,6 +280,7 @@ export function BakedFurniture({
     // 보관함 가구도 만들어 숨겨 둔다(꾸미기에서 꺼내면 3D 화면이 보인다)
     for (const place of buildPlacements(layout ?? activeLobbyLayout())) addPiece(place);
     const dispose = () => {
+      refresh(true);
       bakedGeometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       bakedMaterial.dispose();
@@ -283,12 +292,12 @@ export function BakedFurniture({
   }, [models, daylight, layout, fallback]);
   const group = built.root;
   // 꾸미기 중 붙일 가구: 이미 만든 묶음에 그 가구만 더한다(여러 번 불러도 같다)
-  useMemo(() => added?.forEach(built.addPiece), [built, added]);
+  useLayoutEffect(() => added?.forEach(built.addPiece), [built, added]);
   // 받은 목록·파일이 바뀌거나 받은 모델을 다 읽으면 그 가구를 바꿔 끼운다. 받은 파일이 바뀌면 실패했던 받기도 다시 부탁할 수 있다
   useEffect(() => {
     built.requested.clear();
     built.refresh();
-  }, [built, catalog, filesTick, remoteTick]);
+  }, [built, added, catalog, filesTick, remoteTick]);
 
   // 창밖 그리기: 창 정면에서 창 안쪽을 화면 삼아 들여다본다(눈이 창 정면에서 비껴 있어도 창 네 모서리가 그림 네 모서리에 맞는 비스듬한 원근).
   const eye = useMemo(() => new THREE.Vector3(), []);

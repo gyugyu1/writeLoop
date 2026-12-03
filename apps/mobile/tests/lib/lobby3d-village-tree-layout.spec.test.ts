@@ -119,11 +119,12 @@ describe("[spec] 117 바뀔 동작: 마을 안 28그루(명세 1·3, 결정 03)"
     expect({ minOk: Math.min(...gaps) >= TREE_MIN_GAP_117 - 1e-9, medianOk: median(gaps) >= 3.6 && median(gaps) <= 4.0 }).toEqual({ minOk: true, medianOk: true });
   });
 
-  it("T8 수관(명세 1 규칙, 최대 배율 1.845): 수관 원이 길 사각형에 걸치지 않고, 두 수관이 겹치는 깊이는 0.9칸 이하다", () => {
+  it("T8 최대 배율 1.845에서 수관은 길과 건물 부지를 피하고, 두 수관이 겹치는 깊이는 0.9칸 이하다", () => {
     const crowns = LAYOUT.trees.map(([x, z], i) => ({ x, z, r: CROWN_HALF_WIDTH[layout.treeKinds?.[i] ?? "A"] * TREE_SCALE_MAX_117, kind: layout.treeKinds?.[i] }));
     expect(crowns.every((c) => c.kind === "A" || c.kind === "Pine")).toBe(true);
-    const onPath = crowns.filter((c) => VILLAGE_PATH_RECTS.some((r) => rectDistance(c.x, c.z, r) < c.r)).map((c) => key(c.x, c.z));
-    expect(onPath).toEqual([]);
+    const pathsAndLots = [...VILLAGE_PATH_RECTS, ...VILLAGE_BUILDINGS.map((b) => b.rect)];
+    const touching = crowns.filter((c) => pathsAndLots.some((r) => rectDistance(c.x, c.z, r) < c.r)).map((c) => key(c.x, c.z));
+    expect(touching).toEqual([]);
     const deep: string[] = [];
     crowns.forEach((a, i) =>
       crowns.slice(i + 1).forEach((b) => {

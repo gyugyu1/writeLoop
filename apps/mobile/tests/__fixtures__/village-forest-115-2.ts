@@ -191,9 +191,9 @@ export const decorDigest115b = (spots: readonly DecorLike[]): { count: number; s
 export const SCATTER_INSIDE_115_2: Record<"autumn" | "spring" | "summer", { count: number; sha256: string }> = {
   autumn: { count: 915, sha256: "981ea556b157854fd5a22115b44ef87ec44e85e83692245a8a79679dc1643cd9" },
   // 2026-12-01: 미용실·메이크업 숍 땅과 문 앞 길이 더해져 그 자리 조각이 빠졌다(그 전 기대값 봄 { count: 550, sha256: "6b75296f…" }, 여름 { count: 288, sha256: "35c4d049…" })
-  // 올리버·헤이즐 집과 길을 피해서 생성한 봄·여름의 조각들.
-  spring: { count: 516, sha256: "cee5e9f22b5eccf00646036ccf7c33a95ec7281d2644dd2f253f12eeccd5a47b" },
-  summer: { count: 276, sha256: "4d18ae2422b4451ce9d05a23f5e6c42f6b6319fda657786b56f94a7cda8c2f15" }
+  // 분산된 네 건물과 새 문 앞길을 피해 생성한 봄·여름 조각들.
+  spring: { count: 475, sha256: "77ca2db3991a11d4421a0a29fcc245c41f74c23f12b08902c73b3e5c30f25721" },
+  summer: { count: 260, sha256: "bee823f06b13d2b7b9b49116ea66e6951cb6cabc620b42d3a690bd54261d074a" }
 };
 /** 기준 커밋 be29bd1에서 잰 값: 장식 전부(127개, 모두 원 안이다. 원 가운데에서 가장 먼 것이 25.35). */
 export const DECOR_115_2 = { count: 127, sha256: "69594c4c8b43d1c7449ca8e75d5e4cb859e5c39c72516d7f7dec3411e485fae5" };
@@ -224,5 +224,5 @@ export function placeMapKeepDigest115b(map: PlaceMapLike): { bare: string; mossC
 }
 /** 기준 커밋 be29bd1에서 잰 값. */
 // 2026-12-01: 미용실·메이크업 숍 문 앞 길이 더해져 맨땅 몫(R)이 바뀌었다(그 전 기대값 bare "e4585d45…")
-// 두 이웃집의 연결 길을 포함한 맨땅 지도.
-export const PLACE_MAP_KEEP_115_2 = { bare: "b5b6f47ade141e0b0292038c68f12705c91769f02a77858860a9e435f8875446", mossCount: 5024, moss: "69e100853edaab7dd67e7203f2a9a237dcffaa2beaab8967a5ba3218e6f7d1b5" };
+// 분산된 네 건물의 연결 길을 포함한 맨땅 지도.
+export const PLACE_MAP_KEEP_115_2 = { bare: "591665cd2f19100e4fed1c97fb0a4be33528bb43302e347bbeb4308e181b2a97", mossCount: 5024, moss: "69e100853edaab7dd67e7203f2a9a237dcffaa2beaab8967a5ba3218e6f7d1b5" };

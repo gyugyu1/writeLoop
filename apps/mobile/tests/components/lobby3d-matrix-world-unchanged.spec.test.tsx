@@ -40,7 +40,7 @@ import { daylightAt, type Daylight, type Season } from "@/lib/lobby3d/daylight";
 import { LobbySim, ROOM, applyArea, applyLobbyLayout, type LobbyArea, type PointerHit } from "@/lib/lobby3d/engine";
 import { furniturePlacements, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { DEFAULT_LOBBY_LAYOUT, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+import { VILLAGE_PLACES, VILLAGE_START } from "@/lib/lobby3d/village";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { mockUnreadableAssets, sceneFromGlb } from "../__fixtures__/village-scene-101";
 
@@ -712,12 +712,13 @@ describe("마을", () => {
     expectWorldMatricesAsNow("village", VILLAGE_MIN_CHECKED);
     fresh = [...shownSet()].filter((o) => !before.has(o));
     expect(fresh.length).toBeGreaterThan(0);
-    // 마을 끝 쪽으로 걸어가면 시야에 새 나무가 든다
+    // 북쪽 집에서 남쪽 메이크업 숍 앞으로 가면 시야에 새 물체가 든다
     before = shownSet();
     walk.vx = 0;
     walk.vz = 0;
-    sim.x = 1;
-    sim.z = 1;
+    const south = VILLAGE_PLACES.makeupShop.approach[0];
+    sim.x = south.x;
+    sim.z = south.z;
     await frames(30);
     expectWorldMatricesAsNow("village", VILLAGE_MIN_CHECKED);
     fresh = [...shownSet()].filter((o) => !before.has(o));

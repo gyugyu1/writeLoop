@@ -17,7 +17,7 @@
 // 115는 풍차를 배치 파일·마을 모델·앱 코드에서 뺀다(명세 3). 그래서 W1 "풍차는 마을 끝 바깥 뒤쪽에 있다"를 "배치 파일에 풍차가 없다"로 바꿨다.
 // A9(마을 칸 바로 바깥은 걸어갈 수 없다)·A10(모든 칸에서 장소까지 길이 있다) 등 나머지는 원 경계에서도 맞아 그대로 둔다.
 import { applyArea, findPath, isClearLine, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
-import { VILLAGE, VILLAGE_BUILDINGS, VILLAGE_PLACES, VILLAGE_START, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { VILLAGE, VILLAGE_BUILDINGS, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { clothingId } from "../__fixtures__/village-shops-106";
 
@@ -118,6 +118,55 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     for (const b of VILLAGE_BUILDINGS) {
       const [x0, z0, x1, z1] = b.rect;
       expect({ id: b.id, free: isFree((x0 + x1) / 2, (z0 + z1) / 2) }).toEqual({ id: b.id, free: false });
+    }
+  });
+
+  it("모든 건물 부지는 서로 6칸 이상 떨어지고 길과 광장을 침범하지 않는다", () => {
+    const plazaAndPaths = [[30, 18, 42, 28], ...LAYOUT.paths];
+    for (const [index, { rect }] of VILLAGE_BUILDINGS.entries()) {
+      const [left, back, right, front] = rect;
+      expect(plazaAndPaths.filter(([x0, z0, x1, z1]) => left < x1 && x0 < right && back < z1 && z0 < front)).toEqual([]);
+      for (const { rect: [x0, z0, x1, z1] } of VILLAGE_BUILDINGS.slice(index + 1)) {
+        const gap = Math.hypot(Math.max(0, left - x1, x0 - right), Math.max(0, back - z1, z0 - front));
+        expect(gap).toBeGreaterThanOrEqual(6);
+      }
+    }
+  });
+
+  it.each(PLACE_IDS)("%s 부지와 문 앞 두 칸은 마을 원 안에 있고 진입 공간이 비어 있다", (id) => {
+    const { x, z, radius } = LAYOUT.boundary;
+    const { rect: [left, back, right, front], doorX } = building(id);
+    for (const px of [left, right]) for (const pz of [back, front]) {
+      expect(Math.hypot(px - x, pz - z)).toBeLessThan(radius);
+    }
+    for (const px of [doorX - 0.5, doorX + 0.5]) {
+      expect(Math.hypot(px - x, front + 2 - z)).toBeLessThan(radius);
+    }
+    expect(isClearLine(spot(id), { x: doorX, z: front + 2 })).toBe(true);
+  });
+
+  it.each(["hairSalon", "makeupShop", "oliverHouse", "hazelHouse"] as const)("%s 문은 모델의 앞면과 지정된 가로 비율에 맞는다", (id) => {
+    const [left, , right, front] = building(id).rect;
+    const ratio = id === "hazelHouse" ? 0.35017348 : 0.4400070671;
+    expect(VILLAGE_PLACES[id].faceTo.x).toBeCloseTo(left + ratio * (right - left), 10);
+    expect(VILLAGE_PLACES[id].faceTo.z).toBe(front);
+    expect(spot(id)).toEqual({ x: VILLAGE_PLACES[id].faceTo.x, z: front + 0.9 });
+  });
+
+  it("스폰에서 광장을 거쳐 일곱 문 앞까지 흙길 위로 걸을 수 있다", () => {
+    const solid = new Set(VILLAGE_SOLID_TILES);
+    for (let x = 0; x < VILLAGE.width; x++) for (let z = 0; z < VILLAGE.depth; z++) {
+      if (!LAYOUT.paths.some(([x0, z0, x1, z1]) => x0 <= x && x < x1 && z0 <= z && z < z1)) solid.add(`${x},${z}`);
+    }
+    const plaza = { x: 35.5, z: 18.9 };
+    for (const [from, to] of [[VILLAGE_START, plaza], ...PLACE_IDS.map((id) => [plaza, spot(id)])]) {
+      const path = findPath(from, [to], solid, VILLAGE);
+      expect(path?.[path.length - 1]).toEqual(to);
+      let previous = from;
+      for (const point of path!) {
+        expect(isClearLine(previous, point, solid, VILLAGE)).toBe(true);
+        previous = point;
+      }
     }
   });
 

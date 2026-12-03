@@ -1,6 +1,4 @@
-// 2026-12-01 캐릭터 외모(사용자 결정): 마을 광장 서쪽에 미용실·메이크업 숍을 세우고 문 앞 길 둘을 더했다.
-// 두 건물은 마을 모델에 굽지 않고 앱이 따로 놓는다(배치 파일의 separate). 예전 마을 작업의 "그대로 둘 동작" 테스트는
-// 이 두 건물의 땅·문 앞 길·장소만 비교에서 빼고 나머지는 그대로 본다. 노점 자리 규칙(127 명세 3)은 사용자가 없앴다.
+// 앱이 따로 놓는 상점 두 곳과 이웃집 두 채의 부지·연결로와 그 자리를 비운 나무.
 
 // 기존 야외 자산 예산에서 별도 납품분만 공제한다. 같은 파일이 이후 더 커지면 초과분은 예산에 포함된다.
 const RESIDENT_MODELS = [
@@ -23,19 +21,20 @@ export const NEW_BUILDING_IDS = ["hairSalon", "makeupShop", "oliverHouse", "haze
 export const NEW_BUILDING_LABELS = ["미용실", "메이크업 숍", "올리버의 우체통 집", "헤이즐의 버섯 온실"] as const;
 /** 새 건물 땅 [x0, z0, x1, z1](배치 파일과 같다). */
 export const NEW_BUILDING_RECTS: readonly (readonly [number, number, number, number])[] = [
-  [15, 22, 21, 28],
-  [22, 25, 28, 31],
-  [15, 6, 21, 12],
-  [20, 36, 26, 42]
+  [42, 35, 48, 41],
+  [29, 43, 35, 49],
+  [15, 5, 21, 11],
+  [15, 39, 21, 45]
 ];
 /** 새 문 앞 길 [x0, z0, x1, z1]. */
 export const NEW_PATH_RECTS: readonly (readonly [number, number, number, number])[] = [
-  [18, 28, 20, 32],
-  [25, 31, 27, 32],
-  [17, 12, 25, 14],
-  [25, 12, 35, 13],
-  [18, 34, 20, 44],
-  [20, 42, 24, 44]
+  [17, 11, 33, 13],
+  [32, 12, 35, 14],
+  [40, 28, 42, 43],
+  [42, 41, 46, 43],
+  [25, 34, 27, 51],
+  [27, 49, 33, 51],
+  [16, 45, 25, 47]
 ];
 
 /** 칸("열,행" 또는 [열, 행])이 새 건물 땅 안인가(막힌 칸 비교에서 뺀다). 땅 칸은 x0 ≤ 열 < x1, z0 ≤ 행 < z1. */
@@ -52,11 +51,17 @@ export function inNewPath(tile: string | readonly [number, number]): boolean {
 
 const sameRect = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-/** 배치 파일에서 새 건물·새 길을 뺀 사본(배치 파일 비교에 쓴다). */
-export function withoutNewBuildings<T extends { buildings?: { id: string }[]; paths?: number[][] }>(layout: T): T {
+/** 이전 배치와 비교할 때 새 건물과 연결로를 빼고, 이식한 나무 세 그루를 당시 좌표로 환산한다. */
+export function withoutNewBuildings<T extends { buildings?: { id: string }[]; paths?: number[][]; trees?: number[][] }>(layout: T): T {
   const copy = JSON.parse(JSON.stringify(layout)) as T;
   if (copy.buildings) copy.buildings = copy.buildings.filter((b) => !(NEW_BUILDING_IDS as readonly string[]).includes(b.id));
   if (copy.paths) copy.paths = copy.paths.filter((p) => !NEW_PATH_RECTS.some((r) => sameRect(p, r)));
+  const previousTreePositions = new Map<string, number[]>([
+    ["49,27.9", [48.2, 35.6]],
+    ["30.8,40.7", [31, 43]],
+    ["16.8,22.2", [16.1, 42]]
+  ]);
+  if (copy.trees) copy.trees = copy.trees.map((tree) => previousTreePositions.get(tree.join(",")) ?? tree);
   const withComment = copy as unknown as { _comment?: unknown };
   if (typeof withComment._comment === "string") {
     withComment._comment = withComment._comment.replace(

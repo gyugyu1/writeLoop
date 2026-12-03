@@ -27,7 +27,7 @@
 // - K1: 배치 파일을 견줄 때 양쪽에서 풍차와 경계 원 열쇠를 빼고, 바위는 원 안의 것만 둔다(withoutBoundary115. 나무는 이 테스트가 원래 보지 않는다).
 // - K2: 견주는 칸에서 115가 바꾸는 곳(원 밖, 사각형 가장자리 줄, 빠지는 나무·바위 칸)도 뺀다. 기대값은 115 기준 커밋 de49aef에서 잰 값(169개).
 // - K3: 빠진 나무 자리에서 115가 빼는 나무(원 가운데까지 24.5 넘게 먼 것)는 뺀다.
-import { inNewPath, NEW_BUILDING_LABELS } from "../__fixtures__/village-separate-buildings";
+import { inNewBuilding, inNewPath, NEW_BUILDING_LABELS } from "../__fixtures__/village-separate-buildings";
 import { LobbySim, VILLAGE_MARK_IDS, applyArea, findPath, hasPlaceBubble, isFree, markInfo, type FloorPoint, type PlaceId } from "@/lib/lobby3d/engine";
 import { VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
@@ -103,9 +103,8 @@ describe("[spec] 106 바뀔 동작: 건물·장소(명세 1·2·3)", () => {
     expect(Object.values(VILLAGE_PLACES).map((p) => p.label).sort()).toEqual(labels);
   });
 
-  it("V3 카페·도서관 땅은 풀밭이 된다: 옛 카페 땅 [56,22,62,28]과 옛 도서관 땅 [22,45,31,48]의 모든 칸이 걸어갈 수 있다(115: 칸 가운데가 원 안인 칸만 본다)", () => {
-    // 115: 칸 가운데가 원 안인 칸만 본다(원 밖은 115에서 숲이 된다)
-    const inside = sorted(rectTiles([OLD_CAFE_RECT, OLD_LIBRARY_RECT])).filter((t) => !tileOutside115(t));
+  it("V3 옛 카페·도서관 땅에서 마을 원 안에 있고 새 건물이 없는 칸은 걸어갈 수 있다", () => {
+    const inside = sorted(rectTiles([OLD_CAFE_RECT, OLD_LIBRARY_RECT])).filter((t) => !tileOutside115(t) && !inNewBuilding(t));
     expect(inside.length).toBeGreaterThan(0);
     const blocked = inside.filter((t) => {
       const p = tileCenter(t);
@@ -114,15 +113,14 @@ describe("[spec] 106 바뀔 동작: 건물·장소(명세 1·2·3)", () => {
     expect(blocked).toEqual([]);
   });
 
-  it("V4 길(명세 1·3): 카페·도서관으로 가던 흙길을 빼고 광장 동쪽 길을 옷집 문 앞까지 [42,22,50,24]로 줄인다. 길 칸이 정확히 그 148칸이다", () => {
+  it("V4 광장과 고정 건물의 기존 길 148칸이 있고, 추가된 칸은 독립 건물 연결로에만 있다", () => {
     const expected = rectTiles(EXPECTED_PATH_RECTS);
     expect(expected.size).toBe(148);
     const now = rectTiles(VILLAGE_PATH_RECTS as readonly Rect[]);
-    // 2026-12-01: 미용실·메이크업 숍 문 앞 길은 빼고 본다
     const extra = sorted(now).filter((t) => !expected.has(t) && !inNewPath(t));
     const missing = sorted(expected).filter((t) => !now.has(t));
     expect({ extra, missing }).toEqual({ extra: [], missing: [] });
-    const removed = sorted(rectTiles(REMOVED_PATH_RECTS)).filter((t) => now.has(t));
+    const removed = sorted(rectTiles(REMOVED_PATH_RECTS)).filter((t) => now.has(t) && !inNewPath(t));
     expect(removed).toEqual([]);
   });
 

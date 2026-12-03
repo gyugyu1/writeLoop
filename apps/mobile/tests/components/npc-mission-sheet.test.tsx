@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import { COIN_LAND_MS, COUNT_UP_MS } from "@/components/loop-card/loop-coin-flight";
 import { router } from "expo-router";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
@@ -18,8 +20,29 @@ const send = () => fireEvent.press(screen.getByRole("button", { name: "답장 �
 const typeReply = (text: string) => fireEvent.changeText(input(), text);
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
   jest.mocked(getTodayNpcMission).mockReset().mockResolvedValue(mission);
   jest.mocked(replyNpcMission).mockReset();
+});
+afterEach(() => jest.restoreAllMocks());
+
+test("입력과 전송은 대화 목록 밖에 있고 표현 칩은 초안을 보존한다", async () => {
+  const phrase = mission.suggestedPhrases[0];
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, suggestedPhrases: [phrase, " ", phrase] });
+  await render(sheet());
+  const list = within(screen.getByTestId("npc-mission-history"));
+  expect(list.getByText(mission.openingEn)).toBeOnTheScreen();
+  expect(list.queryByLabelText("영어 답장")).toBeNull();
+  expect(list.queryByLabelText("답장 보내기")).toBeNull();
+  const chip = screen.getByRole("button", { name: phrase });
+  expect(screen.queryByRole("button", { name: "" })).toBeNull();
+  await typeReply("Hello!  ");
+  await fireEvent.press(chip);
+  await fireEvent.press(chip);
+  expect(input()).toHaveDisplayValue(`Hello! ${phrase}`);
+  await typeReply("a".repeat(399));
+  await fireEvent.press(chip);
+  expect(input()).toHaveDisplayValue("a".repeat(399));
 });
 
 test("손님은 대화 API를 부르지 않고 로그인으로 간다", async () => {
@@ -43,6 +66,8 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   await send();
   expect(replyNpcMission).toHaveBeenCalledWith("oliver", mission.suggestedPhrases[0]);
   expect(screen.getByText("+20룹 적립!")).toBeOnTheScreen();
+  expect(screen.getByLabelText("85룹 있어요")).toBeOnTheScreen();
+  expect(screen.queryByTestId("loop-coin-flight", { includeHiddenElements: true })).toBeNull();
   expect(screen.getByText(cleared.clearReasonKo!)).toBeOnTheScreen();
   expect(screen.getByText(/for 뒤에 받는 사람/)).toBeOnTheScreen();
   expect(props.onBalance).toHaveBeenCalledWith(85);
@@ -68,6 +93,35 @@ test("409는 오늘 대화를 다시 받고 초안을 보존한다", async () =>
   expect(props.onBalance).not.toHaveBeenCalled();
 });
 
+test("답장이 오면 임시 말풍선을 서버 대화로 바꾸고 적립 전부터 응답 잔액까지 표시한다", async () => {
+  jest.useFakeTimers();
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(false);
+  let finish!: (value: NpcMissionReplyResponse) => void;
+  jest.mocked(replyNpcMission).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  try {
+    await render(sheet());
+    const message = cleared.turns[1].messageEn;
+    await typeReply(message);
+    await send();
+    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(screen.getByText("…")).toBeOnTheScreen();
+    await act(async () => finish({ session: cleared, loopReward: {
+      activity: "npcMission", earned: 7, balance: 112, dailyLimitReached: false
+    } }));
+    expect(screen.getAllByText("나")).toHaveLength(1);
+    expect(screen.getByText(cleared.turns[2].messageEn)).toBeOnTheScreen();
+    expect(screen.queryByText("…")).toBeNull();
+    expect(screen.getByLabelText("105룹 있어요")).toBeOnTheScreen();
+    expect(screen.getByText("+7룹 적립!")).toBeOnTheScreen();
+    await act(async () => { jest.advanceTimersByTime(COIN_LAND_MS + COUNT_UP_MS); });
+    expect(screen.getByLabelText("112룹 있어요")).toBeOnTheScreen();
+    expect(props.onBalance).toHaveBeenCalledWith(112);
+  } finally {
+    await screen.unmount();
+    jest.useRealTimers();
+  }
+});
+
 test.each(["10회", "429"])("%s 한도에 닿으면 오늘 대화를 마치고 입력과 전송을 막는다", async (limit) => {
   if (limit === "10회") {
     jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission,
@@ -88,7 +142,7 @@ test("409 재조회까지 실패하면 답장을 다시 보내기 전에 최신 
   await render(sheet());
   await typeReply("Hello!");
   await send();
-  expect(screen.getByText("조회 연결 끊김")).toBeOnTheScreen();
+  expect(screen.getByText("대화를 불러오지 못했어요.")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "답장 보내기" })).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: "다시 불러오기" }));
   expect(input()).toHaveDisplayValue("Hello!");
@@ -102,7 +156,7 @@ test("네트워크 오류는 턴을 추가하지 않고 같은 초안으로 다�
   expect(screen.getByText("400 / 400자")).toBeOnTheScreen();
   await typeReply("Hello!");
   await send();
-  expect(screen.getByText("네트워크 오류")).toBeOnTheScreen();
+  expect(screen.getByText("답장을 받지 못했어요. 다시 보내 주세요.")).toBeOnTheScreen();
   expect(screen.queryByText("나")).toBeNull();
   expect(input()).toHaveDisplayValue("Hello!");
   await fireEvent.press(screen.getByRole("button", { name: "다시 보내기" }));
@@ -116,11 +170,16 @@ test("전송 중 중복을 막고 계정이 바뀐 뒤의 응답은 폐기한다
   await render(sheet());
   await typeReply("Only for this account");
   await send();
-  expect(screen.getByText("답장 기다리는 중")).toBeOnTheScreen();
+  expect(screen.getByText("Only for this account")).toBeOnTheScreen();
+  expect(screen.getByText("…")).toBeOnTheScreen();
+  expect(input()).toHaveDisplayValue("");
+  expect(screen.getByLabelText("올리버 답장 기다리는 중")).toBeOnTheScreen();
   await send();
   expect(replyNpcMission).toHaveBeenCalledTimes(1);
   await screen.rerender(sheet(8));
   await act(async () => finish(firstClear));
+  expect(screen.queryByText("Only for this account")).toBeNull();
+  expect(screen.queryByText("…")).toBeNull();
   expect(input()).toHaveDisplayValue("");
   expect(screen.queryByText("+20룹 적립!")).toBeNull();
   expect(props.onBalance).not.toHaveBeenCalled();

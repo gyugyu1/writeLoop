@@ -95,6 +95,7 @@ describe("질문 목록을 불러오지 못했을 때", () => {
     await renderList();
 
     expect(screen.getByText("서버에 연결하지 못했어요.")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("question-list-scroll")).queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/준비되지 않았어요/)).toBeNull();
   });
 
@@ -246,6 +247,7 @@ describe("질문 카드", () => {
     await renderList("B");
 
     expect(screen.getByLabelText("질문을 불러오는 중")).toBeOnTheScreen();
+    expect(screen.getByRole("progressbar", { busy: true })).toHaveAccessibleName("질문을 불러오는 중");
     expect(screen.queryByText(/준비되지 않았어요/)).toBeNull();
     expect(screen.queryByRole("button", { name: "새 질문 보기" })).toBeNull();
 
@@ -308,6 +310,7 @@ describe("새 질문 보기", () => {
     await flush();
 
     expect(screen.getByRole("alert")).toHaveTextContent("서버에 연결하지 못했어요.");
+    expect(within(screen.getByTestId("question-list-scroll")).queryByRole("alert")).toBeNull();
     expect(screen.getByText(promptA.questionEn)).toBeOnTheScreen();
     expect(screen.getByText(promptB.questionEn)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "다시 불러오기" })).toBeNull();

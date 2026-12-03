@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SkeletonBox } from "@/components/skeleton-box";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
@@ -125,28 +126,24 @@ function PracticeQuestionScreenContent() {
   function renderBody() {
     if (isLoading) {
       return (
-        <Panel style={styles.statePanel}>
-          <ActivityIndicator color={colors.accent} accessibilityLabel="질문을 불러오는 중" />
-        </Panel>
+        <View accessible accessibilityRole="progressbar" accessibilityState={{ busy: true }} accessibilityLabel="질문을 불러오는 중" style={styles.list}>
+          {[0, 1, 2].map((row) => (
+            <Panel key={row} tone="flat" style={styles.skeletonCard}>
+              <SkeletonBox height={space.xl} width="85%" />
+              <SkeletonBox height={space.lg} width="45%" />
+            </Panel>
+          ))}
+        </View>
       );
     }
 
-    if (loadError || prompts.length === 0) {
+    if (prompts.length === 0) {
+      const retry = <PillButton label="다시 불러오기" variant="primary" size="large" onPress={() => void loadPrompts()} />;
+      if (loadError) return retry;
       return (
         <Panel style={styles.statePanel} testID="question-list-state">
-          <Text
-            style={loadError ? styles.stateError : styles.stateText}
-            accessibilityRole={loadError ? "alert" : undefined}
-          >
-            {loadError || EMPTY_MESSAGE}
-          </Text>
-          <PillButton
-            label="다시 불러오기"
-            variant="primary"
-            size="large"
-            onPress={() => void loadPrompts()}
-            style={styles.stateButton}
-          />
+          <Text style={styles.stateText}>{EMPTY_MESSAGE}</Text>
+          {retry}
         </Panel>
       );
     }
@@ -171,11 +168,6 @@ function PracticeQuestionScreenContent() {
           loading={isRefreshingQuestions}
           accessibilityHint="지금 목록에 없는 질문으로 바꿔요"
         />
-        {refreshError ? (
-          <Text style={styles.refreshError} accessibilityRole="alert">
-            {refreshError}
-          </Text>
-        ) : null}
       </>
     );
   }
@@ -183,13 +175,20 @@ function PracticeQuestionScreenContent() {
   return (
     <View style={styles.screen}>
       <TopPillBar title={`${difficultyLabel} 질문`} leading="back" onPressLeading={handleBackToLobby} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <MascotBubble>
-          <Text style={styles.title} accessibilityRole="header">
-            쓰고 싶은 질문을 골라요
-          </Text>
-          <Text style={styles.body}>카드를 누르면 그 질문으로 바로 시작해요.</Text>
-        </MascotBubble>
+      {loadError || refreshError ? (
+        <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {loadError || refreshError}
+        </Text>
+      ) : null}
+      <ScrollView testID="question-list-scroll" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {!loadError && (
+          <MascotBubble>
+            <Text style={styles.title} accessibilityRole="header">
+              쓰고 싶은 질문을 골라요
+            </Text>
+            <Text style={styles.body}>카드를 누르면 그 질문으로 바로 시작해요.</Text>
+          </MascotBubble>
+        )}
         {renderBody()}
       </ScrollView>
     </View>
@@ -237,7 +236,6 @@ function QuestionCard({
           accessibilityRole="button"
           accessibilityState={{ expanded: isTranslationVisible }}
           onPress={onToggleTranslation}
-          hitSlop={space.sm}
           style={styles.translationToggle}
         >
           <Text style={styles.translationToggleText}>{isTranslationVisible ? "해석 숨기기" : "해석 보기"}</Text>
@@ -265,6 +263,7 @@ const styles = StyleSheet.create({
   title: { ...type.mission, color: colors.ink },
   body: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   list: { gap: space.md },
+  skeletonCard: { gap: space.lg, paddingVertical: space.xl },
   card: { paddingVertical: space.md, gap: space.xs },
   cardStart: {
     flexDirection: "row",
@@ -284,15 +283,13 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   cardFooter: { flexDirection: "row", alignItems: "center", gap: space.md },
-  translationToggle: { minHeight: 32, justifyContent: "center" },
+  translationToggle: { minHeight: minTouch, minWidth: minTouch, justifyContent: "center" },
   translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   meta: { ...type.caption, color: colors.inkMute, flex: 1, textAlign: "right" },
   pressed: { opacity: 0.7 },
   statePanel: { minHeight: 140, alignItems: "stretch", justifyContent: "center", gap: space.lg, paddingVertical: space.xl },
   stateText: { ...type.body, color: colors.inkSoft, textAlign: "center" },
-  stateError: { ...type.body, color: colors.removed, textAlign: "center" },
-  stateButton: { alignSelf: "stretch" },
-  refreshError: { ...type.label, color: colors.removed, textAlign: "center" }
+  error: { ...type.body, color: colors.removed, backgroundColor: colors.panel, paddingHorizontal: space.lg, paddingVertical: space.sm }
 });
 
 // 로그인하지 않았으면 로그인 화면으로 보낸다(모바일은 게스트 쓰기가 없다. components/sign-in-gate.tsx)

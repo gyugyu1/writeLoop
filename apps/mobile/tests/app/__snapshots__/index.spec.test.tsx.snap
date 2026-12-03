@@ -2527,6 +2527,27 @@ exports[`[spec] 화면 구조 [spec] 세션 확인 중 화면 1`] = `
         }
       />
     </View>
+    <Text
+      collapsable={false}
+      style={
+        {
+          "color": "#6B4C36",
+          "fontFamily": "WriteLoopSans-Medium",
+          "fontSize": 14,
+          "height": 40,
+          "left": 0,
+          "lineHeight": 20,
+          "marginTop": 38,
+          "opacity": 1,
+          "position": "absolute",
+          "right": 0,
+          "textAlign": "center",
+          "top": "75%",
+        }
+      }
+    >
+      전치사 in, on, at 가위바위보 하는 중
+    </Text>
   </View>
 </View>
 `;

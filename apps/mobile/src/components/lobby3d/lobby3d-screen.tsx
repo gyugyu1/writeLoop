@@ -8,7 +8,7 @@ import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/compon
 import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
 import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
-import StreakHero, { STREAK_FLAME_OVERHANG, STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
+import StreakHero, { streakHeroHeight } from "@/components/lobby-hud/streak-hero";
 import { formatBalance, lobbyTopRowLayout } from "@/lib/lobby-top-row";
 import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
@@ -1229,6 +1229,10 @@ export default function Lobby3dScreen({
   const [sceneStatus, setSceneStatus] = useState<"preparing" | "slow" | "shown">("preparing");
   const [canvasKey, setCanvasKey] = useState(0);
   const roomShown = sceneStatus === "shown";
+  // 첫 방은 준비 신호 뒤에도 크림 페이드가 끝나야 HUD를 연다. 이후 GL 재생성은 새 준비 신호만 기다린다.
+  const [launchDismissed, setLaunchDismissed] = useState(false);
+  const dismissLaunch = useCallback(() => setLaunchDismissed(true), []);
+  const showRoomCover = area === "room" && (!roomShown || !launchDismissed);
   const startup = useContext(LobbyStartupReady);
   const villagePreloadStarted = useRef(false);
   useEffect(() => {
@@ -2365,10 +2369,9 @@ export default function Lobby3dScreen({
   // 움직임(불꽃·얼굴·흔들림)은 로비가 보이고 앱이 앞에 있고 동작 줄이기가 꺼져 있을 때만 돈다
   const hudPlaying = useHudIdleMotion(paused, reduceMotion);
   const hero = useMemo(() => buildStreakHero(streak), [streak]);
+  const hudVisible = roomShown && !showRoomCover && !returning && !traveling && loadingText === null;
   // 둥근 버튼 줄은 꾸미기·피팅 중에는 숨는다. '꾸미기'는 방에서만(전에 위 줄 '꾸미기'·'홈쇼핑'이 보이던 조건과 같다)
-  const hudColumnShown = !editing && !fittingShown;
-  // 로딩 화면(방 준비·방 정리·방↔마을 이동·마을·가구점 모델 기다림)에서는 아래 할 일 팻말을 보이지 않는다
-  const signsHiddenForLoading = !roomShown || returning || traveling || loadingText !== null;
+  const hudColumnShown = hudVisible && !editing && !fittingShown;
   const decorateAvailable = Boolean(onSaveLayout) && area === "room";
   const hudButtons: HudMenuId[] = [
     ...(profileMenu && profileMenu.length > 0 ? (["profile"] as const) : []),
@@ -2382,7 +2385,7 @@ export default function Lobby3dScreen({
   const balanceSlot = Boolean(onOpenShop) && !editing;
   const menuBalance = shopBalance !== null ? formatBalance(shopBalance, screenWidth) : null;
   const topRow = lobbyTopRowLayout(screenWidth, balanceSlot ? (shopBalance ?? 0) : null);
-  const openHudMenu = hudMenu && hudColumnShown && !paused && !traveling && hudButtons.includes(hudMenu) ? hudMenu : null;
+  const openHudMenu = hudMenu && hudColumnShown && !paused && hudButtons.includes(hudMenu) ? hudMenu : null;
   useEffect(() => {
     if (hudMenu !== null && openHudMenu === null) setHudMenu(null);
   }, [hudMenu, openHudMenu]);
@@ -2390,8 +2393,8 @@ export default function Lobby3dScreen({
     setHudMenu(null);
     setCartAddition(0);
   }, [area]);
-  const headerTop = insets.top + (!editing && hero.flame ? STREAK_FLAME_OVERHANG : 0) + 10;
-  const canShowVillageGuide = area === "village" && roomShown && !traveling && !inputBlocked && !paused;
+  const headerTop = insets.top + (editing ? 10 : 4);
+  const canShowVillageGuide = area === "village" && hudVisible && !inputBlocked && !paused;
   const [villageGuide, setVillageGuide] = useState(false);
   const villageGuideSeen = useRef(false);
   useEffect(() => {
@@ -2410,7 +2413,8 @@ export default function Lobby3dScreen({
     }).catch(() => undefined);
     return () => { active = false; };
   }, [canShowVillageGuide]);
-  const hudColumnTop = headerTop + STREAK_HERO_HEIGHT + HUD_BELOW_HERO;
+  const heroBottom = headerTop + streakHeroHeight(hero.flame);
+  const hudColumnTop = heroBottom + HUD_BELOW_HERO;
   const hudSlotTop = (id: HudMenuId) => hudColumnTop + hudButtons.indexOf(id) * (HUD_ROUND_SLOT_HEIGHT + HUD_COLUMN_GAP);
   const toggleHudMenu = (id: HudMenuId) => setHudMenu((current) => (current === id ? null : id));
   /** 메뉴에서 고르면 메뉴를 닫고, '들어가기' 동작 중이면 거둔 뒤 그 일을 한다(아래 팻말과 같다). */
@@ -2563,20 +2567,6 @@ export default function Lobby3dScreen({
       />
       ) : null}
 
-      {area === "room" ? (
-        <RoomLaunchCover ready={roomShown} reduceMotion={reduceMotion} onRetry={sceneStatus === "slow" ? retryScene : undefined} />
-      ) : roomShown ? null : (
-        <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.preparing}>
-          <ActivityIndicator color="#FFFFFF" />
-          <Text style={styles.preparingText}>{preparingTextOf(area, villageData)}</Text>
-          {sceneStatus === "slow" && (
-            <Pressable accessibilityRole="button" style={styles.retryScene} onPress={retryScene}>
-              <Text style={styles.preparingText}>다시 시도</Text>
-            </Pressable>
-          )}
-        </View>
-      )}
-
       {/* 꾸미기 '완료'로 나온 뒤: 방은 보이는 채로 가운데 작은 판 */}
       {returning && roomShown && !editing ? (
         <View pointerEvents="none" style={styles.returningWrap}>
@@ -2650,7 +2640,7 @@ export default function Lobby3dScreen({
       />
 
       {/* 옷집 피팅 중에는 위쪽 버튼·표시를 숨겨 라룹이 머리를 가리지 않게 한다 */}
-      {fittingShown ? null : (
+      {!hudVisible || fittingShown ? null : (
         <View pointerEvents="box-none" style={[styles.header, { top: headerTop }]}>
         {editing ? (
           // 편집 모드의 위 여백: 왼쪽에 취소·처음 배치로, 오른쪽에 완료·카메라(안내 문구는 이 줄 바로 밑)
@@ -2714,8 +2704,8 @@ export default function Lobby3dScreen({
       )}
 
       {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다 */}
-      {!editing && !fittingShown && (shopCartCount > 0 || inClothingShop) ? (
-        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: headerTop + STREAK_HERO_HEIGHT + 8 }]}>
+      {hudColumnShown && (shopCartCount > 0 || inClothingShop) ? (
+        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: heroBottom + 8 }]}>
           <CartChip
             accessibilityRole={inClothingShop ? "button" : undefined}
             pointerEvents={inClothingShop ? "auto" : "none"}
@@ -2744,7 +2734,7 @@ export default function Lobby3dScreen({
         </View>
       ) : null}
 
-      {__DEV__ && showFps && !fittingShown ? (
+      {hudVisible && __DEV__ && showFps && !fittingShown ? (
         <View pointerEvents="none" style={[styles.fps, { top: editing ? insets.top + 60 : hudColumnTop + 36 }]}>
           <FpsText fpsListener={fpsListener} actionListener={actionListener} sim={sim} />
         </View>
@@ -2987,10 +2977,7 @@ export default function Lobby3dScreen({
             )}
           </View>
         ) : null}
-        {/* 진열대 앞 상호작용 칸이 떠 있으면 할 일 팻말을 숨기고 그 자리에 칸을 둔다.
-            방·마을 사이를 오가는 중이거나 로딩 화면(방 준비·방 정리·마을로 나가는 중)에서도 숨긴다.
-            안드로이드는 그림자(elevation) 있는 팻말을 뒤에 그린 검은 막보다 위에 그려서, 막에 기대지 않고 아예 그리지 않는다 */}
-        {editing || productPanelId !== null || signsHiddenForLoading ? null : (
+        {!hudVisible || editing || productPanelId !== null ? null : (
           <LobbySigns viewStore={viewStore} menuLitOpacity={menuLitOpacity} width={screenWidth} swaying={hudPlaying} onPress={pressMenu} />
         )}
       </View>
@@ -3007,7 +2994,7 @@ export default function Lobby3dScreen({
           <HudRoundButton label="옵션" icon={HUD_ICONS.options} active={openHudMenu === "options"} onPress={() => toggleHudMenu("options")} />
         </View>
       ) : null}
-      {profileMenu && profileMenu.length > 0 && (!openHudMenu || openHudMenu === "profile") ? (
+      {hudVisible && profileMenu && profileMenu.length > 0 && (!openHudMenu || openHudMenu === "profile") ? (
         <HudMenuPanel visible={openHudMenu === "profile"} label="내정보 메뉴" top={hudSlotTop("profile")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           {profileMenu.map((item, index) => (
             <View key={item.key}>
@@ -3022,7 +3009,7 @@ export default function Lobby3dScreen({
           ))}
         </HudMenuPanel>
       ) : null}
-      {decorateAvailable && (!openHudMenu || openHudMenu === "decorate") ? (
+      {hudVisible && decorateAvailable && (!openHudMenu || openHudMenu === "decorate") ? (
         <HudMenuPanel visible={openHudMenu === "decorate"} label="꾸미기 메뉴" top={hudSlotTop("decorate")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           <HudMenuRow
             icon={HUD_ICONS.brush}
@@ -3044,7 +3031,7 @@ export default function Lobby3dScreen({
           ) : null}
         </HudMenuPanel>
       ) : null}
-      {!openHudMenu || openHudMenu === "options" ? (
+      {hudVisible && (!openHudMenu || openHudMenu === "options") ? (
         <HudMenuPanel visible={openHudMenu === "options"} label="옵션 메뉴" top={hudSlotTop("options")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           <CameraDistanceControls store={cameraDistance} />
           <HudMenuSeparator />
@@ -3064,6 +3051,21 @@ export default function Lobby3dScreen({
           <Text style={styles.villageGuideClose}>닫기</Text>
         </Pressable>
       ) : null}
+
+      {showRoomCover ? (
+        <RoomLaunchCover ready={roomShown} reduceMotion={reduceMotion} onDismiss={dismissLaunch} onRetry={sceneStatus === "slow" ? retryScene : undefined} />
+      ) : roomShown ? null : (
+        <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.preparing}>
+          <ActivityIndicator color="#FFFFFF" />
+          <Text style={styles.preparingText}>{preparingTextOf(area, villageData)}</Text>
+          {sceneStatus === "slow" && (
+            <Pressable accessibilityRole="button" style={styles.retryScene} onPress={retryScene}>
+              <Text style={styles.preparingText}>다시 시도</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
       {/* 방↔마을 전환: 검게 어두워졌다 밝아진다. 로비의 맨 위에 덮여, 전환 중에는 3D·위 줄·아래 메뉴 모두 누르기가 닿지 않는다 */}
       <Animated.View
         pointerEvents={traveling ? "auto" : "none"}

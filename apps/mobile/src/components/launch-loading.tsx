@@ -112,29 +112,27 @@ export default function LaunchLoading({ continueMessage = false, ready = false, 
 }
 
 /** 첫 방의 준비 완료 신호 뒤에도 크림 화면을 유지한 채 3D 위에서 걷어 낸다. */
-export function RoomLaunchCover({ ready, reduceMotion, onRetry }: {
-  ready: boolean; reduceMotion: boolean; onRetry?: () => void;
+export function RoomLaunchCover({ ready, reduceMotion, onDismiss, onRetry }: {
+  ready: boolean; reduceMotion: boolean; onDismiss: () => void; onRetry?: () => void;
 }) {
   const opacity = useAnimatedValue(1);
-  const [dismissed, setDismissed] = useState(ready);
   useLayoutEffect(() => {
-    if (dismissed || !ready) {
+    if (!ready) {
       opacity.setValue(1);
       return;
     }
     if (reduceMotion) {
-      setDismissed(true);
+      onDismiss();
       return;
     }
     let active = true;
     const fade = Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true, isInteraction: false });
-    fade.start(({ finished }) => { if (active && finished) setDismissed(true); });
+    fade.start(({ finished }) => { if (active && finished) onDismiss(); });
     return () => {
       active = false;
       fade.stop();
     };
-  }, [dismissed, ready, reduceMotion, opacity]);
-  if (ready && dismissed) return null;
+  }, [onDismiss, ready, reduceMotion, opacity]);
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, { opacity, backgroundColor: launchCream }]}

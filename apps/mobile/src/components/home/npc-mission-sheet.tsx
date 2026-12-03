@@ -11,11 +11,14 @@ import { BalancePill } from "@/components/loop-card/top-pill-bar";
 import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
-import { NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets } from "@/components/npc-mission-conversation";
+import {
+  NpcEpisodeInfo, NpcFriendshipGauge, NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets
+} from "@/components/npc-mission-conversation";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
+import { buildNpcCelebration, isNpcCelebrationReaction, npcReplyBalance, npcReplyEarned, type NpcCelebration } from "@/lib/npc-friendship";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
@@ -47,9 +50,9 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
   async function reply(id: NeighborId, message: string) {
     const generation = account.current;
     const response = await replyNpcMission(id, message);
-    // 동시 달성 시 두 보상 모두 최종 잔액이다. 실전 활용 보너스 잔액이 있으면 그것을 쓴다.
-    const reward = [response.bonusReward, response.loopReward].find((item) => item && item.earned > 0);
-    if (generation === account.current && reward) onBalance(reward.balance);
+    // 한 답장의 모든 보상에는 적립을 마친 같은 최종 잔액이 들어 있다. 한 번만 갱신하고 보상액을 다시 더하지 않는다.
+    const balance = npcReplyBalance(response);
+    if (generation === account.current && balance !== null) onBalance(balance);
     return response;
   }
 
@@ -82,9 +85,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [limited, setLimited] = useState(false);
-  // 이번 답장에서 새로 적립한 룹. 기본(20)과 실전 활용 보너스(10)를 합치고 잔액은 최종 값이다.
+  // 이번 답장에서 새로 적립한 룹. 기본·실전·완주·우정 마일스톤을 모두 합치고 잔액은 최종 값이다.
   const [reward, setReward] = useState<{ earned: number; balance: number } | null>(null);
-  const [celebration, setCelebration] = useState<{ title: string; detail: string | null } | null>(null);
+  const [celebration, setCelebration] = useState<NpcCelebration | null>(null);
   const saves = useNpcSavedExpressions(userId);
   const earned = reward?.earned ?? 0;
   const { shownBalance, flight, clearFlight, chipStyle } = useLoopRewardMotion({
@@ -131,27 +134,18 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
     setCelebration(null);
     setReward(null);
     try {
-      const { session: latest, loopReward, bonusReward } = await reply(npcId, message);
+      const response = await reply(npcId, message);
       if (id !== request.current) return;
       scrollAfterTurn.current = true;
       setPending("");
-      setSession(latest);
+      setSession(response.session);
       setDraft("");
-      const baseEarned = loopReward?.earned ?? 0;
-      const bonusEarned = bonusReward?.earned === 10;
-      const total = baseEarned + (bonusReward && bonusReward.earned > 0 ? bonusReward.earned : 0);
-      const finalReward = bonusReward && bonusReward.earned > 0 ? bonusReward : loopReward;
-      if (finalReward && total > 0) setReward({ earned: total, balance: finalReward.balance });
+      const total = npcReplyEarned(response);
+      const balance = npcReplyBalance(response);
+      if (balance !== null && total > 0) setReward({ earned: total, balance });
       // 축하 배너는 이번 답장에서 새로 적립한 때만 한 번 보인다. 다음 전송 때 비운다.
-      if (bonusEarned) {
-        setCelebration({
-          title: baseEarned > 0 ? `+${baseEarned}룹 + 실전 활용 보너스 +10룹!` : "실전 활용 성공! +10룹 보너스!",
-          detail: latest.clearReasonKo && baseEarned > 0 ? latest.clearReasonKo : null
-        });
-      } else if (baseEarned > 0) {
-        setCelebration({ title: `+${baseEarned}룹 적립!`, detail: latest.clearReasonKo });
-      }
-      onReaction(bonusEarned || (loopReward && latest.status === "CLEARED") ? "Surprised" : "Talk");
+      setCelebration(buildNpcCelebration(response));
+      onReaction(isNpcCelebrationReaction(response) ? "Surprised" : "Talk");
     } catch (cause) {
       if (id !== request.current) return;
       setPending("");
@@ -182,6 +176,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
             </Animated.View>
           ) : null}
         </View>
+        {userId !== null && session?.friendship ? <NpcFriendshipGauge friendship={session.friendship} /> : null}
         <ScrollView ref={scroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
           onContentSizeChange={() => {
             if (scrollAfterTurn.current) {
@@ -201,6 +196,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
               {loading ? <ActivityIndicator accessibilityLabel="오늘의 미션 불러오는 중" color={colors.ink} /> : null}
               {session ? (
                 <>
+                  <NpcEpisodeInfo session={session} />
                   <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
                   <Text style={styles.body}>{session.missionGuideKo}</Text>
                   <NpcMissionRewardBadge session={session} />
@@ -210,6 +206,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
                   {celebration ? (
                     <View accessibilityLiveRegion="polite" style={styles.group}>
                       <Text style={styles.title}>{celebration.title}</Text>
+                      {celebration.lines.map((line) => <Text key={line} style={styles.body}>{line}</Text>)}
                       {celebration.detail ? <Text style={styles.body}>{celebration.detail}</Text> : null}
                     </View>
                   ) : null}

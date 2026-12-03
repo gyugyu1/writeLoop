@@ -15,7 +15,7 @@ import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
 import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getNpcMissionRecords, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
-import { cleared, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
+import { cleared, episodeDay, episodeFinale, friendshipOf, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
@@ -2720,5 +2720,33 @@ describe("이웃 대화 기록: 맞춤 미션과 실전 활용", () => {
     expect(screen.queryByText(/맞춤 미션/)).toBeNull();
     expect(screen.queryByText("타깃 표현")).toBeNull();
     expect(screen.getByText("미션 완료 · +20룹 적립됨")).toBeOnTheScreen();
+  });
+});
+
+describe("이웃 대화 기록: 우정 레벨과 3일 연작", () => {
+  it("우정 레벨·칭호, 에피소드 제목·Day 배지, 예고를 보이고 총 룹은 rewards 네 값의 합이다", async () => {
+    const day2 = episodeDay(2, { ...cleared, missionKey: "x", missionDate: "2026-12-02", sessionId: 31, missionTitleKo: "잃어버린 편지 2편",
+      friendship: friendshipOf(2, "인사하는 사이", 4, 8), rewards: { missionPoints: 20, practicePoints: 0, episodePoints: 0, milestonePoints: 0 } });
+    jest.mocked(getNpcMissionRecords).mockResolvedValue([episodeFinale.session, day2]);
+    await renderScreen();
+    await press(screen.getByRole("tab", { name: "이웃 대화" }));
+    expect(screen.getByText("우정 Lv.3 단골 말벗")).toBeOnTheScreen();
+    expect(screen.getByText("우정 Lv.2 인사하는 사이")).toBeOnTheScreen();
+    expect(screen.getAllByText("📖 잃어버린 편지")).toHaveLength(2);
+    expect(screen.getByText("Day 3/3")).toBeOnTheScreen();
+    expect(screen.getByText("Day 2/3")).toBeOnTheScreen();
+    expect(screen.getByText("에피소드 완주!")).toBeOnTheScreen();
+    expect(screen.getByText("내일은 편지 속 비밀이 밝혀져요.")).toBeOnTheScreen();
+    expect(screen.getByText("미션 완료 · +110룹 적립됨")).toBeOnTheScreen();
+    expect(screen.getByText("미션 완료 · +20룹 적립됨")).toBeOnTheScreen();
+  });
+
+  it("옛 응답은 우정·에피소드 없이 rewardPoints + practiceBonusPoints로 합산한다", async () => {
+    jest.mocked(getNpcMissionRecords).mockResolvedValue([personalizedDoubleReward.session]);
+    await renderScreen();
+    await press(screen.getByRole("tab", { name: "이웃 대화" }));
+    expect(screen.queryByText(/우정 Lv/)).toBeNull();
+    expect(screen.queryByText(/Day \d\/3/)).toBeNull();
+    expect(screen.getByText("미션 완료 · +30룹 적립됨")).toBeOnTheScreen();
   });
 });

@@ -1,7 +1,9 @@
 import { ActivityIndicator, Text, View } from "react-native";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
-import { NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets } from "@/components/npc-mission-conversation";
+import {
+  NpcEpisodeInfo, NpcFriendshipGauge, NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets
+} from "@/components/npc-mission-conversation";
 import { formatNowInEnglishDateLabel } from "@/lib/now-in-english";
 import { colors } from "@/theme/loop-card";
 import { styles } from "./records-styles";
@@ -29,6 +31,8 @@ export function RecordsNeighborsTab({ groups, loading, error, refresh }: ReturnT
           {sessions.map((session) => (
             <Panel key={session.sessionId} tone="flat">
               <Text style={styles.dateMeta}>{session.npcName} · {session.npcRoleKo}</Text>
+              <NpcFriendshipGauge friendship={session.friendship} compact />
+              <NpcEpisodeInfo session={session} historical />
               <Text accessibilityRole="header" style={styles.diaryRecordTitle}>{session.missionTitleKo}</Text>
               <NpcMissionRewardBadge session={session} historical />
               <NpcMissionTargets session={session} historical />

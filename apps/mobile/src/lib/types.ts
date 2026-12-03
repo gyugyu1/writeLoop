@@ -534,7 +534,7 @@ export interface AppearancePurchaseResult {
 
 /** 완료 응답에 붙는 이번 룹 적립 결과(라룹 홈쇼핑에서 쓰는 포인트). 적립 시점이 아니면 null이다. */
 export interface LoopPointsReward {
-  activity: "question" | "diary" | "nowInEnglish" | "npcMission" | "npcPractice";
+  activity: "question" | "diary" | "nowInEnglish" | "npcMission" | "npcPractice" | "npcEpisode" | "npcFriendship";
   earned: number;
   balance: number;
   dailyLimitReached: boolean;
@@ -586,6 +586,49 @@ export interface NpcMissionSession {
   practiceSucceeded?: boolean;
   /** 실전 활용 보너스 누적 룹(0 또는 10). */
   practiceBonusPoints?: number;
+  /** 이 이웃과의 우정 레벨. today·records에서는 gainedPoints 0, leveledUp false다. 옛 서버 응답에는 없다. */
+  friendship?: NpcFriendship | null;
+  /** 3일 연작 에피소드 정보. 일반·옛 미션은 null/없음. */
+  episode?: NpcEpisode | null;
+  /** 이 세션에서 적립한 종류별 룹 합계. 옛 서버 응답에는 없다(rewardPoints + practiceBonusPoints로 대신한다). */
+  rewards?: NpcSessionRewards | null;
+}
+
+export interface NpcFriendship {
+  level: number;
+  titleKo: string;
+  /** 해당 이웃의 현재 누적 우정 포인트. */
+  points: number;
+  /** 다음 레벨의 총점 기준. 최고 레벨(5)은 null. */
+  nextLevelPoints: number | null;
+  /** 이번 답장에서 얻은 우정 포인트(today·records는 0). */
+  gainedPoints: number;
+  /** 이번 답장에서 레벨이 올랐는지(today·records는 false). */
+  leveledUp: boolean;
+}
+
+export interface NpcEpisode {
+  key: string;
+  titleKo: string;
+  /** 1~3 */
+  day: number;
+  /** Day 1·2의 다음 이야기 예고. Day 3는 null. */
+  previewKo: string | null;
+  /** 이 세션에서 완주 보상을 확정했는지. */
+  completed: boolean;
+}
+
+export interface NpcSessionRewards {
+  missionPoints: number;
+  practicePoints: number;
+  episodePoints: number;
+  milestonePoints: number;
+}
+
+export interface NpcMilestoneReward {
+  level: number;
+  /** activity는 npcFriendship다. */
+  reward: LoopPointsReward;
 }
 
 export interface NpcMissionReplyResponse {
@@ -593,6 +636,10 @@ export interface NpcMissionReplyResponse {
   loopReward: LoopPointsReward | null;
   /** 실전 활용 보너스(+10룹)를 이번 답장에서 새로 적립한 경우만 있다. */
   bonusReward?: LoopPointsReward | null;
+  /** 3일 연작 Day 3 완주 보상(+30룹, activity npcEpisode). 이번 답장에서 새로 적립한 경우만 있다. */
+  episodeReward?: LoopPointsReward | null;
+  /** 이번 답장에서 지급한 우정 레벨업 마일스톤 보상(레벨 오름차순). 없으면 빈 배열. */
+  milestoneRewards?: NpcMilestoneReward[];
 }
 
 export interface NowInEnglishEntryPayload {

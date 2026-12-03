@@ -2,7 +2,7 @@
 // expo-audio와 기기 저장소는 가짜로 대신한다.
 import { AppState } from "react-native";
 
-import { playFootstep, resetFootstepsForTest } from "@/lib/audio/footsteps";
+import { mountFootsteps } from "@/lib/audio/footsteps";
 import { playSfx, resetSfxForTest } from "@/lib/audio/sfx";
 import {
   SOUND_SETTINGS_KEY,
@@ -22,6 +22,7 @@ class FakePlayer {
   removed = false;
   playCalls = 0;
   constructor(readonly source: unknown) {}
+  replace() {}
   play() {
     this.playCalls += 1;
     this.playing = true;
@@ -71,7 +72,6 @@ beforeEach(() => {
   (AppState as unknown as { currentState: string }).currentState = "active";
   resetSoundSettingsForTest();
   resetSfxForTest();
-  resetFootstepsForTest();
   resetVillageBgmForTest();
 });
 
@@ -140,13 +140,20 @@ describe("효과음 끄기", () => {
   });
 
   it("효과음을 끄면 발소리도 내지 않고, 켜면 다시 낸다", () => {
+    jest.useFakeTimers();
+    const session = mountFootsteps();
+    session.playFootstep("wood", "walk");
     setSoundSetting("sfx", false);
-    playFootstep("wood", "walk", 1, () => 0);
+    session.playFootstep("wood", "walk");
+    jest.runAllTimers();
+    expect(players).toHaveLength(0);
     expect(players.reduce((sum, p) => sum + p.playCalls, 0)).toBe(0);
 
     setSoundSetting("sfx", true);
-    playFootstep("wood", "walk", 1, () => 0);
+    session.playFootstep("wood", "walk");
+    jest.runAllTimers();
     expect(players.reduce((sum, p) => sum + p.playCalls, 0)).toBe(1);
+    session.release();
   });
 });
 

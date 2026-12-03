@@ -1,5 +1,8 @@
 // 발소리: 발 디딤 판정(character-clips), 밟은 바닥 재질(footstep-surface), 재생(footsteps).
 // expo-audio는 가짜 플레이어로 대신한다.
+import { AppState, Platform } from "react-native";
+import { requireOptionalNativeModule } from "expo";
+import { Asset } from "expo-asset";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -13,47 +16,66 @@ import {
   FOOTSTEP_VOLUME,
   footstepVariantCount,
   pickFootstepVariant,
-  playFootstep,
-  releaseFootsteps,
-  resetFootstepsForTest
+  mountFootsteps
 } from "@/lib/audio/footsteps";
 
 class FakePlayer {
   volume = 1;
   playCalls = 0;
-  seekCalls: number[] = [];
   removed = false;
-  constructor(readonly source: unknown) {}
+  replace = jest.fn();
   play() {
     this.playCalls += 1;
-  }
-  seekTo(seconds: number) {
-    this.seekCalls.push(seconds);
-    return Promise.resolve();
   }
   remove() {
     this.removed = true;
   }
 }
 
+jest.mock("expo", () => ({ requireOptionalNativeModule: jest.fn() }));
+jest.mock("expo-asset", () => ({ Asset: { fromModule: jest.fn() } }));
+// jest-expo는 모든 WAV를 1로 바꾸므로, 연속 변주 검증에 쓰는 네 파일의 ID를 구분한다.
+jest.mock("../../assets/audio/footsteps/grass-walk-1.wav", () => 101);
+jest.mock("../../assets/audio/footsteps/grass-walk-2.wav", () => 102);
+jest.mock("../../assets/audio/footsteps/grass-walk-3.wav", () => 103);
+jest.mock("../../assets/audio/footsteps/grass-walk-4.wav", () => 104);
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 const audio = jest.requireMock("expo-audio") as { createAudioPlayer: jest.Mock; setAudioModeAsync: jest.Mock };
 let players: FakePlayer[] = [];
+let session: ReturnType<typeof mountFootsteps>;
+let changeState: (state: "active" | "background") => void;
+const originalOS = Platform.OS;
 const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
 
 beforeEach(() => {
-  resetFootstepsForTest();
+  jest.useFakeTimers();
+  (AppState as { currentState: string }).currentState = "active";
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_event, listener) => {
+    changeState = listener;
+    return { remove: jest.fn() };
+  });
+  jest.mocked(requireOptionalNativeModule).mockReset().mockReturnValue(null);
+  jest.mocked(Asset.fromModule).mockImplementation(() => ({
+    downloadAsync: async () => ({ localUri: "file:///cache/sample.wav" })
+  } as Asset));
+  session = mountFootsteps();
   players = [];
-  playLog = new Map();
   warn.mockClear();
   audio.createAudioPlayer.mockReset();
-  audio.createAudioPlayer.mockImplementation((source: unknown) => {
-    const p = new FakePlayer(source);
+  audio.createAudioPlayer.mockImplementation(() => {
+    const p = new FakePlayer();
     players.push(p);
     return p;
   });
   audio.setAudioModeAsync.mockReset();
   audio.setAudioModeAsync.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  session.release();
+  jest.useRealTimers();
+  Platform.OS = originalOS;
+  jest.mocked(AppState.addEventListener).mockRestore();
 });
 
 describe("발 디딤 판정", () => {
@@ -117,6 +139,20 @@ describe("밟은 바닥 재질", () => {
 describe("발소리 재생", () => {
   const surfaces: FootstepSurface[] = ["grass", "dirt", "snow", "wood", "rug"];
 
+  it("착지 콜백 안에서는 오디오 생성·재생을 호출하지 않는다", () => {
+    session.playFootstep("wood", "walk");
+    expect(audio.createAudioPlayer).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(0);
+    expect(players[0].playCalls).toBe(1);
+    expect(players).toHaveLength(1);
+    jest.advanceTimersByTime(32);
+    session.playFootstep("wood", "walk");
+    expect(players).toHaveLength(2);
+    expect(players[1].replace).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(0);
+    expect(players[1].playCalls).toBe(1);
+  });
+
   it("재질마다 걷기 소리 3~4개(흙길만 3개), 달리기 소리 3개가 있고 파일이 모두 있다", () => {
     for (const s of surfaces) {
       const walks = s === "dirt" ? 3 : 4;
@@ -143,59 +179,112 @@ describe("발소리 재생", () => {
     expect(pickFootstepVariant(1, 0, 0.5)).toBe(0);
   });
 
-  it("처음 디딜 때 그 재질·걸음의 플레이어만 만들고, 처음부터 틀며, 같은 소리가 연달아 나지 않는다", () => {
+  it("기존 Android APK는 모든 재질·걸음에 로컬 WAV와 예열한 두 플레이어를 재사용한다", async () => {
+    Platform.OS = "android";
+    await jest.runAllTimersAsync();
+    for (const surface of surfaces) {
+      for (const gait of ["walk", "run"] as const) {
+        session.playFootstep(surface, gait);
+        jest.advanceTimersByTime(0);
+      }
+    }
+    expect(requireOptionalNativeModule).toHaveBeenCalledWith("FootstepSoundPool");
+    expect(audio.setAudioModeAsync).toHaveBeenCalledWith(APP_AUDIO_MODE);
+    expect(players).toHaveLength(2);
+    expect(players.map((p) => p.playCalls)).toEqual([5, 5]);
+    expect(players[0].replace).toHaveBeenCalledWith("file:///cache/sample.wav");
+  });
+
+  it.each(["ios", "web"] as const)("%s에서는 Android 모듈 없이 프레임 밖에서 재생한다", (platform) => {
+    Platform.OS = platform;
+    jest.runAllTimers();
+    session.playFootstep("grass", "walk", 1, () => 0);
+    expect(players[0].playCalls).toBe(0);
+    jest.advanceTimersByTime(0);
+    expect(players[0].replace).toHaveBeenCalledWith(101);
+    expect(players[0].playCalls).toBe(1);
+    expect(requireOptionalNativeModule).not.toHaveBeenCalled();
+  });
+
+  it("실제 출력에 바로 전 변주를 피하고 착지 세기와 볼륨 편차를 적용한다", () => {
+    jest.runAllTimers();
     let seed = 0.123;
     const random = () => (seed = (seed * 9301 + 0.49297) % 1);
-    let previous: FakePlayer | undefined;
-    for (let step = 0; step < 40; step += 1) {
-      playFootstep("grass", "walk", 1, random);
-      const played = lastPlayed();
-      expect(played).toBeDefined();
-      expect(played).not.toBe(previous);
-      previous = played;
+    const played: number[] = [];
+    for (let step = 0; step < 40; step++) {
+      session.playFootstep("grass", "walk", 1, random);
+      jest.advanceTimersByTime(0);
+      const source = players[step % 2].replace.mock.lastCall![0];
+      expect(source).not.toBe(played[step - 1]);
+      played.push(source);
     }
-    expect(players).toHaveLength(4);
-    expect(players.every((p) => p.playCalls > 0)).toBe(true);
-    expect(players.every((p) => p.seekCalls.every((s) => s === 0))).toBe(true);
-    expect(audio.setAudioModeAsync).toHaveBeenCalledWith(APP_AUDIO_MODE);
+    expect(new Set(played).size).toBe(4);
+    session.playFootstep("wood", "run", 1, () => 0);
+    jest.advanceTimersByTime(0);
+    expect(players[0].volume).toBeCloseTo(FOOTSTEP_VOLUME);
+    session.playFootstep("wood", "run", 0.5, () => 0.999);
+    jest.advanceTimersByTime(0);
+    expect(players[1].volume).toBeCloseTo(FOOTSTEP_VOLUME * 0.5 * (1 - 0.15 * 0.999));
   });
 
-  it("볼륨은 발소리 볼륨 × 세기에서 15% 안으로만 줄어든다", () => {
-    playFootstep("wood", "run", 1, () => 0);
-    expect(lastPlayed()!.volume).toBeCloseTo(FOOTSTEP_VOLUME, 5);
-    playFootstep("wood", "run", 0.5, () => 0.999);
-    expect(lastPlayed()!.volume).toBeCloseTo(FOOTSTEP_VOLUME * 0.5 * (1 - 0.15 * 0.999), 5);
+  it("밀린 착지 중 마지막 요청만 틀고 백그라운드와 언마운트에서 예약과 플레이어를 정리한다", () => {
+    jest.advanceTimersByTime(0);
+    session.playFootstep("grass", "walk", 1, () => 0);
+    session.playFootstep("grass", "walk", 1, () => 0.99);
+    jest.advanceTimersByTime(0);
+    expect(players[0].replace.mock.calls).toEqual([[104]]);
+    session.playFootstep("dirt", "run");
+    changeState("background");
+    session.playFootstep("dirt", "run");
+    jest.runAllTimers();
+    expect(players).toHaveLength(1);
+    expect(players[0].removed).toBe(true);
+    expect(players[0].playCalls).toBe(1);
+    changeState("active");
+    jest.advanceTimersByTime(0);
+    session.playFootstep("wood", "run");
+    session.release();
+    jest.runAllTimers();
+    expect(players).toHaveLength(2);
+    expect(players[1].removed).toBe(true);
+    expect(players[1].playCalls).toBe(0);
   });
 
-  it("최근에 쓴 재질·걸음 묶음 넷만 남기고 오래된 묶음의 플레이어는 놓는다. 떠나면 모두 놓는다", () => {
-    playFootstep("grass", "walk", 1, () => 0);
-    playFootstep("dirt", "walk", 1, () => 0);
-    playFootstep("grass", "run", 1, () => 0);
-    playFootstep("dirt", "run", 1, () => 0);
-    expect(players.some((p) => p.removed)).toBe(false);
-    // 풀밭 걷기를 다시 쓰면 가장 오래된 묶음은 흙길 걷기가 된다
-    playFootstep("grass", "walk", 1, () => 0.5);
-    expect(players).toHaveLength(4 + 3 + 3 + 3);
-    playFootstep("snow", "walk", 1, () => 0);
-    const removed = players.filter((p) => p.removed);
-    expect(removed).toHaveLength(3);
-    expect(removed.every((p) => players.indexOf(p) >= 4 && players.indexOf(p) < 7)).toBe(true);
-    releaseFootsteps();
-    expect(players.every((p) => p.removed)).toBe(true);
+  it("SoundPool은 WAV를 미리 읽고 타이머에서만 재생하며 늦게 끝난 로드는 폐기한다", async () => {
+    Platform.OS = "android";
+    const pool = {
+      playAsync: jest.fn().mockResolvedValue(undefined),
+      loadAsync: jest.fn().mockResolvedValue(undefined),
+      releaseAsync: jest.fn().mockResolvedValue(undefined)
+    };
+    jest.mocked(requireOptionalNativeModule).mockReturnValue(pool);
+    let finish!: () => void;
+    jest.mocked(Asset.fromModule).mockReturnValueOnce({
+      downloadAsync: () => Promise.resolve({ localUri: "file:///cache/first.wav" })
+    } as Asset).mockReturnValueOnce({
+      downloadAsync: () => new Promise<Asset>((resolve) => {
+        finish = () => resolve({ localUri: "file:///cache/late.wav" } as Asset);
+      })
+    } as Asset);
+    await jest.advanceTimersByTimeAsync(0);
+    const id = pool.loadAsync.mock.calls[0][0];
+    expect(pool.loadAsync).toHaveBeenCalledWith(id, 101, "file:///cache/first.wav");
+    session.playFootstep("grass", "walk", 0.5, () => 0);
+    expect(pool.playAsync).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(0);
+    expect(pool.playAsync).toHaveBeenCalledWith(id, 101, FOOTSTEP_VOLUME * 0.5);
+    session.release();
+    finish();
+    await Promise.resolve();
+    expect(pool.loadAsync).toHaveBeenCalledTimes(1);
+    expect(pool.releaseAsync).toHaveBeenCalledWith(id);
+    expect(players).toHaveLength(0);
   });
 
-  it("재생 모듈을 쓸 수 없으면 소리 없이 넘어간다", () => {
-    audio.createAudioPlayer.mockImplementation(() => {
-      throw new Error("no native module");
-    });
-    expect(() => playFootstep("grass", "walk")).not.toThrow();
+  it("재생기를 만들 수 없어도 착지와 정리는 계속된다", () => {
+    audio.createAudioPlayer.mockImplementation(() => { throw new Error("no native module"); });
+    session.playFootstep("grass", "walk");
+    expect(() => jest.runAllTimers()).not.toThrow();
+    expect(warn).toHaveBeenCalled();
   });
 });
-
-/** 지난번 부른 뒤로 play가 늘어난 플레이어(한 번 디딜 때 하나). */
-let playLog = new Map<FakePlayer, number>();
-function lastPlayed(): FakePlayer | undefined {
-  const changed = players.filter((p) => p.playCalls !== (playLog.get(p) ?? 0));
-  playLog = new Map(players.map((p) => [p, p.playCalls]));
-  return changed.length === 1 ? changed[0] : undefined;
-}

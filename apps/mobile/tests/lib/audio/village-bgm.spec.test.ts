@@ -196,7 +196,7 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
   // 발소리·효과음(2026-11-29)을 더하며 바꿈: 그 플레이어는 각 관리 모듈이 만든다
   it("S06 플레이어 생성은 관리 모듈(배경음악·발소리·효과음)에서만 일어난다", () => {
     const users = walk(srcDir).filter((f) => /\.tsx?$/.test(f)).filter((f) => /createAudioPlayer|useAudioPlayer|new AudioPlayer/.test(fs.readFileSync(f, "utf8")));
-    expect(users.map((f) => path.basename(f)).sort()).toEqual(["footsteps.ts", "sfx.ts", "village-bgm.ts"]);
+    expect(users.map((f) => path.basename(f)).sort()).toEqual(["footstep-output.ts", "sfx.ts", "village-bgm.ts"]);
   });
 });
 

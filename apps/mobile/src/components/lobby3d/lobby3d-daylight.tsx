@@ -6,6 +6,8 @@ import { ROOM } from "@/lib/lobby3d/engine";
 import { blendAmbience, windowLightPanes, type Ambience, type Daylight, type SunPosition } from "@/lib/lobby3d/daylight";
 import { WINDOW_OPENING, currentFurnitureLayout } from "@/lib/lobby3d/furniture-layout";
 import { viewWindow, type LobbyLayout, type WallPlacementData } from "@/lib/lobby3d/lobby-layout";
+import { LIGHTNING_SECONDS, blendWeatherLook, lightningEnvelope, nextLightningDelay, weatherLookOf, type WeatherLook } from "@/lib/lobby3d/weather";
+import { emitLightningFlash, takeLightningRequest } from "@/lib/lobby3d/weather-events";
 
 // 시각에 따른 방의 빛. 방 조명 색·세기, 구운 방에 곱하는 색, 바닥의 창문 빛, 밤의 천장 조명을 맡는다.
 // 시각이 바뀌면 그때 보이던 색감에서 새 색감으로 TRANSITION_SECONDS 동안 부드럽게 넘어간다. 창밖 풍경은 이 상태를 읽어 lobby3d-furniture가 그린다.
@@ -13,6 +15,10 @@ import { viewWindow, type LobbyLayout, type WallPlacementData } from "@/lib/lobb
 
 /** 새 색감으로 넘어가는 시간(초). */
 const TRANSITION_SECONDS = 1.5;
+/** 날씨가 바뀌었을 때 넘어가는 시간(초). 구름이 몰려오듯 천천히 바뀐다. */
+export const WEATHER_TRANSITION_SECONDS = 4;
+/** 번개가 칠 때 방 환경광에 더하는 세기(마을은 lobby3d-weather가 따로 비춘다). */
+const ROOM_FLASH_INTENSITY = 0.6;
 
 /** 매 프레임 지금 보이는 색감. 창밖 풍경도 함께 읽는다. */
 export interface DaylightState {
@@ -30,10 +36,19 @@ export interface DaylightState {
   fromSun: SunPosition;
   /** 창 안쪽 크기. 가구 묶음의 창밖 판(windowView)에서 잰 값이 오면 그것을 쓰고, 그 전에는 WINDOW_OPENING이다. */
   opening: { width: number; height: number };
+  /** 지금 보이는 날씨 장면 값(안개·구름·비·눈). 색감과 함께 넘어간다. */
+  weather: WeatherLook;
+  fromWeather: WeatherLook;
+  /** 이번에 넘어가는 시간(초). 날씨가 바뀌면 더 길다. */
+  duration: number;
+  /** 번개 섬광 밝기(0~1)와 섬광이 시작된 뒤 지난 시간(초, 없으면 -1), 다음 번개까지 남은 시간(초). */
+  flash: number;
+  flashAge: number;
+  nextFlashIn: number;
 }
 
 export function createDaylightState(daylight: Daylight): DaylightState {
-  const ceiling = daylight.ceilingLight ? 1 : 0;
+  const ceiling = levelOf(daylight);
   return {
     ambience: daylight.ambience,
     ceiling,
@@ -44,8 +59,44 @@ export function createDaylightState(daylight: Daylight): DaylightState {
     shownTarget: daylight,
     sun: daylight.sun,
     fromSun: daylight.sun,
-    opening: { width: WINDOW_OPENING.width, height: WINDOW_OPENING.height }
+    opening: { width: WINDOW_OPENING.width, height: WINDOW_OPENING.height },
+    weather: lookOf(daylight),
+    fromWeather: lookOf(daylight),
+    duration: TRANSITION_SECONDS,
+    flash: 0,
+    flashAge: -1,
+    nextFlashIn: nextLightningDelay(Math.random()) * 0.4
   };
+}
+
+// 날씨를 모르는 하루의 때(테스트가 손으로 만든 값 등)는 맑음으로 본다
+const lookOf = (daylight: Daylight) => daylight.weather?.look ?? weatherLookOf("CLEAR");
+const levelOf = (daylight: Daylight) => daylight.ceilingLevel ?? (daylight.ceilingLight ? 1 : 0);
+
+/** 넘어가는 시간: 날씨가 바뀌면 길게, 시각만 바뀌면 짧게. */
+export function transitionSeconds(from: Daylight, to: Daylight): number {
+  return (from.weather?.condition ?? "CLEAR") !== (to.weather?.condition ?? "CLEAR") ? WEATHER_TRANSITION_SECONDS : TRANSITION_SECONDS;
+}
+
+/** 번개 한 프레임: 폭우면 기다렸다가 치고(개발 화면 부탁이면 바로), 섬광 밝기를 정한다. 섬광이 시작되면 true. dt는 이미 자른 값이다. */
+export function stepLightning(state: DaylightState, dt: number, random: () => number = Math.random): boolean {
+  let started = false;
+  const forced = takeLightningRequest();
+  const storm = Boolean(state.target.weather?.effects.lightning);
+  if (storm) state.nextFlashIn -= dt;
+  if (forced || (storm && state.nextFlashIn <= 0)) {
+    state.flashAge = 0;
+    state.nextFlashIn = nextLightningDelay(random());
+    const strength = 0.7 + random() * 0.3;
+    state.flash = 0;
+    started = true;
+    emitLightningFlash({ strength, forced });
+  } else if (state.flashAge >= 0) {
+    state.flashAge += dt;
+    if (state.flashAge >= LIGHTNING_SECONDS) state.flashAge = -1;
+  }
+  state.flash = state.flashAge >= 0 ? lightningEnvelope(state.flashAge) : 0;
+  return started;
 }
 
 /** 두 해 자리 사이(방향은 짧은 쪽으로 돈다). */
@@ -201,28 +252,33 @@ export function DaylightRig({ active = true, state, daylight, ambient, sun, room
   };
 
   useFrame((_, delta) => {
+    // 앱을 배경에 두었다 돌아온 첫 프레임은 delta가 배경에 있던 시간 전체라, 한 번에 끝나지 않게 한 프레임 몫을 자른다
+    const dt = Math.min(delta, 0.1);
     if (state.shownTarget !== state.target) {
+      state.duration = transitionSeconds(state.shownTarget, state.target);
       state.shownTarget = state.target;
       state.from = state.ambience;
       state.fromCeiling = state.ceiling;
       state.fromSun = state.sun;
+      state.fromWeather = state.weather;
       state.progress = 0;
     }
     if (state.progress < 1) {
-      // 앱을 배경에 두었다 돌아온 첫 프레임은 delta가 배경에 있던 시간 전체라, 한 번에 끝나지 않게 한 프레임 몫을 자른다
-      state.progress = Math.min(1, state.progress + Math.min(delta, 0.1) / TRANSITION_SECONDS);
+      state.progress = Math.min(1, state.progress + dt / state.duration);
       const t = smooth(state.progress);
       state.ambience = blendAmbience(state.from, state.target.ambience, t);
-      state.ceiling = state.fromCeiling + ((state.target.ceilingLight ? 1 : 0) - state.fromCeiling) * t;
+      state.ceiling = state.fromCeiling + (levelOf(state.target) - state.fromCeiling) * t;
       state.sun = mixSun(state.fromSun, state.target.sun, t);
+      state.weather = blendWeatherLook(state.fromWeather, lookOf(state.target), t);
     }
+    stepLightning(state, dt);
   }, -1);
 
   const updateRoom = () => {
     buildWindowLight(state.sun);
     const a = state.ambience;
     ambient.color.setHex(a.ambientColor);
-    ambient.intensity = a.ambientIntensity;
+    ambient.intensity = a.ambientIntensity + ROOM_FLASH_INTENSITY * state.flash;
     sun.color.setHex(a.sunColor);
     sun.intensity = a.sunIntensity;
     roomTint.setHex(a.roomTint);

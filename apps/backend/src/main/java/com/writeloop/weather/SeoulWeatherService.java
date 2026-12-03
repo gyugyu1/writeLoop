@@ -16,7 +16,7 @@ import java.time.OffsetDateTime;
 @Service
 class SeoulWeatherService {
     private static final Logger log = LoggerFactory.getLogger(SeoulWeatherService.class);
-    private static final Duration REFRESH = Duration.ofMinutes(10);
+    private static final Duration STALE_AFTER = Duration.ofMinutes(15);
     private static final Duration RAIN_WINDOW = Duration.ofHours(1);
     private final KmaWeatherClient client;
     private final WeatherCache cache;
@@ -93,7 +93,7 @@ class SeoulWeatherService {
         Instant ended = snapshot.rainEndedAt();
         boolean recent = reading.condition().isDry() && ended != null && !now.isBefore(ended)
                 && !now.isAfter(ended.plus(RAIN_WINDOW));
-        boolean stale = state.failed() || !now.isBefore(snapshot.fetchedAt().plus(REFRESH));
+        boolean stale = state.failed() || !now.isBefore(snapshot.fetchedAt().plus(STALE_AFTER));
         return new WeatherResponse(reading.condition(), "Seoul", reading.temperatureC(), reading.humidityPercent(),
                 reading.precipitationMm(), reading.windSpeedMs(), recent, seoulTime(reading.observedAt()),
                 seoulTime(snapshot.fetchedAt()), stale, "KMA");

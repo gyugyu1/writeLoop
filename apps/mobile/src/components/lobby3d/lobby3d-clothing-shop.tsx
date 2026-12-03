@@ -134,7 +134,11 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF, staffSource
   // 진열대 명패는 처음에 숨긴다(선택한 상품의 진열대만 보인다)
   const floorProducts = clothingProductsOnFloor(floor);
   const nameplates = new Map<string, THREE.Object3D>();
+  // 진열대와 층 뿌리는 고정이다. 새 층 장면을 지을 때 그 복제본의 세계 좌표를 구해 둔다.
+  const textAnchors = new Map<string, THREE.Vector3>();
   for (const product of floorProducts) {
+    const anchor = interior.getObjectByName(product.textAnchor);
+    if (anchor) textAnchors.set(product.id, anchor.getWorldPosition(new THREE.Vector3()));
     const plate = interior.getObjectByName(product.nameplate);
     if (!plate) continue;
     plate.visible = false;
@@ -253,12 +257,7 @@ export function buildClothingFloor(floor: ClothingFloor, gltf: GLTF, staffSource
       return first ? first.mesh.morphTargetInfluences![first.index] : null;
     },
     textAnchorPoint(id) {
-      const product = clothingProduct(id);
-      if (!product || product.floor !== floor) return null;
-      const node = interior.getObjectByName(product.textAnchor);
-      if (!node) return null;
-      root.updateMatrixWorld(true);
-      return node.getWorldPosition(new THREE.Vector3());
+      return textAnchors.get(id) ?? null;
     },
     dispose() {
       staff?.dispose();

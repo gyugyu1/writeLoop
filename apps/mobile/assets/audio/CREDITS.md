@@ -8,3 +8,7 @@
 | `village_ambience_night.m4a` | 같은 번들, 344 Audio "East Coast America Vol. 1"의 `AMBSubn_Ambience, Forest Crickets, Birds, Connecticut 02`. 47초로 같이 다듬었다 | 같다 |
 | `footsteps/*.wav` | 발소리 팩 `pack2_footsteps`(`footsteps/SOURCE.md`) | 출시 전 확인 필요(팩에 라이선스 파일이 없음) |
 | `sfx/*.wav` | WriteLoop이 합성했고, 문 닫기·계단은 발소리 팩 녹음을 다듬었다(`sfx/SOURCE.md`) | 합성은 저장소와 같다. 발소리 팩 부분은 위와 같다 |
+| `ambience-rain.m4a` | Freesound, EduFigueres의 "Soft rain in the countryside"(https://freesound.org/people/EduFigueres/sounds/688896/). 20~68초를 끝 3초 겹쳐 되풀이되게 다듬어 45초로 만들고 -20 LUFS, AAC 128k 48kHz 스테레오로 맞췄다. 공개 미리듣기 mp3에서 받음 | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/, 출처 표기 의무 없음) |
+| `ambience-heavy-rain.m4a` | Freesound, craigsmith의 "R30-25a-Steady Heavy Rain.wav"(https://freesound.org/people/craigsmith/sounds/486272/). 같은 방식으로 42초 루프(원본 모노를 스테레오로) | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/, 출처 표기 의무 없음) |
+| `ambience-wind.m4a` | Freesound, Nox_Sound의 "Ambiance_Wind_Forest_Trees_Loop_01.wav"(https://freesound.org/people/Nox_Sound/sounds/530908/). 같은 방식으로 37초 루프 | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/, 출처 표기 의무 없음) |
+| `sfx-thunder.m4a` | Freesound, elmoustachio의 "thunder 5 dry.wav"(https://freesound.org/people/elmoustachio/sounds/476739/). 앞무음을 잘라 내고 6초에 끝 2.5초를 줄여 -20 LUFS로 맞췄다 | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/, 출처 표기 의무 없음) |

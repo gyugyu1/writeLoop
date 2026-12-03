@@ -259,8 +259,10 @@ function syncScene() {
 async function frames(n = 3) {
   for (let index = 0; index < n; index += 1) {
     await act(async () => {
+      jest.advanceTimersByTime(16);
       syncScene();
-      for (const part of [...mockFrames]) part({ camera: camera(), gl: {}, clock: { elapsedTime: 0 }, scene: scene() }, 0.05);
+      for (const part of [...mockFrames]) part({ camera: camera(), gl: {}, clock: { elapsedTime: 0 }, scene: scene() }, 0.016);
+      jest.advanceTimersByTime(0);
       syncScene();
       scene().updateMatrixWorld(true);
     });

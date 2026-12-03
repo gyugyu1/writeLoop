@@ -119,7 +119,6 @@ type NowReminderSettingsModalProps = Pick<
 >;
 type NowCoachModalProps = Pick<
   NowScreenValues,
-  | "appendCoachExpression"
   | "coachHelp"
   | "coachHelpError"
   | "coachQuestion"
@@ -578,7 +577,6 @@ export function NowReminderSettingsModal({
 
 // AI 코치 창
 export function NowCoachModal({
-  appendCoachExpression,
   coachHelp,
   coachHelpError,
   coachQuestion,
@@ -612,8 +610,6 @@ export function NowCoachModal({
       metaText="코치 답변은 힌트예요. 그대로 복사하기보다 지금 내 상황에 맞게 한 줄로 바꿔 보세요."
       error={coachHelpError}
       help={coachHelp}
-      insertLabel="한 줄에 넣기"
-      onInsert={appendCoachExpression}
     />
   );
 }

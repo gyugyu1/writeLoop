@@ -18,23 +18,19 @@ describe("표현 칩", () => {
     expect(screen.getByTestId("phrase-chip")).toHaveStyle({ borderRadius: 18, borderWidth: 2, backgroundColor: "#FFF6E6" });
   });
 
-  it("넣기와 저장이 없으면 읽기만 하는 칩이고 버튼이 없다", async () => {
+  it("저장이 없으면 읽기만 하는 칩이고 버튼이 없다", async () => {
     await render(<PhraseChip phrase="coffee" meaningKo="커피" />);
 
     expect(screen.getByLabelText("coffee, 커피")).toBeOnTheScreen();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("넣기가 있으면 칩 몸통을 눌러 넣고, 저장 칸은 따로 눌린다", async () => {
-    const onInsert = jest.fn();
+  it("칩 몸통은 눌리지 않고(넣기 버튼 없음) 저장 칸만 눌린다", async () => {
     const onToggle = jest.fn();
-    await render(
-      <PhraseChip phrase="coffee" meaningKo="커피" onInsert={onInsert} save={{ isSaved: false, isSaving: false, onToggle }} />
-    );
+    await render(<PhraseChip phrase="coffee" meaningKo="커피" save={{ isSaved: false, isSaving: false, onToggle }} />);
 
-    await fireEvent.press(screen.getByRole("button", { name: "coffee 넣기" }));
-    expect(onInsert).toHaveBeenCalledTimes(1);
-    expect(onToggle).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "coffee 넣기" })).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
 
     await fireEvent.press(screen.getByRole("button", { name: "coffee 저장" }));
     expect(onToggle).toHaveBeenCalledTimes(1);

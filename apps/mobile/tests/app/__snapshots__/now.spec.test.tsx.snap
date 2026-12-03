@@ -616,58 +616,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
               >
                 I feel drained after work.
               </Text>
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flexDirection": "row",
-                    "gap": 8,
-                    "marginTop": 8,
-                  }
-                }
-              >
-                <View
-                  accessibilityLabel="한 줄에 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": false,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "flexGrow": 1,
-                      "justifyContent": "center",
-                      "minHeight": 48,
-                      "paddingHorizontal": 24,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    한 줄에 넣기
-                  </Text>
-                </View>
-              </View>
             </View>
             <View
               style={
@@ -728,58 +676,6 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] AI 코치
               >
                 Let's call it a day.
               </Text>
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "flexDirection": "row",
-                    "gap": 8,
-                    "marginTop": 8,
-                  }
-                }
-              >
-                <View
-                  accessibilityLabel="한 줄에 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": false,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  collapsable={false}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "flexGrow": 1,
-                      "justifyContent": "center",
-                      "minHeight": 48,
-                      "paddingHorizontal": 24,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    한 줄에 넣기
-                  </Text>
-                </View>
-              </View>
             </View>
           </View>
         </View>

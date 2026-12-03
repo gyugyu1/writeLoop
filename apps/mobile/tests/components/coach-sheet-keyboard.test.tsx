@@ -34,7 +34,6 @@ const noop = () => undefined;
 function renderCoachSheet() {
   return render(
     <CoachSheet
-      appendCoachExpression={noop}
       coachHelp={null}
       coachHelpError=""
       coachQuestion=""
@@ -69,8 +68,6 @@ function renderFreeWritingCoachSheet() {
       metaText=""
       error=""
       help={null}
-      insertLabel="넣기"
-      onInsert={noop}
     />
   );
 }

@@ -1376,12 +1376,10 @@ describe("[spec] AI 코치 창", () => {
       "기운이 빠지다",
       "많이 지쳤을 때",
       "I feel drained after work.",
-      "한 줄에 넣기",
       "call it a day",
       "오늘은 그만하다",
       "일을 마칠 때",
-      "Let's call it a day.",
-      "한 줄에 넣기"
+      "Let's call it a day."
     ]);
   });
 
@@ -1451,22 +1449,18 @@ describe("[spec] AI 코치 창", () => {
     expect(screen.queryByText("코치 답변")).toBeNull();
   });
 
-  it("[spec] 한 줄에 넣기: 입력칸이 비면 표현만, 아니면 다듬은 입력 뒤 줄바꿈으로 붙이고 창을 닫으며 상태 문구를 바꾼다", async () => {
+  it("[spec] 코치 표현은 읽기만 한다: 한 줄에 넣기가 없고, 표현을 눌러도 입력칸이 바뀌거나 창이 닫히지 않는다", async () => {
     await renderScreen();
     await pressLabel("AI 코치 열기");
     await typeInto(coachInput(), "어떻게 말해?");
     await pressText("코치에게 물어보기");
-    await pressText("한 줄에 넣기", 0);
 
-    expect(modalHosts()).toHaveLength(0);
-    expect(mainInput().props.value).toBe("feel drained");
-    expect(screen.getByText("코치 표현을 한 줄 기록에 넣었어요.")).toBeOnTheScreen();
-
-    await typeInto(mainInput(), "  I am tired.  ");
-    await pressLabel("AI 코치 열기");
-    // 창을 다시 열어도 앞 답은 남아 있다.
-    await pressText("한 줄에 넣기", 1);
-    expect(mainInput().props.value).toBe("I am tired.\ncall it a day");
+    expect(screen.queryByText("한 줄에 넣기")).toBeNull();
+    expect(screen.queryByLabelText("한 줄에 넣기")).toBeNull();
+    await pressText("feel drained", 0);
+    expect(modalHosts()).toHaveLength(1);
+    expect(mainInput().props.value).toBe("");
+    expect(screen.queryByText("코치 표현을 한 줄 기록에 넣었어요.")).toBeNull();
   });
 });
 

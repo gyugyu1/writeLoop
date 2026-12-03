@@ -131,7 +131,7 @@ const EMPTY_ANSWER_ERROR = "영어 답안을 입력해 주세요.";
 const COACH_PLACEHOLDER = '예: "근력을 키우고 싶다"를 어떻게 말해?';
 const COACH_REQUEST = "표현 추천받기";
 const COACH_REPLY = "운동 목표는 이렇게 말해 보세요.";
-const COACH_INSERT = "문장에 넣기";
+const COACH_INSERT = "문장에 넣기"; // 없어진 버튼(2026-12-03). 취소 중에도 다시 생기지 않는지 확인한다
 
 const ANSWER_TEXT = "I drink coffee.";
 // 취소를 확정한 뒤 답 칸에 치려는 글
@@ -355,12 +355,13 @@ async function askCoachAndClose() {
   expect(screen.queryByText(COACH_REPLY)).toBeNull();
 }
 
-// 취소가 도는 동안 AI 코치 창을 다시 열고 '문장에 넣기'를 누른다.
+// 취소가 도는 동안 AI 코치 창을 다시 열어 추천 표현을 눌러 본다. 넣기 버튼은 없고 눌러도 답 칸에 들어가지 않는다.
 async function insertCoachExpressionDuringCancel() {
   await fireEvent.press(screen.getByRole("button", { name: "AI 코치 열기", includeHiddenElements: true }));
   await flushAsync();
   expect(screen.getByText(COACH_REPLY)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText(COACH_INSERT));
+  expect(screen.queryByText(COACH_INSERT)).toBeNull();
+  await fireEvent.press(screen.getByText(COACH_EXPRESSION));
   await flushAsync();
 }
 
@@ -729,9 +730,9 @@ describe("[spec] 확인 창 없이 바로 도는 작문 취소가 서버 초안 
   });
 });
 
-// ---------- 취소 중 AI 코치 '문장에 넣기'(03-main-decision.md 2) ----------
+// ---------- 취소 중 AI 코치 표현(03-main-decision.md 2. '문장에 넣기'는 2026-12-03에 없어졌다) ----------
 
-describe("[spec] 작문 취소가 도는 동안 AI 코치 '문장에 넣기'를 누르면", () => {
+describe("[spec] 작문 취소가 도는 동안 AI 코치의 표현을 눌러도", () => {
   beforeEach(() => {
     jest.mocked(requestCoachHelp).mockResolvedValue(coachHelp());
   });

@@ -16,7 +16,6 @@ import BottomBar from "@/components/loop-card/bottom-bar";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import type { StampSlot } from "@/components/loop-card/stamp-row";
-import TopPillBar from "@/components/loop-card/top-pill-bar";
 import {
   INITIAL_FEEDBACK_LOADING_STAGES,
   REWRITE_FEEDBACK_LOADING_STAGES
@@ -41,7 +40,6 @@ import {
   ApiError,
   completeFeedbackSession,
   getDailyPrompts,
-  getLoopPoints,
   getPromptHints,
   getPrompts,
   getWritingDraft,
@@ -92,7 +90,8 @@ import {
   MissionBubble,
   KeyboardPhraseStrip,
   PhraseChips,
-  QuestionStampCard,
+  PinnedQuestionBar,
+  StampProgressCard,
   StrengthLine,
   type ChipPhrase
 } from "./stamp-card-parts";
@@ -246,11 +245,10 @@ function StampCard({ entry, session, accountSession }: {
   const [isModelAnswerOpen, setIsModelAnswerOpen] = useState(false);
   const [areAllLanguageCorrectionsVisible, setAreAllLanguageCorrectionsVisible] = useState(false);
   const [isOtherCorrectionsOpen, setIsOtherCorrectionsOpen] = useState(false);
-  const [loopBalance, setLoopBalance] = useState<number | null>(null);
   const [refineFieldY, setRefineFieldY] = useState<number | null>(null);
   const scrollViewRef = useRef<ScrollView | null>(null);
   const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
-  // 키보드가 떠 있는 동안에는 쓰기 칸 아래 표현 칩이 가려지므로 아래 버튼 줄 위에 가로 한 줄로 따로 보인다
+  // 키보드가 떠 있는 동안에는 위에 고정된 질문 줄을 두 줄까지만 보여 쓰기 칸 자리를 지킨다
   const isKeyboardOpen = useKeyboardOpen();
   const latestAnswerRef = useRef(answer);
   const latestSelectedPromptRef = useRef<Prompt | null>(initialFeedbackState?.prompt ?? null);
@@ -672,26 +670,6 @@ function StampCard({ entry, session, accountSession }: {
     setSavingExpressionKeys([]);
   }, [selectedPrompt?.id, setSavedCoachExpressionKeys, setSavingCoachExpressionKeys, setSavingExpressionKeys]);
 
-  // 위 알약 줄의 룹 잔액. 로그인한 사용자만, 읽지 못하면 숨긴다
-  useEffect(() => {
-    if (!currentUser) {
-      setLoopBalance(null);
-      return;
-    }
-    let alive = true;
-    void Promise.resolve()
-      .then(() => getLoopPoints())
-      .then((summary) => {
-        if (alive) setLoopBalance(typeof summary?.balance === "number" ? summary.balance : null);
-      })
-      .catch(() => {
-        if (alive) setLoopBalance(null);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [currentUser]);
-
   // ---------- 임시저장 ----------
 
   // 다시 쓰기 단계는 학습자가 고친 뒤에만, 첫 답 단계는 언제나 저장한다(불러온 초안도 새 시각으로 다시 저장)
@@ -727,24 +705,6 @@ function StampCard({ entry, session, accountSession }: {
     setAnswer(nextValue);
     setError("");
   }, []);
-
-  function appendExpression(expression: string) {
-    if (isCancellingWritingRef.current || isSubmittingRef.current) {
-      return;
-    }
-
-    hasEditedRewriteRef.current = true;
-    setIsDraftPersistencePaused(false);
-    setAnswer((current) => {
-      const next = !current.trim()
-        ? expression
-        : /\s$/.test(current)
-          ? `${current}${expression}`
-          : `${current} ${expression}`;
-      latestAnswerRef.current = next;
-      return next;
-    });
-  }
 
   // ---------- 나가기·취소 ----------
 
@@ -1137,6 +1097,10 @@ function StampCard({ entry, session, accountSession }: {
     phase === "answer"
       ? vocabularyPhraseHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo }))
       : [];
+  // 키보드가 올라온 쓰는 중에는 표현을 쓰기 칸과 버튼 줄 사이 가로 줄(읽기 전용)에서 한 번만 보여 주고, 칸 아래 칩 묶음은 감춘다
+  const writingPhrases = phase === "answer" ? answerChips : coachSuggestedPhrases;
+  const isWritingStripVisible =
+    isKeyboardOpen && (phase === "answer" || phase === "rewrite") && !isInputLocked && writingPhrases.length > 0;
   const toggleSuggestedPhrase = (phrase: ChipPhrase) =>
     void handleToggleFeedbackExpression(
       phrase.phrase,
@@ -1341,11 +1305,9 @@ function StampCard({ entry, session, accountSession }: {
           <PhraseChips
             label={BLANK_PHRASES_LABEL}
             phrases={enrichmentPhrases}
-            onInsert={() => undefined}
             onToggleSave={toggleSuggestedPhrase}
             savedExpressionIdsByKey={savedExpressionIdsByKey}
             savingExpressionKeys={savingExpressionKeys}
-            canInsert={false}
           />
         )}
         <Text style={styles.whyText}>이 질문은 완료했어요. 다음 답변에서 이 내용을 넣어 써 보세요.</Text>
@@ -1370,17 +1332,14 @@ function StampCard({ entry, session, accountSession }: {
           <PhraseChips
             label={BLANK_PHRASES_LABEL}
             phrases={enrichmentPhrases}
-            onInsert={appendExpression}
             onToggleSave={toggleSuggestedPhrase}
             savedExpressionIdsByKey={savedExpressionIdsByKey}
             savingExpressionKeys={savingExpressionKeys}
-            canInsert={!isInputLocked}
           />
         )}
         <PhraseChips
           label={OTHER_PHRASES_LABEL}
           phrases={refinementChips}
-          onInsert={appendExpression}
           onToggleSave={(chip) => {
             const phrase = completionRefinementPhrases.find((item) => item.phrase === chip.phrase);
             void handleToggleFeedbackExpression(
@@ -1394,7 +1353,6 @@ function StampCard({ entry, session, accountSession }: {
           }}
           savedExpressionIdsByKey={savedExpressionIdsByKey}
           savingExpressionKeys={savingExpressionKeys}
-          canInsert={!isInputLocked}
         />
         {phase === "ready" ? (
           <>
@@ -1456,7 +1414,14 @@ function StampCard({ entry, session, accountSession }: {
 
   return (
     <View style={styles.safeArea}>
-      <TopPillBar title="질문에 답하기" leading="close" onPressLeading={handleClose} balance={loopBalance} />
+      {/* 위쪽 고정 영역은 닫기(×)와 질문 하나다. 키보드가 올라와도 질문이 쓰기 칸과 함께 보이게 스크롤 밖에 둔다 */}
+      <PinnedQuestionBar
+        prompt={selectedPrompt}
+        isTranslationVisible={isTranslationVisible}
+        onToggleTranslation={() => setIsTranslationVisible((current) => !current)}
+        onClose={handleClose}
+        compact={isKeyboardOpen}
+      />
       {/* Android는 edge-to-edge라 키보드가 떠도 창이 줄지 않는다(adjustResize가 듣지 않음). 키보드가 떠 있는 동안만 그 높이만큼 아래 여백을 둬
           쓰기 칸과 아래 버튼 줄이 키보드 위에 오게 한다(2026-12-01 2차 촬영: 제출 줄이 키보드에 가려짐). iOS는 전과 같다 */}
       <KeyboardFrame style={styles.keyboardFrame} iosOffset={8} tuckBottomInset>
@@ -1491,10 +1456,7 @@ function StampCard({ entry, session, accountSession }: {
             )
           ) : selectedPrompt ? (
             <>
-              <QuestionStampCard
-                prompt={selectedPrompt}
-                isTranslationVisible={isTranslationVisible}
-                onToggleTranslation={() => setIsTranslationVisible((current) => !current)}
+              <StampProgressCard
                 slots={stampSlots}
                 justStampedAttempt={justStampedAttempt}
                 onPressAttempt={handlePressAttempt}
@@ -1511,8 +1473,6 @@ function StampCard({ entry, session, accountSession }: {
                   <PhraseChips
                     label="저장한 표현"
                     phrases={practiceExpressions.map((expression) => ({ phrase: expression }))}
-                    onInsert={appendExpression}
-                    canInsert={!isInputLocked}
                   />
                 </Panel>
               ) : null}
@@ -1546,16 +1506,17 @@ function StampCard({ entry, session, accountSession }: {
               {phase === "answer" || phase === "rewrite" ? (
                 <>
                   {rise(3, renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답"))}
-                  <PhraseChips
-                    // 표현 칩 묶음 이름은 첫 작성·다시 쓰기·힌트 창·일기 피드백 모두 '써 볼 표현' 하나다(2026-12-01 화면 점검)
-                    label={EXPRESSION_GROUP_LABEL}
-                    phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
-                    onInsert={appendExpression}
-                    onToggleSave={phase === "rewrite" ? toggleSuggestedPhrase : undefined}
-                    savedExpressionIdsByKey={savedExpressionIdsByKey}
-                    savingExpressionKeys={savingExpressionKeys}
-                    canInsert={!isInputLocked}
-                  />
+                  {/* 키보드가 올라오면 이 칩들은 키보드 밑에 가려지고 같은 표현이 키보드 위 줄에 또 나오므로, 중복을 막으려고 이 칩 묶음은 감춘다 */}
+                  {isWritingStripVisible ? null : (
+                    <PhraseChips
+                      // 표현 칩 묶음 이름은 첫 작성·다시 쓰기·힌트 창·일기 피드백 모두 '써 볼 표현' 하나다(2026-12-01 화면 점검)
+                      label={EXPRESSION_GROUP_LABEL}
+                      phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
+                      onToggleSave={phase === "rewrite" ? toggleSuggestedPhrase : undefined}
+                      savedExpressionIdsByKey={savedExpressionIdsByKey}
+                      savingExpressionKeys={savingExpressionKeys}
+                    />
+                  )}
                   <PillButton
                     label="작문 취소"
                     onPress={handleCancelWriting}
@@ -1576,11 +1537,8 @@ function StampCard({ entry, session, accountSession }: {
             </>
           ) : null}
         </ScrollView>
-        {isKeyboardOpen && (phase === "answer" || phase === "rewrite") && !isInputLocked ? (
-          <KeyboardPhraseStrip
-            phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
-            onInsert={appendExpression}
-          />
+        {isWritingStripVisible ? (
+          <KeyboardPhraseStrip phrases={writingPhrases} />
         ) : null}
         {renderBottomBar()}
       </KeyboardFrame>
@@ -1604,7 +1562,6 @@ function StampCard({ entry, session, accountSession }: {
       />
 
       <CoachSheet
-        appendCoachExpression={appendExpression}
         coachHelp={coachHelp}
         coachHelpError={coachHelpError}
         coachQuestion={coachQuestion}

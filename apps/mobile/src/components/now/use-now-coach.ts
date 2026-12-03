@@ -1,19 +1,11 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useState } from "react";
 import { NOW_IN_ENGLISH_COACH_PROMPT_ID } from "./now-helpers";
 import { requestCoachHelp } from "@/lib/api";
 import type { CoachHelpResponse } from "@/lib/types";
 
-// Now in English 화면의 AI 코치: 창 열림, 질문·답변·오류·불러오는 중, 빠른 질문, 표현을 입력칸에 넣기, 묻기,
+// Now in English 화면의 AI 코치: 창 열림, 질문·답변·오류·불러오는 중, 빠른 질문, 묻기,
 // 바로 코치 피드백에서 코치에게 묻기. 효과가 없다.
-export function useNowCoach({
-  setStatusMessage,
-  setText,
-  text
-}: {
-  setStatusMessage: Dispatch<SetStateAction<string>>;
-  setText: Dispatch<SetStateAction<string>>;
-  text: string;
-}) {
+export function useNowCoach({ text }: { text: string }) {
   const [isCoachOpen, setIsCoachOpen] = useState(false);
   const [coachQuestion, setCoachQuestion] = useState("");
   const [coachHelp, setCoachHelp] = useState<CoachHelpResponse | null>(null);
@@ -29,24 +21,6 @@ export function useNowCoach({
     ],
     []
   );
-
-  function appendCoachExpression(expression: string) {
-    const normalizedExpression = expression.trim();
-    if (!normalizedExpression) {
-      return;
-    }
-
-    setText((current) => {
-      const trimmedCurrent = current.trim();
-      if (!trimmedCurrent) {
-        return normalizedExpression;
-      }
-
-      return `${trimmedCurrent}\n${normalizedExpression}`;
-    });
-    setIsCoachOpen(false);
-    setStatusMessage("코치 표현을 한 줄 기록에 넣었어요.");
-  }
 
   async function handleRequestCoachHelp(questionOverride?: string, answerOverride?: string) {
     const nextQuestion = (questionOverride ?? coachQuestion).trim();
@@ -84,7 +58,6 @@ export function useNowCoach({
   }
 
   return {
-    appendCoachExpression,
     coachHelp,
     coachHelpError,
     coachQuestion,

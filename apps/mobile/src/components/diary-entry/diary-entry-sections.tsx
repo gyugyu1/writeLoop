@@ -108,7 +108,6 @@ type DiaryBottomActionsProps = Pick<
 > & { isSubmitting: boolean };
 type DiaryCoachModalProps = Pick<
   DiaryEntryScreenValues,
-  | "appendCoachExpression"
   | "coachHelp"
   | "coachHelpError"
   | "coachQuestion"
@@ -636,7 +635,6 @@ export function DiaryEditFeedback({
 
 // AI 코치 창
 export function DiaryCoachModal({
-  appendCoachExpression,
   coachHelp,
   coachHelpError,
   coachQuestion,
@@ -673,8 +671,6 @@ export function DiaryCoachModal({
       metaText="지금 쓴 일기 내용을 참고해서 표현과 문장을 추천해 줄게요."
       error={coachHelpError}
       help={coachHelp}
-      insertLabel="일기에 넣기"
-      onInsert={appendCoachExpression}
       save={{
         isSaved: (expression) => savedCoachExpressionKeys.includes(normalizeExpressionKey(expression.expression)),
         isSaving: (expression) => savingCoachExpressionKeys.includes(normalizeExpressionKey(expression.expression)),

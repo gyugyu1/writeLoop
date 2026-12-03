@@ -5,7 +5,7 @@ import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-c
 /**
  * 표현 칩 하나(DESIGN.md "Chips"). 첫 작성·다시 쓰기의 써 볼 표현, 힌트 창, 기록 창, 일기 피드백이 모두 이 모양을 쓴다:
  * 크림 바탕, 2px stamp-empty 선, 모서리 18, 영어(14 라벨)와 뜻(12) 두 줄, 오른쪽에 가는 가름줄로 나뉜 저장 칸.
- * 넣기(onInsert)와 저장(save)은 화면마다 다르다. 둘 다 없으면 읽기만 하는 칩이다.
+ * 칩 몸통은 읽기 전용이다(직접 써 보는 연습이라 눌러도 쓰기 칸에 들어가지 않는다, 2026-12-03). 저장(save)은 화면마다 다르고, 없으면 읽기만 하는 칩이다.
  */
 export type PhraseChipSave = {
   isSaved: boolean;
@@ -18,16 +18,11 @@ export type PhraseChipSave = {
 export function PhraseChip({
   phrase,
   meaningKo,
-  onInsert,
-  canInsert = true,
   save,
   tone = "chip"
 }: {
   phrase: string;
   meaningKo?: string | null;
-  /** 누르면 쓰기 칸에 넣는다. 없으면 칩 몸통은 눌리지 않는다 */
-  onInsert?: () => void;
-  canInsert?: boolean;
   save?: PhraseChipSave;
   /** 'tag'는 눌리지 않는 읽기 전용 표시(테두리 없는 가라앉은 면). 눌러 넣거나 저장하는 칩과 헷갈리지 않게 한다 */
   tone?: "chip" | "tag";
@@ -41,23 +36,9 @@ export function PhraseChip({
   );
   return (
     <View testID="phrase-chip" style={[styles.chip, isSaved ? styles.chipSaved : null, tone === "tag" ? styles.tag : null]}>
-      {onInsert ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${phrase} 넣기`}
-          accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
-          accessibilityState={{ disabled: !canInsert }}
-          disabled={!canInsert}
-          onPress={onInsert}
-          style={({ pressed }) => [styles.body, pressed ? styles.pressed : null]}
-        >
-          {body}
-        </Pressable>
-      ) : (
-        <View accessible accessibilityLabel={meaningKo ? `${phrase}, ${meaningKo}` : phrase} style={styles.body}>
-          {body}
-        </View>
-      )}
+      <View accessible accessibilityLabel={meaningKo ? `${phrase}, ${meaningKo}` : phrase} style={styles.body}>
+        {body}
+      </View>
       {save ? (
         <Pressable
           accessibilityRole="button"

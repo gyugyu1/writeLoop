@@ -18,7 +18,6 @@ import type {
 
 // Now in English 화면(src/app/now.tsx)이 화면 조각에 넘기는 값. 조각마다 필요한 것만 Pick으로 받는다.
 export type NowScreenValues = {
-  appendCoachExpression: (expression: string) => void;
   calendarCells: NowInEnglishCalendarCell[];
   calendarMonthCursor: Date;
   coachHelp: CoachHelpResponse | null;

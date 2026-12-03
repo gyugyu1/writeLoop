@@ -126,7 +126,8 @@ const GUEST_ID = "guest-device-0123456789abcdef";
 
 // 도장 카드 화면의 문구(2026-11-29 개편). 다시 쓰기 칸의 안내 문구와 '다시 다듬어 보기'·'이 내용 넣어서 다시 써 보기' 버튼은
 // 없어지고, 선택 과제는 '더 다듬어 보기(선택)' 하나로 접는다. 완료 버튼은 내부 용어 없이 '완료하기'다.
-const SCREEN_TITLE = "질문에 답하기";
+// 위 알약 줄(제목·룹 잔액)은 없고, 닫기와 질문이 위에 고정된 줄 하나다
+const PINNED_QUESTION_ID = "pinned-question";
 const FIELD_LABEL = "고쳐 쓸 답";
 const DEFAULT_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
 const SUBMIT_LABEL = "다시 제출";
@@ -536,7 +537,8 @@ describe("[spec] 피드백 상태", () => {
     await renderScreen(null);
 
     expect(hydratePracticeFeedbackState).toHaveBeenCalledWith("A", "prompt-1");
-    expect(screen.getByText(SCREEN_TITLE)).toBeOnTheScreen();
+    expect(screen.getByTestId(PINNED_QUESTION_ID)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     const spinners = findHost(screen.container, "ActivityIndicator");
     expect(spinners).toHaveLength(1);
     expect(spinners[0].props.color).toBe("#E36A00");
@@ -612,10 +614,11 @@ describe("[spec] 피드백 상태", () => {
 // ---------- 머리 ----------
 
 describe("[spec] 머리", () => {
-  it("[spec] 화면 이름과 닫기 버튼이 있고, 돌아갈 화면이 있으면 뒤로 간다", async () => {
+  it("[spec] 위에 고정된 질문 줄에 닫기 버튼과 질문이 있고(화면 이름 알약은 없다), 돌아갈 화면이 있으면 뒤로 간다", async () => {
     await renderScreen(makeState(coachFeedback()));
 
-    expect(screen.getByText(SCREEN_TITLE)).toBeOnTheScreen();
+    expect(within(screen.getByTestId(PINNED_QUESTION_ID)).getByText(prompt.questionEn)).toBeOnTheScreen();
+    expect(screen.queryByText("질문에 답하기")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
 
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
@@ -632,12 +635,11 @@ describe("[spec] 머리", () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/practice/[difficulty]", params: { difficulty: "A" } });
   });
 
-  it("[spec] 로그인 사용자는 룹 잔액이 보이고, 읽지 못하면 숨긴다", async () => {
-    jest.mocked(getLoopPoints).mockResolvedValueOnce({ balance: 1234 });
+  it("[spec] 위쪽에는 룹 잔액 알약이 없다(잔액은 이 화면에서 읽지도 않는다)", async () => {
     await renderScreen(makeState(coachFeedback()));
 
-    expect(await screen.findByLabelText("1,234룹 있어요")).toBeOnTheScreen();
-    expect(screen.getByText("1,234룹")).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/룹 있어요$/)).toBeNull();
+    expect(getLoopPoints).not.toHaveBeenCalled();
   });
 
 });
@@ -830,7 +832,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     await renderScreen(makeState(coachFeedback()));
 
     const headers = screen.getAllByRole("header");
-    expect(headers.map((header) => header.props.children)).toEqual([SCREEN_TITLE, "이유를 한 문장 더해 보세요"]);
+    expect(headers.map((header) => header.props.children)).toEqual([prompt.questionEn, "이유를 한 문장 더해 보세요"]);
     expect(screen.getByText("이유를 한 문장 더해 보세요")).toHaveStyle({ fontSize: 24, fontFamily: "WriteLoopSans-ExtraBold" });
   });
 
@@ -1290,23 +1292,23 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
   });
 });
 
-// ---------- 표현 칩: 넣기와 저장 ----------
-// 표현 칩을 누르면 쓰기 칸에 넣고, 저장(책갈피)은 칩 옆의 따로 누르는 버튼이다(2026-11-29 개편).
+// ---------- 표현 칩: 참고와 저장 ----------
+// 직접 써 보는 연습이라 표현 칩을 눌러도 쓰기 칸에 들어가지 않는다. 저장(책갈피)은 칩 옆의 따로 누르는 버튼이다(2026-12-03 개편).
 
-describe("[spec] 표현 칩: 넣기와 저장", () => {
-  it("[spec] 칩을 누르면 쓰기 칸 끝에 한 칸 띄워 넣고(공백으로 끝나면 바로 뒤에), 저장은 하지 않는다", async () => {
+describe("[spec] 표현 칩: 참고와 저장", () => {
+  it("[spec] 칩을 눌러도 쓰기 칸에 아무것도 들어가지 않고(넣기 버튼도 없다), 저장도 하지 않는다", async () => {
     await renderScreen(makeState(coachFeedback()));
 
-    await fireEvent.press(screen.getByRole("button", { name: "it helps me focus 넣기" }));
-    expect(rewriteInput()).toHaveDisplayValue("I go to school. it helps me focus");
+    expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
+    // 키보드가 내려가 있으면 칸 아래 칩만 있고 키보드 위 가로 줄은 없다
+    expect(screen.queryByTestId("keyboard-phrase-strip", { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(screen.getByText("it helps me focus"));
+    await fireEvent.press(screen.getByText("I feel refreshed"));
+    expect(rewriteInput()).toHaveDisplayValue("I go to school.");
 
     await fireEvent.changeText(rewriteInput(), "Because ");
-    await fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 넣기" }));
-    expect(rewriteInput()).toHaveDisplayValue("Because I feel refreshed");
-
-    await fireEvent.changeText(rewriteInput(), "   ");
-    await fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 넣기" }));
-    expect(rewriteInput()).toHaveDisplayValue("I feel refreshed");
+    await fireEvent.press(screen.getByText("I feel refreshed"));
+    expect(rewriteInput()).toHaveDisplayValue("Because ");
 
     expect(saveExpression).not.toHaveBeenCalled();
     expect(alertSpy).not.toHaveBeenCalled();
@@ -1943,8 +1945,10 @@ describe("[spec] 마무리 단계", () => {
     // 완료하기는 여전히 바닥 줄의 주 버튼이다
     expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
 
-    await fireEvent.press(screen.getByRole("button", { name: "full of energy 넣기" }));
-    expect(rewriteInput()).toHaveDisplayValue("I go to school. full of energy");
+    // 칩은 참고용이라 눌러도 다시 쓰기 칸이 그대로다
+    expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
+    await fireEvent.press(screen.getByText("full of energy"));
+    expect(rewriteInput()).toHaveDisplayValue("I go to school.");
   });
 
   it("[spec] 더 풍부하게 쓰는 제안에 문장 틀이 없으면 제안 없이 다시 쓰기 칸만 펼친다", async () => {
@@ -1957,12 +1961,13 @@ describe("[spec] 마무리 단계", () => {
     expect(rewriteInput()).toHaveDisplayValue("I go to school.");
   });
 
-  it("[spec] 이미 완료한 질문이면 더 풍부하게 쓰는 제안에 완료 안내를 보이고, 칩은 칸에 넣지 못하며 다시 쓰기는 없다", async () => {
+  it("[spec] 이미 완료한 질문이면 더 풍부하게 쓰는 제안에 완료 안내와 읽기만 하는 칩을 보이고, 다시 쓰기는 없다", async () => {
     await renderScreen(makeState(readyFeedback({ completion: { enrichment } }), { sessionCompleted: true }));
 
     expect(screen.getByText("느낌을 한 가지 더해 보세요")).toBeOnTheScreen();
     expect(screen.getByText(COMPLETED_NOTICE)).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "calm 넣기" })).toBeDisabled();
+    expect(screen.getByText("calm")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
     expect(screen.queryByRole("button", { name: REFINE_LABEL })).toBeNull();
     expect(screen.getByRole("button", { name: "완료 화면으로 돌아가기" })).toBeEnabled();
   });

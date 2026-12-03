@@ -537,51 +537,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     "alignItems": "center",
                     "flexDirection": "row",
                     "gap": 8,
+                    "justifyContent": "flex-end",
                     "marginTop": 8,
                   }
                 }
               >
-                <View
-                  accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
-                  accessibilityLabel="문장에 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": false,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "justifyContent": "center",
-                      "minHeight": 48,
-                      "paddingHorizontal": 16,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    문장에 넣기
-                  </Text>
-                </View>
                 <View
                   accessibilityLabel="build muscle 저장됨"
                   accessibilityRole="button"
@@ -700,51 +660,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     "alignItems": "center",
                     "flexDirection": "row",
                     "gap": 8,
+                    "justifyContent": "flex-end",
                     "marginTop": 8,
                   }
                 }
               >
-                <View
-                  accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
-                  accessibilityLabel="문장에 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": false,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "justifyContent": "center",
-                      "minHeight": 48,
-                      "paddingHorizontal": 16,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    문장에 넣기
-                  </Text>
-                </View>
                 <View
                   accessibilityLabel="stay in shape 저장 중"
                   accessibilityRole="button"
@@ -2230,9 +2150,12 @@ exports[`[spec] 화면 구조 [spec] 불러오는 중 화면 1`] = `
   <View
     style={
       {
-        "alignItems": "center",
+        "alignItems": "flex-start",
+        "backgroundColor": "#F4E7D0",
+        "borderBottomColor": "#EAD8BB",
+        "borderBottomWidth": 0.5,
         "flexDirection": "row",
-        "gap": 10,
+        "gap": 12,
         "paddingBottom": 8,
         "paddingHorizontal": 16,
         "paddingTop": 8,
@@ -2273,34 +2196,6 @@ exports[`[spec] 화면 구조 [spec] 불러오는 중 화면 1`] = `
           }
         }
       />
-    </View>
-    <View
-      style={
-        {
-          "backgroundColor": "#FFF6E6",
-          "borderColor": "#3D1B0F",
-          "borderRadius": 999,
-          "borderWidth": 2,
-          "flexShrink": 1,
-          "justifyContent": "center",
-          "minHeight": 48,
-          "paddingHorizontal": 16,
-        }
-      }
-    >
-      <Text
-        accessibilityRole="header"
-        style={
-          {
-            "color": "#2B1810",
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 16,
-            "lineHeight": 22,
-          }
-        }
-      >
-        질문에 답하기
-      </Text>
     </View>
   </View>
   <View
@@ -2372,9 +2267,12 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
   <View
     style={
       {
-        "alignItems": "center",
+        "alignItems": "flex-start",
+        "backgroundColor": "#F4E7D0",
+        "borderBottomColor": "#EAD8BB",
+        "borderBottomWidth": 0.5,
         "flexDirection": "row",
-        "gap": 10,
+        "gap": 12,
         "paddingBottom": 8,
         "paddingHorizontal": 16,
         "paddingTop": 8,
@@ -2419,30 +2317,73 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
     <View
       style={
         {
-          "backgroundColor": "#FFF6E6",
-          "borderColor": "#3D1B0F",
-          "borderRadius": 999,
-          "borderWidth": 2,
-          "flexShrink": 1,
+          "flex": 1,
+          "gap": 4,
           "justifyContent": "center",
           "minHeight": 48,
-          "paddingHorizontal": 16,
         }
       }
     >
-      <Text
-        accessibilityRole="header"
+      <View
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": true,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+      >
+        <Text
+          accessibilityRole="header"
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 17,
+              "lineHeight": 24,
+            }
+          }
+        >
+          What do you usually do in the morning?
+        </Text>
+      </View>
+      <View
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
         style={
           {
-            "color": "#2B1810",
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 16,
-            "lineHeight": 22,
+            "alignSelf": "flex-start",
+            "justifyContent": "center",
+            "minHeight": 32,
           }
         }
       >
-        질문에 답하기
-      </Text>
+        <Text
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textDecorationLine": "underline",
+            }
+          }
+        >
+          해석 보기
+        </Text>
+      </View>
     </View>
   </View>
   <View
@@ -2488,204 +2429,150 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 17,
-                "lineHeight": 24,
-              }
-            }
-          >
-            What do you usually do in the morning?
-          </Text>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            style={
-              {
-                "alignSelf": "flex-start",
-                "justifyContent": "center",
-                "minHeight": 32,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                  "textDecorationLine": "underline",
-                }
-              }
-            >
-              해석 보기
-            </Text>
-          </View>
           <View
             style={
               {
-                "marginTop": 4,
+                "gap": 8,
               }
             }
           >
             <View
               style={
                 {
-                  "gap": 8,
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 10,
                 }
               }
             >
               <View
-                style={
+                accessibilityHint="그때 쓴 답과 피드백을 다시 봐요"
+                accessibilityLabel="1차 제출함"
+                accessibilityRole="button"
+                accessibilityState={
                   {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 10,
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
                   }
                 }
+                accessible={true}
               >
                 <View
-                  accessibilityHint="그때 쓴 답과 피드백을 다시 봐요"
-                  accessibilityLabel="1차 제출함"
-                  accessibilityRole="button"
-                  accessibilityState={
+                  style={
                     {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
+                      "alignItems": "center",
+                      "backgroundColor": "#C8452F",
+                      "borderColor": "#C8452F",
+                      "borderRadius": 20,
+                      "borderWidth": 2,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "opacity": 1,
+                      "transform": [
+                        {
+                          "rotate": "-12deg",
+                        },
+                        {
+                          "scale": 1,
+                        },
+                      ],
+                      "width": 40,
                     }
                   }
-                  accessible={true}
                 >
-                  <View
+                  <Text
                     style={
                       {
-                        "alignItems": "center",
-                        "backgroundColor": "#C8452F",
-                        "borderColor": "#C8452F",
-                        "borderRadius": 20,
-                        "borderWidth": 2,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "opacity": 1,
-                        "transform": [
-                          {
-                            "rotate": "-12deg",
-                          },
-                          {
-                            "scale": 1,
-                          },
-                        ],
-                        "width": 40,
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
                       }
                     }
                   >
-                    <Text
-                      style={
-                        {
-                          "color": "#FFF6E6",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      1차
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  accessibilityLabel="2차, 지금 쓰는 중"
-                  accessible={true}
-                >
-                  <View
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderColor": "#E36A00",
-                        "borderRadius": 20,
-                        "borderStyle": "dashed",
-                        "borderWidth": 2.5,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "width": 40,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#A84F00",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      2차
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  accessibilityLabel="완료 칸, 아직 비어 있음"
-                  accessible={true}
-                >
-                  <View
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderColor": "#8A6A4F",
-                        "borderRadius": 20,
-                        "borderWidth": 2,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "width": 40,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#8A6A4F",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      완료
-                    </Text>
-                  </View>
+                    1차
+                  </Text>
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
+              <View
+                accessibilityLabel="2차, 지금 쓰는 중"
+                accessible={true}
               >
-                완료하면 룹을 받아요
-              </Text>
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderColor": "#E36A00",
+                      "borderRadius": 20,
+                      "borderStyle": "dashed",
+                      "borderWidth": 2.5,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "width": 40,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#A84F00",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    2차
+                  </Text>
+                </View>
+              </View>
+              <View
+                accessibilityLabel="완료 칸, 아직 비어 있음"
+                accessible={true}
+              >
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 20,
+                      "borderWidth": 2,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "width": 40,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#8A6A4F",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    완료
+                  </Text>
+                </View>
+              </View>
             </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              완료하면 룹을 받아요
+            </Text>
           </View>
         </View>
         <View
@@ -3787,7 +3674,7 @@ exports[`[spec] 화면 구조 [spec] 작성 가이드 창(스타터·추천 단�
             }
           }
         >
-          써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.
+          써 볼 표현은 답 칸 아래에서 볼 수 있어요. 눌러도 들어가지 않으니 직접 써 보세요.
         </Text>
       </View>
     </RCTScrollView>
@@ -4467,9 +4354,12 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
   <View
     style={
       {
-        "alignItems": "center",
+        "alignItems": "flex-start",
+        "backgroundColor": "#F4E7D0",
+        "borderBottomColor": "#EAD8BB",
+        "borderBottomWidth": 0.5,
         "flexDirection": "row",
-        "gap": 10,
+        "gap": 12,
         "paddingBottom": 8,
         "paddingHorizontal": 16,
         "paddingTop": 8,
@@ -4514,30 +4404,73 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
     <View
       style={
         {
-          "backgroundColor": "#FFF6E6",
-          "borderColor": "#3D1B0F",
-          "borderRadius": 999,
-          "borderWidth": 2,
-          "flexShrink": 1,
+          "flex": 1,
+          "gap": 4,
           "justifyContent": "center",
           "minHeight": 48,
-          "paddingHorizontal": 16,
         }
       }
     >
-      <Text
-        accessibilityRole="header"
+      <View
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": true,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+      >
+        <Text
+          accessibilityRole="header"
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 17,
+              "lineHeight": 24,
+            }
+          }
+        >
+          What do you usually do in the morning?
+        </Text>
+      </View>
+      <View
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
         style={
           {
-            "color": "#2B1810",
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 16,
-            "lineHeight": 22,
+            "alignSelf": "flex-start",
+            "justifyContent": "center",
+            "minHeight": 32,
           }
         }
       >
-        질문에 답하기
-      </Text>
+        <Text
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textDecorationLine": "underline",
+            }
+          }
+        >
+          해석 보기
+        </Text>
+      </View>
     </View>
   </View>
   <View
@@ -4583,204 +4516,150 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 17,
-                "lineHeight": 24,
-              }
-            }
-          >
-            What do you usually do in the morning?
-          </Text>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            style={
-              {
-                "alignSelf": "flex-start",
-                "justifyContent": "center",
-                "minHeight": 32,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                  "textDecorationLine": "underline",
-                }
-              }
-            >
-              해석 보기
-            </Text>
-          </View>
           <View
             style={
               {
-                "marginTop": 4,
+                "gap": 8,
               }
             }
           >
             <View
               style={
                 {
-                  "gap": 8,
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 10,
                 }
               }
             >
               <View
-                style={
+                accessibilityHint="그때 쓴 답과 피드백을 다시 봐요"
+                accessibilityLabel="1차 제출함"
+                accessibilityRole="button"
+                accessibilityState={
                   {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 10,
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
                   }
                 }
+                accessible={true}
               >
                 <View
-                  accessibilityHint="그때 쓴 답과 피드백을 다시 봐요"
-                  accessibilityLabel="1차 제출함"
-                  accessibilityRole="button"
-                  accessibilityState={
+                  style={
                     {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": undefined,
-                      "expanded": undefined,
-                      "selected": undefined,
+                      "alignItems": "center",
+                      "backgroundColor": "#C8452F",
+                      "borderColor": "#C8452F",
+                      "borderRadius": 20,
+                      "borderWidth": 2,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "opacity": 0,
+                      "transform": [
+                        {
+                          "rotate": "-12deg",
+                        },
+                        {
+                          "scale": 1.6,
+                        },
+                      ],
+                      "width": 40,
                     }
                   }
-                  accessible={true}
                 >
-                  <View
+                  <Text
                     style={
                       {
-                        "alignItems": "center",
-                        "backgroundColor": "#C8452F",
-                        "borderColor": "#C8452F",
-                        "borderRadius": 20,
-                        "borderWidth": 2,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "opacity": 0,
-                        "transform": [
-                          {
-                            "rotate": "-12deg",
-                          },
-                          {
-                            "scale": 1.6,
-                          },
-                        ],
-                        "width": 40,
+                        "color": "#FFF6E6",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
                       }
                     }
                   >
-                    <Text
-                      style={
-                        {
-                          "color": "#FFF6E6",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      1차
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  accessibilityLabel="2차, 지금 쓰는 중"
-                  accessible={true}
-                >
-                  <View
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderColor": "#E36A00",
-                        "borderRadius": 20,
-                        "borderStyle": "dashed",
-                        "borderWidth": 2.5,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "width": 40,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#A84F00",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      2차
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  accessibilityLabel="완료 칸, 아직 비어 있음"
-                  accessible={true}
-                >
-                  <View
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderColor": "#8A6A4F",
-                        "borderRadius": 20,
-                        "borderWidth": 2,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "width": 40,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#8A6A4F",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      완료
-                    </Text>
-                  </View>
+                    1차
+                  </Text>
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
+              <View
+                accessibilityLabel="2차, 지금 쓰는 중"
+                accessible={true}
               >
-                완료하면 룹을 받아요
-              </Text>
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderColor": "#E36A00",
+                      "borderRadius": 20,
+                      "borderStyle": "dashed",
+                      "borderWidth": 2.5,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "width": 40,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#A84F00",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    2차
+                  </Text>
+                </View>
+              </View>
+              <View
+                accessibilityLabel="완료 칸, 아직 비어 있음"
+                accessible={true}
+              >
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 20,
+                      "borderWidth": 2,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "width": 40,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#8A6A4F",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    완료
+                  </Text>
+                </View>
+              </View>
             </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              완료하면 룹을 받아요
+            </Text>
           </View>
         </View>
         <View
@@ -5350,9 +5229,12 @@ exports[`[spec] 화면 구조 [spec] 질문을 찾지 못한 화면 1`] = `
   <View
     style={
       {
-        "alignItems": "center",
+        "alignItems": "flex-start",
+        "backgroundColor": "#F4E7D0",
+        "borderBottomColor": "#EAD8BB",
+        "borderBottomWidth": 0.5,
         "flexDirection": "row",
-        "gap": 10,
+        "gap": 12,
         "paddingBottom": 8,
         "paddingHorizontal": 16,
         "paddingTop": 8,
@@ -5393,34 +5275,6 @@ exports[`[spec] 화면 구조 [spec] 질문을 찾지 못한 화면 1`] = `
           }
         }
       />
-    </View>
-    <View
-      style={
-        {
-          "backgroundColor": "#FFF6E6",
-          "borderColor": "#3D1B0F",
-          "borderRadius": 999,
-          "borderWidth": 2,
-          "flexShrink": 1,
-          "justifyContent": "center",
-          "minHeight": 48,
-          "paddingHorizontal": 16,
-        }
-      }
-    >
-      <Text
-        accessibilityRole="header"
-        style={
-          {
-            "color": "#2B1810",
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 16,
-            "lineHeight": 22,
-          }
-        }
-      >
-        질문에 답하기
-      </Text>
     </View>
   </View>
   <View
@@ -5847,9 +5701,12 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
   <View
     style={
       {
-        "alignItems": "center",
+        "alignItems": "flex-start",
+        "backgroundColor": "#F4E7D0",
+        "borderBottomColor": "#EAD8BB",
+        "borderBottomWidth": 0.5,
         "flexDirection": "row",
-        "gap": 10,
+        "gap": 12,
         "paddingBottom": 8,
         "paddingHorizontal": 16,
         "paddingTop": 8,
@@ -5894,30 +5751,73 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
     <View
       style={
         {
-          "backgroundColor": "#FFF6E6",
-          "borderColor": "#3D1B0F",
-          "borderRadius": 999,
-          "borderWidth": 2,
-          "flexShrink": 1,
+          "flex": 1,
+          "gap": 4,
           "justifyContent": "center",
           "minHeight": 48,
-          "paddingHorizontal": 16,
         }
       }
     >
-      <Text
-        accessibilityRole="header"
+      <View
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": true,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+      >
+        <Text
+          accessibilityRole="header"
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 17,
+              "lineHeight": 24,
+            }
+          }
+        >
+          What do you usually do in the morning?
+        </Text>
+      </View>
+      <View
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
         style={
           {
-            "color": "#2B1810",
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 16,
-            "lineHeight": 22,
+            "alignSelf": "flex-start",
+            "justifyContent": "center",
+            "minHeight": 32,
           }
         }
       >
-        질문에 답하기
-      </Text>
+        <Text
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textDecorationLine": "underline",
+            }
+          }
+        >
+          해석 보기
+        </Text>
+      </View>
     </View>
   </View>
   <View
@@ -5963,152 +5863,98 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 17,
-                "lineHeight": 24,
-              }
-            }
-          >
-            What do you usually do in the morning?
-          </Text>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            style={
-              {
-                "alignSelf": "flex-start",
-                "justifyContent": "center",
-                "minHeight": 32,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                  "textDecorationLine": "underline",
-                }
-              }
-            >
-              해석 보기
-            </Text>
-          </View>
           <View
             style={
               {
-                "marginTop": 4,
+                "gap": 8,
               }
             }
           >
             <View
               style={
                 {
-                  "gap": 8,
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 10,
                 }
               }
             >
               <View
-                style={
-                  {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 10,
-                  }
-                }
+                accessibilityLabel="1차, 지금 쓰는 중"
+                accessible={true}
               >
                 <View
-                  accessibilityLabel="1차, 지금 쓰는 중"
-                  accessible={true}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderColor": "#E36A00",
+                      "borderRadius": 20,
+                      "borderStyle": "dashed",
+                      "borderWidth": 2.5,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "width": 40,
+                    }
+                  }
                 >
-                  <View
+                  <Text
                     style={
                       {
-                        "alignItems": "center",
-                        "borderColor": "#E36A00",
-                        "borderRadius": 20,
-                        "borderStyle": "dashed",
-                        "borderWidth": 2.5,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "width": 40,
+                        "color": "#A84F00",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
                       }
                     }
                   >
-                    <Text
-                      style={
-                        {
-                          "color": "#A84F00",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      1차
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  accessibilityLabel="완료 칸, 아직 비어 있음"
-                  accessible={true}
-                >
-                  <View
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderColor": "#8A6A4F",
-                        "borderRadius": 20,
-                        "borderWidth": 2,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "width": 40,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#8A6A4F",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      완료
-                    </Text>
-                  </View>
+                    1차
+                  </Text>
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
+              <View
+                accessibilityLabel="완료 칸, 아직 비어 있음"
+                accessible={true}
               >
-                완료하면 룹을 받아요
-              </Text>
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 20,
+                      "borderWidth": 2,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "width": 40,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#8A6A4F",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    완료
+                  </Text>
+                </View>
+              </View>
             </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              완료하면 룹을 받아요
+            </Text>
           </View>
         </View>
         <View
@@ -6414,9 +6260,12 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
   <View
     style={
       {
-        "alignItems": "center",
+        "alignItems": "flex-start",
+        "backgroundColor": "#F4E7D0",
+        "borderBottomColor": "#EAD8BB",
+        "borderBottomWidth": 0.5,
         "flexDirection": "row",
-        "gap": 10,
+        "gap": 12,
         "paddingBottom": 8,
         "paddingHorizontal": 16,
         "paddingTop": 8,
@@ -6461,30 +6310,85 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
     <View
       style={
         {
-          "backgroundColor": "#FFF6E6",
-          "borderColor": "#3D1B0F",
-          "borderRadius": 999,
-          "borderWidth": 2,
-          "flexShrink": 1,
+          "flex": 1,
+          "gap": 4,
           "justifyContent": "center",
           "minHeight": 48,
-          "paddingHorizontal": 16,
         }
       }
     >
+      <View
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": true,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+      >
+        <Text
+          accessibilityRole="header"
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Bold",
+              "fontSize": 17,
+              "lineHeight": 24,
+            }
+          }
+        >
+          What do you usually do in the morning?
+        </Text>
+      </View>
       <Text
-        accessibilityRole="header"
         style={
           {
-            "color": "#2B1810",
-            "fontFamily": "WriteLoopSans-Bold",
-            "fontSize": 16,
-            "lineHeight": 22,
+            "color": "#76563E",
+            "fontFamily": "WriteLoopSans-Medium",
+            "fontSize": 13,
+            "lineHeight": 18,
           }
         }
       >
-        질문에 답하기
+        아침에 보통 무엇을 하나요?
       </Text>
+      <View
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessible={true}
+        style={
+          {
+            "alignSelf": "flex-start",
+            "justifyContent": "center",
+            "minHeight": 32,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#2B1810",
+              "fontFamily": "WriteLoopSans-Medium",
+              "fontSize": 14,
+              "lineHeight": 20,
+              "textDecorationLine": "underline",
+            }
+          }
+        >
+          해석 숨기기
+        </Text>
+      </View>
     </View>
   </View>
   <View
@@ -6530,164 +6434,98 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             }
           }
         >
-          <Text
-            style={
-              {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 17,
-                "lineHeight": 24,
-              }
-            }
-          >
-            What do you usually do in the morning?
-          </Text>
-          <Text
-            style={
-              {
-                "color": "#76563E",
-                "fontFamily": "WriteLoopSans-Medium",
-                "fontSize": 13,
-                "lineHeight": 18,
-              }
-            }
-          >
-            아침에 보통 무엇을 하나요?
-          </Text>
-          <View
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessible={true}
-            style={
-              {
-                "alignSelf": "flex-start",
-                "justifyContent": "center",
-                "minHeight": 32,
-              }
-            }
-          >
-            <Text
-              style={
-                {
-                  "color": "#2B1810",
-                  "fontFamily": "WriteLoopSans-Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                  "textDecorationLine": "underline",
-                }
-              }
-            >
-              해석 숨기기
-            </Text>
-          </View>
           <View
             style={
               {
-                "marginTop": 4,
+                "gap": 8,
               }
             }
           >
             <View
               style={
                 {
-                  "gap": 8,
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 10,
                 }
               }
             >
               <View
-                style={
-                  {
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": 10,
-                  }
-                }
+                accessibilityLabel="1차, 지금 쓰는 중"
+                accessible={true}
               >
                 <View
-                  accessibilityLabel="1차, 지금 쓰는 중"
-                  accessible={true}
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderColor": "#E36A00",
+                      "borderRadius": 20,
+                      "borderStyle": "dashed",
+                      "borderWidth": 2.5,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "width": 40,
+                    }
+                  }
                 >
-                  <View
+                  <Text
                     style={
                       {
-                        "alignItems": "center",
-                        "borderColor": "#E36A00",
-                        "borderRadius": 20,
-                        "borderStyle": "dashed",
-                        "borderWidth": 2.5,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "width": 40,
+                        "color": "#A84F00",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
                       }
                     }
                   >
-                    <Text
-                      style={
-                        {
-                          "color": "#A84F00",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      1차
-                    </Text>
-                  </View>
-                </View>
-                <View
-                  accessibilityLabel="완료 칸, 아직 비어 있음"
-                  accessible={true}
-                >
-                  <View
-                    style={
-                      {
-                        "alignItems": "center",
-                        "borderColor": "#8A6A4F",
-                        "borderRadius": 20,
-                        "borderWidth": 2,
-                        "height": 40,
-                        "justifyContent": "center",
-                        "width": 40,
-                      }
-                    }
-                  >
-                    <Text
-                      style={
-                        {
-                          "color": "#8A6A4F",
-                          "fontFamily": "WriteLoopSans-Bold",
-                          "fontSize": 12,
-                          "lineHeight": 18,
-                        }
-                      }
-                    >
-                      완료
-                    </Text>
-                  </View>
+                    1차
+                  </Text>
                 </View>
               </View>
-              <Text
-                style={
-                  {
-                    "color": "#76563E",
-                    "fontFamily": "WriteLoopSans-Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  }
-                }
+              <View
+                accessibilityLabel="완료 칸, 아직 비어 있음"
+                accessible={true}
               >
-                완료하면 룹을 받아요
-              </Text>
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "borderColor": "#8A6A4F",
+                      "borderRadius": 20,
+                      "borderWidth": 2,
+                      "height": 40,
+                      "justifyContent": "center",
+                      "width": 40,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#8A6A4F",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    완료
+                  </Text>
+                </View>
+              </View>
             </View>
+            <Text
+              style={
+                {
+                  "color": "#76563E",
+                  "fontFamily": "WriteLoopSans-Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                }
+              }
+            >
+              완료하면 룹을 받아요
+            </Text>
           </View>
         </View>
         <View
@@ -6759,10 +6597,10 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                 style={
                   {
                     "alignItems": "stretch",
-                    "backgroundColor": "#FFF6E6",
+                    "backgroundColor": "#EAD8BB",
                     "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
+                    "borderRadius": 10,
+                    "borderWidth": 0,
                     "flexDirection": "row",
                     "flexShrink": 1,
                     "maxWidth": "100%",
@@ -6771,18 +6609,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                 }
               >
                 <View
-                  accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
-                  accessibilityLabel="take a walk 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
+                  accessibilityLabel="take a walk"
                   accessible={true}
                   style={
                     {
@@ -6812,10 +6639,10 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                 style={
                   {
                     "alignItems": "stretch",
-                    "backgroundColor": "#FFF6E6",
+                    "backgroundColor": "#EAD8BB",
                     "borderColor": "#8A6A4F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
+                    "borderRadius": 10,
+                    "borderWidth": 0,
                     "flexDirection": "row",
                     "flexShrink": 1,
                     "maxWidth": "100%",
@@ -6824,18 +6651,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                 }
               >
                 <View
-                  accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
-                  accessibilityLabel="read the news 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": undefined,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
+                  accessibilityLabel="read the news"
                   accessible={true}
                   style={
                     {

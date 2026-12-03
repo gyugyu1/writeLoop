@@ -1818,7 +1818,7 @@ describe("[spec] AI 코치", () => {
     expect(within(modal).getByText("걱정이 끝났을 때")).toBeOnTheScreen();
     expect(within(modal).getByText("I felt relieved after the test.")).toBeOnTheScreen();
     expect(within(modal).getByText("Call it a day")).toBeOnTheScreen();
-    expect(within(modal).getAllByText("일기에 넣기")).toHaveLength(2);
+    expect(within(modal).queryByText("일기에 넣기")).toBeNull();
     expect(within(modal).getAllByText("저장")).toHaveLength(2);
   });
 
@@ -1902,43 +1902,34 @@ describe("[spec] AI 코치", () => {
     expect(screen.queryByText("코치에게 물어볼 내용을 먼저 적어 주세요.")).toBeNull();
   });
 
-  it("[spec] 일기에 넣기는 본문 끝에 표현을 붙이고 창을 닫은 뒤, 80ms 뒤 본문 칸으로 스크롤·초점을 옮긴다", async () => {
+  it("[spec] 코치 표현은 읽고 저장만 한다: 일기에 넣기가 없고, 표현을 눌러도 본문·다시 쓴 글이 바뀌지 않는다", async () => {
     await renderNew();
-    const editorCard = screen.getByText("오늘의 영어일기").parent!;
-    await fireEvent.layout(editorCard, { x: 0, y: 10, width: 300, height: 200 });
     await typeInto(bodyInput(), "I went home.  ");
     await openCoach();
     await askCoach("Help me");
-    await fireEvent.press(within(openModal()).getAllByText("일기에 넣기")[0]);
+    const modal = openModal();
+    expect(within(modal).queryByText("일기에 넣기")).toBeNull();
+    expect(within(modal).queryByLabelText("일기에 넣기")).toBeNull();
+    await fireEvent.press(within(modal).getByText("feel relieved"));
+    await fireEvent.press(within(modal).getByText("Call it a day"));
     await flushAsync();
-
-    expect(bodyInput().props.value).toBe("I went home. feel relieved");
-    expect(modalHosts()).toHaveLength(0);
-    expect(scrollViewScrollTo).not.toHaveBeenCalled();
     await advance(80);
-    expect(scrollViewScrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
-    expect((textInputFocus.mock.contexts.at(-1) as { props: { placeholder: string } }).props.placeholder).toBe(
-      WRITE_PLACEHOLDER
-    );
-  });
 
-  it("[spec] 본문이 비면 표현만 넣고, 다시 써보기 단계면 다시 쓴 글에 붙인다", async () => {
-    await renderNew();
-    await openCoach();
-    await askCoach("Help me");
-    await fireEvent.press(within(openModal()).getAllByText("일기에 넣기")[1]);
+    expect(openModal()).toBeTruthy();
+    expect(scrollViewScrollTo).not.toHaveBeenCalled();
+    await fireEvent.press(within(openModal()).getAllByText("저장")[0]);
     await flushAsync();
-    expect(bodyInput().props.value).toBe("Call it a day");
+    expect(bodyInput().props.value).toBe("I went home.  ");
 
     await screen.unmount();
     await renderFeedbackStep();
     await pressText("다시 써보기");
     await openCoach();
     await askCoach("Help me");
-    await fireEvent.press(within(openModal()).getAllByText("일기에 넣기")[0]);
+    expect(within(openModal()).queryByText("일기에 넣기")).toBeNull();
+    await fireEvent.press(within(openModal()).getByText("feel relieved"));
     await flushAsync();
-    expect(bodyInput().props.value).toBe("I walked in the rain today. feel relieved");
-    expect(screen.getByText("다시 써보기")).toBeOnTheScreen();
+    expect(bodyInput().props.value).toBe("I walked in the rain today.");
   });
 
   it("[spec] 코치 표현 저장은 일기 표현으로 저장하고 '저장됨'으로 막히며, 패널의 같은 표현도 저장 취소로 바뀐다", async () => {

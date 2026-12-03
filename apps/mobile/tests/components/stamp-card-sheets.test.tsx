@@ -44,7 +44,6 @@ const help: CoachHelpResponse = {
 
 function coachProps(overrides: Partial<Parameters<typeof CoachSheet>[0]> = {}): Parameters<typeof CoachSheet>[0] {
   return {
-    appendCoachExpression: jest.fn(),
     coachHelp: null,
     coachHelpError: "",
     coachQuestion: "",
@@ -81,7 +80,7 @@ describe("힌트 창", () => {
 
     expect(screen.queryByText("써 볼 표현")).toBeNull();
     expect(screen.queryByLabelText("in the morning, 아침에")).toBeNull();
-    expect(screen.getByText("써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
+    expect(screen.getByText("써 볼 표현은 답 칸 아래에서 볼 수 있어요. 눌러도 들어가지 않으니 직접 써 보세요.")).toBeOnTheScreen();
     expect(screen.getByLabelText("coffee, 커피")).toBeOnTheScreen();
     expect(screen.queryByText("이 질문에는 아직 추천 단어와 표현이 없어요.")).toBeNull();
   });

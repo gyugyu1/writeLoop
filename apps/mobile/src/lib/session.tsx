@@ -12,9 +12,10 @@ import {
 import { getCurrentUser, login, loginWithApple, loginWithSocial, logout } from "./api";
 import { currentAuthGeneration, onAuthSessionExpired } from "./auth-expiry";
 import { clearIncompleteLoop } from "./incomplete-loop";
+import { forgetRememberedVillages } from "./lobby3d/village-storage";
 import { forgetRememberedLayouts } from "./lobby3d/layout-storage";
 import { clearPracticeFeedbackState } from "./practice-feedback-state";
-import { setActiveStorageOwnerScope } from "./storage-owner";
+import { releaseSessionStorageOwner, setActiveStorageOwnerScope } from "./storage-owner";
 import type { AppleLoginRequest, AuthUser, LoginRequest, SocialLoginResult, SocialProvider } from "./types";
 
 type SessionContextValue = {
@@ -62,6 +63,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   const applySessionUser = useCallback((user: AuthUser | null) => {
     if (user && pendingSignOut.current) return;
+    if (!user && currentUserRef.current) void forgetRememberedVillages();
     setActiveStorageOwnerScope(user?.id);
     currentUserRef.current = user;
     setCurrentUser(user);
@@ -144,12 +146,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
     invalidateRefreshRequests();
     // 홈을 떠난 뒤 도착한 주문 응답도 첫 await부터 이전 계정의 것으로 판별한다.
     setActiveStorageOwnerScope(null);
+    currentUserRef.current = null;
+    setCurrentUser(null);
+    const clearVillages = forgetRememberedVillages();
     pendingSignOut.current = logout()
       .finally(async () => {
         try {
           await clearIncompleteLoop();
         } finally {
-          await forgetRememberedLayouts();
+          await Promise.all([forgetRememberedLayouts(), clearVillages]);
           clearPracticeFeedbackState();
           applySessionUser(null);
         }
@@ -177,6 +182,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
           return;
         }
         invalidateRefreshRequests();
+        releaseSessionStorageOwner();
+        void forgetRememberedVillages();
         currentUserRef.current = null;
         setCurrentUser(null);
         setIsHydrating(false);

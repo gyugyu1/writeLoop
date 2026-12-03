@@ -1204,7 +1204,7 @@ function Scene({
     return () => {
       if (pickRef.current === pick) pickRef.current = null;
     };
-  }, [camera, size, raycaster, world, pickRef, villageLabels, shopLabels, clothingLabels]);
+  }, [camera, size, raycaster, world, pickRef, villageData, villageLabels, shopLabels, clothingLabels]);
 
   // 일기 책상 의자(대체 모양과 가구 묶음). 가구 묶음은 나중에 불러와지므로 가끔 다시 찾는다.
   const chairs = useRef<{ list: THREE.Object3D[]; scannedAt: number }>({ list: [], scannedAt: -Infinity });

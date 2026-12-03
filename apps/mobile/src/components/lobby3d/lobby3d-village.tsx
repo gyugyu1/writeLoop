@@ -658,7 +658,7 @@ interface BuildingPart {
 }
 
 /** The baked vertices use the default lots as their world-space origin. */
-export function translateBakedBuildings(root: THREE.Object3D, data: VillageData) {
+function translateBakedBuildings(root: THREE.Object3D, data: VillageData) {
   for (const id of ["home", "furnitureShop", "clothingShop"] as const) {
     const node = root.getObjectByName(`bld-${id}`);
     if (!node) continue;

@@ -216,8 +216,8 @@ function leafFall(data: VillageData, x: number, z: number): number {
   let leafTrees = leafCaches.get(data);
   if (!leafTrees) {
     leafTrees = villageTreeSpots(data)
-    .filter((t) => t.species === "A")
-    .map((t) => ({ x: t.x, z: t.z, reach: LEAF_CROWN_HALF * t.scale * LEAF_REACH }));
+      .filter((t) => t.species === "A")
+      .map((t) => ({ x: t.x, z: t.z, reach: LEAF_CROWN_HALF * t.scale * LEAF_REACH }));
     leafCaches.set(data, leafTrees);
   }
   let best = 0;

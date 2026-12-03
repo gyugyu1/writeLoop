@@ -177,11 +177,11 @@ const VILLAGE_PROMPTS: Record<VillageBuildingId, { prompt: string; buttonLabel: 
 /** 마을의 장소(건물 문 앞). */
 function buildVillageMarks(data: VillageData) {
   return Object.fromEntries(
-  Object.values(data.places).map((place) => [
-    place.id,
-    { id: place.id, label: place.label, faceTo: place.faceTo, approach: place.approach, ...VILLAGE_PROMPTS[place.id], enterMessage: "" }
-  ])
-) as Record<VillageBuildingId, MarkInfo<VillageBuildingId>>;
+    Object.values(data.places).map((place) => [
+      place.id,
+      { id: place.id, label: place.label, faceTo: place.faceTo, approach: place.approach, ...VILLAGE_PROMPTS[place.id], enterMessage: "" }
+    ])
+  ) as Record<VillageBuildingId, MarkInfo<VillageBuildingId>>;
 }
 export const VILLAGE_MARKS = buildVillageMarks(DEFAULT_VILLAGE_DATA);
 let village = DEFAULT_VILLAGE_DATA;

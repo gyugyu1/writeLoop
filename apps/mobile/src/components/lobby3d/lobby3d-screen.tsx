@@ -825,9 +825,14 @@ export default function Lobby3dScreen({
     simRef.current = new LobbySim();
   }
   const sim = simRef.current;
+  const sceneActive = useRef(false);
   useLayoutEffect(() => {
+    sceneActive.current = true;
     applyVillageData(villageData);
-    return () => applyVillageData(DEFAULT_VILLAGE_DATA);
+    return () => {
+      sceneActive.current = false;
+      applyVillageData(DEFAULT_VILLAGE_DATA);
+    };
   }, [villageData]);
   // 플레이어를 따라다니는 라룹이 펫(처음 프레임에 플레이어 옆에 선다)
   const petRef = useRef<PetSim | null>(null);
@@ -1437,6 +1442,7 @@ export default function Lobby3dScreen({
     const sfx = travelSfx(areaRef.current, next);
     playSfx(sfx.start);
     const finish = () => {
+      if (!sceneActive.current) return;
       travelingRef.current = false;
       setTraveling(false);
       setLoadingText(null);
@@ -1454,6 +1460,7 @@ export default function Lobby3dScreen({
       Animated.timing(travelFade, { toValue: 0, duration: TRAVEL_FADE_MS, useNativeDriver: true }).start(finish);
     };
     const swap = () => {
+      if (!sceneActive.current) return;
       travelFrom.current = { area: areaRef.current, x: sim.x, z: sim.z, heading: sim.heading };
       placeInArea(next);
       if (next === "village" && !villageReadyRef.current) {

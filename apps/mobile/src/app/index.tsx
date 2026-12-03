@@ -37,6 +37,7 @@ import {
 import { useHomeData } from "@/components/home/use-home-data";
 import { useHomeMonthCalendar } from "@/components/home/use-home-month-calendar";
 import { useLobbyGreeting } from "@/components/home/use-lobby-greeting";
+import { useVillageLayout } from "@/components/home/use-village-layout";
 import { useLobbyLayout } from "@/components/home/use-lobby-layout";
 import { useAppearanceSync } from "@/components/home/use-appearance-sync";
 import MirrorSheet, { type MirrorShop } from "@/components/appearance/mirror-sheet";
@@ -120,6 +121,7 @@ export default function HomeScreen() {
     setMissionNpc(npcId);
   }, []);
   const homeUserId = currentUser?.id ?? null;
+  const village = useVillageLayout(homeUserId);
   useEffect(() => setNpcReaction(undefined), [homeUserId]);
   // 홈이 보일 때 아이템 목록(이름·설명·분류)을 서울 날짜로 하루 한 번 받는다. 로그인했으면 기기에 저장한다(손님은 기기에 적지 않는다)
   useFocusEffect(
@@ -635,6 +637,9 @@ export default function HomeScreen() {
     <View style={styles.lobbyScreen}>
       <View style={styles.lobbyArea}>
         <Lobby3dScreen
+          key={village.sceneKey}
+          villageData={village.data}
+          villageLayoutReady={village.ready}
           devPanel={false}
           // 개발하는 동안 홈에서도 초당 프레임을 본다(2026-11-07 사용자 결정). 출시 빌드에서는 보이지 않는다.
           showFps={__DEV__}

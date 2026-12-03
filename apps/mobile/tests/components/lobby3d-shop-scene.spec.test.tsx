@@ -196,7 +196,7 @@ describe("[spec] 아서(S33~S36)", () => {
     expect(count(built.shopkeeper, (o) => (o as THREE.SkinnedMesh).isSkinnedMesh)).toBeGreaterThan(0);
   });
 
-  it("S36: 라룹이와 같은 카툰 명암(MeshToonMaterial)과 외곽선 재질로 그린다: 몸 메시마다 외곽선 껍질이 한 겹 있다", () => {
+  it("S36: 아서는 원본 스킨 메시마다 라룹이와 같은 카툰 명암으로 한 번 그린다", () => {
     const k = kit();
     const built = buildShop(interior, keeper, products, k);
     const bodies = count(built.shopkeeper, (o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.Mesh).material instanceof THREE.MeshToonMaterial);
@@ -205,9 +205,9 @@ describe("[spec] 아서(S33~S36)", () => {
       (o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.Mesh).material instanceof THREE.MeshBasicMaterial && ((o as THREE.Mesh).material as THREE.Material).side === THREE.BackSide
     );
     expect(bodies).toBeGreaterThan(0);
-    expect(shells).toBe(bodies);
-    // 라룹이의 외곽선 재질 만들기(characterOutlineMaterial)를 몸 메시 수만큼 부른다
-    expect(mockOutline).toHaveBeenCalledTimes(bodies);
+    expect(bodies).toBe(count(keeper.scene, (o) => (o as THREE.SkinnedMesh).isSkinnedMesh));
+    expect(shells).toBe(0);
+    expect(mockOutline).not.toHaveBeenCalled();
     // 라룹이와 같은 명암 그라데이션을 쓴다
     const toon = (built.shopkeeper.getObjectByProperty("isSkinnedMesh", true) as THREE.SkinnedMesh).material as THREE.MeshToonMaterial;
     expect(toon.gradientMap).toBe(k.gradient);

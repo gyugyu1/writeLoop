@@ -137,7 +137,7 @@ describe("가구점 장면 짓기", () => {
     const bodies = count(built.shopkeeper, (o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.Mesh).material instanceof THREE.MeshToonMaterial);
     const shells = count(built.shopkeeper, (o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.Mesh).material instanceof THREE.MeshBasicMaterial);
     expect(bodies).toBeGreaterThan(0);
-    expect(shells).toBe(bodies);
+    expect(shells).toBe(0);
   });
 
   it("(130) 지은 직후 명패 받침은 모두 숨어 있고, 처음 진열 여섯을 붙이면 슬롯마다 원본 배율 상품 하나가 슬롯 회전으로 놓인다", () => {

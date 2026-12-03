@@ -3,6 +3,7 @@
 // - 맨땅: 둥근 길 경계 둘레(밖으로 약 1.2칸)와 건물 문 앞(약 2.4칸 안)에 바래며 섞인다(많이 다니는 곳). 경계가 딱 끊기지 않게 1칸에 0.5보다 빨리 바뀌지 않는다.
 // - 이끼: 마을 나무 둘레와 마을 경계 원(숲 가장자리) 둘레에 바래며 섞인다.
 import { DEFAULT_VILLAGE_DATA, type VillageData } from "./village";
+import { villageWork } from "./village-work";
 import { villagePathIndex } from "./village-decor";
 
 export interface VillageGroundPlaceMap {
@@ -34,19 +35,24 @@ const MOSS_EDGE_FADE = 2;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-const cache = new WeakMap<VillageData, VillageGroundPlaceMap>();
+const cache = new WeakMap<VillageData, ReturnType<typeof villageWork<VillageGroundPlaceMap>>>();
 
-/** 섞을 자리 지도. 처음 부를 때 계산해 두고, 부를 때마다 복사본을 준다. */
-export function villageGroundPlaceMap(data = DEFAULT_VILLAGE_DATA): VillageGroundPlaceMap {
-  let map = cache.get(data);
-  if (!map) {
-    map = build(data);
-    cache.set(data, map);
+export function villageGroundMapWork(data: VillageData) {
+  let work = cache.get(data);
+  if (!work) {
+    work = villageWork(() => build(data));
+    cache.set(data, work);
   }
+  return work;
+}
+
+/** 외부에서 고칠 수 있는 픽셀 배열은 복사해서 준다. */
+export function villageGroundPlaceMap(data = DEFAULT_VILLAGE_DATA): VillageGroundPlaceMap {
+  const map = villageGroundMapWork(data).finish();
   return { ...map, data: new Uint8Array(map.data) };
 }
 
-function build(village: VillageData): VillageGroundPlaceMap {
+function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
   const x0 = -MARGIN;
   const z0 = -MARGIN;
   const x1 = village.size.width + MARGIN;
@@ -57,6 +63,7 @@ function build(village: VillageData): VillageGroundPlaceMap {
   const paths = villagePathIndex(village);
   const doors = Object.values(village.places).map((p) => p.faceTo);
   for (let j = 0; j < height; j += 1) {
+    if (j > 0 && j % 2 === 0) yield;
     const z = z0 + (j + 0.5) / PIXELS_PER_CELL;
     for (let i = 0; i < width; i += 1) {
       const x = x0 + (i + 0.5) / PIXELS_PER_CELL;

@@ -9,7 +9,7 @@
 // 가짜 마을 모델은 장면에 뿌리 하나를 붙인다: 화면 안 건물(그림 near)과 화면 밖 가게(그림 far, 멀리 떨어진 자리).
 //
 // 바뀔 동작(고치기 전 실패): V1, V2, V3. 그대로 둘 동작(통과): V4, V5.
-import { act, render } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
 import * as THREE from "three";
 import Lobby3dCanvas, { type Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
@@ -22,6 +22,7 @@ type GlCall = { kind: "compile"; target: unknown } | { kind: "initTexture"; text
 
 const mockFrames = new Set<FramePart>();
 const mockGlLog: GlCall[] = [];
+const mockIdleAssets = jest.fn(() => null);
 const mockThree: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; size: { width: number; height: number }; gl: unknown } = {
   scene: null as unknown as THREE.Scene,
   camera: null as unknown as THREE.PerspectiveCamera,
@@ -105,6 +106,7 @@ jest.mock("@/components/lobby3d/lobby3d-village", () => {
     }
   }
   return {
+    VillageIdleAssets: () => mockIdleAssets(),
     VillageNature: () => null,
     VillageModelErrorBoundary: Boundary,
     VillageModel: () => {
@@ -162,7 +164,15 @@ function makeGl(): unknown {
 
 /** r3f는 primitive를 장면에 붙인다. 가짜 Canvas는 붙이지 않으므로 마을 뿌리가 그려졌으면(모델을 읽었으면) 직접 붙인다. */
 function attachVillage(drawn: boolean) {
-  if (drawn && mockVillage.root && mockVillage.root.parent !== mockThree.scene) mockThree.scene.add(mockVillage.root);
+  if (!drawn || !mockVillage.root) return;
+  const node = screen.container.queryAll((instance) => instance.props.object === mockVillage.root)[0];
+  for (let parent = node?.parent; parent; parent = parent.parent) {
+    if (parent.type !== "primitive") continue;
+    const group = parent.props.object as THREE.Group;
+    if (group.parent !== mockThree.scene) mockThree.scene.add(group);
+    if (mockVillage.root.parent !== group) group.add(mockVillage.root);
+    break;
+  }
 }
 
 async function flush() {
@@ -254,9 +264,28 @@ const compiled = () => mockGlLog.filter((c) => c.kind === "compile").map((c) => 
 const uploaded = () => mockGlLog.filter((c) => c.kind === "initTexture").map((c) => (c as { texture: unknown }).texture);
 /** 마을 뿌리를 포함하는 장면(또는 뿌리 자신)을 셰이더 미리 만들기에 넘겼는지. */
 const compiledVillage = () =>
-  compiled().some((t) => t === mockVillage.root || t === mockThree.scene || t.getObjectById(mockVillage.root!.id) !== undefined);
+  mockVillage.root!.children.every((mesh) => compiled().some((t) => t.getObjectById(mesh.id) !== undefined));
 
 describe("[spec] 마을 첫 프레임 준비", () => {
+  test("방에서 입력 중에는 대기하고 연속 유휴 시간이 지나야 프리워밍을 시작한다", async () => {
+    let idle = false;
+    mockIdleAssets.mockClear();
+    const view = await render(createElement(Lobby3dCanvas, { ...props("room"), villagePreparation: {}, roomIdle: () => idle }));
+    await frameAfter(100, 10);
+    expect(mockIdleAssets).not.toHaveBeenCalled();
+    idle = true;
+    await frameAfter(100, 5);
+    idle = false;
+    await frameAfter(100);
+    idle = true;
+    await frameAfter(100, 7);
+    expect(mockIdleAssets).not.toHaveBeenCalled();
+    await frameAfter(100, 3);
+    expect(mockIdleAssets).toHaveBeenCalled();
+    await view.unmount();
+    expect(mockFrames.size).toBe(0);
+  });
+
   test("V1 마을 모델이 들어와도 프레임 전에는 알리지 않고, 첫 프레임에서 마을 장면 전체(화면 밖 그림 포함)를 미리 만들고 올린다", async () => {
     await goVillage();
     expect(readyCount).toBe(0);
@@ -266,6 +295,25 @@ describe("[spec] 마을 첫 프레임 준비", () => {
     expect(uploaded()).toContain(farTexture);
     // 준비한 프레임에서는 아직 고르게 그려졌는지 모르므로 알리지 않는다
     expect(readyCount).toBe(0);
+  });
+
+  test("마을만 준비하고 같은 GL에서 재방문하면 준비한 마을 재질과 그림도 건너뛴다", async () => {
+    const view = await goVillage();
+    const unrelated = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ map: new THREE.Texture() }));
+    mockThree.scene.add(unrelated);
+    await frameAfter(16, 7);
+    expect(compiledVillage()).toBe(true);
+    expect(compiled().every((t) => !t.getObjectById(unrelated.id))).toBe(true);
+    expect(uploaded()).not.toContain(unrelated.material.map);
+    villageDrawn = false;
+    await view.rerender(createElement(Lobby3dCanvas, props("room")));
+    await view.rerender(createElement(Lobby3dCanvas, props("village")));
+    villageDrawn = true;
+    mockGlLog.length = 0;
+    await frameAfter(16, 7);
+    expect(compiled()).toHaveLength(0);
+    expect(uploaded()).toHaveLength(0);
+    expect(readyCount).toBe(2);
   });
 
   test("V2 준비 뒤 연달아 5프레임이 각각 34ms 안이면 그때 한 번 알린다(4프레임까지는 알리지 않는다)", async () => {

@@ -3,7 +3,7 @@
 // 벽 앞면(+Z 끝)을 땅 앞 z1에)으로 놓은 bld-<id> 묶음을 만든다.
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { buildSeparateBuildings, measureSeparateModel, placeSeparateBuilding, separateVillageBuildings } from "@/components/lobby3d/village-buildings";
+import { buildSeparateBuildings, measureSeparateModel, placeSeparateBuilding, separateModelWork, separateVillageBuildings } from "@/components/lobby3d/village-buildings";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 
 jest.unmock("@/components/lobby3d/village-buildings");
@@ -54,9 +54,13 @@ describe("마을에 따로 놓는 건물", () => {
     const wall = sources[0].children[0] as THREE.Mesh;
     const spy = jest.spyOn(wall.geometry, "getAttribute");
     const gltfs = sources.map((scene) => ({ scene })) as unknown as GLTF[];
+    // 각 원본의 벽 메시만 먼저 잰 뒤 진입한다. 남은 처마를 재면서 벽을 다시 읽으면 안 된다.
+    for (const source of sources) expect(separateModelWork(source).step().done).toBe(false);
+    const partial = spy.mock.calls.length;
+    expect(partial).toBeGreaterThan(0);
     const first = buildSeparateBuildings(gltfs);
     const afterFirst = spy.mock.calls.length;
-    expect(afterFirst).toBeGreaterThan(0);
+    expect(afterFirst).toBe(partial);
     const second = buildSeparateBuildings(gltfs);
     // 원본 모델은 복제본이 같은 모양을 쓰므로, 다시 재면 getAttribute가 또 불린다
     expect(spy.mock.calls.length).toBe(afterFirst);

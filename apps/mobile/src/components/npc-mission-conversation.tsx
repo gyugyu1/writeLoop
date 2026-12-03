@@ -10,10 +10,13 @@ import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 export function NpcMissionRewardBadge({ session, historical = false }: { session: NpcMissionSession; historical?: boolean }) {
   const completed = historical ? "미션 완료" : "오늘 미션 완료";
   const total = npcSessionTotalPoints(session);
+  const cleared = session.status === "CLEARED";
+  // 클리어 전에 실전 활용 보너스만 먼저 받았으면, 아직 받을 수 있는 기본 클리어 보상 안내를 함께 둔다
+  const remaining = !session.rewardEarned && !cleared && !historical ? " · 클리어 시 +20룹" : "";
   const label = session.rewardEarned
     ? `${completed} · +${total}룹 적립됨`
-    : total > 0 ? `${session.status === "CLEARED" ? `${completed} · ` : ""}+${total}룹 적립됨`
-    : session.status === "CLEARED" ? completed : historical ? "미완료" : "클리어 시 +20룹 (일 1회)";
+    : total > 0 ? `${cleared ? `${completed} · ` : ""}+${total}룹 적립됨${remaining}`
+    : cleared ? completed : historical ? "미완료" : "클리어 시 +20룹 (일 1회)";
   return <Text style={styles.badge}>{label}</Text>;
 }
 
@@ -159,7 +162,9 @@ export function NpcMissionConversation({ session, saves, pending = "" }: {
                 {suggestion.exampleEn ? <Text style={styles.example}>{suggestion.exampleEn}</Text> : null}
                 {saves ? (
                   saved ? (
-                    <Text accessibilityRole="text" style={styles.savedLabel}>✓ 저장됨</Text>
+                    <View style={styles.savedBox}>
+                      <Text accessibilityRole="text" style={styles.savedLabel}>✓ 저장됨</Text>
+                    </View>
                   ) : (
                     <Pressable accessibilityRole="button" accessibilityLabel={`${suggestion.expression} 표현 저장`}
                       accessibilityState={{ disabled: saving, busy: saving }} disabled={saving}
@@ -243,6 +248,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: space.md },
   saveButtonBusy: { opacity: 0.5 },
   saveButtonText: { ...type.label, color: colors.ink },
-  savedLabel: { ...type.label, color: colors.ink, alignSelf: "flex-start", minHeight: minTouch, textAlignVertical: "center" },
+  savedBox: { alignSelf: "flex-start", minHeight: minTouch, justifyContent: "center", alignItems: "center" },
+  savedLabel: { ...type.label, color: colors.ink },
   saveError: { ...type.caption, color: colors.removed }
 });

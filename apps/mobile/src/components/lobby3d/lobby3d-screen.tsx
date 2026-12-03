@@ -108,7 +108,7 @@ import {
   subscribeClothingCart,
   subscribeClothingDisplay
 } from "@/lib/lobby3d/clothing-stock";
-import { usePlayerAppearance } from "@/lib/lobby3d/appearance";
+import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearance";
 import { formatShopLine, shopChatterLine, shopNpcName, shopNpcOf, type ShopChatterProgress, type ShopChatterState } from "@/lib/lobby3d/shop-chatter";
 import { DEFAULT_LOOK, EXTRA_WEAR_SLOTS, NO_LOOK, NO_WEAR, WEAR_SLOTS, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop, WardrobeSlot } from "@/lib/types";
@@ -1099,7 +1099,7 @@ export default function Lobby3dScreen({
   chatterState.current = {
     hour: clock.getHours(),
     wornCount: wornLook ? Object.values(wornLook).filter((id) => id !== null).length : null,
-    appearance: playerAppearance,
+    appearance: playerAppearance ?? DEFAULT_APPEARANCE, // 외모를 정하지 않았으면(null) 기본 외모로 본다
     furnitureCount: layout ? layout.items.length : null,
     writingDone: chatterProgress?.writingDone ?? null,
     diaryDone: chatterProgress?.diaryDone ?? null,

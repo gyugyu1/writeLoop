@@ -52,7 +52,7 @@ export function buildNpcCelebration(response: NpcMissionReplyResponse): NpcCeleb
   if (episode === 0 && milestones.length === 0) {
     // 기본·실전 활용만: 기존 문구를 유지한다.
     const detail = base > 0 ? session.clearReasonKo : null;
-    const title = bonus === 10 ? (base > 0 ? `+${base}룹 + 실전 활용 보너스 +10룹!` : "실전 활용 성공! +10룹 보너스!") : `+${total}룹 적립!`;
+    const title = bonus > 0 ? (base > 0 ? `+${base}룹 + 실전 활용 보너스 +${bonus}룹!` : `실전 활용 성공! +${bonus}룹 보너스!`) : `+${total}룹 적립!`;
     return { title, detail, lines: gain ? [gain] : [] };
   }
   const lines: string[] = [];
@@ -71,6 +71,6 @@ export function buildNpcCelebration(response: NpcMissionReplyResponse): NpcCeleb
 /** 이번 답장에서 놀라는 리액션을 보여 줄지. */
 export function isNpcCelebrationReaction(response: NpcMissionReplyResponse) {
   const { session, loopReward, bonusReward, episodeReward } = response;
-  return bonusReward?.earned === 10 || earnedOf(episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0)
+  return earnedOf(bonusReward) > 0 || earnedOf(episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0)
     || Boolean(session.friendship?.leveledUp) || (loopReward != null && session.status === "CLEARED");
 }

@@ -1,4 +1,4 @@
-import { buildNpcCelebration, npcReplyBalance, npcReplyEarned, npcSessionTotalPoints } from "@/lib/npc-friendship";
+import { buildNpcCelebration, isNpcCelebrationReaction, npcReplyBalance, npcReplyEarned, npcSessionTotalPoints } from "@/lib/npc-friendship";
 import { cleared, episodeFinale, firstClear, multiLevelUp, personalizedDoubleReward, rewardOf } from "../__fixtures__/npc-mission";
 
 test("기록별 총 룹은 rewards 네 값의 합이고 옛 응답은 rewardPoints + practiceBonusPoints다", () => {
@@ -24,4 +24,15 @@ test("이번 답장 총 적립은 기본·실전·완주·마일스톤 earned �
 
 test("적립이 없으면 축하 배너를 만들지 않는다", () => {
   expect(buildNpcCelebration({ session: cleared, loopReward: null, milestoneRewards: [] })).toBeNull();
+});
+
+test("보너스 문구와 리액션은 고정 10이 아니라 실제 적립(earned > 0)을 따른다", () => {
+  const bonus = (earned: number) => ({ session: { ...cleared, rewardEarned: false }, loopReward: null, bonusReward: rewardOf("npcPractice", earned, 120) });
+  expect(buildNpcCelebration(bonus(10))?.title).toBe("실전 활용 성공! +10룹 보너스!");
+  expect(buildNpcCelebration(bonus(5))?.title).toBe("실전 활용 성공! +5룹 보너스!");
+  expect(buildNpcCelebration({ ...personalizedDoubleReward, bonusReward: rewardOf("npcPractice", 5, 105) })?.title)
+    .toBe("+20룹 + 실전 활용 보너스 +5룹!");
+  expect(isNpcCelebrationReaction(bonus(10))).toBe(true);
+  expect(isNpcCelebrationReaction(bonus(5))).toBe(true);
+  expect(isNpcCelebrationReaction(bonus(0))).toBe(false);
 });

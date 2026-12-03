@@ -18,7 +18,7 @@ export interface ShopChatterState {
   hour: number | null;
   /** 지금 입은 칸 수(모자·상의·하의·신발·얼굴·등·소품) */
   wornCount: number | null;
-  /** 지금 외모(머리·눈·코·입·피부·머리색). 정하지 않았으면 기본 외모로 본다 */
+  /** 지금 외모(머리·눈·코·입·피부·머리색). null이면 모르는 것으로 보고 외모 말을 건너뛴다. 정하지 않은 사람은 부르는 쪽이 DEFAULT_APPEARANCE로 채워 넘긴다 */
   appearance: AppearanceValue | null;
   /** 방에 놓인 가구 수(고정 가구 포함) */
   furnitureCount: number | null;

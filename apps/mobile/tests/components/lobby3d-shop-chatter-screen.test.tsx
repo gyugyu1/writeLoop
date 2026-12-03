@@ -159,6 +159,13 @@ describe("상점 NPC 반응 말풍선", () => {
     expect(npcText().split("\n")[0]).toBe("Your hair is classic. Want to try a new style?");
   });
 
+  it("레오: 외모를 정하지 않았으면(null) 기본 외모로 보고 새 스타일을 권한다", async () => {
+    setPlayerAppearance(null);
+    await renderLobby();
+    await enter("hairSalon", "hairSalon");
+    expect(npcText().split("\n")[0]).toBe("Your hair is classic. Want to try a new style?");
+  });
+
   it("셀린: 메이크업 숍에 들어오면 바꾼 얼굴에 반응한다", async () => {
     setPlayerAppearance({ ...DEFAULT_APPEARANCE, mouth: "smile", skin: "wheat" });
     await renderLobby();

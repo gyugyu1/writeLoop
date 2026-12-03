@@ -43,6 +43,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     private static final String BASE = "/api/npc-missions";
     private static final String OLIVER = BASE + "/oliver/today";
     private static final String HAZEL = BASE + "/hazel/today";
+    private static final String POSTCARD = "/api/village/postcards/today";
     private static final HttpServer OPEN_AI = startServer();
     private static final AtomicInteger CALLS = new AtomicInteger();
     private static volatile JsonNode lastPayload;
@@ -552,6 +553,139 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(duplicateChapter.at("/session/rewards/episodePoints").intValue()).isZero();
         visitOn(day.plusDays(4));
         assertThat(get(user, OLIVER).at("/episode/key").asText()).isEqualTo("cloud-route");
+    }
+
+    @Test
+    void dailyPostcardIsStableAndConcurrentFirstOpensPayExactlyOnce() throws Exception {
+        var firstDay = LocalDate.of(2026, 12, 3);
+        visitOn(firstDay);
+        int calls = CALLS.get();
+        call(null, "GET", POSTCARD, null, 401);
+        call(null, "POST", POSTCARD + "/open", null, 401);
+        var user = user();
+        try (var pool = Executors.newFixedThreadPool(4)) {
+            var start = new CountDownLatch(1);
+            var reads = new ArrayList<java.util.concurrent.Future<JsonNode>>();
+            for (int i = 0; i < 4; i++) {
+                reads.add(pool.submit(() -> { start.await(); return get(user, POSTCARD); }));
+            }
+            start.countDown();
+            var original = reads.getFirst().get(15, TimeUnit.SECONDS);
+            for (var read : reads) assertThat(read.get(15, TimeUnit.SECONDS)).isEqualTo(original);
+            assertThat(original.required("opened").asBoolean()).isFalse();
+            assertThat(original.required("postcardDate").asText()).isEqualTo(firstDay.toString());
+            assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id=?", Integer.class,
+                    user.id())).isZero();
+            var phrase = original.required("suggestedExpression");
+            var saved = call(user, "POST", "/api/saved-expressions", Map.of("sourceType", "VILLAGE_POSTCARD",
+                    "expression", phrase.required("expression"), "meaningKo", phrase.required("meaningKo"),
+                    "exampleEn", phrase.required("exampleEn")), 200);
+            assertThat(saved.required("sourceType").asText()).isEqualTo("VILLAGE_POSTCARD");
+            assertThat(get(user, "/api/saved-expressions").get(0).required("id")).isEqualTo(saved.required("id"));
+            save(user, "a different expression");
+            assertThat(get(user, POSTCARD)).isEqualTo(original);
+
+            var open = new CountDownLatch(1);
+            var replies = new ArrayList<java.util.concurrent.Future<JsonNode>>();
+            for (int i = 0; i < 4; i++) {
+                replies.add(pool.submit(() -> { open.await(); return call(user, "POST", POSTCARD + "/open", null, 200); }));
+            }
+            open.countDown();
+            int rewards = 0;
+            for (var reply : replies) {
+                var result = reply.get(15, TimeUnit.SECONDS);
+                assertThat(result.at("/postcard/opened").asBoolean()).isTrue();
+                assertThat(result.at("/postcard/messageEn")).isEqualTo(original.get("messageEn"));
+                if (!result.required("loopReward").isNull()) {
+                    rewards++;
+                    assertThat(result.at("/loopReward/earned").asInt()).isEqualTo(5);
+                    assertThat(result.at("/loopReward/activity").asText()).isEqualTo("villagePostcard");
+                    assertThat(result.at("/loopReward/balance").asInt()).isEqualTo(205);
+                }
+            }
+            assertThat(rewards).isOne();
+        }
+        assertThat(get(user, POSTCARD).required("opened").asBoolean()).isTrue();
+        assertThat(call(user, "POST", POSTCARD + "/open", null, 200).required("loopReward").isNull()).isTrue();
+        visitOn(firstDay.plusDays(1));
+        var next = call(user, "POST", POSTCARD + "/open", null, 200);
+        assertThat(next.at("/postcard/messageEn").asText()).contains("a different expression");
+        assertThat(next.at("/postcard/suggestedExpression/meaningKo").asText()).isNotBlank();
+        assertThat(next.at("/loopReward/balance").asInt()).isEqualTo(210);
+        var other = user();
+        assertThat(get(other, POSTCARD).required("opened").asBoolean()).isFalse();
+        assertThat(jdbc.queryForObject("select count(*) from village_postcards where user_id=?", Integer.class, user.id()))
+                .isEqualTo(2);
+        assertThat(jdbc.queryForList("select amount from loop_point_entries where user_id=? and reason='VILLAGE_POSTCARD'",
+                Integer.class, user.id())).containsExactly(5, 5);
+        call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
+        assertThat(jdbc.queryForObject("select count(*) from village_postcards where user_id=?", Integer.class, user.id()))
+                .isZero();
+        assertThat(get(other, POSTCARD).required("opened").asBoolean()).isFalse();
+        assertThat(CALLS.get()).isEqualTo(calls);
+    }
+
+    @Test
+    void postcardRotatesThroughSixNeighborsAndReviewsTheLatestSavedExpression() throws Exception {
+        var user = user();
+        var day = LocalDate.now(SEOUL);
+        visitOn(day);
+        var session = get(user, HAZEL);
+        jdbc.update("update npc_mission_sessions set friendship_points=3 where id=?", session.required("sessionId").asLong());
+        jdbc.update("insert into diary_entries (id,user_id,entry_text,is_draft) values (?,?,?,0)",
+                UUID.randomUUID().toString(), user.id(), "I wrote in my diary.");
+        save(user, "an older phrase");
+        var expression = Map.of("expression", "take a break", "meaningKo", "잠시 쉬다", "exampleEn", "Let's take a break.");
+        var request = JSON.valueToTree(expression);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) request).put("sourceType", "DIARY_EXPRESSION");
+        call(user, "POST", "/api/saved-expressions", request, 200);
+        int calls = CALLS.get();
+        var senders = new ArrayList<String>();
+        for (int offset = 0; offset <= 6; offset++) {
+            visitOn(day.plusDays(offset));
+            var card = get(user, POSTCARD);
+            senders.add(card.required("senderId").asText());
+            assertThat(card.required("messageEn").asText()).contains("My friend", "next piece of writing", "take a break");
+            assertThat(card.required("messageKo").asText()).contains("다음 글", "take a break");
+            assertThat(card.required("suggestedExpression")).isEqualTo(JSON.valueToTree(expression));
+        }
+        assertThat(senders.subList(0, 6)).containsExactlyInAnyOrder("oliver", "hazel", "arthur", "chloe", "leo", "celine");
+        assertThat(senders.getLast()).isEqualTo(senders.getFirst());
+        assertThat(CALLS.get()).isEqualTo(calls);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"oliver,hazel,헤이즐,달빛을 먹는 씨앗", "hazel,oliver,올리버,달빛 우체통의 편지"})
+    void bothPromptsGetOneOptionalLineFromTheOtherNeighbor(String npc, String neighbor, String name, String story)
+            throws Exception {
+        var user = user();
+        String path = BASE + "/" + npc + "/today";
+        String otherPath = BASE + "/" + neighbor + "/today";
+        String newsKey = "다른 이웃 최근 소식";
+        LocalDate day = LocalDate.of(2026, 12, 3);
+        visitOn(day.minusDays(1));
+        save(user, "look forward to");
+        reply(user, otherPath, "I saw a tiny silver star.", 200);
+        assertThat(input().has(newsKey)).isFalse();
+        visitOn(day);
+        get(user, otherPath); // 새 에피소드가 시작돼도 전날의 최근 기억을 함께 전달한다.
+        int calls = CALLS.get();
+        get(user, path);
+        String news = input().required(newsKey).asText();
+        assertThat(news).contains(name, story, "2/3일차 진행 중", "tiny silver star").doesNotContain("\n");
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("only if it fits naturally");
+        reply(user, path, "I have a new letter.", 200);
+        assertThat(input().required(newsKey).asText()).isEqualTo(news);
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("Never force a reference");
+        assertThat(CALLS.get()).isEqualTo(calls + 2);
+
+        reply(user, otherPath, "I found a blue flower this morning.", 200);
+        reply(user, path, "Lovely!", 200);
+        assertThat(input().required(newsKey).asText()).contains("blue flower", "2/3일차 완료").doesNotContain("silver star");
+        var otherUser = user();
+        save(otherUser, "look forward to");
+        get(otherUser, path);
+        assertThat(input().has(newsKey)).isFalse();
     }
 
     private void save(User user, String expression) throws Exception {

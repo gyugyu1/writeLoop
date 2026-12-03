@@ -49,7 +49,8 @@ class NpcMissionOpeningService {
             OpenAiNpcMissionClient.Opening opening = null;
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
-                        () -> client.opening(npc, material, memories, friendship, episode, session.getMissionGuideKo(),
+                        () -> client.opening(npc, material, memories, neighborNews(userId, npc, date),
+                                friendship, episode, session.getMissionGuideKo(),
                                 session.getOpeningEn()));
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
@@ -126,6 +127,29 @@ class NpcMissionOpeningService {
         } catch (DataAccessException failure) {
             log.warn("Previous NPC memories unavailable ({})", failure.getClass().getSimpleName());
             return List.of();
+        }
+    }
+
+    String neighborNews(long userId, NpcMissionCatalog npc, LocalDate date) {
+        var neighbor = npc == NpcMissionCatalog.OLIVER ? NpcMissionCatalog.HAZEL : NpcMissionCatalog.OLIVER;
+        var latest = PageRequest.of(0, 1);
+        try {
+            // 상대 이웃과 오늘 먼저 나눈 대화도 소식에 포함한다.
+            var memories = sessions.recentMemories(userId, neighbor.id, date.plusDays(1), latest);
+            var episodes = sessions.recentEpisodes(userId, neighbor.id, date, latest);
+            if (memories.isEmpty() && episodes.isEmpty()) return "";
+            String news = neighbor.nameKo;
+            if (!memories.isEmpty()) news += " · " + memories.getFirst().replaceAll("(?U)\\s+", " ").strip();
+            if (!episodes.isEmpty()) {
+                var session = episodes.getFirst();
+                var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
+                news += " · %s %d/3일차 %s".formatted(episode.titleKo(), episode.day(),
+                        session.getClearedAt() == null ? "진행 중" : "완료");
+            }
+            return news;
+        } catch (DataAccessException failure) {
+            log.warn("Neighbor news unavailable ({})", failure.getClass().getSimpleName());
+            return "";
         }
     }
 }

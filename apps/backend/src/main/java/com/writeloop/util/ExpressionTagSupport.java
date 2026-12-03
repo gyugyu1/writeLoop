@@ -219,7 +219,7 @@ public final class ExpressionTagSupport {
             case REFINEMENT_EXPRESSION -> List.of("refinement_expression");
             case COACH_RECOMMENDATION -> List.of("coach_recommendation");
             case DIARY_EXPRESSION -> List.of("diary_expression");
-            case NPC_MISSION -> List.of();
+            case NPC_MISSION, VILLAGE_POSTCARD -> List.of();
         };
     }
 

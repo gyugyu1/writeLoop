@@ -16,6 +16,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -48,7 +49,7 @@ class OpenAiNpcMissionClient {
     record Answer(String replyEn, String replyKo, String tipKo, boolean cleared, String clearReasonKo,
                   SuggestedExpression suggestion, String usedTarget) {}
 
-    Opening opening(NpcMissionCatalog npc, NpcLearningContext.Material learning, List<String> memories,
+    Opening opening(NpcMissionCatalog npc, NpcLearningContext.Material learning, List<String> memories, String neighborNews,
                     NpcMissionDto.Friendship friendship, NpcMissionDto.Episode episode, String guide, String seed) {
         var instructions = """
                 You are %s. %s
@@ -69,7 +70,7 @@ class OpenAiNpcMissionClient {
                 "targetExpressions", OrderedMaps.of("type", "array", "items", STRING, "minItems", 1, "maxItems", 2));
         var result = request("npc_mission_opening", "gpt-6-luna", "low", instructions,
                 OrderedMaps.of("saved", learning.saved(), "answers", learning.answers(), "diaries", learning.diaries(),
-                        "memories", memories), objectSchema(properties));
+                        "memories", memories), neighborNews, objectSchema(properties));
         var targets = result.path("targetExpressions");
         if (!targets.isArray() || targets.isEmpty() || targets.size() > 2) throw invalid();
         List<String> phrases = new ArrayList<>();
@@ -84,7 +85,7 @@ class OpenAiNpcMissionClient {
                 text(result, "openingEn", 800), text(result, "openingKo", 800), List.copyOf(phrases));
     }
 
-    Answer reply(NpcMissionCatalog npc, NpcMissionDto session, String message, List<String> memories) {
+    Answer reply(NpcMissionCatalog npc, NpcMissionDto session, String message, List<String> memories, String neighborNews) {
         var turns = session.turns();
         var recent = turns.subList(Math.max(0, turns.size() - 8), turns.size()).stream()
                 .map(t -> OrderedMaps.of("speaker", t.speaker(), "messageEn", t.messageEn())).toList();
@@ -108,7 +109,7 @@ class OpenAiNpcMissionClient {
         var result = request("npc_mission_reply", model, effort, instructions,
                 OrderedMaps.of("mission", session.missionTitleKo(), "guide", session.missionGuideKo(),
                         "opening", session.openingEn(), "targetExpressions", session.targetExpressions(),
-                        "memories", memories, "recentTurns", recent, "learnerReply", message), schema());
+                        "memories", memories, "recentTurns", recent, "learnerReply", message), neighborNews, schema());
         if (!result.path("cleared").isBoolean()) throw invalid();
         var expression = suggestedExpression(result.path("suggestedExpression"));
         return new Answer(text(result, "replyEn", 4000), text(result, "replyKo", 4000), text(result, "tipKo", 4000),
@@ -123,11 +124,16 @@ class OpenAiNpcMissionClient {
     }
 
     private JsonNode request(String name, String selectedModel, String reasoning, String instructions,
-                             Map<String, Object> input, Map<String, Object> schema) {
+                             Map<String, Object> input, String neighborNews, Map<String, Object> schema) {
         if (key.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이웃의 답장을 받을 수 없어요.");
         }
         try {
+            if (!neighborNews.isEmpty()) {
+                instructions += "\nMention the other neighbor's news lightly only if it fits naturally. Never force a reference.";
+                input = new LinkedHashMap<>(input);
+                input.put("다른 이웃 최근 소식", neighborNews);
+            }
             String body = OpenAiStructuredOutputSupport.buildResponsesRequestBody(json, selectedModel, instructions,
                     json.writeValueAsString(input), name, schema, reasoning);
             var request = OpenAiStructuredOutputSupport.buildResponsesRequest(url, key, body, (int) DEADLINE.toSeconds());

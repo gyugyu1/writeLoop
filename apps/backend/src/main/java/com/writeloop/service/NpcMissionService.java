@@ -60,7 +60,8 @@ public class NpcMissionService {
         try {
             var memories = openings.memories(userId, npc.id, reservation.session().missionDate());
             var answer = LlmRequestDeadline.within(OpenAiNpcMissionClient.DEADLINE,
-                    () -> client.reply(npc, reservation.session(), input, memories));
+                    () -> client.reply(npc, reservation.session(), input, memories,
+                            openings.neighborNews(userId, npc, reservation.session().missionDate())));
             String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
             if ((answer.cleared() && reservation.session().clearedAt() == null)
                     || (practiced != null && !reservation.session().practiceSucceeded())) {

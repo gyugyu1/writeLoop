@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import type { NpcExpressionSaveState } from "@/components/home/use-npc-saved-expressions";
 import { useReduceMotion } from "@/components/loop-card/card-motion";
+import { TranslationToggle } from "@/components/translation-toggle";
 import { EPISODE_DAYS, npcSessionTotalPoints } from "@/lib/npc-friendship";
 import type { NpcFriendship, NpcMissionSession } from "@/lib/types";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
@@ -143,7 +144,7 @@ export function NpcMissionConversation({ session, saves, pending = "" }: {
           <View key={turn.turnNo} style={[styles.bubble, mine && styles.mine]}>
             <Text style={styles.label}>{mine ? "나" : session.npcName}</Text>
             <Text style={styles.english}>{turn.messageEn}</Text>
-            {!mine && turn.translationKo?.trim() ? <Text style={styles.detail}>{turn.translationKo}</Text> : null}
+            {!mine ? <TranslationToggle translation={turn.translationKo} /> : null}
             {mine && turn.tipKo?.trim() ? <Text style={styles.detail}>표현 팁 · {turn.tipKo}</Text> : null}
             {mine && turn.practicedExpression ? (
               <Text accessibilityLabel={`실전 활용 성공, ${turn.practicedExpression}`} style={styles.practiceBadge}>

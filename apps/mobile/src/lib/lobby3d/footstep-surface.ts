@@ -12,7 +12,14 @@ import type { WeatherCondition } from "./weather";
 // - 방: 나무 마루. 깔개(덮개형 가구) 위에서는 깔개를 밟는다.
 // - 가구점·옷집·올리버와 헤이즐의 집은 나무 마루다.
 
-export type FootstepSurface = "grass" | "dirt" | "snow" | "wood" | "rug";
+export type VillageFootstepSurface = "grass" | "dirt" | "snow";
+export type FootstepSurface = VillageFootstepSurface | "wood" | "rug";
+
+/** 마을 바닥 재질. 눈이 내리는 중(weather SNOW)이면 계절과 관계없이 풀밭을 눈으로 본다(길은 흙길). */
+export function villageFootstepSurfaceAt(x: number, z: number, season: Season, data?: VillageData, weather?: WeatherCondition): VillageFootstepSurface {
+  if (villagePathIndex(data).inside(x, z)) return "dirt";
+  return season === "winter" || weather === "SNOW" ? "snow" : "grass";
+}
 
 export interface FootstepSurfaceInput {
   villageData?: VillageData;
@@ -27,10 +34,7 @@ export interface FootstepSurfaceInput {
 }
 
 export function footstepSurfaceAt({ area, x, z, season, layout, villageData, weather }: FootstepSurfaceInput): FootstepSurface {
-  if (area === "village") {
-    if (villagePathIndex(villageData).inside(x, z)) return "dirt";
-    return season === "winter" || weather === "SNOW" ? "snow" : "grass";
-  }
+  if (area === "village") return villageFootstepSurfaceAt(x, z, season, villageData, weather);
   if (area === "room" && layout && onCover(layout, x, z)) return "rug";
   return "wood";
 }

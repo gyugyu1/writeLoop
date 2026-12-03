@@ -2540,7 +2540,8 @@ export default function Lobby3dScreen({
   /**
    * Android 뒤로 키(2026-12-01): 하나씩 닫는다. 이동 중(어두운 화면·가게 NPC 인사 기다림)에는 삼키기만 한다 →
    * 꾸미기(카메라 거리 창 → 꾸미기 취소) → 계산대 창 → 피팅룸 → 오른쪽 메뉴 → 상품 창 → '들어가기' 동작 → 라룹이 펫 말풍선 →
-   * 가게 안이면 마을로(출입문 '나가기'와 같다) → 마을이면 방으로 → 방이면 종료 확인(confirmExitOnBack일 때만. 아니면 가로채지 않는다).
+   * 가게 안이면 마을로(출입문 '나가기'와 같다) → 마을·방에서는 종료 확인(confirmExitOnBack일 때만. 아니면 가로채지 않는다).
+   * 마을에서 뒤로 키로 방에 돌아가지 않는다(2026-12-04 사용자 결정: 마을에서도 방과 같이 종료를 확인한다).
    * 계산대·피팅 창은 Modal이라 기기에서는 창이 먼저 받지만, 처리기도 같은 순서로 닫게 둔다.
    */
   const handleBack = (): boolean => {
@@ -2581,10 +2582,6 @@ export default function Lobby3dScreen({
     const now = areaRef.current;
     if (now === "shop" || isResidentInterior(now) || clothingFloorOf(now)) {
       leaveShop();
-      return true;
-    }
-    if (now === "village") {
-      travel("room");
       return true;
     }
     if (!confirmExitOnBack) return false;

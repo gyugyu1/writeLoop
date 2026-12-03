@@ -39,7 +39,8 @@ import type { Daylight } from "@/lib/lobby3d/daylight";
 import { buildPlacements, furniturePlacements, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { BUBBLE_HEIGHT, Character, CharacterErrorBoundary, type CharacterHandle, type ToonKit } from "./lobby3d-character";
 import { Pet, PetErrorBoundary, type PetHandle } from "./lobby3d-pet";
-import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
+import { footstepSurfaceAt, villageFootstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
+import { createVillageFootstepEffects } from "./village-footstep-effects";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
 import { DaylightRig, createDaylightState, type DaylightState } from "./lobby3d-daylight";
@@ -1066,6 +1067,18 @@ function Scene({
   const weatherRef = useRef(daylight.weather?.condition);
   weatherRef.current = daylight.weather?.condition;
   const footsteps = useRef<ReturnType<typeof mountFootsteps> | null>(null);
+  const footEffects = useRef<ReturnType<typeof createVillageFootstepEffects> | null>(null);
+  const footPoint = useMemo(() => new THREE.Vector3(), []);
+  useLayoutEffect(() => {
+    if (area !== "village") return;
+    const effects = createVillageFootstepEffects();
+    scene.add(effects.mesh);
+    footEffects.current = effects;
+    return () => {
+      footEffects.current = null;
+      effects.dispose();
+    };
+  }, [area, scene, villageLayoutKey]);
   useEffect(() => {
     const session = mountFootsteps();
     footsteps.current = session;
@@ -1075,12 +1088,19 @@ function Scene({
     };
   }, []);
   const onFootstep = useCallback(
-    (gait: FootstepGait, loudness: number) => {
+    (gait: FootstepGait, loudness: number, foot: THREE.Object3D | undefined) => {
       const where = areaRef.current;
       const surface = footstepSurfaceAt({ villageData, area: where, x: sim.x, z: sim.z, season: seasonRef.current, weather: weatherRef.current, layout: where === "room" ? activeLobbyLayout() : null });
       footsteps.current?.playFootstep(surface, gait, loudness);
+      if (where === "village" && foot && footEffects.current) {
+        foot.getWorldPosition(footPoint);
+        const season = seasonRef.current;
+        // 발소리와 같은 규칙(눈이 내리면 풀밭에서도 눈가루가 튄다)
+        const ground = villageFootstepSurfaceAt(footPoint.x, footPoint.z, season, villageData, weatherRef.current);
+        footEffects.current.pool.spawn(ground, season, footPoint.x, footPoint.z, sim.heading, gait, loudness, Math.random());
+      }
     },
-    [sim, villageData]
+    [sim, villageData, footPoint]
   );
   // 마을에서 누르기 판정을 받는 건물·소품(마을 모델이 채운다)
   const villagePick = useRef<THREE.Object3D[]>([]);
@@ -1472,7 +1492,7 @@ function Scene({
       const npc = residentNpc.current ?? clothingBuilt.current?.staff;
       const nowMs = Date.now();
       return !sceneReadiness.current.told || !settle.current.told || visit.pending ||
-        sim.hasRenderActivity(nowMs) || Boolean(npc && npc.motion() !== "idle") ||
+        sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || Boolean(npc && npc.motion() !== "idle") ||
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
         Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
         Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightState.progress < 1 ||
@@ -1531,6 +1551,7 @@ function Scene({
     editGrid.visible = Boolean(editing);
     world.shadow.visible = !editing;
     const lift = character.current?.update(sim, dt, nowMs / 1000) ?? 0;
+    footEffects.current?.update(delta);
     // 라룹이 펫: 꾸미기·피팅 중에는 숨긴다(숨긴 동안은 믹서도 돌지 않는다)
     const petVisible = pet !== null && petShown && !editing && fittingFocusRef.current === null;
     if (petHandle.current) {

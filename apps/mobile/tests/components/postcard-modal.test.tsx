@@ -40,7 +40,7 @@ test("열면 개봉 API를 부르고 발신자·날짜·영어 본문·한국어
   expect(screen.getByText("헤이즐 · 버섯 온실 원예가")).toBeOnTheScreen();
   expect(screen.getByText("2026년 12월 4일")).toBeOnTheScreen();
   expect(screen.getByText(card.messageEn)).toBeOnTheScreen();
-  expect(screen.getByText(card.messageKo)).toBeOnTheScreen();
+  expect(screen.queryByText(card.messageKo)).toBeNull();
   expect(screen.getByText("Come and see")).toBeOnTheScreen();
   expect(screen.getByText("와서 봐")).toBeOnTheScreen();
   expect(props.onOpened).toHaveBeenCalledWith(card);
@@ -163,4 +163,29 @@ test("창을 닫은 뒤에 도착한 응답이어도 같은 계정이면 홈 잔
   await view.rerender(modal(7, false));
   await act(async () => arrive(first));
   expect(props.onBalance).toHaveBeenCalledWith(105);
+});
+
+test("엽서의 한국어 해석은 처음엔 숨기고 번역 보기·숨기기로 토글한다", async () => {
+  await render(modal());
+  expect(screen.queryByText(card.messageKo)).toBeNull();
+  const toggle = screen.getByRole("button", { name: "번역 보기" });
+  expect(toggle).toBeCollapsed();
+  await fireEvent.press(toggle);
+  expect(screen.getByText(card.messageKo)).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "번역 숨기기" })).toBeExpanded();
+  await fireEvent.press(screen.getByRole("button", { name: "번역 숨기기" }));
+  expect(screen.queryByText(card.messageKo)).toBeNull();
+});
+
+test("엽서를 닫았다 다시 열면 해석은 다시 숨김이고, 해석이 비면 토글도 없다", async () => {
+  const view = await render(modal());
+  await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+  expect(screen.getByText(card.messageKo)).toBeOnTheScreen();
+  await view.rerender(modal(7, false));
+  await view.rerender(modal(7, true));
+  expect(screen.queryByText(card.messageKo)).toBeNull();
+  jest.mocked(openTodayVillagePostcard).mockResolvedValue({ ...again, postcard: { ...card, messageKo: " " } });
+  await view.rerender(modal(7, false));
+  await view.rerender(modal(7, true));
+  expect(screen.queryByRole("button", { name: "번역 보기" })).toBeNull();
 });

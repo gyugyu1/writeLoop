@@ -10,7 +10,7 @@
 // 프레임은 0.05초씩, 가짜 시계·타이머와 함께 넣는다.
 // 작업 106(마을 가게 넣기) 명세의 "그 때문에 고칠 기존 테스트"(카페·도서관 장소·말풍선을 보는 테스트는 빼거나 옷집으로 바꾼다)로 qa가 고쳤다(106 qa 보고 02-qa-tests.md).
 // 마을 이름표 목록: 넷(라룹이 집·가구점·카페·도서관) → 셋(라룹이 집·가구점·옷집). 방에서 마을 이름표가 없다는 단언은 그대로다.
-// 2026-12-01 화면 점검(3D 화면 Android 뒤로 키)에서 O3을 새 동작으로 고쳤다: 방에서는 종료 확인, 마을에서는 방으로(전에는 둘 다 가로채지 않아 앱이 닫혔다).
+// 2026-12-01 화면 점검(3D 화면 Android 뒤로 키)에서 O3을 새 동작으로 고쳤다: 방·마을 모두 종료 확인(처음에는 마을에서 방으로였으나 2026-12-04에 바꿨다. 전에는 둘 다 가로채지 않아 앱이 닫혔다).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -737,7 +737,7 @@ describe("[spec] 홈: 그 밖의 동작(O1~O3·O5)", () => {
     for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
   });
 
-  it("O3: 홈에서 기기 뒤로 가기는 앱을 바로 닫지 않는다. 방에서는 종료 확인 창을, 마을에서는 방으로 돌아가며 router.back·replace가 불리지 않는다", async () => {
+  it("O3: 홈에서 기기 뒤로 가기는 앱을 바로 닫지 않는다. 방에서도 마을에서도 종료 확인 창을 띄우고(마을에서 방으로 돌아가지 않는다) router.back·replace가 불리지 않는다", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await renderHome();
     const inRoom = await pressBack();
@@ -746,8 +746,8 @@ describe("[spec] 홈: 그 밖의 동작(O1~O3·O5)", () => {
     const inVillage = await pressBack();
     await frames(1.2);
     expect({ inRoom, inVillage }).toEqual({ inRoom: 1, inVillage: 1 });
-    expect(area()).toBe("room");
-    expect(alert).toHaveBeenCalledTimes(1);
+    expect(area()).toBe("village");
+    expect(alert).toHaveBeenCalledTimes(2);
     expect(router.back).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });

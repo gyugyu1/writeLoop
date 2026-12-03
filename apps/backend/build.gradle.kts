@@ -28,8 +28,7 @@ dependencies {
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-mysql")
     implementation("com.nimbusds:nimbus-jose-jwt:9.47")
-    implementation("org.springframework.security:spring-security-core")
-    implementation("org.springframework.security:spring-security-crypto")
+    implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("io.sentry:sentry-spring-boot-starter-jakarta:8.60.0")
     implementation("io.sentry:sentry-logback:8.60.0")
     compileOnly("org.projectlombok:lombok")
@@ -44,6 +43,7 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    environment("KMA_WEATHER_SERVICE_KEY", "")
     // 실패 원인을 콘솔에서 바로 보게 한다(예: Docker가 꺼져 통합 테스트가 실패할 때 켜는 방법). 스택은 결과 보고서에 있다.
     testLogging {
         events("failed")

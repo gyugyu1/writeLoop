@@ -1,7 +1,8 @@
-import type { Ref } from "react";
-import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { SymbolView } from "expo-symbols";
+import { useState, type Ref } from "react";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { fontFamilyFor } from "@/theme/fonts";
-import { colors } from "@/theme/loop-card";
+import { colors, minTouch } from "@/theme/loop-card";
 
 // 앱의 모든 입력 칸은 react-native의 TextInput 대신 이것을 쓴다(tests/text-font.test.ts가 확인한다).
 //
@@ -72,10 +73,19 @@ function overlayInsets(style: TextStyle) {
   };
 }
 
-export type AppTextInputProps = TextInputProps & { ref?: Ref<TextInput> };
+export type AppTextInputProps = TextInputProps & {
+  ref?: Ref<TextInput>;
+  /** 비밀번호 칸 이름을 주면 해당 칸의 보기·숨기기 버튼을 표시한다. */
+  passwordToggleLabel?: string;
+};
 
-export default function AppTextInput({ ref, style, placeholder, placeholderTextColor, value, multiline, ...rest }: AppTextInputProps) {
-  if (Platform.OS !== "android") {
+export default function AppTextInput({
+  ref, style, placeholder, placeholderTextColor, value, multiline, secureTextEntry, passwordToggleLabel, ...rest
+}: AppTextInputProps) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const hasToggle = secureTextEntry && !!passwordToggleLabel;
+  const isAndroid = Platform.OS === "android";
+  if (!isAndroid && !hasToggle) {
     return (
       <TextInput
         ref={ref}
@@ -84,29 +94,31 @@ export default function AppTextInput({ ref, style, placeholder, placeholderTextC
         placeholderTextColor={placeholderTextColor}
         value={value}
         multiline={multiline}
+        secureTextEntry={secureTextEntry}
         {...rest}
       />
     );
   }
 
   // Android에서는 비었을 때와 글자가 있을 때 같은 구조로 그린다. 구조가 바뀌면 입력 칸이 새로 만들어져 키보드가 닫힌다
-  const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
+  const flat: TextStyle = StyleSheet.flatten([style, hasToggle && styles.passwordInput]) ?? {};
   const { outer, inner, grows } = splitStyle(flat);
-  const showOverlay = Boolean(placeholder) && !value;
+  const showOverlay = isAndroid && Boolean(placeholder) && !value;
   const { fontFamily, fontSize, lineHeight, letterSpacing, textAlign } = flat;
   // 값이 없는 키는 빼서(undefined가 앞 스타일의 글꼴을 지우지 않게) 입력 글자와 같은 글꼴·크기로 그린다
   const matched = Object.fromEntries(
     Object.entries({ fontFamily, fontSize, lineHeight, letterSpacing, textAlign }).filter(([, entry]) => entry !== undefined)
   ) as TextStyle;
   return (
-    <View style={[outer, grows ? styles.grow : null]}>
+    <View style={[outer, grows ? styles.grow : null, hasToggle && styles.passwordField]}>
       <TextInput
         ref={ref}
         style={inner}
         placeholder={placeholder}
-        placeholderTextColor="transparent"
+        placeholderTextColor={isAndroid ? "transparent" : placeholderTextColor}
         value={value}
         multiline={multiline}
+        secureTextEntry={hasToggle ? !passwordVisible : secureTextEntry}
         {...rest}
       />
       {showOverlay ? (
@@ -125,12 +137,41 @@ export default function AppTextInput({ ref, style, placeholder, placeholderTextC
           </Text>
         </View>
       ) : null}
+      {hasToggle ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${passwordToggleLabel} ${passwordVisible ? "숨기기" : "보기"}`}
+          accessibilityState={{ selected: passwordVisible }}
+          onPress={() => setPasswordVisible((visible) => !visible)}
+          style={styles.passwordToggle}
+        >
+          <SymbolView
+            name={passwordVisible
+              ? { ios: "eye.slash", android: "visibility_off", web: "visibility_off" }
+              : { ios: "eye", android: "visibility", web: "visibility" }}
+            size={20}
+            tintColor={colors.ink}
+          />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   grow: { flexDirection: "column" },
+  passwordField: { minHeight: minTouch },
+  passwordInput: { paddingRight: minTouch },
+  passwordToggle: {
+    position: "absolute",
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: minTouch,
+    minHeight: minTouch,
+    alignItems: "center",
+    justifyContent: "center"
+  },
   overlay: { position: "absolute" },
   overlayTop: { justifyContent: "flex-start" },
   overlayCenter: { justifyContent: "center" },

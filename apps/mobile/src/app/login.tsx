@@ -1,8 +1,8 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
@@ -100,6 +100,7 @@ export default function LoginScreen() {
   const { currentUser, isHydrating, signIn, signInWithApple, signInWithSocial } = useSession();
   const [email, setEmail] = useState(() => normalizeQueryParam(params.email));
   const [password, setPassword] = useState("");
+  const passwordRef = useRef<TextInput>(null);
   const [rememberMe, setRememberMe] = useState(true);
   const isEmailFormOpen = false;
   const [error, setError] = useState("");
@@ -191,6 +192,7 @@ export default function LoginScreen() {
   }
 
   async function handleLogin() {
+    if (isSubmitting) return;
     if (!email.trim() || !password.trim()) {
       setError("이메일과 비밀번호를 입력해 주세요.");
       return;
@@ -312,6 +314,11 @@ export default function LoginScreen() {
                     style={styles.input}
                     autoCapitalize="none"
                     keyboardType="email-address"
+                    textContentType="username"
+                    autoComplete="email"
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                    onSubmitEditing={() => passwordRef.current?.focus()}
                     placeholder="이메일을 입력해 주세요"
                     placeholderTextColor={colors.inkMute}
                     value={email}
@@ -324,6 +331,12 @@ export default function LoginScreen() {
                   <AppTextInput
                     style={styles.input}
                     secureTextEntry
+                    ref={passwordRef}
+                    passwordToggleLabel="비밀번호"
+                    textContentType="password"
+                    autoComplete="password"
+                    returnKeyType="done"
+                    onSubmitEditing={handleLogin}
                     placeholder="비밀번호를 입력해 주세요"
                     placeholderTextColor={colors.inkMute}
                     value={password}

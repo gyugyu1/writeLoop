@@ -1,4 +1,4 @@
-// 피팅 창은 머리 줄(× 피팅룸)과 아래 버튼 줄(취소·장바구니에 넣기)이 늘 보이고, 가운데 옷 목록 하나만 스크롤한다.
+// 피팅 창은 머리 줄(× 피팅룸)과 아래 버튼 줄(취소·피팅 마치기)이 늘 보이고, 가운데 옷 목록 하나만 스크롤한다.
 // 전에는 버튼 줄이 판 전체 스크롤 안에 있어 목록이 길면 밀려 사라졌다(2026-12-03 사용자 보고: 장바구니 버튼이 사라짐).
 import { render, screen, within } from "@testing-library/react-native";
 import type { TestInstance } from "test-renderer";
@@ -22,6 +22,7 @@ async function renderSheet(look = NO_LOOK) {
     <ClothingFittingSheet
       visible
       look={look}
+      baseLook={NO_LOOK}
       owned={new Set(["capGreen", "shortsBrown"])}
       onWear={jest.fn()}
       onOutfit={jest.fn()}
@@ -45,12 +46,12 @@ it("아래 버튼 줄은 스크롤 밖 고정 칸에 있고, 옷 목록 스크�
   expect(scrolls).toHaveLength(1);
   const [list] = scrolls;
   expect(within(list).getByText("하의")).toBeTruthy();
-  expect(within(list).queryByText("장바구니에 넣기")).toBeNull();
+  expect(within(list).queryByText("피팅 마치기")).toBeNull();
 
   // 버튼 줄은 스크롤 안이 아니라 고정 칸에 있다
-  const confirm = screen.getByText("장바구니에 넣기");
+  const confirm = screen.getByText("피팅 마치기");
   expect(scrollsAbove(confirm)).toHaveLength(0);
-  expect(within(screen.getByTestId("lobby-sheet-footer")).getByText("장바구니에 넣기")).toBeTruthy();
+  expect(within(screen.getByTestId("lobby-sheet-footer")).getByText("피팅 마치기")).toBeTruthy();
   expect(within(screen.getByTestId("lobby-sheet-footer")).getByText("취소")).toBeTruthy();
 });
 

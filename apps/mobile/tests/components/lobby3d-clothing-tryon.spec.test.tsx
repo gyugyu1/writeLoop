@@ -1,5 +1,5 @@
 // [spec] qa 테스트(작업 133 08 즉석 입어보기·피팅 카메라, 기능 변경, 모바일): 상품 창 '입어보기'·'장바구니'·'벗기', 옷집 임시 착장,
-// 피팅룸 시작 착장·'장바구니에 넣기' 글·나온 뒤 착장, 피팅 중 라룹이가 +z(카메라 쪽)를 봄.
+// 피팅룸 시작 착장·'피팅 마치기' 글·나온 뒤 착장, 피팅 중 라룹이가 +z(카메라 쪽)를 봄.
 // 기대값은 08-즉석-입어보기-피팅-카메라/01-main-spec.md에서만 가져온다. 3D는 가짜 캔버스로 바꾸고 캔버스 props(look·clothingCurtainClosed)와 sim으로 본다.
 // 카메라·앞면 잘라 보기는 이 단계에서 캔버스에 넘기는 prop 이름을 알 수 없어 테스트하지 않는다(폰에서 볼 것).
 import { CLOTHING_SHOP_PRICES as PRICES } from "../__fixtures__/clothing-shop-prices";
@@ -340,13 +340,13 @@ describe("[spec] 옷집 임시 착장(명세 2)", () => {
 });
 
 describe("[spec] 피팅룸 시작·버튼·나온 뒤(명세 3·5·6)", () => {
-  it("피팅 착장은 옷집 임시 착장에서 시작하고, 버튼은 '취소'와 '장바구니에 넣기'다('끝내기'는 없다)", async () => {
+  it("피팅 착장은 옷집 임시 착장에서 시작하고, 버튼은 '취소'와 '피팅 마치기'다('끝내기'는 없다)", async () => {
     await renderShop();
     await tryOn("capOrange");
     await enterFitting1();
     expect(canvas().clothingCurtainClosed).toBe(1);
     expect(look()).toEqual({ ...BASE_LOOK, hat: "capOrange" });
-    expect(buttons("장바구니에 넣기").length).toBeGreaterThan(0);
+    expect(buttons("피팅 마치기").length).toBeGreaterThan(0);
     expect(buttons("취소").length).toBeGreaterThan(0);
     expect(buttons("끝내기")).toHaveLength(0);
   });
@@ -366,13 +366,13 @@ describe("[spec] 피팅룸 시작·버튼·나온 뒤(명세 3·5·6)", () => {
     expect(onSaveLook).not.toHaveBeenCalled();
   });
 
-  it("'장바구니에 넣기': 안 가진 등록 상품은 장바구니에 담고 그 부위는 들어오기 전 옷(임시 착장)으로, 안내는 '장바구니에 1개 담았어요'", async () => {
+  it("'1벌 담고 나가기': 안 가진 등록 상품은 장바구니에 담고 그 부위는 들어오기 전 옷(임시 착장)으로, 안내는 '장바구니에 1개 담았어요'", async () => {
     const onSaveLook = jest.fn().mockResolvedValue(undefined);
     await renderShop({ onSaveLook });
     await tryOn("capOrange");
     await enterFitting1();
     await press(rowName("shoesWhite", "90룹"));
-    await press("장바구니에 넣기");
+    await press("1벌 담고 나가기");
     await flushAsync();
     expect(stock.clothingCart()).toEqual(["shoesWhite"]);
     expect(texts("장바구니에 1개 담았어요").length).toBeGreaterThan(0);
@@ -381,22 +381,22 @@ describe("[spec] 피팅룸 시작·버튼·나온 뒤(명세 3·5·6)", () => {
     expect(canvas().clothingCurtainClosed ?? null).toBeNull();
   });
 
-  it("'장바구니에 넣기': 가진 옷으로 바꾼 착장은 입은 채 옷장 저장에 넘어간다", async () => {
+  it("'피팅 마치기': 가진 옷으로 바꾼 착장은 입은 채 옷장 저장에 넘어간다", async () => {
     const onSaveLook = jest.fn().mockResolvedValue(undefined);
     await renderShop({ onSaveLook });
     await enterFitting1();
     await press("shortsBrown, 가진 옷");
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await flushAsync();
     expect(onSaveLook).toHaveBeenCalledTimes(1);
     expect(onSaveLook).toHaveBeenCalledWith({ ...BASE_LOOK, bottom: "shortsBrown" });
   });
 
-  it("'장바구니에 넣기'로 나온 뒤 옷집을 나가면 실제 착장이다", async () => {
+  it("'피팅 마치기'로 나온 뒤 옷집을 나가면 실제 착장이다", async () => {
     await renderShop();
     await tryOn("capOrange");
     await enterFitting1();
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await frames(6);
     await leaveShop();
     expect(look()).toEqual(BASE_LOOK);
@@ -437,7 +437,7 @@ describe("[spec] 옷장 저장 기준(03 결정 2)과 카메라 초점 prop", ()
     await tryOn("capOrange");
     await enterFitting1();
     await press("shortsBrown, 가진 옷");
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await flushAsync();
     expect(onSaveLook).toHaveBeenCalledTimes(1);
     expect(onSaveLook).toHaveBeenCalledWith({ ...BASE_LOOK, bottom: "shortsBrown" });
@@ -452,7 +452,7 @@ describe("[spec] 옷장 저장 기준(03 결정 2)과 카메라 초점 prop", ()
     await enterFitting1();
     await press(rowName("tshirtOrange", "가진 옷"));
     expect(look().top).toBeNull();
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await flushAsync();
     expect(onSaveLook).toHaveBeenCalledTimes(1);
     expect(onSaveLook).toHaveBeenCalledWith({ ...BASE_LOOK, top: null });
@@ -463,7 +463,7 @@ describe("[spec] 옷장 저장 기준(03 결정 2)과 카메라 초점 prop", ()
     await renderShop({ onSaveLook });
     await tryOn("capOrange");
     await enterFitting1();
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await flushAsync();
     expect(onSaveLook).not.toHaveBeenCalled();
     expect(look()).toEqual({ ...BASE_LOOK, hat: "capOrange" });

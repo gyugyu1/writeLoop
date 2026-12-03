@@ -8,10 +8,11 @@ import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-i
 import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { useItemCatalog } from "@/lib/item-catalog-store";
+import { fullBalanceText } from "@/lib/lobby-top-row";
 import { DEFAULT_APPEARANCE, fillAppearance, setPlayerAppearance, type Appearance, type AppearanceSlot } from "@/lib/lobby3d/appearance";
 import { appearanceOptions, MAKEUP_SLOTS, SALON_SLOTS, unownedSpecials, type AppearanceOption } from "@/lib/lobby3d/appearance-options";
 import type { AppearanceOwned } from "@/lib/types";
-import { colors, CONTROL_MAX_FONT_SCALE, space, type } from "@/theme/loop-card";
+import { colors, CONTROL_MAX_FONT_SCALE, lineWidth, radius, space, type } from "@/theme/loop-card";
 
 // 미용실·메이크업 숍 거울 창: 실내 점원 또는 거울에서 연다. 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·피부색.
 // 기본 모양과 산 특별 모양은 무료로 바꾸고, 아직 사지 않은 특별 모양을 고르면 버튼이 'N룹에 사고 바꾸기'가 되어 사고 나서 바꾼다.
@@ -24,6 +25,7 @@ export const MIRROR_SHOP_TITLES: Readonly<Record<MirrorShop, string>> = { salon:
 export interface MirrorSheetProps {
   visible: boolean;
   shop: MirrorShop;
+  balance: number | null;
   onClose: () => void;
   onApplied?: () => void;
   /** 산 뒤의 룹 잔액(홈의 잔액 표시를 맞춘다). null이면 잔액을 모른다(홈이 다시 읽는다). */
@@ -36,7 +38,7 @@ const LOAD_FAILED = "거울을 불러오지 못했어요.";
 const SAVE_FAILED = "바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.";
 const SIGNED_OUT = "로그인하면 내 모습을 바꿀 수 있어요.";
 
-export default function MirrorSheet({ visible, shop, onClose, onApplied, onBalance }: MirrorSheetProps) {
+export default function MirrorSheet({ visible, shop, balance, onClose, onApplied, onBalance }: MirrorSheetProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const catalog = useItemCatalog();
@@ -46,8 +48,10 @@ export default function MirrorSheet({ visible, shop, onClose, onApplied, onBalan
   const [draft, setDraft] = useState<Appearance>(DEFAULT_APPEARANCE);
   const [owned, setOwned] = useState<readonly AppearanceOwned[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(() => {
+    setConfirming(false);
     setStatus("loading");
     setMessage(null);
     Promise.resolve()
@@ -81,6 +85,7 @@ export default function MirrorSheet({ visible, shop, onClose, onApplied, onBalan
   const cost = toBuy.reduce((sum, option) => sum + (option.price ?? 0), 0);
   const dirty = slots.some((slot) => draft[slot] !== original[slot]);
   const busy = status === "saving";
+  const shortage = balance === null ? 0 : Math.max(0, cost - balance);
 
   const select = (slot: AppearanceSlot, id: string) => {
     setMessage(null);
@@ -88,6 +93,7 @@ export default function MirrorSheet({ visible, shop, onClose, onApplied, onBalan
   };
 
   const apply = async () => {
+    if (status !== "ready" || !dirty || shortage > 0) return;
     setStatus("saving");
     setMessage(null);
     // 시작한 로그인 세대. 중간에 계정이 바뀌면 남은 구매·저장을 하지 않는다(새 계정으로 이어지지 않게)
@@ -148,15 +154,17 @@ export default function MirrorSheet({ visible, shop, onClose, onApplied, onBalan
 
   const close = () => {
     if (busy) return;
-    onClose();
+    if (confirming) setConfirming(false);
+    else if (status === "ready" && dirty) setConfirming(true);
+    else onClose();
   };
 
   const title = MIRROR_SHOP_TITLES[shop];
-  const buttonLabel = toBuy.length > 0 ? `${cost}룹에 사고 바꾸기` : "이대로 바꾸기";
+  const buttonLabel = shortage > 0 ? `${fullBalanceText(shortage)} 더 필요해요` : toBuy.length > 0 ? `${fullBalanceText(cost)}에 사고 바꾸기` : "이대로 바꾸기";
 
   return (
     <Modal animationType="slide" visible={visible} onRequestClose={close} statusBarTranslucent>
-      <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.root, { paddingTop: insets.top + 8 }]} importantForAccessibility={confirming ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={confirming}>
         <View style={styles.header}>
           <SheetCloseButton onPress={close} />
           <Text accessibilityRole="header" maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.title}>
@@ -185,17 +193,33 @@ export default function MirrorSheet({ visible, shop, onClose, onApplied, onBalan
               {message}
             </Text>
           ) : null}
+          {status === "ready" && toBuy.length > 0 && balance !== null ? (
+            <Text style={styles.balance} accessibilityLiveRegion="polite">
+              {shortage > 0
+                ? `잔액 ${fullBalanceText(balance)} · 구매 금액 ${fullBalanceText(cost)}`
+                : `잔액 ${fullBalanceText(balance)} → 구매 후 ${fullBalanceText(balance - cost)}`}
+            </Text>
+          ) : null}
           <PillButton
             label={buttonLabel}
             variant="primary"
             size="large"
             onPress={() => void apply()}
             loading={busy}
-            disabled={status === "loading" || status === "error" || status === "signedOut" || !dirty}
+            disabled={status !== "ready" || !dirty || shortage > 0}
             testID="mirror-apply"
           />
         </View>
       </View>
+      {confirming ? (
+        <View style={styles.scrim} accessibilityViewIsModal>
+          <View style={styles.dialog}>
+            <Text accessibilityRole="header" style={styles.title}>저장하지 않고 나갈까요?</Text>
+            <PillButton label="계속 꾸미기" variant="primary" onPress={() => setConfirming(false)} />
+            <PillButton label="나가기" onPress={() => { setConfirming(false); onClose(); }} />
+          </View>
+        </View>
+      ) : null}
     </Modal>
   );
 }
@@ -215,5 +239,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.sunken
   },
-  message: { ...type.caption, color: colors.removed, textAlign: "center" }
+  balance: { ...type.label, color: colors.ink, textAlign: "center" },
+  message: { ...type.caption, color: colors.removed, textAlign: "center" },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: space.xl },
+  dialog: { width: "100%", maxWidth: 340, backgroundColor: colors.panel, borderWidth: lineWidth, borderColor: colors.line, borderRadius: radius.panel, padding: space.lg, gap: space.md }
 });

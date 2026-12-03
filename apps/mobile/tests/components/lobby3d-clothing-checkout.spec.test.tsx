@@ -225,13 +225,13 @@ describe("[spec] 장바구니 창(M6~M12)", () => {
     expect(order).not.toHaveBeenCalled();
   });
 
-  it("M11: 잔액 100, 합계 150이면 '룹이 50 모자라요'이고 구매를 누를 수 없다", async () => {
+  it("M11: 잔액 100, 합계 150이면 '50룹 더 필요해요'이고 구매를 누를 수 없다", async () => {
     addToClothingCart("capOrange");
     addToClothingCart("mufflerRed");
     const order = jest.fn(async () => {});
     await atCheckout({ order, balance: 100 });
     await press("계산하기");
-    expect(textCount("룹이 50 모자라요")).toBe(1);
+    expect(textCount("50룹 더 필요해요")).toBe(1);
     expect(buyDisabled()).toBe(true);
     await press("구매");
     expect(order).not.toHaveBeenCalled();

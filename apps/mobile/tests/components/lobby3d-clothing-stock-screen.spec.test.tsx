@@ -241,13 +241,13 @@ describe("[spec] 이름표와 상품 창(S19~S21, S24~S29)", () => {
     expect(texts("장바구니 1")).toHaveLength(1);
   });
 
-  it("S28: 이미 담은 상품을 다시 열면 '장바구니에 담았어요'가 보이고 다시 담기지 않는다", async () => {
+  it("S28: 이미 담은 상품에서 장바구니를 열면 한 벌의 합계로 결제할 수 있다", async () => {
     await enterClothing();
     await tapProduct("capOrange");
     await press("장바구니");
     await tapProduct("capOrange");
-    expect(texts("장바구니에 담았어요").length).toBeGreaterThan(0);
-    await press("장바구니");
+    await press("담았어요 ✓ · 장바구니 보기");
+    expect(texts("합계 60룹")).toHaveLength(1);
     expect(stock.clothingCart()).toEqual(["capOrange"]);
   });
 

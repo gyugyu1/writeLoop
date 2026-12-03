@@ -332,7 +332,7 @@ describe("[spec] 바깥 톡은 취소가 아니다(명세 바뀌는 동작 2)", 
     await tapOutside();
     await frames(6);
     expect(buttons("취소").length).toBeGreaterThan(0);
-    expect(buttons("장바구니에 넣기").length).toBeGreaterThan(0);
+    expect(buttons("1벌 담고 나가기").length).toBeGreaterThan(0);
     expect(canvas().clothingCurtainClosed).toBe(1);
     expect(look()).toEqual({ ...BASE_LOOK, hat: "capOrange" });
     expect(dist(pos(), appPoint(1, "Fitting1"))).toBeLessThan(0.05);
@@ -362,10 +362,10 @@ describe("[spec] 나올 때와 다시 들어갈 때(명세 바뀌는 동작 3)",
     expect(angleGap(sim().heading, 0)).toBeLessThan(1e-2);
   });
 
-  it("돌려 놓고 '장바구니에 넣기'로 나와도 방 앞으로 걸어 나오고, 다시 들어가면 정면이다", async () => {
+  it("돌려 놓고 '피팅 마치기'로 나와도 방 앞으로 걸어 나오고, 다시 들어가면 정면이다", async () => {
     await enterHomeFitting(1);
     await drag(-width() / 3);
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await frames(6);
     expect(dist(pos(), approachOf(1))).toBeLessThan(0.1);
     await enterFitting(1);
@@ -397,9 +397,9 @@ it("결정 2: 돌려서 안내가 사라진 뒤 나갔다 다시 들어가면 �
     expect(screen.queryAllByText(HINT, ALL)).toHaveLength(0);
   });
 
-  it("결정 2: 돌리지 않고 나갔다 다시 들어가도 안내가 보인다(장바구니에 넣기로 나온 경우)", async () => {
+  it("결정 2: 돌리지 않고 나갔다 다시 들어가도 안내가 보인다(피팅 마치기로 나온 경우)", async () => {
     await enterHomeFitting(1);
-    await press("장바구니에 넣기");
+    await press("피팅 마치기");
     await frames(6);
     await enterFitting(1);
     expect(screen.queryAllByText(HINT, ALL).length).toBeGreaterThan(0);

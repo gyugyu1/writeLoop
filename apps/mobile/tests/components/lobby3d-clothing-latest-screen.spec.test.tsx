@@ -185,7 +185,8 @@ describe("[spec] 입구에서 선글라스까지(사용자 확인 요청)", () =
     await tapProduct("wear-face-honey-panto");
     await press("장바구니");
     await tapProduct("wear-face-honey-panto");
-    await press("장바구니");
+    await press("담았어요 ✓ · 장바구니 보기");
+    expect(texts("합계 80룹")).toHaveLength(1);
     expect(stock.clothingCart()).toEqual(["wear-face-honey-panto"]);
   });
 });

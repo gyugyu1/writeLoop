@@ -11,7 +11,7 @@ import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hu
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
 import { fontFamilyFor } from "@/theme/fonts";
-import { type } from "@/theme/loop-card";
+import { colors, minTouch, type } from "@/theme/loop-card";
 import Lobby3dCanvas, {
   type Lobby3dCanvasProps,
   type LobbyCanvasEdit,
@@ -1017,6 +1017,7 @@ export default function Lobby3dScreen({
   }, [area]);
   // 옷집 임시 착장: 옷집(어느 층이든)에 처음 들어오면 그때 착장으로 시작하고, 옷집 밖으로 나가면 버린다. 층을 옮겨도 그대로다
   const inClothingShop = clothingFloorOf(area) !== null;
+  const CartChip = inClothingShop ? Pressable : View;
   useEffect(() => {
     if (!inClothingShop) {
       shopBaseRef.current = null;
@@ -2065,7 +2066,7 @@ export default function Lobby3dScreen({
    * 피팅룸에서 나온다. finished가 null이면 '취소'(들어오기 전 착장), 아니면 '끝내기': 가지지 않은 등록된 상품은 장바구니에 담고 그 부위를 들어오기 전 옷으로,
    * 가진 옷으로 바꾼 착장은 입은 채 옷장에 저장한다(개발 화면은 시험 착장만). 커튼을 열고(입구를 풂) 방 앞으로 걸어 나온다.
    */
-  const leaveFitting = (finished: WearLook | null) => {
+  const leaveFitting = (finished: WearLook | null, toAdd: string[] = []) => {
     const fitting = fittingRef.current;
     if (!fitting) return;
     const base = fitting.base;
@@ -2075,17 +2076,15 @@ export default function Lobby3dScreen({
       const saved: WearLook = { ...real };
       const afterShop: WearLook = { ...base };
       let added = 0;
+      for (const productId of toAdd) {
+        if (addToClothingCart(productId)) added += 1;
+      }
       for (const slot of Object.keys(finished) as WardrobeSlot[]) {
         const id = finished[slot];
         if (id === null || ownsWearable(id, ownedSet)) {
           saved[slot] = id;
           afterShop[slot] = id;
-          continue;
         }
-        if (id === base[slot]) continue;
-        // 가지지 않은 옷: 등록된 상품이면 장바구니에 담는다(미등록은 담지 않는다). 이 부위는 들어오기 전 옷으로
-        const product = CLOTHING_PRODUCTS.find((p) => p.catalogId === id);
-        if (product && clothingCatalogPrice(product.id) !== null && addToClothingCart(product.id)) added += 1;
       }
       // 가진 옷으로 바꾼 착장은 입은 채 옷장에 저장한다(실제 착장과 다를 때만)
       const changed = (Object.keys(saved) as WardrobeSlot[]).some((slot) => saved[slot] !== real[slot]);
@@ -2110,6 +2109,10 @@ export default function Lobby3dScreen({
     const approach = CLOTHING_FITTING_ROOMS[fitting.floor].approach;
     if (!sim.goTo({ x: approach.x, z: approach.z }, null)) fittingRef.current = null;
     syncView();
+  };
+  const openCart = () => {
+    sim.pointerCancel();
+    setCartOpen(true);
   };
   const pressPlaceRef = useRef<(id: PlaceId) => void>(() => {});
   pressPlaceRef.current = (id: PlaceId) => {
@@ -2158,8 +2161,7 @@ export default function Lobby3dScreen({
     }
     // 계산대의 '계산하기': 장바구니 창을 연다
     if (id === "clothingCheckout") {
-      sim.pointerCancel();
-      setCartOpen(true);
+      openCart();
       return;
     }
     // 피팅룸의 '들어가기': 들어오기 전 착장을 기억하고 그 방 안까지 걸어 들어간다
@@ -2534,13 +2536,16 @@ export default function Lobby3dScreen({
 
       {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다 */}
       {!editing && !fittingShown && (shopCartCount > 0 || inClothingShop) ? (
-        <View
-          pointerEvents="none"
-          style={[styles.chip, styles.cartChip, { top: insets.top + 10 + STREAK_HERO_HEIGHT + 8 }]}
+        <CartChip
+          accessibilityRole={inClothingShop ? "button" : undefined}
+          pointerEvents={inClothingShop ? "auto" : "none"}
+          disabled={!interactive || traveling || fittingRef.current?.phase === "walk-in"}
+          onPress={inClothingShop ? openCart : undefined}
+          style={[styles.cartChip, { top: insets.top + 10 + STREAK_HERO_HEIGHT + 8 }]}
           accessibilityLabel={`장바구니 ${shopCartCount}`}
         >
           <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
-        </View>
+        </CartChip>
       ) : null}
 
       {/* 안내 문구는 같은 높이의 알림(토스트)이나 카메라 거리 판이 떠 있는 동안 숨긴다 */}
@@ -2892,11 +2897,12 @@ export default function Lobby3dScreen({
       <ClothingFittingSheet
         visible={fittingShown}
         look={fittingLook ?? NO_LOOK}
+        baseLook={fittingRef.current?.base ?? NO_LOOK}
         owned={ownedSet}
         onWear={(slot, id) => setFittingLook((current) => (current ? { ...current, [slot]: id } : current))}
         onOutfit={(outfitId) => setFittingLook((current) => (current ? { ...current, ...outfitPieces(outfitId, clothingDisplayed()) } : current))}
         onCancel={() => leaveFitting(null)}
-        onFinish={() => leaveFitting(fittingLook)}
+        onFinish={(ids) => leaveFitting(fittingLook, ids)}
         showRotateHint={rotateHint}
         onRotate={(delta) => {
           // 오른쪽으로 끌면 얼굴이 화면 오른쪽으로 돈다(회전판을 손으로 미는 쪽)
@@ -2934,6 +2940,7 @@ export default function Lobby3dScreen({
           });
         }}
         onAdded={() => showToast("장바구니에 담았어요")}
+        onOpenCart={openCart}
       />
     </View>
   );
@@ -3144,16 +3151,18 @@ const styles = StyleSheet.create({
   editButtonBusy: { opacity: 0.45 },
   editButtonText: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: "#2B1810", textAlign: "center" },
   editDoneText: { color: "#FFFFFF" },
-  chip: {
-    height: 40,
+  cartChip: {
+    position: "absolute",
+    left: 12,
+    minHeight: minTouch,
     paddingHorizontal: 12,
-    borderRadius: 20,
+    borderRadius: 999,
     borderWidth: 2,
-    borderColor: ACCENT,
-    backgroundColor: "#FFF0E0",
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
     justifyContent: "center"
   },
-  chipText: { color: "#A64B00", fontSize: 13, fontFamily: fontFamilyFor("700") },
+  chipText: { color: colors.ink, fontSize: 13, fontFamily: fontFamilyFor("700") },
   iconButton: {
     width: 44,
     height: 44,
@@ -3252,6 +3261,5 @@ const styles = StyleSheet.create({
   signs: { marginHorizontal: -12 },
   hudColumn: { position: "absolute", right: HUD_COLUMN_RIGHT, alignItems: "center", gap: HUD_COLUMN_GAP },
   hudSlider: { paddingHorizontal: 10, paddingBottom: 6, gap: 2 },
-  hudResetText: { ...type.caption, fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("700"), color: "#2B1810", textDecorationLine: "underline" },
-  cartChip: { position: "absolute", left: 12 }
+  hudResetText: { ...type.caption, fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("700"), color: "#2B1810", textDecorationLine: "underline" }
 });

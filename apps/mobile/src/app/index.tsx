@@ -686,7 +686,7 @@ export default function HomeScreen() {
       {missionSheet}
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 
-      <MirrorSheet visible={isFocused && mirror !== null} shop={mirror?.shop ?? "salon"} onClose={() => setMirror(null)} onApplied={mirror?.onApplied} onBalance={handleMirrorBalance} />
+      <MirrorSheet visible={isFocused && mirror !== null} shop={mirror?.shop ?? "salon"} balance={loopBalance} onClose={() => setMirror(null)} onApplied={mirror?.onApplied} onBalance={handleMirrorBalance} />
 
       <HomeShoppingSheet
         visible={isFocused && isShopOpen}

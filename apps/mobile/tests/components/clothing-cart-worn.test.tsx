@@ -93,7 +93,7 @@ describe("계산 창 '지금 입고 있는 옷'", () => {
 
   it("입은 옷 합계가 잔액보다 크면 모자란다고 보이고 살 수 없다", async () => {
     await render(<ClothingCartSheet visible worn={["capOrange", "mufflerRed"]} balance={100} buying={false} onClose={jest.fn()} onBuy={jest.fn()} />);
-    expect(screen.getByText("룹이 50 모자라요")).toBeTruthy();
+    expect(screen.getByText("50룹 더 필요해요")).toBeTruthy();
     expect(buy().props.accessibilityState.disabled).toBe(true);
   });
 });

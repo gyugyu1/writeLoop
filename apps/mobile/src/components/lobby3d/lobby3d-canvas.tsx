@@ -44,6 +44,7 @@ import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
 import { DaylightRig, createDaylightState, type DaylightState } from "./lobby3d-daylight";
 import { BakedFurniture, BakedFurnitureErrorBoundary } from "./lobby3d-furniture";
+import { useLobbyWindowFrames } from "./window-render-pass";
 import { BakedRoom, BakedRoomErrorBoundary } from "./lobby3d-room";
 import { freezeMatrices } from "./static-matrices";
 import type * as VillageModule from "./lobby3d-village";
@@ -1023,6 +1024,7 @@ function Scene({
     return () => { world.room.remove(parts); };
   }, [world]);
   const inRoom = area === "room";
+  const windowActive = useLobbyWindowFrames(gl, inRoom && !paused, daylight, idleBehindSheet);
   useLayoutEffect(() => {
     if (inRoom && world.room.parent !== world.root) world.root.add(world.room);
     if (!inRoom) world.room.removeFromParent();
@@ -1643,7 +1645,7 @@ function Scene({
           <Suspense fallback={null}>
             <BakedFurniture
               key={`furniture-${layoutKey}`}
-              active={inRoom}
+              active={windowActive}
               layout={furnitureLayout}
               added={addedPieces}
               fallback={world.furniture}

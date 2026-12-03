@@ -1,4 +1,28 @@
+import { useLayoutEffect, useMemo, useState } from "react";
 import * as THREE from "three";
+import type { Daylight } from "@/lib/lobby3d/daylight";
+
+const WINDOW_MIN_INTERVAL_MS = 50;
+// 방의 창 그리기 구독마다 새 기한을 쓴다. 첫 프레임과 새 그림판은 직전 구독의 제한을 상속하지 않는다.
+const lobbyWindowVisits = new WeakMap<THREE.WebGLRenderer, object>();
+
+/** 가구·그림판을 재생성하지 않고 창의 프레임 구독만 갱신한다. */
+export function useLobbyWindowFrames(gl: THREE.WebGLRenderer, visible: boolean, daylight: Daylight, behindSheet = false) {
+  const view = useMemo(() => ({ daylight, behindSheet }), [daylight, behindSheet]);
+  const [subscribedView, setSubscribedView] = useState(view);
+  // 가구는 active 전환 때 마지막 카메라·창 위치를 잊는다. 레이아웃 효과로 다음 주사 전에 다시 구독한다.
+  useLayoutEffect(() => setSubscribedView(view), [view]);
+  const active = visible && subscribedView === view;
+  useLayoutEffect(() => {
+    if (!active || !gl) return;
+    const visit = {};
+    lobbyWindowVisits.set(gl, visit);
+    return () => {
+      if (lobbyWindowVisits.get(gl) === visit) lobbyWindowVisits.delete(gl);
+    };
+  }, [active, gl]);
+  return active;
+}
 
 /** 창 안쪽 재질과 같은 수명. 타깃의 GPU 자원은 실제로 그리는 렌더러와 컨텍스트가 소유한다. */
 export class WindowRenderPass {
@@ -6,6 +30,8 @@ export class WindowRenderPass {
   private context?: WebGLRenderingContext;
   private target?: THREE.WebGLRenderTarget;
   private retryAfter = 0;
+  private lastVisit?: object;
+  private nextDraw = 0;
 
   constructor(private readonly material: THREE.MeshBasicMaterial) {}
 
@@ -38,6 +64,9 @@ export class WindowRenderPass {
         this.dispose();
         return;
       }
+      const visit = lobbyWindowVisits.get(gl);
+      const frameTime = performance.now();
+      if (visit && this.target && this.lastVisit === visit && frameTime < this.nextDraw) return;
       const previous = gl.getRenderTarget();
       const face = gl.getActiveCubeFace();
       const level = gl.getActiveMipmapLevel();
@@ -54,6 +83,8 @@ export class WindowRenderPass {
         }
         gl.setRenderTarget(target);
         draw();
+        this.lastVisit = visit;
+        this.nextDraw = frameTime + WINDOW_MIN_INTERVAL_MS;
         if (this.material.map !== target.texture) {
           this.material.map = target.texture;
           this.material.needsUpdate = true;

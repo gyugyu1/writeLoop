@@ -1,8 +1,8 @@
 ---
 name: reviewer
-description: 일반 작업(API·DB·LLM·운영·재화·인증·다영역) 커밋의 독립 검토 담당(읽기 전용).
+description: 일반 작업(API·DB·LLM·운영·재화·인증·다영역) 및 Codex - worker 구현 커밋의 독립 검토 담당(읽기 전용).
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
 skills:
   - code-rules
 ---

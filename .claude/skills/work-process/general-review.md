@@ -1,10 +1,10 @@
 # 일반 작업의 실행 도구와 독립 검토
 
-`work-process` 스킬에서 떼어 낸 부분이다. 일반 작업(`task-triage`)에서 자체 검증과 독립 검토를 할 때 읽는다. 여기서 "위"·"아래"로 가리키는 절이 이 파일에 없으면 `SKILL.md`의 절이고, "수석 자문"은 `senior-advisor.md`다.
+`work-process` 스킬에서 떼어 낸 부분이다. 일반 작업(`task-triage`)과 `Codex - worker` 구현 작업(`Codex - 3D modeler` 제외)에서 자체 검증과 독립 검토를 할 때 읽는다. 여기서 "위"·"아래"로 가리키는 절이 이 파일에 없으면 `SKILL.md`의 절이고, "수석 자문"은 `senior-advisor.md`다.
 
 ## 실행 도구
 
-- 일반 작업의 자체 검증: 구현을 커밋한 뒤 실행 도구로 기록을 남긴다. 검토 에이전트는 테스트를 다시 돌리지 않고 이 기록을 읽는다.
+- 독립 검토 대상(일반 작업·`Codex - worker` 구현)의 자체 검증: 구현을 커밋한 뒤 실행 도구로 기록을 남긴다. 검토 에이전트는 테스트를 다시 돌리지 않고 이 기록을 읽는다.
 
   ```
   bash scripts/dev/work.sh run private/runs/<날짜>-<작업 이름> --base <기준 커밋> --name impl [--only <항목>[,<항목>...]] [--tests <패턴>]... [--db-tables <a,b>] [--db-api <요청 파일>] [--llm-approved <요청 수>] [--llm-cases <파일>]...

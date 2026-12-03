@@ -344,19 +344,19 @@ L1=$L
 bg_run "$L1" run "$D1" --name first
 if wait_file "$L1/blocked"; then
   L="$TMP/log-b1-second"; mkdir -p "$L"
-  wsh -- run "$D1" --name second
+  wsh WORK_LOCK_WAIT_SEC=0 -- run "$D1" --name second
   expect "B1: 다른 run이 돌고 있으면 둘째 run은 종료 코드 2" "$([ "$RC" = 2 ]; echo $?)" "$(show)"
   expect "B1: 둘째 run의 가짜 도구 호출 없음" "$(no_calls; echo $?)" "$(show)"
   expect "B1: 둘째 run의 새 폴더 없음(첫 run의 02-runner-first만)" "$([ "$(runner_dirs | tr '\n' ' ')" = "$D1/02-runner-first/ " ]; echo $?)" "$(runner_dirs | tr '\n' ' ')"
 
   scenario b2
-  wsh -- run "$D" --name impl --only rules-test
+  wsh WORK_LOCK_WAIT_SEC=0 -- run "$D" --name impl --only rules-test
   expect "B2: 같은 저장소의 다른 작업 폴더로 run해도 종료 코드 2" "$([ "$RC" = 2 ]; echo $?)" "$(show)"
   expect "B2: 가짜 도구 호출 없음" "$(no_calls; echo $?)" "$(show)"
 
   D=$D1
   L="$TMP/log-b5"; mkdir -p "$L"
-  wsh -- run "$D1" --name third
+  wsh WORK_LOCK_WAIT_SEC=0 -- run "$D1" --name third
   expect "B5: 거부된 run 뒤에도 첫 run이 도는 동안 셋째 run은 종료 코드 2" "$([ "$RC" = 2 ]; echo $?)" "$(show)"
   expect "B5: 셋째 run의 가짜 도구 호출 없음" "$(no_calls; echo $?)" "$(show)"
 

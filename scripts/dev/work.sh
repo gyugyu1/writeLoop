@@ -24,8 +24,10 @@
 #                    앞 목록이 남아 있으면 --no-guides는 거부한다(빼려면 --drop-guide). 공백이 든 --guide 경로는 거부한다.
 #                    지침과 안내 파일의 새 파일은 git add -N 한다. private/ 안의 안내 파일은 비공개 저장소 diff를 이어 붙인다.
 # status  최근 작업 폴더 5개(--all이면 전부)의 파일 수와 마지막 파일, 커밋하지 않은 작업 폴더 파일, push 안 된 커밋 수.
-# run     실행 기록 도구. 커밋하지 않은 변경이 있거나 다른 run이 돌고 있으면 거부한다. 기준 커밋부터 HEAD까지 바뀐 경로로
-#         돌릴 항목을 고르고(--only면 그 항목만), 다음 번호의 NN-runner-<이름>/에 항목별 기록과 summary.txt를 남긴다.
+# run     실행 기록 도구. 커밋하지 않은 변경이 있으면 거부하고, 다른 run이 돌고 있으면 풀릴 때까지 기다린다
+#         (WORK_LOCK_WAIT_SEC 기본 1800초, 0이면 바로 거부, 확인 간격 WORK_LOCK_POLL_SEC 기본 3초, 시간이 지나면 종료 코드 2).
+#         기준 커밋부터 HEAD까지 바뀐 경로로 돌릴 항목을 고르고(--only면 그 항목만), 다음 번호의 NN-runner-<이름>/에 항목별 기록과 summary.txt를 남긴다.
+#         mobile-test의 Jest 워커는 WORK_JEST_MAX_WORKERS(기본 4)개까지만 쓴다.
 #         Docker가 필요한 항목이 있으면 먼저 ensure-docker.sh로 켠다. LLM 회귀는 --llm-approved를 줄 때만 돌린다.
 #         마이그레이션 확인이나 LLM 회귀를 돌렸으면 끝에 wl-check- 컨테이너와 18080 포트가 남았는지 보고, 남았으면 FAIL cleanup.
 #         종료 코드: 모두 OK 0, FAIL이 있으면 1, FAIL 없이 NEEDS(돌리지 않은 필요 확인)가 있으면 3, 쓰임 잘못 2.
@@ -459,9 +461,9 @@ lock_path() {
   echo "$g/$1"
 }
 
-# 잠금을 잡는다. 다른 프로세스가 잡고 있으면 1. 잡은 프로세스가 이미 없으면(남은 잠금) 치우고 잡는다.
+# 잠금을 한 번 시도한다. 다른 프로세스가 잡고 있으면 1. 잡은 프로세스가 이미 없으면(남은 잠금) 치우고 잡는다.
 # pid 파일이 아직 없으면 방금 잡은 참일 수 있으므로 잡혀 있는 것으로 본다.
-acquire_lock() {
+try_lock() {
   local l=$1 pid
   if mkdir "$l" 2> /dev/null; then echo $$ > "$l/pid"; return 0; fi
   pid=$(cat "$l/pid" 2> /dev/null)
@@ -470,6 +472,23 @@ acquire_lock() {
   rm -rf "$l"
   mkdir "$l" 2> /dev/null || return 1
   echo $$ > "$l/pid"
+}
+
+# 잠금을 잡는다($1 경로). 잡혀 있으면 WORK_LOCK_WAIT_SEC초(기본 1800, 0이면 기다리지 않고 바로 1)까지
+# WORK_LOCK_POLL_SEC초(기본 3)마다 다시 시도한다. 기다리기 시작할 때 stderr에 한 번만 안내한다. 끝내 못 잡으면 1.
+acquire_lock() {
+  local l=$1 wait=${WORK_LOCK_WAIT_SEC:-1800} poll=${WORK_LOCK_POLL_SEC:-3} waited=0 notified=0
+  [[ $wait =~ ^[0-9]+$ ]] || die "WORK_LOCK_WAIT_SEC must be a non-negative integer: $wait"
+  [[ $poll =~ ^[1-9][0-9]*$ ]] || die "WORK_LOCK_POLL_SEC must be a positive integer: $poll"
+  while ! try_lock "$l"; do
+    [ "$waited" -lt "$wait" ] || return 1
+    if [ "$notified" = 0 ]; then
+      echo "work.sh: another work.sh run holds the lock (pid $(cat "$l/pid" 2> /dev/null), lock $l); waiting up to ${wait}s" >&2
+      notified=1
+    fi
+    sleep "$poll"
+    waited=$((waited + poll))
+  done
 }
 
 # 경로 인자를 절대경로로(저장소 루트 기준). 파일이 없으면 멈춘다.
@@ -526,8 +545,8 @@ run_item() {
       (cd "$ROOT/apps/mobile" && $npm run lint) >> "$f" 2>&1 || rc=1
       ;;
     mobile-test)
-      hdr "cd apps/mobile && $npm run test"
-      (cd "$ROOT/apps/mobile" && $npm run test) >> "$f" 2>&1 || rc=1
+      hdr "cd apps/mobile && $npm run test -- --maxWorkers=$JEST_WORKERS"
+      (cd "$ROOT/apps/mobile" && $npm run test -- --maxWorkers="$JEST_WORKERS") >> "$f" 2>&1 || rc=1
       ;;
     actionlint)
       hdr "docker run --rm -v <저장소>:/repo -w /repo rhysd/actionlint:1.7.7 -no-color"
@@ -620,8 +639,10 @@ cmd_run() {
   fi
   [ -z "$(git -C "$ROOT" status --short)" ] || die "uncommitted changes in the repository; commit them before run"
 
+  JEST_WORKERS=${WORK_JEST_MAX_WORKERS:-4}
+  [[ $JEST_WORKERS =~ ^[1-9][0-9]*$ ]] || die "WORK_JEST_MAX_WORKERS must be a positive integer: $JEST_WORKERS"
   RUN_LOCK=$(lock_path work-run.lock) || exit 2
-  acquire_lock "$RUN_LOCK" || die "another work.sh run is running (pid $(cat "$RUN_LOCK/pid" 2> /dev/null), lock $RUN_LOCK)"
+  acquire_lock "$RUN_LOCK" || die "another work.sh run is running (pid $(cat "$RUN_LOCK/pid" 2> /dev/null), lock $RUN_LOCK; gave up after ${WORK_LOCK_WAIT_SEC:-1800}s)"
   # 끝나면(멈춰도) 이 프로세스가 잡은 잠금만 푼다.
   trap '[ "$(cat "$RUN_LOCK/pid" 2> /dev/null)" = "$$" ] && rm -rf "$RUN_LOCK"' EXIT
 

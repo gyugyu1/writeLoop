@@ -29,3 +29,7 @@
 | `clothing-shop/clothing-shop-interior-2f.glb` | 마을 옷집 실내 2층(1층과 같은 크기: 계단 개구부, 창가 진열대 둘과 행거, 마네킹(사람형 플레이어 몸)·모자 받침·소품 진열대·뒷벽 옷걸이와 빈 예비 자리, 피팅룸과 커튼, 자리 노드 `F2_StairsDown`·`F2_FromLower` 등). 배치 값은 1층과 같은 JSON에 있다. WriteLoop이 Blender로 만들었다 | 저장소와 같다 |
 | `clothing-shop/clothing-display-samples.glb` | 마을 옷집 진열 상품 22종의 정적 진열 메시(`Stock_<상품 ID>`, 뿌리 `ClothingDisplaySamples`). 꾸미기 옷 원본(사람형 플레이어 새 몸에 맞춘 판, 2026-12-01)의 메시와 재질로 만들었다. 상품 목록은 함께 나온 `src/lib/lobby3d/clothing-shop-stock.json`에 있다. WriteLoop이 Blender로 만들었다 | 저장소와 같다 |
 | `clothing-shop/yeoul.glb` | 옷집 점원 클로이(사람형, 플레이어 새 몸 스타일. 16개 본, 표정 모양 변형 3개(Smile·MouthOpen·BrowRaise), 동작 Idle·Walk·Talk·Greet·Surprised·Fidget, 내장 그림 1장). 1층 계산대 뒤에 선다. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/hair-salon-interior.glb` | 미용실 실내와 거울 스테이션 두 곳. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/leo.glb` | 미용실 점원 레오와 다섯 동작. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/makeup-shop-interior.glb` | 메이크업 숍 실내와 화장대 두 곳. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/celine.glb` | 메이크업 숍 점원 셀린과 다섯 동작. WriteLoop 제작 | 저장소와 같다 |

@@ -1,0 +1,218 @@
+{
+  "coordinateSpace": "GLB local metres, +Y up, +Z south. Rectangles [minX,minZ,maxX,maxZ]. Heading in radians from +Z.",
+  "grid": {
+    "width": 8,
+    "depth": 7,
+    "cell": 0.25,
+    "offsetXZ": [
+      4,
+      3.5
+    ]
+  },
+  "boundsModelXYZ": [
+    [
+      -3.6,
+      -0.3975,
+      -2.995
+    ],
+    [
+      3.6,
+      2.9975,
+      2.995
+    ]
+  ],
+  "nodesXYZ": {
+    "ExitDoor": [
+      0,
+      0.012,
+      2.86
+    ],
+    "PlayerSpawn": [
+      0,
+      0,
+      2.18
+    ],
+    "NpcStand": [
+      -0.05,
+      0,
+      -1.6
+    ],
+    "NpcInteract": [
+      -0.05,
+      0.015,
+      -0.24
+    ],
+    "MirrorInteract": [
+      -1.38,
+      0,
+      -0.48
+    ],
+    "MirrorInteract_02": [
+      1.22,
+      0,
+      -0.48
+    ]
+  },
+  "headingRadians": {
+    "ExitDoor": 0,
+    "PlayerSpawn": 3.141592653589793,
+    "NpcStand": 0,
+    "NpcInteract": 3.141592653589793,
+    "MirrorInteract": 3.141592653589793,
+    "MirrorInteract_02": 3.141592653589793
+  },
+  "walkableBounds": [
+    -3.28,
+    -2.52,
+    3.12,
+    2.89
+  ],
+  "blockedRects": {
+    "vanity-01": [
+      -2.435,
+      -2.87,
+      -0.325,
+      -1.691
+    ],
+    "vanity-02": [
+      0.165,
+      -2.87,
+      2.275,
+      -1.691
+    ],
+    "stool-01": [
+      -1.88,
+      -1.634,
+      -0.88,
+      -0.706
+    ],
+    "stool-02": [
+      0.72,
+      -1.634,
+      1.72,
+      -0.706
+    ],
+    "display-cabinet": [
+      2.265,
+      -2.65,
+      3.465,
+      -0.39
+    ],
+    "gift-console": [
+      -3.525,
+      1.09,
+      -1.735,
+      2.049
+    ],
+    "standing-mirror": [
+      -3.45,
+      -0.575,
+      -2.19,
+      0.215
+    ],
+    "east-flower-vase": [
+      2.463,
+      1.885,
+      3.247,
+      2.558
+    ]
+  },
+  "insideXZ": [
+    -3.28,
+    -2.52,
+    3.12,
+    2.89
+  ],
+  "blockedRectsXZ": {
+    "vanity-01": [
+      -2.435,
+      -2.87,
+      -0.325,
+      -1.691
+    ],
+    "vanity-02": [
+      0.165,
+      -2.87,
+      2.275,
+      -1.691
+    ],
+    "stool-01": [
+      -1.88,
+      -1.634,
+      -0.88,
+      -0.706
+    ],
+    "stool-02": [
+      0.72,
+      -1.634,
+      1.72,
+      -0.706
+    ],
+    "display-cabinet": [
+      2.265,
+      -2.65,
+      3.465,
+      -0.39
+    ],
+    "gift-console": [
+      -3.525,
+      1.09,
+      -1.735,
+      2.049
+    ],
+    "standing-mirror": [
+      -3.45,
+      -0.575,
+      -2.19,
+      0.215
+    ],
+    "east-flower-vase": [
+      2.463,
+      1.885,
+      3.247,
+      2.558
+    ]
+  },
+  "markers": {
+    "ExitDoor": [
+      0,
+      0.012,
+      2.86
+    ],
+    "PlayerSpawn": [
+      0,
+      0,
+      2.18
+    ],
+    "NpcStand": [
+      -0.05,
+      0,
+      -1.6
+    ],
+    "NpcInteract": [
+      -0.05,
+      0.015,
+      -0.24
+    ],
+    "MirrorInteract": [
+      -1.38,
+      0,
+      -0.48
+    ],
+    "MirrorInteract_02": [
+      1.22,
+      0,
+      -0.48
+    ]
+  },
+  "mirrorInteract": [
+    -1.38,
+    0,
+    -0.48
+  ],
+  "mirrorInteract2": [
+    1.22,
+    0,
+    -0.48
+  ]
+}

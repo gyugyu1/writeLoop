@@ -2,7 +2,8 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
 import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { NEIGHBOR_HOUSES, type NeighborHouseArea, type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
+import { RESIDENT_INTERIORS, type ResidentArea, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
+import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { buildNpc, followNpcCue, playerLookPoint, type NpcCue } from "./lobby3d-npc";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
@@ -10,13 +11,15 @@ import { convertMaterials, INDOOR_OUTSIDE_COLOR } from "./lobby3d-shop";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const assets = {
+  hairSalon: [require("../../../assets/models/neighbors/hair-salon-interior.glb"), require("../../../assets/models/neighbors/leo.glb")],
+  makeupShop: [require("../../../assets/models/neighbors/makeup-shop-interior.glb"), require("../../../assets/models/neighbors/celine.glb")],
   oliverHouse: [require("../../../assets/models/neighbors/oliver-house-interior.glb"), require("../../../assets/models/neighbors/oliver.glb")],
   hazelHouse: [require("../../../assets/models/neighbors/hazel-house-interior.glb"), require("../../../assets/models/neighbors/hazel.glb")]
-} satisfies Record<NeighborHouseArea, string[]>;
+} satisfies Record<ResidentArea, string[]>;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-export function buildNeighborHouse(area: NeighborHouseArea, interior: GLTF, resident: GLTF, kit: ToonKit) {
-  const house = NEIGHBOR_HOUSES[area];
+export function buildResidentInterior(area: ResidentArea, interior: GLTF, resident: GLTF, kit: ToonKit) {
+  const house = RESIDENT_INTERIORS[area];
   const root = new THREE.Group();
   const room = interior.scene.clone(true);
   room.position.set(house.grid.offsetXZ[0], 0, house.grid.offsetXZ[1]);
@@ -32,13 +35,22 @@ export function buildNeighborHouse(area: NeighborHouseArea, interior: GLTF, resi
   const doorHit = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 0.6), hitMaterial);
   doorHit.position.set(house.door.x, house.door.y + 0.2, house.door.z);
   doorHit.userData.shopPlace = house.exit.id;
-  const targets = [npcHit, doorHit];
-  for (const hit of targets) hit.visible = false;
+  const hitboxes = [npcHit, doorHit];
+  for (const hit of hitboxes) hit.visible = false;
+  const targets: THREE.Object3D[] = [...hitboxes];
+  if ("stations" in house) {
+    for (const station of house.stations) {
+      const group = room.getObjectByName(station.node);
+      if (!group) throw new Error(`거울 노드를 찾을 수 없습니다: ${station.node}`);
+      group.traverse((part) => { part.userData.shopPlace = station.id; });
+      targets.push(group);
+    }
+  }
   const ambient = new THREE.AmbientLight();
   const sun = new THREE.DirectionalLight();
   sun.position.set(room.position.x - 3, 8, room.position.z + 6);
   sun.target.position.copy(room.position);
-  root.add(room, keeper.group, ...targets, ambient, sun, sun.target);
+  root.add(room, keeper.group, ...hitboxes, ambient, sun, sun.target);
   return {
     root, targets, keeper,
     light(daylight: DaylightState) {
@@ -52,27 +64,27 @@ export function buildNeighborHouse(area: NeighborHouseArea, interior: GLTF, resi
     dispose() {
       keeper.dispose();
       for (const material of owned) material.dispose();
-      for (const hit of targets) hit.geometry.dispose();
+      for (const hit of hitboxes) hit.geometry.dispose();
       hitMaterial.dispose();
     }
   };
 }
 
-export interface NeighborHouseProps {
-  area: NeighborHouseArea;
+export interface ResidentInteriorProps {
+  area: ResidentArea;
   daylight: DaylightState;
   kit: ToonKit;
   outline: number;
   pickTargets: MutableRefObject<THREE.Object3D[]>;
   lookAt: MutableRefObject<CharacterHandle | null>;
   npcCue: NpcCue;
-  reaction?: NeighborReaction;
+  reaction?: ResidentReaction;
   onGreeted?: (id: NeighborId) => void;
 }
 
-export function NeighborHouseModel({ area, daylight, kit, outline, pickTargets, lookAt, npcCue, reaction, onGreeted }: NeighborHouseProps) {
+export function ResidentInteriorModel({ area, daylight, kit, outline, pickTargets, lookAt, npcCue, reaction, onGreeted }: ResidentInteriorProps) {
   const [room, resident] = useLoader(GLTFLoader, assets[area]);
-  const built = useMemo(() => buildNeighborHouse(area, room, resident, kit), [area, room, resident, kit]);
+  const built = useMemo(() => buildResidentInterior(area, room, resident, kit), [area, room, resident, kit]);
   const scene = useThree().scene;
   useEffect(() => {
     scene.background = new THREE.Color(INDOOR_OUTSIDE_COLOR);
@@ -85,7 +97,7 @@ export function NeighborHouseModel({ area, daylight, kit, outline, pickTargets, 
   useEffect(() => built.keeper.setOutline(outline), [built, outline]);
   const seenGreets = useRef(npcCue.npcGreets);
   const lookPoint = useMemo(() => new THREE.Vector3(), []);
-  const id = NEIGHBOR_HOUSES[area].id;
+  const id = RESIDENT_INTERIORS[area].id;
   const clip = reaction?.npcId === id ? reaction.clip : undefined;
   const sequence = reaction?.sequence;
   useEffect(() => {
@@ -96,17 +108,17 @@ export function NeighborHouseModel({ area, daylight, kit, outline, pickTargets, 
     const greeting = built.keeper.motion() === "greet";
     built.keeper.update(delta, playerLookPoint(lookAt.current?.group, lookPoint));
     built.light(daylight);
-    if (greeting && built.keeper.motion() !== "greet") onGreeted?.(id);
+    if ((id === "oliver" || id === "hazel") && greeting && built.keeper.motion() !== "greet") onGreeted?.(id);
   });
   // eslint-disable-next-line react/no-unknown-property
   return <primitive object={built.root} />;
 }
 
-export class NeighborHouseErrorBoundary extends Component<{ area: NeighborHouseArea; children: ReactNode; onFailed?: () => void }, { failed: boolean }> {
+export class ResidentInteriorErrorBoundary extends Component<{ area: ResidentArea; children: ReactNode; onFailed?: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(error: unknown) {
-    console.warn("[lobby3d] 이웃집을 불러오지 못했습니다", error);
+    console.warn("[lobby3d] 실내를 불러오지 못했습니다", error);
     useLoader.clear(GLTFLoader, assets[this.props.area]);
     this.props.onFailed?.();
   }

@@ -114,6 +114,7 @@ import { useLobbyClock, type ClockOverride } from "@/lib/lobby3d/use-lobby-clock
 import { loadLobbyViewWidth, resetLobbyViewWidth, saveLobbyViewWidth } from "@/lib/lobby3d/view-storage";
 import { playSfx, releaseSfx, travelSfx } from "@/lib/audio/sfx";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
+import { RESIDENT_INTERIORS, MIRROR_ROOMS, isResidentInterior, isMirrorRoom, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 
 // 3D 로비(라이트루프의 방). 3D 그리기(Lobby3dCanvas) 위에 말풍선·이름표·메뉴·설정을 겹친다.
@@ -138,11 +139,12 @@ export const ACTION_LABELS: Record<ActionType, string> = {
 const TEST_ACTIONS: ActionType[] = ["wave", "jump", "hop", "point", "spin", "look"];
 /** 방·마을·가구점·옷집의 장소 모두(이름표·말풍선 자리를 미리 만들어 둔다). */
 const ALL_PLACE_IDS: readonly PlaceId[] = [...ROOM_MARK_IDS, ...VILLAGE_MARK_IDS, ...SHOP_MARK_IDS, ...CLOTHING_PLACE_IDS[1], ...CLOTHING_PLACE_IDS[2],
-  ...Object.values(NEIGHBOR_HOUSES).flatMap((h) => h.placeIds)];
+  ...Object.values(RESIDENT_INTERIORS).flatMap((h) => h.placeIds)];
 /** 구역 전환(방↔마을↔가구점): 검게 어두워지는 시간과 밝아지는 시간(밀리초). */
 const TRAVEL_FADE_MS = 300;
 /** 3D 장면을 (다시) 짓는 동안 덮개에 보이는 글. 처음 열 때는 늘 방이고, 다른 화면에서 돌아와 다시 지을 때는 그 자리 이름이다. */
 export function preparingTextOf(area: LobbyArea, villageData = DEFAULT_VILLAGE_DATA): string {
+  if (isMirrorRoom(area)) return area === "hairSalon" ? "미용실을 준비하고 있어요" : "메이크업 숍을 준비하고 있어요";
   if (isNeighborHouse(area)) return `${villageData.places[area].label}을 준비하고 있어요`;
   if (area === "village") return "마을을 준비하고 있어요";
   if (area === "shop") return "가구점을 준비하고 있어요";
@@ -179,13 +181,13 @@ function productLabelText(id: string, owned: ReadonlySet<string>): string {
 
 /** 시험판의 구역 버튼. */
 /** 가구점은 마을 이름표 "가구점"과 헷갈리지 않게 "가구점 실내"로 쓴다. */
-const AREA_LABELS: Record<LobbyArea, string> = { room: "방", village: "마을", shop: "가구점 실내", clothing1: "옷집 실내", clothing2: "옷집 실내 2층", oliverHouse: "올리버 집 실내", hazelHouse: "헤이즐 집 실내" };
+const AREA_LABELS: Record<LobbyArea, string> = { room: "방", village: "마을", shop: "가구점 실내", clothing1: "옷집 실내", clothing2: "옷집 실내 2층", oliverHouse: "올리버 집 실내", hazelHouse: "헤이즐 집 실내", hairSalon: "미용실 실내", makeupShop: "메이크업 숍 실내" };
 /** 시험판 구역 버튼(옷집은 1층으로 들어간다. 마을 이름표 "옷집"과 헷갈리지 않게 "옷집 실내"로 쓴다). */
-const DEV_AREAS: readonly LobbyArea[] = ["room", "village", "shop", "clothing1", "oliverHouse", "hazelHouse"];
+const DEV_AREAS: readonly LobbyArea[] = ["room", "village", "shop", "clothing1", "oliverHouse", "hazelHouse", "hairSalon", "makeupShop"];
 
 /** 그 구역의 장소들(방은 지금 배치의 옷장 포함). */
 function placesOf(area: LobbyArea): readonly PlaceId[] {
-  if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].placeIds;
+  if (isResidentInterior(area)) return RESIDENT_INTERIORS[area].labelIds;
   if (area === "shop") return SHOP_MARK_IDS;
   const floor = clothingFloorOf(area);
   if (floor) return CLOTHING_PLACE_IDS[floor];
@@ -591,7 +593,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
           ]}
         >
           <View style={styles.bubble}>
-            <Text style={styles.npcName}>아서</Text>
+            <Text style={styles.npcName}>{isMirrorRoom(area) ? MIRROR_ROOMS[area].npc.label : "아서"}</Text>
             <Text style={styles.bubbleText}>{view.npcText}</Text>
           </View>
           <View style={styles.bubbleTail} />
@@ -723,8 +725,8 @@ export interface Lobby3dScreenProps {
   look?: WearLook | null;
   /** 옷장의 '들어가기'(홈이 꾸미기 화면을 연다). 없으면(개발 화면) 아무것도 열지 않는다. */
   onEnterCloset?: () => void;
-  /** 마을 미용실·메이크업 숍 문의 '거울 보기': 홈이 거울 창을 연다. */
-  onOpenMirror?: (shop: MirrorShop) => void;
+  /** 실내 점원 또는 거울 앞에서 홈의 거울 창을 열고, 외모 저장 성공을 점원에게 알린다. */
+  onOpenMirror?: (shop: MirrorShop, onApplied: () => void) => void;
   /** 주민에게 다가가 인사를 마치면 호출한다. 대화 중에는 sequence를 늘려 표정을 재생한다. */
   onOpenNpcMission?: (npcId: NeighborId) => void;
   npcReaction?: NeighborReaction;
@@ -853,6 +855,13 @@ export default function Lobby3dScreen({
   // 개발 화면 시험판(바로 바뀜)에서 바꾼다
   const [area, setArea] = useState<LobbyArea>("room");
   const areaRef = useRef<LobbyArea>("room");
+  const [mirrorReaction, setMirrorReaction] = useState<ResidentReaction>();
+  const reactClerk = useCallback((npcId: "leo" | "celine", clip: ResidentReaction["clip"]) => {
+    setMirrorReaction((prev) => ({ npcId, clip, sequence: (prev?.sequence ?? 0) + 1 }));
+  }, []);
+  const mirrorDown = useRef<PlaceId | null>(null);
+  const mirrorVisit = useRef<{ mark: PlaceId; openAt?: number } | null>(null);
+  const nearClerk = useRef(false);
   const neighborDown = useRef<NeighborId | null>(null);
   const visit = useRef<{ id: NeighborId; greeting: boolean } | null>(null);
   // 라룹이가 입은 것: 개발 화면 시험판은 '착용 시험' 버튼으로(서버와 상관없이), 홈은 받은 값(wear)으로
@@ -968,7 +977,7 @@ export default function Lobby3dScreen({
   const daylight = useMemo(() => daylightAt(new Date(clockMinute * 60_000)), [clockMinute]);
   // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다
   useEffect(() => {
-    const place = area === "clothing1" || area === "clothing2" ? "clothing" : area === "room" ? null : area;
+    const place = isMirrorRoom(area) ? "shop" : area === "clothing1" || area === "clothing2" ? "clothing" : area === "room" ? null : area;
     setVillageBgmArea(place, daylight.phase);
   }, [area, daylight.phase]);
   useEffect(() => () => setVillageBgmArea(null, "day"), []);
@@ -1388,14 +1397,18 @@ export default function Lobby3dScreen({
   const placeInArea = (next: LobbyArea, from: LobbyArea = areaRef.current) => {
     visit.current = null;
     neighborDown.current = null;
+    mirrorDown.current = null;
+    mirrorVisit.current = null;
+    nearClerk.current = false;
+    setMirrorReaction(undefined);
     applyArea(next);
     areaRef.current = next;
     const nowMs = Date.now();
     if (next === "village") {
-      const building = isNeighborHouse(from) ? from : from === "shop" ? "furnitureShop" : clothingFloorOf(from) ? "clothingShop" : "home";
+      const building = isResidentInterior(from) ? from : from === "shop" ? "furnitureShop" : clothingFloorOf(from) ? "clothingShop" : "home";
       sim.placeAt(villageData.places[building].approach[0], villageData.start.heading, nowMs);
-    } else if (isNeighborHouse(next)) {
-      const { spawn } = NEIGHBOR_HOUSES[next];
+    } else if (isResidentInterior(next)) {
+      const { spawn } = RESIDENT_INTERIORS[next];
       sim.placeAt(spawn, spawn.heading, nowMs);
     } else if (next === "shop") sim.placeAt(SHOP_NODES.playerSpawn, SHOP_SPAWN_HEADING, nowMs);
     else if (next === "clothing1") {
@@ -1434,7 +1447,7 @@ export default function Lobby3dScreen({
       return;
     }
     if (travelingRef.current || editorRef.current || next === areaRef.current) return;
-    const greetOnArrive = (next === "shop" || next === "clothing1") && !clothingFloorOf(areaRef.current);
+    const greetOnArrive = (next === "shop" || next === "clothing1" || isMirrorRoom(next)) && !clothingFloorOf(areaRef.current);
     travelingRef.current = true;
     setTraveling(true);
     sim.pointerCancel();
@@ -1470,7 +1483,7 @@ export default function Lobby3dScreen({
         showLoadingLater(VILLAGE_LOADING, waitingVillage);
         return;
       }
-      if (next === "shop" || isNeighborHouse(next)) {
+      if (next === "shop" || isResidentInterior(next)) {
         // 가구점 실내·아서·진열 상품이 뜰 때까지 검은 채 기다린다
         travelFade.setValue(1);
         waitingShop.current = reveal;
@@ -1555,7 +1568,7 @@ export default function Lobby3dScreen({
     placeInAreaRef.current("village", failed);
     stopLoadingText();
     waiting?.();
-    showToast(isNeighborHouse(failed) ? "이웃집을 불러오지 못했어요" : SHOP_FAILED);
+    showToast(isMirrorRoom(failed) ? "가게 실내를 불러오지 못했어요" : isNeighborHouse(failed) ? "이웃집을 불러오지 못했어요" : SHOP_FAILED);
   }, [showToast]);
   // 옷집 층 모델이 장면에 들어오면 밝아진다(들어올 때·층을 옮길 때마다)
   const onClothingReady = useCallback(() => {
@@ -1606,6 +1619,31 @@ export default function Lobby3dScreen({
       const snap = sim.snapshot(Date.now());
       const pendingVisit = visit.current;
       const here = areaRef.current;
+      if (isMirrorRoom(here) && !paused && !inputBlockedRef.current && !travelingRef.current) {
+        const room = MIRROR_ROOMS[here];
+        const distance = Math.hypot(sim.x - room.stand.x, sim.z - room.stand.z);
+        if (!nearClerk.current && distance <= 1.8) {
+          nearClerk.current = true;
+          sim.cueNpcGreet();
+        } else if (distance > 2.2) nearClerk.current = false;
+        const visit = mirrorVisit.current;
+        if (visit && !sim.walking && snap.arrived === visit.mark) {
+          if (visit.mark === room.exit.id) {
+            mirrorVisit.current = null;
+            travelRef.current("village");
+          } else if (visit.mark === room.id && visit.openAt === undefined) {
+            sim.greetShopkeeper(nowMs, here === "hairSalon" ? "어떤 머리로 바꿔 볼까?" : "어떤 모습이 마음에 들어?");
+            reactClerk(room.id, "Talk");
+            visit.openAt = nowMs + (sim.reduceMotion ? 0 : 900);
+          } else if (nowMs >= (visit.openAt ?? 0)) {
+            mirrorVisit.current = null;
+            if (onOpenMirror) onOpenMirror(here === "hairSalon" ? "salon" : "makeup", () => {
+              if (sceneActive.current && areaRef.current === here) reactClerk(room.id, "Surprised");
+            });
+            else showToast("홈에서 외모를 바꿀 수 있어요");
+          }
+        }
+      }
       if (pendingVisit && !pendingVisit.greeting && isNeighborHouse(here) && snap.arrived === pendingVisit.id && !sim.walking) {
         const { heading } = NEIGHBOR_HOUSES[here].interact;
         if (Math.cos(snap.heading - heading) > 0.995) {
@@ -1667,13 +1705,15 @@ export default function Lobby3dScreen({
       applyOverlay(snap);
       syncView(snap);
     },
-    [sim, pet, petLeader, syncView, applyOverlay, onNeighborGreeted]
+    [sim, pet, petLeader, syncView, applyOverlay, onNeighborGreeted, onOpenMirror, paused, reactClerk, showToast]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
   const interactive = !inputBlocked && !paused;
   useEffect(() => {
     if (!interactive) {
+      mirrorVisit.current = null;
+      mirrorDown.current = null;
       visit.current = null;
       neighborDown.current = null;
     }
@@ -1716,6 +1756,9 @@ export default function Lobby3dScreen({
         // 새로 누르면 걸어가던 상품은 잊는다. 진열 상품을 눌렀으면 톡으로 끝날 때 그 상품 앞으로 간다
         pendingProductRef.current = null;
         visit.current = null;
+        mirrorVisit.current = null;
+        const here = areaRef.current;
+        mirrorDown.current = isMirrorRoom(here) && hit?.mark && MIRROR_ROOMS[here].placeIds.some((id) => id === hit.mark) ? hit.mark : null;
         neighborDown.current = hit?.mark === "oliver" || hit?.mark === "hazel" ? hit.mark : null;
         productDownRef.current = hit?.product ?? null;
         // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다
@@ -1725,6 +1768,8 @@ export default function Lobby3dScreen({
       } else if (phase === "move") sim.pointerMove(hit ?? EMPTY_HIT, x, y);
       else if (phase === "up") {
         const result = sim.pointerUp(now);
+        if (result === "walk" && mirrorDown.current) mirrorVisit.current = { mark: mirrorDown.current };
+        mirrorDown.current = null;
         if (result === "walk" && neighborDown.current) visit.current = { id: neighborDown.current, greeting: false };
         neighborDown.current = null;
         pendingProductRef.current = result === "walk" ? productDownRef.current : null;
@@ -1999,8 +2044,6 @@ export default function Lobby3dScreen({
     if (!sim.goTo({ x: approach.x, z: approach.z }, null)) fittingRef.current = null;
     syncView();
   };
-  const onOpenMirrorRef = useRef(onOpenMirror);
-  onOpenMirrorRef.current = onOpenMirror;
   const pressPlaceRef = useRef<(id: PlaceId) => void>(() => {});
   pressPlaceRef.current = (id: PlaceId) => {
     // 걷기 시작해 이 안내가 사라졌는데 아직 다시 그리기 전이면 누르지 않은 것으로 본다
@@ -2021,19 +2064,12 @@ export default function Lobby3dScreen({
       travel("shop");
       return;
     }
-    if (isNeighborHouse(id)) {
+    if (isResidentInterior(id)) {
       travel(id);
       return;
     }
-    if (id === "shopExit" || id === "oliverExit" || id === "hazelExit") {
+    if (id === "shopExit" || id === "oliverExit" || id === "hazelExit" || id === "leoExit" || id === "celineExit") {
       leaveShop();
-      return;
-    }
-    // 마을 미용실·메이크업 숍의 '거울 보기': 실내 없이 홈이 거울 창을 연다(맡을 홈이 없으면 안내만)
-    if (id === "hairSalon" || id === "makeupShop") {
-      if (onOpenMirrorRef.current) onOpenMirrorRef.current(id === "hairSalon" ? "salon" : "makeup");
-      else showToast("곧 열려요");
-      syncView();
       return;
     }
     // 마을 옷집의 '들어가기'는 1층으로, 1층 출입문의 '나가기'는 마을 옷집 문 앞으로, 계단은 다른 층으로
@@ -2220,7 +2256,7 @@ export default function Lobby3dScreen({
       return true;
     }
     const now = areaRef.current;
-    if (now === "shop" || isNeighborHouse(now) || clothingFloorOf(now)) {
+    if (now === "shop" || isResidentInterior(now) || clothingFloorOf(now)) {
       leaveShop();
       return true;
     }
@@ -2274,7 +2310,7 @@ export default function Lobby3dScreen({
         onVillageFailed={onVillageFailed}
         onShopReady={onShopReady}
         onShopFailed={onShopFailed}
-        npcReaction={npcReaction}
+        npcReaction={isMirrorRoom(area) ? mirrorReaction : npcReaction}
         onNeighborGreeted={onNeighborGreeted}
         onClothingReady={onClothingReady}
         onClothingFailed={onClothingFailed}
@@ -2360,7 +2396,7 @@ export default function Lobby3dScreen({
         applyOverlay={applyOverlay}
         idleButton={idleButton}
         onPlaceButton={pressPlace}
-        npcAnchor={labelPos.shopCounter}
+        npcAnchor={labelPos[isMirrorRoom(area) ? MIRROR_ROOMS[area].id : "shopCounter"]}
         petAnchor={petAnchor}
         onPetButton={pressPetButton}
       />

@@ -169,7 +169,9 @@ describe("[spec] 115 ② 자산 출처(명세 4)", () => {
     const others = (text: string) => text.split(/\r?\n/).filter((l) => !l.includes("`lobby-village.glb`") && !l.startsWith("| `player-human.glb`") && !l.startsWith("| `wear-goggles-human.glb`") && !l.startsWith("| `writeloop.glb`") && !l.includes("WriteLoop_Tree") && !l.includes("`village-fountain.glb`") && !l.includes("`village-streetlamp.glb`") && !l.startsWith("| `shop/") && !l.startsWith("| `clothing-shop/") && !l.startsWith("| `appearance/") && !l.startsWith("| `village-buildings/")); // 128(가구점 실내, 03 결정 2): 가구점 모델 줄(`shop/…`)은 양쪽에서 뺀다. 116 06 결정 2: 나무 줄(A·Pine으로 바뀜)은 양쪽에서 뺀다
     const residentRows = others(now).filter((line) => line.startsWith("| `neighbors/"));
     expect(residentRows.map((line) => line.split("`")[1]).sort()).toEqual([
+      "neighbors/celine.glb", "neighbors/hair-salon-interior.glb",
       "neighbors/hazel-house-interior.glb", "neighbors/hazel.glb",
+      "neighbors/leo.glb", "neighbors/makeup-shop-interior.glb",
       "neighbors/oliver-house-interior.glb", "neighbors/oliver.glb"
     ]);
     expect(others(now).filter((line) => !residentRows.includes(line))).toEqual(others(base));

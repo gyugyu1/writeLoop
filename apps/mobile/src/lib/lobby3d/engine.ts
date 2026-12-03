@@ -1,6 +1,6 @@
 import { DEFAULT_LOBBY_LAYOUT, isClosetPlaceId, layoutGeometry, type ClosetPlaceId, type LobbyLayout, type WallSide } from "./lobby-layout";
 import { PLAYER_RATIO } from "./player";
-import { NEIGHBOR_HOUSES, NEIGHBOR_MARKS, isNeighborHouse, type NeighborHouseArea, type NeighborPlaceId } from "./neighbor-house";
+import { RESIDENT_INTERIORS, RESIDENT_MARKS, isResidentInterior, type ResidentArea, type ResidentPlace } from "./resident-interiors";
 import { currentRoom, outsideExit, outsidePlace, setCurrentRoom, type RoomSpec } from "./room";
 import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES, type VillageData, type VillageBuildingId } from "./village";
 import {
@@ -44,11 +44,11 @@ export type MarkId = "board" | "window" | "desk" | "door" | "bookcase";
  * 방의 장소 다섯, 방에 놓인 옷장마다의 장소(ClosetPlaceId), 마을의 장소 넷(건물 문 앞).
  * 지금 구역(currentArea)의 장소만 쓴다(activePlaceIds).
  */
-export type PlaceId = MarkId | ClosetPlaceId | VillageBuildingId | ShopPlaceId | ClothingPlaceId | NeighborPlaceId;
+export type PlaceId = MarkId | ClosetPlaceId | VillageBuildingId | ShopPlaceId | ClothingPlaceId | ResidentPlace;
 export type { ClosetPlaceId, ShopPlaceId, ClothingPlaceId };
 export { isClosetPlaceId };
 /** 로비의 구역: 라룹이 방, 바깥 마을, 마을 가구점 실내, 마을 옷집 1층·2층(층마다 한 구역). */
-export type LobbyArea = "room" | "village" | "shop" | "clothing1" | "clothing2" | NeighborHouseArea;
+export type LobbyArea = "room" | "village" | "shop" | "clothing1" | "clothing2" | ResidentArea;
 
 /** 옷집 층 구역이면 그 층(아니면 null). */
 export function clothingFloorOf(area: LobbyArea): ClothingFloor | null {
@@ -169,9 +169,8 @@ const VILLAGE_PROMPTS: Record<VillageBuildingId, { prompt: string; buttonLabel: 
   oliverHouse: { prompt: "올리버의 집에 들어갈까?", buttonLabel: "들어가기" },
   hazelHouse: { prompt: "헤이즐의 온실에 들어갈까?", buttonLabel: "들어가기" },
   clothingShop: { prompt: "옷집에 들어갈까?", buttonLabel: "들어가기" },
-  // 미용실·메이크업 숍은 실내 없이 거울 창을 연다(실내는 나중)
-  hairSalon: { prompt: "미용실에서 머리를 바꿔 볼까?", buttonLabel: "거울 보기" },
-  makeupShop: { prompt: "메이크업 숍에서 얼굴을 꾸며 볼까?", buttonLabel: "거울 보기" }
+  hairSalon: { prompt: "미용실에 들어갈까?", buttonLabel: "들어가기" },
+  makeupShop: { prompt: "메이크업 숍에 들어갈까?", buttonLabel: "들어가기" }
 };
 
 /** 마을의 장소(건물 문 앞). */
@@ -358,7 +357,8 @@ export function hasPlaceBubble(id: PlaceId): boolean {
 /** 장소 하나의 정보(방·마을 어느 쪽이든). */
 export function markInfo(id: PlaceId): MarkInfo<PlaceId> {
   if (isClosetPlaceId(id)) return closetMarks.get(id) ?? MISSING_CLOSET;
-  if (id in NEIGHBOR_MARKS) return NEIGHBOR_MARKS[id as NeighborPlaceId];
+  const residentMark = RESIDENT_MARKS.get(id as ResidentPlace);
+  if (residentMark) return residentMark;
   if (id in SHOP_MARKS) return SHOP_MARKS[id as ShopPlaceId];
   if (id in CLOTHING_MARKS) return CLOTHING_MARKS[id as ClothingPlaceId];
   return id in villageMarks ? villageMarks[id as VillageBuildingId] : MARKS[id as MarkId];
@@ -387,7 +387,7 @@ export function currentArea(): LobbyArea {
 
 /** 지금 구역의 장소들. */
 export function activePlaceIds(): readonly PlaceId[] {
-  if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].placeIds;
+  if (isResidentInterior(area)) return RESIDENT_INTERIORS[area].placeIds;
   if (area === "shop") return SHOP_MARK_IDS;
   const floor = clothingFloorOf(area);
   if (floor) return CLOTHING_PLACE_IDS[floor];
@@ -398,11 +398,11 @@ export function activePlaceIds(): readonly PlaceId[] {
  * 걸어 다닐 바닥의 크기(칸)와 걸을 수 있는지 보는 격자 한 칸의 크기(cell, 없으면 1칸). 길 찾기가 쓰는 값만 담는다.
  * 막힌 칸 목록의 "열,행"은 이 격자의 번호다(방·마을은 1칸 격자, 가구점 실내는 0.25칸 격자).
  */
-export type AreaSize = Pick<RoomSpec, "width" | "depth"> & { cell?: number };
+export type AreaSize = Pick<RoomSpec, "width" | "depth"> & { cell?: number; walkableAt?: (x: number, z: number) => boolean };
 
 /** 지금 구역의 바닥 크기: 방이면 지금 방, 마을이면 마을, 가구점이면 실내. */
 function activeSize(): AreaSize {
-  if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].grid;
+  if (isResidentInterior(area)) return RESIDENT_INTERIORS[area].grid;
   if (area === "shop") return SHOP;
   if (clothingFloorOf(area)) return CLOTHING_SHOP;
   return area === "village" ? village.size : currentRoom();
@@ -410,7 +410,7 @@ function activeSize(): AreaSize {
 
 /** 지금 구역의 막힌 칸: 방이면 지금 배치의 가구, 마을이면 건물·소품·가장자리, 가구점이면 벽·계산대·선반·진열대. */
 function activeSolid(): ReadonlySet<string> {
-  if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].solid;
+  if (isResidentInterior(area)) return RESIDENT_INTERIORS[area].solid;
   if (area === "shop") return SHOP_SOLID_CELLS;
   const floor = clothingFloorOf(area);
   if (floor) return clothingSolidCells(floor);
@@ -510,6 +510,7 @@ export function isBlocked(x: number, z: number, solid: ReadonlySet<string> = act
 
 /** 라이트루프가 그 자리에 설 수 있는지(몸 둘레까지 본다). */
 export function isFree(x: number, z: number, solid: ReadonlySet<string> = activeSolid(), room: AreaSize = activeSize()): boolean {
+  if (room.walkableAt) return room.walkableAt(x, z);
   return (
     !isBlocked(x - BODY_RADIUS, z, solid, room) &&
     !isBlocked(x + BODY_RADIUS, z, solid, room) &&
@@ -723,7 +724,7 @@ export function findPath(
 export function nearestOpenSpot(from: FloorPoint): FloorPoint | null {
   // 입구: 방은 밖으로 나가는 발판 안쪽, 마을은 라룹이 집 문 앞, 가구점은 출입문 안쪽
   const floor = clothingFloorOf(area);
-  const entry = isNeighborHouse(area) ? NEIGHBOR_HOUSES[area].exit.approach :
+  const entry = isResidentInterior(area) ? RESIDENT_INTERIORS[area].exit.approach :
     area === "village"
       ? villageMarks.home.approach
       : area === "shop"
@@ -825,7 +826,7 @@ export const VILLAGE_BOUNDS = DEFAULT_VILLAGE_DATA.bounds;
 
 /** 지금 구역의 끝 상자(카메라가 넘지 않는다). 가구점은 방과 같은 방식으로 실내 상자를 넘지 않는다. */
 export function activeBounds(): typeof ROOM_BOUNDS {
-  if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].bounds;
+  if (isResidentInterior(area)) return RESIDENT_INTERIORS[area].bounds;
   if (area === "shop") return SHOP_BOUNDS;
   const floor = clothingFloorOf(area);
   if (floor) return CLOTHING_BOUNDS[floor];

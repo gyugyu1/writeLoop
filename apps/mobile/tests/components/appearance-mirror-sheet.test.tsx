@@ -54,9 +54,10 @@ beforeEach(() => {
 });
 
 async function open(shop: "salon" | "makeup", onClose = jest.fn(), onBalance = jest.fn()) {
-  await render(<MirrorSheet visible shop={shop} onClose={onClose} onBalance={onBalance} />);
+  const onApplied = jest.fn();
+  await render(<MirrorSheet visible shop={shop} onClose={onClose} onBalance={onBalance} onApplied={onApplied} />);
   await waitFor(() => expect(screen.getByTestId("preview-look")).toBeTruthy());
-  return { onClose, onBalance };
+  return { onClose, onBalance, onApplied };
 }
 
 describe("거울 창", () => {
@@ -82,7 +83,7 @@ describe("거울 창", () => {
   it("산 특별 모양으로는 사지 않고 무료로 바꾸고 창을 닫는다", async () => {
     const saved = { ...DEFAULT_APPEARANCE, hair: "quiff" };
     jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
-    const { onClose } = await open("salon");
+    const { onClose, onApplied } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 올린 앞머리, 가진 모양" })));
     expect(screen.getByText("이대로 바꾸기")).toBeTruthy();
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
@@ -91,6 +92,7 @@ describe("거울 창", () => {
     expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "quiff" });
     expect(currentPlayerAppearance()).toEqual(saved);
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onApplied).toHaveBeenCalledTimes(1);
   });
 
   it("사지 않은 특별 모양을 고르면 'N룹에 사고 바꾸기'로 사고 나서 바꾸고, 잔액을 알린다", async () => {
@@ -103,7 +105,7 @@ describe("거울 창", () => {
       appearance: { look: DEFAULT_APPEARANCE, owned: [{ slot: "hair", id: "wolf-cut", acquiredAt: "x" }], needsFirstPick: false }
     });
     jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
-    const { onClose, onBalance } = await open("salon");
+    const { onClose, onBalance, onApplied } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 울프컷, 120룹" })));
     expect(screen.getByText("120룹에 사고 바꾸기")).toBeTruthy();
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
@@ -112,17 +114,19 @@ describe("거울 창", () => {
     expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "wolf-cut" });
     expect(currentPlayerAppearance()).toEqual(saved);
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onApplied).toHaveBeenCalledTimes(1);
   });
 
   it("룹이 모자라면 서버 안내를 보이고 바꾸지 않으며 창에 머문다", async () => {
     jest.mocked(purchaseAppearance).mockRejectedValue(new ApiError("룹이 모자라요", 409, "NOT_ENOUGH_LOOP_POINTS"));
-    const { onClose } = await open("makeup");
+    const { onClose, onApplied } = await open("makeup");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "눈 반짝 눈, 80룹" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(screen.getByText("룹이 모자라요")).toBeTruthy();
     expect(saveAppearanceLook).not.toHaveBeenCalled();
     expect(currentPlayerAppearance()).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
+    expect(onApplied).not.toHaveBeenCalled();
   });
 
   it("외모를 불러오지 못하면 다시 시도할 수 있다", async () => {
@@ -151,24 +155,26 @@ describe("거울 창", () => {
       .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false })
       .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [{ slot: "hair", id: "wolf-cut", acquiredAt: "x" }], needsFirstPick: false });
     jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
-    const { onClose, onBalance } = await open("salon");
+    const { onClose, onBalance, onApplied } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 울프컷, 120룹" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(saveAppearanceLook).toHaveBeenCalledWith({ hair: "wolf-cut" });
     expect(currentPlayerAppearance()).toEqual(saved);
     expect(onBalance).toHaveBeenCalledWith(380);
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onApplied).toHaveBeenCalledTimes(1);
   });
 
   it("응답을 받지 못했고 다시 읽어도 가지지 않았으면 바꾸지 않고 안내한다", async () => {
     jest.mocked(purchaseAppearance).mockRejectedValue(new TypeError("Network request failed"));
     jest.mocked(getAppearance).mockResolvedValue({ look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false });
-    const { onClose } = await open("salon");
+    const { onClose, onApplied } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 울프컷, 120룹" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(saveAppearanceLook).not.toHaveBeenCalled();
     expect(screen.getByText("바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.")).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
+    expect(onApplied).not.toHaveBeenCalled();
   });
 
   it("룹 부족처럼 처리 결과가 분명한 거절은 다시 읽지 않고 안내한다", async () => {
@@ -202,13 +208,14 @@ describe("거울 창", () => {
     jest.mocked(getAppearance)
       .mockResolvedValueOnce({ look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false })
       .mockRejectedValueOnce(new ApiError("로그인한 계정이 바뀌어 이 요청을 마치지 않았어요.", 409, "ACCOUNT_CHANGED"));
-    const { onClose, onBalance } = await open("salon");
+    const { onClose, onBalance, onApplied } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 울프컷, 120룹" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(saveAppearanceLook).not.toHaveBeenCalled();
     expect(getLoopPoints).not.toHaveBeenCalled();
     expect(onBalance).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+    expect(onApplied).not.toHaveBeenCalled();
     expect(currentPlayerAppearance()).toBeNull();
   });
 
@@ -219,11 +226,12 @@ describe("거울 창", () => {
       auth.advanceAuthGeneration();
       return { slot: "hair", id: "wolf-cut", price: 120, balance: 380, appearance: { look: DEFAULT_APPEARANCE, owned: [], needsFirstPick: false } };
     });
-    const { onClose, onBalance } = await open("salon");
+    const { onClose, onBalance, onApplied } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 울프컷, 120룹" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(saveAppearanceLook).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+    expect(onApplied).not.toHaveBeenCalled();
     // 이전 계정의 잔액·외모를 반영하지 않는다
     expect(onBalance).not.toHaveBeenCalled();
     expect(currentPlayerAppearance()).toBeNull();
@@ -237,10 +245,11 @@ describe("거울 창", () => {
       auth.advanceAuthGeneration();
       return { look: { ...DEFAULT_APPEARANCE, hair: "quiff" }, owned: [], needsFirstPick: false };
     });
-    const { onClose } = await open("salon");
+    const { onClose, onApplied } = await open("salon");
     await act(async () => fireEvent.press(screen.getByRole("radio", { name: "머리 모양 올린 앞머리, 가진 모양" })));
     await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
     expect(currentPlayerAppearance()).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
+    expect(onApplied).not.toHaveBeenCalled();
   });
 });

@@ -1,13 +1,13 @@
-// 마을 미용실·메이크업 숍 문(2026-12-01 캐릭터 외모): 문 앞에 서면 '거울 보기' 말풍선이 뜨고, 누르면 홈이 맡은 거울 창을 그 가게로 연다(실내로 가지 않는다).
 // 3D 그리기는 옷집 화면 테스트(lobby3d-clothing-shop-screen.test.tsx)와 같은 가짜를 쓴다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
-import { CLOTHING_NODES } from "@/lib/lobby3d/clothing-shop";
-import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
+import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { MIRROR_ROOMS } from "@/lib/lobby3d/resident-interiors";
+import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
+import { VILLAGE_PLACES, buildVillageData } from "@/lib/lobby3d/village";
 import { NEIGHBOR_HOUSES, type NeighborHouseArea } from "@/lib/lobby3d/neighbor-house";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
@@ -29,7 +29,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     const area = props.area ?? "room";
     React.useEffect(() => {
       if (area === "village") mockCanvas.props?.onVillageReady?.();
-      if (area === "oliverHouse" || area === "hazelHouse") mockCanvas.props?.onShopReady?.();
+      if (area === "hairSalon" || area === "makeupShop" || area === "oliverHouse" || area === "hazelHouse") mockCanvas.props?.onShopReady?.();
       if (area !== "clothing1" && area !== "clothing2") return;
       const mode = mockClothing.mode[area === "clothing1" ? 1 : 2];
       if (mode === "ready") mockCanvas.props?.onClothingReady?.();
@@ -43,8 +43,6 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
-
-const ALL = { includeHiddenElements: true } as const;
 
 const canvas = () => mockCanvas.props!;
 const sim = () => canvas().sim;
@@ -74,7 +72,7 @@ async function frames(seconds: number) {
   }
 }
 
-async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
+async function tap(point: FloorPoint, mark: PointerHit["mark"]) {
   await act(async () => {
     canvas().onPointer("down", { point, mark, onCharacter: false }, 100, 100);
   });
@@ -82,6 +80,10 @@ async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
     jest.advanceTimersByTime(30);
     canvas().onPointer("up", null, 100, 100);
   });
+}
+
+async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
+  await tap(point, mark);
   await frames(20);
   expect(dist(pos(), point)).toBeLessThanOrEqual(0.06);
 }
@@ -91,12 +93,12 @@ async function press(name: string) {
 }
 
 /** 방 → 마을 → 그 장소 문 앞. */
-async function toVillageDoor(id: "hairSalon" | "makeupShop" | NeighborHouseArea) {
+async function toVillageDoor(id: "hairSalon" | "makeupShop" | NeighborHouseArea, places = VILLAGE_PLACES) {
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
   await frames(1.2);
   expect(area()).toBe("village");
-  await walkTo(VILLAGE_PLACES[id].approach[0], id);
+  await walkTo(places[id].approach[0], id);
 }
 
 it.each(["oliverHouse", "hazelHouse"] as const)("%s 문에서 들어가 주민에게 다가가 인사를 마친 뒤 대화를 열고 같은 문으로 나온다", async (id) => {
@@ -148,16 +150,51 @@ afterEach(() => {
 });
 
 it.each([
-  ["hairSalon", "미용실에서 머리를 바꿔 볼까?", "salon"],
-  ["makeupShop", "메이크업 숍에서 얼굴을 꾸며 볼까?", "makeup"]
-] as const)("%s 문 앞: 말풍선 '%s'와 '거울 보기', 누르면 마을에 머문 채 거울 창(%s)을 연다", async (id, prompt, shop) => {
-  const onOpenMirror = jest.fn();
-  await render(<Lobby3dScreen devPanel={false} onOpenMirror={onOpenMirror} />);
+  ["hairSalon", "salon"], ["makeupShop", "makeup"]
+] as const)("%s 시드 마을 문 → 점원과 양쪽 거울 → 같은 문 앞", async (areaId, shop) => {
+  const data = buildVillageData(generateVillageLayout(1, 1));
+  const door = data.places[areaId].approach[0];
+  expect(door).not.toEqual(VILLAGE_PLACES[areaId].approach[0]);
+  const open = jest.fn();
+  await render(<Lobby3dScreen devPanel={false} villageData={data} onOpenMirror={open} />);
   await flushAsync();
-  await toVillageDoor(id);
-  expect(sim().snapshot(Date.now()).bubbleText).toBe(prompt);
-  await press("거울 보기");
-  expect(onOpenMirror).toHaveBeenCalledWith(shop);
+  await toVillageDoor(areaId, data.places);
+  await press("들어가기");
   await frames(1.2);
+  expect(area()).toBe(areaId);
+  const room = MIRROR_ROOMS[areaId];
+  expect(pos()).toEqual({ x: room.spawn.x, z: room.spawn.z });
+  expect(open).not.toHaveBeenCalled();
+  const entryGreets = sim().npcGreets;
+  expect(entryGreets).toBeGreaterThan(0);
+  // 거울 앞 바닥에 서거나 이동 중 다른 곳을 누른 경우에는 창을 열지 않는다.
+  await tap(room.interact, room.id);
+  await walkTo(room.stations[0].approach[0], null);
+  expect(open).not.toHaveBeenCalled();
+  await tap(room.interact, room.id);
+  expect(open).not.toHaveBeenCalled();
+  await frames(5);
+  expect(dist(pos(), room.interact)).toBeLessThan(0.06);
+  expect(canvas().npcReaction).toMatchObject({ npcId: room.id, clip: "Talk" });
+  expect(sim().npcGreets).toBeGreaterThan(entryGreets);
+  expect(open.mock.calls.map(([mode]) => mode)).toEqual([shop]);
+  await act(async () => open.mock.calls[0][1]());
+  expect(canvas().npcReaction).toMatchObject({ npcId: room.id, clip: "Surprised" });
+  for (const station of room.stations) {
+    open.mockClear();
+    await tap(station.approach[0], station.id);
+    expect(open).not.toHaveBeenCalled();
+    await frames(5);
+    expect(dist(pos(), station.approach[0])).toBeLessThan(0.06);
+    expect(open.mock.calls.map(([mode]) => mode)).toEqual([shop]);
+  }
+  if (areaId === "hairSalon") {
+    await tap(room.door, room.exit.id);
+  } else {
+    await walkTo(room.spawn, null);
+    await press("나가기");
+  }
+  await frames(5);
   expect(area()).toBe("village");
+  expect(pos()).toEqual(door);
 });

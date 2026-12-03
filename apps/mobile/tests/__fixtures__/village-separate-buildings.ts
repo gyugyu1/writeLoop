@@ -5,7 +5,11 @@ const RESIDENT_MODELS = [
   ["neighbors/oliver.glb", 2_056_216],
   ["neighbors/oliver-house-interior.glb", 2_345_400],
   ["neighbors/hazel.glb", 2_054_516],
-  ["neighbors/hazel-house-interior.glb", 2_141_204]
+  ["neighbors/hazel-house-interior.glb", 2_141_204],
+  ["neighbors/hair-salon-interior.glb", 2_053_864],
+  ["neighbors/leo.glb", 1_363_276],
+  ["neighbors/makeup-shop-interior.glb", 2_177_232],
+  ["neighbors/celine.glb", 1_894_916]
 ] as const;
 
 export function deliveredResidentBytes(assets: Map<string, number>): number {

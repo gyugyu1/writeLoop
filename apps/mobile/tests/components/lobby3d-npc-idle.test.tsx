@@ -4,6 +4,7 @@ import { act, render } from "@testing-library/react-native";
 import { readFileSync } from "fs";
 import { join } from "path";
 import * as THREE from "three";
+import { MIRROR_ROOMS } from "@/lib/lobby3d/resident-interiors";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const mockGltf: Record<string, GLTF | null> = {};
@@ -45,6 +46,10 @@ jest.mock("@react-three/fiber/native", () => ({
   useThree: () => ({ scene: {}, gl: {} })
 }));
 jest.mock("../../assets/models/shop/furniture-shop-interior.glb", () => "interior.glb");
+jest.mock("../../assets/models/neighbors/hair-salon-interior.glb", () => "hair-salon-interior.glb");
+jest.mock("../../assets/models/neighbors/leo.glb", () => "leo.glb");
+jest.mock("../../assets/models/neighbors/makeup-shop-interior.glb", () => "makeup-shop-interior.glb");
+jest.mock("../../assets/models/neighbors/celine.glb", () => "celine.glb");
 jest.mock("../../assets/models/shop/beodeul.glb", () => "beodeul.glb");
 jest.mock("../../assets/models/neighbors/oliver.glb", () => "oliver.glb");
 jest.mock("../../assets/models/neighbors/hazel.glb", () => "hazel.glb");
@@ -78,15 +83,35 @@ const engine = require("@/lib/lobby3d/engine") as typeof import("@/lib/lobby3d/e
 const MOBILE = join(__dirname, "../..");
 
 it.each([
-  ["oliverHouse", "oliver", ["glow-bankers-lamp", "glow-porthole", "glow-letter-slot"]],
-  ["hazelHouse", "hazel", ["glow-lanterns", "glow-specimens"]]
-] as const)("%s 실제 모델의 야간 발광과 대화 동작", async (area, id, lights) => {
-  const { buildNeighborHouse } = require("@/components/lobby3d/lobby3d-neighbor-house") as typeof import("@/components/lobby3d/lobby3d-neighbor-house");
-  const room = await load(`neighbors/${id}-house-interior.glb`);
-  const resident = await load(`neighbors/${id}.glb`);
-  const built = buildNeighborHouse(area, room, resident, kit());
+  ["oliverHouse", "neighbors/oliver-house-interior", "neighbors/oliver", ["glow-bankers-lamp", "glow-porthole", "glow-letter-slot"]],
+  ["hazelHouse", "neighbors/hazel-house-interior", "neighbors/hazel", ["glow-lanterns", "glow-specimens"]],
+  ["hairSalon", "neighbors/hair-salon-interior", "neighbors/leo", ["glow-salon-mirror-01", "glow-salon-mirror-02", "glow-sconce-west", "glow-sconce-east"]],
+  ["makeupShop", "neighbors/makeup-shop-interior", "neighbors/celine", ["glow-vanity-bulbs-01", "glow-vanity-bulbs-02", "glow-sconce-west", "glow-sconce-east"]]
+] as const)("%s 실제 모델의 야간 발광과 대화 동작", async (area, interiorFile, npcFile, lights) => {
+  const { buildResidentInterior } = require("@/components/lobby3d/lobby3d-resident-interior") as typeof import("@/components/lobby3d/lobby3d-resident-interior");
+  const room = await load(`${interiorFile}.glb`);
+  const resident = await load(`${npcFile}.glb`);
+  const built = buildResidentInterior(area, room, resident, kit());
   expect(built.keeper.model.scale.toArray()).toEqual([2.27, 2.27, 2.27]);
-  expect(built.targets.map((target) => target.userData.shopPlace)).toEqual([id, `${id}Exit`]);
+  const id = npcFile.split("/")[1];
+  expect(built.targets.slice(0, 2).map((target) => target.userData.shopPlace)).toEqual([id, `${id}Exit`]);
+  if (area === "hairSalon" || area === "makeupShop") {
+    expect(built.targets.slice(2).map((target) => target.name)).toEqual(["mirror-station-01", "mirror-station-02"]);
+    built.root.updateMatrixWorld(true);
+    built.targets.slice(2).forEach((station, index) => {
+      const meshes: THREE.Mesh[] = [];
+      station.traverse((part) => { if (part instanceof THREE.Mesh) meshes.push(part); });
+      expect(meshes.length).toBeGreaterThan(0);
+      const mark = MIRROR_ROOMS[area].stations[index];
+      for (const mesh of meshes) expect(mesh.userData.shopPlace).toBe(mark.id);
+      const point = mark.approach[0];
+      const rays = [
+        new THREE.Raycaster(new THREE.Vector3(point.x, 1.8, point.z), new THREE.Vector3(0, 0, -1)),
+        new THREE.Raycaster(new THREE.Vector3(point.x, 3, point.z - 0.65), new THREE.Vector3(0, -1, 0))
+      ];
+      for (const ray of rays) expect(ray.intersectObjects(built.targets, true)[0]?.object.userData.shopPlace).toBe(mark.id);
+    });
+  }
   for (const ceiling of [0, 0.5, 1, 0]) {
     built.light({ ambience: { ambientColor: 0xffffff, sunColor: 0xffffff, ambientIntensity: 1, sunIntensity: 1 }, ceiling } as never);
     for (const name of lights) {

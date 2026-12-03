@@ -112,7 +112,8 @@ export default function HomeScreen() {
   // 옷장(캐릭터 꾸미기 화면): 방의 옷장 '들어가기'로 연다. 열린 동안 뒤의 방은 그리기를 멈춘다
   const [isClosetOpen, setIsClosetOpen] = useState(false);
   // 마을 미용실·메이크업 숍의 거울 창(외모 바꾸기·특별 모양 사기). 열린 가게, 닫혔으면 null
-  const [mirrorShop, setMirrorShop] = useState<MirrorShop | null>(null);
+  const [mirror, setMirror] = useState<{ shop: MirrorShop; onApplied: () => void } | null>(null);
+  const openMirror = useCallback((shop: MirrorShop, onApplied: () => void) => setMirror({ shop, onApplied }), []);
   const [missionNpc, setMissionNpc] = useState<NeighborId | null>(null);
   const [npcReaction, setNpcReaction] = useState<NeighborReaction>();
   const reactionSequence = useRef(0);
@@ -651,9 +652,9 @@ export default function HomeScreen() {
           idleButton={incompleteLoopRoute ? { label: "이어 쓰기", onPress: handleResumeLoop } : null}
           greeting={lobbyGreeting}
           petStatus={petStatus}
-          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirrorShop !== null || missionNpc !== null}
+          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null}
           onProjection={handleProjection}
-          paused={!isFocused || isClosetOpen || mirrorShop !== null}
+          paused={!isFocused || isClosetOpen || mirror !== null}
           layout={lobbyLayout}
           layoutReady={lobbyLayoutReady}
           onSaveLayout={saveLobbyLayoutForHome}
@@ -663,7 +664,7 @@ export default function HomeScreen() {
           wear={lobbyWear}
           look={lobbyLook}
           onEnterCloset={() => setIsClosetOpen(true)}
-          onOpenMirror={setMirrorShop}
+          onOpenMirror={openMirror}
           onOpenNpcMission={openNpcMission}
           npcReaction={missionNpc === npcReaction?.npcId ? npcReaction : undefined}
           signedIn={currentUser !== null}
@@ -680,7 +681,7 @@ export default function HomeScreen() {
       {missionSheet}
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 
-      <MirrorSheet visible={isFocused && mirrorShop !== null} shop={mirrorShop ?? "salon"} onClose={() => setMirrorShop(null)} onBalance={handleMirrorBalance} />
+      <MirrorSheet visible={isFocused && mirror !== null} shop={mirror?.shop ?? "salon"} onClose={() => setMirror(null)} onApplied={mirror?.onApplied} onBalance={handleMirrorBalance} />
 
       <HomeShoppingSheet
         visible={isFocused && isShopOpen}

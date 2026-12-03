@@ -1,0 +1,247 @@
+{
+  "coordinateSpace": "GLB metres, +Y up, +Z south entrance; rectangle order xMin,zMin,xMax,zMax",
+  "grid": {
+    "width": 7,
+    "depth": 6,
+    "cell": 0.25,
+    "offsetXZ": [
+      3.5,
+      3
+    ]
+  },
+  "floorSizeXZ": [
+    7,
+    5.8
+  ],
+  "boundsModelXYZ": [
+    [
+      -3.6,
+      -0.3975,
+      -2.995
+    ],
+    [
+      3.6,
+      2.9975,
+      2.995
+    ]
+  ],
+  "nodesXYZ": {
+    "ExitDoor": [
+      0,
+      0,
+      2.86
+    ],
+    "PlayerSpawn": [
+      0,
+      0,
+      2.18
+    ],
+    "NpcStand": [
+      -0.05,
+      0,
+      -1.6
+    ],
+    "NpcInteract": [
+      0.47,
+      0,
+      -0.35
+    ],
+    "MirrorInteract": [
+      -1.38,
+      0,
+      -0.48
+    ],
+    "MirrorInteract_02": [
+      1.22,
+      0,
+      -0.48
+    ]
+  },
+  "headingRadians": {
+    "ExitDoor": 0,
+    "PlayerSpawn": 3.141592653589793,
+    "NpcStand": 0,
+    "NpcInteract": -2.7473697156470713,
+    "MirrorInteract": 3.141592653589793,
+    "MirrorInteract_02": 3.141592653589793
+  },
+  "walkableBounds": [
+    -3.39,
+    -2.65,
+    3.24,
+    2.89
+  ],
+  "insideXZ": [
+    -3.39,
+    -2.65,
+    3.24,
+    2.89
+  ],
+  "blockedRects": {
+    "West-counter": [
+      -2.28,
+      -2.65,
+      -0.48,
+      -1.87
+    ],
+    "East-counter": [
+      0.32,
+      -2.65,
+      2.12,
+      -1.87
+    ],
+    "West-chair": [
+      -1.82,
+      -1.55,
+      -0.94,
+      -0.76
+    ],
+    "East-chair": [
+      0.78,
+      -1.55,
+      1.66,
+      -0.76
+    ],
+    "Tool-trolley": [
+      -2.98,
+      -1.17,
+      -2.14,
+      -0.52
+    ],
+    "Shampoo-station": [
+      -3.34,
+      -0.28,
+      -2.27,
+      1.46
+    ],
+    "Supplies": [
+      2.78,
+      -1.64,
+      3.39,
+      -0.25
+    ],
+    "Magazine-shelf": [
+      2.81,
+      1.12,
+      3.39,
+      2.29
+    ],
+    "Fern": [
+      2.39,
+      2.04,
+      3.09,
+      2.75
+    ],
+    "Barber-pole": [
+      -3.34,
+      2.22,
+      -2.96,
+      2.62
+    ]
+  },
+  "blockedRectsXZ": {
+    "West-counter": [
+      -2.28,
+      -2.65,
+      -0.48,
+      -1.87
+    ],
+    "East-counter": [
+      0.32,
+      -2.65,
+      2.12,
+      -1.87
+    ],
+    "West-chair": [
+      -1.82,
+      -1.55,
+      -0.94,
+      -0.76
+    ],
+    "East-chair": [
+      0.78,
+      -1.55,
+      1.66,
+      -0.76
+    ],
+    "Tool-trolley": [
+      -2.98,
+      -1.17,
+      -2.14,
+      -0.52
+    ],
+    "Shampoo-station": [
+      -3.34,
+      -0.28,
+      -2.27,
+      1.46
+    ],
+    "Supplies": [
+      2.78,
+      -1.64,
+      3.39,
+      -0.25
+    ],
+    "Magazine-shelf": [
+      2.81,
+      1.12,
+      3.39,
+      2.29
+    ],
+    "Fern": [
+      2.39,
+      2.04,
+      3.09,
+      2.75
+    ],
+    "Barber-pole": [
+      -3.34,
+      2.22,
+      -2.96,
+      2.62
+    ]
+  },
+  "hiddenFrontNodes": [],
+  "markers": {
+    "exitDoor": [
+      0,
+      0,
+      2.86
+    ],
+    "playerSpawn": [
+      0,
+      0,
+      2.18
+    ],
+    "npcStand": [
+      -0.05,
+      0,
+      -1.6
+    ],
+    "npcInteract": [
+      0.47,
+      0,
+      -0.35
+    ],
+    "mirrorInteract": [
+      -1.38,
+      0,
+      -0.48
+    ],
+    "mirrorInteract2": [
+      1.22,
+      0,
+      -0.48
+    ]
+  },
+  "mirrorInteract": [
+    -1.38,
+    0,
+    -0.48
+  ],
+  "mirrorInteract2": [
+    1.22,
+    0,
+    -0.48
+  ]
+}

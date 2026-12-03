@@ -13,7 +13,7 @@ import { appearanceOptions, MAKEUP_SLOTS, SALON_SLOTS, unownedSpecials, type App
 import type { AppearanceOwned } from "@/lib/types";
 import { colors, CONTROL_MAX_FONT_SCALE, space, type } from "@/theme/loop-card";
 
-// 미용실·메이크업 숍 거울 창: 마을 가게 문을 누르면 연다(실내는 나중). 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·피부색.
+// 미용실·메이크업 숍 거울 창: 실내 점원 또는 거울에서 연다. 미용실은 머리 모양·머리색, 메이크업 숍은 눈·코·피부색.
 // 기본 모양과 산 특별 모양은 무료로 바꾸고, 아직 사지 않은 특별 모양을 고르면 버튼이 'N룹에 사고 바꾸기'가 되어 사고 나서 바꾼다.
 // 사기는 모양마다 서버가 룹 차감과 소유 지급을 한 번에 한다. 바꾸기(저장)가 실패해도 산 모양은 가진 채로 남는다.
 
@@ -25,6 +25,7 @@ export interface MirrorSheetProps {
   visible: boolean;
   shop: MirrorShop;
   onClose: () => void;
+  onApplied?: () => void;
   /** 산 뒤의 룹 잔액(홈의 잔액 표시를 맞춘다). null이면 잔액을 모른다(홈이 다시 읽는다). */
   onBalance?: (balance: number | null) => void;
 }
@@ -35,7 +36,7 @@ const LOAD_FAILED = "거울을 불러오지 못했어요.";
 const SAVE_FAILED = "바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.";
 const SIGNED_OUT = "로그인하면 내 모습을 바꿀 수 있어요.";
 
-export default function MirrorSheet({ visible, shop, onClose, onBalance }: MirrorSheetProps) {
+export default function MirrorSheet({ visible, shop, onClose, onApplied, onBalance }: MirrorSheetProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const catalog = useItemCatalog();
@@ -137,6 +138,7 @@ export default function MirrorSheet({ visible, shop, onClose, onBalance }: Mirro
       setDraft(look);
       setOwned(saved.owned);
       setStatus("ready");
+      onApplied?.();
       onClose();
     } catch (error) {
       setStatus("ready");

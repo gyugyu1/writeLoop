@@ -8,7 +8,7 @@ import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/compon
 import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
 import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
-import StreakHero, { streakHeroHeight } from "@/components/lobby-hud/streak-hero";
+import StreakHero, { STREAK_HERO_HEIGHT, streakHeroHeight } from "@/components/lobby-hud/streak-hero";
 import { formatBalance, lobbyTopRowLayout } from "@/lib/lobby-top-row";
 import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
@@ -2669,12 +2669,14 @@ export default function Lobby3dScreen({
           <>
             <StreakHero hero={hero} playing={hudPlaying} onPress={onStreakPress} width={topRow.heroWidth} showWeek={topRow.showWeek} />
             {balanceSlot && onOpenShop && shopBalance !== null && topRow.balanceText ? (
-              <BalancePill
-                balance={shopBalance}
-                text={topRow.balanceText}
-                fontScale={topRow.balanceFontScale}
-                onPress={decorateAvailable ? () => chooseHudItem(onOpenShop) : undefined}
-              />
+              <View pointerEvents="box-none" style={styles.balanceSlot}>
+                <BalancePill
+                  balance={shopBalance}
+                  text={topRow.balanceText}
+                  fontScale={topRow.balanceFontScale}
+                  onPress={decorateAvailable ? () => chooseHudItem(onOpenShop) : undefined}
+                />
+              </View>
             ) : null}
           </>
         )}
@@ -3287,6 +3289,8 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "45deg" }]
   },
   header: { position: "absolute", left: 12, right: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  // 불꽃 여백 아래의 칩 몸체와 같은 높이에서 알약을 가운데 맞춘다.
+  balanceSlot: { alignSelf: "flex-end", height: STREAK_HERO_HEIGHT, justifyContent: "center" },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
   editGuide: {
     flexShrink: 1,

@@ -2,7 +2,7 @@
 // 3D 그리기는 가짜로 바꾸고, 기기 저장소는 메모리 가짜다. Android 뒤로 가기는 BackHandler에 건 처리기를 늦게 건 것부터 불러 흉내 낸다.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, BackHandler, Dimensions, StyleSheet } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { LobbyStartupReady } from "@/components/launch-loading";
 import { hangingSignLayout } from "@/components/lobby-hud/hanging-sign-row";
 import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-motion";
@@ -84,25 +84,69 @@ it("릴리즈에서는 FPS 표시를 요청해도 디버그 글을 그리지 않
   }
 });
 
-it("360dp 화면에서 큰 불꽃은 상태바 바로 아래 칩 영역 안에 있고 숫자 도장은 상태바 가까이에 놓인다", async () => {
+it.each([
+  { days: 0, level: null },
+  { days: 1, level: "small" },
+  { days: 7, level: "medium" },
+  { days: 30, level: "large" }
+])("360dp 화면에서 연속 $days일의 불꽃 비율·상단 여백과 카드·잔액 알약 중심을 지킨다", async ({ days, level }) => {
   const window = Dimensions.get("window");
+  const notch = 32;
   Dimensions.set({ window: { ...window, width: 360 } });
   try {
-    await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 32, bottom: 0, left: 0, right: 0 }), async () => {
-      await renderLobby({ streak: { date: "2026-12-03", completed: true, streakDays: 30 } });
-      const hero = screen.getByTestId("streak-hero");
-      const rowTop = StyleSheet.flatten(hero.parent!.props.style).top;
-      const flame = StyleSheet.flatten(screen.getByTestId("streak-flame-large").props.style);
-      expect(rowTop).toBeGreaterThanOrEqual(32);
-      expect(rowTop + flame.top).toBeLessThanOrEqual(40);
-      expect(flame.top).toBeGreaterThanOrEqual(0);
-      let sealTop = rowTop;
-      for (let node = screen.getByTestId("streak-seal"); node !== hero; node = node.parent!) {
-        sealTop += StyleSheet.flatten(node.props.style)?.top ?? 0;
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: notch, bottom: 0, left: 0, right: 0 }}>
+        <Lobby3dScreen
+          devPanel={false}
+          showFps={false}
+          streak={{ date: "2026-12-03", completed: days > 0, streakDays: days }}
+          shopBalance={1234}
+          onOpenShop={jest.fn()}
+        />
+      </SafeAreaInsetsContext.Provider>
+    );
+    const hero = screen.getByTestId("streak-hero");
+    const row = hero.parent!;
+    const rowTop = StyleSheet.flatten(row.props.style).top;
+    const card = screen.getByTestId("streak-card");
+    const bodyTop = StyleSheet.flatten(card.parent!.props.style).top;
+    const cardStyle = StyleSheet.flatten(card.props.style);
+    const cardTop = rowTop + bodyTop + cardStyle.top;
+    expect(rowTop).toBeGreaterThanOrEqual(notch);
+    expect(cardTop - notch).toBeLessThanOrEqual(36);
+    expect(rowTop + bodyTop + StyleSheet.flatten(screen.getByTestId("streak-seal").props.style).top - notch).toBeLessThanOrEqual(48);
+
+    if (level) {
+      const flame = screen.getByTestId(`streak-flame-${level}`);
+      const box = StyleSheet.flatten(flame.props.style);
+      const frames = flame.children.filter((frame) => typeof frame === "object");
+      expect(frames.length).toBeGreaterThan(0);
+      for (const frame of frames) {
+        expect(frame.props.resizeMode).toBe("contain");
+        expect(StyleSheet.flatten(frame.props.style)).toMatchObject({ width: box.width, height: box.height });
       }
-      expect(sealTop - 32).toBeLessThanOrEqual(48);
-    });
+      // contain으로 맞춘 260:70 원본의 위·아래가 카드 경계에 걸친다.
+      const imageHeight = Math.min(box.height, box.width * 70 / 260);
+      const imageTop = rowTop + box.top + (box.height - imageHeight) / 2;
+      expect(imageTop).toBeGreaterThanOrEqual(rowTop);
+      expect(imageTop - notch).toBeLessThanOrEqual(8);
+      // 54장 중 투명한 윗부분이 가장 긴 프레임도 140px 중 89px부터 불꽃이 있다.
+      expect(imageTop + imageHeight * 89 / 140).toBeLessThan(cardTop);
+      expect(imageTop + imageHeight).toBeGreaterThan(cardTop);
+    } else {
+      expect(screen.queryByTestId(/^streak-flame-/)).toBeNull();
+    }
+
+    const pill = screen.getByTestId("lobby-balance-pill");
+    const slot = pill.parent!;
+    expect(slot.parent === row).toBe(true);
+    const slotStyle = StyleSheet.flatten(slot.props.style);
+    expect(slotStyle).toMatchObject({ alignSelf: "flex-end", justifyContent: "center" });
+    const rowBottom = rowTop + StyleSheet.flatten(hero.props.style).height;
+    const pillCenter = rowBottom - slotStyle.height / 2;
+    expect(pillCenter).toBe(cardTop + cardStyle.height / 2);
   } finally {
+    await screen.unmount();
     Dimensions.set({ window });
   }
 });

@@ -10,7 +10,7 @@ import type * as WearablesModule from "./lobby3d-wearables";
 
 // 라룹이 펫(플레이어를 따라다니는 작은 라룹이)의 3D 모델. 움직임은 PetSim(lib/lobby3d/pet)이 정하고, 여기서는 자세·자리만 맞춘다.
 // 2026-11-11 측정에서 라룹이를 크게 그리면 초당 프레임이 떨어졌다. 펫은 작게 보이니 가볍게 그린다:
-// - 쓰는 클립(idle·walk·앉기 셋·동작 넷)만 믹서에 올린다(플레이어는 모델의 클립을 모두 올린다).
+// - 쓰는 클립(idle·walk·앉기 셋·동작 넷)만 믹서에 올린다.
 // - 몸 둘레 구(bounding sphere)를 미리 정해 화면 밖이면 그리지 않는다(플레이어는 늘 그린다).
 // - 그림자는 플레이어 그림자와 같은 모양·재질을 작게 한 장 더 쓴다(새 그림·재질을 만들지 않는다).
 // - 외곽선 껍질은 한 장(몸과 같은 뼈대). 두리번(머리 뼈 돌리기)·손에 드는 물건은 없다.
@@ -47,10 +47,11 @@ interface PetProps {
   handleRef: MutableRefObject<PetHandle | null>;
   /** 플레이어 그림자 판(모양·재질을 함께 쓴다). 없으면 그림자를 그리지 않는다. */
   shadowSource?: THREE.Mesh | null;
+  onVisualReady?: (root: THREE.Object3D) => void;
 }
 
 /** 펫 모델을 불러와 장면에 붙인다. 다 불러올 때까지는 아무것도 그리지 않는다(Suspense). */
-export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) {
+export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualReady }: PetProps) {
   const gltf = useLoader(GLTFLoader, PET_MODEL_ASSET) as GLTF;
   const built = useMemo(() => {
     // useLoader가 주는 모델은 앱 전체가 함께 쓰므로 뼈대째 복제해서 고친다
@@ -58,6 +59,8 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
     model.scale.setScalar(PET_SCALE);
     const group = new THREE.Group();
     group.name = "laroop-pet";
+    // 첫 프레임에서 현재 PetSim 위치를 적용할 때 함께 보인다.
+    group.visible = false;
     group.add(model);
     const uniforms: CharacterOutlineUniforms = { thickness: { value: PET_OUTLINE_THICKNESS }, scale: { value: PET_SCALE } };
     const materials: THREE.MeshToonMaterial[] = [];
@@ -144,6 +147,10 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
   }, [built, kit]);
 
   useEffect(() => {
+    onVisualReady?.(built.group);
+  }, [built, onVisualReady]);
+
+  useEffect(() => {
     let stepPhase = 0;
     let activeShot: string | null = null;
     const idle = built.actions.get("idle");
@@ -200,19 +207,19 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
     <>
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={built.group} />
-      {gogglesHost ? <PetGogglesLayer host={gogglesHost} /> : null}
+      {gogglesHost ? <PetGogglesLayer host={gogglesHost} onVisualReady={onVisualReady} /> : null}
     </>
   );
 }
 
 /** 늘 쓰는 고글. 착용 모듈은 플레이어처럼 그릴 때 불러오고, 고글을 읽지 못해도 펫은 그대로 그린다. */
-function PetGogglesLayer({ host }: { host: WearablesModule.WearHost }) {
+function PetGogglesLayer({ host, onVisualReady }: { host: WearablesModule.WearHost; onVisualReady?: PetProps["onVisualReady"] }) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const mod = require("./lobby3d-wearables") as typeof WearablesModule;
   return (
     <mod.WearablesErrorBoundary>
       <Suspense fallback={null}>
-        <mod.PetGoggles host={host} />
+        <mod.PetGoggles host={host} onVisualReady={onVisualReady} />
       </Suspense>
     </mod.WearablesErrorBoundary>
   );

@@ -18,6 +18,7 @@ import {
   getMobileHomeSnapshot,
   getMonthWritingStatus,
   getTodayWritingStatus,
+  getVillage,
   getWritingDraft,
   trackDailyPromptClick
 } from "@/lib/api";
@@ -33,6 +34,7 @@ import type { AuthUser, FeaturedDailyPromptRecommendation, MobileHomeSnapshot, T
 import { getLocalWritingDraft } from "@/lib/writing-drafts";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
+const mockRoomShown = jest.fn();
 
 jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -70,6 +72,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     React.useEffect(() => {
       if (sent.current || !onRoomShown) return;
       sent.current = true;
+      mockRoomShown();
       onRoomShown();
     }, [onRoomShown]);
     const area = props.area ?? "room";
@@ -163,6 +166,7 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: NOW });
   await AsyncStorage.clear();
   mockCanvas.props = null;
+  mockRoomShown.mockClear();
   jest.spyOn(AppState, "addEventListener").mockImplementation(() => ({ remove: jest.fn() }));
   jest.mocked(router.push).mockReset();
   jest.mocked(router.replace).mockReset();
@@ -200,6 +204,22 @@ afterEach(() => {
   applyArea("room");
   jest.restoreAllMocks();
   jest.useRealTimers();
+});
+
+it("이미 표시한 방은 서버 시드가 캐시를 교체해도 같은 캔버스와 시뮬레이션을 쓴다", async () => {
+  await AsyncStorage.setItem(`writeloop.lobby3d.village.v1.${signedInUser.id}`, JSON.stringify({ seed: 123, layoutVersion: 1 }));
+  let receive!: (value: Awaited<ReturnType<typeof getVillage>>) => void;
+  jest.mocked(getVillage).mockReturnValueOnce(new Promise((resolve) => { receive = resolve; }));
+  await render(<HomeScreen />);
+  await flushAsync();
+  const initial = canvas();
+  expect(initial.villageLayoutKey).toBe("123:1");
+  expect(mockRoomShown).toHaveBeenCalledTimes(1);
+  await act(() => receive({ seed: 42, layoutVersion: 1 }));
+  expect(canvas().villageData).not.toBe(initial.villageData);
+  expect(canvas().villagePreparation).not.toBe(initial.villagePreparation);
+  expect(canvas().sim).toBe(initial.sim);
+  expect(mockRoomShown).toHaveBeenCalledTimes(1);
 });
 
 describe("[spec] 홈에는 시험판 구역 버튼이 없고, '밖으로'의 '나가기'로 마을에 간다(D9, 088 ② 03 결정 1로 고침)", () => {

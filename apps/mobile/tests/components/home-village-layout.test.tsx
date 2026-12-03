@@ -49,13 +49,13 @@ it("A→B→A의 늦은 응답을 버리고 같은 시드 재조회는 장면과
   const view = await renderHook(useHome, { wrapper: SessionProvider });
   expect(view.result.current.village.ready).toBe(false);
   const firstOwner = getSessionStorageOwner(a.id)!;
-  const firstKey = view.result.current.village.sceneKey;
+  const firstKey = view.result.current.village.roomKey;
   const cachedB = { seed: 42, layoutVersion: 1 };
   await AsyncStorage.setItem(key(b.id), JSON.stringify(cachedB));
   await act(() => { advanceAuthGeneration(); view.result.current.session.setSessionUser(b); });
   expect(view.result.current.village.ready).toBe(true);
   expect(view.result.current.village.data).not.toBe(DEFAULT_VILLAGE_DATA);
-  expect(view.result.current.village.sceneKey).not.toBe(firstKey);
+  expect(view.result.current.village.roomKey).not.toBe(firstKey);
   await act(() => { advanceAuthGeneration(); view.result.current.session.setSessionUser(a); });
   expect(view.result.current.village.ready).toBe(false);
   expect(view.result.current.village.data).toBe(DEFAULT_VILLAGE_DATA);
@@ -66,9 +66,12 @@ it("A→B→A의 늦은 응답을 버리고 같은 시드 재조회는 장면과
   expect(view.result.current.village.ready).toBe(false);
   expect(await AsyncStorage.getItem(key(a.id))).toBeNull();
   expect(await AsyncStorage.getItem(key(b.id))).toBe(JSON.stringify(cachedB));
+  const nextRoomKey = view.result.current.village.roomKey;
+  expect(nextRoomKey).not.toBe(firstKey);
   const descriptor = { seed: 123, layoutVersion: 1 };
   await act(() => freshA.resolve(descriptor));
   const ready = view.result.current.village;
+  expect(ready.roomKey).toBe(nextRoomKey);
   expect(ready.ready).toBe(true);
   expect(ready.data).not.toBe(DEFAULT_VILLAGE_DATA);
   expect(await loadRememberedVillage(firstOwner)).toBeNull();
@@ -80,7 +83,7 @@ it("A→B→A의 늦은 응답을 버리고 같은 시드 재조회는 장면과
   await view.rerender(undefined);
   expect(getVillage).toHaveBeenCalledTimes(4);
   expect(view.result.current.village.data).toBe(ready.data);
-  expect(view.result.current.village.sceneKey).toBe(ready.sceneKey);
+  expect(view.result.current.village.roomKey).toBe(ready.roomKey);
   await act(() => view.result.current.session.signOut());
   expect(view.result.current.village).toMatchObject({ ready: true, data: DEFAULT_VILLAGE_DATA });
   expect(await AsyncStorage.getItem(key(a.id))).toBeNull();
@@ -101,7 +104,7 @@ it("홈 복귀 때 재조회가 실패해도 이미 열린 마을의 장면 키�
 
   expect(getVillage).toHaveBeenCalledTimes(2);
   expect(view.result.current.village.ready).toBe(true);
-  expect(view.result.current.village.sceneKey).toBe(village.sceneKey);
+  expect(view.result.current.village.roomKey).toBe(village.roomKey);
   expect(view.result.current.village.data).toBe(village.data);
 });
 
@@ -116,7 +119,7 @@ it("캐시로 마을을 연 뒤 서버 연결이 실패해도 캐시의 시드�
 
   await act(() => network.reject(new Error("offline")));
   expect(view.result.current.village.ready).toBe(true);
-  expect(view.result.current.village.sceneKey).toBe(cached.sceneKey);
+  expect(view.result.current.village.roomKey).toBe(cached.roomKey);
   expect(view.result.current.village.data).toBe(cached.data);
 });
 

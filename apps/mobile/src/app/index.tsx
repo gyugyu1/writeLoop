@@ -643,7 +643,8 @@ export default function HomeScreen() {
     <View style={styles.lobbyScreen}>
       <View style={styles.lobbyArea}>
         <Lobby3dScreen
-          key={village.sceneKey}
+          key={village.roomKey}
+          villageLayoutKey={village.layoutKey}
           villageData={village.data}
           villageLayoutReady={village.ready}
           devPanel={false}

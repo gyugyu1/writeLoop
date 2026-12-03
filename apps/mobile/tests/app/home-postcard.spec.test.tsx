@@ -4,6 +4,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ComponentProps } from "react";
+import { AppState } from "react-native";
 import HomeScreen from "@/app/index";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import {
@@ -173,6 +174,7 @@ const homeBalance = () => screen.getByTestId("lobby-balance-pill").props.accessi
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: NOW });
+  jest.spyOn(AppState, "addEventListener");
   await AsyncStorage.clear();
   mockFocus.focused = true;
   mockCanvas.props = null;
@@ -267,6 +269,37 @@ describe("홈 로비 우체통", () => {
     await fireEvent.press(screen.getByRole("button", { name: "우체통" }));
     await flushAsync();
     expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
+  });
+
+  it("앱을 배경에 뒀다가 다음 날 아침 앞으로 돌아오면 오늘 엽서를 다시 조회해 새 엽서 점이 생긴다", async () => {
+    // 전날 엽서를 열어 둔 상태(점 없음)로 앱을 켜 두었다
+    jest.mocked(getTodayVillagePostcard).mockResolvedValue({ ...card, postcardDate: "2026-11-11", opened: true });
+    const callIndex = jest.mocked(AppState.addEventListener).mock.calls.length;
+    await renderHome();
+    expect(badge()).toBeNull();
+    expect(getTodayVillagePostcard).toHaveBeenCalledTimes(1);
+    const listeners = jest
+      .mocked(AppState.addEventListener)
+      .mock.calls.slice(callIndex)
+      .filter(([type]) => type === "change")
+      .map(([, listener]) => listener as (state: string) => void);
+    expect(listeners.length).toBeGreaterThan(0);
+
+    // 밤사이 새 엽서가 도착했다. 홈 포커스는 그대로이고 앱만 배경 → 앞으로 돌아온다
+    jest.mocked(getTodayVillagePostcard).mockResolvedValue({ ...card, postcardDate: TODAY_KEY, opened: false });
+    await act(async () => {
+      listeners.forEach((listener) => listener("background"));
+    });
+    await flushAsync();
+    expect(getTodayVillagePostcard).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      listeners.forEach((listener) => listener("active"));
+    });
+    await flushAsync();
+
+    expect(getTodayVillagePostcard).toHaveBeenCalledTimes(2);
+    expect(badge()).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "우체통, 새 엽서가 도착했어요" })).toBeOnTheScreen();
   });
 
   it("계정이 바뀌면 앞 계정의 점·열린 창을 바로 지우고 새 계정의 엽서를 다시 조회한다", async () => {

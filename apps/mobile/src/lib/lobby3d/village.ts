@@ -13,6 +13,10 @@ export type VillagePlaceId = VillageBuildingId | "oliverMailbox";
 /** 올리버 집 우체통 자리: 올리버 집 문 가운데에서 오른쪽(+x)으로 이만큼(칸) 떨어진 집 앞. */
 export const OLIVER_MAILBOX_OFFSET = 2;
 
+/** 마을 바닥은 수평이다. 흙길은 풀밭·계절 장식 위에 겹쳐 그린다. */
+export const VILLAGE_GROUND_Y = -0.02;
+export const VILLAGE_PATH_Y = 0.008;
+
 export interface VillagePoint {
   x: number;
   z: number;

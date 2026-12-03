@@ -144,9 +144,13 @@ export function locomotionPhaseRate(speed: number, state: Pick<CharacterClipStat
  * 걸음 위상이 prev에서 next로 나아가는 동안 발이 바닥에 닿았는지: 왼발 디딤(0, 한 바퀴 돌아 1)이나 오른발 디딤(0.5)을 지났는가.
  * 위상은 0~1을 돈다(next가 prev보다 작으면 한 바퀴를 넘어 0을 지난 것이다). 한 프레임에 반 바퀴 넘게 나아가지 않는다.
  */
+export function plantedFoot(prev: number, next: number): "left" | "right" | null {
+  if (next < prev) return "left";
+  return prev < 0.5 && next >= 0.5 ? "right" : null;
+}
+
 export function footPlanted(prev: number, next: number): boolean {
-  if (next < prev) return true;
-  return prev < 0.5 && next >= 0.5;
+  return plantedFoot(prev, next) !== null;
 }
 
 /** 발소리에 쓸 걸음: 걷기 몫이 크면 walk, 달리기·빠른 달리기 몫이 크면 run. 움직이는 몫이 반이 안 되면(서는 중, 동작 중) 소리를 내지 않는다(null). */

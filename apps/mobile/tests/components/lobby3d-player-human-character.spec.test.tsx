@@ -366,6 +366,32 @@ const scene = (kind: SceneKind, phase: ScenePhase, t: number): Setup => (sim) =>
 };
 
 describe("[spec] 134-① GLB 클립을 지금 동작 상태에 그대로 잇는다", () => {
+  it("발 디딤 알림은 현재 프레임의 월드 위치에서 오른발·왼발 뼈를 번갈아 전달한다", async () => {
+    const handleRef: MutableRefObject<CharacterHandle | null> = { current: null };
+    const contacts: string[] = [];
+    const sim = new LobbySim({ x: 4, z: 6, random: () => 0.5 });
+    sim.heading = Math.PI / 2;
+    const view = await render(<Character kit={newKit()} outline={1} handleRef={handleRef} onFootstep={(gait, weight, foot) => {
+      contacts.push(foot!.name);
+      expect(gait).toBe("walk");
+      expect(weight).toBe(1);
+      expect(handleRef.current!.group.position.x).toBe(sim.x);
+      expect(handleRef.current!.group.rotation.y).toBe(sim.heading);
+    }} />);
+    await flushAsync();
+    sim.vx = 2.4;
+    for (let frame = 0; frame < 120; frame++) {
+      sim.x += sim.vx / 60;
+      handleRef.current!.update(sim, 1 / 60, frame / 60);
+    }
+    expect(contacts.slice(0, 4)).toEqual(["foot_r", "foot_l", "foot_r", "foot_l"]);
+    sim.vx = 0;
+    const planted = contacts.length;
+    handleRef.current!.update(sim, 1 / 60, 2);
+    expect(contacts).toHaveLength(planted);
+    await view.unmount();
+  });
+
   it("대기·걷기·인사를 다시 전환할 때 가중치가 남은 클립만 믹서에 있다", async () => {
     const { handle, unmount } = await draw();
     expect([...mockActions.keys()]).toEqual(["idle"]);

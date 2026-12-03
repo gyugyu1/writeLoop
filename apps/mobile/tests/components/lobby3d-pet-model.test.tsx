@@ -16,11 +16,15 @@ jest.mock("three", () => {
   return nodeModule.createRequire(file)(file);
 });
 const mockLoaded: string[] = [];
+let mockGogglesPending: Promise<void> | null = null;
 jest.mock("@react-three/fiber/native", () => ({
   useLoader: (_loader: unknown, url: unknown) => {
     mockLoaded.push(String(url));
     if (String(url) === "writeloop.glb") return mockModel.value;
-    if (String(url) === "wear-goggles.glb") return mockGoggles();
+    if (String(url) === "wear-goggles.glb") {
+      if (mockGogglesPending) throw mockGogglesPending;
+      return mockGoggles();
+    }
     throw new Error(`테스트가 모르는 모델 파일: ${String(url)}`);
   }
 }));
@@ -103,14 +107,16 @@ function kit(): ToonKit {
   return { gradient: new THREE.DataTexture(new Uint8Array(4), 1, 1), toonMaterials: [] };
 }
 
-async function draw(handleRef: MutableRefObject<PetHandle | null>, shadow: THREE.Mesh | null = null) {
+async function draw(handleRef: MutableRefObject<PetHandle | null>, shadow: THREE.Mesh | null = null, onVisualReady?: (root: THREE.Object3D) => void) {
   const toon = kit();
   const view = await render(
     <Suspense fallback={null}>
-      <Pet kit={toon} outline={1} handleRef={handleRef} shadowSource={shadow} />
+      <Pet kit={toon} outline={1} handleRef={handleRef} shadowSource={shadow} onVisualReady={onVisualReady} />
     </Suspense>
   );
   expect(handleRef.current).not.toBeNull();
+  expect(handleRef.current!.group.visible).toBe(false);
+  handleRef.current!.setVisible(true);
   return { handle: handleRef.current!, toon, unmount: view.unmount };
 }
 
@@ -123,11 +129,25 @@ function meshes(group: THREE.Object3D) {
 }
 
 beforeEach(() => {
+  mockGogglesPending = null;
   mockLoaded.length = 0;
   mockModel.value = fakePet();
 });
 
 describe("라룹이 펫 3D", () => {
+  it("펫을 먼저 준비하고 늦게 도착한 고글이 붙으면 새 메시를 워밍업에 넘긴다", async () => {
+    let finish!: () => void;
+    mockGogglesPending = new Promise<void>((resolve) => { finish = resolve; });
+    const warm = jest.fn((root: THREE.Object3D) => meshes(root.getObjectByName("head")!).length);
+    const { handle } = await draw({ current: null }, null, warm);
+    expect(warm.mock.results.map(({ value }) => value)).toEqual([0]);
+    await act(async () => {
+      mockGogglesPending = null;
+      finish();
+    });
+    expect(warm.mock.results.map(({ value }) => value)).toEqual([0, 2]);
+    expect(handle.group.visible).toBe(true);
+  });
   it("섞는 동안만 두 클립을 재생하고, 폴짝·걷기에 다시 들어가며, 떠날 때 복제 뼈대를 해제한다", async () => {
     const clipAction = jest.spyOn(THREE.AnimationMixer.prototype, "clipAction");
     try {

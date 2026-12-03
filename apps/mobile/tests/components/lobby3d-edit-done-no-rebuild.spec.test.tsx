@@ -195,6 +195,11 @@ jest.mock("@/components/lobby3d/lobby3d-daylight", () => ({
   ...jest.requireActual("@/components/lobby3d/lobby3d-daylight"),
   DaylightRig: () => null
 }));
+// 방 편집을 마친 뒤 유휴 프레임이 이어지면 마을 GLB 사전 로딩도 시작된다.
+jest.mock("@/components/lobby3d/lobby3d-village", () => ({
+  VillageModelErrorBoundary: ({ children }: { children: React.ReactNode }) => children,
+  VillageIdleAssets: () => null
+}));
 // 3D 그리기는 진짜를 그리되, 받은 속성과 화면에 넘기는 누르기 결과·이름표 화면 좌표를 적어 둔다
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");

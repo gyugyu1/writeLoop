@@ -130,9 +130,13 @@ function Goggles({ host }: { host: WearHost }) {
 /** 라룹이 펫이 늘 쓰는 고글: 라룹이 몸(writeloop.glb) 쉬는 자세 좌표로 만든 모델을 머리 뼈에 붙인다. 벗길 수 없다(입은 것과 관계없다). */
 const PET_GOGGLES_DRAW: WearDraw = { ...GOGGLES_DRAW, model: { url: "", sha256: "bundled:wear-goggles", bytes: 0 } };
 
-export function PetGoggles({ host }: { host: WearHost }) {
+export function PetGoggles({ host, onVisualReady }: { host: WearHost; onVisualReady?: (root: THREE.Object3D) => void }) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const gltf = useLoader(GLTFLoader, require("../../../assets/models/wear-goggles.glb") as string) as GLTF;
+  // WearPiece가 머리 뼈에 붙인 뒤 새 재질과 그림을 준비한다.
+  useEffect(() => {
+    onVisualReady?.(host.model);
+  }, [host, gltf, onVisualReady]);
   return <WearPiece host={host} draw={PET_GOGGLES_DRAW} gltf={gltf} />;
 }
 

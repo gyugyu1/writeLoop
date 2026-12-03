@@ -2076,6 +2076,11 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           "justifyContent": "center",
           "minHeight": 56,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -2116,6 +2121,11 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           "justifyContent": "center",
           "minHeight": 48,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -2400,6 +2410,11 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           "justifyContent": "center",
           "minHeight": 56,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -2440,6 +2455,11 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
           "justifyContent": "center",
           "minHeight": 48,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -4597,6 +4617,11 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           "justifyContent": "center",
           "minHeight": 56,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -4637,6 +4662,11 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           "justifyContent": "center",
           "minHeight": 48,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -4921,6 +4951,11 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           "justifyContent": "center",
           "minHeight": 56,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -4961,6 +4996,11 @@ exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어
           "justifyContent": "center",
           "minHeight": 48,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -14570,6 +14610,11 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           "justifyContent": "center",
           "minHeight": 56,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -14610,6 +14655,11 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           "justifyContent": "center",
           "minHeight": 48,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -14894,6 +14944,11 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           "justifyContent": "center",
           "minHeight": 56,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -14934,6 +14989,11 @@ exports[`[spec] 화면 구조 [spec] 홈 데이터를 불러오는 중 판 안�
           "justifyContent": "center",
           "minHeight": 48,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >

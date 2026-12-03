@@ -1271,7 +1271,7 @@ describe("오늘의 질문 카드(질문 판)", () => {
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/practice/write",
-      params: { difficulty: "B", promptId: "prompt-featured" }
+      params: { difficulty: "B", promptId: "prompt-featured", autoFocus: "1" }
     });
   });
 
@@ -1344,7 +1344,7 @@ describe("오늘의 질문 카드(질문 판)", () => {
     await fireEvent.press(within(question).getByRole("button", { name: "이 질문으로 시작" }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/practice/write",
-      params: { difficulty: "A", promptId: "prompt-easy" }
+      params: { difficulty: "A", promptId: "prompt-easy", autoFocus: "1" }
     });
   });
 

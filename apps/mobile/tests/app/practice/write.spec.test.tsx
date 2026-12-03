@@ -12,7 +12,8 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
-import { Alert, Animated, AppState, DeviceEventEmitter, Keyboard, LayoutAnimation, Platform, StyleSheet } from "react-native";
+import { Alert, Animated, AppState, DeviceEventEmitter, Keyboard, LayoutAnimation, Platform, ScrollView, StyleSheet } from "react-native";
+import { setReduceMotionForTest } from "@/components/loop-card/card-motion";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
 import {
@@ -418,6 +419,7 @@ type WriteParams = {
   practiceTag?: string;
   practiceTagLabel?: string;
   practiceExpressions?: string;
+  autoFocus?: string;
 };
 
 const navigation = { canGoBack: jest.fn(), goBack: jest.fn() };
@@ -3080,5 +3082,131 @@ describe("위에 고정된 질문 줄(2026-12-03)", () => {
 
     await fireEvent.press(screen.getByText("get ready"));
     expect(answerInput()).toHaveDisplayValue("I");
+  });
+});
+
+// ---------- 키보드·포커스·움직임 (2026-12-03 UI Batch 1) ----------
+
+describe("[ui] 질문 답하기 포커스·흔들림·스크롤", () => {
+  const nativeMethods = jest.requireActual("react-native/jest/MockNativeMethods").default as {
+    focus: jest.Mock;
+    measureLayout: jest.Mock;
+  };
+
+  async function showKeyboard(visible: boolean) {
+    await act(async () => {
+      DeviceEventEmitter.emit(visible ? "keyboardDidShow" : "keyboardDidHide", {
+        duration: 0,
+        easing: "keyboard",
+        isEventFromThisApp: true,
+        startCoordinates: { screenX: 0, screenY: visible ? 800 : 500, width: 390, height: visible ? 0 : 300 },
+        endCoordinates: { screenX: 0, screenY: visible ? 500 : 800, width: 390, height: visible ? 300 : 0 }
+      });
+    });
+    await flushAsync();
+  }
+
+  beforeEach(() => {
+    nativeMethods.focus.mockClear();
+    nativeMethods.measureLayout.mockReset();
+  });
+
+  afterEach(() => {
+    setReduceMotionForTest(null);
+  });
+
+  it("'이 질문으로 시작'으로 들어오면(autoFocus=1) 화면이 자리 잡은 뒤 답 입력창에 한 번 초점을 준다", async () => {
+    setParams({ difficulty: "A", promptId: "prompt-1", autoFocus: "1" });
+    await renderLoaded();
+    expect(nativeMethods.focus).not.toHaveBeenCalled();
+
+    await advance(400);
+    expect(nativeMethods.focus).toHaveBeenCalledTimes(1);
+
+    // 다시 그려도(입력 중) 다시 초점을 주지 않는다
+    await fireEvent.changeText(answerInput(), "I");
+    await advance(1000);
+    expect(nativeMethods.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("autoFocus가 없으면(질문 목록·이어 쓰기 등) 초점을 주지 않는다", async () => {
+    await renderLoaded();
+    await advance(1000);
+    expect(nativeMethods.focus).not.toHaveBeenCalled();
+  });
+
+  it("피드백을 받은 다시 쓰기 단계나 읽기 전용(완료) 상태에서는 autoFocus가 있어도 초점을 주지 않는다", async () => {
+    savePracticeFeedbackState(savedState());
+    setParams(rewriteParams({ autoFocus: "1" }));
+    await renderLoaded();
+    await advance(1000);
+    expect(nativeMethods.focus).not.toHaveBeenCalled();
+  });
+
+  it("빈 답으로 제출하면 입력창이 한 번 좌우로 흔들리고(네이티브), 입력창 위치로 스크롤한다", async () => {
+    setReduceMotionForTest(false);
+    const sequence = jest.spyOn(Animated, "sequence");
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    const innerNode = jest.spyOn(ScrollView.prototype, "getInnerViewNode").mockReturnValue(7 as never);
+    nativeMethods.measureLayout.mockImplementation((_node: unknown, onSuccess: (x: number, y: number) => void) =>
+      onSuccess(0, 480)
+    );
+    await renderLoaded();
+    await typeAnswer("   ");
+
+    await pressText(SUBMIT_INITIAL);
+
+    expect(screen.getByText(EMPTY_ANSWER_ERROR)).toBeOnTheScreen();
+    expect(sequence).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ y: 468, animated: true });
+    // 흔들림이 끝날 때까지 돌려 남는 타이머가 없게 한다
+    await advance(600);
+    sequence.mockRestore();
+    scrollTo.mockRestore();
+    innerNode.mockRestore();
+  });
+
+  it("동작 줄이기면 흔들리지 않지만 오류와 스크롤은 그대로다", async () => {
+    setReduceMotionForTest(true);
+    const sequence = jest.spyOn(Animated, "sequence");
+    await renderLoaded();
+    await typeAnswer("   ");
+    await pressText(SUBMIT_INITIAL);
+    expect(screen.getByText(EMPTY_ANSWER_ERROR)).toBeOnTheScreen();
+    expect(sequence).not.toHaveBeenCalled();
+    sequence.mockRestore();
+  });
+
+  it("해석 보기를 누르면 아래 내용이 밀리는 것을 부드럽게 걸고(동작 줄이기면 바로), 해석 글이 나타난다", async () => {
+    const configure = jest.spyOn(LayoutAnimation, "configureNext").mockImplementation(() => undefined);
+    await renderLoaded();
+
+    setReduceMotionForTest(true);
+    await fireEvent.press(screen.getByText("해석 보기"));
+    expect(screen.getByText(prompt.questionKo)).toBeOnTheScreen();
+    expect(configure).not.toHaveBeenCalled();
+
+    setReduceMotionForTest(false);
+    await fireEvent.press(screen.getByText("해석 숨기기"));
+    expect(screen.queryByText(prompt.questionKo)).toBeNull();
+    expect(configure).toHaveBeenCalledTimes(1);
+    configure.mockRestore();
+  });
+
+  it("키보드 위 표현 줄은 오른쪽에 더 있을 때만 끝이 흐려지고, 끝까지 밀면 사라진다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    await renderLoaded();
+    await showKeyboard(true);
+    const scroll = screen.getByTestId("keyboard-phrase-scroll");
+
+    expect(screen.queryByTestId("scroll-fade-edge")).toBeNull();
+    await fireEvent(scroll, "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 40 } } });
+    await fireEvent(scroll, "contentSizeChange", 700, 40);
+    expect(screen.getByTestId("scroll-fade-edge")).toBeOnTheScreen();
+
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 398, y: 0 } } });
+    expect(screen.queryByTestId("scroll-fade-edge")).toBeNull();
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 100, y: 0 } } });
+    expect(screen.getByTestId("scroll-fade-edge")).toBeOnTheScreen();
   });
 });

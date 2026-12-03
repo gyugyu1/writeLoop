@@ -447,6 +447,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                 "justifyContent": "center",
                 "minHeight": 56,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -1171,6 +1176,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                 "justifyContent": "center",
                 "minHeight": 56,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -1632,6 +1642,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                 "justifyContent": "center",
                 "minHeight": 56,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -2115,6 +2130,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(처음) 1`] = `
                 "justifyContent": "center",
                 "minHeight": 56,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -2905,6 +2925,11 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   "paddingBottom": 8,
                   "paddingHorizontal": 12,
                   "paddingTop": 12,
+                  "transform": [
+                    {
+                      "translateX": 0,
+                    },
+                  ],
                 }
               }
             >
@@ -3101,6 +3126,11 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
               "minHeight": 48,
               "minWidth": 160,
               "paddingHorizontal": 24,
+              "transform": [
+                {
+                  "scale": 1,
+                },
+              ],
             }
           }
         >
@@ -3159,6 +3189,11 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -3199,6 +3234,11 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -4440,6 +4480,11 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 주 버튼 2`] =
       "justifyContent": "center",
       "minHeight": 56,
       "paddingHorizontal": 24,
+      "transform": [
+        {
+          "scale": 1,
+        },
+      ],
     }
   }
 >
@@ -5092,6 +5137,11 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                   "paddingBottom": 8,
                   "paddingHorizontal": 12,
                   "paddingTop": 12,
+                  "transform": [
+                    {
+                      "translateX": 0,
+                    },
+                  ],
                 }
               }
             >
@@ -5227,6 +5277,11 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
               "minHeight": 48,
               "minWidth": 160,
               "paddingHorizontal": 24,
+              "transform": [
+                {
+                  "scale": 1,
+                },
+              ],
             }
           }
         >
@@ -5285,6 +5340,11 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -5325,6 +5385,11 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -5497,6 +5562,11 @@ exports[`[spec] 화면 구조 [spec] 질문을 찾지 못한 화면 1`] = `
                 "justifyContent": "center",
                 "minHeight": 56,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -6123,6 +6193,11 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
                   "paddingBottom": 8,
                   "paddingHorizontal": 12,
                   "paddingTop": 12,
+                  "transform": [
+                    {
+                      "translateX": 0,
+                    },
+                  ],
                 }
               }
             >
@@ -6258,6 +6333,11 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
               "minHeight": 48,
               "minWidth": 160,
               "paddingHorizontal": 24,
+              "transform": [
+                {
+                  "scale": 1,
+                },
+              ],
             }
           }
         >
@@ -6316,6 +6396,11 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -6356,6 +6441,11 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -6846,6 +6936,11 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
                   "paddingBottom": 8,
                   "paddingHorizontal": 12,
                   "paddingTop": 12,
+                  "transform": [
+                    {
+                      "translateX": 0,
+                    },
+                  ],
                 }
               }
             >
@@ -6981,6 +7076,11 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
               "minHeight": 48,
               "minWidth": 160,
               "paddingHorizontal": 24,
+              "transform": [
+                {
+                  "scale": 1,
+                },
+              ],
             }
           }
         >
@@ -7039,6 +7139,11 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -7079,6 +7184,11 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >

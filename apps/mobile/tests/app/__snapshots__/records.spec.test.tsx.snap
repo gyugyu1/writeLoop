@@ -583,6 +583,11 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(마칠 준비) 1`] = `
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -1650,6 +1655,11 @@ exports[`[spec] 화면 구조 [spec] 기록 상세 모달(진행 중, 시도 둘
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -2767,6 +2777,11 @@ exports[`[spec] 화면 구조 [spec] 로그인 전(작문 기록 탭) 1`] = `
                   "justifyContent": "center",
                   "minHeight": 56,
                   "paddingHorizontal": 24,
+                  "transform": [
+                    {
+                      "scale": 1,
+                    },
+                  ],
                 }
               }
             >
@@ -3479,6 +3494,11 @@ exports[`[spec] 화면 구조 [spec] 영어일기 탭 1`] = `
                     "justifyContent": "center",
                     "minHeight": 56,
                     "paddingHorizontal": 24,
+                    "transform": [
+                      {
+                        "scale": 1,
+                      },
+                    ],
                   }
                 }
               >
@@ -3714,6 +3734,11 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(가운데 달) 1`] = `
                 "justifyContent": "center",
                 "minHeight": 48,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -5761,6 +5786,11 @@ exports[`[spec] 화면 구조 [spec] 월 달력 모달(고른 날짜, 이전 달
                 "justifyContent": "center",
                 "minHeight": 48,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -9458,6 +9488,11 @@ exports[`[spec] 화면 구조 [spec] 작문 기록 탭(빈 상태와 오류, 오
                     "justifyContent": "center",
                     "minHeight": 56,
                     "paddingHorizontal": 24,
+                    "transform": [
+                      {
+                        "scale": 1,
+                      },
+                    ],
                   }
                 }
               >
@@ -14730,6 +14765,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(검색 결과 없음) 1`]
                     "justifyContent": "center",
                     "minHeight": 56,
                     "paddingHorizontal": 24,
+                    "transform": [
+                      {
+                        "scale": 1,
+                      },
+                    ],
                   }
                 }
               >
@@ -23115,6 +23155,11 @@ exports[`[spec] 화면 구조 [spec] 저장 표현 탭(빈 상태와 오류) 1`]
                     "justifyContent": "center",
                     "minHeight": 56,
                     "paddingHorizontal": 24,
+                    "transform": [
+                      {
+                        "scale": 1,
+                      },
+                    ],
                   }
                 }
               >
@@ -25241,6 +25286,11 @@ exports[`[spec] 화면 구조 [spec] 지금 생각나는 대로 탭(빈 상태�
                     "justifyContent": "center",
                     "minHeight": 56,
                     "paddingHorizontal": 24,
+                    "transform": [
+                      {
+                        "scale": 1,
+                      },
+                    ],
                   }
                 }
               >

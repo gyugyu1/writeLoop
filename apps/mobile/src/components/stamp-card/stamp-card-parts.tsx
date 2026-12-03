@@ -1,16 +1,20 @@
-import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "@/components/app-text-input";
 import {
   CheckDraw,
   FADE_MS,
+  animateLayoutChange,
   useHighlighterSweep,
   useReduceMotion,
+  useShake,
+  watchReduceMotion,
   type ArrivalMotion
 } from "@/components/loop-card/card-motion";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
+import { ScrollFadeEdge, useHorizontalOverflow } from "@/components/loop-card/scroll-fade-edge";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import { PhraseChip, PhraseChipGroup } from "@/components/loop-card/phrase-chip";
@@ -940,7 +944,10 @@ export function AnswerField({
   isDraftBadgeError,
   showCoachButton,
   onOpenCoach,
-  error
+  error,
+  inputRef,
+  shakeSignal = 0,
+  fieldRef
 }: {
   label: string;
   value: string;
@@ -953,14 +960,25 @@ export function AnswerField({
   showCoachButton: boolean;
   onOpenCoach: () => void;
   error: string;
+  /** 화면이 쓰기 칸에 초점을 줄 때 쓴다(예: '이 질문으로 시작'으로 들어왔을 때) */
+  inputRef?: Ref<TextInput>;
+  /** 이 값이 커질 때마다 쓰기 칸이 한 번 좌우로 흔들린다(빈 답 제출 오류). 0이면 흔들지 않는다 */
+  shakeSignal?: number;
+  /** 쓰기 칸 묶음 전체. 오류가 나면 이 칸으로 스크롤할 때 위치를 잰다 */
+  fieldRef?: Ref<View>;
 }) {
+  const shake = useShake(shakeSignal);
   return (
-    <View style={styles.field} testID="answer-field">
+    <View ref={fieldRef} collapsable={false} style={styles.field} testID="answer-field">
       <Text style={styles.fieldLabel} nativeID="answer-field-label">
         {label}
       </Text>
-      <View style={[styles.inputFrame, !editable ? styles.inputFrameLocked : null]}>
+      <Animated.View
+        testID="answer-input-frame"
+        style={[styles.inputFrame, !editable ? styles.inputFrameLocked : null, { transform: [{ translateX: shake }] }]}
+      >
         <AppTextInput
+          ref={inputRef}
           testID="answer-input"
           accessibilityLabel={label}
           style={styles.input}
@@ -997,7 +1015,7 @@ export function AnswerField({
             </Pressable>
           ) : null}
         </View>
-      </View>
+      </Animated.View>
       {error ? (
         <View>
           <Text style={styles.errorText} accessibilityRole="alert">
@@ -1070,16 +1088,22 @@ export function PhraseChips({
  * 이 줄이 보이는 동안은 같은 표현의 칸 아래 칩 묶음을 감춰, 한 화면에 같은 표현이 두 번 나오지 않는다.
  */
 export function KeyboardPhraseStrip({ phrases }: { phrases: ChipPhrase[] }) {
+  const overflow = useHorizontalOverflow();
   if (phrases.length === 0) {
     return null;
   }
   return (
     <View testID="keyboard-phrase-strip" style={stripStyles.strip}>
       <ScrollView
+        testID="keyboard-phrase-scroll"
         horizontal
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={stripStyles.row}
+        onLayout={overflow.onLayout}
+        onContentSizeChange={overflow.onContentSizeChange}
+        onScroll={overflow.onScroll}
+        scrollEventThrottle={32}
       >
         {phrases.map((phrase, index) => (
           <View
@@ -1095,6 +1119,8 @@ export function KeyboardPhraseStrip({ phrases }: { phrases: ChipPhrase[] }) {
           </View>
         ))}
       </ScrollView>
+      {/* 오른쪽에 더 있으면 끝이 흐려져 옆으로 밀 수 있음을 보인다(바탕 colors.ground = #F4E7D0) */}
+      <ScrollFadeEdge visible={overflow.hasMoreRight} rgb={[244, 231, 208]} />
     </View>
   );
 }
@@ -1137,6 +1163,9 @@ export function Fold({
   /** 스크롤 내용 안에서 이 칸의 위치(y). 펼친 뒤 이 칸으로 스크롤할 때 쓴다 */
   onLayoutY?: (y: number) => void;
 }) {
+  useEffect(() => {
+    watchReduceMotion();
+  }, []);
   return (
     <Panel
       tone="flat"
@@ -1148,7 +1177,11 @@ export function Fold({
         accessibilityRole="button"
         accessibilityLabel={open ? openLabel ?? title : closedLabel ?? title}
         accessibilityState={{ expanded: open }}
-        onPress={onToggle}
+        onPress={() => {
+          // 펼침·접힘을 네이티브로 부드럽게(동작 줄이기면 바로)
+          animateLayoutChange();
+          onToggle();
+        }}
         style={styles.foldHeader}
       >
         <Text style={styles.foldTitle}>{title}</Text>

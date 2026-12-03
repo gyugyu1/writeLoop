@@ -579,7 +579,9 @@ export default function HomeScreen() {
       pathname: "/practice/write",
       params: {
         difficulty: featuredRecommendation?.difficulty ?? featuredRecommendationDifficulty,
-        promptId: featuredRecommendationPrompt.id
+        promptId: featuredRecommendationPrompt.id,
+        // '이 질문으로 시작'은 바로 쓰려는 것이라 쓰기 칸에 초점을 줘 키보드를 올린다
+        autoFocus: "1"
       }
     });
   }, [

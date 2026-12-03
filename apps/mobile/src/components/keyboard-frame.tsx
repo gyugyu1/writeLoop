@@ -103,6 +103,38 @@ export const FOCUSED_INPUT_SETTLE_MS = 120;
 const FOCUSED_INPUT_MARGIN = 12;
 
 /**
+ * 입력 칸 위에 남길 여유. 쓰기 칸은 입력 글자 위에 칸 테두리와 안쪽 여백(쓰기 칸 2.5 + 12)이 더 있어, 입력 글자의 위 끝을
+ * 스크롤 칸 맨 위에 붙이면 칸 위쪽 테두리가 잘린다(2026-12-03 실기기). 그 테두리가 보일 만큼 띄운다
+ */
+export const FOCUSED_INPUT_TOP_MARGIN = 24;
+
+/**
+ * 키보드가 올라온 뒤 스크롤 위치를 얼마나 옮길지(아래로 +, 위로 -). 입력 칸 아래 끝(과 그 아래 줄)이 키보드 위에 보이게 내리되,
+ * 칸이 스크롤 칸보다 커도 칸의 위쪽 테두리까지는 늘 보이게 위 끝에서 멈춘다. 이미 위가 잘려 있으면 그만큼 올린다
+ */
+export function focusedInputScrollDelta({
+  scrollY,
+  scrollHeight,
+  inputY,
+  inputHeight,
+  extraBottom
+}: {
+  scrollY: number;
+  scrollHeight: number;
+  inputY: number;
+  inputHeight: number;
+  extraBottom: number;
+}) {
+  const overflow = inputY + inputHeight + extraBottom + FOCUSED_INPUT_MARGIN - (scrollY + scrollHeight);
+  // 내려도 되는 최대치: 입력 칸 위 끝이 스크롤 칸 위 끝에서 여유만큼 떨어진 곳까지
+  const maxDown = inputY - scrollY - FOCUSED_INPUT_TOP_MARGIN;
+  if (overflow > 0) {
+    return Math.min(overflow, maxDown);
+  }
+  return maxDown < 0 ? maxDown : 0;
+}
+
+/**
  * 키보드가 올라오면 지금 고른 입력 칸의 아래 끝이 스크롤 칸 안(키보드와 아래 버튼 줄 위)에 보이게 내린다.
  * Android는 창이 줄지 않고(edge-to-edge) 스크롤 칸이 아래 여백만큼 줄어들 뿐이라, 칸 마지막 줄이 키보드 위끝에 걸렸다(2026-12-01 2차 촬영).
  * 돌려주는 onScroll을 스크롤 칸에 달아 지금 위치를 기억한다. extraBottom은 입력 칸 아래 같은 틀 안에 붙은 줄(단어 수·AI 코치 버튼)의 높이로,
@@ -125,9 +157,9 @@ export function useKeepFocusedInputVisible(scrollRef: RefObject<ScrollView | nul
         if (!input?.measureInWindow || !scroll?.measureInWindow || !scroll.scrollTo) return;
         scroll.measureInWindow((_sx, scrollY, _sw, scrollHeight) => {
           input.measureInWindow?.((_ix, inputY, _iw, inputHeight) => {
-            const overflow = inputY + inputHeight + extraBottom + FOCUSED_INPUT_MARGIN - (scrollY + scrollHeight);
-            if (overflow > 0) {
-              scroll.scrollTo?.({ y: offset.current + overflow, animated: true });
+            const delta = focusedInputScrollDelta({ scrollY, scrollHeight, inputY, inputHeight, extraBottom });
+            if (delta !== 0) {
+              scroll.scrollTo?.({ y: Math.max(offset.current + delta, 0), animated: true });
             }
           });
         });

@@ -10,7 +10,8 @@ import {
   Platform,
   ScrollView,
   Text,
-  View
+  View,
+  type TextInput
 } from "react-native";
 import BottomBar from "@/components/loop-card/bottom-bar";
 import Panel from "@/components/loop-card/panel";
@@ -101,6 +102,7 @@ import {
   CHECK_MS,
   RISE_MS,
   RiseIn,
+  animateLayoutChange,
   currentMotionMode,
   riseDelay,
   useKeyboardOpen,
@@ -133,6 +135,8 @@ type ScreenParams = {
   practiceTag?: string;
   practiceTagLabel?: string;
   practiceExpressions?: string;
+  /** '1'이면 처음 답 쓰기 칸에 바로 초점을 줘 키보드를 올린다('이 질문으로 시작'으로 들어왔을 때) */
+  autoFocus?: string;
 };
 
 type Phase = "loading" | "empty" | "answer" | "rewrite" | "ready" | "completed";
@@ -148,6 +152,10 @@ const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
 const BLANK_PHRASES_LABEL = "빈칸에 넣을 말";
 export const EXPRESSION_GROUP_LABEL = "써 볼 표현";
 const OTHER_PHRASES_LABEL = "다른 표현";
+/** 화면이 넘어오는 움직임이 끝난 뒤 쓰기 칸에 초점을 준다(넘어오는 중에 키보드가 올라오면 끊겨 보인다) */
+const AUTO_FOCUS_DELAY_MS = 350;
+/** 빈 답 오류로 쓰기 칸 묶음으로 스크롤할 때 위에 남길 여유 */
+const ANSWER_FIELD_SCROLL_MARGIN = 12;
 
 function recommendationOf(difficulty: DailyDifficulty, prompt: Prompt): DailyPromptRecommendation {
   return { recommendedDate: "", difficulty, prompts: [prompt] };
@@ -250,6 +258,12 @@ function StampCard({ entry, session, accountSession }: {
   const [isOtherCorrectionsOpen, setIsOtherCorrectionsOpen] = useState(false);
   const [refineFieldY, setRefineFieldY] = useState<number | null>(null);
   const scrollViewRef = useRef<ScrollView | null>(null);
+  const answerInputRef = useRef<TextInput | null>(null);
+  const answerFieldRef = useRef<View | null>(null);
+  const autoFocusDoneRef = useRef(false);
+  // 빈 답을 내면 1씩 커져 쓰기 칸이 한 번 흔들린다
+  const [emptyAnswerShake, setEmptyAnswerShake] = useState(0);
+  const shouldAutoFocusAnswer = !isFeedbackEntry && params.autoFocus === "1";
   const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   // 키보드가 떠 있는 동안에는 위에 고정된 질문 줄을 두 줄까지만 보여 쓰기 칸 자리를 지킨다
   const isKeyboardOpen = useKeyboardOpen();
@@ -797,6 +811,21 @@ function StampCard({ entry, session, accountSession }: {
 
   // ---------- 제출 ----------
 
+  /** 쓰기 칸 묶음(라벨 + 칸 + 오류 글자)이 위쪽에 오게 스크롤한다. 칸이 화면 밖에 있어도 오류를 볼 수 있다 */
+  function scrollToAnswerField() {
+    const scroll = scrollViewRef.current;
+    const field = answerFieldRef.current;
+    const content = scroll?.getInnerViewNode?.() ?? null;
+    if (!scroll || !field || !content) {
+      return;
+    }
+    field.measureLayout(
+      content,
+      (_x, y) => scroll.scrollTo({ y: Math.max(y - ANSWER_FIELD_SCROLL_MARGIN, 0), animated: true }),
+      () => undefined
+    );
+  }
+
   async function handleSubmit() {
     if (isCancellingWritingRef.current || isSubmittingRef.current) {
       return;
@@ -814,6 +843,8 @@ function StampCard({ entry, session, accountSession }: {
     const isRewrite = Boolean(feedback);
     if (!answer.trim()) {
       setError(isRewrite ? "다시 쓴 답변을 입력해 주세요." : "영어 답안을 입력해 주세요.");
+      setEmptyAnswerShake((current) => current + 1);
+      scrollToAnswerField();
       return;
     }
 
@@ -1088,6 +1119,19 @@ function StampCard({ entry, session, accountSession }: {
 
   const loadingStages = feedback ? REWRITE_FEEDBACK_LOADING_STAGES : INITIAL_FEEDBACK_LOADING_STAGES;
   const isInputLocked = isSubmitting || isCancellingWriting;
+
+  // '이 질문으로 시작'으로 들어오면 처음 답 쓰기 칸에 바로 초점을 준다. 쓰는 단계(answer)에서만, 칸이 잠기지 않았을 때 한 번만 한다
+  // (완료했거나 피드백을 보는 단계, 읽기 전용 상태에서는 키보드를 올리지 않는다)
+  useEffect(() => {
+    if (!shouldAutoFocusAnswer || autoFocusDoneRef.current || phase !== "answer" || isInputLocked || !isFocused) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      autoFocusDoneRef.current = true;
+      answerInputRef.current?.focus();
+    }, AUTO_FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [shouldAutoFocusAnswer, phase, isInputLocked, isFocused]);
   const answerPlaceholder =
     phase === "answer"
       ? ANSWER_PLACEHOLDER
@@ -1175,6 +1219,9 @@ function StampCard({ entry, session, accountSession }: {
         showCoachButton={!isCoachOpen}
         onOpenCoach={() => setIsCoachOpen(true)}
         error={error}
+        inputRef={answerInputRef}
+        fieldRef={answerFieldRef}
+        shakeSignal={emptyAnswerShake}
       />
     );
   }
@@ -1216,10 +1263,16 @@ function StampCard({ entry, session, accountSession }: {
         focusCorrections={languageCorrections}
         hiddenFocusCount={hiddenLanguageCorrectionCount}
         areAllFocusVisible={areAllLanguageCorrectionsVisible}
-        onToggleAllFocus={() => setAreAllLanguageCorrectionsVisible((current) => !current)}
+        onToggleAllFocus={() => {
+          animateLayoutChange();
+          setAreAllLanguageCorrectionsVisible((current) => !current);
+        }}
         otherCorrections={otherLanguageCorrections}
         isOtherOpen={isOtherCorrectionsOpen}
-        onToggleOther={() => setIsOtherCorrectionsOpen((current) => !current)}
+        onToggleOther={() => {
+          animateLayoutChange();
+          setIsOtherCorrectionsOpen((current) => !current);
+        }}
         revealedIndexes={revealedLanguageCorrectionIndexes}
         onRevealCorrection={(index) =>
           setRevealedLanguageCorrectionIndexes((current) =>
@@ -1423,7 +1476,11 @@ function StampCard({ entry, session, accountSession }: {
       <PinnedQuestionBar
         prompt={selectedPrompt}
         isTranslationVisible={isTranslationVisible}
-        onToggleTranslation={() => setIsTranslationVisible((current) => !current)}
+        onToggleTranslation={() => {
+          // 해석이 나타나고 사라지며 아래 내용이 밀리는 것을 부드럽게(동작 줄이기면 바로)
+          animateLayoutChange();
+          setIsTranslationVisible((current) => !current);
+        }}
         onClose={handleClose}
         compact={isKeyboardOpen}
       />

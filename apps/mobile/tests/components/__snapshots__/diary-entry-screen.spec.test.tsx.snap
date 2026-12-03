@@ -419,6 +419,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
                 "justifyContent": "center",
                 "minHeight": 56,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -1206,6 +1211,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(묻는 중) 1`] = `
                 "justifyContent": "center",
                 "minHeight": 56,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -1651,6 +1661,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(오류) 1`] = `
                 "justifyContent": "center",
                 "minHeight": 56,
                 "paddingHorizontal": 24,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
               }
             }
           >
@@ -2981,6 +2996,11 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -3022,6 +3042,11 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -3800,18 +3825,31 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                     }
                   }
                 >
-                  <ExpoSymbolView
-                    name={
+                  <View
+                    collapsable={false}
+                    style={
                       {
-                        "android": "bookmark_border",
-                        "ios": "bookmark",
-                        "web": "bookmark_border",
+                        "transform": [
+                          {
+                            "scale": 1,
+                          },
+                        ],
                       }
                     }
-                    size={16}
-                    tintColor="#6B4C36"
-                    weight="semibold"
-                  />
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
+                      }
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
               </View>
               <View
@@ -3892,18 +3930,31 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
                     }
                   }
                 >
-                  <ExpoSymbolView
-                    name={
+                  <View
+                    collapsable={false}
+                    style={
                       {
-                        "android": "bookmark_border",
-                        "ios": "bookmark",
-                        "web": "bookmark_border",
+                        "transform": [
+                          {
+                            "scale": 1,
+                          },
+                        ],
                       }
                     }
-                    size={16}
-                    tintColor="#6B4C36"
-                    weight="semibold"
-                  />
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
+                      }
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
               </View>
             </View>
@@ -4246,6 +4297,11 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -4349,6 +4405,11 @@ exports[`[spec] 화면 구조 [spec] 로그인 안내 화면 1`] = `
           "justifyContent": "center",
           "minHeight": 56,
           "paddingHorizontal": 24,
+          "transform": [
+            {
+              "scale": 1,
+            },
+          ],
         }
       }
     >
@@ -5634,6 +5695,11 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -5675,6 +5741,11 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -6884,18 +6955,31 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                       }
                     }
                   >
-                    <ExpoSymbolView
-                      name={
+                    <View
+                      collapsable={false}
+                      style={
                         {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
+                          "transform": [
+                            {
+                              "scale": 1,
+                            },
+                          ],
                         }
                       }
-                      size={16}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
+                    >
+                      <ExpoSymbolView
+                        name={
+                          {
+                            "android": "bookmark_border",
+                            "ios": "bookmark",
+                            "web": "bookmark_border",
+                          }
+                        }
+                        size={16}
+                        tintColor="#6B4C36"
+                        weight="semibold"
+                      />
+                    </View>
                   </View>
                 </View>
                 <View
@@ -6976,18 +7060,31 @@ exports[`[spec] 화면 구조 [spec] 읽기 전용 화면(펼친 피드백, 오�
                       }
                     }
                   >
-                    <ExpoSymbolView
-                      name={
+                    <View
+                      collapsable={false}
+                      style={
                         {
-                          "android": "bookmark_border",
-                          "ios": "bookmark",
-                          "web": "bookmark_border",
+                          "transform": [
+                            {
+                              "scale": 1,
+                            },
+                          ],
                         }
                       }
-                      size={16}
-                      tintColor="#6B4C36"
-                      weight="semibold"
-                    />
+                    >
+                      <ExpoSymbolView
+                        name={
+                          {
+                            "android": "bookmark_border",
+                            "ios": "bookmark",
+                            "web": "bookmark_border",
+                          }
+                        }
+                        size={16}
+                        tintColor="#6B4C36"
+                        weight="semibold"
+                      />
+                    </View>
                   </View>
                 </View>
               </View>
@@ -7871,18 +7968,31 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                     }
                   }
                 >
-                  <ExpoSymbolView
-                    name={
+                  <View
+                    collapsable={false}
+                    style={
                       {
-                        "android": "bookmark",
-                        "ios": "bookmark.fill",
-                        "web": "bookmark",
+                        "transform": [
+                          {
+                            "scale": 1,
+                          },
+                        ],
                       }
                     }
-                    size={16}
-                    tintColor="#2E6B30"
-                    weight="semibold"
-                  />
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark",
+                          "ios": "bookmark.fill",
+                          "web": "bookmark",
+                        }
+                      }
+                      size={16}
+                      tintColor="#2E6B30"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
               </View>
               <View
@@ -7963,18 +8073,31 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
                     }
                   }
                 >
-                  <ExpoSymbolView
-                    name={
+                  <View
+                    collapsable={false}
+                    style={
                       {
-                        "android": "bookmark_border",
-                        "ios": "bookmark",
-                        "web": "bookmark_border",
+                        "transform": [
+                          {
+                            "scale": 1,
+                          },
+                        ],
                       }
                     }
-                    size={16}
-                    tintColor="#6B4C36"
-                    weight="semibold"
-                  />
+                  >
+                    <ExpoSymbolView
+                      name={
+                        {
+                          "android": "bookmark_border",
+                          "ios": "bookmark",
+                          "web": "bookmark_border",
+                        }
+                      }
+                      size={16}
+                      tintColor="#6B4C36"
+                      weight="semibold"
+                    />
+                  </View>
                 </View>
               </View>
             </View>
@@ -8365,6 +8488,11 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >
@@ -8406,6 +8534,11 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
             "justifyContent": "center",
             "minHeight": 56,
             "paddingHorizontal": 24,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
           }
         }
       >

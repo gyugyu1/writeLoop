@@ -90,3 +90,27 @@ test("iOS에서는 TextInput의 placeholder를 그대로 쓴다", async () => {
   expect(input.props.placeholderTextColor).toBe("#76563E");
   expect(StyleSheet.flatten(input.props.style)).toMatchObject({ marginTop: 8 });
 });
+
+test.each(["android", "ios"])("%s에서 보기·숨기기를 눌러도 입력값과 입력 칸 ref가 유지된다", async (os) => {
+  setOS(os);
+  const ref = jest.fn();
+  await render(<AppTextInput ref={ref} testID="password" value="abc12345" secureTextEntry passwordToggleLabel="비밀번호" />);
+
+  const input = screen.getByTestId("password");
+  const show = screen.getByRole("button", { name: "비밀번호 보기", selected: false });
+  expect(input).toHaveProp("secureTextEntry", true);
+  expect(show).toHaveStyle({ width: 48, minHeight: 48 });
+  await fireEvent.press(show);
+  expect(input).toHaveProp("secureTextEntry", false);
+  await fireEvent.press(screen.getByRole("button", { name: "비밀번호 숨기기", selected: true }));
+  expect(input).toHaveProp("secureTextEntry", true);
+  expect(input).toHaveDisplayValue("abc12345");
+  expect(ref).toHaveBeenCalledTimes(1);
+  expect(ref).toHaveBeenCalledWith(expect.objectContaining({ focus: expect.any(Function) }));
+});
+
+test("기존 비밀번호 칸은 명시적으로 켠 경우에만 보기 버튼을 제공한다", async () => {
+  await render(<AppTextInput testID="password" secureTextEntry />);
+  expect(screen.getByTestId("password")).toHaveProp("secureTextEntry", true);
+  expect(screen.queryByRole("button")).toBeNull();
+});

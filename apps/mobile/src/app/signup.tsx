@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
-import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthBackPill, AuthCheckMark, authStyles } from "@/components/auth/auth-parts";
@@ -77,6 +77,10 @@ export default function SignupScreen() {
   const [verificationCode, setVerificationCode] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
+  const emailRef = useRef<TextInput>(null);
+  const codeRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInput>(null);
+  const confirmRef = useRef<TextInput>(null);
   const [isAgeConfirmed, setIsAgeConfirmed] = useState(false);
   const [isPrivacyConsentChecked, setIsPrivacyConsentChecked] = useState(false);
   const [isPrivacyPolicyChecked, setIsPrivacyPolicyChecked] = useState(false);
@@ -128,6 +132,7 @@ export default function SignupScreen() {
       });
       setHasSentVerificationCode(true);
       setCodeNotice(notice.message || "인증코드를 이메일로 보냈어요.");
+      codeRef.current?.focus();
     } catch (caughtError) {
       setError(caughtError instanceof ApiError ? caughtError.message : "인증코드를 보내지 못했어요.");
     } finally {
@@ -136,6 +141,7 @@ export default function SignupScreen() {
   }
 
   async function handleCompleteSignup() {
+    if (isSubmitting) return;
     const consentError = validateRequiredConsents();
     if (consentError) {
       setError(consentError);
@@ -230,6 +236,9 @@ export default function SignupScreen() {
                   placeholderTextColor={colors.inkMute}
                   value={displayName}
                   onChangeText={setDisplayName}
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => emailRef.current?.focus()}
                 />
               </View>
 
@@ -239,6 +248,12 @@ export default function SignupScreen() {
                   style={styles.input}
                   autoCapitalize="none"
                   keyboardType="email-address"
+                  ref={emailRef}
+                  textContentType="username"
+                  autoComplete="email"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
                   placeholder="이메일 주소를 입력해 주세요."
                   placeholderTextColor={colors.inkMute}
                   value={email}
@@ -267,6 +282,10 @@ export default function SignupScreen() {
                 <AppTextInput
                   style={styles.input}
                   keyboardType="number-pad"
+                  ref={codeRef}
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
                   placeholder="이메일로 받은 6자리 코드를 입력해 주세요."
                   placeholderTextColor={colors.inkMute}
                   value={verificationCode}
@@ -280,6 +299,13 @@ export default function SignupScreen() {
                 <AppTextInput
                   style={styles.input}
                   secureTextEntry
+                  ref={passwordRef}
+                  passwordToggleLabel="비밀번호"
+                  textContentType="newPassword"
+                  autoComplete="new-password"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => confirmRef.current?.focus()}
                   placeholder="8자 이상 비밀번호를 입력해 주세요."
                   placeholderTextColor={colors.inkMute}
                   value={password}
@@ -292,6 +318,12 @@ export default function SignupScreen() {
                 <AppTextInput
                   style={styles.input}
                   secureTextEntry
+                  ref={confirmRef}
+                  passwordToggleLabel="비밀번호 확인"
+                  textContentType="newPassword"
+                  autoComplete="new-password"
+                  returnKeyType="done"
+                  onSubmitEditing={handleCompleteSignup}
                   placeholder="비밀번호를 한 번 더 입력해 주세요."
                   placeholderTextColor={colors.inkMute}
                   value={passwordConfirm}

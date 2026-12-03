@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { TextInput } from "react-native";
 import ForgotPasswordScreen from "@/app/forgot-password";
 import LoginScreen from "@/app/login";
 import SignupScreen from "@/app/signup";
 import { useSession } from "@/lib/session";
+import { completeRegistration, sendRegistrationCode } from "@/lib/api";
 
 // 2026-11-29 모바일 UI 개편(7c): 계정 화면의 새 모양. 소셜 로그인 버튼은 각 회사 지침의 색·모양을 그대로 지킨다.
 jest.mock("expo-router", () => ({
@@ -53,13 +55,15 @@ jest.mock("@/lib/api", () => ({
   completeRegistration: jest.fn()
 }));
 
+const mockSignIn = jest.fn();
+
 function mockSignedOut() {
   jest.mocked(useSession).mockReturnValue({
     currentUser: null,
     isHydrating: false,
     refreshSession: jest.fn(async () => null),
     setSessionUser: jest.fn(),
-    signIn: jest.fn(),
+    signIn: mockSignIn,
     signInWithApple: jest.fn(),
     signInWithSocial: jest.fn(),
     signOut: jest.fn()
@@ -67,6 +71,7 @@ function mockSignedOut() {
 }
 
 beforeEach(() => {
+  jest.clearAllMocks();
   mockSignedOut();
   jest.mocked(router.replace).mockReset();
   jest.mocked(router.push).mockReset();
@@ -74,6 +79,23 @@ beforeEach(() => {
 });
 
 describe("로그인", () => {
+  it("이메일의 다음 키로 비밀번호에 포커스하고 완료 키로 로그인한다", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ mode: "email" });
+    await render(<LoginScreen />);
+    const email = screen.getByPlaceholderText("이메일을 입력해 주세요");
+    const password = screen.getByPlaceholderText("비밀번호를 입력해 주세요");
+    const focus = jest.mocked(TextInput.prototype.focus);
+    expect(email.props).toMatchObject({ textContentType: "username", autoComplete: "email", returnKeyType: "next" });
+    expect(password.props).toMatchObject({ textContentType: "password", autoComplete: "password", returnKeyType: "done" });
+    await fireEvent.changeText(email, "reader@example.com");
+    await fireEvent(email, "submitEditing");
+    expect(focus.mock.contexts.at(-1)).toMatchObject({ props: { placeholder: password.props.placeholder } });
+    await fireEvent.changeText(password, "abc12345");
+    await fireEvent.press(screen.getByRole("button", { name: "비밀번호 보기" }));
+    await fireEvent(password, "submitEditing");
+    expect(mockSignIn).toHaveBeenCalledWith({ email: "reader@example.com", password: "abc12345", rememberMe: true });
+  });
+
   it("첫 화면 문구에 내부 용어가 없다", async () => {
     await render(<LoginScreen />);
 
@@ -126,6 +148,47 @@ describe("로그인", () => {
 });
 
 describe("회원가입", () => {
+  it("키보드로 필드를 이동하고 필수 동의와 인증코드를 거쳐 완료 키로 가입한다", async () => {
+    jest.mocked(sendRegistrationCode).mockResolvedValue({ email: "reader@example.com", message: "코드를 보냈어요." });
+    await render(<SignupScreen />);
+    const nickname = screen.getByPlaceholderText("앱에서 보여질 이름을 입력해 주세요.");
+    const email = screen.getByPlaceholderText("이메일 주소를 입력해 주세요.");
+    const code = screen.getByPlaceholderText("이메일로 받은 6자리 코드를 입력해 주세요.");
+    const password = screen.getByPlaceholderText("8자 이상 비밀번호를 입력해 주세요.");
+    const confirm = screen.getByPlaceholderText("비밀번호를 한 번 더 입력해 주세요.");
+    const focus = jest.mocked(TextInput.prototype.focus);
+    expect(email.props).toMatchObject({ textContentType: "username", autoComplete: "email", returnKeyType: "next" });
+    for (const field of [password, confirm]) {
+      expect(field.props).toMatchObject({ textContentType: "newPassword", autoComplete: "new-password" });
+    }
+    for (const [from, to] of [[nickname, email], [email, password], [code, password], [password, confirm]]) {
+      focus.mockClear();
+      expect(from).toHaveProp("returnKeyType", "next");
+      await fireEvent(from, "submitEditing");
+      expect(focus.mock.contexts.at(-1)).toMatchObject({ props: { placeholder: to.props.placeholder } });
+    }
+    expect(confirm).toHaveProp("returnKeyType", "done");
+    await fireEvent(confirm, "submitEditing");
+    expect(screen.getByText("만 14세 이상인지 먼저 확인해 주세요.")).toBeOnTheScreen();
+    expect(completeRegistration).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(nickname, "라룹");
+    await fireEvent.changeText(email, "reader@example.com");
+    for (const consent of screen.getAllByRole("checkbox")) await fireEvent.press(consent);
+    await fireEvent.press(screen.getByText("인증코드 받기"));
+    expect(focus.mock.contexts.at(-1)).toMatchObject({ props: { placeholder: code.props.placeholder } });
+    await fireEvent.changeText(code, "123456");
+    await fireEvent.changeText(password, "abc12345");
+    await fireEvent.changeText(confirm, "abc12345");
+    await fireEvent.press(screen.getByRole("button", { name: "비밀번호 확인 보기" }));
+    expect(confirm).toHaveProp("secureTextEntry", false);
+    expect(password).toHaveProp("secureTextEntry", true);
+    await fireEvent(confirm, "submitEditing");
+    expect(completeRegistration).toHaveBeenCalledWith({
+      email: "reader@example.com", code: "123456", password: "abc12345", displayName: "라룹"
+    });
+  });
+
   it("'로그인으로' 알약과 필수 확인 체크 칸(체크 상태를 알림)을 보인다", async () => {
     await render(<SignupScreen />);
 

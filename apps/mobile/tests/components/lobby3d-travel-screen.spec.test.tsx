@@ -19,6 +19,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
+import { IRIS_SOLID_TEST_ID } from "@/components/lobby3d/map-iris-transition";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
 import { MARKS, applyArea, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, type VillageBuildingId } from "@/lib/lobby3d/village";
@@ -26,6 +27,7 @@ import { clothingId } from "../__fixtures__/village-shops-106";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 const mockVillage: { mode: "ready" | "pending" | "failed" } = { mode: "ready" };
+const mockRoom = { pending: false };
 
 jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -47,6 +49,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     }, [onRoomShown]);
     const area = props.area ?? "room";
     React.useEffect(() => {
+      if (area === "room" && !mockRoom.pending) mockCanvas.props?.onRoomReady?.();
       if (area !== "village") return;
       if (mockVillage.mode === "ready") mockCanvas.props?.onVillageReady?.();
       else if (mockVillage.mode === "failed") mockCanvas.props?.onVillageFailed?.();
@@ -308,6 +311,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   mockCanvas.props = null;
   mockVillage.mode = "ready";
+  mockRoom.pending = false;
   await setReduceMotion(false);
   useJsAnimation();
 });
@@ -602,6 +606,44 @@ describe("[spec] 그 밖의 동작(O2·O4·O6)", () => {
 // ---------- L. 마을 모델 미리 불러오기(화면 쪽) ----------
 
 describe("[spec] 마을 모델을 읽는 중·못 읽음(L2~L7, 결정 2)", () => {
+  const creamOpacity = () => StyleSheet.flatten(screen.getByTestId(IRIS_SOLID_TEST_ID, ALL).props.style).opacity;
+
+  it("프리웜한 마을도 재진입하면 이번 방문의 준비 통지까지 크림 판이 완전히 닫혀 있다", async () => {
+    await renderDev();
+    canvas().villagePreparation!.readySeason = canvas().daylight.season;
+    await fireEvent.press(screen.getByText("시험판 펴기"));
+    await fireEvent.press(screen.getByRole("button", { name: "마을" }));
+    const previousReady = canvas().onVillageReady;
+    await fireEvent.press(screen.getByRole("button", { name: "방" }));
+    await fireEvent.press(screen.getByText("시험판 접기"));
+    await walkTo(ROOM_FLOOR, null, 3);
+    await arriveAtDoor();
+    mockVillage.mode = "pending";
+    await pressBubble("나가기");
+    await untilAreaLeaves("room", 0);
+    expect(creamOpacity()).toBe(1);
+    await act(async () => previousReady?.());
+    await frames(0.6);
+    expect(creamOpacity()).toBe(1);
+    await act(async () => canvas().onVillageReady?.());
+    await frames(0.6);
+    expect(creamOpacity()).toBe(0);
+  });
+
+  it("방으로 돌아갈 때도 카메라와 방 렌더가 준비될 때까지 크림 판이 유지된다", async () => {
+    await renderLobby();
+    await goOut();
+    await arriveAtHome();
+    mockRoom.pending = true;
+    await pressBubble("들어가기");
+    await untilAreaLeaves("village", 0);
+    await steps(0.6);
+    expect(creamOpacity()).toBe(1);
+    await act(async () => canvas().onRoomReady?.());
+    await steps(0.6);
+    expect(creamOpacity()).toBe(0);
+  });
+
   it("L2: 모델을 다 읽었으면 '나가기'부터 밝아짐이 끝날 때까지 '마을로 나가는 중…'이 한 번도 보이지 않는다", async () => {
     await renderLobby();
     await arriveAtDoor();

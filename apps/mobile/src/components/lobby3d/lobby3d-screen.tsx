@@ -985,9 +985,6 @@ export default function Lobby3dScreen({
   const travelingRef = useRef(false);
   // 마을·가구점 모델을 기다리는 동안 어두운 화면에 보이는 글("마을로 나가는 중…" 등). 없으면 null
   const [loadingText, setLoadingText] = useState<string | null>(null);
-  // 마을·가구점 모델이 장면에 들어왔는지(지금 그 구역에 들어와 다 뜬 적이 있는지)와, 다 뜨면 밝아질 전환.
-  // 마을은 한 번 읽으면 다시 나갈 때 바로 뜬다. 가구점은 들어올 때마다 실내를 새로 붙이므로 들어올 때마다 기다린다
-  const villageReadyRef = useRef(false);
   const villagePreparation = useMemo<VillagePreparation>(() => ({}), [villageData]);
   const touch = useRef({ down: false, last: 0 });
   const roomIdle = useCallback(() => {
@@ -995,10 +992,7 @@ export default function Lobby3dScreen({
     return sceneActive.current && areaRef.current === "room" && !travelingRef.current && !inputBlockedRef.current &&
       !sim.scene && !touch.current.down && now - touch.current.last >= 500 && !sim.hasRenderActivity(now);
   }, [sim]);
-  const waitingVillage = useRef<(() => void) | null>(null);
-  const waitingShop = useRef<(() => void) | null>(null);
-  // 옷집 층 모델이 뜰 때까지 기다리는 전환(들어갈 때·층을 옮길 때)
-  const waitingClothing = useRef<(() => void) | null>(null);
+  const waitingForScene = useRef<{ area: LobbyArea; reveal: () => void; recovering: boolean } | null>(null);
   // 전환 전에 서 있던 구역·자리·방향(마을·가구점을 못 읽어 되돌아갈 때 쓴다)
   const travelFrom = useRef<{ area: LobbyArea; x: number; z: number; heading: number } | null>(null);
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1656,17 +1650,16 @@ export default function Lobby3dScreen({
     syncView();
   };
   /** 모델을 기다리는 닫힌 화면에서, 조금 넘게 걸리면(IRIS_LOADER_DELAY_MS) 목적지 글과 로더를 보인다. 동작 줄이기도 같다. */
-  const showLoadingLater = (text: string, waiting: MutableRefObject<(() => void) | null>) => {
+  const showLoadingLater = (text: string) => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current);
     loadingTimer.current = setTimeout(() => {
       loadingTimer.current = null;
-      if (waiting.current) setLoadingText(text);
+      if (waitingForScene.current) setLoadingText(text);
     }, VILLAGE_LOADING_DELAY_MS);
   };
   /**
-   * 구역 전환(방↔마을↔가게): 원형 조리개가 중앙으로 닫힌 뒤(약 0.24초) 구역을 바꾸고, 중앙에서 화면 밖으로 열린다(약 0.26초). 마을로 갈 때 마을 모델을
-   * 아직 다 읽지 못했으면 닫힌 채 "마을로 나가는 중…"을 보이고 다 뜨면 열린다. 가구점은 들어올 때마다 실내를 새로 붙이므로, 다 뜰 때까지 닫힌 채
-   * 기다린다(0.2초 넘게 걸리면 "가구점에 들어가는 중…"). 동작 줄이기면 조리개 대신 짧은 페이드(약 0.12초)로 덮고 연다.
+   * 얼굴 조리개가 닫히면 구역을 바꾸고, 이번 방문의 모델·카메라·렌더 준비가 끝나면 연다.
+   * 기다림이 길면 목적지 문구를 보인다. 동작 줄이기 설정은 이동을 시작할 때의 페이드 방식을 끝까지 쓴다.
    * after는 밝아진 뒤 한다(마을·가구점에서 '바로 놓기': 방으로 와서 꾸미기를 연다).
    * 마을에서 가구점·옷집 1층으로 들어오면 밝아지기 시작할 때 그 가게 NPC가 손을 흔든다(옷집 층 사이는 하지 않는다).
    */
@@ -1677,6 +1670,7 @@ export default function Lobby3dScreen({
     }
     if (travelingRef.current || editorRef.current || next === areaRef.current) return;
     const timing = beginVillageLoad(next, false);
+    const reduceTravelMotion = sim.reduceMotion;
     const greetOnArrive = (next === "shop" || next === "clothing1" || isMirrorRoom(next)) && !clothingFloorOf(areaRef.current);
     travelingRef.current = true;
     setTraveling(true);
@@ -1702,36 +1696,18 @@ export default function Lobby3dScreen({
         cueNpcGreet();
         sayShopNpc(next, Date.now(), true);
       }
-      iris.open(sim.reduceMotion, finish);
+      iris.open(reduceTravelMotion, finish);
     };
     const swap = () => {
       if (!sceneActive.current) return;
-      travelFrom.current = { area: areaRef.current, x: sim.x, z: sim.z, heading: sim.heading };
+      const from = areaRef.current;
+      travelFrom.current = { area: from, x: sim.x, z: sim.z, heading: sim.heading };
+      iris.hold(reduceTravelMotion);
+      waitingForScene.current = { area: next, reveal, recovering: false };
+      if (!clothingFloorOf(next) || !clothingFloorOf(from)) showLoadingLater(travelLoadingTextOf(next, villageData));
       placeInAreaRef.current(next);
-      if (next === "village" && !villageReadyRef.current) {
-        // 마을 모델이 뜰 때까지 닫힌 채 기다린다
-        iris.hold(sim.reduceMotion);
-        waitingVillage.current = reveal;
-        showLoadingLater(VILLAGE_LOADING, waitingVillage);
-        return;
-      }
-      if (next === "shop" || isResidentInterior(next)) {
-        // 가구점 실내·아서·진열 상품이 뜰 때까지 닫힌 채 기다린다
-        iris.hold(sim.reduceMotion);
-        waitingShop.current = reveal;
-        showLoadingLater(travelLoadingTextOf(next, villageData), waitingShop);
-        return;
-      }
-      if (clothingFloorOf(next)) {
-        // 옷집 층 모델이 뜰 때까지 닫힌 채 기다린다(마을에서 들어올 때만 "옷집에 들어가는 중…")
-        iris.hold(sim.reduceMotion);
-        waitingClothing.current = reveal;
-        if (!clothingFloorOf(travelFrom.current?.area ?? "room")) showLoadingLater(travelLoadingTextOf(next, villageData), waitingClothing);
-        return;
-      }
-      reveal();
     };
-    iris.close(sim.reduceMotion, swap);
+    iris.close(reduceTravelMotion, swap);
   };
   const travelRef = useRef(travel);
   travelRef.current = travel;
@@ -1757,89 +1733,65 @@ export default function Lobby3dScreen({
       if (!travelingRef.current) setTraveling(false);
     }, NPC_FAREWELL_MS);
   };
+  const arrival = waitingForScene.current;
+  const sceneReady = useCallback((destination: LobbyArea) => {
+    if (!arrival || waitingForScene.current !== arrival || arrival.area !== destination || areaRef.current !== destination) return;
+    waitingForScene.current = null;
+    stopLoadingText();
+    arrival.reveal();
+  }, [arrival]);
+  const onRoomReady = useCallback(() => sceneReady("room"), [sceneReady]);
   const onVillageReady = useCallback(() => {
-    villageReadyRef.current = true;
-    if (__DEV__ && villagePreparation.timing) {
+    if (waitingForScene.current !== arrival) return;
+    if (__DEV__ && villagePreparation.timing && areaRef.current === "village") {
       villagePreparation.timing.ready = true;
       reportVillageLoad(villagePreparation);
     }
-    const waiting = waitingVillage.current;
-    waitingVillage.current = null;
-    if (!waiting) return;
+    sceneReady("village");
+  }, [arrival, sceneReady, villagePreparation]);
+  const onInteriorReady = useCallback(() => sceneReady(area), [sceneReady, area]);
+
+  // 실패한 장면 대신 돌아갈 장면도 같은 덮개 아래에서 준비한다. 복귀마저 실패하면 상주하는 방으로 간다.
+  const recoverTravel = useCallback((destination: LobbyArea, restorePosition: boolean) => {
+    const waiting = waitingForScene.current;
+    const from = travelFrom.current;
+    if (waiting?.recovering) destination = "room";
+    if (waiting) waitingForScene.current = { area: destination, reveal: waiting.reveal, recovering: true };
     stopLoadingText();
-    waiting();
-  }, [villagePreparation]);
-  // 마을 모델을 읽지 못하면 떠나온 구역(방, 가구점)으로 돌아와 밝아지고 안내한다(전환 중이 아니면 안내만)
+    placeInAreaRef.current(destination);
+    if (restorePosition && from?.area === destination) {
+      sim.placeAt({ x: from.x, z: from.z }, from.heading, Date.now(), true);
+      syncView();
+    }
+  }, [sim, syncView]);
   const onVillageFailed = useCallback(() => {
-    villageReadyRef.current = false;
+    if (areaRef.current !== "village" || waitingForScene.current !== arrival) return;
     villagePreparation.timing = undefined;
     villagePreparation.geometry = undefined;
     villagePreparation.readySeason = undefined;
-    const waiting = waitingVillage.current;
-    waitingVillage.current = null;
-    if (!waiting) {
-      showToast(VILLAGE_FAILED);
-      return;
-    }
-    // 떠나온 구역으로 되돌리고, 나가기 전 자리·방향 그대로 세운다
-    const from = travelFrom.current;
-    placeInAreaRef.current(from?.area ?? "room");
-    if (from) sim.placeAt({ x: from.x, z: from.z }, from.heading, Date.now(), true);
-    syncView();
-    stopLoadingText();
-    waiting();
+    if (waitingForScene.current) recoverTravel(travelFrom.current?.area ?? "room", true);
     showToast(VILLAGE_FAILED);
-  }, [showToast, sim, syncView, villagePreparation]);
-  // 가구점 실내가 장면에 들어오면 밝아진다(들어올 때마다)
-  const onShopReady = useCallback(() => {
-    const waiting = waitingShop.current;
-    waitingShop.current = null;
-    if (!waiting) return;
-    stopLoadingText();
-    waiting();
-  }, []);
-  // 가구점 모델을 읽지 못하면 마을 가구점 문 앞으로 돌아와 밝아지고 안내한다(전환 중이 아니면 마을로 돌아가 안내만)
+  }, [arrival, recoverTravel, showToast, villagePreparation]);
   const onShopFailed = useCallback(() => {
-    const waiting = waitingShop.current;
-    waitingShop.current = null;
-    const failed = areaRef.current;
-    placeInAreaRef.current("village", failed);
-    stopLoadingText();
-    waiting?.();
-    showToast(isMirrorRoom(failed) ? "가게 실내를 불러오지 못했어요" : isNeighborHouse(failed) ? "이웃집을 불러오지 못했어요" : SHOP_FAILED);
-  }, [showToast]);
-  // 옷집 층 모델이 장면에 들어오면 밝아진다(들어올 때·층을 옮길 때마다)
-  const onClothingReady = useCallback(() => {
-    const waiting = waitingClothing.current;
-    waitingClothing.current = null;
-    if (!waiting) return;
-    stopLoadingText();
-    waiting();
-  }, []);
-  // 옷집 층 모델을 읽지 못하면: 마을에서 들어오던 중이면 마을 옷집 문 앞으로, 층을 옮기던 중이면 떠나온 층의 그 자리로 돌아와 밝아지고 안내한다
+    if (areaRef.current !== area || waitingForScene.current !== arrival) return;
+    recoverTravel("village", false);
+    showToast(isMirrorRoom(area) ? "가게 실내를 불러오지 못했어요" : isNeighborHouse(area) ? "이웃집을 불러오지 못했어요" : SHOP_FAILED);
+  }, [area, arrival, recoverTravel, showToast]);
   const onClothingFailed = useCallback(() => {
-    const waiting = waitingClothing.current;
-    waitingClothing.current = null;
+    if (areaRef.current !== area || waitingForScene.current !== arrival) return;
     const from = travelFrom.current;
-    const failedFloor = clothingFloorOf(areaRef.current);
+    const failedFloor = clothingFloorOf(area);
     if (from && clothingFloorOf(from.area) && failedFloor) {
-      placeInAreaRef.current(from.area, areaRef.current);
-      sim.placeAt({ x: from.x, z: from.z }, from.heading, Date.now(), true);
-      syncView();
-      stopLoadingText();
-      waiting?.();
+      recoverTravel(from.area, true);
       showToast(CLOTHING_FLOOR_FAILED[failedFloor]);
-      return;
+    } else {
+      recoverTravel("village", false);
+      showToast(CLOTHING_FAILED);
     }
-    placeInAreaRef.current("village", areaRef.current);
-    stopLoadingText();
-    waiting?.();
-    showToast(CLOTHING_FAILED);
-  }, [showToast, sim, syncView]);
+  }, [area, arrival, recoverTravel, showToast]);
   const placeInAreaRef = useRef(placeInArea);
   placeInAreaRef.current = placeInArea;
   useLayoutEffect(() => {
-    villageReadyRef.current = false;
     if (areaRef.current === "village") placeInAreaRef.current("village", "room");
   }, [villagePreparation, villageLayoutKey]);
 
@@ -2604,17 +2556,18 @@ export default function Lobby3dScreen({
         edit={editView}
         editLive={editLive}
         onRoomShown={showRoom}
+        onRoomReady={onRoomReady}
         onSceneStart={restartScene}
         settleKey={settleKey}
         onRoomSettled={settleRoom}
         area={area}
         onVillageReady={onVillageReady}
         onVillageFailed={onVillageFailed}
-        onShopReady={onShopReady}
+        onShopReady={onInteriorReady}
         onShopFailed={onShopFailed}
         npcReaction={isMirrorRoom(area) ? mirrorReaction : npcReaction}
         onNeighborGreeted={onNeighborGreeted}
-        onClothingReady={onClothingReady}
+        onClothingReady={onInteriorReady}
         onClothingFailed={onClothingFailed}
         clothingSelected={clothingSelected}
         clothingCurtainClosed={curtainFloor}

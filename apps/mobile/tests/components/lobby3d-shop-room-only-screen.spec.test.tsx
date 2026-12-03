@@ -43,6 +43,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     }, [onRoomShown]);
     const area = props.area ?? "room";
     React.useEffect(() => {
+      if (area === "room") mockCanvas.props?.onRoomReady?.();
       if (area === "village") mockCanvas.props?.onVillageReady?.();
     }, [area]);
     return React.createElement("Lobby3dCanvasMock");

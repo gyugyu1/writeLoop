@@ -67,6 +67,7 @@ import {
   type Glb
 } from "../__fixtures__/village-glb-098";
 import { HOME_MODEL, changedBy106 } from "../__fixtures__/village-shops-106";
+import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
 import { BENCH_TILE_RECTS, withoutBenchPrimitives, withoutBenchRot } from "../__fixtures__/village-bench-114";
 import { REMOVED_GROUPS_115, SOLID_OUTSIDE_CHANGED_115, solidOutsideChanged115, withoutBoundary115, withoutBoundaryGlb115 } from "../__fixtures__/village-boundary-115";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
@@ -127,14 +128,14 @@ afterEach(() => {
 });
 
 describe("[spec] 098 바뀔 동작: 라룹이 집 모델·크기·땅·가리기·불빛·출처", () => {
-  it("C1 집 모델(명세 1, 106 명세 3-1): 마을 모델에 묶음 bld-home이 하나 있고, 그 아래 메시의 삼각형이 넣을 모델과 같은 10852개다", () => {
+  it("C1 집 모델(명세 1, 106 명세 3-1): 마을 모델에 묶음 bld-home이 하나 있고, 그 아래 메시의 삼각형이 경량화한 모델(2026-12-04, 12종 경량화)과 같은 10728개다", () => {
     const glb = nowVillageGlb();
     expect(sceneRoots(glb).filter((i) => glb.json.nodes[i].name === "bld-home")).toHaveLength(1);
     const triangles = homeMeshNodes(glb).reduce((sum, i) => sum + triangleCount(glb, i), 0);
     expect(triangles).toBe(MODEL_TRIANGLES);
   });
 
-  it("C2 집 모델(명세 1): bld-home 메시는 모두 색 그림이 있는 재질을 쓰고, 그 색 그림은 한 장이며 1024×1024다", () => {
+  it("C2 집 모델(명세 1): bld-home 메시는 모두 색 그림이 있는 재질을 쓰고, 그 색 그림은 한 장이며 512×512다(2026-12-04 경량화: 1024에서 줄임)", () => {
     const glb = nowVillageGlb();
     const images = new Set<number>();
     for (const i of homeMeshNodes(glb)) {
@@ -149,7 +150,7 @@ describe("[spec] 098 바뀔 동작: 라룹이 집 모델·크기·땅·가리기
     }
     expect(images.size).toBe(1);
     const [image] = [...images];
-    expect(imageSize(imageBytes(glb, image))).toEqual({ width: 1024, height: 1024 });
+    expect(imageSize(imageBytes(glb, image))).toEqual({ width: 512, height: 512 });
   });
 
   // 작업 100 04 결정(사용자 2026-11-17 "비율 확인만 빼기"): 옛 둥근 집의 크기 상자(모델 단위)와 견주던 "모델 비율 그대로 고르게 키웠다" 단언을 뺐다.
@@ -307,7 +308,7 @@ describe("[spec] 098 그대로 둘 동작: 문 앞 자리, 다른 건물·소품
     };
     // 114: 소품 묶음의 벤치 조각만 빼고 견준다. 115: 빠지는 묶음과 소품의 빠지는 바위 삼각형도 뺀다
     // 118: 마을 모델에서 옛 Kenney 분수가 빠진다(명세 바뀌는 동작 1). 양쪽에서 옛 분수 삼각형(소품 묶음, 가운데에서 1.7칸 안)을 뺀 뒤 견준다
-    const baseMeshes = describeMeshes(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))));
+    const baseMeshes = lowpolyBase12(describeMeshes(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base)))) as Record<string, string[]>);
     expect(Object.keys(baseMeshes).length).toBeGreaterThan(0);
     expect(describeMeshes(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(now))))).toEqual(baseMeshes);
   });

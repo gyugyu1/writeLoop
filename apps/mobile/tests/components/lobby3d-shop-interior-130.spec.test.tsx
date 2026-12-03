@@ -194,7 +194,7 @@ describe("[spec] 새 매장 모델(명세 2-1, 2-2, 2-6)", () => {
   });
 
   it("I2: 원본(C:/WriteLoop-asset)이 이 컴퓨터에 있으면 앱 자산과 바이트가 같다(없으면 건너뜀)", () => {
-    const original = "C:/WriteLoop-asset/마을건물/가구점/내부/furniture-shop-interior.glb";
+    const original = "C:/WriteLoop-asset/village-shops-lowpoly/furniture-shop-interior.glb"; // 2026-12-04 경량화 산출물
     if (existsSync(original)) expect(readFileSync(join(APP_MODELS, "furniture-shop-interior.glb")).equals(readFileSync(original))).toBe(true);
   });
 

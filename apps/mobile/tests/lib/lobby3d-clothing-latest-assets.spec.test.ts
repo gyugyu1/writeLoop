@@ -20,9 +20,9 @@ afterEach(() => applyArea("room"));
 
 describe("[spec] 앱 자산 다섯이 최신 판과 같다(명세 바뀌는 동작 1)", () => {
   it.each([
-    [join(MODELS, "clothing-shop-interior-1f.glb"), 2093264, "b3cb6966abe24feac3c36ee080a8f9ade6e3eba29d871189520607a858ea9da9"],
-    [join(MODELS, "clothing-shop-interior-2f.glb"), 1991252, "a5d40c375013ae0489de670a7a9eeef53994ec62f3fe65b8d93f4b429fb9d5df"],
-    [join(MODELS, "clothing-display-samples.glb"), 2081620, "c48748d168f400a6e1650b496c18c362f5e38ae2cc249bb9d70c2dd812f7e82a"]
+    [join(MODELS, "clothing-shop-interior-1f.glb"), 702256, "8e4b6f61fb51a9b10c01fff26c26d17af07ef3236f0fa3210e1549cd28d6ebcc"],
+    [join(MODELS, "clothing-shop-interior-2f.glb"), 634264, "2ab105be75f07bd74940b5a11ea648c180631363cd1ae425e0c6df47e2665280"],
+    [join(MODELS, "clothing-display-samples.glb"), 654844, "43e889e95b72b8f52bb36531ec8d14155d4af01b9ab0cd596ffaee13efde2aa0"]
   ])("%s 바이트 수·sha256", (path, size, hash) => {
     expect(statSync(path).size).toBe(size);
     expect(sha256(path)).toBe(hash);

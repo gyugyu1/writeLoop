@@ -9,6 +9,8 @@ import { putShopSlot } from "../__fixtures__/shop-slot";
 
 const MOBILE = join(__dirname, "../..");
 const ORIGINAL_DIR = "C:/WriteLoop-asset/마을건물/가구점/내부";
+// 2026-12-04 경량화: GLB의 원본은 경량화 산출물 폴더다(shop-layout.json은 그대로 ORIGINAL_DIR).
+const LOWPOLY_DIR = "C:/WriteLoop-asset/village-shops-lowpoly";
 const APP_GLB = join(MOBILE, "assets/models/shop/furniture-shop-interior.glb");
 const APP_JSON = join(MOBILE, "src/lib/lobby3d/shop-layout.json");
 
@@ -33,13 +35,13 @@ afterEach(() => {
 });
 
 describe("[spec] 앱 자산이 애셋 폴더의 새 버전이다(명세 1)", () => {
-  it("A1: 실내 모델은 2,678,352바이트다", () => {
-    expect(statSync(APP_GLB).size).toBe(2678352);
+  it("A1: 실내 모델은 1,055,448바이트다(2026-12-04 경량화, 옛 2,678,352)", () => {
+    expect(statSync(APP_GLB).size).toBe(1055448);
   });
 
   it("A2: 원본(C:/WriteLoop-asset)이 이 컴퓨터에 있으면 GLB와 shop-layout.json이 원본과 바이트가 같다(없으면 건너뜀)", () => {
-    if (!existsSync(ORIGINAL_DIR)) return;
-    expect(readFileSync(APP_GLB).equals(readFileSync(join(ORIGINAL_DIR, "furniture-shop-interior.glb")))).toBe(true);
+    if (!existsSync(ORIGINAL_DIR) || !existsSync(LOWPOLY_DIR)) return;
+    expect(readFileSync(APP_GLB).equals(readFileSync(join(LOWPOLY_DIR, "furniture-shop-interior.glb")))).toBe(true);
     expect(readFileSync(APP_JSON).equals(readFileSync(join(ORIGINAL_DIR, "shop-layout.json")))).toBe(true);
   });
 

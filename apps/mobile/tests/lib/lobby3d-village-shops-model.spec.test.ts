@@ -44,6 +44,7 @@ import {
   sha256,
   type Rect
 } from "../__fixtures__/village-shops-106";
+import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
 import { withoutBenchPrimitives } from "../__fixtures__/village-bench-114";
 import { REMOVED_GROUPS_115, withoutBoundaryGlb115 } from "../__fixtures__/village-boundary-115";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
@@ -103,7 +104,7 @@ describe("[spec] 106 바뀔 동작: 마을 모델의 건물", () => {
     expect(buildings).toEqual(["bld-furnitureShop", "bld-home", `bld-${clothingId()}`].sort());
   });
 
-  it("M2 가구점 모델(명세 2): bld-furnitureShop은 가구점 모델이다. 유리 재질 삼각형 30개, 그 밖 10000개이고, 그 밖은 모두 색 그림을 쓰며 그 그림 한 장의 바이트가 모델의 색 그림과 같다", () => {
+  it("M2 가구점 모델(명세 2): bld-furnitureShop은 가구점 모델이다. 유리 재질 삼각형 30개, 그 밖 9634개이고(2026-12-04 경량화), 그 밖은 모두 색 그림을 쓰며 그 그림 한 장의 바이트가 모델의 색 그림과 같다", () => {
     expect(buildingParts(nowVillageGlb(), "bld-furnitureShop")).toEqual({
       glassTriangles: FURNITURE_SHOP_MODEL.glassTriangles,
       otherTriangles: FURNITURE_SHOP_MODEL.buildingTriangles,
@@ -112,7 +113,7 @@ describe("[spec] 106 바뀔 동작: 마을 모델의 건물", () => {
     });
   });
 
-  it("M3 옷집 모델(명세 3): bld-<옷집 id>는 옷집 모델이다. 유리 재질 삼각형 16개, 그 밖 7242개이고, 그 밖은 모두 색 그림을 쓰며 그 그림 한 장의 바이트가 모델의 색 그림과 같다", () => {
+  it("M3 옷집 모델(명세 3): bld-<옷집 id>는 옷집 모델이다. 유리 재질 삼각형 16개, 그 밖 4580개이고(2026-12-04 경량화), 그 밖은 모두 색 그림을 쓰며 그 그림 한 장의 바이트가 모델의 색 그림과 같다", () => {
     expect(buildingParts(nowVillageGlb(), `bld-${clothingId()}`)).toEqual({
       glassTriangles: CLOTHING_SHOP_MODEL.glassTriangles,
       otherTriangles: CLOTHING_SHOP_MODEL.buildingTriangles,
@@ -139,7 +140,7 @@ describe("[spec] 106 그대로 둘 동작: 마을 모델의 건물 밖 묶음", 
     expect(rootNames(now).filter(keep)).toEqual(rootNames(base).filter(keep));
     // 114: 소품 묶음의 벤치 조각만 빼고 견준다. 115: 소품의 빠지는 바위 삼각형도 뺀다
     // 118: 마을 모델에서 옛 Kenney 분수가 빠진다(명세 바뀌는 동작 1). 양쪽에서 옛 분수 삼각형(소품 묶음, 가운데에서 1.7칸 안)을 뺀 뒤 견준다
-    const baseMeshes = describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))), keep);
+    const baseMeshes = lowpolyBase12(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))), keep));
     expect(Object.keys(baseMeshes).length).toBeGreaterThan(0);
     expect(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(now))), keep)).toEqual(baseMeshes);
   });

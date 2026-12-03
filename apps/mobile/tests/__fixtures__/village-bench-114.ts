@@ -36,6 +36,10 @@ export const BENCH_SPOTS: readonly { x: number; z: number }[] = [
 /** 새 벤치 모델에서 잰 값(머리말). */
 export const BENCH_MODEL = {
   triangles: 2110,
+  /** 2026-12-04 경량화한 마을 모델 안 벤치 둘의 삼각형 수(원본 모델은 벤치당 2110). */
+  appTriangles: [1088, 1092],
+  /** 2026-12-04 경량화한 마을 모델 안 벤치 그림(JPEG 512×512). 원본 모델의 그림은 아래 atlas·atlasSha256(PNG 1024×1024). */
+  appAtlas: { width: 512, height: 512, mimeType: "image/jpeg", sha256: "db04564dd1bc2816268ae2e94f3653a080e4739e4b70e5efa60e28997fcbe0ee" },
   materialName: "Village_Bench_Painted_Timber",
   atlas: { width: 1024, height: 1024, mimeType: "image/png" },
   atlasSha256: "d1b7e561de0bc129db328d4dc7f8d55f7f930d599e8067d249894dda4c72fffa"

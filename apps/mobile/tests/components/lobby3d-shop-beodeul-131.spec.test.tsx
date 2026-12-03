@@ -67,7 +67,7 @@ const shop = require("@/lib/lobby3d/shop") as typeof import("@/lib/lobby3d/shop"
 const MOBILE = join(__dirname, "../..");
 const APP_MODELS = join(MOBILE, "assets/models/shop");
 // 2026-11-29: 플레이어 새 몸 스타일로 다시 만든 아서(사용자 결정 2026-11-23)
-const ORIGINAL = "C:/WriteLoop-asset/이웃/npc-idle-2026-11-30/out/beodeul.glb";
+const ORIGINAL = "C:/WriteLoop-asset/shop-npcs-lowpoly/beodeul.glb"; // 2026-12-04 경량화 산출물(옛 원본: 이웃/npc-idle-2026-11-30/out/beodeul.glb, 1,771,112바이트)
 
 function withoutImages(data: Buffer): ArrayBuffer {
   const jsonLength = data.readUInt32LE(12);
@@ -201,9 +201,9 @@ function poseDiff(a: THREE.Object3D, b: THREE.Object3D): { name: string; positio
 const modelOf = (shopkeeper: THREE.Object3D) => shopkeeper.children[0];
 
 describe("[spec] 사람형 아서 모델 파일(명세 1)", () => {
-  it("M1: 앱 beodeul.glb는 새 몸 스타일 원본(1,771,112바이트, 뼈 18개, 클립 Greet·Idle·Surprised·Talk·Walk·Fidget. 2026-11-30 Idle·Greet 다시 만들고 Fidget 더함)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
+  it("M1: 앱 beodeul.glb는 새 몸 스타일 경량화본(2026-12-04, 1,002,540바이트, 옛 1,771,112, 뼈 18개, 클립 Greet·Idle·Surprised·Talk·Walk·Fidget. 2026-11-30 Idle·Greet 다시 만들고 Fidget 더함)이고 원본이 이 컴퓨터에 있으면 바이트가 같다", () => {
     const file = join(APP_MODELS, "beodeul.glb");
-    expect(statSync(file).size).toBe(1771112);
+    expect(statSync(file).size).toBe(1002540);
     const json = rawJson(file);
     expect(json.skins[0].joints).toHaveLength(18);
     expect(json.animations.map((a) => a.name)).toEqual(["Greet", "Idle", "Surprised", "Talk", "Walk", "Fidget"]);

@@ -226,22 +226,20 @@ export interface WeatherEffectInput {
   force?: WeatherForce;
 }
 
-const fair = (c: WeatherCondition) => c === "CLEAR" || c === "PARTLY_CLOUDY";
-
 /**
  * 특수 연출이 켜지는 조건.
- * - 벚꽃잎: 봄 + 맑음·구름 많음. 낙엽: 가을 + 맑음·구름 많음.
- * - 무지개: 최근 비가 그침 + 비·폭우·눈·안개가 아님 + 낮·노을(개발 화면 강제면 언제나).
- * - 별똥별: 맑음 + 밤·어스름(개발 화면 강제면 언제나).
+ * - 벚꽃잎: 봄 + 강수 없음(맑음·구름 많음·흐림·안개). 낙엽: 가을 + 강수 없음.
+ * - 무지개: 최근 비가 그침 + 강수 없음(안개 포함) + 낮·노을(개발 화면 강제면 언제나).
+ * - 별똥별: 맑음 + 밤(어스름 제외, 개발 화면 강제면 언제나).
  * - 번개: 폭우·천둥.
  */
 export function weatherEffectsFor({ condition, season, phase, recentRainEnded, force }: WeatherEffectInput): WeatherEffects {
-  const rainbowSky = !isPrecipitating(condition) && condition !== "FOG";
+  const dry = !isPrecipitating(condition);
   return {
-    petals: season === "spring" && fair(condition),
-    leaves: season === "autumn" && fair(condition),
-    rainbow: Boolean(force?.rainbow) || (recentRainEnded && rainbowSky && (phase === "day" || phase === "sunset")),
-    meteors: Boolean(force?.meteors) || (condition === "CLEAR" && (phase === "night" || phase === "dusk")),
+    petals: season === "spring" && dry,
+    leaves: season === "autumn" && dry,
+    rainbow: Boolean(force?.rainbow) || (recentRainEnded && dry && (phase === "day" || phase === "sunset")),
+    meteors: Boolean(force?.meteors) || (condition === "CLEAR" && phase === "night"),
     lightning: condition === "THUNDERSTORM"
   };
 }

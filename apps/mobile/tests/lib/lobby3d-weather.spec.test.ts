@@ -173,29 +173,34 @@ describe("7종 × 하루의 때 조명·하늘·안개", () => {
 describe("특수 연출 켜짐 조건", () => {
   const base = { condition: "CLEAR" as WeatherCondition, season: "summer" as const, phase: "day" as DayPhase, recentRainEnded: false };
 
-  test("벚꽃잎은 봄 + 맑음·구름 많음, 낙엽은 가을 + 맑음·구름 많음", () => {
+  test("벚꽃잎은 봄 + 강수 없음, 낙엽은 가을 + 강수 없음(흐림·안개 포함, 비·폭우·눈 제외)", () => {
     for (const c of WEATHER_CONDITIONS) {
-      const fair = c === "CLEAR" || c === "PARTLY_CLOUDY";
-      expect(weatherEffectsFor({ ...base, condition: c, season: "spring" }).petals).toBe(fair);
-      expect(weatherEffectsFor({ ...base, condition: c, season: "autumn" }).leaves).toBe(fair);
+      const dry = c !== "RAIN" && c !== "THUNDERSTORM" && c !== "SNOW";
+      expect(weatherEffectsFor({ ...base, condition: c, season: "spring" }).petals).toBe(dry);
+      expect(weatherEffectsFor({ ...base, condition: c, season: "autumn" }).leaves).toBe(dry);
       expect(weatherEffectsFor({ ...base, condition: c, season: "summer" }).petals).toBe(false);
       expect(weatherEffectsFor({ ...base, condition: c, season: "winter" }).leaves).toBe(false);
     }
   });
 
-  test("무지개: 비 그친 뒤 + 비·폭우·눈·안개가 아님 + 낮·노을. 강제면 언제나", () => {
+  test("무지개: 비 그친 뒤 + 강수 없음(안개 포함) + 낮·노을. 강제면 언제나", () => {
     expect(weatherEffectsFor({ ...base, recentRainEnded: true }).rainbow).toBe(true);
     expect(weatherEffectsFor({ ...base, recentRainEnded: true, phase: "sunset", condition: "PARTLY_CLOUDY" }).rainbow).toBe(true);
     expect(weatherEffectsFor({ ...base, recentRainEnded: true, condition: "OVERCAST" }).rainbow).toBe(true);
     expect(weatherEffectsFor({ ...base, recentRainEnded: false }).rainbow).toBe(false);
-    for (const c of ["RAIN", "THUNDERSTORM", "SNOW", "FOG"] as const) expect(weatherEffectsFor({ ...base, condition: c, recentRainEnded: true }).rainbow).toBe(false);
+    expect(weatherEffectsFor({ ...base, recentRainEnded: true, condition: "FOG" }).rainbow).toBe(true);
+    expect(weatherEffectsFor({ ...base, recentRainEnded: true, phase: "sunset", condition: "FOG" }).rainbow).toBe(true);
+    for (const c of ["RAIN", "THUNDERSTORM", "SNOW"] as const) expect(weatherEffectsFor({ ...base, condition: c, recentRainEnded: true }).rainbow).toBe(false);
     for (const p of ["dawn", "dusk", "night"] as const) expect(weatherEffectsFor({ ...base, phase: p, recentRainEnded: true }).rainbow).toBe(false);
     expect(weatherEffectsFor({ ...base, condition: "RAIN", phase: "night", force: { rainbow: true } }).rainbow).toBe(true);
   });
 
-  test("별똥별: 맑음 + 밤·어스름. 강제면 언제나", () => {
+  test("별똥별: 맑음 + 밤(어스름 제외). 강제면 언제나", () => {
     expect(weatherEffectsFor({ ...base, phase: "night" }).meteors).toBe(true);
-    expect(weatherEffectsFor({ ...base, phase: "dusk" }).meteors).toBe(true);
+    expect(weatherEffectsFor({ ...base, phase: "dusk" }).meteors).toBe(false);
+    expect(weatherEffectsFor({ ...base, phase: "dawn" }).meteors).toBe(false);
+    for (const c of ["OVERCAST", "FOG", "RAIN", "THUNDERSTORM", "SNOW"] as const) expect(weatherEffectsFor({ ...base, phase: "night", condition: c }).meteors).toBe(false);
+    expect(weatherEffectsFor({ ...base, phase: "dusk", force: { meteors: true } }).meteors).toBe(true);
     expect(weatherEffectsFor({ ...base, phase: "day" }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "night", condition: "PARTLY_CLOUDY" }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "day", force: { meteors: true } }).meteors).toBe(true);
@@ -210,6 +215,15 @@ describe("특수 연출 켜짐 조건", () => {
     expect(daylightAt(at(10, 15, 12, 30), { condition: "PARTLY_CLOUDY" }).weather.effects.leaves).toBe(true);
     expect(daylightAt(at(10, 15, 23, 0), { condition: "CLEAR" }).weather.effects.meteors).toBe(true);
     expect(daylightAt(at(7, 1, 14, 0), { condition: "CLEAR", recentRainEnded: true }).weather.effects.rainbow).toBe(true);
+  });
+
+  test("daylightAt: 흐린 4월 낮 = 벚꽃, 안개 낀 10월 낮 = 낙엽, 비 그친 뒤 안개 낮 = 무지개, 맑은 어스름 = 별똥별 없음", () => {
+    expect(daylightAt(at(4, 10, 12, 30), { condition: "OVERCAST" }).weather.effects.petals).toBe(true);
+    expect(daylightAt(at(4, 10, 12, 30), { condition: "RAIN" }).weather.effects.petals).toBe(false);
+    expect(daylightAt(at(10, 15, 12, 30), { condition: "FOG" }).weather.effects.leaves).toBe(true);
+    expect(daylightAt(at(10, 15, 12, 30), { condition: "SNOW" }).weather.effects.leaves).toBe(false);
+    expect(daylightAt(at(7, 1, 14, 0), { condition: "FOG", recentRainEnded: true }).weather.effects.rainbow).toBe(true);
+    expect(daylightAt(PHASE_TIMES.dusk, { condition: "CLEAR" }).weather.effects.meteors).toBe(false);
   });
 });
 

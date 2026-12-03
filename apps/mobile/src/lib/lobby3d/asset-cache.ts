@@ -17,6 +17,7 @@ interface Entry<T> {
 export class AssetCache<T extends NonNullable<unknown>> {
   private entries = new Map<string, Entry<T>>();
   private background = false;
+  private trimScheduled = false;
 
   constructor(private limit: number, private load: (key: string) => Promise<T>, private dispose: (value: T) => void) {}
 
@@ -40,7 +41,7 @@ export class AssetCache<T extends NonNullable<unknown>> {
     }
     entry.refs++;
     this.entries.set(key, entry);
-    this.trim();
+    if (!this.trimScheduled || this.background) this.trim();
     let released = false;
     return {
       ready: entry.ready,
@@ -48,7 +49,17 @@ export class AssetCache<T extends NonNullable<unknown>> {
         if (released) return;
         released = true;
         entry.refs--;
-        this.trim();
+        if (entry.refs) return;
+        if (this.background) {
+          this.trim();
+        } else if (!this.trimScheduled) {
+          // 한 commit 안에서 여러 effect가 놓은 키를 모두 다시 빌릴 때까지 기다린다.
+          this.trimScheduled = true;
+          queueMicrotask(() => {
+            this.trimScheduled = false;
+            this.trim();
+          });
+        }
       }
     };
   }

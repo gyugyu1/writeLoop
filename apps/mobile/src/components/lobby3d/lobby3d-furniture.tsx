@@ -96,6 +96,12 @@ export function BakedFurniture({
   // 창이 높이 걸려도 창 너머 풀밭과 덤불이 창 아래쪽에 보이게, 바깥 풀밭을 창 가운데보다 OUTDOOR_DROP 아래에 둔다
   const groundY = useMemo(() => (currentFurnitureLayout().find((p) => p.view)?.y ?? OUTDOOR_DROP) - OUTDOOR_DROP, []);
   const eyeCamera = useMemo(() => new THREE.PerspectiveCamera(), []);
+  // 방을 다시 지어도 같은 원본을 빌린다. 새 배치의 복제본을 모두 맞춘 뒤 미사용 키만 놓는다.
+  const remote = useRef(new Map<string, { lease: AssetLease<GLTF>; model?: GLTF }>()).current;
+  useEffect(() => () => {
+    for (const { lease } of remote.values()) lease.release();
+    remote.clear();
+  }, [remote]);
   const built = useMemo(() => {
     const root = new THREE.Group();
     // 같은 색의 재질은 하나만 만든다. 방과 같은 부드러운 명암을 쓴다.
@@ -177,7 +183,6 @@ export function BakedFurniture({
       return piece;
     };
     // 장면에 붙은 복제본은 원본 지오메트리를 공유한다. refresh에서 교체한 뒤에만 참조를 놓는다.
-    const remote = new Map<string, { lease: AssetLease<GLTF>; model?: GLTF }>();
     const requestRemote = (source: FurnitureModelSource) => {
       if (remote.has(source.key)) return;
       const lease = modelCache.acquire(source.url as string);
@@ -233,11 +238,10 @@ export function BakedFurniture({
      * 그릴 모델이 바뀐 가구(받은 파일을 다 읽음, 서버 파일이 바뀜)를 바꿔 끼운다. 자리·방향·숨김은 지금 물체의 것을 그대로 옮긴다
      * (편집 중 옮긴 자리를 잃지 않게). 보이는 대체 상자는 모델 받기를 시작한다.
      */
-    const refresh = (disposing = false) => {
+    const refresh = () => {
       const needed = new Set<string>();
       for (const [key, entry] of entries) {
-        if (disposing && !remote.has(entry.sourceKey ?? "")) continue;
-        const source = !disposing && entry.type
+        const source = entry.type
           ? furnitureModelSource(entry.type, { fetch: !entry.object.userData.stowed })
           : null;
         if (source && !source.bundled) {
@@ -280,7 +284,6 @@ export function BakedFurniture({
     // 보관함 가구도 만들어 숨겨 둔다(꾸미기에서 꺼내면 3D 화면이 보인다)
     for (const place of buildPlacements(layout ?? activeLobbyLayout())) addPiece(place);
     const dispose = () => {
-      refresh(true);
       bakedGeometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       bakedMaterial.dispose();
@@ -289,7 +292,7 @@ export function BakedFurniture({
       viewPlane?.material.dispose();
     };
     return { root, view, viewPlane, addPiece, refresh, requested, requestShown, dispose };
-  }, [models, daylight, layout, fallback]);
+  }, [models, daylight, layout, fallback, remote]);
   const group = built.root;
   // 꾸미기 중 붙일 가구: 이미 만든 묶음에 그 가구만 더한다(여러 번 불러도 같다)
   useLayoutEffect(() => added?.forEach(built.addPiece), [built, added]);

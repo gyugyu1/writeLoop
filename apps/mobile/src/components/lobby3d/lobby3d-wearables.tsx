@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useLoader } from "@react-three/fiber/native";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -97,27 +97,42 @@ export function Wearables({ host, wear, look }: { host: WearHost; wear: WearStat
       ) : null}
       {draws.map((draw) => {
         const uri = cachedItemFile(draw.model);
-        return uri ? <DownloadedWearPiece key={draw.slot} host={host} draw={draw} uri={uri} /> : null;
+        return uri ? <DownloadedWearPiece key={draw.slot} host={host} draw={draw} uri={uri} filesTick={filesTick} /> : null;
       })}
     </>
   );
 }
 
 /** 원본 텍스처를 빌린 메시를 모두 떼고 나서 캐시 참조를 놓는다. */
-function DownloadedWearPiece({ host, draw, uri }: { host: WearHost; draw: WearDraw; uri: string }) {
+function DownloadedWearPiece({ host, draw, uri, filesTick }: { host: WearHost; draw: WearDraw; uri: string; filesTick: number }) {
+  const retry = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const lease = modelCache.acquire(uri);
     let active = true;
     let detach: (() => void) | undefined;
-    void lease.ready.then((gltf) => {
-      if (active) detach = attachWearPiece(host, draw, gltf);
-    }).catch((error: unknown) => console.warn("[lobby3d] 착용 모델을 읽지 못했습니다", error));
+    let release: (() => void) | undefined;
+    const load = () => {
+      retry.current = null;
+      const lease = modelCache.acquire(uri);
+      release = lease.release;
+      void lease.ready.then((gltf) => {
+        if (active) detach = attachWearPiece(host, draw, gltf);
+      }).catch((error: unknown) => {
+        if (!active) return;
+        lease.release();
+        release = undefined;
+        retry.current = load;
+        console.warn("[lobby3d] 착용 모델을 읽지 못했습니다", error);
+      });
+    };
+    load();
     return () => {
       active = false;
+      retry.current = null;
       detach?.();
-      lease.release();
+      release?.();
     };
   }, [host, draw, uri]);
+  useEffect(() => { retry.current?.(); }, [filesTick]);
   return null;
 }
 

@@ -508,11 +508,21 @@ function expectEditingByButtons() {
   expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
 }
 
-/** 편집 모드가 아니다: 안내 줄과 세 버튼이 없고 '꾸미기'가 보인다. */
-function expectNotEditing() {
+function expectEditorClosed() {
   expect(screen.queryByText(GUIDE)).toBeNull();
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.queryByRole("button", { name: label })).toBeNull();
-  expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(screen.queryByText(DONE_LOADING) ? 0 : 1);
+}
+
+function expectLobbyReady() {
+  expectEditorClosed();
+  expect(screen.queryByText(DONE_LOADING)).toBeNull();
+  expect(screen.getByRole("button", { name: "꾸미기" })).toBeOnTheScreen();
+}
+
+function expectReturningFromEdit() {
+  expectEditorClosed();
+  expect(screen.getByText(DONE_LOADING)).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
 }
 
 /** 편집 중인 배치(3D 그리기에 넘어간 것). */
@@ -530,7 +540,7 @@ function sortedSolid() {
 async function finishExpectNoSave() {
   await pressButton("완료");
   expect(saveLobbyLayout).not.toHaveBeenCalled();
-  expectNotEditing();
+  expectReturningFromEdit();
 }
 
 /** 저장이 이 배치로 한 번 불림 + 나옴. */
@@ -538,7 +548,7 @@ async function finishExpectSaved(layout: LobbyLayout) {
   await pressButton("완료");
   expect(saveLobbyLayout).toHaveBeenCalledTimes(1);
   expect(sortedItems(jest.mocked(saveLobbyLayout).mock.calls[0][0])).toEqual(sortedItems(layout));
-  expectNotEditing();
+  expectReturningFromEdit();
 }
 
 /** 빨간 가구가 있어 '완료'가 막힘: 저장하지 않고 안내를 보이고 편집 모드에 남는다. */
@@ -722,7 +732,7 @@ describe("들어가기와 숨기기", () => {
 
     expect(handled).toBe(true);
     expect(saveLobbyLayout).not.toHaveBeenCalled();
-    expectNotEditing();
+    expectLobbyReady();
     expect(router.back).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
   });
@@ -735,7 +745,7 @@ describe("들어가기와 숨기기", () => {
     await pressHardwareBack();
 
     expect(saveLobbyLayout).not.toHaveBeenCalled();
-    expectNotEditing();
+    expectLobbyReady();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(P0));
   });
 });
@@ -1135,7 +1145,7 @@ describe("돌리기와 빨간 가구", () => {
     await pressButton("취소");
 
     expect(saveLobbyLayout).not.toHaveBeenCalled();
-    expectNotEditing();
+    expectLobbyReady();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(P0));
   });
 
@@ -1194,7 +1204,7 @@ describe("나오기와 저장", () => {
       jest.advanceTimersByTime(1600);
     });
     await flushAsync();
-    expect(screen.queryAllByText(DONE_LOADING)).toHaveLength(0);
+    expectLobbyReady();
     expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
     for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(shownCount(label)).toBeGreaterThan(0);
   });
@@ -1225,7 +1235,7 @@ describe("나오기와 저장", () => {
     });
     await flushAsync();
 
-    expectNotEditing();
+    expectReturningFromEdit();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(W_CENTER));
   });
 
@@ -1244,7 +1254,7 @@ describe("나오기와 저장", () => {
 
     expect(saveLobbyLayout).toHaveBeenCalledTimes(2);
     expect(sortedItems(jest.mocked(saveLobbyLayout).mock.calls[1][0])).toEqual(sortedItems(W_CENTER));
-    expectNotEditing();
+    expectReturningFromEdit();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(W_CENTER));
   });
 
@@ -1275,7 +1285,7 @@ describe("나오기와 저장", () => {
     await pressButton("취소");
 
     expect(saveLobbyLayout).not.toHaveBeenCalled();
-    expectNotEditing();
+    expectLobbyReady();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(P0));
   });
@@ -1493,7 +1503,7 @@ describe("불러온 배치가 놓을 수 없는 배치(XB)", () => {
     await pressButton("취소");
 
     expect(saveLobbyLayout).not.toHaveBeenCalled();
-    expectNotEditing();
+    expectLobbyReady();
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(XB));
   });
 });

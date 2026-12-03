@@ -44,6 +44,7 @@ class AuthControllerTokenAccountDeleteSpecTest extends IntegrationTestSupport {
                 "INSERT INTO users (email, password_hash, display_name, email_verified, verified_at) VALUES (?, ?, ?, 1, NOW())",
                 email, passwordEncoder.encode(password), "qa-b2-" + suffix);
         long userId = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
+        jdbc.update("INSERT INTO user_villages (user_id, village_seed, layout_version) VALUES (?, 1, 1)", userId);
 
         HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
         assertThat(client.cookieHandler()).as("setup: no cookie store").isEmpty();
@@ -78,6 +79,8 @@ class AuthControllerTokenAccountDeleteSpecTest extends IntegrationTestSupport {
         assertThat(response.statusCode()).as("B2-1 DELETE /api/auth/account, body %s", response.body()).isEqualTo(200);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id = ?", Integer.class, userId))
                 .as("B2-2 users row of %s", userId).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_villages WHERE user_id = ?", Integer.class, userId))
+                .as("탈퇴한 계정의 마을").isZero();
     }
 
     // A7: 이 클래스도 같은 컨테이너를 쓰는지 기록한다.

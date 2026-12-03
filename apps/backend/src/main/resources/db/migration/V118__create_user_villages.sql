@@ -1,0 +1,8 @@
+CREATE TABLE user_villages (
+    user_id BIGINT PRIMARY KEY,
+    village_seed INT UNSIGNED NOT NULL,
+    layout_version INT NOT NULL,
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_user_villages_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

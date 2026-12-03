@@ -18,6 +18,7 @@ import com.writeloop.persistence.LoopPointEntryEntity;
 import com.writeloop.persistence.LoopPointEntryRepository;
 import com.writeloop.persistence.NowInEnglishEntryRepository;
 import com.writeloop.persistence.NpcMissionSessionRepository;
+import com.writeloop.persistence.UserVillageRepository;
 import com.writeloop.persistence.NowInEnglishReflectionRepository;
 import com.writeloop.persistence.PasswordResetTokenRepository;
 import com.writeloop.persistence.PromptRecommendationExposureRepository;
@@ -65,6 +66,7 @@ class AccountDataPurgeServiceLoopPointSpecTest {
     @Mock private LoopPointBalanceRepository loopPointBalanceRepository;
 
     @Mock private NpcMissionSessionRepository npcMissionSessionRepository;
+    @Mock private UserVillageRepository userVillageRepository;
 
     @InjectMocks
     private AccountDataPurgeService accountDataPurgeService;

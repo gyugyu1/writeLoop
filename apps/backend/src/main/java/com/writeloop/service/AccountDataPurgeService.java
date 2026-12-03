@@ -48,6 +48,8 @@ import com.writeloop.persistence.SavedExpressionEntity;
 import com.writeloop.persistence.SavedExpressionRepository;
 import com.writeloop.persistence.UserFeedbackEntity;
 import com.writeloop.persistence.UserFeedbackRepository;
+import com.writeloop.persistence.UserVillageEntity;
+import com.writeloop.persistence.UserVillageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -86,6 +88,7 @@ public class AccountDataPurgeService {
             RememberLoginTokenEntity.class,
             SavedExpressionEntity.class,
             UserFeedbackEntity.class,
+            UserVillageEntity.class,
             WardrobeItemEntity.class,
             WardrobeOutfitEntity.class
     );
@@ -108,6 +111,7 @@ public class AccountDataPurgeService {
     private final RememberLoginTokenRepository rememberLoginTokenRepository;
     private final SavedExpressionRepository savedExpressionRepository;
     private final UserFeedbackRepository userFeedbackRepository;
+    private final UserVillageRepository userVillageRepository;
     private final RefreshTokenService refreshTokenService;
     private final DraftService draftService;
 
@@ -145,6 +149,7 @@ public class AccountDataPurgeService {
         coachInteractionRepository.deleteAllByUserId(userId);
         savedExpressionRepository.deleteAllByUserId(userId);
         lobbyLayoutRepository.deleteAllByUserId(userId);
+        userVillageRepository.deleteById(userId);
         npcMissionSessionRepository.purgeByUserId(userId);
         // 룹 기록·잔액(사용자 행을 지울 때 외래 키로도 함께 지워진다)
         if (loopPointEntryRepository != null) {

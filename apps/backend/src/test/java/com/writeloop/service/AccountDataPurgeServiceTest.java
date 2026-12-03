@@ -18,6 +18,7 @@ import com.writeloop.persistence.PromptRecommendationTimingLogRepository;
 import com.writeloop.persistence.RememberLoginTokenRepository;
 import com.writeloop.persistence.SavedExpressionRepository;
 import com.writeloop.persistence.UserFeedbackRepository;
+import com.writeloop.persistence.UserVillageRepository;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
@@ -99,6 +100,9 @@ class AccountDataPurgeServiceTest {
     private UserFeedbackRepository userFeedbackRepository;
 
     @Mock
+    private UserVillageRepository userVillageRepository;
+
+    @Mock
     private RefreshTokenService refreshTokenService;
 
     @Mock
@@ -127,6 +131,7 @@ class AccountDataPurgeServiceTest {
                 rememberLoginTokenRepository,
                 savedExpressionRepository,
                 userFeedbackRepository,
+                userVillageRepository,
                 refreshTokenService,
                 draftService
         );
@@ -166,6 +171,7 @@ class AccountDataPurgeServiceTest {
         verify(coachInteractionRepository).deleteAllByUserId(7L);
         verify(savedExpressionRepository).deleteAllByUserId(7L);
         verify(userFeedbackRepository).purgeByUserId(7L);
+        verify(userVillageRepository).deleteById(7L);
         verify(feedbackDiagnosisLogRepository).purgeByUserId(7L);
         verify(feedbackTimingLogRepository).purgeByUserId(7L);
         verify(promptRecommendationExposureRepository).purgeByUserId(7L);

@@ -1,6 +1,36 @@
+import * as Haptics from "expo-haptics";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { shouldReduceMotionNow, watchReduceMotion } from "@/components/loop-card/card-motion";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+
+const POP_UP_MS = 110;
+
+/** 책갈피를 누르면 아이콘이 한 번 튀어 오른다(1 → 1.3 → 1). 막힌 동안과 동작 줄이기에서는 움직이지 않는다 */
+function useBookmarkPop() {
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    watchReduceMotion();
+    return () => scale.stopAnimation();
+  }, [scale]);
+  const pop = () => {
+    // 가벼운 진동은 동작 줄이기와 관계없이 준다(도장 칸의 진동과 같은 규칙)
+    try {
+      void Promise.resolve(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => undefined);
+    } catch {
+      // 진동이 없는 기기에서는 건너뛴다
+    }
+    if (shouldReduceMotionNow()) return;
+    scale.stopAnimation();
+    scale.setValue(1);
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.3, duration: POP_UP_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, speed: 24, bounciness: 10, useNativeDriver: true })
+    ]).start();
+  };
+  return { scale, pop };
+}
 
 /**
  * 표현 칩 하나(DESIGN.md "Chips"). 첫 작성·다시 쓰기의 써 볼 표현, 힌트 창, 기록 창, 일기 피드백이 모두 이 모양을 쓴다:
@@ -28,6 +58,7 @@ export function PhraseChip({
   tone?: "chip" | "tag";
 }) {
   const isSaved = Boolean(save?.isSaved);
+  const { scale: popScale, pop } = useBookmarkPop();
   const body = (
     <>
       <Text style={styles.text}>{phrase}</Text>
@@ -47,23 +78,28 @@ export function PhraseChip({
           }
           accessibilityState={{ disabled: save.isSaving, selected: isSaved }}
           disabled={save.isSaving}
-          onPress={save.onToggle}
+          onPress={() => {
+            pop();
+            save.onToggle();
+          }}
           style={({ pressed }) => [styles.save, pressed ? styles.pressed : null]}
         >
-          {save.isSaving ? (
-            <ActivityIndicator color={colors.inkSoft} size="small" />
-          ) : (
-            <SymbolView
-              name={{
-                ios: isSaved ? "bookmark.fill" : "bookmark",
-                android: isSaved ? "bookmark" : "bookmark_border",
-                web: isSaved ? "bookmark" : "bookmark_border"
-              }}
-              size={16}
-              weight="semibold"
-              tintColor={isSaved ? colors.added : colors.inkSoft}
-            />
-          )}
+          <Animated.View style={{ transform: [{ scale: popScale }] }}>
+            {save.isSaving ? (
+              <ActivityIndicator color={colors.inkSoft} size="small" />
+            ) : (
+              <SymbolView
+                name={{
+                  ios: isSaved ? "bookmark.fill" : "bookmark",
+                  android: isSaved ? "bookmark" : "bookmark_border",
+                  web: isSaved ? "bookmark" : "bookmark_border"
+                }}
+                size={16}
+                weight="semibold"
+                tintColor={isSaved ? colors.added : colors.inkSoft}
+              />
+            )}
+          </Animated.View>
         </Pressable>
       ) : null}
     </View>

@@ -2,7 +2,17 @@
 // 순서: 도장 찍힘(0) → 말풍선 바뀜 → 위에서부터 차례로 올라옴 → 형광펜·체크. 각 움직임은 0.2~0.4초 안에 끝난다.
 // 동작 줄이기면 페이드만 하고, 키보드가 올라와 있으면 움직이지 않고 바로 보인다. 화면에 처음 들어올 때(저장된 피드백)는 연출하지 않는다.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, Keyboard, type StyleProp, type ViewStyle } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Keyboard,
+  LayoutAnimation,
+  Platform,
+  UIManager,
+  type StyleProp,
+  type ViewStyle
+} from "react-native";
 
 /** full: 움직임, fade: 동작 줄이기(페이드만), none: 키보드가 올라와 있음(바로 보임) */
 export type MotionMode = "full" | "fade" | "none";
@@ -88,6 +98,91 @@ export function useReduceMotion(enabled = true) {
     };
   }, [enabled]);
   return reduceMotion;
+}
+
+// 누를 때마다 쓰는 짧은 움직임(버튼 눌림, 책갈피 팝)용 동작 줄이기 값. 버튼마다 상태를 두면 화면마다 다시 그려지므로
+// 앱 전체에서 한 번만 읽어 두고 부를 때 값만 꺼낸다. 아직 읽기 전이거나 읽지 못하면 줄인 것으로 본다
+let reduceMotionSnapshot: boolean | null = null;
+let reduceMotionWatching = false;
+
+/** 동작 줄이기 설정을 읽어 두기 시작한다(여러 번 불러도 한 번만 읽고 듣는다) */
+export function watchReduceMotion() {
+  if (reduceMotionWatching) return;
+  reduceMotionWatching = true;
+  void AccessibilityInfo.isReduceMotionEnabled?.()
+    .then((enabled) => {
+      reduceMotionSnapshot = enabled;
+    })
+    .catch(() => {
+      reduceMotionSnapshot = true;
+    });
+  AccessibilityInfo.addEventListener?.("reduceMotionChanged", (enabled) => {
+    reduceMotionSnapshot = enabled;
+  });
+}
+
+/** 시험용: 동작 줄이기 값을 정해 둔다(이후 기기 값으로 덮어쓰지 않는다). null이면 아직 모르는 것으로 돌린다 */
+export function setReduceMotionForTest(value: boolean | null) {
+  reduceMotionSnapshot = value;
+  reduceMotionWatching = true;
+}
+
+/** 지금 움직임을 줄여야 하는지. 읽기 전에는 줄인 것으로 본다 */
+export function shouldReduceMotionNow() {
+  return reduceMotionSnapshot !== false;
+}
+
+const TOGGLE_LAYOUT_MS = 240;
+let androidLayoutAnimationEnabled = false;
+
+/**
+ * 접는 칸·해석 보기처럼 눌러서 내용이 늘거나 줄 때, 바로 뒤에 오는 화면 반영 하나를 네이티브로 부드럽게 움직인다(0.24초).
+ * 상태를 바꾸기 바로 전에 부른다. 동작 줄이기(또는 아직 모름)면 부르지 않아 바로 바뀐다.
+ * Android 옛 구조에서는 LayoutAnimation을 켜 둬야 해서 한 번 켠다(새 구조에서는 해당 함수가 없어 건너뛴다)
+ */
+export function animateLayoutChange() {
+  if (shouldReduceMotionNow()) return;
+  if (Platform.OS === "android" && !androidLayoutAnimationEnabled) {
+    androidLayoutAnimationEnabled = true;
+    UIManager.setLayoutAnimationEnabledExperimental?.(true);
+  }
+  LayoutAnimation.configureNext({
+    duration: TOGGLE_LAYOUT_MS,
+    create: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
+    update: { type: LayoutAnimation.Types.easeInEaseOut },
+    delete: { type: LayoutAnimation.Types.easeIn, property: LayoutAnimation.Properties.opacity }
+  });
+}
+
+const SHAKE_STEP_MS = 55;
+
+/**
+ * 좌우로 한 번 흔들리는 값(translateX). signal이 0보다 크게 바뀔 때마다 한 번 흔든다(약 0.33초, 네이티브).
+ * 동작 줄이기(또는 아직 모름)면 흔들지 않는다
+ */
+export function useShake(signal: number) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const lastSignal = useRef(signal);
+  useEffect(() => {
+    watchReduceMotion();
+    return () => translateX.stopAnimation();
+  }, [translateX]);
+  useEffect(() => {
+    if (signal === lastSignal.current) return;
+    lastSignal.current = signal;
+    if (signal <= 0 || shouldReduceMotionNow()) return;
+    translateX.stopAnimation();
+    translateX.setValue(0);
+    const step = (toValue: number) =>
+      Animated.timing(translateX, { toValue, duration: SHAKE_STEP_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const animation = Animated.sequence([step(8), step(-8), step(6), step(-6), step(3), step(0)]);
+    animation.start();
+    return () => {
+      animation.stop();
+      translateX.setValue(0);
+    };
+  }, [signal, translateX]);
+  return translateX;
 }
 
 /** 키보드가 올라와 있는 동안 참. enabled가 거짓이면 듣지 않는다 */

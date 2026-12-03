@@ -1,4 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { useEffect, useRef } from "react";
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { shouldReduceMotionNow, watchReduceMotion } from "@/components/loop-card/card-motion";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 type PillButtonProps = {
@@ -17,6 +19,10 @@ type PillButtonProps = {
   testID?: string;
 };
 
+// 누르면 살짝 눌렸다가(0.97) 떼면 스프링으로 돌아온다. 네이티브로 움직이고, 막힌 버튼과 동작 줄이기에서는 움직이지 않는다
+const PRESSED_SCALE = 0.97;
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 export default function PillButton({
   label,
   onPress,
@@ -31,9 +37,27 @@ export default function PillButton({
 }: PillButtonProps) {
   const blocked = disabled || loading;
   const primary = variant === "primary";
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    watchReduceMotion();
+    return () => scale.stopAnimation();
+  }, [scale]);
+  const animateScale = (toValue: number) => {
+    scale.stopAnimation();
+    if (shouldReduceMotionNow()) {
+      scale.setValue(1);
+      return;
+    }
+    Animated.spring(scale, {
+      toValue,
+      speed: toValue < 1 ? 60 : 30,
+      bounciness: toValue < 1 ? 0 : 8,
+      useNativeDriver: true
+    }).start();
+  };
 
   return (
-    <Pressable
+    <AnimatedPressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -41,13 +65,15 @@ export default function PillButton({
       accessibilityState={{ disabled: blocked, busy: loading }}
       disabled={blocked}
       onPress={onPress}
-      style={({ pressed }) => [
+      onPressIn={blocked ? undefined : () => animateScale(PRESSED_SCALE)}
+      onPressOut={blocked ? undefined : () => animateScale(1)}
+      style={[
         styles.base,
         size === "large" ? styles.large : styles.medium,
         primary ? styles.primary : styles.secondary,
         blocked && (primary ? styles.primaryDisabled : styles.secondaryDisabled),
-        pressed && !blocked && styles.pressed,
-        style
+        style,
+        { transform: [{ scale }] }
       ]}
     >
       {loading && loadingLabel ? (
@@ -72,7 +98,7 @@ export default function PillButton({
           {label}
         </Text>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -93,7 +119,6 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.panel },
   primaryDisabled: { backgroundColor: colors.disabled, borderColor: colors.stampEmpty },
   secondaryDisabled: { borderColor: colors.stampEmpty },
-  pressed: { transform: [{ scale: 0.97 }] },
   primaryText: { ...type.buttonLarge, color: colors.onAccent },
   secondaryText: { ...type.button, color: colors.ink },
   secondaryTextDisabled: { color: colors.inkMute }

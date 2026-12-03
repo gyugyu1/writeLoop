@@ -1,15 +1,18 @@
 // 도장 카드 화면의 움직임 부품(2026-11-30): 피드백 도착 연출(차례로 올라옴·말풍선 바뀜·형광펜·체크·폴짝)과 기다리는 동안의 갸웃.
 // 움직임(full), 동작 줄이기(fade: 페이드만), 키보드가 올라와 있음(none: 바로 보임), 연출 없음(처음부터 보임)을 나눠 본다.
-import { AccessibilityInfo, Animated, Keyboard, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, Keyboard, LayoutAnimation, StyleSheet, Text, View } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import {
   BubbleSwap,
   CheckDraw,
   RiseIn,
+  animateLayoutChange,
   currentMotionMode,
   riseDelay,
   setCardIdleMotionAllowed,
+  setReduceMotionForTest,
   useHighlighterSweep,
+  useShake,
   type ArrivalMotion
 } from "@/components/loop-card/card-motion";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -61,6 +64,7 @@ afterEach(() => {
   jest.useRealTimers();
   jest.restoreAllMocks();
   setCardIdleMotionAllowed(false);
+  setReduceMotionForTest(null);
 });
 
 describe("움직임 길이", () => {
@@ -297,5 +301,60 @@ describe("MascotBubble 얼굴 움직임", () => {
     );
     await advance(100);
     expect(translateOf()).toBeCloseTo(0);
+  });
+});
+
+describe("animateLayoutChange: 눌러서 늘고 줄 때 다음 화면 반영을 네이티브로 부드럽게", () => {
+  it("움직임이면 0.2~0.4초 LayoutAnimation을 건다", () => {
+    setReduceMotionForTest(false);
+    const configure = jest.spyOn(LayoutAnimation, "configureNext").mockImplementation(() => undefined);
+    animateLayoutChange();
+    expect(configure).toHaveBeenCalledTimes(1);
+    const config = configure.mock.calls[0][0];
+    expect(config.duration).toBeGreaterThanOrEqual(200);
+    expect(config.duration).toBeLessThanOrEqual(400);
+    expect(config.update).toBeDefined();
+  });
+
+  it("동작 줄이기(또는 아직 모름)면 걸지 않아 바로 바뀐다", () => {
+    const configure = jest.spyOn(LayoutAnimation, "configureNext").mockImplementation(() => undefined);
+    setReduceMotionForTest(true);
+    animateLayoutChange();
+    setReduceMotionForTest(null);
+    animateLayoutChange();
+    expect(configure).not.toHaveBeenCalled();
+  });
+});
+
+describe("useShake: 빈 답 오류의 좌우 흔들림", () => {
+  function ShakeBox({ signal }: { signal: number }) {
+    const translateX = useShake(signal);
+    return <Animated.View testID="shake-box" style={{ transform: [{ translateX }] }} />;
+  }
+  const translateXOf = () => styleOf(screen.getByTestId("shake-box")).transform?.find((item) => "translateX" in item)?.translateX;
+
+  it("신호가 커질 때마다 한 번 좌우로 흔들고(0.2~0.4초, 네이티브) 제자리로 돌아온다", async () => {
+    setReduceMotionForTest(false);
+    const view = await render(<ShakeBox signal={0} />);
+    expect(translateXOf()).toBe(0);
+    await view.rerender(<ShakeBox signal={1} />);
+    await advance(60);
+    expect(Math.abs(Number(translateXOf()))).toBeGreaterThan(0);
+    const total = timings.reduce((sum, config) => sum + config.duration!, 0);
+    expect(total).toBeGreaterThanOrEqual(200);
+    expect(total).toBeLessThanOrEqual(400);
+    expect(timings.every((config) => config.useNativeDriver === true)).toBe(true);
+    await advance(600);
+    expect(translateXOf()).toBeCloseTo(0);
+  });
+
+  it("같은 신호로 다시 그려도, 동작 줄이기에서도 흔들지 않는다", async () => {
+    setReduceMotionForTest(false);
+    const view = await render(<ShakeBox signal={0} />);
+    await view.rerender(<ShakeBox signal={0} />);
+    expect(timings).toHaveLength(0);
+    setReduceMotionForTest(true);
+    await view.rerender(<ShakeBox signal={1} />);
+    expect(timings).toHaveLength(0);
   });
 });

@@ -81,7 +81,7 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   expect(getTodayNpcMission).toHaveBeenCalledWith("oliver");
   expect(screen.getByText("올리버 · 구름 우체부")).toBeOnTheScreen();
   expect(screen.getByText(mission.missionTitleKo)).toBeOnTheScreen();
-  expect(screen.getByText(mission.openingKo)).toBeOnTheScreen();
+  expect(screen.queryByText(mission.openingKo)).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: mission.suggestedPhrases[0] }));
   expect(input()).toHaveDisplayValue(mission.suggestedPhrases[0]);
   await send();
@@ -109,7 +109,7 @@ test("409는 오늘 대화를 다시 받고 초안을 보존한다", async () =>
   await send();
   expect(getTodayNpcMission).toHaveBeenCalledTimes(2);
   expect(screen.getByText(/이미 처리 중/)).toBeOnTheScreen();
-  expect(screen.getByText("제가 전해 줄게요!")).toBeOnTheScreen();
+  expect(screen.getByText(cleared.turns[2].messageEn)).toBeOnTheScreen();
   expect(input()).toHaveDisplayValue("My draft");
   expect(props.onBalance).not.toHaveBeenCalled();
 });
@@ -360,4 +360,45 @@ test("아직 클리어하지 않은 미션은 알리지 않다가 답장으로 �
   await fireEvent.press(screen.getByRole("button", { name: mission.suggestedPhrases[0] }));
   await send();
   expect(onCleared).toHaveBeenCalledTimes(1);
+});
+
+test("NPC 말풍선의 한국어 번역은 처음엔 숨기고 말풍선마다 번역 보기·숨기기로 토글한다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(cleared);
+  await render(sheet());
+  const opening = cleared.turns[0].translationKo!;
+  const reply = cleared.turns[2].translationKo!;
+  expect(screen.queryByText(opening)).toBeNull();
+  expect(screen.queryByText(reply)).toBeNull();
+  const toggles = screen.getAllByRole("button", { name: "번역 보기" });
+  expect(toggles).toHaveLength(2);
+  expect(toggles[0]).toBeCollapsed();
+  await fireEvent.press(toggles[0]);
+  expect(screen.getByText(opening)).toBeOnTheScreen();
+  expect(screen.queryByText(reply)).toBeNull();
+  expect(screen.getByRole("button", { name: "번역 숨기기" })).toBeExpanded();
+  await fireEvent.press(screen.getByRole("button", { name: "번역 숨기기" }));
+  expect(screen.queryByText(opening)).toBeNull();
+  // 미션 안내·표현 팁 같은 학습 안내는 숨기지 않는다
+  expect(screen.getByText(cleared.missionGuideKo)).toBeOnTheScreen();
+  expect(screen.getByText(/for 뒤에 받는 사람/)).toBeOnTheScreen();
+});
+
+test("번역이 비어 있는 NPC 말풍선에는 번역 토글을 그리지 않는다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({
+    ...mission, turns: mission.turns.map((turn) => ({ ...turn, translationKo: "  " }))
+  });
+  await render(sheet());
+  expect(screen.queryByRole("button", { name: "번역 보기" })).toBeNull();
+});
+
+test("새 NPC 답장은 이미 번역을 펼친 말풍선과 상관없이 숨김으로 시작한다", async () => {
+  jest.mocked(replyNpcMission).mockResolvedValueOnce(firstClear);
+  await render(sheet());
+  await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+  expect(screen.getByText(mission.openingKo)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: mission.suggestedPhrases[0] }));
+  await send();
+  const newReply = firstClear.session.turns.filter((turn) => turn.speaker === "NPC").at(-1)!.translationKo!;
+  expect(screen.queryByText(newReply)).toBeNull();
+  expect(screen.getByText(mission.openingKo)).toBeOnTheScreen();
 });

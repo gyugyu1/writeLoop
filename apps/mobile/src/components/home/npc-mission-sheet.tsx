@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "@/components/app-text-input";
 import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
-import { NpcMissionConversation, NpcMissionRewardBadge } from "@/components/npc-mission-conversation";
+import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
+import { NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets } from "@/components/npc-mission-conversation";
+import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
@@ -32,8 +34,9 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
   async function reply(id: NeighborId, message: string) {
     const generation = account.current;
     const response = await replyNpcMission(id, message);
-    const reward = response.loopReward;
-    if (generation === account.current && reward && reward.earned > 0) onBalance(reward.balance);
+    // 동시 달성 시 두 보상 모두 최종 잔액이다. 실전 활용 보너스 잔액이 있으면 그것을 쓴다.
+    const reward = [response.bonusReward, response.loopReward].find((item) => item && item.earned > 0);
+    if (generation === account.current && reward) onBalance(reward.balance);
     return response;
   }
 
@@ -59,9 +62,13 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [limited, setLimited] = useState(false);
-  const [reward, setReward] = useState(0);
+  const [celebration, setCelebration] = useState<{ title: string; detail: string | null } | null>(null);
+  const saves = useNpcSavedExpressions(userId);
   const atLimit = limited || (session?.turns.filter((turn) => turn.speaker === "USER").length ?? 0) >= 10;
   const title = session ? `${session.npcName} · ${session.npcRoleKo}` : neighborTitles[npcId];
+  // 타깃 표현은 위쪽 카드에서 보여 주므로 "써 볼 표현" 칩에서는 겹치는 것을 뺀다.
+  const targetKeys = new Set((session?.targetExpressions ?? []).map(normalizeExpressionKey));
+  const suggestedPhrases = (session?.suggestedPhrases ?? []).filter((phrase) => !targetKeys.has(normalizeExpressionKey(phrase)));
 
   const load = useCallback(async () => {
     const id = ++request.current;
@@ -93,16 +100,25 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
     setBusy(true);
     setError("");
     setNotice("");
-    setReward(0);
+    setCelebration(null);
     try {
-      const { session: latest, loopReward } = await reply(npcId, message);
+      const { session: latest, loopReward, bonusReward } = await reply(npcId, message);
       if (id !== request.current) return;
       scrollAfterReply.current = true;
       setSession(latest);
       setDraft("");
       const earned = loopReward?.earned ?? 0;
-      setReward(earned);
-      onReaction(loopReward && latest.status === "CLEARED" ? "Surprised" : "Talk");
+      const bonusEarned = bonusReward?.earned === 10;
+      // 축하 배너는 이번 답장에서 새로 적립한 때만 한 번 보인다. 다음 전송 때 비운다.
+      if (bonusEarned) {
+        setCelebration({
+          title: earned > 0 ? `+${earned}룹 + 실전 활용 보너스 +10룹!` : "실전 활용 성공! +10룹 보너스!",
+          detail: latest.clearReasonKo && earned > 0 ? latest.clearReasonKo : null
+        });
+      } else if (earned > 0) {
+        setCelebration({ title: `+${earned}룹 적립!`, detail: latest.clearReasonKo });
+      }
+      onReaction(bonusEarned || (loopReward && latest.status === "CLEARED") ? "Surprised" : "Talk");
     } catch (cause) {
       if (id !== request.current) return;
       if (cause instanceof ApiError && cause.status === 409 && cause.code !== "ACCOUNT_CHANGED") {
@@ -150,19 +166,21 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction }: Cont
                     <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
                     <Text style={styles.body}>{session.missionGuideKo}</Text>
                     <NpcMissionRewardBadge session={session} />
-                    <NpcMissionConversation session={session} />
-                    {reward > 0 ? (
+                    <NpcMissionTargets session={session} disabled={busy || loading || atLimit}
+                      onPick={(target) => setDraft(target.slice(0, MAX_LENGTH))} />
+                    <NpcMissionConversation session={session} saves={saves} />
+                    {celebration ? (
                       <View accessibilityLiveRegion="polite" style={styles.group}>
-                        <Text style={styles.title}>+{reward}룹 적립!</Text>
-                        {session.clearReasonKo ? <Text style={styles.body}>{session.clearReasonKo}</Text> : null}
+                        <Text style={styles.title}>{celebration.title}</Text>
+                        {celebration.detail ? <Text style={styles.body}>{celebration.detail}</Text> : null}
                       </View>
                     ) : null}
                     {atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
-                    {!atLimit && session.suggestedPhrases.length > 0 ? (
+                    {!atLimit && suggestedPhrases.length > 0 ? (
                       <>
                         <Text style={styles.detail}>써 볼 표현</Text>
                         <View style={styles.chips}>
-                          {session.suggestedPhrases.map((phrase) => (
+                          {suggestedPhrases.map((phrase) => (
                             <Pressable key={phrase} accessibilityRole="button" disabled={busy || loading}
                               style={styles.chip} onPress={() => setDraft(phrase.slice(0, MAX_LENGTH))}>
                               <Text style={styles.detail}>{phrase}</Text>

@@ -4,7 +4,8 @@ const ACTIVITY_NAMES: Record<LoopPointsReward["activity"], string> = {
   question: "질문에 답하기",
   diary: "영어일기",
   nowInEnglish: "지금 생각나는 대로",
-  npcMission: "이웃 대화"
+  npcMission: "이웃 대화",
+  npcPractice: "실전 활용"
 };
 
 /** 완료 응답의 룹 적립 결과를 안내 문구로 바꾼다. 적립했으면 "+N룹 쌓였어요", 하루 한도에 닿았으면 "오늘 <활동> 룹은 다 모았어요", 그 밖은 null. */
@@ -23,7 +24,7 @@ export function readLoopPoints(value: unknown): LoopPointsReward | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   const activity = record.activity;
-  if (activity !== "question" && activity !== "diary" && activity !== "nowInEnglish" && activity !== "npcMission") return null;
+  if (typeof activity !== "string" || !Object.prototype.hasOwnProperty.call(ACTIVITY_NAMES, activity)) return null;
   if (typeof record.earned !== "number" || typeof record.balance !== "number" || typeof record.dailyLimitReached !== "boolean") return null;
-  return { activity, earned: record.earned, balance: record.balance, dailyLimitReached: record.dailyLimitReached };
+  return { activity: activity as LoopPointsReward["activity"], earned: record.earned, balance: record.balance, dailyLimitReached: record.dailyLimitReached };
 }

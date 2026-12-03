@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
-import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
+import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse } from "@/lib/types";
-import { cleared, firstClear, mission } from "../__fixtures__/npc-mission";
+import { cleared, firstClear, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
-  ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn()
+  ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(),
+  getSavedExpressions: jest.fn(), saveExpression: jest.fn()
 }));
 
 const props = { npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn() };
@@ -20,6 +21,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getTodayNpcMission).mockReset().mockResolvedValue(mission);
   jest.mocked(replyNpcMission).mockReset();
+  jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
+  jest.mocked(saveExpression).mockReset();
 });
 
 test("손님은 대화 API를 부르지 않고 로그인으로 간다", async () => {
@@ -140,4 +143,103 @@ test("답장을 기다리다 시트를 닫아도 같은 계정 잔액은 갱신�
   await act(async () => finish(firstClear));
   expect(props.onBalance).toHaveBeenCalledWith(85);
   expect(props.onReaction).not.toHaveBeenCalled();
+});
+
+const savedItem = { id: 5, expression: "Keep  in Touch", saveCount: 1, sourceType: "NPC_MISSION" as const, lastSavedAt: "", createdAt: "" };
+
+test("맞춤 미션은 맞춤 표시와 오늘의 타깃 표현을 보이고 겹치는 추천 칩은 한 번만 둔다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(personalized);
+  await render(sheet());
+  expect(screen.getByText(/맞춤 미션/)).toBeOnTheScreen();
+  expect(screen.getByText("오늘의 타깃 표현")).toBeOnTheScreen();
+  expect(screen.getByText("대화에서 자연스럽게 쓰면 +10룹 보너스!")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "타깃 표현 look forward to" }));
+  expect(input()).toHaveDisplayValue("look forward to");
+  expect(screen.getAllByText("keep in touch")).toHaveLength(1);
+  expect(screen.getByText("It is for my friend.")).toBeOnTheScreen();
+});
+
+test("기본 20룹과 실전 활용 보너스를 함께 받으면 축하 배너·배지·리액션·최종 잔액을 한 번만 보인다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(personalized);
+  jest.mocked(replyNpcMission).mockResolvedValueOnce(personalizedDoubleReward)
+    .mockResolvedValueOnce({ session: personalizedDoubleReward.session, loopReward: null, bonusReward: null });
+  await render(sheet());
+  await typeReply("I want to keep in touch with my friend.");
+  await send();
+  expect(screen.getByText("+20룹 + 실전 활용 보너스 +10룹!")).toBeOnTheScreen();
+  expect(screen.getByText("실전 활용 성공 · keep in touch")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "keep in touch, 실전 활용 성공" })).toBeOnTheScreen();
+  expect(screen.getByText("오늘 미션 완료 · +30룹 적립됨")).toBeOnTheScreen();
+  expect(props.onBalance).toHaveBeenCalledTimes(1);
+  expect(props.onBalance).toHaveBeenCalledWith(105);
+  expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
+  await typeReply("Thanks!");
+  await send();
+  expect(screen.queryByText("+20룹 + 실전 활용 보너스 +10룹!")).toBeNull();
+  expect(props.onBalance).toHaveBeenCalledTimes(1);
+  expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
+});
+
+test("이미 미션을 끝낸 뒤 보너스만 받으면 단독 축하 문구와 보너스 잔액을 쓴다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, personalized: true, targetExpressions: ["keep in touch"] });
+  jest.mocked(replyNpcMission).mockResolvedValue({
+    session: { ...personalizedDoubleReward.session, rewardPoints: 20 }, loopReward: null,
+    bonusReward: { activity: "npcPractice", earned: 10, balance: 130, dailyLimitReached: false }
+  });
+  await render(sheet());
+  await typeReply("Let's keep in touch.");
+  await send();
+  expect(screen.getByText("실전 활용 성공! +10룹 보너스!")).toBeOnTheScreen();
+  expect(props.onBalance).toHaveBeenCalledWith(130);
+  expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
+});
+
+test("보너스 earned가 0이면 축하 연출과 잔액 갱신을 하지 않는다", async () => {
+  jest.mocked(replyNpcMission).mockResolvedValue({ session: cleared, loopReward: null,
+    bonusReward: { activity: "npcPractice", earned: 0, balance: 90, dailyLimitReached: true } });
+  await render(sheet());
+  await typeReply("Hello!");
+  await send();
+  expect(screen.queryByText(/보너스/)).toBeNull();
+  expect(props.onBalance).not.toHaveBeenCalled();
+  expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
+});
+
+test("NPC 추천 표현 카드를 원탭으로 저장하고 중복 탭을 막으며 저장됨으로 바꾼다", async () => {
+  let finish!: (value: typeof savedItem) => void;
+  jest.mocked(saveExpression).mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
+  jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
+  await render(sheet());
+  expect(screen.getByText("추천 표현")).toBeOnTheScreen();
+  expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
+  expect(screen.getByText("Let's keep in touch.")).toBeOnTheScreen();
+  const button = () => screen.getByRole("button", { name: "keep in touch 표현 저장" });
+  await fireEvent.press(button());
+  await fireEvent.press(screen.getByRole("button", { name: "keep in touch 표현 저장" }));
+  expect(saveExpression).toHaveBeenCalledTimes(1);
+  expect(saveExpression).toHaveBeenCalledWith({ ...keepInTouch, sourceType: "NPC_MISSION" });
+  expect(screen.getByText("저장 중…")).toBeOnTheScreen();
+  await act(async () => finish(savedItem));
+  expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "keep in touch 표현 저장" })).toBeNull();
+});
+
+test("표현 저장이 실패하면 안내를 띄우고 다시 저장할 수 있다", async () => {
+  jest.mocked(saveExpression).mockRejectedValueOnce(new Error("네트워크 오류")).mockResolvedValueOnce(savedItem as never);
+  jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
+  await render(sheet());
+  await fireEvent.press(screen.getByRole("button", { name: "keep in touch 표현 저장" }));
+  expect(screen.getByText("표현을 저장하지 못했어요. 네트워크 오류")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "keep in touch 표현 저장" }));
+  expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.queryByText(/저장하지 못했어요/)).toBeNull();
+});
+
+test("다시 들어오면 내 표현함 목록으로 저장됨 상태를 정규화해 복원한다", async () => {
+  jest.mocked(getSavedExpressions).mockResolvedValue([savedItem]);
+  jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
+  await render(sheet());
+  expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "keep in touch 표현 저장" })).toBeNull();
+  expect(saveExpression).not.toHaveBeenCalled();
 });

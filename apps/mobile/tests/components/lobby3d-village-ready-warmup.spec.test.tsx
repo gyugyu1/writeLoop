@@ -328,6 +328,27 @@ describe("[spec] 마을 첫 프레임 준비", () => {
     expect(readyCount).toBe(1);
   });
 
+  test("방으로 돌아오면 지난 방문의 안정 프레임을 재사용하지 않는다", async () => {
+    const view = await goVillage();
+    await frameAfter(16, 6);
+    const ready = jest.fn();
+    await view.rerender(createElement(Lobby3dCanvas, { ...props("room"), onRoomReady: ready }));
+    await frameAfter(16, 5);
+    expect(ready).not.toHaveBeenCalled();
+    await frameAfter(16);
+    expect(ready).toHaveBeenCalledTimes(1);
+    expect(shownCount).toBe(1);
+  });
+
+  test("워밍업 직후 긴 프레임 하나로는 시간 제한을 넘겨도 열지 않는다", async () => {
+    await goVillage();
+    await frameAfter(16);
+    await frameAfter(3100);
+    expect(readyCount).toBe(0);
+    await frameAfter(50);
+    expect(readyCount).toBe(1);
+  });
+
   test("V3 프레임이 계속 느리면(50ms) 준비를 시작하고 3초가 지난 프레임에 알린다", async () => {
     await goVillage();
     await frameAfter(50); // 준비

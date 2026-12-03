@@ -53,7 +53,7 @@
 // - (처음 쓴 N10a·N10b "수관이 길·문 앞을 덮지 않음·카메라가 가리지 않음"은 04 결정 1로 뺐다.)
 // - N11(새): 116 명세 4. 겨울에 마을을 보면 Pine 잎은 그려지고 A 잎은 그려지지 않으며, 겨울이 끝나면 A 잎이 다시 보인다. 마을과 방을 오가는 것(같은 계절)은 창밖·캔버스 테스트가 본다.
 import { act, render } from "@testing-library/react-native";
-import { Suspense, type MutableRefObject } from "react";
+import { Suspense, useEffect, type MutableRefObject } from "react";
 import type { TestInstance } from "test-renderer";
 import * as THREE from "three";
 import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
@@ -126,6 +126,34 @@ jest.mock("@react-three/fiber/native", () => {
 });
 
 let village: typeof VillageModule;
+
+it("나무 로딩이 늦으면 같은 마을 방문의 워밍업도 함께 기다린다", async () => {
+  const models = jest.requireActual<typeof import("@/components/lobby3d/tree-models")>("@/components/lobby3d/tree-models");
+  const assets = models.treeModelAssets();
+  let resume!: () => void;
+  const pending = new Promise<void>((resolve) => { resume = resolve; });
+  const loader = jest.spyOn(models, "treeModelAssets").mockImplementation(() => { throw pending; });
+  const mounted = jest.fn();
+  function WarmUp() {
+    useEffect(() => { mounted(); }, []);
+    return null;
+  }
+  const view = await render(
+    <Suspense fallback={null}>
+      <village.VillageNature daylight={lightAt("summer") as unknown as DaylightState} />
+      <WarmUp />
+    </Suspense>
+  );
+  try {
+    expect(mounted).not.toHaveBeenCalled();
+    loader.mockReturnValue(assets);
+    await act(async () => resume());
+    expect(mounted).toHaveBeenCalledTimes(1);
+  } finally {
+    loader.mockRestore();
+    await view.unmount();
+  }
+});
 
 beforeAll(() => {
   mockUnreadableAssets();

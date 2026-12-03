@@ -154,6 +154,8 @@ export interface Lobby3dCanvasProps {
   editLive?: MutableRefObject<LobbyCanvasEdit | null>;
   /** 새 GL 장면에서 캐릭터와 현재 구역이 준비되어 처음 보일 때 한 번 알린다. */
   onRoomShown?: () => void;
+  /** 이번 방문의 방과 카메라가 안정된 프레임을 그리면 알린다. */
+  onRoomReady?: () => void;
   loadOutdoorTrees?: boolean;
   /**
    * 3D 장면을 새로 짓기 시작할 때마다(장면 부분이 들어올 때). 처음 한 번과, GL 화면이 버려졌다 다시 생겨 장면 전체를 새로 지을 때다
@@ -944,6 +946,7 @@ function Scene({
   edit = null,
   editLive,
   onRoomShown,
+  onRoomReady,
   loadOutdoorTrees,
   onSceneStart,
   settleKey = 0,
@@ -1143,9 +1146,9 @@ function Scene({
   }, [scene]);
 
   // 구역을 바꾸면 카메라가 새 자리로 바로 옮긴다(옛 자리에서 미끄러져 오지 않게)
-  useEffect(() => {
+  useLayoutEffect(() => {
     target.current.set(sim.x, 0, sim.z);
-  }, [area, sim]);
+  }, [area, villageLayoutKey, sim]);
 
   useEffect(() => {
     world.kit.applyToon(toon);
@@ -1392,13 +1395,7 @@ function Scene({
   // 다 끝나면 화면이 준비 표시로 가린 동안 셰이더와 그림을 미리 준비하고(warmUpScenes), 프레임이 고르게 그려지면
   // (연달아 ROOM_SMOOTH_FRAMES 프레임이 각각 ROOM_SMOOTH_FRAME_S 안) 알린다. 다 끝난 때부터 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다.
   // 그 뒤로는 방을 다시 지어도 알리지 않는다(장면 부분이 새로 들어오면, 곧 GL 화면이 바뀌어 장면을 다시 지으면 다시 센다)
-  const sceneReadiness = useRef<{ settled: Set<string>; told: boolean; warmed: boolean; since: number; smooth: number }>({
-    settled: new Set(),
-    told: false,
-    warmed: false,
-    since: 0,
-    smooth: 0
-  });
+  const sceneReadiness = useRef({ settled: new Set<string>(), told: false, roomWarmed: false });
   // 장면을 새로 짓기 시작했음을 알린다(처음과 GL 화면이 바뀌어 장면을 다시 지을 때). 이 장면 부분이 들어올 때 한 번
   const sceneStart = useRef(onSceneStart);
   sceneStart.current = onSceneStart;
@@ -1422,22 +1419,35 @@ function Scene({
   }, []);
   // 방문마다 별도 준비 상태를 둬서 이전 방문의 콜백이 새 구역의 프레임을 감속하지 않게 한다.
   const visitKey = area === "village" ? `village:${villageLayoutKey ?? "default"}` : area;
-  const visit = useMemo(() => ({ pending: visitKey !== "room" }), [visitKey]);
+  const visit = useMemo(() => ({ key: visitKey, pending: true, warmed: false, since: 0, smooth: 0, frames: 0 }), [visitKey]);
+  const onReady = area === "village" ? onVillageReady : clothingFloorOf(area) ? onClothingReady : onShopReady;
   useFrame((state, delta) => {
     const shown = sceneReadiness.current;
-    if (shown.told || !shown.settled.has("character") || visit.pending) return;
-    // 마을·상점·이웃집은 각 구역의 VillageWarmUp이 끝나야 visit.pending이 풀린다.
-    if (inRoom) {
+    if ((shown.told && !visit.pending) || !shown.settled.has("character")) return;
+    if (visit.pending && visit.key === "room") {
       if (!shown.settled.has("furniture") || (currentRoom().id === BASIC_ROOM.id && !shown.settled.has("room"))) return;
-      if (!shown.warmed) {
-        shown.warmed = true;
-        warmUpScenes(state.gl, state.camera, [state.scene, outdoorScene.current]);
+      if (!visit.warmed) {
+        visit.warmed = true;
+        try {
+          // 방은 마을에 있는 동안에도 마운트되어 GL 자원이 유지된다.
+          if (!shown.roomWarmed) {
+            warmUpScenes(state.gl, state.camera, [state.scene, outdoorScene.current]);
+            shown.roomWarmed = true;
+          }
+        } catch (error) {
+          console.warn("[lobby3d] 방 셰이더·그림을 미리 준비하지 못했습니다", error);
+        }
         return;
       }
-      shown.since += delta;
-      shown.smooth = delta <= ROOM_SMOOTH_FRAME_S ? shown.smooth + 1 : 0;
-      if (shown.smooth < ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
+      if (!framesSettled(visit, delta)) return;
+      visit.pending = false;
+      onRoomReady?.();
+    } else if (visit.pending && visit.warmed && framesSettled(visit, delta)) {
+      // 이동 중 GL이 재생성되어 플레이어가 목적지보다 늦게 들어온 경우.
+      visit.pending = false;
+      onReady?.();
     }
+    if (visit.pending || shown.told) return;
     shown.told = true;
     readyTimer.current = setTimeout(() => {
       onRoomShown?.();
@@ -1445,9 +1455,10 @@ function Scene({
     }, 0);
   });
 
-  const onReady = area === "village" ? onVillageReady : clothingFloorOf(area) ? onClothingReady : onShopReady;
   const onFailed = area === "village" ? onVillageFailed : clothingFloorOf(area) ? onClothingFailed : onShopFailed;
   const finishVisit = useCallback(() => {
+    visit.warmed = true;
+    if (!sceneReadiness.current.settled.has("character")) return;
     visit.pending = false;
     onReady?.();
   }, [visit, onReady]);
@@ -1769,6 +1780,13 @@ const LABEL_HALF_HEIGHT = 22;
 const ROOM_SMOOTH_FRAMES = 5;
 const ROOM_SMOOTH_FRAME_S = 0.034;
 const ROOM_SHOW_LIMIT_S = 3;
+
+function framesSettled(state: { since: number; smooth: number; frames: number }, delta: number) {
+  state.frames++;
+  state.since += delta;
+  state.smooth = delta <= ROOM_SMOOTH_FRAME_S ? state.smooth + 1 : 0;
+  return state.smooth >= ROOM_SMOOTH_FRAMES || (state.frames >= 2 && state.since >= ROOM_SHOW_LIMIT_S);
+}
 /** 꾸미기 '완료' 뒤 부드럽게 그려지지 않아도 이만큼 지나면 알린다(로딩 표시를 내린다). */
 const ROOM_SETTLE_LIMIT_S = 1.5;
 
@@ -1877,13 +1895,13 @@ function VillageLayer({
   const root = useMemo(() => new THREE.Group(), []);
   return (
     <primitive object={root}>
-      <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
-      <village.VillageModelErrorBoundary onFailed={onFailed}>
-        <Suspense fallback={null}>
+      <Suspense fallback={null}>
+        <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
+        <village.VillageModelErrorBoundary onFailed={onFailed}>
           <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} />
           <VillageWarmUp root={root} preparation={preparation} onReady={onReady ?? noop} />
-        </Suspense>
-      </village.VillageModelErrorBoundary>
+        </village.VillageModelErrorBoundary>
+      </Suspense>
     </primitive>
   );
 }
@@ -2011,10 +2029,16 @@ function ClothingLayer({
 function VillageWarmUp({ onReady, root, preparation }: {
   onReady: () => void; root?: THREE.Group; preparation?: VillageModule.VillagePreparation;
 }) {
-  const state = useRef({ warmed: false, told: false, since: 0, smooth: 0 });
+  const state = useRef({ warmed: false, told: false, since: 0, smooth: 0, frames: 0 });
+  // 형제 레이어가 마운트 후 재질과 위치 행렬을 적용한 다음 프레임부터 준비한다.
+  const committed = useRef(false);
+  useEffect(() => {
+    committed.current = true;
+    return () => { committed.current = false; };
+  }, []);
   useFrame((frame, delta) => {
     const s = state.current;
-    if (s.told) return;
+    if (!committed.current || s.told) return;
     if (!s.warmed) {
       s.warmed = true;
       const timing = __DEV__ ? preparation?.timing : undefined;
@@ -2029,9 +2053,7 @@ function VillageWarmUp({ onReady, root, preparation }: {
       }
       return;
     }
-    s.since += delta;
-    s.smooth = delta <= ROOM_SMOOTH_FRAME_S ? s.smooth + 1 : 0;
-    if (s.smooth < ROOM_SMOOTH_FRAMES && s.since < ROOM_SHOW_LIMIT_S) return;
+    if (!framesSettled(s, delta)) return;
     s.told = true;
     onReady();
   });

@@ -1,5 +1,5 @@
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
-import { Component, Suspense, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
@@ -234,15 +234,11 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
       <primitive object={sun} />
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={sun.target} />
-      <Suspense fallback={null}>
-        <VillageGroundErrorBoundary>
-          <VillageGround preparation={preparation} villageData={villageData} daylight={daylight} pathMaterials={nature.paths.materials} groundMaterial={nature.groundMaterial} />
-        </VillageGroundErrorBoundary>
-      </Suspense>
+      <VillageGroundErrorBoundary>
+        <VillageGround preparation={preparation} villageData={villageData} daylight={daylight} pathMaterials={nature.paths.materials} groundMaterial={nature.groundMaterial} />
+      </VillageGroundErrorBoundary>
       <VillageTreesErrorBoundary>
-        <Suspense fallback={null}>
-          <VillageTrees preparation={preparation} villageData={villageData} daylight={daylight} />
-        </Suspense>
+        <VillageTrees preparation={preparation} villageData={villageData} daylight={daylight} />
       </VillageTreesErrorBoundary>
     </>
   );

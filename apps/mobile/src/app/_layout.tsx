@@ -10,6 +10,7 @@ import { SessionProvider } from "@/lib/session";
 import { AppErrorBoundary, AppErrorFallback } from "@/components/app-error-boundary";
 import AppUpdateNotice from "@/components/app-update-notice";
 import OfflineBanner from "@/components/offline-banner";
+import { ToastHost } from "@/components/toast";
 import { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
 import { resolveNotificationRoute } from "@/lib/notification-routes";
@@ -121,6 +122,7 @@ function RootLayout() {
                   }}
                 />
               </LobbyStartupReady.Provider>
+              <ToastHost />
             </AppOverlayStatusProvider>
           </SessionProvider>
         </View>

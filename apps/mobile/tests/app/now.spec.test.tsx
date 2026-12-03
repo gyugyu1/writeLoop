@@ -13,6 +13,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Alert, ScrollView, StyleSheet, TextInput } from "react-native";
+import * as toast from "@/components/toast";
 import type { TestInstance } from "test-renderer";
 import NowInEnglishScreen from "@/app/now";
 import {
@@ -264,6 +265,7 @@ const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 const scrollViewScrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
 const textInputFocus = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus;
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 let storedEntries: NowInEnglishEntry[] = [];
 let storedSettings: NowInEnglishReminderSettings = reminderSettings();
 let savedEntryCount = 0;
@@ -612,10 +614,13 @@ beforeEach(() => {
   setSessionUser(signedInUser);
   setParams({});
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
+  toastSpy.mockClear();
 });
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   jest.useRealTimers();
 });
 
@@ -843,16 +848,17 @@ describe("[spec] 쓰기와 저장", () => {
     expect(screen.getByLabelText("AI 코치 열기")).toBeOnTheScreen();
   });
 
-  it("[spec] 공백만 있으면 저장하지 않고 안내 Alert를 띄운다", async () => {
+  it("[spec] 공백만 있으면 저장하지 않고 입력칸 아래 안내 문구를 보인다(Alert 없음)", async () => {
     await renderScreen();
     await saveText("   ");
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith(
-      "한 줄을 적어볼까요?",
-      "지금 하고 있는 일이나 떠오른 생각을 영어로 짧게 남겨보세요."
-    );
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByText("한 줄을 적어볼까요? 지금 하고 있는 일이나 떠오른 생각을 영어로 짧게 남겨보세요.")).toBeOnTheScreen();
     expect(saveNowInEnglishEntry).not.toHaveBeenCalled();
+
+    // 새로 쓰기 시작하면 안내가 사라진다
+    await typeInto(mainInput(), "I am walking.");
+    expect(screen.queryByText(/한 줄을 적어볼까요\?/)).toBeNull();
   });
 
   it("[spec] 저장 중에는 버튼이 '저장 중...'으로 막히고, 저장 뒤 입력칸을 비우고 기록·상태 문구를 바꾸며 바로 코치와 목록 갱신을 부른다", async () => {
@@ -929,13 +935,14 @@ describe("[spec] 쓰기와 저장", () => {
 
   it.each([
     [new Error("저장 서버 오류"), "저장 서버 오류"],
-    ["문자열 오류", "잠시 후 다시 시도해 주세요."]
-  ])("[spec] 저장에 실패하면(%p) Alert를 띄우고 입력을 남긴다", async (error, message) => {
+    ["문자열 오류", "저장하지 못했어요. 잠시 후 다시 시도해 주세요."]
+  ])("[spec] 저장에 실패하면(%p) 입력칸 아래에 오류를 보이고(Alert 없음) 입력을 남긴다", async (error, message) => {
     jest.mocked(saveNowInEnglishEntry).mockRejectedValueOnce(error);
     await renderScreen();
     await saveText("I am walking.");
 
-    expect(alertSpy).toHaveBeenCalledWith("저장하지 못했어요", message);
+    expect(alertSpy).not.toHaveBeenCalledWith("저장하지 못했어요", expect.anything());
+    expect(screen.getByText(message)).toBeOnTheScreen();
     expect(mainInput().props.value).toBe("I am walking.");
     expect(screen.getByText("저장하기")).not.toBeDisabled();
     expect(requestNowInEnglishCoachFeedback).not.toHaveBeenCalled();
@@ -2285,19 +2292,20 @@ describe("[spec] 돌아보기 카드", () => {
   it.each([
     [new Error("표현 서버 오류"), "표현 서버 오류"],
     ["문자열 오류", "잠시 후 다시 시도해 주세요."]
-  ])("[spec] 표현 저장·취소에 실패하면(%p) Alert를 띄우고 표시를 그대로 둔다", async (error, message) => {
+  ])("[spec] 표현 저장·취소에 실패하면(%p) 오류 토스트를 띄우고(Alert 없음) 표시를 그대로 둔다", async (error, message) => {
     jest.mocked(getSavedExpressions).mockResolvedValue([savedExpression(31, "grab a bite")]);
     jest.mocked(saveExpression).mockRejectedValueOnce(error);
     jest.mocked(deleteSavedExpression).mockRejectedValueOnce(error);
     await renderScreen();
 
     await press(reflectionSaveButtons()[1]);
-    expect(alertSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요", message);
+    expect(toastSpy).toHaveBeenLastCalledWith(`표현 저장에 실패했어요. ${message}`, "error");
+    expect(alertSpy).not.toHaveBeenCalledWith("표현 저장에 실패했어요", expect.anything());
     expect(reflectionSaveState()[1]).toEqual(["표현 저장", "저장"]);
 
     await press(reflectionSaveButtons()[0]);
     expect(deleteSavedExpression).toHaveBeenCalledWith(31);
-    expect(alertSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요", message);
+    expect(toastSpy).toHaveBeenLastCalledWith(`표현 저장에 실패했어요. ${message}`, "error");
     expect(reflectionSaveState()[0]).toEqual(["저장한 표현 취소", "저장됨"]);
   });
 

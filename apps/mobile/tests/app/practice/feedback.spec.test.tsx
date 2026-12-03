@@ -13,6 +13,7 @@ import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { Alert, Keyboard, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
+import * as toast from "@/components/toast";
 import {
   ApiError,
   completeFeedbackSession,
@@ -310,6 +311,7 @@ function rewriteDraft(overrides: Partial<WritingDraft> = {}): WritingDraft {
 const navigation = { canGoBack: jest.fn(), goBack: jest.fn() };
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 let keyboardDismissSpy: jest.SpyInstance;
 
 function setParams(params: { difficulty?: string; promptId?: string }) {
@@ -510,11 +512,14 @@ beforeEach(() => {
   refreshSession.mockReset().mockResolvedValue(null);
   setSessionUser(signedInUser);
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
+  toastSpy.mockClear();
   keyboardDismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   keyboardDismissSpy.mockRestore();
   jest.useRealTimers();
 });
@@ -1405,14 +1410,15 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
   it.each([
     ["Error", new Error("저장 서버 오류"), "저장 서버 오류"],
     ["Error가 아닌 값", "문자열 실패", "잠시 후 다시 시도해 주세요."]
-  ])("[spec] 저장에 실패하면(%s) 안내를 띄우고 저장 버튼을 다시 누를 수 있게 한다", async (_name, failure, message) => {
+  ])("[spec] 저장에 실패하면(%s) 오류 토스트를 띄우고(창은 없다) 저장 버튼을 다시 누를 수 있게 한다", async (_name, failure, message) => {
     jest.mocked(saveExpression).mockRejectedValue(failure);
     await renderScreen(makeState(coachFeedback()));
 
     await fireEvent.press(screen.getByRole("button", { name: "I feel refreshed 저장" }));
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledWith("표현 저장에 실패했어요", message);
+    expect(toastSpy).toHaveBeenCalledWith(`표현 저장에 실패했어요. ${message}`, "error");
+    expect(alertSpy).not.toHaveBeenCalledWith("표현 저장에 실패했어요", expect.anything());
     const chip = screen.getByRole("button", { name: "I feel refreshed 저장" });
     expect(chip).toBeEnabled();
     expect(chip).not.toBeSelected();

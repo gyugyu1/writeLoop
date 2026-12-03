@@ -2,6 +2,7 @@ import { playPointsSfx } from "@/lib/audio/sfx";
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
+import { showToast } from "@/components/toast";
 import { router, type Href } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { type PropsWithChildren, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -503,12 +504,11 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       const saved = await saveEntry(content, true);
       if (!entryId && !getUnsavedDiaryDraft()) void deleteDiaryDraft(saved.entryId, ownerId).catch(() => undefined);
       if (!isCurrent()) return;
-      Alert.alert("저장됐어요", "영어일기 초안을 저장했어요.");
+      showToast("영어일기 초안을 저장했어요.");
     } catch (caughtError) {
       if (!isCurrent()) return;
       const message = caughtError instanceof Error ? caughtError.message : "일기를 저장하지 못했어요.";
       setError(message);
-      Alert.alert("저장 실패", message);
     } finally {
       if (isCurrent()) setIsSaving(false);
     }
@@ -555,7 +555,6 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       if (!isCurrent()) return;
       const message = caughtError instanceof Error ? caughtError.message : "일기 피드백을 받지 못했어요.";
       setError(message);
-      Alert.alert("피드백 실패", message);
     } finally {
       if (isCurrent()) setIsSubmitting(false);
     }

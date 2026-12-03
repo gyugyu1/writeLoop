@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReduceMotion } from "@/components/loop-card/card-motion";
+import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
+
+// 화면을 막지 않는 가벼운 알림(토스트). 저장 성공·실패처럼 한 줄로 알리면 되는 일에 Alert 대신 쓴다.
+// showToast()는 어디서든 부를 수 있고, 루트 레이아웃에 둔 <ToastHost />가 하나만 그린다(새 토스트가 오면 앞 것을 바꾼다).
+
+export const TOAST_DURATION_MS = 1500;
+const FADE_MS = 180;
+// 아래 고정 줄(주 버튼 56 + 여백) 위에 뜨게 한다
+const BOTTOM_OFFSET = 96;
+
+export type ToastKind = "success" | "error";
+export type ToastState = { id: number; message: string; kind: ToastKind };
+
+let current: ToastState | null = null;
+let nextId = 1;
+const listeners = new Set<(toast: ToastState | null) => void>();
+
+function publish(next: ToastState | null) {
+  current = next;
+  listeners.forEach((listener) => listener(next));
+}
+
+/** 토스트를 보인다. 같은 때 하나만 보이고, 1.5초 뒤 저절로 사라진다. 오류는 읽을 시간을 위해 조금 더 둔다 */
+export function showToast(message: string, kind: ToastKind = "success") {
+  if (!message) return;
+  publish({ id: nextId++, message, kind });
+}
+
+/** 보이는 토스트를 바로 치운다(시험·화면 전환용) */
+export function clearToast() {
+  publish(null);
+}
+
+function useToastState() {
+  const [toast, setToast] = useState<ToastState | null>(current);
+  useEffect(() => {
+    setToast(current);
+    listeners.add(setToast);
+    return () => {
+      listeners.delete(setToast);
+    };
+  }, []);
+  return toast;
+}
+
+export function ToastHost() {
+  const toast = useToastState();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  // 동작 줄이기 설정을 읽는 중에 토스트 움직임이 다시 시작되지 않도록 ref로 읽는다
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
+  const opacity = useRef(new Animated.Value(0)).current;
+  // 페이드로 사라지는 동안에도 글이 남아 있도록 보이는 토스트를 따로 기억한다
+  const [shown, setShown] = useState<ToastState | null>(null);
+
+  useEffect(() => {
+    if (!toast) {
+      // 다 사라졌거나 치웠으면 그림도 내린다
+      setShown(null);
+      return undefined;
+    }
+    setShown(toast);
+    opacity.setValue(0);
+    // 동작 줄이기여도 짧은 페이드는 남긴다(DESIGN.md). 위치는 움직이지 않는다
+    const duration = reduceMotionRef.current ? 120 : FADE_MS;
+    const sequence = Animated.sequence([
+      Animated.timing(opacity, { toValue: 1, duration, useNativeDriver: true }),
+      Animated.delay(toast.kind === "error" ? TOAST_DURATION_MS + 500 : TOAST_DURATION_MS),
+      Animated.timing(opacity, { toValue: 0, duration, useNativeDriver: true })
+    ]);
+    sequence.start(({ finished }) => {
+      if (finished && current?.id === toast.id) publish(null);
+    });
+    return () => sequence.stop();
+  }, [toast, opacity]);
+
+  if (!shown) return null;
+
+  return (
+    <View pointerEvents="none" style={[styles.layer, { bottom: Math.max(insets.bottom, space.lg) + BOTTOM_OFFSET }]}>
+      <Animated.View
+        style={[styles.toast, shown.kind === "error" && styles.toastError, { opacity }]}
+        accessible
+        accessibilityRole={shown.kind === "error" ? "alert" : "text"}
+        accessibilityLiveRegion="polite"
+        testID="toast"
+      >
+        <Text style={[styles.text, shown.kind === "error" && styles.textError]}>{shown.message}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  layer: {
+    position: "absolute",
+    left: space.lg,
+    right: space.lg,
+    alignItems: "center"
+  },
+  toast: {
+    maxWidth: 420,
+    borderRadius: radius.field,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg
+  },
+  toastError: { borderColor: colors.removed },
+  text: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700"), textAlign: "center" },
+  textError: { color: colors.removed }
+});

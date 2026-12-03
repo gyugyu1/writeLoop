@@ -1300,6 +1300,7 @@ describe("[spec] 표현 칩: 참고와 저장", () => {
     await renderScreen(makeState(coachFeedback()));
 
     expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
+    // 키보드가 내려가 있으면 칸 아래 칩만 있고 키보드 위 가로 줄은 없다
     expect(screen.queryByTestId("keyboard-phrase-strip", { includeHiddenElements: true })).toBeNull();
     await fireEvent.press(screen.getByText("it helps me focus"));
     await fireEvent.press(screen.getByText("I feel refreshed"));

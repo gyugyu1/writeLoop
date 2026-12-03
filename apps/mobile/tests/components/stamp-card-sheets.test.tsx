@@ -44,7 +44,6 @@ const help: CoachHelpResponse = {
 
 function coachProps(overrides: Partial<Parameters<typeof CoachSheet>[0]> = {}): Parameters<typeof CoachSheet>[0] {
   return {
-    appendCoachExpression: jest.fn(),
     coachHelp: null,
     coachHelpError: "",
     coachQuestion: "",

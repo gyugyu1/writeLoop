@@ -34,7 +34,6 @@ const noop = () => undefined;
 function renderCoachSheet() {
   return render(
     <CoachSheet
-      appendCoachExpression={noop}
       coachHelp={null}
       coachHelpError=""
       coachQuestion=""

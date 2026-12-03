@@ -537,51 +537,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     "alignItems": "center",
                     "flexDirection": "row",
                     "gap": 8,
+                    "justifyContent": "flex-end",
                     "marginTop": 8,
                   }
                 }
               >
-                <View
-                  accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
-                  accessibilityLabel="문장에 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": false,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "justifyContent": "center",
-                      "minHeight": 48,
-                      "paddingHorizontal": 16,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    문장에 넣기
-                  </Text>
-                </View>
                 <View
                   accessibilityLabel="build muscle 저장됨"
                   accessibilityRole="button"
@@ -700,51 +660,11 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변: 하나는 저장됨, 
                     "alignItems": "center",
                     "flexDirection": "row",
                     "gap": 8,
+                    "justifyContent": "flex-end",
                     "marginTop": 8,
                   }
                 }
               >
-                <View
-                  accessibilityHint="쓰기 칸 끝에 이 표현을 넣어요"
-                  accessibilityLabel="문장에 넣기"
-                  accessibilityRole="button"
-                  accessibilityState={
-                    {
-                      "busy": false,
-                      "checked": undefined,
-                      "disabled": false,
-                      "expanded": undefined,
-                      "selected": undefined,
-                    }
-                  }
-                  accessible={true}
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#FFF6E6",
-                      "borderColor": "#3D1B0F",
-                      "borderRadius": 999,
-                      "borderWidth": 2,
-                      "flex": 1,
-                      "justifyContent": "center",
-                      "minHeight": 48,
-                      "paddingHorizontal": 16,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Bold",
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      }
-                    }
-                  >
-                    문장에 넣기
-                  </Text>
-                </View>
                 <View
                   accessibilityLabel="stay in shape 저장 중"
                   accessibilityRole="button"

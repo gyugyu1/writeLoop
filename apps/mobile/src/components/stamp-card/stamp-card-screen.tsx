@@ -88,6 +88,7 @@ import {
   LastAnswerBlock,
   LoadingBubble,
   MissionBubble,
+  KeyboardPhraseStrip,
   PhraseChips,
   PinnedQuestionBar,
   StampProgressCard,
@@ -705,24 +706,6 @@ function StampCard({ entry, session, accountSession }: {
     setError("");
   }, []);
 
-  function appendExpression(expression: string) {
-    if (isCancellingWritingRef.current || isSubmittingRef.current) {
-      return;
-    }
-
-    hasEditedRewriteRef.current = true;
-    setIsDraftPersistencePaused(false);
-    setAnswer((current) => {
-      const next = !current.trim()
-        ? expression
-        : /\s$/.test(current)
-          ? `${current}${expression}`
-          : `${current} ${expression}`;
-      latestAnswerRef.current = next;
-      return next;
-    });
-  }
-
   // ---------- 나가기·취소 ----------
 
   function handleBackToQuestions() {
@@ -1114,6 +1097,10 @@ function StampCard({ entry, session, accountSession }: {
     phase === "answer"
       ? vocabularyPhraseHintItems.map((hint) => ({ phrase: hint.content, meaningKo: hint.meaningKo }))
       : [];
+  // 키보드가 올라온 쓰는 중에는 표현을 쓰기 칸과 버튼 줄 사이 가로 줄(읽기 전용)에서 한 번만 보여 주고, 칸 아래 칩 묶음은 감춘다
+  const writingPhrases = phase === "answer" ? answerChips : coachSuggestedPhrases;
+  const isWritingStripVisible =
+    isKeyboardOpen && (phase === "answer" || phase === "rewrite") && !isInputLocked && writingPhrases.length > 0;
   const toggleSuggestedPhrase = (phrase: ChipPhrase) =>
     void handleToggleFeedbackExpression(
       phrase.phrase,
@@ -1519,14 +1506,17 @@ function StampCard({ entry, session, accountSession }: {
               {phase === "answer" || phase === "rewrite" ? (
                 <>
                   {rise(3, renderAnswerField(phase === "answer" ? "내 답" : "고쳐 쓸 답"))}
-                  <PhraseChips
-                    // 표현 칩 묶음 이름은 첫 작성·다시 쓰기·힌트 창·일기 피드백 모두 '써 볼 표현' 하나다(2026-12-01 화면 점검)
-                    label={EXPRESSION_GROUP_LABEL}
-                    phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
-                    onToggleSave={phase === "rewrite" ? toggleSuggestedPhrase : undefined}
-                    savedExpressionIdsByKey={savedExpressionIdsByKey}
-                    savingExpressionKeys={savingExpressionKeys}
-                  />
+                  {/* 키보드가 올라오면 이 칩들은 키보드 밑에 가려지고 같은 표현이 키보드 위 줄에 또 나오므로, 중복을 막으려고 이 칩 묶음은 감춘다 */}
+                  {isWritingStripVisible ? null : (
+                    <PhraseChips
+                      // 표현 칩 묶음 이름은 첫 작성·다시 쓰기·힌트 창·일기 피드백 모두 '써 볼 표현' 하나다(2026-12-01 화면 점검)
+                      label={EXPRESSION_GROUP_LABEL}
+                      phrases={phase === "answer" ? answerChips : coachSuggestedPhrases}
+                      onToggleSave={phase === "rewrite" ? toggleSuggestedPhrase : undefined}
+                      savedExpressionIdsByKey={savedExpressionIdsByKey}
+                      savingExpressionKeys={savingExpressionKeys}
+                    />
+                  )}
                   <PillButton
                     label="작문 취소"
                     onPress={handleCancelWriting}
@@ -1547,6 +1537,9 @@ function StampCard({ entry, session, accountSession }: {
             </>
           ) : null}
         </ScrollView>
+        {isWritingStripVisible ? (
+          <KeyboardPhraseStrip phrases={writingPhrases} />
+        ) : null}
         {renderBottomBar()}
       </KeyboardFrame>
 
@@ -1569,7 +1562,6 @@ function StampCard({ entry, session, accountSession }: {
       />
 
       <CoachSheet
-        appendCoachExpression={appendExpression}
         coachHelp={coachHelp}
         coachHelpError={coachHelpError}
         coachQuestion={coachQuestion}

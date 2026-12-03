@@ -448,6 +448,7 @@ exports[`[spec] 화면 구조 [spec] AI 코치 창(답변과 표현 카드, 저�
             지금 쓴 일기 내용을 참고해서 표현과 문장을 추천해 줄게요.
           </Text>
           <View
+            onLayout="(있음)"
             style={
               {
                 "gap": 12,

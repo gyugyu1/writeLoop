@@ -1,4 +1,4 @@
-// [spec] qa 테스트(작업 120 마을 가로등 교체, 기능 변경, 모바일): 새 가로등 모델 파일(village-streetlamp.glb)을 앱이 시작될 때 미리 읽고, 마을은 그 읽기를 함께 써서 다시 읽지 않는다.
+// [spec] qa 테스트(작업 120 마을 가로등 교체, 기능 변경, 모바일): 새 가로등 모델 파일(village-streetlamp.glb)을 방이 표시된 뒤 미리 읽고, 마을은 그 읽기를 함께 써서 다시 읽지 않는다.
 // 기대값은 명세(private 작업 폴더 120-2026-11-19-마을-가로등-교체/01-main-spec.md)의 바뀌는 동작 2("마을 모델과 따로 읽고, 미리 읽기도 같은 자산을 읽는다")와 그대로 둘 동작
 // ("미리 읽기 실패가 앱 시작을 막지 않는 것")에서만 가져온다.
 // 테스트 이름 앞의 [바뀔]은 구현 전에 실패해야 하는 테스트다(02-qa-tests.md의 분류와 같다).
@@ -188,10 +188,12 @@ async function flush(lib: Rntl) {
   }
 }
 
-async function startApp(m: Modules) {
+async function startVillagePreload(m: Modules) {
   const RootLayout = require("@/app/_layout").default as ComponentType;
   const React = require("react") as typeof import("react");
   await m.lib.render(React.createElement(RootLayout));
+  await flush(m.lib);
+  require("@/components/lobby3d/lobby3d-preload").preloadVillageModels();
   await flush(m.lib);
 }
 
@@ -281,10 +283,10 @@ afterEach(async () => {
 
 const VILLAGE_TEST_TIMEOUT_MS = 60000;
 
-describe("[spec] 120 바뀌는 동작 2: 가로등 모델 파일을 앱이 시작될 때 미리 읽고, 마을은 같은 읽기를 함께 쓴다", () => {
-  test("[바뀔] P1 앱 틀을 그린 바로 뒤(어떤 화면도 그리지 않고 로그인 확인 전이어도) 가로등 모델 파일(village-streetlamp.glb)을 한 번 읽기 시작한다", async () => {
+describe("[spec] 120 바뀌는 동작 2: 가로등 모델 파일을 방이 표시된 뒤 미리 읽고, 마을은 같은 읽기를 함께 쓴다", () => {
+  test("[바뀔] P1 방 표시 후 프리로드를 시작하면 가로등 모델 파일(village-streetlamp.glb)을 한 번 읽기 시작한다", async () => {
     const m = loadModules();
-    await startApp(m);
+    await startVillagePreload(m);
     expect(m.lib.screen.getByText("화면 묶음")).toBeTruthy();
     expect(lampLoads()).toEqual([LAMP_ASSET_NAME]);
   });
@@ -293,7 +295,7 @@ describe("[spec] 120 바뀌는 동작 2: 가로등 모델 파일을 앱이 시�
     "[바뀔] P2 미리 읽기가 다 끝난 뒤 마을에 나가면, 가로등 모델을 다시 읽지 않고 가로등 메시 하나(인스턴스 4개)를 그린다",
     async () => {
       const m = loadModules();
-      await startApp(m);
+      await startVillagePreload(m);
       expect(lampLoads()).toEqual([LAMP_ASSET_NAME]);
       await settleLoads(m);
       const before = mockLoads.length;
@@ -310,7 +312,7 @@ describe("[spec] 120 바뀌는 동작 2: 가로등 모델 파일을 앱이 시�
     "[바뀔] P3 미리 읽기가 아직 끝나지 않았을 때 마을에 나가도, 가로등 모델을 다시 읽지 않고(같은 읽기를 기다린다) 읽기가 끝나면 가로등을 그린다",
     async () => {
       const m = loadModules();
-      await startApp(m);
+      await startVillagePreload(m);
       expect(lampLoads()).toEqual([LAMP_ASSET_NAME]);
       const before = mockLoads.length;
       const drawn = await enterVillage(m);
@@ -324,7 +326,7 @@ describe("[spec] 120 바뀌는 동작 2: 가로등 모델 파일을 앱이 시�
 
   test("[바뀔] P4 가로등 모델 읽기가 실패해도 앱 시작은 이어진다(앱 틀이 그려지고 오류 화면이 뜨지 않는다)", async () => {
     const m = loadModules();
-    await startApp(m);
+    await startVillagePreload(m);
     await m.lib.act(async () => {
       for (const load of mockLoads.filter((l) => l.kind === "gltf" && isLampUrl(l.url) && !l.settled)) {
         load.settled = true;

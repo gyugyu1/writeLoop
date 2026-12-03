@@ -27,7 +27,7 @@ type MockFs = {
 
 const mockFs: MockFs = { files: new Map(), reads: [], readError: null, copyError: null };
 
-type AssetInfo = { localUri: string | null; uri: string; hash: string; type: string };
+type AssetInfo = { localUri: string | null; uri: string; hash: string | null; type: string };
 const mockAssets: { byInput: Map<unknown, AssetInfo>; error: unknown; inputs: unknown[] } = {
   byInput: new Map(),
   error: null,
@@ -83,7 +83,11 @@ jest.mock("expo-file-system/legacy", () => ({
     mockFs.files.set(uri, mockToBytes(data, options?.encoding));
   }),
   copyAsync: jest.fn(async ({ from, to }: { from: string; to: string }) => mockCopy(from, to)),
-  getInfoAsync: jest.fn(async (uri: string) => ({ exists: mockFs.files.has(uri), uri, isDirectory: false })),
+  moveAsync: jest.fn(async ({ from, to }: { from: string; to: string }) => {
+    mockFs.files.set(to, mockFs.files.get(from)!);
+    mockFs.files.delete(from);
+  }),
+  getInfoAsync: jest.fn(async (uri: string) => ({ exists: mockFs.files.has(uri), size: mockFs.files.get(uri)?.byteLength, uri, isDirectory: false })),
   deleteAsync: jest.fn(async (uri: string) => {
     mockFs.files.delete(uri);
   }),
@@ -364,6 +368,41 @@ describe("[그대로] 로비 모델 파일 읽기(THREE.FileLoader.prototype.loa
     expect(mockFs.reads).toEqual([cached]);
     expect(bytesOf(run.onLoad.mock.calls[0][0])).toEqual(Array.from(content));
     expect(run.onError).not.toHaveBeenCalled();
+  });
+
+  test("유효한 캐시는 재사용하고 빈 파일이나 변경된 해시는 새로 복사한다", async () => {
+    const { copyAsync } = jest.requireMock("expo-file-system/legacy");
+    copyAsync.mockClear();
+    const uri = "assets_models_room";
+    mockFs.files.set(uri, new Uint8Array([1]));
+    mockAssets.byInput.set(103, { uri, localUri: null, hash: "first", type: "glb" });
+    mockFs.files.set(`${CACHE}ExponentAsset-first.glb`, new Uint8Array());
+    await settle(startLoad(103), 103);
+    await settle(startLoad(103), 103);
+    expect(copyAsync).toHaveBeenCalledTimes(1);
+    mockFs.files.set(uri, new Uint8Array([2]));
+    mockAssets.byInput.set(103, { uri, localUri: null, hash: "updated", type: "glb" });
+    const updated = startLoad(103);
+    await settle(updated, 103);
+    expect(copyAsync).toHaveBeenCalledTimes(2);
+    expect(bytesOf(updated.onLoad.mock.calls[0][0])).toEqual([2]);
+  });
+
+  test("동시 요청은 한 번만 복사하고 해시가 없는 자산은 다음 요청에서 다시 복사한다", async () => {
+    const { copyAsync } = jest.requireMock("expo-file-system/legacy");
+    copyAsync.mockClear();
+    const uri = "assets_models_unhashed";
+    mockFs.files.set(uri, new Uint8Array([5]));
+    mockAssets.byInput.set(103, { uri, localUri: null, hash: null, type: "glb" });
+    const runs = [startLoad(103), startLoad(103)];
+    await Promise.all(runs.map((run) => settle(run, 103)));
+    expect(copyAsync).toHaveBeenCalledTimes(1);
+    for (const run of runs) expect(bytesOf(run.onLoad.mock.calls[0][0])).toEqual([5]);
+    mockFs.files.set(uri, new Uint8Array([6]));
+    const updated = startLoad(103);
+    await settle(updated, 103);
+    expect(copyAsync).toHaveBeenCalledTimes(2);
+    expect(bytesOf(updated.onLoad.mock.calls[0][0])).toEqual([6]);
   });
 
   test("'file:'로 시작하는 문자열은 expo-asset을 거치지 않고 그 주소에서 읽는다", async () => {

@@ -17,6 +17,16 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+test("expo-font 설정과 Android 내장 파일이 앱의 굵기별 이름·원본과 일치한다", () => {
+  const mobile = join(__dirname, "..");
+  const { expo } = JSON.parse(readFileSync(join(mobile, "app.json"), "utf8"));
+  const paths = Object.keys(fontFiles).map((family) => `./assets/fonts/${family}.otf`);
+  expect(expo.plugins).toContainEqual(["expo-font", { fonts: paths }]);
+  for (const path of paths) {
+    expect(readFileSync(join(mobile, "android/app/src/main", path)).equals(readFileSync(join(mobile, path)))).toBe(true);
+  }
+});
+
 test("굵기마다 등록한 글꼴 이름을 고른다(글꼴은 셋: 400·600은 Medium, 900은 ExtraBold)", () => {
   expect({
     "400": fontFamilyFor("400"),

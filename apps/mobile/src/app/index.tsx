@@ -781,6 +781,6 @@ export default function HomeScreen() {
       />
     </View>
   );
-  return <Suspense fallback={<LaunchLoading />}>{home}</Suspense>;
+  return <Suspense fallback={<LaunchLoading continueMessage />}>{home}</Suspense>;
 }
 

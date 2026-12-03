@@ -721,7 +721,7 @@ describe("[spec] 진입", () => {
     const actual = jest.requireActual<typeof launch>("@/components/launch-loading");
     const paint = jest.spyOn(launch, "afterNextPaint").mockImplementation(actual.afterNextPaint);
     const home = (ready: boolean) => (
-      <launch.LobbyStartupReady.Provider value={ready}><HomeScreen /></launch.LobbyStartupReady.Provider>
+      <launch.LobbyStartupReady.Provider value={ready ? {} : null}><HomeScreen /></launch.LobbyStartupReady.Provider>
     );
     try {
       setSessionUser(signedInUser, true);

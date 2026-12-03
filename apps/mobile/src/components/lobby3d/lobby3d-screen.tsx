@@ -1,6 +1,7 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import LaunchLoading, { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
 import HangingSignRow, { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
 import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/components/lobby-hud/hud-round-button";
 import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
@@ -1154,6 +1155,16 @@ export default function Lobby3dScreen({
   const [sceneStatus, setSceneStatus] = useState<"preparing" | "slow" | "shown">("preparing");
   const [canvasKey, setCanvasKey] = useState(0);
   const roomShown = sceneStatus === "shown";
+  const startup = useContext(LobbyStartupReady);
+  const villagePreloadStarted = useRef(false);
+  useEffect(() => {
+    if (!roomShown || !startup?.preloadVillageModels || villagePreloadStarted.current) return;
+    const preload = startup.preloadVillageModels;
+    return afterNextPaint(() => {
+      villagePreloadStarted.current = true;
+      preload();
+    });
+  }, [roomShown, startup]);
   const showRoom = useCallback(() => setSceneStatus("shown"), []);
   const restartScene = useCallback(() => setSceneStatus("preparing"), []);
   // GL 프레임이 멎어도 RN 타이머와 버튼은 동작한다. 느린 기기는 기다리는 동안에도 준비를 마칠 수 있다.
@@ -2389,7 +2400,11 @@ export default function Lobby3dScreen({
       />
       ) : null}
 
-      {roomShown ? null : (
+      {roomShown ? null : area === "room" ? (
+        <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.roomLoading}>
+          <LaunchLoading continueMessage onRetry={sceneStatus === "slow" ? retryScene : undefined} />
+        </View>
+      ) : (
         <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.preparing}>
           <ActivityIndicator color="#FFFFFF" />
           <Text style={styles.preparingText}>{preparingTextOf(area, villageData)}</Text>
@@ -3031,7 +3046,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF"
   },
   labelText: { fontSize: 11, fontFamily: fontFamilyFor("700"), color: "#2B1810" },
-  // 준비하는 동안 뒤에서 그리는 방이 비쳐 보이지 않게 3D 자리를 불투명한 검정으로 가린다
+  roomLoading: { ...StyleSheet.absoluteFillObject, backgroundColor: "#F7F1E8" },
   preparing: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#000000" },
   preparingText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: "#FFFFFF" },
   retryScene: { paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: "#FFFFFF", borderRadius: 10 },

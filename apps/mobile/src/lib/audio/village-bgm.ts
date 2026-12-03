@@ -1,5 +1,6 @@
 import { AppState, type AppStateStatus } from "react-native";
 import type { DayPhase } from "@/lib/lobby3d/daylight";
+import type { WeatherCondition } from "@/lib/lobby3d/weather";
 import { APP_AUDIO_MODE } from "./audio-mode";
 import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 
@@ -15,6 +16,8 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 // - 마을 밖(가게 안 제외)에 서 있는 동안에는 배경음악 밑에 환경음을 작게 되풀이한다: 낮(day·sunset)은 초원(새·풀벌레·바람), 밤(dusk·night·dawn)은 숲의 풀벌레.
 //   마을을 벗어나거나(가게·방) 영작 화면을 열면 줄여 끄고, 낮↔밤이 바뀌면 겹쳐 바꾼다. 백그라운드로 가면 바로 끈다.
 //   환경음도 깔리는 소리라 옵션의 배경음악 스위치를 따른다(끄면 같이 끈다).
+// - 날씨(setVillageBgmWeather): 비·폭우·눈(바람)이면 마을 환경음을 그 날씨 소리로 바꾼다. 번개가 치면(playVillageThunder) 천둥을 한 번 튼다.
+//   날씨 소리 파일은 WEATHER_AUDIO_SOURCES에 끼우면 바로 쓰인다. 비어 있는 동안은 예전 환경음(초원·풀벌레) 그대로이고 천둥은 소리가 없다.
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
 /** 배경음악이 나오는 로비 구역. 방은 넣지 않는다(틀지 않는다). */
@@ -98,20 +101,46 @@ interface Playing extends Voice {
   track: TrackId;
 }
 
-type AmbienceId = "day" | "night";
+/** 날씨 환경음 종류: 비, 폭우(천둥 치는 비), 바람(눈 오는 날). */
+export type WeatherAmbienceId = "rain" | "storm" | "wind";
+type AmbienceId = "day" | "night" | WeatherAmbienceId;
 interface Ambience extends Voice {
   id: AmbienceId;
 }
 
-function ambienceSource(id: AmbienceId): number {
-  if (id === "day") return require("../../../assets/audio/village_ambience_day.m4a") as number;
-  return require("../../../assets/audio/village_ambience_night.m4a") as number;
+/**
+ * 날씨 소리 파일. 2차(오디오 애셋)에서 아래처럼 채우면 바로 쓰인다(파일이 없는 동안 require하면 번들이 깨지므로 비워 둔다).
+ *   rain: () => require("../../../assets/audio/village_ambience_rain.m4a") as number
+ * 비어 있는 종류는 쓰지 않는다(환경음은 예전 낮·밤 소리, 천둥은 소리 없음).
+ */
+export const WEATHER_AUDIO_SOURCES: Partial<Record<WeatherAmbienceId | "thunder", () => number>> = {};
+
+/** 날씨 환경음 볼륨(낮·밤 환경음보다 조금 크게 깐다). */
+export const VILLAGE_WEATHER_AMBIENCE_VOLUME = 0.45;
+/** 천둥 볼륨 */
+export const VILLAGE_THUNDER_VOLUME = 0.8;
+
+/** 날씨에 맞는 환경음 종류(없으면 null: 낮·밤 환경음). 비 → 비, 폭우·천둥 → 폭우, 눈 → 바람. */
+export function villageWeatherAmbienceOf(condition: WeatherCondition | null): WeatherAmbienceId | null {
+  if (condition === "RAIN") return "rain";
+  if (condition === "THUNDERSTORM") return "storm";
+  if (condition === "SNOW") return "wind";
+  return null;
 }
+
+function ambienceSource(id: AmbienceId): number | null {
+  if (id === "day") return require("../../../assets/audio/village_ambience_day.m4a") as number;
+  if (id === "night") return require("../../../assets/audio/village_ambience_night.m4a") as number;
+  return WEATHER_AUDIO_SOURCES[id]?.() ?? null;
+}
+
+const ambienceVolume = (id: AmbienceId) => (id === "day" || id === "night" ? VILLAGE_AMBIENCE_VOLUME : VILLAGE_WEATHER_AMBIENCE_VOLUME);
 
 const state = {
   homeFocused: false,
   place: null as VillageBgmPlace | null,
   phase: null as DayPhase | null,
+  weather: null as WeatherCondition | null,
   writing: 0,
   appActive: AppState.currentState !== "background",
   /** 마을에서 시작해 이어지는 중인지(영작 화면은 이때만 낮춰 이어 간다). */
@@ -123,6 +152,8 @@ let current: Playing | null = null;
 let fading: Playing | null = null;
 let ambience: Ambience | null = null;
 let ambienceFading: Ambience | null = null;
+/** 울리는 중인 천둥(한 번 트는 소리). */
+let thunder: Voice | null = null;
 let leaveTimer: ReturnType<typeof setTimeout> | null = null;
 /** 시작할 때마다 늘린다. 준비를 기다린 시작이 끝났을 때 번호가 다르면 그 사이 다른 일이 있었던 것이라 버린다. */
 let startToken = 0;
@@ -304,6 +335,9 @@ function stopAmbience() {
 /** 지금 틀어야 할 환경음: 배경음악이 켜져 있고, 앱이 앞에 있고, 홈 초점으로 마을(가게 안 제외)에 서 있을 때만. */
 function wantedAmbience(): AmbienceId | null {
   if (!isBgmEnabled() || !state.appActive || !state.homeFocused || state.place !== "village") return null;
+  // 날씨 소리 파일이 있으면 날씨 소리를, 없으면 하루의 때 소리를 깐다
+  const weather = villageWeatherAmbienceOf(state.weather);
+  if (weather && WEATHER_AUDIO_SOURCES[weather]) return weather;
   return villageBgmGroupOf(state.phase ?? "day") === "day" ? "day" : "night";
 }
 
@@ -315,7 +349,7 @@ function updateAmbience() {
   }
   const want = wantedAmbience();
   if (ambience && ambience.id === want) {
-    rampTo(ambience, VILLAGE_AMBIENCE_VOLUME, VILLAGE_BGM_DUCK_MS);
+    rampTo(ambience, ambienceVolume(want), VILLAGE_BGM_DUCK_MS);
     return;
   }
   if (ambience) {
@@ -332,9 +366,11 @@ function updateAmbience() {
   if (!want) return;
   const module = audioModule();
   if (!module) return;
+  const source = ambienceSource(want);
+  if (source === null) return;
   let player: Player;
   try {
-    player = module.createAudioPlayer(ambienceSource(want));
+    player = module.createAudioPlayer(source);
   } catch (error) {
     console.warn("[bgm] 환경음 플레이어를 만들지 못했습니다", error);
     return;
@@ -350,7 +386,7 @@ function updateAmbience() {
     return;
   }
   ambience = item;
-  rampTo(item, VILLAGE_AMBIENCE_VOLUME, VILLAGE_BGM_CROSSFADE_MS);
+  rampTo(item, ambienceVolume(want), VILLAGE_BGM_CROSSFADE_MS);
 }
 
 function stopAll() {
@@ -360,6 +396,8 @@ function stopAll() {
   release(current);
   current = null;
   stopAmbience();
+  release(thunder);
+  thunder = null;
   state.linked = false;
   // 정리했으면 '백그라운드에서 막 돌아옴'도 지운다(다음 시작은 어차피 겹치지 않는다)
   state.resumed = false;
@@ -485,6 +523,45 @@ export function setVillageBgmArea(place: VillageBgmPlace | null, phase: DayPhase
   evaluate();
 }
 
+/** 지금 마을 날씨(서울 실시간 또는 개발 화면에서 고른 것). 같은 값이면 아무것도 하지 않는다. 날씨 소리 파일이 없으면 환경음은 그대로다. */
+export function setVillageBgmWeather(condition: WeatherCondition | null): void {
+  if (state.weather === condition) return;
+  state.weather = condition;
+  updateAmbience();
+}
+
+/** 지금 알려 둔 마을 날씨(테스트·디버그용). */
+export function villageBgmWeather(): WeatherCondition | null {
+  return state.weather;
+}
+
+/**
+ * 번개가 칠 때 천둥을 한 번 튼다(strength 0~1로 볼륨을 정한다). 마을 밖에 서 있고 배경음악이 켜져 있을 때만이고,
+ * 천둥 파일(WEATHER_AUDIO_SOURCES.thunder)이 없으면 아무것도 하지 않는다. 앞 천둥이 아직 울리면 그것을 놓고 새로 튼다.
+ * 소리를 틀었으면 true.
+ */
+export function playVillageThunder(strength = 1): boolean {
+  if (!isBgmEnabled() || !state.appActive || !state.homeFocused || state.place !== "village") return false;
+  const load = WEATHER_AUDIO_SOURCES.thunder;
+  if (!load) return false;
+  const module = audioModule();
+  if (!module) return false;
+  release(thunder);
+  thunder = null;
+  try {
+    const player = module.createAudioPlayer(load());
+    const volume = VILLAGE_THUNDER_VOLUME * Math.max(0.3, Math.min(1, strength));
+    player.loop = false;
+    player.volume = volume;
+    player.play();
+    thunder = { player, volume, ramp: null, finished: null };
+    return true;
+  } catch (error) {
+    console.warn("[bgm] 천둥을 틀지 못했습니다", error);
+    return false;
+  }
+}
+
 /** 영작 화면이 초점을 얻으면 true, 잃으면 false. 화면마다 짝을 맞춰 부른다. */
 export function setVillageBgmWriting(open: boolean): void {
   state.writing = Math.max(0, state.writing + (open ? 1 : -1));
@@ -500,7 +577,7 @@ export function resetVillageBgmForTest(): void {
   appStateSubscription = null;
   unsubscribeSound?.();
   unsubscribeSound = null;
-  Object.assign(state, { homeFocused: false, place: null, phase: null, writing: 0, appActive: AppState.currentState !== "background", linked: false, resumed: false });
+  Object.assign(state, { homeFocused: false, place: null, phase: null, weather: null, writing: 0, appActive: AppState.currentState !== "background", linked: false, resumed: false });
   lastDay = null;
   prepared = null;
   audio = undefined;

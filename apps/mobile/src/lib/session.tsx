@@ -70,9 +70,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
     setIsHydrating(false);
 
     if (user) {
-      void writeCachedSessionUser(user);
+      return writeCachedSessionUser(user);
     } else {
-      void clearCachedSessionUser();
+      return clearCachedSessionUser();
     }
   }, []);
 
@@ -111,6 +111,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   const signIn = useCallback(
     async (request: LoginRequest) => {
+      if (pendingSignOut.current) await pendingSignOut.current;
       const user = await login(request);
       invalidateRefreshRequests();
       applySessionUser(user);
@@ -121,6 +122,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   const signInWithSocial = useCallback(
     async (provider: SocialProvider) => {
+      if (pendingSignOut.current) await pendingSignOut.current;
       const result = await loginWithSocial(provider);
       if (result.status === "logged_in") {
         invalidateRefreshRequests();
@@ -133,6 +135,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   const signInWithApple = useCallback(
     async (request: AppleLoginRequest) => {
+      if (pendingSignOut.current) await pendingSignOut.current;
       const user = await loginWithApple(request);
       invalidateRefreshRequests();
       applySessionUser(user);
@@ -156,7 +159,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         } finally {
           await Promise.all([forgetRememberedLayouts(), clearVillages]);
           clearPracticeFeedbackState();
-          applySessionUser(null);
+          await applySessionUser(null);
         }
       })
       .finally(() => {

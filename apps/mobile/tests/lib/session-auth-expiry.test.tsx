@@ -3,7 +3,8 @@
 // 같은 계정으로 다시 로그인하면 쓰던 것을 이어 간다. 만료가 아닌 실패(네트워크)로는 사용자를 비우지 않는다.
 import { act, render, renderHook, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
-import { getCurrentUser, logout } from "@/lib/api";
+import { getCurrentUser, login, loginWithApple, loginWithSocial, logout } from "@/lib/api";
+import { beginLoginSession, clearTokenSession, getStoredTokenSession } from "@/lib/api/http";
 import { advanceAuthGeneration, currentAuthGeneration, notifyAuthSessionExpired } from "@/lib/auth-expiry";
 import { getPracticeFeedbackState, savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { SessionProvider, useSession } from "@/lib/session";
@@ -17,10 +18,11 @@ jest.mock("@/lib/api", () => ({
   loginWithSocial: jest.fn(),
   logout: jest.fn()
 }));
+const mockSecureStore = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
-  getItemAsync: jest.fn(() => Promise.resolve(null)),
-  setItemAsync: jest.fn(() => Promise.resolve()),
-  deleteItemAsync: jest.fn(() => Promise.resolve())
+  getItemAsync: jest.fn(async (key: string) => mockSecureStore.get(key) ?? null),
+  setItemAsync: jest.fn(async (key: string, value: string) => { mockSecureStore.set(key, value); }),
+  deleteItemAsync: jest.fn(async (key: string) => { mockSecureStore.delete(key); })
 }));
 jest.mock("@/lib/lobby3d/layout-storage", () => ({ forgetRememberedLayouts: jest.fn(() => Promise.resolve()) }));
 
@@ -38,6 +40,7 @@ async function flush() {
 }
 
 beforeEach(() => {
+  mockSecureStore.clear();
   jest.mocked(getCurrentUser).mockReset().mockResolvedValue(user);
   jest.mocked(logout).mockReset();
 });
@@ -58,6 +61,47 @@ it("서버 로그아웃을 기다리는 중에 세션을 다시 확인해도 앞
       await signedOut;
     }
   });
+});
+
+type Session = ReturnType<typeof useSession>;
+
+it.each([
+  { method: "비밀번호", start: (session: Session) => session.signIn({ email: "b@example.com", password: "test" }) },
+  { method: "Apple", start: (session: Session) => session.signInWithApple({ identityToken: "test" }) },
+  { method: "소셜", start: (session: Session) => session.signInWithSocial("google") }
+])("로그아웃 진행 중 $method 로그인을 요청하면 새 사용자와 토큰을 유지한다", async ({ start }) => {
+  const nextUser = { ...user, id: 6, email: "b@example.com" };
+  const tokens = { accessToken: "next-access", refreshToken: "next-refresh" };
+  async function finishLogin() {
+    await beginLoginSession({
+      user: nextUser, ...tokens, accessTokenExpiresInSeconds: 60, refreshTokenExpiresInSeconds: 600
+    });
+    return nextUser;
+  }
+  jest.mocked(login).mockImplementation(finishLogin);
+  jest.mocked(loginWithApple).mockImplementation(finishLogin);
+  jest.mocked(loginWithSocial).mockImplementation(async () => ({ status: "logged_in", user: await finishLogin() }));
+  let finishLogout!: () => void;
+  const logoutResponse = new Promise<void>((resolve) => { finishLogout = resolve; });
+  jest.mocked(logout).mockImplementation(async () => {
+    await logoutResponse;
+    await clearTokenSession();
+  });
+  const { result } = await renderHook(useSession, { wrapper: SessionProvider });
+  let signedOut!: Promise<void>;
+  await act(() => { signedOut = result.current.signOut(); });
+  expect(result.current.currentUser).toBeNull();
+  let signedIn!: Promise<unknown>;
+  await act(() => { signedIn = start(result.current); });
+  await act(async () => {
+    finishLogout();
+    await Promise.all([signedOut, signedIn]);
+  });
+  expect(await getStoredTokenSession()).toEqual(tokens);
+  expect(mockSecureStore.get("writeloop_access_token")).toBe(tokens.accessToken);
+  expect(mockSecureStore.get("writeloop_refresh_token")).toBe(tokens.refreshToken);
+  expect(result.current.currentUser).toEqual(nextUser);
+  expect(mockSecureStore.get("writeloop_session_user")).toBe(JSON.stringify(nextUser));
 });
 
 it("api가 로그인 만료를 알리면 세션의 사용자를 비우고, 서버 로그아웃과 이어 쓰기 상태 정리는 하지 않는다", async () => {
@@ -94,10 +138,7 @@ it("api가 로그인 만료를 알리면 세션의 사용자를 비우고, 서�
 it("로그인 상태 확인이 네트워크 오류로 실패하면 사용자를 비우지 않는다", async () => {
   jest.mocked(getCurrentUser).mockRejectedValue(new Error("서버에 연결하지 못했어요."));
   // 기기에 남은 사용자로 시작한다
-  const SecureStore = jest.requireMock("expo-secure-store");
-  SecureStore.getItemAsync.mockImplementation(async (key: string) =>
-    key === "writeloop_session_user" ? JSON.stringify(user) : null
-  );
+  mockSecureStore.set("writeloop_session_user", JSON.stringify(user));
   await render(
     <SessionProvider>
       <Probe />

@@ -21,7 +21,7 @@ export function useVillageLayout(userId: number | null) {
     let active = true;
     let settled = false;
     const current = () => active && owner === getSessionStorageOwner(owner.userId);
-    const apply = (descriptor: VillageSeed | null) => {
+    const apply = (descriptor: VillageSeed) => {
       if (current()) setLoaded({ owner, descriptor });
     };
     void loadRememberedVillage(owner).then((cached) => {
@@ -34,7 +34,9 @@ export function useVillageLayout(userId: number | null) {
       void rememberVillage(owner, value);
     }).catch(() => {
       settled = true;
-      apply(null);
+      if (current()) {
+        setLoaded((prev) => prev?.owner === owner && prev.descriptor ? prev : { owner, descriptor: null });
+      }
     });
     return () => { active = false; };
   }, [owner]));

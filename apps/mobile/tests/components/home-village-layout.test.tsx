@@ -87,6 +87,39 @@ it("A→B→A의 늦은 응답을 버리고 같은 시드 재조회는 장면과
   expect(await AsyncStorage.getItem(key(b.id))).toBeNull();
 });
 
+it("홈 복귀 때 재조회가 실패해도 이미 열린 마을의 장면 키와 데이터를 유지한다", async () => {
+  jest.mocked(getVillage).mockResolvedValueOnce({ seed: 123, layoutVersion: 1 })
+    .mockRejectedValueOnce(new Error("timeout"));
+  const view = await renderHook(useHome, { wrapper: SessionProvider });
+  const village = view.result.current.village;
+  expect(village.data).not.toBe(DEFAULT_VILLAGE_DATA);
+
+  mockFocused = false;
+  await view.rerender(undefined);
+  mockFocused = true;
+  await view.rerender(undefined);
+
+  expect(getVillage).toHaveBeenCalledTimes(2);
+  expect(view.result.current.village.ready).toBe(true);
+  expect(view.result.current.village.sceneKey).toBe(village.sceneKey);
+  expect(view.result.current.village.data).toBe(village.data);
+});
+
+it("캐시로 마을을 연 뒤 서버 연결이 실패해도 캐시의 시드를 유지한다", async () => {
+  await AsyncStorage.setItem(key(a.id), JSON.stringify({ seed: 99, layoutVersion: 1 }));
+  const network = deferred<VillageSeed>();
+  jest.mocked(getVillage).mockReturnValue(network.promise);
+  const view = await renderHook(useHome, { wrapper: SessionProvider });
+  const cached = view.result.current.village;
+  expect(cached.ready).toBe(true);
+  expect(cached.data).not.toBe(DEFAULT_VILLAGE_DATA);
+
+  await act(() => network.reject(new Error("offline")));
+  expect(view.result.current.village.ready).toBe(true);
+  expect(view.result.current.village.sceneKey).toBe(cached.sceneKey);
+  expect(view.result.current.village.data).toBe(cached.data);
+});
+
 it("서버 오류 후 늦게 읽힌 캐시를 적용하지 않고 만료 후 이전 소유자의 쓰기도 버린다", async () => {
   const network = deferred<VillageSeed>(), disk = deferred<string | null>();
   jest.mocked(AsyncStorage.getItem).mockImplementationOnce(() => disk.promise);

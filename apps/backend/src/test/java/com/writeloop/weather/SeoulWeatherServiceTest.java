@@ -75,13 +75,26 @@ class SeoulWeatherServiceTest {
     }
 
     @Test
+    void successfulReadingBecomesStaleAtFifteenMinutes() throws Exception {
+        var service = configuredService();
+        when(client.fetch(any())).thenReturn(reading(OVERCAST, START));
+        service.refresh();
+
+        Instant threshold = START.plus(15, ChronoUnit.MINUTES);
+        when(clock.instant()).thenReturn(threshold.minusSeconds(1));
+        assertThat(service.current().stale()).isFalse();
+        when(clock.instant()).thenReturn(threshold);
+        assertThat(service.current().stale()).isTrue();
+    }
+
+    @Test
     void kmaFailureServesLastReadingUntilTwoHoursThenDefaults() throws Exception {
         var service = configuredService();
         when(client.fetch(any())).thenReturn(reading(OVERCAST, START)).thenThrow(new IOException());
         service.refresh();
         assertThat(service.current().stale()).isFalse();
         when(clock.instant()).thenReturn(START.plusSeconds(600));
-        assertThat(service.current().stale()).isTrue();
+        assertThat(service.current().stale()).isFalse();
         service.refresh();
         assertThat(service.current()).satisfies(weather -> {
             assertThat(weather.condition()).isEqualTo(OVERCAST);

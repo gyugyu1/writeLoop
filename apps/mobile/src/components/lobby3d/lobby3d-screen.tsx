@@ -1223,7 +1223,7 @@ export default function Lobby3dScreen({
   useEffect(() => {
     if (layoutReady) setRoomReady(true);
   }, [layoutReady]);
-  // 방이 보였는지(3D 그림판이 알린다). 그 전에는 준비 표시를 띄우고 이름표·장소 안내·말풍선을 숨긴다. 한 번 보이면 배치를 바꿔 다시 지어도 다시 띄우지 않는다.
+  // 현재 구역이 보였는지(3D 그림판이 알린다). 그 전에는 준비 표시를 띄우고 이름표·장소 안내·말풍선을 숨긴다. 한 번 보이면 배치를 바꿔 다시 지어도 다시 띄우지 않는다.
   // 다만 3D 그림판이 장면 전체를 새로 지으면(다른 화면에서 돌아와 GL 화면이 새로 생김) 새 장면이 그려질 때까지 다시 띄운다.
   // 그러지 않으면 새 장면을 짓는 몇 초 동안 검은 3D 위에 이름표·말풍선만 떠 있다
   const [sceneStatus, setSceneStatus] = useState<"preparing" | "slow" | "shown">("preparing");
@@ -2450,7 +2450,7 @@ export default function Lobby3dScreen({
    * 계산대·피팅 창은 Modal이라 기기에서는 창이 먼저 받지만, 처리기도 같은 순서로 닫게 둔다.
    */
   const handleBack = (): boolean => {
-    if (travelingRef.current || farewellTimer.current) return true;
+    if (travelingRef.current || farewellTimer.current || (!roomShown && areaRef.current !== "room")) return true;
     if (editorRef.current) {
       if (cameraOpen) setCameraOpen(false);
       else cancelEdit();

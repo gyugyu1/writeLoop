@@ -151,7 +151,7 @@ export interface Lobby3dCanvasProps {
    * 다시 그리기를 기다리지 않고 가구·칸 칠·카메라가 바로 따라가게 한다.
    */
   editLive?: MutableRefObject<LobbyCanvasEdit | null>;
-  /** 방이 처음 보였을 때 한 번. 방 껍데기(기본 방일 때)·가구·라이트루프가 모두 모델로 들어오거나(못 읽으면 대신 그린 채) 그 장면을 한 번 그린 뒤다. */
+  /** 새 GL 장면에서 캐릭터와 현재 구역이 준비되어 처음 보일 때 한 번 알린다. */
   onRoomShown?: () => void;
   loadOutdoorTrees?: boolean;
   /**
@@ -1368,11 +1368,12 @@ function Scene({
   // 고른 창문이 떠 있는 만큼(창밖 장면도 함께 옮긴다)
   const windowLift = useRef({ x: 0, y: 0, z: 0 });
 
-  // 방이 처음 보였는지 알린다(onRoomShown). 부분마다 모델이 장면에 들어오거나 못 읽어 대신 그리게 되면 끝난 것으로 센다.
+  // GL 장면을 새로 지을 때 현재 구역이 처음 보이면 알린다(onRoomShown).
+  // 방은 부분마다 모델이 장면에 들어오거나 못 읽어 대신 그리게 되면 끝난 것으로 센다.
   // 다 끝나면 화면이 준비 표시로 가린 동안 셰이더와 그림을 미리 준비하고(warmUpScenes), 프레임이 고르게 그려지면
   // (연달아 ROOM_SMOOTH_FRAMES 프레임이 각각 ROOM_SMOOTH_FRAME_S 안) 알린다. 다 끝난 때부터 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다.
   // 그 뒤로는 방을 다시 지어도 알리지 않는다(장면 부분이 새로 들어오면, 곧 GL 화면이 바뀌어 장면을 다시 지으면 다시 센다)
-  const roomShown = useRef<{ settled: Set<string>; told: boolean; warmed: boolean; since: number; smooth: number }>({
+  const sceneReadiness = useRef<{ settled: Set<string>; told: boolean; warmed: boolean; since: number; smooth: number }>({
     settled: new Set(),
     told: false,
     warmed: false,
@@ -1392,27 +1393,32 @@ function Scene({
   }, []);
   const outdoorScene = useRef<THREE.Scene | null>(null);
   const roomSettled = useCallback(() => {
-    roomShown.current.settled.add("room");
+    sceneReadiness.current.settled.add("room");
   }, []);
   const furnitureSettled = useCallback(() => {
-    roomShown.current.settled.add("furniture");
+    sceneReadiness.current.settled.add("furniture");
   }, []);
   const characterSettled = useCallback(() => {
-    roomShown.current.settled.add("character");
+    sceneReadiness.current.settled.add("character");
   }, []);
+  // 방문마다 별도 준비 상태를 둬서 이전 방문의 콜백이 새 구역의 프레임을 감속하지 않게 한다.
+  const visitKey = area === "village" ? `village:${villageLayoutKey ?? "default"}` : area;
+  const visit = useMemo(() => ({ pending: visitKey !== "room" }), [visitKey]);
   useFrame((state, delta) => {
-    const shown = roomShown.current;
-    if (shown.told || !inRoom) return;
-    const parts = currentRoom().id === BASIC_ROOM.id ? ["room", "furniture", "character"] : ["furniture", "character"];
-    if (!parts.every((part) => shown.settled.has(part))) return;
-    if (!shown.warmed) {
-      shown.warmed = true;
-      warmUpScenes(state.gl, state.camera, [state.scene, outdoorScene.current]);
-      return;
+    const shown = sceneReadiness.current;
+    if (shown.told || !shown.settled.has("character") || visit.pending) return;
+    // 마을·상점·이웃집은 각 구역의 VillageWarmUp이 끝나야 visit.pending이 풀린다.
+    if (inRoom) {
+      if (!shown.settled.has("furniture") || (currentRoom().id === BASIC_ROOM.id && !shown.settled.has("room"))) return;
+      if (!shown.warmed) {
+        shown.warmed = true;
+        warmUpScenes(state.gl, state.camera, [state.scene, outdoorScene.current]);
+        return;
+      }
+      shown.since += delta;
+      shown.smooth = delta <= ROOM_SMOOTH_FRAME_S ? shown.smooth + 1 : 0;
+      if (shown.smooth < ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
     }
-    shown.since += delta;
-    shown.smooth = delta <= ROOM_SMOOTH_FRAME_S ? shown.smooth + 1 : 0;
-    if (shown.smooth < ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
     shown.told = true;
     readyTimer.current = setTimeout(() => {
       onRoomShown?.();
@@ -1420,9 +1426,6 @@ function Scene({
     }, 0);
   });
 
-  // 방문마다 별도 준비 상태를 둬서 이전 방문의 콜백이 새 구역의 프레임을 감속하지 않게 한다.
-  const visitKey = area === "village" ? `village:${villageLayoutKey ?? "default"}` : area;
-  const visit = useMemo(() => ({ pending: visitKey !== "room" }), [visitKey]);
   const onReady = area === "village" ? onVillageReady : clothingFloorOf(area) ? onClothingReady : onShopReady;
   const onFailed = area === "village" ? onVillageFailed : clothingFloorOf(area) ? onClothingFailed : onShopFailed;
   const finishVisit = useCallback(() => {
@@ -1458,7 +1461,7 @@ function Scene({
       const petVisible = petShown && !editing && !clothingFittingFocus;
       const npc = residentNpc.current ?? clothingBuilt.current?.staff;
       const nowMs = Date.now();
-      return !roomShown.current.told || !settle.current.told || visit.pending ||
+      return !sceneReadiness.current.told || !settle.current.told || visit.pending ||
         sim.hasRenderActivity(nowMs) || Boolean(npc && npc.motion() !== "idle") ||
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
         Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||

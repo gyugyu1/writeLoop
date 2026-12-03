@@ -219,6 +219,15 @@ describe("방", () => {
 });
 
 describe("마을·가게", () => {
+  it("마을 복귀 덮개가 떠 있는 동안 뒤로 키를 다시 눌러도 방 문 앞으로 이동하지 않는다", async () => {
+    await renderLobby();
+    await goVillage();
+    await act(async () => { canvas().onSceneStart?.(); });
+    expect(await pressBack()).toBe(true);
+    await frames(1.2);
+    expect(area()).toBe("village");
+  });
+
   it("처음 도착한 마을에서 안내를 닫으면 로비를 다시 열어도 표시되지 않는다", async () => {
     const guide = "가고 싶은 곳을 누르면 그곳으로 걸어가요. 닫기";
     const view = await renderLobby();

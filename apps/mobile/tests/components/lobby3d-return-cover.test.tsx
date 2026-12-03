@@ -15,6 +15,7 @@ import Lobby3dScreen, { preparingTextOf, type Lobby3dScreenProps } from "@/compo
 import { MARKS, applyLobbyLayout, applyRoom } from "@/lib/lobby3d/engine";
 import { DEFAULT_LOBBY_LAYOUT, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { BASIC_ROOM, type RoomSpec } from "@/lib/lobby3d/room";
+import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
 type FramePart = (state: { camera: THREE.Camera; gl: unknown; clock: { elapsedTime: number }; scene: THREE.Scene }, delta: number) => void;
 type ModelStatus = "pending" | "loaded" | "failed";
@@ -118,6 +119,11 @@ jest.mock("@/components/lobby3d/lobby3d-outdoor", () => {
 jest.mock("@/components/lobby3d/lobby3d-daylight", () => ({
   ...jest.requireActual("@/components/lobby3d/lobby3d-daylight"),
   DaylightRig: () => null
+}));
+jest.mock("@/components/lobby3d/lobby3d-village", () => ({
+  VillageNature: () => null,
+  VillageModel: () => null,
+  VillageModelErrorBoundary: ({ children }: { children: React.ReactNode }) => children
 }));
 // 3D 그리기는 진짜를 그리고 받은 속성을 그대로 넘긴다. 화면이 넘긴 속성(누르기 함수, 시뮬레이션)만 적어 둔다
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
@@ -401,6 +407,29 @@ async function leaveAndReturn(options: { gl: boolean; props?: Partial<Lobby3dScr
 }
 
 describe("다른 화면에서 돌아와 3D 장면을 새로 지을 때", () => {
+  test("마을에서 내정보로 갔다가 새 GL 화면으로 돌아오면 마을 준비를 마치고 제자리에 선다", async () => {
+    preloaded(...ALL_FILES);
+    const props = { devPanel: true };
+    await openLobby(props);
+    await framesUntilRoomShown();
+    await fireEvent.press(screen.getByText("시험판 펴기"));
+    await fireEvent.press(screen.getByRole("button", { name: "마을" }));
+    await frame(10, 16);
+    const spot = VILLAGE_PLACES.furnitureShop.approach[0];
+    mockCanvas.props!.sim.placeAt(spot, 1, Date.now());
+
+    const cover = preparingTextOf("village");
+    await leaveAndReturn({ gl: false, props });
+    expect(textShown(cover)).toBe(false);
+    await leaveAndReturn({ gl: true, props });
+    await frame(1, 16);
+    expect(textShown(cover)).toBe(true);
+    await frame(10, 16);
+    expect(textShown(cover)).toBe(false);
+    expect(mockCanvas.props!.area).toBe("village");
+    expect(mockCanvas.props!.sim).toMatchObject({ x: spot.x, z: spot.z, heading: 1 });
+  });
+
   test("첫 방 준비가 15초에 이르면 브랜드 로딩 화면에서 다시 시도할 수 있다", async () => {
     preloaded(...ALL_FILES);
     await openLobby();

@@ -461,7 +461,11 @@ function PlaceBubbleMotion({ active, reduceMotion, children }: {
     animation.start();
     return () => animation.stop();
   }, [active, reduceMotion, progress]);
-  return <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(progress)]}>{children}</Animated.View>;
+  return (
+    <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, !reduceMotion && { transform: fadeSlide(progress).transform }]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 interface LobbyBubblesProps {
@@ -475,6 +479,7 @@ interface LobbyBubblesProps {
   bubbleLeft: Animated.Value;
   bubbleTop: Animated.Value;
   bubbleOpacity: Animated.Value;
+  placeOpacity: Record<PlaceId, Animated.Value>;
   renderedLine: MutableRefObject<string>;
   applyOverlay: (snap: LobbySnapshot) => void;
   idleButton: { label: string; onPress: () => void } | null;
@@ -501,6 +506,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
   bubbleLeft,
   bubbleTop,
   bubbleOpacity,
+  placeOpacity,
   renderedLine,
   applyOverlay,
   idleButton,
@@ -549,6 +555,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
             style={[
               styles.bubbleWrap,
               {
+                opacity: placeOpacity[id],
                 transform: [{ translateX: bubbleLeft }, { translateY: bubbleTop }, { translateY: -(placeHeights[id] ?? 80) - 12 }]
               }
             ]}
@@ -1348,9 +1355,11 @@ export default function Lobby3dScreen({
   const bubbleLeft = useRef(nativeValue(0)).current;
   const bubbleTop = useRef(nativeValue(320)).current;
   const bubbleOpacity = useRef(nativeValue(1)).current;
-  // 아래 메뉴 강조는 스냅숏에 맞춰 네이티브 값만 바꾼다.
+  // 장소 안내와 아래 메뉴 강조는 스냅숏에 맞춰 네이티브 값만 바꾼다.
   // 손을 떼지 않고 끄는 동안에는 3D 그리기와 누르기 처리가 자바스크립트 일꾼을 차지해 화면 다시 그리기가 밀리므로(손을 떼거나
   // 몇 초 뒤에야 반영됐다), 다시 그리기를 기다리지 않고 바꿀 수 있게 한다.
+  const [placeOpacity] = useState(() => placeValues(() => nativeValue(0)));
+  const visiblePlace = useRef<PlaceId | null>(null);
   const menuLitOpacity = useRef(
     Object.fromEntries(MENU.map((item) => [item.id, nativeValue(0)])) as Record<SignMenuId, Animated.Value>
   ).current;
@@ -1503,6 +1512,11 @@ export default function Lobby3dScreen({
   const applyOverlay = useCallback(
     (snap: LobbySnapshot) => {
       const place = snap.place;
+      if (place !== visiblePlace.current) {
+        if (visiblePlace.current !== null) send(placeOpacity[visiblePlace.current], 0, 0);
+        if (place !== null) send(placeOpacity[place], 1, 0);
+        visiblePlace.current = place;
+      }
       const lineShown = place === null && snap.bubbleText !== "" && snap.bubbleText === renderedLine.current;
       // 새 대사를 그릴 때까지 앞 대사를 가린다. 대사가 끝나면 마지막 글은 퇴장 전환이 거둔다.
       send(bubbleOpacity, !snap.bubbleText || lineShown || place !== null ? 1 : 0, 0);
@@ -1514,7 +1528,7 @@ export default function Lobby3dScreen({
       const lit = place ? MENU_FOR_MARK[place] ?? null : null;
       for (const item of MENU) send(menuLitOpacity[item.id], lit === item.id ? 1 : 0, 0);
     },
-    [send, bubbleOpacity, menuLitOpacity, lastOverlay, pushBubble]
+    [send, placeOpacity, bubbleOpacity, menuLitOpacity, lastOverlay, pushBubble]
   );
 
   /** 장소에 들어간다(판 열기·기록 화면 등은 홈이 맡는다). 홈이 맡지 않으면(개발 화면) 들어갈 때 안내를 띄우고 false. */
@@ -2586,6 +2600,7 @@ export default function Lobby3dScreen({
         bubbleLeft={bubbleLeft}
         bubbleTop={bubbleTop}
         bubbleOpacity={bubbleOpacity}
+        placeOpacity={placeOpacity}
         renderedLine={renderedLine}
         applyOverlay={applyOverlay}
         idleButton={idleButton}

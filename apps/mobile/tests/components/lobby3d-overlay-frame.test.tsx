@@ -1,9 +1,9 @@
 // 이름표·말풍선 자리 갱신 최적화(src/components/lobby3d/lobby3d-screen.tsx의 onOverlayFrame):
 // 같은 투영 결과(정지 중 캐시)는 다시 보내지 않고, 화면 밖 이름표는 값을 바꾸지 않으며, 가려진 동안은 값을 바꾸지 않다가 다시 보일 때 한 번에 보낸다.
 // 3D 그리기(lobby3d-canvas)는 가짜로 두고, 가짜가 받은 onFrame·onOverlayFrame으로 3D의 프레임을 흉내 낸다.
-import { Animated } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, render } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
 
@@ -73,6 +73,47 @@ afterEach(() => {
 
 /** setValue로 보낸 값 목록(보낸 차례대로). */
 const sentValues = (spy: jest.SpyInstance) => spy.mock.calls.map((call) => call[0] as number);
+
+describe("장소 안내 말풍선의 네이티브 투명도", () => {
+  it("React가 다시 그리기 전에도 프레임의 장소가 바뀌면 해당 안내만 즉시 보인다", async () => {
+    // Jest가 스타일을 숫자로 풀기 전에 실제 말풍선에 연결된 Animated.Value를 잡는다.
+    const animated: { readonly View: typeof Animated.View | typeof View } = Animated;
+    jest.spyOn(animated, "View", "get").mockReturnValue(View);
+    await enter();
+    function opacityOf(prompt: RegExp): Animated.Value {
+      const opacities = [];
+      for (let node = screen.getByText(prompt, { includeHiddenElements: true }).parent; node; node = node.parent) {
+        const opacity = StyleSheet.flatten(node.props.style)?.opacity;
+        if (opacity !== undefined) opacities.push(opacity);
+      }
+      expect(opacities).toHaveLength(1);
+      expect(opacities[0]).toBeInstanceOf(Animated.Value);
+      expect(opacities[0]).toHaveProperty("__isNative", true);
+      return opacities[0];
+    }
+    const board = opacityOf(/오늘의 질문 게시판이야/);
+    const desk = opacityOf(/일기 책상이야/);
+    const showBoard = jest.spyOn(board, "setValue");
+    const showDesk = jest.spyOn(desk, "setValue");
+    const { sim, onFrame } = canvas();
+    const snapshot = sim.snapshot(Date.now());
+    const read = jest.spyOn(sim, "snapshot");
+    await act(async () => {
+      function frame(place: "board" | "desk" | null) {
+        read.mockReturnValue({ ...snapshot, place });
+        onFrame(0.05, Date.now());
+      }
+      frame("board");
+      expect(sentValues(showBoard)).toEqual([1]);
+      expect(showDesk).not.toHaveBeenCalled();
+      frame("desk");
+      expect(sentValues(showBoard)).toEqual([1, 0]);
+      expect(sentValues(showDesk)).toEqual([1]);
+      frame(null);
+      expect(sentValues(showDesk)).toEqual([1, 0]);
+    });
+  });
+});
 
 describe("이름표 자리 갱신(화면)", () => {
   it("화면 안 이름표는 받은 자리를 보내고, 같은 투영 결과(정지 중 캐시)가 다시 오면 값을 다시 보내지 않는다", async () => {

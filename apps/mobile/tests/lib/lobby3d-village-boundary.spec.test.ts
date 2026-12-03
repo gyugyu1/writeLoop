@@ -24,6 +24,7 @@ import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_TREES } from "@/l
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { REPO, parseGlb, type Glb } from "../__fixtures__/village-glb-098";
 import { describeGroups, gitShow, rectTiles } from "../__fixtures__/village-shops-106";
+import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
 import { NEW_TREES_117, trunkRect117 } from "../__fixtures__/village-trees-117";
 import {
   BASE_115,
@@ -223,7 +224,7 @@ describe("[spec] 115 ① 그대로 둘 동작: 배치 파일의 다른 값, 원 
     expect(rootNamesKept115(now)).toEqual(rootNamesKept115(base));
     const all = () => true;
     // 118: 마을 모델에서 옛 Kenney 분수가 빠진다(명세 바뀌는 동작 1). 양쪽에서 옛 분수 삼각형(소품 묶음, 가운데에서 1.7칸 안)을 뺀 뒤 견준다
-    const baseMeshes = describeGroups(withoutFountainAndLanternsGlb120(withoutBoundaryGlb115(base)), all);
+    const baseMeshes = lowpolyBase12(describeGroups(withoutFountainAndLanternsGlb120(withoutBoundaryGlb115(base)), all));
     expect(Object.keys(baseMeshes).length).toBeGreaterThan(0);
     expect(describeGroups(withoutFountainAndLanternsGlb120(withoutBoundaryGlb115(now)), all)).toEqual(baseMeshes);
   });

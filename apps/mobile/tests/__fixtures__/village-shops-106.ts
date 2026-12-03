@@ -10,7 +10,7 @@
 //   메시 하나에 프리미티브 둘(building 7242삼각형, glass 16삼각형), 빈 노드 display-slot-1·2, 노드 변환 없음.
 //   색 그림 한 장(JPEG 1024×1024, 221009바이트, sha256 CLOTHING_SHOP_MODEL.colorMapSha256).
 // - 라룹이 집 C:\WriteLoop-asset\마을-건물\라룹이-집\단계\09-나무-프레임\laroopi-house-angular-app3.glb(462256바이트):
-//   메시 하나, 프리미티브 하나, 10852삼각형, 색 그림 한 장(JPEG 1024×1024, 174035바이트, sha256 HOME_MODEL.colorMapSha256).
+//   메시 하나, 프리미티브 하나, 10852삼각형, 색 그림 한 장(JPEG 1024×1024, 174035바이트(2026-12-04 경량화 뒤 512×512 재압축, sha256 새 값), sha256 HOME_MODEL.colorMapSha256).
 //   크기 상자(모델 단위) 가로 0.98108, 높이 0.746, 깊이 0.81757(가로:높이 1.31512, 가로:깊이 1.20000).
 //   build-village.py의 place_model 방식(벽 둘레 = 높이 1/4 아래 점, 벽 가로를 땅 가로에 맞춰 고르게 키움)으로 벽 가로를 4칸에 맞추면
 //   배율 4.38500, 벽 깊이 3.3242, 높이 3.2712다(명세 3-1 "땅 깊이 약 3.3칸").
@@ -88,11 +88,12 @@ export const REMOVED_PATH_RECTS: readonly Rect[] = [
 ];
 
 /** 명세 2·3·3-1의 모델에서 잰 값(머리말). */
-export const FURNITURE_SHOP_MODEL = { buildingTriangles: 10000, glassTriangles: 30, colorMapSha256: "c3f41f4a61c37667cbea67b6a340c537366977244d9cab6e55029460baae0ae8" };
-export const CLOTHING_SHOP_MODEL = { buildingTriangles: 7242, glassTriangles: 16, colorMapSha256: "ff8f834242aa5ade4590fb8322ae50c04c28559cb7132a2e5796699dad431b43" };
+// 2026-12-04 경량화(12종 경량화 GLB 반영): 가구점·옷집·라룹이 집의 삼각형 수와 색 그림 sha256은 경량화한 마을 모델의 실측값이다(옛 값: 가구점 10000, 옷집 7242, 집 10852).
+export const FURNITURE_SHOP_MODEL = { buildingTriangles: 9634, glassTriangles: 30, colorMapSha256: "41d853f2b83ff7944924c26c31d51da484ae0eb781e44eec73ca93ba1f8f0a19" };
+export const CLOTHING_SHOP_MODEL = { buildingTriangles: 4580, glassTriangles: 16, colorMapSha256: "f997835523c202ceff9c8ef27a5a64cc9160829017e9953cbd310214d8fc98aa" };
 export const HOME_MODEL = {
-  triangles: 10852,
-  colorMapSha256: "1bb6221939d37a8b0f6b97fc330e5cc95badf8a76f868dd3eb658945cff8bbc5",
+  triangles: 10728,
+  colorMapSha256: "7723209edba6f0935bd8df8c4e50c948ec9664ab3506868da15d93c30fb6e985",
   /** 벽 가로를 4칸에 맞췄을 때의 벽 깊이·높이(머리말). */
   wallDepthAt4: 3.3242,
   heightAt4: 3.2712

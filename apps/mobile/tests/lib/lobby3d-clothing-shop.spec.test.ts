@@ -27,8 +27,8 @@ afterEach(() => applyArea("room"));
 
 describe("[spec] 앱 자산(S1~S3)", () => {
   it("S1: 두 층 GLB와 LF 기준 배치 JSON이 애셋 최종본과 바이트가 같다(sha256)", () => {
-    expect(sha256(FILE_1F)).toBe("b3cb6966abe24feac3c36ee080a8f9ade6e3eba29d871189520607a858ea9da9");
-    expect(sha256(FILE_2F)).toBe("a5d40c375013ae0489de670a7a9eeef53994ec62f3fe65b8d93f4b429fb9d5df");
+    expect(sha256(FILE_1F)).toBe("8e4b6f61fb51a9b10c01fff26c26d17af07ef3236f0fa3210e1549cd28d6ebcc");
+    expect(sha256(FILE_2F)).toBe("2ab105be75f07bd74940b5a11ea648c180631363cd1ae425e0c6df47e2665280");
     const layout = readFileSync(join(MOBILE, "src", "lib", "lobby3d", "clothing-shop-layout.json"), "utf8").replace(/\r\n/g, "\n");
     expect(createHash("sha256").update(layout, "utf8").digest("hex")).toBe("b9be44c33bf1cbd142f4a70f6c7ee67aa529babe1d71fd45d373ef285b94c788");
   });

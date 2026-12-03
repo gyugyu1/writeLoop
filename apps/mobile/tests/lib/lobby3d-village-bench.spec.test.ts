@@ -26,6 +26,7 @@ import { VILLAGE_SOLID_TILES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { REPO, boxOf, imageBytes, imageSize, nowVillageGlb, parseGlb, type Glb } from "../__fixtures__/village-glb-098";
 import { describeGroups, gitShow, VILLAGE_GLB_PATH_106 } from "../__fixtures__/village-shops-106";
+import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
 import {
   BACKREST_BEHIND,
   BACKREST_Y,
@@ -100,19 +101,19 @@ describe("[spec] 114 바뀔 동작: 배치 파일의 벤치 방향과 막히는 
 });
 
 describe("[spec] 114 바뀔 동작: 마을 모델의 새 벤치(명세 1·4)", () => {
-  it("B3 소품 묶음(props)에 새 벤치 재질(Village_Bench_Painted_Timber) 조각이 있고, 그 삼각형이 벤치 둘 몫(2110 × 2)이며 벤치마다 2110개다. 그 재질의 그림은 새 벤치 그림(PNG 1024×1024, 바이트 그대로)이다", () => {
+  it("B3 소품 묶음(props)에 새 벤치 재질(Village_Bench_Painted_Timber) 조각이 있고, 그 삼각형이 벤치 둘 몫(경량화 2026-12-04: 1088 + 1092 = 2180)이다. 그 재질의 그림은 새 벤치 그림(PNG 1024×1024, 바이트 그대로)이다", () => {
     const glb = nowVillageGlb();
     const prims = benchPrimitives(glb);
     expect({ materials: prims.map((p) => p.material) }).toEqual({ materials: expect.arrayContaining([expect.stringMatching(/^Village_Bench_Painted_Timber/)]) });
     const total = prims.reduce((s, p) => s + p.triangles.length, 0);
-    expect({ total, perBench: benchesByTriangle(glb).map((b) => b.triangles) }).toEqual({ total: BENCH_MODEL.triangles * 2, perBench: [BENCH_MODEL.triangles, BENCH_MODEL.triangles] });
+    expect({ total, perBench: benchesByTriangle(glb).map((b) => b.triangles) }).toEqual({ total: BENCH_MODEL.appTriangles.reduce((a, b) => a + b, 0), perBench: [...BENCH_MODEL.appTriangles] });
     const images = [...new Set(prims.map((p) => primitiveImage(glb, p.prim)))];
     expect(images).toHaveLength(1);
     const bytes = imageBytes(glb, images[0]);
     expect({ mimeType: glb.json.images![images[0]].mimeType, size: imageSize(bytes), sha256: sha256(bytes) }).toEqual({
-      mimeType: BENCH_MODEL.atlas.mimeType,
-      size: { width: BENCH_MODEL.atlas.width, height: BENCH_MODEL.atlas.height },
-      sha256: BENCH_MODEL.atlasSha256
+      mimeType: BENCH_MODEL.appAtlas.mimeType,
+      size: { width: BENCH_MODEL.appAtlas.width, height: BENCH_MODEL.appAtlas.height },
+      sha256: BENCH_MODEL.appAtlas.sha256
     });
   });
 
@@ -223,7 +224,7 @@ describe("[spec] 114 그대로 둘 동작: 벤치 자리, 배치 파일, 다른 
     expect(rootNamesKept115(now)).toEqual(rootNamesKept115(base));
     const all = () => true;
     // 118: 마을 모델에서 옛 Kenney 분수가 빠진다(명세 바뀌는 동작 1). 양쪽에서 옛 분수 삼각형(소품 묶음, 가운데에서 1.7칸 안)을 뺀 뒤 견준다
-    const baseMeshes = describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))), all);
+    const baseMeshes = lowpolyBase12(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))), all));
     expect(Object.keys(baseMeshes).length).toBeGreaterThan(0);
     expect(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(now))), all)).toEqual(baseMeshes);
   });

@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isResidentCredit } from "../__fixtures__/village-separate-buildings";
+import { PROPS_TRIANGLES_REDUCED_12 } from "../__fixtures__/village-lowpoly-12";
 import { VILLAGE_SOLID_TILES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { CREDITS_PATH, REPO, meshNodesUnder, nowVillageGlb, rootIndex, sceneRoots, triangleCount } from "../__fixtures__/village-glb-098";
@@ -97,7 +98,7 @@ describe("[spec] 120 마을 모델에서 옛 Kenney 가로등과 불빛 판 빼�
     const base = baseVillageGlb120();
     const now = nowVillageGlb();
     // 127: 옛 Kenney 노점 둘의 삼각형(592개)도 빠진다
-    expect(propsTriangles(now)).toBe(propsTriangles(base) - 632 - STALL_TRIANGLES_127);
+    expect(propsTriangles(now)).toBe(propsTriangles(base) - 632 - STALL_TRIANGLES_127 - PROPS_TRIANGLES_REDUCED_12);
     expect(rootNames120(now)).toEqual(rootNames120(base).filter((n) => !isLampGlowRoot(n)));
     expect(sceneRoots(now).length).toBe(sceneRoots(base).length - 4);
   });

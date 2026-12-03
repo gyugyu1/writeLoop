@@ -76,7 +76,7 @@ const { GLTFLoader } = require("three/examples/jsm/loaders/GLTFLoader.js") as ty
 const { clone: cloneSkinned } = require("three/examples/jsm/utils/SkeletonUtils.js") as typeof import("three/examples/jsm/utils/SkeletonUtils.js");
 const { ClothingFloorModel } = require("@/components/lobby3d/lobby3d-clothing-shop") as typeof import("@/components/lobby3d/lobby3d-clothing-shop");
 const { buildShop } = require("@/components/lobby3d/lobby3d-shop") as typeof import("@/components/lobby3d/lobby3d-shop");
-const { NPC_MOTION, buildNpc, followNpcCue } = require("@/components/lobby3d/lobby3d-npc") as typeof import("@/components/lobby3d/lobby3d-npc");
+const { NEIGHBOR_GREET_OPEN_S, NPC_MOTION, buildNpc, followNpcCue, neighborGreetOpenNow } = require("@/components/lobby3d/lobby3d-npc") as typeof import("@/components/lobby3d/lobby3d-npc");
 const engine = require("@/lib/lobby3d/engine") as typeof import("@/lib/lobby3d/engine");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -292,6 +292,42 @@ describe("한 번 하는 동작 수치", () => {
     expect(NPC_MOTION.fidgetMinGap).toBe(8);
     expect(NPC_MOTION.fidgetMaxGap).toBe(15);
     expect(engine.NPC_FAREWELL_MS).toBe(600);
+  });
+});
+
+describe("이웃 인사 뒤 대화창 열기 시점(2026-12-03 반응 지연 단축)", () => {
+  it("인사(Greet 2.4초)가 끝나길 기다리지 않고 0.8초에 연다", () => {
+    expect(NEIGHBOR_GREET_OPEN_S).toBe(0.8);
+    const g = beodeul;
+    const npc = make(g);
+    expect(npc.motionTime()).toBe(0);
+    npc.greet();
+    let opened = false;
+    let wasGreeting = false;
+    let openedAt = -1;
+    let elapsed = 0;
+    while (elapsed < 3 && openedAt < 0) {
+      step(npc, STEP);
+      elapsed += STEP;
+      if (neighborGreetOpenNow(npc.motion(), npc.motionTime(), wasGreeting, opened)) {
+        opened = true;
+        openedAt = elapsed;
+      }
+      wasGreeting = npc.motion() === "greet";
+    }
+    expect(openedAt).toBeGreaterThanOrEqual(NEIGHBOR_GREET_OPEN_S - STEP);
+    expect(openedAt).toBeLessThan(1);
+    expect(clipOf(g, "Greet").duration).toBeGreaterThan(openedAt + 1);
+    expect(npc.motion()).toBe("greet");
+  });
+
+  it("한 번만 열고, 인사가 그 전에 끝났어도 끝날 때 열며, 인사 중이 아니면 열지 않는다", () => {
+    expect(neighborGreetOpenNow("greet", 0.79, true, false)).toBe(false);
+    expect(neighborGreetOpenNow("greet", 0.8, true, false)).toBe(true);
+    expect(neighborGreetOpenNow("greet", 1.5, true, true)).toBe(false);
+    expect(neighborGreetOpenNow("idle", 0, true, false)).toBe(true);
+    expect(neighborGreetOpenNow("idle", 0, false, false)).toBe(false);
+    expect(neighborGreetOpenNow("idle", 0, true, true)).toBe(false);
   });
 });
 

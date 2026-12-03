@@ -350,7 +350,7 @@ if wait_file "$L1/blocked"; then
   expect "B1: 둘째 run의 새 폴더 없음(첫 run의 02-runner-first만)" "$([ "$(runner_dirs | tr '\n' ' ')" = "$D1/02-runner-first/ " ]; echo $?)" "$(runner_dirs | tr '\n' ' ')"
 
   scenario b2
-  wsh WORK_LOCK_WAIT_SEC=0 -- run "$D" --name impl --only rules-test
+  wsh WORK_LOCK_WAIT_SEC=0 -- run "$D" --name impl --only backend-test
   expect "B2: 같은 저장소의 다른 작업 폴더로 run해도 종료 코드 2" "$([ "$RC" = 2 ]; echo $?)" "$(show)"
   expect "B2: 가짜 도구 호출 없음" "$(no_calls; echo $?)" "$(show)"
 

@@ -24,10 +24,12 @@
 #                    앞 목록이 남아 있으면 --no-guides는 거부한다(빼려면 --drop-guide). 공백이 든 --guide 경로는 거부한다.
 #                    지침과 안내 파일의 새 파일은 git add -N 한다. private/ 안의 안내 파일은 비공개 저장소 diff를 이어 붙인다.
 # status  최근 작업 폴더 5개(--all이면 전부)의 파일 수와 마지막 파일, 커밋하지 않은 작업 폴더 파일, push 안 된 커밋 수.
-# run     실행 기록 도구. 커밋하지 않은 변경이 있으면 거부하고, 다른 run이 돌고 있으면 풀릴 때까지 기다린다
+# run     실행 기록 도구. 커밋하지 않은 변경이 있으면 거부하고, 같은 잠금이 필요한 다른 run이 돌고 있으면 풀릴 때까지 기다린다
 #         (WORK_LOCK_WAIT_SEC 기본 1800초, 0이면 바로 거부, 확인 간격 WORK_LOCK_POLL_SEC 기본 3초, 시간이 지나면 종료 코드 2).
 #         기준 커밋부터 HEAD까지 바뀐 경로로 돌릴 항목을 고르고(--only면 그 항목만), 다음 번호의 NN-runner-<이름>/에 항목별 기록과 summary.txt를 남긴다.
-#         mobile-test의 Jest 워커는 WORK_JEST_MAX_WORKERS(기본 4)개까지만 쓴다.
+#         mobile-test의 Jest는 워커를 WORK_JEST_MAX_WORKERS(기본 4)개까지만 쓰고 --silent로 돈다(WORK_JEST_SILENT=0이면 끈다).
+#         잠금은 고른 항목에 필요한 것만 잡는다: Docker 항목이면 work-run-docker.lock, 웹·모바일 항목이면 work-run-client.lock
+#         (둘 다면 이 순서로). 가벼운 정적 검사만이면 잠그지 않는다.
 #         Docker가 필요한 항목이 있으면 먼저 ensure-docker.sh로 켠다. LLM 회귀는 --llm-approved를 줄 때만 돌린다.
 #         마이그레이션 확인이나 LLM 회귀를 돌렸으면 끝에 wl-check- 컨테이너와 18080 포트가 남았는지 보고, 남았으면 FAIL cleanup.
 #         종료 코드: 모두 OK 0, FAIL이 있으면 1, FAIL 없이 NEEDS(돌리지 않은 필요 확인)가 있으면 3, 쓰임 잘못 2.
@@ -415,6 +417,8 @@ cmd_status() {
 RUN_ITEMS=(backend-test db-check rules-test script-tests web-test web-build mobile-typecheck mobile-lint mobile-test actionlint ops-syntax compose-config claude-config llm-smoke)
 # Docker가 있어야 하는 항목
 DOCKER_ITEMS=" backend-test db-check llm-smoke actionlint "
+# 클라이언트(웹·모바일)의 무거운 검증 항목. Docker와 따로 잠근다.
+CLIENT_ITEMS=" web-test web-build mobile-typecheck mobile-lint mobile-test "
 
 # 바뀐 경로 하나에 해당하는 항목(공백으로 나눔). 확인이 필요 없는 경로는 "-", nginx는 "nginx", 규칙이 없으면 빈 값.
 # case의 *는 /도 맞추므로 하위 폴더까지 포함한다.
@@ -491,6 +495,22 @@ acquire_lock() {
   done
 }
 
+# run이 잡는 잠금 경로 목록. 잡으려는 경로를 먼저 넣어 두고, 풀 때는 pid가 이 프로세스일 때만 지운다.
+RUN_LOCKS=()
+release_run_locks() {
+  local l
+  for l in ${RUN_LOCKS[@]+"${RUN_LOCKS[@]}"}; do
+    if [ "$(cat "$l/pid" 2> /dev/null)" = "$$" ]; then rm -rf "$l"; fi
+  done
+}
+# run 잠금 하나를 잡는다($1 이름). 못 잡으면 메시지와 함께 종료 코드 2.
+acquire_run_lock() {
+  local l
+  l=$(lock_path "$1") || exit 2
+  RUN_LOCKS+=("$l")
+  acquire_lock "$l" || die "another work.sh run is running (pid $(cat "$l/pid" 2> /dev/null), lock $l; gave up after ${WORK_LOCK_WAIT_SEC:-1800}s)"
+}
+
 # 경로 인자를 절대경로로(저장소 루트 기준). 파일이 없으면 멈춘다.
 abs_file() {
   local f=$1
@@ -545,8 +565,8 @@ run_item() {
       (cd "$ROOT/apps/mobile" && $npm run lint) >> "$f" 2>&1 || rc=1
       ;;
     mobile-test)
-      hdr "cd apps/mobile && $npm run test -- --maxWorkers=$JEST_WORKERS"
-      (cd "$ROOT/apps/mobile" && $npm run test -- --maxWorkers="$JEST_WORKERS") >> "$f" 2>&1 || rc=1
+      hdr "cd apps/mobile && $npm run test -- ${JEST_ARGS[*]}"
+      (cd "$ROOT/apps/mobile" && $npm run test -- "${JEST_ARGS[@]}") >> "$f" 2>&1 || rc=1
       ;;
     actionlint)
       hdr "docker run --rm -v <저장소>:/repo -w /repo rhysd/actionlint:1.7.7 -no-color"
@@ -641,10 +661,10 @@ cmd_run() {
 
   JEST_WORKERS=${WORK_JEST_MAX_WORKERS:-4}
   [[ $JEST_WORKERS =~ ^[1-9][0-9]*$ ]] || die "WORK_JEST_MAX_WORKERS must be a positive integer: $JEST_WORKERS"
-  RUN_LOCK=$(lock_path work-run.lock) || exit 2
-  acquire_lock "$RUN_LOCK" || die "another work.sh run is running (pid $(cat "$RUN_LOCK/pid" 2> /dev/null), lock $RUN_LOCK; gave up after ${WORK_LOCK_WAIT_SEC:-1800}s)"
-  # 끝나면(멈춰도) 이 프로세스가 잡은 잠금만 푼다.
-  trap '[ "$(cat "$RUN_LOCK/pid" 2> /dev/null)" = "$$" ] && rm -rf "$RUN_LOCK"' EXIT
+  JEST_SILENT=${WORK_JEST_SILENT:-1}
+  [[ $JEST_SILENT =~ ^[01]$ ]] || die "WORK_JEST_SILENT must be 0 or 1: $JEST_SILENT"
+  JEST_ARGS=(--maxWorkers="$JEST_WORKERS")
+  [ "$JEST_SILENT" = 1 ] && JEST_ARGS+=(--silent)
 
   # 항목 고르기
   local selected=" " needs=() notes=() llm_files=() nginx=0
@@ -682,6 +702,18 @@ cmd_run() {
     [ -n "$tables" ] && RUN_DB_ARGS+=(--tables "$tables")
     [ -n "$api" ] && RUN_DB_ARGS+=(--api "$api")
   fi
+
+  # 잠금: 고른 항목에 필요한 것만, 항상 docker -> client 순서로 잡는다(둘 다 필요한 run끼리 서로 기다리지 않게).
+  # 가벼운 정적 검사만 고르면 잠그지 않는다. 끝나면(멈춰도) 이 프로세스가 잡은 잠금만 푼다.
+  local need_docker_lock=0 need_client_lock=0
+  for it in $selected; do
+    case "$DOCKER_ITEMS" in *" $it "*) need_docker_lock=1 ;; esac
+    case "$CLIENT_ITEMS" in *" $it "*) need_client_lock=1 ;; esac
+  done
+  RUN_LOCKS=()
+  trap release_run_locks EXIT
+  [ "$need_docker_lock" = 1 ] && { acquire_run_lock work-run-docker.lock || exit 2; }
+  [ "$need_client_lock" = 1 ] && { acquire_run_lock work-run-client.lock || exit 2; }
 
   # 기록 폴더
   if [ -n "$base" ]; then

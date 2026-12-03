@@ -497,14 +497,14 @@ expect "run: --only에 없는 항목은 거부" "$([ "$RC" = 2 ] && echo "$OUT" 
 run run "$DX" --name Bad_Name
 expect "run: 이름은 소문자·숫자·-만" "$([ "$RC" = 2 ]; echo $?)" "rc=$RC out=$OUT"
 
-mkdir "$R/.git/work-run.lock"; echo $$ > "$R/.git/work-run.lock/pid"
-WORK_LOCK_WAIT_SEC=0 run run "$DX" --name locked
+mkdir "$R/.git/work-run-docker.lock"; echo $$ > "$R/.git/work-run-docker.lock/pid"
+WORK_LOCK_WAIT_SEC=0 run run "$DX" --name locked --only backend-test
 expect "run: 살아 있는 프로세스가 잡은 잠금이 있고 WORK_LOCK_WAIT_SEC=0이면 바로 거부" \
   "$([ "$RC" = 2 ] && echo "$OUT" | grep -q "another work.sh run" && ! [ -d "$R/$DX/07-runner-locked" ]; echo $?)" "rc=$RC out=$OUT"
-echo 999999 > "$R/.git/work-run.lock/pid"
+echo 999999 > "$R/.git/work-run-docker.lock/pid"
 run run "$DX" --name stale --only backend-test
 expect "run: 잡은 프로세스가 없는 잠금은 치우고 돌린다, 끝나면 잠금을 푼다" \
-  "$([ "$RC" = 0 ] && [ -d "$R/$DX/07-runner-stale" ] && ! [ -e "$R/.git/work-run.lock" ]; echo $?)" "rc=$RC out=$OUT"
+  "$([ "$RC" = 0 ] && [ -d "$R/$DX/07-runner-stale" ] && ! [ -e "$R/.git/work-run-docker.lock" ]; echo $?)" "rc=$RC out=$OUT"
 
 # ---------------------------------------------------------------- run --base (2026-11-29: 작업 폴더 없이 기준 커밋을 직접 준다)
 B=$(git -C "$R" rev-parse HEAD)
@@ -709,7 +709,7 @@ expect "diff: 테스트 커밋 뒤에 바뀐 웹 테스트가 테스트 변경�
 
 # ================================================================ 039 모바일 테스트 기반(메인 세션의 테스트)
 # ---------------------------------------------------------------- run: mobile-test
-# 가짜 npm은 위 웹 테스트의 것(B22)을 그대로 쓴다. 모바일은 apps/mobile에서 npm run test(인자 "run test -- --maxWorkers=4")다.
+# 가짜 npm은 위 웹 테스트의 것(B22)을 그대로 쓴다. 모바일은 apps/mobile에서 npm run test(인자 "run test -- --maxWorkers=4 --silent")다.
 R=$TMP/r24
 make_repo "$R"
 run new 모바일테스트
@@ -721,14 +721,14 @@ g -C "$R" add -A && g -C "$R" commit -q -m mobile
 PATH="$B22:$PATH" run run "$DM" --name impl
 S="$R/$DM/02-runner-impl/summary.txt"
 expect "run: 모바일이 바뀌면 mobile-typecheck, mobile-lint, mobile-test를 이 순서로 고른다" \
-  "$([ "$RC" = 0 ] && [ "$(grep -E '^(OK|FAIL) ' "$S" | awk '{print $2}' | tr '\n' ' ')" = "mobile-typecheck mobile-lint mobile-test " ] && [ "$(tail -1 "$NPM_CALLS" | tr -d '\r')" = "run test -- --maxWorkers=4" ]; echo $?)" "rc=$RC out=$OUT sum=$(cat "$S" 2>/dev/null) calls=$(cat "$NPM_CALLS" 2>/dev/null)"
+  "$([ "$RC" = 0 ] && [ "$(grep -E '^(OK|FAIL) ' "$S" | awk '{print $2}' | tr '\n' ' ')" = "mobile-typecheck mobile-lint mobile-test " ] && [ "$(tail -1 "$NPM_CALLS" | tr -d '\r')" = "run test -- --maxWorkers=4 --silent" ]; echo $?)" "rc=$RC out=$OUT sum=$(cat "$S" 2>/dev/null) calls=$(cat "$NPM_CALLS" 2>/dev/null)"
 expect "run: mobile-test 기록 첫 줄에 명령과 HEAD" \
-  "$(head -1 "$R/$DM/02-runner-impl/mobile-test.txt" | grep -qE "^# cd apps/mobile && npm(\.cmd)? run test -- --maxWorkers=4 \| HEAD $(git -C "$R" rev-parse HEAD) "; echo $?)" "$(head -1 "$R/$DM/02-runner-impl/mobile-test.txt" 2>/dev/null)"
+  "$(head -1 "$R/$DM/02-runner-impl/mobile-test.txt" | grep -qE "^# cd apps/mobile && npm(\.cmd)? run test -- --maxWorkers=4 --silent \| HEAD $(git -C "$R" rev-parse HEAD) "; echo $?)" "$(head -1 "$R/$DM/02-runner-impl/mobile-test.txt" 2>/dev/null)"
 
 : > "$NPM_CALLS"
 FAKE_NPM_TEST_RC=1 PATH="$B22:$PATH" run run "$DM" --name fix --only mobile-test
 expect "run: --only mobile-test이고 테스트가 실패하면 FAIL mobile-test, 종료 코드 1" \
-  "$([ "$RC" = 1 ] && grep -qx "FAIL mobile-test mobile-test.txt" "$R/$DM/03-runner-fix/summary.txt" && ! grep -q mobile-lint "$R/$DM/03-runner-fix/summary.txt" && [ "$(tr -d '\r' < "$NPM_CALLS")" = "run test -- --maxWorkers=4" ]; echo $?)" "rc=$RC out=$OUT calls=$(cat "$NPM_CALLS" 2>/dev/null)"
+  "$([ "$RC" = 1 ] && grep -qx "FAIL mobile-test mobile-test.txt" "$R/$DM/03-runner-fix/summary.txt" && ! grep -q mobile-lint "$R/$DM/03-runner-fix/summary.txt" && [ "$(tr -d '\r' < "$NPM_CALLS")" = "run test -- --maxWorkers=4 --silent" ]; echo $?)" "rc=$RC out=$OUT calls=$(cat "$NPM_CALLS" 2>/dev/null)"
 
 # ---------------------------------------------------------------- check·diff: 모바일 테스트 경로(apps/mobile/tests)
 R=$TMP/r25

@@ -130,7 +130,7 @@ npm_re() { grep -qE -- "$1" "$L/npm.log" 2> /dev/null; }
 npm_count() { grep -cxF -- "$1" "$L/npm.log" 2> /dev/null; }
 flat() { cat "$1" 2> /dev/null | tr '\n' '|'; }
 show() { echo "rc=$RC out=$(echo "$OUT" | tail -8 | tr '\n' '|') summary=$(flat "$SUM") npm=$(flat "$L/npm.log")"; }
-TEST_CALL="as=$WANT_NPM cwd=$MW args=run test -- --maxWorkers=4"
+TEST_CALL="as=$WANT_NPM cwd=$MW args=run test -- --maxWorkers=4 --silent"
 TYPECHECK_CALL="as=$WANT_NPM cwd=$MW args=run typecheck"
 LINT_CALL="as=$WANT_NPM cwd=$MW args=run lint"
 MOBILE_ITEMS="mobile-lint mobile-test mobile-typecheck"
@@ -147,7 +147,7 @@ mobile_case() {
   expect "$id: 고른 항목이 정확히 [$MOBILE_ITEMS]" "$([ "$(items)" = "$MOBILE_ITEMS" ]; echo $?)" "items=[$(items)] $(show)"
   expect "$id: summary에 OK mobile-typecheck, OK mobile-lint, OK mobile-test 줄" \
     "$(has_line "OK mobile-typecheck mobile-typecheck.txt" && has_line "OK mobile-lint mobile-lint.txt" && has_line "OK mobile-test mobile-test.txt"; echo $?)" "$(show)"
-  expect "$id: apps/mobile에서 인자 정확히 run test -- --maxWorkers=4로 한 번 불렸다" "$([ "$(npm_count "$TEST_CALL")" = 1 ]; echo $?)" "$(show)"
+  expect "$id: apps/mobile에서 인자 정확히 run test -- --maxWorkers=4 --silent로 한 번 불렸다" "$([ "$(npm_count "$TEST_CALL")" = 1 ]; echo $?)" "$(show)"
   expect "$id: apps/mobile에서 run typecheck와 run lint도 불렸다" "$(npm_has "$TYPECHECK_CALL" && npm_has "$LINT_CALL"; echo $?)" "$(show)"
 }
 
@@ -169,7 +169,7 @@ fi
 expect "D10: 모바일 테스트를 $WANT_NPM으로 불렀다" "$(npm_has "$TEST_CALL"; echo $?)" "npm=$(flat "$L/npm.log")"
 expect "D10: 모바일 테스트를 $OTHER_NPM으로 부르지 않았다" "$(! npm_re "^as=$OTHER_NPM .* args=run test"; echo $?)" "npm=$(flat "$L/npm.log")"
 expect "D10: 둘째 줄부터 가짜 npm의 출력이 남아 있다" \
-  "$(tail -n +2 "$F" 2> /dev/null | grep -qxF 'FAKE-NPM-OUT args=run test -- --maxWorkers=4'; echo $?)" "file=$(flat "$F")"
+  "$(tail -n +2 "$F" 2> /dev/null | grep -qxF 'FAKE-NPM-OUT args=run test -- --maxWorkers=4 --silent'; echo $?)" "file=$(flat "$F")"
 
 mobile_case D2 apps/mobile/package.json
 mobile_case D3 apps/mobile/package-lock.json

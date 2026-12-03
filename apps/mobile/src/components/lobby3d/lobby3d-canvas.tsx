@@ -993,7 +993,7 @@ function Scene({
   // 시각에 따른 빛: 지금 보이는 색감(부드럽게 넘어가는 중인 값)과 구운 방에 곱하는 색
   const daylightState = useMemo(() => createDaylightState(daylight), []); // eslint-disable-line react-hooks/exhaustive-deps
   const roomTint = useMemo(() => new THREE.Color(0xffffff), []);
-  const { camera, gl, size, scene, invalidate } = useThree();
+  const { camera, gl, size, scene, internal, advance, get: getRootState } = useThree();
   const warmOutdoor = useCallback((outdoor: THREE.Scene, eye: THREE.Camera) => {
     warmUpScenes(gl, eye, [outdoor]);
   }, [gl]);
@@ -1430,7 +1430,6 @@ function Scene({
     setTimeout(() => onRoomSettled?.(), 0);
   });
 
-  const frameLoop = useRef<ReturnType<typeof startLobbyFrameLoop> | null>(null);
   const frameActivity = useRef<() => boolean>(() => false);
   useLayoutEffect(() => {
     frameActivity.current = () => {
@@ -1447,16 +1446,21 @@ function Scene({
     };
   });
   useLayoutEffect(() => {
-    if (paused || !invalidate) return;
-    const loop = startLobbyFrameLoop(invalidate, () => frameActivity.current());
-    frameLoop.current = loop;
+    if (paused || !advance) return;
+    // 렌더는 이 루프가 vsync마다 직접 그린다. R3F 내부 invalidate(속성 변경·저장소 변경 등)가 따로 프레임을
+    // 만들어 60FPS 상한을 넘기지 못하게 internal.frames도 맡긴다.
+    const loop = startLobbyFrameLoop(() => {
+      const state = getRootState();
+      // 새 GL 루트가 아직 활성화되기 전이거나 화면이 멈춘 동안은 그리지 않고 다음 vsync에 다시 시도한다.
+      if (!state.internal.active || state.frameloop === "never") return false;
+      advance(performance.now() / 1000, true);
+    }, () => frameActivity.current(), internal);
     wakeRef.current = loop.wake;
     return () => {
       loop.stop();
-      if (frameLoop.current === loop) frameLoop.current = null;
       if (wakeRef.current === loop.wake) wakeRef.current = null;
     };
-  }, [invalidate, paused, wakeRef]);
+  }, [advance, getRootState, internal, paused, wakeRef]);
   useLayoutEffect(() => {
     wakeRef.current?.();
   }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylight, npcReaction,
@@ -1603,7 +1607,6 @@ function Scene({
       // 소비자(튜토리얼)가 보관하므로 재사용 객체가 아닌 복사본을 넘긴다
       onProject({ bubble: { x: bubble.x, y: bubble.y }, labels, fps: f.value });
     }
-    frameLoop.current?.rendered();
   });
 
   return (

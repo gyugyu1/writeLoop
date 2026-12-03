@@ -1,4 +1,4 @@
-import { _roots, createRoot, type RootState } from "@react-three/fiber";
+import { _roots, advance, createRoot, type RootState } from "@react-three/fiber";
 import { startLobbyFrameLoop } from "@/lib/lobby3d/frame-loop";
 
 jest.mock("three", () => {
@@ -8,8 +8,9 @@ jest.mock("three", () => {
 });
 
 /** 주사 간격 배열(ms)을 돌아가며 vsync를 흉내 내는 R3F demand 루트 */
-function setupRoot(intervals: number[]) {
+function setupRoot(intervals: number[], workMs = 0) {
   let now = 0;
+  let busyUntil = 0;
   let id = 0;
   const callbacks = new Map<number, FrameRequestCallback>();
   jest.spyOn(performance, "now").mockImplementation(() => now);
@@ -21,18 +22,32 @@ function setupRoot(intervals: number[]) {
   const canvas = {} as HTMLCanvasElement;
   createRoot(canvas);
   const store = _roots.get(canvas)!.store;
-  const render = jest.fn();
+  const renderTimes: number[] = [];
+  /** 한 프레임 작업이 workMs 걸리면 그동안 JS 스레드가 막혀 다음 주사 콜백이 밀린다. */
+  const render = jest.fn(() => {
+    renderTimes.push(now);
+    busyUntil = now + workMs;
+  });
   const state = store.getState();
   store.setState({ gl: { render } as unknown as RootState["gl"] });
   state.setFrameloop("demand");
   state.internal.active = true;
   let tick = 0;
-  const refresh = (count: number) => {
+  /** subSteps > 1이면 주사 사이에 perStep을 여러 번 불러 vsync와 무관한 때의 입력을 흉내 낸다. */
+  const refresh = (count: number, perStep?: () => void, subSteps = 1) => {
     for (let i = 0; i < count; i++) {
-      now += intervals[tick++ % intervals.length];
-      for (const [key, cb] of [...callbacks]) {
-        if (callbacks.delete(key)) cb(now);
+      const interval = intervals[tick++ % intervals.length];
+      for (let k = 1; k < subSteps; k++) {
+        now += interval / subSteps;
+        perStep?.();
       }
+      now += interval / subSteps;
+      if (now >= busyUntil) {
+        for (const [key, cb] of [...callbacks]) {
+          if (callbacks.delete(key)) cb(now);
+        }
+      }
+      perStep?.();
     }
   };
   const cleanup = (unsubscribe: () => void) => {
@@ -41,13 +56,13 @@ function setupRoot(intervals: number[]) {
     refresh(2);
     jest.restoreAllMocks();
   };
-  return { state, store, render, refresh, cleanup };
+  return { state, store, render, renderTimes, refresh, cleanup };
 }
 
+/** canvas와 같은 방식: 루프가 vsync마다 R3F `advance`로 직접 그리고 internal.frames를 맡는다 */
 function startLoop(root: ReturnType<typeof setupRoot>, isActive: () => boolean) {
-  const holder = { loop: startLobbyFrameLoop(root.state.invalidate, isActive) };
-  const unsubscribe = root.state.internal.subscribe({ current: () => holder.loop.rendered() }, 0, root.store);
-  return { holder, unsubscribe };
+  const holder = { loop: startLobbyFrameLoop(() => advance(0, true, root.store.getState()), isActive, root.state.internal) };
+  return { holder, unsubscribe: () => undefined };
 }
 
 it("120Hz demand 루트의 실제 render 호출을 정지 중 30회, 활성 중 60회로 줄이고 입력 직후에는 60FPS로 돌아온다", () => {
@@ -120,7 +135,7 @@ it("정지한 루프를 다시 켜도 옛 wake와 옛 프레임 예약이 새 �
     expect(render).toHaveBeenCalledTimes(0);
 
     state.setFrameloop("demand");
-    holder.loop = startLobbyFrameLoop(state.invalidate, () => active);
+    holder.loop = startLobbyFrameLoop(() => advance(0, true, root.store.getState()), () => active, state.internal);
     staleWake();
     staleTick();
     render.mockClear();
@@ -133,13 +148,72 @@ it("정지한 루프를 다시 켜도 옛 wake와 옛 프레임 예약이 새 �
   }
 });
 
+/** 어떤 1초 구간에 든 렌더 수의 최댓값 */
+function maxRendersPerSecond(times: number[]) {
+  let max = 0;
+  for (let i = 0, j = 0; i < times.length; i++) {
+    while (times[i] - times[j] >= 1000) j++;
+    max = Math.max(max, i - j + 1);
+  }
+  return max;
+}
+
+describe("120Hz에서 60FPS 상한", () => {
+  /** 입력·invalidate·R3F 저장소 변경을 주사 사이사이(1/4 간격)에 연타한다 */
+  function spam(root: ReturnType<typeof setupRoot>, loop: ReturnType<typeof startLobbyFrameLoop>) {
+    let n = 0;
+    return () => {
+      loop.wake();
+      root.state.invalidate();
+      root.store.setState({ frameloop: "demand", internal: root.state.internal, ...(n++ % 2 ? {} : { performance: { ...root.state.performance } }) });
+    };
+  }
+
+  it.each([8, 14.5, 16, 20])("프레임당 %sms 작업 + 입력·invalidate·상태 변경 연타에도 초당 렌더가 61을 넘지 않는다", (workMs) => {
+    const root = setupRoot([1000 / 120], workMs);
+    const { refresh, renderTimes } = root;
+    const { holder, unsubscribe } = startLoop(root, () => true);
+    try {
+      refresh(240);
+      renderTimes.length = 0;
+      refresh(1200, spam(root, holder.loop), 4); // 10초
+      expect(maxRendersPerSecond(renderTimes)).toBeLessThanOrEqual(61);
+      expect(renderTimes.length).toBeGreaterThanOrEqual(10 * (workMs <= 8 ? 55 : 30));
+    } finally {
+      holder.loop.stop();
+      root.cleanup(unsubscribe);
+    }
+  });
+
+  it("14.5ms 작업이어도 R3F 내부 invalidate와 상태 변경만으로는 프레임이 늘지 않는다", () => {
+    const root = setupRoot([1000 / 120], 14.5);
+    const { refresh, renderTimes, state, store } = root;
+    let active = false;
+    const { holder, unsubscribe } = startLoop(root, () => active);
+    try {
+      refresh(240);
+      renderTimes.length = 0;
+      refresh(480, () => {
+        state.invalidate();
+        store.setState({ performance: { ...state.performance } });
+      }, 4); // 정지 상태 4초: 30FPS 안에서만 그린다
+      expect(renderTimes.length).toBeLessThanOrEqual(4 * 31);
+      expect(renderTimes.length).toBeGreaterThanOrEqual(4 * 28);
+      active = true;
+    } finally {
+      holder.loop.stop();
+      root.cleanup(unsubscribe);
+    }
+  });
+});
+
 describe("60Hz 기기", () => {
   const rates: Array<[string, number[]]> = [
     ["정확히 16.67ms", [1000 / 60]],
     ["15.8~16.6ms로 흔들리는 간격", [15.8, 16.6, 16.0, 16.6, 15.9, 16.4]],
     ["16.0ms 고정", [16.0]]
   ];
-  it.each(rates)("활성 상태에서 %s 주사여도 매 주사마다 그려 30FPS로 반토막 나지 않는다", (_name, intervals) => {
+  it.each(rates)("활성 상태에서 %s 주사여도 30FPS로 반토막 나지 않고 60FPS 근처를 유지한다", (_name, intervals) => {
     const root = setupRoot(intervals);
     const { render, refresh } = root;
     let active = true;
@@ -148,8 +222,10 @@ describe("60Hz 기기", () => {
       refresh(120);
       render.mockClear();
       refresh(300);
-      expect(render.mock.calls.length).toBeGreaterThanOrEqual(298);
+      // 평균 16.0~16.2ms 주사(61.7~62.5Hz)는 1초 61프레임 안전망이 가끔 한 주사를 거른다. 30FPS(150)와는 거리가 멀다.
+      expect(render.mock.calls.length).toBeGreaterThanOrEqual(285);
       expect(render.mock.calls.length).toBeLessThanOrEqual(300);
+      expect(maxRendersPerSecond(root.renderTimes.slice(-300))).toBeLessThanOrEqual(61);
 
       active = false;
       refresh(120); // 감속 구간

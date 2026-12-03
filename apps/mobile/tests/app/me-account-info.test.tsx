@@ -1,6 +1,7 @@
 // 내정보 계정 정보: 이메일은 이름 아래 한 줄을 더 써서 길어도(글자 1.3배) 잘리지 않고, 비밀번호 확인 안내 글은 짧다.
-import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { Alert, StyleSheet } from "react-native";
+import { router } from "expo-router";
 import MeScreen from "@/app/me";
 import { useSession } from "@/lib/session";
 import type { AuthUser } from "@/lib/types";
@@ -19,6 +20,7 @@ jest.mock("@/lib/api", () => ({ deleteAccount: jest.fn(), updateProfile: jest.fn
 jest.mock("@/lib/home-tutorial", () => ({ requestHomeTutorialReplay: jest.fn() }));
 
 const EMAIL = "lwd33021@naver.example.com";
+const signOut = jest.fn(async () => undefined);
 
 function mockSession(currentUser: AuthUser) {
   jest.mocked(useSession).mockReturnValue({
@@ -29,12 +31,35 @@ function mockSession(currentUser: AuthUser) {
     signIn: jest.fn(),
     signInWithApple: jest.fn(),
     signInWithSocial: jest.fn(),
-    signOut: jest.fn(async () => undefined)
+    signOut
   } as unknown as ReturnType<typeof useSession>);
 }
 
 describe("내정보 계정 정보(큰 글자)", () => {
   beforeEach(() => mockSession({ id: 7, email: EMAIL, displayName: "큐에이", socialProvider: null, admin: false }));
+
+  it("로그아웃을 취소하면 세션을 유지하고 확인하면 로그아웃 후 홈으로 이동한다", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    signOut.mockClear();
+    try {
+      await render(<MeScreen />);
+      const button = screen.getByRole("button", { name: "로그아웃" });
+      await fireEvent.press(button);
+      expect(signOut).not.toHaveBeenCalled();
+      const cancel = alert.mock.lastCall?.[2]?.find((action) => action.style === "cancel");
+      expect(cancel?.text).toBe("취소");
+      await act(() => cancel?.onPress?.());
+      expect(signOut).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
+      await fireEvent.press(button);
+      const confirm = alert.mock.lastCall?.[2]?.find((action) => action.text === "로그아웃");
+      await act(() => confirm?.onPress?.());
+      expect(signOut).toHaveBeenCalledTimes(1);
+      expect(router.replace).toHaveBeenCalledWith("/");
+    } finally {
+      alert.mockRestore();
+    }
+  });
 
   it("이메일은 이름 아래에 두고 한 줄로 자르지 않아 도메인까지 줄을 바꿔 다 보인다", async () => {
     await render(<MeScreen />);

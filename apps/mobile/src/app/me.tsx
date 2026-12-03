@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
@@ -170,6 +170,18 @@ export default function MeScreen() {
     } finally {
       setIsSigningOut(false);
     }
+  }
+
+  function confirmSignOut() {
+    const question = "로그아웃할까요?";
+    if (Platform.OS === "web") {
+      if (window.confirm(question)) void handleSignOut();
+      return;
+    }
+    Alert.alert(question, undefined, [
+      { text: "취소", style: "cancel" },
+      { text: "로그아웃", onPress: () => void handleSignOut() }
+    ], { cancelable: true });
   }
 
   async function handleReplayHomeTutorial() {
@@ -438,7 +450,7 @@ export default function MeScreen() {
                   <PillButton
                     label="로그아웃"
                     loading={isSigningOut}
-                    onPress={() => void handleSignOut()}
+                    onPress={confirmSignOut}
                     style={styles.footerButton}
                   />
                 </View>

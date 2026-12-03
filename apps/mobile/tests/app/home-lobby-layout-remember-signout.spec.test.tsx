@@ -11,6 +11,7 @@
 // 앱이 받거나 기억해 둔 배치로 지을 때 창문은 늘 뒷벽 4.8이라, 짓기 확인(expectBuiltWith 등)의 기대값만 windowFixed()로 창문을 뒷벽 4.8로 바꿨다.
 // 서버가 보내는 배치·기억해 둔 배치(입력)와 기기 저장소 확인, 다른 가구의 기대값은 그대로다.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import HomeScreen from "@/app/index";
 import MeScreen from "@/app/me";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
@@ -367,10 +368,21 @@ async function expectReopenBuiltWith(user: AuthUser, layout: LobbyLayout) {
   await closeApp();
 }
 
-/** 내정보 화면에서 '로그아웃'을 누른다. */
+async function pressAndConfirmSignOut() {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  try {
+    await fireEvent.press(screen.getByRole("button", { name: "로그아웃" }));
+    const confirm = alert.mock.lastCall?.[2]?.find((button) => button.text === "로그아웃");
+    expect(confirm?.onPress).toBeDefined();
+    await act(() => confirm?.onPress?.());
+  } finally {
+    alert.mockRestore();
+  }
+}
+
 async function signOutFromMe() {
   await openApp(<MeScreen />);
-  await fireEvent.press(screen.getByText("로그아웃"));
+  await pressAndConfirmSignOut();
   await flushAsync();
   serverUser = null;
   expect(logout).toHaveBeenCalledTimes(1);
@@ -518,7 +530,7 @@ describe("03 결정 4", () => {
     try {
       await openApp(<MeScreen />);
       expect(sessionProbe.session?.currentUser?.id).toBe(userA.id);
-      await fireEvent.press(screen.getByText("로그아웃"));
+      await pressAndConfirmSignOut();
       await flushAsync();
       serverUser = null;
       expect(logout).toHaveBeenCalledTimes(1);

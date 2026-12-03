@@ -38,7 +38,8 @@ public class LoopPointService {
         DIARY("diary", 30, 1),
         NOW_IN_ENGLISH("nowInEnglish", 10, 5),
         NPC_MISSION("npcMission", 20, 10),
-        NPC_PRACTICE("npcPractice", 10, 2);
+        NPC_PRACTICE("npcPractice", 10, 2),
+        VILLAGE_POSTCARD("villagePostcard", 5, 1);
 
         private final String key;
         private final int points;
@@ -122,6 +123,10 @@ public class LoopPointService {
     /** 미션 저장 트랜잭션에서 호출한다. 자정이 지나 답장이 도착해도 미션 날짜의 장부에 적립한다. */
     LoopPointsRewardDto earnNpcDaily(LoopPointBalanceEntity balance, Activity activity, String npcId, LocalDate date) {
         return earnLocked(balance, activity, "npc:" + npcId + ":" + date, date);
+    }
+
+    LoopPointsRewardDto earnPostcard(LoopPointBalanceEntity balance, LocalDate date) {
+        return earnLocked(balance, Activity.VILLAGE_POSTCARD, "postcard:" + date, date);
     }
 
     LoopPointsRewardDto earnNpcLifetime(LoopPointBalanceEntity balance, String reason, String activity,

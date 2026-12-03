@@ -1,12 +1,15 @@
 package com.writeloop.controller;
 
 import com.writeloop.dto.VillageLayoutDto;
+import com.writeloop.dto.VillagePostcardDto;
 import com.writeloop.service.AuthService;
 import com.writeloop.service.UserVillageService;
+import com.writeloop.service.VillagePostcardService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,13 +21,28 @@ public class VillageController {
 
     private final AuthService authService;
     private final UserVillageService villageService;
+    private final VillagePostcardService postcards;
 
     @GetMapping
     public VillageLayoutDto getVillage(HttpServletRequest request) {
+        return villageService.getLayout(user(request));
+    }
+
+    @GetMapping("/postcards/today")
+    public VillagePostcardDto today(HttpServletRequest request) {
+        return postcards.today(user(request));
+    }
+
+    @PostMapping("/postcards/today/open")
+    public VillagePostcardDto.OpenResponse open(HttpServletRequest request) {
+        return postcards.open(user(request));
+    }
+
+    private Long user(HttpServletRequest request) {
         Long userId = authService.getCurrentUserIdOrNull(request);
         if (userId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요해요.");
         }
-        return villageService.getLayout(userId);
+        return userId;
     }
 }

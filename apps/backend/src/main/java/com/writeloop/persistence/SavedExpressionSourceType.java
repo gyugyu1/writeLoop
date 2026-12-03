@@ -5,5 +5,6 @@ public enum SavedExpressionSourceType {
     COACH_RECOMMENDATION,
     REFINEMENT_EXPRESSION,
     DIARY_EXPRESSION,
-    NPC_MISSION
+    NPC_MISSION,
+    VILLAGE_POSTCARD
 }

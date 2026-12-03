@@ -12,7 +12,8 @@ export type SavedExpressionSourceType =
   | "USED_EXPRESSION"
   | "COACH_RECOMMENDATION"
   | "REFINEMENT_EXPRESSION"
-  | "DIARY_EXPRESSION";
+  | "DIARY_EXPRESSION"
+  | "NPC_MISSION";
 export type ExpressionTag = string;
 
 export interface Prompt {
@@ -533,10 +534,17 @@ export interface AppearancePurchaseResult {
 
 /** 완료 응답에 붙는 이번 룹 적립 결과(라룹 홈쇼핑에서 쓰는 포인트). 적립 시점이 아니면 null이다. */
 export interface LoopPointsReward {
-  activity: "question" | "diary" | "nowInEnglish" | "npcMission";
+  activity: "question" | "diary" | "nowInEnglish" | "npcMission" | "npcPractice";
   earned: number;
   balance: number;
   dailyLimitReached: boolean;
+}
+
+/** NPC 답장이 추천하는 표현. 원탭으로 내 표현함에 저장한다. */
+export interface NpcSuggestedExpression {
+  expression: string;
+  meaningKo: string;
+  exampleEn: string;
 }
 
 export interface NpcMissionTurn {
@@ -545,6 +553,10 @@ export interface NpcMissionTurn {
   messageEn: string;
   translationKo: string | null;
   tipKo: string | null;
+  /** NPC 답장의 추천 표현. 옛 서버 응답에는 없다. */
+  suggestedExpression?: NpcSuggestedExpression | null;
+  /** 이 USER 턴에서 자연스럽게 쓴 오늘의 타깃 표현 원문. 옛 서버 응답에는 없다. */
+  practicedExpression?: string | null;
 }
 
 export interface NpcMissionSession {
@@ -566,11 +578,21 @@ export interface NpcMissionSession {
   rewardEarned: boolean;
   clearedAt: string | null;
   turns: NpcMissionTurn[];
+  /** 맞춤 미션 여부. 고정·옛 서버 응답은 false/없음. */
+  personalized?: boolean;
+  /** 오늘 써 볼 타깃 표현(맞춤 1~2개, 고정은 빈 배열). */
+  targetExpressions?: string[];
+  /** 이 세션에서 타깃 표현 실전 활용에 성공했는지(누적). */
+  practiceSucceeded?: boolean;
+  /** 실전 활용 보너스 누적 룹(0 또는 10). */
+  practiceBonusPoints?: number;
 }
 
 export interface NpcMissionReplyResponse {
   session: NpcMissionSession;
   loopReward: LoopPointsReward | null;
+  /** 실전 활용 보너스(+10룹)를 이번 답장에서 새로 적립한 경우만 있다. */
+  bonusReward?: LoopPointsReward | null;
 }
 
 export interface NowInEnglishEntryPayload {

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import LobbySheet from "@/components/home/lobby-sheet";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { clothingCart, clothingProduct, removeFromClothingCart, subscribeClothingCart } from "@/lib/lobby3d/clothing-stock";
@@ -7,7 +7,7 @@ import { clothingCatalogPrice } from "./clothing-product-sheet";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, type } from "@/theme/loop-card";
 import { SMALL_HIT_SLOP, shopHud } from "./shop-hud-style";
-import { fullBalanceText } from "@/lib/lobby-top-row";
+import { formatBalance, fullBalanceText } from "@/lib/lobby-top-row";
 
 // 옷집 계산대의 장바구니 창(아래에서 올라오는 판). 계산대 '계산하기'로 연다.
 // 담은 상품마다 이름·가격·'빼기', 합계, 잔액(모르면 숨김), '구매'. 비었거나 잔액이 합계보다 적으면 '구매'를 누를 수 없다.
@@ -43,6 +43,8 @@ interface ClothingCartSheetProps {
 const NO_WORN: readonly string[] = [];
 
 export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, buying, onClose, onBuy }: ClothingCartSheetProps) {
+  const { width } = useWindowDimensions();
+  const funds = balance === null ? null : formatBalance(balance, width);
   useItemCatalog();
   const cart = useSyncExternalStore(subscribeClothingCart, clothingCart, clothingCart);
   // 체크를 푼 입은 옷(창을 열 때마다 모두 체크로 시작)
@@ -117,7 +119,7 @@ export default function ClothingCartSheet({ visible, worn = NO_WORN, balance, bu
         {order.length > 0 || wornRows.length > 0 ? (
           <View style={styles.summary}>
             <Text style={styles.total}>합계 {fullBalanceText(total)}</Text>
-            {balance !== null ? <Text style={styles.balance}>잔액 {fullBalanceText(balance)}</Text> : null}
+            {funds ? <Text style={styles.balance} accessibilityLabel={funds.accessibilityLabel}>잔액 {funds.text}</Text> : null}
             {shortage > 0 ? <Text style={styles.shortage}>{fullBalanceText(shortage)} 더 필요해요</Text> : null}
           </View>
         ) : null}

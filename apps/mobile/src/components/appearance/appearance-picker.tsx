@@ -1,3 +1,4 @@
+import ShopBounce from "@/components/lobby3d/shop-bounce";
 import { SymbolView } from "expo-symbols";
 import { useMemo, useState, type ComponentType } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -36,6 +37,8 @@ export interface AppearancePickerProps {
   reduceMotion: boolean;
   /** 미리보기를 그리지 않는다(시험·3D를 못 쓰는 환경). */
   hidePreview?: boolean;
+  appliedLook?: Appearance | null;
+  onBounceComplete?: () => void;
 }
 
 const CHECK_ICON = { ios: "checkmark", android: "check", web: "check" } as const;
@@ -50,7 +53,7 @@ export function previewFocusOf(slot: AppearanceSlot): ClosetPreviewFocus {
   return slot === "hairColor" || slot === "skin" ? "upper" : "face";
 }
 
-export default function AppearancePicker({ value, slots, options, onSelect, reduceMotion, hidePreview = false }: AppearancePickerProps) {
+export default function AppearancePicker({ value, slots, options, onSelect, reduceMotion, hidePreview = false, appliedLook, onBounceComplete }: AppearancePickerProps) {
   const [tab, setTab] = useState<AppearanceSlot>(slots[0]);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   // 칩은 어떤 폭·개수에서도 같은 2열 너비다(홀수 개의 마지막 칩이 늘어나지 않고, 좁은 폭에서 1열로 떨어지지 않게 정확한 값을 준다)
@@ -62,9 +65,9 @@ export default function AppearancePicker({ value, slots, options, onSelect, redu
   return (
     <View style={styles.root}>
       <View style={[styles.preview, { height: stageHeight(windowHeight) }]} testID="appearance-preview">
-        {Preview ? (
-          <Preview wear={NO_WEAR} reduceMotion={reduceMotion} appearance={value} focus={previewFocusOf(tab)} accessibilityLabel="고르는 중인 내 모습. 좌우로 끌면 돌아요" />
-        ) : null}
+        <ShopBounce event={appliedLook} reduceMotion={reduceMotion} onComplete={onBounceComplete} style={styles.previewBody}>
+          {Preview ? <Preview wear={NO_WEAR} reduceMotion={reduceMotion} appearance={value} focus={previewFocusOf(tab)} accessibilityLabel="고르는 중인 내 모습. 좌우로 끌면 돌아요" /> : null}
+        </ShopBounce>
       </View>
 
       {/* 탭 줄은 세로로 늘어나지 않는다(flexGrow·flexShrink 0). 칸이 적으면 알약 틀을 균등하게 채우고, 많으면 옆으로 민다 */}
@@ -170,6 +173,7 @@ export default function AppearancePicker({ value, slots, options, onSelect, redu
 const SWATCH_RING = 52;
 
 const styles = StyleSheet.create({
+  previewBody: { flex: 1 },
   root: { flex: 1 },
   // 3D 배경(#F3E2CB)과 어울리는 무대 카드. 아래 선택지가 좁아지지 않도록 높이는 화면에 맞춰 정한다
   preview: {

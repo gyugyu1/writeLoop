@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { HUD_MAX_FONT_SCALE } from "./hud-text";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { BALANCE_PILL, balancePillWidth, fullBalanceText } from "@/lib/lobby-top-row";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { BALANCE_PILL, balancePillWidth, formatBalance } from "@/lib/lobby-top-row";
 import { fontFamilyFor } from "@/theme/fonts";
 import LoopCoin from "@/components/loop-card/loop-coin";
 
@@ -22,6 +22,7 @@ interface BalancePillProps {
 }
 
 function BalancePill({ balance, text, fontScale = 1, onPress }: BalancePillProps) {
+  const formatted = formatBalance(balance, useWindowDimensions().width);
   const width = balancePillWidth(text, fontScale);
   const content = (
     <>
@@ -33,7 +34,7 @@ function BalancePill({ balance, text, fontScale = 1, onPress }: BalancePillProps
   );
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={`${fullBalanceText(balance)} 있어요`} style={[styles.pill, { width }]} testID="lobby-balance-pill">
+      <View accessible accessibilityLabel={formatted.accessibilityLabel} style={[styles.pill, { width }]} testID="lobby-balance-pill">
         {content}
       </View>
     );
@@ -41,9 +42,9 @@ function BalancePill({ balance, text, fontScale = 1, onPress }: BalancePillProps
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${fullBalanceText(balance)}, 홈쇼핑 열기`}
+      accessibilityLabel={`${formatted.full}, 홈쇼핑 열기`}
       onPress={onPress}
-      hitSlop={6}
+      hitSlop={7}
       style={({ pressed }) => [styles.pill, { width }, pressed && styles.pressed]}
       testID="lobby-balance-pill"
     >

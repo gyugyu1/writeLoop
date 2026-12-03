@@ -1,5 +1,9 @@
-import { useSyncExternalStore } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState, useSyncExternalStore } from "react";
+import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useItemFiles } from "@/lib/item-files";
+import { wardrobeSlotIcon, wearableIcon } from "@/lib/lobby3d/wearable-icons";
+import ShopBounce from "./shop-bounce";
 import { catalogItem, useItemCatalog } from "@/lib/item-catalog-store";
 import { isWearableDrawable } from "@/lib/lobby3d/wear";
 import { fittingItemId } from "./clothing-fitting-sheet";
@@ -12,6 +16,7 @@ import {
   subscribeClothingCart,
   type ClothingCartBlock
 } from "@/lib/lobby3d/clothing-stock";
+import type { WardrobeSlot } from "@/lib/types";
 import { colors, type } from "@/theme/loop-card";
 import { fadeSlide, useOverlayTransition } from "../lobby-hud/use-overlay-transition";
 import { shopHud } from "./shop-hud-style";
@@ -42,10 +47,16 @@ interface ClothingProductSheetProps {
   onOpenCart: () => void;
   /** 지금 옷집 임시 착장에 이 상품을 입고 있는지. */
   worn?: boolean;
+  equipped?: boolean;
   /** '입어보기'(상품 ID). */
   onTry?: (id: string) => void;
   /** '벗기'(상품 ID). */
   onUntry?: (id: string) => void;
+}
+
+export function ClothingItemImage({ itemId, slot }: { itemId: string; slot: WardrobeSlot }) {
+  useItemFiles();
+  return <Image source={wearableIcon(itemId) ?? wardrobeSlotIcon(slot)} style={styles.productImage} resizeMode="contain" />;
 }
 
 /** 서버 아이템 목록의 가격(등록된 상품만). */
@@ -55,7 +66,9 @@ export function clothingCatalogPrice(id: string): number | null {
   return catalogItem(product.catalogId)?.price ?? null;
 }
 
-export default function ClothingProductSheet({ productId, owned, bottom = 16, reduceMotion, onAdded, onOpenCart, worn = false, onTry, onUntry }: ClothingProductSheetProps) {
+export default function ClothingProductSheet({ productId, owned, bottom, reduceMotion, onAdded, onOpenCart, worn = false, equipped = false, onTry, onUntry }: ClothingProductSheetProps) {
+  const insets = useSafeAreaInsets();
+  const [tried, setTried] = useState<{ id: string } | null>(null);
   useItemCatalog();
   // 장바구니가 바뀌면 다시 그린다(담은 뒤 '장바구니에 담았어요')
   useSyncExternalStore(subscribeClothingCart, clothingCart, clothingCart);
@@ -72,18 +85,24 @@ export default function ClothingProductSheet({ productId, owned, bottom = 16, re
   const shownBlock = block === "owned" || block === "in-cart" ? null : block;
   return (
     <Animated.View
-      style={[styles.panel, { bottom }, fadeSlide(progress, 12)]}
+      style={[styles.panel, { bottom: Math.max(insets.bottom + 12, bottom ?? 16) }, fadeSlide(progress, 12)]}
       pointerEvents={productId ? "box-none" : "none"}
       accessibilityElementsHidden={!productId}
       importantForAccessibility={productId ? "auto" : "no-hide-descendants"}
     >
       <View style={[shopHud.panel, styles.body]}>
         {/* '이름 · 가격'(진열대 이름표와 같은 글). 가격은 이름보다 작게 */}
-        <Text style={styles.title} numberOfLines={1}>
-          <Text>{product.name}</Text>
-          {shownPrice ? <Text style={styles.price}>{" · "}</Text> : null}
-          {shownPrice ? <Text style={styles.price}>{shownPrice}</Text> : null}
-        </Text>
+        <View style={styles.productRow}>
+          <ShopBounce event={worn && tried?.id === product.id ? tried : null} reduceMotion={reduceMotion}>
+            <ClothingItemImage itemId={fittingItemId(product)} slot={product.slot} />
+          </ShopBounce>
+          <Text style={[styles.title, styles.grow]}>
+            <Text>{product.name}</Text>
+            {shownPrice ? <Text style={styles.price}>{" · "}</Text> : null}
+            {shownPrice ? <Text style={styles.price}>{shownPrice}</Text> : null}
+          </Text>
+          {worn ? <Text style={styles.wearBadge}>{equipped ? "착용 중" : "시착 중"}</Text> : null}
+        </View>
         {shownBlock ? <Text style={styles.reason}>{BLOCK_TEXT[shownBlock]}</Text> : null}
         {!canTry ? <Text style={styles.reason}>입어 볼 수 없는 옷이에요</Text> : null}
         <View style={styles.actions}>
@@ -95,7 +114,10 @@ export default function ClothingProductSheet({ productId, owned, bottom = 16, re
             onPress={() => {
               if (!canTry) return;
               if (worn) onUntry?.(product.id);
-              else onTry?.(product.id);
+              else {
+                setTried({ id: product.id });
+                onTry?.(product.id);
+              }
             }}
           >
             <Text style={[shopHud.secondaryText, !canTry && shopHud.secondaryTextOff]}>{worn ? "벗기" : "입어보기"}</Text>
@@ -139,6 +161,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 6
   },
+  productRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  productImage: { width: 44, height: 44 },
+  wearBadge: { ...type.caption, color: colors.panel, backgroundColor: colors.ink, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   title: {
     ...type.title,
     color: colors.ink

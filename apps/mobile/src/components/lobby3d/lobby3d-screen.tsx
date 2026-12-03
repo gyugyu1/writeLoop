@@ -1,5 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { afterNextPaint, LobbyStartupReady, RoomLaunchCover } from "@/components/launch-loading";
 import HangingSignRow, { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
@@ -8,7 +9,7 @@ import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSepar
 import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero, { STREAK_FLAME_OVERHANG, STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
-import { fullBalanceText, lobbyTopRowLayout } from "@/lib/lobby-top-row";
+import { formatBalance, lobbyTopRowLayout } from "@/lib/lobby-top-row";
 import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
@@ -87,8 +88,9 @@ import { PetSim, type PetButtonKind, type PetLeader } from "@/lib/lobby3d/pet";
 import { petLine } from "@/lib/lobby3d/pet-lines";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import type { MirrorShop } from "@/components/appearance/mirror-sheet";
+import ShopBounce from "./shop-bounce";
 import FurnitureCartSheet from "@/components/lobby3d/furniture-cart-sheet";
-import ClothingProductSheet, { clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
+import ClothingProductSheet, { ClothingItemImage, clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
 import ClothingFittingSheet, { fittingItemId, outfitPieces, ownsWearable } from "@/components/lobby3d/clothing-fitting-sheet";
 import ClothingCartSheet from "@/components/lobby3d/clothing-cart-sheet";
 import {
@@ -125,6 +127,8 @@ import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId, type NeighborReactio
 
 const ACCENT = "#E36A00";
 const LINE = "#3D1B0F";
+const VILLAGE_GUIDE_KEY = "writeloop.village-guide.v1";
+const VILLAGE_GUIDE = "가고 싶은 곳을 누르면 그곳으로 걸어가요.";
 const TOAST_MS = 1800;
 /** 꾸미기 '완료' 뒤 로딩 표시를 늦어도 이만큼 뒤에는 내린다. */
 const RETURN_SETTLE_LIMIT_MS = 1500;
@@ -461,7 +465,11 @@ function PlaceBubbleMotion({ active, reduceMotion, children }: {
     animation.start();
     return () => animation.stop();
   }, [active, reduceMotion, progress]);
-  return <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(progress)]}>{children}</Animated.View>;
+  return (
+    <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, !reduceMotion && { transform: fadeSlide(progress).transform }]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 interface LobbyBubblesProps {
@@ -475,6 +483,7 @@ interface LobbyBubblesProps {
   bubbleLeft: Animated.Value;
   bubbleTop: Animated.Value;
   bubbleOpacity: Animated.Value;
+  placeOpacity: Record<PlaceId, Animated.Value>;
   renderedLine: MutableRefObject<string>;
   applyOverlay: (snap: LobbySnapshot) => void;
   idleButton: { label: string; onPress: () => void } | null;
@@ -501,6 +510,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
   bubbleLeft,
   bubbleTop,
   bubbleOpacity,
+  placeOpacity,
   renderedLine,
   applyOverlay,
   idleButton,
@@ -549,6 +559,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
             style={[
               styles.bubbleWrap,
               {
+                opacity: placeOpacity[id],
                 transform: [{ translateX: bubbleLeft }, { translateY: bubbleTop }, { translateY: -(placeHeights[id] ?? 80) - 12 }]
               }
             ]}
@@ -1032,6 +1043,8 @@ export default function Lobby3dScreen({
   const [panelOpen, setPanelOpen] = useState(false);
   // 시험판: 라룹이 펫 보이기(끄고 켜며 초당 프레임을 견준다)
   const [petShown, setPetShown] = useState(true);
+  const [cartAddition, setCartAddition] = useState(0);
+  const [purchasedItem, setPurchasedItem] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // 방의 시각: 폰의 지금 시각. 시험판에서 시각·달을 고르면 "지금 시각으로"를 누르기 전까지 그 시각으로 본다.
   const [clockOverride, setClockOverride] = useState<ClockOverride | null>(null);
@@ -1289,7 +1302,8 @@ export default function Lobby3dScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [greetingKey, sim, syncView]);
 
-  const showToast = useCallback((message: string) => {
+  const showToast = useCallback((message: string, itemId?: string) => {
+    setPurchasedItem(itemId ?? null);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(message);
     toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
@@ -1348,9 +1362,11 @@ export default function Lobby3dScreen({
   const bubbleLeft = useRef(nativeValue(0)).current;
   const bubbleTop = useRef(nativeValue(320)).current;
   const bubbleOpacity = useRef(nativeValue(1)).current;
-  // 아래 메뉴 강조는 스냅숏에 맞춰 네이티브 값만 바꾼다.
+  // 장소 안내와 아래 메뉴 강조는 스냅숏에 맞춰 네이티브 값만 바꾼다.
   // 손을 떼지 않고 끄는 동안에는 3D 그리기와 누르기 처리가 자바스크립트 일꾼을 차지해 화면 다시 그리기가 밀리므로(손을 떼거나
   // 몇 초 뒤에야 반영됐다), 다시 그리기를 기다리지 않고 바꿀 수 있게 한다.
+  const [placeOpacity] = useState(() => placeValues(() => nativeValue(0)));
+  const visiblePlace = useRef<PlaceId | null>(null);
   const menuLitOpacity = useRef(
     Object.fromEntries(MENU.map((item) => [item.id, nativeValue(0)])) as Record<SignMenuId, Animated.Value>
   ).current;
@@ -1503,6 +1519,11 @@ export default function Lobby3dScreen({
   const applyOverlay = useCallback(
     (snap: LobbySnapshot) => {
       const place = snap.place;
+      if (place !== visiblePlace.current) {
+        if (visiblePlace.current !== null) send(placeOpacity[visiblePlace.current], 0, 0);
+        if (place !== null) send(placeOpacity[place], 1, 0);
+        visiblePlace.current = place;
+      }
       const lineShown = place === null && snap.bubbleText !== "" && snap.bubbleText === renderedLine.current;
       // 새 대사를 그릴 때까지 앞 대사를 가린다. 대사가 끝나면 마지막 글은 퇴장 전환이 거둔다.
       send(bubbleOpacity, !snap.bubbleText || lineShown || place !== null ? 1 : 0, 0);
@@ -1514,7 +1535,7 @@ export default function Lobby3dScreen({
       const lit = place ? MENU_FOR_MARK[place] ?? null : null;
       for (const item of MENU) send(menuLitOpacity[item.id], lit === item.id ? 1 : 0, 0);
     },
-    [send, bubbleOpacity, menuLitOpacity, lastOverlay, pushBubble]
+    [send, placeOpacity, bubbleOpacity, menuLitOpacity, lastOverlay, pushBubble]
   );
 
   /** 장소에 들어간다(판 열기·기록 화면 등은 홈이 맡는다). 홈이 맡지 않으면(개발 화면) 들어갈 때 안내를 띄우고 false. */
@@ -2113,7 +2134,7 @@ export default function Lobby3dScreen({
       .then(() => {
         clearClothingCart();
         setCartOpen(false);
-        showToast(`옷 ${items.length}개를 샀어요`);
+        showToast(`옷 ${items.length}개를 샀어요`, items[0].type);
         const look = shopLook;
         if (!look) return;
         const real = shownLook(baseWear, baseLook);
@@ -2207,7 +2228,10 @@ export default function Lobby3dScreen({
           });
       }
       setShopLook(afterShop);
-      if (added > 0) showToast(`장바구니에 ${added}개 담았어요`);
+      if (added > 0) {
+        setCartAddition((count) => count + 1);
+        showToast(`장바구니에 ${added}개 담았어요`);
+      }
     }
     setFittingFocus(null);
     setFittingLook(null);
@@ -2300,7 +2324,10 @@ export default function Lobby3dScreen({
     // 진열대의 '담기': 그 진열대 상품을 장바구니에 담는다(담을 수 있을 때만 버튼이 있다)
     const slot = shopSlotIndex(id);
     if (slot >= 0) {
-      if (addSlotToFurnitureCart(slot)) showToast("장바구니에 담았어요");
+      if (addSlotToFurnitureCart(slot)) {
+        setCartAddition((count) => count + 1);
+        showToast("장바구니에 담았어요");
+      }
       return;
     }
     // 장소마다 동작(생각하기·의자에 앉기·책 꺼내기)을 한 뒤 들어간다. 동작이 없거나 "동작 줄이기"면 바로 들어간다
@@ -2353,6 +2380,7 @@ export default function Lobby3dScreen({
   // 누르면 홈쇼핑을 여는 것은 방에서만이다(홈쇼핑에서 산 가구를 바로 방에 놓기 때문). 밖에서는 잔액만 보인다.
   // 잔액을 모르면 알약은 숨기고, 칩은 알약이 들어갈 자리를 0룹 기준으로 남겨 잔액이 늦게 와도 칩 모양이 바뀌지 않게 한다
   const balanceSlot = Boolean(onOpenShop) && !editing;
+  const menuBalance = shopBalance !== null ? formatBalance(shopBalance, screenWidth) : null;
   const topRow = lobbyTopRowLayout(screenWidth, balanceSlot ? (shopBalance ?? 0) : null);
   const openHudMenu = hudMenu && hudColumnShown && !paused && !traveling && hudButtons.includes(hudMenu) ? hudMenu : null;
   useEffect(() => {
@@ -2360,8 +2388,28 @@ export default function Lobby3dScreen({
   }, [hudMenu, openHudMenu]);
   useEffect(() => {
     setHudMenu(null);
+    setCartAddition(0);
   }, [area]);
   const headerTop = insets.top + (!editing && hero.flame ? STREAK_FLAME_OVERHANG : 0) + 10;
+  const canShowVillageGuide = area === "village" && roomShown && !traveling && !inputBlocked && !paused;
+  const [villageGuide, setVillageGuide] = useState(false);
+  const villageGuideSeen = useRef(false);
+  useEffect(() => {
+    if (!canShowVillageGuide) {
+      setVillageGuide(false);
+      return;
+    }
+    if (villageGuideSeen.current) return;
+    let active = true;
+    void AsyncStorage.getItem(VILLAGE_GUIDE_KEY).then((seen) => {
+      if (!active) return;
+      villageGuideSeen.current = true;
+      if (seen !== null) return;
+      setVillageGuide(true);
+      void AsyncStorage.setItem(VILLAGE_GUIDE_KEY, "1").catch(() => undefined);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [canShowVillageGuide]);
   const hudColumnTop = headerTop + STREAK_HERO_HEIGHT + HUD_BELOW_HERO;
   const hudSlotTop = (id: HudMenuId) => hudColumnTop + hudButtons.indexOf(id) * (HUD_ROUND_SLOT_HEIGHT + HUD_COLUMN_GAP);
   const toggleHudMenu = (id: HudMenuId) => setHudMenu((current) => (current === id ? null : id));
@@ -2387,6 +2435,8 @@ export default function Lobby3dScreen({
     return ids;
   }, [shopLook, ownedSet, clothingDisplayedNow, clothingCartNow]);
   // 진열대 앞 상호작용 칸의 상품(피팅·계산대 창 중에는 없다. 뒤로 키로 닫은 상품은 다른 상품을 고르거나 멀어질 때까지 숨긴다)
+  const selectedProduct = clothingSelected ? clothingProduct(clothingSelected) : undefined;
+  const selectedItemId = selectedProduct ? fittingItemId(selectedProduct) : null;
   const productPanelId =
     clothingFloorOf(area) && fittingLook === null && !cartOpen && clothingSelected !== dismissedProduct ? clothingSelected : null;
   useEffect(() => {
@@ -2462,7 +2512,10 @@ export default function Lobby3dScreen({
 
   return (
     <View style={styles.root}
-      onTouchStart={() => { touch.current.down = true; }}
+      onTouchStart={() => {
+        touch.current.down = true;
+        if (villageGuide) setVillageGuide(false);
+      }}
       onTouchEnd={(event) => { touch.current = { down: event.nativeEvent.touches.length > 0, last: Date.now() }; }}
       onTouchCancel={() => { touch.current = { down: false, last: Date.now() }; }}
     >
@@ -2586,6 +2639,7 @@ export default function Lobby3dScreen({
         bubbleLeft={bubbleLeft}
         bubbleTop={bubbleTop}
         bubbleOpacity={bubbleOpacity}
+        placeOpacity={placeOpacity}
         renderedLine={renderedLine}
         applyOverlay={applyOverlay}
         idleButton={idleButton}
@@ -2661,16 +2715,18 @@ export default function Lobby3dScreen({
 
       {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다 */}
       {!editing && !fittingShown && (shopCartCount > 0 || inClothingShop) ? (
-        <CartChip
-          accessibilityRole={inClothingShop ? "button" : undefined}
-          pointerEvents={inClothingShop ? "auto" : "none"}
-          disabled={!interactive || traveling || fittingRef.current?.phase === "walk-in"}
-          onPress={inClothingShop ? openCart : undefined}
-          style={[styles.cartChip, { top: headerTop + STREAK_HERO_HEIGHT + 8 }]}
-          accessibilityLabel={`장바구니 ${shopCartCount}`}
-        >
-          <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
-        </CartChip>
+        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: headerTop + STREAK_HERO_HEIGHT + 8 }]}>
+          <CartChip
+            accessibilityRole={inClothingShop ? "button" : undefined}
+            pointerEvents={inClothingShop ? "auto" : "none"}
+            disabled={!interactive || traveling || fittingRef.current?.phase === "walk-in"}
+            onPress={inClothingShop ? openCart : undefined}
+            style={styles.cartChip}
+            accessibilityLabel={`장바구니 ${shopCartCount}`}
+          >
+            <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
+          </CartChip>
+        </ShopBounce>
       ) : null}
 
       {/* 안내 문구는 같은 높이의 알림(토스트)이나 카메라 거리 판이 떠 있는 동안 숨긴다 */}
@@ -2696,6 +2752,11 @@ export default function Lobby3dScreen({
 
       {toast ? (
         <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: editing ? insets.top + 62 : hudColumnTop }]}>
+          {purchasedItem ? (
+            <ShopBounce event={purchasedItem} reduceMotion={reduceMotion} style={styles.purchasedImage}>
+              <ClothingItemImage itemId={purchasedItem} slot={wearableSlotOf(purchasedItem) ?? "top"} />
+            </ShopBounce>
+          ) : null}
           <Text style={styles.toastText}>{toast}</Text>
         </View>
       ) : null}
@@ -2975,7 +3036,8 @@ export default function Lobby3dScreen({
               <HudMenuRow
                 icon={HUD_ICONS.bag}
                 label="홈쇼핑"
-                sub={shopBalance !== null ? `${fullBalanceText(shopBalance)} 있어요` : "룹으로 가구·옷을 사요"}
+                sub={menuBalance ? `${menuBalance.text} 있어요` : "룹으로 가구·옷을 사요"}
+                accessibilityHint={menuBalance?.accessibilityLabel}
                 onPress={() => chooseHudItem(onOpenShop)}
               />
             </>
@@ -2989,6 +3051,18 @@ export default function Lobby3dScreen({
           <HudMenuSwitchRow icon={HUD_ICONS.music} label="배경음악" value={sound.bgm} onChange={(next) => setSoundSetting("bgm", next)} />
           <HudMenuSwitchRow icon={HUD_ICONS.sfx} label="효과음" value={sound.sfx} onChange={(next) => setSoundSetting("sfx", next)} />
         </HudMenuPanel>
+      ) : null}
+      {canShowVillageGuide && villageGuide ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${VILLAGE_GUIDE} 닫기`}
+          accessibilityLiveRegion="polite"
+          onPress={() => setVillageGuide(false)}
+          style={[styles.villageGuide, { bottom: bottomPad + 16 }]}
+        >
+          <Text style={styles.villageGuideText}>{VILLAGE_GUIDE}</Text>
+          <Text style={styles.villageGuideClose}>닫기</Text>
+        </Pressable>
       ) : null}
       {/* 방↔마을 전환: 검게 어두워졌다 밝아진다. 로비의 맨 위에 덮여, 전환 중에는 3D·위 줄·아래 메뉴 모두 누르기가 닿지 않는다 */}
       <Animated.View
@@ -3021,6 +3095,8 @@ export default function Lobby3dScreen({
       />
       <ClothingFittingSheet
         visible={fittingShown}
+        reduceMotion={reduceMotion}
+        equippedLook={shownLook(baseWear, baseLook)}
         look={fittingLook ?? NO_LOOK}
         baseLook={fittingRef.current?.base ?? NO_LOOK}
         owned={ownedSet}
@@ -3042,11 +3118,8 @@ export default function Lobby3dScreen({
         productId={productPanelId}
         owned={ownedSet}
         bottom={bottomPad + 12}
-        worn={(() => {
-          const product = clothingSelected ? clothingProduct(clothingSelected) : undefined;
-          if (!product || !shopLook) return false;
-          return Object.values(shopLook).includes(fittingItemId(product));
-        })()}
+        equipped={selectedItemId !== null && Object.values(shownLook(baseWear, baseLook)).includes(selectedItemId)}
+        worn={!!shopLook && selectedItemId !== null && Object.values(shopLook).includes(selectedItemId)}
         onTry={(id) => {
           const product = clothingProduct(id);
           if (!product) return;
@@ -3065,7 +3138,10 @@ export default function Lobby3dScreen({
             return slot ? { ...current, [slot]: base[slot] } : current;
           });
         }}
-        onAdded={() => showToast("장바구니에 담았어요")}
+        onAdded={() => {
+          setCartAddition((count) => count + 1);
+          showToast("장바구니에 담았어요");
+        }}
         onOpenCart={openCart}
       />
     </View>
@@ -3277,9 +3353,15 @@ const styles = StyleSheet.create({
   editButtonBusy: { opacity: 0.45 },
   editButtonText: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: "#2B1810", textAlign: "center" },
   editDoneText: { color: "#FFFFFF" },
+  villageGuide: {
+    position: "absolute", left: 16, right: 16, minHeight: minTouch, padding: 12,
+    flexDirection: "row", alignItems: "center", gap: 12,
+    borderWidth: 2, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.panel
+  },
+  villageGuideText: { ...type.body, flex: 1, color: colors.ink },
+  villageGuideClose: { ...type.button, color: colors.ink },
+  cartPosition: { position: "absolute", left: 12 },
   cartChip: {
-    position: "absolute",
-    left: 12,
     minHeight: minTouch,
     paddingHorizontal: 12,
     borderRadius: 999,
@@ -3340,6 +3422,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "rgba(43,24,16,0.88)"
   },
+  purchasedImage: { alignSelf: "center" },
   toastText: { color: "#FFFFFF", fontSize: 14, textAlign: "center", fontFamily: fontFamilyFor("500") },
   bottom: { position: "absolute", left: 12, right: 12, gap: 8 },
   bottomEdit: { position: "absolute", left: 0, right: 0, bottom: 0, gap: 8 },

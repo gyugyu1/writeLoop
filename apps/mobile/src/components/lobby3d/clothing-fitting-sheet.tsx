@@ -1,5 +1,6 @@
-import { useMemo, useRef, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Image, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import ShopBounce from "./shop-bounce";
 import LobbySheet from "@/components/home/lobby-sheet";
 import { catalogItem, useItemCatalog } from "@/lib/item-catalog-store";
 import { useItemFiles } from "@/lib/item-files";
@@ -108,6 +109,8 @@ interface ClothingFittingSheetProps {
   /** 지금 임시 착장. */
   look: WearLook;
   baseLook: WearLook;
+  equippedLook: WearLook;
+  reduceMotion: boolean;
   owned: ReadonlySet<string>;
   /** 그 부위에 입는다(null이면 벗는다). */
   onWear: (slot: WardrobeSlot, id: string | null) => void;
@@ -121,9 +124,10 @@ interface ClothingFittingSheetProps {
   showRotateHint?: boolean;
 }
 
-export default function ClothingFittingSheet({ visible, look, baseLook, owned, onWear, onOutfit, onCancel, onFinish, onRotate, showRotateHint = false }: ClothingFittingSheetProps) {
+export default function ClothingFittingSheet({ visible, look, baseLook, equippedLook, reduceMotion, owned, onWear, onOutfit, onCancel, onFinish, onRotate, showRotateHint = false }: ClothingFittingSheetProps) {
   // 회전판: 바깥 화면을 옆으로 끈 거리만큼 라룹이를 돌린다(누르기만 해서는 닫히지 않는다)
   const { width } = useWindowDimensions();
+  const [tried, setTried] = useState<Partial<WearLook> | null>(null);
   const rotateRef = useRef(onRotate);
   rotateRef.current = onRotate;
   const widthRef = useRef(width);
@@ -188,7 +192,7 @@ export default function ClothingFittingSheet({ visible, look, baseLook, owned, o
       {showRotateHint ? <Text style={styles.hint}>옆으로 밀어 돌려 보세요</Text> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.outfitScroll} contentContainerStyle={styles.outfits}>
         {CLOTHING_OUTFITS.map((outfit) => (
-          <Pressable key={outfit.id} accessibilityRole="button" style={styles.outfit} onPress={() => onOutfit(outfit.id)}>
+          <Pressable key={outfit.id} accessibilityRole="button" style={styles.outfit} onPress={() => { setTried(outfitPieces(outfit.id, displayed)); onOutfit(outfit.id); }}>
             <Text style={styles.outfitText}>{outfit.name}</Text>
           </Pressable>
         ))}
@@ -208,6 +212,7 @@ export default function ClothingFittingSheet({ visible, look, baseLook, owned, o
               <View style={styles.grid}>
                 {rows.map((item) => {
                   const worn = look[slot] === item.id;
+                  const wearLabel = worn ? (equippedLook[slot] === item.id ? "착용 중" : "시착 중") : null;
                   const icon = wearableIcon(item.id);
                   const kind = tagKind(item.tag);
                   return (
@@ -215,15 +220,21 @@ export default function ClothingFittingSheet({ visible, look, baseLook, owned, o
                       key={item.id}
                       accessibilityRole="button"
                       accessibilityLabel={item.tag ? `${item.name}, ${item.tag}` : item.name}
+                      accessibilityValue={wearLabel ? { text: wearLabel } : undefined}
                       accessibilityState={{ selected: worn }}
                       style={[styles.tile, { width: tileWidth }, worn && styles.tileWorn]}
-                      onPress={() => onWear(slot, worn ? null : item.id)}
+                      onPress={() => {
+                        setTried(worn ? null : { [slot]: item.id });
+                        onWear(slot, worn ? null : item.id);
+                      }}
                     >
                       <View style={styles.tileBox}>
-                        {icon ? <Image source={icon} style={styles.tileImage} resizeMode="contain" /> : <Text style={styles.tileInitial}>{item.name.slice(0, 1)}</Text>}
-                        {worn ? (
+                        <ShopBounce event={worn && tried?.[slot] === item.id ? tried : null} reduceMotion={reduceMotion} style={styles.tileArt}>
+                          {icon ? <Image source={icon} style={styles.tileImage} resizeMode="contain" /> : <Text style={styles.tileInitial}>{item.name.slice(0, 1)}</Text>}
+                        </ShopBounce>
+                        {wearLabel ? (
                           <View style={styles.wornBadge}>
-                            <Text style={styles.wornBadgeText}>입는 중</Text>
+                            <Text style={styles.wornBadgeText}>{wearLabel}</Text>
                           </View>
                         ) : null}
                       </View>
@@ -317,7 +328,7 @@ const styles = StyleSheet.create({
   // 입은 옷: 미션이 아니라 주황 대신 굵은 진갈색 선과 연한 바탕(The One Orange Rule)
   tileWorn: {
     borderColor: colors.line,
-    backgroundColor: colors.highlight
+    backgroundColor: colors.panel
   },
   tileBox: {
     height: 92,
@@ -326,6 +337,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.paper
   },
+  tileArt: { width: "100%", alignItems: "center" },
   tileImage: {
     width: "100%",
     height: 88

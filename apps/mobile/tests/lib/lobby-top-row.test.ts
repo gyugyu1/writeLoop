@@ -8,6 +8,7 @@ import {
   balanceTextWidth,
   compactBalanceText,
   fittedBalanceText,
+  formatBalance,
   fullBalanceText,
   lobbyTopRowLayout
 } from "@/lib/lobby-top-row";
@@ -87,4 +88,10 @@ test("룹 표기 규칙 하나: 자리에 들어가면 쉼표 표기, 모자라�
   expect(fittedBalanceText(99_999_680, fullWidth - 1, 16)).toBe("9,999만룹");
   // 1만 아래는 줄여도 같은 글이다
   expect(fittedBalanceText(1234, 0, 16)).toBe("1,234룹");
+});
+
+test("화면 폭에 따라 잔액을 줄여도 읽기 이름은 전체 금액이다", () => {
+  expect(formatBalance(12345, 390)).toEqual({ text: "1.2만룹", full: "12,345룹", accessibilityLabel: "12,345룹 있어요" });
+  expect(formatBalance(12345, 430).text).toBe("12,345룹");
+  expect(formatBalance(12345, 430, 40, 16).text).toBe("1.2만룹");
 });

@@ -272,6 +272,7 @@ describe("[spec] 입어보기·벗기(명세 1)", () => {
     await renderShop();
     await tryOn("capOrange");
     await tapProduct("capOrange");
+    expect(screen.getByText("시착 중")).toBeTruthy();
     expect(buttons("벗기").length).toBeGreaterThan(0);
     expect(buttons("입어보기")).toHaveLength(0);
   });

@@ -15,7 +15,7 @@ import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
 import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getNpcMissionRecords, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
-import { cleared, mission } from "../__fixtures__/npc-mission";
+import { cleared, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
@@ -2694,5 +2694,31 @@ describe("[spec] 화면 구조", () => {
     await press(within(openModal()).getByRole("button", { name: "이전 달" }));
 
     expect(structureOf(openModal())).toMatchSnapshot();
+  });
+});
+
+describe("이웃 대화 기록: 맞춤 미션과 실전 활용", () => {
+  it("맞춤 표시·타깃 표현·실전 활용 성공 배지를 보이고 총 적립은 기본+보너스로 합산한다", async () => {
+    jest.mocked(getNpcMissionRecords).mockResolvedValue([personalizedDoubleReward.session]);
+    await renderScreen();
+    await press(screen.getByRole("tab", { name: "이웃 대화" }));
+    expect(screen.getByText(/맞춤 미션/)).toBeOnTheScreen();
+    expect(screen.getByText("타깃 표현")).toBeOnTheScreen();
+    expect(screen.getByLabelText("keep in touch, 실전 활용 성공")).toBeOnTheScreen();
+    expect(screen.getByLabelText("look forward to")).toBeOnTheScreen();
+    expect(screen.getByText("실전 활용 성공")).toBeOnTheScreen();
+    expect(screen.getByText("실전 활용 성공 · keep in touch")).toBeOnTheScreen();
+    expect(screen.getByText("미션 완료 · +30룹 적립됨")).toBeOnTheScreen();
+    expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /표현 저장/ })).toBeNull();
+  });
+
+  it("고정 미션 기록에는 맞춤 표시와 타깃 영역을 그리지 않는다", async () => {
+    jest.mocked(getNpcMissionRecords).mockResolvedValue([cleared]);
+    await renderScreen();
+    await press(screen.getByRole("tab", { name: "이웃 대화" }));
+    expect(screen.queryByText(/맞춤 미션/)).toBeNull();
+    expect(screen.queryByText("타깃 표현")).toBeNull();
+    expect(screen.getByText("미션 완료 · +20룹 적립됨")).toBeOnTheScreen();
   });
 });

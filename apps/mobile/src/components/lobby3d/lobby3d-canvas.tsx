@@ -135,6 +135,8 @@ export interface Lobby3dCanvasProps {
   ) => void;
   /** 화면이 다른 화면 아래에 깔려 있을 때처럼 그리기를 멈출 때. */
   paused?: boolean;
+  /** 대화·피팅 시트 너머로 보이는 장면은 정지 중의 속도로 그린다. */
+  idleBehindSheet?: boolean;
   /** 지금 시각의 햇빛·하루의 때·계절(daylightAt). 바뀌면 방 색감·창문 빛·천장 조명·창밖이 부드럽게 따라간다. */
   daylight: Daylight;
   /** 가구 배치를 바꿀 때마다(applyLobbyLayout) 바뀌는 수. 바뀌면 가구·이름표·창문 빛을 지금 배치로 다시 만든다. */
@@ -928,6 +930,7 @@ function Scene({
   viewWidthRef,
   wakeRef,
   paused,
+  idleBehindSheet,
   toon,
   onFrame,
   onProject,
@@ -1445,8 +1448,9 @@ function Scene({
         Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightState.progress < 1;
     };
   });
+  const frameLoop = useRef<ReturnType<typeof startLobbyFrameLoop> | null>(null);
   useLayoutEffect(() => {
-    if (paused || !advance) return;
+    if (!advance) return;
     // 렌더는 이 루프가 vsync마다 직접 그린다. R3F 내부 invalidate(속성 변경·저장소 변경 등)가 따로 프레임을
     // 만들어 60FPS 상한을 넘기지 못하게 internal.frames도 맡긴다.
     const loop = startLobbyFrameLoop(() => {
@@ -1455,12 +1459,17 @@ function Scene({
       if (!state.internal.active || state.frameloop === "never") return false;
       advance(performance.now() / 1000, true);
     }, () => frameActivity.current(), internal);
+    frameLoop.current = loop;
     wakeRef.current = loop.wake;
     return () => {
       loop.stop();
+      frameLoop.current = null;
       if (wakeRef.current === loop.wake) wakeRef.current = null;
     };
-  }, [advance, getRootState, internal, paused, wakeRef]);
+  }, [advance, getRootState, internal, wakeRef]);
+  useLayoutEffect(() => {
+    frameLoop.current?.setMode(paused ? "paused" : idleBehindSheet ? "idle" : "normal");
+  }, [advance, getRootState, internal, wakeRef, paused, idleBehindSheet]);
   useLayoutEffect(() => {
     wakeRef.current?.();
   }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylight, npcReaction,

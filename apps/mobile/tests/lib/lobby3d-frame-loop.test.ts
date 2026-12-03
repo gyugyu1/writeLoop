@@ -118,6 +118,37 @@ it("120Hz demand 루트의 실제 render 호출을 정지 중 30회, 활성 중 
   }
 });
 
+it("대화·피팅 중에는 입력과 캐릭터 동작에도 감속하고 전체 화면에서 멈췄다가 첫 주사에 복귀한다", () => {
+  const root = setupRoot([1000 / 120]);
+  const { holder, unsubscribe } = startLoop(root, () => true);
+  const { loop } = holder;
+  try {
+    root.refresh(120);
+    loop.setMode("idle");
+    root.render.mockClear();
+    root.refresh(120, loop.wake);
+    expect(root.render.mock.calls.length).toBeGreaterThanOrEqual(29);
+    expect(root.render.mock.calls.length).toBeLessThanOrEqual(31);
+    loop.setMode("paused");
+    root.render.mockClear();
+    root.refresh(120, () => { root.state.invalidate(); loop.wake(); });
+    expect(root.render).not.toHaveBeenCalled();
+    loop.setMode("normal");
+    root.refresh(1);
+    expect(root.render).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 120; i++) {
+      loop.setMode("idle");
+      loop.setMode("normal");
+      root.refresh(1);
+    }
+    expect(root.render.mock.calls.length).toBeLessThanOrEqual(61);
+    expect(root.render.mock.calls.length).toBeGreaterThanOrEqual(59);
+  } finally {
+    loop.stop();
+    root.cleanup(unsubscribe);
+  }
+});
+
 it("정지한 루프를 다시 켜도 옛 wake와 옛 프레임 예약이 새 루프를 어지럽히지 않는다", () => {
   const root = setupRoot([1000 / 120]);
   const { render, refresh, state } = root;

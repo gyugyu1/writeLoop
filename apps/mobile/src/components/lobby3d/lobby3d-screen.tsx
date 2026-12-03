@@ -2425,6 +2425,7 @@ export default function Lobby3dScreen({
         onProject={handleProjection}
         onOverlayFrame={onOverlayFrame}
         paused={paused}
+        idleBehindSheet={inputBlocked || fittingShown || cartOpen}
         daylight={daylight}
         layoutKey={layoutKey}
         edit={editView}

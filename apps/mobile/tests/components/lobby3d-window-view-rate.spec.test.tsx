@@ -18,7 +18,11 @@
 // 프레임 k(0부터)의 시계는 16(k+1)ms다. 카메라·창문이 그대로면 그리는 프레임은 0, 7, 14, …(앞서 그린 뒤 96ms면 아직, 112ms면 그린다).
 // 0.1초 경계(정확히 100ms)에 닿는 프레임은 없게 골랐다.
 import { act, render } from "@testing-library/react-native";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as THREE from "three";
+import { MOBILE, parseGlb } from "../__fixtures__/village-glb-098";
+import { sceneFromGlbFull } from "../__fixtures__/village-merge-112";
 import type { TestInstance } from "test-renderer";
 import { BakedFurniture } from "@/components/lobby3d/lobby3d-furniture";
 import { createDaylightState, type DaylightState } from "@/components/lobby3d/lobby3d-daylight";
@@ -317,6 +321,64 @@ beforeEach(() => {
 afterEach(() => {
   jest.restoreAllMocks();
   applyLobbyLayout(DEFAULT_LOBBY_LAYOUT);
+});
+
+it("실제 가구 52프리미티브를 12개로 그리고 창밖 판·유리·의자 앵커를 보존한다", async () => {
+  const source = new THREE.Group();
+  for (const type of ["board", "bookcase", "wardrobe", "rug", "lamp", "window", "desk"]) {
+    const glb = parseGlb(readFileSync(join(MOBILE, "assets", "models", "furniture", type + ".glb")));
+    source.add(...sceneFromGlbFull(glb).children);
+  }
+  source.updateMatrixWorld(true);
+  mockGltf.value = { scene: source };
+  const view = await mount();
+  const meshes = (piece: THREE.Object3D) => {
+    const result: THREE.Mesh[] = [];
+    piece.traverse((o) => { if (o instanceof THREE.Mesh) result.push(o); });
+    return result;
+  };
+  expect(meshes(source)).toHaveLength(53); // 창 크기를 재는 windowView까지 포함
+  const rendered = meshes(root!);
+  expect(rendered).toHaveLength(13); // 12 + 별도 창밖 판
+  expect(rendered.filter((m) => (m.material as THREE.Material).transparent)).toHaveLength(4);
+  expect(meshes(windowPiece())).toHaveLength(6); // 창틀 1, 유리 4, 창밖 판 1
+  expect(root!.getObjectByName("chair")!.userData.furnitureOf).toBe("desk#chair");
+  expect(root!.getObjectByName("chair")!.userData.chairBase).toBeDefined();
+
+  const disposals: jest.SpyInstance[] = [];
+  for (const name of ["board", "bookcase", "wardrobe", "rug", "tableLamp", "window", "desk"]) {
+    const original = source.getObjectByName(name)!;
+    const [merged] = meshes(root!.getObjectByName(name)!).filter((m) => m.material instanceof THREE.MeshLambertMaterial);
+    expect(merged.geometry.groups).toHaveLength(0);
+    disposals.push(jest.spyOn(merged.geometry, "dispose"));
+    const { position, color, normal } = merged.geometry.attributes;
+    const inverse = original.matrixWorld.clone().invert();
+    let offset = 0;
+    let indexCount = 0;
+    for (const mesh of meshes(original)) {
+      const material = mesh.material as THREE.MeshStandardMaterial;
+      if (material.name.startsWith("glass")) continue;
+      const matrix = inverse.clone().multiply(mesh.matrixWorld);
+      const tint = material.color.clone().convertSRGBToLinear();
+      const attrs = mesh.geometry.attributes;
+      for (const i of [0, attrs.position.count - 1]) {
+        const expected = new THREE.Vector3().fromBufferAttribute(attrs.position, i).applyMatrix4(matrix);
+        expect(new THREE.Vector3().fromBufferAttribute(position, offset + i).distanceTo(expected)).toBeLessThan(1e-5);
+        expected.fromBufferAttribute(attrs.normal, i).applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(matrix));
+        expect(new THREE.Vector3().fromBufferAttribute(normal, offset + i).distanceTo(expected)).toBeLessThan(1e-5);
+        expect(color.getX(offset + i)).toBeCloseTo(tint.r * attrs.color.getX(i), 6);
+        expect(color.getY(offset + i)).toBeCloseTo(tint.g * attrs.color.getY(i), 6);
+        expect(color.getZ(offset + i)).toBeCloseTo(tint.b * attrs.color.getZ(i), 6);
+        expect(color.getW(offset + i)).toBeCloseTo(attrs.color.getW(i), 6);
+      }
+      offset += attrs.position.count;
+      indexCount += mesh.geometry.index?.count ?? attrs.position.count;
+    }
+    expect(position.count).toBe(offset);
+    expect(merged.geometry.index!.count).toBe(indexCount);
+  }
+  await view.unmount();
+  for (const dispose of disposals) expect(dispose).toHaveBeenCalledTimes(1);
 });
 
 // ---------- 바뀔 동작 ----------

@@ -3,6 +3,7 @@ import { Component, Suspense, useEffect, useMemo, type MutableRefObject, type Re
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { setClipWeight, shareClonedSkeletons } from "@/lib/lobby3d/model-animation";
 import { PET_SCALE, petClipState, type PetSim } from "@/lib/lobby3d/pet";
 import { characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit } from "./lobby3d-character";
 import type * as WearablesModule from "./lobby3d-wearables";
@@ -65,6 +66,7 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
     model.traverse((o) => {
       if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
     });
+    const skeletons = shareClonedSkeletons(skinned);
     // 몸 둘레 구(모델 단위: 키 1, 발바닥 원점). 앉기·폴짝 동작까지 들어가게 넉넉히 잡는다
     const bounds = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.9);
     for (const mesh of skinned) {
@@ -108,16 +110,14 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
       const clip = gltf.animations.find((c) => c.name === name);
       if (!clip) continue;
       const action = mixer.clipAction(clip);
-      action.play();
-      action.setEffectiveTimeScale(0);
-      action.setEffectiveWeight(0);
+      if (name !== "idle") action.setEffectiveTimeScale(0);
+      setClipWeight(action, 0);
       actions.set(name, action);
     }
     // 처음 그리는 프레임부터 idle이다(쉬는 자세가 한 번 보이지 않게)
-    actions.get("idle")?.setEffectiveWeight(1);
-    actions.get("idle")?.setEffectiveTimeScale(1);
+    setClipWeight(actions.get("idle"), 1);
     mixer.update(0);
-    return { group, model, body: skinned[0] ?? null, mixer, actions, materials, shells, uniforms, hit };
+    return { group, model, skeletons, body: skinned[0] ?? null, mixer, actions, materials, shells, uniforms, hit };
   }, [gltf, shadowSource]);
   // 고글을 붙일 곳(펫 몸의 뼈대·외곽선·카툰 명암)
   const gogglesHost = useMemo<WearablesModule.WearHost | null>(
@@ -154,21 +154,21 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
         if (!built.group.visible) return;
         const state = petClipState({ speed: Math.hypot(pet.vx, pet.vz), posture: pet.posture, action: pet.action });
         const base = 1 - state.actionWeight;
-        idle?.setEffectiveWeight(state.idleWeight * base);
+        setClipWeight(idle, state.idleWeight * base);
         // 걷기는 이동 속도로 위상을 나아가게 해 발이 덜 미끄러진다(너무 빠르면 PET_MAX_PHASE_RATE에서 자른다)
         stepPhase = (stepPhase + state.walkPhaseRate * dt) % 1;
         if (walk) {
-          walk.setEffectiveWeight(state.walkWeight * base);
-          walk.time = stepPhase * walk.getClip().duration;
+          setClipWeight(walk, state.walkWeight * base);
+          if (walk.enabled) walk.time = stepPhase * walk.getClip().duration;
         }
         const shot = state.actionClip;
-        if (activeShot && activeShot !== shot) built.actions.get(activeShot)?.setEffectiveWeight(0);
+        if (activeShot && activeShot !== shot) setClipWeight(built.actions.get(activeShot), 0);
         activeShot = shot;
         if (shot) {
           const action = built.actions.get(shot);
           if (action) {
-            action.time = Math.min(state.actionTime, action.getClip().duration);
-            action.setEffectiveWeight(state.actionWeight);
+            setClipWeight(action, state.actionWeight);
+            if (action.enabled) action.time = Math.min(state.actionTime, action.getClip().duration);
           }
         }
         built.mixer.update(dt);
@@ -187,6 +187,7 @@ export function Pet({ kit, outline, handleRef, shadowSource = null }: PetProps) 
       // 다시 만들어질 때 새 손잡이가 먼저 들어올 수 있어, 자기가 넣은 손잡이일 때만 지운다
       if (handleRef.current === handle) handleRef.current = null;
       built.mixer.stopAllAction();
+      built.skeletons.forEach((s) => s.dispose());
       built.materials.forEach((m) => m.dispose());
       built.shells.forEach((m) => m.dispose());
       built.hit.geometry.dispose();

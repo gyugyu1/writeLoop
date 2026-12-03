@@ -105,13 +105,13 @@ function kit(): ToonKit {
 
 async function draw(handleRef: MutableRefObject<PetHandle | null>, shadow: THREE.Mesh | null = null) {
   const toon = kit();
-  await render(
+  const view = await render(
     <Suspense fallback={null}>
       <Pet kit={toon} outline={1} handleRef={handleRef} shadowSource={shadow} />
     </Suspense>
   );
   expect(handleRef.current).not.toBeNull();
-  return { handle: handleRef.current!, toon };
+  return { handle: handleRef.current!, toon, unmount: view.unmount };
 }
 
 function meshes(group: THREE.Object3D) {
@@ -128,6 +128,36 @@ beforeEach(() => {
 });
 
 describe("라룹이 펫 3D", () => {
+  it("섞는 동안만 두 클립을 재생하고, 폴짝·걷기에 다시 들어가며, 떠날 때 복제 뼈대를 해제한다", async () => {
+    const clipAction = jest.spyOn(THREE.AnimationMixer.prototype, "clipAction");
+    try {
+      const { handle, unmount } = await draw({ current: null });
+      const actions = clipAction.mock.results.map((r) => r.value as THREE.AnimationAction);
+      const playing = () => actions.filter((a) => a.isScheduled()).map((a) => a.getClip().name).sort();
+      const body = handle.group.getObjectByName("writeloop_body") as THREE.SkinnedMesh;
+      const dispose = jest.spyOn(body.skeleton, "dispose");
+      const pet = new PetSim();
+      expect(playing()).toEqual(["idle"]);
+      for (let i = 0; i < 2; i++) {
+        pet.vx = 0.4;
+        handle.update(pet, 0.1);
+        expect(playing()).toEqual(["idle", "walk"]);
+        pet.action = { type: "hop", t: 1 };
+        handle.update(pet, 0.1);
+        expect(playing()).toEqual(["hop"]);
+        expect(handle.group.getObjectByName("hips")!.position.y).toBeCloseTo(0.5);
+        pet.action = null;
+        pet.vx = 0;
+        handle.update(pet, 0.1);
+        expect(playing()).toEqual(["idle"]);
+      }
+      await unmount();
+      expect(dispose).toHaveBeenCalledTimes(1);
+    } finally {
+      clipAction.mockRestore();
+    }
+  });
+
   it("writeloop.glb를 읽어 0.75배(플레이어 키 2.27의 약 1/3)로 그린다", async () => {
     const { handle } = await draw({ current: null });
     expect(mockLoaded).toEqual(["writeloop.glb", "wear-goggles.glb"]);

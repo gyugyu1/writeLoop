@@ -3,6 +3,7 @@ import { Component, Suspense, useEffect, useMemo, useRef, useState, type Mutable
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { setClipWeight, shareClonedSkeletons } from "@/lib/lobby3d/model-animation";
 import { characterClipState, footPlanted, footstepGait, locomotionPhaseRate } from "@/lib/lobby3d/character-clips";
 import { outlineAttributes, type OutlineAttributeChoice } from "@/lib/lobby3d/outline-attributes";
 import type { LobbySim } from "@/lib/lobby3d/engine";
@@ -189,6 +190,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     model.traverse((o) => {
       if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
     });
+    const skeletons = shareClonedSkeletons(skinned);
     // 기본 착장 메시(이름 → 메시와 외곽선 껍질). 옷의 hide가 이 이름으로 숨긴다
     const baseMeshes = new Map<string, THREE.Object3D[]>();
     // 몸의 외곽선 껍질
@@ -251,12 +253,12 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     const actions = new Map<string, THREE.AnimationAction>();
     for (const clip of gltf.animations) {
       const action = mixer.clipAction(clip);
-      action.play();
-      action.setEffectiveWeight(0);
+      if (clip.name !== "idle") action.setEffectiveTimeScale(0);
+      setClipWeight(action, 0);
       actions.set(clip.name, action);
     }
     // 처음 그리는 프레임부터 팔을 내린 idle이다(모델의 쉬는 자세는 T포즈라, 클립을 섞기 전에 그리면 팔을 벌린 모습이 한 번 보인다)
-    actions.get("idle")?.setEffectiveWeight(1);
+    setClipWeight(actions.get("idle"), 1);
     mixer.update(0);
     const head = model.getObjectByName("head") ?? null;
     const hips = model.getObjectByName("hips") ?? null;
@@ -278,6 +280,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       materials,
       appearanceBase,
       hairUniforms: { thickness: { value: HAIR_OUTLINE_THICKNESS }, scale: uniforms.scale },
+      skeletons,
       ownGeometries,
       shellMaterials,
       uniforms,
@@ -333,10 +336,12 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     const handle: CharacterHandle = {
       group: built.group,
       update(sim, dt, nowSec) {
+        if (built.head) built.head.quaternion.premultiply(appliedYaw.invert());
+        appliedYaw.identity();
         const speed = Math.hypot(sim.vx, sim.vz);
         const state = characterClipState({ speed, action: sim.action, posture: sim.posture, scene: sim.scene });
         const base = 1 - state.actionWeight;
-        built.actions.get("idle")?.setEffectiveWeight(state.idleWeight * base);
+        setClipWeight(built.actions.get("idle"), state.idleWeight * base);
         // 세 이동 클립은 같은 위상에서 꺼내, 섞이는 동안 다리·팔이 엇갈리지 않게 한다.
         // 위상은 이동 거리만큼 나아가 발이 미끄러지지 않는다(한 클립만 쓸 때는 walkTimeScale 등 배속으로 트는 것과 같다).
         const prevPhase = stepPhase;
@@ -353,24 +358,20 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         for (const [name, weight] of moves) {
           const move = built.actions.get(name);
           if (!move) continue;
-          move.setEffectiveWeight(weight * base);
-          move.setEffectiveTimeScale(0);
-          move.time = stepPhase * move.getClip().duration;
+          setClipWeight(move, weight * base);
+          if (move.enabled) move.time = stepPhase * move.getClip().duration;
         }
         // 한 번 하는 동작은 시뮬레이션의 지난 시간에 맞춰 클립 시간을 직접 둔다.
         const shot = state.actionClip;
-        if (activeOneShot && activeOneShot !== shot) built.actions.get(activeOneShot)?.setEffectiveWeight(0);
+        if (activeOneShot && activeOneShot !== shot) setClipWeight(built.actions.get(activeOneShot), 0);
         activeOneShot = shot;
         if (shot) {
           const action = built.actions.get(shot);
           if (action) {
-            action.time = Math.min(state.actionTime, action.getClip().duration);
-            action.setEffectiveTimeScale(0);
-            action.setEffectiveWeight(state.actionWeight);
+            setClipWeight(action, state.actionWeight);
+            if (action.enabled) action.time = Math.min(state.actionTime, action.getClip().duration);
           }
         }
-        if (built.head) built.head.quaternion.premultiply(appliedYaw.invert());
-        appliedYaw.identity();
         built.mixer.update(dt);
         for (const sync of built.morphSyncs) sync();
 
@@ -424,7 +425,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       }
     };
     // 서 있는 자세의 머리 높이를 재어, 말풍선이 도형 캐릭터 때와 같은 높이에 오게 한다.
-    built.actions.get("idle")?.setEffectiveWeight(1);
+    setClipWeight(built.actions.get("idle"), 1);
     built.mixer.update(0);
     built.group.updateMatrixWorld(true);
     const headToBubble = built.head ? BUBBLE_HEIGHT - built.head.getWorldPosition(new THREE.Vector3()).y : 0;
@@ -434,6 +435,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       // 다시 만들어질 때 새 라룹이가 먼저 넣고 옛 것의 정리가 뒤에 돌 수 있어, 자기가 넣은 손잡이일 때만 지운다
       if (handleRef.current === handle) handleRef.current = null;
       built.mixer.stopAllAction();
+      built.skeletons.forEach((s) => s.dispose());
       built.materials.forEach((m) => m.dispose());
       built.shellMaterials.forEach((m) => m.dispose());
       built.hit.geometry.dispose();

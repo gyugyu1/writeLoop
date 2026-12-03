@@ -191,6 +191,7 @@ async function flushAsync() {
 }
 
 interface Drawn {
+  unmount: () => Promise<void>;
   handle: CharacterHandle;
   model: THREE.Object3D;
   bone: (name: string) => THREE.Object3D;
@@ -219,11 +220,11 @@ function Probe({ run }: { run: () => void }) {
 
 async function draw(look?: WearLook | null, probe?: () => void): Promise<Drawn> {
   const handleRef: MutableRefObject<CharacterHandle | null> = { current: null };
-  await render(element(handleRef, look, probe));
+  const view = await render(element(handleRef, look, probe));
   await flushAsync();
   const model = mockClones[mockClones.length - 1];
   expect(handleRef.current).not.toBeNull();
-  return { handle: handleRef.current!, model, bone: (name) => model.getObjectByName(name)! };
+  return { handle: handleRef.current!, model, bone: (name) => model.getObjectByName(name)!, unmount: view.unmount };
 }
 
 function armAngle(model: THREE.Object3D): number {
@@ -272,6 +273,37 @@ describe("[spec] 134-① 플레이어 모델 파일과 배율", () => {
 // ---------- 재질 ----------
 
 describe("[spec] 134-① 재질: 메시 열한 개 모두 카툰 명암과 갈색 외곽선 껍질", () => {
+  it("기본 신체와 외곽선은 복제 리그 하나를 공유하고, 떠날 때 그 리그만 한 번 해제한다", async () => {
+    const { model, unmount } = await draw();
+    const body = model.getObjectByName("body_skin") as THREE.SkinnedMesh;
+    model.traverse((node) => {
+      if (node instanceof THREE.SkinnedMesh) expect(node.skeleton).toBe(body.skeleton);
+    });
+    const source = (mockModel.value as ReturnType<typeof fakePlayer>).scene.getObjectByName("body_skin") as THREE.SkinnedMesh;
+    expect(body.skeleton).not.toBe(source.skeleton);
+    const dispose = jest.spyOn(body.skeleton, "dispose");
+    const sourceDispose = jest.spyOn(source.skeleton, "dispose");
+    await unmount();
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(sourceDispose).not.toHaveBeenCalled();
+  });
+
+  it("본의 순서 또는 역바인드가 다른 메시의 스켈레톤은 분리한다", async () => {
+    const source = (mockModel.value as ReturnType<typeof fakePlayer>).scene;
+    const left = source.getObjectByName("shoe_canvas_l") as THREE.SkinnedMesh;
+    const right = source.getObjectByName("shoe_canvas_r") as THREE.SkinnedMesh;
+    const { bones, boneInverses } = left.skeleton;
+    left.skeleton = new THREE.Skeleton([...bones].reverse(), [...boneInverses].reverse());
+    const inverses = boneInverses.map((matrix) => matrix.clone());
+    inverses[0].makeTranslation(0, 0.1, 0);
+    right.skeleton = new THREE.Skeleton(bones, inverses);
+    const { model } = await draw();
+    const skeletons = ["body_skin", "shoe_canvas_l", "shoe_canvas_r"].map((name) => (model.getObjectByName(name) as THREE.SkinnedMesh).skeleton);
+    expect(new Set(skeletons).size).toBe(3);
+    expect(skeletons[1].bones.map((bone) => bone.name)).toEqual(left.skeleton.bones.map((bone) => bone.name));
+    expect(skeletons[2].boneInverses[0].equals(inverses[0])).toBe(true);
+  });
+
   it("뼈대 메시 열한 개가 모두 카툰 재질(그림은 원래 그림 그대로)이고 각각 갈색 외곽선이 붙으며 교체된 부위의 본체와 셸만 숨긴다", async () => {
     const { model } = await draw();
     const source = mockModel.value as ReturnType<typeof fakePlayer>;
@@ -334,6 +366,26 @@ const scene = (kind: SceneKind, phase: ScenePhase, t: number): Setup => (sim) =>
 };
 
 describe("[spec] 134-① GLB 클립을 지금 동작 상태에 그대로 잇는다", () => {
+  it("대기·걷기·인사를 다시 전환할 때 가중치가 남은 클립만 믹서에 있다", async () => {
+    const { handle } = await draw();
+    const sim = new LobbySim({ x: 4, z: 6, random: () => 0.5 });
+    const scheduled = () => [...mockActions].filter(([, a]) => a.isScheduled()).map(([name]) => name).sort();
+    expect(scheduled()).toEqual(["idle"]);
+    for (let i = 0; i < 2; i++) {
+      sim.vx = 0.8;
+      handle.update(sim, 1 / 30, 1);
+      expect(scheduled()).toEqual(["idle", "walk"]);
+      sim.action = { type: "wave", t: 1 };
+      handle.update(sim, 1 / 30, 2);
+      expect(scheduled()).toEqual(["wave"]);
+      expect(mockActions.get("wave")!.time).toBeCloseTo(1);
+      sim.action = null;
+      sim.vx = 0;
+      handle.update(sim, 1 / 30, 3);
+      expect(scheduled()).toEqual(["idle"]);
+    }
+  });
+
   it("[그대로] 서 있으면 idle만 재생한다", async () => {
     const { handle } = await draw();
     handle.update(new LobbySim({ x: 4, z: 6, random: () => 0.5 }), 1 / 30, 1);

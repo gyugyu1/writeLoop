@@ -5,6 +5,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { useItemFiles } from "@/lib/item-files";
 import { ROOM, activeLobbyLayout } from "@/lib/lobby3d/engine";
+import { mergeFurnitureParts } from "@/lib/lobby3d/furniture-geometry";
 import { BUNDLED_FURNITURE_TYPES, bundledFurnitureModels, furnitureModelSource, requestFurnitureModel, type FurnitureModelSource } from "@/lib/lobby3d/furniture-files";
 import { buildPlacements, currentFurnitureLayout, placedItemType, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { viewWindow, wallPiecePose, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
@@ -109,6 +110,9 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
     // Kenney 모델은 색을 화면 색(sRGB) 값 그대로 적어 두었다(예: 나무 0.896, 0.602, 0.393 = #E59A64).
     // glTF는 그 값을 선형 값으로 읽으므로 그대로 쓰면 하얗게 바랜다. sRGB 값으로 보고 선형으로 바꾼다.
     const materials = new Map<string, THREE.MeshLambertMaterial>();
+    const bakedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const bakedPieces = new Map<THREE.Object3D, THREE.Object3D>();
+    const bakedGeometries: THREE.BufferGeometry[] = [];
     // 유리: 창밖 풍경이 비치게 살짝 하늘빛 도는 반투명으로 한다.
     const glass = new THREE.MeshBasicMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false });
     // 가구 모델에는 구석 어둠이 꼭짓점 색으로 구워져 있다(테두리 없이 명암으로 모양이 보이게). 그 색을 곱해 칠한다.
@@ -143,22 +147,27 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
     const entries = new Map<string, { place: FurniturePlacement; type: string | undefined; sourceKey: string | null; object: THREE.Object3D }>();
 
     /** 그 자리의 모델을 복제해 만든다. 모델 안에 그 이름이 없으면 null. */
-    const modelPiece = (place: FurniturePlacement, gltf: GLTF): THREE.Object3D | null => {
-      const source = gltf.scene.getObjectByName(place.piece);
-      if (!source) return null;
-      // 읽은 장면은 앱 전체에서 함께 쓰므로 복제해서 쓴다(창문처럼 같은 가구를 여러 번 놓기도 한다).
-      const piece = source.clone(true);
+    const modelPiece = (place: FurniturePlacement, source: THREE.Object3D, bundled: boolean) => {
+      let template = bakedPieces.get(source);
+      if (!template) {
+        template = source.clone(true);
+        template.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const shaded = o.geometry.hasAttribute("color");
+          o.material = Array.isArray(o.material) ? o.material.map((m) => soft(m, shaded)) : soft(o.material, shaded);
+        });
+        if (bundled && !place.companion) {
+          bakedGeometries.push(...mergeFurnitureParts(template, bakedMaterial));
+          bakedPieces.set(source, template);
+        }
+      }
+      // 같은 종류를 여러 번 놓아도 합친 기하는 한 벌만 가진다.
+      const piece = bakedPieces.has(source) ? template.clone(true) : template;
       // 모델을 칸에 맞게 줄이거나 늘린다(가로·깊이만, 카탈로그의 공통 규칙)
       if (place.scale) piece.scale.set(place.scale.x, 1, place.scale.z);
-      const meshes: THREE.Mesh[] = [];
       piece.traverse((o) => {
-        if (o instanceof THREE.Mesh) meshes.push(o);
+        if (o instanceof THREE.Mesh) o.raycast = () => {};
       });
-      for (const o of meshes) {
-        const shaded = o.geometry.hasAttribute("color");
-        o.material = Array.isArray(o.material) ? o.material.map((m) => soft(m, shaded)) : soft(o.material, shaded);
-        o.raycast = () => {};
-      }
       return piece;
     };
     /** 모델을 아직 그릴 수 없는 자리의 표시: 코드로 만든 대체 가구 상자를 복제한다(누르기 판정은 대체 가구가 그대로 맡는다). */
@@ -176,7 +185,7 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
       return piece;
     };
     /** 그 자리를 지금 그릴 3D 물체로 만든다. fetch가 참이면(보이는 가구) 모델이 없을 때 받기를 시작한다. */
-    const make = (place: FurniturePlacement, type: string | undefined, fetch: boolean) => {
+    const resolveModel = (place: FurniturePlacement, type: string | undefined, fetch: boolean) => {
       const source = type ? furnitureModelSource(type, { fetch }) : null;
       const gltf = source ? models.get(source.key) : undefined;
       if (source && !gltf && !source.bundled) {
@@ -186,9 +195,11 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
           setRemoteTick((n) => n + 1);
         });
       }
-      const piece = gltf ? modelPiece(place, gltf) : null;
-      return { object: piece ?? placeholderPiece(place), sourceKey: piece && source ? source.key : null };
+      const node = gltf?.scene.getObjectByName(place.piece);
+      return node && source ? { node, source } : null;
     };
+    const make = (place: FurniturePlacement, model: ReturnType<typeof resolveModel>) =>
+      model ? modelPiece(place, model.node, model.source.bundled) : placeholderPiece(place);
     /** 창문이면 창밖 그림판을 붙인다(아직 붙인 창이 없거나, 붙였던 창이 방에서 빠졌을 때). */
     const attachView = (place: FurniturePlacement, piece: THREE.Object3D) => {
       if (!place.view || !viewPlane) return;
@@ -201,7 +212,9 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
       const key = placementKey(place);
       if (entries.has(key)) return;
       const type = placedItemType(place.item);
-      const { object: piece, sourceKey } = make(place, type, !place.stowed);
+      const model = resolveModel(place, type, !place.stowed);
+      const piece = make(place, model);
+      const sourceKey = model?.source.key ?? null;
       piece.position.set(place.x, place.y, place.z);
       piece.rotation.set(0, place.rotY, 0);
       // 일기 책상 의자는 '들어가기' 때 뒤로 뺀다(3D 화면이 이 자리에서 옮긴다)
@@ -221,10 +234,11 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
      */
     const refresh = () => {
       for (const [key, entry] of entries) {
-        const next = make(entry.place, entry.type, !entry.object.userData.stowed);
-        if (next.sourceKey === entry.sourceKey) continue;
+        const model = resolveModel(entry.place, entry.type, !entry.object.userData.stowed);
+        const sourceKey = model?.source.key ?? null;
+        if (sourceKey === entry.sourceKey) continue;
         const old = entry.object;
-        const piece = next.object;
+        const piece = make(entry.place, model);
         piece.position.copy(old.position);
         piece.rotation.copy(old.rotation);
         piece.visible = old.visible;
@@ -236,7 +250,7 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
         attachView(entry.place, piece);
         root.remove(old);
         root.add(piece);
-        entries.set(key, { ...entry, sourceKey: next.sourceKey, object: piece });
+        entries.set(key, { ...entry, sourceKey, object: piece });
       }
     };
     /** 보이게 된 대체 상자(보관함에서 꺼냄 등)의 모델 받기를 시작한다. 같은 가구는 받은 파일이 바뀌기 전까지 한 번만 부탁한다. */
@@ -250,7 +264,15 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
     };
     // 보관함 가구도 만들어 숨겨 둔다(꾸미기에서 꺼내면 3D 화면이 보인다)
     for (const place of buildPlacements(layout ?? activeLobbyLayout())) addPiece(place);
-    return { root, view, viewPlane, addPiece, refresh, requested, requestShown };
+    const dispose = () => {
+      bakedGeometries.forEach((g) => g.dispose());
+      materials.forEach((m) => m.dispose());
+      bakedMaterial.dispose();
+      glass.dispose();
+      viewPlane?.geometry.dispose();
+      viewPlane?.material.dispose();
+    };
+    return { root, view, viewPlane, addPiece, refresh, requested, requestShown, dispose };
   }, [models, daylight, layout, fallback]);
   const group = built.root;
   // 꾸미기 중 붙일 가구: 이미 만든 묶음에 그 가구만 더한다(여러 번 불러도 같다)
@@ -348,18 +370,9 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
     fallback.visible = false;
     return () => {
       fallback.visible = true;
-      const seen = new Set<THREE.Material>();
-      group.traverse((o) => {
-        if (!(o instanceof THREE.Mesh) || o.userData.borrowed) return;
-        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          if (!seen.has(m)) {
-            seen.add(m);
-            m.dispose();
-          }
-        }
-      });
+      built.dispose();
     };
-  }, [fallback, group]);
+  }, [fallback, built]);
 
   // react-three-fiber의 three 객체 속성(object)이라 RN 린트 규칙이 모르는 속성으로 본다.
   return (

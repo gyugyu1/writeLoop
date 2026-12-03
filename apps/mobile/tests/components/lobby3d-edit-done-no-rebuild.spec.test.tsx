@@ -972,7 +972,7 @@ describe("[spec] 085 바뀌는 동작 1: '완료'로 저장에 성공해 나올 
 
       expect(onSaveLayout).toHaveBeenCalledTimes(1);
       expect(floorOf(onSaveLayout.mock.calls[0][0], "wardrobe")).toEqual(floorOf(sent, "wardrobe"));
-      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
       expect(rebuiltSince(mark)).toEqual(NOT_REBUILT);
       expect(poseOf(sent, "wardrobe")).toEqual(AT_PLACE);
     },
@@ -1077,7 +1077,7 @@ describe("[spec] 085 바뀌는 동작 2: '완료'로 나오면 방 위에 작은
 
       await press("완료");
 
-      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
       expect(loadingView()).toEqual(LOADING_VIEW);
       expect(loadingPanelShape()).toEqual(PANEL_SHAPE);
       expect({ canvas: canvasView() !== null, brandCover: coverPanels().length, preparing: screen.queryByRole("progressbar", { name: "불러오는 중" }) !== null }).toEqual({
@@ -1208,7 +1208,7 @@ describe("[spec] 085 바뀌는 동작 2: '완료'로 나오면 방 위에 작은
       await press("완료");
 
       expect(onSaveLayout).not.toHaveBeenCalled();
-      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
       expect(loadingView()).toEqual(LOADING_VIEW);
       expect(loadingPanelShape()).toEqual(PANEL_SHAPE);
       expect(coverPanels().length).toBe(0);
@@ -1238,7 +1238,7 @@ describe("[spec] 085 바뀌는 동작 2: '완료'로 나오면 방 위에 작은
         pending.resolve(copy(sent));
       });
       await flushAsync();
-      expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
       expect(loadingView()).toEqual(LOADING_VIEW);
       await frameAfter(FAST_MS, STEADY_FRAMES - 1);
       expect(loadingView()).toEqual(LOADING_VIEW);

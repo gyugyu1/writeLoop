@@ -512,7 +512,7 @@ function expectEditingByButtons() {
 function expectNotEditing() {
   expect(screen.queryByText(GUIDE)).toBeNull();
   for (const label of ["취소", "처음 배치로", "완료"]) expect(screen.queryByRole("button", { name: label })).toBeNull();
-  expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
+  expect(screen.queryAllByRole("button", { name: "꾸미기" })).toHaveLength(screen.queryByText(DONE_LOADING) ? 0 : 1);
 }
 
 /** 편집 중인 배치(3D 그리기에 넘어간 것). */
@@ -1180,8 +1180,8 @@ describe("나오기와 저장", () => {
 
     expect(sortedItems(activeLobbyLayout())).toEqual(sortedItems(W_CENTER));
     expect(sortedSolid()).toContain("4,6");
-    expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
-    for (const label of TAB_LABELS) expect(shownCount(label)).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: STREAK_CHIP })).toBeNull();
+    for (const label of TAB_LABELS) expect(shownCount(label)).toBe(0);
     // (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") '방을 정리하고 있어요'가 떠 있는 동안 아래 할 일 팻말은 없다
     for (const label of MENU_LABELS) expect({ label, shown: shownCount(label) }).toEqual({ label, shown: 0 });
     // 085 03 결정 1: '완료' 직후에는 로딩 표시가 보이고 이름표가 숨는다("학습 기록"은 메뉴 버튼 글과 같아 이름표만인 넷을 본다)
@@ -1195,6 +1195,7 @@ describe("나오기와 저장", () => {
     });
     await flushAsync();
     expect(screen.queryAllByText(DONE_LOADING)).toHaveLength(0);
+    expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
     for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(shownCount(label)).toBeGreaterThan(0);
   });
 

@@ -16,7 +16,13 @@ jest.mock("expo-router", () => {
 });
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
-  return { __esModule: true, default: () => React.createElement("Lobby3dCanvasMock") };
+  return {
+    __esModule: true,
+    default: ({ onRoomShown }: { onRoomShown?: () => void }) => {
+      React.useEffect(() => onRoomShown?.(), [onRoomShown]);
+      return React.createElement("Lobby3dCanvasMock");
+    }
+  };
 });
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@react-native-async-storage/async-storage", () =>

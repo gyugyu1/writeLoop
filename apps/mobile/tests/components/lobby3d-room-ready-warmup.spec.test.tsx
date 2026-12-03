@@ -77,6 +77,7 @@ const mockTreeAssets = ["A-LOD1", "A-LOD2", "Pine-LOD1", "Pine-LOD2"];
 const mockTreeLoad = jest.fn();
 const mockPetLoad = jest.fn();
 jest.unmock("@/components/lobby3d/lobby3d-pet");
+jest.unmock("@/components/launch-loading");
 const mockTreeDaylight = jest.fn();
 jest.mock("@/components/lobby3d/tree-models", () => ({
   ...jest.requireActual("@/components/lobby3d/tree-models"),
@@ -937,31 +938,25 @@ describe("[spec] 082 그대로여야 할 동작", () => {
   );
 
   test(
-    "[바뀜 2026-11-30] K2 표시가 떠 있는 동안 위·오른쪽 버튼 셋(연속 칩·꾸미기·옵션)은 보이고 베이지 판보다 위(뒤)에 있으며 누를 수 있고(연속 칩은 onStreakPress), 아래 할 일 셋은 없다. 3D 자리를 가리는 판은 모두 누르기를 받지 않는다. 방이 보이면 아래 할 일 셋이 나타나 누를 수 있다(onMenu)",
+    "K2 크림 덮개가 사라질 때까지 위·오른쪽 버튼과 아래 팻말을 숨기고, 페이드가 끝나면 누를 수 있다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
       await frameAfter(SLOW_MS, 3);
       expect(indicatorShown()).toBe(true);
-      // (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") 아래 할 일 팻말은 표시가 떠 있는 동안 그리지 않는다
-      const menuLabels = MENU.map(({ label }) => label);
-      expect(menuLabels.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(menuLabels.map((name) => ({ name, shown: false })));
-      const names = HEADER_BUTTONS;
-      expect(names.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(names.map((name) => ({ name, shown: true })));
-
-      const order = inOrder();
+      const names = [...HEADER_BUTTONS, ...MENU.map(({ label }) => label)];
+      expect(names.filter(buttonShown)).toEqual([]);
       const panels = coverPanels();
-      const lastPanel = Math.max(-1, ...panels.map((panel) => order.indexOf(panel)));
-      const buttons = names.map((name) => ({ name, above: screen.getAllByRole("button", { name }).every((node) => order.indexOf(node) > lastPanel) }));
-      expect(buttons).toEqual(names.map((name) => ({ name, above: true })));
       expect(panels.map((panel) => ignoresTouches(panel))).toEqual(panels.map(() => true));
-
-      await fireEvent.press(screen.getByRole("button", { name: STREAK }));
-      expect(onStreakPress).toHaveBeenCalledTimes(1);
 
       await settle("loaded", FURNITURE_FILE, CHARACTER_FILE);
       expect(await framesUntilShown(FAST_MS, 60)).not.toBeNull();
-      expect(menuLabels.map((name) => ({ name, shown: buttonShown(name) }))).toEqual(menuLabels.map((name) => ({ name, shown: true })));
+      expect(screen.getByTestId("room-launch-cover", { includeHiddenElements: true })).toBeTruthy();
+      expect(names.filter(buttonShown)).toEqual([]);
+      await frameAfter(250);
+      expect(names.filter(buttonShown)).toEqual(names);
+      await fireEvent.press(screen.getByRole("button", { name: STREAK }));
+      expect(onStreakPress).toHaveBeenCalledTimes(1);
       for (const { label } of MENU) {
         await fireEvent.press(screen.getByRole("button", { name: label }));
       }

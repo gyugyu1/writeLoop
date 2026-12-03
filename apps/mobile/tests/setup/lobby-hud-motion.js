@@ -10,6 +10,12 @@ require("../../src/components/loop-card/card-motion").setCardIdleMotionAllowed(f
 jest.mock("@/components/launch-loading", () => ({
   ...jest.requireActual("@/components/launch-loading"),
   __esModule: true,
+  // 화면 조작 시험에서는 방 준비 신호 뒤 크림 페이드를 즉시 끝낸다. 페이드 수명을 보는 시험은 실제 모듈을 쓴다.
+  RoomLaunchCover(props) {
+    const React = jest.requireActual("react");
+    const { RoomLaunchCover } = jest.requireActual("@/components/launch-loading");
+    return React.createElement(RoomLaunchCover, { ...props, reduceMotion: true });
+  },
   afterNextPaint(work) {
     let active = true;
     void Promise.resolve().then(() => { if (active) work(); });

@@ -249,11 +249,11 @@ function syncScene() {
   for (const object of objects) scene().add(object);
 }
 
-async function frames(n = 3) {
+async function frames(n = 3, delta = 0.05) {
   for (let index = 0; index < n; index += 1) {
     await act(async () => {
       syncScene();
-      for (const part of [...mockFrames]) part({ camera: camera(), gl: {}, clock: { elapsedTime: 0 }, scene: scene() }, 0.05);
+      for (const part of [...mockFrames]) part({ camera: camera(), gl: {}, clock: { elapsedTime: 0 }, scene: scene() }, delta);
       syncScene();
       scene().updateMatrixWorld(true);
     });
@@ -339,7 +339,8 @@ function resetMocks() {
 async function renderLobby(loaded: LobbyLayout) {
   await render(<LobbyHost loaded={loaded} />);
   await flushAsync();
-  await frames();
+  await frames(6, 0.016);
+  await act(async () => { jest.advanceTimersByTime(0); });
 }
 
 async function enterEdit() {

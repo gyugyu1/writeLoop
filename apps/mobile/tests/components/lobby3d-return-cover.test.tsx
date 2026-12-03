@@ -16,6 +16,8 @@ import { MARKS, applyLobbyLayout, applyRoom } from "@/lib/lobby3d/engine";
 import { DEFAULT_LOBBY_LAYOUT, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { BASIC_ROOM, type RoomSpec } from "@/lib/lobby3d/room";
 
+jest.unmock("@/components/launch-loading");
+
 type FramePart = (state: { camera: THREE.Camera; gl: unknown; clock: { elapsedTime: number }; scene: THREE.Scene }, delta: number) => void;
 type ModelStatus = "pending" | "loaded" | "failed";
 interface MockModel {
@@ -268,7 +270,7 @@ async function frame(count = 1, ms = 50) {
 async function framesUntilRoomShown() {
   for (let index = 0; index < 60; index += 1) {
     await frame(1, 16);
-    if (!indicatorShown()) break;
+    if (!screen.queryByTestId("room-launch-cover", { includeHiddenElements: true })) break;
   }
 }
 
@@ -426,6 +428,9 @@ describe("다른 화면에서 돌아와 3D 장면을 새로 지을 때", () => {
     });
     expect(indicatorShown()).toBe(false);
     expect(buttonShown("다시 시도")).toBe(false);
+    expect(buttonShown("옵션")).toBe(false);
+    await act(async () => { jest.advanceTimersByTime(250); });
+    expect(buttonShown("옵션")).toBe(true);
     for (const { label } of MENU) expect(buttonShown(label)).toBe(true);
   });
 
@@ -435,6 +440,7 @@ describe("다른 화면에서 돌아와 3D 장면을 새로 지을 때", () => {
     await framesUntilRoomShown();
     await leaveAndReturn({ gl: true });
     expect(beforeRoomView()).toEqual(BEFORE_ROOM);
+    expect(buttonShown("옵션")).toBe(false);
     const oldFrame = [...mockFrames][0];
     await act(async () => { jest.advanceTimersByTime(15000); });
     await fireEvent.press(screen.getByRole("button", { name: "다시 시도" }));

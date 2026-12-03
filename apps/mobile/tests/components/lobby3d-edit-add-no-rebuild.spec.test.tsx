@@ -283,11 +283,11 @@ function syncScene() {
 }
 
 /** 3D 그리기의 프레임을 n번 돈다. */
-async function frames(n = 3) {
+async function frames(n = 3, delta = 0.05) {
   for (let index = 0; index < n; index += 1) {
     await act(async () => {
       syncScene();
-      for (const part of [...mockFrames]) part({ camera: camera(), gl: {}, clock: { elapsedTime: 0 }, scene: scene() }, 0.05);
+      for (const part of [...mockFrames]) part({ camera: camera(), gl: {}, clock: { elapsedTime: 0 }, scene: scene() }, delta);
       // 실제 그리기(renderer.render)처럼 프레임 끝에 장면의 월드 행렬을 맞춘다(누르기 판정이 이 행렬을 쓴다)
       syncScene();
       scene().updateMatrixWorld(true);
@@ -529,7 +529,8 @@ async function renderLobby(loaded: LobbyLayout) {
   const onSaveLayout = jest.fn(async (value: LobbyLayout) => copy(value));
   await render(<LobbyHost loaded={loaded} onSave={onSaveLayout} />);
   await flushAsync();
-  await frames();
+  await frames(6, 0.016);
+  await act(async () => { jest.advanceTimersByTime(0); });
   return { onSaveLayout };
 }
 
@@ -787,6 +788,8 @@ describe("[spec] 072 더한 가구는 다른 가구처럼 다뤄지고, 꾸미�
       const bedFloor = floorOf(edit().layout, "bed-1");
 
       await pressButton("완료");
+      await frames(6, 0.016);
+      await act(async () => { jest.advanceTimersByTime(0); });
 
       expect(onSaveLayout).toHaveBeenCalledTimes(1);
       const saved = onSaveLayout.mock.calls[0][0];

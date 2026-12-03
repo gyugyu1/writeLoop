@@ -259,11 +259,11 @@ function syncScene() {
   for (const object of objects) scene().add(object);
 }
 
-async function frames(n = 3) {
+async function frames(n = 3, delta = 0.05) {
   for (let index = 0; index < n; index += 1) {
     await act(async () => {
       syncScene();
-      for (const part of [...mockFrames]) part({ camera: camera(), gl: {}, clock: { elapsedTime: 0 }, scene: scene() }, 0.05);
+      for (const part of [...mockFrames]) part({ camera: camera(), gl: {}, clock: { elapsedTime: 0 }, scene: scene() }, delta);
       syncScene();
       scene().updateMatrixWorld(true);
     });
@@ -475,7 +475,8 @@ async function renderLobby(loaded: LobbyLayout) {
   const onSaveLayout = jest.fn(async (value: LobbyLayout) => copy(value));
   await render(<LobbyHost loaded={loaded} onSave={onSaveLayout} />);
   await flushAsync();
-  await frames();
+  await frames(6, 0.016);
+  await act(async () => { jest.advanceTimersByTime(0); });
   return { onSaveLayout };
 }
 
@@ -806,7 +807,8 @@ describe("[spec] 069 그대로 둘 동작: 숨긴 가구는 보이지 않고 누
       expect(itemIn(edit().layout, "wardrobe")).toBeDefined();
 
       await pressButton("완료");
-      await frames();
+      await frames(6, 0.016);
+      await act(async () => { jest.advanceTimersByTime(0); });
 
       expect(onSaveLayout).toHaveBeenCalledTimes(1);
       expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();

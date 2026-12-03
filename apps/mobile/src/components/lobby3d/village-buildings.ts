@@ -31,29 +31,59 @@ export function separateVillageBuildingAssets(): string[] {
   return separateVillageBuildings().map((b) => SEPARATE_MODELS[b.id]!());
 }
 
-/**
- * 건물 모델을 땅에 맞춰 놓은 묶음(bld-<id>)을 만든다. 마을 모델 스크립트(build-village.py의 place_model)와 같은 방식이다:
- * 벽 둘레(바닥에서 높이 1/4 아래 꼭짓점)의 가로를 땅 가로에 맞춰 고르게 키우고, 벽 가로 가운데를 땅 가운데에, 벽 앞면(+Z 끝)을 땅 앞(z1)에 둔다.
- * 처마는 땅 밖으로 조금 나온다. scene은 복제해서 넘긴다(재질을 바꿔 끼운다).
- */
-export function placeSeparateBuilding(scene: THREE.Object3D, building: VillageBuilding): THREE.Group {
-  const [x0, , x1, z1] = building.rect;
+/** 건물 모델마다 한 번만 재는 값: 벽 둘레(바닥에서 높이 1/4 아래 꼭짓점)의 가로 끝 둘과 앞면(+Z 끝). 모델 안쪽 좌표라 땅(rect)이 달라져도 그대로 쓴다. */
+export interface SeparateModelMetrics {
+  wx0: number;
+  wx1: number;
+  wfront: number;
+}
+
+/** 모델 장면(원본)마다 잰 값. 마을 배치가 바뀌어 건물을 다시 놓을 때 9만 개가 넘는 꼭짓점을 다시 돌지 않는다. */
+const metricsCache = new WeakMap<THREE.Object3D, SeparateModelMetrics>();
+
+/** 모델의 벽 둘레를 잰다(꼭짓점을 한 번만 세계 좌표로 옮긴다). scene의 세계 행렬은 이미 갱신돼 있어야 한다. */
+export function measureSeparateModel(scene: THREE.Object3D): SeparateModelMetrics {
   scene.updateWorldMatrix(true, true);
-  // 정점 수만큼 벡터를 보관하지 않고 높이와 하부 벽 경계를 두 번에 나누어 잰다.
-  const top = new THREE.Box3().setFromObject(scene, true).max.y;
-  const wall = new THREE.Box3();
   const v = new THREE.Vector3();
+  // 꼭짓점을 세계 좌표로 한 번만 옮겨 담아 두고(높이 최댓값도 함께), 높이 1/4 아래만 따로 훑는다(행렬 곱을 두 번 하지 않는다)
+  const chunks: Float64Array[] = [];
+  let top = -Infinity;
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const position = o.geometry.getAttribute("position");
+    const out = new Float64Array(position.count * 3);
     for (let i = 0; i < position.count; i += 1) {
       v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
-      if (v.y < top / 4) wall.expandByPoint(v);
+      out[i * 3] = v.x;
+      out[i * 3 + 1] = v.y;
+      out[i * 3 + 2] = v.z;
+      if (v.y > top) top = v.y;
     }
+    chunks.push(out);
   });
-  const wx0 = wall.min.x;
-  const wx1 = wall.max.x;
-  const wfront = wall.max.z;
+  let wx0 = Infinity;
+  let wx1 = -Infinity;
+  let wfront = -Infinity;
+  const limit = top / 4;
+  for (const out of chunks) {
+    for (let i = 0; i < out.length; i += 3) {
+      if (out[i + 1] >= limit) continue;
+      if (out[i] < wx0) wx0 = out[i];
+      if (out[i] > wx1) wx1 = out[i];
+      if (out[i + 2] > wfront) wfront = out[i + 2];
+    }
+  }
+  return { wx0, wx1, wfront };
+}
+
+/**
+ * 건물 모델을 땅에 맞춰 놓은 묶음(bld-<id>)을 만든다. 마을 모델 스크립트(build-village.py의 place_model)와 같은 방식이다:
+ * 벽 둘레(바닥에서 높이 1/4 아래 꼭짓점)의 가로를 땅 가로에 맞춰 고르게 키우고, 벽 가로 가운데를 땅 가운데에, 벽 앞면(+Z 끝)을 땅 앞(z1)에 둔다.
+ * 처마는 땅 밖으로 조금 나온다. scene은 복제해서 넘긴다(재질을 바꿔 끼운다). metrics는 같은 모델에서 이미 잰 값(없으면 지금 잰다).
+ */
+export function placeSeparateBuilding(scene: THREE.Object3D, building: VillageBuilding, metrics: SeparateModelMetrics = measureSeparateModel(scene)): THREE.Group {
+  const [x0, , x1, z1] = building.rect;
+  const { wx0, wx1, wfront } = metrics;
   const k = (x1 - x0) / (wx1 - wx0);
   const group = new THREE.Group();
   group.name = `bld-${building.id}`;
@@ -63,11 +93,18 @@ export function placeSeparateBuilding(scene: THREE.Object3D, building: VillageBu
   return group;
 }
 
-/** 따로 놓는 건물 모델들을 놓은 묶음들(모델 차례는 separateVillageBuildings와 같다). */
+/** 따로 놓는 건물 모델들을 놓은 묶음들(모델 차례는 separateVillageBuildings와 같다). 모델마다 벽 둘레는 한 번만 잰다. */
 export function buildSeparateBuildings(gltfs: readonly GLTF[], data = DEFAULT_VILLAGE_DATA): THREE.Group[] {
   return separateVillageBuildings().map((asset, i) => {
     const building = data.buildings.find((b) => b.id === asset.id)!;
-    return placeSeparateBuilding(gltfs[i].scene.clone(true), building);
+    const source = gltfs[i].scene;
+    const clone = source.clone(true);
+    let metrics = metricsCache.get(source);
+    if (!metrics) {
+      metrics = measureSeparateModel(clone);
+      metricsCache.set(source, metrics);
+    }
+    return placeSeparateBuilding(clone, building, metrics);
   });
 }
 

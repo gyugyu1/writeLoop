@@ -2,7 +2,8 @@
 // 모델을 build-village.py의 place_model과 같은 규칙(벽 아래 1/4 둘레의 가로를 땅 가로에 맞춰 고르게 키우고, 벽 가로 가운데를 땅 가운데에,
 // 벽 앞면(+Z 끝)을 땅 앞 z1에)으로 놓은 bld-<id> 묶음을 만든다.
 import * as THREE from "three";
-import { placeSeparateBuilding, separateVillageBuildings } from "@/components/lobby3d/village-buildings";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { buildSeparateBuildings, measureSeparateModel, placeSeparateBuilding, separateVillageBuildings } from "@/components/lobby3d/village-buildings";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 
 jest.unmock("@/components/lobby3d/village-buildings");
@@ -47,5 +48,32 @@ describe("마을에 따로 놓는 건물", () => {
     expect(box.max.x).toBeCloseTo(x1, 6);
     expect(box.max.z).toBeCloseTo(z1, 6);
     expect(box.min.y).toBeCloseTo(0, 6);
+  });
+  it("벽 둘레는 모델마다 한 번만 잰다: 두 번째 놓을 때(마을 배치가 바뀔 때)는 꼭짓점을 다시 돌지 않고, 놓은 자리는 직접 잰 것과 같다", () => {
+    const sources = separateVillageBuildings().map(() => fakeBuilding());
+    const wall = sources[0].children[0] as THREE.Mesh;
+    const spy = jest.spyOn(wall.geometry, "getAttribute");
+    const gltfs = sources.map((scene) => ({ scene })) as unknown as GLTF[];
+    const first = buildSeparateBuildings(gltfs);
+    const afterFirst = spy.mock.calls.length;
+    expect(afterFirst).toBeGreaterThan(0);
+    const second = buildSeparateBuildings(gltfs);
+    // 원본 모델은 복제본이 같은 모양을 쓰므로, 다시 재면 getAttribute가 또 불린다
+    expect(spy.mock.calls.length).toBe(afterFirst);
+    second.forEach((group, i) => {
+      expect(group.position.toArray()).toEqual(first[i].position.toArray());
+      expect(group.scale.toArray()).toEqual(first[i].scale.toArray());
+    });
+    const direct = placeSeparateBuilding(fakeBuilding(), separateVillageBuildings()[0]);
+    expect(first[0].position.toArray()).toEqual(direct.position.toArray());
+    expect(first[0].scale.x).toBe(direct.scale.x);
+    spy.mockRestore();
+  });
+
+  it("측정값은 벽 아래 1/4(높이 4 → 1 아래) 꼭짓점의 가로 끝과 앞면이고 처마는 빼고 잰다", () => {
+    const m = measureSeparateModel(fakeBuilding());
+    expect(m.wx0).toBeCloseTo(-1, 10);
+    expect(m.wx1).toBeCloseTo(3, 10);
+    expect(m.wfront).toBeCloseTo(2, 10);
   });
 });

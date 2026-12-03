@@ -573,6 +573,8 @@ describe("[spec] 111 그대로 둘 동작: 카메라가 없을 때, 메시, 겨�
       allObjects(drawn.roots)
         .filter((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh)
         .map((m) => ({ mesh: m, geometry: m.geometry, material: m.material }));
+    // 계절 흩뿌림 메시는 그 계절이 처음 될 때 짓는다(마을 로딩 단축). 모든 계절을 한 번씩 지난 뒤의 장면을 처음 모습으로 삼는다
+    for (const season of ["autumn", "spring", "summer"] as const) await setSeason(drawn, season);
     const first = snapshot();
     for (const [look, season] of [
       [VILLAGE_START, "summer"],

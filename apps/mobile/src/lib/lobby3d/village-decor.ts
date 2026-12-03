@@ -5,7 +5,7 @@
 //   떨어뜨린다(밑동에 가까울수록 빽빽하다). 길과 건물 땅 위, 경계 원 밖에는 두지 않는다. 겨울에는 없다(눈).
 import type { Season } from "./daylight";
 import { DEFAULT_VILLAGE_DATA, type VillageData } from "./village";
-import { pathCells, pointInLoop, roundedPathShapes, type PathPoint } from "./village-paths";
+import { pointInLoop, roundedPathShapes, type PathPoint } from "./village-paths";
 import { villageTreeSpots } from "./village-trees";
 
 export type VillageDecorKind = "flowerWhite" | "flowerYellow" | "flowerPink" | "flowerRed" | "clover" | "grassTuft";
@@ -89,35 +89,83 @@ export function villagePathIndex(data = DEFAULT_VILLAGE_DATA): PathIndex {
     outer: s.outer.map((p) => [p.x, p.z] as const),
     holes: s.holes.map((h) => h.map((p) => [p.x, p.z] as const))
   }));
-  const segs = new Map<string, [number, number, number, number][]>();
-  const addSeg = (a: PathPoint, b: PathPoint) => {
-    const c0 = Math.floor(Math.min(a[0], b[0])) - SEG_REACH;
-    const c1 = Math.floor(Math.max(a[0], b[0])) + SEG_REACH;
-    const r0 = Math.floor(Math.min(a[1], b[1])) - SEG_REACH;
-    const r1 = Math.floor(Math.max(a[1], b[1])) + SEG_REACH;
-    for (let c = c0; c <= c1; c += 1) {
-      for (let r = r0; r <= r1; r += 1) {
-        const k = `${c},${r}`;
-        const list = segs.get(k) ?? [];
-        list.push([a[0], a[1], b[0], b[1]]);
-        segs.set(k, list);
+  // 칸 색인은 문자열 열쇠(`${c},${r}`) 대신 정수 격자(Uint8Array·배열)로 둔다: 땅 무늬 섞기가 픽셀마다(약 150만 번) 부르기 때문이다
+  type Seg = [number, number, number, number];
+  const segList: Seg[] = [];
+  for (const l of loops) {
+    for (const loop of [l.outer, ...l.holes]) loop.forEach((p, i) => {
+      const q = loop[(i + 1) % loop.length];
+      segList.push([p[0], p[1], q[0], q[1]]);
+    });
+  }
+  const segCells = (s: Seg) => ({
+    c0: Math.floor(Math.min(s[0], s[2])) - SEG_REACH,
+    c1: Math.floor(Math.max(s[0], s[2])) + SEG_REACH,
+    r0: Math.floor(Math.min(s[1], s[3])) - SEG_REACH,
+    r1: Math.floor(Math.max(s[1], s[3])) + SEG_REACH
+  });
+  let sc0 = Infinity;
+  let sr0 = Infinity;
+  let sc1 = -Infinity;
+  let sr1 = -Infinity;
+  for (const s of segList) {
+    const b = segCells(s);
+    sc0 = Math.min(sc0, b.c0);
+    sr0 = Math.min(sr0, b.r0);
+    sc1 = Math.max(sc1, b.c1);
+    sr1 = Math.max(sr1, b.r1);
+  }
+  const sw = segList.length > 0 ? sc1 - sc0 + 1 : 0;
+  const sh = segList.length > 0 ? sr1 - sr0 + 1 : 0;
+  const segs: (Seg[] | undefined)[] = new Array<Seg[] | undefined>(sw * sh);
+  for (const s of segList) {
+    const b = segCells(s);
+    for (let c = b.c0; c <= b.c1; c += 1) {
+      for (let r = b.r0; r <= b.r1; r += 1) {
+        const k = (r - sr0) * sw + (c - sc0);
+        const list = segs[k];
+        if (list) list.push(s);
+        else segs[k] = [s];
       }
     }
-  };
-  for (const l of loops) {
-    for (const loop of [l.outer, ...l.holes]) loop.forEach((p, i) => addSeg(p, loop[(i + 1) % loop.length]));
   }
-  const near = pathCells(data.layout.paths);
+  // 길 칸에서 두 칸(Chebyshev) 안의 칸 격자: 사각형의 두 칸 부풀림도 사각형이라, 길 사각형마다 부풀린 사각형을 칠하면 된다
+  const NEAR = 2;
+  let nc0 = Infinity;
+  let nr0 = Infinity;
+  let nc1 = -Infinity;
+  let nr1 = -Infinity;
+  const nearRects: [number, number, number, number][] = [];
+  for (const [x0, z0, x1, z1] of data.layout.paths) {
+    const c0 = Math.floor(x0);
+    const c1 = Math.ceil(x1) - 1;
+    const r0 = Math.floor(z0);
+    const r1 = Math.ceil(z1) - 1;
+    if (c0 > c1 || r0 > r1) continue;
+    nearRects.push([c0 - NEAR, r0 - NEAR, c1 + NEAR, r1 + NEAR]);
+    nc0 = Math.min(nc0, c0 - NEAR);
+    nr0 = Math.min(nr0, r0 - NEAR);
+    nc1 = Math.max(nc1, c1 + NEAR);
+    nr1 = Math.max(nr1, r1 + NEAR);
+  }
+  const nw = nearRects.length > 0 ? nc1 - nc0 + 1 : 0;
+  const nh = nearRects.length > 0 ? nr1 - nr0 + 1 : 0;
+  const near = new Uint8Array(nw * nh);
+  for (const [c0, r0, c1, r1] of nearRects) {
+    for (let r = r0; r <= r1; r += 1) near.fill(1, (r - nr0) * nw + (c0 - nc0), (r - nr0) * nw + (c1 - nc0) + 1);
+  }
   const index: PathIndex = {
     inside(x, z) {
       // 길 칸에서 두 칸 넘게 떨어진 점은 길 밖이다(둥근 경계는 칸 밖으로 0.5칸 안만 나간다)
-      let close = false;
-      for (let c = Math.floor(x) - 2; c <= Math.floor(x) + 2 && !close; c += 1) for (let r = Math.floor(z) - 2; r <= Math.floor(z) + 2; r += 1) if (near.has(`${c},${r}`)) close = true;
-      if (!close) return false;
+      const c = Math.floor(x) - nc0;
+      const r = Math.floor(z) - nr0;
+      if (!(c >= 0 && r >= 0 && c < nw && r < nh) || near[r * nw + c] === 0) return false;
       return loops.some((l) => pointInLoop([x, z], l.outer) && !l.holes.some((h) => pointInLoop([x, z], h)));
     },
     distance(x, z) {
-      const list = segs.get(`${Math.floor(x)},${Math.floor(z)}`);
+      const c = Math.floor(x) - sc0;
+      const r = Math.floor(z) - sr0;
+      const list = c >= 0 && r >= 0 && c < sw && r < sh ? segs[r * sw + c] : undefined;
       if (!list) return Infinity;
       let best = Infinity;
       for (const [ax, az, bx, bz] of list) {

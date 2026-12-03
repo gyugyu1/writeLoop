@@ -282,6 +282,22 @@ describe("[spec] 112 ③ 바뀔 동작: 계절 흩뿌림은 계절마다 인스�
     expect(new Set(SCATTERED.map((s) => seen.get(s))).size).toBe(3);
   });
 
+  it("M1b 마을을 처음 그릴 때는 지금 계절의 흩뿌림 메시만 지어 두고, 다른 계절은 그 계절이 될 때 짓는다(로딩 단축)", async () => {
+    const built = (drawn: Drawn) =>
+      allObjects(drawn.roots).filter((o): o is THREE.InstancedMesh => {
+        if (!(o instanceof THREE.InstancedMesh) || sourceGeometries(drawn.source).all.has(o.geometry)) return false;
+        return Math.max(...instanceWorldMatrices(o).map((w) => instanceHeight(o, w))) <= 0.01;
+      });
+    const drawn = await draw(sceneFromGlbFull(nowVillageGlb()), "summer");
+    expect(built(drawn)).toHaveLength(1);
+    await setSeason(drawn, "autumn");
+    expect(built(drawn)).toHaveLength(2);
+    await setSeason(drawn, "winter");
+    expect(built(drawn)).toHaveLength(2);
+    await setSeason(drawn, "summer");
+    expect(built(drawn)).toHaveLength(2);
+  });
+
   it("M2 인스턴스마다 그 조각의 그림 칸을 갖는다(관찰하는 방법의 계약): 흩뿌림 메시 도형에 인스턴스마다 값이 하나인 칸 속성(InstancedBufferAttribute, 크기 1 또는 2)이 하나 있고 찍는 수만큼 값이 있으며, 재질의 셰이더 고침(onBeforeCompile)이 꼭짓점 셰이더에 그 속성을 선언하고 쓴다", async () => {
     const drawn = await draw(sceneFromGlbFull(nowVillageGlb()), "summer");
     for (const season of SCATTERED) {

@@ -15,9 +15,9 @@ import { SEASON_COLORS } from "./lobby3d-outdoor";
 import { sameCamera, InstanceCulling } from "./instance-culling";
 import { freezeMatrices } from "./static-matrices";
 import { buildTreeKit, dropsLeavesInWinter, treeModelAssets } from "./tree-models";
-import { buildSeparateBuildings, useSeparateBuildingGltfs } from "./village-buildings";
+import { buildSeparateBuildings, separateVillageBuildings, useSeparateBuildingGltfs } from "./village-buildings";
 import { buildVillageFountain, startFountainFlow, villageFountainAsset } from "./village-fountain";
-import { accelerateRaycast, releaseRaycast } from "./raycast-acceleration";
+import { accelerateRaycast, applyBoxRaycast } from "./raycast-acceleration";
 import { buildVillageStreetlamps, villageStreetlampAsset } from "./village-streetlamp";
 
 // 바깥 마을 그리기. 풀밭·하늘·길(코드로 짓고 풀밭은 계절·하루의 때를 따른다. 길은 칸 모양의 경계를 둥글게 다듬어 짓는다)과, Kenney 키트로 조립한 마을 모델(lobby-village.glb: 건물·소품·나무 틀)을 그린다.
@@ -476,11 +476,13 @@ function VillageGround({ villageData, daylight, pathMaterials, groundMaterial }:
     scatterMat.customProgramCacheKey = () => "village-scatter-cell";
     const scatterMeshes = new Map<Season, THREE.InstancedMesh[]>();
     const shade = new THREE.Color();
-    for (const season of SCATTER_SEASONS) {
+    // 계절 흩뿌림 메시는 지금 계절 것만 먼저 짓고(자리 계산이 오래 걸린다), 다른 계절은 처음 그 계절이 될 때 짓는다
+    const ensureScatter = (season: Season) => {
+      if (scatterMeshes.has(season) || !SCATTER_SEASONS.includes(season)) return;
       const pieces = villageSeasonScatter(season, villageData);
       if (pieces.length === 0) {
         scatterMeshes.set(season, []);
-        continue;
+        return;
       }
       const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
       // 판의 uv는 칸 하나 크기(그림 모음의 1/4)로 줄여 두고, 인스턴스마다 그 칸 왼쪽 아래만큼 옮긴다
@@ -505,7 +507,12 @@ function VillageGround({ villageData, daylight, pathMaterials, groundMaterial }:
       mesh.visible = false;
       root.add(mesh);
       scatterMeshes.set(season, [mesh]);
-    }
+      // 나중에 지은 메시도 움직이지 않는다(마을 땅 꾸밈 전체를 얼리는 freezeMatrices는 이미 지나갔을 수 있다)
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrixWorld(true);
+    };
+    // 처음 계절만 읽는다(이후 계절은 프레임에서 지음)
+    ensureScatter(daylight.target.season);
     // 3D 꽃·풀 장식: 종류마다 모델 메시 하나를 인스턴스로 찍는다
     const decor = villageDecorSpots(villageData);
     const decorMeshes: THREE.InstancedMesh[] = [];
@@ -554,7 +561,8 @@ function VillageGround({ villageData, daylight, pathMaterials, groundMaterial }:
     const pathUniforms = pathDirtUniforms(dirtTexture, dirtBTexture, layerTextures[4], noise);
     // 꽃·풀 장식은 카메라 시야에 드는 포기만 그린다(흩뿌림은 조각이 납작해 그대로 둔다)
     const decorCulling = new InstanceCulling(decorMeshes);
-    return { root, scatterMeshes, decorMeshes, decorCulling, owned, splatUniforms, pathUniforms, season: { shown: null as Season | null } };
+    return { root, scatterMeshes, ensureScatter, decorMeshes, decorCulling, owned, splatUniforms, pathUniforms, season: { shown: null as Season | null } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [villageData, scatterTexture, dirtTexture, dirtBTexture, textures, flowers]);
 
   useEffect(() => {
@@ -621,6 +629,7 @@ function VillageGround({ villageData, daylight, pathMaterials, groundMaterial }:
     const season = daylight.target.season;
     if (built.season.shown === season) return;
     built.season.shown = season;
+    built.ensureScatter(season);
     const winter = season === "winter";
     // 계절 흩뿌림은 그 계절 조각만 보인다(겨울에는 없음). 장식은 겨울에 숨긴다
     for (const [s, meshes] of built.scatterMeshes) for (const m of meshes) m.visible = s === season;
@@ -692,12 +701,6 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
     for (const m of stone) accelerateRaycast(m);
     return stone;
   }, [fountain]);
-  useEffect(
-    () => () => {
-      for (const m of fountainPick) releaseRaycast(m);
-    },
-    [fountainPick]
-  );
   const lampGltf = useLoader(GLTFLoader, villageStreetlampAsset()) as GLTF;
   // 가로등 넷: 인스턴스 메시 하나(모양·그림·재질 하나를 함께 쓴다). 마을을 나가면 가로등용 재질을 버린다
   const lamps = useMemo(() => buildVillageStreetlamps(lampGltf), [lampGltf]);
@@ -747,6 +750,8 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
       return material;
     };
     const pick: THREE.Object3D[] = [];
+    const separateIds = new Set<string>(separateVillageBuildings().map((b) => b.id));
+    const boxed = new Set<THREE.Object3D>();
     // 묶음 이름(합친 메시는 뒤에 "-mesh"가 붙는다: bld-home-mesh, props-mesh 등)
     const groupOf = (o: THREE.Object3D): string => {
       for (let n: THREE.Object3D | null = o; n; n = n.parent) {
@@ -779,7 +784,7 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
       }
       for (const list of byKind.values()) {
         if (list.length < 2) continue;
-        const merged = mergeParts(list.map((m) => m.geometry.clone().applyMatrix4(m.matrix)));
+        const merged = mergedPartsCached(list);
         // 속성이 서로 달라 합칠 수 없으면 그대로 둔다
         if (!merged) continue;
         owned.push(merged);
@@ -829,6 +834,7 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
         entry.parts.push({ mesh: o, opaque: material, fade });
         buildings.set(id, entry);
         pick.push(o);
+        if (separateIds.has(id)) boxed.add(o);
       } else if (name.startsWith("props")) {
         pick.push(o);
       } else {
@@ -837,7 +843,12 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
     });
     // 누르기 대상(건물·합친 소품)은 삼각형이 수천~1만 개라, 삼각형을 하나씩 보는 광선 판정이 휴대폰에서 한 번에 수십 ms 걸렸다.
     // 지을 때 한 번 가속 구조를 만들어 둔다(마을이 검게 가린 동안 짓는다). 맞는 결과는 같다
-    for (const o of pick) if (o instanceof THREE.Mesh) accelerateRaycast(o);
+    // 따로 놓는 상세 건물(삼각형 수만 개)은 가속 구조 만들기도 오래 걸려 경계 상자 하나로 판정한다
+    for (const o of pick) {
+      if (!(o instanceof THREE.Mesh)) continue;
+      if (boxed.has(o)) applyBoxRaycast(o);
+      else accelerateRaycast(o);
+    }
     return { root, buildings, glows, glowMat, glasses, owned, pick };
   }, [gltf, separateGltfs, villageData]);
 
@@ -875,13 +886,7 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
     };
   }, [built, fountainPick, lamps, pickTargets]);
   useEffect(() => () => built.owned.forEach((m) => m.dispose()), [built]);
-  // 마을을 나가면 누르기 판정 가속 구조를 버린다
-  useEffect(
-    () => () => {
-      for (const o of built.pick) if (o instanceof THREE.Mesh) releaseRaycast(o);
-    },
-    [built]
-  );
+  // 누르기 판정 가속 구조는 마을을 나가도 버리지 않는다(모양에 붙은 채 남아, 다시 들어오거나 마을 배치가 바뀌어도 다시 만들지 않는다. raycast-acceleration 머리말)
 
   const occlusion = useMemo(() => ({
     x: NaN, z: NaN, camera: new Float32Array(32), hiding: [] as VillageBuildingId[], fading: false
@@ -946,6 +951,19 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
       {lamps ? <primitive object={lamps.mesh} /> : null}
     </>
   );
+}
+
+/** 같은 원본 도형 묶음·같은 행렬이면 합친 도형도 같다(마을 배치가 바뀌어 다시 지을 때 다시 합치지 않고, 그 도형에 붙은 판정 가속 구조도 이어 쓴다). */
+const mergedCache = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry | null>>();
+
+function mergedPartsCached(list: THREE.Mesh[]): THREE.BufferGeometry | null {
+  const key = list.map((m) => `${m.geometry.uuid}:${m.matrix.elements.join(",")}`).join("|");
+  const bucket = mergedCache.get(list[0].geometry) ?? new Map<string, THREE.BufferGeometry | null>();
+  mergedCache.set(list[0].geometry, bucket);
+  if (bucket.has(key)) return bucket.get(key) ?? null;
+  const merged = mergeParts(list.map((m) => m.geometry.clone().applyMatrix4(m.matrix)));
+  bucket.set(key, merged);
+  return merged;
 }
 
 /**

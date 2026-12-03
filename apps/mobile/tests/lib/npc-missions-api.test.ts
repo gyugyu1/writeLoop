@@ -1,5 +1,6 @@
 import { getNpcMissionRecords, getTodayNpcMission, replyNpcMission } from "@/lib/api";
-import { firstClear, mission } from "../__fixtures__/npc-mission";
+import { readLoopPoints } from "@/lib/loop-points";
+import { firstClear, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 jest.mock("expo-secure-store", () => ({ getItemAsync: jest.fn(async () => "token") }));
 
@@ -31,4 +32,31 @@ test("409 상태와 서버 안내를 보존하고 POST를 반복하지 않는다
   fetchMock.mockResolvedValue(respond(409, { message: "답장 처리 중" }));
   await expect(replyNpcMission("oliver", "Hello")).rejects.toMatchObject({ status: 409, message: "답장 처리 중" });
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("맞춤 필드와 보너스 보상이 있는 답장 응답을 그대로 읽는다", async () => {
+  fetchMock.mockResolvedValue(respond(200, personalizedDoubleReward));
+  const result = await replyNpcMission("oliver", "I want to keep in touch with my friend.");
+  expect(result.bonusReward).toEqual({ activity: "npcPractice", earned: 10, balance: 105, dailyLimitReached: false });
+  expect((result.bonusReward ?? result.loopReward)?.balance).toBe(105);
+  expect(result.session).toMatchObject({ personalized: true, targetExpressions: ["keep in touch", "look forward to"],
+    practiceSucceeded: true, practiceBonusPoints: 10 });
+  const turns = result.session.turns;
+  expect(turns[1].practicedExpression).toBe("keep in touch");
+  expect(turns[2].suggestedExpression).toEqual({ expression: "keep in touch", meaningKo: "연락을 이어가다", exampleEn: "Let's keep in touch." });
+});
+
+test("새 필드가 없는 옛 응답도 읽는다", async () => {
+  const { personalized, targetExpressions, practiceSucceeded, practiceBonusPoints, ...legacy } = mission;
+  fetchMock.mockResolvedValue(respond(200, { session: legacy, loopReward: null }));
+  const result = await replyNpcMission("oliver", "Hello");
+  expect(result.bonusReward ?? null).toBeNull();
+  expect(result.session.targetExpressions ?? []).toEqual([]);
+});
+
+test("loopPoints 읽기는 실전 활용(npcPractice) 활동도 받아들이고 모르는 활동은 버린다", () => {
+  const base = { earned: 10, balance: 5, dailyLimitReached: false };
+  expect(readLoopPoints({ ...base, activity: "npcPractice" })).toEqual({ ...base, activity: "npcPractice" });
+  expect(readLoopPoints({ ...base, activity: "toString" })).toBeNull();
+  expect(readLoopPoints({ ...base, activity: "unknown" })).toBeNull();
 });

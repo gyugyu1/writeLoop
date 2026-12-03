@@ -752,7 +752,7 @@ describe("[spec] 090-② 홈쇼핑: 아이콘 받기와 서버에서 더한 가�
     expect(screen.queryAllByText("2 × 3칸", ALL).length).toBeGreaterThan(0);
   });
 
-  test("H6 QA 소파를 주문하면 완료 판에 '보관함에 도착했어요'·'QA 소파 1개 · 남은 룹 380'이 보이고, '바로 놓기'로 꾸미기가 QA 소파를 꺼낸 채 열린다", async () => {
+  test("H6 QA 소파를 주문하면 완료 판에 '보관함에 도착했어요'·'QA 소파 1개 · 남은 잔액 380룹'이 보이고, '바로 놓기'로 꾸미기가 QA 소파를 꺼낸 채 열린다", async () => {
     jest.useFakeTimers({ now: nextDay() });
     const h = hashes("h6");
     mockServer.catalog = { status: 200, body: cat1(h) };
@@ -776,7 +776,7 @@ describe("[spec] 090-② 홈쇼핑: 아이콘 받기와 서버에서 더한 가�
     await pressNode(screen.getByRole("button", { name: "120룹에 주문하기", ...ALL }));
 
     expect(screen.getAllByText(DELIVERED, ALL).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/QA 소파 1개 · 남은 룹 380/, ALL).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/QA 소파 1개 · 남은 잔액 380룹/, ALL).length).toBeGreaterThan(0);
     await pressNode(screen.getByRole("button", { name: "바로 놓기", ...ALL }));
     await flushAsync();
     expect(mockCanvas.props?.edit?.lifted).toBe("qaSofa-1");

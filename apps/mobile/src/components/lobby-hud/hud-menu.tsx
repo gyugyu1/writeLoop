@@ -71,12 +71,12 @@ function MenuTile({ icon }: { icon: SymbolName }) {
   );
 }
 
-export function HudMenuRow({ icon, label, sub, onPress }: { icon: SymbolName; label: string; sub?: string | null; onPress: () => void }) {
+export function HudMenuRow({ icon, label, sub, accessibilityHint, onPress }: { icon: SymbolName; label: string; sub?: string | null; accessibilityHint?: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={sub ?? undefined}
+      accessibilityHint={accessibilityHint ?? sub ?? undefined}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >

@@ -10,7 +10,7 @@
 // - 옷장 칸·홈쇼핑 카드의 그림은 받은 파일이면 { uri }, 받기 전·실패면 이름 첫 글자 글이다. 3D로 그리는 것은 tests/components/wear-download-3d.spec이 본다.
 // 목록은 모듈 상태라 한 파일 안에서 이어진다. 그래서 "목록이 아직 없는" B1과 "저장한 목록으로 시작하는" B6을 이 파일 맨 앞에 둔다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import ClosetSheet from "@/components/home/closet-sheet";
 import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
 import { getHomeShopping, getItemCatalog, getWardrobe, orderHomeShoppingWearable, saveWardrobeEquipped } from "@/lib/api";
@@ -269,7 +269,7 @@ describe("[spec] 090-③ S: 홈쇼핑은 그릴 수 있는 옷만 보이고 서�
     expect(screen.getAllByRole("button", { name: "계속 구경하기", ...ALL }).length).toBe(1);
     await press(screen.getByRole("button", { name: "바로 입기", ...ALL }));
     expect(jest.mocked(saveWardrobeEquipped).mock.calls).toEqual([[{ ...base, [slot]: type }]]);
-    expect(mockOnWore).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockOnWore).toHaveBeenCalledTimes(1));
     const saved = mockOnWore.mock.calls[0][0] as Wardrobe;
     expect(lookFromEquipped(saved.equipped)[slot]).toBe(type);
   });

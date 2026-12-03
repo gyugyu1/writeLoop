@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, type } from "@/theme/loop-card";
 import { SMALL_HIT_SLOP, shopHud } from "./shop-hud-style";
 import LobbySheet from "@/components/home/lobby-sheet";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { furnitureCart, furnitureCartOrder, removeFromFurnitureCart, subscribeFurnitureCart } from "@/lib/lobby3d/shop";
-import { fullBalanceText } from "@/lib/lobby-top-row";
+import { formatBalance, fullBalanceText } from "@/lib/lobby-top-row";
 
 // 가구점 계산대의 장바구니 창(아래에서 올라오는 판). 아서 계산대 '계산하기'로 연다. 옷집 장바구니 창과 같은 모양이다.
 // 담은 가구마다 이름·가구점 가격·'빼기', 합계, 잔액(모르면 숨김), '구매'. 비었거나 잔액이 합계보다 적으면 '구매'를 누를 수 없다.
@@ -25,6 +25,8 @@ interface FurnitureCartSheetProps {
 
 export default function FurnitureCartSheet({ visible, balance, buying, onClose, onBuy }: FurnitureCartSheetProps) {
   // 이름은 서버 아이템 목록을 받으면 그 이름으로 바뀐다
+  const { width } = useWindowDimensions();
+  const funds = balance === null ? null : formatBalance(balance, width);
   useItemCatalog();
   useSyncExternalStore(subscribeFurnitureCart, furnitureCart, furnitureCart);
   const rows = furnitureCartOrder();
@@ -54,7 +56,7 @@ export default function FurnitureCartSheet({ visible, balance, buying, onClose, 
         {rows.length > 0 ? (
           <View style={styles.summary}>
             <Text style={styles.total}>합계 {fullBalanceText(total)}</Text>
-            {balance !== null ? <Text style={styles.balance}>잔액 {fullBalanceText(balance)}</Text> : null}
+            {funds ? <Text style={styles.balance} accessibilityLabel={funds.accessibilityLabel}>잔액 {funds.text}</Text> : null}
             {shortage > 0 ? <Text style={styles.shortage}>룹이 {shortage} 모자라요</Text> : null}
             <Text style={styles.note}>산 가구는 방 보관함에 들어가요</Text>
           </View>

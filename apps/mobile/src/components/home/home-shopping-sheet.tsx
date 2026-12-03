@@ -13,6 +13,7 @@ import {
   View,
   useWindowDimensions
 } from "react-native";
+import ShopBounce from "@/components/lobby3d/shop-bounce";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError, getHomeShopping, getWardrobe, orderHomeShopping, orderHomeShoppingAny, orderHomeShoppingWearable, saveWardrobeEquipped } from "@/lib/api";
 import { useItemCatalog } from "@/lib/item-catalog-store";
@@ -37,7 +38,7 @@ import {
 import PillButton from "@/components/loop-card/pill-button";
 import RoundIconButton, { CLOSE_ICON, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { BalancePill } from "@/components/loop-card/top-pill-bar";
-import { fullBalanceText } from "@/lib/lobby-top-row";
+import { formatBalance, fullBalanceText } from "@/lib/lobby-top-row";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
@@ -148,6 +149,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
   const [ordered, setOrdered] = useState<HomeShoppingAnyOrderResult | null>(null);
   /** 옷 완료 판의 '바로 입기'를 저장하는 중(그동안 닫기·뒤로 가기를 받지 않는다). */
   const [wearing, setWearing] = useState(false);
+  const [wornWardrobe, setWornWardrobe] = useState<Wardrobe | null>(null);
   const wearingRef = useRef(false);
   const [toast, setToast] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -223,6 +225,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
     if (!visible) {
       requestRef.current += 1;
       openRef.current += 1;
+      setWornWardrobe(null);
       setShop(null);
       setLoadFailed(false);
       setDetailType(null);
@@ -256,6 +259,11 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
     sheetY.setValue(320);
     Animated.timing(sheetY, { toValue: 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   };
+  useEffect(() => {
+    if (reduceMotion || !visible || detailType === null) sheetY.setValue(0);
+  }, [sheetY, visible, detailType, reduceMotion]);
+  useEffect(() => () => sheetY.stopAnimation(), [sheetY]);
+
   /** 상세창(또는 완료 판)을 닫는다. 목록·분류·스크롤은 그대로다. 주문 중이면 닫지 않는다. */
   const closeDetail = () => {
     if (ordering || wearingRef.current) return;
@@ -332,11 +340,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
       if (!base) throw new Error(WEAR_FAILED);
       const saved = await saveWardrobeEquipped({ ...closetEquipped(base), [slot]: result.type });
       if (opened !== openRef.current) return;
-      wearingRef.current = false;
-      setWearing(false);
-      setOrdered(null);
-      setDetailType(null);
-      onWore?.(saved);
+      setWornWardrobe(saved);
     } catch {
       if (opened !== openRef.current) return;
       wearingRef.current = false;
@@ -371,6 +375,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
     const owned = ownedWearable(item);
     // 가진 옷이면 룹이 모자라도 이 글이 먼저다
     const orderLabel = owned ? "이미 가진 옷이에요" : shortage > 0 ? `${fullBalanceText(shortage)} 더 필요해요` : `${fullBalanceText(price)}에 주문하기`;
+    const remaining = balance !== null && !owned && shortage === 0 ? formatBalance(balance - price, screenWidth) : null;
     const orderOff = owned || shortage > 0 || ordering;
     return (
       <>
@@ -414,8 +419,8 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
         <View style={styles.checkout}>
           <View style={styles.balanceLine}>
             <Text style={styles.balanceLabel}>{owned ? "옷장에 있는 옷이에요" : shortage > 0 ? "조금만 더 모으면 살 수 있어요" : "주문 후 남는 룹"}</Text>
-            <Text style={[styles.balanceValue, !owned && shortage > 0 && styles.shortValue]}>
-              {owned ? "" : shortage > 0 ? `${fullBalanceText(shortage)} 부족` : balance === null ? "" : fullBalanceText(balance - price)}
+            <Text accessibilityLabel={remaining?.full} style={[styles.balanceValue, !owned && shortage > 0 && styles.shortValue]}>
+              {owned ? "" : shortage > 0 ? `${fullBalanceText(shortage)} 부족` : remaining?.text ?? ""}
             </Text>
           </View>
           <PillButton variant="primary" label={orderLabel} disabled={orderOff} loading={ordering} onPress={() => void order(item)} />
@@ -426,18 +431,38 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
 
   const renderSuccess = (result: HomeShoppingAnyOrderResult) => (result.layout === null ? renderWearableSuccess(result) : renderFurnitureSuccess(result));
 
+  const finishWearing = () => {
+    if (!wornWardrobe) return;
+    wearingRef.current = false;
+    setWearing(false);
+    setOrdered(null);
+    setDetailType(null);
+    setWornWardrobe(null);
+    onWore?.(wornWardrobe);
+  };
+
+  const remainingMessage = (result: HomeShoppingAnyOrderResult) => {
+    const funds = formatBalance(result.balance, screenWidth);
+    const name = shopProductName(result.type) + (result.layout === null ? "" : " 1개");
+    return (
+      <Text style={styles.successMessage} accessibilityLabel={`${name} · 남은 잔액 ${funds.full}`}>
+        {name} · 남은 잔액 {funds.text}
+      </Text>
+    );
+  };
+
   // 옷 완료 판: 옷장에 도착, '계속 구경하기'와 '바로 입기'(저장하는 동안 둘 다 쓸 수 없다)
   const renderWearableSuccess = (result: HomeShoppingWearableOrderResult) => (
     <View style={styles.success}>
       <View style={styles.detailArt}>
-        <ProductImage type={result.type} size={150} />
+        <ShopBounce event={wornWardrobe ?? result} reduceMotion={reduceMotion} onComplete={finishWearing}>
+          <ProductImage type={result.type} size={150} />
+        </ShopBounce>
       </View>
       <Text accessibilityRole="header" style={styles.successTitle}>
         옷장에 도착했어요
       </Text>
-      <Text style={styles.successMessage}>
-        {shopProductName(result.type)} · 남은 룹 {result.balance}
-      </Text>
+      {remainingMessage(result)}
       <View style={styles.successActions}>
         <PillButton label="계속 구경하기" disabled={wearing} onPress={closeDetail} style={styles.actionButton} />
         {/* 앱이 그릴 줄 모르는 옷(받은 목록에 그리기 정보가 없거나 몸 판이 다름)은 '바로 입기'를 두지 않는다 */}
@@ -451,14 +476,14 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
   const renderFurnitureSuccess = (result: HomeShoppingOrderResult) => (
     <View style={styles.success}>
       <View style={styles.detailArt}>
-        <ProductImage type={result.type} size={150} />
+        <ShopBounce event={result} reduceMotion={reduceMotion}>
+          <ProductImage type={result.type} size={150} />
+        </ShopBounce>
       </View>
       <Text accessibilityRole="header" style={styles.successTitle}>
         보관함에 도착했어요
       </Text>
-      <Text style={styles.successMessage}>
-        {shopProductName(result.type)} 1개 · 남은 룹 {result.balance}
-      </Text>
+      {remainingMessage(result)}
       <View style={styles.successActions}>
         <PillButton label="계속 구경하기" onPress={closeDetail} style={styles.actionButton} />
         <PillButton
@@ -476,7 +501,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
   );
 
   return (
-    <Modal animationType="slide" visible={visible} onRequestClose={handleBack} statusBarTranslucent>
+    <Modal animationType={reduceMotion ? "none" : "slide"} visible={visible} onRequestClose={handleBack} statusBarTranslucent>
       <View style={styles.root}>
         {/* 위 줄: 스크롤해도 늘 보인다 */}
         <View style={[styles.header, { paddingTop: insets.top + space.sm, paddingLeft: Math.max(space.lg, insets.left + space.sm), paddingRight: Math.max(space.lg, insets.right + space.sm) }]}>
@@ -610,7 +635,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
             <PillButton label="다시 시도" onPress={() => void load()} />
           </View>
         ) : (
-          <View style={styles.center}>{loading ? <ActivityIndicator color={colors.accent} /> : null}</View>
+          <View style={styles.center}>{loading ? <ActivityIndicator color={colors.ink} /> : null}</View>
         )}
 
         {sheetOpen ? (

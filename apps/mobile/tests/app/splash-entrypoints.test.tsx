@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { Animated } from "react-native";
+import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-motion";
 import LaunchLoading from "@/components/launch-loading";
 
 // 정적 import와 모듈 최상위 require 모두 실제 3D 모듈을 평가하는 순간 실패한다.
@@ -16,6 +17,7 @@ jest.mock("expo-notifications", () => ({ setNotificationHandler: jest.fn() }));
 jest.mock("expo-splash-screen", () => ({ preventAutoHideAsync: jest.fn(() => Promise.resolve()) }));
 
 test("로딩바는 네이티브 애니메이션을 반복하고 화면을 떠나면 멈춘다", async () => {
+  setLobbyHudIdleMotionAllowed(true);
   const timing = jest.spyOn(Animated, "timing");
   const animation = { start: jest.fn(), stop: jest.fn(), reset: jest.fn() };
   const loop = jest.spyOn(Animated, "loop").mockReturnValue(animation);
@@ -28,6 +30,7 @@ test("로딩바는 네이티브 애니메이션을 반복하고 화면을 떠나
     await view.unmount();
     expect(animation.stop).toHaveBeenCalledTimes(1);
   } finally {
+    setLobbyHudIdleMotionAllowed(false);
     loop.mockRestore();
     timing.mockRestore();
   }

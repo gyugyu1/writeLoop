@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "@/components/loop-card/card-motion";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -50,6 +50,7 @@ function useToastState() {
 
 export function ToastHost() {
   const toast = useToastState();
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   // 동작 줄이기 설정을 읽는 중에 토스트 움직임이 다시 시작되지 않도록 ref로 읽는다
@@ -82,10 +83,13 @@ export function ToastHost() {
 
   if (!shown) return null;
 
+  const left = insets.left + space.lg;
+  const right = insets.right + space.lg;
+  const translateY = reduceMotion === false ? opacity.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) : 0;
   return (
-    <View pointerEvents="none" style={[styles.layer, { bottom: Math.max(insets.bottom, space.lg) + BOTTOM_OFFSET }]}>
+    <View pointerEvents="none" style={[styles.layer, { left, right, bottom: Math.max(insets.bottom, space.lg) + BOTTOM_OFFSET }]}>
       <Animated.View
-        style={[styles.toast, shown.kind === "error" && styles.toastError, { opacity }]}
+        style={[styles.toast, shown.kind === "error" && styles.toastError, { maxWidth: Math.max(0, Math.min(420, width - left - right)), opacity, transform: [{ translateY }] }]}
         accessible
         accessibilityRole={shown.kind === "error" ? "alert" : "text"}
         accessibilityLiveRegion="polite"
@@ -100,12 +104,9 @@ export function ToastHost() {
 const styles = StyleSheet.create({
   layer: {
     position: "absolute",
-    left: space.lg,
-    right: space.lg,
     alignItems: "center"
   },
   toast: {
-    maxWidth: 420,
     borderRadius: radius.field,
     borderWidth: lineWidth,
     borderColor: colors.line,

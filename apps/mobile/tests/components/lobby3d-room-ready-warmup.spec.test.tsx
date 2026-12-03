@@ -889,6 +889,8 @@ describe("[spec] 082 바뀌는 동작: 방의 모든 부분이 들어온 뒤에�
 
       const more = await framesUntilShown(FAST_MS, 60);
       expect(more).not.toBeNull();
+      expect(screen.getByTestId("room-launch-cover", { includeHiddenElements: true })).toBeTruthy();
+      await frameAfter(250);
       expect({ indicator: indicatorShown(), panels: coverPanels().length }).toEqual({ indicator: false, panels: 0 });
     },
     SLOW_TEST_MS
@@ -970,6 +972,7 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       expect(await framesUntilShown(FAST_MS, 60)).not.toBeNull();
       expect(shownView()).toEqual(SHOWN);
 
+      await frameAfter(250);
       const quiet = () => ({ indicator: indicatorShown(), brandCover: coverPanels().length > 0, tags: shownTags() });
       const QUIET = { indicator: false, brandCover: false, tags: NAME_TAGS };
       await screen.rerender(lobby({ layout: MOVED_DESK }));

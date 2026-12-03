@@ -72,6 +72,24 @@ async function renderLobby(props: Partial<Parameters<typeof Lobby3dScreen>[0]> =
 
 const saveLayout = jest.fn(async (layout: LobbyLayout) => layout);
 
+it("릴리즈에서는 FPS 표시를 요청해도 디버그 글을 그리지 않는다", async () => {
+  const previous = __DEV__;
+  try {
+    Object.assign(globalThis, { __DEV__: false });
+    await renderLobby({ showFps: true });
+    expect(screen.queryByText(/^FPS /)).toBeNull();
+  } finally {
+    Object.assign(globalThis, { __DEV__: previous });
+  }
+});
+
+it("불꽃 전체가 안전 영역 안에 들어온다", async () => {
+  await renderLobby({ streak: { date: "2026-12-03", completed: true, streakDays: 30 } });
+  const row = screen.getByTestId("streak-hero").parent!;
+  const flame = screen.getByTestId("streak-flame-large");
+  expect(StyleSheet.flatten(row.props.style).top + StyleSheet.flatten(flame.props.style).top).toBeGreaterThanOrEqual(0);
+});
+
 describe("아래 할 일 팻말", () => {
   it("질문에 답하기·영어일기·지금 생각나는 대로 셋만 있고 '학습 기록'은 없다. 누르면 그 할 일을 알린다", async () => {
     const onMenu = jest.fn();

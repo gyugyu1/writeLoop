@@ -231,8 +231,12 @@ describe("가구점 '인사하기'(손님)", () => {
     await enterShop();
     await goToPlace("shopCounter");
     const before = greets();
+    jest.mocked(Animated.timing).mockClear();
     await press("인사하기");
     expect(greets()).toBe(before + 1);
+    expect(Animated.timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      duration: 800, useNativeDriver: true
+    }));
     expect(screen.queryAllByText("어서 와! 천천히 둘러보렴.", { includeHiddenElements: true }).length).toBe(1);
   });
 });

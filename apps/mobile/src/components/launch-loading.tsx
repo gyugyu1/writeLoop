@@ -1,6 +1,7 @@
-import { createContext, useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View, useAnimatedValue } from "react-native";
 import { currentLaunchMessage, launchLoadingMessageIntervalMs, nextLaunchMessage } from "@/components/launch-loading-messages";
+import { useHudIdleMotion, useReduceMotion } from "./lobby-hud/use-hud-motion";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors } from "@/theme/loop-card";
 
@@ -16,17 +17,27 @@ export function afterNextPaint(work: () => void) {
 }
 
 const logoSize = 292;
+const launchCream = "#F7F1E8";
+const brandLogo = require("../../assets/images/brand-splash.png");
 const trackWidth = 112;
 const segmentWidth = 38;
 
 type LaunchLoadingProps = {
   continueMessage?: boolean;
+  ready?: boolean;
   onRetry?: () => void;
 };
 
-export default function LaunchLoading({ continueMessage = false, onRetry }: LaunchLoadingProps) {
+export default function LaunchLoading({ continueMessage = false, ready = false, onRetry }: LaunchLoadingProps) {
   const progress = useAnimatedValue(0);
+  const reduceMotion = useReduceMotion();
+  const motionEnabled = useHudIdleMotion(false, reduceMotion);
   useEffect(() => {
+    if (ready) return;
+    if (!motionEnabled) {
+      progress.setValue(0);
+      return;
+    }
     const animation = Animated.loop(Animated.timing(progress, {
       toValue: 1,
       duration: 1500,
@@ -36,23 +47,44 @@ export default function LaunchLoading({ continueMessage = false, onRetry }: Laun
     }));
     animation.start();
     return () => animation.stop();
-  }, [progress]);
+  }, [progress, motionEnabled, ready]);
 
   // 마운트 때 문구 하나를 고르고, 로딩이 이어지면 일정 간격으로 직전과 다른 문구로 바꾼다
   const [message, setMessage] = useState(() => continueMessage ? currentLaunchMessage() : nextLaunchMessage());
   const messageRef = useRef(message);
   const messageOpacity = useAnimatedValue(1);
   useEffect(() => {
+    if (ready) return;
+    let fade: Animated.CompositeAnimation | undefined;
+    let fadeTimer: ReturnType<typeof setTimeout>;
+    const fadeTo = (toValue: number, duration: number) => {
+      fade?.stop();
+      fade = Animated.timing(messageOpacity, { toValue, duration, isInteraction: false, useNativeDriver: true });
+      fade.start();
+    };
+    const fadeBeforeSwap = () => {
+      if (!reduceMotion) fadeTimer = setTimeout(() => fadeTo(0, 160), launchLoadingMessageIntervalMs - 160);
+    };
+    fadeBeforeSwap();
     const timer = setInterval(() => {
       const next = nextLaunchMessage(messageRef.current);
       messageRef.current = next;
       setMessage(next);
-      messageOpacity.setValue(0);
-      Animated.timing(messageOpacity, { toValue: 1, duration: 240, isInteraction: false, useNativeDriver: true }).start();
+      if (!reduceMotion) {
+        messageOpacity.setValue(0);
+        fadeTo(1, 240);
+        fadeBeforeSwap();
+      }
     }, launchLoadingMessageIntervalMs);
-    return () => clearInterval(timer);
-  }, [messageOpacity]);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearInterval(timer);
+      fade?.stop();
+      messageOpacity.setValue(1);
+    };
+  }, [messageOpacity, reduceMotion, ready]);
 
+  const translateY = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -3, 0] });
   const translateX = progress.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: [0, trackWidth - segmentWidth, 0]
@@ -60,7 +92,11 @@ export default function LaunchLoading({ continueMessage = false, onRetry }: Laun
   return (
     <View style={styles.screen}>
       <View style={styles.logoBox}>
-        <Image source={require("../../assets/images/brand-splash.png")} resizeMode="contain" style={styles.logo} />
+        {motionEnabled ? (
+          <Animated.Image source={brandLogo} resizeMode="contain" style={[styles.logo, { transform: [{ translateY }] }]} />
+        ) : (
+          <Image source={brandLogo} resizeMode="contain" style={styles.logo} />
+        )}
         <View accessible accessibilityRole="progressbar" accessibilityLabel="불러오는 중" style={styles.track}>
           <Animated.View style={[styles.segment, { transform: [{ translateX }] }]} />
         </View>
@@ -75,8 +111,45 @@ export default function LaunchLoading({ continueMessage = false, onRetry }: Laun
   );
 }
 
+/** 첫 방의 준비 완료 신호 뒤에도 크림 화면을 유지한 채 3D 위에서 걷어 낸다. */
+export function RoomLaunchCover({ ready, reduceMotion, onRetry }: {
+  ready: boolean; reduceMotion: boolean; onRetry?: () => void;
+}) {
+  const opacity = useAnimatedValue(1);
+  const [dismissed, setDismissed] = useState(ready);
+  useLayoutEffect(() => {
+    if (dismissed || !ready) {
+      opacity.setValue(1);
+      return;
+    }
+    if (reduceMotion) {
+      setDismissed(true);
+      return;
+    }
+    let active = true;
+    const fade = Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true, isInteraction: false });
+    fade.start(({ finished }) => { if (active && finished) setDismissed(true); });
+    return () => {
+      active = false;
+      fade.stop();
+    };
+  }, [dismissed, ready, reduceMotion, opacity]);
+  if (ready && dismissed) return null;
+  return (
+    <Animated.View
+      style={[StyleSheet.absoluteFill, { opacity, backgroundColor: launchCream }]}
+      pointerEvents={onRetry ? "box-none" : "none"}
+      accessibilityElementsHidden={ready}
+      importantForAccessibility={ready ? "no-hide-descendants" : "auto"}
+      testID="room-launch-cover"
+    >
+      <LaunchLoading continueMessage ready={ready} onRetry={onRetry} />
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#F7F1E8" },
+  screen: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: launchCream },
   logoBox: { width: logoSize, height: logoSize, alignItems: "center" },
   logo: { width: "100%", height: "100%" },
   track: {

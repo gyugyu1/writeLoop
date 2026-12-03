@@ -1,12 +1,13 @@
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
-import { AccessibilityInfo, ActivityIndicator, Alert, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Alert, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import LaunchLoading, { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
+import { afterNextPaint, LobbyStartupReady, RoomLaunchCover } from "@/components/launch-loading";
 import HangingSignRow, { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
 import HudRoundButton, { HUD_ROUND_SLOT_HEIGHT, HUD_ROUND_WIDTH } from "@/components/lobby-hud/hud-round-button";
 import { HudMenuBackdrop, HudMenuHeading, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
+import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
-import StreakHero, { STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
+import StreakHero, { STREAK_FLAME_OVERHANG, STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
 import { fullBalanceText, lobbyTopRowLayout } from "@/lib/lobby-top-row";
 import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
@@ -442,14 +443,35 @@ function CameraDistanceControls({ store, onClose }: { store: Store<CameraDistanc
   );
 }
 
+function PlaceBubbleMotion({ active, reduceMotion, children }: {
+  active: boolean; reduceMotion: boolean; children: React.ReactNode;
+}) {
+  // 방이 준비되기 전에 이미 도착했다면, 덮개가 걷힐 때 해당 안내도 제자리에 보인다.
+  const progress = useAnimatedValue(active ? 1 : 0);
+  const previous = useRef(active);
+  useLayoutEffect(() => {
+    const target = active ? 1 : 0;
+    const changed = active !== previous.current;
+    previous.current = active;
+    if (!changed || reduceMotion) {
+      progress.setValue(target);
+      return;
+    }
+    const animation = Animated.timing(progress, { toValue: target, duration: 180, useNativeDriver: true, isInteraction: false });
+    animation.start();
+    return () => animation.stop();
+  }, [active, reduceMotion, progress]);
+  return <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(progress)]}>{children}</Animated.View>;
+}
+
 interface LobbyBubblesProps {
   viewStore: Store<ViewState>;
   /** 말풍선 자리가 멈출 때마다 늘어나는 수. 바뀌면 말풍선 묶음을 다시 그려 버튼을 누르는 자리를 실제 자리와 맞춘다. */
   settleStore: Store<number>;
   area: LobbyArea;
   hidden: boolean;
+  reduceMotion: boolean;
   sim: LobbySim;
-  placeOpacity: Record<PlaceId, Animated.Value>;
   bubbleLeft: Animated.Value;
   bubbleTop: Animated.Value;
   bubbleOpacity: Animated.Value;
@@ -474,8 +496,8 @@ const LobbyBubbles = memo(function LobbyBubbles({
   settleStore,
   area,
   hidden,
+  reduceMotion,
   sim,
-  placeOpacity,
   bubbleLeft,
   bubbleTop,
   bubbleOpacity,
@@ -499,6 +521,9 @@ const LobbyBubbles = memo(function LobbyBubbles({
   );
   // 장소 안내가 아닌 말(인사·짧은 말). 장소 안내는 아래에서 장소마다 미리 만든 말풍선이 보인다.
   const lineText = view.place === null ? view.bubbleText : "";
+  const line = useOverlayTransition(lineText || null, reduceMotion || hidden);
+  const npc = useOverlayTransition(view.npcText || null, reduceMotion);
+  const pet = useOverlayTransition(view.petText || null, reduceMotion);
   const showIdleButton = Boolean(idleButton) && view.idleBubble;
   // 그린 뒤 그린 글을 적어 두고 보임을 다시 맞춘다(프레임을 기다리지 않게)
   useLayoutEffect(() => {
@@ -513,7 +538,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
         return (
           <Animated.View
             key={`place-${id}`}
-            // 지금 장소가 아닌 말풍선은 누르기와 화면 읽기에서 뺀다(투명도는 프레임마다 네이티브 쪽에서 바뀐다)
+            // 닫힘 전환 중인 말풍선도 누르기와 화면 읽기에서 바로 뺀다
             pointerEvents={active ? "box-none" : "none"}
             accessibilityElementsHidden={!active}
             importantForAccessibility={active ? "auto" : "no-hide-descendants"}
@@ -524,35 +549,38 @@ const LobbyBubbles = memo(function LobbyBubbles({
             style={[
               styles.bubbleWrap,
               {
-                opacity: placeOpacity[id],
                 transform: [{ translateX: bubbleLeft }, { translateY: bubbleTop }, { translateY: -(placeHeights[id] ?? 80) - 12 }]
               }
             ]}
           >
-            <View style={styles.bubble} pointerEvents="box-none">
-              {markInfo(id).prompt ? (
-                <View pointerEvents="none">
-                  <Text style={styles.bubbleText}>{markInfo(id).prompt}</Text>
-                </View>
-              ) : null}
-              {markInfo(id).buttonLabel ? (
-              <Pressable
-                accessibilityRole="button"
-                style={styles.bubbleButton}
-                onPress={() => onPlaceButton(id)}
-              >
-                <Text style={styles.bubbleButtonText}>{markInfo(id).buttonLabel}</Text>
-              </Pressable>
-              ) : null}
-            </View>
-            <View style={styles.bubbleTail} pointerEvents="none" />
+            <PlaceBubbleMotion active={active} reduceMotion={reduceMotion}>
+              <View style={styles.bubble} pointerEvents="box-none">
+                {markInfo(id).prompt ? (
+                  <View pointerEvents="none">
+                    <Text style={styles.bubbleText}>{markInfo(id).prompt}</Text>
+                  </View>
+                ) : null}
+                {markInfo(id).buttonLabel ? (
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.bubbleButton}
+                  onPress={() => onPlaceButton(id)}
+                >
+                  <Text style={styles.bubbleButtonText}>{markInfo(id).buttonLabel}</Text>
+                </Pressable>
+                ) : null}
+              </View>
+              <View style={styles.bubbleTail} pointerEvents="none" />
+            </PlaceBubbleMotion>
           </Animated.View>
         );
       })}
 
-      {lineText && !hidden ? (
+      {line.shown && !hidden ? (
         <Animated.View
-          pointerEvents="box-none"
+          pointerEvents={lineText ? "box-none" : "none"}
+          accessibilityElementsHidden={!lineText}
+          importantForAccessibility={lineText ? "auto" : "no-hide-descendants"}
           onLayout={(e) => {
             const h = Math.round(e.nativeEvent.layout.height);
             if (h > 0 && h !== bubbleHeight) setBubbleHeight(h);
@@ -565,32 +593,36 @@ const LobbyBubbles = memo(function LobbyBubbles({
             }
           ]}
         >
-          {/* 글 부분은 누르기를 받지 않고(뒤의 방이 받는다) 버튼만 누를 수 있다 */}
-          <View style={styles.bubble} pointerEvents="box-none">
-            <View pointerEvents="none">
-              <Text style={styles.bubbleText}>{lineText}</Text>
+          <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(line.progress)]}>
+            {/* 글 부분은 누르기를 받지 않고(뒤의 방이 받는다) 버튼만 누를 수 있다 */}
+            <View style={styles.bubble} pointerEvents="box-none">
+              <View pointerEvents="none">
+                <Text style={styles.bubbleText}>{line.shown}</Text>
+              </View>
+              {showIdleButton && idleButton ? (
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.bubbleButton}
+                  onPress={() => {
+                    // 누른 순간 인사 말풍선을 보이는 중일 때만 누른다(걷기 시작해 숨었는데 아직 다시 그리기 전이면 누르지 않은 것으로 본다)
+                    if (sim.snapshot(Date.now()).idleBubble) idleButton.onPress();
+                  }}
+                >
+                  <Text style={styles.bubbleButtonText}>{idleButton.label}</Text>
+                </Pressable>
+              ) : null}
             </View>
-            {showIdleButton && idleButton ? (
-              <Pressable
-                accessibilityRole="button"
-                style={styles.bubbleButton}
-                onPress={() => {
-                  // 누른 순간 인사 말풍선을 보이는 중일 때만 누른다(걷기 시작해 숨었는데 아직 다시 그리기 전이면 누르지 않은 것으로 본다)
-                  if (sim.snapshot(Date.now()).idleBubble) idleButton.onPress();
-                }}
-              >
-                <Text style={styles.bubbleButtonText}>{idleButton.label}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-          <View style={styles.bubbleTail} pointerEvents="none" />
+            <View style={styles.bubbleTail} pointerEvents="none" />
+          </Animated.View>
         </Animated.View>
       ) : null}
 
       {/* 가구점 아서의 인사 말풍선: 아서 이름표 바로 위(이름표 상자 위 끝에서 꼬리가 닿는다) */}
-      {view.npcText && !hidden ? (
+      {npc.shown && !hidden ? (
         <Animated.View
           pointerEvents="none"
+          accessibilityElementsHidden={!view.npcText}
+          importantForAccessibility={view.npcText ? "auto" : "no-hide-descendants"}
           accessibilityLiveRegion="polite"
           onLayout={(e) => {
             const h = Math.round(e.nativeEvent.layout.height);
@@ -608,19 +640,23 @@ const LobbyBubbles = memo(function LobbyBubbles({
             }
           ]}
         >
-          <View style={styles.bubble}>
-            <Text style={styles.npcName}>{isMirrorRoom(area) ? MIRROR_ROOMS[area].npc.label : "아서"}</Text>
-            <Text style={styles.bubbleText}>{view.npcText}</Text>
-          </View>
-          <View style={styles.bubbleTail} />
+          <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(npc.progress)]}>
+            <View style={styles.bubble}>
+              <Text style={styles.npcName}>{isMirrorRoom(area) ? MIRROR_ROOMS[area].npc.label : "아서"}</Text>
+              <Text style={styles.bubbleText}>{npc.shown}</Text>
+            </View>
+            <View style={styles.bubbleTail} />
+          </Animated.View>
         </Animated.View>
       ) : null}
 
       {/* 라룹이 펫 말풍선: 펫 머리 위. 모양은 라룹이 말풍선(loop-card의 MascotBubble)과 같은 흰 바탕·진갈색 테두리다 */}
-      {view.petText && !hidden ? (
+      {pet.shown && !hidden ? (
         <Animated.View
           testID="lobby-pet-bubble"
-          pointerEvents="box-none"
+          pointerEvents={view.petText ? "box-none" : "none"}
+          accessibilityElementsHidden={!view.petText}
+          importantForAccessibility={view.petText ? "auto" : "no-hide-descendants"}
           accessibilityLiveRegion="polite"
           onLayout={(e) => {
             const h = Math.round(e.nativeEvent.layout.height);
@@ -639,18 +675,20 @@ const LobbyBubbles = memo(function LobbyBubbles({
             }
           ]}
         >
-          <View style={[styles.bubble, styles.petBubble]} pointerEvents="box-none">
-            <View pointerEvents="none">
-              <Text style={styles.npcName}>라룹이</Text>
-              <Text style={styles.bubbleText}>{view.petText}</Text>
+          <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(pet.progress)]}>
+            <View style={[styles.bubble, styles.petBubble]} pointerEvents="box-none">
+              <View pointerEvents="none">
+                <Text style={styles.npcName}>라룹이</Text>
+                <Text style={styles.bubbleText}>{pet.shown}</Text>
+              </View>
+              {view.petButton ? (
+                <Pressable accessibilityRole="button" style={styles.bubbleButton} onPress={() => onPetButton(view.petButton!.kind)}>
+                  <Text style={styles.bubbleButtonText}>{view.petButton.label}</Text>
+                </Pressable>
+              ) : null}
             </View>
-            {view.petButton ? (
-              <Pressable accessibilityRole="button" style={styles.bubbleButton} onPress={() => onPetButton(view.petButton!.kind)}>
-                <Text style={styles.bubbleButtonText}>{view.petButton.label}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-          <View style={[styles.bubbleTail, styles.petBubbleTail]} pointerEvents="none" />
+            <View style={[styles.bubbleTail, styles.petBubbleTail]} pointerEvents="none" />
+          </Animated.View>
         </Animated.View>
       ) : null}
     </>
@@ -1225,6 +1263,22 @@ export default function Lobby3dScreen({
     []
   );
 
+  // 손을 흔드는 NPC의 이름을 같은 자리에서 잠깐 키운다.
+  const greetingProgress = useRef(new Animated.Value(0)).current;
+  const cueNpcGreet = useCallback(() => {
+    if (!sim.cueNpcGreet()) return false;
+    greetingProgress.setValue(0);
+    Animated.timing(greetingProgress, { toValue: 1, duration: 800, useNativeDriver: true, isInteraction: false }).start();
+    return true;
+  }, [sim, greetingProgress]);
+  useEffect(() => {
+    greetingProgress.setValue(0);
+    return () => greetingProgress.stopAnimation();
+  }, [area, reduceMotion, greetingProgress]);
+  const npcLabel = isResidentInterior(area) ? RESIDENT_INTERIORS[area].id
+    : area === "shop" ? "shopCounter" : area === "clothing1" ? "clothingCheckout" : null;
+  const greetingScale = greetingProgress.interpolate({ inputRange: [0, 0.2, 0.65, 1], outputRange: [1, 1.18, 1.18, 1] });
+
   // 로비 인사: 홈이 새 인사를 줄 때마다(key) 한 번 한다
   const greetingKey = greeting?.key;
   useEffect(() => {
@@ -1294,10 +1348,9 @@ export default function Lobby3dScreen({
   const bubbleLeft = useRef(nativeValue(0)).current;
   const bubbleTop = useRef(nativeValue(320)).current;
   const bubbleOpacity = useRef(nativeValue(1)).current;
-  // 장소 안내 말풍선은 장소마다 미리 만들어 두고, 지금 장소의 것만 네이티브 쪽 투명도로 보인다. 아래 메뉴 강조도 같다.
+  // 아래 메뉴 강조는 스냅숏에 맞춰 네이티브 값만 바꾼다.
   // 손을 떼지 않고 끄는 동안에는 3D 그리기와 누르기 처리가 자바스크립트 일꾼을 차지해 화면 다시 그리기가 밀리므로(손을 떼거나
   // 몇 초 뒤에야 반영됐다), 다시 그리기를 기다리지 않고 바꿀 수 있게 한다.
-  const placeOpacity = useRef(placeValues(() => nativeValue(0))).current;
   const menuLitOpacity = useRef(
     Object.fromEntries(MENU.map((item) => [item.id, nativeValue(0)])) as Record<SignMenuId, Animated.Value>
   ).current;
@@ -1450,11 +1503,9 @@ export default function Lobby3dScreen({
   const applyOverlay = useCallback(
     (snap: LobbySnapshot) => {
       const place = snap.place;
-      // 만들어 둔 장소 모두(처음 보는 지금 장소는 여기서 만든다)
-      if (place) send(placeOpacity[place], 1, 0);
-      for (const id of Object.keys(placeOpacity) as PlaceId[]) if (id !== place) send(placeOpacity[id], 0, 0);
       const lineShown = place === null && snap.bubbleText !== "" && snap.bubbleText === renderedLine.current;
-      send(bubbleOpacity, lineShown ? 1 : 0, 0);
+      // 새 대사를 그릴 때까지 앞 대사를 가린다. 대사가 끝나면 마지막 글은 퇴장 전환이 거둔다.
+      send(bubbleOpacity, !snap.bubbleText || lineShown || place !== null ? 1 : 0, 0);
       // 말풍선이 보이기 시작하면 보이지 않는 동안 못 보낸 자리를 바로 보낸다
       const bubbleVisible = place !== null || lineShown;
       const becameVisible = bubbleVisible && !bubbleVisibleRef.current;
@@ -1463,7 +1514,7 @@ export default function Lobby3dScreen({
       const lit = place ? MENU_FOR_MARK[place] ?? null : null;
       for (const item of MENU) send(menuLitOpacity[item.id], lit === item.id ? 1 : 0, 0);
     },
-    [send, placeOpacity, bubbleOpacity, menuLitOpacity, lastOverlay, pushBubble]
+    [send, bubbleOpacity, menuLitOpacity, lastOverlay, pushBubble]
   );
 
   /** 장소에 들어간다(판 열기·기록 화면 등은 홈이 맡는다). 홈이 맡지 않으면(개발 화면) 들어갈 때 안내를 띄우고 false. */
@@ -1579,7 +1630,7 @@ export default function Lobby3dScreen({
     const reveal = () => {
       if (sfx.end) playSfx(sfx.end);
       // 가게에 들어왔으면(못 읽어 되돌아간 때는 빼고) NPC가 인사한다
-      if (greetOnArrive && areaRef.current === next) sim.cueNpcGreet();
+      if (greetOnArrive && areaRef.current === next) cueNpcGreet();
       if (sim.reduceMotion) {
         travelFade.setValue(0);
         finish();
@@ -1625,7 +1676,7 @@ export default function Lobby3dScreen({
    */
   const leaveShop = () => {
     if (travelingRef.current || editorRef.current || farewellTimer.current) return;
-    if (!sim.cueNpcGreet()) {
+    if (!cueNpcGreet()) {
       travel("village");
       return;
     }
@@ -1750,7 +1801,7 @@ export default function Lobby3dScreen({
         const distance = Math.hypot(sim.x - room.stand.x, sim.z - room.stand.z);
         if (!nearClerk.current && distance <= 1.8) {
           nearClerk.current = true;
-          sim.cueNpcGreet();
+          cueNpcGreet();
         } else if (distance > 2.2) nearClerk.current = false;
         const visit = mirrorVisit.current;
         if (visit && !sim.walking && snap.arrived === visit.mark) {
@@ -1774,7 +1825,7 @@ export default function Lobby3dScreen({
         const { heading } = NEIGHBOR_HOUSES[here].interact;
         if (Math.cos(snap.heading - heading) > 0.995) {
           pendingVisit.greeting = true;
-          if (!sim.cueNpcGreet()) onNeighborGreeted(pendingVisit.id);
+          if (!cueNpcGreet()) onNeighborGreeted(pendingVisit.id);
         }
       }
       // 옷집 피팅룸: 방 안까지 걸어 들어가 멈추면 그 방향으로 서고 커튼을 닫고(입구를 막음) 피팅 창을 연다. 나오는 길이 끝나면 피팅을 마친다
@@ -1831,7 +1882,7 @@ export default function Lobby3dScreen({
       applyOverlay(snap);
       syncView(snap);
     },
-    [sim, pet, petLeader, syncView, applyOverlay, onNeighborGreeted, onOpenMirror, paused, reactClerk, showToast]
+    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, onNeighborGreeted, onOpenMirror, paused, reactClerk, showToast]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -2242,7 +2293,7 @@ export default function Lobby3dScreen({
       }
       sim.greetShopkeeper(Date.now());
       // 아서도 손을 흔들어 답한다(동작 줄이기면 하지 않는다)
-      sim.cueNpcGreet();
+      cueNpcGreet();
       syncView();
       return;
     }
@@ -2310,7 +2361,8 @@ export default function Lobby3dScreen({
   useEffect(() => {
     setHudMenu(null);
   }, [area]);
-  const hudColumnTop = insets.top + 10 + STREAK_HERO_HEIGHT + HUD_BELOW_HERO;
+  const headerTop = insets.top + (!editing && hero.flame ? STREAK_FLAME_OVERHANG : 0) + 10;
+  const hudColumnTop = headerTop + STREAK_HERO_HEIGHT + HUD_BELOW_HERO;
   const hudSlotTop = (id: HudMenuId) => hudColumnTop + hudButtons.indexOf(id) * (HUD_ROUND_SLOT_HEIGHT + HUD_COLUMN_GAP);
   const toggleHudMenu = (id: HudMenuId) => setHudMenu((current) => (current === id ? null : id));
   /** 메뉴에서 고르면 메뉴를 닫고, '들어가기' 동작 중이면 거둔 뒤 그 일을 한다(아래 팻말과 같다). */
@@ -2458,11 +2510,9 @@ export default function Lobby3dScreen({
       />
       ) : null}
 
-      {roomShown ? null : area === "room" ? (
-        <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.roomLoading}>
-          <LaunchLoading continueMessage onRetry={sceneStatus === "slow" ? retryScene : undefined} />
-        </View>
-      ) : (
+      {area === "room" ? (
+        <RoomLaunchCover ready={roomShown} reduceMotion={reduceMotion} onRetry={sceneStatus === "slow" ? retryScene : undefined} />
+      ) : roomShown ? null : (
         <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.preparing}>
           <ActivityIndicator color="#FFFFFF" />
           <Text style={styles.preparingText}>{preparingTextOf(area, villageData)}</Text>
@@ -2497,7 +2547,11 @@ export default function Lobby3dScreen({
             }
           ]}
         >
-          <Text style={styles.labelText}>{markInfo(id).label}</Text>
+          {id === npcLabel && !reduceMotion ? (
+            <Animated.Text style={[styles.labelText, { transform: [{ scale: greetingScale }] }]}>{markInfo(id).label}</Animated.Text>
+          ) : (
+            <Text style={styles.labelText}>{markInfo(id).label}</Text>
+          )}
         </Animated.View>
       ))}
 
@@ -2523,12 +2577,12 @@ export default function Lobby3dScreen({
 
       {/* 장소 안내 말풍선과 인사·짧은 말 말풍선. 편집 모드, 방이 보이기 전, '완료' 뒤 로딩 표시가 떠 있는 동안에는 숨긴다 */}
       <LobbyBubbles
+        reduceMotion={reduceMotion}
         viewStore={viewStore}
         settleStore={settleStore}
         area={area}
         hidden={editing || !roomShown || returning}
         sim={sim}
-        placeOpacity={placeOpacity}
         bubbleLeft={bubbleLeft}
         bubbleTop={bubbleTop}
         bubbleOpacity={bubbleOpacity}
@@ -2543,7 +2597,7 @@ export default function Lobby3dScreen({
 
       {/* 옷집 피팅 중에는 위쪽 버튼·표시를 숨겨 라룹이 머리를 가리지 않게 한다 */}
       {fittingShown ? null : (
-        <View pointerEvents="box-none" style={[styles.header, { top: insets.top + 10 }]}>
+        <View pointerEvents="box-none" style={[styles.header, { top: headerTop }]}>
         {editing ? (
           // 편집 모드의 위 여백: 왼쪽에 취소·처음 배치로, 오른쪽에 완료·카메라(안내 문구는 이 줄 바로 밑)
           <View style={styles.headerLeft}>
@@ -2612,7 +2666,7 @@ export default function Lobby3dScreen({
           pointerEvents={inClothingShop ? "auto" : "none"}
           disabled={!interactive || traveling || fittingRef.current?.phase === "walk-in"}
           onPress={inClothingShop ? openCart : undefined}
-          style={[styles.cartChip, { top: insets.top + 10 + STREAK_HERO_HEIGHT + 8 }]}
+          style={[styles.cartChip, { top: headerTop + STREAK_HERO_HEIGHT + 8 }]}
           accessibilityLabel={`장바구니 ${shopCartCount}`}
         >
           <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
@@ -2634,7 +2688,7 @@ export default function Lobby3dScreen({
         </View>
       ) : null}
 
-      {showFps && !fittingShown ? (
+      {__DEV__ && showFps && !fittingShown ? (
         <View pointerEvents="none" style={[styles.fps, { top: editing ? insets.top + 60 : hudColumnTop + 36 }]}>
           <FpsText fpsListener={fpsListener} actionListener={actionListener} sim={sim} />
         </View>
@@ -2892,8 +2946,8 @@ export default function Lobby3dScreen({
           <HudRoundButton label="옵션" icon={HUD_ICONS.options} active={openHudMenu === "options"} onPress={() => toggleHudMenu("options")} />
         </View>
       ) : null}
-      {openHudMenu === "profile" && profileMenu ? (
-        <HudMenuPanel label="내정보 메뉴" top={hudSlotTop("profile")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
+      {profileMenu && profileMenu.length > 0 && (!openHudMenu || openHudMenu === "profile") ? (
+        <HudMenuPanel visible={openHudMenu === "profile"} label="내정보 메뉴" top={hudSlotTop("profile")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           {profileMenu.map((item, index) => (
             <View key={item.key}>
               {/* 작문 기록·내 계정과 의견 보내기·이용 안내 사이를 나눈다(시안 v3) */}
@@ -2907,8 +2961,8 @@ export default function Lobby3dScreen({
           ))}
         </HudMenuPanel>
       ) : null}
-      {openHudMenu === "decorate" ? (
-        <HudMenuPanel label="꾸미기 메뉴" top={hudSlotTop("decorate")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
+      {decorateAvailable && (!openHudMenu || openHudMenu === "decorate") ? (
+        <HudMenuPanel visible={openHudMenu === "decorate"} label="꾸미기 메뉴" top={hudSlotTop("decorate")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           <HudMenuRow
             icon={HUD_ICONS.brush}
             label="방 꾸미기"
@@ -2928,8 +2982,8 @@ export default function Lobby3dScreen({
           ) : null}
         </HudMenuPanel>
       ) : null}
-      {openHudMenu === "options" ? (
-        <HudMenuPanel label="옵션 메뉴" top={hudSlotTop("options")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
+      {!openHudMenu || openHudMenu === "options" ? (
+        <HudMenuPanel visible={openHudMenu === "options"} label="옵션 메뉴" top={hudSlotTop("options")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           <CameraDistanceControls store={cameraDistance} />
           <HudMenuSeparator />
           <HudMenuSwitchRow icon={HUD_ICONS.music} label="배경음악" value={sound.bgm} onChange={(next) => setSoundSetting("bgm", next)} />
@@ -2984,6 +3038,7 @@ export default function Lobby3dScreen({
         }}
       />
       <ClothingProductSheet
+        reduceMotion={reduceMotion}
         productId={productPanelId}
         owned={ownedSet}
         bottom={bottomPad + 12}
@@ -3109,7 +3164,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF"
   },
   labelText: { fontSize: 11, fontFamily: fontFamilyFor("700"), color: "#2B1810" },
-  roomLoading: { ...StyleSheet.absoluteFillObject, backgroundColor: "#F7F1E8" },
   preparing: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#000000" },
   preparingText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: "#FFFFFF" },
   retryScene: { paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: "#FFFFFF", borderRadius: 10 },
@@ -3124,6 +3178,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(43, 24, 16, 0.72)"
   },
   returningText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: "#FFFFFF" },
+  bubbleMotion: { alignItems: "center" },
   bubbleWrap: { position: "absolute", left: 0, top: 0, width: BUBBLE_WIDTH, alignItems: "center" },
   bubble: {
     maxWidth: BUBBLE_WIDTH,
@@ -3141,7 +3196,7 @@ const styles = StyleSheet.create({
   // 라룹이 말풍선(MascotBubble)처럼 모서리를 조금 더 둥글게 둔다
   petBubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
   petBubbleTail: { marginTop: -6 },
-  bubbleButton: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: ACCENT, justifyContent: "center" },
+  bubbleButton: { minHeight: 48, minWidth: 48, paddingHorizontal: 14, borderRadius: 17, backgroundColor: ACCENT, justifyContent: "center" },
   bubbleButtonText: { color: "#FFFFFF", fontSize: 13, fontFamily: fontFamilyFor("700") },
   bubbleTail: {
     width: 10,

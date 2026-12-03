@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import MonthStampCalendar from "@/components/loop-card/month-stamp-calendar";
 import Panel from "@/components/loop-card/panel";
@@ -65,18 +64,6 @@ type MonthCalendarModalProps = Pick<
   | "monthCalendar"
   | "nowInEnglishDateKeys"
 >;
-// 세션 확인 중 표시
-export function HomeLoadingState() {
-  return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <View style={styles.screen}>
-        <View style={styles.homeLoadingState}>
-          <ActivityIndicator color="#E38B12" />
-        </View>
-      </View>
-    </SafeAreaView>
-  );
-}
 
 // 머리 줄: 의견 보내기
 // 학습 일지 카드: 마스코트·연속 배지·통계, 요일 줄, 이어 쓰기 줄

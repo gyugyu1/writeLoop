@@ -543,9 +543,7 @@ describe("[spec] 화면 구성(S1~S4)", () => {
     setSessionUser(null, true);
     await renderHome();
 
-    const indicators = findHost(screen.root!, "ActivityIndicator");
-    expect(indicators).toHaveLength(1);
-    expect(indicators[0].props.color).toBe("#E38B12");
+    expect(screen.getByRole("progressbar", { name: "불러오는 중" })).toBeOnTheScreen();
     expect(canvases()).toHaveLength(0);
     // 둥근 버튼은 이름 글자가 없어(2026-11-30) 버튼 이름으로도 없는지 본다
     for (const label of ["질문에 답하기", "영어일기", "지금 생각나는 대로", "내정보", "꾸미기", "옵션"]) {

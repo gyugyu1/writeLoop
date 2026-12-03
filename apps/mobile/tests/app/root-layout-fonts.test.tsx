@@ -1,8 +1,10 @@
 // 앱 글꼴(WriteLoop Sans)을 불러오는 동안 스플래시를 남기고 화면을 그리지 않는지, 불러온 뒤(또는 실패한 뒤) 화면을 여는지 본다.
 // expo-font의 useFonts는 상태를 바꿀 수 있는 가짜로 둔다.
-import { render, screen } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import RootLayout from "@/app/_layout";
 import { fontFiles } from "@/theme/fonts";
+
+jest.unmock("@/components/launch-loading");
 
 const mockFontState: { loaded: boolean; error: Error | null } = { loaded: false, error: null };
 const mockUseFonts = jest.fn((_map: unknown) => [mockFontState.loaded, mockFontState.error] as const);
@@ -76,8 +78,7 @@ test("글꼴을 불러오는 동안에는 화면을 그리지 않고 스플래�
   expect(screen.queryByText("화면 묶음")).toBeNull();
   expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
   expect(Notifications.addNotificationResponseReceivedListener).not.toHaveBeenCalled();
-  // 3D 모델 미리 읽기는 글꼴을 기다리지 않는다
-  expect(preloadLobbyModels).toHaveBeenCalledTimes(1);
+  expect(preloadLobbyModels).not.toHaveBeenCalled();
 });
 
 test("글꼴을 불러오면 화면을 그리고 스플래시를 닫는다", async () => {
@@ -90,6 +91,24 @@ test("글꼴을 불러오면 화면을 그리고 스플래시를 닫는다", asy
   expect(screen.getByText("화면 묶음")).toBeTruthy();
   expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
   expect(Notifications.addNotificationResponseReceivedListener).toHaveBeenCalledTimes(1);
+});
+
+test("스플래시 닫기가 끝나고 첫 프레임이 지난 뒤에만 모델을 읽는다", async () => {
+  jest.useFakeTimers();
+  try {
+    let finishHide!: () => void;
+    SplashScreen.hideAsync.mockReturnValueOnce(new Promise<void>((resolve) => { finishHide = resolve; }));
+    mockFontState.loaded = true;
+    await render(<RootLayout />);
+    jest.advanceTimersByTime(100);
+    expect(preloadLobbyModels).not.toHaveBeenCalled();
+    await act(async () => finishHide());
+    expect(preloadLobbyModels).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(40));
+    expect(preloadLobbyModels).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("글꼴을 읽지 못해도 기기 글꼴로 화면을 열고 스플래시를 닫는다", async () => {

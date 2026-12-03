@@ -24,6 +24,7 @@ import { type ComponentProps } from "react";
 import { StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import HomeScreen from "@/app/index";
+import * as launch from "@/components/launch-loading";
 import { withLegacyDefaultWeight, withLegacyFontWeight } from "../__fixtures__/legacy-font-weight";
 import type HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import type { Lobby3dCanvasProps, LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
@@ -716,13 +717,34 @@ afterEach(() => {
 // ---------- 진입 ----------
 
 describe("[spec] 진입", () => {
+  it("세션과 루트가 준비된 뒤에도 로딩바를 먼저 그리고 다음 프레임에 로비를 연다", async () => {
+    const actual = jest.requireActual<typeof launch>("@/components/launch-loading");
+    const paint = jest.spyOn(launch, "afterNextPaint").mockImplementation(actual.afterNextPaint);
+    const home = (ready: boolean) => (
+      <launch.LobbyStartupReady.Provider value={ready}><HomeScreen /></launch.LobbyStartupReady.Provider>
+    );
+    try {
+      setSessionUser(signedInUser, true);
+      const view = await render(home(false));
+      setSessionUser(signedInUser);
+      await view.rerender(home(false));
+      expect(screen.getByRole("progressbar")).toBeOnTheScreen();
+      expect(paint).not.toHaveBeenCalled();
+      await view.rerender(home(true));
+      expect(screen.getByRole("progressbar")).toBeOnTheScreen();
+      expect(mockCanvas.props).toBeNull();
+      await advance(40);
+      expect(mockCanvas.props).not.toBeNull();
+      expect(screen.queryByRole("progressbar")).toBeNull();
+    } finally {
+      paint.mockRestore();
+    }
+  });
   it("[spec] 세션을 확인하는 동안에는 불러오는 중 표시만 보이고 홈 데이터를 부르지 않는다", async () => {
     setSessionUser(null, true);
     await renderScreen();
 
-    const indicators = spinners();
-    expect(indicators).toHaveLength(1);
-    expect(indicators[0].props.color).toBe("#E38B12");
+    expect(screen.getByRole("progressbar", { name: "불러오는 중" })).toBeOnTheScreen();
     expect(screen.queryByText("학습 일지")).toBeNull();
     expect(screen.queryByText("홈")).toBeNull();
     expect(findHost(screen.container, "Redirect")).toHaveLength(0);

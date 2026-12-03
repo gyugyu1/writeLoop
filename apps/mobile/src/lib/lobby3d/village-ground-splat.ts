@@ -2,7 +2,7 @@
 // 3D 그리기와 떨어져 있어 테스트에서 바로 부를 수 있다. 좌표는 마을 칸 단위(x 왼쪽→오른쪽, z 뒤→앞). 늘 같은 결과다.
 // - 맨땅: 둥근 길 경계 둘레(밖으로 약 1.2칸)와 건물 문 앞(약 2.4칸 안)에 바래며 섞인다(많이 다니는 곳). 경계가 딱 끊기지 않게 1칸에 0.5보다 빨리 바뀌지 않는다.
 // - 이끼: 마을 나무 둘레와 마을 경계 원(숲 가장자리) 둘레에 바래며 섞인다.
-import { VILLAGE, VILLAGE_BOUNDARY, VILLAGE_PLACES, VILLAGE_TREES } from "./village";
+import { DEFAULT_VILLAGE_DATA, type VillageData } from "./village";
 import { villagePathIndex } from "./village-decor";
 
 export interface VillageGroundPlaceMap {
@@ -34,24 +34,28 @@ const MOSS_EDGE_FADE = 2;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-let cache: VillageGroundPlaceMap | null = null;
+const cache = new WeakMap<VillageData, VillageGroundPlaceMap>();
 
 /** 섞을 자리 지도. 처음 부를 때 계산해 두고, 부를 때마다 복사본을 준다. */
-export function villageGroundPlaceMap(): VillageGroundPlaceMap {
-  if (!cache) cache = build();
-  return { ...cache, data: new Uint8Array(cache.data) };
+export function villageGroundPlaceMap(data = DEFAULT_VILLAGE_DATA): VillageGroundPlaceMap {
+  let map = cache.get(data);
+  if (!map) {
+    map = build(data);
+    cache.set(data, map);
+  }
+  return { ...map, data: new Uint8Array(map.data) };
 }
 
-function build(): VillageGroundPlaceMap {
+function build(village: VillageData): VillageGroundPlaceMap {
   const x0 = -MARGIN;
   const z0 = -MARGIN;
-  const x1 = VILLAGE.width + MARGIN;
-  const z1 = VILLAGE.depth + MARGIN;
+  const x1 = village.size.width + MARGIN;
+  const z1 = village.size.depth + MARGIN;
   const width = (x1 - x0) * PIXELS_PER_CELL;
   const height = (z1 - z0) * PIXELS_PER_CELL;
   const data = new Uint8Array(width * height * 4);
-  const paths = villagePathIndex();
-  const doors = Object.values(VILLAGE_PLACES).map((p) => p.faceTo);
+  const paths = villagePathIndex(village);
+  const doors = Object.values(village.places).map((p) => p.faceTo);
   for (let j = 0; j < height; j += 1) {
     const z = z0 + (j + 0.5) / PIXELS_PER_CELL;
     for (let i = 0; i < width; i += 1) {
@@ -64,11 +68,11 @@ function build(): VillageGroundPlaceMap {
       for (const d of doors) bare = Math.max(bare, clamp01((BARE_DOOR_RADIUS - Math.hypot(x - d.x, z - d.z)) * BARE_SLOPE));
       // 이끼: 마을 나무 둘레와 마을 경계 원(숲 가장자리) 둘레
       let moss = 0;
-      for (const [tx, tz] of VILLAGE_TREES) {
+      for (const [tx, tz] of village.layout.trees) {
         if (Math.abs(tx - x) > MOSS_TREE_RADIUS || Math.abs(tz - z) > MOSS_TREE_RADIUS) continue;
         moss = Math.max(moss, clamp01((MOSS_TREE_RADIUS - Math.hypot(x - tx, z - tz)) / MOSS_TREE_FADE));
       }
-      const edge = Math.abs(VILLAGE_BOUNDARY.radius - Math.hypot(x - VILLAGE_BOUNDARY.x, z - VILLAGE_BOUNDARY.z));
+      const edge = Math.abs(village.layout.boundary.radius - Math.hypot(x - village.layout.boundary.x, z - village.layout.boundary.z));
       moss = Math.max(moss, clamp01((MOSS_EDGE_RADIUS - edge) / MOSS_EDGE_FADE));
       // 두 몫의 합이 1을 넘지 않게 이끼를 줄인다(맨땅이 먼저)
       moss = Math.min(moss, 1 - bare);

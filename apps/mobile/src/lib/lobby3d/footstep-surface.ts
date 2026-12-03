@@ -2,6 +2,7 @@ import type { Season } from "./daylight";
 import type { LobbyArea } from "./engine";
 import { findFurnitureType } from "./furniture-catalog";
 import type { LobbyLayout } from "./lobby-layout";
+import type { VillageData } from "./village";
 import { villagePathIndex } from "./village-decor";
 
 // 발소리를 낼 바닥 재질을 정하는 규칙(그림을 그리지 않는 계산). 좌표는 그 구역의 칸 단위(시뮬레이션 sim.x·sim.z와 같다).
@@ -12,6 +13,7 @@ import { villagePathIndex } from "./village-decor";
 export type FootstepSurface = "grass" | "dirt" | "snow" | "wood" | "rug";
 
 export interface FootstepSurfaceInput {
+  villageData?: VillageData;
   area: LobbyArea;
   x: number;
   z: number;
@@ -20,9 +22,9 @@ export interface FootstepSurfaceInput {
   layout: LobbyLayout | null;
 }
 
-export function footstepSurfaceAt({ area, x, z, season, layout }: FootstepSurfaceInput): FootstepSurface {
+export function footstepSurfaceAt({ area, x, z, season, layout, villageData }: FootstepSurfaceInput): FootstepSurface {
   if (area === "village") {
-    if (villagePathIndex().inside(x, z)) return "dirt";
+    if (villagePathIndex(villageData).inside(x, z)) return "dirt";
     return season === "winter" ? "snow" : "grass";
   }
   if (area === "room" && layout && onCover(layout, x, z)) return "rug";

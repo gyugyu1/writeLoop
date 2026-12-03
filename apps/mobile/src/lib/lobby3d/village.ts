@@ -29,42 +29,21 @@ const STORY = 3;
 /** 지붕 높이(칸). 박공 지붕 부품 높이(0.57~0.63)에 3을 곱한 값보다 조금 넉넉하다. */
 const ROOF_HEIGHT = 2;
 
-export const VILLAGE = {
-  width: LAYOUT.width,
-  depth: LAYOUT.depth
-} as const;
-
-export const VILLAGE_BUILDINGS: readonly VillageBuilding[] = LAYOUT.buildings.map((b) => ({
-  id: b.id as VillageBuildingId,
-  label: b.label,
-  rect: b.rect as unknown as readonly [number, number, number, number],
-  floors: b.floors,
-  doorX: b.door,
-  height: b.floors * STORY + ROOF_HEIGHT
-}));
-
-const key = (c: number, r: number) => `${c},${r}`;
-
-/** 마을 경계 원(가운데 x·z, 반지름). 걸을 수 있는 땅은 이 원 안이고, 원 밖은 숲이다. */
-export const VILLAGE_BOUNDARY: { readonly x: number; readonly z: number; readonly radius: number } = LAYOUT.boundary;
-
-/** 광장 분수(가운데 x·z, 걷기를 막는 반지름). 그리기(village-fountain)가 분수 모델을 이 자리에 이 반지름 크기로 놓는다. */
-export const VILLAGE_FOUNTAIN: { readonly x: number; readonly z: number; readonly radius: number } = LAYOUT.fountain;
-
-/** 광장 가로등 자리(가운데 x·z). 그리기(village-streetlamp)가 이 자리에 가로등 모델을 놓고, 걷기 막기도 이 자리를 쓴다. */
-export const VILLAGE_LANTERNS: readonly (readonly [number, number])[] = LAYOUT.lanterns as unknown as [number, number][];
-
-/** 길 사각형([x0, z0, x1, z1], x1·z1은 들지 않음). 그리기(lobby3d-village)가 이 칸들로 둥근 길을 짓는다(village-paths). */
-export const VILLAGE_PATH_RECTS: readonly (readonly [number, number, number, number])[] = LAYOUT.paths as unknown as [number, number, number, number][];
-
-/** 마을 안 나무의 종류: A(활엽수, 가을 단풍·겨울 맨가지), Pine(소나무, 늘 푸름). */
+type Rect = readonly [number, number, number, number];
+type Position = readonly [number, number];
 export type VillageTreeSpecies = "A" | "Pine";
+type LayoutBuilding = Omit<typeof LAYOUT.buildings[number], "rect" | "id"> & { id: VillageBuildingId; rect: Rect };
+export type VillageLayout = Omit<typeof LAYOUT, "buildings" | "trees" | "paths" | "treeKinds" | "lanterns" | "rocks"> & {
+  buildings: readonly LayoutBuilding[];
+  trees: readonly Position[];
+  treeKinds: readonly VillageTreeSpecies[];
+  paths: readonly Rect[];
+  lanterns: readonly Position[];
+  rocks: readonly Position[];
+};
 
-/** 마을 안 나무 자리(가운데 x·z). 그리기(lobby3d-village)가 이 자리에 나무를 짓는다. 걷기 막기·이끼·장식도 이 자리를 읽는다. */
-export const VILLAGE_TREES: readonly (readonly [number, number])[] = LAYOUT.trees as unknown as [number, number][];
-
-/** 마을 안 나무 자리마다 정해진 종류(VILLAGE_TREES와 같은 순서). */
-export const VILLAGE_TREE_KINDS: readonly VillageTreeSpecies[] = LAYOUT.treeKinds as VillageTreeSpecies[];
+export const DEFAULT_VILLAGE_LAYOUT = LAYOUT as unknown as VillageLayout;
+const key = (c: number, r: number) => `${c},${r}`;
 
 /** 원(가운데 cx·cz, 반지름 r)과 겹치는 칸들. */
 function circleTiles(cx: number, cz: number, r: number): string[] {
@@ -96,28 +75,25 @@ function propTiles(x: number, z: number, w: number, d: number): string[] {
 const BENCH_LENGTH = 2.3;
 const BENCH_DEPTH = 0.9;
 
-function buildSolidTiles(): Set<string> {
+function buildSolidTiles(layout: VillageLayout): Set<string> {
   const solid = new Set<string>();
   const add = (tiles: string[]) => tiles.forEach((t) => solid.add(t));
   // 경계 원 밖(칸 가운데가 원 밖인 칸)은 숲이라 걸을 수 없다
-  const { x: bx, z: bz, radius } = LAYOUT.boundary;
-  for (let c = 0; c < LAYOUT.width; c += 1) {
-    for (let r = 0; r < LAYOUT.depth; r += 1) {
+  const { x: bx, z: bz, radius } = layout.boundary;
+  for (let c = 0; c < layout.width; c += 1) {
+    for (let r = 0; r < layout.depth; r += 1) {
       if (Math.hypot(c + 0.5 - bx, r + 0.5 - bz) > radius) add([key(c, r)]);
     }
   }
-  for (const b of VILLAGE_BUILDINGS) add(rectTiles(...b.rect));
-  add(circleTiles(LAYOUT.fountain.x, LAYOUT.fountain.z, LAYOUT.fountain.radius));
-  for (const [x, z] of LAYOUT.lanterns) add(propTiles(x, z, 0.6, 0.6));
+  for (const b of layout.buildings) add(rectTiles(...b.rect));
+  add(circleTiles(layout.fountain.x, layout.fountain.z, layout.fountain.radius));
+  for (const [x, z] of layout.lanterns) add(propTiles(x, z, 0.6, 0.6));
   // 벤치(WriteLoop 벤치 1.3배: 길이 약 2.3 × 깊이 약 0.9칸. rot 0이면 가로로 길고, ±90이면 세로로 길다)
-  for (const b of LAYOUT.benches) add(Math.abs(b.rot) === 90 ? propTiles(b.x, b.z, BENCH_DEPTH, BENCH_LENGTH) : propTiles(b.x, b.z, BENCH_LENGTH, BENCH_DEPTH));
-  for (const [x, z] of LAYOUT.trees) add(propTiles(x, z, 0.8, 0.8));
-  for (const [x, z] of LAYOUT.rocks) add(propTiles(x, z, 1.8, 1.8));
+  for (const b of layout.benches) add(Math.abs(b.rot) === 90 ? propTiles(b.x, b.z, BENCH_DEPTH, BENCH_LENGTH) : propTiles(b.x, b.z, BENCH_LENGTH, BENCH_DEPTH));
+  for (const [x, z] of layout.trees) add(propTiles(x, z, 0.8, 0.8));
+  for (const [x, z] of layout.rocks) add(propTiles(x, z, 1.8, 1.8));
   return solid;
 }
-
-/** 걸어갈 수 없는 칸("열,행"): 경계 원 밖(숲), 건물, 분수, 가로등, 벤치, 나무, 바위. */
-export const VILLAGE_SOLID_TILES: ReadonlySet<string> = buildSolidTiles();
 
 export interface VillagePlace {
   id: VillageBuildingId;
@@ -130,25 +106,41 @@ export interface VillagePlace {
   labelPoint: { x: number; y: number; z: number };
 }
 
-/** 장소 넷: 건물마다 문 앞. */
-export const VILLAGE_PLACES: Record<VillageBuildingId, VillagePlace> = Object.fromEntries(
-  VILLAGE_BUILDINGS.map((b) => {
-    const front = b.rect[3];
-    return [
-      b.id,
-      {
-        id: b.id,
-        label: b.label,
-        faceTo: { x: b.doorX, z: front },
-        approach: [{ x: b.doorX, z: front + 0.9 }],
-        labelPoint: { x: b.doorX, y: STORY * 0.92, z: front + 0.2 }
-      }
-    ];
-  })
-) as Record<VillageBuildingId, VillagePlace>;
+export function buildVillageData(layout: VillageLayout) {
+  const buildings: readonly VillageBuilding[] = layout.buildings.map((b) => ({
+    id: b.id, label: b.label, rect: b.rect, floors: b.floors, doorX: b.door,
+    height: b.floors * STORY + ROOF_HEIGHT
+  }));
+  const places = Object.fromEntries(
+    buildings.map((b) => {
+      const front = b.rect[3];
+      return [
+        b.id,
+        {
+          id: b.id,
+          label: b.label,
+          faceTo: { x: b.doorX, z: front },
+          approach: [{ x: b.doorX, z: front + 0.9 }],
+          labelPoint: { x: b.doorX, y: STORY * 0.92, z: front + 0.2 }
+        }
+      ];
+    })
+  ) as Record<VillageBuildingId, VillagePlace>;
+  const { x, z, radius } = layout.boundary;
+  return {
+    layout, buildings, places, size: { width: layout.width, depth: layout.depth },
+    solidTiles: buildSolidTiles(layout) as ReadonlySet<string>,
+    start: { ...places.home.approach[0], heading: 0 } as const,
+    bounds: { minX: x - radius, maxX: x + radius, minY: 0, maxY: 0, minZ: z - radius, maxZ: z + radius }
+  };
+}
 
-/** 라룹이가 마을에 나타나는 자리(라룹이 집 문 앞)와 방향(0 = 카메라 쪽). */
-export const VILLAGE_START = { ...VILLAGE_PLACES.home.approach[0], heading: 0 } as const;
+export type VillageData = ReturnType<typeof buildVillageData>;
+export const DEFAULT_VILLAGE_DATA = buildVillageData(DEFAULT_VILLAGE_LAYOUT);
+export const { size: VILLAGE, buildings: VILLAGE_BUILDINGS, places: VILLAGE_PLACES,
+  solidTiles: VILLAGE_SOLID_TILES, start: VILLAGE_START } = DEFAULT_VILLAGE_DATA;
+export const { boundary: VILLAGE_BOUNDARY, fountain: VILLAGE_FOUNTAIN, lanterns: VILLAGE_LANTERNS,
+  paths: VILLAGE_PATH_RECTS, trees: VILLAGE_TREES, treeKinds: VILLAGE_TREE_KINDS } = DEFAULT_VILLAGE_LAYOUT;
 
 /** 카메라를 내려다보는 기울기(도). 로비와 같다(engine의 ROOM.pitchDeg). */
 const PITCH_DEG = 42;
@@ -160,9 +152,9 @@ const CHARACTER_HALF_WIDTH = 0.45;
  * 라룹이가 건물 앞면보다 뒤에 있고(가로로 건물 폭 안), 라룹이 발에서 카메라 쪽으로 올라가는 시선이 건물 뒷면에서
  * 건물 높이보다 낮으면(발부터 가려지기 시작하면) 가린다.
  */
-export function occludingBuildings(point: VillagePoint, pitchDeg = PITCH_DEG): VillageBuildingId[] {
+export function occludingBuildings(point: VillagePoint, pitchDeg = PITCH_DEG, data = DEFAULT_VILLAGE_DATA): VillageBuildingId[] {
   const tan = Math.tan((pitchDeg * Math.PI) / 180);
-  return VILLAGE_BUILDINGS.filter((b) => {
+  return data.buildings.filter((b) => {
     const [x0, z0, x1, z1] = b.rect;
     if (point.x + CHARACTER_HALF_WIDTH < x0 || point.x - CHARACTER_HALF_WIDTH > x1) return false;
     if (point.z >= z1) return false;

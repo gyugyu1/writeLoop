@@ -28,6 +28,7 @@ import {
   SHOP_MARK_IDS,
   VILLAGE_MARK_IDS,
   applyArea,
+  applyVillageData,
   clothingFloorOf,
   hasPlaceBubble,
   isClosetPlaceId,
@@ -49,7 +50,7 @@ import {
   type PlaceId,
   type PointerHit
 } from "@/lib/lobby3d/engine";
-import { VILLAGE_PLACES, VILLAGE_START } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, type VillageData } from "@/lib/lobby3d/village";
 import {
   CLOTHING_FITTING_ROOMS,
   CLOTHING_NODES,
@@ -141,8 +142,8 @@ const ALL_PLACE_IDS: readonly PlaceId[] = [...ROOM_MARK_IDS, ...VILLAGE_MARK_IDS
 /** 구역 전환(방↔마을↔가구점): 검게 어두워지는 시간과 밝아지는 시간(밀리초). */
 const TRAVEL_FADE_MS = 300;
 /** 3D 장면을 (다시) 짓는 동안 덮개에 보이는 글. 처음 열 때는 늘 방이고, 다른 화면에서 돌아와 다시 지을 때는 그 자리 이름이다. */
-export function preparingTextOf(area: LobbyArea): string {
-  if (isNeighborHouse(area)) return `${VILLAGE_PLACES[area].label}을 준비하고 있어요`;
+export function preparingTextOf(area: LobbyArea, villageData = DEFAULT_VILLAGE_DATA): string {
+  if (isNeighborHouse(area)) return `${villageData.places[area].label}을 준비하고 있어요`;
   if (area === "village") return "마을을 준비하고 있어요";
   if (area === "shop") return "가구점을 준비하고 있어요";
   if (area === "clothing1" || area === "clothing2") return "옷집을 준비하고 있어요";
@@ -669,6 +670,8 @@ const LobbySigns = memo(function LobbySigns({
 });
 
 export interface Lobby3dScreenProps {
+  villageData?: VillageData;
+  villageLayoutReady?: boolean;
   /** 시험판(동작 버튼·속도·명암·외곽선 조절). 기본은 켬(개발 화면). */
   devPanel?: boolean;
   /** 초당 프레임·동작 표시. 기본은 시험판과 같다(홈은 개발 빌드에서만 켠다). */
@@ -771,6 +774,8 @@ function FurnitureTile({ type, label, onPress }: { type: string; label?: string;
 const DEV_STREAK: StreakStatusInput = { completed: true, streakDays: 1 };
 
 export default function Lobby3dScreen({
+  villageData = DEFAULT_VILLAGE_DATA,
+  villageLayoutReady = true,
   devPanel = true,
   showFps = devPanel,
   streak = DEV_STREAK,
@@ -820,6 +825,10 @@ export default function Lobby3dScreen({
     simRef.current = new LobbySim();
   }
   const sim = simRef.current;
+  useLayoutEffect(() => {
+    applyVillageData(villageData);
+    return () => applyVillageData(DEFAULT_VILLAGE_DATA);
+  }, [villageData]);
   // 플레이어를 따라다니는 라룹이 펫(처음 프레임에 플레이어 옆에 선다)
   const petRef = useRef<PetSim | null>(null);
   if (!petRef.current) petRef.current = new PetSim();
@@ -1363,6 +1372,7 @@ export default function Lobby3dScreen({
    * 가구점이면 들어서는 자리에서 매장 안쪽을 보고 선다. 꾸미기 중에는 바꾸지 않는다.
    */
   const switchArea = (next: LobbyArea) => {
+    if (next === "village" && !villageLayoutReady) return;
     if (editorRef.current || travelingRef.current || next === areaRef.current) return;
     placeInArea(next);
   };
@@ -1378,7 +1388,7 @@ export default function Lobby3dScreen({
     const nowMs = Date.now();
     if (next === "village") {
       const building = isNeighborHouse(from) ? from : from === "shop" ? "furnitureShop" : clothingFloorOf(from) ? "clothingShop" : "home";
-      sim.placeAt(VILLAGE_PLACES[building].approach[0], VILLAGE_START.heading, nowMs);
+      sim.placeAt(villageData.places[building].approach[0], villageData.start.heading, nowMs);
     } else if (isNeighborHouse(next)) {
       const { spawn } = NEIGHBOR_HOUSES[next];
       sim.placeAt(spawn, spawn.heading, nowMs);
@@ -1414,6 +1424,10 @@ export default function Lobby3dScreen({
    * 마을에서 가구점·옷집 1층으로 들어오면 밝아지기 시작할 때 그 가게 NPC가 손을 흔든다(옷집 층 사이는 하지 않는다).
    */
   const travel = (next: LobbyArea, after?: () => void) => {
+    if (next === "village" && !villageLayoutReady) {
+      showToast(VILLAGE_LOADING);
+      return;
+    }
     if (travelingRef.current || editorRef.current || next === areaRef.current) return;
     const greetOnArrive = (next === "shop" || next === "clothing1") && !clothingFloorOf(areaRef.current);
     travelingRef.current = true;
@@ -1453,7 +1467,7 @@ export default function Lobby3dScreen({
         // 가구점 실내·아서·진열 상품이 뜰 때까지 검은 채 기다린다
         travelFade.setValue(1);
         waitingShop.current = reveal;
-        showLoadingLater(next === "shop" ? SHOP_LOADING : `${VILLAGE_PLACES[next].label}에 들어가는 중…`, waitingShop);
+        showLoadingLater(next === "shop" ? SHOP_LOADING : `${villageData.places[next].label}에 들어가는 중…`, waitingShop);
         return;
       }
       if (clothingFloorOf(next)) {
@@ -2228,6 +2242,7 @@ export default function Lobby3dScreen({
     <View style={styles.root}>
       {roomReady ? (
       <LobbyCanvas
+        villageData={villageData}
         key={canvasKey}
         sim={sim}
         pet={pet}
@@ -2267,7 +2282,7 @@ export default function Lobby3dScreen({
       {roomShown ? null : (
         <View pointerEvents={sceneStatus === "slow" ? "box-none" : "none"} style={styles.preparing}>
           <ActivityIndicator color="#FFFFFF" />
-          <Text style={styles.preparingText}>{preparingTextOf(area)}</Text>
+          <Text style={styles.preparingText}>{preparingTextOf(area, villageData)}</Text>
           {sceneStatus === "slow" && (
             <Pressable accessibilityRole="button" style={styles.retryScene} onPress={retryScene}>
               <Text style={styles.preparingText}>다시 시도</Text>

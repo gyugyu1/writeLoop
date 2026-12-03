@@ -2,7 +2,7 @@ import { useLoader } from "@react-three/fiber/native";
 import { useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { VILLAGE_BUILDINGS, type VillageBuilding, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, type VillageBuilding, type VillageBuildingId } from "@/lib/lobby3d/village";
 
 // 마을 모델 파일(lobby-village.glb)에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍, 2026-12-01).
 // 나중에 사람마다 마을 배치를 다르게 하려고 건물을 따로 둔다. 배치 파일(village-layout.json)의 땅(rect)에 맞춰 앱이 놓고,
@@ -22,8 +22,8 @@ const SEPARATE_MODELS: Partial<Record<VillageBuildingId, () => string>> = {
 };
 
 /** 따로 놓는 건물(배치 파일 차례). */
-export function separateVillageBuildings(): VillageBuilding[] {
-  return VILLAGE_BUILDINGS.filter((b) => SEPARATE_MODELS[b.id] !== undefined);
+export function separateVillageBuildings(data = DEFAULT_VILLAGE_DATA): VillageBuilding[] {
+  return data.buildings.filter((b) => SEPARATE_MODELS[b.id] !== undefined);
 }
 
 /** 따로 놓는 건물의 모델 파일(separateVillageBuildings 차례). */
@@ -64,8 +64,11 @@ export function placeSeparateBuilding(scene: THREE.Object3D, building: VillageBu
 }
 
 /** 따로 놓는 건물 모델들을 놓은 묶음들(모델 차례는 separateVillageBuildings와 같다). */
-export function buildSeparateBuildings(gltfs: readonly GLTF[]): THREE.Group[] {
-  return separateVillageBuildings().map((b, i) => placeSeparateBuilding(gltfs[i].scene.clone(true), b));
+export function buildSeparateBuildings(gltfs: readonly GLTF[], data = DEFAULT_VILLAGE_DATA): THREE.Group[] {
+  return separateVillageBuildings().map((asset, i) => {
+    const building = data.buildings.find((b) => b.id === asset.id)!;
+    return placeSeparateBuilding(gltfs[i].scene.clone(true), building);
+  });
 }
 
 /**

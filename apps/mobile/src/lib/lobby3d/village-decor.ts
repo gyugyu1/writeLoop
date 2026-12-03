@@ -4,7 +4,7 @@
 // - 계절 흩뿌림: 봄 꽃잎·여름 잎은 마을 땅에 흩되, 자리마다 빽빽한 정도를 부드러운 잡음으로 달리한다. 가을 낙엽은 단풍이 드는 A 그루 둘레에만
 //   떨어뜨린다(밑동에 가까울수록 빽빽하다). 길과 건물 땅 위, 경계 원 밖에는 두지 않는다. 겨울에는 없다(눈).
 import type { Season } from "./daylight";
-import { VILLAGE, VILLAGE_BOUNDARY, VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_SOLID_TILES } from "./village";
+import { DEFAULT_VILLAGE_DATA, type VillageData } from "./village";
 import { pathCells, pointInLoop, roundedPathShapes, type PathPoint } from "./village-paths";
 import { villageTreeSpots } from "./village-trees";
 
@@ -76,14 +76,15 @@ export interface PathIndex {
   distance(x: number, z: number): number;
 }
 
-let pathIndexCache: PathIndex | null = null;
+const pathIndexes = new WeakMap<VillageData, PathIndex>();
 /** 길 경계 변을 둘레 몇 칸까지의 칸에 넣어 둘지. 이 거리 안에서는 경계까지의 거리를 정확히 잰다(땅 무늬 섞기의 맨땅이 약 2.4칸까지 바랜다). */
 const SEG_REACH = 3;
 
 /** 둥근 길 경계를 칸별로 나눠 두고 가까운 변만 견주는 색인(땅 무늬 섞기의 맨땅 자리도 쓴다). */
-export function villagePathIndex(): PathIndex {
-  if (pathIndexCache) return pathIndexCache;
-  const shapes = roundedPathShapes(VILLAGE_PATH_RECTS);
+export function villagePathIndex(data = DEFAULT_VILLAGE_DATA): PathIndex {
+  const cached = pathIndexes.get(data);
+  if (cached) return cached;
+  const shapes = roundedPathShapes(data.layout.paths);
   const loops: { outer: PathPoint[]; holes: PathPoint[][] }[] = shapes.map((s) => ({
     outer: s.outer.map((p) => [p.x, p.z] as const),
     holes: s.holes.map((h) => h.map((p) => [p.x, p.z] as const))
@@ -106,8 +107,8 @@ export function villagePathIndex(): PathIndex {
   for (const l of loops) {
     for (const loop of [l.outer, ...l.holes]) loop.forEach((p, i) => addSeg(p, loop[(i + 1) % loop.length]));
   }
-  const near = pathCells(VILLAGE_PATH_RECTS);
-  pathIndexCache = {
+  const near = pathCells(data.layout.paths);
+  const index: PathIndex = {
     inside(x, z) {
       // 길 칸에서 두 칸 넘게 떨어진 점은 길 밖이다(둥근 경계는 칸 밖으로 0.5칸 안만 나간다)
       let close = false;
@@ -129,15 +130,16 @@ export function villagePathIndex(): PathIndex {
       return best;
     }
   };
-  return pathIndexCache;
+  pathIndexes.set(data, index);
+  return index;
 }
 
 /** 점에서 막힌 칸들까지 가장 짧은 거리(2칸 넘으면 2). */
-function solidDistance(x: number, z: number): number {
+function solidDistance(data: VillageData, x: number, z: number): number {
   let best = 2;
   for (let c = Math.floor(x) - 2; c <= Math.floor(x) + 2; c += 1) {
     for (let r = Math.floor(z) - 2; r <= Math.floor(z) + 2; r += 1) {
-      if (!VILLAGE_SOLID_TILES.has(`${c},${r}`)) continue;
+      if (!data.solidTiles.has(`${c},${r}`)) continue;
       const dx = Math.max(c - x, 0, x - (c + 1));
       const dz = Math.max(r - z, 0, z - (r + 1));
       best = Math.min(best, Math.hypot(dx, dz));
@@ -148,11 +150,11 @@ function solidDistance(x: number, z: number): number {
 
 /** 장식을 둘 수 있는 자리인가: 마을 안, 막힌 칸이 아니고 길 밖이며, 길 경계와 막힌 칸에서 CLEAR칸 넘게 떨어진다. */
 const DECOR_CLEAR = 0.6;
-function decorFits(x: number, z: number): boolean {
-  if (!(x > 1 && x < VILLAGE.width - 1 && z > 1 && z < VILLAGE.depth - 1)) return false;
-  if (VILLAGE_SOLID_TILES.has(`${Math.floor(x)},${Math.floor(z)}`)) return false;
-  if (solidDistance(x, z) <= DECOR_CLEAR) return false;
-  const paths = villagePathIndex();
+function decorFits(data: VillageData, x: number, z: number): boolean {
+  if (!(x > 1 && x < data.size.width - 1 && z > 1 && z < data.size.depth - 1)) return false;
+  if (data.solidTiles.has(`${Math.floor(x)},${Math.floor(z)}`)) return false;
+  if (solidDistance(data, x, z) <= DECOR_CLEAR) return false;
+  const paths = villagePathIndex(data);
   return !paths.inside(x, z) && paths.distance(x, z) > DECOR_CLEAR;
 }
 
@@ -161,10 +163,11 @@ const CLUSTER_FLOWERS: readonly VillageDecorKind[] = ["flowerWhite", "flowerYell
 /** 무리 가운데끼리 띄울 거리(칸). 무리 반지름 약 1.3칸 + 이웃 판정 1.5칸보다 넉넉하다. */
 const CLUSTER_GAP = 5;
 
-let decorCache: VillageDecorSpot[] | null = null;
+const decorCaches = new WeakMap<VillageData, VillageDecorSpot[]>();
 
 /** 꽃·풀 장식 자리(마을 안 약 100~150개, 6~10개씩 모인 무리). 늘 같은 결과다. */
-export function villageDecorSpots(): VillageDecorSpot[] {
+export function villageDecorSpots(data = DEFAULT_VILLAGE_DATA): VillageDecorSpot[] {
+  const decorCache = decorCaches.get(data);
   if (decorCache) return decorCache.map((s) => ({ ...s }));
   const rnd = seeded(2027);
   const centers: { x: number; z: number }[] = [];
@@ -172,9 +175,9 @@ export function villageDecorSpots(): VillageDecorSpot[] {
   let tries = 0;
   while (spots.length < 125 && tries < 4000) {
     tries += 1;
-    const cx = 2 + rnd() * (VILLAGE.width - 4);
-    const cz = 2 + rnd() * (VILLAGE.depth - 4);
-    if (!decorFits(cx, cz) || centers.some((c) => Math.hypot(c.x - cx, c.z - cz) < CLUSTER_GAP)) continue;
+    const cx = 2 + rnd() * (data.size.width - 4);
+    const cz = 2 + rnd() * (data.size.depth - 4);
+    if (!decorFits(data, cx, cz) || centers.some((c) => Math.hypot(c.x - cx, c.z - cz) < CLUSTER_GAP)) continue;
     const main = CLUSTER_FLOWERS[centers.length % CLUSTER_FLOWERS.length];
     const want = 6 + Math.floor(rnd() * 5);
     const members: VillageDecorSpot[] = [];
@@ -185,7 +188,7 @@ export function villageDecorSpots(): VillageDecorSpot[] {
       const d = members.length ? 0.5 + rnd() * 0.6 : 0;
       const x = from.x + Math.cos(a) * d;
       const z = from.z + Math.sin(a) * d;
-      if (Math.hypot(x - cx, z - cz) > 1.6 || !decorFits(x, z)) continue;
+      if (Math.hypot(x - cx, z - cz) > 1.6 || !decorFits(data, x, z)) continue;
       if (members.some((m) => Math.hypot(m.x - x, m.z - z) < 0.42)) continue;
       const roll = rnd();
       const kind: VillageDecorKind = roll < 0.7 ? main : roll < 0.85 ? "clover" : "grassTuft";
@@ -195,24 +198,28 @@ export function villageDecorSpots(): VillageDecorSpot[] {
     centers.push({ x: cx, z: cz });
     spots.push(...members);
   }
-  decorCache = spots;
+  decorCaches.set(data, spots);
   return spots.map((s) => ({ ...s }));
 }
 
-const scatterCache = new Map<Season, VillageScatterPiece[]>();
+const scatterCaches = new WeakMap<VillageData, Map<Season, VillageScatterPiece[]>>();
 
 /** 낙엽이 떨어지는 범위: 수관 반폭(모델 원본 0.92칸) × 그루 배율 × 1.6. */
 const LEAF_CROWN_HALF = 0.92;
 const LEAF_REACH = 1.6;
 /** 나무 밑 낙엽은 마을 전체에 흩던 때보다 빽빽하게(밑동 칸에 최대 maxPerCell × 2장). */
 const LEAF_DENSITY = 2;
-let leafTrees: { x: number; z: number; reach: number }[] | null = null;
+const leafCaches = new WeakMap<VillageData, { x: number; z: number; reach: number }[]>();
 
 /** 자리 (x, z)의 낙엽 빽빽한 정도 0~1: 가장 가까운 A 그루 밑동에서 1, 떨어지는 범위 끝에서 0. */
-function leafFall(x: number, z: number): number {
-  leafTrees ??= villageTreeSpots()
+function leafFall(data: VillageData, x: number, z: number): number {
+  let leafTrees = leafCaches.get(data);
+  if (!leafTrees) {
+    leafTrees = villageTreeSpots(data)
     .filter((t) => t.species === "A")
     .map((t) => ({ x: t.x, z: t.z, reach: LEAF_CROWN_HALF * t.scale * LEAF_REACH }));
+    leafCaches.set(data, leafTrees);
+  }
   let best = 0;
   for (const t of leafTrees) {
     const dx = x - t.x;
@@ -225,22 +232,24 @@ function leafFall(x: number, z: number): number {
 }
 
 /** 계절 흩뿌림 조각 자리. 칸마다 빽빽한 정도(부드러운 잡음)만큼 찍고, 종류·방향·크기·밝기를 조금씩 달리한다. 계절마다 늘 같은 결과이고 겨울에는 빈 목록이다. */
-export function villageSeasonScatter(season: Season): VillageScatterPiece[] {
+export function villageSeasonScatter(season: Season, data = DEFAULT_VILLAGE_DATA): VillageScatterPiece[] {
   if (season === "winter") return [];
+  const scatterCache = scatterCaches.get(data) ?? new Map<Season, VillageScatterPiece[]>();
+  scatterCaches.set(data, scatterCache);
   const cached = scatterCache.get(season);
   if (cached) return cached.map((m) => ({ ...m }));
   const conf = SCATTER_SEASONS[season];
   const rnd = seeded(conf.seed);
-  const paths = villagePathIndex();
+  const paths = villagePathIndex(data);
   const pieces: VillageScatterPiece[] = [];
-  for (let c = 0; c < VILLAGE.width; c += 1) {
-    for (let r = 0; r < VILLAGE.depth; r += 1) {
+  for (let c = 0; c < data.size.width; c += 1) {
+    for (let r = 0; r < data.size.depth; r += 1) {
       // 빽빽한 정도: 큰 얼룩(약 9칸)과 작은 얼룩(약 3칸)을 섞은 0~1 값 → 칸당 0~maxPerCell개
       const n = smoothNoise(c / 9, r / 9, 11) * 0.7 + smoothNoise(c / 3, r / 3, 23) * 0.3;
       // 가을은 A 그루 둘레(밑동에 가까울수록 빽빽하게)에만, 작은 얼룩으로 조금 고르지 않게 한다
       const density =
         season === "autumn"
-          ? leafFall(c + 0.5, r + 0.5) * (0.6 + 0.4 * smoothNoise(c / 3, r / 3, 23)) * conf.maxPerCell * LEAF_DENSITY
+          ? leafFall(data, c + 0.5, r + 0.5) * (0.6 + 0.4 * smoothNoise(c / 3, r / 3, 23)) * conf.maxPerCell * LEAF_DENSITY
           : Math.max(0, (n - 0.25) / 0.75) ** 1.4 * conf.maxPerCell;
       let count = Math.floor(density);
       if (rnd() < density - count) count += 1;
@@ -249,15 +258,15 @@ export function villageSeasonScatter(season: Season): VillageScatterPiece[] {
         const z = r + rnd();
         const size = 0.3 + rnd() * 0.25;
         const half = size / 2;
-        if (VILLAGE_BUILDINGS.some((b) => x > b.rect[0] - half && x < b.rect[2] + half && z > b.rect[1] - half && z < b.rect[3] + half)) continue;
+        if (data.buildings.some((b) => x > b.rect[0] - half && x < b.rect[2] + half && z > b.rect[1] - half && z < b.rect[3] + half)) continue;
         if (paths.inside(x, z) || paths.distance(x, z) < half) continue;
-        if (season === "autumn" && leafFall(x, z) <= 0) continue;
+        if (season === "autumn" && leafFall(data, x, z) <= 0) continue;
         pieces.push({ kind: conf.kinds[Math.floor(rnd() * conf.kinds.length)], x, z, turn: rnd() * Math.PI * 2, size, shade: 0.85 + rnd() * 0.3 });
       }
     }
   }
   // 경계 원 밖(숲 밑)의 조각은 다 계산한 뒤 뺀다(원 안 조각의 자리·종류는 그대로 두려고 난수 순서를 바꾸지 않는다)
-  const kept = pieces.filter((m) => Math.hypot(m.x - VILLAGE_BOUNDARY.x, m.z - VILLAGE_BOUNDARY.z) <= VILLAGE_BOUNDARY.radius);
+  const kept = pieces.filter((m) => Math.hypot(m.x - data.layout.boundary.x, m.z - data.layout.boundary.z) <= data.layout.boundary.radius);
   scatterCache.set(season, kept);
   return kept.map((m) => ({ ...m }));
 }

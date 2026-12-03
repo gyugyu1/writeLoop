@@ -24,7 +24,7 @@ import {
   type PointerHit
 } from "@/lib/lobby3d/engine";
 import type { PetSim } from "@/lib/lobby3d/pet";
-import { VILLAGE_FOUNTAIN, VILLAGE_PLACES } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, type VillageData } from "@/lib/lobby3d/village";
 import { SHOP_LABEL_POINTS, shopDisplay, subscribeShopDisplay, type ShopPlaceId } from "@/lib/lobby3d/shop";
 import { CLOTHING_LABEL_POINTS, CLOTHING_PLACE_IDS, type ClothingFloor, type ClothingPlaceId } from "@/lib/lobby3d/clothing-shop";
 import { clothingProduct } from "@/lib/lobby3d/clothing-stock";
@@ -103,6 +103,7 @@ export interface LobbyCanvasEdit {
 }
 
 export interface Lobby3dCanvasProps {
+  villageData?: VillageData;
   sim: LobbySim;
   /** 플레이어를 따라다니는 라룹이 펫(화면이 매 프레임 진행한다). 없으면 펫을 그리지 않는다. */
   pet?: PetSim | null;
@@ -907,6 +908,7 @@ function wallUnderRay(ray: THREE.Ray): { wall: WallSide; along: number } | null 
 // ---------- 장면 ----------
 
 function Scene({
+  villageData = DEFAULT_VILLAGE_DATA,
   sim,
   pet = null,
   petShown = true,
@@ -1008,10 +1010,10 @@ function Scene({
   const onFootstep = useCallback(
     (gait: FootstepGait, loudness: number) => {
       const where = areaRef.current;
-      const surface = footstepSurfaceAt({ area: where, x: sim.x, z: sim.z, season: seasonRef.current, layout: where === "room" ? activeLobbyLayout() : null });
+      const surface = footstepSurfaceAt({ villageData, area: where, x: sim.x, z: sim.z, season: seasonRef.current, layout: where === "room" ? activeLobbyLayout() : null });
       playFootstep(surface, gait, loudness);
     },
-    [sim]
+    [sim, villageData]
   );
   useEffect(() => () => releaseFootsteps(), []);
   // 마을에서 누르기 판정을 받는 건물·소품(마을 모델이 채운다)
@@ -1052,9 +1054,9 @@ function Scene({
   const villageLabels = useMemo(
     () =>
       Object.fromEntries(
-        Object.values(VILLAGE_PLACES).map((place) => [place.id, new THREE.Vector3(place.labelPoint.x, place.labelPoint.y, place.labelPoint.z)])
+        Object.values(villageData.places).map((place) => [place.id, new THREE.Vector3(place.labelPoint.x, place.labelPoint.y, place.labelPoint.z)])
       ) as Record<PlaceId, THREE.Vector3>,
-    []
+    [villageData]
   );
   const editLiveRef = useRef(editLive);
   editLiveRef.current = editLive;
@@ -1182,7 +1184,7 @@ function Scene({
         if (hit) return { point: { x: hit.point.x, z: hit.point.z }, mark: null, onCharacter: false, onScenery: true, building: villageBuildingMark(hit.object) };
         // 분수 물은 누르기 대상이 아니고(모양이 움직임) 돌 수조에는 안쪽 바닥이 없어, 물을 누르면 광선이 땅에 닿는다. 그 점이 분수 둘레 안이면 분수를 누른 것이다
         const ground = floorPoint();
-        if (ground && Math.hypot(ground.x - VILLAGE_FOUNTAIN.x, ground.z - VILLAGE_FOUNTAIN.z) <= VILLAGE_FOUNTAIN.radius) return { point: ground, mark: null, onCharacter: false, onScenery: true, building: null };
+        if (ground && Math.hypot(ground.x - villageData.layout.fountain.x, ground.z - villageData.layout.fountain.z) <= villageData.layout.fountain.radius) return { point: ground, mark: null, onCharacter: false, onScenery: true, building: null };
         return { point: ground, mark: null, onCharacter: false };
       }
       // 모델을 다 불러오기 전에는 캐릭터를 누를 수 없다(그 자리는 바닥으로 본다).
@@ -1539,7 +1541,7 @@ function Scene({
       ) : null}
       </primitive>
       {area === "village" ? (
-        <VillageLayer sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={onVillageReady} onFailed={onVillageFailed} />
+        <VillageLayer villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={onVillageReady} onFailed={onVillageFailed} />
       ) : null}
       {isNeighborHouse(area) ? (
         <NeighborLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
@@ -1627,12 +1629,14 @@ function warmUpScenes(gl: THREE.WebGLRenderer, camera: THREE.Camera, scenes: (TH
  * 바깥 마을(풀밭·숲·하늘과 마을 모델). 마을 모듈은 마을을 처음 그릴 때 불러온다(방만 보는 동안은 마을 모델·도형 도구를 읽지 않는다).
  */
 function VillageLayer({
+  villageData,
   sim,
   daylight,
   pickTargets,
   onReady,
   onFailed
 }: {
+  villageData: VillageData;
   sim: LobbySim;
   daylight: DaylightState;
   pickTargets: MutableRefObject<THREE.Object3D[]>;
@@ -1643,10 +1647,10 @@ function VillageLayer({
   const village = require("./lobby3d-village") as typeof VillageModule;
   return (
     <>
-      <village.VillageNature daylight={daylight} />
+      <village.VillageNature villageData={villageData} daylight={daylight} />
       <village.VillageModelErrorBoundary onFailed={onFailed}>
         <Suspense fallback={null}>
-          <village.VillageModel sim={sim} daylight={daylight} pickTargets={pickTargets} />
+          <village.VillageModel villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} />
           <VillageWarmUp onReady={onReady ?? noop} />
         </Suspense>
       </village.VillageModelErrorBoundary>

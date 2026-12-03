@@ -14,7 +14,7 @@ import { FLAME_FRAMES, LAROOP_FRAMES, LAROOP_SLEEPY } from "./streak-art";
 // 오른쪽에 룹 잔액 알약을 두려고 칩 폭은 맨 윗줄 자리 계산(src/lib/lobby-top-row.ts)이 정한다. 좁은 칩은 요일 도장 줄을 숨기고 제목을 두 줄까지 쓴다.
 
 /** 칩 높이(얼굴 포함). 말풍선은 이 아래로 넘친다. */
-const STREAK_HERO_HEIGHT = 86;
+export const STREAK_HERO_HEIGHT = 86;
 
 const LINE = "#3D1B0F";
 const INK = "#2B1810";
@@ -22,7 +22,7 @@ const STAMP = "#C8452F";
 const CARD_LEFT = 30;
 const CARD_TOP = 8;
 const CARD_HEIGHT = 70;
-// 불꽃은 칩 안에서 그린다. 36dp 중 아래 6dp가 카드 뒤에 들어간다.
+// 260:70 그림을 36dp 높이 안에 가운데 맞추고 아래 6dp는 카드 뒤에 둔다.
 const FLAME_HEIGHT = 36;
 const FLAME_HEADROOM = FLAME_HEIGHT - 6 - CARD_TOP;
 const FLAME_INSET = 7;
@@ -140,12 +140,12 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
               width={flameWidth}
               height={FLAME_HEIGHT}
               playing={playing}
-              resizeMode="stretch"
+              resizeMode="contain"
               style={[styles.flame, { left: CARD_LEFT + FLAME_INSET }]}
             />
           ) : null}
           <View pointerEvents="none" style={{ top: flameFrames ? FLAME_HEADROOM : 0, height: STREAK_HERO_HEIGHT }}>
-            <View style={[styles.card, { width: cardWidth }, hero.gold && styles.cardGold, pressed && styles.pressed]}>
+            <View testID="streak-card" style={[styles.card, { width: cardWidth }, hero.gold && styles.cardGold, pressed && styles.pressed]}>
               <View pointerEvents="none" style={[styles.cardFoot, hero.gold && styles.cardFootGold]} />
               {hero.shine ? <Animated.View pointerEvents="none" style={[styles.shine, { width: shineWidth, transform: [{ translateX: shineX }, { skewX: "-20deg" }] }]} /> : null}
             </View>

@@ -1584,8 +1584,8 @@ function Scene({
   );
 }
 
-/** 피팅 창이 덮는 화면 아래 비율(창 최대 높이 46%와 아래 여백). 피팅 카메라가 라룹이 전신을 그 위에 넣는다. */
-const FITTING_SHEET_COVER = 0.5;
+/** 피팅 창이 덮는 화면 아래 비율(창 높이 52%와 아래 여백). 피팅 카메라가 라룹이 전신을 그 위에 넣는다. */
+const FITTING_SHEET_COVER = 0.53;
 /** 평소 카메라의 가까운 자르는 면(Canvas camera near와 같다). */
 const CAMERA_NEAR = 1;
 

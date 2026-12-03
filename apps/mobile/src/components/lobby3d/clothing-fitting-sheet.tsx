@@ -9,7 +9,7 @@ import { BODY_WEARABLES, isWearableDrawable, wearableLabel, wearableSlotOf, type
 import type { WardrobeSlot } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, type } from "@/theme/loop-card";
-import { shopHud } from "./shop-hud-style";
+import { HUD_LINE_WIDTH, shopHud } from "./shop-hud-style";
 import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 옷집 피팅 창(아래에서 올라오는 판). 피팅룸에 들어가 커튼이 닫히면 연다. 두 층 피팅룸이 같은 목록을 쓴다.
@@ -17,6 +17,7 @@ import { fullBalanceText } from "@/lib/lobby-top-row";
 // 칸은 옷 아이콘(서버 아이템 목록의 그림. 아직 받지 못했거나 없으면 이름 첫 글자), 짧은 이름, 표시(가진 옷·판매 준비 중·가격).
 // 줄을 누르면 그 부위에 입고, 입은 줄을 다시 누르면 벗는다. 세트는 구성품을 각 부위에 입힌다(진열 해제된 구성품은 건너뛴다).
 // 착장은 로비 화면이 임시로 들고 있다(이 창은 바꾸자고 알리기만 한다). '취소'는 들어오기 전으로, '장바구니에 넣기'는 장바구니·옷장으로.
+// 판은 높이가 고정이다. 머리 줄(× 피팅룸)과 아래 버튼 줄(취소·장바구니에 넣기)은 늘 보이고 가운데 옷 목록만 스크롤한다. 칸은 3열, 이름은 두 줄까지 보인다.
 // 창은 화면 아래쪽만 덮고 바깥 판을 어둡게 하지 않는다(위쪽에 라룹이가 입은 모습이 보인다).
 
 
@@ -29,6 +30,20 @@ const SLOT_ORDER: readonly { slot: WardrobeSlot; label: string }[] = [
   { slot: "back", label: "등장식" },
   { slot: "accessory", label: "액세서리" }
 ];
+
+const SHEET_HEIGHT = "52%";
+const COLUMNS = 3;
+const TILE_GAP = 8;
+const LIST_PADDING = 12;
+
+type TagKind = "owned" | "price" | "pending";
+
+/** 표시 글의 종류(모양을 가른다). */
+function tagKind(tag: string | null): TagKind {
+  if (tag === "가진 옷") return "owned";
+  if (tag === "판매 준비 중") return "pending";
+  return "price";
+}
 
 /** 피팅 목록 한 줄: 착장에 쓰는 아이템 ID(서버 아이템 목록의 id), 이름, 부위, 표시 글. */
 export interface FittingItem {
@@ -137,47 +152,72 @@ export default function ClothingFittingSheet({ visible, look, owned, onWear, onO
   useItemFiles();
   const displayed = useSyncExternalStore(subscribeClothingDisplay, clothingDisplayed, clothingDisplayed);
   const items = fittingItems(displayed, owned);
+  // 3열 칸: 판 폭에서 판 선·목록 안쪽 여백·칸 사이 간격을 뺀 만큼을 셋으로 나눈다
+  const tileWidth = Math.max(88, Math.floor((width - HUD_LINE_WIDTH * 2 - LIST_PADDING * 2 - TILE_GAP * (COLUMNS - 1)) / COLUMNS));
+  const footer = (
+    <View style={styles.actions}>
+      <Pressable accessibilityRole="button" style={shopHud.secondary} onPress={onCancel}>
+        <Text style={shopHud.secondaryText}>취소</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" style={[shopHud.primary, styles.grow]} onPress={onFinish}>
+        <Text style={shopHud.primaryText}>장바구니에 넣기</Text>
+      </Pressable>
+    </View>
+  );
+  // 판은 높이가 고정이고 머리 줄·아래 버튼 줄은 늘 보인다. 스크롤은 가운데 옷 목록 하나뿐이다
   return (
-    <LobbySheet visible={visible} title="피팅룸" onClose={onCancel} maxHeight="46%" dimBackdrop={false} backdropHandlers={responder.panHandlers} hud>
+    <LobbySheet visible={visible} title="피팅룸" onClose={onCancel} maxHeight={SHEET_HEIGHT} dimBackdrop={false} backdropHandlers={responder.panHandlers} hud footer={footer}>
       {showRotateHint ? <Text style={styles.hint}>옆으로 밀어 돌려 보세요</Text> : null}
-      <View style={styles.outfits}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.outfitScroll} contentContainerStyle={styles.outfits}>
         {CLOTHING_OUTFITS.map((outfit) => (
           <Pressable key={outfit.id} accessibilityRole="button" style={styles.outfit} onPress={() => onOutfit(outfit.id)}>
             <Text style={styles.outfitText}>{outfit.name}</Text>
           </Pressable>
         ))}
-      </View>
-      {/* 판(LobbySheet)의 스크롤 안에 든 스크롤이라, Android에서 이 목록이 끌기를 받으려면 nestedScrollEnabled가 있어야 한다 */}
-      <ScrollView style={styles.list} nestedScrollEnabled>
+      </ScrollView>
+      <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
         {SLOT_ORDER.map(({ slot, label }) => {
           const rows = items.filter((item) => item.slot === slot);
           if (rows.length === 0) return null;
           return (
             <View key={slot}>
-              <Text style={styles.slotLabel}>{label}</Text>
+              <View style={styles.slotHeader}>
+                <Text accessibilityRole="header" style={styles.slotLabel}>
+                  {label}
+                </Text>
+                <Text style={styles.slotCount}>{rows.length}</Text>
+              </View>
               <View style={styles.grid}>
                 {rows.map((item) => {
                   const worn = look[slot] === item.id;
                   const icon = wearableIcon(item.id);
+                  const kind = tagKind(item.tag);
                   return (
                     <Pressable
                       key={item.id}
                       accessibilityRole="button"
                       accessibilityLabel={item.tag ? `${item.name}, ${item.tag}` : item.name}
                       accessibilityState={{ selected: worn }}
-                      style={[styles.tile, worn && styles.tileWorn]}
+                      style={[styles.tile, { width: tileWidth }, worn && styles.tileWorn]}
                       onPress={() => onWear(slot, worn ? null : item.id)}
                     >
                       <View style={styles.tileBox}>
                         {icon ? <Image source={icon} style={styles.tileImage} resizeMode="contain" /> : <Text style={styles.tileInitial}>{item.name.slice(0, 1)}</Text>}
+                        {worn ? (
+                          <View style={styles.wornBadge}>
+                            <Text style={styles.wornBadgeText}>입는 중</Text>
+                          </View>
+                        ) : null}
                       </View>
-                      <Text style={styles.tileName} numberOfLines={1}>
+                      <Text style={styles.tileName} numberOfLines={2}>
                         {item.name}
                       </Text>
                       {item.tag ? (
-                        <Text style={styles.tileTag} numberOfLines={1}>
-                          {item.tag}
-                        </Text>
+                        <View style={[styles.tag, kind === "owned" && styles.tagOwned, kind === "price" && styles.tagPrice]}>
+                          <Text style={[styles.tagText, kind === "pending" && styles.tagTextPending]} numberOfLines={1}>
+                            {item.tag}
+                          </Text>
+                        </View>
                       ) : null}
                     </Pressable>
                   );
@@ -187,14 +227,6 @@ export default function ClothingFittingSheet({ visible, look, owned, onWear, onO
           );
         })}
       </ScrollView>
-      <View style={styles.actions}>
-        <Pressable accessibilityRole="button" style={shopHud.secondary} onPress={onCancel}>
-          <Text style={shopHud.secondaryText}>취소</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" style={[shopHud.primary, styles.grow]} onPress={onFinish}>
-          <Text style={shopHud.primaryText}>장바구니에 넣기</Text>
-        </Pressable>
-      </View>
     </LobbySheet>
   );
 }
@@ -205,17 +237,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     color: colors.inkMute
   },
-  outfits: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 8
+  outfitScroll: {
+    flexGrow: 0,
+    flexShrink: 0
   },
-  // 코디 버튼: 판 안의 작은 알약(누르는 것)
+  outfits: {
+    gap: 8,
+    paddingHorizontal: LIST_PADDING,
+    paddingVertical: 6
+  },
+  // 코디 버튼: 판 안의 알약(누르는 것). 누르는 칸 높이 44 이상
   outfit: {
-    minHeight: 40,
-    paddingHorizontal: 14,
+    minHeight: 44,
+    paddingHorizontal: 16,
     borderRadius: 999,
     borderWidth: 2,
     borderColor: colors.line,
@@ -228,60 +262,108 @@ const styles = StyleSheet.create({
     color: colors.ink
   },
   list: {
-    maxHeight: 200,
-    paddingHorizontal: 16
+    flex: 1
+  },
+  listContent: {
+    paddingHorizontal: LIST_PADDING,
+    paddingBottom: 12
+  },
+  slotHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+    marginTop: 12,
+    marginBottom: 6
   },
   slotLabel: {
-    ...type.caption,
-    marginTop: 12,
-    marginBottom: 4,
+    ...type.label,
     fontFamily: fontFamilyFor("700"),
-    color: colors.inkSoft
+    color: colors.ink
+  },
+  slotCount: {
+    ...type.caption,
+    color: colors.inkMute
   },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8
+    gap: TILE_GAP
   },
   tile: {
-    width: 84,
-    alignItems: "center",
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "transparent"
+    alignItems: "stretch",
+    padding: 6,
+    borderRadius: 14,
+    borderWidth: 2.5,
+    borderColor: colors.sunken,
+    backgroundColor: colors.paper
   },
-  // 입은 옷: 미션이 아니라 주황 대신 진갈색 선과 가라앉은 면(The One Orange Rule)
+  // 입은 옷: 미션이 아니라 주황 대신 굵은 진갈색 선과 연한 바탕(The One Orange Rule)
   tileWorn: {
     borderColor: colors.line,
-    backgroundColor: colors.sunken
+    backgroundColor: colors.highlight
   },
   tileBox: {
-    width: 64,
-    height: 64,
+    height: 92,
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.paper
   },
   tileImage: {
-    width: 60,
-    height: 60
+    width: "100%",
+    height: 88
   },
   tileInitial: {
-    fontSize: 22,
+    fontSize: 26,
     fontFamily: fontFamilyFor("700"),
     color: colors.inkMute
   },
-  tileName: {
-    marginTop: 4,
-    fontSize: 12,
-    color: colors.ink,
-    fontFamily: fontFamilyFor("500")
+  wornBadge: {
+    position: "absolute",
+    top: 2,
+    left: 2,
+    paddingHorizontal: 8,
+    minHeight: 20,
+    justifyContent: "center",
+    borderRadius: 999,
+    backgroundColor: colors.line
   },
-  tileTag: {
+  wornBadgeText: {
     fontSize: 11,
+    lineHeight: 15,
+    color: colors.paper,
+    fontFamily: fontFamilyFor("700")
+  },
+  tileName: {
+    marginTop: 6,
+    minHeight: 36,
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors.ink,
+    fontFamily: fontFamilyFor("600")
+  },
+  // 표시 글: 누르는 것이 아니라 테두리 없는 작은 면(가진 옷은 가라앉은 면, 가격은 흰 면 + 진갈색 글자, 판매 준비 중은 흐린 글자)
+  tag: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingHorizontal: 8,
+    minHeight: 22,
+    justifyContent: "center",
+    borderRadius: 8
+  },
+  tagOwned: {
+    backgroundColor: colors.sunken
+  },
+  tagPrice: {
+    backgroundColor: colors.panel
+  },
+  tagText: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.ink,
+    fontFamily: fontFamilyFor("700")
+  },
+  tagTextPending: {
     color: colors.inkMute,
     fontFamily: fontFamilyFor("500")
   },
@@ -289,7 +371,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     paddingHorizontal: 16,
-    paddingVertical: 12
+    paddingTop: 10,
+    paddingBottom: 4
   },
   grow: {
     flex: 1

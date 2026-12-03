@@ -1,6 +1,5 @@
-// 피팅 창 옷 목록은 아래에서 올라오는 판(LobbySheet)의 세로 스크롤 안에 든 또 하나의 세로 스크롤이다.
-// Android는 안쪽 스크롤에 nestedScrollEnabled가 없으면 끌기를 바깥 판이 가져가 목록이 내려가지 않는다
-// (2026-11-30 사용자 보고: 피팅룸에서 모자 줄만 보이고 스크롤이 안 됨).
+// 피팅 창은 머리 줄(× 피팅룸)과 아래 버튼 줄(취소·장바구니에 넣기)이 늘 보이고, 가운데 옷 목록 하나만 스크롤한다.
+// 전에는 버튼 줄이 판 전체 스크롤 안에 있어 목록이 길면 밀려 사라졌다(2026-12-03 사용자 보고: 장바구니 버튼이 사라짐).
 import { render, screen, within } from "@testing-library/react-native";
 import type { TestInstance } from "test-renderer";
 import ClothingFittingSheet from "@/components/lobby3d/clothing-fitting-sheet";
@@ -17,12 +16,12 @@ function wearable(id: string, slot: string) {
   };
 }
 
-it("옷 목록 스크롤은 바깥 판 스크롤 안에서도 끌리게 nestedScrollEnabled를 켠다", async () => {
+async function renderSheet(look = NO_LOOK) {
   catalogStore.setItemCatalog({ version: "fitting-scroll", items: [wearable("capGreen", "hat"), wearable("shortsBrown", "bottom")] as never });
   await render(
     <ClothingFittingSheet
       visible
-      look={NO_LOOK}
+      look={look}
       owned={new Set(["capGreen", "shortsBrown"])}
       onWear={jest.fn()}
       onOutfit={jest.fn()}
@@ -30,17 +29,39 @@ it("옷 목록 스크롤은 바깥 판 스크롤 안에서도 끌리게 nestedSc
       onFinish={jest.fn()}
     />
   );
+}
 
-  // '모자' 부위 이름에서 위로 올라가며 만나는 스크롤 둘: 먼저 옷 목록, 다음 바깥 판
+function scrollsAbove(node: TestInstance): TestInstance[] {
   const scrolls: TestInstance[] = [];
-  for (let node: TestInstance | null = screen.getByText("모자"); node; node = node.parent) {
-    if (node.type === "RCTScrollView") scrolls.push(node);
-  }
-  expect(scrolls).toHaveLength(2);
-  const [list, panel] = scrolls;
-  // 옷 목록 스크롤에는 아래 부위(하의)까지 들어 있고 아래 버튼은 없다. 바깥 판 스크롤에는 버튼이 있다
+  for (let n: TestInstance | null = node; n; n = n.parent) if (n.type === "RCTScrollView") scrolls.push(n);
+  return scrolls;
+}
+
+it("아래 버튼 줄은 스크롤 밖 고정 칸에 있고, 옷 목록 스크롤 하나만 부위를 담는다", async () => {
+  await renderSheet();
+
+  // '모자' 부위 이름에서 위로 올라가며 만나는 스크롤은 옷 목록 하나뿐이다(판 전체 스크롤이 없다)
+  const scrolls = scrollsAbove(screen.getByText("모자"));
+  expect(scrolls).toHaveLength(1);
+  const [list] = scrolls;
   expect(within(list).getByText("하의")).toBeTruthy();
   expect(within(list).queryByText("장바구니에 넣기")).toBeNull();
-  expect(within(panel).getByText("장바구니에 넣기")).toBeTruthy();
-  expect(list.props.nestedScrollEnabled).toBe(true);
+
+  // 버튼 줄은 스크롤 안이 아니라 고정 칸에 있다
+  const confirm = screen.getByText("장바구니에 넣기");
+  expect(scrollsAbove(confirm)).toHaveLength(0);
+  expect(within(screen.getByTestId("lobby-sheet-footer")).getByText("장바구니에 넣기")).toBeTruthy();
+  expect(within(screen.getByTestId("lobby-sheet-footer")).getByText("취소")).toBeTruthy();
+});
+
+it("머리 줄 닫기·제목도 스크롤 밖에 있다", async () => {
+  await renderSheet();
+  expect(scrollsAbove(screen.getByText("피팅룸"))).toHaveLength(0);
+  expect(scrollsAbove(screen.getByLabelText("닫기"))).toHaveLength(0);
+});
+
+it("상품 이름은 두 줄까지 보이고, 입은 옷은 '입는 중' 표시가 붙는다", async () => {
+  await renderSheet({ ...NO_LOOK, hat: "capGreen" });
+  expect(screen.getAllByText("capGreen").every((node) => node.props.numberOfLines === 2)).toBe(true);
+  expect(screen.getAllByText("입는 중")).toHaveLength(1);
 });

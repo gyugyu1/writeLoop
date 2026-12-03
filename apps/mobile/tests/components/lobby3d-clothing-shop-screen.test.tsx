@@ -233,6 +233,18 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
     expect(screen.queryAllByText("장바구니 1", ALL)).toHaveLength(1);
   });
 
+  it("옷집 안에서는 장바구니 칩이 비어 있어도(0) 보이고 층을 옮겨도 그대로 있다", async () => {
+    await toClothingDoor();
+    await press("들어가기");
+    await frames(1.2);
+    expect(stock.clothingCart()).toEqual([]);
+    expect(screen.queryAllByText("장바구니 0", ALL)).toHaveLength(1);
+    await walkTo(CLOTHING_MARKS.clothingUp.approach[0], "clothingUp");
+    await press("올라가기");
+    await frames(1.2);
+    expect(screen.queryAllByText("장바구니 0", ALL)).toHaveLength(1);
+  });
+
   it("미등록 상품은 '판매 준비 중'이고 담을 수 없다", async () => {
     await toClothingDoor();
     await press("들어가기");

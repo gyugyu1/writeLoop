@@ -296,9 +296,10 @@ describe("[spec] 가진 옷(S21·S27·S44·S45)", () => {
 });
 
 describe("[spec] 장바구니 표시와 진열 해제(S35~S37, S41~S42)", () => {
-  it("S41·S42: 담은 개수만큼 '장바구니 N'이 보이고 0이면 보이지 않는다. 층을 오가도 유지된다", async () => {
+  // 2026-12-03 변경: 칩이 0일 때 사라져 장바구니가 없어진 것처럼 보인다는 보고로, 옷집 안에서는 0도 보이게 했다
+  it("S41·S42: 담은 개수만큼 '장바구니 N'이 보이고 0이어도 '장바구니 0'으로 늘 보인다. 층을 오가도 유지된다", async () => {
     await enterClothing();
-    expect(textsContaining("장바구니 ")).toHaveLength(0);
+    expect(texts("장바구니 0")).toHaveLength(1);
     await tapProduct("capOrange");
     await press("장바구니");
     await tapProduct("shortsNavy");

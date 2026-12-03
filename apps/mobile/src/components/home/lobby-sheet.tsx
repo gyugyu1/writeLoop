@@ -20,9 +20,14 @@ interface LobbySheetProps {
   backdropHandlers?: GestureResponderHandlers;
   /** 로비 HUD 모양(크림 판, 위·옆 2.5px 진갈색 선). 가게 3D 위에 뜨는 창(장바구니, 피팅룸)이 쓴다. 기본은 지금 모양. */
   hud?: boolean;
+  /**
+   * 고정 배치(머리 줄·아래 버튼 줄은 늘 보이고, 가운데만 안에서 스크롤). 주면 판 높이를 maxHeight로 고정하고
+   * children을 스크롤 없는 가운데 칸(flex 1)에 둔다. 스크롤은 children 안에서 처리한다. 피팅룸이 쓴다.
+   */
+  footer?: ReactNode;
 }
 
-export default function LobbySheet({ visible, title, onClose, children, maxHeight, dimBackdrop = true, backdropHandlers, hud = false }: LobbySheetProps) {
+export default function LobbySheet({ visible, title, onClose, children, maxHeight, dimBackdrop = true, backdropHandlers, hud = false, footer }: LobbySheetProps) {
   const insets = useSafeAreaInsets();
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose} statusBarTranslucent>
@@ -37,7 +42,15 @@ export default function LobbySheet({ visible, title, onClose, children, maxHeigh
             onPress={onClose}
           />
         )}
-        <View accessibilityViewIsModal style={[styles.panel, hud && styles.panelHud, { paddingBottom: insets.bottom + 12 }, maxHeight !== undefined && { maxHeight }]}>
+        <View
+          accessibilityViewIsModal
+          style={[
+            styles.panel,
+            hud && styles.panelHud,
+            { paddingBottom: insets.bottom + 12 },
+            maxHeight !== undefined && (footer ? { height: maxHeight } : { maxHeight })
+          ]}
+        >
           <View style={[styles.header, sheetHeaderRow]}>
             {/* 닫기는 다른 화면의 위 알약 줄과 같은 왼쪽 위 둥근 × 버튼이다 */}
             <SheetCloseButton onPress={onClose} />
@@ -45,7 +58,18 @@ export default function LobbySheet({ visible, title, onClose, children, maxHeigh
               {title}
             </Text>
           </View>
-          <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+          {footer ? (
+            <>
+              <View testID="lobby-sheet-body" style={styles.body}>
+                {children}
+              </View>
+              <View testID="lobby-sheet-footer" style={styles.footer}>
+                {footer}
+              </View>
+            </>
+          ) : (
+            <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+          )}
         </View>
       </View>
     </Modal>
@@ -75,8 +99,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingBottom: 6
+    paddingBottom: 6,
+    flexShrink: 0
   },
+  body: { flex: 1, minHeight: 0 },
+  footer: { flexShrink: 0 },
   title: { fontSize: 17, fontFamily: fontFamilyFor("800"), color: "#2B1810" },
   content: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 }
 });

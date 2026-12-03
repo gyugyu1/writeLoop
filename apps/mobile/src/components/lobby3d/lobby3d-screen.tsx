@@ -2407,8 +2407,8 @@ export default function Lobby3dScreen({
         </View>
       )}
 
-      {/* 옷집·가구점 안에서는 그 가게 장바구니에 담은 개수(0이면 숨김). 연속 칩 아래 왼쪽에 둔다 */}
-      {!editing && !fittingShown && shopCartCount > 0 ? (
+      {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다 */}
+      {!editing && !fittingShown && (shopCartCount > 0 || inClothingShop) ? (
         <View
           pointerEvents="none"
           style={[styles.chip, styles.cartChip, { top: insets.top + 10 + STREAK_HERO_HEIGHT + 8 }]}

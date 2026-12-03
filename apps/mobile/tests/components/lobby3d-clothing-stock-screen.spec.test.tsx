@@ -309,6 +309,8 @@ describe("[spec] 장바구니 표시와 진열 해제(S35~S37, S41~S42)", () => 
       stock.setClothingDisplayed("capOrange", false);
     });
     expect(canvas().clothingSelected ?? null).toBeNull();
+    expect(screen.queryByRole("button", { name: "장바구니" })).toBeNull();
+    await frames(0.25);
     expect(texts("장바구니 담기")).toHaveLength(0);
     expect(texts("장바구니")).toHaveLength(0);
     expect(texts("장바구니 1")).toHaveLength(0);

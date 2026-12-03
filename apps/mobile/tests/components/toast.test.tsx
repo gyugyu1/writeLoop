@@ -1,6 +1,7 @@
 // 공용 토스트(src/components/toast.tsx): showToast()가 ToastHost에 한 줄을 보이고 1.5초 뒤 저절로 사라진다.
 // 가짜로 두는 것: 안전 영역(공식 대역), 동작 줄이기 설정(AccessibilityInfo spyOn), 시계(가짜 타이머).
 import { act, render, screen } from "@testing-library/react-native";
+import * as RN from "react-native";
 import { AccessibilityInfo } from "react-native";
 import { clearToast, showToast, ToastHost, TOAST_DURATION_MS } from "@/components/toast";
 import { notifyExpressionSaved, notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
@@ -67,6 +68,13 @@ describe("ToastHost", () => {
     expect(screen.queryByText("첫 번째")).toBeNull();
     await tick(1000);
     expect(screen.getByText("두 번째")).toBeOnTheScreen();
+  });
+
+  it("360dp 화면에서 긴 토스트가 안전 영역과 양쪽 16dp 여백 안에 들어간다", async () => {
+    jest.spyOn(RN.Dimensions, "get").mockReturnValue({ width: 360, height: 740, scale: 3, fontScale: 1 });
+    await render(<ToastHost />);
+    await act(async () => { showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error"); });
+    expect(RN.StyleSheet.flatten(screen.getByTestId("toast").props.style).maxWidth).toBe(328);
   });
 
   it("빈 문구는 보이지 않는다", async () => {

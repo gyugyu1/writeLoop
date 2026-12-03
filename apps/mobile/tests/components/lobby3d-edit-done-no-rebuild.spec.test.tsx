@@ -852,6 +852,7 @@ function LobbyHost({ loaded }: { loaded: LobbyLayout }) {
   return (
     <Lobby3dScreen
       devPanel={false}
+      villageLayoutReady={false}
       greeting={{ line: GREETING_LINE, action: "wave", key: 1 }}
       layout={layout}
       onSaveLayout={save}

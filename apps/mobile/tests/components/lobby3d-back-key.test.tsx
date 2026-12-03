@@ -194,6 +194,8 @@ describe("방", () => {
     await press("옵션");
     expect(screen.queryAllByText("배경음악", ALL).length).toBeGreaterThan(0);
     expect(await pressBack()).toBe(true);
+    expect(screen.queryByRole("switch", { name: "배경음악" })).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(250); });
     expect(screen.queryAllByText("배경음악", ALL)).toHaveLength(0);
     expect(alertSpy).not.toHaveBeenCalled();
     expect(await pressBack()).toBe(true);

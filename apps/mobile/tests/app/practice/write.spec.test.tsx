@@ -681,7 +681,8 @@ describe("[spec] 질문 불러오기", () => {
 
     await renderScreen();
 
-    expect(screen.getByText("질문에 답하기")).toBeOnTheScreen();
+    expect(screen.getByTestId("pinned-question")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     const spinners = findHost(screen.root!, "ActivityIndicator");
     expect(spinners).toHaveLength(1);
     expect(spinners[0].props.color).toBe("#E36A00");
@@ -1077,10 +1078,11 @@ describe("[spec] 질문 불러오기", () => {
 // ---------- 머리 ----------
 
 describe("[spec] 머리", () => {
-  it("[spec] 작문 제목과 뒤로가기 버튼이 있고, 돌아갈 화면이 있으면 뒤로 간다", async () => {
+  it("[spec] 위에 고정된 질문 줄에 질문과 닫기 버튼이 있고(제목·잔액 알약은 없다), 돌아갈 화면이 있으면 뒤로 간다", async () => {
     await renderLoaded();
 
-    expect(screen.getByText("질문에 답하기")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("pinned-question")).getByText(QUESTION_EN)).toBeOnTheScreen();
+    expect(screen.queryByText("질문에 답하기")).toBeNull();
     expect(screen.getByRole("button", { name: "닫기" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
 
@@ -2112,9 +2114,9 @@ describe("[spec] 작성 가이드 창", () => {
     // 첫 작성에서는 추천 표현이 답 칸 아래 칩으로 이미 보여, 창은 같은 표현을 다시 늘어놓지 않고 그 칩을 가리킨다(2026-12-01)
     expect(within(modal).queryByText("써 볼 표현")).toBeNull();
     expect(within(modal).queryByLabelText("in the morning, 아침에")).toBeNull();
-    expect(within(modal).getByText("써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: /in the morning/ })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: /get ready/ })).toBeOnTheScreen();
+    expect(within(modal).getByText("써 볼 표현은 답 칸 아래에서 볼 수 있어요. 눌러도 들어가지 않으니 직접 써 보세요.")).toBeOnTheScreen();
+    expect(screen.getByLabelText(/in the morning/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/get ready/)).toBeOnTheScreen();
     expect(within(modal).queryByText(HINTS_EMPTY)).toBeNull();
     expect(within(modal).queryByText(HINTS_LOADING)).toBeNull();
   });
@@ -2544,7 +2546,7 @@ describe("[spec] AI 코치 창", () => {
 // 작성과 피드백·다시 쓰기·마무리를 화면을 옮기지 않고 한 화면에서 한다(2026-11-29 개편).
 
 describe("[spec] 도장 카드 화면 흐름", () => {
-  it("[spec] 첫 작성에는 라룹이 말풍선 없이 질문 카드 바로 아래 답 칸이 오고(난이도 팁 제목은 힌트 창에 있다), 추천 표현 칩을 누르면 답 칸에 넣는다", async () => {
+  it("[spec] 첫 작성에는 라룹이 말풍선 없이 질문 카드 바로 아래 답 칸이 오고(난이도 팁 제목은 힌트 창에 있다), 추천 표현 칩은 눌러도 답 칸에 넣지 않는다", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
 
@@ -2553,11 +2555,12 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(screen.queryByText(COACH_BUBBLE)).toBeNull();
     expect(screen.getByText("써 볼 표현")).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole("button", { name: "get ready 넣기" }));
-    expect(answerInput()).toHaveDisplayValue("get ready");
-    await fireEvent.press(screen.getByRole("button", { name: "in the morning 넣기" }));
-    expect(answerInput()).toHaveDisplayValue("get ready in the morning");
-    // 첫 작성의 추천 표현 칩은 넣기만 하고 저장 버튼이 없다
+    // 직접 써 보는 연습이라 칩은 읽기만 한다: 넣기 버튼이 없고, 눌러도 답 칸이 비어 있다
+    expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
+    await fireEvent.press(screen.getByText("get ready"));
+    await fireEvent.press(screen.getByText("in the morning"));
+    expect(answerInput()).toHaveDisplayValue("");
+    // 첫 작성의 추천 표현 칩은 저장 버튼도 없다
     expect(screen.queryByRole("button", { name: /저장$/ })).toBeNull();
 
     // 사라진 난이도 팁 제목은 힌트 창에 그대로 있다
@@ -2725,7 +2728,7 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     expect(answerInput()).toHaveDisplayValue("I drink coffee.");
   });
 
-  it("[spec] 다시 쓰기 단계에서 넣어볼 표현 칩을 누르면 답 칸에 넣고, 저장은 따로 누르는 버튼이다", async () => {
+  it("[spec] 다시 쓰기 단계에서 넣어볼 표현 칩을 눌러도 답 칸에 넣지 않고, 저장은 따로 누르는 버튼이다", async () => {
     savePracticeFeedbackState(
       savedState(
         coachFeedback({
@@ -2740,9 +2743,10 @@ describe("[spec] 도장 카드 화면 흐름", () => {
     setParams(rewriteParams());
     await renderLoaded();
 
-    await fireEvent.press(screen.getByRole("button", { name: "because I have class 넣기" }));
+    expect(screen.queryByRole("button", { name: /넣기$/ })).toBeNull();
+    await fireEvent.press(screen.getByText("because I have class"));
 
-    expect(answerInput()).toHaveDisplayValue("I wake up early. because I have class");
+    expect(answerInput()).toHaveDisplayValue("I wake up early.");
     expect(saveExpression).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "because I have class 저장" })).toBeOnTheScreen();
   });
@@ -2976,8 +2980,9 @@ describe("Android 키보드", () => {
   });
 });
 
-// 2026-12-02 실기기 점검: 키보드가 떠 있는 동안 쓰기 칸 아래 '써 볼 표현' 칩이 키보드 밑에 가려 눌러 넣을 수 없었다
-describe("키보드 위 표현 줄(2026-12-02 점검)", () => {
+// 2026-12-03: 위 알약 줄(제목·잔액)을 없애고 질문을 위에 고정했다. 키보드가 올라오면 질문은 두 줄까지만 보이고(질문을 누르면 전체),
+// 키보드 위 표현 줄은 없다(표현 칩은 눌러 넣는 것이 아니라 읽기만 한다)
+describe("위에 고정된 질문 줄(2026-12-03)", () => {
   function keyboardEvent(visible: boolean) {
     return {
       duration: 0,
@@ -2988,25 +2993,61 @@ describe("키보드 위 표현 줄(2026-12-02 점검)", () => {
     };
   }
 
-  it("키보드가 올라오면 아래 버튼 줄 위에 가로 한 줄 표현 줄이 나타나 눌러 넣을 수 있고, 내리면 사라진다", async () => {
+  async function showKeyboard(visible: boolean) {
+    await act(async () => {
+      DeviceEventEmitter.emit(visible ? "keyboardDidShow" : "keyboardDidHide", keyboardEvent(visible));
+    });
+    await flushAsync();
+  }
+
+  it("질문과 닫기가 스크롤 밖 위쪽 고정 줄에 있고, 쓰기 칸은 스크롤 안에 있다", async () => {
+    await renderLoaded();
+
+    const pinned = screen.getByTestId("pinned-question");
+    expect(within(pinned).getByText(QUESTION_EN)).toBeOnTheScreen();
+    expect(within(pinned).getByRole("button", { name: "닫기" })).toBeOnTheScreen();
+    expect(within(pinned).getByText("해석 보기")).toBeOnTheScreen();
+    // 질문은 도장 카드 안에 또 나오지 않는다
+    expect(screen.getAllByText(QUESTION_EN)).toHaveLength(1);
+    expect(within(screen.getByTestId("stamp-card")).queryByText(QUESTION_EN)).toBeNull();
+    expect(findHost(pinned, "ScrollView")).toHaveLength(0);
+  });
+
+  it("키보드가 올라오면 질문은 두 줄까지만 보이고 누르면 전체를 펼치며, 키보드를 내리면 전체로 돌아가고 표현 줄은 없다", async () => {
     jest.mocked(getPromptHints).mockResolvedValue(hints);
     await renderLoaded();
+    expect(screen.getByText(QUESTION_EN).props.numberOfLines).toBeUndefined();
+
+    await showKeyboard(true);
+    expect(screen.getByText(QUESTION_EN).props.numberOfLines).toBe(2);
     expect(screen.queryByTestId("keyboard-phrase-strip", { includeHiddenElements: true })).toBeNull();
+    // 닫기와 쓰기 칸, 아래 힌트·제출 줄이 함께 보인다
+    expect(within(screen.getByTestId("pinned-question")).getByRole("button", { name: "닫기" })).toBeOnTheScreen();
+    expect(answerInput()).toBeOnTheScreen();
+    expect(screen.getByTestId("primary-action")).toBeOnTheScreen();
 
-    await act(async () => {
-      DeviceEventEmitter.emit("keyboardDidShow", keyboardEvent(true));
-    });
-    await flushAsync();
-    const strip = screen.getByTestId("keyboard-phrase-strip", { includeHiddenElements: true });
-    expect(within(strip).getAllByTestId("keyboard-phrase-chip", { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByText(QUESTION_EN));
+    expect(screen.getByText(QUESTION_EN).props.numberOfLines).toBeUndefined();
+    await fireEvent.press(screen.getByText(QUESTION_EN));
+    expect(screen.getByText(QUESTION_EN).props.numberOfLines).toBe(2);
 
-    await fireEvent.press(within(strip).getByLabelText("get ready 넣기", { includeHiddenElements: true }));
-    expect(answerInput()).toHaveDisplayValue("get ready");
+    await showKeyboard(false);
+    expect(screen.getByText(QUESTION_EN).props.numberOfLines).toBeUndefined();
+  });
 
-    await act(async () => {
-      DeviceEventEmitter.emit("keyboardDidHide", keyboardEvent(false));
-    });
-    await flushAsync();
-    expect(screen.queryByTestId("keyboard-phrase-strip", { includeHiddenElements: true })).toBeNull();
+  it("힌트 버튼으로 연 창의 단어·표현과 위 칩 어느 쪽을 눌러도 답 칸에 글자가 들어가지 않는다", async () => {
+    jest.mocked(getPromptHints).mockResolvedValue(hints);
+    await renderLoaded();
+    await fireEvent.changeText(answerInput(), "I");
+
+    await fireEvent.press(screen.getAllByText(GUIDE_OPEN)[0]);
+    const modal = openModal();
+    expect(within(modal).queryByRole("button", { name: /넣기$/ })).toBeNull();
+    await fireEvent.press(within(modal).getByText("coffee"));
+    await fireEvent.press(within(modal).getByText("Every morning, I ..."));
+    await fireEvent.press(within(modal).getByRole("button", { name: "닫기" }));
+
+    await fireEvent.press(screen.getByText("get ready"));
+    expect(answerInput()).toHaveDisplayValue("I");
   });
 });

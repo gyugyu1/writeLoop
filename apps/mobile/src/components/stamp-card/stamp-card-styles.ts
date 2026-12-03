@@ -22,6 +22,18 @@ export const styles = StyleSheet.create({
   translationToggle: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
   translationToggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" },
   stamps: { marginTop: space.xs },
+  // 위에 고정되는 질문 줄: 왼쪽 닫기, 오른쪽 질문. 아래 스크롤 내용과 가는 선으로 나뉜다
+  pinned: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.sm,
+    backgroundColor: colors.ground,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.sunken
+  },
+  pinnedBody: { flex: 1, minHeight: 48, justifyContent: "center", gap: space.xs },
 
   // 태그 연습
   tagCard: { gap: space.sm },

@@ -112,7 +112,7 @@ export function AttemptSheet({
 
 // ---------- 힌트 ----------
 
-/** 추천 단어·표현 한 묶음. 읽기만 하는 표현 칩이다(넣기는 도장 카드 화면의 표현 칩이 한다). 칩 모양은 공용 PhraseChip */
+/** 추천 단어·표현 한 묶음. 읽기만 하는 표현 칩이다(직접 써 보는 연습이라 눌러도 쓰기 칸에 들어가지 않는다). 칩 모양은 공용 PhraseChip */
 function HintWordGroup({ label, items }: { label: string; items: WritingGuideHintCard[] }) {
   if (items.length === 0) {
     return null;
@@ -143,7 +143,7 @@ type HintSheetProps = {
   arePhrasesOnScreen?: boolean;
 };
 
-export const HINT_PHRASES_ON_SCREEN_NOTE = "써 볼 표현은 답 칸 아래에서 눌러 넣을 수 있어요.";
+export const HINT_PHRASES_ON_SCREEN_NOTE = "써 볼 표현은 답 칸 아래에서 볼 수 있어요. 눌러도 들어가지 않으니 직접 써 보세요.";
 
 /** 힌트 창: 난이도 팁, 첫 문장 예시, 이 질문의 추천 단어·표현 */
 export function HintSheet({

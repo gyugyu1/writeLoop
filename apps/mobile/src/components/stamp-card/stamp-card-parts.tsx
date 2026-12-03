@@ -1,12 +1,14 @@
 import { Fragment, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "@/components/app-text-input";
 import { CheckDraw, useHighlighterSweep, type ArrivalMotion } from "@/components/loop-card/card-motion";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import { PhraseChip, PhraseChipGroup } from "@/components/loop-card/phrase-chip";
+import RoundIconButton, { CLOSE_ICON } from "@/components/loop-card/round-icon-button";
 import StampRow, { type StampSlot } from "@/components/loop-card/stamp-row";
 import ProblemReportLink from "@/components/problem-report-link";
 import type { FeedbackLoadingStage } from "@/components/feedback-loading-overlay";
@@ -15,7 +17,7 @@ import type { IndexedLanguageCorrection } from "@/components/practice-feedback/f
 import { buildInlineFeedbackSegments } from "@/lib/inline-feedback";
 import type { AnswerAttemptView } from "./use-answer-attempt-views";
 import type { PreviousMissionResult, Prompt } from "@/lib/types";
-import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { CONTROL_MAX_FONT_SCALE, colors, minTouch, space } from "@/theme/loop-card";
 import { styles } from "./stamp-card-styles";
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -73,6 +75,95 @@ export function QuestionStampCard({
           rewardLabel={rewardLabel}
         />
       </View>
+    </Panel>
+  );
+}
+
+/**
+ * 화면 위에 고정되는 질문 줄. 닫기(×)와 질문(·해석)이 한 줄에 있고, 스크롤해도 키보드가 올라와도 질문이 쓰기 칸과 함께 보인다.
+ * 키보드가 떠 있으면(compact) 좁은 높이를 위해 질문·해석을 두 줄까지만 보이고, 질문을 누르면 전체를 펼치거나 다시 줄인다.
+ * 질문을 아직 못 불러왔으면(prompt 없음) 닫기만 둔다.
+ */
+export function PinnedQuestionBar({
+  prompt,
+  isTranslationVisible,
+  onToggleTranslation,
+  onClose,
+  compact
+}: {
+  prompt: Prompt | null;
+  isTranslationVisible: boolean;
+  onToggleTranslation: () => void;
+  onClose: () => void;
+  compact: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  const [isExpanded, setIsExpanded] = useState(false);
+  // 키보드를 내리면 다음에 키보드가 올라올 때 다시 줄여서 시작한다
+  useEffect(() => {
+    if (!compact) {
+      setIsExpanded(false);
+    }
+  }, [compact]);
+  const clamp = compact && !isExpanded;
+  return (
+    <View testID="pinned-question" style={[styles.pinned, { paddingTop: insets.top + space.sm }]}>
+      <RoundIconButton icon={CLOSE_ICON} accessibilityLabel="닫기" onPress={onClose} />
+      {prompt ? (
+        <View style={styles.pinnedBody}>
+          <Pressable
+            disabled={!compact}
+            accessibilityRole={compact ? "button" : undefined}
+            accessibilityLabel={compact ? prompt.questionEn : undefined}
+            accessibilityHint={compact ? (isExpanded ? "누르면 질문을 줄여요" : "누르면 질문 전체를 봐요") : undefined}
+            onPress={() => setIsExpanded((current) => !current)}
+          >
+            <Text style={styles.question} numberOfLines={clamp ? 2 : undefined} accessibilityRole="header">
+              {prompt.questionEn}
+            </Text>
+          </Pressable>
+          {isTranslationVisible ? (
+            <Text style={styles.questionKo} numberOfLines={clamp ? 2 : undefined}>
+              {prompt.questionKo}
+            </Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onToggleTranslation}
+            hitSlop={8}
+            style={styles.translationToggle}
+          >
+            <Text style={styles.translationToggleText}>{isTranslationVisible ? "해석 숨기기" : "해석 보기"}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** 도장 칸만 있는 카드(질문은 위에 고정된 줄이 보인다) */
+export function StampProgressCard({
+  slots,
+  justStampedAttempt,
+  onPressAttempt,
+  canPressAttempt,
+  rewardLabel
+}: {
+  slots: StampSlot[];
+  justStampedAttempt: number | null;
+  onPressAttempt: (attempt: number) => void;
+  canPressAttempt: (attempt: number) => boolean;
+  rewardLabel: string;
+}) {
+  return (
+    <Panel testID="stamp-card" style={styles.card}>
+      <StampRow
+        slots={slots}
+        justStampedAttempt={justStampedAttempt}
+        onPressAttempt={onPressAttempt}
+        canPressAttempt={canPressAttempt}
+        rewardLabel={rewardLabel}
+      />
     </Panel>
   );
 }
@@ -806,24 +897,21 @@ export type ChipPhrase = { phrase: string; meaningKo?: string | null };
 
 /**
  * 표현 칩 묶음. 칩 모양은 공용 PhraseChip 하나다(DESIGN.md "Chips").
- * onInsert가 있으면 칩을 눌러 쓰기 칸에 넣는다. 저장(책갈피)은 칩 오른쪽의 따로 누르는 칸이다
+ * 직접 써 보는 연습이라 칩을 눌러도 쓰기 칸에 아무것도 들어가지 않는다. 읽고 참고만 하며, 저장(책갈피)은 칩 오른쪽의 따로 누르는 칸이다.
+ * 저장 칸이 없는 칩은 눌리지 않는 읽기 전용 모양(tag)이다
  */
 export function PhraseChips({
   label,
   phrases,
-  onInsert,
   onToggleSave,
   savedExpressionIdsByKey,
-  savingExpressionKeys,
-  canInsert = true
+  savingExpressionKeys
 }: {
   label: string;
   phrases: ChipPhrase[];
-  onInsert?: (phrase: string) => void;
   onToggleSave?: (phrase: ChipPhrase) => void;
   savedExpressionIdsByKey?: Record<string, number>;
   savingExpressionKeys?: string[];
-  canInsert?: boolean;
 }) {
   if (phrases.length === 0) {
     return null;
@@ -837,8 +925,7 @@ export function PhraseChips({
             key={`${phrase.phrase}-${index}`}
             phrase={phrase.phrase}
             meaningKo={phrase.meaningKo}
-            onInsert={onInsert ? () => onInsert(phrase.phrase) : undefined}
-            canInsert={canInsert}
+            tone={onToggleSave ? "chip" : "tag"}
             save={
               onToggleSave
                 ? {
@@ -855,73 +942,6 @@ export function PhraseChips({
   );
 }
 
-// ---------- 키보드 위 표현 줄 ----------
-
-/**
- * 키보드가 떠 있는 동안 쓰기 칸 아래의 '써 볼 표현' 칩이 키보드 밑에 가려 눌리지 않던 문제(2026-12-02 점검)를 위한 가로 한 줄.
- * 아래 버튼 줄 바로 위에 붙어 옆으로 밀면서 표현을 눌러 쓰기 칸에 넣는다. 같은 표현이 칸 아래에도 있으므로 화면 읽기 프로그램에는 숨긴다.
- */
-export function KeyboardPhraseStrip({
-  phrases,
-  onInsert,
-  canInsert = true
-}: {
-  phrases: ChipPhrase[];
-  onInsert: (phrase: string) => void;
-  canInsert?: boolean;
-}) {
-  if (phrases.length === 0) {
-    return null;
-  }
-  return (
-    <View
-      testID="keyboard-phrase-strip"
-      style={stripStyles.strip}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={stripStyles.row}
-      >
-        {phrases.map((phrase, index) => (
-          <Pressable
-            key={`${phrase.phrase}-${index}`}
-            testID="keyboard-phrase-chip"
-            accessibilityRole="button"
-            accessibilityLabel={`${phrase.phrase} 넣기`}
-            disabled={!canInsert}
-            onPress={() => onInsert(phrase.phrase)}
-            style={({ pressed }) => [stripStyles.chip, pressed ? stripStyles.pressed : null]}
-          >
-            <Text style={stripStyles.chipText} numberOfLines={1}>
-              {phrase.phrase}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
-const stripStyles = StyleSheet.create({
-  strip: { backgroundColor: colors.ground, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.sunken },
-  row: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.xs },
-  chip: {
-    minHeight: minTouch,
-    maxWidth: 260,
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-    borderRadius: radius.chip,
-    borderWidth: lineWidth,
-    borderColor: colors.stampEmpty,
-    backgroundColor: colors.panel
-  },
-  chipText: { ...type.label, color: colors.ink },
-  pressed: { opacity: 0.7 }
-});
 
 // ---------- 접는 칸 ----------
 

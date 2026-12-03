@@ -1,4 +1,5 @@
-import { useFrame, useLoader } from "@react-three/fiber/native";
+import { RoomFrame } from "@/lib/lobby3d/room-frame";
+import { type RootState, useLoader } from "@react-three/fiber/native";
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -66,6 +67,7 @@ const nearlySame = (a: ArrayLike<number>, b: ArrayLike<number>) => {
 };
 
 interface BakedFurnitureProps {
+  active?: boolean;
   /** 코드로 만든 대체 가구. 가구 묶음이 뜨는 동안 숨긴다(누르기 판정은 그대로 맡는다). */
   fallback: THREE.Object3D;
   /** 지금 보이는 하루의 때 색감과 계절(창밖 풍경이 따라간다). */
@@ -82,7 +84,7 @@ interface BakedFurnitureProps {
   outdoorRef?: MutableRefObject<THREE.Scene | null>;
 }
 
-export function BakedFurniture({ layout, added, fallback, daylight, lightLayout, windowLift, outdoorRef }: BakedFurnitureProps) {
+export function BakedFurniture({ active = true, layout, added, fallback, daylight, lightLayout, windowLift, outdoorRef }: BakedFurnitureProps) {
   // 앱에 든 처음 방 가구 일곱은 미리 읽어 둔 것을 함께 쓴다(로비가 처음 그릴 때 기다린다)
   const starterModules = useMemo(() => bundledFurnitureModels() as unknown as string[], []);
   const starters = useLoader(GLTFLoader, starterModules) as GLTF[];
@@ -299,7 +301,10 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
       pass.dispose();
     };
   }, [built, drawn]);
-  useFrame((state, frameDelta) => {
+  useLayoutEffect(() => {
+    drawn.at = -Infinity;
+  }, [active, drawn]);
+  const updateWindow = (state: RootState, frameDelta: number) => {
     // 꾸미기에서 꺼내 보이게 된 대체 상자는 그때 모델을 받는다
     built.requestShown();
     const view = built.view.current;
@@ -357,7 +362,7 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
       eyeCamera.updateMatrixWorld(true);
       state.gl.render(outdoor.scene, eyeCamera);
     });
-  });
+  };
 
   useEffect(() => {
     if (outdoorRef) outdoorRef.current = outdoor.scene;
@@ -379,6 +384,7 @@ export function BakedFurniture({ layout, added, fallback, daylight, lightLayout,
     <>
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={group} />
+      {active && <RoomFrame update={updateWindow} />}
       {/* 창밖 나무: 나무 모델을 다 읽으면 창밖 장면에 심는다. 못 읽으면 나무만 빠진다(가구는 기다리지 않는다) */}
       <OutdoorTreesErrorBoundary>
         <Suspense fallback={null}>

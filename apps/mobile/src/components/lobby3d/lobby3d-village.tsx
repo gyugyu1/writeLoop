@@ -12,7 +12,7 @@ import { villageFlowersAsset, villageGroundTextureAssets } from "./village-groun
 import { buildPathOutlines, insetLoop, type PathPoint } from "@/lib/lobby3d/village-paths";
 import type { DaylightState } from "./lobby3d-daylight";
 import { SEASON_COLORS } from "./lobby3d-outdoor";
-import { InstanceCulling } from "./instance-culling";
+import { sameCamera, InstanceCulling } from "./instance-culling";
 import { freezeMatrices } from "./static-matrices";
 import { buildTreeKit, dropsLeavesInWinter, treeModelAssets } from "./tree-models";
 import { buildSeparateBuildings, useSeparateBuildingGltfs } from "./village-buildings";
@@ -718,7 +718,7 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
     translateBakedBuildings(root, villageData);
     for (const building of buildSeparateBuildings(separateGltfs, villageData)) root.add(building);
     // 건물마다: 메시와 그 평소(불투명) 재질·옅어질 때 바꿔 끼울 반투명 재질, 지금 불투명도
-    const buildings = new Map<VillageBuildingId, { parts: BuildingPart[]; opacity: number }>();
+    const buildings = new Map<VillageBuildingId, { parts: BuildingPart[]; opacity: number; goal: number }>();
     const glows: THREE.Mesh[] = [];
     const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
     // 가게 통유리: 낮에는 옅은 하늘색으로 안이 비치고, 밤에는 따뜻한 안쪽 불빛 색으로 밝아진다.
@@ -825,7 +825,7 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
         const fade = material.clone();
         fade.transparent = true;
         owned.push(fade);
-        const entry = buildings.get(id) ?? { parts: [], opacity: 1 };
+        const entry = buildings.get(id) ?? { parts: [], opacity: 1, goal: 1 };
         entry.parts.push({ mesh: o, opaque: material, fade });
         buildings.set(id, entry);
         pick.push(o);
@@ -883,23 +883,43 @@ export function VillageModel({ sim, daylight, pickTargets, villageData = DEFAULT
     [built]
   );
 
+  const occlusion = useMemo(() => ({
+    x: NaN, z: NaN, camera: new Float32Array(32), hiding: [] as VillageBuildingId[], fading: false
+  }), [built]);
   useFrame((state, delta) => {
     warmUp(state);
     fountainFlow.current?.update(delta);
     // 가리는 건물: 0.25초에 걸쳐 0.35까지 옅어지고, 벗어나면 같은 빠르기로 돌아온다
-    const hiding = new Set(occludingBuildings(sim, undefined, villageData));
-    const step = Math.min(1, delta / FADE_SECONDS) * (1 - FADED_OPACITY);
-    for (const [id, entry] of built.buildings) {
-      const goal = hiding.has(id) ? FADED_OPACITY : 1;
-      const next = entry.opacity < goal ? Math.min(goal, entry.opacity + step) : Math.max(goal, entry.opacity - step);
-      if (next === entry.opacity) continue;
-      entry.opacity = next;
-      // 옅어지는 동안은 반투명 재질, 다 돌아오면(1) 평소 재질
-      const faded = next < 1;
-      for (const part of entry.parts) {
-        part.fade.opacity = next;
-        const want = faded ? part.fade : part.opaque;
-        if (part.mesh.material !== want) part.mesh.material = want;
+    const camera = state.camera;
+    if (sim.x !== occlusion.x || sim.z !== occlusion.z || (camera && !sameCamera(occlusion.camera, camera))) {
+      occlusion.x = sim.x;
+      occlusion.z = sim.z;
+      if (camera) {
+        occlusion.camera.set(camera.matrixWorld.elements);
+        occlusion.camera.set(camera.projectionMatrix.elements, 16);
+      }
+      occludingBuildings(sim, undefined, villageData, occlusion.hiding);
+      for (const [id, entry] of built.buildings) {
+        entry.goal = occlusion.hiding.includes(id) ? FADED_OPACITY : 1;
+      }
+      occlusion.fading = true;
+    }
+    if (occlusion.fading) {
+      occlusion.fading = false;
+      const step = Math.min(1, delta / FADE_SECONDS) * (1 - FADED_OPACITY);
+      for (const entry of built.buildings.values()) {
+        const goal = entry.goal;
+        const next = entry.opacity < goal ? Math.min(goal, entry.opacity + step) : Math.max(goal, entry.opacity - step);
+        if (next !== goal) occlusion.fading = true;
+        if (next === entry.opacity) continue;
+        entry.opacity = next;
+        // 옅어지는 동안은 반투명 재질, 다 돌아오면(1) 평소 재질
+        const faded = next < 1;
+        for (const part of entry.parts) {
+          part.fade.opacity = next;
+          const want = faded ? part.fade : part.opaque;
+          if (part.mesh.material !== want) part.mesh.material = want;
+        }
       }
     }
     // 밤 불빛: 천장 조명과 같은 때(새벽·어스름·밤) 켜진다. 켜고 끌 때는 천장 조명처럼 부드럽게

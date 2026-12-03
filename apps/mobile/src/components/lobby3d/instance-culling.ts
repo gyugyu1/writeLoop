@@ -73,7 +73,7 @@ export class InstanceCulling {
   }
 }
 
-function sameCamera(last: Float32Array, camera: THREE.Camera): boolean {
+export function sameCamera(last: Float32Array, camera: THREE.Camera): boolean {
   const w = camera.matrixWorld.elements;
   const p = camera.projectionMatrix.elements;
   for (let i = 0; i < 16; i += 1) {

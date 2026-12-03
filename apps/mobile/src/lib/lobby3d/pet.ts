@@ -154,6 +154,12 @@ export class PetSim {
     this.speech = null;
   }
 
+  hasRenderActivity(nowMs: number): boolean {
+    return this.following || this.vx !== 0 || this.vz !== 0 || this.action !== null ||
+      (this.posture !== null && this.posture.kind !== "sitting") ||
+      (this.speech !== null && nowMs < this.speech.untilMs);
+  }
+
   /** 지금 보일 말풍선. 움직이는 동안과 시간이 지난 뒤는 없다. */
   bubble(nowMs: number): PetSpeech | null {
     if (!this.speech || nowMs >= this.speech.untilMs || this.following) return null;

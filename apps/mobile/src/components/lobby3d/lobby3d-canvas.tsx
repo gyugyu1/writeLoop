@@ -52,7 +52,8 @@ import { RESIDENT_INTERIORS, isResidentInterior, type ResidentReaction } from "@
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import type * as ResidentModule from "./lobby3d-resident-interior";
 import type * as ClothingModule from "./lobby3d-clothing-shop";
-import type { NpcCue } from "./lobby3d-npc";
+import { startLobbyFrameLoop } from "@/lib/lobby3d/frame-loop";
+import type { BuiltNpc, NpcCue } from "./lobby3d-npc";
 import { ProjectionCache, projectToScreen } from "./lobby3d-overlay-projection";
 
 // 3D 로비 그리기. 동작 규칙은 LobbySim(화면이 가진다)에 있고, 여기서는 매 프레임 그 상태를 그림으로 옮긴다.
@@ -188,18 +189,21 @@ const LINE = 0x3d1b0f;
 
 export default function Lobby3dCanvas({ viewWidth, ...props }: Lobby3dCanvasProps) {
   const viewWidthRef = useRef(viewWidth);
+  const wakeRef = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     viewWidthRef.current = viewWidth;
+    wakeRef.current?.();
   }, [viewWidth]);
-  return <Lobby3dSurface {...props} viewWidthRef={viewWidthRef} />;
+  return <Lobby3dSurface {...props} viewWidthRef={viewWidthRef} wakeRef={wakeRef} />;
 }
 
-type Lobby3dSurfaceProps = Omit<Lobby3dCanvasProps, "viewWidth"> & { viewWidthRef: RefObject<number> };
+type Lobby3dSurfaceProps = Omit<Lobby3dCanvasProps, "viewWidth"> & { viewWidthRef: RefObject<number>; wakeRef: RefObject<(() => void) | null> };
 
 // 카메라 거리는 프레임에서 직접 읽는다. 슬라이더를 움직여도 3D 장면을 다시 그리지 않는다.
 const Lobby3dSurface = memo(function Lobby3dSurface(props: Lobby3dSurfaceProps) {
   const pickRef = useRef<((x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null) | null>(null);
   const send = (phase: LobbyPointerPhase, event: GestureResponderEvent) => {
+    props.wakeRef.current?.();
     const { locationX, locationY } = event.nativeEvent;
     const hit = phase === "cancel" || phase === "up" ? null : pickRef.current?.(locationX, locationY, phase) ?? null;
     props.onPointer(phase, hit, locationX, locationY);
@@ -217,7 +221,7 @@ const Lobby3dSurface = memo(function Lobby3dSurface(props: Lobby3dSurfaceProps) 
     >
       <Canvas
         style={styles.fill}
-        frameloop={props.paused ? "never" : "always"}
+        frameloop={props.paused ? "never" : "demand"}
         camera={{ position: [4, 12, 24], fov: ROOM.fovDeg, near: 1, far: 200 }}
         gl={{ antialias: true }}
       >
@@ -531,6 +535,7 @@ function buildWorld(layout: LobbyLayout): World {
   const kit = new WorldKit();
   const root = new THREE.Group();
   const room = new THREE.Group();
+  room.name = "home-room";
   root.add(room);
   const W = ROOM.width;
   const H = ROOM.wallHeight;
@@ -596,6 +601,7 @@ function buildWorld(layout: LobbyLayout): World {
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.01;
+  shadow.name = "player-shadow";
   root.add(shadow);
 
   const world: World = {
@@ -915,6 +921,8 @@ function Scene({
   pet = null,
   petShown = true,
   viewWidthRef,
+  wakeRef,
+  paused,
   toon,
   onFrame,
   onProject,
@@ -979,7 +987,7 @@ function Scene({
   // 시각에 따른 빛: 지금 보이는 색감(부드럽게 넘어가는 중인 값)과 구운 방에 곱하는 색
   const daylightState = useMemo(() => createDaylightState(daylight), []); // eslint-disable-line react-hooks/exhaustive-deps
   const roomTint = useMemo(() => new THREE.Color(0xffffff), []);
-  const { camera, size, scene } = useThree();
+  const { camera, size, scene, invalidate } = useThree();
   // 위치 행렬: 장면 루트와 3D 묶음(방·그림자를 담은 것)은 움직이지 않으니 한 번 계산해 두고 다시 계산하지 않는다.
   // 장면이 자동 갱신이면 아래 모든 물체가 프레임마다 다시 곱해진다. 그림자는 라룹이를 따라 움직이고, 방은 아래에서 따로 다룬다
   useEffect(() => {
@@ -992,10 +1000,21 @@ function Scene({
       scene.matrixAutoUpdate = true;
     };
   }, [scene, world]);
-  // 방에만 보이는 묶음(world.room, 아래 <group>)은 마을에 있는 동안 얼리고, 방으로 돌아오면 그 프레임부터 다시 갱신한다
-  const roomOnly = useMemo(() => new THREE.Group(), []);
-  const roomFrozen = useRef<{ hidden: boolean; thaw: (() => void)[] }>({ hidden: false, thaw: [] });
-  useEffect(() => () => roomFrozen.current.thaw.forEach((thaw) => thaw()), []);
+  // JSX 모델은 계속 마운트해 두고, 방 전용 자식은 같은 Three 묶음 아래에 붙인다.
+  const roomOnly = useMemo(() => {
+    const parts = new THREE.Group();
+    parts.name = "room-models";
+    return parts;
+  }, [world]);
+  const attachRoomParts = useCallback((_: THREE.Object3D, parts: THREE.Object3D) => {
+    world.room.add(parts);
+    return () => { world.room.remove(parts); };
+  }, [world]);
+  const inRoom = area === "room";
+  useLayoutEffect(() => {
+    if (inRoom && world.room.parent !== world.root) world.root.add(world.room);
+    if (!inRoom) world.room.removeFromParent();
+  }, [world, inRoom]);
   const target = useRef(new THREE.Vector3(sim.x, 0, sim.z));
   const character = useRef<CharacterHandle | null>(null);
   const petHandle = useRef<PetHandle | null>(null);
@@ -1091,7 +1110,7 @@ function Scene({
 
   useEffect(
     () => () => {
-      world.root.traverse((o) => {
+      const disposeMesh = (o: THREE.Object3D) => {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
           const materials = Array.isArray(o.material) ? o.material : [o.material];
@@ -1100,10 +1119,14 @@ function Scene({
             m.dispose();
           });
         }
-      });
+      };
+      for (const child of world.room.children) {
+        if (child !== roomOnly) child.traverse(disposeMesh);
+      }
+      disposeMesh(world.shadow);
       world.kit.gradient.dispose();
     },
-    [world]
+    [world, roomOnly]
   );
 
   // 누르기 판정. 장면 부분이 다시 만들어질 때 새 것이 먼저 넣고 옛 것의 정리가 뒤에 돌 수 있어, 정리는 자기가 넣은 판정일 때만 지운다
@@ -1369,6 +1392,19 @@ function Scene({
     readyTimer.current = setTimeout(() => onRoomShown?.(), 0);
   });
 
+  // 방문마다 별도 준비 상태를 둬서 이전 방문의 콜백이 새 구역의 프레임을 감속하지 않게 한다.
+  const visit = useMemo(() => ({ pending: area !== "room" }), [area]);
+  const onReady = area === "village" ? onVillageReady : clothingFloorOf(area) ? onClothingReady : onShopReady;
+  const onFailed = area === "village" ? onVillageFailed : clothingFloorOf(area) ? onClothingFailed : onShopFailed;
+  const finishVisit = useCallback(() => {
+    visit.pending = false;
+    onReady?.();
+  }, [visit, onReady]);
+  const failVisit = useCallback(() => {
+    visit.pending = false;
+    onFailed?.();
+  }, [visit, onFailed]);
+  const residentNpc = useRef<BuiltNpc | null>(null);
   // settleKey가 바뀌면(꾸미기 '완료' 뒤) 방이 부드럽게 그려지는지 다시 센다
   const settle = useRef({ key: settleKey, since: 0, smooth: 0, told: true });
   useFrame((_, delta) => {
@@ -1385,33 +1421,59 @@ function Scene({
     setTimeout(() => onRoomSettled?.(), 0);
   });
 
+  const frameLoop = useRef<ReturnType<typeof startLobbyFrameLoop> | null>(null);
+  const frameActivity = useRef<() => boolean>(() => false);
+  useLayoutEffect(() => {
+    frameActivity.current = () => {
+      const editing = currentEdit();
+      const follow = editing ? editing.focus ?? target.current : sim;
+      const petVisible = petShown && !editing && !clothingFittingFocus;
+      const npc = residentNpc.current ?? clothingBuilt.current?.staff;
+      const nowMs = Date.now();
+      return !roomShown.current.told || !settle.current.told || visit.pending ||
+        sim.hasRenderActivity(nowMs) || Boolean(npc && npc.motion() !== "idle") ||
+        Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
+        Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
+        Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightState.progress < 1;
+    };
+  });
+  useLayoutEffect(() => {
+    if (paused || !invalidate) return;
+    const loop = startLobbyFrameLoop(invalidate, () => frameActivity.current());
+    frameLoop.current = loop;
+    wakeRef.current = loop.wake;
+    return () => {
+      loop.stop();
+      if (frameLoop.current === loop) frameLoop.current = null;
+      if (wakeRef.current === loop.wake) wakeRef.current = null;
+    };
+  }, [invalidate, paused, wakeRef]);
+  useLayoutEffect(() => {
+    wakeRef.current?.();
+  }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylight, npcReaction,
+    clothingSelected, clothingCurtainClosed, clothingFittingFocus, toon, wear, look, petShown]);
+
   useFrame((_, delta) => {
-    paintShownFloor(world);
-    world.room.visible = areaRef.current === "room";
-    const roomHidden = areaRef.current !== "room";
-    if (roomFrozen.current.hidden !== roomHidden) {
-      const frozen = roomFrozen.current;
-      frozen.thaw.forEach((thaw) => thaw());
-      frozen.thaw = roomHidden ? [world.room, roomOnly].map((o) => freezeMatrices(o)) : [];
-      frozen.hidden = roomHidden;
-    }
+    if (inRoom) paintShownFloor(world);
     const nowMs = Date.now();
     const dt = Math.min(0.05, delta);
     onFrame(dt, nowMs);
     const editing = currentEdit();
-    if (editing?.marks !== shownMarks.current.marks || editing?.wallMarks !== shownMarks.current.wallMarks || editing?.zone !== shownMarks.current.zone) {
-      drawMarks(editing?.marks, editing?.wallMarks, editing?.zone);
-      shownMarks.current = { marks: editing?.marks, wallMarks: editing?.wallMarks, zone: editing?.zone };
+    if (inRoom) {
+      if (editing?.marks !== shownMarks.current.marks || editing?.wallMarks !== shownMarks.current.wallMarks || editing?.zone !== shownMarks.current.zone) {
+        drawMarks(editing?.marks, editing?.wallMarks, editing?.zone);
+        shownMarks.current = { marks: editing?.marks, wallMarks: editing?.wallMarks, zone: editing?.zone };
+      }
+      const want = editing?.layout ?? null;
+      const lifted = editing?.lifted ?? null;
+      if (want !== posed.current.layout || lifted !== posed.current.lifted || (want && nowMs - posed.current.at > 500)) {
+        const raised = poseFurniture(scene, furniturePlacements(want ?? activeLobbyLayout()), lifted);
+        posed.current = { layout: want, lifted, at: nowMs, raised };
+      }
+      liftObjects(posed.current.raised, nowMs / 1000, windowLift.current);
+      if (!editing) lightLayout.current = activeLobbyLayout();
+      else if (!editing.dragging) lightLayout.current = editing.layout;
     }
-    const want = editing?.layout ?? null;
-    const lifted = editing?.lifted ?? null;
-    if (want !== posed.current.layout || lifted !== posed.current.lifted || (want && nowMs - posed.current.at > 500)) {
-      const raised = poseFurniture(scene, furniturePlacements(want ?? activeLobbyLayout()), lifted);
-      posed.current = { layout: want, lifted, at: nowMs, raised };
-    }
-    liftObjects(posed.current.raised, nowMs / 1000, windowLift.current);
-    if (!editing) lightLayout.current = activeLobbyLayout();
-    else if (!editing.dragging) lightLayout.current = editing.layout;
     if (character.current) character.current.group.visible = !editing;
     editGrid.visible = Boolean(editing);
     world.shadow.visible = !editing;
@@ -1423,7 +1485,7 @@ function Scene({
       if (pet && petVisible) petHandle.current.update(pet, dt);
     }
     // '들어가기' 때 의자를 책상 밑에서 뒤로 뺀다
-    if (chairs.current.list.length < 2 && nowMs - chairs.current.scannedAt > 1000) {
+    if (inRoom && chairs.current.list.length < 2 && nowMs - chairs.current.scannedAt > 1000) {
       const list: THREE.Object3D[] = [];
       scene.traverse((o) => {
         if (o.userData.chairBase) list.push(o);
@@ -1431,11 +1493,13 @@ function Scene({
       chairs.current = { list, scannedAt: nowMs };
     }
     // 책상 앞쪽으로 뺀다
-    const pull = sim.chairPull() * CHAIR.pull;
-    for (const chair of chairs.current.list) {
-      const base = chair.userData.chairBase as { x: number; z: number };
-      chair.position.x = base.x + CHAIR.pullDir.x * pull;
-      chair.position.z = base.z + CHAIR.pullDir.z * pull;
+    if (inRoom) {
+      const pull = sim.chairPull() * CHAIR.pull;
+      for (const chair of chairs.current.list) {
+        const base = chair.userData.chairBase as { x: number; z: number };
+        chair.position.x = base.x + CHAIR.pullDir.x * pull;
+        chair.position.z = base.z + CHAIR.pullDir.z * pull;
+      }
     }
     // 도형 캐릭터 때와 같이, 몸이 들리면 그림자가 작아진다(들린 높이를 그때 단위 1.25로 나눠 같은 비율로).
     // 크기·들린 높이 단위는 라룹이 때 값을 플레이어 키 비율로 옮긴다
@@ -1530,6 +1594,7 @@ function Scene({
       // 소비자(튜토리얼)가 보관하므로 재사용 객체가 아닌 복사본을 넘긴다
       onProject({ bubble: { x: bubble.x, y: bubble.y }, labels, fps: f.value });
     }
+    frameLoop.current?.rendered();
   });
 
   return (
@@ -1538,55 +1603,56 @@ function Scene({
       {/* eslint-disable-next-line react/no-unknown-property */}
       <primitive object={world.root} />
       {/* eslint-disable-next-line react/no-unknown-property */}
-      <primitive object={markGroup} />
-      {/* eslint-disable-next-line react/no-unknown-property */}
-      <primitive object={editGrid} />
-      {/* 방에만 있는 것: 마을에서는 숨긴다(하루의 때 색감은 마을도 읽으므로 DaylightRig는 늘 돈다) */}
-      {/* eslint-disable-next-line react/no-unknown-property */}
-      <primitive object={roomOnly} visible={area === "room"}>
-      <DaylightRig
-        key={`daylight-${layoutKey}`}
-        state={daylightState}
-        daylight={daylight}
-        ambient={world.ambient}
-        sun={world.sun}
-        roomTint={roomTint}
-        lightLayout={lightLayout}
-      />
-      <BakedFurnitureErrorBoundary onFailed={furnitureSettled}>
-        <Suspense fallback={null}>
-          <BakedFurniture
-            key={`furniture-${layoutKey}`}
-            layout={furnitureLayout}
-            added={addedPieces}
-            fallback={world.furniture}
-            daylight={daylightState}
-            lightLayout={lightLayout}
-            windowLift={windowLift}
-            outdoorRef={outdoorScene}
-          />
-          <Settled onSettled={furnitureSettled} />
-        </Suspense>
-      </BakedFurnitureErrorBoundary>
-      {/* 구운 방 껍데기는 기본 방 전용이다(다른 방은 코드로 지은 방이 보인다. 다른 방의 껍데기는 확장 기능 때 정한다) */}
-      {currentRoom().id === BASIC_ROOM.id ? (
-        <BakedRoomErrorBoundary onFailed={roomSettled}>
+      <primitive object={roomOnly} attach={attachRoomParts} visible={inRoom}>
+        {/* eslint-disable-next-line react/no-unknown-property */}
+        <primitive object={markGroup} />
+        {/* eslint-disable-next-line react/no-unknown-property */}
+        <primitive object={editGrid} />
+        <DaylightRig
+          key={`daylight-${layoutKey}`}
+          active={inRoom}
+          state={daylightState}
+          daylight={daylight}
+          ambient={world.ambient}
+          sun={world.sun}
+          roomTint={roomTint}
+          lightLayout={lightLayout}
+        />
+        <BakedFurnitureErrorBoundary onFailed={furnitureSettled}>
           <Suspense fallback={null}>
-            <BakedRoom fallback={world.shell} tint={roomTint} />
-            <Settled onSettled={roomSettled} />
+            <BakedFurniture
+              key={`furniture-${layoutKey}`}
+              active={inRoom}
+              layout={furnitureLayout}
+              added={addedPieces}
+              fallback={world.furniture}
+              daylight={daylightState}
+              lightLayout={lightLayout}
+              windowLift={windowLift}
+              outdoorRef={outdoorScene}
+            />
+            <Settled onSettled={furnitureSettled} />
           </Suspense>
-        </BakedRoomErrorBoundary>
-      ) : null}
+        </BakedFurnitureErrorBoundary>
+        {/* 구운 방 껍데기는 기본 방 전용이다(다른 방은 코드로 지은 방이 보인다. 다른 방의 껍데기는 확장 기능 때 정한다) */}
+        {currentRoom().id === BASIC_ROOM.id ? (
+          <BakedRoomErrorBoundary onFailed={roomSettled}>
+            <Suspense fallback={null}>
+              <BakedRoom fallback={world.shell} tint={roomTint} />
+              <Settled onSettled={roomSettled} />
+            </Suspense>
+          </BakedRoomErrorBoundary>
+        ) : null}
       </primitive>
       {area === "village" ? (
-        <VillageLayer villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={onVillageReady} onFailed={onVillageFailed} />
+        <VillageLayer villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {isResidentInterior(area) ? (
         <ResidentLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
-          lookAt={character} npcCue={sim} reaction={npcReaction} onGreeted={onNeighborGreeted} onReady={onShopReady} onFailed={onShopFailed} />
+          keeperRef={residentNpc} lookAt={character} npcCue={sim} reaction={npcReaction} onGreeted={onNeighborGreeted} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {area === "shop" ? (
-        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} npcCue={sim} onReady={onShopReady} onFailed={onShopFailed} />
+        <ShopLayer daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick} lookAt={character} npcCue={sim} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {clothingFloorOf(area) ? (
         <ClothingLayer
@@ -1602,8 +1668,8 @@ function Scene({
           outline={toon.outline}
           lookAt={character}
           npcCue={sim}
-          onReady={onClothingReady}
-          onFailed={onClothingFailed}
+          onReady={finishVisit}
+          onFailed={failVisit}
         />
       ) : null}
       <CharacterErrorBoundary onFailed={characterSettled}>

@@ -847,6 +847,7 @@ export function applyArea(next: LobbyArea): void {
  * 앱은 아직 부르지 않는다(늘 기본 방). 집 넓히기·이층집처럼 방을 바꾸는 기능이 배치를 새 방에 맞춘(fitLayoutToRoom) 뒤 부른다.
  */
 export function applyRoom(room: RoomSpec): void {
+  indoorView = undefined;
   setCurrentRoom(room);
   const step = outsideExit(room);
   Object.assign(ROOM, { width: room.width, depth: room.depth, wallHeight: room.wallHeight, wallThickness: room.wallThickness, stepDepth: step.depth });
@@ -869,21 +870,15 @@ export interface CameraPose {
   fovDeg: number;
 }
 
-/**
- * 원근 카메라 자리. follow는 따라갈 바닥 점, viewWidth는 보는 점 깊이에서 화면 가로에 보이는 폭, aspect는 화면 가로/세로다.
- * 카메라는 옆으로 돌지 않고 앞쪽 위에서 기울기만큼 내려다보며, 보는 점과의 거리는 viewWidth로 정한다.
- * 세로를 먼저 정한다(화면 세로 자리는 x와 상관없다). 방 상자가 세로로 다 들어오면 위·아래 검은 여백이 같게 고정하고,
- * 아니면 follow를 따라가되 화면 위·아래 끝이 방 끝 너머로 나가지 않게 막는다. 가로도 같은 규칙이다.
- */
-export function cameraPose(follow: FloorPoint, viewWidth: number, aspect: number): CameraPose {
-  if (area === "village") return villageCameraPose(follow, viewWidth, aspect);
+let indoorView: ReturnType<typeof indoorCameraLimits> | undefined;
+
+function indoorCameraLimits(b: typeof ROOM_BOUNDS, viewWidth: number, aspect: number) {
   const pitch = (ROOM.pitchDeg * Math.PI) / 180;
   const sin = Math.sin(pitch);
   const cos = Math.cos(pitch);
   const tanV = Math.tan((ROOM.fovDeg * Math.PI) / 360);
   const tanH = tanV * Math.max(aspect, 0.01);
   const dist = viewWidth / (2 * tanH);
-  const b = activeBounds();
   const corners: { y: number; z: number }[] = [];
   for (const y of [b.minY, b.maxY]) for (const z of [b.minZ, b.maxZ]) corners.push({ y, z });
   // 보는 점 z가 cz일 때 모서리의 카메라 앞 깊이와 화면 세로 자리(-1 아래 끝 ~ 1 위 끝)
@@ -908,19 +903,34 @@ export function cameraPose(follow: FloorPoint, viewWidth: number, aspect: number
   };
   const centerZ = solve((cz) => minY(cz) + maxY(cz), 0);
   const fitsY = centerZ > czFront && maxY(centerZ) <= 1;
-  const cz = fitsY
-    ? centerZ
-    : Math.min(Math.max(follow.z - 0.6, solve(maxY, 1)), Math.max(solve(minY, -1), solve(maxY, 1)));
-  // 가로: 화면 가로 자리 = (x − 보는 점 x) / (깊이 · tanH). 가까운 곳일수록 같은 화면 폭에 좁은 바닥이 보인다.
-  // 다 들어오는지는 방 상자에서 가장 가까운 모서리로 본다.
-  const nearest = Math.min(...corners.map((c) => depthAt(c, cz)));
+  const minZ = fitsY ? centerZ : solve(maxY, 1);
+  const maxZ = fitsY ? centerZ : Math.max(minZ, solve(minY, -1));
+  const bottomRowDepth = (dist * sin) / (sin + cos * tanV);
+  return { b, viewWidth, aspect, minZ, maxZ, dist, sin, cos, tanH, bottomRowDepth };
+}
+
+/**
+ * 원근 카메라 자리. follow는 따라갈 바닥 점, viewWidth는 보는 점 깊이에서 화면 가로에 보이는 폭, aspect는 화면 가로/세로다.
+ * 카메라는 옆으로 돌지 않고 앞쪽 위에서 기울기만큼 내려다보며, 보는 점과의 거리는 viewWidth로 정한다.
+ * 세로를 먼저 정한다(화면 세로 자리는 x와 상관없다). 방 상자가 세로로 다 들어오면 위·아래 검은 여백이 같게 고정하고,
+ * 아니면 follow를 따라가되 화면 위·아래 끝이 방 끝 너머로 나가지 않게 막는다. 가로도 같은 규칙이다.
+ */
+export function cameraPose(follow: FloorPoint, viewWidth: number, aspect: number): CameraPose {
+  if (area === "village") return villageCameraPose(follow, viewWidth, aspect);
+  const b = activeBounds();
+  if (!indoorView || indoorView.b !== b || indoorView.viewWidth !== viewWidth || indoorView.aspect !== aspect) {
+    indoorView = indoorCameraLimits(b, viewWidth, aspect);
+  }
+  const { minZ, maxZ, dist, sin, cos, tanH, bottomRowDepth } = indoorView;
+  const cz = Math.min(maxZ, Math.max(minZ, follow.z - 0.6));
+  // 앞쪽 위 모서리가 가장 가깝다. 따라갈 점이 바뀔 때는 이 깊이와 가로 경계만 갱신한다.
+  const nearest = -sin * (b.maxY - dist * sin) - cos * (b.maxZ - cz - dist * cos);
   const centerX = (b.minX + b.maxX) / 2;
-  const fitsX = nearest > NEAR && b.maxX - centerX <= nearest * tanH;
+  const fitsX = nearest > 0.05 && b.maxX - centerX <= nearest * tanH;
   // 따라갈 때는 화면 아래쪽 옆 가장자리도 방 끝 너머를 보지 않게 막는다. 깊이 d에서 화면 옆 끝은 보는 점에서 d·tanH 떨어지므로,
   // 화면 아래에 보이는 방 바닥의 깊이로 막는다. 화면 아래 끝 줄이 바닥에 닿는 깊이(보는 점 z와 상관없다)가 방 안이면 그 깊이,
   // 화면 아래 끝 줄이 방 앞보다 앞이면 바닥 앞끝의 깊이다(둘 중 먼 쪽).
-  const bottomRowDepth = (dist * sin) / (sin + cos * tanV);
-  const floorDepth = Math.max(bottomRowDepth, depthAt({ y: 0, z: b.maxZ }, cz));
+  const floorDepth = Math.max(bottomRowDepth, dist * sin * sin - cos * (b.maxZ - cz - dist * cos));
   // 화면 아래 줄의 바닥이 화면보다 좁으면(방 상자로는 화면보다 넓은 좁은 틈) 양옆이 어차피 조금 검다. 그때는 아주 조금만 따라간다.
   const halfWidth = b.maxX - centerX;
   const reach = Math.max(nearest * tanH, Math.min(Math.max(nearest, floorDepth) * tanH, halfWidth - 0.05));
@@ -948,7 +958,9 @@ export const FITTING_VIEW = {
   nearAhead: 1.2 * PLAYER_RATIO
 } as const;
 
-export function fittingCameraPose(focus: FloorPoint, aspect: number, cover: number): CameraPose & { near: number } {
+let fittingView: ReturnType<typeof fittingCameraLimits> | undefined;
+
+function fittingCameraLimits(aspect: number, cover: number) {
   const v = FITTING_VIEW;
   const tanV = Math.tan((v.fovDeg * Math.PI) / 360);
   const tanH = tanV * Math.max(aspect, 0.01);
@@ -968,12 +980,18 @@ export function fittingCameraPose(focus: FloorPoint, aspect: number, cover: numb
   }
   // 가로로도 다 들어오게(어깨 폭)
   const d = Math.max(hi, v.bodyHalfWidth / (tanH * (1 - v.margin)));
-  const pitch = pitchAt(d);
+  return { aspect, cover, distance: d, lookY: c - d * Math.tan(pitchAt(d)), near: Math.max(0.1, d - v.nearAhead) };
+}
+
+export function fittingCameraPose(focus: FloorPoint, aspect: number, cover: number): CameraPose & { near: number } {
+  if (!fittingView || fittingView.aspect !== aspect || fittingView.cover !== cover) {
+    fittingView = fittingCameraLimits(aspect, cover);
+  }
   return {
-    position: { x: focus.x, y: c, z: focus.z + d },
-    lookAt: { x: focus.x, y: c - d * Math.tan(pitch), z: focus.z },
-    fovDeg: v.fovDeg,
-    near: Math.max(0.1, d - v.nearAhead)
+    position: { x: focus.x, y: FITTING_VIEW.cameraHeight, z: focus.z + fittingView.distance },
+    lookAt: { x: focus.x, y: fittingView.lookY, z: focus.z },
+    fovDeg: FITTING_VIEW.fovDeg,
+    near: fittingView.near
   };
 }
 
@@ -1255,6 +1273,15 @@ export class LobbySim {
   private npcLine: string = SHOPKEEPER_GREETING;
   /** 가게 NPC(아서·클로이)에 보낸 인사 요청 수. 늘 때마다 지금 가게의 NPC가 손을 한 번 흔든다(가게 그리기가 본다). */
   npcGreets = 0;
+  private npcMotionUntilMs = 0;
+
+  hasRenderActivity(nowMs: number): boolean {
+    return this.down !== null || this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 ||
+      this.action !== null || (this.posture !== null && this.posture.kind !== "sitting") ||
+      (this.scene !== null && this.scene.phase !== "hold") ||
+      (this.posture === null && this.goalHeading !== null && Math.cos(this.goalHeading - this.heading) < 0.999999) ||
+      nowMs < Math.max(this.quipUntilMs, this.npcUntilMs, this.npcMotionUntilMs);
+  }
   /** 마지막으로 무언가 한 때(밀리초). 이때부터 SIT_AFTER_MS가 지나면 앉는다. null이면 다음 프레임에 지금으로 잡는다. */
   private idleSinceMs: number | null = null;
   /** 끌기를 마친 뒤 멈추면 장소 구역 안인지 본다. */
@@ -1325,6 +1352,8 @@ export class LobbySim {
   cueNpcGreet(): boolean {
     if (this.reduceMotion) return false;
     this.npcGreets += 1;
+    // 말풍선 없이 인사만 하는 경우에도 가게 점원의 Greet 클립이 끝날 때까지 그린다.
+    this.npcMotionUntilMs = Date.now() + SHOPKEEPER_GREETING_MS;
     return true;
   }
 

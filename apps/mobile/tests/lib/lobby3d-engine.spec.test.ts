@@ -12,14 +12,19 @@ import {
   VIEW_WIDTH_DEFAULT,
   VIEW_WIDTH_MAX,
   VIEW_WIDTH_MIN,
+  applyArea,
+  applyRoom,
   cameraPose,
   clampViewWidth,
   findPath,
+  fittingCameraPose,
   isFree,
   type FloorPoint,
   type MarkId,
   type PointerHit
 } from "@/lib/lobby3d/engine";
+
+import { BASIC_ROOM } from "@/lib/lobby3d/room";
 
 const FRAME_S = 0.05;
 const FRAME_MS = 50;
@@ -716,4 +721,60 @@ describe("[spec] 카메라(S50, S51, 결정 10 → 작업 060-④ 디오라마 �
     expect(checked).toBeGreaterThan(0);
     expect(bad).toEqual([]);
   });
+});
+
+it("따라갈 점이 바뀌어도 실내 투영 경계를 재사용하고 줌·화면비·방 교체 때 갱신한다", () => {
+  const point = { x: 2, z: 3 };
+  applyArea("room");
+  applyRoom(BASIC_ROOM);
+  const projection = jest.spyOn(Math, "tan");
+  try {
+    cameraPose(point, 7, 0.5);
+    expect(projection).toHaveBeenCalled();
+    projection.mockClear();
+    cameraPose({ x: 5, z: 9 }, 7, 0.5);
+    expect(projection).not.toHaveBeenCalled();
+    cameraPose(point, 8, 0.5);
+    expect(projection).toHaveBeenCalled();
+    projection.mockClear();
+    cameraPose(point, 8, 0.6);
+    expect(projection).toHaveBeenCalled();
+    applyRoom({ ...BASIC_ROOM, depth: BASIC_ROOM.depth + 3 });
+    projection.mockClear();
+    cameraPose(point, 8, 0.6);
+    expect(projection).toHaveBeenCalled();
+    projection.mockClear();
+    applyArea("hairSalon");
+    cameraPose(point, 8, 0.6);
+    expect(projection).toHaveBeenCalled();
+    fittingCameraPose(point, 0.6, 0.53);
+    projection.mockClear();
+    fittingCameraPose({ x: 8, z: 4 }, 0.6, 0.53);
+    expect(projection).not.toHaveBeenCalled();
+    fittingCameraPose(point, 0.6, 0.4);
+    expect(projection).toHaveBeenCalled();
+  } finally {
+    projection.mockRestore();
+    applyArea("room");
+    applyRoom(BASIC_ROOM);
+  }
+});
+
+it("정지·앉은 자세는 감속하고 입력·동작·NPC 인사·대화는 활성 프레임을 유지한다", () => {
+  const sim = new LobbySim();
+  const now = Date.now();
+  expect(sim.hasRenderActivity(now)).toBe(false);
+  sim.pointerDown(floorHit(null), 0, 0, now);
+  expect(sim.hasRenderActivity(now)).toBe(true);
+  sim.pointerCancel();
+  sim.posture = { kind: "sitting", t: 3 };
+  expect(sim.hasRenderActivity(now)).toBe(false);
+  sim.wake(now);
+  expect(sim.hasRenderActivity(now)).toBe(true);
+  sim.relayout(now);
+  sim.cueNpcGreet();
+  expect(sim.hasRenderActivity(now + 1500)).toBe(true);
+  expect(sim.hasRenderActivity(now + 6000)).toBe(false);
+  sim.say("안녕", now + 6000);
+  expect(sim.hasRenderActivity(now + 6100)).toBe(true);
 });

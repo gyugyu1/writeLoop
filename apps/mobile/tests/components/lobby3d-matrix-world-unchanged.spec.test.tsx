@@ -328,7 +328,11 @@ function syncScene() {
       const object = objectOf(child);
       if (object) {
         applyProps(object, child.props as Record<string, unknown>);
-        want.set(object, parent);
+        const attach = child.props.attach;
+        if (typeof attach === "function") {
+          if (!attached.has(object)) attach(parent, object);
+          want.set(object, object.parent!);
+        } else want.set(object, parent);
         walk(child, object);
       } else walk(child, parent);
     }
@@ -516,18 +520,9 @@ function character(): THREE.Object3D {
 
 /** 라룹이 발밑 그림자: 방 묶음(가구를 담은 묶음)과 함께 3D 그리기 뿌리에 바로 달린 메시. */
 function footShadow(): THREE.Mesh {
-  const roots = mockThree.scene!.children.filter((o) => o.children.some((c) => c.children.some((g) => g.children.some((p) => p.userData.furnitureOf !== undefined))));
-  expect(roots).toHaveLength(1);
-  const meshes = roots[0].children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh);
-  expect(meshes).toHaveLength(1);
-  return meshes[0];
-}
-
-/** 방 묶음(3D 그리기 뿌리 아래, 가구 대체 모양을 담은 묶음). */
-function roomGroup(): THREE.Object3D {
-  const shadow = footShadow();
-  const room = shadow.parent!.children.find((o) => o !== shadow)!;
-  return room;
+  const shadow = mockThree.scene!.getObjectByName("player-shadow");
+  expect(shadow).toBeInstanceOf(THREE.Mesh);
+  return shadow as THREE.Mesh;
 }
 
 /** 115: 그린 장면에서 풍차 묶음(windmill, windmill-rotor와 그 아래 이름)을 가진 물체 이름. */
@@ -662,7 +657,8 @@ describe("방", () => {
 describe("마을", () => {
   it("K3 마을에서 서 있다가 걸으면, 그릴 때 그려지는 모든 물체의 세계 행렬이 지금과 같고 라룹이·그림자가 sim을 따르며 방 묶음은 숨겨져 있다", async () => {
     const sim = await draw("village");
-    expect(roomGroup().visible).toBe(false);
+    expect(mockThree.scene!.getObjectByName("home-room")).toBeUndefined();
+    expect(mockThree.scene!.getObjectByName("room-models")).toBeUndefined();
     expectWorldMatricesAsNow("village", VILLAGE_MIN_CHECKED);
     walk.vx = -1;
     walk.vz = 1.5;
@@ -757,17 +753,22 @@ describe("마을", () => {
 describe("방과 마을을 오갈 때", () => {
   it("K8 마을에 있는 동안 방 가구의 자리가 바뀌었으면, 방으로 돌아온 첫 프레임에 그 자리로 그려지고 모든 물체가 지금과 같다", async () => {
     const sim = await draw("room");
-    await goTo(sim, "village");
-    await frames(4);
-    expect(roomGroup().visible).toBe(false);
+    const room = mockThree.scene!.getObjectByName("home-room");
+    const models = mockThree.scene!.getObjectByName("room-models");
     const rug = placementOf(DEFAULT_LOBBY_LAYOUT, "rug");
     const rugObjects = furnitureObjects(placementKey(rug));
     expect(rugObjects.length).toBeGreaterThan(0);
+    expect(models).toBeDefined();
+    await goTo(sim, "village");
+    await frames(4);
+    expect(mockThree.scene!.getObjectByName("home-room")).toBeUndefined();
+    expect(mockThree.scene!.getObjectByName("room-models")).toBeUndefined();
     for (const o of rugObjects) o.position.x += 1.25;
     await frames(2);
     await goTo(sim, "room");
     await frames(1);
-    expect(roomGroup().visible).toBe(true);
+    expect(mockThree.scene!.getObjectByName("home-room")).toBe(room);
+    expect(mockThree.scene!.getObjectByName("room-models")).toBe(models);
     expectWorldMatricesAsNow("room", 70);
     for (const o of rugObjects) expectAt(o, rug.x + 1.25, rug.y, rug.z);
     expectAt(character(), sim.x, 0, sim.z);

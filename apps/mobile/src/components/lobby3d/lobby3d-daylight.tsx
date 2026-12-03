@@ -1,3 +1,4 @@
+import { RoomFrame } from "@/lib/lobby3d/room-frame";
 import { useFrame } from "@react-three/fiber/native";
 import { useEffect, useMemo, type MutableRefObject } from "react";
 import * as THREE from "three";
@@ -54,6 +55,7 @@ function mixSun(a: SunPosition, b: SunPosition, t: number): SunPosition {
 }
 
 interface DaylightRigProps {
+  active?: boolean;
   state: DaylightState;
   daylight: Daylight;
   ambient: THREE.AmbientLight;
@@ -96,7 +98,7 @@ const CEILING_COLOR = 0xffe2b4;
 const EDGE_COLOR = 0x1c1008;
 const EDGE_OPACITY = 0.75;
 
-export function DaylightRig({ state, daylight, ambient, sun, roomTint, lightLayout }: DaylightRigProps) {
+export function DaylightRig({ active = true, state, daylight, ambient, sun, roomTint, lightLayout }: DaylightRigProps) {
   state.target = daylight;
 
   const parts = useMemo(() => {
@@ -214,6 +216,9 @@ export function DaylightRig({ state, daylight, ambient, sun, roomTint, lightLayo
       state.ceiling = state.fromCeiling + ((state.target.ceilingLight ? 1 : 0) - state.fromCeiling) * t;
       state.sun = mixSun(state.fromSun, state.target.sun, t);
     }
+  }, -1);
+
+  const updateRoom = () => {
     buildWindowLight(state.sun);
     const a = state.ambience;
     ambient.color.setHex(a.ambientColor);
@@ -225,7 +230,7 @@ export function DaylightRig({ state, daylight, ambient, sun, roomTint, lightLayo
     parts.windowMaterial.opacity = a.windowStrength;
     parts.ceilingLight.intensity = 3.2 * state.ceiling;
     for (const o of parts.edges) (o.material as THREE.MeshBasicMaterial).opacity = EDGE_OPACITY * state.ceiling;
-  });
+  };
 
   useEffect(
     () => () => {
@@ -243,6 +248,11 @@ export function DaylightRig({ state, daylight, ambient, sun, roomTint, lightLayo
   );
 
   // react-three-fiber의 three 객체 속성(object)이라 RN 린트 규칙이 모르는 속성으로 본다.
-  // eslint-disable-next-line react/no-unknown-property
-  return <primitive object={parts.group} />;
+  return (
+    <>
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      <primitive object={parts.group} />
+      {active && <RoomFrame update={updateRoom} />}
+    </>
+  );
 }

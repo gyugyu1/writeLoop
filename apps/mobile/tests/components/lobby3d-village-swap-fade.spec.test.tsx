@@ -26,6 +26,7 @@ import * as THREE from "three";
 import { VillageModel } from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
+import * as village from "@/lib/lobby3d/village";
 import { VILLAGE_BUILDINGS, VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
 import { accessorValues, nowVillageGlb, sceneRoots, type Glb } from "../__fixtures__/village-glb-098";
 import { GLASS_MATERIAL, clothingId } from "../__fixtures__/village-shops-106";
@@ -310,6 +311,26 @@ beforeEach(() => {
   mockGltf.value = { scene: source };
   const scene = new THREE.Scene();
   mockThree.state = { gl: fakeRenderer(scene), camera: new THREE.PerspectiveCamera(), scene, size: { width: 400, height: 800 } };
+});
+
+it("플레이어나 카메라가 바뀐 프레임만 가림을 다시 판정하고 결과 배열을 재사용한다", async () => {
+  const check = jest.spyOn(village, "occludingBuildings");
+  try {
+    const view = await draw(VILLAGE_START);
+    await frames(12);
+    expect(check).toHaveBeenCalledTimes(1);
+    moveTo(view, behindHome());
+    await frames(12);
+    expect(check).toHaveBeenCalledTimes(2);
+    const camera = mockThree.state.camera as THREE.PerspectiveCamera;
+    camera.position.x += 1;
+    camera.updateMatrixWorld();
+    await frames(12);
+    expect(check).toHaveBeenCalledTimes(3);
+    expect(check.mock.calls[2][3]).toBe(check.mock.calls[0][3]);
+  } finally {
+    check.mockRestore();
+  }
 });
 
 describe("[spec] 109 바뀔 동작: 건물은 미리 만든 반투명 재질로 바꿔 끼워 옅어진다(명세 2·3)", () => {

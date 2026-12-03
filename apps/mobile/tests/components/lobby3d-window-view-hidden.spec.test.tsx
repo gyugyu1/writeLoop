@@ -207,6 +207,10 @@ function resetCamera() {
   camera.updateMatrixWorld();
 }
 
+function furniture(active: boolean) {
+  return <BakedFurniture active={active} fallback={fallback} daylight={daylight} layout={lightLayout.current} lightLayout={lightLayout} windowLift={windowLift} />;
+}
+
 async function mount() {
   frameNo = -1;
   mockClock.frame = -1;
@@ -223,9 +227,7 @@ async function mount() {
   lightLayout = { current: windowAt(BACK_WINDOW) };
   windowLift = { current: { x: 0, y: 0, z: 0 } };
   fallback = new THREE.Group();
-  const view = await render(
-    <BakedFurniture fallback={fallback} daylight={daylight} layout={windowAt(BACK_WINDOW)} lightLayout={lightLayout} windowLift={windowLift} />
-  );
+  const view = await render(furniture(true));
   const primitives = view.container.queryAll((instance: TestInstance) => instance.type === "primitive");
   expect(primitives).toHaveLength(1);
   root = (primitives[0].props as { object: THREE.Object3D }).object;
@@ -454,4 +456,19 @@ describe("[spec] 110 방이 보이는 동안 창밖 그리기는 그대로다", 
     await frames(26); // 프레임 24~49
     expect(drawnFrames()).toEqual([0, 7, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 30, 37, 44]);
   });
+});
+
+
+it("방을 떠나면 가구 프레임 구독이 해제되고 복귀 첫 프레임에 같은 모델의 창을 그린다", async () => {
+  const view = await mount();
+  await frame();
+  expect(mockFrames.size).toBe(1);
+  await view.rerender(furniture(false));
+  expect(mockFrames.size).toBe(0);
+  await frames(2);
+  await view.rerender(furniture(true));
+  expect(mockFrames.size).toBe(1);
+  expect(view.container.queryAll((node) => node.type === "primitive")[0].props.object).toBe(root);
+  await frame();
+  expect(drawnFrames()).toEqual([0, 3]);
 });

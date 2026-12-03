@@ -152,14 +152,16 @@ const CHARACTER_HALF_WIDTH = 0.45;
  * 라룹이가 건물 앞면보다 뒤에 있고(가로로 건물 폭 안), 라룹이 발에서 카메라 쪽으로 올라가는 시선이 건물 뒷면에서
  * 건물 높이보다 낮으면(발부터 가려지기 시작하면) 가린다.
  */
-export function occludingBuildings(point: VillagePoint, pitchDeg = PITCH_DEG, data = DEFAULT_VILLAGE_DATA): VillageBuildingId[] {
+export function occludingBuildings(point: VillagePoint, pitchDeg = PITCH_DEG, data = DEFAULT_VILLAGE_DATA, result: VillageBuildingId[] = []): VillageBuildingId[] {
   const tan = Math.tan((pitchDeg * Math.PI) / 180);
-  return data.buildings.filter((b) => {
+  result.length = 0;
+  for (const b of data.buildings) {
     const [x0, z0, x1, z1] = b.rect;
-    if (point.x + CHARACTER_HALF_WIDTH < x0 || point.x - CHARACTER_HALF_WIDTH > x1) return false;
-    if (point.z >= z1) return false;
+    if (point.x + CHARACTER_HALF_WIDTH < x0 || point.x - CHARACTER_HALF_WIDTH > x1) continue;
+    if (point.z >= z1) continue;
     // 라룹이 발에서 카메라 쪽으로 가는 시선이 건물 뒷면(z0)에 닿는 높이가 건물 높이보다 낮으면 가린다.
     // 지붕 꼭대기는 건물 가운데쯤이지만 뒷면에 지붕 높이를 두고 넉넉하게 본다(조금 일찍 옅어지는 편이 가려진 채 있는 것보다 낫다)
-    return Math.max(0, z0 - point.z) * tan < b.height;
-  }).map((b) => b.id);
+    if (Math.max(0, z0 - point.z) * tan < b.height) result.push(b.id);
+  }
+  return result;
 }

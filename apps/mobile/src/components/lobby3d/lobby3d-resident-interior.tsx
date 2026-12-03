@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RESIDENT_INTERIORS, type ResidentArea, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { buildNpc, followNpcCue, playerLookPoint, type NpcCue } from "./lobby3d-npc";
+import { buildNpc, followNpcCue, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
 import { convertMaterials, INDOOR_OUTSIDE_COLOR } from "./lobby3d-shop";
@@ -78,13 +78,20 @@ export interface ResidentInteriorProps {
   pickTargets: MutableRefObject<THREE.Object3D[]>;
   lookAt: MutableRefObject<CharacterHandle | null>;
   npcCue: NpcCue;
+  keeperRef?: MutableRefObject<BuiltNpc | null>;
   reaction?: ResidentReaction;
   onGreeted?: (id: NeighborId) => void;
 }
 
-export function ResidentInteriorModel({ area, daylight, kit, outline, pickTargets, lookAt, npcCue, reaction, onGreeted }: ResidentInteriorProps) {
+export function ResidentInteriorModel({ area, daylight, kit, outline, pickTargets, lookAt, npcCue, keeperRef, reaction, onGreeted }: ResidentInteriorProps) {
   const [room, resident] = useLoader(GLTFLoader, assets[area]);
   const built = useMemo(() => buildResidentInterior(area, room, resident, kit), [area, room, resident, kit]);
+  useEffect(() => {
+    if (keeperRef) keeperRef.current = built.keeper;
+    return () => {
+      if (keeperRef?.current === built.keeper) keeperRef.current = null;
+    };
+  }, [built, keeperRef]);
   const scene = useThree().scene;
   useEffect(() => {
     scene.background = new THREE.Color(INDOOR_OUTSIDE_COLOR);

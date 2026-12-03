@@ -101,6 +101,10 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     __esModule: true,
     default: (props: Lobby3dCanvasProps) => {
       mockCanvas.props = props;
+      React.useEffect(() => props.onRoomShown?.(), [props.onRoomShown]);
+      React.useEffect(() => {
+        if (props.settleKey) props.onRoomSettled?.();
+      }, [props.settleKey, props.onRoomSettled]);
       return React.createElement("Lobby3dCanvasMock");
     }
   };

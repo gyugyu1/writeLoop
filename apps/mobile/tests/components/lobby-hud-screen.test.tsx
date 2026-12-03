@@ -1,7 +1,8 @@
 // 로비 메뉴 개편(시안 v8): 맨 윗줄 연속 칩, 오른쪽 둥근 버튼 줄(내정보·꾸미기·옵션)과 그 메뉴, 아래 할 일 팻말 셋.
 // 3D 그리기는 가짜로 바꾸고, 기기 저장소는 메모리 가짜다. Android 뒤로 가기는 BackHandler에 건 처리기를 늦게 건 것부터 불러 흉내 낸다.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Animated, BackHandler, StyleSheet } from "react-native";
+import { AccessibilityInfo, Animated, BackHandler, Dimensions, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LobbyStartupReady } from "@/components/launch-loading";
 import { hangingSignLayout } from "@/components/lobby-hud/hanging-sign-row";
 import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-motion";
@@ -83,11 +84,27 @@ it("릴리즈에서는 FPS 표시를 요청해도 디버그 글을 그리지 않
   }
 });
 
-it("불꽃 전체가 안전 영역 안에 들어온다", async () => {
-  await renderLobby({ streak: { date: "2026-12-03", completed: true, streakDays: 30 } });
-  const row = screen.getByTestId("streak-hero").parent!;
-  const flame = screen.getByTestId("streak-flame-large");
-  expect(StyleSheet.flatten(row.props.style).top + StyleSheet.flatten(flame.props.style).top).toBeGreaterThanOrEqual(0);
+it("360dp 화면에서 큰 불꽃은 상태바 바로 아래 칩 영역 안에 있고 숫자 도장은 상태바 가까이에 놓인다", async () => {
+  const window = Dimensions.get("window");
+  Dimensions.set({ window: { ...window, width: 360 } });
+  try {
+    await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 32, bottom: 0, left: 0, right: 0 }), async () => {
+      await renderLobby({ streak: { date: "2026-12-03", completed: true, streakDays: 30 } });
+      const hero = screen.getByTestId("streak-hero");
+      const rowTop = StyleSheet.flatten(hero.parent!.props.style).top;
+      const flame = StyleSheet.flatten(screen.getByTestId("streak-flame-large").props.style);
+      expect(rowTop).toBeGreaterThanOrEqual(32);
+      expect(rowTop + flame.top).toBeLessThanOrEqual(40);
+      expect(flame.top).toBeGreaterThanOrEqual(0);
+      let sealTop = rowTop;
+      for (let node = screen.getByTestId("streak-seal"); node !== hero; node = node.parent!) {
+        sealTop += StyleSheet.flatten(node.props.style)?.top ?? 0;
+      }
+      expect(sealTop - 32).toBeLessThanOrEqual(48);
+    });
+  } finally {
+    Dimensions.set({ window });
+  }
 });
 
 describe("아래 할 일 팻말", () => {

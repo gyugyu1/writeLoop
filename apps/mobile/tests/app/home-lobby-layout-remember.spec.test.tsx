@@ -158,6 +158,9 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
         roomShownSent.current = true;
         onRoomShown();
       }, [onRoomShown]);
+      React.useEffect(() => {
+        if (props.settleKey) props.onRoomSettled?.();
+      }, [props.settleKey, props.onRoomSettled]);
       return React.createElement("Lobby3dCanvasMock");
     }
   };

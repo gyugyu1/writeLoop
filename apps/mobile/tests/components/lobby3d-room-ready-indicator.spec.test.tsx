@@ -38,6 +38,8 @@ import { MARKS, applyLobbyLayout, applyRoom } from "@/lib/lobby3d/engine";
 import { DEFAULT_LOBBY_LAYOUT, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { BASIC_ROOM, type RoomSpec } from "@/lib/lobby3d/room";
 
+jest.unmock("@/components/launch-loading");
+
 type FramePart = (state: { camera: THREE.Camera; gl: unknown; clock: { elapsedTime: number }; scene: THREE.Scene }, delta: number) => void;
 type ModelStatus = "pending" | "loaded" | "failed";
 interface MockModel {
@@ -288,7 +290,7 @@ async function frame(count = 1, ms = 50) {
 async function framesUntilRoomShown() {
   for (let index = 0; index < 60; index += 1) {
     await frame(1, 16);
-    if (!indicatorShown()) break;
+    if (!screen.queryByTestId("room-launch-cover", { includeHiddenElements: true })) break;
   }
 }
 
@@ -602,11 +604,7 @@ describe("[spec] 079 바뀌는 동작: 방이 처음 보일 때까지 준비 표
   );
 });
 
-// ---------- 그대로 둘 동작 ----------
-
-// (2026-11-30 사용자 결정 "로딩 화면에서는 아래 버튼이 보이면 안 돼") 아래 할 일 팻말은 방을 준비하는 동안 그리지 않는다(K1).
-// 위 줄·오른쪽 버튼(K2)은 그대로 보이고 누를 수 있다.
-describe("[spec] 079 그대로여야 할 동작: 방을 준비하는 동안에도 위·오른쪽 버튼은 보이고 누를 수 있다(아래 팻말은 2026-11-30부터 숨김)", () => {
+describe("[spec] 079 방 준비 덮개와 로비 메뉴", () => {
   test(
     "[바뀜 2026-11-30] K1 모델을 읽는 동안 아래 할 일 셋이 없고, 방이 보이면 나타나 누르면 그 메뉴로 간다(onMenu)",
     async () => {
@@ -629,17 +627,19 @@ describe("[spec] 079 그대로여야 할 동작: 방을 준비하는 동안에�
   );
 
   test(
-    "[그대로] K2 모델을 읽는 동안 연속 칩·'꾸미기'·'옵션' 버튼이 보이고 누를 수 있다(칩은 onStreakPress, 옵션은 카메라 거리 판을 열고, '꾸미기'는 편집 모드로 들어간다)",
+    "K2 모델을 읽는 동안 위·오른쪽 버튼을 숨기고, 방이 열린 뒤 연속 칩·옵션·꾸미기를 누를 수 있다",
     async () => {
       preloaded(ROOM_FILE);
       await openLobby();
       await frame(3);
       expect({ chip: buttonShown(STREAK), decorate: buttonShown("꾸미기"), camera: buttonShown("옵션") }).toEqual({
-        chip: true,
-        decorate: true,
-        camera: true
+        chip: false,
+        decorate: false,
+        camera: false
       });
 
+      await settle("loaded", FURNITURE_FILE, CHARACTER_FILE);
+      await framesUntilRoomShown();
       await fireEvent.press(screen.getByRole("button", { name: STREAK }));
       expect(onStreakPress).toHaveBeenCalledTimes(1);
 

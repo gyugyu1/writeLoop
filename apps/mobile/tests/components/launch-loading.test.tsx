@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Animated } from "react-native";
-import LaunchLoading from "@/components/launch-loading";
+import LaunchLoading, { RoomLaunchCover } from "@/components/launch-loading";
 import {
   launchLoadingMessageIntervalMs,
   launchLoadingMessages,
@@ -11,11 +11,29 @@ import {
 
 // 화면 시험의 공용 설정(tests/setup/lobby-hud-motion.js)은 문구를 고정해 둔다. 여기서는 실제 모듈로 확인한다.
 jest.unmock("@/components/launch-loading-messages");
+jest.unmock("@/components/launch-loading");
 
 afterEach(() => {
   jest.useRealTimers();
   jest.restoreAllMocks();
   resetLaunchMessageHistory();
+});
+
+it("방 준비가 다시 시작되면 진행 중인 200ms 페이드를 취소하고, 동작 줄이기에서는 다음 준비 신호에 바로 닫는다", async () => {
+  jest.useFakeTimers();
+  const timing = Animated.timing;
+  jest.spyOn(Animated, "timing").mockImplementation((value, config) => timing(value, { ...config, useNativeDriver: false }));
+  const dismiss = jest.fn();
+  const cover = (ready: boolean, reduceMotion = false) => <RoomLaunchCover ready={ready} reduceMotion={reduceMotion} onDismiss={dismiss} />;
+  const view = await render(cover(false));
+  await view.rerender(cover(true));
+  await act(async () => { jest.advanceTimersByTime(199); });
+  expect(dismiss).not.toHaveBeenCalled();
+  await view.rerender(cover(false));
+  await act(async () => { jest.advanceTimersByTime(250); });
+  expect(dismiss).not.toHaveBeenCalled();
+  await view.rerender(cover(true, true));
+  expect(dismiss).toHaveBeenCalledTimes(1);
 });
 
 describe("문구 풀", () => {

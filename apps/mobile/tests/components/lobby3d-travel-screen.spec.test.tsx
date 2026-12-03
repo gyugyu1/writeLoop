@@ -626,15 +626,10 @@ describe("[spec] 마을 모델을 읽는 중·못 읽음(L2~L7, 결정 2)", () =
     const uncovered: string[] = [];
     const missingText: number[] = [];
     await steps(2, (elapsed) => {
-      const targets: Record<string, UiNode> = {
-        "3D": canvasNode(),
-        "옵션": screen.getByRole("button", { name: "옵션", ...ALL })
-      };
-      for (const [name, node] of Object.entries(targets)) {
-        if (!blockersOver(node).some(isBlack)) uncovered.push(`${elapsed.toFixed(2)} ${name}`);
+      if (!blockersOver(canvasNode()).some(isBlack)) uncovered.push(`${elapsed.toFixed(2)} 3D`);
+      for (const name of ["옵션", "질문에 답하기"]) {
+        if (screen.queryByRole("button", { name, ...ALL })) uncovered.push(`${elapsed.toFixed(2)} ${name} 보임`);
       }
-      // (2026-11-30 사용자 결정) 아래 할 일 팻말은 덮이는 것이 아니라 로딩 화면 내내 아예 그리지 않는다
-      if (screen.queryAllByRole("button", { name: "질문에 답하기", ...ALL }).length > 0) uncovered.push(`${elapsed.toFixed(2)} 질문에 답하기 보임`);
       if (elapsed >= 0.5 - 1e-9 && screen.queryAllByText(LOADING).length === 0) missingText.push(Number(elapsed.toFixed(2)));
     });
     expect(uncovered).toEqual([]);
@@ -736,21 +731,22 @@ describe("[spec] 마을 모델을 읽는 중·못 읽음(L2~L7, 결정 2)", () =
 
 // ---------- B. 전환 중에는 판이 로비를 덮는다(결정 4·5) ----------
 
-describe("[spec] 전환 중에는 3D·위 줄 위를 누르기를 받는 판이 덮고, 아래 할 일 팻말은 숨는다(결정 4·5, 2026-11-30)", () => {
-  // (로비 메뉴 개편) 위 줄의 카메라 거리 버튼은 오른쪽 둥근 버튼 '옵션'으로 옮겨, 위쪽 버튼으로 '옵션'을 본다
-  // (2026-11-30 사용자 결정 "마을로 나가는 중일 때는 아래 버튼들이 안 보여야 해") 아래 할 일 팻말은 전환·로딩 중에 덮이는 것이 아니라
-  // 아예 그리지 않는다. 그래서 '질문에 답하기'는 전환 중에 "숨김", 전환 밖에서는 보이면서 덮이지 않음(false)을 본다.
+describe("[spec] 전환 중에는 3D를 검은 판이 덮고 위·오른쪽·아래 HUD는 숨는다", () => {
+  const buttonCovered = (name: string) => {
+    const button = screen.queryByRole("button", { name, ...ALL });
+    return button ? blockersOver(button).length > 0 : "숨김";
+  };
   function covered(): Record<string, boolean | "숨김"> {
-    const sign = screen.queryAllByRole("button", { name: "질문에 답하기", ...ALL });
     return {
       "3D": blockersOver(canvasNode()).length > 0,
-      "옵션": blockersOver(screen.getByRole("button", { name: "옵션", ...ALL })).length > 0,
-      "질문에 답하기": sign.length === 0 ? "숨김" : blockersOver(sign[0]).length > 0
+      "연속 칩": screen.queryByTestId("streak-hero", ALL) ? false : "숨김",
+      "옵션": buttonCovered("옵션"),
+      "질문에 답하기": buttonCovered("질문에 답하기")
     };
   }
 
-  const ALL_COVERED = { "3D": true, "옵션": true, "질문에 답하기": "숨김" };
-  const NONE_COVERED = { "3D": false, "옵션": false, "질문에 답하기": false };
+  const ALL_COVERED = { "3D": true, "연속 칩": "숨김", "옵션": "숨김", "질문에 답하기": "숨김" };
+  const NONE_COVERED = { "3D": false, "연속 칩": false, "옵션": false, "질문에 답하기": false };
 
   it("B1: 전환 전에는 덮는 판이 없고, 어두워지는 동안(0.1초)과 밝아지는 동안(바뀐 뒤 0.1초)에는 덮이며, 1.0초 뒤에는 다시 없다", async () => {
     await renderLobby({ onMenu: jest.fn() });

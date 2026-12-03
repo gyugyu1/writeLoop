@@ -19,7 +19,8 @@ jest.mock("@/lib/lobby3d/use-lobby-clock", () => {
 });
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => ({
   __esModule: true,
-  default: ({ viewWidth }: Lobby3dCanvasProps) => {
+  default: ({ viewWidth, onRoomShown }: Lobby3dCanvasProps) => {
+    jest.requireActual<typeof import("react")>("react").useEffect(() => onRoomShown?.(), [onRoomShown]);
     mockCameraWidth(viewWidth);
     return null;
   }

@@ -6,15 +6,15 @@ import type { StreakHero as StreakHeroState, WeekStamp } from "@/lib/streak-hero
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, type } from "@/theme/loop-card";
 import FlipBook, { StillFrame } from "./flip-book";
-import { FLAME_FRAMES, FLAME_SIZE, LAROOP_FRAMES, LAROOP_SLEEPY } from "./streak-art";
+import { FLAME_FRAMES, LAROOP_FRAMES, LAROOP_SLEEPY } from "./streak-art";
 
 // 로비 맨 윗줄의 연속 칩(시안 v8의 hero). 라룹이 얼굴(칩 밖으로 살짝 큼), 빨간 숫자 도장, 'N일 연속 이어가는 중',
-// 이번 주 요일 도장 줄. 칩 뒤로 손그림 불꽃이 타고(아랫부분 10pt는 칩 뒤에 가려진다), 오늘 아직 안 썼으면 칩 아래 크림 말풍선.
+// 이번 주 요일 도장 줄. 칩 뒤로 손그림 불꽃이 타고, 오늘 아직 안 썼으면 칩 아래 크림 말풍선.
 // 움직임(불꽃·얼굴 넘기기·칩 빛·오늘 칸 깜빡임·말풍선)은 playing일 때만 돈다(화면이 안 보이거나 동작 줄이기면 멈춘다).
 // 오른쪽에 룹 잔액 알약을 두려고 칩 폭은 맨 윗줄 자리 계산(src/lib/lobby-top-row.ts)이 정한다. 좁은 칩은 요일 도장 줄을 숨기고 제목을 두 줄까지 쓴다.
 
 /** 칩 높이(얼굴 포함). 말풍선은 이 아래로 넘친다. */
-export const STREAK_HERO_HEIGHT = 86;
+const STREAK_HERO_HEIGHT = 86;
 
 const LINE = "#3D1B0F";
 const INK = "#2B1810";
@@ -22,10 +22,14 @@ const STAMP = "#C8452F";
 const CARD_LEFT = 30;
 const CARD_TOP = 8;
 const CARD_HEIGHT = 70;
-/** 불꽃 아랫부분이 칩 뒤에 가려지는 높이(pt). 불꽃 폭은 칩 판보다 양쪽 7pt씩 좁게 늘려 맞춘다. */
-const FLAME_HIDDEN = 10;
-export const STREAK_FLAME_OVERHANG = FLAME_SIZE.height - FLAME_HIDDEN - CARD_TOP;
+// 불꽃은 칩 안에서 그린다. 36dp 중 아래 6dp가 카드 뒤에 들어간다.
+const FLAME_HEIGHT = 36;
+const FLAME_HEADROOM = FLAME_HEIGHT - 6 - CARD_TOP;
 const FLAME_INSET = 7;
+
+export function streakHeroHeight(flame: StreakHeroState["flame"]) {
+  return STREAK_HERO_HEIGHT + (flame ? FLAME_HEADROOM : 0);
+}
 /** 제목·요일 줄의 왼쪽(숫자 도장 오른쪽)과 칩 오른쪽 안쪽 여백 */
 const TEXT_LEFT = 121;
 const TEXT_RIGHT = 8;
@@ -123,7 +127,7 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
       accessibilityHint="작문 기록을 열어요"
       disabled={!onPress}
       onPress={onPress}
-      style={[styles.root, { width }]}
+      style={{ width, height: streakHeroHeight(hero.flame) }}
       testID="streak-hero"
     >
       {({ pressed }) => (
@@ -134,51 +138,53 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
               testID={`streak-flame-${hero.flame}`}
               frames={flameFrames}
               width={flameWidth}
-              height={FLAME_SIZE.height}
+              height={FLAME_HEIGHT}
               playing={playing}
               resizeMode="stretch"
               style={[styles.flame, { left: CARD_LEFT + FLAME_INSET }]}
             />
           ) : null}
-          <View style={[styles.card, { width: cardWidth }, hero.gold && styles.cardGold, pressed && styles.pressed]}>
-            <View pointerEvents="none" style={[styles.cardFoot, hero.gold && styles.cardFootGold]} />
-            {hero.shine ? <Animated.View pointerEvents="none" style={[styles.shine, { width: shineWidth, transform: [{ translateX: shineX }, { skewX: "-20deg" }] }]} /> : null}
-          </View>
-          <View style={[styles.seal, off && styles.sealOff]} testID="streak-seal">
-            <View pointerEvents="none" style={[styles.sealRing, off && styles.sealRingOff]} />
-            <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={[styles.sealText, off && styles.sealTextOff]}>{hero.days}</Text>
-          </View>
-          {showWeek ? (
-            <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.title} numberOfLines={1}>
-              {hero.title}
-            </Text>
-          ) : (
-            <View pointerEvents="none" style={styles.titleNarrowBox}>
-              <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.titleNarrow} numberOfLines={2}>
+          <View pointerEvents="none" style={{ top: flameFrames ? FLAME_HEADROOM : 0, height: STREAK_HERO_HEIGHT }}>
+            <View style={[styles.card, { width: cardWidth }, hero.gold && styles.cardGold, pressed && styles.pressed]}>
+              <View pointerEvents="none" style={[styles.cardFoot, hero.gold && styles.cardFootGold]} />
+              {hero.shine ? <Animated.View pointerEvents="none" style={[styles.shine, { width: shineWidth, transform: [{ translateX: shineX }, { skewX: "-20deg" }] }]} /> : null}
+            </View>
+            <View style={[styles.seal, off && styles.sealOff]} testID="streak-seal">
+              <View pointerEvents="none" style={[styles.sealRing, off && styles.sealRingOff]} />
+              <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={[styles.sealText, off && styles.sealTextOff]}>{hero.days}</Text>
+            </View>
+            {showWeek ? (
+              <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.title} numberOfLines={1}>
                 {hero.title}
               </Text>
-            </View>
-          )}
-          {showWeek ? (
-            <View style={styles.week}>
-              {hero.week.map((stamp) => (
-                <TodayStamp key={stamp.key} stamp={stamp} playing={playing} />
-              ))}
-            </View>
-          ) : null}
-          <View style={styles.face}>
-            {hero.sleepy ? (
-              <StillFrame frame={LAROOP_SLEEPY} width={56} height={56} />
             ) : (
-              <FlipBook key={hero.stage} testID={`streak-face-${hero.stage}`} frames={LAROOP_FRAMES[hero.stage]} width={56} height={56} playing={playing} />
+              <View pointerEvents="none" style={styles.titleNarrowBox}>
+                <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.titleNarrow} numberOfLines={2}>
+                  {hero.title}
+                </Text>
+              </View>
             )}
+            {showWeek ? (
+              <View style={styles.week}>
+                {hero.week.map((stamp) => (
+                  <TodayStamp key={stamp.key} stamp={stamp} playing={playing} />
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.face}>
+              {hero.sleepy ? (
+                <StillFrame frame={LAROOP_SLEEPY} width={56} height={56} />
+              ) : (
+                <FlipBook key={hero.stage} testID={`streak-face-${hero.stage}`} frames={LAROOP_FRAMES[hero.stage]} width={56} height={56} playing={playing} />
+              )}
+            </View>
+            {hero.nudge ? (
+              <Animated.View style={[styles.nudge, { transform: [{ translateY: floatY }] }]}>
+                <View style={styles.nudgeTail} />
+                <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.nudgeText}>{hero.nudge}</Text>
+              </Animated.View>
+            ) : null}
           </View>
-          {hero.nudge ? (
-            <Animated.View style={[styles.nudge, { transform: [{ translateY: floatY }] }]}>
-              <View style={styles.nudgeTail} />
-              <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.nudgeText}>{hero.nudge}</Text>
-            </Animated.View>
-          ) : null}
         </>
       )}
     </Pressable>
@@ -188,8 +194,7 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
 export default memo(StreakHero);
 
 const styles = StyleSheet.create({
-  root: { height: STREAK_HERO_HEIGHT },
-  flame: { position: "absolute", top: -STREAK_FLAME_OVERHANG },
+  flame: { position: "absolute", top: 0 },
   card: {
     position: "absolute",
     left: CARD_LEFT,

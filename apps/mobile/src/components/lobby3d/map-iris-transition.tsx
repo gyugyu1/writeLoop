@@ -10,12 +10,18 @@ import { fontFamilyFor } from "@/theme/fonts";
 /**
  * 맵 이동(방↔마을↔가게) 원형 조리개 전환.
  * 이동을 시작하면 화면 밖에서 중앙으로 둥근 구멍이 닫히고(IRIS_CLOSE_MS), 새 맵이 준비되면 중앙에서 화면 밖으로 열린다(IRIS_OPEN_MS).
- * 덮개 색은 DESIGN.md의 잉크 `#2B1810`(짙은 코코아)이고 글자·점은 시작 화면의 크림 `#F7F1E8`이다. 검정(#000)은 3D 밖 깜깜한 방 배경과 섞여 차가워 보여 쓰지 않는다.
+ * 덮개 색은 시작 화면(`launch-loading.tsx`)과 같은 따뜻한 크림 `#F7F1E8`이고, 기다리는 동안 가운데에 WriteLoop 로고(`brand-splash.png`)가 작아졌다 커졌다 하며 그 아래 목적지 문구를 DESIGN.md 잉크 `#2B1810`으로 보인다.
  * 새 패키지 없이 react-native의 Animated(네이티브 드라이버)만 쓴다: 지름이 큰 둥근 테두리 판 하나를 scale로 키우고 줄여 구멍을 만든다.
- * "동작 줄이기"면 조리개 대신 짧은 페이드로 덮는다.
+ * "동작 줄이기"면 조리개 대신 짧은 페이드로 덮고, 로고는 움직이지 않는다.
  */
-export const IRIS_COVER_COLOR = "#2B1810";
-export const IRIS_TEXT_COLOR = "#F7F1E8";
+export const IRIS_COVER_COLOR = "#F7F1E8";
+export const IRIS_TEXT_COLOR = "#2B1810";
+/** 로고가 작아졌다 커지는 범위와 한 방향 시간(ms). */
+export const IRIS_LOGO_SCALE_MIN = 0.9;
+export const IRIS_LOGO_SCALE_MAX = 1.05;
+export const IRIS_LOGO_PULSE_MS = 700;
+const brandLogo = require("../../../assets/images/brand-splash.png");
+const LOGO_SIZE = 168;
 export const IRIS_CLOSE_MS = 240;
 export const IRIS_OPEN_MS = 260;
 export const IRIS_FADE_MS = 120;
@@ -138,48 +144,41 @@ export function travelLoadingTextOf(next: LobbyArea | null | undefined, villageD
   return IRIS_DEFAULT_TEXT;
 }
 
-/** 발자국처럼 통통 튀는 점 셋과 목적지 문구. 오래 기다릴 때만 부드럽게 나타난다. */
+/** 작아졌다 커지는 WriteLoop 로고와 목적지 문구. 오래 기다릴 때만 부드럽게 나타난다. */
 function IrisLoader({ text, reduceMotion }: { text: string; reduceMotion: boolean }) {
   const appear = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  const hops = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
+  const pulse = useRef(new Animated.Value(0)).current;
   const motion = useHudIdleMotion(false, reduceMotion);
   useEffect(() => {
-    if (reduceMotion) {
-      appear.setValue(1);
-      return;
-    }
-    const animation = Animated.timing(appear, { toValue: 1, duration: 180, isInteraction: false, useNativeDriver: true });
+    // 동작 줄이기면 짧은 페이드만(로고는 정적)
+    const animation = Animated.timing(appear, { toValue: 1, duration: reduceMotion ? IRIS_FADE_MS : 180, isInteraction: false, useNativeDriver: true });
     animation.start();
     return () => animation.stop();
   }, [appear, reduceMotion]);
   useEffect(() => {
     if (!motion) {
-      hops.forEach((hop) => hop.setValue(0));
+      pulse.setValue(0);
       return;
     }
-    const loops = hops.map((hop, index) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(index * 140),
-          Animated.timing(hop, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), isInteraction: false, useNativeDriver: true }),
-          Animated.timing(hop, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), isInteraction: false, useNativeDriver: true }),
-          Animated.delay((2 - index) * 140 + 260)
-        ])
-      )
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: IRIS_LOGO_PULSE_MS, easing: Easing.inOut(Easing.sin), isInteraction: false, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: IRIS_LOGO_PULSE_MS, easing: Easing.inOut(Easing.sin), isInteraction: false, useNativeDriver: true })
+      ])
     );
-    loops.forEach((loop) => loop.start());
-    return () => loops.forEach((loop) => loop.stop());
-  }, [hops, motion]);
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, motion]);
+  const logoScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [IRIS_LOGO_SCALE_MIN, IRIS_LOGO_SCALE_MAX] });
   return (
     <Animated.View style={[styles.loader, { opacity: appear }]} accessibilityLiveRegion="polite">
-      <View style={styles.dots}>
-        {hops.map((hop, index) => (
-          <Animated.View
-            key={index}
-            style={[styles.dot, index === 1 && styles.dotMid, { transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -9] }) }] }]}
-          />
-        ))}
-      </View>
+      <Animated.Image
+        testID="map-iris-logo"
+        source={brandLogo}
+        resizeMode="contain"
+        accessible={false}
+        style={[styles.logo, motion ? { transform: [{ scale: logoScale }] } : null]}
+      />
       <Text style={styles.text}>{text}</Text>
     </Animated.View>
   );
@@ -243,9 +242,8 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent"
   },
   solid: { ...StyleSheet.absoluteFillObject, backgroundColor: IRIS_COVER_COLOR },
-  loader: { alignItems: "center", gap: 12 },
-  dots: { flexDirection: "row", alignItems: "flex-end", gap: 10, height: 22, paddingTop: 12 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: IRIS_TEXT_COLOR, opacity: 0.85 },
-  dotMid: { backgroundColor: "#E36A00", opacity: 1 },
+  loader: { alignItems: "center" },
+  // 정사각형 원본의 아래 1/4은 투명하다. 문구를 보이는 로고 바로 아래에 붙인다.
+  logo: { width: LOGO_SIZE, height: LOGO_SIZE, marginBottom: -LOGO_SIZE / 4 + 12 },
   text: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: IRIS_TEXT_COLOR }
 });

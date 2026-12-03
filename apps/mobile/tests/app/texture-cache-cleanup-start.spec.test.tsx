@@ -15,13 +15,11 @@
 // - 구현이 "한 번만" 같은 모듈 상태를 둘 수 있어 테스트마다 모듈을 새로 읽는다(jest.resetModules). 화면 테스트 도구도 테스트 안에서 새로 읽는다.
 /* eslint-disable @typescript-eslint/no-require-imports */
 import type { ComponentType } from "react";
-import { TREE_FILES, mockTreeAssets, treeAssetRel } from "../__fixtures__/tree-files-113";
+import { mockTreeAssets } from "../__fixtures__/tree-files-113";
 import { CACHE, cacheFiles, fsState, resetFs } from "../__fixtures__/texture-cache-105";
 
 // 작업 078·104 테스트와 같은, 앱이 시작될 때 읽는 모델 파일 목록(앱이 그대로 이어지는지 볼 때 쓴다)
-// 작업 113(새 나무 모델 넣기) 01-main-spec.md 불러오기 11(새 나무 GLB 6개를 앱이 시작할 때 미리 읽기에 더한다)과 "고칠 기존 테스트"(qa가 찾아 고친다):
-// 앱이 시작될 때 나무 GLB 넷(assets/models 아래의 WriteLoop_Tree_<A·Pine>_LOD<1·2>.glb. 116: 113의 A·B·C 여섯에서 바뀜)도 읽는다. 이 목록에 더하고(assets/models에서의 상대 경로)
-// 그 파일을 이름 문자열로 바꾸는 가짜를 더했다(tests/__fixtures__/tree-files-113.ts. 파일이 아직 없으면 assets/models/trees/<이름>으로 가정). 단언은 그대로다.
+// 캐시를 정리하는 부팅 단계에서는 방과 기본 가구만 미리 읽는다.
 const MODEL_FILES = [
   "furniture/board.glb",
   "furniture/bookcase.glb",
@@ -31,14 +29,7 @@ const MODEL_FILES = [
   "furniture/wardrobe.glb",
   "furniture/window.glb",
   "lobby-room.glb",
-  "lobby-village.glb",
-  "village-flowers.glb",
-  // 118: 새 분수 모델(마을 분수대)도 앱이 시작될 때 미리 읽는다(명세 2)
-  "village-fountain.glb",
-  // 120: 새 가로등 모델(마을 가로등)도 앱이 시작될 때 미리 읽는다(명세 2)
-  "village-streetlamp.glb",
-  "player-human.glb",
-  ...TREE_FILES.map(treeAssetRel)
+  "player-human.glb"
 ].sort();
 
 const mockLoads: string[] = [];

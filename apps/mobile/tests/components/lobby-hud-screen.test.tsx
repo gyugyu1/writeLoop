@@ -2,6 +2,7 @@
 // 3D 그리기는 가짜로 바꾸고, 기기 저장소는 메모리 가짜다. Android 뒤로 가기는 BackHandler에 건 처리기를 늦게 건 것부터 불러 흉내 낸다.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, BackHandler, StyleSheet } from "react-native";
+import { LobbyStartupReady } from "@/components/launch-loading";
 import { hangingSignLayout } from "@/components/lobby-hud/hanging-sign-row";
 import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-motion";
 import Lobby3dScreen, { type LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
@@ -87,18 +88,26 @@ describe("아래 할 일 팻말", () => {
   });
 
   // 2026-11-30 사용자 결정: 로딩 화면에서는 아래 팻말이 보이면 안 된다(마을 오가는 중은 lobby3d-travel-screen의 L3·B1~B3)
-  it("방을 준비하는 동안('방을 준비하고 있어요')에는 아래 팻말이 없고, 방이 보이면 나타난다", async () => {
+  it("방 준비 로딩바가 사라지면 팻말을 보이고 마을 프리로드를 한 번 시작한다", async () => {
     mockRoom.hold = true;
     try {
-      await renderLobby({ onMenu: jest.fn() });
-      expect(screen.getByText("방을 준비하고 있어요")).toBeTruthy();
+      const preloadVillageModels = jest.fn();
+      await render(
+        <LobbyStartupReady.Provider value={{ preloadVillageModels }}>
+          <Lobby3dScreen devPanel={false} onMenu={jest.fn()} />
+        </LobbyStartupReady.Provider>
+      );
+      expect(preloadVillageModels).not.toHaveBeenCalled();
+      expect(screen.getByRole("progressbar", { name: "불러오는 중" })).toBeOnTheScreen();
       expect(screen.queryByTestId("lobby-hanging-signs")).toBeNull();
       expect(screen.queryByRole("button", { name: "질문에 답하기" })).toBeNull();
 
       await act(async () => {
         mockRoom.show?.();
       });
-      expect(screen.queryByText("방을 준비하고 있어요")).toBeNull();
+      expect(screen.queryByRole("progressbar")).toBeNull();
+      await act(async () => { mockRoom.show?.(); });
+      expect(preloadVillageModels).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId("lobby-hanging-signs")).toBeTruthy();
     } finally {
       mockRoom.hold = false;

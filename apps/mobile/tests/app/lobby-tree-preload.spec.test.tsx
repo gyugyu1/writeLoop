@@ -1,4 +1,4 @@
-// [spec] qa 테스트(작업 113 새 나무 모델 넣기, 기능 변경, 모바일): 나무 GLB 넷(116: A·Pine)을 앱이 시작될 때 미리 읽고, 마을은 그 읽기를 함께 써서 다시 읽지 않는다.
+// [spec] qa 테스트(작업 113 새 나무 모델 넣기, 기능 변경, 모바일): 나무 GLB 넷(116: A·Pine)을 방이 표시된 뒤 미리 읽고, 마을은 그 읽기를 함께 써서 다시 읽지 않는다.
 // 기대값은 명세(private 작업 폴더 113-2026-11-18-새-나무-모델-넣기/01-main-spec.md)의 불러오기 11에서만 가져온다.
 // 테스트 이름 앞의 [바뀔]은 구현 전에 실패해야 하는 테스트다(02-qa-tests.md의 분류와 같다).
 //
@@ -193,10 +193,12 @@ async function flush(lib: Rntl) {
   }
 }
 
-async function startApp(m: Modules) {
+async function startVillagePreload(m: Modules) {
   const RootLayout = require("@/app/_layout").default as ComponentType;
   const React = require("react") as typeof import("react");
   await m.lib.render(React.createElement(RootLayout));
+  await flush(m.lib);
+  require("@/components/lobby3d/lobby3d-preload").preloadVillageModels();
   await flush(m.lib);
 }
 
@@ -283,17 +285,17 @@ afterEach(async () => {
 
 const VILLAGE_TEST_TIMEOUT_MS = 60000;
 
-describe("[spec] 113 불러오기 11(116: A·Pine 넷): 나무 GLB 넷을 앱이 시작될 때 미리 읽고, 마을은 같은 읽기를 함께 쓴다", () => {
-  test("[바뀔] T1 앱 틀을 그린 바로 뒤(어떤 화면도 그리지 않고 로그인 확인 전이어도) 나무 GLB 넷(A·Pine × LOD1·LOD2)을 한 번씩 읽기 시작한다", async () => {
+describe("[spec] 113 불러오기 11(116: A·Pine 넷): 나무 GLB 넷을 방이 표시된 뒤 미리 읽고, 마을은 같은 읽기를 함께 쓴다", () => {
+  test("[바뀔] T1 방 표시 후 프리로드를 시작하면 나무 GLB 넷(A·Pine × LOD1·LOD2)을 한 번씩 읽기 시작한다", async () => {
     const m = loadModules();
-    await startApp(m);
+    await startVillagePreload(m);
     expect(m.lib.screen.getByText("화면 묶음")).toBeTruthy();
     expect(treeLoads().sort()).toEqual([...TREE_FILES].sort());
   });
 
   test("[바뀔] T1b 읽는 순서는 A LOD1, A LOD2, Pine LOD1, Pine LOD2이고 B·C 파일은 읽지 않는다(116 명세 1)", async () => {
     const m = loadModules();
-    await startApp(m);
+    await startVillagePreload(m);
     expect(treeLoads()).toEqual(["WriteLoop_Tree_A_LOD1.glb", "WriteLoop_Tree_A_LOD2.glb", "WriteLoop_Tree_Pine_LOD1.glb", "WriteLoop_Tree_Pine_LOD2.glb"]);
   });
 
@@ -301,7 +303,7 @@ describe("[spec] 113 불러오기 11(116: A·Pine 넷): 나무 GLB 넷을 앱이
     "[바뀔] T2 미리 읽기가 다 끝난 뒤 마을에 나가면, 나무 GLB를 하나도 다시 읽지 않고 새 나무를 그린다",
     async () => {
       const m = loadModules();
-      await startApp(m);
+      await startVillagePreload(m);
       expect(treeLoads().sort()).toEqual([...TREE_FILES].sort());
       await settleLoads(m);
       const before = mockLoads.length;
@@ -317,7 +319,7 @@ describe("[spec] 113 불러오기 11(116: A·Pine 넷): 나무 GLB 넷을 앱이
     "[바뀔] T3 미리 읽기가 아직 끝나지 않았을 때 마을에 나가도, 나무 GLB를 다시 읽지 않고(같은 읽기를 기다린다) 읽기가 끝나면 새 나무를 그린다",
     async () => {
       const m = loadModules();
-      await startApp(m);
+      await startVillagePreload(m);
       expect(treeLoads().sort()).toEqual([...TREE_FILES].sort());
       const before = mockLoads.length;
       const drawn = await enterVillage(m);

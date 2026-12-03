@@ -1,9 +1,9 @@
-// [spec] qa 테스트(작업 104 마을 진입 오류, 버그 수정, 모바일): 마을 땅 그림과 꽃 모델을 앱이 시작될 때 미리 읽고, 마을에 나갈 때 다시 읽지 않는다.
+// [spec] qa 테스트(작업 104 마을 진입 오류, 버그 수정, 모바일): 마을 땅 그림과 꽃 모델을 방이 표시된 뒤 미리 읽고, 마을에 나갈 때 다시 읽지 않는다.
 // 기대값은 명세(private 작업 폴더 104-2026-11-18-마을-진입-오류/01-main-spec.md)에서만 가져온다. 그대로 둘 동작은 기준 커밋 f59d7cc의 지금 동작이다.
 // 테스트 이름 앞의 [재현]은 고치기 전에 실패해야 하는 재현 테스트, [그대로]는 고치기 전·뒤 모두 통과해야 하는 테스트다.
 //
 // 명세 "원인": 마을에 나가는 순간 땅 그림 8장·꽃 모델을 처음 읽어 Suspense가 걸렸다 풀리며 3D 트리를 크게 다시 그리므로, 이때 오류가 잘 난다.
-// 명세 "고치는 방법 2": 땅 꾸밈이 읽는 그림(계절 흩뿌림, 흙 a·b, 풀밭 무늬 다섯)과 꽃 모델을 마을 모델처럼 앱이 시작될 때(lobby3d-preload) 미리 읽기 시작한다.
+// 명세 "고치는 방법 2": 땅 꾸밈이 읽는 그림(계절 흩뿌림, 흙 a·b, 풀밭 무늬 다섯)과 꽃 모델을 마을 모델처럼 방이 표시된 뒤(lobby3d-preload) 미리 읽기 시작한다.
 //   땅 꾸밈은 같은 것을 함께 써서 마을에 나가는 순간 다시 읽지 않는다.
 // 명세 "그대로여야 할 동작": 그림이나 모델을 못 읽으면 그 부분만 빠지는 동작(땅 꾸밈 오류 경계 등).
 //
@@ -212,10 +212,12 @@ async function flush(lib: Rntl) {
   }
 }
 
-async function startApp(m: Modules) {
+async function startVillagePreload(m: Modules) {
   const RootLayout = require("@/app/_layout").default as ComponentType;
   const React = require("react") as typeof import("react");
   await m.lib.render(React.createElement(RootLayout));
+  await flush(m.lib);
+  require("@/components/lobby3d/lobby3d-preload").preloadVillageModels();
   await flush(m.lib);
 }
 
@@ -283,10 +285,10 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-describe("[spec] 앱이 시작되면 마을 땅 그림 여덟과 꽃 모델을 미리 읽기 시작한다(104 고치는 방법 2)", () => {
-  test("[재현] P1: 앱 틀을 그린 바로 뒤(어떤 화면도 그리지 않고 로그인 확인 전이어도) 땅 그림 여덟을 한 번씩, 꽃 모델을 한 번 읽기 시작한다", async () => {
+describe("[spec] 방이 표시되면 마을 땅 그림 여덟과 꽃 모델을 미리 읽기 시작한다(104 고치는 방법 2)", () => {
+  test("[재현] P1: 방 표시 후 프리로드를 시작하면 땅 그림 여덟을 한 번씩, 꽃 모델을 한 번 읽기 시작한다", async () => {
     const m = loadModules();
-    await startApp(m);
+    await startVillagePreload(m);
     expect(m.lib.screen.getByText("화면 묶음")).toBeTruthy();
     const pictures = mockLoads.filter((load) => load.kind === "texture").map((load) => load.url);
     expect([...pictures].sort()).toEqual(GROUND_PICTURES);
@@ -301,7 +303,7 @@ const VILLAGE_TEST_TIMEOUT_MS = 30000;
 describe("[spec] 땅 꾸밈은 미리 읽은 것을 함께 써서 마을에 나가는 순간 다시 읽지 않는다(104 고치는 방법 2)", () => {
   test("[재현] P2: 미리 읽기가 다 끝난 뒤 마을에 나가면, 땅 그림과 꽃 모델을 하나도 다시 읽지 않는다", async () => {
     const m = loadModules();
-    await startApp(m);
+    await startVillagePreload(m);
     await settleLoads(m);
     const before = mockLoads.length;
 
@@ -314,7 +316,7 @@ describe("[spec] 땅 꾸밈은 미리 읽은 것을 함께 써서 마을에 나�
 
   test("[재현] P3: 미리 읽기가 아직 끝나지 않았을 때 마을에 나가도, 땅 그림과 꽃 모델을 다시 읽지 않는다(같은 읽기를 함께 쓴다)", async () => {
     const m = loadModules();
-    await startApp(m);
+    await startVillagePreload(m);
     const before = mockLoads.length;
 
     await enterVillage(m);
@@ -328,7 +330,7 @@ describe("[spec] 그림을 못 읽으면 그 부분만 빠진다(104 그대로�
   test("[그대로] P4: 흙 그림을 읽지 못해도 앱 시작은 오류 없이 이어지고, 마을에 나가면 풀밭·빛은 그리고 땅 꾸밈만 빠지며 그 사실을 개발 콘솔에 남긴다", async () => {
     mockFailing.add("village/dirt.jpg");
     const m = loadModules();
-    await startApp(m);
+    await startVillagePreload(m);
     await settleLoads(m);
     expect(m.lib.screen.getByText("화면 묶음")).toBeTruthy();
     expect(errorSpy).not.toHaveBeenCalled();

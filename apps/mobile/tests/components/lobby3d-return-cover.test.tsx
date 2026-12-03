@@ -147,7 +147,6 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 // ---------- 고정 값 ----------
 
 const NOW = new Date("2026-11-12T03:00:00.000Z");
-const INDICATOR = "방을 준비하고 있어요";
 /** 장소 이름표(지금 화면의 글). "학습 기록"은 아래 메뉴 버튼과 글이 같다. */
 const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
 const MENU: { label: string; id: string }[] = [
@@ -294,7 +293,7 @@ function textShown(text: string, options: { skipButtons?: boolean } = {}): boole
 }
 
 function indicatorShown(): boolean {
-  return textShown(INDICATOR);
+  return screen.queryAllByRole("progressbar", { name: "불러오는 중" }).some((node) => !hiddenByStyle(node));
 }
 
 /** 보이는 장소 이름표(메뉴 버튼의 글은 빼고). */
@@ -402,6 +401,22 @@ async function leaveAndReturn(options: { gl: boolean; props?: Partial<Lobby3dScr
 }
 
 describe("다른 화면에서 돌아와 3D 장면을 새로 지을 때", () => {
+  test("첫 방 준비가 15초에 이르면 브랜드 로딩 화면에서 다시 시도할 수 있다", async () => {
+    preloaded(...ALL_FILES);
+    await openLobby();
+    await act(async () => { jest.advanceTimersByTime(14999); });
+    expect(indicatorShown()).toBe(true);
+    expect(buttonShown("다시 시도")).toBe(false);
+    await act(async () => { jest.advanceTimersByTime(1); });
+    const oldFrame = [...mockFrames][0];
+    await fireEvent.press(screen.getByRole("button", { name: "다시 시도" }));
+    expect(mockFrames.has(oldFrame)).toBe(false);
+    expect(indicatorShown()).toBe(true);
+    expect(buttonShown("다시 시도")).toBe(false);
+    await framesUntilRoomShown();
+    expect(afterRoomView()).toEqual(AFTER_ROOM);
+  });
+
   test("준비 완료와 재시도 타이머가 겹쳐도 덮개가 다시 뜨지 않는다", async () => {
     preloaded(...ALL_FILES);
     await openLobby();

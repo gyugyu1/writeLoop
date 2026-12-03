@@ -27,10 +27,9 @@ const VILLAGE_MODEL_ASSET = require("../../../assets/models/lobby-village.glb") 
 
 let oldImagesCleaned = false;
 let villagePreloaded = false;
-let villagePreloadTimer: ReturnType<typeof setTimeout> | undefined;
 
 /**
- * 방 모델은 바로 읽고, 시작 시 부하를 줄이기 위해 마을 모델과 텍스처는 500ms 뒤에 읽는다.
+ * 앱 시작 때는 방에 필요한 모델만 읽는다.
  */
 export function preloadLobbyModels(): void {
   // 예전 방식으로 캐시에 쌓인 모델 안 그림 파일을 한 번 치운다(지금은 그림 내용 이름으로 한 파일만 둔다. 기다리지 않는다)
@@ -43,10 +42,6 @@ export function preloadLobbyModels(): void {
   }
   // 앱에 든 처음 방 가구 일곱은 로비 가구(lobby3d-furniture)가 읽는 것과 같은 목록 하나로 읽는다(같은 목록이어야 같은 것을 함께 쓴다)
   useLoader.preload(GLTFLoader, bundledFurnitureModels() as unknown as string[]);
-
-  if (!villagePreloaded && villagePreloadTimer === undefined) {
-    villagePreloadTimer = setTimeout(preloadVillageModels, 500);
-  }
 }
 
 export function preloadVillageModels(): void {
@@ -54,10 +49,6 @@ export function preloadVillageModels(): void {
     return;
   }
   villagePreloaded = true;
-  if (villagePreloadTimer !== undefined) {
-    clearTimeout(villagePreloadTimer);
-    villagePreloadTimer = undefined;
-  }
 
   useLoader.preload(GLTFLoader, VILLAGE_MODEL_ASSET);
   // 광장 분수 모델(마을 모델과 따로 읽는다. lobby3d-village가 같은 파일을 읽는다)

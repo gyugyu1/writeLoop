@@ -47,6 +47,10 @@ export function nextLaunchMessage(previous: string | null = lastShown): string {
   return message;
 }
 
+export function currentLaunchMessage(): string {
+  return lastShown ?? nextLaunchMessage();
+}
+
 /** 시험에서 세션 기억을 비운다 */
 export function resetLaunchMessageHistory() {
   lastShown = null;

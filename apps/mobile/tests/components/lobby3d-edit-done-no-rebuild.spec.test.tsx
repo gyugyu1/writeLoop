@@ -23,7 +23,7 @@
 // - 로딩 표시가 "보인다"는 "방을 정리하고 있어요" 글이 있고 스타일로 숨지 않은 것이다. "반투명 작은 판"은 그 글과 돌아가는 표시(ActivityIndicator)를
 //   함께 담은 가장 가까운 View가 반투명 바탕(알파 0~1 사이, 또는 투명도 0~1 사이)이고 3D 자리를 꽉 채우지 않는 것, "가운데"는 그 판을 담은 것 가운데
 //   3D 자리를 꽉 채우고 가로·세로 가운데 맞춤(alignItems·justifyContent center)인 것이 있는 것, "방이 보이는 채로"는 3D 그리기가 그대로 있고
-//   불투명한 검은 판(082의 준비 표시 판)이 없는 것으로 본다.
+//   불투명한 베이지 판(082의 준비 표시 판)이 없는 것으로 본다.
 // - 이름표는 장소 이름표 다섯 글(메뉴 버튼 글은 빼고), 말풍선은 로비 인사 말풍선("오늘도 해냈어!")으로 본다. 인사는 누르기 전까지 남는다.
 // - "5프레임이 34ms 안"의 프레임은 '완료'로 꾸미기에서 나온 뒤에 그린 프레임부터 센다고 보았다(표시는 나온 뒤에 뜨므로).
 // - 03 결정 2(사용자 2026-11-12)로 D1~D3을 더했다: 로딩 표시는 누르기를 막지 않고(표시는 누르기를 받지 않고 뒤의 방이 받는다),
@@ -267,7 +267,6 @@ const NOW = new Date("2026-11-12T03:00:00.000Z");
 /** 명세의 로딩 표시 글. */
 const LOADING = "방을 정리하고 있어요";
 /** 처음 로비 준비 표시 글(그대로 둘 동작). */
-const PREPARING = "방을 준비하고 있어요";
 const SAVE_FAILED = "배치를 저장하지 못했어요. 다시 눌러 주세요";
 /** 장소 이름표(지금 화면의 글). "학습 기록"은 아래 메뉴 버튼과 글이 같아 버튼 안의 글은 빼고 본다. */
 const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
@@ -509,11 +508,6 @@ function inOrder(): TestInstance[] {
   return list;
 }
 
-const BLACK = new Set(["#000", "#000000", "#000f", "#000000ff", "black", "rgb(0,0,0)", "rgba(0,0,0,1)"]);
-
-function isOpaqueBlack(color: unknown): boolean {
-  return typeof color === "string" && BLACK.has(color.replace(/\s+/g, "").toLowerCase());
-}
 
 function fillsParent(node: TestInstance): boolean {
   const style = (StyleSheet.flatten(node.props.style) ?? {}) as Record<string, unknown>;
@@ -541,13 +535,13 @@ function seeThrough(node: TestInstance): boolean {
   return false;
 }
 
-/** 3D 자리를 가리는 불투명한 검은 판(처음 로비 준비 표시의 판). */
+/** 3D 자리를 가리는 불투명한 베이지 판(처음 로비 준비 표시의 판). */
 function coverPanels(): TestInstance[] {
   const root = rootView();
   return inOrder().filter((node) => {
     if (node === root || node.type !== "View") return false;
     const style = (StyleSheet.flatten(node.props.style) ?? {}) as { backgroundColor?: unknown };
-    if (!isOpaqueBlack(style.backgroundColor)) return false;
+    if (style.backgroundColor !== "#F7F1E8") return false;
     if (seeThrough(node)) return false;
     return fillsRoot(node);
   });
@@ -872,7 +866,7 @@ async function openReadyLobby(loaded: LobbyLayout = DEF) {
   let ready = false;
   for (let index = 0; index < 60 && !ready; index += 1) {
     await frameAfter(FAST_MS);
-    ready = !textShown(PREPARING);
+    ready = screen.queryByRole("progressbar", { name: "불러오는 중" }) === null;
   }
   expect({ ready, tags: shownTags(), greeting: textShown(GREETING_LINE) }).toEqual({ ready: true, tags: NAME_TAGS, greeting: true });
 }
@@ -1063,7 +1057,7 @@ describe("[spec] 085 바뀌는 동작 1: '완료'로 저장에 성공해 나올 
 
 describe("[spec] 085 바뀌는 동작 2: '완료'로 나오면 방 위에 작은 로딩 표시를 띄웠다가, 연달아 5프레임이 34ms 안에 그려지면(늦어도 1.5초) 내린다", () => {
   test(
-    "[바뀔] B5 저장해 나온 직후(프레임 전) '방을 정리하고 있어요'와 돌아가는 표시가 반투명 작은 판에 담겨 가운데에 있고, 3D 그리기는 그대로이며 불투명한 검은 판과 처음 준비 표시는 없고, 이름표·인사 말풍선이 숨는다",
+    "[바뀔] B5 저장해 나온 직후(프레임 전) '방을 정리하고 있어요'와 돌아가는 표시가 반투명 작은 판에 담겨 가운데에 있고, 3D 그리기는 그대로이며 불투명한 베이지 판과 처음 준비 표시는 없고, 이름표·인사 말풍선이 숨는다",
     async () => {
       await openReadyLobby();
       await enterEdit();
@@ -1074,9 +1068,9 @@ describe("[spec] 085 바뀌는 동작 2: '완료'로 나오면 방 위에 작은
       expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
       expect(loadingView()).toEqual(LOADING_VIEW);
       expect(loadingPanelShape()).toEqual(PANEL_SHAPE);
-      expect({ canvas: canvasView() !== null, blackCover: coverPanels().length, preparing: textShown(PREPARING) }).toEqual({
+      expect({ canvas: canvasView() !== null, brandCover: coverPanels().length, preparing: screen.queryByRole("progressbar", { name: "불러오는 중" }) !== null }).toEqual({
         canvas: true,
-        blackCover: 0,
+        brandCover: 0,
         preparing: false
       });
     },
@@ -1495,14 +1489,14 @@ describe("[spec] 085 그대로여야 할 동작", () => {
   );
 
   test(
-    "[그대로] K7 처음 로비에 들어올 때는 '방을 준비하고 있어요'와 불투명한 검은 판이 뜨고 '방을 정리하고 있어요'는 없다",
+    "[그대로] K7 처음 로비에 들어올 때는 브랜드 로딩바와 불투명한 베이지 판이 뜨고 '방을 정리하고 있어요'는 없다",
     async () => {
       await render(<LobbyHost loaded={DEF} />);
       await flushAsync();
       await frameAfter(SLOW_MS, 2);
-      expect({ preparing: textShown(PREPARING), blackCover: coverPanels().length > 0, loading: loadingShown() }).toEqual({
+      expect({ preparing: screen.queryByRole("progressbar", { name: "불러오는 중" }) !== null, brandCover: coverPanels().length > 0, loading: loadingShown() }).toEqual({
         preparing: true,
-        blackCover: true,
+        brandCover: true,
         loading: false
       });
     },

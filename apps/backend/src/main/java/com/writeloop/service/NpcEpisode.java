@@ -72,11 +72,14 @@ enum NpcEpisode {
         return new Episode(key, titleKo, day, days.get(day - 1).preview(), completed);
     }
 
+    // 키가 없거나 더는 없는 에피소드면 null이다. 에피소드가 바뀌거나 지워져도 과거 기록 조회는 깨지지 않는다.
     static Episode metadata(String key, Integer day, boolean completed) {
-        if (key == null) return null;
+        if (key == null || day == null) return null;
         for (var episode : values()) {
-            if (episode.key.equals(key)) return episode.metadata(day, completed);
+            if (episode.key.equals(key)) {
+                return day >= 1 && day <= episode.days.size() ? episode.metadata(day, completed) : null;
+            }
         }
-        throw new IllegalStateException("Unknown NPC episode " + key);
+        return null;
     }
 }

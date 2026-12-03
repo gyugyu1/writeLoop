@@ -28,6 +28,8 @@ class NpcMissionRewards {
             return new Result(NpcFriendship.state(sessions.friendshipPoints(user, npc), 0), null, null, null, List.of());
         }
         var balance = points.lockAccount(user);
+        // 주의: before는 잔액 잠금 뒤에 읽어야 같은 사용자의 동시 적립과 어긋나지 않는다.
+        // 잠금 전에 우정 합계를 읽는 일반 조회가 이 앞에 생기면 이 전제가 깨지니 함께 확인한다.
         int before = sessions.friendshipPoints(user, npc);
         var date = session.getMissionDate();
         var base = firstClear ? points.earnNpcDaily(balance, LoopPointService.Activity.NPC_MISSION, npc, date) : null;
@@ -37,6 +39,7 @@ class NpcMissionRewards {
         if (firstClear && Integer.valueOf(3).equals(session.getEpisodeDay())) {
             episode = points.earnNpcLifetime(balance, "NPC_EPISODE", "npcEpisode", npc + ":" + session.getEpisodeKey(), 30, date);
         }
+        // 우정은 클리어(첫 클리어)면 항상 +1이지만, 실전 연습은 일일 한도로 earned가 0이면 +1하지 않는다(earned > 0 기준).
         int gained = (firstClear ? 1 : 0) + (practice != null && practice.earned() > 0 ? 1 : 0) + (episode != null ? 2 : 0);
         var friendship = NpcFriendship.state(before + gained, gained);
         var milestones = new ArrayList<MilestoneReward>();

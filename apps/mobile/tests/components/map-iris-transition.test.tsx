@@ -7,12 +7,17 @@ import MapIrisTransition, {
   IRIS_COVER_TEST_ID,
   IRIS_DEFAULT_TEXT,
   IRIS_FADE_MS,
+  IRIS_LOGO_PULSE_MS,
+  IRIS_LOGO_SCALE_MAX,
+  IRIS_LOGO_SCALE_MIN,
   IRIS_OPEN_MS,
+  IRIS_TEXT_COLOR,
   irisGeometry,
   travelLoadingTextOf,
   useIrisController,
   type IrisController
 } from "@/components/lobby3d/map-iris-transition";
+import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-motion";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 
 const read = (value: Animated.Value) => (value as unknown as { __getValue(): number }).__getValue();
@@ -41,6 +46,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setLobbyHudIdleMotionAllowed(false);
   jest.restoreAllMocks();
   jest.useRealTimers();
 });
@@ -82,7 +88,7 @@ describe("travelLoadingTextOf", () => {
 });
 
 describe("MapIrisTransition 덮개", () => {
-  it("이동 중이 아니면 누르기를 통과시키고, 이동 중이면 막는다. 덮개는 따뜻한 코코아 색이다", async () => {
+  it("이동 중이 아니면 누르기를 통과시키고, 이동 중이면 막는다. 덮개는 시작 화면과 같은 따뜻한 크림 색이다", async () => {
     const view = await render(<Harness active={false} loadingText={null} />);
     expect(screen.getByTestId(IRIS_COVER_TEST_ID, { includeHiddenElements: true }).props.pointerEvents).toBe("none");
     await view.rerender(<Harness active loadingText={null} />);
@@ -91,7 +97,24 @@ describe("MapIrisTransition 덮개", () => {
     const fill = StyleSheet.flatten(cover.props.style) as Record<string, unknown>;
     expect([fill.top, fill.left, fill.right, fill.bottom]).toEqual([0, 0, 0, 0]);
     expect(IRIS_COVER_COLOR.toLowerCase()).not.toBe("#000000");
-    expect(IRIS_COVER_COLOR).toBe("#2B1810");
+    expect(IRIS_COVER_COLOR).toBe("#F7F1E8");
+    expect(IRIS_TEXT_COLOR).toBe("#2B1810");
+  });
+
+  it("원형 테두리와 채움 판이 모두 크림색이라 경계가 이어진다", async () => {
+    await render(<Harness active loadingText={null} />);
+    const cover = screen.getByTestId(IRIS_COVER_TEST_ID, { includeHiddenElements: true });
+    const colors: unknown[] = [];
+    const walk = (node: { props?: { style?: unknown }; children?: unknown[] } | string) => {
+      if (typeof node === "string") return;
+      const style = StyleSheet.flatten(node.props?.style as never) as Record<string, unknown> | undefined;
+      if (style?.borderColor) colors.push(style.borderColor);
+      if (style?.backgroundColor && style.backgroundColor !== "transparent") colors.push(style.backgroundColor);
+      (node.children as never[] | undefined)?.forEach(walk);
+    };
+    walk(cover as never);
+    expect(colors.length).toBeGreaterThanOrEqual(3);
+    for (const color of colors) expect(color).toBe(IRIS_COVER_COLOR);
   });
 
   it("로더 문구는 loadingText가 있을 때만 보이고, 없으면 덮개가 접근성에서 숨는다", async () => {
@@ -103,6 +126,47 @@ describe("MapIrisTransition 덮개", () => {
     expect(screen.getByTestId(IRIS_COVER_TEST_ID).props.importantForAccessibility).toBe("auto");
     await view.rerender(<Harness active={false} loadingText={null} />);
     expect(screen.queryByText("마을로 나가는 중…")).toBeNull();
+  });
+
+  it("기다릴 때 WriteLoop 로고가 0.90↔1.05로 작아졌다 커지고, 문구는 짙은 잉크색이다", async () => {
+    setLobbyHudIdleMotionAllowed(true);
+    await render(<Harness active loadingText="마을로 나가는 중…" />);
+    expect(screen.getByTestId("map-iris-logo").props.source).toBeTruthy();
+    // 렌더된 속성은 이미 계산된 숫자라, 그때그때 다시 찾아 읽는다
+    const sample = () => (StyleSheet.flatten(screen.getByTestId("map-iris-logo").props.style) as { transform: { scale: number }[] }).transform[0].scale;
+    expect(sample()).toBeCloseTo(IRIS_LOGO_SCALE_MIN, 2);
+    await advance(IRIS_LOGO_PULSE_MS);
+    expect(sample()).toBeCloseTo(IRIS_LOGO_SCALE_MAX, 2);
+    await advance(IRIS_LOGO_PULSE_MS);
+    expect(sample()).toBeCloseTo(IRIS_LOGO_SCALE_MIN, 2);
+    expect((StyleSheet.flatten(screen.getByText("마을로 나가는 중…").props.style) as { color: string }).color).toBe("#2B1810");
+  });
+
+  it("동작 줄이기면 로고는 움직이지 않고 문구와 함께 정적으로 보인다", async () => {
+    await render(<Harness active loadingText="마을로 나가는 중…" reduceMotion />);
+    const logo = screen.getByTestId("map-iris-logo");
+    expect((StyleSheet.flatten(logo.props.style) as { transform?: unknown }).transform).toBeUndefined();
+    expect(screen.getByText("마을로 나가는 중…")).toBeTruthy();
+  });
+
+  it("로더가 사라지거나 화면이 사라지면 로고 반복 움직임을 멈춘다", async () => {
+    setLobbyHudIdleMotionAllowed(true);
+    const stops: jest.Mock[] = [];
+    const realLoop = Animated.loop;
+    jest.spyOn(Animated, "loop").mockImplementation((animation, config) => {
+      const loop = realLoop(animation, config);
+      const stop = jest.spyOn(loop, "stop");
+      stops.push(stop as unknown as jest.Mock);
+      return loop;
+    });
+    const view = await render(<Harness active loadingText="마을로 나가는 중…" />);
+    expect(stops.length).toBe(1);
+    await view.rerender(<Harness active loadingText={null} />);
+    expect(stops[0]).toHaveBeenCalled();
+    await view.rerender(<Harness active loadingText="마을로 나가는 중…" />);
+    expect(stops.length).toBe(2);
+    await view.unmount();
+    expect(stops[1]).toHaveBeenCalled();
   });
 });
 

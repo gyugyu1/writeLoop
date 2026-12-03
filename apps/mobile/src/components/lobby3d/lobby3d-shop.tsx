@@ -1,6 +1,7 @@
 import { useFrame, useLoader, useThree } from "@react-three/fiber/native";
 import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
+import { modelCache, nameplateCache } from "@/lib/lobby3d/asset-cache";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { PlaceId } from "@/lib/lobby3d/engine";
 import {
@@ -39,28 +40,6 @@ const SHOPKEEPER_ASSET = require("../../../assets/models/shop/beodeul.glb");
 /** 진열 상품마다 모델·명패 그림의 지금 상태(기기 주소 / loading / missing). */
 export type ShopProductFileMap = Record<ShopProductId, ShopProductFiles>;
 
-/** 받은 명패 그림을 읽은 결과(주소마다 한 번만 읽는다). 읽지 못하면 null이고, 다음에 다시 읽게 지운다. */
-const nameplateLoads = new Map<string, Promise<THREE.Texture | null>>();
-
-function loadNameplateTexture(uri: string): Promise<THREE.Texture | null> {
-  let job = nameplateLoads.get(uri);
-  if (!job) {
-    job = new THREE.TextureLoader()
-      .loadAsync(uri)
-      .then((texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        return texture;
-      })
-      .catch((error: unknown) => {
-        console.warn("[lobby3d] 가구점 명패 그림을 읽지 못했습니다", error);
-        nameplateLoads.delete(uri);
-        return null;
-      });
-    nameplateLoads.set(uri, job);
-  }
-  return job;
-}
-
 /** '품절' 안내판: 실내 모델에서 원본이 든 장면·노드 이름, 진열대 받침 기준 자리. */
 const SOLD_OUT_SCENE = "ShopNameplateTemplates";
 const SOLD_OUT_BOARD = "ShopDisplay_SoldOutBoard";
@@ -70,22 +49,6 @@ const SOLD_OUT_POSITION = { x: 0, y: 0.25, z: 0 };
 const NAMEPLATE_SIZE = { width: 1.0, height: 0.2 } as const;
 /** 명패 판을 받침 윗면에서 띄우는 높이(받침 면과 겹쳐 깜빡이지 않게). */
 const NAMEPLATE_LIFT = 0.003;
-
-/** 받은 상품 파일을 읽은 결과(주소마다 한 번만 읽는다). 읽지 못하면 null이고, 다음에 다시 읽게 지운다. */
-const productLoads = new Map<string, Promise<GLTF | null>>();
-
-function loadProductModel(uri: string): Promise<GLTF | null> {
-  let job = productLoads.get(uri);
-  if (!job) {
-    job = new GLTFLoader().loadAsync(uri).catch((error: unknown) => {
-      console.warn("[lobby3d] 가구점 상품 모델을 읽지 못했습니다", error);
-      productLoads.delete(uri);
-      return null;
-    });
-    productLoads.set(uri, job);
-  }
-  return job;
-}
 
 /**
  * 실내(가구점·옷집) 건물 밖 배경색. 집(방)처럼 검정으로 통일한다(2026-11-22 사용자 결정).
@@ -180,13 +143,15 @@ export interface BuiltShop {
   /** 그 슬롯에 그 상품을 붙일 수 있는지: ready(붙일 수 있음), no-model(진열용 원본이 아직 없음), too-big(크기 검사 실패). */
   canPlace(slot: number, id: ShopProductId): "ready" | "no-model" | "too-big";
   /** 상품 모델이 들어왔을 때(받아서 읽음): 진열용 원본을 만든다(이미 있으면 새 모델로 바꾼다. 붙어 있는 인스턴스는 그대로). */
-  addProduct(id: ShopProductId, gltf: GLTF): void;
+  addProduct(id: ShopProductId, gltf: GLTF, release?: () => void): void;
   /** 그 상품의 진열용 원본이 있는지. */
   hasProduct(id: ShopProductId): boolean;
   /** 상품의 명패 그림이 들어왔을 때: 그 상품을 진열한 슬롯의 명패를 맞춘다. */
-  addNameplate(id: ShopProductId, texture: THREE.Texture): void;
+  addNameplate(id: ShopProductId, texture: THREE.Texture, release?: () => void): void;
   /** 그 상품의 명패 그림이 있는지. */
   hasNameplateTexture(id: ShopProductId): boolean;
+  /** 진열 중인 상품은 교체될 때까지 보존한다. */
+  pruneProducts(requested: ReadonlySet<string>): void;
   /** 외곽선 굵기(배율). */
   setOutline(outline: number): void;
   /** 아서 동작을 delta초만큼 진행하고 머리를 lookAt(세계 좌표, 없으면 정면)으로 돌린다(가게에 있는 동안 프레임마다 부른다). */
@@ -271,9 +236,21 @@ export function buildShop(
 
   // 상품 원본: 재질을 한 번 바꾸고 크기를 잰다(지금 있는 상품만. 나머지는 들어오는 대로 addProduct가 만든다)
   const templates = new Map<ShopProductId, ProductTemplate>();
-  const addTemplate = (id: ShopProductId, gltf: GLTF) => {
+  // 진열 인스턴스도 원본의 기하·텍스처를 빌리므로 슬롯에서 떨어진 뒤 함께 정리한다.
+  const productResources = new Map<ShopProductId, (() => void)[]>();
+  const own = (id: ShopProductId, release: () => void) => {
+    const resources = productResources.get(id) ?? [];
+    resources.push(release);
+    productResources.set(id, resources);
+  };
+  const addTemplate = (id: ShopProductId, gltf: GLTF, release?: () => void) => {
     const object = gltf.scene.clone(true);
-    convertMaterials(object, owned);
+    const materials: THREE.Material[] = [];
+    convertMaterials(object, materials);
+    own(id, () => {
+      materials.forEach((material) => material.dispose());
+      release?.();
+    });
     object.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(object);
     templates.set(id, {
@@ -349,6 +326,7 @@ export function buildShop(
       const at = pickIndex(old);
       if (at >= 0) pickTargets.splice(at, 1);
     }
+    nameplates[i].plate.material.map = null;
     slotItems[i] = null;
     slotProducts[i] = null;
     vacantShown[i] = true;
@@ -361,6 +339,7 @@ export function buildShop(
   /** 슬롯 i의 명패를 지금 상품에 맞춘다: 그 진열대에 새겨진 글자가 이름과 같으면 그 글자, 아니면 명패 그림, 그림도 없으면 받침을 숨긴다. */
   const refreshNameplate = (i: number) => {
     const { holder, glyph, glyphName, plate } = nameplates[i];
+    plate.material.map = null;
     if (!holder) return;
     const id = slotProducts[i];
     if (!id) {
@@ -444,7 +423,8 @@ export function buildShop(
       return changed;
     },
     canPlace,
-    addNameplate(id, texture) {
+    addNameplate(id, texture, release) {
+      if (release) own(id, release);
       nameplateTextures.set(id, texture);
       slotProducts.forEach((product, i) => {
         if (product === id) refreshNameplate(i);
@@ -453,11 +433,18 @@ export function buildShop(
     hasNameplateTexture(id) {
       return nameplateTextures.has(id);
     },
-    addProduct(id, gltf) {
-      addTemplate(id, gltf);
-    },
+    addProduct: addTemplate,
     hasProduct(id) {
       return templates.has(id);
+    },
+    pruneProducts(requested) {
+      for (const [id, releases] of productResources) {
+        if (requested.has(id) || slotProducts.includes(id)) continue;
+        templates.delete(id);
+        nameplateTextures.delete(id);
+        productResources.delete(id);
+        releases.forEach((release) => release());
+      }
     },
     setOutline(outline) {
       keeper.setOutline(outline);
@@ -466,6 +453,8 @@ export function buildShop(
       keeper.update(delta, lookAt);
     },
     dispose() {
+      slotItems.forEach((_, i) => showVacant(i));
+      built.pruneProducts(new Set());
       keeper.dispose();
       hitGeometry.dispose();
       plateGeometry.dispose();
@@ -510,26 +499,40 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets, lookA
     .map(([id, files]) => `${id}:${files.model}|${files.nameplate}`)
     .join(";");
   useEffect(() => {
-    let alive = true;
+    // 아직 장면에 넘기지 않은 참조만 effect가 소유한다.
+    const pending = new Set<() => void>();
     for (const [id, files] of Object.entries(products)) {
       const isUri = (v: string) => v !== "loading" && v !== "missing";
       if (isUri(files.model) && !built.hasProduct(id) && !failedModels.current.has(id)) {
-        void loadProductModel(files.model).then((gltf) => {
-          if (!alive) return;
-          if (gltf) built.addProduct(id, gltf);
-          else failedModels.current.add(id);
+        const lease = modelCache.acquire(files.model);
+        pending.add(lease.release);
+        void lease.ready.then((gltf) => {
+          if (!pending.delete(lease.release)) return;
+          built.addProduct(id, gltf, lease.release);
+          setLoadTick((t) => t + 1);
+        }, (error: unknown) => {
+          if (!pending.delete(lease.release)) return;
+          lease.release();
+          console.warn("[lobby3d] 가구점 상품 모델을 읽지 못했습니다", error);
+          failedModels.current.add(id);
           setLoadTick((t) => t + 1);
         });
       }
       if (isUri(files.nameplate) && !built.hasNameplateTexture(id)) {
-        void loadNameplateTexture(files.nameplate).then((texture) => {
-          if (!alive || !texture) return;
-          built.addNameplate(id, texture);
+        const lease = nameplateCache.acquire(files.nameplate);
+        pending.add(lease.release);
+        void lease.ready.then((texture) => {
+          if (pending.delete(lease.release)) built.addNameplate(id, texture, lease.release);
+        }, (error: unknown) => {
+          if (!pending.delete(lease.release)) return;
+          lease.release();
+          console.warn("[lobby3d] 가구점 명패 그림을 읽지 못했습니다", error);
         });
       }
     }
     return () => {
-      alive = false;
+      pending.forEach((release) => release());
+      pending.clear();
     };
     // 파일 상태가 바뀔 때만 다시 본다(products 객체는 그릴 때마다 새로 만들어진다)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -537,6 +540,7 @@ export function ShopModel({ products, daylight, kit, outline, pickTargets, lookA
   // 진열을 맞춘다: 붙일 수 있는 슬롯은 붙이고, 빈 진열대는 '품절' 안내판을 보인다. 아직 받는 중이면 기다린다(이전 상품·명패가 그대로 보인다)
   useEffect(() => {
     built.setStock(stock, vacancy);
+    built.pruneProducts(new Set(Object.keys(products)));
     pickTargets.current = [...built.pickTargets];
     // 진열의 새 상품을 아직 붙이지 못한 슬롯(이전 상품이 보이거나 빈 슬롯)을 알린다. 그 진열대는 담을 수 없다
     setShopSlotMismatch(stock.map((id, i) => !vacancy[i] && id !== null && built.slotProducts[i] !== id));

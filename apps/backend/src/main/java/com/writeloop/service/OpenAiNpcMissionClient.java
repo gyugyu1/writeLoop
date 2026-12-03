@@ -102,9 +102,7 @@ class OpenAiNpcMissionClient {
                         "opening", session.openingEn(), "targetExpressions", session.targetExpressions(),
                         "memories", memories, "recentTurns", recent, "learnerReply", message), schema());
         if (!result.path("cleared").isBoolean()) throw invalid();
-        var suggestion = result.path("suggestedExpression");
-        var expression = suggestion.isObject() ? new SuggestedExpression(text(suggestion, "expression", 255),
-                text(suggestion, "meaningKo", 255), text(suggestion, "exampleEn", 1000)) : null;
+        var expression = suggestedExpression(result.path("suggestedExpression"));
         return new Answer(text(result, "replyEn", 4000), text(result, "replyKo", 4000), text(result, "tipKo", 4000),
                 result.get("cleared").booleanValue(), text(result, "clearReasonKo", 4000), expression,
                 result.path("usedTarget").textValue());
@@ -137,6 +135,23 @@ class OpenAiNpcMissionClient {
 
     private static ResponseStatusException invalid() {
         return new ResponseStatusException(HttpStatus.BAD_GATEWAY, "이웃의 답장 형식을 확인할 수 없어요.");
+    }
+
+    /** 선택 필드: 하나라도 형식이 어긋나면 예외 없이 버려(null) 본 답장은 그대로 진행한다. */
+    static SuggestedExpression suggestedExpression(JsonNode suggestion) {
+        if (suggestion == null || !suggestion.isObject()) return null;
+        String expression = optionalText(suggestion, "expression", 255);
+        String meaningKo = optionalText(suggestion, "meaningKo", 255);
+        String exampleEn = optionalText(suggestion, "exampleEn", 1000);
+        if (expression == null || meaningKo == null || exampleEn == null
+                || !ENGLISH.matcher(expression).find()) return null;
+        return new SuggestedExpression(expression, meaningKo, exampleEn);
+    }
+
+    private static String optionalText(JsonNode result, String field, int maxLength) {
+        JsonNode node = result.path(field);
+        if (!node.isTextual() || node.textValue().isBlank() || node.textValue().length() > maxLength) return null;
+        return node.textValue().strip();
     }
 
     private static String text(JsonNode result, String field, int maxLength) {

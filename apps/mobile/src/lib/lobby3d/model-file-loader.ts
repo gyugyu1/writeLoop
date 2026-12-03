@@ -3,6 +3,8 @@
 // 여기서는 파일의 바이트를 바로 읽는다(File.bytes, 파일 하나에 수 ms). 파일 위치를 찾는 방법은 r3f와 같다.
 // r3f 네이티브가 먼저 바꿔 둔 뒤에 덮어써야 하므로 그 모듈을 먼저 불러온다.
 import "@react-three/fiber/native";
+// inlineRequires에서도 미리 읽기와 Canvas 양쪽 모두 첫 parse 전에 그림 로더를 설치한다.
+import "./texture-file-loader";
 import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
 import * as LegacyFS from "expo-file-system/legacy";

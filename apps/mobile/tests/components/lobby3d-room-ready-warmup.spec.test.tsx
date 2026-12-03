@@ -73,6 +73,13 @@ const mockThree: {
 };
 const mockFrames = new Set<FramePart>();
 const mockModels = new Map<string, MockModel>();
+const mockTreeAssets = ["A-LOD1", "A-LOD2", "Pine-LOD1", "Pine-LOD2"];
+const mockTreeLoad = jest.fn();
+const mockTreeDaylight = jest.fn();
+jest.mock("@/components/lobby3d/tree-models", () => ({
+  ...jest.requireActual("@/components/lobby3d/tree-models"),
+  treeModelAssets: () => mockTreeAssets
+}));
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 const mockGlLog: GlCall[] = [];
 const mockClock = {
@@ -137,13 +144,14 @@ jest.mock("@react-three/fiber/native", () => {
     // 읽은 값은 파일마다 같은 가짜 모델의 배열이다(진짜 useLoader처럼 같은 모델이면 같은 배열)
     useLoader: (_loader: unknown, input: unknown) => {
       const furnitureList = Array.isArray(input);
+      if (input === mockTreeAssets) mockTreeLoad();
       const value = ((url: unknown) => {
         const model = mockModels.get(String(url));
         if (!model) throw new Error(`테스트가 모르는 모델 파일: ${String(url)}`);
         if (model.status === "loaded") return model.value;
         if (model.status === "failed") throw model.error;
         throw model.promise;
-      })(furnitureList ? "furniture/처음-방-일곱" : input);
+      })(input === mockTreeAssets ? "trees" : furnitureList ? "furniture/처음-방-일곱" : input);
       return furnitureList ? mockFurnitureListOf(value, (input as unknown[]).length) : value;
     }
   };
@@ -175,14 +183,14 @@ jest.mock("@/assets/models/furniture/lamp.glb", () => "furniture/lamp.glb");
 jest.mock("@/components/lobby3d/lobby3d-outdoor", () => {
   const T = jest.requireMock<typeof import("three")>("three");
   return {
-    createOutdoor: () => {
+    createOutdoor: (_x: number, _y: number, trees?: unknown[]) => {
       const scene = new T.Scene();
       const texture = new T.DataTexture(new Uint8Array([10, 200, 30, 255]), 1, 1, T.RGBAFormat);
       texture.needsUpdate = true;
       scene.add(new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: texture })));
       mockOutdoor.scene = scene;
       mockOutdoor.texture = texture;
-      return { scene, setDaylight: () => {}, update: () => {}, dispose: () => {} };
+      return { scene, setDaylight: trees ? mockTreeDaylight : () => {}, update: () => {}, dispose: () => {} };
     }
   };
 });
@@ -632,6 +640,9 @@ beforeEach(async () => {
   mockFrames.clear();
   mockCanvas.props = null;
   mockModels.clear();
+  mockModels.set("trees", pendingModel());
+  mockTreeLoad.mockClear();
+  mockTreeDaylight.mockClear();
   for (const file of ALL_FILES) mockModels.set(file, pendingModel());
   roomTexture = new THREE.DataTexture(new Uint8Array([200, 150, 100, 255]), 1, 1, THREE.RGBAFormat);
   roomTexture.needsUpdate = true;
@@ -649,6 +660,27 @@ afterEach(() => {
   warnSpy.mockRestore();
   jest.useRealTimers();
 });
+
+test("방 표시 뒤에만 나무를 요청하고, 도착한 장면에 현재 계절을 적용해 셰이더와 텍스처를 한 번 준비한다", async () => {
+  preloaded(...ALL_FILES);
+  await openLobby();
+  const initial = mockOutdoor.scene;
+  expect(initial).not.toBeNull();
+  await frameAfter(FAST_MS);
+  expect(indicatorShown()).toBe(true);
+  expect(mockTreeLoad).not.toHaveBeenCalled();
+  expect(await framesUntilShown(FAST_MS, 60)).not.toBeNull();
+  expect(mockTreeLoad).toHaveBeenCalled();
+  expect(mockOutdoor.scene).toBe(initial);
+
+  await settle("loaded", "trees");
+  const replacement = mockOutdoor.scene;
+  expect(replacement).not.toBe(initial);
+  expect(mockTreeDaylight).toHaveBeenCalledWith(expect.anything(), mockCanvas.props!.daylight.season, expect.anything());
+  await frameAfter(FAST_MS, 3);
+  expect(mockGlLog.filter((call) => call.kind === "compile" && call.scene === replacement)).toHaveLength(1);
+  expect(mockGlLog.filter((call) => call.kind === "initTexture" && call.texture === mockOutdoor.texture)).toHaveLength(1);
+}, SLOW_TEST_MS);
 
 // ---------- 바뀔 동작 ----------
 

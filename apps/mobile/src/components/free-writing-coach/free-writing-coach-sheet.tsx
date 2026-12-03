@@ -1,4 +1,5 @@
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useLayoutEffect, useRef } from "react";
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import AppTextInput from "@/components/app-text-input";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
@@ -55,6 +56,18 @@ export default function FreeWritingCoachSheet({
   help,
   save
 }: FreeWritingCoachSheetProps) {
+  const scroll = useRef<ScrollView>(null);
+  const resultY = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (!visible || !help) {
+      resultY.current = null;
+      return;
+    }
+    Keyboard.dismiss();
+    // 같은 자리에 답이 바뀌면 onLayout이 다시 오지 않는다.
+    if (resultY.current !== null) scroll.current?.scrollTo({ y: resultY.current, animated: false });
+  }, [visible, help]);
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <ModalSafeAreaView style={styles.root}>
@@ -72,6 +85,7 @@ export default function FreeWritingCoachSheet({
           </View>
 
           <ScrollView
+            ref={scroll}
             style={styles.scroll}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
@@ -94,7 +108,10 @@ export default function FreeWritingCoachSheet({
 
             <QuickQuestionChips questions={quickQuestions} onPick={onPickQuickQuestion} />
 
-            <PillButton label="코치에게 물어보기" variant="primary" size="large" loading={isLoading} onPress={onAsk} />
+            <PillButton label="코치에게 물어보기" variant="primary" size="large" loading={isLoading} onPress={() => {
+              Keyboard.dismiss();
+              onAsk();
+            }} />
 
             <Text style={styles.meta}>{metaText}</Text>
 
@@ -105,7 +122,11 @@ export default function FreeWritingCoachSheet({
             ) : null}
 
             {help ? (
-              <View style={styles.result}>
+              <View testID="coach-result" style={styles.result} onLayout={({ nativeEvent }) => {
+                const y = nativeEvent.layout.y;
+                if (visible && resultY.current === null) scroll.current?.scrollTo({ y, animated: false });
+                resultY.current = y;
+              }}>
                 <MascotBubble testID="coach-reply">
                   <Text style={styles.replyLabel}>코치 답변</Text>
                   <Text style={styles.replyText}>{help.coachReply}</Text>

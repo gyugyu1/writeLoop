@@ -10,6 +10,8 @@ const ACTIVE_MIN_INTERVAL_MS = 15;
 const WINDOW_MS = 1000;
 const WINDOW_MAX_FRAMES = 61;
 
+export type LobbyFrameMode = "normal" | "idle" | "paused";
+
 /** R3F `state.internal`에서 이 루프가 쓰는 부분 */
 export interface FrameCounterHost {
   frames: number;
@@ -50,6 +52,7 @@ export function startLobbyFrameLoop(render: () => boolean | void, active: () => 
   let nextIdle = 0;
   let probe: number | null = null;
   let stopped = false;
+  let mode: LobbyFrameMode = "normal";
   let lastRender = Number.NEGATIVE_INFINITY;
   /** 최근 렌더 시각(오래된 것부터). 1초 구간 상한 확인에 쓴다. */
   const renderTimes: number[] = [];
@@ -70,27 +73,39 @@ export function startLobbyFrameLoop(render: () => boolean | void, active: () => 
     probe = null;
     if (stopped) return;
     const now = performance.now();
-    if (active()) fullUntil = now + IDLE_DELAY_MS;
-    if (now < fullUntil) {
-      if (now - lastRender >= ACTIVE_MIN_INTERVAL_MS && windowOk(now)) draw(now);
+    if (mode === "normal" && active()) fullUntil = now + IDLE_DELAY_MS;
+    const allowed = now - lastRender >= ACTIVE_MIN_INTERVAL_MS && windowOk(now);
+    if (mode === "normal" && now < fullUntil) {
+      if (allowed) draw(now);
       nextIdle = now + IDLE_INTERVAL_MS;
-    } else if (now >= nextIdle) {
+    } else if (now >= nextIdle && allowed) {
       // 다음 주사로 밀린 시간을 누적하지 않고, 배경 복귀 때 밀린 프레임은 버린다.
       nextIdle += (1 + Math.floor((now - nextIdle) / IDLE_INTERVAL_MS)) * IDLE_INTERVAL_MS;
       draw(now);
     }
-    if (!stopped) probe = requestAnimationFrame(poll);
+    if (!stopped && mode !== "paused" && probe === null) probe = requestAnimationFrame(poll);
   }
 
   function wake() {
-    if (stopped) return;
-    fullUntil = performance.now() + IDLE_DELAY_MS;
+    if (stopped || mode === "paused") return;
+    if (mode === "normal") fullUntil = performance.now() + IDLE_DELAY_MS;
     if (probe === null) probe = requestAnimationFrame(poll);
   }
 
   wake();
   return {
     wake,
+    setMode(next: LobbyFrameMode) {
+      if (stopped || mode === next) return;
+      mode = next;
+      if (next === "paused") {
+        if (probe !== null) cancelAnimationFrame(probe);
+        probe = null;
+      } else {
+        nextIdle = performance.now();
+        wake();
+      }
+    },
     stop() {
       stopped = true;
       if (probe !== null) cancelAnimationFrame(probe);

@@ -53,6 +53,7 @@ import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import type * as ResidentModule from "./lobby3d-resident-interior";
 import type * as ClothingModule from "./lobby3d-clothing-shop";
 import type { NpcCue } from "./lobby3d-npc";
+import { ProjectionCache, projectToScreen } from "./lobby3d-overlay-projection";
 
 // 3D 로비 그리기. 동작 규칙은 LobbySim(화면이 가진다)에 있고, 여기서는 매 프레임 그 상태를 그림으로 옮긴다.
 // 테스트에서는 이 모듈을 가짜로 바꾼다(three·expo-gl은 Jest에서 돌지 않는다).
@@ -999,6 +1000,9 @@ function Scene({
   const character = useRef<CharacterHandle | null>(null);
   const petHandle = useRef<PetHandle | null>(null);
   const petPoint = useMemo(() => new THREE.Vector3(), []);
+  const bubbleFallback = useMemo(() => new THREE.Vector3(), []);
+  const overlayView = useRef({ bubble: { x: 0, y: 0 }, pet: { x: 0, y: 0 } });
+  const labelCache = useRef(new ProjectionCache<{ labels: Partial<Record<PlaceId, { x: number; y: number }>>; productLabel: { x: number; y: number } | null }>());
   const fps = useRef({ frames: 0, since: 0, value: 0, lastSent: 0 });
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const editRef = useRef(edit);
@@ -1460,33 +1464,57 @@ function Scene({
     camera.lookAt(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z);
     camera.updateMatrixWorld();
 
-    const toScreen = (v: THREE.Vector3) => {
-      const p = v.clone().project(camera);
-      return { x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height };
-    };
-    const bubble = toScreen(character.current?.bubblePoint() ?? new THREE.Vector3(sim.x, BUBBLE_HEIGHT, sim.z));
-    const labels: Partial<Record<PlaceId, { x: number; y: number }>> = {};
-    if (areaRef.current === "village") {
-      for (const id of VILLAGE_MARK_IDS) labels[id] = toScreen(villageLabels[id]);
-    } else if (areaRef.current === "shop" || isResidentInterior(areaRef.current)) {
-      const ids = areaRef.current === "shop" ? SHOP_MARK_IDS : RESIDENT_INTERIORS[areaRef.current].labelIds;
-      for (const id of ids) labels[id] = toScreen(shopLabels[id]);
-    } else if (clothingFloorOf(areaRef.current)) {
-      for (const id of CLOTHING_PLACE_IDS[clothingFloorOf(areaRef.current)!]) labels[id] = toScreen(clothingLabels[id]);
-    } else {
-      for (const id of roomPlaceIds()) {
-        const point = world.labelPoints[id];
-        if (point) labels[id] = toScreen(point);
-      }
-    }
-    // 옷집에서 선택한 상품의 이름표 자리(그 진열대 textAnchor). 이 층에 없거나 화면 뒤면 null
-    let productLabel: { x: number; y: number } | null = null;
+    // 말풍선(플레이어·펫)은 움직이므로 매 프레임 투영하되 벡터·결과 객체는 재사용한다.
+    // 정적 이름표(장소 라벨·상품 이름표)는 카메라 상태·구역·화면 크기가 바뀔 때만 다시 투영하고, 정지 중에는 지난 결과를 그대로 쓴다.
+    const ov = overlayView.current;
+    projectToScreen(character.current?.bubblePoint() ?? bubbleFallback.set(sim.x, BUBBLE_HEIGHT, sim.z), camera, size.width, size.height, ov.bubble);
+    const bubble = ov.bubble;
+    const areaNow = areaRef.current;
     const selectedId = clothingSelectedRef.current;
-    if (selectedId && clothingFloorOf(areaRef.current)) {
-      const point = clothingBuilt.current?.textAnchorPoint(selectedId) ?? null;
-      if (point && point.clone().project(camera).z < 1) productLabel = toScreen(point);
+    const staticLabels = labelCache.current.get(
+      camera,
+      size.width,
+      size.height,
+      [areaNow, world, labelLayout, roomPlaceIds(), villageLabels, shopLabels, clothingLabels, selectedId, clothingBuilt.current],
+      () => {
+        const labels: Partial<Record<PlaceId, { x: number; y: number }>> = {};
+        const toScreen = (v: THREE.Vector3) => {
+          const at = { x: 0, y: 0 };
+          projectToScreen(v, camera, size.width, size.height, at);
+          return at;
+        };
+        if (areaNow === "village") {
+          for (const id of VILLAGE_MARK_IDS) labels[id] = toScreen(villageLabels[id]);
+        } else if (areaNow === "shop" || isResidentInterior(areaNow)) {
+          const ids = areaNow === "shop" ? SHOP_MARK_IDS : RESIDENT_INTERIORS[areaNow].labelIds;
+          for (const id of ids) labels[id] = toScreen(shopLabels[id]);
+        } else if (clothingFloorOf(areaNow)) {
+          for (const id of CLOTHING_PLACE_IDS[clothingFloorOf(areaNow)!]) labels[id] = toScreen(clothingLabels[id]);
+        } else {
+          for (const id of roomPlaceIds()) {
+            const point = world.labelPoints[id];
+            if (point) labels[id] = toScreen(point);
+          }
+        }
+        // 옷집에서 선택한 상품의 이름표 자리(그 진열대 textAnchor). 이 층에 없거나 화면 뒤면 null
+        let productLabel: { x: number; y: number } | null = null;
+        if (selectedId && clothingFloorOf(areaNow)) {
+          const point = clothingBuilt.current?.textAnchorPoint(selectedId) ?? null;
+          if (point) {
+            const at = { x: 0, y: 0 };
+            if (projectToScreen(point, camera, size.width, size.height, at) < 1) productLabel = at;
+          }
+        }
+        return { labels, productLabel };
+      }
+    );
+    const labels = staticLabels.labels;
+    const productLabel = staticLabels.productLabel;
+    let petBubble: { x: number; y: number } | null = null;
+    if (petVisible && petHandle.current) {
+      projectToScreen(petHandle.current.bubblePoint(petPoint), camera, size.width, size.height, ov.pet);
+      petBubble = ov.pet;
     }
-    const petBubble = petVisible && petHandle.current ? toScreen(petHandle.current.bubblePoint(petPoint)) : null;
     onOverlayFrame?.(bubble, labels, productLabel, petBubble);
 
     // 초당 프레임 수, 말풍선·이름표 위치(초당 약 15번 보낸다)
@@ -1499,7 +1527,8 @@ function Scene({
     }
     if (nowMs - f.lastSent >= 66) {
       f.lastSent = nowMs;
-      onProject({ bubble, labels, fps: f.value });
+      // 소비자(튜토리얼)가 보관하므로 재사용 객체가 아닌 복사본을 넘긴다
+      onProject({ bubble: { x: bubble.x, y: bubble.y }, labels, fps: f.value });
     }
   });
 

@@ -169,6 +169,8 @@ const INTERACT_RADIUS = 0.9;
 
 /** 옷집 상품 이름표의 폭(px). */
 const PRODUCT_LABEL_WIDTH = 180;
+/** 이름표 자리가 화면 가장자리에서 이만큼(픽셀) 넘게 벗어나면 네이티브 값을 바꾸지 않는다(이름표 위 말풍선이 화면에 걸칠 여유 포함). */
+const OVERLAY_OFFSCREEN_MARGIN = 240;
 
 /** 옷집 상품 이름표 글: "이름 · 80룹"(미등록 "판매 준비 중", 가진 옷 "가진 옷", 가격을 아직 모르면 이름만). */
 function productLabelText(id: string, owned: ReadonlySet<string>): string {
@@ -1276,6 +1278,7 @@ export default function Lobby3dScreen({
   const settleStore = useRef(createStore(0)).current;
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settledAt = useRef({ left: Number.NaN, top: Number.NaN });
+  const petSettledAt = useRef({ left: Number.NaN, top: Number.NaN });
   useEffect(
     () => () => {
       if (settleTimer.current) clearTimeout(settleTimer.current);
@@ -1300,7 +1303,75 @@ export default function Lobby3dScreen({
   const productLabelPos = useRef({ left: nativeValue(0), top: nativeValue(0), shown: nativeValue(0) }).current;
   // 라룹이 펫 말풍선 자리(펫 머리 위)와 보임(펫이 숨으면 0). 플레이어 말풍선처럼 자리가 멈추면 한 번 다시 그려 버튼 누르는 자리를 맞춘다
   const petAnchor = useRef({ left: nativeValue(0), top: nativeValue(0), shown: nativeValue(0) }).current;
-  const petSettledAt = useRef({ left: Number.NaN, top: Number.NaN });
+  const screenHeightRef = useRef(screenHeight);
+  screenHeightRef.current = screenHeight;
+  // 이름표·말풍선이 가려진 때(꾸미기·로딩 중 등)는 값을 바꾸지 않는다. 다시 보일 때 마지막 자리를 한 번에 보낸다
+  const overlayHiddenRef = useRef(false);
+  overlayHiddenRef.current = editing || !roomShown || returning;
+  // 마지막으로 받은 자리(가려 둔 동안 못 보낸 값을 다시 보일 때 보내려고 기억한다)
+  const lastOverlay = useRef<{
+    labels: Partial<Record<PlaceId, { x: number; y: number }>>;
+    productLabel: { x: number; y: number } | null;
+    bubble: { left: number; top: number } | null;
+    pet: { left: number; top: number } | null;
+  }>({ labels: {}, productLabel: null, bubble: null, pet: null }).current;
+  // 지금 말풍선(장소 안내·인사)이 보이는지. 안 보이는 동안은 자리를 보내지 않고 보일 때 한 번에 보낸다
+  const bubbleVisibleRef = useRef(false);
+  // 자리가 멈추면 한 번 다시 그리는 타이머는 하나뿐이다(플레이어·펫 말풍선이 함께 쓴다)
+  const scheduleSettle = useCallback(() => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => {
+      settleTimer.current = null;
+      const bl = lastSent.get(bubbleLeft);
+      const bt = lastSent.get(bubbleTop);
+      if (bl !== undefined && bt !== undefined) settledAt.current = { left: bl, top: bt };
+      const pl = lastSent.get(petAnchor.left);
+      const pt = lastSent.get(petAnchor.top);
+      if (pl !== undefined && pt !== undefined) petSettledAt.current = { left: pl, top: pt };
+      settleStore.set(settleStore.get() + 1);
+    }, 150);
+  }, [bubbleLeft, bubbleTop, petAnchor, lastSent, settleStore]);
+  const pushBubble = useCallback(
+    (left: number, top: number) => {
+      const movedLeft = send(bubbleLeft, left, 0.5);
+      const movedTop = send(bubbleTop, top, 0.5);
+      const moved = movedLeft || movedTop;
+      const settled = settledAt.current;
+      if (moved && !(Math.abs(left - settled.left) <= 4 && Math.abs(top - settled.top) <= 4)) scheduleSettle();
+    },
+    [bubbleLeft, bubbleTop, send, scheduleSettle]
+  );
+  const pushPet = useCallback(
+    (left: number, top: number) => {
+      const movedLeft = send(petAnchor.left, left, 0.5);
+      const movedTop = send(petAnchor.top, top, 0.5);
+      const moved = movedLeft || movedTop;
+      const settled = petSettledAt.current;
+      if (moved && !(Math.abs(left - settled.left) <= 4 && Math.abs(top - settled.top) <= 4)) scheduleSettle();
+    },
+    [petAnchor, send, scheduleSettle]
+  );
+  // 이름표는 화면 밖(여유 포함)이면 값을 바꾸지 않는다. 다시 화면 안에 들어오면 그때 보낸다
+  const pushLabels = useCallback(
+    (labels: Partial<Record<PlaceId, { x: number; y: number }>>, productLabel: { x: number; y: number } | null) => {
+      const w = screenWidthRef.current;
+      const h = screenHeightRef.current;
+      const near = (at: { x: number; y: number }) =>
+        at.x > -OVERLAY_OFFSCREEN_MARGIN && at.x < w + OVERLAY_OFFSCREEN_MARGIN && at.y > -OVERLAY_OFFSCREEN_MARGIN && at.y < h + OVERLAY_OFFSCREEN_MARGIN;
+      for (const id of Object.keys(labels) as PlaceId[]) {
+        const at = labels[id];
+        if (!at || !near(at)) continue;
+        send(labelPos[id].left, at.x, 0.5);
+        send(labelPos[id].top, at.y, 0.5);
+      }
+      if (productLabel && near(productLabel)) {
+        send(productLabelPos.left, productLabel.x, 0.5);
+        send(productLabelPos.top, productLabel.y, 0.5);
+      }
+      send(productLabelPos.shown, productLabel ? 1 : 0, 0);
+    },
+    [labelPos, productLabelPos, send]
+  );
   const onOverlayFrame = useCallback(
     (
       bubble: { x: number; y: number },
@@ -1308,47 +1379,38 @@ export default function Lobby3dScreen({
       productLabel?: { x: number; y: number } | null,
       petBubble?: { x: number; y: number } | null
     ) => {
+      const hidden = overlayHiddenRef.current;
       const left = Math.max(8, Math.min(bubble.x - BUBBLE_WIDTH / 2, screenWidthRef.current - BUBBLE_WIDTH - 8));
       const top = Math.max(120, bubble.y);
-      const movedLeft = send(bubbleLeft, left, 0.5);
-      const movedTop = send(bubbleTop, top, 0.5);
-      const moved = movedLeft || movedTop;
-      const settled = settledAt.current;
-      const farFromSettled = !(Math.abs(left - settled.left) <= 4 && Math.abs(top - settled.top) <= 4);
-      if (moved && farFromSettled) {
-        if (settleTimer.current) clearTimeout(settleTimer.current);
-        settleTimer.current = setTimeout(() => {
-          settledAt.current = { left: lastSent.get(bubbleLeft) ?? left, top: lastSent.get(bubbleTop) ?? top };
-          settleStore.set(settleStore.get() + 1);
-        }, 150);
+      lastOverlay.bubble = { left, top };
+      if (!hidden && bubbleVisibleRef.current) pushBubble(left, top);
+      // 정지 중에는 카메라 캐시가 같은 labels를 다시 주므로 투영 값이 같으면 건너뛴다
+      const nextProduct = productLabel ?? null;
+      if (labels !== lastOverlay.labels || nextProduct !== lastOverlay.productLabel) {
+        lastOverlay.labels = labels;
+        lastOverlay.productLabel = nextProduct;
+        if (!hidden) pushLabels(labels, nextProduct);
       }
-      for (const id of Object.keys(labels) as PlaceId[]) {
-        const at = labels[id];
-        if (!at) continue;
-        send(labelPos[id].left, at.x, 0.5);
-        send(labelPos[id].top, at.y, 0.5);
-      }
-      if (productLabel) {
-        send(productLabelPos.left, productLabel.x, 0.5);
-        send(productLabelPos.top, productLabel.y, 0.5);
-      }
-      send(productLabelPos.shown, productLabel ? 1 : 0, 0);
       if (petBubble) {
         const petLeft = Math.max(8 + BUBBLE_WIDTH / 2, Math.min(petBubble.x, screenWidthRef.current - BUBBLE_WIDTH / 2 - 8));
         const petTop = Math.max(120, petBubble.y);
-        const petMovedLeft = send(petAnchor.left, petLeft, 0.5);
-        const petMovedTop = send(petAnchor.top, petTop, 0.5);
-        const petSettled = petSettledAt.current;
-        if ((petMovedLeft || petMovedTop) && !(Math.abs(petLeft - petSettled.left) <= 4 && Math.abs(petTop - petSettled.top) <= 4)) {
-          petSettledAt.current = { left: petLeft, top: petTop };
-          if (settleTimer.current) clearTimeout(settleTimer.current);
-          settleTimer.current = setTimeout(() => settleStore.set(settleStore.get() + 1), 150);
-        }
+        lastOverlay.pet = { left: petLeft, top: petTop };
+        if (!hidden) pushPet(petLeft, petTop);
+      } else {
+        lastOverlay.pet = null;
       }
       send(petAnchor.shown, petBubble ? 1 : 0, 0);
     },
-    [bubbleLeft, bubbleTop, labelPos, productLabelPos, petAnchor, send, lastSent, settleStore]
+    [lastOverlay, pushBubble, pushLabels, pushPet, petAnchor, send]
   );
+  // 가려져 있다가 다시 보일 때, 가려 둔 동안 못 보낸 이름표·말풍선 자리를 한 번에 보낸다
+  const overlayHidden = editing || !roomShown || returning;
+  useLayoutEffect(() => {
+    if (overlayHidden) return;
+    pushLabels(lastOverlay.labels, lastOverlay.productLabel);
+    if (lastOverlay.bubble && bubbleVisibleRef.current) pushBubble(lastOverlay.bubble.left, lastOverlay.bubble.top);
+    if (lastOverlay.pet) pushPet(lastOverlay.pet.left, lastOverlay.pet.top);
+  }, [overlayHidden, lastOverlay, pushLabels, pushBubble, pushPet]);
 
   /** 스냅숏대로 장소 안내 말풍선·인사 말풍선·메뉴 강조의 보임을 네이티브 쪽에서 바로 바꾼다. */
   const applyOverlay = useCallback(
@@ -1359,10 +1421,15 @@ export default function Lobby3dScreen({
       for (const id of Object.keys(placeOpacity) as PlaceId[]) if (id !== place) send(placeOpacity[id], 0, 0);
       const lineShown = place === null && snap.bubbleText !== "" && snap.bubbleText === renderedLine.current;
       send(bubbleOpacity, lineShown ? 1 : 0, 0);
+      // 말풍선이 보이기 시작하면 보이지 않는 동안 못 보낸 자리를 바로 보낸다
+      const bubbleVisible = place !== null || lineShown;
+      const becameVisible = bubbleVisible && !bubbleVisibleRef.current;
+      bubbleVisibleRef.current = bubbleVisible;
+      if (becameVisible && lastOverlay.bubble && !overlayHiddenRef.current) pushBubble(lastOverlay.bubble.left, lastOverlay.bubble.top);
       const lit = place ? MENU_FOR_MARK[place] ?? null : null;
       for (const item of MENU) send(menuLitOpacity[item.id], lit === item.id ? 1 : 0, 0);
     },
-    [send, placeOpacity, bubbleOpacity, menuLitOpacity]
+    [send, placeOpacity, bubbleOpacity, menuLitOpacity, lastOverlay, pushBubble]
   );
 
   /** 장소에 들어간다(판 열기·기록 화면 등은 홈이 맡는다). 홈이 맡지 않으면(개발 화면) 들어갈 때 안내를 띄우고 false. */

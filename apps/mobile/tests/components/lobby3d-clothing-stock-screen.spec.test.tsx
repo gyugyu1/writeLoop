@@ -1,6 +1,7 @@
 // [spec] qa 테스트(작업 133 ② 옷집 진열·상품 선택·장바구니 담기): 로비 화면에서 상품 누르기·이름표·상품 창·담기·장바구니 N·진열 해제·가진 옷·시험판 버튼.
 // 기대값은 03-진열-상품선택-장바구니/02-qa-scenarios.md(S번호)에서만 가져온다. 3D 그리기는 가짜 캔버스로 바꾸고, 누르기는 캔버스가 넘기는 onPointer로 흉내 낸다.
 // 구현 코드는 부르는 방법(캔버스 props의 onPointer·clothingSelected, PointerHit.product)을 알려고만 읽었다.
+import { CLOTHING_SHOP_PRICES as PRICES } from "../__fixtures__/clothing-shop-prices";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
@@ -44,17 +45,6 @@ const catalogStore = require("@/lib/item-catalog-store") as typeof import("@/lib
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const ALL = { includeHiddenElements: true } as const;
-const PRICES: Record<string, number> = {
-  tshirtOrange: 80,
-  shortsNavy: 70,
-  shoesWhite: 90,
-  capOrange: 60,
-  shoesBrown: 90,
-  capBlue: 60,
-  mufflerRed: 90,
-  backpackRed: 120,
-  necklaceGold: 110
-};
 
 const canvas = () => mockCanvas.props!;
 const sim = () => canvas().sim;
@@ -234,7 +224,7 @@ describe("[spec] 이름표와 상품 창(S19~S21, S24~S29)", () => {
     expect(texts("장바구니 1")).toHaveLength(1);
   });
 
-  it("S19: 등록 9종의 이름표 가격이 서버 가격과 같다(장바구니 담기 전 이름표)", async () => {
+  it("S19: 등록 상품의 이름표 가격이 서버 가격과 같다(장바구니 담기 전 이름표)", async () => {
     await enterClothing();
     for (const id of ["capOrange", "shoesWhite", "backpackRed", "capBlue"]) {
       await tapProduct(id);
@@ -242,14 +232,13 @@ describe("[spec] 이름표와 상품 창(S19~S21, S24~S29)", () => {
       }
   });
 
-  it("S20·S26: 미등록 상품은 이름표 '판매 준비 중', 창에 '판매 준비 중인 옷이에요', 담을 수 없다", async () => {
+  it("S20·S26: 코랄 워크 재킷은 110룹으로 표시되고 담을 수 있다", async () => {
     await enterClothing();
     await tapProduct("wear-top-kiln-jacket");
-    expect(textsContaining("코랄 워크 재킷", "판매 준비 중").length).toBeGreaterThan(0);
-    expect(texts("판매 준비 중인 옷이에요")).toHaveLength(1);
+    expect(textsContaining("코랄 워크 재킷", "110룹").length).toBeGreaterThan(0);
     await press("장바구니");
-    expect(stock.clothingCart()).toEqual([]);
-    expect(texts("장바구니 1")).toHaveLength(0);
+    expect(stock.clothingCart()).toEqual(["wear-top-kiln-jacket"]);
+    expect(texts("장바구니 1")).toHaveLength(1);
   });
 
   it("S28: 이미 담은 상품을 다시 열면 '장바구니에 담았어요'가 보이고 다시 담기지 않는다", async () => {

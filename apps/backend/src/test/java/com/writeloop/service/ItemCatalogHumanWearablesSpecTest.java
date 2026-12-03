@@ -100,13 +100,13 @@ public class ItemCatalogHumanWearablesSpecTest {
     }
 
     /**
-     * 옷집 재고 파일(서버 사본)은 바꾸지 않는다: 기준 커밋의 LF 기준 sha256.
+     * 판매 연결을 포함한 서버 진열 파일의 LF 기준 sha256.
      * 2026-12-01 사용자 요청으로 옷집 진열을 새 몸 기준으로 다시 만들며 진열 상품의 출처 정보(wearableSource·wearableSHA256·wear.body)만 바뀌었다(그 전 261420f6…).
      */
-    static final String STOCK_SHA = "f09cf53f09114ac93390cbcafb9a2406ada8c69dc7d489f8970ec81727026427";
+    static final String STOCK_SHA = "c07d95703458a2ae64aba3ff74ea6a4a2f8a30e1b17e4162aaae02207f817cb7";
     public static final String VEST_MODEL_SHA = "c8609e5fcc00cdffd29943c980f8db556255c92fd9d9d82f667c3f7614e04eda";
     /** 기존 옷 31개의 id·kind·name·shopName·description·category·price·slot·alwaysOwned를 줄로 이은 글의 sha256(기준 커밋). */
-    static final String OLD_META_SHA = "67debee4f8b8bb7e889d7453b7d4c92f3596347ebc0299c87f1afc2b15a3239c";
+    static final String OLD_META_SHA = "40649a0bd29d7c5ed36006a49129aefd52b7e78f511966c5658e0199257c0891";
     /** 가구 항목(JSON 글)과 그 파일 sha256을 이은 글의 sha256(기준 커밋). 가구 목록·파일은 그대로다. */
     static final String FURNITURE_SHA = "dd7aab33482a47bc188cfb3dfd5f7eb28b3b5c7aaa2f1d255d345e47b2015a25";
 
@@ -260,7 +260,7 @@ public class ItemCatalogHumanWearablesSpecTest {
     void k4_clothingShopStockIsUnchanged() throws Exception {
         String stock = Files.readString(CATALOG_DIR.resolve("clothing-shop-stock.json"), StandardCharsets.UTF_8)
                 .replace("\r\n", "\n");
-        assertThat(sha256(stock.getBytes(StandardCharsets.UTF_8))).as("K4 stock sha256").isEqualTo(STOCK_SHA);
+        assertThat(sha256(stock.getBytes(StandardCharsets.UTF_8))).as("K4 registered stock sha256").isEqualTo(STOCK_SHA);
     }
 
     @Test

@@ -46,11 +46,11 @@ class ClothingShopIconsSpecTest extends IntegrationTestSupport {
     private static List<String> thirteen() throws Exception {
         List<String> ids = new ArrayList<>();
         for (JsonNode product : JSON.readTree(repo().resolve(STOCK_PATH).toFile()).get("products")) {
-            if (product.get("catalogId").isNull()) {
+            if (product.path("id").asText().startsWith("wear-")) {
                 ids.add(product.get("id").asText());
             }
         }
-        assertThat(ids).as("stock.json unregistered products").hasSize(13);
+        assertThat(ids).as("stock.json wear-* products").hasSize(13);
         return ids;
     }
 

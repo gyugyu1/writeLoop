@@ -194,6 +194,7 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
     store.setItemCatalog({
       version: "test-clothing",
       items: [
+        { id: "wear-face-honey-panto", kind: "wearable", name: "허니 팬토 선글라스", shopName: "허니 팬토 선글라스", description: "", category: "clothes", slot: "face", price: 80, draw: null, assets: null },
         { id: "capOrange", kind: "wearable", name: "주황 야구모자", shopName: "주황 야구모자", description: "", category: "clothes", slot: "hat", price: 60, draw: null, assets: null }
       ]
     });
@@ -245,15 +246,14 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
     expect(screen.queryAllByText("장바구니 0", ALL)).toHaveLength(1);
   });
 
-  it("미등록 상품은 '판매 준비 중'이고 담을 수 없다", async () => {
+  it("허니 팬토 선글라스는 80룹이고 장바구니에 담긴다", async () => {
     await toClothingDoor();
     await press("들어가기");
     await frames(1.2);
     await tapProduct("wear-face-honey-panto");
-    expect(screen.queryAllByText("허니 팬토 선글라스 · 판매 준비 중", ALL)).toHaveLength(1);
-    expect(screen.queryAllByText("판매 준비 중인 옷이에요", ALL)).toHaveLength(1);
+    expect(screen.queryAllByText("허니 팬토 선글라스 · 80룹", ALL)).toHaveLength(1);
     await press("장바구니");
-    expect(stock.clothingCart()).toEqual([]);
+    expect(stock.clothingCart()).toEqual(["wear-face-honey-panto"]);
   });
 
   it("진열을 해제하면 선택·상품 창이 닫히고 장바구니에서 빠진다", async () => {
@@ -290,9 +290,9 @@ describe("옷집 피팅룸", () => {
       version: "test-fitting",
       items: [
         wearable("capOrange", "hat", 60, { attach: "bone", bone: "head", body: 3 }),
-        wearable("wear-hat-breakwater-bucket", "hat", null, { attach: "bone", bone: "head", body: 3 }),
-        wearable("wear-top-tide-sailor", "top", null, { attach: "skin", body: 3 }),
-        wearable("wear-bottom-jetty-denim", "bottom", null, { attach: "skin", body: 3 }),
+        wearable("wear-hat-breakwater-bucket", "hat", 70, { attach: "bone", bone: "head", body: 3 }),
+        wearable("wear-top-tide-sailor", "top", 100, { attach: "skin", body: 3 }),
+        wearable("wear-bottom-jetty-denim", "bottom", 80, { attach: "skin", body: 3 }),
         wearable("shoesWhite", "shoes", 90, { attach: "bone", bone: "foot_l", mirror: "foot_r", color: "#DCD8CF", body: 3 })
       ]
     });
@@ -328,7 +328,7 @@ describe("옷집 피팅룸", () => {
     expect(canvas().clothingCurtainClosed).toBe(1);
     expect(shopData.clothingCurtainClosed()).toBe(1);
     expect(screen.queryAllByText("피팅룸", ALL).length).toBeGreaterThan(0);
-    await press("마린 버킷햇, 판매 준비 중");
+    await press("마린 버킷햇, 70룹");
     expect(canvas().look?.hat).toBe("wear-hat-breakwater-bucket");
     await press("취소");
     expect(canvas().look).toEqual(lookBefore);
@@ -338,14 +338,14 @@ describe("옷집 피팅룸", () => {
     expect(dist(pos(), room.approach)).toBeLessThan(0.1);
   });
 
-  it("2층: 세트를 입고 끝내면 가지지 않은 등록 상품만 장바구니에 담고(미등록은 안 담음) 들어오기 전 착장으로 돌아온다", async () => {
+  it("2층: 세트를 입고 끝내면 가지지 않은 등록 상품을 모두 장바구니에 담고 들어오기 전 착장으로 돌아온다", async () => {
     await enterFitting(2);
     expect(canvas().clothingCurtainClosed).toBe(2);
     await press("항구 산책 · 마린");
     expect(canvas().look).toMatchObject({ hat: "wear-hat-breakwater-bucket", top: "wear-top-tide-sailor", bottom: "wear-bottom-jetty-denim", shoes: "shoesWhite" });
     await press("장바구니에 넣기");
-    expect(stock.clothingCart()).toEqual(["shoesWhite"]);
-    expect(screen.queryAllByText("장바구니에 1개 담았어요", ALL).length).toBeGreaterThan(0);
+    expect([...stock.clothingCart()].sort()).toEqual(["shoesWhite", "wear-bottom-jetty-denim", "wear-hat-breakwater-bucket", "wear-top-tide-sailor"]);
+    expect(screen.queryAllByText("장바구니에 4개 담았어요", ALL).length).toBeGreaterThan(0);
     expect(canvas().look?.shoes ?? null).not.toBe("shoesWhite");
     expect(canvas().clothingCurtainClosed).toBeNull();
   });
@@ -456,7 +456,7 @@ describe("옷집 즉석 입어보기와 피팅 카메라", () => {
       version: "test-try",
       items: [
         { id: "capOrange", kind: "wearable", name: "주황 야구모자", shopName: "주황 야구모자", description: "", category: "clothes", slot: "hat", price: 60, draw: { attach: "bone", bone: "head", body: 3 }, assets: { model: file("capOrange"), icon: null } },
-        { id: "wear-face-honey-panto", kind: "wearable", name: "허니 팬토 선글라스", shopName: "허니 팬토 선글라스", description: "", category: null, slot: "face", price: null, draw: { attach: "bone", bone: "head", body: 3 }, assets: { model: file("panto"), icon: null } }
+        { id: "wear-face-honey-panto", kind: "wearable", name: "허니 팬토 선글라스", shopName: "허니 팬토 선글라스", description: "", category: "clothes", slot: "face", price: 80, draw: { attach: "bone", bone: "head", body: 3 }, assets: { model: file("panto"), icon: null } }
       ]
     });
   });

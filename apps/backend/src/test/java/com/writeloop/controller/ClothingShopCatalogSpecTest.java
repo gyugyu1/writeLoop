@@ -29,12 +29,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * [spec] 작업 133 ③ 피팅룸(양 층) 서버 아이템 목록, 시나리오 06-피팅룸-양층/02-qa-scenarios.md의 A1~A12.
- * 기대값은 시나리오와 앱 자산 clothing-shop-stock.json(미등록 13종의 id, nameKO, category, wear, wearableSHA256)에서만 가져온다.
- * 기준 커밋 01be6ec의 items.json은 "등록된 9종, 기존 항목은 그대로"(A7, A12)를 견주는 데만 쓴다.
- * 작업 134 ② 결정 04(사용자 "새 목록대로 고침"): 서버 목록의 옷이 사람형 모델·그리기 정보(body 2, hide)로 바뀌었다. 앱의 옷집 재고 파일은
- * 그대로(body 1, 옛 해시)라 draw·모델 해시의 기대값은 stock.json이 아니라 human-wardrobe.json 값(ItemCatalogHumanWearablesSpecTest.HUMANS)이다.
- * 이름·부위·가격·분류는 그대로 stock.json·기준 커밋과 견준다.
+ * 옷집 진열 상품의 카탈로그·모델과 구매 후 착장을 확인한다.
+ * 13종의 이름과 부위는 진열 파일, 가격은 홈쇼핑 기대 가격표, 모델은 사람형 착용품 기준과 대조한다.
+ * 기존 판매 9종과 나머지 항목은 기준 커밋과 비교한다.
  */
 class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
 
@@ -64,11 +61,11 @@ class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
         return JSON.readTree(repo().resolve(STOCK_PATH).toFile());
     }
 
-    /** stock.json의 미등록(catalogId null) 상품. */
-    private static List<JsonNode> unregistered() throws Exception {
+    /** 두 층의 wear-* 진열 상품. */
+    private static List<JsonNode> displayWearables() throws Exception {
         List<JsonNode> list = new ArrayList<>();
         for (JsonNode product : stock().get("products")) {
-            if (product.get("catalogId").isNull()) {
+            if (product.path("id").asText().startsWith("wear-")) {
                 list.add(product);
             }
         }
@@ -122,9 +119,9 @@ class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
     }
 
     @Test
-    void a1_thirteenUnregisteredClothesAreListedAsWearables() throws Exception {
-        List<JsonNode> products = unregistered();
-        assertThat(products).as("stock.json unregistered products").hasSize(13);
+    void a1_thirteenDisplayClothesAreListedAsWearables() throws Exception {
+        List<JsonNode> products = displayWearables();
+        assertThat(products).as("stock.json wear-* products").hasSize(13);
         Map<String, JsonNode> items = byId(itemsFile());
         for (JsonNode product : products) {
             String id = product.get("id").asText();
@@ -134,14 +131,14 @@ class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
     }
 
     @Test
-    void a2_a3_a4_thirteenHaveNoPriceNoCategoryAndStockSlotDrawAndNames() throws Exception {
+    void a2_a3_a4_displayWearablesHaveExpectedPriceCategorySlotDrawAndNames() throws Exception {
         Map<String, JsonNode> items = byId(itemsFile());
-        for (JsonNode product : unregistered()) {
+        for (JsonNode product : displayWearables()) {
             String id = product.get("id").asText();
             JsonNode item = items.get(id);
             assertThat(item).as("A2 %s present", id).isNotNull();
-            assertThat(item.path("price").isNull()).as("A2 price of %s is null: %s", id, item).isTrue();
-            assertThat(item.path("category").isNull()).as("A2 category of %s is null: %s", id, item).isTrue();
+            assertThat(item.path("price").asInt()).as("A2 price of %s", id).isEqualTo(expectedPrice(id));
+            assertThat(item.path("category").asText()).as("A2 category of %s", id).isEqualTo("clothes");
             assertThat(item.path("slot").asText()).as("A3 slot of %s", id).isEqualTo(product.path("category").asText());
             assertThat(item.get("draw")).as("A3 draw of %s (사람형: body 2, hide)", id).isEqualTo(humanDraw(human(id)));
             assertThat(item.path("name").asText()).as("A4 name of %s", id).isEqualTo(product.path("nameKO").asText());
@@ -151,9 +148,9 @@ class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
     }
 
     @Test
-    void a5_a6_modelFileNameIsTheWearableOriginalWithNoIconAndBytesMatchTheArchive() throws Exception {
+    void a5_a6_wearableModelAndIconNamesMatchAndModelBytesMatchTheArchive() throws Exception {
         Map<String, JsonNode> items = byId(itemsFile());
-        for (JsonNode product : unregistered()) {
+        for (JsonNode product : displayWearables()) {
             String id = product.get("id").asText();
             JsonNode files = items.get(id).path("files");
             assertThat(files.path("model").asText()).as("A5 model of %s", id).isEqualTo(id + ".glb");
@@ -168,7 +165,7 @@ class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
     @Test
     void a7_a8_a12_theNineRegisteredAndEveryOtherItemAreUnchangedAndTheirModelsMatchTheArchive() throws Exception {
         List<String> thirteen = new ArrayList<>();
-        unregistered().forEach(p -> thirteen.add(p.get("id").asText()));
+        displayWearables().forEach(p -> thirteen.add(p.get("id").asText()));
         JsonNode now = itemsFile();
         JsonNode base = baseItemsFile();
         // 작업 134 ② 결정 04: 열세 종과 새 사람형 옷 다섯 밖의 항목은 기준 항목과 같고 순서도 같다. 사람형으로 바뀐 열여섯 옷은
@@ -231,42 +228,54 @@ class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
         assertThat(response.statusCode()).as("GET /api/catalog").isEqualTo(200);
         Map<String, JsonNode> items = byId(JSON.readTree(response.body()));
         Set<String> fieldsOfOther = fieldNames(items.get("tshirtOrange"));
-        for (JsonNode product : unregistered()) {
+        for (JsonNode product : displayWearables()) {
             String id = product.get("id").asText();
             JsonNode item = items.get(id);
             assertThat(item).as("A11 %s in response", id).isNotNull();
             assertThat(fieldNames(item)).as("A11 fields of %s", id).isEqualTo(fieldsOfOther);
             assertThat(item.path("kind").asText()).isEqualTo("wearable");
-            assertThat(item.path("price").isNull()).as("A11 price of %s", id).isTrue();
+            assertThat(item.path("price").asInt()).as("A11 price of %s", id).isEqualTo(expectedPrice(id));
             assertThat(item.path("assets").path("model").path("url").asText()).as("A11 model url of %s", id).startsWith("/api/catalog/files/");
         }
         assertThat(items.get("tshirtOrange").path("price").asInt()).isEqualTo(80);
     }
 
     @Test
-    void a9_a10_thirteenAreNotSoldCannotBeOrderedAndAreNotInANewWardrobe() throws Exception {
-        List<String> ids = new ArrayList<>();
-        unregistered().forEach(p -> ids.add(p.get("id").asText()));
-        String token = newUserToken("a9");
+    void homeShoppingOrdersAndEquipsEachNewDisplayWearable() throws Exception {
+        String token = newUserToken("display");
         HttpResponse<String> shop = send(token, "GET", "/api/home-shopping", null);
-        assertThat(shop.statusCode()).as("home-shopping, body %s", shop.body()).isEqualTo(200);
-        List<String> types = new ArrayList<>();
-        for (JsonNode item : JSON.readTree(shop.body()).get("items")) {
-            types.add(item.path("type").asText());
+        assertThat(shop.statusCode()).as(shop.body()).isEqualTo(200);
+        Map<String, JsonNode> offers = new LinkedHashMap<>();
+        JSON.readTree(shop.body()).path("items").forEach(item -> offers.put(item.path("type").asText(), item));
+        for (JsonNode product : displayWearables()) {
+            String id = product.path("id").asText();
+            String slot = product.path("category").asText();
+            JsonNode offer = offers.get(id);
+            assertThat(offer).as(id).isNotNull();
+            assertThat(offer.path("owned").asInt()).as(id).isZero();
+            assertThat(offer.path("price").asInt()).as(id).isEqualTo(expectedPrice(id));
+            int price = offer.hasNonNull("salePrice") ? offer.get("salePrice").asInt() : expectedPrice(id);
+            ObjectNode order = JSON.createObjectNode().put("type", id).put("price", price);
+            HttpResponse<String> purchase = send(token, "POST", "/api/home-shopping/orders", order);
+            assertThat(purchase.statusCode()).as(purchase.body()).isEqualTo(200);
+            assertThat(JSON.readTree(purchase.body()).path("owned").asInt()).isOne();
+            HttpResponse<String> equipped = send(token, "PUT", "/api/wardrobe/equipped", JSON.createObjectNode().put(slot, id));
+            assertThat(equipped.statusCode()).as(equipped.body()).isEqualTo(200);
+            HttpResponse<String> wardrobe = send(token, "GET", "/api/wardrobe", null);
+            assertThat(wardrobe.statusCode()).isEqualTo(200);
+            assertThat(JSON.readTree(wardrobe.body()).path("equipped").path(slot).asText()).isEqualTo(id);
         }
-        assertThat(types).as("A9 none of the thirteen is sold").doesNotContainAnyElementsOf(ids);
-        for (String id : ids) {
-            ObjectNode order = JSON.createObjectNode().put("type", id).put("price", 100);
-            HttpResponse<String> response = send(token, "POST", "/api/home-shopping/orders", order);
-            assertThat(response.statusCode()).as("A9 order %s, body %s", id, response.body()).isEqualTo(400);
+        HttpResponse<String> after = send(token, "GET", "/api/home-shopping", null);
+        assertThat(after.statusCode()).isEqualTo(200);
+        for (JsonNode item : JSON.readTree(after.body()).path("items")) {
+            if (item.path("type").asText().startsWith("wear-")) {
+                assertThat(item.path("owned").asInt()).as(item.path("type").asText()).isOne();
+            }
         }
-        HttpResponse<String> wardrobe = send(token, "GET", "/api/wardrobe", null);
-        assertThat(wardrobe.statusCode()).as("A10 wardrobe").isEqualTo(200);
-        List<String> owned = new ArrayList<>();
-        for (JsonNode item : JSON.readTree(wardrobe.body()).get("items")) {
-            owned.add(item.path("type").asText());
-        }
-        assertThat(owned).as("A10 none of the thirteen is in a new wardrobe").doesNotContainAnyElementsOf(ids);
+    }
+
+    private static int expectedPrice(String id) {
+        return HomeShoppingPriceTable.PRICES.get(HomeShoppingPriceTable.TYPES.indexOf(id));
     }
 
     // ---- helpers ----
@@ -304,6 +313,9 @@ class ClothingShopCatalogSpecTest extends IntegrationTestSupport {
                         .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))).build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(login.statusCode()).as("login, body %s", login.body()).isEqualTo(200);
-        return JSON.readTree(login.body()).path("accessToken").asText();
+        String token = JSON.readTree(login.body()).path("accessToken").asText();
+        assertThat(send(token, "GET", "/api/loop-points", null).statusCode()).isEqualTo(200);
+        jdbc.update("UPDATE loop_point_balances SET balance = 2000 WHERE user_id = (SELECT id FROM users WHERE email = ?)", email);
+        return token;
     }
 }

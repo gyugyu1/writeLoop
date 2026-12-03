@@ -134,7 +134,8 @@ beforeEach(async () => {
     items: [
       ["tshirtOrange", "top", 80],
       ["capOrange", "hat", 60],
-      ["mufflerRed", "accessory", 90]
+      ["mufflerRed", "accessory", 90],
+      ["wear-bottom-field-trousers", "bottom", 100]
     ].map(([id, slot, price]) => ({
       id,
       kind: "wearable",
@@ -249,7 +250,7 @@ describe("[spec] 장바구니 창(M6~M12)", () => {
 describe("[spec] 구매(M13~M19)", () => {
   it("M13·M14: 구매하면 장바구니의 아이템 ID와 보인 가격으로 주문하고, 성공하면 장바구니가 비고 창이 닫히고 '옷 2개를 샀어요'가 안내된다", async () => {
     addToClothingCart("capOrange");
-    addToClothingCart("mufflerRed");
+    addToClothingCart("wear-bottom-field-trousers");
     const order = jest.fn(async () => {});
     await atCheckout({ order });
     await press("계산하기");
@@ -258,7 +259,7 @@ describe("[spec] 구매(M13~M19)", () => {
     expect(order).toHaveBeenCalledTimes(1);
     expect(order).toHaveBeenCalledWith([
       { type: "capOrange", price: 60 },
-      { type: "mufflerRed", price: 90 }
+      { type: "wear-bottom-field-trousers", price: 100 }
     ]);
     expect(clothingCart()).toEqual([]);
     expect(textCount("옷 2개를 샀어요")).toBeGreaterThan(0);
@@ -325,9 +326,9 @@ describe("[spec] 구매(M13~M19)", () => {
   });
 });
 
-describe("[spec] 미등록 13종은 담기에서 막힌다(M20)", () => {
+describe("[spec] 미연결 상품은 담기에서 막힌다(M20)", () => {
   it("M20: 미등록 상품은 담기 단계에서 막힌다", () => {
-    const product = clothingProduct("wear-top-kiln-jacket")!;
-    expect(clothingCartBlock(product, null, false)).not.toBeNull();
+    const product = { ...clothingProduct("wear-top-kiln-jacket")!, catalogId: null };
+    expect(clothingCartBlock(product, 110, false)).toBe("not-for-sale");
   });
 });

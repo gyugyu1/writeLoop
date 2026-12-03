@@ -30,7 +30,7 @@ describe("[spec] 앱 자산 다섯이 최신 판과 같다(명세 바뀌는 동�
 
   it.each([
     [join(LIB, "clothing-shop-layout.json"), "b9be44c33bf1cbd142f4a70f6c7ee67aa529babe1d71fd45d373ef285b94c788"],
-    [join(LIB, "clothing-shop-stock.json"), "f09cf53f09114ac93390cbcafb9a2406ada8c69dc7d489f8970ec81727026427"]
+    [join(LIB, "clothing-shop-stock.json"), "c07d95703458a2ae64aba3ff74ea6a4a2f8a30e1b17e4162aaae02207f817cb7"]
   ])("%s LF 기준 sha256", (path, hash) => {
     const content = readFileSync(path, "utf8").replace(/\r\n/g, "\n");
     expect(createHash("sha256").update(content, "utf8").digest("hex")).toBe(hash);
@@ -48,28 +48,28 @@ describe("[spec] 앱 자산 다섯이 최신 판과 같다(명세 바뀌는 동�
   });
 });
 
-// [id, 이름, 부위, 카탈로그 ID(없으면 null), 층, 진열대 station, 서는 자리(모델 좌표)]
-const TABLE: [string, string, string, string | null, 1 | 2, string, [number, number]][] = [
-  ["wear-top-kiln-jacket", "코랄 워크 재킷", "top", null, 1, "F1_Slot_WallWest", [-6.58, -5.23]],
-  ["wear-bottom-sage-cargo", "세이지 카고 쇼츠", "bottom", null, 1, "F1_Slot_WallEast", [0.22, -5.23]],
-  ["wear-hat-breakwater-bucket", "마린 버킷햇", "hat", null, 1, "F1_Slot_WindowJacket", [-4.96, 5.28]],
-  ["wear-top-tide-sailor", "스트라이프 세일러 니트", "top", null, 1, "F1_Slot_WindowJacket", [-4.96, 5.28]],
-  ["wear-bottom-jetty-denim", "인디고 데님 쇼츠", "bottom", null, 1, "F1_Slot_WindowJacket", [-4.96, 5.28]],
+// [id, 이름, 부위, 카탈로그 ID, 층, 진열대 station, 서는 자리(모델 좌표)]
+const TABLE: [string, string, string, string, 1 | 2, string, [number, number]][] = [
+  ["wear-top-kiln-jacket", "코랄 워크 재킷", "top", "wear-top-kiln-jacket", 1, "F1_Slot_WallWest", [-6.58, -5.23]],
+  ["wear-bottom-sage-cargo", "세이지 카고 쇼츠", "bottom", "wear-bottom-sage-cargo", 1, "F1_Slot_WallEast", [0.22, -5.23]],
+  ["wear-hat-breakwater-bucket", "마린 버킷햇", "hat", "wear-hat-breakwater-bucket", 1, "F1_Slot_WindowJacket", [-4.96, 5.28]],
+  ["wear-top-tide-sailor", "스트라이프 세일러 니트", "top", "wear-top-tide-sailor", 1, "F1_Slot_WindowJacket", [-4.96, 5.28]],
+  ["wear-bottom-jetty-denim", "인디고 데님 쇼츠", "bottom", "wear-bottom-jetty-denim", 1, "F1_Slot_WindowJacket", [-4.96, 5.28]],
   ["shoesWhite", "흰 운동화", "shoes", "shoesWhite", 1, "F1_Slot_WindowJacket", [-4.96, 5.28]],
   ["capOrange", "주황 야구모자", "hat", "capOrange", 1, "F1_Slot_Table", [-5.82, 1.78]],
   ["capBlue", "파랑 야구모자", "hat", "capBlue", 1, "F1_Slot_WindowDress", [-6.68, 5.28]],
   ["mufflerRed", "빨강 머플러", "accessory", "mufflerRed", 1, "F1_Slot_RailEast", [-3.18, -5.23]],
-  ["wear-face-honey-panto", "허니 팬토 선글라스", "face", null, 1, "F1_Slot_HarborTable", [3.48, 3.38]],
+  ["wear-face-honey-panto", "허니 팬토 선글라스", "face", "wear-face-honey-panto", 1, "F1_Slot_HarborTable", [3.48, 3.38]],
   ["backpackRed", "빨강 백팩", "back", "backpackRed", 1, "F1_Slot_HarborRail", [-2.97, -1.64]],
-  ["wear-top-field-blouse", "디지털 무늬 전투복 상의", "top", null, 2, "F2_Slot_AtelierDress", [-5.82, -0.25]],
-  ["wear-bottom-field-trousers", "카고 포켓 전투복 하의", "bottom", null, 2, "F2_Slot_AtelierDress", [-5.82, -0.25]],
-  ["wear-shoe-combat-boot", "끈 전투화 한 켤레", "shoes", null, 2, "F2_Slot_AtelierDress", [-5.82, -0.25]],
-  ["wear-top-quilted-liner", "군대 깔깔이", "top", null, 2, "F2_Slot_AtelierJacket", [-2.42, -5.23]],
-  ["wear-hat-peddler-straw", "장돌뱅이 모자", "hat", null, 2, "F2_Slot_Peddler", [-5.82, 3.58]],
-  ["wear-hat-bramble-beret", "베리 베레모", "hat", null, 2, "F2_Slot_Beret", [-1.64, 3.6]],
+  ["wear-top-field-blouse", "디지털 무늬 전투복 상의", "top", "wear-top-field-blouse", 2, "F2_Slot_AtelierDress", [-5.82, -0.25]],
+  ["wear-bottom-field-trousers", "카고 포켓 전투복 하의", "bottom", "wear-bottom-field-trousers", 2, "F2_Slot_AtelierDress", [-5.82, -0.25]],
+  ["wear-shoe-combat-boot", "끈 전투화 한 켤레", "shoes", "wear-shoe-combat-boot", 2, "F2_Slot_AtelierDress", [-5.82, -0.25]],
+  ["wear-top-quilted-liner", "군대 깔깔이", "top", "wear-top-quilted-liner", 2, "F2_Slot_AtelierJacket", [-2.42, -5.23]],
+  ["wear-hat-peddler-straw", "장돌뱅이 모자", "hat", "wear-hat-peddler-straw", 2, "F2_Slot_Peddler", [-5.82, 3.58]],
+  ["wear-hat-bramble-beret", "베리 베레모", "hat", "wear-hat-bramble-beret", 2, "F2_Slot_Beret", [-1.64, 3.6]],
   ["necklaceGold", "금 목걸이", "accessory", "necklaceGold", 2, "F2_Slot_BucketHat", [-3.2, 3.6]],
   ["shoesBrown", "갈색 운동화", "shoes", "shoesBrown", 2, "F2_Slot_FieldBootTable", [-6.37, 6.76]],
-  ["wear-hat-field-cap", "차양형 전투모", "hat", null, 2, "F2_Slot_FieldCapTable", [-2.97, 6.76]],
+  ["wear-hat-field-cap", "차양형 전투모", "hat", "wear-hat-field-cap", 2, "F2_Slot_FieldCapTable", [-2.97, 6.76]],
   ["tshirtOrange", "주황 티셔츠", "top", "tshirtOrange", 2, "F2_Slot_StudioRail", [0.565, 6.76]],
   ["shortsNavy", "남색 반바지", "bottom", "shortsNavy", 2, "F2_Slot_FieldRail", [0.43, -0.48]]
 ];
@@ -107,10 +107,8 @@ describe("[spec] 진열 상품 22종(명세 바뀌는 동작 3, 그대로 둘 �
     expect(clothingProduct("shortsNavy")).toMatchObject({ nameplate: "F2_Nameplate_FieldRail", textAnchor: "F2_ProductName_FieldRail" });
   });
 
-  it("카탈로그에 연결된 상품은 9종이고 ID가 그대로다", () => {
-    expect(CLOTHING_PRODUCTS.filter((p) => p.catalogId).map((p) => p.catalogId).sort()).toEqual(
-      ["backpackRed", "capBlue", "capOrange", "mufflerRed", "necklaceGold", "shoesBrown", "shoesWhite", "shortsNavy", "tshirtOrange"]
-    );
+  it("카탈로그에 연결된 상품은 22종이고 ID가 그대로다", () => {
+    expect(CLOTHING_PRODUCTS.map((p) => p.catalogId)).toEqual(CLOTHING_PRODUCTS.map((p) => p.id));
   });
 });
 

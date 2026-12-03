@@ -34,12 +34,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * [spec] 작업 089 ⑤ 아이템 늘리기, 백엔드. 시나리오 07-아이템-늘리기/02-qa-scenarios.md의 H(목록 스물여섯), B(방송 epochDay % 26),
+ * [spec] 작업 089 ⑤ 아이템 늘리기, 백엔드. 시나리오 07-아이템-늘리기/02-qa-scenarios.md의 H(목록 서른아홉), B(방송 epochDay % 39),
  * O(새 옷 주문), E(새 옷 주문 실패), K·G(방 배치와 가구 그대로), P(회원 탈퇴)를 실제 서버로 확인한다.
  *
  * <ul>
  *   <li>로그인은 토큰 로그인(Bearer). 테스트마다 새 사용자를 만든다.</li>
- *   <li>서버 서울 날짜는 테스트용 시계 빈으로 고정한다(기본 T = 2026-11-16 서울 정오, 방송 상품 bed, 옷 열여섯은 모두 정가).</li>
+ *   <li>서버 서울 날짜는 테스트용 시계 빈으로 고정한다(기본 T = 2026-11-29 서울 정오, 방송 상품 bed, 옷 열여섯은 모두 정가).</li>
  *   <li>잔액은 GET /api/loop-points로 잔액 행을 만든 뒤 jdbc로 바꾼다. 가진 옷은 WardrobeItemRepository로 직접 넣는다.</li>
  *   <li>NC(아무것도 바뀌지 않음): 잔액 행, 장부 음수 줄, 주문 기록, 가진 옷, GET /api/wardrobe 본문,
  *       GET /api/lobby-layout(상태와 본문)이 요청 전후로 같다.</li>
@@ -58,19 +58,14 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     private static final String ALREADY_OWNED_MESSAGE = "이미 가진 옷이에요.";
 
     /** 기본 날짜 T: 방송 상품 bed. */
-    private static final LocalDate T = LocalDate.of(2026, 11, 16);
+    private static final LocalDate T = LocalDate.of(2026, 11, 29);
 
-    /** 가격표 스물여섯(시나리오 표), 이 순서가 목록 순서다. */
-    private static final List<String> TYPES = List.of(
-            "books", "smallPlant", "lamp", "capOrange", "capBlue", "capGreen", "frame", "shortsNavy", "shortsBrown", "shortsRed",
-            "plant", "tshirtOrange", "tshirtWhite", "tshirtYellow", "shoesBrown", "shoesRed", "shoesWhite", "mufflerRed",
-            "nightstand", "sunglassesBlack", "floorLamp", "necklaceGold", "backpackRed", "rug", "wardrobe", "bed");
-    private static final List<Integer> PRICES = List.of(
-            40, 50, 60, 60, 60, 60, 70, 70, 70, 70, 80, 80, 80, 80, 90, 90, 90, 90, 100, 100, 110, 110, 120, 150, 180, 300);
-    private static final List<Integer> SALE_PRICES = List.of(
-            32, 40, 48, 48, 48, 48, 56, 56, 56, 56, 64, 64, 64, 64, 72, 72, 72, 72, 80, 80, 88, 88, 96, 120, 144, 240);
+    /** 가격표 서른아홉(시나리오 표), 이 순서가 목록 순서다. */
+    private static final List<String> TYPES = HomeShoppingPriceTable.TYPES;
+    private static final List<Integer> PRICES = HomeShoppingPriceTable.PRICES;
+    private static final List<Integer> SALE_PRICES = HomeShoppingPriceTable.SALE_PRICES;
 
-    /** 방송 날짜표의 첫날(epochDay % 26 == 0, books). */
+    /** 방송 날짜표의 첫날(epochDay % 39 == 0, books). */
     private static final LocalDate FIRST_DAY = LocalDate.of(2026, 10, 22);
 
     private static final List<String> OLD_CLOTHES = List.of("capOrange", "tshirtOrange", "shortsNavy", "shoesBrown");
@@ -149,7 +144,7 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     // =====================================================================
 
     @Test
-    void h1_h2_twentySixItemsInOrderWithOneSale() throws Exception {
+    void h1_h2_allItemsInOrderWithOneSale() throws Exception {
         TestUser user = newUser("h1");
 
         HttpResponse<String> response = shop(user.token());
@@ -157,14 +152,14 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
         assertThat(response.statusCode()).as("H1 GET, body %s", response.body()).isEqualTo(200);
         JsonNode body = JSON.readTree(response.body());
         JsonNode items = body.path("items");
-        assertThat(items.size()).as("H1 items count").isEqualTo(26);
+        assertThat(items.size()).as("H1 items count").isEqualTo(TYPES.size());
         assertThat(typesOf(items)).as("H1 item types in order").containsExactlyElementsOf(TYPES);
-        for (int i = 0; i < 26; i++) {
+        for (int i = 0; i < TYPES.size(); i++) {
             assertThat(items.get(i).path("price").asInt()).as("H1 price of %s", TYPES.get(i)).isEqualTo(PRICES.get(i));
         }
         // H2
         assertBroadcast(body, "bed", 300, 240, "H2");
-        for (int i = 0; i < 26; i++) {
+        for (int i = 0; i < TYPES.size(); i++) {
             JsonNode item = items.get(i);
             if (TYPES.get(i).equals("bed")) {
                 assertThat(item.path("salePrice").asInt()).as("H2 salePrice of bed").isEqualTo(240);
@@ -188,7 +183,7 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
                 withOwnedKey++;
             }
         }
-        assertThat(withOwnedKey).as("H3 items with an owned key").isEqualTo(26);
+        assertThat(withOwnedKey).as("H3 items with an owned key").isEqualTo(TYPES.size());
     }
 
     @Test
@@ -217,13 +212,13 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     }
 
     // =====================================================================
-    // B. 오늘의 방송(epochDay % 26)
+    // B. 오늘의 방송(epochDay % 39)
     // =====================================================================
 
     @Test
-    void b1_broadcastCyclesThroughTheTwentySix() throws Exception {
+    void b1_broadcastCyclesThroughThePriceTable() throws Exception {
         TestUser user = newUser("b1");
-        for (int day = 0; day < 26; day++) {
+        for (int day = 0; day < TYPES.size(); day++) {
             LocalDate date = FIRST_DAY.plusDays(day);
             at(date);
             JsonNode body = JSON.readTree(shop(user.token()).body());
@@ -231,7 +226,7 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
             assertBroadcast(body, TYPES.get(day), PRICES.get(day), SALE_PRICES.get(day), label);
             JsonNode items = body.path("items");
             assertThat(typesOf(items)).as("%s item types in order", label).containsExactlyElementsOf(TYPES);
-            for (int i = 0; i < 26; i++) {
+            for (int i = 0; i < TYPES.size(); i++) {
                 JsonNode item = items.get(i);
                 assertThat(item.path("price").asInt()).as("%s price of %s", label, TYPES.get(i)).isEqualTo(PRICES.get(i));
                 if (i == day) {
@@ -248,8 +243,8 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     void b2_wrapsAroundBothWays() throws Exception {
         TestUser user = newUser("b2");
 
-        at(LocalDate.of(2026, 11, 17));
-        assertBroadcast(JSON.readTree(shop(user.token()).body()), "books", 40, 32, "B2 11-17");
+        at(LocalDate.of(2026, 11, 30));
+        assertBroadcast(JSON.readTree(shop(user.token()).body()), "books", 40, 32, "B2 11-30");
         at(LocalDate.of(2026, 10, 21));
         assertBroadcast(JSON.readTree(shop(user.token()).body()), "bed", 300, 240, "B2 10-21");
     }
@@ -258,14 +253,14 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     void b3_newClothesOnAir() throws Exception {
         TestUser user = newUser("b3");
 
-        at(LocalDate.of(2026, 11, 10));
-        assertBroadcast(JSON.readTree(shop(user.token()).body()), "sunglassesBlack", 100, 80, "B3 11-10");
-        at(LocalDate.of(2026, 11, 13));
-        assertBroadcast(JSON.readTree(shop(user.token()).body()), "backpackRed", 120, 96, "B3 11-13");
-        at(LocalDate.of(2026, 11, 12));
-        assertBroadcast(JSON.readTree(shop(user.token()).body()), "necklaceGold", 110, 88, "B3 11-12");
-        at(LocalDate.of(2026, 11, 8));
-        assertBroadcast(JSON.readTree(shop(user.token()).body()), "mufflerRed", 90, 72, "B3 11-08");
+        at(LocalDate.of(2026, 11, 17));
+        assertBroadcast(JSON.readTree(shop(user.token()).body()), "sunglassesBlack", 100, 80, "B3 11-17");
+        at(LocalDate.of(2026, 11, 25));
+        assertBroadcast(JSON.readTree(shop(user.token()).body()), "backpackRed", 120, 96, "B3 11-25");
+        at(LocalDate.of(2026, 11, 21));
+        assertBroadcast(JSON.readTree(shop(user.token()).body()), "necklaceGold", 110, 88, "B3 11-21");
+        at(LocalDate.of(2026, 11, 15));
+        assertBroadcast(JSON.readTree(shop(user.token()).body()), "mufflerRed", 90, 72, "B3 11-15");
     }
 
     @Test
@@ -286,13 +281,13 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     void b5_seoulMidnightSplitsTheBroadcast() throws Exception {
         TestUser user = newUser("b5");
 
-        FIXED_NOW.set(Instant.parse("2026-11-12T14:59:59Z"));
+        FIXED_NOW.set(Instant.parse("2026-11-21T14:59:59Z"));
         JsonNode before = JSON.readTree(shop(user.token()).body());
-        FIXED_NOW.set(Instant.parse("2026-11-12T15:00:00Z"));
+        FIXED_NOW.set(Instant.parse("2026-11-21T15:00:00Z"));
         JsonNode after = JSON.readTree(shop(user.token()).body());
 
         assertBroadcast(before, "necklaceGold", 110, 88, "B5 before");
-        assertBroadcast(after, "backpackRed", 120, 96, "B5 after");
+        assertBroadcast(after, "wear-top-kiln-jacket", 110, 88, "B5 after");
     }
 
     // =====================================================================
@@ -418,7 +413,7 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     void o8_newClothOnAirIsSoldAtTheSalePrice() throws Exception {
         TestUser user = newUser("o8");
         setBalance(user, 300);
-        at(LocalDate.of(2026, 11, 13));
+        at(LocalDate.of(2026, 11, 25));
 
         JsonNode body = JSON.readTree(assertOk(order(user.token(), "backpackRed", 96), "O8").body());
 
@@ -505,7 +500,7 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     void e4_fullPriceOnTheNewClothsBroadcastDay() throws Exception {
         TestUser user = newUser("e4");
         setBalance(user, 1000);
-        at(LocalDate.of(2026, 11, 13));
+        at(LocalDate.of(2026, 11, 25));
 
         assertRejectedNothingChanged(user, body("backpackRed", 120), 409, "PRICE_CHANGED", PRICE_CHANGED_MESSAGE, "E4");
     }
@@ -514,10 +509,10 @@ class HomeShoppingMoreClothesSpecTest extends IntegrationTestSupport {
     void e5_newClothSaleEndsWhenTheDateChanges() throws Exception {
         TestUser user = newUser("e5");
         setBalance(user, 1000);
-        at(LocalDate.of(2026, 11, 10));
+        at(LocalDate.of(2026, 11, 17));
         assertThat(itemOf(JSON.readTree(shop(user.token()).body()), "sunglassesBlack").path("salePrice").asInt())
-                .as("E5 setup sunglassesBlack salePrice on 11-10").isEqualTo(80);
-        at(LocalDate.of(2026, 11, 11));
+                .as("E5 setup sunglassesBlack salePrice on 11-17").isEqualTo(80);
+        at(LocalDate.of(2026, 11, 20));
 
         assertRejectedNothingChanged(user, body("sunglassesBlack", 80), 409, "PRICE_CHANGED", PRICE_CHANGED_MESSAGE, "E5 old sale price");
         HttpResponse<String> fullPrice = order(user.token(), "sunglassesBlack", 100);

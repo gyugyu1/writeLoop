@@ -1,6 +1,7 @@
 // [spec] qa 테스트(작업 133 05 최신 애셋 반영): 로비 화면에서 입구 → 선글라스 걷기·선택·이름표·상품 창, 새 자리 상품(백팩·2층으로 간 상품), 빈 자리 누르기, 그대로 둘 동작.
 // 기대값은 05-최신-애셋-반영/01-main-spec.md에서만 가져왔다. 3D 그리기는 가짜 캔버스로 바꾸고, 누르기는 캔버스가 넘기는 onPointer로 흉내 낸다(기존 옷집 화면 테스트와 같은 방식).
 // 구현 코드는 부르는 방법(캔버스 props의 onPointer·clothingSelected, PointerHit.product)을 알려고만 읽었다.
+import { CLOTHING_SHOP_PRICES as PRICES } from "../__fixtures__/clothing-shop-prices";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
@@ -44,17 +45,6 @@ const catalogStore = require("@/lib/item-catalog-store") as typeof import("@/lib
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const ALL = { includeHiddenElements: true } as const;
-const PRICES: Record<string, number> = {
-  tshirtOrange: 80,
-  shortsNavy: 70,
-  shoesWhite: 90,
-  capOrange: 60,
-  shoesBrown: 90,
-  capBlue: 60,
-  mufflerRed: 90,
-  backpackRed: 120,
-  necklaceGold: 110
-};
 
 const canvas = () => mockCanvas.props!;
 const sim = () => canvas().sim;
@@ -179,8 +169,8 @@ describe("[spec] 입구에서 선글라스까지(사용자 확인 요청)", () =
     await frames(20);
     expect(dist(pos(), goal)).toBeLessThan(0.1);
     expect(canvas().clothingSelected).toBe("wear-face-honey-panto");
-    expect(textsContaining("허니 팬토 선글라스", "판매 준비 중").length).toBeGreaterThan(0);
-    expect(texts("판매 준비 중인 옷이에요")).toHaveLength(1);
+    expect(textsContaining("허니 팬토 선글라스", "80룹").length).toBeGreaterThan(0);
+    expect(texts("80룹")).toHaveLength(1);
   });
 
   it("선글라스까지 걷는 시간은 곧은 거리 걷는 시간에 가깝다(8초 안에 도착)", async () => {
@@ -190,11 +180,13 @@ describe("[spec] 입구에서 선글라스까지(사용자 확인 요청)", () =
     expect(dist(pos(), stock.clothingProduct("wear-face-honey-panto")!.approach)).toBeLessThan(0.1);
   });
 
-  it("선글라스는 장바구니에 담을 수 없다(미등록)", async () => {
+  it("허니 팬토 선글라스를 다시 눌러도 장바구니에 한 번만 담긴다", async () => {
     await enterClothing();
     await tapProduct("wear-face-honey-panto");
     await press("장바구니");
-    expect(stock.clothingCart()).toEqual([]);
+    await tapProduct("wear-face-honey-panto");
+    await press("장바구니");
+    expect(stock.clothingCart()).toEqual(["wear-face-honey-panto"]);
   });
 });
 

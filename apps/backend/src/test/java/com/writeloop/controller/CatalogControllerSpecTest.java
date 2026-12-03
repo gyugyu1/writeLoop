@@ -273,8 +273,10 @@ class CatalogControllerSpecTest extends IntegrationTestSupport {
             shopPrices.put(item.path("type").asText(), item.path("price").asInt());
         }
         Map<String, Integer> catalogPrices = new HashMap<>();
-        for (JsonNode item : catalog().get("items")) {
-            if (item.hasNonNull("price")) {
+        HttpResponse<String> response = get(null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        for (JsonNode item : JSON.readTree(response.body()).get("items")) {
+            if (!"appearance".equals(item.path("kind").asText()) && item.hasNonNull("price")) {
                 catalogPrices.put(item.path("id").asText(), item.get("price").asInt());
             }
         }

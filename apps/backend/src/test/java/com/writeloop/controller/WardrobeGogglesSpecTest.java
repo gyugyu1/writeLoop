@@ -43,7 +43,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * <ul>
  *   <li>로그인은 토큰 로그인(Bearer). 테스트마다 새 사용자를 만들고, users.created_at을 C = 2026-11-01T00:00:00Z로 정해 둔다.</li>
  *   <li>G = {goggles, face, C}. E0 = 저장한 적 없는 입은 것(작업 134 ②부터 모든 부위 없음. 이전에는 face만 goggles).</li>
- *   <li>홈쇼핑 날짜는 시계 빈으로 고정한다(T = 2026-11-16 서울 정오, 방송 상품 bed).</li>
+ *   <li>홈쇼핑 날짜는 시계 빈으로 고정한다(T = 2026-11-29 서울 정오, 방송 상품 bed).</li>
  *   <li>WNC: 요청 전후로 GET /api/wardrobe 본문과 wardrobe_outfits의 그 계정 줄이 같다.</li>
  * </ul>
  */
@@ -61,7 +61,7 @@ class WardrobeGogglesSpecTest extends IntegrationTestSupport {
     /** 2026-11-02T00:00:00Z. */
     private static final long C2_EPOCH = 1793577600L;
 
-    private static final LocalDate T = LocalDate.of(2026, 11, 16);
+    private static final LocalDate T = LocalDate.of(2026, 11, 29);
 
     @TestConfiguration
     static class ClockConfig {
@@ -332,10 +332,7 @@ class WardrobeGogglesSpecTest extends IntegrationTestSupport {
         List<String> types = new ArrayList<>();
         body.path("items").forEach(item -> types.add(item.path("type").asText()));
         assertThat(types).as("S1 types").doesNotContain("goggles");
-        assertThat(types).as("S1 types in order").containsExactly(
-                "books", "smallPlant", "lamp", "capOrange", "capBlue", "capGreen", "frame", "shortsNavy", "shortsBrown", "shortsRed",
-                "plant", "tshirtOrange", "tshirtWhite", "tshirtYellow", "shoesBrown", "shoesRed", "shoesWhite", "mufflerRed",
-                "nightstand", "sunglassesBlack", "floorLamp", "necklaceGold", "backpackRed", "rug", "wardrobe", "bed");
+        assertThat(types).as("S1 types in order").containsExactlyElementsOf(HomeShoppingPriceTable.TYPES);
     }
 
     @Test

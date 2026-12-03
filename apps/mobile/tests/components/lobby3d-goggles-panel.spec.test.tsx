@@ -6,6 +6,7 @@
 // 화면 조작 도우미는 ⑤ qa 테스트 lobby3d-wear-panel-expand.spec과 같다.
 // 090-③ 뒤로 시험판의 부위 아이템 차례는 받은 아이템 목록을 따르므로(받은 목록이 없으면 앱 이름표 순서), 같은 시험을 "받은 목록 없음"과
 // "서버 목록 파일의 옷을 받음" 두 상태로 돌린다(앞 상태가 먼저 돈다. 목록은 모듈 안에 남는다).
+import { DISPLAY_WEARABLE_IDS } from "../__fixtures__/clothing-shop-prices";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
@@ -200,11 +201,8 @@ describe("[spec] 089-⑤ 10 GP: 개발 화면 '착용 시험'(받은 목록 없�
 
 describe("[spec] 089-⑤ 10 GP: 개발 화면 '착용 시험'(서버 목록 파일의 옷을 받음)", () => {
   beforeAll(() => {
-    // 작업 133 ③ 결정(사용자 "qa가 옷집 13종을 빼고 견주게 고침"): 서버 목록에 더해진 옷집 미등록 13종(stock.json catalogId null)은 빼고 견준다
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const unregistered = (require("../../src/lib/lobby3d/clothing-shop-stock.json").products as { id: string; catalogId: string | null }[]).filter((p) => p.catalogId === null).map((p) => p.id);
     const catalog = serverWearCatalog("qa-089-gp");
-    setItemCatalog(parseItemCatalog({ ...catalog, items: catalog.items.filter((item) => !unregistered.includes(item.id as string)) })!);
+    setItemCatalog(parseItemCatalog({ ...catalog, items: catalog.items.filter((item) => !DISPLAY_WEARABLE_IDS.includes(item.id as string)) })!);
   });
   gpTests("서버 목록");
 });

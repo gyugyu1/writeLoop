@@ -38,7 +38,6 @@ class ClothingShopOrderSpecTest extends IntegrationTestSupport {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String NOT_ON_DISPLAY = "옷집에 진열하지 않은 옷이에요.";
-    private static final String NOT_FOR_SALE = "판매 준비 중인 옷이에요.";
     private static final String OWNED = "이미 가진 옷이에요.";
     private static final String PRICE_CHANGED = "가격이 바뀌었어요. 다시 확인해 주세요.";
     private static final String NOT_ENOUGH = "룹이 모자라요.";
@@ -54,18 +53,16 @@ class ClothingShopOrderSpecTest extends IntegrationTestSupport {
 
     // S1
     @Test
-    void s1_stockFileSameAsAppAndNineSellable() throws Exception {
+    void s1_stockFileSameAsAppAndAllSellable() throws Exception {
         Path app = Path.of("..", "mobile", "src", "lib", "lobby3d", "clothing-shop-stock.json");
         Path server = Path.of("src", "main", "resources", "catalog", "clothing-shop-stock.json");
         assertThat(Files.readAllBytes(server)).as("S1 byte equal").isEqualTo(Files.readAllBytes(app));
         JsonNode products = JSON.readTree(Files.readAllBytes(server)).path("products");
-        int linked = 0;
-        for (JsonNode p : products) {
-            if (!p.path("catalogId").isNull() && !p.path("catalogId").isMissingNode()) {
-                linked++;
-            }
+        assertThat(products.size()).isEqualTo(22);
+        for (JsonNode product : products) {
+            assertThat(product.path("catalogId")).isEqualTo(product.path("id"));
+            assertThat(product.path("registration").asText()).isEqualTo("registered");
         }
-        assertThat(linked).as("S1 catalogId count").isEqualTo(9);
     }
 
     // S2
@@ -150,11 +147,11 @@ class ClothingShopOrderSpecTest extends IntegrationTestSupport {
 
     // S8, S9
     @Test
-    void s8_s9_unregisteredNotForSale() throws Exception {
+    void s8_s9_newWearablesRequireCurrentPrice() throws Exception {
         TestUser u = newUser("s8");
         setBalance(u, 500);
-        rejected(u, items(item("wear-top-kiln-jacket", 80)), 409, "NOT_FOR_SALE", NOT_FOR_SALE, 500);
-        rejected(u, items(item("wear-face-honey-panto", 0)), 409, "NOT_FOR_SALE", NOT_FOR_SALE, 500);
+        rejected(u, items(item("wear-top-kiln-jacket", 80)), 409, "PRICE_CHANGED", PRICE_CHANGED, 500);
+        rejected(u, items(item("wear-face-honey-panto", 0)), 409, "PRICE_CHANGED", PRICE_CHANGED, 500);
     }
 
     // S10
@@ -254,15 +251,20 @@ class ClothingShopOrderSpecTest extends IntegrationTestSupport {
 
     // S23
     @Test
-    void s23_homeShoppingListUnchanged() throws Exception {
-        TestUser u = newUser("s23");
-        HttpResponse<String> r = get(u.token(), "/api/home-shopping");
-        assertThat(r.statusCode()).isEqualTo(200);
-        List<String> types = new ArrayList<>();
-        JSON.readTree(r.body()).path("items").forEach(i -> types.add(i.path("type").asText()));
-        assertThat(types).hasSize(26);
-        assertThat(types).noneMatch(t -> t.startsWith("wear-"));
-        assertThat(get(u.token(), "/api/wardrobe").statusCode()).isEqualTo(200);
+    void checkoutBuysAllNewDisplayWearablesAndReturnsTheirOwnership() throws Exception {
+        TestUser u = newUser("new-display");
+        setBalance(u, 2000);
+        List<HomeShoppingPriceTable.Product> products = HomeShoppingPriceTable.DISPLAY_WEARABLES;
+        List<Map<String, Object>> cart = products.stream().map(p -> item(p.type(), p.price())).toList();
+        HttpResponse<String> response = post(u.token(), Map.of("items", cart));
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        JsonNode receipt = JSON.readTree(response.body());
+        int total = products.stream().mapToInt(HomeShoppingPriceTable.Product::price).sum();
+        assertThat(receipt.path("total").asInt()).isEqualTo(total);
+        assertThat(balanceRow(u.id())).isEqualTo(2000 - total);
+        assertThat(wardrobeRows(u.id())).containsExactlyInAnyOrderElementsOf(products.stream().map(HomeShoppingPriceTable.Product::type).toList());
+        assertThat(ownedTypes(receipt.path("wardrobe"))).containsAll(wardrobeRows(u.id()));
+        assertThat(purchases(u.id())).containsExactlyElementsOf(products.stream().map(p -> p.type() + ":" + p.price()).toList());
     }
 
     // ---- 도움 함수 ----

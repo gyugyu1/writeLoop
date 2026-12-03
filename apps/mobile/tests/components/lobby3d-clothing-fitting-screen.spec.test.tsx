@@ -2,6 +2,7 @@
 // 기대값은 06-피팅룸-양층/02-qa-scenarios.md(B번호)와 앱 자산 clothing-shop-layout.json·clothing-shop-stock.json의 값에서만 가져온다.
 // 3D 그리기는 가짜 캔버스로 바꾸고 걷기·누르기는 캔버스 props(onPointer·onFrame)로 흉내 낸다. 구현에서 읽은 것은 부르는 방법
 // (캔버스 props의 look·clothingCurtainClosed, 화면 props ownedItems·onSaveLook, 장소 id clothingFitting1·2)뿐이다.
+import { CLOTHING_SHOP_PRICES as PRICES } from "../__fixtures__/clothing-shop-prices";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
@@ -46,16 +47,12 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 
 const ALL = { includeHiddenElements: true } as const;
 const OFFSET = { x: 9, z: 8 };
-const PRICES: Record<string, number> = {
-  tshirtOrange: 80, shortsNavy: 70, shoesWhite: 90, capOrange: 60, shoesBrown: 90, capBlue: 60, mufflerRed: 90, backpackRed: 120, necklaceGold: 110
-};
 type Anchors = Record<string, { positionXYZ: number[]; rotationYDegrees: number }>;
 const anchor = (floor: 1 | 2, key: string) => (LAYOUT.floors[String(floor) as "1" | "2"].anchors as Anchors)[key];
 const appPoint = (floor: 1 | 2, key: string): FloorPoint => ({ x: anchor(floor, key).positionXYZ[0] + OFFSET.x, z: anchor(floor, key).positionXYZ[2] + OFFSET.z });
 /** 그 층 피팅룸 앞에서 방 안까지 걸어갈 길이 있는지(커튼이 닫혀 입구가 막히면 없다). */
 const roomReachable = (floor: 1 | 2) => findPath(appPoint(floor, "FittingApproach1"), [appPoint(floor, "Fitting1")]) !== null;
 const stockRows = STOCK.products as unknown as { id: string; nameKO: string; category: string; catalogId: string | null; floor: number }[];
-const UNREGISTERED = stockRows.filter((p) => p.catalogId === null).map((p) => p.id);
 
 const canvas = () => mockCanvas.props!;
 const sim = () => canvas().sim;
@@ -220,17 +217,17 @@ describe("[spec] 피팅 목록(B6~B11)", () => {
     for (const label of ["모자", "상의", "하의", "신발", "얼굴장식", "등장식", "액세서리"]) expect({ label, n: texts(label).length > 0 }).toEqual({ label, n: true });
     for (const p of stockRows) {
       const id = p.catalogId ?? p.id;
-      const tag = p.catalogId === null ? "판매 준비 중" : id === "tshirtOrange" ? "가진 옷" : `${PRICES[id]}룹`;
+      const tag = id === "tshirtOrange" ? "가진 옷" : `${PRICES[id]}룹`;
       expect({ id, found: screen.queryAllByRole("button", { name: rowName(p.id, tag) }).length }).toEqual({ id, found: 1 });
     }
     // 2층 상품이 1층 방에서도 나온다
-    expect(screen.queryAllByRole("button", { name: rowName("wear-hat-field-cap", "판매 준비 중") })).toHaveLength(1);
+    expect(screen.queryAllByRole("button", { name: rowName("wear-hat-field-cap", "70룹") })).toHaveLength(1);
   });
 
   it("B6: 2층 방에서 열어도 같은 목록이다(1층 상품 포함)", async () => {
     await enterHomeFitting(2);
     expect(rowCount()).toBe(23);
-    expect(screen.queryAllByRole("button", { name: rowName("wear-hat-breakwater-bucket", "판매 준비 중") })).toHaveLength(1);
+    expect(screen.queryAllByRole("button", { name: rowName("wear-hat-breakwater-bucket", "70룹") })).toHaveLength(1);
     expect(screen.queryAllByRole("button", { name: rowName("necklaceGold", "110룹") })).toHaveLength(1);
   });
 
@@ -239,7 +236,7 @@ describe("[spec] 피팅 목록(B6~B11)", () => {
     stock.setClothingDisplayed("wear-top-kiln-jacket", false);
     await enterHomeFitting(1);
     expect(screen.queryAllByRole("button", { name: rowName("capOrange", "60룹") })).toHaveLength(0);
-    expect(screen.queryAllByRole("button", { name: rowName("wear-top-kiln-jacket", "판매 준비 중") })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: rowName("wear-top-kiln-jacket", "110룹") })).toHaveLength(0);
     expect(screen.queryAllByRole("button", { name: rowName("capBlue", "60룹") })).toHaveLength(1);
     expect(rowCount()).toBe(21);
   });
@@ -259,7 +256,7 @@ describe("[spec] 피팅 목록(B6~B11)", () => {
   it("B11: 서버 목록에 그리기 정보가 없는 옷은 목록에 없다", async () => {
     setCatalog(["wear-top-kiln-jacket", "capBlue"]);
     await enterHomeFitting(1);
-    expect(screen.queryAllByRole("button", { name: rowName("wear-top-kiln-jacket", "판매 준비 중") })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: rowName("wear-top-kiln-jacket", "110룹") })).toHaveLength(0);
     expect(screen.queryAllByRole("button", { name: rowName("capBlue", "60룹") })).toHaveLength(0);
     expect(rowCount()).toBe(21);
   });
@@ -275,7 +272,7 @@ describe("[spec] 입기·벗기·세트(B12~B19, B20)", () => {
     expect(look()).toEqual({ ...BASE_LOOK, hat: "capBlue" });
     await press(rowName("capBlue", "60룹"));
     expect(look()).toEqual(BASE_LOOK);
-    await press(rowName("wear-face-honey-panto", "판매 준비 중"));
+    await press(rowName("wear-face-honey-panto", "80룹"));
     expect(look().face).toBe("wear-face-honey-panto");
     expect(look().top).toBe("tshirtOrange");
   });
@@ -368,16 +365,16 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     expect(screen.queryAllByText(/장바구니에 \d+개 담았어요/, ALL)).toHaveLength(0);
   });
 
-  it("B24·B27: 미등록 옷만 입고 끝내면 담지 않고 그 부위는 들어오기 전 옷이며 담았다는 안내가 없다", async () => {
+  it("B24·B27: 코랄 워크 재킷을 장바구니에 담고 구매 전 착장으로 돌아온다", async () => {
     const onSaveLook = jest.fn().mockResolvedValue(undefined);
     await enterHomeFitting(1, { onSaveLook });
-    await press(rowName("wear-top-kiln-jacket", "판매 준비 중"));
+    await press(rowName("wear-top-kiln-jacket", "110룹"));
     expect(look().top).toBe("wear-top-kiln-jacket");
     await press("장바구니에 넣기");
     await flushAsync();
-    expect(stock.clothingCart()).toEqual([]);
+    expect(stock.clothingCart()).toEqual(["wear-top-kiln-jacket"]);
     expect(canvas().look).toEqual(BASE_LOOK);
-    expect(screen.queryAllByText(/장바구니에 \d+개 담았어요/, ALL)).toHaveLength(0);
+    expect(texts("장바구니에 1개 담았어요").length).toBeGreaterThan(0);
     expect(onSaveLook).not.toHaveBeenCalled();
   });
 
@@ -438,8 +435,4 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     expect(canvas().clothingCurtainClosed ?? null).toBeNull();
     expect(dist(pos(), appPoint(2, "FittingApproach1"))).toBeLessThan(0.1);
   });
-});
-
-it("(기준) 미등록 13종이 stock.json에서 온다", () => {
-  expect(UNREGISTERED).toHaveLength(13);
 });

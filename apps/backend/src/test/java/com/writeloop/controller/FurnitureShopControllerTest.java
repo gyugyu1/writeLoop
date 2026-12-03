@@ -225,7 +225,7 @@ class FurnitureShopControllerTest extends IntegrationTestSupport {
         assertThat(r.statusCode()).isEqualTo(200);
         List<String> types = new ArrayList<>();
         JSON.readTree(r.body()).path("items").forEach(i -> types.add(i.path("type").asText()));
-        assertThat(types).hasSize(26);
+        assertThat(types).hasSize(HomeShoppingPriceTable.TYPES.size());
         assertThat(types).doesNotContain("rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk");
     }
 

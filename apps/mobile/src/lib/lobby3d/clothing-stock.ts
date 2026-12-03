@@ -6,7 +6,7 @@ import { fullBalanceText } from "@/lib/lobby-top-row";
 
 // 마을 옷집의 진열 상품 22종과 옷집 안의 상태(상품별 진열 여부, 장바구니).
 // 상품은 실내 모델과 함께 나온 clothing-shop-stock.json에서, 진열대의 명패·이름표 자리는 clothing-shop-layout.json의 층별 slots에서 읽는다.
-// 이름은 stock.json의 nameKO, 가격은 서버 아이템 목록(카탈로그에 연결된 9종의 catalogId)의 가격만 쓴다. 미등록(catalogId 없음)은 팔지 않는다.
+// 이름은 stock.json의 nameKO, 가격은 서버 아이템 목록(진열 상품의 catalogId)의 가격만 쓴다. 미등록(catalogId 없음)은 팔지 않는다.
 // 상태는 앱을 켜 둔 동안 남는다(층을 오가도·옷집을 나갔다 와도). 3D 그리기와 떨어져 있어 테스트에서 바로 부를 수 있다.
 
 interface StockRow {

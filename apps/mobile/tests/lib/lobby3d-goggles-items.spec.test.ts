@@ -4,14 +4,12 @@
 // 구현에서 읽은 것은 부르는 방법뿐이다: 앱 이름표 WEARABLE_ITEMS, 부위의 아이템 차례 itemsInSlot(부위), 서버의 입은 것을 그릴 값으로 lookFromEquipped,
 // 그리기 정보 wearDraw(종류), 앱의 몸 판 WEAR_BODY, 목록 두기 setItemCatalog(parseItemCatalog(응답)).
 // "받은 목록 없음"은 모듈을 새로 불러와(jest.isolateModules) 앱을 켜고 아직 목록을 받지 못한 상태를 흉내 낸다.
+import { DISPLAY_WEARABLE_IDS } from "../__fixtures__/clothing-shop-prices";
 import { parseItemCatalog, setItemCatalog } from "@/lib/item-catalog-store";
 import { WEARABLE_ITEMS, WEAR_BODY, itemsInSlot, lookFromEquipped, wearDraw } from "@/lib/lobby3d/wear";
-// 작업 133 ③ 결정(사용자 "qa가 옷집 13종을 빼고 견주게 고침"): 서버 목록에 더해진 옷집 미등록 13종(stock.json catalogId null)은 셈·비교에서 뺀다
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const CLOTHING_UNREGISTERED: string[] = (require("../../src/lib/lobby3d/clothing-shop-stock.json").products as { id: string; catalogId: string | null }[]).filter((p) => p.catalogId === null).map((p) => p.id);
 import { serverWearCatalog } from "../__fixtures__/wear-files-090";
 
-const withoutShopWear = (catalog: { version: string; items: Record<string, unknown>[] }) => ({ ...catalog, items: catalog.items.filter((item) => !CLOTHING_UNREGISTERED.includes(item.id as string)) });
+const withoutShopWear = (catalog: { version: string; items: Record<string, unknown>[] }) => ({ ...catalog, items: catalog.items.filter((item) => !DISPLAY_WEARABLE_IDS.includes(item.id as string)) });
 
 jest.mock("expo-file-system", () => require("../__fixtures__/wear-files-090").fakeExpoFileSystem());
 

@@ -9,6 +9,7 @@
 // 구현 커밋 d6338fa·057a534·cbc43b9에서 읽은 것은 파일 자리와 이름뿐이다.
 // "B"는 시나리오 "용어와 가정"대로 정했다: 64a30ab 뒤로 다른 작업(창문 붙박이)이 catalog/items.json을 바꿨으므로 이 단계 첫 구현 커밋(d6338fa)의
 // 바로 앞 커밋 7f74c06이다(writeloop.glb·goggles.png·catalog/files/는 64a30ab와 같다).
+import { DISPLAY_WEARABLE_IDS } from "../__fixtures__/clothing-shop-prices";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -22,9 +23,6 @@ const GOGGLES_ICON_DIR = join(MOBILE, "assets", "icons", "wearables");
 const SERVER_CATALOG = join(REPO, "apps", "backend", "src", "main", "resources", "catalog");
 const SERVER_FILES = join(SERVER_CATALOG, "files");
 const SCRIPTS = join(REPO, "scripts", "lobby3d");
-// 작업 133 ③ 결정(사용자 "qa가 옷집 13종을 빼고 견주게 고침"): 서버 목록에 더해진 옷집 미등록 13종(stock.json catalogId null)은 셈·비교에서 뺀다
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const CLOTHING_UNREGISTERED: string[] = (require("../../src/lib/lobby3d/clothing-shop-stock.json").products as { id: string; catalogId: string | null }[]).filter((p) => p.catalogId === null).map((p) => p.id);
 const B = "7f74c06";
 const rel = (...parts: string[]) => parts.join("/");
 const BODY_PATH = rel("apps", "mobile", "assets", "models", "writeloop.glb");
@@ -306,7 +304,7 @@ describe("[spec] 089-⑤ 23 NF1~NF5: 서버 옷 모델 파일 교체", () => {
       expect({ file, exists: existsSync(join(SERVER_FILES, file)) }).toEqual({ file, exists: true });
       expect({ file, same: now(file).equals(before(file)) }).toEqual({ file, same: false });
     }
-    expect(readdirSync(SERVER_FILES).filter((f) => /^wear-.*\.glb$/.test(f) && !CLOTHING_UNREGISTERED.includes(f.replace(/\.glb$/, ""))).sort()).toEqual([...ELEVEN, ...NEW_HUMAN_FIVE.map((id) => `${id}.glb`)].sort());
+    expect(readdirSync(SERVER_FILES).filter((f) => /^wear-.*\.glb$/.test(f) && !DISPLAY_WEARABLE_IDS.includes(f.replace(/\.glb$/, ""))).sort()).toEqual([...ELEVEN, ...NEW_HUMAN_FIVE.map((id) => `${id}.glb`)].sort());
   });
 
   it("NF2 134 ②: 목록 파일의 옷 열일곱은 slot·draw의 attach·bone·mirror·color·files.model 이름·files.icon이 B와 같고, draw.body는 조끼만 1이고 나머지는 3이며(사람형 새 몸, 2026-11-29), 새 사람형 옷 다섯이 더해진다", () => {

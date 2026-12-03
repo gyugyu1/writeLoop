@@ -1,6 +1,7 @@
 // [spec] qa 테스트(작업 133 10 피팅 회전판, 기능 변경, 모바일): 피팅 중 위쪽 화면을 옆으로 끌면 라룹이가 제자리에서 돈다(화면 폭 = 360도),
 // 바깥 톡은 취소가 아님, 나올 때 걷는 길, 다시 들어가면 정면, 처음 안내 글. 기대값은 10-피팅-회전판/01-main-spec.md에서만 가져온다.
 // 끌기는 응답자(responder) 이벤트를 피팅 창 본체 밖의 끌기 영역(onResponderMove/onTouchMove가 달린 요소)에 흘려 시험한다. 못 찾으면 실패한다.
+import { CLOTHING_SHOP_PRICES as PRICES } from "../__fixtures__/clothing-shop-prices";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, Dimensions } from "react-native";
@@ -45,16 +46,12 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 
 const ALL = { includeHiddenElements: true } as const;
 const OFFSET = { x: 9, z: 8 };
-const PRICES: Record<string, number> = {
-  tshirtOrange: 80, shortsNavy: 70, shoesWhite: 90, capOrange: 60, shoesBrown: 90, capBlue: 60, mufflerRed: 90, backpackRed: 120, necklaceGold: 110
-};
 type Anchors = Record<string, { positionXYZ: number[]; rotationYDegrees: number }>;
 const anchor = (floor: 1 | 2, key: string) => (LAYOUT.floors[String(floor) as "1" | "2"].anchors as Anchors)[key];
 const appPoint = (floor: 1 | 2, key: string): FloorPoint => ({ x: anchor(floor, key).positionXYZ[0] + OFFSET.x, z: anchor(floor, key).positionXYZ[2] + OFFSET.z });
 /** 그 층 피팅룸 앞에서 방 안까지 걸어갈 길이 있는지(커튼이 닫혀 입구가 막히면 없다). */
 const roomReachable = (floor: 1 | 2) => findPath(appPoint(floor, "FittingApproach1"), [appPoint(floor, "Fitting1")]) !== null;
 const stockRows = STOCK.products as unknown as { id: string; nameKO: string; category: string; catalogId: string | null; floor: number }[];
-const UNREGISTERED = stockRows.filter((p) => p.catalogId === null).map((p) => p.id);
 
 const canvas = () => mockCanvas.props!;
 const sim = () => canvas().sim;

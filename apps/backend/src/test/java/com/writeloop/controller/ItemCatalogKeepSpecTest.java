@@ -30,7 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * FurnitureOwnershipService.STARTER_COUNTS를 한 목록에서 만들게 바꾸므로, 그 네 목록이 정하던 동작을 API로 모두 본다.
  *
  * <ul>
- *   <li>홈쇼핑: 상품 스물여섯의 순서·정가, 응답 모양, 오늘의 방송(서울 날짜 epochDay % 26), 처음 가진 가구, 팔지 않는 종류의 주문 거절.</li>
+ *   <li>홈쇼핑: 상품 서른아홉의 순서·정가, 응답 모양, 오늘의 방송(서울 날짜 epochDay % 39), 처음 가진 가구, 팔지 않는 종류의 주문 거절.</li>
  *   <li>옷장: 옷 열일곱의 부위(가진 목록의 부위, 맞는 부위만 입기), 모르는 종류 거절.</li>
  *   <li>배치: 가구 열넷의 두는 곳·장소 여부·소품 자리 수, 모르는 종류 거절, 가진 개수 검사.</li>
  * </ul>
@@ -41,12 +41,8 @@ class ItemCatalogKeepSpecTest extends IntegrationTestSupport {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     /** 홈쇼핑 상품 순서와 정가(가격이 낮은 것부터, 같은 가격이면 지금 순서). 방송도 이 순서로 돈다. */
-    private static final List<String> SHOP_TYPES = List.of(
-            "books", "smallPlant", "lamp", "capOrange", "capBlue", "capGreen", "frame", "shortsNavy", "shortsBrown", "shortsRed",
-            "plant", "tshirtOrange", "tshirtWhite", "tshirtYellow", "shoesBrown", "shoesRed", "shoesWhite", "mufflerRed",
-            "nightstand", "sunglassesBlack", "floorLamp", "necklaceGold", "backpackRed", "rug", "wardrobe", "bed");
-    private static final List<Integer> SHOP_PRICES = List.of(
-            40, 50, 60, 60, 60, 60, 70, 70, 70, 70, 80, 80, 80, 80, 90, 90, 90, 90, 100, 100, 110, 110, 120, 150, 180, 300);
+    private static final List<String> SHOP_TYPES = HomeShoppingPriceTable.TYPES;
+    private static final List<Integer> SHOP_PRICES = HomeShoppingPriceTable.PRICES;
 
     /** 처음부터 가진 가구. */
     private static final Map<String, Integer> STARTER = Map.of("wardrobe", 1, "rug", 1, "lamp", 1);
@@ -112,7 +108,7 @@ class ItemCatalogKeepSpecTest extends IntegrationTestSupport {
     }
 
     @Test
-    void k2_todaysBroadcastIsTheSeoulEpochDayModTwentySix() throws Exception {
+    void k2_todaysBroadcastIsTheSeoulEpochDayModPriceTable() throws Exception {
         TestUser user = newUser("k2");
 
         LocalDate before = LocalDate.now(SEOUL);
@@ -121,8 +117,8 @@ class ItemCatalogKeepSpecTest extends IntegrationTestSupport {
 
         // 자정을 넘긴 드문 경우에는 두 날 중 하나다
         List<String> expected = new ArrayList<>();
-        expected.add(SHOP_TYPES.get((int) Math.floorMod(before.toEpochDay(), 26L)));
-        expected.add(SHOP_TYPES.get((int) Math.floorMod(after.toEpochDay(), 26L)));
+        expected.add(SHOP_TYPES.get((int) Math.floorMod(before.toEpochDay(), (long) SHOP_TYPES.size())));
+        expected.add(SHOP_TYPES.get((int) Math.floorMod(after.toEpochDay(), (long) SHOP_TYPES.size())));
         String type = body.path("broadcast").path("type").asText();
         assertThat(type).as("K2 broadcast type (Seoul %s..%s)", before, after).isIn(expected.toArray());
         int price = SHOP_PRICES.get(SHOP_TYPES.indexOf(type));

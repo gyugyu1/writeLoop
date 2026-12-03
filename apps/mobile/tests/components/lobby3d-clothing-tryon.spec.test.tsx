@@ -2,6 +2,7 @@
 // 피팅룸 시작 착장·'장바구니에 넣기' 글·나온 뒤 착장, 피팅 중 라룹이가 +z(카메라 쪽)를 봄.
 // 기대값은 08-즉석-입어보기-피팅-카메라/01-main-spec.md에서만 가져온다. 3D는 가짜 캔버스로 바꾸고 캔버스 props(look·clothingCurtainClosed)와 sim으로 본다.
 // 카메라·앞면 잘라 보기는 이 단계에서 캔버스에 넘기는 prop 이름을 알 수 없어 테스트하지 않는다(폰에서 볼 것).
+import { CLOTHING_SHOP_PRICES as PRICES } from "../__fixtures__/clothing-shop-prices";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
@@ -44,9 +45,6 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 
 const ALL = { includeHiddenElements: true } as const;
-const PRICES: Record<string, number> = {
-  tshirtOrange: 80, shortsNavy: 70, shoesWhite: 90, capOrange: 60, shoesBrown: 90, capBlue: 60, mufflerRed: 90, backpackRed: 120, necklaceGold: 110
-};
 const stockRows = STOCK.products as unknown as { id: string; category: string; catalogId: string | null }[];
 
 const canvas = () => mockCanvas.props!;
@@ -224,12 +222,11 @@ describe("[spec] 상품 창 버튼(명세 1)", () => {
     expect(stock.clothingCart()).toEqual([]);
   });
 
-  it("'장바구니'는 미등록 상품이면 막히고 '판매 준비 중인 옷이에요'를 보인다(그대로)", async () => {
+  it("'장바구니'는 새로 판매하는 재킷도 담을 수 있다", async () => {
     await renderShop();
     await tapProduct("wear-top-kiln-jacket");
-    expect(texts("판매 준비 중인 옷이에요").length).toBeGreaterThan(0);
     await press("장바구니");
-    expect(stock.clothingCart()).toEqual([]);
+    expect(stock.clothingCart()).toEqual(["wear-top-kiln-jacket"]);
   });
 });
 

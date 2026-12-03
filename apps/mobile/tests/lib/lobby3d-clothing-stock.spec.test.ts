@@ -4,6 +4,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { inShopCategory, isShopKnown, shopProductName } from "@/components/home/home-shopping-catalog";
+import { catalogItem, parseItemCatalog, setItemCatalog } from "@/lib/item-catalog-store";
+import { serverWearCatalog } from "../__fixtures__/wear-files-090";
 import { activePlaceIds, applyArea } from "@/lib/lobby3d/engine";
 import {
   CLOTHING_PRODUCTS,
@@ -23,28 +26,28 @@ import {
 const MOBILE = join(__dirname, "..", "..");
 const sha256 = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
 
-// [id, 이름, 부위, 층, 진열대, 가격(미등록 null)]
-const TABLE: [string, string, string, 1 | 2, string, number | null][] = [
-  ["wear-top-kiln-jacket", "코랄 워크 재킷", "top", 1, "F1_Slot_WallWest", null],
-  ["wear-bottom-sage-cargo", "세이지 카고 쇼츠", "bottom", 1, "F1_Slot_WallEast", null],
-  ["wear-hat-breakwater-bucket", "마린 버킷햇", "hat", 1, "F1_Slot_WindowJacket", null],
-  ["wear-top-tide-sailor", "스트라이프 세일러 니트", "top", 1, "F1_Slot_WindowJacket", null],
-  ["wear-bottom-jetty-denim", "인디고 데님 쇼츠", "bottom", 1, "F1_Slot_WindowJacket", null],
+// [id, 이름, 부위, 층, 진열대, 가격]
+const TABLE: [string, string, string, 1 | 2, string, number][] = [
+  ["wear-top-kiln-jacket", "코랄 워크 재킷", "top", 1, "F1_Slot_WallWest", 110],
+  ["wear-bottom-sage-cargo", "세이지 카고 쇼츠", "bottom", 1, "F1_Slot_WallEast", 80],
+  ["wear-hat-breakwater-bucket", "마린 버킷햇", "hat", 1, "F1_Slot_WindowJacket", 70],
+  ["wear-top-tide-sailor", "스트라이프 세일러 니트", "top", 1, "F1_Slot_WindowJacket", 100],
+  ["wear-bottom-jetty-denim", "인디고 데님 쇼츠", "bottom", 1, "F1_Slot_WindowJacket", 80],
   ["shoesWhite", "흰 운동화", "shoes", 1, "F1_Slot_WindowJacket", 90],
   ["capOrange", "주황 야구모자", "hat", 1, "F1_Slot_Table", 60],
   ["capBlue", "파랑 야구모자", "hat", 1, "F1_Slot_WindowDress", 60],
   ["mufflerRed", "빨강 머플러", "accessory", 1, "F1_Slot_RailEast", 90],
-  ["wear-top-field-blouse", "디지털 무늬 전투복 상의", "top", 2, "F2_Slot_AtelierDress", null],
-  ["wear-bottom-field-trousers", "카고 포켓 전투복 하의", "bottom", 2, "F2_Slot_AtelierDress", null],
-  ["wear-shoe-combat-boot", "끈 전투화 한 켤레", "shoes", 2, "F2_Slot_AtelierDress", null],
-  ["wear-top-quilted-liner", "군대 깔깔이", "top", 2, "F2_Slot_AtelierJacket", null],
-  ["wear-hat-peddler-straw", "장돌뱅이 모자", "hat", 2, "F2_Slot_Peddler", null],
-  ["wear-hat-bramble-beret", "베리 베레모", "hat", 2, "F2_Slot_Beret", null],
+  ["wear-top-field-blouse", "디지털 무늬 전투복 상의", "top", 2, "F2_Slot_AtelierDress", 120],
+  ["wear-bottom-field-trousers", "카고 포켓 전투복 하의", "bottom", 2, "F2_Slot_AtelierDress", 100],
+  ["wear-shoe-combat-boot", "끈 전투화 한 켤레", "shoes", 2, "F2_Slot_AtelierDress", 110],
+  ["wear-top-quilted-liner", "군대 깔깔이", "top", 2, "F2_Slot_AtelierJacket", 110],
+  ["wear-hat-peddler-straw", "장돌뱅이 모자", "hat", 2, "F2_Slot_Peddler", 80],
+  ["wear-hat-bramble-beret", "베리 베레모", "hat", 2, "F2_Slot_Beret", 70],
   ["necklaceGold", "금 목걸이", "accessory", 2, "F2_Slot_BucketHat", 110],
-  ["wear-face-honey-panto", "허니 팬토 선글라스", "face", 1, "F1_Slot_HarborTable", null],
+  ["wear-face-honey-panto", "허니 팬토 선글라스", "face", 1, "F1_Slot_HarborTable", 80],
   ["backpackRed", "빨강 백팩", "back", 1, "F1_Slot_HarborRail", 120],
   ["shoesBrown", "갈색 운동화", "shoes", 2, "F2_Slot_FieldBootTable", 90],
-  ["wear-hat-field-cap", "차양형 전투모", "hat", 2, "F2_Slot_FieldCapTable", null],
+  ["wear-hat-field-cap", "차양형 전투모", "hat", 2, "F2_Slot_FieldCapTable", 70],
   ["tshirtOrange", "주황 티셔츠", "top", 2, "F2_Slot_StudioRail", 80],
   ["shortsNavy", "남색 반바지", "bottom", 2, "F2_Slot_FieldRail", 70]
 ];
@@ -55,12 +58,11 @@ afterEach(() => {
 });
 
 describe("[spec] 자료 읽기(S01~S04)", () => {
-  it("S01: 상품 22종, id·층 구성이 표와 같다(1층 11·2층 11, 등록 9·미등록 13)", () => {
+  it("S01: 상품 22종, id·층 구성이 표와 같다(1층 11·2층 11, 모두 등록)", () => {
     expect(CLOTHING_PRODUCTS.map((p) => p.id)).toEqual(TABLE.map((t) => t[0]));
     expect(clothingProductsOnFloor(1)).toHaveLength(11);
     expect(clothingProductsOnFloor(2)).toHaveLength(11);
-    expect(CLOTHING_PRODUCTS.filter((p) => p.catalogId)).toHaveLength(9);
-    expect(CLOTHING_PRODUCTS.filter((p) => !p.catalogId)).toHaveLength(13);
+    expect(CLOTHING_PRODUCTS.map((p) => p.catalogId)).toEqual(TABLE.map(([id]) => id));
   });
 
   it("S02: 상품마다 이름·부위·층·진열대·pickNode·displayAnchor가 표와 stock.json 규칙 그대로다", () => {
@@ -74,7 +76,7 @@ describe("[spec] 자료 읽기(S01~S04)", () => {
     expect(clothingProduct("wear-hat-field-cap")!.outfitIds).toEqual(["fieldUniform"]);
     expect(clothingProduct("tshirtOrange")!.outfitIds).toEqual([]);
     expect(clothingProduct("tshirtOrange")!.catalogId).toBe("tshirtOrange");
-    expect(clothingProduct("wear-top-kiln-jacket")!.catalogId).toBeNull();
+    expect(clothingProduct("wear-top-kiln-jacket")!.catalogId).toBe("wear-top-kiln-jacket");
   });
 
   it("S03: 명패·이름표 자리는 layout 슬롯에서 진열대 이름으로 읽는다(F1_Slot_X -> F1_Nameplate_X·F1_ProductName_X)", () => {
@@ -95,7 +97,7 @@ describe("[spec] 자료 읽기(S01~S04)", () => {
     expect(sha256(glb)).toBe("c48748d168f400a6e1650b496c18c362f5e38ae2cc249bb9d70c2dd812f7e82a");
     const stock = readFileSync(join(MOBILE, "src", "lib", "lobby3d", "clothing-shop-stock.json"), "utf8").replace(/\r\n/g, "\n");
     expect(createHash("sha256").update(stock, "utf8").digest("hex")).toBe(
-      "f09cf53f09114ac93390cbcafb9a2406ada8c69dc7d489f8970ec81727026427"
+      "c07d95703458a2ae64aba3ff74ea6a4a2f8a30e1b17e4162aaae02207f817cb7"
     );
     const lines = readFileSync(join(MOBILE, "assets", "models", "CREDITS.md"), "utf8").split(/\r?\n/);
     const found = lines.filter((l) => l.includes("`clothing-shop/clothing-display-samples.glb`"));
@@ -158,18 +160,28 @@ describe("[spec] 진열 해제와 복구(S34~S38)", () => {
 });
 
 describe("[spec] 가격 글과 담기 판정(S19~S21, S25~S28)", () => {
-  it("S19: 등록 9종의 가격 글은 서버 가격 그대로 '<가격>룹'이다", () => {
+  it("S19: 등록 22종의 가격 글은 서버 가격 그대로 '<가격>룹'이다", () => {
     for (const [id, , , , , price] of TABLE) {
-      if (price === null) continue;
+      expect(clothingCartBlock(clothingProduct(id)!, price, false)).toBeNull();
+      expect(clothingCartBlock(clothingProduct(id)!, price, true)).toBe("owned");
+      expect(clothingPriceText(clothingProduct(id)!, price, true)).toBe("가진 옷");
       expect({ id, text: clothingPriceText(clothingProduct(id)!, price, false) }).toEqual({ id, text: `${price}룹` });
     }
   });
 
-  it("S20: 미등록 13종은 '판매 준비 중'이다", () => {
-    for (const [id, , , , , price] of TABLE) {
-      if (price !== null) continue;
-      expect({ id, text: clothingPriceText(clothingProduct(id)!, null, false) }).toEqual({ id, text: "판매 준비 중" });
+  it("서버 카탈로그를 받은 홈쇼핑은 진열 의상 22종의 이름과 정가를 옷 탭에 표시할 수 있다", () => {
+    setItemCatalog(parseItemCatalog(serverWearCatalog("clothing-shop-prices"))!);
+    for (const [id, name, , , , price] of TABLE) {
+      expect(isShopKnown(id)).toBe(true);
+      expect(inShopCategory(id, "clothes")).toBe(true);
+      if (id.startsWith("wear-")) expect(shopProductName(id)).toBe(name);
+      expect(catalogItem(id)?.price).toBe(price);
     }
+  });
+
+  it("S20: 미연결 상품은 판매 준비 중이다", () => {
+    const unlinked = { ...clothingProduct("wear-top-kiln-jacket")!, catalogId: null };
+    expect(clothingPriceText(unlinked, 110, false)).toBe("판매 준비 중");
   });
 
   it("S21: 가진 옷은 가격 대신 '가진 옷'이다", () => {
@@ -180,8 +192,8 @@ describe("[spec] 가격 글과 담기 판정(S19~S21, S25~S28)", () => {
     expect(clothingCartBlock(clothingProduct("tshirtOrange")!, 80, false)).toBeNull();
   });
 
-  it("S26: 미등록은 담을 수 없다", () => {
-    expect(clothingCartBlock(clothingProduct("wear-top-kiln-jacket")!, null, false)).not.toBeNull();
+  it("S26: 서버 가격을 받기 전에는 담을 수 없다", () => {
+    expect(clothingCartBlock(clothingProduct("wear-top-kiln-jacket")!, null, false)).toBe("no-price");
   });
 
   it("S27: 가진 옷은 담을 수 없다", () => {

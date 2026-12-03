@@ -95,12 +95,8 @@ class CatalogFilesSpecTest extends IntegrationTestSupport {
             Map.entry("frame", List.of("frame")));
 
     /** 기준 커밋 홈쇼핑 상품 순서와 정가(기존 ItemCatalogKeepSpecTest k1과 같음, B25). */
-    private static final List<String> SHOP_TYPES = List.of(
-            "books", "smallPlant", "lamp", "capOrange", "capBlue", "capGreen", "frame", "shortsNavy", "shortsBrown", "shortsRed",
-            "plant", "tshirtOrange", "tshirtWhite", "tshirtYellow", "shoesBrown", "shoesRed", "shoesWhite", "mufflerRed",
-            "nightstand", "sunglassesBlack", "floorLamp", "necklaceGold", "backpackRed", "rug", "wardrobe", "bed");
-    private static final List<Integer> SHOP_PRICES = List.of(
-            40, 50, 60, 60, 60, 60, 70, 70, 70, 70, 80, 80, 80, 80, 90, 90, 90, 90, 100, 100, 110, 110, 120, 150, 180, 300);
+    private static final List<String> SHOP_TYPES = HomeShoppingPriceTable.TYPES;
+    private static final List<Integer> SHOP_PRICES = HomeShoppingPriceTable.PRICES;
 
     @Autowired
     private PasswordEncoder passwordEncoder;

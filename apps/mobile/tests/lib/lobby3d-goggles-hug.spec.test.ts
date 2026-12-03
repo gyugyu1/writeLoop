@@ -17,6 +17,7 @@
 //   16 결정으로 판 끝에서 머리까지의 이음 구간(판 점에서 판 끝 뒷면의 뜬 거리 + 2cm 안)은 판에서 멀어질수록 머리까지 거리가 늘지 않는지만 본다.
 // - 파고들지 않음: 고글 표본점(꼭짓점·삼각형 가운데·변 가운데)이 몸 속(감은 수 > 0.5)에 1mm보다 깊이 들지 않는다.
 // - 크기·높이가 같음: 높이(y 범위)와 높이 75% 위 부분의 폭(x 범위, 띠가 닿지 않는 렌즈 판 윗부분)이 기준의 ±5%, y 최저·최고가 기준의 ±1cm.
+import { DISPLAY_WEARABLE_IDS } from "../__fixtures__/clothing-shop-prices";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -840,11 +841,8 @@ describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일
     .flatMap((name) => [`${name}.glb`, `${name}-nameplate.png`])
     .map((name) => `apps/backend/src/main/resources/catalog/files/${name}`);
   const ITEMS = "apps/backend/src/main/resources/catalog/items.json";
-  // 작업 133 ③ 결정(사용자 "qa가 옷집 13종을 빼고 견주게 고침"): 서버 목록에 더해진 옷집 미등록 13종(stock.json catalogId null)과 그 모델 파일은 뺀다
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const CLOTHING_UNREGISTERED: string[] = (require("../../src/lib/lobby3d/clothing-shop-stock.json").products as { id: string; catalogId: string | null }[]).filter((p) => p.catalogId === null).map((p) => p.id);
   // 작업 133 09 결정(03): 13종 아이콘 PNG(<id>.png)도 뺀다
-  const CLOTHING_FILES = CLOTHING_UNREGISTERED.flatMap((id) => [`apps/backend/src/main/resources/catalog/files/${id}.glb`, `apps/backend/src/main/resources/catalog/files/${id}.png`]);
+  const CLOTHING_FILES = DISPLAY_WEARABLE_IDS.flatMap((id) => [`apps/backend/src/main/resources/catalog/files/${id}.glb`, `apps/backend/src/main/resources/catalog/files/${id}.png`]);
 
   it("R1 서버 아이템 목록 폴더(apps/backend/src/main/resources/catalog)가 기준 커밋과 같다(다른 착용 옷 11개와 목록 파일 포함. 가구점 진열 상품 항목·파일은 뺀다)", () => {
     const diff = spawnSync("git", ["diff", "--name-only", BASE, "--", "apps/backend/src/main/resources/catalog"], { cwd: REPO, encoding: "utf8" });
@@ -874,7 +872,7 @@ describe("[spec] 095 그대로: 옷 내려받기·서버 아이템 목록 파일
       return copy;
     };
     // 플레이어 외모(kind appearance)는 이 테스트 뒤에 더해진 종류라 견주지 않는다
-    expect(now.items.filter((item) => !SHOP_IDS.includes(item.id) && !CLOTHING_UNREGISTERED.includes(item.id) && !NEW_HUMAN_FIVE.includes(item.id) && item.kind !== "appearance").map(plain)).toEqual(base.items.map(plain));
+    expect(now.items.filter((item) => !SHOP_IDS.includes(item.id) && !DISPLAY_WEARABLE_IDS.includes(item.id) && !NEW_HUMAN_FIVE.includes(item.id) && item.kind !== "appearance").map(plain)).toEqual(base.items.map(plain));
     expect(NEW_HUMAN_FIVE.every((id) => now.items.some((item) => item.id === id))).toBe(true);
     expect(now.items.filter((item) => SHOP_IDS.includes(item.id)).map((item) => item.id).sort()).toEqual([...SHOP_IDS].sort());
     // 작업 134 ② 결정(사용자 2026-11-22 09): 머리 설명(_comment)은 사람형에 맞게 고쳐지므로 완전 일치를 빼고, 글이 있는 것만 본다

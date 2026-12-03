@@ -2,6 +2,7 @@
 // 기대값은 09-피팅-아이콘-상호작용칸/01-main-spec.md(명세 2·4·5·6)에서만 가져온다. 3D는 가짜 캔버스로 바꾸고 캔버스 props(look·clothingSelected·sim)로 본다.
 // 피팅 카메라 전신(명세 3)은 거리를 캔버스 안(three 카메라)에서 계산해 캔버스를 가짜로 바꾼 이 방식으로는 볼 수 없다(폰에서 볼 것).
 // 아이콘 파일은 기기 저장 대신 item-files의 cachedItemFile을 가짜로 바꿔(.png는 file:///icons/<sha>.png) 이미지 주소로 본다.
+import { CLOTHING_SHOP_PRICES as PRICES } from "../__fixtures__/clothing-shop-prices";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, Image } from "react-native";
@@ -53,9 +54,6 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 
 const ALL = { includeHiddenElements: true } as const;
 const OFFSET = { x: 9, z: 8 };
-const PRICES: Record<string, number> = {
-  tshirtOrange: 80, shortsNavy: 70, shoesWhite: 90, capOrange: 60, shoesBrown: 90, capBlue: 60, mufflerRed: 90, backpackRed: 120, necklaceGold: 110
-};
 const stockRows = STOCK.products as unknown as { id: string; category: string; catalogId: string | null; floor: number; playerApproachXZ: number[] }[];
 const approachOf = (id: string): FloorPoint => {
   const row = stockRows.find((p) => p.id === id)!;
@@ -225,16 +223,16 @@ describe("[spec] 피팅 목록 아이콘 칸(명세 2)", () => {
   it("칸마다 옷 아이콘(서버 목록의 그림)이 있고, 접근성 이름은 '이름, 표시' 그대로다", async () => {
     await renderShop();
     await enterFitting("clothingFitting1");
-    for (const [id, tag] of [["capOrange", "60룹"], ["shoesWhite", "90룹"], ["wear-top-kiln-jacket", "판매 준비 중"], ["tshirtOrange", "가진 옷"]] as const) {
+    for (const [id, tag] of [["capOrange", "60룹"], ["shoesWhite", "90룹"], ["wear-top-kiln-jacket", "110룹"], ["tshirtOrange", "가진 옷"]] as const) {
       expect({ id, uris: imageUris(rowName(id, tag)) }).toEqual({ id, uris: [iconUri(id)] });
     }
   });
 
-  it("칸 안에 표시 글('가진 옷'·'판매 준비 중'·'60룹')이 따로 있다", async () => {
+  it("칸 안에 표시 글('가진 옷'·'110룹'·'60룹')이 따로 있다", async () => {
     await renderShop();
     await enterFitting("clothingFitting1");
     expect(within(cell(rowName("tshirtOrange", "가진 옷"))).queryAllByText("가진 옷")).toHaveLength(1);
-    expect(within(cell(rowName("wear-top-kiln-jacket", "판매 준비 중"))).queryAllByText("판매 준비 중")).toHaveLength(1);
+    expect(within(cell(rowName("wear-top-kiln-jacket", "110룹"))).queryAllByText("110룹")).toHaveLength(1);
     expect(within(cell(rowName("capOrange", "60룹"))).queryAllByText("60룹")).toHaveLength(1);
   });
 
@@ -249,8 +247,8 @@ describe("[spec] 피팅 목록 아이콘 칸(명세 2)", () => {
   it("그림이 없는 옷은 이름 첫 글자 칸이다(이미지 없음)", async () => {
     await renderShop({ ownedItems: ["tshirtOrange", "shortsBrown", "capGreen"] });
     await enterFitting("clothingFitting1");
-    const noIcon = cell(rowName("wear-hat-field-cap", "판매 준비 중"));
-    expect(imageUris(rowName("wear-hat-field-cap", "판매 준비 중"))).toHaveLength(0);
+    const noIcon = cell(rowName("wear-hat-field-cap", "70룹"));
+    expect(imageUris(rowName("wear-hat-field-cap", "70룹"))).toHaveLength(0);
     expect(within(noIcon).queryAllByText(stock.clothingProduct("wear-hat-field-cap")!.name[0]).length).toBeGreaterThan(0);
     const owned = cell("capGreen, 가진 옷");
     expect(imageUris("capGreen, 가진 옷")).toHaveLength(0);
@@ -354,7 +352,7 @@ describe("[spec] 진열대 앞 상호작용 칸(명세 4)", () => {
     expect(texts("장바구니에 담았어요").length).toBeGreaterThan(0);
   });
 
-  it("막힘 사유·안내는 지금 상품 창과 같다: 가진 옷·미등록", async () => {
+  it("가진 옷은 담을 수 없고 미보유 재킷은 담을 수 있다", async () => {
     await renderShop({ ownedItems: ["tshirtOrange", "capOrange"] });
     await standAt("capOrange");
     // 2026-12-01 화면 점검 13번: 가진 옷은 장바구니 버튼 자리에 '가진 옷' 표 하나만
@@ -363,9 +361,8 @@ describe("[spec] 진열대 앞 상호작용 칸(명세 4)", () => {
     expect(buttons("장바구니")).toHaveLength(0);
     expect(stock.clothingCart()).toEqual([]);
     await standAt("wear-top-kiln-jacket");
-    expect(texts("판매 준비 중인 옷이에요").length).toBeGreaterThan(0);
     await press("장바구니");
-    expect(stock.clothingCart()).toEqual([]);
+    expect(stock.clothingCart()).toEqual(["wear-top-kiln-jacket"]);
   });
 
   it("그리기 정보가 없는 옷 앞에서는 '입어 볼 수 없는 옷이에요'를 안내하고 착장은 그대로다", async () => {

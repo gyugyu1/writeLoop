@@ -1,7 +1,7 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { Redirect, router, type Href } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useWindowDimensions, View } from "react-native";
 import HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import QuestionCardContent from "@/components/home/question-card-content";
 import LobbySheet from "@/components/home/lobby-sheet";
@@ -11,13 +11,13 @@ import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
 import ClosetSheet from "@/components/home/closet-sheet";
 import {
   HomeDiarySectionContent,
-  HomeLoadingState,
   HomeStatusPanel,
   MonthCalendarModal,
   NowInEnglishSectionContent
 } from "@/components/home/home-sections";
 import type { LobbyProjection } from "@/components/lobby3d/lobby3d-canvas";
-import Lobby3dScreen, { type LobbyMenuId, type LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
+import type { LobbyMenuId, LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
+import LaunchLoading, { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
 import type { MarkId } from "@/lib/lobby3d/engine";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import { setShopOwner } from "@/lib/lobby3d/shop";
@@ -56,7 +56,14 @@ import type { DailyDifficulty, DiaryCalendarSummary, HomeShoppingAnyOrderResult,
 import { setVillageBgmHomeFocused } from "@/lib/audio/village-bgm";
 import { hydrateSoundSettings } from "@/lib/audio/sound-settings";
 
+const Lobby3dScreen = lazy(async () => {
+  await new Promise<void>((resolve) => afterNextPaint(resolve));
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("@/components/lobby3d/lobby3d-screen") as typeof import("@/components/lobby3d/lobby3d-screen");
+});
+
 export default function HomeScreen() {
+  const lobbyReady = useContext(LobbyStartupReady);
   const { currentUser, isHydrating, refreshSession } = useSession();
   const { appUpdateNoticePhase } = useAppOverlayStatus();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -580,10 +587,8 @@ export default function HomeScreen() {
     featuredRecommendationPrompt
   ]);
 
-  if (isHydrating) {
-    return (
-      <HomeLoadingState />
-    );
+  if (isHydrating || (currentUser && !lobbyReady)) {
+    return <LaunchLoading />;
   }
 
   const missionSheet = (
@@ -633,7 +638,7 @@ export default function HomeScreen() {
     return true;
   };
 
-  return (
+  const home = (
     <View style={styles.lobbyScreen}>
       <View style={styles.lobbyArea}>
         <Lobby3dScreen
@@ -775,5 +780,6 @@ export default function HomeScreen() {
       />
     </View>
   );
+  return <Suspense fallback={<LaunchLoading />}>{home}</Suspense>;
 }
 

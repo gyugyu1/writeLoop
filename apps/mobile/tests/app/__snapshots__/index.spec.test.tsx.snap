@@ -2461,36 +2461,74 @@ exports[`[spec] 화면 구조 [spec] 다 불러온 판 안의 칸(해석 펼친 
 `;
 
 exports[`[spec] 화면 구조 [spec] 세션 확인 중 화면 1`] = `
-<RNCSafeAreaView
+<View
   style={
     {
-      "backgroundColor": "#F7F2EB",
+      "alignItems": "center",
+      "backgroundColor": "#F7F1E8",
       "flex": 1,
+      "justifyContent": "center",
     }
   }
 >
   <View
     style={
       {
-        "flex": 1,
+        "alignItems": "center",
+        "height": 292,
+        "width": 292,
       }
     }
   >
-    <View
+    <Image
+      source={
+        {
+          "testUri": "../../../assets/images/brand-splash.png",
+        }
+      }
       style={
         {
-          "alignItems": "center",
-          "flex": 1,
-          "justifyContent": "center",
+          "height": "100%",
+          "width": "100%",
+        }
+      }
+    />
+    <View
+      accessibilityLabel="불러오는 중"
+      accessibilityRole="progressbar"
+      accessible={true}
+      style={
+        {
+          "backgroundColor": "#EAD8BB",
+          "borderRadius": 2,
+          "height": 4,
+          "marginTop": 18,
+          "overflow": "hidden",
+          "position": "absolute",
+          "top": "75%",
+          "width": 112,
         }
       }
     >
-      <ActivityIndicator
-        color="#E38B12"
+      <View
+        collapsable={false}
+        style={
+          {
+            "backgroundColor": "#6B4C36",
+            "borderRadius": 2,
+            "height": "100%",
+            "transform": [
+              {
+                "translateX": 0,
+              },
+            ],
+            "width": 38,
+          }
+        }
       />
     </View>
   </View>
-</RNCSafeAreaView>
+</View>
 `;
 
 exports[`[spec] 화면 구조 [spec] 오류 판 안의 칸(학습 일지·영어일기·추천 질문 오류, 지난달 일기 달력. 로비 전 '오류 화면'의 같은 칸과 같음): 영어일기 판 1`] = `

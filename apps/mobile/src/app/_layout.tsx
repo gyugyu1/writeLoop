@@ -2,7 +2,7 @@ import { useFonts } from "expo-font";
 import { router, Stack, type ErrorBoundaryProps } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -10,7 +10,7 @@ import { SessionProvider } from "@/lib/session";
 import { AppErrorBoundary, AppErrorFallback } from "@/components/app-error-boundary";
 import AppUpdateNotice from "@/components/app-update-notice";
 import OfflineBanner from "@/components/offline-banner";
-import { preloadLobbyModels } from "@/components/lobby3d/lobby3d-preload";
+import { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
 import { resolveNotificationRoute } from "@/lib/notification-routes";
 import { captureException, initSentry, wrapWithSentry } from "@/lib/sentry";
@@ -44,20 +44,35 @@ function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontFiles);
   // 글꼴을 읽지 못하면 기기 글꼴로라도 앱을 연다
   const fontsReady = fontsLoaded || fontError != null;
+  const [lobbyReady, setLobbyReady] = useState(false);
 
   useEffect(() => {
     if (!fontsReady) {
       return;
     }
+    let active = true;
+    let cancelPaint: (() => void) | undefined;
     void SplashScreen.hideAsync().catch(() => {
       // The native splash can already be gone during fast refresh.
+    }).then(() => {
+      if (!active) return;
+      cancelPaint = afterNextPaint(() => {
+        try {
+          // preloadLobbyModels는 텍스처 로더를 등록한 다음 첫 모델을 요청한다.
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
+          const { preloadLobbyModels } = require("@/components/lobby3d/lobby3d-preload") as typeof import("@/components/lobby3d/lobby3d-preload");
+          preloadLobbyModels();
+        } catch (error) {
+          captureException(error);
+        }
+        setLobbyReady(true);
+      });
     });
+    return () => {
+      active = false;
+      cancelPaint?.();
+    };
   }, [fontsReady]);
-
-  useEffect(() => {
-    // 홈 로비의 3D 모델은 읽는 데 몇 초가 걸려, 첫 화면을 그린 뒤 바로 읽기 시작한다(로그인 화면에 있는 동안에도)
-    preloadLobbyModels();
-  }, []);
 
   useEffect(() => {
     // 화면 묶음(Stack)을 그린 뒤에야 이동할 수 있다
@@ -96,14 +111,16 @@ function RootLayout() {
               <StatusBar style="dark" />
               <AppUpdateNotice />
               <OfflineBanner />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: {
-                    backgroundColor: "#F7F1E8"
-                  }
-                }}
-              />
+              <LobbyStartupReady.Provider value={lobbyReady}>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: {
+                      backgroundColor: "#F7F1E8"
+                    }
+                  }}
+                />
+              </LobbyStartupReady.Provider>
             </AppOverlayStatusProvider>
           </SessionProvider>
         </View>

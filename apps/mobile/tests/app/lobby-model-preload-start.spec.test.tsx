@@ -20,6 +20,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import type { ComponentType } from "react";
 import { TREE_FILES, mockTreeAssets, treeAssetRel } from "../__fixtures__/tree-files-113";
+jest.unmock("@/components/launch-loading");
 
 // 088 ② 03 결정 1(사용자, 2026-11-13 "qa가 새 동작에 맞게 고침"): 앱이 시작될 때 읽는 모델은 마을(lobby-village.glb)을 더한 넷이다
 // (② 02-qa-scenarios L1). 이 목록과 마을 모델 파일을 이름 문자열로 바꾸는 가짜만 더했고, 단언은 그대로다.
@@ -219,6 +220,7 @@ async function startApp(lib: Rntl) {
   const RootLayout = require("@/app/_layout").default as ComponentType;
   const React = require("react") as typeof import("react");
   await lib.render(React.createElement(RootLayout));
+  expect(mockLoads).toEqual([]);
   await waitAfterFirstScreen(lib);
 }
 

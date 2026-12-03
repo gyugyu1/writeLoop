@@ -52,6 +52,7 @@ export function useVillageLayout(userId: number | null) {
   return {
     data,
     ready: userId === null || current !== null,
-    sceneKey: `${userId ?? "guest"}:${owner?.generation ?? "-"}:${seed ?? "default"}:${version ?? "-"}`
+    roomKey: `${userId ?? "guest"}:${owner?.generation ?? "-"}`,
+    layoutKey: `${seed ?? "default"}:${version ?? "-"}`
   };
 }

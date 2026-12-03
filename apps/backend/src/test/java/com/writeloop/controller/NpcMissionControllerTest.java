@@ -102,8 +102,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
                     .put("replyKo", "소식 들으니 반가워!").put("tipKo", "좋은 표현이에요.")
                     .put("cleared", cleared).put("clearReasonKo", cleared ? "마음을 잘 전했어요!" : "영어로 인사해 볼까요?");
             if ("Bad JSON shape".equals(message)) output.remove("cleared");
-            output.putObject("suggestedExpression").put("expression", "keep in touch")
+            var suggestion = output.putObject("suggestedExpression").put("expression", "keep in touch")
                     .put("meaningKo", "연락을 이어가다").put("exampleEn", "Let's keep in touch.");
+            if (message.contains("Empty example")) suggestion.put("exampleEn", "");
+            if (message.contains("Long example")) suggestion.put("exampleEn", "a".repeat(1001));
+            if (message.contains("Korean expression")) suggestion.put("expression", "연락하다");
             output.put("usedTarget", "look forward to"); // 백엔드도 현재 사용자 입력을 독립 검증해야 한다.
             if (message.contains("just quoting")) output.putNull("usedTarget");
             sendOutput(exchange, output);
@@ -217,6 +220,24 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             assertThat(get(user, OLIVER)).isEqualTo(before);
         }
         assertThat(reply(user, OLIVER, "Hello!", 200).at("/loopReward/earned").intValue()).isEqualTo(20);
+    }
+
+    @Test
+    void malformedOptionalSuggestionIsDroppedWithoutFailingTheReplyOrReward() throws Exception {
+        for (String message : List.of("Empty example", "Long example", "Korean expression")) {
+            var user = user();
+            var response = reply(user, OLIVER, message, 200);
+            assertThat(response.at("/session/status").asText()).isEqualTo("CLEARED");
+            boolean replied = false;
+            for (var turn : response.at("/session/turns")) {
+                replied |= "소식 들으니 반가워!".equals(turn.path("translationKo").asText());
+                assertThat(turn.path("suggestedExpression").isMissingNode()
+                        || turn.path("suggestedExpression").isNull()).isTrue();
+            }
+            assertThat(replied).isTrue();
+            assertThat(response.at("/loopReward/earned").intValue()).isEqualTo(20);
+            assertThat(get(user, "/api/loop-points").path("balance").intValue()).isEqualTo(220);
+        }
     }
 
     @Test

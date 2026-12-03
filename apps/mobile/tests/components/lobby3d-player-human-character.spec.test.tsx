@@ -367,7 +367,8 @@ const scene = (kind: SceneKind, phase: ScenePhase, t: number): Setup => (sim) =>
 
 describe("[spec] 134-① GLB 클립을 지금 동작 상태에 그대로 잇는다", () => {
   it("대기·걷기·인사를 다시 전환할 때 가중치가 남은 클립만 믹서에 있다", async () => {
-    const { handle } = await draw();
+    const { handle, unmount } = await draw();
+    expect([...mockActions.keys()]).toEqual(["idle"]);
     const sim = new LobbySim({ x: 4, z: 6, random: () => 0.5 });
     const scheduled = () => [...mockActions].filter(([, a]) => a.isScheduled()).map(([name]) => name).sort();
     expect(scheduled()).toEqual(["idle"]);
@@ -383,6 +384,11 @@ describe("[spec] 134-① GLB 클립을 지금 동작 상태에 그대로 잇는�
       sim.vx = 0;
       handle.update(sim, 1 / 30, 3);
       expect(scheduled()).toEqual(["idle"]);
+    }
+    expect(spy).toHaveBeenCalledTimes(3);
+    await unmount();
+    for (const action of mockActions.values()) {
+      expect(action.getMixer().existingAction(action.getClip())).toBeNull();
     }
   });
 
@@ -429,7 +435,7 @@ describe("[spec] 134-① GLB 클립을 지금 동작 상태에 그대로 잇는�
     expect(mockActions.get(clip)!.getEffectiveWeight()).toBeGreaterThan(0.5);
     const others = [...mockActions].filter(([name]) => name !== clip && name !== "idle" && name !== "walk");
     expect(others.filter(([, a]) => a.getEffectiveWeight() !== 0).map(([name]) => name)).toEqual([]);
-    for (const name of NEW_CLIPS) expect({ name, w: mockActions.get(name)!.getEffectiveWeight() }).toEqual({ name, w: 0 });
+    for (const name of NEW_CLIPS) expect(mockActions.has(name)).toBe(false);
   });
 });
 

@@ -250,15 +250,22 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     hit.userData.isCharacter = true;
     group.add(hit);
     const mixer = new THREE.AnimationMixer(model);
+    const clips = new Map(gltf.animations.map((clip) => [clip.name, clip]));
     const actions = new Map<string, THREE.AnimationAction>();
-    for (const clip of gltf.animations) {
-      const action = mixer.clipAction(clip);
-      if (clip.name !== "idle") action.setEffectiveTimeScale(0);
-      setClipWeight(action, 0);
-      actions.set(clip.name, action);
-    }
+    const blend = (name: string, weight: number) => {
+      let action = actions.get(name);
+      if (!action && weight > 0) {
+        const clip = clips.get(name);
+        if (!clip) return;
+        action = mixer.clipAction(clip);
+        if (name !== "idle") action.setEffectiveTimeScale(0);
+        actions.set(name, action);
+      }
+      setClipWeight(action, weight);
+      return action;
+    };
     // 처음 그리는 프레임부터 팔을 내린 idle이다(모델의 쉬는 자세는 T포즈라, 클립을 섞기 전에 그리면 팔을 벌린 모습이 한 번 보인다)
-    setClipWeight(actions.get("idle"), 1);
+    blend("idle", 1);
     mixer.update(0);
     const head = model.getObjectByName("head") ?? null;
     const hips = model.getObjectByName("hips") ?? null;
@@ -277,6 +284,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       model,
       mixer,
       actions,
+      blend,
       materials,
       appearanceBase,
       hairUniforms: { thickness: { value: HAIR_OUTLINE_THICKNESS }, scale: uniforms.scale },
@@ -341,7 +349,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
         const speed = Math.hypot(sim.vx, sim.vz);
         const state = characterClipState({ speed, action: sim.action, posture: sim.posture, scene: sim.scene });
         const base = 1 - state.actionWeight;
-        setClipWeight(built.actions.get("idle"), state.idleWeight * base);
+        built.blend("idle", state.idleWeight * base);
         // 세 이동 클립은 같은 위상에서 꺼내, 섞이는 동안 다리·팔이 엇갈리지 않게 한다.
         // 위상은 이동 거리만큼 나아가 발이 미끄러지지 않는다(한 클립만 쓸 때는 walkTimeScale 등 배속으로 트는 것과 같다).
         const prevPhase = stepPhase;
@@ -356,21 +364,16 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
           ["sprint", state.sprintWeight]
         ];
         for (const [name, weight] of moves) {
-          const move = built.actions.get(name);
-          if (!move) continue;
-          setClipWeight(move, weight * base);
-          if (move.enabled) move.time = stepPhase * move.getClip().duration;
+          const move = built.blend(name, weight * base);
+          if (move?.enabled) move.time = stepPhase * move.getClip().duration;
         }
         // 한 번 하는 동작은 시뮬레이션의 지난 시간에 맞춰 클립 시간을 직접 둔다.
         const shot = state.actionClip;
-        if (activeOneShot && activeOneShot !== shot) setClipWeight(built.actions.get(activeOneShot), 0);
+        if (activeOneShot && activeOneShot !== shot) built.blend(activeOneShot, 0);
         activeOneShot = shot;
         if (shot) {
-          const action = built.actions.get(shot);
-          if (action) {
-            setClipWeight(action, state.actionWeight);
-            if (action.enabled) action.time = Math.min(state.actionTime, action.getClip().duration);
-          }
+          const action = built.blend(shot, state.actionWeight);
+          if (action?.enabled) action.time = Math.min(state.actionTime, action.getClip().duration);
         }
         built.mixer.update(dt);
         for (const sync of built.morphSyncs) sync();
@@ -425,7 +428,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       }
     };
     // 서 있는 자세의 머리 높이를 재어, 말풍선이 도형 캐릭터 때와 같은 높이에 오게 한다.
-    setClipWeight(built.actions.get("idle"), 1);
+    built.blend("idle", 1);
     built.mixer.update(0);
     built.group.updateMatrixWorld(true);
     const headToBubble = built.head ? BUBBLE_HEIGHT - built.head.getWorldPosition(new THREE.Vector3()).y : 0;
@@ -435,6 +438,8 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
       // 다시 만들어질 때 새 라룹이가 먼저 넣고 옛 것의 정리가 뒤에 돌 수 있어, 자기가 넣은 손잡이일 때만 지운다
       if (handleRef.current === handle) handleRef.current = null;
       built.mixer.stopAllAction();
+      built.mixer.uncacheRoot(built.model);
+      built.actions.clear();
       built.skeletons.forEach((s) => s.dispose());
       built.materials.forEach((m) => m.dispose());
       built.shellMaterials.forEach((m) => m.dispose());

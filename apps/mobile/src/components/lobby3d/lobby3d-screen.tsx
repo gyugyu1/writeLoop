@@ -689,6 +689,7 @@ const LobbySigns = memo(function LobbySigns({
 
 export interface Lobby3dScreenProps {
   villageData?: VillageData;
+  villageLayoutKey?: string;
   villageLayoutReady?: boolean;
   /** 시험판(동작 버튼·속도·명암·외곽선 조절). 기본은 켬(개발 화면). */
   devPanel?: boolean;
@@ -793,6 +794,7 @@ const DEV_STREAK: StreakStatusInput = { completed: true, streakDays: 1 };
 
 export default function Lobby3dScreen({
   villageData = DEFAULT_VILLAGE_DATA,
+  villageLayoutKey,
   villageLayoutReady = true,
   devPanel = true,
   showFps = devPanel,
@@ -1588,7 +1590,7 @@ export default function Lobby3dScreen({
     const swap = () => {
       if (!sceneActive.current) return;
       travelFrom.current = { area: areaRef.current, x: sim.x, z: sim.z, heading: sim.heading };
-      placeInArea(next);
+      placeInAreaRef.current(next);
       if (next === "village" && !villageReadyRef.current) {
         // 마을 모델이 뜰 때까지 검은 채 기다린다
         travelFade.setValue(1);
@@ -1720,6 +1722,10 @@ export default function Lobby3dScreen({
   }, [showToast, sim, syncView]);
   const placeInAreaRef = useRef(placeInArea);
   placeInAreaRef.current = placeInArea;
+  useLayoutEffect(() => {
+    villageReadyRef.current = false;
+    if (areaRef.current === "village") placeInAreaRef.current("village", "room");
+  }, [villagePreparation, villageLayoutKey]);
 
   const onNeighborGreeted = useCallback((id: NeighborId) => {
     if (visit.current?.id !== id || !visit.current.greeting) return;
@@ -2411,6 +2417,7 @@ export default function Lobby3dScreen({
       {roomReady ? (
       <LobbyCanvas
         villageData={villageData}
+        villageLayoutKey={villageLayoutKey}
         villagePreparation={villagePreparation}
         roomIdle={roomShown && villageLayoutReady && !traveling && !paused && !editing && !returning &&
           !inputBlocked && !hudMenu && !cameraOpen && !panelOpen ? roomIdle : undefined}
@@ -2431,7 +2438,6 @@ export default function Lobby3dScreen({
         edit={editView}
         editLive={editLive}
         onRoomShown={showRoom}
-        loadOutdoorTrees={roomShown}
         onSceneStart={restartScene}
         settleKey={settleKey}
         onRoomSettled={settleRoom}

@@ -2,8 +2,9 @@
 // Android는 Modal 창이 키보드만큼 줄어든다(adjustResize). 여기에 KeyboardAvoidingView가 높이를 또 줄이면(behavior "height")
 // 키보드를 닫은 뒤에도 줄인 높이가 남아 창 내용이 중간에서 잘리고 아래가 빈 바탕으로 남는다.
 // 그래서 Android에서는 높이를 다시 줄이지 않고(behavior 없음), iOS는 키보드만큼 띄운다(padding). 도장 카드 화면 본문과 같은 처리다.
-import { Platform } from "react-native";
-import { render, screen } from "@testing-library/react-native";
+import { Keyboard, Platform, ScrollView } from "react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import type { CoachHelpResponse } from "@/lib/types";
 import FreeWritingCoachSheet from "@/components/free-writing-coach/free-writing-coach-sheet";
 import { CoachSheet } from "@/components/stamp-card/stamp-card-sheets";
 
@@ -52,8 +53,8 @@ function renderCoachSheet() {
   );
 }
 
-function renderFreeWritingCoachSheet() {
-  return render(
+function freeWritingSheet(help: CoachHelpResponse | null = null, onAsk = noop) {
+  return (
     <FreeWritingCoachSheet
       visible
       onClose={noop}
@@ -63,14 +64,44 @@ function renderFreeWritingCoachSheet() {
       onChangeQuestion={noop}
       quickQuestions={[]}
       onPickQuickQuestion={noop}
-      onAsk={noop}
+      onAsk={onAsk}
       isLoading={false}
       metaText=""
       error=""
-      help={null}
+      help={help}
     />
   );
 }
+
+function renderFreeWritingCoachSheet() {
+  return render(freeWritingSheet());
+}
+
+it("질문을 보내고 답을 받을 때 키보드를 닫고 새 답변 시작점으로 이동한다", async () => {
+  const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(noop);
+  const scroll = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(noop);
+  const ask = jest.fn();
+  const help = { promptId: "diary", userQuestion: "question", coachReply: "first", expressions: [] };
+  try {
+    await render(freeWritingSheet(null, ask));
+    await fireEvent.press(screen.getByRole("button", { name: "코치에게 물어보기" }));
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledTimes(1);
+    await screen.rerender(freeWritingSheet(help));
+    await fireEvent(screen.getByTestId("coach-result"), "layout", { nativeEvent: { layout: { y: 320 } } });
+    expect(dismiss).toHaveBeenCalledTimes(2);
+    expect(scroll).toHaveBeenLastCalledWith({ y: 320, animated: false });
+    scroll.mockClear();
+    await screen.rerender(freeWritingSheet(help));
+    expect(scroll).not.toHaveBeenCalled();
+    await screen.rerender(freeWritingSheet({ ...help, coachReply: "second" }));
+    expect(scroll).toHaveBeenCalledWith({ y: 320, animated: false });
+    expect(dismiss).toHaveBeenCalledTimes(3);
+  } finally {
+    dismiss.mockRestore();
+    scroll.mockRestore();
+  }
+});
 
 const behavior = () => screen.getByTestId("keyboard-frame").props.accessibilityHint;
 

@@ -169,6 +169,9 @@ jest.mock("three/examples/jsm/geometries/RoundedBoxGeometry.js", () => {
   };
 });
 jest.mock("@/assets/models/lobby-room.glb", () => "lobby-room.glb");
+jest.mock("@/assets/models/lobby-village.glb", () => "lobby-village.glb");
+jest.mock("@/assets/models/village-fountain.glb", () => "village-fountain.glb");
+jest.mock("@/assets/models/village-streetlamp.glb", () => "village-streetlamp.glb");
 jest.mock("@/assets/models/writeloop.glb", () => "writeloop.glb");
 jest.mock("../../assets/models/player-human.glb", () => "player-human.glb", { virtual: true });
 // 090-② 05 결정 3: 가구 묶음 대신 앱에 든 처음 방 가구 일곱의 파일이다(Jest가 읽지 못하는 파일이라 이름만 준다)
@@ -194,6 +197,11 @@ jest.mock("@/components/lobby3d/lobby3d-outdoor", () => {
 jest.mock("@/components/lobby3d/lobby3d-daylight", () => ({
   ...jest.requireActual("@/components/lobby3d/lobby3d-daylight"),
   DaylightRig: () => null
+}));
+// 방 편집을 마친 뒤 유휴 프레임이 이어지면 마을 GLB 사전 로딩도 시작된다.
+jest.mock("@/components/lobby3d/lobby3d-village", () => ({
+  VillageModelErrorBoundary: ({ children }: { children: React.ReactNode }) => children,
+  VillageIdleAssets: () => null
 }));
 // 3D 그리기는 진짜를 그리되, 받은 속성과 화면에 넘기는 누르기 결과·이름표 화면 좌표를 적어 둔다
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
@@ -926,6 +934,9 @@ beforeEach(async () => {
   mockLabels.value = null;
   mockModels.clear();
   for (const file of [ROOM_FILE, CHARACTER_FILE, FURNITURE_FILE]) mockModels.set(file, fakeModelFor(file));
+  for (const file of ["lobby-village.glb", "village-fountain.glb", "village-streetlamp.glb"]) {
+    mockModels.set(file, fakeModelFor(ROOM_FILE));
+  }
   host.setLayout = null;
   // 090-② 05 결정 3: 일곱 밖 가구의 파일이 든 서버 목록
   setReceivedFurnitureCatalog();

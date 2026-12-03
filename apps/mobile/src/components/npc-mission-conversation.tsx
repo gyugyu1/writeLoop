@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import type { NpcExpressionSaveState } from "@/components/home/use-npc-saved-expressions";
+import { useReduceMotion } from "@/components/loop-card/card-motion";
 import type { NpcMissionSession } from "@/lib/types";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
 
@@ -70,7 +71,12 @@ export function NpcMissionTargets({ session, historical = false, onPick, disable
   );
 }
 
-export function NpcMissionConversation({ session, saves }: { session: NpcMissionSession; saves?: NpcExpressionSaveState }) {
+export function NpcMissionConversation({ session, saves, pending = "" }: {
+  session: NpcMissionSession;
+  saves?: NpcExpressionSaveState;
+  pending?: string;
+}) {
+  const reduceMotion = useReduceMotion(Boolean(pending));
   return (
     <View style={styles.conversation}>
       {session.turns.map((turn) => {
@@ -114,6 +120,22 @@ export function NpcMissionConversation({ session, saves }: { session: NpcMission
           </View>
         );
       })}
+      {pending ? (
+        <>
+          <View style={[styles.bubble, styles.mine]}>
+            <Text style={styles.label}>나</Text>
+            <Text style={styles.english}>{pending}</Text>
+          </View>
+          <View accessible accessibilityLabel={`${session.npcName} 답장 기다리는 중`}
+            accessibilityLiveRegion="polite" style={styles.bubble}>
+            <Text style={styles.label}>{session.npcName}</Text>
+            <View style={styles.waiting}>
+              <Text style={styles.english}>…</Text>
+              {reduceMotion === false ? <ActivityIndicator size="small" color={colors.inkSoft} /> : null}
+            </View>
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -135,6 +157,7 @@ const styles = StyleSheet.create({
     borderColor: colors.ink, borderWidth: 1, borderRadius: space.sm, overflow: "hidden",
     paddingHorizontal: space.sm, paddingVertical: space.xs },
   conversation: { gap: space.sm },
+  waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },
   bubble: { alignSelf: "flex-start", maxWidth: "92%", borderRadius: radius.field, borderTopLeftRadius: space.xs,
     gap: space.xs, padding: space.md, backgroundColor: colors.paper },
   mine: { alignSelf: "flex-end", borderTopLeftRadius: radius.field, borderTopRightRadius: space.xs, backgroundColor: colors.sunken },

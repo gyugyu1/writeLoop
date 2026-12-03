@@ -108,6 +108,7 @@ export interface LobbyCanvasEdit {
 
 export interface Lobby3dCanvasProps {
   villageData?: VillageData;
+  villageLayoutKey?: string;
   villagePreparation?: VillageModule.VillagePreparation;
   roomIdle?: () => boolean;
   sim: LobbySim;
@@ -923,6 +924,7 @@ function wallUnderRay(ray: THREE.Ray): { wall: WallSide; along: number } | null 
 
 function Scene({
   villageData = DEFAULT_VILLAGE_DATA,
+  villageLayoutKey,
   villagePreparation,
   roomIdle,
   sim,
@@ -1001,6 +1003,14 @@ function Scene({
   const warmOutdoor = useCallback((outdoor: THREE.Scene, eye: THREE.Camera) => {
     warmUpScenes(gl, eye, [outdoor]);
   }, [gl]);
+  const warmPet = useCallback((root: THREE.Object3D) => {
+    try {
+      warmUpScenes(gl, camera, [root], scene);
+    } catch (error) {
+      console.warn("[lobby3d] 펫 셰이더·그림을 미리 준비하지 못했습니다", error);
+    }
+    wakeRef.current?.();
+  }, [gl, camera, scene, wakeRef]);
   // 위치 행렬: 장면 루트와 3D 묶음(방·그림자를 담은 것)은 움직이지 않으니 한 번 계산해 두고 다시 계산하지 않는다.
   // 장면이 자동 갱신이면 아래 모든 물체가 프레임마다 다시 곱해진다. 그림자는 라룹이를 따라 움직이고, 방은 아래에서 따로 다룬다
   useEffect(() => {
@@ -1360,7 +1370,7 @@ function Scene({
 
   // 방이 처음 보였는지 알린다(onRoomShown). 부분마다 모델이 장면에 들어오거나 못 읽어 대신 그리게 되면 끝난 것으로 센다.
   // 다 끝나면 화면이 준비 표시로 가린 동안 셰이더와 그림을 미리 준비하고(warmUpScenes), 프레임이 고르게 그려지면
-  // (연달아 ROOM_SMOOTH_FRAMES 프레임이 각각 ROOM_SMOOTH_FRAME_S 안) 알린다. 다 끝난 때부터 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다.
+  // (연달아 FIRST_ROOM_SMOOTH_FRAMES 프레임이 각각 ROOM_SMOOTH_FRAME_S 안) 알린다. 다 끝난 때부터 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다.
   // 그 뒤로는 방을 다시 지어도 알리지 않는다(장면 부분이 새로 들어오면, 곧 GL 화면이 바뀌어 장면을 다시 지으면 다시 센다)
   const roomShown = useRef<{ settled: Set<string>; told: boolean; warmed: boolean; since: number; smooth: number }>({
     settled: new Set(),
@@ -1372,6 +1382,7 @@ function Scene({
   // 장면을 새로 짓기 시작했음을 알린다(처음과 GL 화면이 바뀌어 장면을 다시 지을 때). 이 장면 부분이 들어올 때 한 번
   const sceneStart = useRef(onSceneStart);
   sceneStart.current = onSceneStart;
+  const [roomDetailsReady, setRoomDetailsReady] = useState(false);
   const readyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useLayoutEffect(() => {
     sceneStart.current?.();
@@ -1401,13 +1412,17 @@ function Scene({
     }
     shown.since += delta;
     shown.smooth = delta <= ROOM_SMOOTH_FRAME_S ? shown.smooth + 1 : 0;
-    if (shown.smooth < ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
+    if (shown.smooth < FIRST_ROOM_SMOOTH_FRAMES && shown.since < ROOM_SHOW_LIMIT_S) return;
     shown.told = true;
-    readyTimer.current = setTimeout(() => onRoomShown?.(), 0);
+    readyTimer.current = setTimeout(() => {
+      onRoomShown?.();
+      setRoomDetailsReady(true);
+    }, 0);
   });
 
   // 방문마다 별도 준비 상태를 둬서 이전 방문의 콜백이 새 구역의 프레임을 감속하지 않게 한다.
-  const visit = useMemo(() => ({ pending: area !== "room" }), [area]);
+  const visitKey = area === "village" ? `village:${villageLayoutKey ?? "default"}` : area;
+  const visit = useMemo(() => ({ pending: visitKey !== "room" }), [visitKey]);
   const onReady = area === "village" ? onVillageReady : clothingFloorOf(area) ? onClothingReady : onShopReady;
   const onFailed = area === "village" ? onVillageFailed : clothingFloorOf(area) ? onClothingFailed : onShopFailed;
   const finishVisit = useCallback(() => {
@@ -1653,7 +1668,7 @@ function Scene({
               lightLayout={lightLayout}
               windowLift={windowLift}
               outdoorRef={outdoorScene}
-              loadOutdoorTrees={loadOutdoorTrees}
+              loadOutdoorTrees={loadOutdoorTrees ?? roomDetailsReady}
               onOutdoorTreesReady={gl ? warmOutdoor : undefined}
             />
             <Settled onSettled={furnitureSettled} />
@@ -1670,10 +1685,10 @@ function Scene({
         ) : null}
       </primitive>
       {inRoom && roomIdle && villagePreparation && villagePreparation.readySeason !== daylight.season ? (
-        <RoomVillagePrewarm data={villageData} preparation={villagePreparation} season={daylight.season} idle={roomIdle} />
+        <RoomVillagePrewarm key={villageLayoutKey} data={villageData} preparation={villagePreparation} season={daylight.season} idle={roomIdle} />
       ) : null}
       {area === "village" ? (
-        <VillageLayer preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {isResidentInterior(area) ? (
         <ResidentLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
@@ -1707,10 +1722,10 @@ function Scene({
         </Suspense>
       </CharacterErrorBoundary>
       {/* 라룹이 펫은 따로 불러온다(늦거나 불러오지 못해도 방·플레이어가 뜨는 것을 기다리게 하지 않는다) */}
-      {pet ? (
+      {pet && roomDetailsReady ? (
         <PetErrorBoundary>
           <Suspense fallback={null}>
-            <Pet kit={world.kit} outline={toon.outline} handleRef={petHandle} shadowSource={world.shadow} />
+            <Pet kit={world.kit} outline={toon.outline} handleRef={petHandle} shadowSource={world.shadow} onVisualReady={warmPet} />
           </Suspense>
         </PetErrorBoundary>
       ) : null}
@@ -1729,6 +1744,7 @@ const LABEL_HALF_HEIGHT = 22;
 
 // 방을 처음 보이기 전, 프레임이 고르게 그려지는지 보는 기준(사용자 결정: 연달아 5프레임이 각각 34ms 안, 늦어도 3초)
 const ROOM_SMOOTH_FRAMES = 5;
+const FIRST_ROOM_SMOOTH_FRAMES = 2;
 const ROOM_SMOOTH_FRAME_S = 0.034;
 const ROOM_SHOW_LIMIT_S = 3;
 /** 꾸미기 '완료' 뒤 부드럽게 그려지지 않아도 이만큼 지나면 알린다(로딩 표시를 내린다). */

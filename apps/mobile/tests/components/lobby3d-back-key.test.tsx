@@ -1,5 +1,5 @@
-// 3D 화면(방·마을·가게)의 Android 뒤로 키(2026-12-01 화면 점검 1차 묶음): 열린 창·메뉴 → 가게에서 마을 → 마을에서 방 순으로 하나씩 닫고,
-// 방에서는 종료를 확인한다. 이동 중(어두운 화면)에는 이동을 겹쳐 일으키지 않는다. 화면이 가려져 있으면(paused·inputBlocked) 가로채지 않는다.
+// 3D 화면(방·마을·가게)의 Android 뒤로 키(2026-12-01 화면 점검 1차 묶음): 열린 창·메뉴 → 가게에서 마을 순으로 하나씩 닫고,
+// 마을·방에서는 종료를 확인한다(마을에서 뒤로 키로 집에 돌아가지 않는다. 2026-12-04 사용자 결정). 이동 중(어두운 화면)에는 이동을 겹쳐 일으키지 않는다. 화면이 가려져 있으면(paused·inputBlocked) 가로채지 않는다.
 // 3D 그리기는 가짜로 바꾼다. 가짜는 구역이 마을이면 onVillageReady, 가구점이면 onShopReady, 옷집 층이면 onClothingReady를 부른다.
 // Android 뒤로 키는 BackHandler에 건 처리기를 늦게 건 것부터 불러 흉내 낸다. 아무도 가로채지 않으면(false) 기기는 앱을 닫는다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -242,16 +242,45 @@ describe("마을·가게", () => {
     expect(screen.queryByLabelText(guide)).toBeNull();
   });
 
-  it("마을에서 뒤로 키를 누르면 방으로 돌아간다(앱을 닫지 않는다)", async () => {
+  it("마을에서 뒤로 키를 누르면 방으로 돌아가지 않고 방과 같은 종료 확인 창을 띄운다. '닫기'를 눌러야 앱을 닫는다", async () => {
     await renderLobby();
     await goVillage();
     expect(await pressBack()).toBe(true);
     await frames(1.2);
-    expect(area()).toBe("room");
+    expect(area()).toBe("village");
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    const [title, , buttons] = alertSpy.mock.calls[0] as [string, string, AlertButton[]];
+    expect({ title, labels: buttons.map((b) => b.text) }).toEqual({ title: "WriteLoop을 닫을까요?", labels: ["취소", "닫기"] });
+    expect(exitSpy).not.toHaveBeenCalled();
+    buttons[0].onPress?.();
+    expect(exitSpy).not.toHaveBeenCalled();
+    expect(area()).toBe("village");
+    buttons[1].onPress?.();
+    expect(exitSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("종료 확인을 맡지 않은 화면(개발 화면)에서는 마을에서도 뒤로 키를 가로채지 않고 방으로도 가지 않는다", async () => {
+    await renderLobby({ confirmExitOnBack: false });
+    await goVillage();
+    expect(await pressBack()).toBe(false);
+    await frames(1.2);
+    expect(area()).toBe("village");
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
-  it("가구점에서 뒤로 키를 누르면 마을로, 한 번 더 누르면 방으로 간다", async () => {
+  it("마을에서 오른쪽 메뉴(옵션)를 연 채 뒤로 키를 누르면 메뉴만 닫고 종료 확인 창은 띄우지 않는다. 한 번 더 누르면 종료 확인", async () => {
+    await renderLobby();
+    await goVillage();
+    await press("옵션");
+    expect(await pressBack()).toBe(true);
+    await act(async () => { jest.advanceTimersByTime(250); });
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(await pressBack()).toBe(true);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(area()).toBe("village");
+  });
+
+  it("가구점에서 뒤로 키를 누르면 마을로, 한 번 더 누르면 방이 아니라 종료 확인 창이 뜬다", async () => {
     await renderLobby();
     await goVillage();
     await walkTo(VILLAGE_PLACES.furnitureShop.approach[0], "furnitureShop");
@@ -261,10 +290,11 @@ describe("마을·가게", () => {
     expect(await pressBack()).toBe(true);
     await frames(2);
     expect(area()).toBe("village");
+    expect(alertSpy).not.toHaveBeenCalled();
     expect(await pressBack()).toBe(true);
     await frames(1.2);
-    expect(area()).toBe("room");
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(area()).toBe("village");
+    expect(alertSpy).toHaveBeenCalledTimes(1);
   });
 
   it("옷집 2층에서 뒤로 키를 누르면 마을로 나간다", async () => {
@@ -305,10 +335,11 @@ describe("마을·가게", () => {
     expect(screen.queryAllByTestId("clothing-product-label", ALL)).toHaveLength(1);
   });
 
-  it("이동 중(어두운 화면)에는 뒤로 키를 가로채기만 하고 이동을 겹치지 않는다: 마을→방 이동 중 다시 눌러도 종료 확인이 뜨지 않고 방에 머문다", async () => {
+  it("이동 중(어두운 화면)에는 뒤로 키를 가로채기만 하고 이동을 겹치지 않는다: 마을→방 이동 중 눌러도 종료 확인이 뜨지 않고 방에 머문다", async () => {
     await renderLobby();
     await goVillage();
-    expect(await pressBack()).toBe(true);
+    await walkTo(VILLAGE_PLACES.home.approach[0], "home");
+    await press("들어가기");
     await frames(0.1);
     expect(await pressBack()).toBe(true);
     await frames(0.3);

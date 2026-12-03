@@ -1,0 +1,342 @@
+import { useFrame, useThree } from "@react-three/fiber/native";
+import { useEffect, useLayoutEffect, useMemo, type MutableRefObject } from "react";
+import * as THREE from "three";
+import { ROOM } from "@/lib/lobby3d/engine";
+import type { DaylightState } from "./lobby3d-daylight";
+import { MeteorShower, ParticleLayer, rainbowArchGeometry, seededRandom, softDotTexture, wrapAround, type ParticleBox } from "./weather-fx";
+
+// 마을의 날씨(그리기). 하늘이 보이지 않게 내려다보는 카메라라, 하늘에 걸린 것은 이렇게 보인다.
+// - 구름: 땅 위를 흘러가는 구름 그림자(InstancedMesh 하나). 구름이 많고 어두울수록 짙다. 맑은 날은 없다.
+// - 안개: 장면 안개(scene.fog, 선형). 장면은 늘 안개를 달고 있고(셰이더를 다시 짓지 않게), 맑으면 아주 멀리 둔다.
+// - 비·폭우·눈·벚꽃잎·낙엽: 카메라가 보는 땅 둘레 상자 안을 도는 알갱이(종류마다 InstancedMesh 하나, 그리기 1번).
+// - 번개: 짧은 환경광 섬광(lobby3d-daylight가 일으킨 state.flash). 천둥 소리는 weather-events 구독자가 붙인다.
+// - 무지개·별·별똥별: 화면 위쪽에 겹쳐 그리는 하늘 띠(카메라에 붙은 판). 카메라는 돌지 않고 옮기기만 하므로 먼 하늘처럼 화면에 머문다.
+// 그림자 없음, 이 묶음의 물체는 직접 행렬을 정하고(matrixAutoUpdate 끔) 고르기(raycast)에서 빠진다.
+
+/** 맑을 때 안개를 두는 거리(사실상 없음). */
+export const FOG_OFF = 1e5;
+
+/** 안개 짙기(0~1)와 카메라에서 보는 땅까지 거리로 안개의 가까운 끝·먼 끝을 정한다. 짙어도 라룹이 둘레는 거의 맑다. */
+export function villageFogRange(fog: number, distance: number): { near: number; far: number } {
+  if (fog < 0.01) return { near: FOG_OFF, far: FOG_OFF + 1 };
+  const near = distance * (1.3 - 0.55 * fog);
+  return { near, far: near + distance * (3.5 - 2.25 * fog) };
+}
+
+/** 구름 그림자 진하기(0~1): 구름 양 0.3 아래는 없고, 어두운 구름일수록 짙으며 해가 약하면(밤) 옅다. */
+export function cloudShadowOpacity(cloudCover: number, cloudShade: number, sunIntensity: number): number {
+  const cover = Math.max(0, Math.min(1, (cloudCover - 0.3) / 0.7));
+  const sun = Math.max(0, Math.min(1, sunIntensity / 1.2));
+  return cover * (0.1 + 0.16 * cloudShade) * (0.35 + 0.65 * sun);
+}
+
+const CLOUD_SHADOWS = 9;
+const SKY_DEPTH = 6;
+const FLASH_COLOR = 0xdde6ff;
+const FLASH_INTENSITY = 2.2;
+
+/** 꽃잎·낙엽 양이 바뀌는 빠르기(초당). */
+const FLUTTER_RATE = 0.4;
+/** 무지개·밤하늘 띠가 바뀌는 빠르기(초당). */
+const SKY_RATE = 0.35;
+
+const approach = (value: number, goal: number, step: number) => (goal > value ? Math.min(goal, value + step) : Math.max(goal, value - step));
+
+/** 마을 날씨 물체. three만 쓰므로 테스트에서 react-three-fiber 없이 지어 움직여 볼 수 있다. */
+export function createVillageWeather() {
+  const group = new THREE.Group();
+  group.name = "village-weather";
+  group.matrixAutoUpdate = false;
+  const pitch = (ROOM.pitchDeg * Math.PI) / 180;
+
+  // 구름 그림자: 납작한 판, 가운데가 진한 둥근 그림
+  const shadowMap = softDotTexture(64, 0.15);
+  const shadowGeometry = new THREE.PlaneGeometry(1, 1);
+  shadowGeometry.rotateX(-Math.PI / 2);
+  const shadowMaterial = new THREE.MeshBasicMaterial({
+    color: 0x0c1420,
+    map: shadowMap,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
+  });
+  const shadows = new THREE.InstancedMesh(shadowGeometry, shadowMaterial, CLOUD_SHADOWS);
+  shadows.name = "weather-cloud-shadows";
+  shadows.frustumCulled = false;
+  shadows.matrixAutoUpdate = false;
+  shadows.raycast = () => {};
+  shadows.visible = false;
+  shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const shadowRnd = seededRandom(311);
+  const shadowSeeds = Array.from({ length: CLOUD_SHADOWS }, () => ({ x: shadowRnd() * 200, z: shadowRnd() * 200, size: 0.35 + shadowRnd() * 0.3, stretch: 1.2 + shadowRnd() * 0.6 }));
+  group.add(shadows);
+
+  // 알갱이
+  const rain = new ParticleLayer("rain", 640, 401);
+  const snow = new ParticleLayer("snow", 420, 402, pitch);
+  const petals = new ParticleLayer("petal", 42, 403);
+  const leaves = new ParticleLayer("leaf", 38, 404);
+  group.add(rain.mesh, snow.mesh, petals.mesh, leaves.mesh);
+
+  // 번개 섬광: 환경광(환경광은 셰이더 종류를 바꾸지 않는다)
+  const flashLight = new THREE.AmbientLight(FLASH_COLOR, 0);
+  flashLight.matrixAutoUpdate = false;
+  group.add(flashLight);
+
+  // 하늘 띠: 카메라 앞 SKY_DEPTH 거리의 판들을 담은 묶음. 좌표는 화면 세로 반을 1로 둔 값(가로는 화면 비율만큼)이다.
+  // 묶음의 행렬은 그리기 직전(onBeforeRender, 카메라가 이번 프레임 자리로 옮겨진 뒤) 카메라를 따라 정하고,
+  // 묶음 아래 세계 행렬을 three의 방식(부모 × 자기)대로 다시 계산한다. 그래서 카메라를 한 프레임 늦게 따라가지 않는다.
+  const skyGroup = new THREE.Group();
+  skyGroup.name = "weather-sky";
+  skyGroup.matrixAutoUpdate = false;
+  const camAt = new THREE.Vector3();
+  const camTurn = new THREE.Quaternion();
+  const camSize = new THREE.Vector3();
+  const followCamera = (camera: THREE.Camera) => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const half = SKY_DEPTH * Math.tan(((cam.fov ?? ROOM.fovDeg) * Math.PI) / 360);
+    cam.matrixWorld.decompose(camAt, camTurn, camSize);
+    skyGroup.quaternion.copy(camTurn);
+    skyGroup.position.set(0, 0, -SKY_DEPTH).applyQuaternion(camTurn).add(camAt);
+    skyGroup.scale.set(half, half, 1);
+    skyGroup.updateMatrix();
+    skyGroup.updateMatrixWorld(true);
+  };
+  const attachToCamera = (object: THREE.Object3D) => {
+    object.matrixAutoUpdate = false;
+    object.frustumCulled = false;
+    object.renderOrder = 1000;
+    object.raycast = () => {};
+    object.onBeforeRender = (_renderer, _scene, camera) => followCamera(camera);
+  };
+  // 밤하늘 띠: 화면 위 가장자리가 진하고 아래로 투명해진다(꼭짓점 색의 알파)
+  const bandGeometry = new THREE.PlaneGeometry(2, 0.75, 1, 6);
+  bandGeometry.translate(0, 1 - 0.75 / 2 + 0.02, 0);
+  const bandAlpha: number[] = [];
+  const bandPos = bandGeometry.attributes.position;
+  for (let i = 0; i < bandPos.count; i += 1) {
+    const t = Math.max(0, Math.min(1, (bandPos.getY(i) - 0.27) / 0.75));
+    bandAlpha.push(1, 1, 1, Math.pow(t, 1.6));
+  }
+  bandGeometry.setAttribute("color", new THREE.Float32BufferAttribute(bandAlpha, 4));
+  const bandMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
+  const band = new THREE.Mesh(bandGeometry, bandMaterial);
+  band.name = "weather-night-band";
+  attachToCamera(band);
+  // 별: 띠 안에 흩어진 점(화면 크기 고정)
+  const starRnd = seededRandom(733);
+  const starPositions: number[] = [];
+  for (let i = 0; i < 70; i += 1) starPositions.push(starRnd() * 2 - 1, 0.5 + Math.pow(starRnd(), 0.7) * 0.5, 0);
+  const starGeometry = new THREE.BufferGeometry();
+  starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+  const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
+  const stars = new THREE.Points(starGeometry, starMaterial);
+  stars.name = "weather-village-stars";
+  attachToCamera(stars);
+  // 무지개: 화면 위쪽을 가로지르는 아치
+  const rainbowMaterial = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    fog: false
+  });
+  const rainbow = new THREE.Mesh(rainbowArchGeometry(0.12), rainbowMaterial);
+  rainbow.name = "weather-rainbow";
+  attachToCamera(rainbow);
+  // 별똥별: 화면 위쪽을 비스듬히 가로지른다
+  let aspect = 0.5;
+  const meteors = new MeteorShower(2, (random) => ({
+    x: aspect * (-0.2 + random() * 0.9),
+    y: 0.62 + random() * 0.3,
+    angle: Math.PI + 0.3 + random() * 0.35,
+    distance: 0.55 + random() * 0.3,
+    length: 0.32
+  }));
+  for (const m of meteors.meshes) attachToCamera(m);
+  const sky = [band, stars, rainbow, ...meteors.meshes];
+  for (const o of sky) skyGroup.add(o);
+  group.add(skyGroup);
+  for (const o of [band, stars, rainbow]) o.visible = false;
+
+  const state = { time: 0, petals: 0, leaves: 0, rainbow: 0, night: 0, aspect: -1 };
+  const target = new THREE.Vector3();
+  const forward = new THREE.Vector3();
+  const fogColor = new THREE.Color();
+
+  /** 카메라가 보는 땅의 점과 거리(카메라 행렬에서). 땅을 보지 않으면 카메라 아래를 쓴다. */
+  const groundTarget = (camera: THREE.Camera) => {
+    camera.getWorldDirection(forward);
+    const pos = camera.position;
+    if (forward.y < -0.05) {
+      const s = -pos.y / forward.y;
+      target.set(pos.x + forward.x * s, 0, pos.z + forward.z * s);
+      return s;
+    }
+    target.set(pos.x, 0, pos.z);
+    return Math.max(10, pos.y);
+  };
+
+  return {
+    group,
+    /** 빨리 움직이는 것(알갱이·섬광·별똥별)이 있는지. 있으면 화면이 쉬지 않고 그린다. */
+    animating(): boolean {
+      return rain.count > 0 || snow.count > 0 || petals.count > 0 || leaves.count > 0 || meteors.active || flashLight.intensity > 0;
+    },
+    /** 개발 화면: 별똥별을 바로 하나 띄운다. */
+    launchMeteor() {
+      meteors.launch();
+    },
+    update(daylight: DaylightState, camera: THREE.Camera, delta: number, fog: THREE.Fog | null) {
+      const dt = Math.min(Math.max(delta, 0), 0.1);
+      state.time += dt;
+      const t = state.time;
+      const look = daylight.weather;
+      const effects = daylight.target.weather?.effects;
+      const a = daylight.ambience;
+      const distance = groundTarget(camera);
+      const cam = camera as THREE.PerspectiveCamera;
+      if (cam.aspect && cam.aspect !== state.aspect) {
+        state.aspect = cam.aspect;
+        aspect = cam.aspect;
+        band.scale.set(aspect, 1, 1);
+        stars.scale.set(aspect, 1, 1);
+        band.updateMatrix();
+        stars.updateMatrix();
+        // 무지개는 화면 폭보다 조금 크게, 꼭대기가 화면 위 끝 조금 아래에 오게
+        const radius = Math.max(0.85, aspect * 1.25);
+        rainbow.position.set(0, 0.9 - radius, 0);
+        rainbow.scale.setScalar(radius);
+        rainbow.updateMatrix();
+      }
+
+      // 안개: 하늘 지평선 색(날씨를 덧씌운 값)으로, 카메라 거리에 맞춰
+      if (fog) {
+        const range = villageFogRange(look.fog, distance);
+        fog.near = range.near;
+        fog.far = range.far;
+        fog.color.copy(fogColor.setHex(a.skyHorizon));
+      }
+
+      // 구름 그림자: 땅 위를 바람 따라 흘러간다(카메라 둘레 넓은 상자 안에서 감싼다)
+      const shadowOpacity = cloudShadowOpacity(look.cloudCover, look.cloudShade, a.outdoorSunIntensity);
+      shadowMaterial.opacity = shadowOpacity;
+      shadows.visible = shadowOpacity > 0.005;
+      if (shadows.visible) {
+        const w = distance * 2.2;
+        const d = distance * 3;
+        const m = shadows.instanceMatrix.array as Float32Array;
+        const wind = 0.6 + look.storm * 1.4;
+        shadowSeeds.forEach((seed, i) => {
+          const size = seed.size * distance;
+          const o = i * 16;
+          m.fill(0, o, o + 16);
+          m[o] = size * seed.stretch;
+          m[o + 5] = 1;
+          m[o + 10] = size;
+          m[o + 12] = wrapAround(seed.x + t * wind, target.x, w);
+          m[o + 13] = 0.05;
+          m[o + 14] = wrapAround(seed.z + t * wind * 0.3, target.z - distance * 0.3, d);
+          m[o + 15] = 1;
+        });
+        shadows.instanceMatrix.needsUpdate = true;
+      }
+
+      // 비·눈: 카메라가 보는 땅 둘레(화면 위쪽인 먼 쪽으로 더 넓게, 카메라 바로 앞에서 너무 커 보이지 않게 가까운 쪽은 좁게)
+      const box: ParticleBox = { cx: target.x, cz: target.z - distance * 0.3, y: 0, w: distance * 0.55, h: distance * 0.5, d: distance * 1.2 };
+      rain.update(t, box, look.rain, look.storm);
+      snow.update(t, box, look.snow);
+      // 꽃잎·낙엽: 계절 연출. 천천히 늘고 준다
+      state.petals = approach(state.petals, effects?.petals ? 1 : 0, dt * FLUTTER_RATE);
+      state.leaves = approach(state.leaves, effects?.leaves ? 1 : 0, dt * FLUTTER_RATE);
+      const flutterBox: ParticleBox = { ...box, h: distance * 0.3, d: distance };
+      petals.update(t, flutterBox, state.petals);
+      leaves.update(t, flutterBox, state.leaves);
+
+      // 번개 섬광
+      flashLight.intensity = FLASH_INTENSITY * (daylight.flash ?? 0);
+
+      // 하늘 띠: 밤하늘(별이 보일 때)·무지개
+      state.night = approach(state.night, a.stars > 0.05 ? a.stars : 0, dt * SKY_RATE);
+      bandMaterial.color.setHex(a.skyTop);
+      bandMaterial.opacity = 0.8 * state.night;
+      band.visible = state.night > 0.005;
+      starMaterial.opacity = state.night * (0.85 + 0.15 * Math.sin(t * 2.3));
+      stars.visible = band.visible;
+      state.rainbow = approach(state.rainbow, effects?.rainbow ? 1 : 0, dt * SKY_RATE);
+      rainbowMaterial.opacity = 0.38 * state.rainbow;
+      rainbow.visible = state.rainbow > 0.005;
+      meteors.update(dt, Boolean(effects?.meteors));
+    },
+    /** 마을을 떠날 때 안개를 걷는다. */
+    clearFog(fog: THREE.Fog | null) {
+      if (!fog) return;
+      fog.near = FOG_OFF;
+      fog.far = FOG_OFF + 1;
+    },
+    dispose() {
+      shadowGeometry.dispose();
+      shadowMaterial.dispose();
+      shadowMap.dispose();
+      shadows.dispose();
+      for (const layer of [rain, snow, petals, leaves]) layer.dispose();
+      bandGeometry.dispose();
+      bandMaterial.dispose();
+      starGeometry.dispose();
+      starMaterial.dispose();
+      rainbow.geometry.dispose();
+      rainbowMaterial.dispose();
+      meteors.dispose();
+    }
+  };
+}
+
+export type VillageWeatherFx = ReturnType<typeof createVillageWeather>;
+
+/** 장면에 늘 다는 안개(처음에는 아주 멀다). 마을에서만 VillageWeather가 가깝게 당긴다. */
+export function useSceneFog(scene: THREE.Scene): void {
+  useLayoutEffect(() => {
+    const fog = new THREE.Fog(0x000000, FOG_OFF, FOG_OFF + 1);
+    scene.fog = fog;
+    return () => {
+      if (scene.fog === fog) scene.fog = null;
+    };
+  }, [scene]);
+}
+
+interface VillageWeatherProps {
+  daylight: DaylightState;
+  /** 날씨가 빨리 움직이는 중인지 화면 그리기 루프가 묻는 곳 */
+  activity?: MutableRefObject<(() => boolean) | null>;
+  /** 개발 화면: 별똥별 바로 띄우기 요청 번호(바뀔 때마다 하나) */
+  meteorRequest?: number;
+}
+
+/** 마을 날씨. 마을 구역에만 둔다(방·가게 안은 밖이 검다). */
+export function VillageWeather({ daylight, activity, meteorRequest = 0 }: VillageWeatherProps) {
+  const { scene } = useThree();
+  const fx = useMemo(() => createVillageWeather(), []);
+  useEffect(() => {
+    if (meteorRequest > 0) fx.launchMeteor();
+  }, [fx, meteorRequest]);
+  useEffect(() => {
+    if (activity) activity.current = fx.animating;
+    return () => {
+      if (activity && activity.current === fx.animating) activity.current = null;
+      fx.clearFog(scene.fog instanceof THREE.Fog ? scene.fog : null);
+      fx.dispose();
+    };
+  }, [fx, activity, scene]);
+  useFrame((state, delta) => {
+    fx.update(daylight, state.camera, delta, scene.fog instanceof THREE.Fog ? scene.fog : null);
+  });
+  // react-three-fiber의 three 객체 속성(object)이라 RN 린트 규칙이 모르는 속성으로 본다.
+  // eslint-disable-next-line react/no-unknown-property
+  return <primitive object={fx.group} />;
+}

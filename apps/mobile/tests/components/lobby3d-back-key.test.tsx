@@ -219,6 +219,20 @@ describe("방", () => {
 });
 
 describe("마을·가게", () => {
+  it("처음 도착한 마을에서 안내를 닫으면 로비를 다시 열어도 표시되지 않는다", async () => {
+    const guide = "가고 싶은 곳을 누르면 그곳으로 걸어가요. 닫기";
+    const view = await renderLobby();
+    expect(screen.queryByLabelText(guide)).toBeNull();
+    await goVillage();
+    await fireEvent.press(screen.getByRole("button", { name: guide }));
+    expect(screen.queryByLabelText(guide)).toBeNull();
+    expect(area()).toBe("village");
+    await view.unmount();
+    await renderLobby();
+    await goVillage();
+    expect(screen.queryByLabelText(guide)).toBeNull();
+  });
+
   it("마을에서 뒤로 키를 누르면 방으로 돌아간다(앱을 닫지 않는다)", async () => {
     await renderLobby();
     await goVillage();

@@ -1,5 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { afterNextPaint, LobbyStartupReady, RoomLaunchCover } from "@/components/launch-loading";
 import HangingSignRow, { type HangingSignItem } from "@/components/lobby-hud/hanging-sign-row";
@@ -125,6 +126,8 @@ import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId, type NeighborReactio
 
 const ACCENT = "#E36A00";
 const LINE = "#3D1B0F";
+const VILLAGE_GUIDE_KEY = "writeloop.village-guide.v1";
+const VILLAGE_GUIDE = "가고 싶은 곳을 누르면 그곳으로 걸어가요.";
 const TOAST_MS = 1800;
 /** 꾸미기 '완료' 뒤 로딩 표시를 늦어도 이만큼 뒤에는 내린다. */
 const RETURN_SETTLE_LIMIT_MS = 1500;
@@ -2363,6 +2366,25 @@ export default function Lobby3dScreen({
     setHudMenu(null);
   }, [area]);
   const headerTop = insets.top + (!editing && hero.flame ? STREAK_FLAME_OVERHANG : 0) + 10;
+  const canShowVillageGuide = area === "village" && roomShown && !traveling && !inputBlocked && !paused;
+  const [villageGuide, setVillageGuide] = useState(false);
+  const villageGuideSeen = useRef(false);
+  useEffect(() => {
+    if (!canShowVillageGuide) {
+      setVillageGuide(false);
+      return;
+    }
+    if (villageGuideSeen.current) return;
+    let active = true;
+    void AsyncStorage.getItem(VILLAGE_GUIDE_KEY).then((seen) => {
+      if (!active) return;
+      villageGuideSeen.current = true;
+      if (seen !== null) return;
+      setVillageGuide(true);
+      void AsyncStorage.setItem(VILLAGE_GUIDE_KEY, "1").catch(() => undefined);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [canShowVillageGuide]);
   const hudColumnTop = headerTop + STREAK_HERO_HEIGHT + HUD_BELOW_HERO;
   const hudSlotTop = (id: HudMenuId) => hudColumnTop + hudButtons.indexOf(id) * (HUD_ROUND_SLOT_HEIGHT + HUD_COLUMN_GAP);
   const toggleHudMenu = (id: HudMenuId) => setHudMenu((current) => (current === id ? null : id));
@@ -2463,7 +2485,10 @@ export default function Lobby3dScreen({
 
   return (
     <View style={styles.root}
-      onTouchStart={() => { touch.current.down = true; }}
+      onTouchStart={() => {
+        touch.current.down = true;
+        if (villageGuide) setVillageGuide(false);
+      }}
       onTouchEnd={(event) => { touch.current = { down: event.nativeEvent.touches.length > 0, last: Date.now() }; }}
       onTouchCancel={() => { touch.current = { down: false, last: Date.now() }; }}
     >
@@ -2992,6 +3017,18 @@ export default function Lobby3dScreen({
           <HudMenuSwitchRow icon={HUD_ICONS.sfx} label="효과음" value={sound.sfx} onChange={(next) => setSoundSetting("sfx", next)} />
         </HudMenuPanel>
       ) : null}
+      {canShowVillageGuide && villageGuide ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${VILLAGE_GUIDE} 닫기`}
+          accessibilityLiveRegion="polite"
+          onPress={() => setVillageGuide(false)}
+          style={[styles.villageGuide, { bottom: bottomPad + 16 }]}
+        >
+          <Text style={styles.villageGuideText}>{VILLAGE_GUIDE}</Text>
+          <Text style={styles.villageGuideClose}>닫기</Text>
+        </Pressable>
+      ) : null}
       {/* 방↔마을 전환: 검게 어두워졌다 밝아진다. 로비의 맨 위에 덮여, 전환 중에는 3D·위 줄·아래 메뉴 모두 누르기가 닿지 않는다 */}
       <Animated.View
         pointerEvents={traveling ? "auto" : "none"}
@@ -3279,6 +3316,13 @@ const styles = StyleSheet.create({
   editButtonBusy: { opacity: 0.45 },
   editButtonText: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: "#2B1810", textAlign: "center" },
   editDoneText: { color: "#FFFFFF" },
+  villageGuide: {
+    position: "absolute", left: 16, right: 16, minHeight: minTouch, padding: 12,
+    flexDirection: "row", alignItems: "center", gap: 12,
+    borderWidth: 2, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.panel
+  },
+  villageGuideText: { ...type.body, flex: 1, color: colors.ink },
+  villageGuideClose: { ...type.button, color: colors.ink },
   cartChip: {
     position: "absolute",
     left: 12,

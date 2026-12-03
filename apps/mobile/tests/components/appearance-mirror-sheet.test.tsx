@@ -1,6 +1,7 @@
 // 미용실·메이크업 숍 거울 창(components/appearance/mirror-sheet): 가게마다 칸이 다르고(미용실 머리 모양·머리색, 메이크업 숍 눈·코·피부색),
 // 기본·산 모양은 무료로 바꾸며, 아직 사지 않은 특별 모양을 고르면 'N룹에 사고 바꾸기'로 사고 나서 바꾼다. 룹이 모자라면 서버 안내를 보이고 바꾸지 않는다.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 import MirrorSheet from "@/components/appearance/mirror-sheet";
 import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
 import { setItemCatalog, type CatalogItem } from "@/lib/item-catalog-store";
@@ -63,6 +64,19 @@ async function open(shop: "salon" | "makeup", balance: number | null = null) {
 }
 
 describe("거울 창", () => {
+  it("좁은 화면에서는 구매 전후 잔액을 줄이되 전체 금액을 읽는다", async () => {
+    const window = { ...Dimensions.get("window"), width: 390 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    try {
+      await open("salon", 12345);
+      await fireEvent.press(screen.getByRole("radio", { name: "머리 모양 울프컷, 120룹" }));
+      expect(screen.getByText("잔액 1.2만룹 → 구매 후 1.2만룹")).toBeTruthy();
+      expect(screen.getByLabelText("잔액 12,345룹 → 구매 후 12,225룹")).toBeTruthy();
+    } finally {
+      dimensions.mockRestore();
+    }
+  });
+
   it("여러 부위의 합계가 잔액을 넘으면 구매를 막고, 한 부위만 고르면 남는 룹을 다시 계산한다", async () => {
     setItemCatalog({ version: "multi", items: [
       item("hair", "wolf-cut", "special", "울프컷", 2500),

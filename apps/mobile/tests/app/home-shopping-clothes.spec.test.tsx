@@ -449,6 +449,10 @@ async function renderHome() {
   return view;
 }
 
+async function finishWearBounce() {
+  await act(async () => { jest.advanceTimersByTime(300); });
+}
+
 async function pressNode(node: UiNode) {
   await fireEvent.press(node);
   await flushAsync();
@@ -1225,6 +1229,7 @@ describe("[spec] 089-④ W: '바로 입기'", () => {
       const loadsBefore = jest.mocked(getWardrobe).mock.calls.length;
 
       await pressNode(button(WEAR_NOW));
+      await finishWearBounce();
 
       expect(savedBodies()).toEqual([{ hat: "capOrange", top: "tshirtOrange", bottom: null, shoes: "shoesBrown", face: null, back: null, accessory: null }]);
       expect(shopOpen()).toBe(false);
@@ -1282,6 +1287,7 @@ describe("[spec] 089-④ W: '바로 입기'", () => {
         pending.resolve(P_CAP());
       });
       await flushAsync();
+      await finishWearBounce();
 
       expect(saveWardrobeEquipped).toHaveBeenCalledTimes(1);
       expect(shopOpen()).toBe(false);
@@ -1322,6 +1328,7 @@ describe("[spec] 089-④ W: '바로 입기'", () => {
     expect(isDisabled(button(WEAR_NOW))).toBe(false);
     jest.mocked(saveWardrobeEquipped).mockResolvedValueOnce(P_CAP());
     await pressNode(button(WEAR_NOW));
+    await finishWearBounce();
 
     const body = { hat: "capOrange", top: "tshirtOrange", bottom: null, shoes: "shoesBrown", face: null, back: null, accessory: null };
     expect(savedBodies()).toEqual([body, body]);
@@ -1368,6 +1375,7 @@ describe("[spec] 089-④ W: '바로 입기'", () => {
         pending.resolve(P_CAP());
       });
       await flushAsync();
+      await finishWearBounce();
 
       expect(saveWardrobeEquipped).toHaveBeenCalledTimes(1);
       expect(shopOpen()).toBe(false);
@@ -1382,6 +1390,7 @@ describe("[spec] 089-④ W: '바로 입기'", () => {
     await homeAndBuyCap();
 
     await pressNode(button(WEAR_NOW));
+    await finishWearBounce();
     expect(homeWorn()).toEqual(["hat", "top", "shoes"]);
 
     await act(async () => {
@@ -1402,6 +1411,7 @@ describe("[spec] 089-④ W: '바로 입기'", () => {
     jest.mocked(getWardrobe).mockResolvedValueOnce(W_CAP());
 
     await pressNode(button(WEAR_NOW));
+    await finishWearBounce();
 
     expect(jest.mocked(getWardrobe).mock.calls.length).toBe(loadsBefore + 1);
     expect(savedBodies()).toEqual([{ hat: "capOrange", top: "tshirtOrange", bottom: null, shoes: "shoesBrown", face: null, back: null, accessory: null }]);
@@ -1491,6 +1501,7 @@ describe("[spec] 089-④ H: 산 옷은 다음에 옷장을 열면 그 부위 칸
     async () => {
       await homeAndBuyCap();
       await pressNode(button(WEAR_NOW));
+      await finishWearBounce();
       expect(shopOpen()).toBe(false);
 
       await walkAndOpenCloset(P_CAP());

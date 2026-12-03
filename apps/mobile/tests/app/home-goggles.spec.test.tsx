@@ -979,6 +979,7 @@ describe("[spec] 089-⑤ 10 GS: 홈쇼핑 '바로 입기'와 '옷' 탭", () => {
       expect(successPanelOrNull()).not.toBeNull();
       jest.mocked(getWardrobe).mockImplementation(() => new Promise<Wardrobe | null>(() => {}));
       await pressNode(button(WEAR_NOW));
+      await act(async () => { jest.advanceTimersByTime(300); });
       expect(savedBodies()).toEqual([{ ...ALL_NULL, face: "sunglassesBlack" }]);
       expect((rawHomeLook() as { face?: unknown }).face).toBe("sunglassesBlack");
     },

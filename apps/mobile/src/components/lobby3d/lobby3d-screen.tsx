@@ -88,8 +88,9 @@ import { PetSim, type PetButtonKind, type PetLeader } from "@/lib/lobby3d/pet";
 import { petLine } from "@/lib/lobby3d/pet-lines";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import type { MirrorShop } from "@/components/appearance/mirror-sheet";
+import ShopBounce from "./shop-bounce";
 import FurnitureCartSheet from "@/components/lobby3d/furniture-cart-sheet";
-import ClothingProductSheet, { clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
+import ClothingProductSheet, { ClothingItemImage, clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
 import ClothingFittingSheet, { fittingItemId, outfitPieces, ownsWearable } from "@/components/lobby3d/clothing-fitting-sheet";
 import ClothingCartSheet from "@/components/lobby3d/clothing-cart-sheet";
 import {
@@ -1035,6 +1036,8 @@ export default function Lobby3dScreen({
   const [panelOpen, setPanelOpen] = useState(false);
   // 시험판: 라룹이 펫 보이기(끄고 켜며 초당 프레임을 견준다)
   const [petShown, setPetShown] = useState(true);
+  const [cartAddition, setCartAddition] = useState(0);
+  const [purchasedItem, setPurchasedItem] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // 방의 시각: 폰의 지금 시각. 시험판에서 시각·달을 고르면 "지금 시각으로"를 누르기 전까지 그 시각으로 본다.
   const [clockOverride, setClockOverride] = useState<ClockOverride | null>(null);
@@ -1292,7 +1295,8 @@ export default function Lobby3dScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [greetingKey, sim, syncView]);
 
-  const showToast = useCallback((message: string) => {
+  const showToast = useCallback((message: string, itemId?: string) => {
+    setPurchasedItem(itemId ?? null);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(message);
     toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
@@ -2116,7 +2120,7 @@ export default function Lobby3dScreen({
       .then(() => {
         clearClothingCart();
         setCartOpen(false);
-        showToast(`옷 ${items.length}개를 샀어요`);
+        showToast(`옷 ${items.length}개를 샀어요`, items[0].type);
         const look = shopLook;
         if (!look) return;
         const real = shownLook(baseWear, baseLook);
@@ -2210,7 +2214,10 @@ export default function Lobby3dScreen({
           });
       }
       setShopLook(afterShop);
-      if (added > 0) showToast(`장바구니에 ${added}개 담았어요`);
+      if (added > 0) {
+        setCartAddition((count) => count + 1);
+        showToast(`장바구니에 ${added}개 담았어요`);
+      }
     }
     setFittingFocus(null);
     setFittingLook(null);
@@ -2303,7 +2310,10 @@ export default function Lobby3dScreen({
     // 진열대의 '담기': 그 진열대 상품을 장바구니에 담는다(담을 수 있을 때만 버튼이 있다)
     const slot = shopSlotIndex(id);
     if (slot >= 0) {
-      if (addSlotToFurnitureCart(slot)) showToast("장바구니에 담았어요");
+      if (addSlotToFurnitureCart(slot)) {
+        setCartAddition((count) => count + 1);
+        showToast("장바구니에 담았어요");
+      }
       return;
     }
     // 장소마다 동작(생각하기·의자에 앉기·책 꺼내기)을 한 뒤 들어간다. 동작이 없거나 "동작 줄이기"면 바로 들어간다
@@ -2364,6 +2374,7 @@ export default function Lobby3dScreen({
   }, [hudMenu, openHudMenu]);
   useEffect(() => {
     setHudMenu(null);
+    setCartAddition(0);
   }, [area]);
   const headerTop = insets.top + (!editing && hero.flame ? STREAK_FLAME_OVERHANG : 0) + 10;
   const canShowVillageGuide = area === "village" && roomShown && !traveling && !inputBlocked && !paused;
@@ -2410,6 +2421,8 @@ export default function Lobby3dScreen({
     return ids;
   }, [shopLook, ownedSet, clothingDisplayedNow, clothingCartNow]);
   // 진열대 앞 상호작용 칸의 상품(피팅·계산대 창 중에는 없다. 뒤로 키로 닫은 상품은 다른 상품을 고르거나 멀어질 때까지 숨긴다)
+  const selectedProduct = clothingSelected ? clothingProduct(clothingSelected) : undefined;
+  const selectedItemId = selectedProduct ? fittingItemId(selectedProduct) : null;
   const productPanelId =
     clothingFloorOf(area) && fittingLook === null && !cartOpen && clothingSelected !== dismissedProduct ? clothingSelected : null;
   useEffect(() => {
@@ -2687,16 +2700,18 @@ export default function Lobby3dScreen({
 
       {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다 */}
       {!editing && !fittingShown && (shopCartCount > 0 || inClothingShop) ? (
-        <CartChip
-          accessibilityRole={inClothingShop ? "button" : undefined}
-          pointerEvents={inClothingShop ? "auto" : "none"}
-          disabled={!interactive || traveling || fittingRef.current?.phase === "walk-in"}
-          onPress={inClothingShop ? openCart : undefined}
-          style={[styles.cartChip, { top: headerTop + STREAK_HERO_HEIGHT + 8 }]}
-          accessibilityLabel={`장바구니 ${shopCartCount}`}
-        >
-          <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
-        </CartChip>
+        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: headerTop + STREAK_HERO_HEIGHT + 8 }]}>
+          <CartChip
+            accessibilityRole={inClothingShop ? "button" : undefined}
+            pointerEvents={inClothingShop ? "auto" : "none"}
+            disabled={!interactive || traveling || fittingRef.current?.phase === "walk-in"}
+            onPress={inClothingShop ? openCart : undefined}
+            style={styles.cartChip}
+            accessibilityLabel={`장바구니 ${shopCartCount}`}
+          >
+            <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
+          </CartChip>
+        </ShopBounce>
       ) : null}
 
       {/* 안내 문구는 같은 높이의 알림(토스트)이나 카메라 거리 판이 떠 있는 동안 숨긴다 */}
@@ -2722,6 +2737,11 @@ export default function Lobby3dScreen({
 
       {toast ? (
         <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: editing ? insets.top + 62 : hudColumnTop }]}>
+          {purchasedItem ? (
+            <ShopBounce event={purchasedItem} reduceMotion={reduceMotion} style={styles.purchasedImage}>
+              <ClothingItemImage itemId={purchasedItem} slot={wearableSlotOf(purchasedItem) ?? "top"} />
+            </ShopBounce>
+          ) : null}
           <Text style={styles.toastText}>{toast}</Text>
         </View>
       ) : null}
@@ -3060,6 +3080,8 @@ export default function Lobby3dScreen({
       />
       <ClothingFittingSheet
         visible={fittingShown}
+        reduceMotion={reduceMotion}
+        equippedLook={shownLook(baseWear, baseLook)}
         look={fittingLook ?? NO_LOOK}
         baseLook={fittingRef.current?.base ?? NO_LOOK}
         owned={ownedSet}
@@ -3081,11 +3103,8 @@ export default function Lobby3dScreen({
         productId={productPanelId}
         owned={ownedSet}
         bottom={bottomPad + 12}
-        worn={(() => {
-          const product = clothingSelected ? clothingProduct(clothingSelected) : undefined;
-          if (!product || !shopLook) return false;
-          return Object.values(shopLook).includes(fittingItemId(product));
-        })()}
+        equipped={selectedItemId !== null && Object.values(shownLook(baseWear, baseLook)).includes(selectedItemId)}
+        worn={!!shopLook && selectedItemId !== null && Object.values(shopLook).includes(selectedItemId)}
         onTry={(id) => {
           const product = clothingProduct(id);
           if (!product) return;
@@ -3104,7 +3123,10 @@ export default function Lobby3dScreen({
             return slot ? { ...current, [slot]: base[slot] } : current;
           });
         }}
-        onAdded={() => showToast("장바구니에 담았어요")}
+        onAdded={() => {
+          setCartAddition((count) => count + 1);
+          showToast("장바구니에 담았어요");
+        }}
         onOpenCart={openCart}
       />
     </View>
@@ -3323,9 +3345,8 @@ const styles = StyleSheet.create({
   },
   villageGuideText: { ...type.body, flex: 1, color: colors.ink },
   villageGuideClose: { ...type.button, color: colors.ink },
+  cartPosition: { position: "absolute", left: 12 },
   cartChip: {
-    position: "absolute",
-    left: 12,
     minHeight: minTouch,
     paddingHorizontal: 12,
     borderRadius: 999,
@@ -3386,6 +3407,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "rgba(43,24,16,0.88)"
   },
+  purchasedImage: { alignSelf: "center" },
   toastText: { color: "#FFFFFF", fontSize: 14, textAlign: "center", fontFamily: fontFamilyFor("500") },
   bottom: { position: "absolute", left: 12, right: 12, gap: 8 },
   bottomEdit: { position: "absolute", left: 0, right: 0, bottom: 0, gap: 8 },

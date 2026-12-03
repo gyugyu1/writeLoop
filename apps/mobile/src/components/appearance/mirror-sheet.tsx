@@ -49,9 +49,11 @@ export default function MirrorSheet({ visible, shop, balance, onClose, onApplied
   const [draft, setDraft] = useState<Appearance>(DEFAULT_APPEARANCE);
   const [owned, setOwned] = useState<readonly AppearanceOwned[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const [appliedLook, setAppliedLook] = useState<Appearance | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(() => {
+    setAppliedLook(null);
     setConfirming(false);
     setStatus("loading");
     setMessage(null);
@@ -90,6 +92,7 @@ export default function MirrorSheet({ visible, shop, balance, onClose, onApplied
 
   const select = (slot: AppearanceSlot, id: string) => {
     setMessage(null);
+    if (status !== "ready") return;
     setDraft((current) => ({ ...current, [slot]: id }));
   };
 
@@ -144,9 +147,8 @@ export default function MirrorSheet({ visible, shop, balance, onClose, onApplied
       setOriginal(look);
       setDraft(look);
       setOwned(saved.owned);
-      setStatus("ready");
+      setAppliedLook(look);
       onApplied?.();
-      onClose();
     } catch (error) {
       setStatus("ready");
       setMessage(error instanceof ApiError && error.message ? error.message : SAVE_FAILED);
@@ -171,7 +173,7 @@ export default function MirrorSheet({ visible, shop, balance, onClose, onApplied
   const buttonLabel = shortage > 0 ? `${fullBalanceText(shortage)} 더 필요해요` : toBuy.length > 0 ? `${fullBalanceText(cost)}에 사고 바꾸기` : "이대로 바꾸기";
 
   return (
-    <Modal animationType="slide" visible={visible} onRequestClose={close} statusBarTranslucent>
+    <Modal animationType={reduceMotion ? "none" : "slide"} visible={visible} onRequestClose={close} statusBarTranslucent>
       <View style={[styles.root, { paddingTop: insets.top + 8 }]} importantForAccessibility={confirming ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={confirming}>
         <View style={styles.header}>
           <SheetCloseButton onPress={close} />
@@ -193,7 +195,7 @@ export default function MirrorSheet({ visible, shop, balance, onClose, onApplied
             <PillButton label="다시 시도" onPress={load} />
           </View>
         ) : (
-          <AppearancePicker value={draft} slots={slots} options={options} onSelect={select} reduceMotion={reduceMotion} />
+          <AppearancePicker value={draft} slots={slots} options={options} onSelect={select} reduceMotion={reduceMotion} appliedLook={appliedLook} onBounceComplete={onClose} />
         )}
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
           {message ? (

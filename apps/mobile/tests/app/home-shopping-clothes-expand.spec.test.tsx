@@ -667,6 +667,7 @@ async function homeAndBuy(type: string, slot: Slot, home = { items: H0_ITEMS as 
 async function wearNow() {
   jest.mocked(getWardrobe).mockImplementation(() => new Promise<Wardrobe | null>(() => {}));
   await pressNode(button(WEAR_NOW));
+  await act(async () => { jest.advanceTimersByTime(300); });
 }
 
 // ---------- S1~S5. 목록 ----------

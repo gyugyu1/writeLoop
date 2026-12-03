@@ -16,11 +16,13 @@ function wearable(id: string, slot: string) {
   };
 }
 
-async function renderSheet(look = NO_LOOK) {
+async function renderSheet(look = NO_LOOK, equippedLook = NO_LOOK) {
   catalogStore.setItemCatalog({ version: "fitting-scroll", items: [wearable("capGreen", "hat"), wearable("shortsBrown", "bottom")] as never });
   await render(
     <ClothingFittingSheet
       visible
+      reduceMotion
+      equippedLook={equippedLook}
       look={look}
       baseLook={NO_LOOK}
       owned={new Set(["capGreen", "shortsBrown"])}
@@ -61,8 +63,14 @@ it("머리 줄 닫기·제목도 스크롤 밖에 있다", async () => {
   expect(scrollsAbove(screen.getByLabelText("닫기"))).toHaveLength(0);
 });
 
-it("상품 이름은 두 줄까지 보이고, 입은 옷은 '입는 중' 표시가 붙는다", async () => {
+it("상품 이름은 두 줄까지 보이고, 입은 옷은 '시착 중' 표시가 붙는다", async () => {
   await renderSheet({ ...NO_LOOK, hat: "capGreen" });
   expect(screen.getAllByText("capGreen").every((node) => node.props.numberOfLines === 2)).toBe(true);
-  expect(screen.getAllByText("입는 중")).toHaveLength(1);
+  expect(screen.getAllByText("시착 중")).toHaveLength(1);
+});
+
+it("원래 착용한 아이템은 시착과 구분해 읽는다", async () => {
+  const look = { ...NO_LOOK, hat: "capGreen" };
+  await renderSheet(look, look);
+  expect(screen.getByRole("button", { name: "capGreen, 가진 옷", selected: true, value: { text: "착용 중" } })).toBeTruthy();
 });

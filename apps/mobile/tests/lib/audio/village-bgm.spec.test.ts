@@ -7,10 +7,17 @@ import { AppState } from "react-native";
 import type { DayPhase } from "@/lib/lobby3d/daylight";
 import {
   VILLAGE_AMBIENCE_VOLUME,
+  VILLAGE_THUNDER_INDOOR_RATIO,
+  VILLAGE_THUNDER_VOLUME,
+  VILLAGE_WEATHER_VOLUMES,
+  playVillageThunder,
   resetVillageBgmForTest,
+  scheduleVillageThunder,
   setVillageBgmArea,
   setVillageBgmHomeFocused,
-  setVillageBgmWriting
+  setVillageBgmWeather,
+  setVillageBgmWriting,
+  villageWeatherAmbienceOf
 } from "@/lib/audio/village-bgm";
 
 class FakePlayer {
@@ -66,6 +73,10 @@ jest.mock("../../../assets/audio/shop_furniture.m4a", () => "F");
 jest.mock("../../../assets/audio/shop_clothing.m4a", () => "C");
 jest.mock("../../../assets/audio/village_ambience_day.m4a", () => "AD");
 jest.mock("../../../assets/audio/village_ambience_night.m4a", () => "AN");
+jest.mock("../../../assets/audio/ambience-rain.m4a", () => "WR");
+jest.mock("../../../assets/audio/ambience-heavy-rain.m4a", () => "WS");
+jest.mock("../../../assets/audio/ambience-wind.m4a", () => "WW");
+jest.mock("../../../assets/audio/sfx-thunder.m4a", () => "TH");
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 
 const audio = jest.requireMock("expo-audio") as { createAudioPlayer: jest.Mock; setAudioModeAsync: jest.Mock };
@@ -76,10 +87,16 @@ const F = require("../../../assets/audio/shop_furniture.m4a");
 const C = require("../../../assets/audio/shop_clothing.m4a");
 const AD = require("../../../assets/audio/village_ambience_day.m4a");
 const AN = require("../../../assets/audio/village_ambience_night.m4a");
+const WR = require("../../../assets/audio/ambience-rain.m4a");
+const WS = require("../../../assets/audio/ambience-heavy-rain.m4a");
+const WW = require("../../../assets/audio/ambience-wind.m4a");
+const TH = require("../../../assets/audio/sfx-thunder.m4a");
+const AMBIENCE_SOURCES = new Set<unknown>([AD, AN, WR, WS, WW]);
 
 // 배경음악 곡 플레이어와 환경음 플레이어를 따로 모은다(앞의 시나리오는 곡만 센다)
 let players: FakePlayer[] = [];
 let ambPlayers: FakePlayer[] = [];
+let thunderPlayers: FakePlayer[] = [];
 let appListener: ((s: string) => void) | null = null;
 const alive = () => players.filter((p) => !p.removed);
 const playingNow = () => alive().filter((p) => p.playing);
@@ -113,6 +130,7 @@ beforeEach(() => {
   mockStore.clear();
   players = [];
   ambPlayers = [];
+  thunderPlayers = [];
   appListener = null;
   warn.mockClear();
   mockStorage.getItem.mockReset();
@@ -124,7 +142,7 @@ beforeEach(() => {
   audio.createAudioPlayer.mockReset();
   audio.createAudioPlayer.mockImplementation((source: unknown) => {
     const p = new FakePlayer(source);
-    (source === AD || source === AN ? ambPlayers : players).push(p);
+    (AMBIENCE_SOURCES.has(source) ? ambPlayers : source === TH ? thunderPlayers : players).push(p);
     return p;
   });
   audio.setAudioModeAsync.mockReset();
@@ -151,10 +169,15 @@ function walk(dir: string): string[] {
 
 describe("[spec] 자산·의존성 (S01~S06)", () => {
   // 발소리(2026-11-29)를 더하며 바꿈: 발소리 파일은 하위 폴더 footsteps에 둔다. 가게 곡 둘(2026-11-29)을 더하며 바꿈
-  it("S01 오디오 폴더의 파일은 M4A 일곱(마을 셋·가게 둘·마을 환경음 둘)과 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
+  // 날씨 소리(2026-12-04)를 더하며 바꿈: 날씨 환경음 셋(비·폭우·바람)과 천둥 원샷 하나
+  it("S01 오디오 폴더의 파일은 M4A 열하나(마을 셋·가게 둘·마을 환경음 둘·날씨 환경음 셋·천둥 하나)와 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
     const entries = fs.readdirSync(assetsDir, { withFileTypes: true });
     expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual([
       "CREDITS.md",
+      "ambience-heavy-rain.m4a",
+      "ambience-rain.m4a",
+      "ambience-wind.m4a",
+      "sfx-thunder.m4a",
       "shop_clothing.m4a",
       "shop_furniture.m4a",
       "village_ambience_day.m4a",
@@ -172,7 +195,11 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
     "shop_furniture.m4a",
     "shop_clothing.m4a",
     "village_ambience_day.m4a",
-    "village_ambience_night.m4a"
+    "village_ambience_night.m4a",
+    "ambience-rain.m4a",
+    "ambience-heavy-rain.m4a",
+    "ambience-wind.m4a",
+    "sfx-thunder.m4a"
   ])("S02 %s는 유효한 ftyp 헤더가 있는 1.5 MB 이하의 파일이다", (name) => {
     const file = fs.readFileSync(path.join(assetsDir, name));
     expect(file.length).toBeGreaterThan(16);
@@ -189,7 +216,17 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
   });
   it("S04 src의 코드가 다섯 파일을 require로 연결한다", () => {
     const code = walk(srcDir).filter((f) => /\.tsx?$/.test(f)).map((f) => fs.readFileSync(f, "utf8")).join("\n");
-    for (const name of ["village_day.m4a", "village_day_cheerful.m4a", "village_night.m4a", "shop_furniture.m4a", "shop_clothing.m4a"]) {
+    for (const name of [
+      "village_day.m4a",
+      "village_day_cheerful.m4a",
+      "village_night.m4a",
+      "shop_furniture.m4a",
+      "shop_clothing.m4a",
+      "ambience-rain.m4a",
+      "ambience-heavy-rain.m4a",
+      "ambience-wind.m4a",
+      "sfx-thunder.m4a"
+    ]) {
       expect(code).toMatch(new RegExp(`require\\(["'][^"']*assets/audio/${name.replace(".", "\\.")}["']\\)`));
     }
   });
@@ -851,5 +888,174 @@ describe("마을 환경음", () => {
     await setApp("active");
     await tick(2000);
     expect(ambAlive().map(ambName)).toEqual(["AN"]);
+  });
+});
+
+describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
+  const AMB_NAMES = new Map<unknown, string>([[AD, "AD"], [AN, "AN"], [WR, "rain"], [WS, "storm"], [WW, "wind"]]);
+  const ambAlive = () => ambPlayers.filter((p) => !p.removed);
+  const ambNow = () => ambAlive().map((p) => AMB_NAMES.get(p.source) ?? "?");
+  const thunderAlive = () => thunderPlayers.filter((p) => !p.removed);
+
+  it("날씨마다 환경음: 맑음·구름 많음은 낮·밤 소리, 흐림·안개·눈은 바람, 비는 비, 폭우·천둥은 거센 비", () => {
+    expect(villageWeatherAmbienceOf("CLEAR")).toBeNull();
+    expect(villageWeatherAmbienceOf("PARTLY_CLOUDY")).toBeNull();
+    expect(villageWeatherAmbienceOf("OVERCAST")).toBe("wind");
+    expect(villageWeatherAmbienceOf("FOG")).toBe("wind");
+    expect(villageWeatherAmbienceOf("SNOW")).toBe("wind");
+    expect(villageWeatherAmbienceOf("RAIN")).toBe("rain");
+    expect(villageWeatherAmbienceOf("THUNDERSTORM")).toBe("storm");
+  });
+
+  it.each([
+    ["CLEAR", "AD", VILLAGE_AMBIENCE_VOLUME],
+    ["PARTLY_CLOUDY", "AD", VILLAGE_AMBIENCE_VOLUME],
+    ["OVERCAST", "wind", VILLAGE_WEATHER_VOLUMES.wind.outdoor],
+    ["FOG", "wind", VILLAGE_WEATHER_VOLUMES.wind.outdoor],
+    ["SNOW", "wind", VILLAGE_WEATHER_VOLUMES.wind.outdoor],
+    ["RAIN", "rain", VILLAGE_WEATHER_VOLUMES.rain.outdoor],
+    ["THUNDERSTORM", "storm", VILLAGE_WEATHER_VOLUMES.storm.outdoor]
+  ] as const)("마을 밖 낮 %s: %s 소리를 %s 볼륨으로 되풀이한다", async (condition, name, volume) => {
+    setVillageBgmWeather(condition);
+    await enter("day");
+    await tick(2000);
+    expect(ambNow()).toEqual([name]);
+    expect(ambAlive()[0].loop).toBe(true);
+    expect(ambAlive()[0].volume).toBeCloseTo(volume);
+  });
+
+  it("밤 맑음은 풀벌레, 비가 오기 시작하면 1.5초 겹쳐 빗소리로 바뀐다", async () => {
+    setVillageBgmWeather("CLEAR");
+    await enter("night");
+    await tick(2000);
+    expect(ambNow()).toEqual(["AN"]);
+    setVillageBgmWeather("RAIN");
+    await tick(700);
+    expect(ambNow().sort()).toEqual(["AN", "rain"]);
+    await tick(1000);
+    expect(ambNow()).toEqual(["rain"]);
+    // 같은 날씨에서 하루의 때가 바뀌어도 빗소리는 그대로다
+    setVillageBgmArea("village", "day");
+    await tick(2000);
+    expect(ambNow()).toEqual(["rain"]);
+    expect(ambPlayers.filter((p) => p.source === WR)).toHaveLength(1);
+  });
+
+  it("비·폭우는 방·가게에 들어가도 끄지 않고 실내 볼륨으로 부드럽게 낮춘다(같은 플레이어)", async () => {
+    setVillageBgmWeather("RAIN");
+    await enter("day");
+    await tick(2000);
+    const rain = ambAlive()[0];
+    setVillageBgmArea(null, "day", true);
+    await tick(700);
+    expect(rain.volume).toBeGreaterThan(VILLAGE_WEATHER_VOLUMES.rain.indoor);
+    await tick(2000);
+    expect(ambAlive()).toEqual([rain]);
+    expect(rain.volume).toBeCloseTo(VILLAGE_WEATHER_VOLUMES.rain.indoor);
+    expect(VILLAGE_WEATHER_VOLUMES.rain.indoor).toBeGreaterThanOrEqual(0.12);
+    expect(VILLAGE_WEATHER_VOLUMES.rain.indoor).toBeLessThanOrEqual(0.15);
+    // 방에서 곡이 정리된 뒤에도 빗소리는 남는다
+    expect(alive()).toHaveLength(0);
+    setVillageBgmArea("shop", "day");
+    await tick(2000);
+    expect(ambAlive()).toEqual([rain]);
+    setVillageBgmWeather("THUNDERSTORM");
+    await tick(2000);
+    expect(ambNow()).toEqual(["storm"]);
+    expect(ambAlive()[0].volume).toBeCloseTo(VILLAGE_WEATHER_VOLUMES.storm.indoor);
+    setVillageBgmArea("village", "day");
+    await tick(2000);
+    expect(ambAlive()[0].volume).toBeCloseTo(VILLAGE_WEATHER_VOLUMES.storm.outdoor);
+  });
+
+  it("바람·맑은 날 소리는 실내에서 끈다", async () => {
+    setVillageBgmWeather("SNOW");
+    await enter("day");
+    await tick(2000);
+    expect(ambNow()).toEqual(["wind"]);
+    setVillageBgmArea(null, "day", true);
+    await tick(2000);
+    expect(ambAlive()).toHaveLength(0);
+  });
+
+  it("영작 화면에서는 줄여 끄고, 백그라운드에서는 바로 끄고, 로비를 닫으면 놓는다", async () => {
+    setVillageBgmWeather("RAIN");
+    await enter("day");
+    await tick(2000);
+    await openWriting();
+    await tick(2000);
+    expect(ambAlive()).toHaveLength(0);
+    setVillageBgmWriting(false);
+    setVillageBgmHomeFocused(true);
+    setVillageBgmArea(null, "day", true);
+    await tick(2000);
+    expect(ambNow()).toEqual(["rain"]);
+    await setApp("background");
+    expect(ambAlive()).toHaveLength(0);
+    await setApp("active");
+    await tick(2000);
+    expect(ambNow()).toEqual(["rain"]);
+    setVillageBgmArea(null, "day");
+    await tick(2000);
+    expect(ambAlive()).toHaveLength(0);
+    expect(ambPlayers.every((p) => p.removed)).toBe(true);
+  });
+
+  it("번개 뒤 0.3~1.2초 기다렸다가 천둥을 한 번 튼다. 다 울리면 놓는다", async () => {
+    setVillageBgmWeather("THUNDERSTORM");
+    await enter("day");
+    scheduleVillageThunder(1, () => 0.5);
+    await tick(700);
+    expect(thunderPlayers).toHaveLength(0);
+    await tick(100);
+    expect(thunderPlayers).toHaveLength(1);
+    const t = thunderPlayers[0];
+    expect(t.loop).toBe(false);
+    expect(t.playing).toBe(true);
+    expect(t.volume).toBeCloseTo(VILLAGE_THUNDER_VOLUME);
+    t.finish();
+    expect(t.removed).toBe(true);
+    // 가장 짧게·길게 기다리는 때
+    scheduleVillageThunder(1, () => 0);
+    await tick(299);
+    expect(thunderPlayers).toHaveLength(1);
+    await tick(1);
+    expect(thunderPlayers).toHaveLength(2);
+    scheduleVillageThunder(1, () => 1);
+    await tick(1199);
+    expect(thunderPlayers).toHaveLength(2);
+    await tick(1);
+    expect(thunderPlayers).toHaveLength(3);
+    // 앞 천둥이 울리는 중이면 놓고 새로 튼다(하나만 남는다)
+    expect(thunderAlive()).toHaveLength(1);
+  });
+
+  it("실내에서는 천둥이 작고, 영작 화면·백그라운드·로비 밖에서는 울리지 않으며 기다리던 천둥도 버린다", async () => {
+    setVillageBgmWeather("THUNDERSTORM");
+    setVillageBgmHomeFocused(true);
+    setVillageBgmArea(null, "night", true);
+    await tick(0);
+    expect(playVillageThunder(1)).toBe(true);
+    expect(thunderPlayers[0].volume).toBeCloseTo(VILLAGE_THUNDER_VOLUME * VILLAGE_THUNDER_INDOOR_RATIO);
+    // 기다리는 중 백그라운드로 가면 버리고, 울리던 천둥도 놓는다
+    scheduleVillageThunder(1, () => 0.5);
+    await setApp("background");
+    await tick(2000);
+    expect(thunderPlayers).toHaveLength(1);
+    expect(thunderPlayers[0].removed).toBe(true);
+    await setApp("active");
+    // 영작 화면
+    scheduleVillageThunder(1, () => 0.5);
+    await openWriting();
+    await tick(2000);
+    expect(thunderPlayers).toHaveLength(1);
+    expect(playVillageThunder(1)).toBe(false);
+    setVillageBgmWriting(false);
+    setVillageBgmHomeFocused(true);
+    // 로비를 닫으면(구역 없음, 방 아님) 기다리던 천둥을 버린다
+    scheduleVillageThunder(1, () => 0.5);
+    setVillageBgmArea(null, "day");
+    await tick(2000);
+    expect(thunderPlayers).toHaveLength(1);
   });
 });

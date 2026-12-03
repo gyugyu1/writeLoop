@@ -84,6 +84,7 @@ import {
   subscribeShopVacancy
 } from "@/lib/lobby3d/shop";
 import { retryShopFiles } from "@/lib/lobby3d/shop-files";
+import { npcBubbleLift, npcBubbleOffset } from "@/lib/lobby3d/npc-bubble-layout";
 import { PetSim, type PetButtonKind, type PetLeader } from "@/lib/lobby3d/pet";
 import { petLine } from "@/lib/lobby3d/pet-lines";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
@@ -493,6 +494,8 @@ interface LobbyBubblesProps {
   onPlaceButton: (id: PlaceId) => void;
   /** 가구점 아서 이름표 화면 자리(아서 말풍선을 그 위에 띄운다). */
   npcAnchor: { left: Animated.Value; top: Animated.Value };
+  /** 화면 위 안전 영역 높이(올린 NPC 말풍선이 이 밑으로 나가지 않게 한다). */
+  topInset: number;
   /** 라룹이 펫 머리 위 화면 자리와 보임(펫이 숨으면 0). */
   petAnchor: { left: Animated.Value; top: Animated.Value; shown: Animated.Value };
   /** 펫 말풍선 버튼을 눌렀을 때. */
@@ -519,6 +522,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
   idleButton,
   onPlaceButton,
   npcAnchor,
+  topInset,
   petAnchor,
   onPetButton
 }: LobbyBubblesProps) {
@@ -538,6 +542,19 @@ const LobbyBubbles = memo(function LobbyBubbles({
   const npc = useOverlayTransition(view.npcText || null, reduceMotion);
   const pet = useOverlayTransition(view.petText || null, reduceMotion);
   const showIdleButton = Boolean(idleButton) && view.idleBubble;
+  // 계산대·점원 앞에서 장소 말풍선("계산하기" 등)이 함께 보이면 NPC 말풍선을 그 높이 + 여백만큼 올려 겹치지 않게 한다.
+  // 올린 자리는 화면 위 안전 영역 밑으로 막는다(npcBubbleTop과 같은 계산을 네이티브 값 위에서 한다).
+  const placeShownHeight = view.place !== null && hasPlaceBubble(view.place) ? placeHeights[view.place] ?? 80 : null;
+  const npcOffset = npcBubbleOffset(npcHeight, npcBubbleLift(placeShownHeight !== null, placeShownHeight ?? 0));
+  const npcTopClamped = useMemo(
+    () =>
+      npcAnchor.top.interpolate({
+        inputRange: [topInset - npcOffset, topInset - npcOffset + 1],
+        outputRange: [topInset, topInset + 1],
+        extrapolateLeft: "clamp"
+      }),
+    [npcAnchor.top, npcOffset, topInset]
+  );
   // 그린 뒤 그린 글을 적어 두고 보임을 다시 맞춘다(프레임을 기다리지 않게)
   useLayoutEffect(() => {
     renderedLine.current = lineText;
@@ -645,12 +662,7 @@ const LobbyBubbles = memo(function LobbyBubbles({
           style={[
             styles.bubbleWrap,
             {
-              transform: [
-                { translateX: npcAnchor.left },
-                { translateY: npcAnchor.top },
-                { translateX: -BUBBLE_WIDTH / 2 },
-                { translateY: -npcHeight - 34 }
-              ]
+              transform: [{ translateX: npcAnchor.left }, { translateY: npcTopClamped }, { translateX: -BUBBLE_WIDTH / 2 }]
             }
           ]}
         >
@@ -2694,6 +2706,7 @@ export default function Lobby3dScreen({
         idleButton={idleButton}
         onPlaceButton={pressPlace}
         npcAnchor={labelPos[npcLabel ?? "shopCounter"]}
+        topInset={insets.top}
         petAnchor={petAnchor}
         onPetButton={pressPetButton}
       />

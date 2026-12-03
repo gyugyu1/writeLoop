@@ -198,6 +198,8 @@ export function getSavedExpressionSourceLabel(sourceType: SavedExpression["sourc
       return "영어일기 표현";
     case "NPC_MISSION":
       return "이웃 대화 표현";
+    case "VILLAGE_POSTCARD":
+      return "엽서 표현";
     default:
       return "저장한 표현";
   }
@@ -246,6 +248,8 @@ export function getSavedExpressionSourceTag(sourceType: SavedExpression["sourceT
       return "diary_expression";
     case "NPC_MISSION":
       return "npc_mission";
+    case "VILLAGE_POSTCARD":
+      return "village_postcard";
     default:
       return null;
   }
@@ -257,6 +261,7 @@ export const SAVED_EXPRESSION_TAG_LABELS: Record<string, string> = {
   coach_recommendation: "AI 코치 추천",
   diary_expression: "영어일기 표현",
   npc_mission: "이웃 대화 표현",
+  village_postcard: "엽서 표현",
   verb_phrase: "동사 표현",
   noun_phrase: "명사 표현",
   adjective_phrase: "형용사 표현",

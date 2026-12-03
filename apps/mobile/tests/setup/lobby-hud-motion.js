@@ -16,3 +16,16 @@ jest.mock("@/components/launch-loading", () => ({
     return () => { active = false; };
   }
 }));
+
+// 로딩 화면 문구는 실제 앱에서 무작위로 고르지만, 화면 시험(스냅숏 포함)은 늘 같은 문구가 나오게 풀의 앞에서부터 차례로 고른다.
+// 무작위 선택·연속 중복 방지·교체 타이머는 tests/components/launch-loading.test.tsx가 실제 모듈로 확인한다.
+jest.mock("@/components/launch-loading-messages", () => {
+  const actual = jest.requireActual("@/components/launch-loading-messages");
+  return {
+    ...actual,
+    __esModule: true,
+    nextLaunchMessage(previous = null) {
+      return actual.launchLoadingMessages.find((message) => message !== previous);
+    }
+  };
+});

@@ -125,7 +125,7 @@ import { sameLobbyLayout, storedItems, withFixedPlacements, type LobbyLayout, ty
 import { useLobbyClock, type ClockOverride } from "@/lib/lobby3d/use-lobby-clock";
 import { loadLobbyViewWidth, resetLobbyViewWidth, saveLobbyViewWidth } from "@/lib/lobby3d/view-storage";
 import { playSfx, releaseSfx, travelSfx } from "@/lib/audio/sfx";
-import { playVillageThunder, setVillageBgmArea, setVillageBgmWeather } from "@/lib/audio/village-bgm";
+import { scheduleVillageThunder, setVillageBgmArea, setVillageBgmWeather } from "@/lib/audio/village-bgm";
 import { RESIDENT_INTERIORS, MIRROR_ROOMS, isResidentInterior, isMirrorRoom, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId, type NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 
@@ -1123,19 +1123,20 @@ export default function Lobby3dScreen({
     sim.sayNpc(formatShopLine(shopChatterLine(npc, chatterState.current, chatterTurn.current)), nowMs);
     chatterTurn.current += 1;
   }, [sim]);
-  // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다
+  // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다.
+  // 방 안인지도 함께 알린다(방은 곡이 없지만 비·폭우 소리는 작게 남는다)
   useEffect(() => {
     const place = isMirrorRoom(area) ? "shop" : area === "clothing1" || area === "clothing2" ? "clothing" : area === "room" ? null : area;
-    setVillageBgmArea(place, daylight.phase);
+    setVillageBgmArea(place, daylight.phase, area === "room");
   }, [area, daylight.phase]);
   useEffect(() => () => setVillageBgmArea(null, "day"), []);
-  // 날씨 소리: 날씨를 알리고(비·폭우·눈이면 환경음이 바뀐다), 번개가 치면 천둥을 붙인다
+  // 날씨 소리: 날씨를 알리고(흐림·안개·눈은 바람, 비·폭우는 빗소리), 번개가 치면 조금 뒤 천둥을 붙인다
   useEffect(() => {
     setVillageBgmWeather(weatherCondition);
   }, [weatherCondition]);
   useEffect(() => () => setVillageBgmWeather(null), []);
   useLightningFlash((flash) => {
-    playVillageThunder(flash.strength);
+    scheduleVillageThunder(flash.strength);
   });
   // 효과음(문·계단·커튼) 플레이어는 로비가 닫히면 놓는다
   useEffect(() => () => releaseSfx(), []);

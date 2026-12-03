@@ -44,10 +44,13 @@ class NpcMissionOpeningService {
         if (claim.material() != null) {
             var material = claim.material();
             var memories = memories(userId, npc.id, date);
+            var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
+            var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
             OpenAiNpcMissionClient.Opening opening = null;
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
-                        () -> client.opening(npc, material, memories));
+                        () -> client.opening(npc, material, memories, friendship, episode, session.getMissionGuideKo(),
+                                session.getOpeningEn()));
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
             }
@@ -59,15 +62,28 @@ class NpcMissionOpeningService {
     }
 
     private Claim create(long userId, NpcMissionCatalog npc, LocalDate date) {
-        var mission = npc.missionOn(date);
+        var episode = nextEpisode(userId, npc, date);
+        var mission = episode == null ? npc.missionOn(date) : episode.story().seed(episode.day());
         var now = Instant.now();
         var session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
                 mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
+        if (episode != null) session.assignEpisode(episode.story().key, episode.day());
         var material = learning.load(userId);
         if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
         sessions.saveAndFlush(session);
         if (material.isEmpty()) addOpening(session);
         return new Claim(session, material);
+    }
+
+    private record Chapter(NpcEpisode story, int day) {}
+
+    private Chapter nextEpisode(long userId, NpcMissionCatalog npc, LocalDate date) {
+        for (var story : NpcEpisode.values()) {
+            if (story.npc != npc) continue;
+            int last = sessions.lastClearedDay(userId, npc.id, story.key, date);
+            if (last < 3) return new Chapter(story, last + 1);
+        }
+        return null;
     }
 
     private void awaitOpening(NpcMissionSessionEntity session) {

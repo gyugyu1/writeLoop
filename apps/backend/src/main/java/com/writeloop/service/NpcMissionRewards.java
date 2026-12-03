@@ -1,0 +1,63 @@
+package com.writeloop.service;
+
+import com.writeloop.dto.LoopPointsRewardDto;
+import com.writeloop.dto.NpcMissionDto.Friendship;
+import com.writeloop.dto.NpcMissionDto.MilestoneReward;
+import com.writeloop.persistence.NpcMissionSessionEntity;
+import com.writeloop.persistence.NpcMissionSessionRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+class NpcMissionRewards {
+    private final LoopPointService points;
+    private final NpcMissionSessionRepository sessions;
+
+    record Result(Friendship friendship, LoopPointsRewardDto base, LoopPointsRewardDto practice,
+                  LoopPointsRewardDto episode, List<MilestoneReward> milestones) {}
+
+    // 호출자가 세션을 잠갔다. 적립 대상이면 잔액 잠금을 얻은 후 우정 합계와 장부를 읽는다.
+    Result award(NpcMissionSessionEntity session, boolean firstClear, boolean firstPractice) {
+        long user = session.getUserId();
+        String npc = session.getNpcId();
+        if (!firstClear && !firstPractice) {
+            return new Result(NpcFriendship.state(sessions.friendshipPoints(user, npc), 0), null, null, null, List.of());
+        }
+        var balance = points.lockAccount(user);
+        int before = sessions.friendshipPoints(user, npc);
+        var date = session.getMissionDate();
+        var base = firstClear ? points.earnNpcDaily(balance, LoopPointService.Activity.NPC_MISSION, npc, date) : null;
+        var practice = firstPractice ? points.earnNpcDaily(balance, LoopPointService.Activity.NPC_PRACTICE, npc, date) : null;
+        if (practice != null) session.recordPracticeBonus(practice.earned());
+        LoopPointsRewardDto episode = null;
+        if (firstClear && Integer.valueOf(3).equals(session.getEpisodeDay())) {
+            episode = points.earnNpcLifetime(balance, "NPC_EPISODE", "npcEpisode", npc + ":" + session.getEpisodeKey(), 30, date);
+        }
+        int gained = (firstClear ? 1 : 0) + (practice != null && practice.earned() > 0 ? 1 : 0) + (episode != null ? 2 : 0);
+        var friendship = NpcFriendship.state(before + gained, gained);
+        var milestones = new ArrayList<MilestoneReward>();
+        int milestonePoints = 0;
+        for (var level : NpcFriendship.values()) {
+            if (before < level.threshold && level.threshold <= friendship.points()) {
+                var reward = points.earnNpcLifetime(balance, "NPC_FRIENDSHIP", "npcFriendship",
+                        npc + ":" + level.level(), level.reward, date);
+                if (reward != null) {
+                    milestones.add(new MilestoneReward(level.level(), reward));
+                    milestonePoints += reward.earned();
+                }
+            }
+        }
+        session.recordFriendship(gained, episode == null ? 0 : episode.earned(), milestonePoints);
+        int total = balance.getBalance();
+        return new Result(friendship, finalBalance(base, total), finalBalance(practice, total), finalBalance(episode, total),
+                milestones.stream().map(m -> new MilestoneReward(m.level(), finalBalance(m.reward(), total))).toList());
+    }
+
+    private static LoopPointsRewardDto finalBalance(LoopPointsRewardDto reward, int balance) {
+        return reward == null ? null : new LoopPointsRewardDto(reward.activity(), reward.earned(), balance, reward.dailyLimitReached());
+    }
+}

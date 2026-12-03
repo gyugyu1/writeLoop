@@ -16,6 +16,14 @@ public interface NpcMissionSessionRepository extends JpaRepository<NpcMissionSes
     @Query("select s from NpcMissionSessionEntity s where s.id = :id")
     Optional<NpcMissionSessionEntity> lockById(Long id);
 
+    @Query("select coalesce(max(s.episodeDay), 0) from NpcMissionSessionEntity s where s.userId = :userId " +
+            "and s.npcId = :npcId and s.episodeKey = :key and s.clearedAt is not null and s.missionDate < :date")
+    int lastClearedDay(Long userId, String npcId, String key, LocalDate date);
+
+    @Query("select coalesce(sum(s.friendshipPoints), 0) from NpcMissionSessionEntity s " +
+            "where s.userId = :userId and s.npcId = :npcId")
+    int friendshipPoints(Long userId, String npcId);
+
     @Modifying
     @Query("update NpcMissionSessionEntity s set s.replyReservedUntil = null where s.id = :id and s.replyReservedUntil = :reservation")
     void releaseReply(Long id, Instant reservation);

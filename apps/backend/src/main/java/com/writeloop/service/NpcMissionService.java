@@ -1,6 +1,5 @@
 package com.writeloop.service;
 
-import com.writeloop.dto.LoopPointsRewardDto;
 import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.dto.NpcMissionDto.ReplyResponse;
 import com.writeloop.dto.NpcMissionDto.Turn;
@@ -18,10 +17,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -37,6 +36,7 @@ public class NpcMissionService {
     private final OpenAiNpcMissionClient client;
     private final TransactionTemplate transaction;
     private final NpcMissionOpeningService openings;
+    private final NpcMissionRewards rewards;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto today(Long userId, String npcId) {
@@ -98,17 +98,10 @@ public class NpcMissionService {
         if (!reservation.until().equals(session.getReplyReservedUntil())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "새 답장이 시작됐어요. 대화를 다시 열어 주세요.");
         }
-        LoopPointsRewardDto reward = null;
-        if (answer.cleared() && session.getClearedAt() == null) {
-            reward = points.earnNpcMission(session.getUserId(), session.getNpcId(), session.getMissionDate());
-        }
+        var awarded = rewards.award(session, answer.cleared() && session.getClearedAt() == null,
+                practiced != null && session.getPracticeBonusPoints() == 0);
         var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        session.finishReply(answer.clearReasonKo(), answer.cleared(), reward == null ? 0 : reward.earned(), now);
-        LoopPointsRewardDto bonus = null;
-        if (practiced != null && session.getPracticeBonusPoints() == 0) {
-            bonus = points.earnNpcPractice(session.getUserId(), session.getNpcId(), session.getMissionDate());
-            if (bonus != null) session.recordPracticeBonus(bonus.earned());
-        }
+        session.finishReply(answer.clearReasonKo(), answer.cleared(), awarded.base() == null ? 0 : awarded.base().earned(), now);
         if (answer.cleared() || practiced != null) {
             remember(session, input);
         }
@@ -119,10 +112,8 @@ public class NpcMissionService {
         var npcTurn = new NpcMissionTurnEntity(session.getId(), next + 1, "NPC", answer.replyEn(), answer.replyKo(), null, now);
         npcTurn.recordSuggestion(answer.suggestion());
         turns.save(npcTurn);
-        if (reward != null && bonus != null) {
-            reward = new LoopPointsRewardDto(reward.activity(), reward.earned(), bonus.balance(), reward.dailyLimitReached());
-        }
-        return new ReplyResponse(view(session, turns.findBySessionIdOrderByTurnNo(session.getId())), reward, bonus);
+        return new ReplyResponse(view(session, turns.findBySessionIdOrderByTurnNo(session.getId()), awarded.friendship()),
+                awarded.base(), awarded.practice(), awarded.episode(), awarded.milestones());
     }
 
     private static void remember(NpcMissionSessionEntity session, String input) {
@@ -145,11 +136,22 @@ public class NpcMissionService {
             var ids = recent.stream().map(NpcMissionSessionEntity::getId).toList();
             var history = turns.findBySessionIdInOrderBySessionIdAscTurnNoAsc(ids).stream()
                     .collect(Collectors.groupingBy(NpcMissionTurnEntity::getSessionId));
-            return recent.stream().map(s -> view(s, history.getOrDefault(s.getId(), List.of()))).toList();
+            var friendships = new HashMap<String, NpcMissionDto.Friendship>();
+            return recent.stream().map(s -> view(s, history.getOrDefault(s.getId(), List.of()),
+                    friendships.computeIfAbsent(s.getNpcId(), npc -> currentFriendship(userId, npc)))).toList();
         });
     }
 
-    private static NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
+    private NpcMissionDto.Friendship currentFriendship(long userId, String npc) {
+        return NpcFriendship.state(sessions.friendshipPoints(userId, npc), 0);
+    }
+
+    private NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
+        return view(session, history, currentFriendship(session.getUserId(), session.getNpcId()));
+    }
+
+    private static NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history,
+                                      NpcMissionDto.Friendship friendship) {
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
         var conversation = history.stream().map(t -> new Turn(t.getTurnNo(), t.getSpeaker(), t.getMessageEn(),
                 t.getTranslationKo(), t.getTipKo(), t.getSuggestedExpression(), t.getPracticedExpression())).toList();
@@ -158,6 +160,9 @@ public class NpcMissionService {
                 session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(), session.getOpeningEn(),
                 session.getOpeningKo(), session.getSuggestedPhrases(), session.getStatus(), session.getClearReasonKo(),
                 session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation,
-                !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints());
+                !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints(),
+                friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
+                new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),
+                        session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()));
     }
 }

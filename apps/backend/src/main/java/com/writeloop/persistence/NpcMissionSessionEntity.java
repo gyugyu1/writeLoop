@@ -45,6 +45,24 @@ public class NpcMissionSessionEntity {
     private int practiceBonusPoints;
     @Column(length = 400)
     private String memorySummary;
+    @Column(length = 48)
+    private String episodeKey;
+    private Integer episodeDay;
+    private int friendshipPoints;
+    private int episodeRewardPoints;
+    private int milestoneRewardPoints;
+
+    public void assignEpisode(String key, int day) {
+        episodeKey = key;
+        episodeDay = day;
+    }
+
+    public void recordFriendship(int gained, int episodeReward, int milestoneReward) {
+        friendshipPoints += gained;
+        episodeRewardPoints += episodeReward;
+        milestoneRewardPoints += milestoneReward;
+    }
+
     @Column(nullable = false, length = 8)
     private String status = "ACTIVE";
     @Column(columnDefinition = "text")

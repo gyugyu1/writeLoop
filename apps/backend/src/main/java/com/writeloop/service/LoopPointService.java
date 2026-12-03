@@ -120,12 +120,14 @@ public class LoopPointService {
     }
 
     /** 미션 저장 트랜잭션에서 호출한다. 자정이 지나 답장이 도착해도 미션 날짜의 장부에 적립한다. */
-    LoopPointsRewardDto earnNpcMission(Long userId, String npcId, LocalDate date) {
-        return earnLocked(lockAccount(userId), Activity.NPC_MISSION, "npc:" + npcId + ":" + date, date);
+    LoopPointsRewardDto earnNpcDaily(LoopPointBalanceEntity balance, Activity activity, String npcId, LocalDate date) {
+        return earnLocked(balance, activity, "npc:" + npcId + ":" + date, date);
     }
 
-    LoopPointsRewardDto earnNpcPractice(Long userId, String npcId, LocalDate date) {
-        return earnLocked(lockAccount(userId), Activity.NPC_PRACTICE, "npc:" + npcId + ":" + date, date);
+    LoopPointsRewardDto earnNpcLifetime(LoopPointBalanceEntity balance, String reason, String activity,
+                                        String sourceKey, int amount, LocalDate date) {
+        if (entryRepository.existsByUserIdAndReasonAndSourceKey(balance.getUserId(), reason, sourceKey)) return null;
+        return recordEarning(balance, reason, activity, sourceKey, amount, date, false);
     }
 
     private LoopPointsRewardDto earnLocked(LoopPointBalanceEntity balance, Activity activity, String sourceId, LocalDate today) {
@@ -137,14 +139,19 @@ public class LoopPointService {
         long earnedToday = entryRepository.countByUserIdAndReasonAndRewardDateAndAmountGreaterThan(userId, reason, today, 0);
         boolean limitReached = earnedToday >= activity.dailyLimit();
         int amount = limitReached ? 0 : activity.points();
+        return recordEarning(balance, reason, activity.key(), sourceId, amount, today, limitReached);
+    }
+
+    private LoopPointsRewardDto recordEarning(LoopPointBalanceEntity balance, String reason, String activity,
+                                              String sourceId, int amount, LocalDate today, boolean limitReached) {
         Instant now = clock.instant();
         // 한도에 닿아 0룹이어도 남겨, 다음 날 같은 출처를 다시 적립하지 않게 한다
-        entryRepository.save(new LoopPointEntryEntity(userId, reason, sourceId, amount, today, now));
+        entryRepository.save(new LoopPointEntryEntity(balance.getUserId(), reason, sourceId, amount, today, now));
         if (amount > 0) {
             balance.change(amount, now);
             balanceRepository.save(balance);
         }
-        return new LoopPointsRewardDto(activity.key(), amount, balance.getBalance(), limitReached);
+        return new LoopPointsRewardDto(activity, amount, balance.getBalance(), limitReached);
     }
 
     /**

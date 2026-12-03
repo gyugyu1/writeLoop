@@ -1,16 +1,19 @@
-// 맵 이동 원형 조리개 전환: 기하(구멍 크기), 닫힘·대기·열림 움직임, 동작 줄이기 페이드, 취소·연속 이동·언마운트 정리, 목적지 문구, 누르기 차단.
+// 맵 이동 라룹이 얼굴 조리개 전환: 기하(역마스크 scale 범위), 4방향 크림 날개, 닫힘·대기·열림 움직임, 동작 줄이기 페이드, 취소·연속 이동·언마운트 정리, 목적지 문구, 누르기 차단.
 import { act, render, screen } from "@testing-library/react-native";
-import { Animated, StyleSheet } from "react-native";
+import { Animated, Dimensions, StyleSheet } from "react-native";
 import MapIrisTransition, {
   IRIS_CLOSE_MS,
   IRIS_COVER_COLOR,
   IRIS_COVER_TEST_ID,
   IRIS_DEFAULT_TEXT,
+  IRIS_DOTS_CYCLE_MS,
   IRIS_FADE_MS,
-  IRIS_LOGO_PULSE_MS,
-  IRIS_LOGO_SCALE_MAX,
-  IRIS_LOGO_SCALE_MIN,
+  IRIS_MASK_TEST_ID,
+  IRIS_SOLID_TEST_ID,
   IRIS_OPEN_MS,
+  IRIS_WING_TEST_IDS,
+  EDGE_HALF_RATIO,
+  INSC_RADIUS_RATIO,
   IRIS_TEXT_COLOR,
   irisGeometry,
   travelLoadingTextOf,
@@ -52,16 +55,19 @@ afterEach(() => {
 });
 
 describe("irisGeometry", () => {
-  it("열린 구멍은 화면 모서리 밖까지, 닫힌 구멍은 거의 점이며 닫힌 때 바깥 테두리가 모서리까지 덮는다", () => {
+  it("열린 scale은 귀 사이 가장 오목한 곳까지 화면 모서리 밖으로, 닫힌 scale은 거의 점이다", () => {
+    expect(INSC_RADIUS_RATIO).toBe(0.225);
     for (const [width, height] of [[360, 800], [412, 915], [800, 1280], [1280, 800]]) {
       const corner = Math.hypot(width, height) / 2;
       const geometry = irisGeometry(width, height);
-      expect(geometry.openRadius).toBeGreaterThan(corner);
-      expect(geometry.openRadius).toBeLessThan(corner * 1.1);
-      expect(geometry.closedRadius).toBeLessThan(corner * 0.02);
-      // 판의 한 변(1000)의 절반 × scale = 바깥 반지름
-      expect(500 * geometry.closedScale).toBeGreaterThanOrEqual(corner);
-      expect(geometry.openScale).toBeGreaterThan(geometry.closedScale);
+      expect(geometry.baseSize).toBe(Math.max(width, height));
+      // 구멍의 가장 오목한 곳(내접 반지름)도 화면 모서리 밖
+      expect(geometry.baseSize * INSC_RADIUS_RATIO * geometry.maxScale).toBeGreaterThan(corner);
+      expect(geometry.maxScale).toBeCloseTo((corner / (geometry.baseSize * INSC_RADIUS_RATIO)) * 1.06, 6);
+      expect(geometry.minScale).toBeLessThan(0.05);
+      expect(geometry.midScale).toBeLessThan(geometry.maxScale);
+      expect(geometry.midScale).toBeGreaterThan(geometry.minScale);
+      expect(geometry.edgeHalf).toBeCloseTo(geometry.baseSize * EDGE_HALF_RATIO, 6);
     }
   });
 
@@ -101,20 +107,57 @@ describe("MapIrisTransition 덮개", () => {
     expect(IRIS_TEXT_COLOR).toBe("#2B1810");
   });
 
-  it("원형 테두리와 채움 판이 모두 크림색이라 경계가 이어진다", async () => {
+  it("역마스크 이미지와 4방향 크림 날개가 있고, 날개와 채움 판이 모두 크림색이라 경계가 이어진다", async () => {
     await render(<Harness active loadingText={null} />);
-    const cover = screen.getByTestId(IRIS_COVER_TEST_ID, { includeHiddenElements: true });
-    const colors: unknown[] = [];
-    const walk = (node: { props?: { style?: unknown }; children?: unknown[] } | string) => {
-      if (typeof node === "string") return;
-      const style = StyleSheet.flatten(node.props?.style as never) as Record<string, unknown> | undefined;
-      if (style?.borderColor) colors.push(style.borderColor);
-      if (style?.backgroundColor && style.backgroundColor !== "transparent") colors.push(style.backgroundColor);
-      (node.children as never[] | undefined)?.forEach(walk);
-    };
-    walk(cover as never);
-    expect(colors.length).toBeGreaterThanOrEqual(3);
-    for (const color of colors) expect(color).toBe(IRIS_COVER_COLOR);
+    expect(screen.getByTestId(IRIS_MASK_TEST_ID, { includeHiddenElements: true }).props.source).toBeTruthy();
+    for (const id of IRIS_WING_TEST_IDS) {
+      const wing = screen.getByTestId(id, { includeHiddenElements: true });
+      expect((StyleSheet.flatten(wing.props.style) as { backgroundColor: string }).backgroundColor).toBe(IRIS_COVER_COLOR);
+    }
+  });
+
+  it("스텐실은 화면 긴 변의 정사각형이고, 날개 안쪽 끝은 모든 진행값에서 스텐실 불투명 테두리 안(0.352~0.5)에 겹쳐 따라간다", async () => {
+    await render(<Harness active loadingText={null} />);
+    const { width, height } = Dimensions.get("window");
+    const geometry = irisGeometry(width, height);
+    const view = (id: string) => screen.getByTestId(id, { includeHiddenElements: true });
+    const flat = (id: string) => StyleSheet.flatten(view(id).props.style) as { width: number; height: number; transform: Record<string, number>[] };
+    expect(flat(IRIS_MASK_TEST_ID).width).toBe(geometry.baseSize);
+    expect(flat(IRIS_MASK_TEST_ID).height).toBe(geometry.baseSize);
+    const thickness = flat(IRIS_WING_TEST_IDS[0]).height;
+    for (const progress of [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]) {
+      await act(async () => controller.iris.setValue(progress));
+      const scale = flat(IRIS_MASK_TEST_ID).transform[0].scale;
+      const top = flat(IRIS_WING_TEST_IDS[0]).transform[0].translateY;
+      const bottom = flat(IRIS_WING_TEST_IDS[1]).transform[0].translateY;
+      const left = flat(IRIS_WING_TEST_IDS[2]).transform[0].translateX;
+      const right = flat(IRIS_WING_TEST_IDS[3]).transform[0].translateX;
+      // 날개 안쪽 끝 = 중심 거리 - 두께/2 = edgeHalf × scale (스텐실 테두리 구간 0.352~0.5 × scale 안)
+      expect(-top - thickness / 2).toBeCloseTo(geometry.baseSize * 0.46 * scale, 3);
+      expect(bottom - thickness / 2).toBeCloseTo(geometry.baseSize * 0.46 * scale, 3);
+      expect(-left - thickness / 2).toBeCloseTo(geometry.baseSize * 0.46 * scale, 3);
+      expect(right - thickness / 2).toBeCloseTo(geometry.baseSize * 0.46 * scale, 3);
+      expect(geometry.baseSize * 0.46 * scale).toBeGreaterThan(geometry.baseSize * 0.352 * scale);
+      expect(geometry.baseSize * 0.46 * scale).toBeLessThan(geometry.baseSize * 0.5 * scale);
+      // 날개 바깥 끝은 어느 크기에서도 화면 반쪽 변(≤ baseSize/2)을 넘어 덮는다(날개가 화면 안에 있을 때)
+      expect(thickness / 2).toBeGreaterThanOrEqual(geometry.baseSize / 2);
+    }
+    await act(async () => controller.iris.setValue(0));
+    expect(flat(IRIS_MASK_TEST_ID).transform[0].scale).toBeCloseTo(geometry.maxScale, 3);
+    await act(async () => controller.iris.setValue(1));
+    expect(flat(IRIS_MASK_TEST_ID).transform[0].scale).toBeCloseTo(geometry.minScale, 3);
+  });
+
+  it("닫히기 직전에만 크림 채움 판이 나타난다", async () => {
+    await render(<Harness active loadingText={null} />);
+    const opacity = () => (StyleSheet.flatten(screen.getByTestId(IRIS_SOLID_TEST_ID, { includeHiddenElements: true }).props.style) as { opacity: number; backgroundColor: string }).opacity;
+    await act(async () => controller.iris.setValue(0.5));
+    expect(opacity()).toBe(0);
+    await act(async () => controller.iris.setValue(0.9));
+    expect(opacity()).toBe(0);
+    await act(async () => controller.iris.setValue(1));
+    expect(opacity()).toBe(1);
+    expect((StyleSheet.flatten(screen.getByTestId(IRIS_SOLID_TEST_ID, { includeHiddenElements: true }).props.style) as { backgroundColor: string }).backgroundColor).toBe(IRIS_COVER_COLOR);
   });
 
   it("로더 문구는 loadingText가 있을 때만 보이고, 없으면 덮개가 접근성에서 숨는다", async () => {
@@ -128,28 +171,29 @@ describe("MapIrisTransition 덮개", () => {
     expect(screen.queryByText("마을로 나가는 중…")).toBeNull();
   });
 
-  it("기다릴 때 WriteLoop 로고가 0.90↔1.05로 작아졌다 커지고, 문구는 짙은 잉크색이다", async () => {
+  it("로고 펄스는 없고, 기다릴 때 문구는 짙은 잉크색이며 점 3개가 번갈아 튄다", async () => {
     setLobbyHudIdleMotionAllowed(true);
     await render(<Harness active loadingText="마을로 나가는 중…" />);
-    expect(screen.getByTestId("map-iris-logo").props.source).toBeTruthy();
-    // 렌더된 속성은 이미 계산된 숫자라, 그때그때 다시 찾아 읽는다
-    const sample = () => (StyleSheet.flatten(screen.getByTestId("map-iris-logo").props.style) as { transform: { scale: number }[] }).transform[0].scale;
-    expect(sample()).toBeCloseTo(IRIS_LOGO_SCALE_MIN, 2);
-    await advance(IRIS_LOGO_PULSE_MS);
-    expect(sample()).toBeCloseTo(IRIS_LOGO_SCALE_MAX, 2);
-    await advance(IRIS_LOGO_PULSE_MS);
-    expect(sample()).toBeCloseTo(IRIS_LOGO_SCALE_MIN, 2);
+    expect(screen.queryByTestId("map-iris-logo", { includeHiddenElements: true })).toBeNull();
     expect((StyleSheet.flatten(screen.getByText("마을로 나가는 중…").props.style) as { color: string }).color).toBe("#2B1810");
+    const dotY = (index: number) => (StyleSheet.flatten(screen.getByTestId(`map-iris-dot-${index}`).props.style) as { transform: { translateY: number }[] }).transform[0].translateY;
+    for (const index of [0, 1, 2]) expect(dotY(index)).toBe(0);
+    // 첫 점이 꼭대기(주기의 0.2)일 때 나머지는 아직 올라오는 중이거나 쉬는 중이다
+    await advance(IRIS_DOTS_CYCLE_MS * 0.2);
+    expect(dotY(0)).toBeCloseTo(-6, 0);
+    expect(dotY(1)).toBeCloseTo(0, 0);
+    await advance(IRIS_DOTS_CYCLE_MS * 0.2);
+    expect(dotY(1)).toBeCloseTo(-6, 0);
+    expect(dotY(2)).toBeCloseTo(0, 0);
   });
 
-  it("동작 줄이기면 로고는 움직이지 않고 문구와 함께 정적으로 보인다", async () => {
+  it("동작 줄이기면 점 없이 문구만 정적으로 보인다", async () => {
     await render(<Harness active loadingText="마을로 나가는 중…" reduceMotion />);
-    const logo = screen.getByTestId("map-iris-logo");
-    expect((StyleSheet.flatten(logo.props.style) as { transform?: unknown }).transform).toBeUndefined();
+    expect(screen.queryByTestId("map-iris-dot-0")).toBeNull();
     expect(screen.getByText("마을로 나가는 중…")).toBeTruthy();
   });
 
-  it("로더가 사라지거나 화면이 사라지면 로고 반복 움직임을 멈춘다", async () => {
+  it("로더가 사라지거나 화면이 사라지면 점 반복 움직임을 멈춘다", async () => {
     setLobbyHudIdleMotionAllowed(true);
     const stops: jest.Mock[] = [];
     const realLoop = Animated.loop;
@@ -171,12 +215,12 @@ describe("MapIrisTransition 덮개", () => {
 });
 
 describe("조리개 움직임(useIrisController)", () => {
-  it("닫힘은 약 0.24초, 열림은 약 0.26초이고 끝나야 콜백을 부른다", async () => {
+  it("닫힘은 약 0.27초, 열림은 약 0.29초이고 끝나야 콜백을 부른다", async () => {
     await render(<Harness active loadingText={null} />);
-    expect(IRIS_CLOSE_MS).toBeGreaterThanOrEqual(220);
-    expect(IRIS_CLOSE_MS).toBeLessThanOrEqual(260);
-    expect(IRIS_OPEN_MS).toBeGreaterThanOrEqual(240);
-    expect(IRIS_OPEN_MS).toBeLessThanOrEqual(280);
+    expect(IRIS_CLOSE_MS).toBeGreaterThanOrEqual(260);
+    expect(IRIS_CLOSE_MS).toBeLessThanOrEqual(280);
+    expect(IRIS_OPEN_MS).toBeGreaterThanOrEqual(280);
+    expect(IRIS_OPEN_MS).toBeLessThanOrEqual(300);
 
     const closed = jest.fn();
     await act(async () => controller.close(false, closed));

@@ -26,6 +26,11 @@ public class AccessTokenFilter extends OncePerRequestFilter {
     private final ObjectMapper objectMapper;
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return WeatherSecurityConfig.PUBLIC_WEATHER.matches(request);
+    }
+
+    @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Season } from "@/lib/lobby3d/daylight";
+import { treeTintHex, type GroundMood, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
 
 // 마을과 방 창밖에 심는 나무 모델(WriteLoop 제작, assets/models/trees). 종류 A(둥근 활엽수)·Pine(소나무)마다
 // LOD1(가까이 보이는 마을 안)·LOD2(둘레 숲·창밖) 두 단계가 있다. 파일마다 잎(Tree_Foliage)과 줄기(Tree_Wood) 메시 하나씩이다.
@@ -42,6 +43,15 @@ const FOLIAGE_CELL: Record<Season, readonly [number, number]> = {
   winter: [0.5, 0.5]
 };
 
+/** 마을 바닥 상태마다 쓰는 잎·줄기 그림 칸의 계절. 설경은 겨울(눈 덮인 칸), 눈 없는 초겨울은 여름 칸(늘 푸른 잎만 보이고 색을 눌러 차분하게 칠한다). */
+const MOOD_CELL_SEASON: Record<GroundMood, Season> = {
+  spring: "spring",
+  summer: "summer",
+  autumn: "autumn",
+  snow: "winter",
+  bareWinter: "summer"
+};
+
 /** 종류·단계 하나의 잎·줄기 모양과 재질. */
 export interface TreePart {
   species: TreeSpecies;
@@ -53,8 +63,13 @@ export interface TreePart {
 export interface TreeKit {
   parts: TreePart[];
   part(species: TreeSpecies, lod: TreeLod): TreePart;
-  /** 잎·줄기 그림을 그 계절 칸으로 옮긴다(겨울에 A 잎을 숨기는 것은 쓰는 쪽이 한다). */
+  /** 잎·줄기 그림을 그 계절 칸으로 옮긴다(겨울에 A 잎을 숨기는 것은 쓰는 쪽이 한다). 재질 색은 흰색(그림 그대로)으로 돌린다. */
   setSeason(season: Season): void;
+  /**
+   * 마을 바닥 상태(설경·초겨울·젖음)로 칠한다: 그림 칸을 옮기고(설경은 눈 칸), 초겨울·젖은 날은 재질 색을 곱해 차분하거나 깊은 톤으로 누른다.
+   * 잎이 지는 나무(A) 잎을 숨기는 것은 쓰는 쪽이 한다(leavesFallen). 재질 색만 바꿔 셰이더를 다시 짓지 않는다.
+   */
+  setSurface(surface: VillageSurfaceState): void;
   /** 만든 재질을 버린다(모양과 그림은 불러오기가 들고 있으므로 버리지 않는다). */
   dispose(): void;
 }
@@ -88,6 +103,8 @@ export function buildTreeKit(gltfs: GLTF[], lods: readonly TreeLod[] = TREE_LODS
   const woodTextures = new Set<THREE.Texture>();
   const materials = new Map<string, THREE.MeshLambertMaterial>();
   const owned: THREE.Material[] = [];
+  const foliageMaterials: THREE.MeshLambertMaterial[] = [];
+  const woodMaterials: THREE.MeshLambertMaterial[] = [];
   const parts: TreePart[] = [];
   const materialOf = (mesh: THREE.Mesh, foliage: boolean): THREE.MeshLambertMaterial => {
     const map = (mesh.material as THREE.MeshStandardMaterial).map ?? null;
@@ -101,6 +118,7 @@ export function buildTreeKit(gltfs: GLTF[], lods: readonly TreeLod[] = TREE_LODS
       material = foliage ? new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map });
       materials.set(key, material);
       owned.push(material);
+      (foliage ? foliageMaterials : woodMaterials).push(material);
     }
     return material;
   };
@@ -119,15 +137,23 @@ export function buildTreeKit(gltfs: GLTF[], lods: readonly TreeLod[] = TREE_LODS
       });
     });
   });
+  const paint = (season: Season, foliageTint: number, woodTint: number) => {
+    const [u, v] = FOLIAGE_CELL[season];
+    for (const t of foliageTextures) t.offset.set(u, v);
+    for (const t of woodTextures) t.offset.set(season === "winter" ? 0.5 : 0, 0);
+    for (const m of foliageMaterials) m.color.setHex(foliageTint);
+    for (const m of woodMaterials) m.color.setHex(woodTint);
+  };
   return {
     parts,
     part(species, lod) {
       return parts.find((p) => p.species === species && p.lod === lod)!;
     },
     setSeason(season) {
-      const [u, v] = FOLIAGE_CELL[season];
-      for (const t of foliageTextures) t.offset.set(u, v);
-      for (const t of woodTextures) t.offset.set(season === "winter" ? 0.5 : 0, 0);
+      paint(season, 0xffffff, 0xffffff);
+    },
+    setSurface(surface) {
+      paint(MOOD_CELL_SEASON[surface.groundMood], treeTintHex(surface, "foliage"), treeTintHex(surface, "wood"));
     },
     dispose() {
       for (const m of owned) m.dispose();

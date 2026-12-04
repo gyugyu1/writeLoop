@@ -265,8 +265,9 @@ function Scene({
   // 발소리: 발을 디딘 자리의 바닥 재질(구역·계절·방의 깔개)로 소리를 고른다. 로비를 떠나면 플레이어를 놓는다
   const seasonRef = useRef(daylight.season);
   seasonRef.current = daylight.season;
-  const weatherRef = useRef(daylight.weather?.condition);
-  weatherRef.current = daylight.weather?.condition;
+  // 마을 바닥 상태(설경·초겨울·젖음). 발소리·눈가루가 땅 그림과 같은 규칙을 따른다
+  const surfaceRef = useRef(daylight.surface);
+  surfaceRef.current = daylight.surface;
   const footsteps = useRef<ReturnType<typeof mountFootsteps> | null>(null);
   const footEffects = useRef<ReturnType<typeof createVillageFootstepEffects> | null>(null);
   const footPoint = useMemo(() => new THREE.Vector3(), []);
@@ -291,14 +292,15 @@ function Scene({
   const onFootstep = useCallback(
     (gait: FootstepGait, loudness: number, foot: THREE.Object3D | undefined) => {
       const where = areaRef.current;
-      const surface = footstepSurfaceAt({ villageData, area: where, x: sim.x, z: sim.z, season: seasonRef.current, weather: weatherRef.current, layout: where === "room" ? activeLobbyLayout() : null });
+      const hasSnowCover = surfaceRef.current?.hasSnowCover ?? false;
+      const surface = footstepSurfaceAt({ villageData, area: where, x: sim.x, z: sim.z, hasSnowCover, layout: where === "room" ? activeLobbyLayout() : null });
       footsteps.current?.playFootstep(surface, gait, loudness);
       if (where === "village" && foot && footEffects.current) {
         foot.getWorldPosition(footPoint);
-        const season = seasonRef.current;
-        // 발소리와 같은 규칙(눈이 내리면 풀밭에서도 눈가루가 튄다)
-        const ground = villageFootstepSurfaceAt(footPoint.x, footPoint.z, season, villageData, weatherRef.current);
-        footEffects.current.pool.spawn(ground, season, footPoint.x, footPoint.z, sim.heading, gait, loudness, Math.random());
+        // 발소리와 같은 규칙(눈에 덮였을 때만 풀밭에서 눈가루가 튄다). 눈 없는 초겨울 풀밭은 마른 풀잎색(가을 색)으로 튄다
+        const ground = villageFootstepSurfaceAt(footPoint.x, footPoint.z, hasSnowCover, villageData);
+        const fleckSeason = surfaceRef.current?.groundMood === "bareWinter" ? "autumn" : seasonRef.current;
+        footEffects.current.pool.spawn(ground, fleckSeason, footPoint.x, footPoint.z, sim.heading, gait, loudness, Math.random());
       }
     },
     [sim, villageData, footPoint]

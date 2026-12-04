@@ -48,7 +48,7 @@ const WEATHER_REDRAW_SECONDS = 0.05;
 function outdoorWeatherOf(daylight: DaylightState): OutdoorWeather | undefined {
   const effects = daylight.target.weather?.effects;
   if (!daylight.weather || !effects) return undefined;
-  return { look: daylight.weather, effects, flash: daylight.flash ?? 0 };
+  return { look: daylight.weather, effects, flash: daylight.flash ?? 0, surface: daylight.target.surface };
 }
 
 /** 창밖에 빗줄기·눈송이·번개처럼 빨리 움직이는 날씨가 있는지. */

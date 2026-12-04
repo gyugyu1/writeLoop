@@ -69,12 +69,20 @@ export function refreshItemCatalog(options: { store?: boolean; force?: boolean }
   if (fetching) return fetching;
   const day = seoulDay(Date.now());
   if (!options.force && fetchedDay === day) return Promise.resolve();
+  // 받으러 가기 전에 날짜를 적어 동시에 들어온 요청은 하나로 합친다. 받지 못하면 이전 값으로 되돌려 같은 날 다시 시도할 수 있게 한다.
+  const previousDay = fetchedDay;
   fetchedDay = day;
-  fetching = fetchCatalog(options.force === true).finally(() => { fetching = null; });
+  fetching = fetchCatalog(options.force === true)
+    .catch(() => false)
+    .then((succeeded) => {
+      if (!succeeded && fetchedDay === day) fetchedDay = previousDay;
+    })
+    .finally(() => { fetching = null; });
   return fetching;
 }
 
-async function fetchCatalog(force: boolean): Promise<void> {
+/** 서버 목록을 받아 반영한다. 받지 못했거나 모양이 틀리면 false. */
+async function fetchCatalog(force: boolean): Promise<boolean> {
   const stored = await loadStored();
   // 새 키가 없으면(업데이트 뒤 처음) 예전 키의 목록을 받기 전까지만 임시로 쓴다(받지 못해도 옷·가구 목록을 잃지 않게).
   // 예전 목록은 외모 항목이 빠졌을 수 있어 version이 같아도 받은 목록으로 바꾸고, 새 키에 적은 뒤에 지운다
@@ -90,24 +98,25 @@ async function fetchCatalog(force: boolean): Promise<void> {
   } catch {
     received = null;
   }
-  if (!received) return;
+  if (!received) return false;
   if (!force && stored && received.version === stored.version) {
     if (currentItemCatalog()?.version !== stored.version) setItemCatalog(stored);
     // 새 키가 이미 있다. 예전 키는 기기에 적는 요청일 때만 지운다(손님·세션 확인 중에는 남긴다)
     if (storeCatalog) await removeLegacy();
-    return;
+    return true;
   }
   setItemCatalog(received);
   // 새 목록에 없는 모델·아이콘 파일은 기기에서 지운다(받지 못했을 때는 지우지 않는다)
   pruneItemFiles(catalogFileHashes(received));
   // 기기에 적지 않는 요청(손님, 세션을 확인하는 중)은 예전 키를 남긴다. 새 키에 적은 뒤에만 지운다(다음 실행이 오프라인이어도 목록을 잃지 않게)
-  if (!storeCatalog) return;
+  if (!storeCatalog) return true;
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(received));
     await removeLegacy();
   } catch {
     // 이번 화면은 받은 목록을 쓴다. 다음에 켜면 다시 받는다(새 키에 적지 못했으면 예전 키를 남겨 둔다)
   }
+  return true;
 }
 
 /** 예전 키의 목록을 지운다(지우지 못해도 새 키가 있으면 읽지 않는다). */

@@ -877,7 +877,7 @@ export default function Lobby3dScreen({
       }
       applyOverlay(snap);
       syncView(snap);
-      const active = sim.hasPlayerActivity(nowMs) || visit.current !== null ||
+      const active = sim.hasPlayerActivity(nowMs) ||
         fittingRef.current !== null || viewStore.get().petText !== "";
       if (active !== activity.get()) activity.set(active);
     },

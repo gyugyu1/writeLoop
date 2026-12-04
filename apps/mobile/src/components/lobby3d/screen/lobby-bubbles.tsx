@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useState, type MutableRefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
 import { LobbySim, hasPlaceBubble, markInfo, type LobbySnapshot, type LobbyArea, type PlaceId } from "@/lib/lobby3d/engine";
@@ -6,6 +6,7 @@ import { npcBubbleLift, npcBubbleOffset } from "@/lib/lobby3d/npc-bubble-layout"
 import { type PetButtonKind } from "@/lib/lobby3d/pet";
 import { shopNpcName, shopNpcOf } from "@/lib/lobby3d/shop-chatter";
 import { playSfx } from "@/lib/audio/sfx";
+import { cancelNpcVoice, npcVoiceOfArea, playNpcBubbleVoice } from "@/lib/audio/npc-voice";
 import { type Store, type ViewState } from "./types";
 import { useStore } from "./store";
 import { ALL_PLACE_IDS, BUBBLE_WIDTH } from "./constants";
@@ -90,10 +91,18 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   const lineText = view.place === null ? view.bubbleText : "";
   const line = useOverlayTransition(lineText || null, reduceMotion || hidden);
   const npc = useOverlayTransition(view.npcText || null, reduceMotion);
-  // 상점 NPC·이웃의 말풍선이 새로 뜨면 작은 '뽁' 소리를 낸다(연달아 뜨는 말은 sfx.ts의 쿨다운이 겹침을 막는다)
+  // 상점 NPC·이웃의 말풍선이 새로 뜨면 그 NPC의 말소리(억양은 글 끝 ?·!로)를 낸다. 누구의 말풍선인지 모르면(NPC가 없는 구역) 작은 '뽁' 소리를 낸다.
+  // 연달아 뜨는 말은 쿨다운(npc-voice·sfx)이 겹침을 막는다. 라룹이 펫 말풍선은 이 소리를 내지 않는다(펫 소리는 펫을 눌렀을 때 playSfx("petTap")이 맡는다)
+  const areaRef = useRef(area);
+  areaRef.current = area;
   useEffect(() => {
-    if (view.npcText && !hidden) playSfx("npcBubble");
+    if (!view.npcText || hidden) return;
+    const speaker = npcVoiceOfArea(areaRef.current);
+    if (speaker) playNpcBubbleVoice(speaker, view.npcText);
+    else playSfx("npcBubble");
   }, [view.npcText, hidden]);
+  // 로비 말풍선이 사라지면(화면을 떠남) 켜진 말소리를 멈춘다
+  useEffect(() => cancelNpcVoice, []);
   const pet = useOverlayTransition(view.petText || null, reduceMotion);
   const showIdleButton = Boolean(idleButton) && view.idleBubble;
   // 계산대·점원 앞에서 장소 말풍선("계산하기" 등)이 함께 보이면 NPC 말풍선을 그 높이 + 여백만큼 올려 겹치지 않게 한다.

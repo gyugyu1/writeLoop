@@ -23,6 +23,7 @@ import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { playFriendshipFanfareSfx } from "@/lib/audio/sfx";
+import { cancelNpcVoice, playNpcDialogueVoice } from "@/lib/audio/npc-voice";
 import { buildNpcCelebration, isNpcCelebrationReaction, isNpcFanfareMoment, npcReplyBalance, npcReplyEarned, type NpcCelebration } from "@/lib/npc-friendship";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
@@ -119,6 +120,22 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   const typing = userId !== null && mode === "talk" && !pending && latestNpc !== null;
   const reveal = useDialogueReveal(typing ? `npc:${latestNpc.turnNo}` : "static");
   const revealed = !typing || reveal.done;
+  // NPC의 새 대사가 보일 때(오프닝·답장) 그 NPC의 말소리를 낸다. 같은 대사는 한 번만(대화·답장 쓰기를 오가도 다시 내지 않는다).
+  // 대사가 길면 두 구절을 잇고, 답장 쓰기로 넘어가거나 시트를 닫으면 남은 구절을 거둔다. 우정 팡파르가 울리는 턴은 말소리를 건너뛴다.
+  const voicedTurn = useRef<number | null>(null);
+  const skipVoice = useRef(false);
+  const voiceTurn = typing && latestNpc ? latestNpc.turnNo : null;
+  const voiceText = latestNpc?.messageEn ?? "";
+  useEffect(() => {
+    if (voiceTurn === null || voicedTurn.current === voiceTurn) return;
+    voicedTurn.current = voiceTurn;
+    if (skipVoice.current) {
+      skipVoice.current = false;
+      return;
+    }
+    return playNpcDialogueVoice(npcId, voiceText);
+  }, [voiceTurn, voiceText, npcId]);
+  useEffect(() => () => cancelNpcVoice(), []);
   // 타깃 표현은 위쪽 카드에서 보여 주므로 "써 볼 표현" 칩에서는 겹치는 것을 뺀다.
   const targetKeys = new Set((session?.targetExpressions ?? []).map(normalizeExpressionKey));
   const phrases = [...new Set((session?.suggestedPhrases ?? []).map((phrase) => phrase.trim()).filter(Boolean))]
@@ -180,10 +197,13 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     setNotice("");
     setCelebration(null);
     setReward(null);
+    skipVoice.current = false;
     try {
       const response = await reply(npcId, message);
       if (id !== request.current) return;
       setPending("");
+      // 팡파르가 울릴 턴은 이어서 나올 NPC 말소리를 건너뛴다(팡파르를 방해하지 않게)
+      if (isNpcFanfareMoment(response)) skipVoice.current = true;
       setSession(response.session);
       if (response.session.status === "CLEARED") onCleared?.();
       setDraft("");

@@ -174,6 +174,7 @@ export const styles = StyleSheet.create({
   villageGuideText: { ...type.body, flex: 1, color: colors.ink },
   villageGuideClose: { ...type.button, color: colors.ink },
   cartPosition: { position: "absolute", left: 12 },
+  envPillPosition: { position: "absolute", left: 12, right: 80 },
   cartChip: {
     minHeight: minTouch,
     paddingHorizontal: 12,

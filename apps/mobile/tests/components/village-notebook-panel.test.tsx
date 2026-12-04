@@ -83,7 +83,7 @@ test("이웃 도감은 6명을 정해진 순서로 보이고 대화 이웃은 �
   expect(within(screen.getByTestId("notebook-neighbor-chloe")).getByText("개봉한 엽서 0통")).toBeOnTheScreen();
 });
 
-test("우표북은 수집한 우표는 개봉 수·첫 수집 날짜로, 못 모은 우표는 빈 자리와 안내로 보인다", async () => {
+test("우표북은 수집한 우표는 소인(개봉 수)·한 줄 첫 수집 날짜로, 못 모은 우표는 잠금·힌트로 보인다", async () => {
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("우표북");
@@ -93,13 +93,45 @@ test("우표북은 수집한 우표는 개봉 수·첫 수집 날짜로, 못 모
   expect(screen.queryByTestId("notebook-stamp-complete-badge")).toBeNull();
   expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
   const oliver = within(screen.getByTestId("notebook-stamp-oliver"));
-  expect(oliver.getByText("엽서 3통 개봉")).toBeOnTheScreen();
-  expect(oliver.getByText("첫 수집 2026년 11월 30일")).toBeOnTheScreen();
+  expect(oliver.getByTestId("notebook-stamp-postmark-oliver")).toBeOnTheScreen();
+  expect(oliver.getByText("3통")).toBeOnTheScreen();
+  expect(oliver.getByText("NO.01")).toBeOnTheScreen();
+  expect(oliver.getByText("올리버")).toBeOnTheScreen();
+  // 날짜는 한 텍스트·한 줄(2026.11.30)이라 '일'만 다음 줄로 끊기지 않는다
+  const date = oliver.getByText("첫 수집 2026.11.30");
+  expect(date.props.numberOfLines).toBe(1);
+  expect(screen.getByLabelText("올리버 우표 수집 완료, 엽서 3통 개봉")).toBeOnTheScreen();
   const hazel = within(screen.getByTestId("notebook-stamp-hazel"));
-  expect(hazel.getByText("?")).toBeOnTheScreen();
-  expect(hazel.getByText("헤이즐의 엽서를 열면 우표가 찍혀요")).toBeOnTheScreen();
+  expect(hazel.queryByTestId("notebook-stamp-postmark-hazel")).toBeNull();
+  expect(hazel.queryByText("?")).toBeNull();
+  expect(hazel.getByText("🔒")).toBeOnTheScreen();
+  expect(hazel.getByText("NO.02")).toBeOnTheScreen();
+  expect(hazel.getByText("헤이즐")).toBeOnTheScreen();
+  expect(hazel.getByText("엽서 개봉 시 수집")).toBeOnTheScreen();
   expect(screen.getByLabelText("헤이즐 우표, 아직 모으지 못했어요")).toBeOnTheScreen();
   expect(screen.getAllByTestId(/^notebook-stamp-(oliver|hazel|arthur|chloe|leo|celine)$/)).toHaveLength(6);
+});
+
+test("우표 6칸은 올리버·헤이즐·아서·클로이·레오·셀린 순으로 NO.01~NO.06 번호를 달고, 서버 순서가 뒤섞여도 같다", async () => {
+  const done = completedStamps(true);
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: { ...done, items: [...done.items].reverse() } }));
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  const cells = screen.getAllByTestId(/^notebook-stamp-(oliver|hazel|arthur|chloe|leo|celine)$/);
+  expect(cells.map((cell) => cell.props.testID.replace("notebook-stamp-", ""))).toEqual(["oliver", "hazel", "arthur", "chloe", "leo", "celine"]);
+  ["NO.01", "NO.02", "NO.03", "NO.04", "NO.05", "NO.06"].forEach((number, index) => {
+    expect(within(cells[index]).getByText(number)).toBeOnTheScreen();
+    expect(within(cells[index]).getByText("첫 수집 " + ["2026.11.30", "2026.12.01", "2026.12.02", "2026.12.03", "2026.12.04", "2026.12.05"][index])).toBeOnTheScreen();
+  });
+  expect(within(cells[5]).getByText("2통")).toBeOnTheScreen();
+});
+
+test("이웃 도감 카드 머리에 우표와 같은 일러스트의 미니 초상화가 6명 모두 붙는다", async () => {
+  await render(sheet());
+  const list = await screen.findByTestId("notebook-neighbors");
+  expect(within(list).getAllByTestId(/^notebook-neighbor-portrait-/)).toHaveLength(6);
+  expect(within(screen.getByTestId("notebook-neighbor-leo")).getByTestId("notebook-neighbor-portrait-leo")).toBeOnTheScreen();
 });
 
 test("6종을 모았지만 보상을 못 받았으면 완성 배지와 보상 버튼이 보이고, 눌러 받으면 +50룹 배너·잔액 교체가 한 번 일어난다", async () => {

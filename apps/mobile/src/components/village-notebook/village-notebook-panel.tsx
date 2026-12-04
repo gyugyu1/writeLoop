@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PostcardExpression } from "@/components/home/postcard-expression";
 import { useNpcSavedExpressions } from "@/components/home/use-npc-saved-expressions";
@@ -13,6 +13,7 @@ import { postcardDateLabel, postcardSender } from "@/lib/village-postcard";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, CONTROL_MAX_FONT_SCALE, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { useVillageNotebook } from "./use-village-notebook";
+import { stampDateLabel, villageStampArt } from "./village-stamp-art";
 
 type NotebookTab = "neighbors" | "stamps" | "postcards";
 const TABS: { key: NotebookTab; label: string }[] = [
@@ -101,9 +102,17 @@ function NeighborsSection({ neighbors }: { neighbors: VillageNotebook["neighbors
 
 function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
   const { friendship } = neighbor;
+  const art = villageStampArt(neighbor.id);
   return (
     <View style={styles.card} testID={`notebook-neighbor-${neighbor.id}`}>
-      <Text accessibilityRole="header" style={styles.cardTitle}>{neighbor.nameKo} · {neighbor.roleKo}</Text>
+      <View style={styles.neighborHeader}>
+        {art ? (
+          <View testID={`notebook-neighbor-portrait-${neighbor.id}`} style={[styles.portrait, { borderColor: art.color }]}>
+            <Image source={art.image} resizeMode="cover" accessibilityIgnoresInvertColors style={styles.portraitImage} />
+          </View>
+        ) : null}
+        <Text accessibilityRole="header" style={[styles.cardTitle, styles.neighborTitle]}>{neighbor.nameKo} · {neighbor.roleKo}</Text>
+      </View>
       {neighbor.introKo ? <Text style={styles.body}>{neighbor.introKo}</Text> : null}
       {friendship ? <NpcFriendshipGauge friendship={{ ...friendship, gainedPoints: 0, leveledUp: false }} /> : null}
       {neighbor.hasDialogue ? (
@@ -177,24 +186,69 @@ function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: Stamp
   );
 }
 
-function StampCell({ stamp }: { stamp: VillageNotebookStamp }) {
-  if (!stamp.collected) {
-    return (
-      <View accessible accessibilityLabel={`${stamp.nameKo} 우표, 아직 모으지 못했어요`}
-        testID={`notebook-stamp-${stamp.senderId}`} style={[styles.stampCell, styles.stampEmpty]}>
-        <Text style={styles.stampEmptyMark}>?</Text>
-        <Text style={styles.stampName}>{stamp.nameKo}</Text>
-        <Text style={styles.caption}>{stamp.nameKo}의 엽서를 열면 우표가 찍혀요</Text>
-      </View>
-    );
-  }
+/** 우표 둘레의 톱니(perforation). 우표 종이 가장자리에 판 바탕색 동그라미를 한 줄로 늘어놓아 구멍처럼 보이게 한다 */
+const PERFORATION_HORIZONTAL = 10;
+const PERFORATION_VERTICAL = 12;
+const dots = (count: number) => Array.from({ length: count }, (_, index) => index);
+
+function Perforations() {
   return (
-    <View accessible accessibilityLabel={`${stamp.nameKo} 우표 수집 완료, 엽서 ${stamp.openedCount}통 개봉`}
-      testID={`notebook-stamp-${stamp.senderId}`} style={[styles.stampCell, styles.stampDone]}>
-      <Text style={styles.stampMark}>✉</Text>
-      <Text style={styles.stampName}>{stamp.nameKo}</Text>
-      <Text style={styles.caption}>엽서 {stamp.openedCount}통 개봉</Text>
-      {stamp.firstOpenedDate ? <Text style={styles.caption}>첫 수집 {postcardDateLabel(stamp.firstOpenedDate)}</Text> : null}
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden>
+      <View style={[styles.perfRow, styles.perfTop]}>{dots(PERFORATION_HORIZONTAL).map((i) => <View key={i} style={styles.perfDot} />)}</View>
+      <View style={[styles.perfRow, styles.perfBottom]}>{dots(PERFORATION_HORIZONTAL).map((i) => <View key={i} style={styles.perfDot} />)}</View>
+      <View style={[styles.perfColumn, styles.perfLeft]}>{dots(PERFORATION_VERTICAL).map((i) => <View key={i} style={styles.perfDot} />)}</View>
+      <View style={[styles.perfColumn, styles.perfRight]}>{dots(PERFORATION_VERTICAL).map((i) => <View key={i} style={styles.perfDot} />)}</View>
+    </View>
+  );
+}
+
+/** 수집형 우표 한 칸. 일러스트가 칸 전체를 채우고, 수집하면 풀컬러·우편 소인·이름표가, 못 모았으면 세피아 베일·잠금·힌트가 얹힌다 */
+function StampCell({ stamp }: { stamp: VillageNotebookStamp }) {
+  const art = villageStampArt(stamp.senderId);
+  const color = art?.color ?? colors.stamp;
+  const label = stamp.collected
+    ? `${stamp.nameKo} 우표 수집 완료, 엽서 ${stamp.openedCount}통 개봉`
+    : `${stamp.nameKo} 우표, 아직 모으지 못했어요`;
+  return (
+    <View accessible accessibilityLabel={label} testID={`notebook-stamp-${stamp.senderId}`} style={styles.stampCell}>
+      <View style={styles.stampPaper}>
+        <View style={[styles.stampFrame, { borderColor: stamp.collected ? color : colors.stampEmpty }]}>
+          {art ? (
+            <Image source={art.image} resizeMode="cover" accessibilityIgnoresInvertColors
+              style={[StyleSheet.absoluteFill, !stamp.collected && styles.stampArtFaded]} />
+          ) : (
+            <View style={[StyleSheet.absoluteFill, styles.stampArtFallback]} />
+          )}
+          {!stamp.collected ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.stampVeil]} /> : null}
+          {art ? (
+            <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={[styles.stampNumber, stamp.collected && { color }]}>{art.number}</Text>
+          ) : null}
+          {stamp.collected ? (
+            <View testID={`notebook-stamp-postmark-${stamp.senderId}`} style={[styles.postmark, { borderColor: color }]}>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={[styles.postmarkLabel, { color }]}>수집</Text>
+              <Text maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={[styles.postmarkCount, { color }]}>{stamp.openedCount}통</Text>
+            </View>
+          ) : (
+            <View style={styles.lockBadge}>
+              <Text style={styles.lockMark}>🔒</Text>
+            </View>
+          )}
+          <View style={styles.nameplate}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.stampName}>{stamp.nameKo}</Text>
+            {stamp.collected ? (
+              stamp.firstOpenedDate ? (
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
+                  style={styles.stampDate}>첫 수집 {stampDateLabel(stamp.firstOpenedDate)}</Text>
+              ) : null
+            ) : (
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE}
+                style={styles.stampDate}>엽서 개봉 시 수집</Text>
+            )}
+          </View>
+        </View>
+      </View>
+      <Perforations />
     </View>
   );
 }
@@ -225,6 +279,12 @@ function PostcardsSection({ postcards, saves }: { postcards: VillageNotebookPost
     </View>
   );
 }
+
+/** 우표 종이 색, 톱니 크기·바깥 여백, 도감 미니 초상화 크기 */
+const STAMP_PAPER = "#FFFBEF";
+const PERF_DOT = 8;
+const PERF_INSET = 10;
+const PORTRAIT = 46;
 
 const styles = StyleSheet.create({
   sheet: { height: "88%", backgroundColor: colors.panel, borderColor: colors.line, borderWidth: lineWidth,
@@ -257,11 +317,35 @@ const styles = StyleSheet.create({
   reward: { backgroundColor: colors.highlight, borderRadius: radius.field, padding: space.md, gap: space.xs },
   rewardText: { ...type.guide, color: colors.accentInk },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
-  stampCell: { width: "47%", flexGrow: 1, alignItems: "center", gap: space.xs, borderRadius: radius.field,
-    borderWidth: lineWidth, padding: space.md },
-  stampDone: { backgroundColor: colors.paper, borderColor: colors.stamp },
-  stampEmpty: { backgroundColor: colors.sunken, borderColor: colors.stampEmpty, borderStyle: "dashed" },
-  stampMark: { fontFamily: fontFamilyFor("700"), fontSize: 28, lineHeight: 34, color: colors.stamp },
-  stampEmptyMark: { fontFamily: fontFamilyFor("700"), fontSize: 28, lineHeight: 34, color: colors.stampEmpty },
-  stampName: { ...type.title, color: colors.ink }
+  stampCell: { width: "47%", flexGrow: 1, borderRadius: 6, backgroundColor: STAMP_PAPER, borderColor: colors.sunken, borderWidth: 1,
+    padding: PERF_INSET },
+  stampPaper: { borderRadius: 3, overflow: "hidden" },
+  stampFrame: { aspectRatio: 4 / 5, overflow: "hidden", borderWidth: 2, borderRadius: 3, backgroundColor: colors.sunken },
+  stampArtFaded: { opacity: 0.4 },
+  stampArtFallback: { backgroundColor: colors.sunken },
+  stampVeil: { backgroundColor: "rgba(214, 190, 150, 0.45)" },
+  stampNumber: { position: "absolute", top: space.xs, left: space.xs, ...type.caption, fontSize: 11, lineHeight: 14, color: colors.stampEmpty,
+    backgroundColor: "rgba(255, 251, 239, 0.82)", borderRadius: 4, overflow: "hidden", paddingHorizontal: 5, paddingVertical: 1 },
+  postmark: { position: "absolute", top: space.xs, right: space.xs, width: 46, height: 46, borderRadius: 23, borderWidth: 2,
+    alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255, 251, 239, 0.78)", transform: [{ rotate: "-14deg" }] },
+  postmarkLabel: { fontFamily: fontFamilyFor("700"), fontSize: 9, lineHeight: 11 },
+  postmarkCount: { fontFamily: fontFamilyFor("800"), fontSize: 14, lineHeight: 16 },
+  lockBadge: { position: "absolute", top: "34%", alignSelf: "center", width: 40, height: 40, borderRadius: 20, alignItems: "center",
+    justifyContent: "center", backgroundColor: "rgba(255, 251, 239, 0.85)", borderWidth: 1, borderColor: colors.stampEmpty },
+  lockMark: { fontFamily: fontFamilyFor("700"), fontSize: 18, lineHeight: 22 },
+  nameplate: { position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", paddingHorizontal: space.sm, paddingVertical: 5,
+    backgroundColor: "rgba(255, 246, 230, 0.93)", borderTopWidth: 1, borderTopColor: colors.sunken },
+  stampName: { ...type.title, color: colors.ink },
+  stampDate: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft },
+  perfRow: { position: "absolute", left: PERF_INSET, right: PERF_INSET, flexDirection: "row", justifyContent: "space-between" },
+  perfColumn: { position: "absolute", top: PERF_INSET, bottom: PERF_INSET, justifyContent: "space-between" },
+  perfTop: { top: -PERF_DOT / 2 },
+  perfBottom: { bottom: -PERF_DOT / 2 },
+  perfLeft: { left: -PERF_DOT / 2 },
+  perfRight: { right: -PERF_DOT / 2 },
+  perfDot: { width: PERF_DOT, height: PERF_DOT, borderRadius: PERF_DOT / 2, backgroundColor: colors.panel },
+  neighborHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
+  neighborTitle: { flexShrink: 1 },
+  portrait: { width: PORTRAIT, height: PORTRAIT, borderRadius: radius.chip / 2 + 2, borderWidth: 2, overflow: "hidden", backgroundColor: colors.sunken },
+  portraitImage: { position: "absolute", width: PORTRAIT * 1.5, height: PORTRAIT * 1.5 * 1.25, left: -PORTRAIT * 0.25, top: -PORTRAIT * 0.14 }
 });

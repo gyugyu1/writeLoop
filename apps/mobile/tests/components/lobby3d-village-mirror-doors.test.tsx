@@ -143,6 +143,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   const house = NEIGHBOR_HOUSES[id];
   await walkTo(house.interact, house.id);
   expect(screen.getByText(house.exit.label)).toBeTruthy();
+  expect(screen.getByTestId("lobby-env-pill")).toBeTruthy();
   expect(sim().dialogue).toBeNull();
   // 홈이 미션 창을 열면(입력 막기와 함께) 이 이웃과 대화 중이다
   await view.rerender(<Lobby3dScreen onOpenNpcMission={mission} inputBlocked missionNpc={house.id} />);
@@ -150,6 +151,8 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   expect(sim().dialogue).toEqual({ npc: { x: house.stand.x, z: house.stand.z } });
   expect(angleGap(sim().heading, Math.atan2(house.stand.x - sim().x, house.stand.z - sim().z))).toBeLessThan(0.05);
   expect(screen.queryByText(house.exit.label)).toBeNull();
+  // 일자·시각·날씨 칩도 다른 HUD와 함께 숨는다
+  expect(screen.queryByTestId("lobby-env-pill")).toBeNull();
   // 위쪽 3D가 보이므로 시트 뒤 대기 그리기로 낮추지 않는다
   expect(canvas().idleBehindSheet).toBe(false);
   // 오래 서 있어도 대화 중에는 앉지 않는다
@@ -162,6 +165,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   await frames(0.2);
   expect(sim().dialogue).toBeNull();
   expect(screen.getByText(house.exit.label)).toBeTruthy();
+  expect(screen.getByTestId("lobby-env-pill")).toBeTruthy();
 });
 
 beforeEach(async () => {

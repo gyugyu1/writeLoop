@@ -74,6 +74,80 @@ class KmaWeatherClientTest {
     }
 
     @Test
+    void acceptsHourlyBaseTimeKmaReturnsForHalfHourForecastRequest() throws Exception {
+        // 실제 기상청은 base_time=2330으로 요청해도 예보 행의 baseTime을 "2300"으로 돌려준다.
+        String hourly = """
+                {"fcstDate":"20261204","fcstTime":"0200","category":"SKY","fcstValue":"1"},
+                {"fcstDate":"20261204","fcstTime":"0200","category":"LGT","fcstValue":"0"},
+                {"fcstDate":"20261204","fcstTime":"0100","category":"SKY","fcstValue":"4"},
+                {"fcstDate":"20261204","fcstTime":"0100","category":"LGT","fcstValue":"0"},
+                {"fcstDate":"20261204","fcstTime":"0000","category":"SKY","fcstValue":"3"},
+                {"fcstDate":"20261204","fcstTime":"0000","category":"LGT","fcstValue":"2"},
+                {"fcstDate":"20261204","fcstTime":"0300","category":"SKY","fcstValue":"1"},
+                {"fcstDate":"20261204","fcstTime":"0300","category":"LGT","fcstValue":"0"}
+                """;
+        serve("/getUltraSrtNcst", 200, rows(OBSERVATIONS, "20261204", "0000"));
+        serve("/getUltraSrtFcst", 200, rows(hourly, "20261203", "2300"));
+        WeatherReading result = client("test").fetch(NOW);
+        // 가장 이른 예보(0000)의 SKY=3, LGT=2가 쓰여 뇌우가 된다.
+        assertThat(result.condition()).isEqualTo(WeatherCondition.THUNDERSTORM);
+        assertThat(queries.getLast()).contains("base_date=20261203", "base_time=2330");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"20261203,2200", "20261203,2400", "20261202,2300", "20261204,2300"})
+    void rejectsForecastFromAnotherHourOrDate(String date, String baseTime) {
+        serve("/getUltraSrtNcst", 200, rows(OBSERVATIONS, "20261204", "0000"));
+        serve("/getUltraSrtFcst", 200, rows(FORECASTS, date, baseTime));
+        assertThatIOException().isThrownBy(() -> client("test").fetch(NOW));
+    }
+
+    @Test
+    void rejectsObservationWithHalfHourBaseTime() {
+        serve("/getUltraSrtNcst", 200, rows(OBSERVATIONS, "20261204", "0030"));
+        assertThatIOException().isThrownBy(() -> client("test").fetch(NOW));
+    }
+
+    @Test
+    void failureReasonNeverExposesKeyUrlOrBody() {
+        String key = "SECRET+key/=";
+        serve("/getUltraSrtNcst", 200, "{\"response\":{\"header\":{\"resultCode\":\"30\","
+                + "\"resultMsg\":\"" + key + " leaked\"}}}");
+        assertThatIOException().isThrownBy(() -> client(key).fetch(NOW))
+                .isInstanceOfSatisfying(KmaWeatherException.class, e -> {
+                    assertThat(e.reason()).isEqualTo("getUltraSrtNcst:RESULT_CODE:http=200:code=30");
+                    assertThat(e.toString()).doesNotContain("SECRET", "127.0.0.1", "leaked");
+                });
+    }
+
+    @Test
+    void nonNumericResultCodeIsMasked() {
+        serve("/getUltraSrtNcst", 200, "{\"response\":{\"header\":{\"resultCode\":\"SECRET\"}}}");
+        assertThatIOException().isThrownBy(() -> client("test").fetch(NOW))
+                .isInstanceOfSatisfying(KmaWeatherException.class, e ->
+                        assertThat(e.reason()).isEqualTo("getUltraSrtNcst:RESULT_CODE:http=200:code=?"));
+    }
+
+    @Test
+    void forecastHttpFailureReportsOperationAndStatusOnly() {
+        serve("/getUltraSrtNcst", 200, rows(OBSERVATIONS, "20261204", "0000"));
+        serve("/getUltraSrtFcst", 503, "SECRET body");
+        assertThatIOException().isThrownBy(() -> client("test").fetch(NOW))
+                .isInstanceOfSatisfying(KmaWeatherException.class, e ->
+                        assertThat(e.reason()).isEqualTo("getUltraSrtFcst:HTTP_STATUS:http=503"));
+    }
+
+    @Test
+    void malformedBodyDoesNotLeakIntoReason() {
+        serve("/getUltraSrtNcst", 200, "SECRET not json");
+        assertThatIOException().isThrownBy(() -> client("test").fetch(NOW))
+                .isInstanceOfSatisfying(KmaWeatherException.class, e -> {
+                    assertThat(e.reason()).isEqualTo("getUltraSrtNcst:PARSE:http=200");
+                    assertThat(e.toString()).doesNotContain("SECRET");
+                });
+    }
+
+    @Test
     void rejectsServiceErrorsEvenWithHttp200() {
         serve("/getUltraSrtNcst", 200, "{\"response\":{\"header\":{\"resultCode\":\"03\"}}}");
         assertThatIOException().isThrownBy(() -> client("test").fetch(NOW));

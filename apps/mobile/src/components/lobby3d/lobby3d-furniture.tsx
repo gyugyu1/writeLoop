@@ -346,14 +346,11 @@ export function BakedFurniture({
     // 꾸미기에서 꺼내 보이게 된 대체 상자는 그때 모델을 받는다
     built.requestShown();
     const view = built.view.current;
-    if (!view) return;
-    // 창(또는 창을 담은 묶음)이 숨겨져 있으면(마을에 나가 방을 숨겼을 때) 쓰이지 않는 창밖 그림을 그리지 않는다.
-    // 다시 보이면 그 첫 프레임에 바로 그리도록 마지막으로 그린 때를 지운다
-    for (let o: THREE.Object3D | null = view.piece; o; o = o.parent) {
-      if (!o.visible) {
-        drawn.at = -Infinity;
-        return;
-      }
+    const pass = windowPass.current;
+    if (!view || !built.viewPlane || !pass) return;
+    if (!pass.isVisible(state.camera, built.viewPlane)) {
+      drawn.at = -Infinity;
+      return;
     }
     const hung = viewWindow(lightLayout?.current ?? activeLobbyLayout());
     if (!hung) return;
@@ -363,7 +360,6 @@ export function BakedFurniture({
     place.set(mount.x + (lift?.x ?? 0), groundY + (lift?.y ?? 0), mount.z + (lift?.z ?? 0), mount.rotY);
     const now = state.clock.elapsedTime;
     // 창문 자체의 자리도 본다. 끄는 동안은 창밖 장면이 끌기 전 자리에 머물러도(lightLayout) 창문은 손가락을 따라 움직인다
-    view.piece.updateWorldMatrix(true, false);
     const moved =
       !nearlySame(state.camera.matrixWorld.elements, drawn.camera.elements) ||
       !nearlySame(place.toArray(), drawn.place.toArray()) ||
@@ -371,7 +367,7 @@ export function BakedFurniture({
     // R3F는 화면 복귀로 frameloop가 바뀌면 같은 장면에서도 시계를 0부터 다시 센다.
     const elapsed = now - drawn.at;
     if (!moved && elapsed >= 0 && elapsed < (weatherMoving(daylight) ? WEATHER_REDRAW_SECONDS : VIEW_REDRAW_SECONDS)) return;
-    windowPass.current?.render(state.gl, () => {
+    pass.render(state.gl, () => {
       drawn.camera.copy(state.camera.matrixWorld);
       drawn.place.copy(place);
       drawn.piece.copy(view.piece.matrixWorld);

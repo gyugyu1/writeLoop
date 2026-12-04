@@ -201,7 +201,8 @@ const gl = {
 };
 
 function resetCamera() {
-  camera = new THREE.PerspectiveCamera(30, 0.5, 0.1, 200);
+  // 복귀 전에 옮긴 왼쪽 창까지 보이는 방 시점.
+  camera = new THREE.PerspectiveCamera(65, 1, 0.1, 200);
   camera.position.set(4, 9, 15);
   camera.lookAt(4, 0, 4);
   camera.updateMatrixWorld();
@@ -318,6 +319,18 @@ afterEach(() => {
 // ---------- 재현: 보이지 않는 동안 그리지 않는다 ----------
 
 describe("[spec] 110 창이 보이지 않는 동안 창밖을 그리지 않는다(재현)", () => {
+  it("카메라 뒤의 창은 그림판을 건드리지 않고 다시 보인 첫 프레임에 그린다", async () => {
+    await mount();
+    await frame();
+    const rotation = camera.quaternion.clone();
+    camera.rotateY(Math.PI);
+    await frame();
+    expectNothingWhileHidden(1, 1);
+    camera.quaternion.copy(rotation);
+    await frame();
+    expect(drawnFrames()).toEqual([0, 2]);
+  });
+
   it("H1: 마을에 간 동안(방에만 있는 것 묶음이 숨겨짐) 카메라가 그대로여도 0.1초가 지나도 그리지 않고, 창밖 장면도 움직이지 않는다", async () => {
     await mount();
     await frame();

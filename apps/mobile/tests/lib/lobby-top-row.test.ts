@@ -1,5 +1,7 @@
 // 로비 맨 윗줄(연속 칩 + 룹 잔액 알약)의 자리 계산: 좁은 화면에서 잔액을 줄이거나 칩의 요일 줄을 숨겨 둘이 겹치지 않게 한다.
 import {
+  BALANCE_PILL_SMALL,
+  ENV_PILL_WIDTH,
   STREAK_HERO_WIDTH_FULL,
   STREAK_HERO_WIDTH_NARROW,
   TOP_ROW_GAP,
@@ -10,7 +12,10 @@ import {
   fittedBalanceText,
   formatBalance,
   fullBalanceText,
-  lobbyTopRowLayout
+  lobbyHeaderLayout,
+  lobbyTopRowLayout,
+  smallBalancePillWidth,
+  smallBalanceText
 } from "@/lib/lobby-top-row";
 
 test("잔액 글은 천 단위 쉼표, 줄인 글은 1만부터 '1.2만룹'(소수 한 자리 내림, .0 뺌), 10만부터 '12만룹'", () => {
@@ -94,4 +99,40 @@ test("화면 폭에 따라 잔액을 줄여도 읽기 이름은 전체 금액이
   expect(formatBalance(12345, 390)).toEqual({ text: "1.2만룹", full: "12,345룹", accessibilityLabel: "12,345룹 있어요" });
   expect(formatBalance(12345, 430).text).toBe("12,345룹");
   expect(formatBalance(12345, 430, 40, 16).text).toBe("1.2만룹");
+});
+
+// 2026-12-04 상단 재배치: 칩 오른쪽 옆 시각·날짜·날씨 HUD, 칩 밑 작은 룹
+describe("맨 윗줄 새 배치 자리 계산", () => {
+  it("389폭부터 요일 줄이 있는 넓은 칩, 360~388폭은 요일 줄을 숨긴 좁은 칩이다. HUD 폭은 90", () => {
+    expect(lobbyHeaderLayout(430)).toEqual({ heroWidth: STREAK_HERO_WIDTH_FULL, showWeek: true, envWidth: ENV_PILL_WIDTH });
+    expect(lobbyHeaderLayout(390)).toEqual({ heroWidth: STREAK_HERO_WIDTH_FULL, showWeek: true, envWidth: 90 });
+    expect(lobbyHeaderLayout(389)).toEqual({ heroWidth: STREAK_HERO_WIDTH_FULL, showWeek: true, envWidth: 90 });
+    expect(lobbyHeaderLayout(388)).toEqual({ heroWidth: STREAK_HERO_WIDTH_NARROW, showWeek: false, envWidth: 90 });
+    expect(lobbyHeaderLayout(360)).toEqual({ heroWidth: STREAK_HERO_WIDTH_NARROW, showWeek: false, envWidth: 90 });
+  });
+
+  it("320~600폭에서 칩과 HUD는 겹치지 않고 화면 좌우 여백 12pt 안에 든다(358폭 아래는 HUD를 남는 만큼으로 줄인다)", () => {
+    const found: string[] = [];
+    for (let width = 320; width <= 600; width += 1) {
+      const layout = lobbyHeaderLayout(width);
+      const used = TOP_ROW_SIDE + layout.heroWidth + TOP_ROW_GAP + layout.envWidth + TOP_ROW_SIDE;
+      if (used > width) found.push(`${width}폭: ${used}`);
+      if (width >= 358 && layout.envWidth !== ENV_PILL_WIDTH) found.push(`${width}폭 HUD 폭 ${layout.envWidth}`);
+    }
+    expect(found).toEqual([]);
+    expect(lobbyHeaderLayout(320).envWidth).toBe(320 - 24 - 6 - STREAK_HERO_WIDTH_NARROW);
+  });
+
+  it("작은 룹 알약: 큰 알약보다 작고, 6~8자리 큰 수도 쉼표 전체 금액이 칩 폭(좁은 칩 238) 안에 들어 줄이지 않는다", () => {
+    expect(BALANCE_PILL_SMALL.height).toBeLessThan(34);
+    expect(BALANCE_PILL_SMALL.fontSize).toBeLessThan(14);
+    for (const balance of [0, 120, 1234, 12345, 123_456, 999_999, 12_345_678, 99_999_999]) {
+      const text = smallBalanceText(balance, STREAK_HERO_WIDTH_NARROW);
+      expect(text).toBe(fullBalanceText(balance));
+      expect(smallBalancePillWidth(text)).toBeLessThanOrEqual(STREAK_HERO_WIDTH_NARROW);
+    }
+    // 끝내 모자랄 만큼 큰 수만 줄인 글로 바뀐다
+    expect(smallBalanceText(123_456_789_012, 120)).toBe("1,234억룹");
+    expect(smallBalancePillWidth("1,234룹")).toBeLessThan(balancePillWidth("1,234룹"));
+  });
 });

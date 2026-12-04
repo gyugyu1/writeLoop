@@ -23,6 +23,7 @@ export function TranslationToggle({ translation }: { translation: string | null 
 
 const styles = StyleSheet.create({
   translation: { ...type.label, color: colors.inkSoft },
-  toggle: { alignSelf: "flex-start", minHeight: minTouch, justifyContent: "center" },
+  // 글줄 높이(32)만 차지하고 위아래 hitSlop 8씩으로 눌림 영역은 48을 지킨다(말풍선 안 빈 간격을 줄인다)
+  toggle: { alignSelf: "flex-start", minHeight: minTouch - space.sm * 2, justifyContent: "center" },
   toggleText: { ...type.label, color: colors.ink, textDecorationLine: "underline" }
 });

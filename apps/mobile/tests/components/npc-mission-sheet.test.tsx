@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-test("답장 칸은 하단 바 위로 12를 더 띄우고 키보드가 열리면 기본 여백(16)만 남긴다", async () => {
+test("답장 칸은 하단 바 위로 12를 더 띄우고 키보드가 열리면 기본 여백(12)만 남긴다", async () => {
   await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 24, bottom: 48, left: 0, right: 0 }), async () => {
     await render(sheet());
     const panel = () => screen.getByTestId("npc-mission-history").parent;
@@ -39,7 +39,7 @@ test("답장 칸은 하단 바 위로 12를 더 띄우고 키보드가 열리면
       await act(() => DeviceEventEmitter.emit("keyboardDidShow", {
         duration: 0, endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }
       }));
-      expect(panel()).toHaveStyle({ paddingBottom: 16 });
+      expect(panel()).toHaveStyle({ paddingBottom: 12 });
     } finally {
       await act(() => DeviceEventEmitter.emit("keyboardDidHide"));
     }
@@ -63,7 +63,7 @@ test("키보드가 열리면 미션 제목·설명·보상이 한 줄로 접히�
   expect(screen.getByText(mission.missionGuideKo)).toBeOnTheScreen();
 });
 
-test("키보드가 열리면 우정 진척 묶음이 한 줄로 접히고 표현 칩은 입력 칸 위 가로 한 줄로 옮겨 간다", async () => {
+test("키보드가 열리면 우정 진척이 숨고 표현 칩은 입력 칸 위 가로 한 줄로 옮겨 가며 보내기는 입력 칸 옆 한 줄이 된다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
   await render(sheet());
   expect(screen.getByTestId("npc-friendship-gauge")).toBeOnTheScreen();
@@ -74,7 +74,10 @@ test("키보드가 열리면 우정 진척 묶음이 한 줄로 접히고 표현
       duration: 0, endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }
     }));
     expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
-    expect(screen.getByLabelText(/^우정 Lv\.\d/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^우정 Lv\.\d/)).toBeNull();
+    expect(screen.queryByText(/ \/ 400자$/)).toBeNull();
+    expect(screen.getByRole("button", { name: "보내기" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "답장 보내기" })).toBeNull();
     const strip = screen.getByTestId("npc-phrase-strip");
     expect(strip.props.horizontal).toBe(true);
     expect(within(strip).getByRole("button", { name: mission.suggestedPhrases[0] })).toBeOnTheScreen();
@@ -87,6 +90,8 @@ test("키보드가 열리면 우정 진척 묶음이 한 줄로 접히고 표현
   }
   expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();
   expect(screen.getByTestId("npc-friendship-gauge")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "답장 보내기" })).toBeOnTheScreen();
+  expect(screen.getByText("0 / 400자")).toBeOnTheScreen();
 });
 
 test("입력과 전송은 대화 목록 밖에 있고 표현 칩은 초안을 보존한다", async () => {

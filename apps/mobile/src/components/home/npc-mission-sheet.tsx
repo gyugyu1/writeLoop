@@ -34,6 +34,8 @@ type Props = {
 };
 
 const MAX_LENGTH = 400;
+/** 키보드가 떠 있을 땐 글자 수 줄을 아끼고, 한도에 가까워졌을 때만 보인다 */
+const COUNT_SHOWN_FROM = 300;
 const EXPRESSION_STRIP_LABEL = "써 볼 표현";
 const neighborTitles = { oliver: "올리버 · 구름 우체부", hazel: "헤이즐 · 버섯 온실 원예가" };
 
@@ -198,7 +200,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" onPress={onClose} style={styles.backdrop} />
       <View ref={sheetRef} collapsable={false} accessibilityViewIsModal
-        style={[styles.sheet, keyboardOpen && styles.expanded, { paddingBottom: keyboardOpen ? space.lg : insets.bottom + space.md }]}>
+        style={[styles.sheet, keyboardOpen && styles.expanded, { paddingBottom: keyboardOpen ? space.md : insets.bottom + space.md }]}>
         <View style={sheetHeaderRow}>
           <SheetCloseButton onPress={onClose} />
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
@@ -208,8 +210,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
             </Animated.View>
           ) : null}
         </View>
-        {/* 키보드가 떠 있으면 'Lv.1 … 0/3' 진척 묶음도 한 줄 머리글로 접어 대화가 보일 자리를 남긴다 */}
-        {userId !== null && session?.friendship ? <NpcFriendshipGauge friendship={session.friendship} compact={keyboardOpen} /> : null}
+        {/* 키보드가 떠 있으면 'Lv.1 … 0/3' 진척 묶음은 통째로 숨겨 대화가 보일 자리를 남긴다 */}
+        {userId !== null && session?.friendship && !keyboardOpen ? <NpcFriendshipGauge friendship={session.friendship} /> : null}
         <ScrollView ref={scroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
           onLayout={keepLatestInView}
           onContentSizeChange={() => {
@@ -281,12 +283,20 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                 {phrases.map(renderPhraseChip)}
               </ScrollView>
             ) : null}
-            <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
-              editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
-              onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={styles.input} />
-            <Text style={styles.count}>{pending ? 0 : draft.length} / {MAX_LENGTH}자</Text>
-            <PillButton label={error ? "다시 보내기" : "답장 보내기"} variant="primary" size="large"
-              disabled={!!pending || !draft.trim() || atLimit || loading} onPress={() => void send()} />
+            {/* 같은 자리의 입력 칸이 다시 만들어지면 키보드가 닫히므로, 키보드가 뜨면 배치만 가로 한 줄로 바꾼다 */}
+            <View style={[styles.reply, keyboardOpen && styles.replyInline]}>
+              <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
+                editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
+                onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={[styles.input, keyboardOpen && styles.inputInline]} />
+              {keyboardOpen ? null : <Text style={styles.count}>{pending ? 0 : draft.length} / {MAX_LENGTH}자</Text>}
+              <PillButton label={keyboardOpen ? (error ? "다시 보내기" : "보내기") : (error ? "다시 보내기" : "답장 보내기")}
+                accessibilityHint={keyboardOpen ? "영어 답장 보내기" : undefined}
+                variant="primary" size={keyboardOpen ? "medium" : "large"} style={keyboardOpen ? styles.sendInline : undefined}
+                disabled={!!pending || !draft.trim() || atLimit || loading} onPress={() => void send()} />
+            </View>
+            {keyboardOpen && !pending && draft.length >= COUNT_SHOWN_FROM ? (
+              <Text style={styles.count}>{draft.length} / {MAX_LENGTH}자</Text>
+            ) : null}
           </View>
         ) : null}
         {earned > 0 && flight ? <LoopCoinFlight {...flight} earned={earned} onDone={clearFlight} /> : null}
@@ -301,7 +311,8 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: "80%", backgroundColor: colors.panel, borderColor: colors.line, borderWidth: lineWidth,
     borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, padding: space.lg, gap: space.md },
   content: { gap: space.md, paddingBottom: space.sm },
-  expanded: { maxHeight: "100%" },
+  // 키보드가 떠 있으면 위 여백·머리 줄 간격을 줄여 대화 칸에 자리를 더 준다
+  expanded: { maxHeight: "100%", paddingTop: space.md, gap: space.sm },
   title: { ...type.guide, color: colors.ink, flexShrink: 1 },
   mission: { ...type.mission, color: colors.ink },
   compactMission: { ...type.title, color: colors.inkSoft },
@@ -312,9 +323,13 @@ const styles = StyleSheet.create({
   chip: { borderColor: colors.stampEmpty, borderWidth: lineWidth, borderRadius: radius.chip, minHeight: minTouch, minWidth: minTouch,
     justifyContent: "center", paddingHorizontal: space.md, maxWidth: "100%" },
   chipStripScroll: { flexGrow: 0 },
-  chipStrip: { gap: space.sm, paddingVertical: space.xs },
+  chipStrip: { gap: space.sm },
   chipDisabled: { backgroundColor: colors.sunken, borderColor: colors.disabled },
   composer: { gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderColor: colors.sunken },
+  reply: { gap: space.xs },
+  replyInline: { flexDirection: "row", alignItems: "flex-end", gap: space.sm },
+  inputInline: { flex: 1 },
+  sendInline: { paddingHorizontal: space.lg },
   input: { ...inputFrame, ...type.body, color: colors.ink, padding: space.sm, minHeight: minTouch, maxHeight: 80, textAlignVertical: "top" },
   count: { ...type.caption, color: colors.inkMute, textAlign: "right" },
   error: { ...type.label, color: colors.removed }

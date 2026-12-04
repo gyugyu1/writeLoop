@@ -64,18 +64,9 @@ export const styles = StyleSheet.create({
   },
   coachButtonText: { ...type.label, color: colors.ink },
   statusText: { ...type.label, color: colors.inkSoft, fontFamily: fontFamilyFor("500") },
-  savedNotice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.added,
-    backgroundColor: colors.panel,
-    paddingVertical: space.md,
-    paddingHorizontal: space.md
-  },
-  savedNoticeText: { ...type.label, flex: 1, color: colors.ink, fontFamily: fontFamilyFor("700") },
+  // 저장 성공 안내: 초록 2px 테두리 카드 대신 체크와 caption 한 줄(선 체계 밖 색 테두리를 쓰지 않는다)
+  savedNotice: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  savedNoticeText: { ...type.caption, flex: 1, color: colors.ink, fontFamily: fontFamilyFor("700") },
 
   // 방금 문장 코치(라룹이 말풍선)
   instantStack: { gap: space.md },
@@ -87,21 +78,12 @@ export const styles = StyleSheet.create({
   quote: {
     borderRadius: radius.field,
     backgroundColor: colors.sunken,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-    gap: 2
+    paddingHorizontal: space.lg
   },
+  quoteRow: { paddingVertical: space.md, gap: 2 },
+  quoteRowDivided: { gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   quoteLabel: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   quoteText: { ...type.body, color: colors.ink },
-  suggestionBox: {
-    borderRadius: radius.field,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-    gap: space.xs
-  },
   blockLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   suggestionText: { ...type.body, color: colors.added, fontFamily: fontFamilyFor("700") },
   suggestionTranslation: { ...type.caption, fontSize: 14, lineHeight: 20, color: colors.inkSoft },

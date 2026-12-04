@@ -22,21 +22,12 @@ export const styles = StyleSheet.create({
   gatePrimary: { flex: 1 },
 
   // 말풍선 안
-  // 말풍선 첫 줄(얼굴 옆). 받은 룹 배지가 있으면 그 아래에 제목이 온다
-  bubbleLead: { gap: space.xs },
   bubbleTitle: { ...type.mission, color: colors.ink },
   bubbleBody: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   bubbleNote: { ...type.caption, color: colors.inkMute },
   bubbleMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  // 점수는 눌리지 않는 값이라 알약(누르는 모양)이 아닌, 테두리 없는 가라앉은 면 배지다(2026-12-02 점검)
-  scorePill: {
-    alignSelf: "flex-start",
-    paddingVertical: 2,
-    paddingHorizontal: space.md,
-    borderRadius: radius.fieldLine,
-    backgroundColor: colors.sunken
-  },
-  scorePillText: { ...type.label, color: colors.ink },
+  // 점수는 눌리지 않는 값이라 알약(누르는 모양) 없이 caption 글자만 둔다
+  scoreCaption: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   starterBox: {
     marginTop: space.xs,
     paddingVertical: space.sm,
@@ -48,15 +39,8 @@ export const styles = StyleSheet.create({
   starterLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   starterText: { ...type.body, color: colors.ink },
 
-  // 받은 룹: 말풍선 안 맨 위의 눌리지 않는 안내(가라앉은 면 배지, 테두리 없음)
-  loopNotice: {
-    alignSelf: "flex-start",
-    paddingVertical: 2,
-    paddingHorizontal: space.md,
-    borderRadius: radius.fieldLine,
-    backgroundColor: colors.sunken
-  },
-  loopNoticeText: { ...type.label, color: colors.ink },
+  // 받은 룹: 눌리지 않는 안내라 알약 없이 말풍선 안 meta 줄의 caption 한 줄(제목 위에 두지 않는다)
+  loopNoticeText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
 
   // 피드백을 받은 뒤 접어 둔 일기장 머리(한 줄 요약)
   metaFold: { gap: space.sm },
@@ -184,15 +168,14 @@ export const styles = StyleSheet.create({
     gap: space.xs
   },
   bulletText: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.ink },
-  fixCard: {
+  // 교정 묶음: 테두리 없는 가라앉은 면 하나, 교정 사이는 stampEmpty 가는 가름줄
+  fixGroup: {
     borderRadius: radius.field,
-    backgroundColor: colors.paper,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-    gap: space.sm
+    backgroundColor: colors.sunken,
+    paddingHorizontal: space.lg
   },
+  fixRow: { paddingVertical: space.md, gap: space.sm },
+  fixRowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   fixTitle: { ...type.label, color: colors.ink, fontFamily: fontFamilyFor("700") },
   repairBox: { gap: space.xs },
   originalText: { ...type.body, color: colors.inkSoft },

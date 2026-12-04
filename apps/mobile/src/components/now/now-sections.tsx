@@ -273,12 +273,12 @@ export function NowSaveArea({
 }: NowSaveAreaProps) {
   return (
     <>
-      {/* 저장을 마치면 초록 체크 줄로 분명히 알린다(저장한 표현의 초록 선과 같은 뜻). 버튼도 '저장 완료'로 바뀐다 */}
+      {/* 저장을 마치면 초록 체크와 caption 한 줄로 알린다(테두리 카드 없음). 버튼도 '저장 완료'로 바뀐다 */}
       {savedNotice ? (
         <View style={styles.savedNotice} testID="now-saved-notice" accessible accessibilityLiveRegion="polite">
           <SymbolView
             name={{ ios: "checkmark.circle.fill", android: "check_circle", web: "check_circle" }}
-            size={22}
+            size={16}
             weight="semibold"
             tintColor={colors.added}
           />

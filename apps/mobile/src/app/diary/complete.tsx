@@ -159,6 +159,10 @@ function DiaryCompleteScreenContent() {
   const attemptCount = entry?.attempts?.length ?? 0;
   const isImproved = useMemo(() => buildAnswerComparison(initialText, finalText) !== null, [finalText, initialText]);
   const completionMessage = useMemo(() => getCompletionMessage(entry, isImproved), [entry, isImproved]);
+  // 기본 제목('2026년 12월 4일의 일기')이 이미 날짜를 말하면 날짜 줄을 따로 두지 않는다
+  const dateLabel = formatDiaryDate(entry?.entryDate);
+  const diaryTitle = entry?.title?.trim() || "오늘의 영어일기";
+  const showDate = !diaryTitle.includes(dateLabel);
 
   useEffect(() => {
     let cancelled = false;
@@ -271,8 +275,8 @@ function DiaryCompleteScreenContent() {
         <Panel testID="diary-complete-card" style={styles.card}>
           <View style={styles.cardTop}>
             <View style={styles.cardCopy}>
-              <Text style={styles.date}>{formatDiaryDate(entry.entryDate)}</Text>
-              <Text style={styles.diaryTitle}>{entry.title?.trim() || "오늘의 영어일기"}</Text>
+              {showDate ? <Text style={styles.date}>{dateLabel}</Text> : null}
+              <Text style={styles.diaryTitle}>{diaryTitle}</Text>
               <Text style={styles.meta}>{`${wordCount}단어 · 피드백 ${attemptCount}번`}</Text>
             </View>
             <StampRow slots={[{ kind: "finish", stamped: true }]} justStampedFinish />
@@ -327,17 +331,9 @@ const styles = StyleSheet.create({
   date: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   diaryTitle: { ...type.question, color: colors.ink },
   meta: { ...type.caption, color: colors.inkSoft },
-  reward: {
-    alignSelf: "flex-start",
-    marginTop: space.xs,
-    paddingVertical: space.xs + 2,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    borderWidth: lineWidth,
-    borderColor: colors.line,
-    backgroundColor: colors.paper
-  },
-  rewardText: { ...type.title, color: colors.ink },
+  // 받은 룹은 눌리지 않는 안내라 알약 없이 완료 판 아래 caption 한 줄이다(DESIGN.md '보상 안내')
+  reward: { marginTop: space.xs },
+  rewardText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   title: { ...type.mission, color: colors.ink },
   message: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   comparison: { gap: space.md },

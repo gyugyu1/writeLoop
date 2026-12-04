@@ -369,16 +369,9 @@ const styles = StyleSheet.create({
   },
   question: { ...type.question, color: colors.ink },
   stamps: { marginTop: space.xs },
-  // 받은 룹은 눌리지 않는 안내라 알약(누르는 모양)이 아닌 테두리 없는 가라앉은 면 배지다(2026-12-02 점검)
-  reward: {
-    alignSelf: "flex-start",
-    marginTop: space.xs,
-    paddingVertical: 2,
-    paddingHorizontal: space.md,
-    borderRadius: radius.fieldLine,
-    backgroundColor: colors.sunken
-  },
-  rewardText: { ...type.label, color: colors.ink },
+  // 받은 룹은 눌리지 않는 안내라 알약 없이 도장 칸 줄 아래 caption 한 줄이다(DESIGN.md '보상 안내')
+  reward: { marginTop: space.xs },
+  rewardText: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   title: { ...type.mission, color: colors.ink },
   message: { ...type.body, fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   comparison: { gap: space.md },

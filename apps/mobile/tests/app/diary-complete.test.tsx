@@ -3,6 +3,7 @@
 // 하단 버튼 '일기 기록'·'로비로' 둘, 글자 버튼 '방금 쓴 일기 보기'·'새 일기 쓰기'.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { StyleSheet } from "react-native";
 import DiaryCompleteScreen from "@/app/diary/complete";
 import { getDiaryEntry } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -100,6 +101,15 @@ describe("영어일기 완료 화면", () => {
     expect(screen.queryByText(/고치고|더해 보세요/)).toBeNull();
   });
 
+  it("제목이 기본 제목('2026년 11월 3일의 일기')이면 같은 날짜 줄을 따로 두지 않는다", async () => {
+    jest.mocked(getDiaryEntry).mockResolvedValue(entry({ title: "2026년 11월 3일의 일기" }));
+    await renderScreen();
+
+    const card = within(screen.getByTestId("diary-complete-card"));
+    expect(card.getByText("2026년 11월 3일의 일기")).toBeOnTheScreen();
+    expect(card.queryByText("2026년 11월 3일")).toBeNull();
+  });
+
   it("처음 글 그대로 마쳤으면 바꾼 곳 안내 없이 잘한 점만, 잘한 점도 없으면 기본 문구를 보인다", async () => {
     jest.mocked(getDiaryEntry).mockResolvedValue(
       entry({
@@ -130,6 +140,11 @@ describe("영어일기 완료 화면", () => {
     setParams({ entryId: "entry-1", loopNotice: "+30룹 쌓였어요" });
     await renderScreen();
     expect(within(screen.getByTestId("diary-complete-card")).getByLabelText("+30룹 쌓였어요")).toBeOnTheScreen();
+    // 눌리지 않는 안내라 알약·테두리·바탕 없이 caption 한 줄이다(2026-12-04)
+    const box = StyleSheet.flatten(screen.getByTestId("diary-complete-loop-notice").props.style);
+    expect(box).not.toHaveProperty("backgroundColor");
+    expect(box).not.toHaveProperty("borderWidth");
+    expect(box).not.toHaveProperty("borderRadius");
 
     await screen.unmount();
     setParams({ entryId: "entry-1" });

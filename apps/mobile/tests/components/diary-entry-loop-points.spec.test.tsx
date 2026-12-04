@@ -8,7 +8,7 @@
 // 네이티브 모듈(expo-symbols, 안전 영역). 날짜가 오늘에 기대므로 가짜 시계(2026-11-12T03:00:00Z)로 돌린다.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo, Alert, AppState, type AppStateStatus } from "react-native";
+import { AccessibilityInfo, Alert, AppState, StyleSheet, type AppStateStatus } from "react-native";
 import { COIN_LAND_MS } from "@/components/loop-card/loop-coin-flight";
 import type { TestInstance } from "test-renderer";
 import DiaryEntryScreen from "@/components/diary-entry-screen";
@@ -307,25 +307,27 @@ describe("영어일기 위 알약 줄", () => {
 // ---------- 2절 ----------
 
 describe("[spec] 086-④ 영어일기 피드백 결과 맨 위의 룹 적립 안내(시나리오 2절)", () => {
-  it("[spec] D1 첫 피드백이 적립 30이면 '+30룹 쌓였어요'가 보이고, 피드백 결과의 제목·점수·요약보다 먼저 그려진다", async () => {
+  it("[spec] D1 첫 피드백이 적립 30이면 '+30룹 쌓였어요'가 보이고, 제목 위가 아니라 피드백 제목·요약·점수 뒤 caption 줄에 그려진다(2026-12-04)", async () => {
     await getFirstFeedback(withLoopPoints(D_EARNED));
 
     expect(screen.getByText(EARNED_30)).toBeOnTheScreen();
     const texts = textsInOrder();
     const noticeIndex = texts.indexOf(EARNED_30);
     expect(noticeIndex).toBeGreaterThanOrEqual(0);
-    expect(texts.indexOf(FIRST_HEADLINE)).toBeGreaterThan(noticeIndex);
-    expect(texts.indexOf(FIRST_SCORE)).toBeGreaterThan(noticeIndex);
-    expect(texts.indexOf(FIRST_SUMMARY)).toBeGreaterThan(noticeIndex);
+    expect(texts.indexOf(FIRST_HEADLINE)).toBeLessThan(noticeIndex);
+    expect(texts.indexOf(FIRST_SCORE)).toBeLessThan(noticeIndex);
+    expect(texts.indexOf(FIRST_SUMMARY)).toBeLessThan(noticeIndex);
   });
 
-  it("D1b 받은 룹 안내는 말풍선 안 맨 위에 붙고, 테두리 없는 가라앉은 면 배지다(2026-12-02 점검)", async () => {
+  it("D1b 받은 룹 안내는 말풍선 안 caption 한 줄이고, 알약·테두리·바탕이 없다(2026-12-04)", async () => {
     await getFirstFeedback(withLoopPoints(D_EARNED));
 
     const bubble = screen.getByTestId("diary-guide-bubble");
     const notice = within(bubble).getByText(EARNED_30);
-    expect(notice.parent!.props.style).toMatchObject({ backgroundColor: "#EAD8BB" });
-    expect(notice.parent!.props.style).not.toHaveProperty("borderWidth");
+    const look = StyleSheet.flatten(notice.props.style);
+    expect(look).toMatchObject({ fontSize: 13 });
+    expect(look).not.toHaveProperty("backgroundColor");
+    expect(look).not.toHaveProperty("borderWidth");
   });
 
   it("[spec] D2 첫 피드백이 한도(적립 0)면 '오늘 영어일기 룹은 다 모았어요'가 보이고 적립 문구는 없다", async () => {

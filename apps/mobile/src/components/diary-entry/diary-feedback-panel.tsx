@@ -204,7 +204,7 @@ export function DiaryFeedbackPanel({
         <View style={styles.section}>
           <Text style={styles.feedbackHeadline}>{getDiaryFeedbackHeadline(feedback)}</Text>
           {summary ? <Text style={styles.feedbackSummary}>{summary}</Text> : null}
-          <ScorePill score={feedback.score} />
+          <ScoreCaption score={feedback.score} />
         </View>
       ) : null}
 
@@ -224,34 +224,37 @@ export function DiaryFeedbackPanel({
       {fixPoints.length > 0 ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>고치면 더 자연스러운 부분</Text>
-          {fixPoints.slice(0, 5).map((point, index) => {
-            const title = firstText(point.title, `포인트 ${index + 1}`);
-            const originalText = trimText(point.originalText);
-            const revisedText = trimText(point.revisedText);
-            const supportText = firstText(point.reasonKo);
+          {/* 교정 하나하나를 카드로 쌓지 않고, 테두리 없는 가라앉은 면 하나 안에 가는 가름줄로 나눈다(No Nested Panel) */}
+          <View style={styles.fixGroup} testID="diary-fix-group">
+            {fixPoints.slice(0, 5).map((point, index) => {
+              const title = firstText(point.title, `포인트 ${index + 1}`);
+              const originalText = trimText(point.originalText);
+              const revisedText = trimText(point.revisedText);
+              const supportText = firstText(point.reasonKo);
 
-            return (
-              <View key={`${title}-${index}`} style={styles.fixCard}>
-                <Text style={styles.fixTitle}>{title}</Text>
-                {originalText || revisedText ? (
-                  <View style={styles.repairBox}>
-                    {originalText ? (
-                      <Text style={styles.originalText}>
-                        {renderDiaryFixDiffText(originalText, revisedText, "original")}
-                      </Text>
-                    ) : null}
-                    {revisedText ? (
-                      <Text style={styles.revisedText}>
-                        {renderDiaryFixDiffText(originalText, revisedText, "revised")}
-                      </Text>
-                    ) : null}
-                  </View>
-                ) : null}
-                {supportText ? <Text style={styles.fixSupport}>{supportText}</Text> : null}
-                {point.exampleEn ? <Text style={styles.exampleText}>{point.exampleEn}</Text> : null}
-              </View>
-            );
-          })}
+              return (
+                <View key={`${title}-${index}`} style={[styles.fixRow, index > 0 && styles.fixRowDivided]}>
+                  <Text style={styles.fixTitle}>{title}</Text>
+                  {originalText || revisedText ? (
+                    <View style={styles.repairBox}>
+                      {originalText ? (
+                        <Text style={styles.originalText}>
+                          {renderDiaryFixDiffText(originalText, revisedText, "original")}
+                        </Text>
+                      ) : null}
+                      {revisedText ? (
+                        <Text style={styles.revisedText}>
+                          {renderDiaryFixDiffText(originalText, revisedText, "revised")}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  {supportText ? <Text style={styles.fixSupport}>{supportText}</Text> : null}
+                  {point.exampleEn ? <Text style={styles.exampleText}>{point.exampleEn}</Text> : null}
+                </View>
+              );
+            })}
+          </View>
         </View>
       ) : null}
 
@@ -364,11 +367,11 @@ export function DiaryFeedbackPanel({
   );
 }
 
-/** 피드백 점수. 서버가 준 값을 그대로 보인다 */
-export function ScorePill({ score }: { score: number }) {
+/** 피드백 점수. 서버가 준 값을 그대로 보인다. 눌리지 않는 값이라 알약 없이 caption 글자만 둔다(Pill Means Press) */
+export function ScoreCaption({ score }: { score: number }) {
   return (
-    <View style={styles.scorePill} accessible accessibilityLabel={`점수 ${score}`}>
-      <Text style={styles.scorePillText}>{`${score}점`}</Text>
-    </View>
+    <Text style={styles.scoreCaption} accessible accessibilityLabel={`점수 ${score}`}>
+      {`${score}점`}
+    </Text>
   );
 }

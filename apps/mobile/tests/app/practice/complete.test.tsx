@@ -1,7 +1,7 @@
 // 질문 답하기 완료 화면(src/app/practice/complete.tsx)을 2026-11-29 개편 모양으로 본다.
 // 완료 도장과 받은 룹, 처음 답과 마지막 답 비교, 접어 둔 모범답안, 버튼은 '다른 질문'과 '로비로' 둘.
 import { AccessibilityInfo, Animated, Keyboard, StyleSheet } from "react-native";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import PracticeCompleteScreen, { COMPLETE_ENTER_MS } from "@/app/practice/complete";
 import { COIN_LAND_MS, LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
@@ -154,13 +154,19 @@ describe("완료 화면 구성", () => {
     expect(screen.queryByText(/루프/)).toBeNull();
   });
 
-  it("받은 룹 안내는 눌리지 않는 테두리 없는 가라앉은 면 배지다(알약이 아니다, 2026-12-02 점검)", async () => {
+  it("받은 룹 안내는 알약·테두리·바탕 없이 도장 칸 줄 아래 caption 한 줄이다(DESIGN.md 보상 안내, 2026-12-04)", async () => {
     await renderWith(state(), { loopNotice: "+30룹 쌓였어요" });
 
-    const badge = StyleSheet.flatten(screen.getByTestId("complete-loop-notice").props.style);
-    expect(badge).toMatchObject({ backgroundColor: "#EAD8BB" });
-    expect(badge).not.toHaveProperty("borderWidth");
-    expect(badge.borderRadius).not.toBe(999);
+    const notice = screen.getByTestId("complete-loop-notice");
+    const box = StyleSheet.flatten(notice.props.style);
+    expect(box).not.toHaveProperty("backgroundColor");
+    expect(box).not.toHaveProperty("borderWidth");
+    expect(box).not.toHaveProperty("borderRadius");
+    expect(StyleSheet.flatten(within(notice).getByText("+30룹 쌓였어요").props.style)).toMatchObject({ fontSize: 13 });
+    // 미션 제목(말풍선) 위가 아니라 도장 카드 안, 도장 칸 줄 아래에 있다
+    const card = within(screen.getByTestId("complete-stamp-card"));
+    expect(card.getByText("+30룹 쌓였어요")).toBeOnTheScreen();
+    expect(within(screen.getByRole("header").parent!).queryByText("+30룹 쌓였어요")).toBeNull();
   });
 
   it("버튼은 '로비로'와 '다른 질문' 둘뿐이다", async () => {

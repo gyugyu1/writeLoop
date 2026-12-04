@@ -2612,14 +2612,16 @@ describe("피드백 단계 정리(2026-12-02 실기기 점검)", () => {
     expect(editorFrameColor()).toBe("#E36A00");
   });
 
-  it("받은 룹 안내와 점수는 말풍선 안에 눌리지 않는 가라앉은 면 배지(테두리 없음)로 붙는다", async () => {
+  it("점수는 눌리지 않는 값이라 말풍선 안에 알약·테두리·바탕 없이 caption 글자로만 붙는다(2026-12-04)", async () => {
     await renderFeedbackStep(fullFeedback);
 
     const bubble = screen.getByTestId("diary-guide-bubble");
     const score = within(bubble).getByLabelText("점수 84");
-    expect(score).toHaveStyle({ backgroundColor: "#EAD8BB" });
-    expect(StyleSheet.flatten(score.props.style)).not.toHaveProperty("borderWidth");
-    expect(StyleSheet.flatten(score.props.style).borderRadius).not.toBe(999);
+    const look = StyleSheet.flatten(score.props.style);
+    expect(look).toMatchObject({ fontSize: 13 });
+    expect(look).not.toHaveProperty("backgroundColor");
+    expect(look).not.toHaveProperty("borderWidth");
+    expect(look).not.toHaveProperty("borderRadius");
   });
 
   it("AI 코치 버튼과 임시저장·새 일기 글자 버튼에 터치 여유(hitSlop)가 있다", async () => {

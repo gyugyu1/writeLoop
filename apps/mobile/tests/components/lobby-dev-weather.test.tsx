@@ -131,13 +131,13 @@ describe("로비 화면", () => {
     await renderLobby();
     await fireEvent.press(screen.getByTestId("lobby-dev-weather-toggle"));
     await fireEvent.press(screen.getByTestId("lobby-dev-weather-THUNDERSTORM"));
-    expect(screen.getByTestId("lobby-env-pill-text").props.children).toMatch(/ · 뇌우$/);
+    expect(screen.getByTestId("lobby-env-pill-weather").props.children).toBe("뇌우");
     expect(screen.queryByTestId("lobby-dev-weather-list")).toBeNull();
     await fireEvent.press(screen.getByTestId("lobby-dev-weather-toggle"));
     expect(screen.getByTestId("lobby-dev-weather-THUNDERSTORM").props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(screen.getByTestId("lobby-dev-weather-LIVE"));
     // 실시간 값(서울 날씨)은 비동기로 들어오므로 값 대신 '시험 날씨가 풀렸다'만 확인한다
-    expect(screen.getByTestId("lobby-env-pill-text").props.children).not.toMatch(/ · 뇌우$/);
+    expect(screen.getByTestId("lobby-env-pill-weather").props.children).not.toBe("뇌우");
     await fireEvent.press(screen.getByTestId("lobby-dev-weather-toggle"));
     expect(screen.getByTestId("lobby-dev-weather-LIVE").props.accessibilityState).toMatchObject({ selected: true });
   });

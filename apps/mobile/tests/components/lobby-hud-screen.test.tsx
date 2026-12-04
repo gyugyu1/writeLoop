@@ -4,7 +4,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { AccessibilityInfo, Animated, BackHandler, Dimensions, StyleSheet } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { LobbyStartupReady } from "@/components/launch-loading";
+import FlipBook from "@/components/lobby-hud/flip-book";
 import { hangingSignLayout } from "@/components/lobby-hud/hanging-sign-row";
+import { FLAME_FRAMES } from "@/components/lobby-hud/streak-art";
 import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-motion";
 import Lobby3dScreen, { type LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
 import { resetSoundSettingsForTest, soundSettings } from "@/lib/audio/sound-settings";
@@ -120,7 +122,7 @@ it.each([
       const flame = screen.getByTestId(`streak-flame-${level}`);
       const box = StyleSheet.flatten(flame.props.style);
       const frames = flame.children.filter((frame) => typeof frame === "object");
-      expect(frames.length).toBeGreaterThan(0);
+      expect(frames).toHaveLength(1);
       for (const frame of frames) {
         expect(frame.props.resizeMode).toBe("contain");
         expect(StyleSheet.flatten(frame.props.style)).toMatchObject({ width: box.width, height: box.height });
@@ -439,55 +441,107 @@ describe("오른쪽 둥근 버튼 줄", () => {
   });
 });
 
-describe("쉬는 동안 움직임(불꽃·얼굴·팻말 흔들림)", () => {
-  // 시험 설정은 움직임을 꺼 두므로 여기서만 켠다. 끝없는 반복은 가짜로 바꿔 돌고 있는 수만 센다
-  let running = 0;
-  beforeEach(() => {
-    running = 0;
-    setLobbyHudIdleMotionAllowed(true);
-    jest.spyOn(Animated, "loop").mockImplementation(() => {
-      let started = false;
-      return {
-        start: () => {
-          if (!started) running += 1;
-          started = true;
-        },
-        stop: () => {
-          if (started) running -= 1;
-          started = false;
-        },
-        reset: () => undefined
-      } as unknown as Animated.CompositeAnimation;
-    });
-  });
-  afterEach(() => {
-    setLobbyHudIdleMotionAllowed(false);
-    jest.restoreAllMocks();
-  });
-
+describe("로비 진입 연출", () => {
   const streak = { date: "2026-12-03", completed: true, streakDays: 4 };
 
-  it("로비가 보이면 돌고, 다른 화면에 가려지면(paused) 모두 멈추며, 돌아오면 다시 돈다", async () => {
-    const view = await renderLobby({ streak });
-    // 팻말 셋, 불꽃, 얼굴 넘기기, 칩 빛
-    expect(running).toBe(6);
-
-    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} streak={streak} paused />);
-    expect(running).toBe(0);
-
-    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} streak={streak} />);
-    expect(running).toBe(6);
+  beforeEach(() => {
+    jest.useFakeTimers();
+    setLobbyHudIdleMotionAllowed(true);
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+  });
+  afterEach(async () => {
+    await screen.unmount();
+    setLobbyHudIdleMotionAllowed(false);
+    jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
-  it("오늘 아직 안 썼으면 말풍선이 떠다니고 오늘 칸이 깜빡이며, 얼굴은 졸린 한 장이라 넘기지 않는다", async () => {
-    await renderLobby({ streak: { ...streak, completed: false } });
-    // 팻말 셋, 불꽃, 칩 빛, 말풍선, 오늘 칸
-    expect(running).toBe(7);
+  function frameSource(id: string) {
+    const frames = screen.getByTestId(id).children;
+    expect(frames).toHaveLength(1);
+    const frame = frames[0];
+    if (typeof frame === "string") throw new Error("플립북에 그림이 없습니다");
+    return frame.props.source;
+  }
+
+  async function advance(ms: number) {
+    await act(async () => { jest.advanceTimersByTime(ms); });
+  }
+
+  it("플립북은 마지막 장 뒤에 타이머를 남기지 않고 도중에 닫아도 예약을 취소한다", async () => {
+    const flame = (playing: boolean) => <FlipBook frames={FLAME_FRAMES.small} width={220} height={36} playing={playing} />;
+    function timerCount() {
+      jest.runAllTicks(); // React의 마이크로태스크를 비운 뒤 실제 예약된 타이머만 센다.
+      return jest.getTimerCount();
+    }
+    const view = await render(flame(false));
+    const idleTimers = timerCount();
+    await view.rerender(flame(true));
+    expect(timerCount()).toBe(idleTimers + 1);
+    await advance(1100);
+    expect(timerCount()).toBe(idleTimers);
+    await view.rerender(flame(false));
+    await view.rerender(flame(true));
+    await advance(75);
+    await view.unmount();
+    expect(timerCount()).toBe(idleTimers);
   });
 
-  it("동작 줄이기가 켜져 있으면 아무것도 돌지 않는다", async () => {
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+  it("불꽃과 얼굴은 각각 한 번 재생하고 첫 장에서 멈춘다", async () => {
     await renderLobby({ streak });
-    expect(running).toBe(0);
+    const flame = "streak-flame-small";
+    const face = "streak-face-03";
+    const firstFlame = frameSource(flame);
+    const firstFace = frameSource(face);
+    await advance(60);
+    expect(frameSource(flame)).not.toEqual(firstFlame);
+    await advance(2300);
+    expect(frameSource(flame)).toEqual(firstFlame);
+    expect(frameSource(face)).not.toEqual(firstFace);
+    await advance(800);
+    expect(frameSource(face)).toEqual(firstFace);
+    await advance(2370);
+    expect(frameSource(flame)).toEqual(firstFlame);
+    expect(frameSource(face)).toEqual(firstFace);
+  });
+
+  it("화면이 가려지면 첫 장으로 돌아가고 복귀할 때 한 번 재생한다", async () => {
+    const view = await renderLobby({ streak });
+    const first = frameSource("streak-flame-small");
+    await advance(60);
+    expect(frameSource("streak-flame-small")).not.toEqual(first);
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} streak={streak} paused />);
+    await advance(200);
+    expect(frameSource("streak-flame-small")).toEqual(first);
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} streak={streak} />);
+    await advance(60);
+    expect(frameSource("streak-flame-small")).not.toEqual(first);
+  });
+
+  it("오늘 칸과 말풍선, 팻말은 진입 연출 뒤 반복을 시작하지 않는다", async () => {
+    const pending = { ...streak, completed: false };
+    const view = await renderLobby({ streak: pending, paused: true });
+    const loop = jest.spyOn(Animated, "loop");
+    const timing = jest.spyOn(Animated, "timing");
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} streak={pending} />);
+    expect(timing).toHaveBeenCalled();
+    await advance(4500);
+    timing.mockClear();
+    await advance(4500);
+    expect(timing).not.toHaveBeenCalled();
+    expect(loop).not.toHaveBeenCalled();
+    expect(screen.getByText("오늘 쓰면 5일!")).toBeOnTheScreen();
+    expect(screen.queryByTestId(/^streak-face-/)).toBeNull();
+  });
+
+  it("동작 줄이기가 켜져 있으면 복귀해도 팻말과 칩은 정지해 있다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    const view = await renderLobby({ streak, paused: true });
+    const first = frameSource("streak-flame-small");
+    const timing = jest.spyOn(Animated, "timing");
+    await view.rerender(<Lobby3dScreen devPanel={false} showFps={false} streak={streak} />);
+    await advance(120);
+    expect(frameSource("streak-flame-small")).toEqual(first);
+    expect(timing).not.toHaveBeenCalled();
   });
 });

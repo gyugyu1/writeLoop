@@ -773,7 +773,7 @@ export default function Lobby3dScreen({
     today, area, status: petStatus, data: petDialogue, balance: shopBalance,
     postcard: onOpenPostcard && postcardDate === today ? (postcardUnopened ? "unopened" : "opened") : null,
     furniture: layoutReady && layout ? layout.items.length : null,
-    weather: scanWeather(weatherOverride ?? (liveWeather.source === "fallback" ? null : liveWeather.condition)),
+    weather: scanWeather(weatherOverride ?? (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null)),
     hour: clock.getHours()
   }, sim, pet, villageData, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
     petQuiet || inputBlocked || editing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||
@@ -882,7 +882,7 @@ export default function Lobby3dScreen({
       applyOverlay(snap);
       syncView(snap);
       const active = sim.hasPlayerActivity(nowMs) ||
-        fittingRef.current !== null || viewStore.get().petText !== "";
+        fittingRef.current !== null || pet.tappedBubbleActive;
       if (active !== activity.get()) activity.set(active);
     },
     [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout]
@@ -947,6 +947,7 @@ export default function Lobby3dScreen({
         productDownRef.current = hit?.product ?? null;
         // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다
         petDownRef.current = hit?.onPet === true;
+        scout.current.dismiss();
         if (!petDownRef.current) pet.hush();
         sim.pointerDown(hit ?? EMPTY_HIT, x, y, now);
       } else if (phase === "move") sim.pointerMove(hit ?? EMPTY_HIT, x, y);

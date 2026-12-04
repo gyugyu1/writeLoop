@@ -172,8 +172,9 @@ describe("라룹이 펫 말풍선(화면)", () => {
 
   it("펫을 톡 누르면 펫 머리 위에 '라룹이' 말풍선이 학습 상태 말과 '쓰러 가기' 버튼으로 뜨고, 누르면 질문 고르기('question')를 연다", async () => {
     const onMenu = jest.fn();
-    await enter({ petStatus: STATUS, onMenu, petQuiet: true });
-    expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
+    await enter({ petStatus: STATUS, onMenu });
+    await frames(0.7);
+    expect(screen.getByText("저 팻말에 오늘의 질문이 있어. 한 문장 써 볼래?")).toBeTruthy();
     await tapPet();
     expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
     expect(screen.getByText("라룹이")).toBeTruthy();
@@ -212,7 +213,7 @@ describe("라룹이 펫 말풍선(화면)", () => {
   });
 
   it("바닥을 누르면 말풍선을 거두고, 누르지 않아도 6초 뒤에는 사라진다", async () => {
-    await enter({ petStatus: STATUS, petQuiet: true });
+    await enter({ petStatus: STATUS });
     await tapPet();
     expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
     await tapFloor({ x: 4.5, z: 6.5 });

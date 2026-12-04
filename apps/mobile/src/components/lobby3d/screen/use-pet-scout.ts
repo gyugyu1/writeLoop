@@ -58,7 +58,11 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
   }, [quiet, session]);
 
   // onFrame·onPointer 참조를 바꾸지 않고 최신 화면 상태를 읽는다.
-  const handlers = useRef({ tick, tap, mirrorApplied });
+  const handlers = useRef({ tick, tap, dismiss, mirrorApplied });
+  function dismiss() {
+    // 사용자가 먼저 로비를 눌러 인사를 거두면 대기 중이던 같은 상태의 입장 안내도 거둔다.
+    session.dialogue.dismissScout(context);
+  }
   function mirrorApplied(shop: "hairSalon" | "makeupShop") {
     session.dialogue.changed.add(shop === "hairSalon" ? "hair_changed" : "makeup_changed");
   }
@@ -80,12 +84,13 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
         village.places[scout.key === "postcard_unopened" ? "oliverMailbox" : scout.key === "mission_oliver" ? "oliverHouse" :
           scout.key === "mission_hazel" ? "hazelHouse" : "furnitureShop"];
       const action = scout.key === "postcard_unopened" ? "hop" : scout.key.startsWith("mission_") ? "wave" : "point";
-      pet.talk({ line: scout.line, button: scout.button, faceTo: target?.faceTo }, action, now);
+      pet.talk({ line: scout.line, button: scout.button, faceTo: target?.faceTo, automatic: true }, action, now);
     }
     const key = session.reactions.sample(context, { x: sim.x, z: sim.z, at: now, blockedAt: sim.blockedMovementAt },
       sim.walking || sim.dragging, available && !scout);
-    if (key) pet.talk({ line: session.dialogue.slang(context, key), button: null }, key === "idle_still" ? "sit_idle" : "wave", now);
+    if (key) pet.talk({ line: session.dialogue.slang(context, key), button: null, automatic: true },
+      key === "idle_still" ? "sit_idle" : "wave", now);
   }
-  handlers.current = { tick, tap, mirrorApplied };
+  handlers.current = { tick, tap, dismiss, mirrorApplied };
   return handlers;
 }

@@ -86,6 +86,11 @@ export class PetDialogue {
     return this.rotation.next(c.data?.pack?.date === c.today ? c.data.pack : null, keys);
   }
 
+  dismissScout(c: PetContext) {
+    const key = scoutKey(c);
+    if (key) this.announced.set(c.area, key);
+  }
+
   scout(c: PetContext) {
     const key = scoutKey(c);
     if (!key || this.announced.get(c.area) === key) return null;
@@ -180,7 +185,11 @@ export class PetReactions {
       const dx = here.x - prev.x, dz = here.z - prev.z;
       if (Math.hypot(dx, dz) < 0.12) continue;
       const angle = Math.atan2(dx, dz);
-      if (heading !== null) turn += Math.atan2(Math.sin(angle - heading), Math.cos(angle - heading));
+      if (heading !== null) {
+        const delta = Math.atan2(Math.sin(angle - heading), Math.cos(angle - heading));
+        // 한 길을 왕복하는 급격한 반전은 원을 그린 회전량으로 세지 않는다.
+        turn = Math.abs(delta) > 2.4 ? 0 : turn + delta;
+      }
       heading = angle;
     }
     if (collisions >= 3) return "wall_blocked";

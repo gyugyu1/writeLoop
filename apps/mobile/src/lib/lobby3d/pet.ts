@@ -69,6 +69,7 @@ export interface PetSpeech {
   line: string;
   button: { label: string; kind: PetButtonKind } | null;
   faceTo?: FloorPoint;
+  automatic?: boolean;
 }
 
 /** 옮겨 놓을 때 플레이어를 기준으로 볼 자리(오른쪽 뒤 → 왼쪽 뒤 → 옆 → 뒤 → 앞). x는 플레이어 오른쪽, z는 플레이어 앞. */
@@ -157,6 +158,11 @@ export class PetSim {
   /** 말풍선을 거둔다(다른 곳을 눌렀을 때). */
   hush(): void {
     this.speech = null;
+  }
+
+  /** 자동 안내는 플레이어 조작이 아니므로 상점·메뉴 HUD를 숨기지 않는다. */
+  get tappedBubbleActive(): boolean {
+    return this.speech !== null && !this.speech.automatic;
   }
 
   hasRenderActivity(nowMs: number): boolean {

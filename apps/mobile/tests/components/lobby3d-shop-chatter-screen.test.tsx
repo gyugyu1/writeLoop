@@ -108,6 +108,7 @@ async function renderLobby(extra: Partial<React.ComponentProps<typeof Lobby3dScr
 }
 
 /** 보이는 말풍선(숨김 포함)에서 글을 찾는다. */
+const afterEachRestore: Array<() => void> = [];
 const bubbleHas = (text: string | RegExp) => screen.queryAllByText(text, { includeHiddenElements: true }).length > 0;
 const lookOf = (patch: Partial<WearLook>): WearLook => ({ ...NO_LOOK, ...patch });
 
@@ -125,6 +126,7 @@ afterEach(() => {
   applyArea("room");
   resetShopDisplay();
   setPlayerAppearance(null);
+  while (afterEachRestore.length) afterEachRestore.pop()?.();
   jest.restoreAllMocks();
   jest.useRealTimers();
 });
@@ -179,6 +181,43 @@ describe("상점 NPC 반응 말풍선", () => {
     await frames(0.2);
     expect(bubbleHas("Only English here.")).toBe(true);
     expect(screen.queryByTestId("npc-bubble-translate")).toBeNull();
+  });
+
+  it.each(["furnitureShop", "makeupShop"] as const)("실내(%s)에서 NPC 말풍선이 떠 있는 채 마을로 나가면 말풍선이 마을에 남지 않는다", async (id) => {
+    const inside = id === "furnitureShop" ? "shop" : id;
+    await renderLobby();
+    await enter(id, inside);
+    expect(npcText()).not.toBe("");
+    // 나가기 직전에 말을 새로 띄워 둔다(말풍선이 시간이 다 돼 저절로 사라진 것과 구분한다)
+    await act(async () => {
+      sim().sayNpc("Come again soon!" + String.fromCharCode(10) + "또 와!", Date.now());
+    });
+    expect(npcText()).not.toBe("");
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).not.toBeNull();
+    // 말풍선이 닫히는 연출(사라지는 동안 마지막 글을 남겨 두는 전환)이 끝나지 않아도 마을에는 그리지 않아야 한다
+    const animated = Animated as unknown as { timing: typeof Animated.timing };
+    const realTiming = animated.timing;
+    animated.timing = ((value, config) =>
+      config.isInteraction === false && config.duration === 180
+        ? ({ start: () => undefined, stop: () => undefined, reset: () => undefined } as unknown as Animated.CompositeAnimation)
+        : realTiming(value, config)) as typeof Animated.timing;
+    afterEachRestore.push(() => { animated.timing = realTiming; });
+    await press("나가기");
+    await frames(1.2);
+    expect(area()).toBe("village");
+    expect(npcText()).toBe("");
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+    await frames(1);
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("나가는 중에 늦게 불린 NPC 한마디(이미 구역이 바뀐 가게)는 무시한다", async () => {
+    await renderLobby();
+    await enter("furnitureShop", "shop");
+    await press("나가기");
+    await frames(1.2);
+    expect(area()).toBe("village");
+    expect(npcText()).toBe("");
   });
 
   it("클로이: 옷집에 들어오면 입은 옷에 반응하고 이름은 클로이다", async () => {

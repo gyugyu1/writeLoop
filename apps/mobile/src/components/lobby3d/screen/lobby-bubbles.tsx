@@ -45,6 +45,8 @@ export interface LobbyBubblesProps {
   onPlaceButton: (id: PlaceId) => void;
   /** 가구점 아서 이름표 화면 자리(아서 말풍선을 그 위에 띄운다). */
   npcAnchor: { left: Animated.Value; top: Animated.Value };
+  /** 지금 구역에 NPC 말풍선을 붙일 이름표 자리가 있는지(없으면 NPC 말풍선을 그리지 않는다). */
+  npcAnchorReady: boolean;
   /** 화면 위 안전 영역 높이(올린 NPC 말풍선이 이 밑으로 나가지 않게 한다). */
   topInset: number;
   /** 라룹이 펫 머리 위 화면 자리와 보임(펫이 숨으면 0). */
@@ -73,6 +75,7 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   idleButton,
   onPlaceButton,
   npcAnchor,
+  npcAnchorReady,
   topInset,
   petAnchor,
   onPetButton
@@ -120,7 +123,8 @@ export const LobbyBubbles = memo(function LobbyBubbles({
     renderedLine.current = lineText;
     applyOverlay(sim.snapshot(Date.now()));
   });
-  const npcId = shopNpcOf(area) ?? "arthur";
+  // 말하는 가게 NPC가 없는 구역(마을 등)이나 이름표 화면 자리가 없으면 NPC 말풍선은 그리지 않는다(실내에서 나온 뒤 좌상단에 남지 않게)
+  const npcId = npcAnchorReady ? shopNpcOf(area) : null;
   const [npcEn, ...npcKoLines] = (npc.shown ?? "").split("\n");
   const npcKo = npcKoLines.join("\n");
   const showNpcKo = Boolean(npcKo) && koShownFor === npc.shown;

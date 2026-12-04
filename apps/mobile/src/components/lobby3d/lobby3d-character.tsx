@@ -6,7 +6,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { setClipWeight, shareClonedSkeletons } from "@/lib/lobby3d/model-animation";
 import { characterClipState, plantedFoot, footstepGait, locomotionPhaseRate } from "@/lib/lobby3d/character-clips";
 import { outlineAttributes, type OutlineAttributeChoice } from "@/lib/lobby3d/outline-attributes";
-import type { LobbySim } from "@/lib/lobby3d/engine";
+import { doorwayPose, type LobbySim } from "@/lib/lobby3d/engine";
 import { PLAYER_RATIO, PLAYER_SCALE } from "@/lib/lobby3d/player";
 import { fillAppearance, skinToneColor, usePlayerAppearance, type AppearanceValue } from "@/lib/lobby3d/appearance";
 import { NO_WEAR, shownLook, wearsAnything, type WearLook, type WearState } from "@/lib/lobby3d/wear";
@@ -18,6 +18,7 @@ import {
   type AppearanceBase,
   type AppearanceHost
 } from "./lobby3d-appearance";
+import { createArmPush } from "./door-push-arm";
 import type * as WearablesModule from "./lobby3d-wearables";
 
 // 로비의 메인 플레이어 3D 모델(사람형. 라룹이 writeloop.glb는 영어 조언 캐릭터용으로 남겨 둔다).
@@ -342,11 +343,14 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
     let activeOneShot: string | null = null;
     // 걷기·달리기·빠른 달리기가 함께 쓰는 걸음 위상(한 바퀴 = 1). 셋 다 왼발 디딤이 0이다
     let stepPhase = 0;
+    // 마을 건물 문을 밀어 열 때 오른팔을 앞으로 뻗는다(머리 두리번처럼 클립 위에 더 돌리고 다음 프레임 처음에 되돌린다)
+    const armPush = createArmPush(built.group, built.model.getObjectByName("arm_r") ?? null, built.model.getObjectByName("forearm_r") ?? null);
     const handle: CharacterHandle = {
       group: built.group,
       update(sim, dt, nowSec) {
         if (built.head) built.head.quaternion.premultiply(appliedYaw.invert());
         appliedYaw.identity();
+        armPush.undo();
         const speed = Math.hypot(sim.vx, sim.vz);
         const state = characterClipState({ speed, action: sim.action, posture: sim.posture, scene: sim.scene });
         const base = 1 - state.actionWeight;
@@ -394,6 +398,7 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
 
         built.group.position.set(sim.x, 0, sim.z);
         built.group.rotation.y = sim.heading + state.spinAngle;
+        if (sim.doorway) armPush.apply(doorwayPose(sim.doorway, nowSec * 1000).reach);
         // 의자에 올라앉으면 몸 전체를 의자 높이로 올린다
         built.lift.position.y = state.spinLift + sim.sceneLift();
         const foot = plantedFoot(prevPhase, stepPhase);

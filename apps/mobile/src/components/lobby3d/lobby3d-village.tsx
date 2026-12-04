@@ -16,6 +16,7 @@ import type { DaylightState } from "./lobby3d-daylight";
 import { SEASON_COLORS } from "./lobby3d-outdoor";
 import { sameCamera, InstanceCulling } from "./instance-culling";
 import { freezeMatrices } from "./static-matrices";
+import { closeVillageDoors, collectVillageDoors, measureDoorFrames, poseVillageDoors } from "./village-doors";
 import { buildTreeKit, dropsLeavesInWinter, treeModelAssets } from "./tree-models";
 import { buildSeparateBuildings, separateModelWork, separateVillageBuildings, useSeparateBuildingGltfs } from "./village-buildings";
 import { buildVillageFountain, startFountainFlow, villageFountainAsset } from "./village-fountain";
@@ -995,7 +996,10 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       if (boxed.has(o)) applyBoxRaycast(o);
       else accelerateRaycast(o);
     }
-    return { root, buildings, glows, glowMat, glasses, owned, pick };
+    // 건물 7채의 문(경첩 묶음). 들어가고 나올 때 돌린다. 처음에는 닫혀 있다
+    const doors = collectVillageDoors(root);
+    closeVillageDoors(doors);
+    return { root, buildings, glows, glowMat, glasses, owned, pick, doors };
   }), [gltf, separateGltfs, villageData, preparation]);
 
   // 반투명 재질은 마을을 처음 그릴 때 미리 컴파일한다(처음 옅어질 때 컴파일로 끊기지 않게). 장면의 빛으로 컴파일해야 같은 셰이더가 된다.
@@ -1018,8 +1022,14 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     }
   };
 
-  // 마을 모델은 움직이지 않는다: 위치 행렬을 한 번 계산해 두고 다시 계산하지 않는다
+  // 마을 모델은 움직이지 않는다: 위치 행렬을 한 번 계산해 두고 다시 계산하지 않는다(드나들 때 도는 문은 돌릴 때만 다시 계산한다, village-doors)
   useEffect(() => freezeMatrices(built.root), [built]);
+  // 문의 세계 좌표(경첩 면·걸어 들어갈 깊이)를 시뮬레이션에 알린다. 마을을 떠나거나 다시 지으면 문을 모두 닫는다
+  useEffect(() => {
+    built.root.updateWorldMatrix(true, true);
+    sim.doorFrames = { ...sim.doorFrames, ...measureDoorFrames(built.doors) };
+    return () => closeVillageDoors(built.doors);
+  }, [built, sim]);
   // 분수도 자리가 움직이지 않는다(물은 모프 영향값만 바뀌어 위치 행렬과 상관없다)
   useEffect(() => freezeMatrices(fountain.root), [fountain]);
   useEffect(() => (lamps ? freezeMatrices(lamps.mesh) : undefined), [lamps]);
@@ -1035,23 +1045,27 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
   // 누르기 판정 가속 구조는 마을을 나가도 버리지 않는다(모양에 붙은 채 남아, 다시 들어오거나 마을 배치가 바뀌어도 다시 만들지 않는다. raycast-acceleration 머리말)
 
   const occlusion = useMemo(() => ({
-    x: NaN, z: NaN, camera: new Float32Array(32), hiding: [] as VillageBuildingId[], fading: false
+    x: NaN, z: NaN, camera: new Float32Array(32), hiding: [] as VillageBuildingId[], fading: false, door: null as VillageBuildingId | null
   }), [built]);
   useFrame((state, delta) => {
     warmUp(state);
     fountainFlow.current?.update(delta);
+    // 문 드나들기: 그 건물 문을 연출대로 돌리고(나머지 문은 닫는다), 라룹이가 문 안쪽에 있어도 그 건물은 옅게 하지 않는다(어두운 문틀 안으로 사라진다)
+    poseVillageDoors(built.doors, sim.doorway, Date.now());
+    const door = sim.doorway?.building ?? null;
     // 가리는 건물: 0.25초에 걸쳐 0.35까지 옅어지고, 벗어나면 같은 빠르기로 돌아온다
     const camera = state.camera;
-    if (sim.x !== occlusion.x || sim.z !== occlusion.z || (camera && !sameCamera(occlusion.camera, camera))) {
+    if (sim.x !== occlusion.x || sim.z !== occlusion.z || door !== occlusion.door || (camera && !sameCamera(occlusion.camera, camera))) {
       occlusion.x = sim.x;
       occlusion.z = sim.z;
+      occlusion.door = door;
       if (camera) {
         occlusion.camera.set(camera.matrixWorld.elements);
         occlusion.camera.set(camera.projectionMatrix.elements, 16);
       }
       occludingBuildings(sim, undefined, villageData, occlusion.hiding);
       for (const [id, entry] of built.buildings) {
-        entry.goal = occlusion.hiding.includes(id) ? FADED_OPACITY : 1;
+        entry.goal = occlusion.hiding.includes(id) && id !== door ? FADED_OPACITY : 1;
       }
       occlusion.fading = true;
     }

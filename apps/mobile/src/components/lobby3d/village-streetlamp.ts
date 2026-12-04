@@ -17,12 +17,18 @@ export function villageStreetlampAsset(): string {
 
 /** 가로등 균일 배율(원본 높이 2.57 → 약 3.34. 유리창 아래쪽이 라룹이 귀 끝보다 조금 위). */
 export const STREETLAMP_SCALE = 1.3;
+/** 유리창(등불) 가운데 높이: 가로등 높이에 대한 비율(지붕 아래 네 면 유리창 가운데). 밤 헤일로를 이 높이에 둔다. */
+export const STREETLAMP_GLASS_HEIGHT_RATIO = 0.77;
 
 export interface VillageStreetlamps {
   /** 장면에 넣을 가로등 넷(인스턴스 메시 하나). */
   mesh: THREE.InstancedMesh;
   /** 가로등용 재질(원본 재질의 복제 하나. 네 자리가 함께 쓴다). */
   material: THREE.MeshStandardMaterial;
+  /** 가로등 자리(배치 파일 lanterns, x·z). 밤 바닥 빛 웅덩이를 같은 자리에 깐다. */
+  positions: readonly (readonly [number, number])[];
+  /** 땅에서 유리창 가운데까지 높이(칸). */
+  glassY: number;
   /** 점등: 0(낮, 빛나지 않음)~1(밤, 발광 그림 그대로). */
   setGlow(amount: number): void;
   dispose(): void;
@@ -54,9 +60,12 @@ export function buildVillageStreetlamps(gltf: GLTF): VillageStreetlamps | null {
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
+  const height = (geometry.boundingBox!.max.y - bottom) * STREETLAMP_SCALE;
   return {
     mesh,
     material,
+    positions: VILLAGE_LANTERNS,
+    glassY: height * STREETLAMP_GLASS_HEIGHT_RATIO,
     setGlow(amount) {
       material.emissiveIntensity = amount;
     },

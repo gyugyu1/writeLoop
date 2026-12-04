@@ -16,6 +16,7 @@ import { buildPathOutlines, insetLoop, type PathPoint } from "@/lib/lobby3d/vill
 import type { DaylightState } from "./lobby3d-daylight";
 import { surfaceColors } from "./lobby3d-outdoor";
 import { daylightSurface, leavesFallen, surfaceKey, wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
+import { nightPoolLevel } from "@/lib/lobby3d/village-night-light";
 import { sameCamera, InstanceCulling } from "./instance-culling";
 import { freezeMatrices } from "./static-matrices";
 import { closeVillageDoors, collectVillageDoors, measureDoorFrames, poseVillageDoors } from "./village-doors";
@@ -24,6 +25,7 @@ import { buildSeparateBuildings, separateModelWork, separateVillageBuildings, us
 import { buildVillageFountain, startFountainFlow, villageFountainAsset } from "./village-fountain";
 import { accelerateRaycast, applyBoxRaycast } from "./raycast-acceleration";
 import { buildVillageStreetlamps, villageStreetlampAsset } from "./village-streetlamp";
+import { buildVillageNightLights, villageNightLightSpots } from "./village-night-lights";
 
 // 바깥 마을 그리기. 풀밭·하늘·길(코드로 짓고 풀밭은 계절·하루의 때를 따른다. 길은 칸 모양의 경계를 둥글게 다듬어 짓는다)과, Kenney 키트로 조립한 마을 모델(lobby-village.glb: 건물·소품·나무 틀)을 그린다.
 // 풀밭 바탕은 여러 무늬(짧은 풀·무성한 풀·클로버·이끼·맨땅)를 잡음과 자리 지도로 섞어 그리고(셰이더), 그 위에 계절 흩뿌림(가을 낙엽·봄 꽃잎·여름 잎)을 흩고, 3D 꽃·풀 장식(village-flowers.glb)을 무리 지어 심으며, 길에 흙 무늬를 입힌다(VillageGround. 그림·모델을 못 불러오면 빼고 그린다).
@@ -936,6 +938,12 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
   // 가로등 넷: 인스턴스 메시 하나(모양·그림·재질 하나를 함께 쓴다). 마을을 나가면 가로등용 재질을 버린다
   const lamps = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildVillageStreetlamps(lampGltf)), [preparation, lampGltf]);
   useEffect(() => () => lamps?.dispose(), [lamps]);
+  // 밤 바닥 빛: 가로등 아래 빛 웅덩이·유리창 헤일로와 불 켜진 건물 문 앞·둘레 빛 번짐(인스턴스 메시 하나, 실제 광원 없음). 마을을 나가면 버린다
+  const nightLights = useMemo(
+    () => buildVillageNightLights(villageNightLightSpots(lamps?.positions ?? [], lamps ? lamps.glassY : null, villageData.buildings)),
+    [lamps, villageData]
+  );
+  useEffect(() => () => nightLights.dispose(), [nightLights]);
   // 물 흐름 믹서: 분수 하나에 하나. 마을을 나가면(이 부분이 빠지면) 멈추고 정리해, 다시 들어와도 하나만 돈다
   const fountainFlow = useRef<ReturnType<typeof startFountainFlow> | null>(null);
   useEffect(() => {
@@ -1130,6 +1138,10 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     built.glowMat.opacity = 0.9 * daylight.ceiling;
     // 가로등 유리창: 낮에는 빛나지 않아 유리 색 그대로, 해가 지면 발광 그림의 호박색이 서서히 드러난다
     lamps?.setGlow(daylight.ceiling);
+    // 바닥 빛: 점등을 따르고, 낮에 날씨로 은은히 켜졌을 때는 은은하게. 눈·젖은 바닥에 맞춰 밝기를 고친다
+    // (하늘빛·바닥 상태를 모르면 밤으로 보고 바닥은 그대로 둔다)
+    if (daylight.target) nightLights.setSurface(daylightSurface(daylight.target));
+    nightLights.setLevel(nightPoolLevel(daylight.ceiling, daylight.ambience?.stars ?? 1));
     // 유리: 하루의 때를 따르고, 그 건물이 라룹이를 가려 옅어지면 같은 비율로 옅어진다
     const glassOpacity = GLASS_DAY_OPACITY + (GLASS_NIGHT_OPACITY - GLASS_DAY_OPACITY) * daylight.ceiling;
     for (const { material, building } of built.glasses) {
@@ -1148,6 +1160,8 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       <primitive object={fountain.root} />
       {/* eslint-disable-next-line react/no-unknown-property */}
       {lamps ? <primitive object={lamps.mesh} /> : null}
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      <primitive object={nightLights.mesh} />
     </>
   );
 }

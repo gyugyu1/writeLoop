@@ -2,13 +2,14 @@ import { useFrame, useThree } from "@react-three/fiber/native";
 import { useEffect, useLayoutEffect, useMemo, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { ROOM } from "@/lib/lobby3d/engine";
+import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
 import type { DaylightState } from "./lobby3d-daylight";
-import { MeteorShower, ParticleLayer, rainbowArchGeometry, seededRandom, softDotTexture, wrapAround, type ParticleBox } from "./weather-fx";
+import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRandom, softDotTexture, wrapAround, type ParticleBox } from "./weather-fx";
 
 // 마을의 날씨(그리기). 하늘이 보이지 않게 내려다보는 카메라라, 하늘에 걸린 것은 이렇게 보인다.
 // - 구름: 땅 위를 흘러가는 구름 그림자(InstancedMesh 하나). 구름이 많고 어두울수록 짙다. 맑은 날은 없다.
 // - 안개: 장면 안개(scene.fog, 선형). 장면은 늘 안개를 달고 있고(셰이더를 다시 짓지 않게), 맑으면 아주 멀리 둔다.
-// - 비·폭우·눈·벚꽃잎·낙엽: 카메라가 보는 땅 둘레 상자 안을 도는 알갱이(종류마다 InstancedMesh 하나, 그리기 1번).
+// - 비·폭우·눈·벚꽃잎·낙엽: 카메라가 보는 땅 둘레 상자 안을 도는 알갱이(종류마다 인스턴싱으로 그리기 1번).
 // - 번개: 짧은 환경광 섬광(lobby3d-daylight가 일으킨 state.flash). 천둥 소리는 weather-events 구독자가 붙인다.
 // - 무지개·별·별똥별: 화면 위쪽에 겹쳐 그리는 하늘 띠(카메라에 붙은 판). 카메라는 돌지 않고 옮기기만 하므로 먼 하늘처럼 화면에 머문다.
 // 그림자 없음, 이 묶음의 물체는 직접 행렬을 정하고(matrixAutoUpdate 끔) 고르기(raycast)에서 빠진다.
@@ -30,7 +31,7 @@ export function cloudShadowOpacity(cloudCover: number, cloudShade: number, sunIn
   return cover * (0.1 + 0.16 * cloudShade) * (0.35 + 0.65 * sun);
 }
 
-const CLOUD_SHADOWS = 9;
+const CLOUD_SHADOWS = 6;
 const SKY_DEPTH = 6;
 const FLASH_COLOR = 0xdde6ff;
 const FLASH_INTENSITY = 2.2;
@@ -47,11 +48,11 @@ export function createVillageWeather() {
   const group = new THREE.Group();
   group.name = "village-weather";
   group.matrixAutoUpdate = false;
-  const pitch = (ROOM.pitchDeg * Math.PI) / 180;
 
   // 구름 그림자: 납작한 판, 가운데가 진한 둥근 그림
   const shadowMap = softDotTexture(64, 0.15);
-  const shadowGeometry = new THREE.PlaneGeometry(1, 1);
+  // 원형 그림 밖 투명한 모서리는 래스터화하지 않는다.
+  const shadowGeometry = new THREE.CircleGeometry(0.5, 16);
   shadowGeometry.rotateX(-Math.PI / 2);
   const shadowMaterial = new THREE.MeshBasicMaterial({
     color: 0x0c1420,
@@ -75,8 +76,8 @@ export function createVillageWeather() {
   group.add(shadows);
 
   // 알갱이
-  const rain = new ParticleLayer("rain", 640, 401);
-  const snow = new ParticleLayer("snow", 420, 402, pitch);
+  const rain = createVillagePrecipitation("rain", 640, seededRandom(401));
+  const snow = createVillagePrecipitation("snow", 420, seededRandom(402), softDotTexture(32, 0.25));
   const petals = new ParticleLayer("petal", 42, 403);
   const leaves = new ParticleLayer("leaf", 38, 404);
   group.add(rain.mesh, snow.mesh, petals.mesh, leaves.mesh);
@@ -185,9 +186,9 @@ export function createVillageWeather() {
 
   return {
     group,
-    /** 빨리 움직이는 것(알갱이·섬광·별똥별)이 있는지. 있으면 화면이 쉬지 않고 그린다. */
+    /** 짧은 섬광·별똥별 동안만 활성 속도로 그린다. 지속 날씨는 정지 프레임에서도 진행된다. */
     animating(): boolean {
-      return rain.count > 0 || snow.count > 0 || petals.count > 0 || leaves.count > 0 || meteors.active || flashLight.intensity > 0;
+      return meteors.active || flashLight.intensity > 0;
     },
     /** 개발 화면: 별똥별을 바로 하나 띄운다. */
     launchMeteor() {
@@ -250,7 +251,7 @@ export function createVillageWeather() {
 
       // 비·눈: 카메라가 보는 땅 둘레(화면 위쪽인 먼 쪽으로 더 넓게, 카메라 바로 앞에서 너무 커 보이지 않게 가까운 쪽은 좁게)
       const box: ParticleBox = { cx: target.x, cz: target.z - distance * 0.3, y: 0, w: distance * 0.55, h: distance * 0.5, d: distance * 1.2 };
-      rain.update(t, box, look.rain, look.storm);
+      rain.update(t, box, look.rain, look.rain > 0 ? rainMotion(look.storm) : undefined);
       snow.update(t, box, look.snow);
       // 꽃잎·낙엽: 계절 연출. 천천히 늘고 준다
       state.petals = approach(state.petals, effects?.petals ? 1 : 0, dt * FLUTTER_RATE);

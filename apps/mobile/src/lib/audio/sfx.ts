@@ -8,6 +8,7 @@ import { isSfxEnabled } from "./sound-settings";
 // - 우정 레벨업·3일 연작 에피소드 완주 축하 팡파르(M4A, 4.6초). 팡파르가 울리는 동안은 룹 적립 소리를 내지 않는다(playFriendshipFanfareSfx).
 // - 라룹이 펫을 톡 눌렀을 때 강아지 반응음(petTap). 말풍선 소리(npcBubble)와 겹치지 않게 펫 소리 직후의 말풍선 소리는 건너뛴다.
 // - 연속으로 날 수 있는 소리(말풍선, 가구 돌리기)는 쿨다운으로 겹침을 막고, 피드백 도착 소리 바로 뒤의 룹 적립 소리는 조금 늦춰 겹치지 않게 한다.
+// - NPC 여섯의 말소리(올리버·헤이즐·아서·클로이·레오·셀린)는 npc-voice.ts가 맡는다. 이 파일은 그쪽에 오디오 모듈·팡파르 상태·정리 시점을 알려 준다(registerSfxHooks).
 // - 소리 파일은 assets/audio/sfx(만든 방법은 그 폴더의 SOURCE.md).
 // - 소리마다 플레이어를 처음 낼 때 만들어 두고 다시 쓴다(처음부터 다시 튼다). 로비가 닫히면 모두 놓는다(다음에 낼 때 다시 만든다).
 // 재생 모듈(expo-audio)은 처음 낼 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
@@ -80,6 +81,10 @@ type AudioModule = typeof import("expo-audio");
 type Player = import("expo-audio").AudioPlayer;
 
 let audio: AudioModule | null | undefined;
+/** 재생 모듈(expo-audio). 처음 부를 때 불러오고, 못 불러오면 null이다(효과음·말소리가 함께 쓴다). */
+export function sfxAudioModule(): AudioModule | null {
+  return audioModule();
+}
 function audioModule(): AudioModule | null {
   if (audio !== undefined) return audio;
   try {
@@ -93,6 +98,31 @@ function audioModule(): AudioModule | null {
     audio.setAudioModeAsync(APP_AUDIO_MODE).catch((error: unknown) => console.warn("[sfx] 오디오 모드를 정하지 못했습니다", error));
   }
   return audio;
+}
+
+/** 다른 소리 모듈(npc-voice)이 효과음의 정리·팡파르 시점에 맞춰 부를 함수들. */
+interface SfxHooks {
+  /** 플레이어를 모두 놓을 때(로비가 닫히거나 테스트 초기화) */
+  release?: () => void;
+  /** 우정 팡파르를 낼 때(말소리는 멈추고 예약을 거둔다) */
+  fanfare?: () => void;
+}
+const hooks = new Set<SfxHooks>();
+/** 정리·팡파르 시점에 부를 함수를 등록한다. 등록을 푸는 함수를 돌려준다. */
+export function registerSfxHooks(next: SfxHooks): () => void {
+  hooks.add(next);
+  return () => {
+    hooks.delete(next);
+  };
+}
+/** 팡파르가 울리는 동안인지(FANFARE_QUIET_MS). 말소리는 이때 내지 않는다. */
+export function isFanfareQuiet(): boolean {
+  return Date.now() - fanfareAt < FANFARE_QUIET_MS;
+}
+/** 이 효과음을 마지막으로 낸 뒤 흐른 시간(밀리초). 쿨다운이 있는 소리(petTap 등)만 기록한다. 낸 적 없으면 무한대. */
+export function msSinceSfx(id: SfxId): number {
+  const at = lastPlayedAt.get(id);
+  return at === undefined ? Number.POSITIVE_INFINITY : Date.now() - at;
 }
 
 const players = new Map<SfxId, Player | null>();
@@ -144,6 +174,13 @@ export function releaseSfx(): void {
     pendingPoints = null;
   }
   lastPlayedAt.clear();
+  for (const hook of [...hooks]) {
+    try {
+      hook.release?.();
+    } catch (error) {
+      console.warn("[sfx] 말소리를 정리하지 못했습니다", error);
+    }
+  }
   for (const player of players.values()) {
     try {
       player?.remove();
@@ -209,5 +246,12 @@ export function playFriendshipFanfareSfx(): void {
     pendingPoints = null;
   }
   fanfareAt = Date.now();
+  for (const hook of [...hooks]) {
+    try {
+      hook.fanfare?.();
+    } catch (error) {
+      console.warn("[sfx] 말소리를 멈추지 못했습니다", error);
+    }
+  }
   playSfx("friendshipFanfare");
 }

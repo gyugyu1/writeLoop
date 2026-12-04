@@ -83,9 +83,9 @@ describe("효과음", () => {
     for (const name of SFX_FILES) expect(source).toContain(`require("../../../assets/audio/sfx/${name}.wav")`);
   });
 
-  it("소리 파일 폴더에는 위 열아홉 파일과 출처 문서뿐이다", () => {
+  it("소리 파일 폴더에는 위 열아홉 파일과 출처 문서, NPC 말소리 폴더(voice, npc-voice.test.ts가 규격을 본다)뿐이다", () => {
     const names = fs.readdirSync(path.join(__dirname, "../../../assets/audio/sfx")).sort();
-    expect(names).toEqual([...SFX_FILES.map((n) => `${n}.wav`), "SOURCE.md"].sort());
+    expect(names).toEqual([...SFX_FILES.map((n) => `${n}.wav`), "SOURCE.md", "voice"].sort());
   });
 
   it("소리 파일의 피크는 -1dBFS 이하이고 소리가 나는 부분의 RMS는 -26~-20dBFS다", () => {

@@ -1,4 +1,4 @@
-// 살아있는 마을: 상점 NPC 넷(아서·클로이·레오·셀린)이 들어올 때 앱 상태(방 가구·입은 옷·외모·학습)에 반응하는 영어+한국어 말풍선,
+// 살아있는 마을: 상점 NPC 넷(아서·클로이·레오·셀린)이 들어올 때 눈에 보이는 것(방 가구·입은 옷·외모)에 반응하는 영어+한국어 말풍선,
 // 로비 우체통 버튼(미개봉 점)과 마을 올리버 집 앞 우체통이 같은 엽서 창을 여는 것.
 // 3D 그리기는 가짜로 바꾼다(lobby3d-npc-greet-screen.test.tsx와 같은 방식).
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -220,6 +220,39 @@ describe("상점 NPC 반응 말풍선", () => {
     expect(npcText()).toBe("");
   });
 
+  it.each(["hazelHouse", "oliverHouse"] as const)(
+    "주민 집(%s) 안에서는 가게 NPC 말풍선도 가게 NPC 이름(아서 등)도 뜨지 않는다(늦게 불린 가게 한마디가 있어도 마찬가지)", async (house) => {
+      await renderLobby({ layout: DEFAULT_LOBBY_LAYOUT });
+      await toVillage();
+      // 주민 집 문 앞까지 걸어 들어간다(이웃 집 테스트와 같은 방식)
+      const door = VILLAGE_PLACES[house].approach[0];
+      await act(async () => {
+        canvas().onPointer("down", { point: door, mark: house, onCharacter: false }, 100, 100);
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(30);
+        canvas().onPointer("up", null, 100, 100);
+      });
+      await frames(20);
+      expect(Math.hypot(sim().x - door.x, sim().z - door.z)).toBeLessThanOrEqual(0.06);
+      await press("들어가기");
+      await frames(1.2 + DOOR_ENTER_SECONDS);
+      expect(area()).toBe(house);
+      // 주민 집에는 말하는 가게 NPC가 없다
+      expect(npcText()).toBe("");
+      // 늦게 불린 가게 NPC 한마디(예전엔 가구점 아서 이름으로 뜨던 말)가 있어도 말풍선도 이름 칩도 그리지 않는다
+      await act(async () => {
+        sim().sayNpc("5 days in a row! Keep the streak going today!" + String.fromCharCode(10) + "5일 연속이야! 오늘도 이어 가자!", Date.now());
+        jest.advanceTimersByTime(100);
+      });
+      await frames(0.3);
+      expect(npcText()).not.toBe("");
+      for (const name of ["아서", "클로이", "레오", "셀린"]) expect(bubbleHas(name)).toBe(false);
+      expect(bubbleHas(/days in a row/)).toBe(false);
+      expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+    }
+  );
+
   it("클로이: 옷집에 들어오면 입은 옷에 반응하고 이름은 클로이다", async () => {
     const look = lookOf({ hat: "beanie", top: "tee", bottom: "jeans" });
     await renderLobby({ look, wear: wearOfLook(look) });
@@ -267,13 +300,12 @@ describe("상점 NPC 반응 말풍선", () => {
     expect(ko).toMatch(/[가-힣]/);
   });
 
-  it("오늘 학습 상태를 넘기면 다음에 다가설 때 응원이 나온다(들어올 때와 8초 쉼 뒤 계산대 앞)", async () => {
-    await renderLobby({
-      layout: DEFAULT_LOBBY_LAYOUT, chatterProgress: { writingDone: true, diaryDone: null, missionDone: null, streakDays: 4 }
-    });
+  it("다음에 계산대에 다가서면(들어올 때와 8초 쉼 뒤) 다른 한마디가 나오고, 학습 통계·연속 일수 말은 하지 않는다", async () => {
+    await renderLobby({ layout: DEFAULT_LOBBY_LAYOUT });
     await enter("furnitureShop", "shop");
     const entry = npcText();
     expect(entry).not.toBe("");
+    expect(entry).not.toMatch(/in a row|streak|연속|오늘 (글|일기)/);
     // 말풍선이 사라진 뒤 계산대에서 멀어졌다 다시 다가서면 다음 말이 나온다
     await frames(6);
     expect(npcText()).toBe("");
@@ -293,6 +325,7 @@ describe("상점 NPC 반응 말풍선", () => {
     }
     expect(next).not.toBe("");
     expect(next).not.toBe(entry);
+    expect(next).not.toMatch(/in a row|streak|연속|오늘 (글|일기)/);
   });
 });
 

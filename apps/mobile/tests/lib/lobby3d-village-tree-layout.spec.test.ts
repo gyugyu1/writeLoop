@@ -177,6 +177,14 @@ describe("[spec] 섬 확장: 둘레 숲이 없다(117 둘레 숲 규칙을 대�
     });
     expect(second).toEqual(first);
   });
+
+  // 2026-12-05 지평선 곡률 1/10 커밋이 더한 먼 숲(지평선까지 이어지는 성긴 숲)도 섬에서는 심지 않는다: 지평선까지 바다가 이어진다
+  it("F7 먼 숲이 없다: 경계 원 밖 그루는 모두 바깥 풀밭 나무(LOD1, 모래사장보다 안쪽)이고 지평선 쪽(경계 원 뒤 12칸 너머)에는 그루가 없다", () => {
+    const { z: bz, radius } = VILLAGE_BOUNDARY;
+    const far = villageTreeSpots().filter((s) => bz - radius - s.z > 12);
+    expect(far.map((s) => key(s.x, s.z))).toEqual([]);
+    expect(villageTreeSpots().every((s) => s.lod === 1 && centerDistance(s) < 36)).toBe(true);
+  });
 });
 
 describe("[spec] 117 그대로 둘 동작", () => {

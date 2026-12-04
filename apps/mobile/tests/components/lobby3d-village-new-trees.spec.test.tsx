@@ -576,6 +576,7 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
     const drawn = await draw("summer");
     const rows = rowsOf(needTrees(drawn));
     const bad: string[] = [];
+    // 섬 확장: 먼 숲이 없다. 원 밖 그루(바깥 풀밭 나무)는 옛 둘레 숲과 같은 배율 범위(1.44~1.89) 안이다
     for (const r of rows) {
       const [sx, sy, sz] = r.scale;
       const [lo, hi] = isInterior(r.x, r.z) ? [1.53, 1.845] : [1.44, 1.89];

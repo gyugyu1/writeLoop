@@ -337,6 +337,7 @@ function leafFall(data: VillageData, x: number, z: number): number {
   let leafTrees = leafCaches.get(data);
   if (!leafTrees) {
     leafTrees = villageTreeSpots(data)
+      // 섬에는 먼 숲이 없다(지평선까지 바다). 마을 안·바깥 풀밭 A 그루 밑에만 낙엽을 둔다
       .filter((t) => t.species === "A")
       .map((t) => ({ x: t.x, z: t.z, reach: LEAF_CROWN_HALF * t.scale * LEAF_REACH }));
     leafCaches.set(data, leafTrees);

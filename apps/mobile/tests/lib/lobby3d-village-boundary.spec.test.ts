@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_BOUNDS, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
 import * as villageModule from "@/lib/lobby3d/village";
 import { DEFAULT_VILLAGE_LAYOUT, VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_TREES, buildVillageData } from "@/lib/lobby3d/village";
-import { ISLAND_SEA_VIEW, islandShoreBox } from "@/lib/lobby3d/village-island";
+import { ISLAND_SEA_VIEW, islandShoreBox, islandWalkSpanX } from "@/lib/lobby3d/village-island";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { REPO, parseGlb, type Glb } from "../__fixtures__/village-glb-098";
 import { describeGroups, gitShow, rectTiles } from "../__fixtures__/village-shops-106";
@@ -61,8 +61,8 @@ type Circle = { x: number; z: number; radius: number };
 
 /** 예전 경계(시드 마을 생성기가 쓰는 경계)로 지은 막힌 칸. */
 const LEGACY_SOLID_TILES = buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false }).solidTiles;
-/** 섬 카메라 범위: 해안선을 감싸는 상자 + 바다 ISLAND_SEA_VIEW칸(옆 x, 앞뒤 z). */
-const SHORE_BOX = islandShoreBox({ x: 29, z: 26 });
+/** 섬 카메라 범위: 앞뒤는 해안선을 감싸는 상자, 옆은 걸을 수 있는 가장 바깥 칸에서 ISLAND_SEA_VIEW칸 더. */
+const SHORE_BOX = { ...islandShoreBox({ x: 29, z: 26 }), ...islandWalkSpanX({ x: 29, z: 26 }) };
 const ISLAND_BOUNDS = {
   minX: SHORE_BOX.minX - ISLAND_SEA_VIEW.x, maxX: SHORE_BOX.maxX + ISLAND_SEA_VIEW.x, minY: 0, maxY: 0,
   minZ: SHORE_BOX.minZ - ISLAND_SEA_VIEW.z, maxZ: SHORE_BOX.maxZ + ISLAND_SEA_VIEW.z

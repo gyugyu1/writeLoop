@@ -1,11 +1,11 @@
 import { useCallback, useRef, type MutableRefObject } from "react";
 import { LobbySim, type LobbyArea } from "@/lib/lobby3d/engine";
 import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearance";
-import { formatShopLine, shopChatterLine, shopNpcOf, type ShopChatterProgress, type ShopChatterState, type ShopLine, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
+import { formatShopLine, shopChatterLine, shopNpcOf, type ShopChatterState, type ShopLine, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 import { type WearLook } from "@/lib/lobby3d/wear";
 import { type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 
-export function useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookProp, layout, chatterProgress }: {
+export function useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookProp, layout }: {
   sim: LobbySim;
   /** 지금 구역(바뀐 구역의 NPC가 늦게 말하지 않게 거른다) */
   areaRef: MutableRefObject<LobbyArea>;
@@ -14,9 +14,8 @@ export function useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookPr
   testLook: WearLook;
   lookProp: WearLook | null;
   layout: LobbyLayout | undefined;
-  chatterProgress: ShopChatterProgress | undefined;
 }) {
-  // 상점 NPC 한마디: 앱이 이미 가진 상태(입은 옷·외모·방 가구 수·시각·오늘 학습)만 읽는다. 렌더마다 ref에 담아 두고 말할 때만 읽는다(다시 그리지 않는다)
+  // 상점 NPC 한마디: 눈에 보이는 것(입은 옷·외모·방 가구 수)과 시각만 읽는다. 렌더마다 ref에 담아 두고 말할 때만 읽는다(다시 그리지 않는다)
   const playerAppearance = usePlayerAppearance();
   const chatterState = useRef<ShopChatterState | null>(null);
   const wornLook = devPanel ? testLook : lookProp;
@@ -24,11 +23,7 @@ export function useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookPr
     hour: clock.getHours(),
     wornCount: wornLook ? Object.values(wornLook).filter((id) => id !== null).length : null,
     appearance: playerAppearance ?? DEFAULT_APPEARANCE, // 외모를 정하지 않았으면(null) 기본 외모로 본다
-    furnitureCount: layout ? layout.items.length : null,
-    writingDone: chatterProgress?.writingDone ?? null,
-    diaryDone: chatterProgress?.diaryDone ?? null,
-    missionDone: chatterProgress?.missionDone ?? null,
-    streakDays: chatterProgress?.streakDays ?? null
+    furnitureCount: layout ? layout.items.length : null
   };
   const chatterTurn = useRef(0);
   const chatterAt = useRef(0);

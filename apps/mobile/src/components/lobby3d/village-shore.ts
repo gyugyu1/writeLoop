@@ -202,10 +202,6 @@ function sandMaterial(transparent: boolean): THREE.MeshLambertMaterial {
   return material;
 }
 
-/** 카메라에서 바다가 지평선 하늘빛으로 녹기 시작하는 거리와 거의 다 녹는 거리(칸). */
-const SEA_HAZE_NEAR = "22.0";
-const SEA_HAZE_FAR = "70.0";
-
 const SEA_VERTEX = `
 varying vec3 vWorld;
 #include <common>
@@ -282,9 +278,8 @@ void main() {
   float foam = clamp(edgeFoam * (0.7 + 0.3 * grain) + line * (0.35 + 0.65 * grain) * 0.8, 0.0, 1.0);
   vec3 col = mix(water, uFoam * uLight, foam);
 
-  // 멀수록 하늘빛으로 옅어진다: 섬에서 멀어질수록 조금, 카메라에서 지평선(약 40~60칸) 쪽으로 갈수록 더 짙게 지평선 하늘색에 녹는다
-  float camDist = length(cameraPosition.xz - vWorld.xz);
-  col = mix(col, uSky, max(smoothstep(18.0, 95.0, depth) * 0.6, smoothstep(${SEA_HAZE_NEAR}, ${SEA_HAZE_FAR}, camDist) * 0.85));
+  // 섬에서 멀어질수록 조금 하늘빛을 띤다. 지평선 쪽은 장면 안개(지평선 대기, lobby3d-weather)가 하늘 지평선 색으로 녹인다
+  col = mix(col, uSky, smoothstep(18.0, 95.0, depth) * 0.45);
 
   // 물가는 얕아 모래가 비친다. 조금만 나가도 불투명하다
   float alpha = mix(0.5, 1.0, smoothstep(0.0, 3.5, depth));
@@ -353,7 +348,8 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
     vertexShader: SEA_VERTEX,
     fragmentShader: SEA_FRAGMENT,
     transparent: true,
-    depthWrite: false,
+    // 깊이를 쓴다: 굽은 바다에서 지평선 너머 고리가 가까운 물 위에 덧그려지지 않게(가까운 물 아래 모래는 먼저 그려져 그대로 비친다)
+    depthWrite: true,
     fog: true
   });
   const sea = new THREE.Mesh(seaGeometry, seaMaterial);

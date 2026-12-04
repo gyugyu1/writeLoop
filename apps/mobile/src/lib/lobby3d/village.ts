@@ -1,6 +1,6 @@
 import type { NeighborHouseArea } from "./neighbor-house";
 import LAYOUT from "./village-layout.json";
-import { ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, type IslandGroveTree } from "./village-island";
+import { ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, islandWalkSpanX, type IslandGroveTree } from "./village-island";
 
 // 바깥 마을의 데이터: 크기, 걸어갈 수 없는 칸, 장소(건물 문 앞), 라룹이가 나타나는 자리, 라룹이를 가리는 건물.
 // 배치는 village-layout.json 하나에서 읽는다(마을 모델을 만드는 scripts/lobby3d/build-village.py도 같은 파일을 읽는다).
@@ -20,10 +20,10 @@ export const OLIVER_MAILBOX_OFFSET = 2;
 export const VILLAGE_GROUND_Y = -0.02;
 export const VILLAGE_PATH_Y = 0.008;
 /**
- * 마을 풀밭 판이 마을 칸(가로·깊이) 밖으로 더 뻗는 칸(풀밭 섞기 지도도 이만큼 덮는다). 마을 카메라는 화면에 보이는 가장 먼 땅
- * (둥근 지평선, 보는 점에서 25~35칸 앞)이 이 판 안에 있게 따라가므로 땅 끝이 보이지 않는다.
+ * 마을 풀밭 판이 마을 칸(가로·깊이) 밖으로 더 뻗는 칸. 마을 카메라는 화면에 보이는 가장 먼 땅
+ * (거의 평평한 둥근 지평선, 보는 점에서 65~120칸 앞)이 이 판 안에 있게 따라가므로 땅 끝이 보이지 않는다.
  */
-export const VILLAGE_GROUND_MARGIN = 27;
+export const VILLAGE_GROUND_MARGIN = 110;
 
 export interface VillagePoint {
   x: number;
@@ -181,8 +181,8 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
   const { x, z, radius } = layout.boundary;
   // 섬 바깥 풀밭의 나무(시드와 관계없이 늘 같은 자리. 예전 경계 원 밖이라 시드 마을과 겹치지 않는다)
   const grove = island ? islandGroveTrees(layout.boundary, layout.boundary.radius) : [];
-  // 카메라 끝 상자: 섬이면 해안선을 감싸는 상자에서 바다를 조금 더 보여 준다. 예전 경계는 원을 감싸는 상자다
-  const shore = island ? islandShoreBox(layout.boundary) : { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius };
+  // 카메라 끝 상자: 섬이면 앞뒤는 해안선 상자 + 바다 몇 칸, 옆은 걸을 수 있는 가장 바깥 칸 + 1칸(ISLAND_SEA_VIEW). 예전 경계는 원을 감싸는 상자다
+  const shore = island ? { ...islandShoreBox(layout.boundary), ...islandWalkSpanX(layout.boundary) } : { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius };
   const sea = island ? ISLAND_SEA_VIEW : { x: 0, z: 0 };
   const grid = island ? islandWalkGrid(layout.boundary) : { originX: 0, originZ: 0, width: layout.width, depth: layout.depth };
   return {

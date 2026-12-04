@@ -19,7 +19,7 @@ export interface VillageGroundPlaceMap {
   data: Uint8Array;
 }
 
-/** 풀밭 판이 덮는 땅(lobby3d-village의 섬 땅: 해안선 너머까지)보다 조금 넓게. */
+/** 풀밭 판이 덮는 땅(lobby3d-village의 섬 땅: 해안선 너머까지)보다 조금 넓게. 그 밖(지도 가장자리 너머)은 가장자리 픽셀(맨땅·이끼 없음)을 늘여 쓴다. */
 const MARGIN = 28;
 /** 한 칸에 픽셀 몇 개. */
 const PIXELS_PER_CELL = 2;

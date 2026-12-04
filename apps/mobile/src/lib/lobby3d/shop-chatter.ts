@@ -1,7 +1,8 @@
 import { DEFAULT_APPEARANCE, type AppearanceValue } from "./appearance";
 
 // 마을 상점 NPC 넷(가구점 아서, 옷집 클로이, 미용실 레오, 메이크업 숍 셀린)이 가게에 들어오거나 가까이 갈 때 하는 영어+한국어 한마디.
-// 앱이 이미 가진 상태(입은 옷, 외모, 방 가구 수, 폰 시각, 오늘 학습 기록)만 읽는다. 서버 요청도 LLM 호출도 없고 그리기에도 부담이 없다.
+// 눈에 보이는 것(입은 옷, 외모, 방 가구 수)과 폰 시각만 읽는다. 서버 요청도 LLM 호출도 없고 그리기에도 부담이 없다.
+// NPC는 플레이어와 지내며 서서히 알아 가는 이웃이다: 학습 통계·연속 일수·오늘 쓰기 완료 여부 같은 앱 기록은 알지도 말하지도 않는다(2026-12-05 사용자 결정).
 // 상태를 모르면(null) 그 말은 건너뛰고, 아무것도 모르면 NPC마다 정해 둔 기본 인사로 돌아간다.
 
 export type ShopNpcId = "arthur" | "chloe" | "leo" | "celine";
@@ -22,21 +23,11 @@ export interface ShopChatterState {
   appearance: AppearanceValue | null;
   /** 방에 놓인 가구 수(고정 가구 포함) */
   furnitureCount: number | null;
-  /** 오늘 작문·일기·이웃 미션을 마쳤는지 */
-  writingDone: boolean | null;
-  diaryDone: boolean | null;
-  missionDone: boolean | null;
-  /** 작문 연속 일수 */
-  streakDays: number | null;
 }
-
-/** 홈이 넘기는 오늘 학습 상태(작문·일기·이웃 미션 완료와 연속 일수). */
-export type ShopChatterProgress = Pick<ShopChatterState, "writingDone" | "diaryDone" | "missionDone" | "streakDays">;
 
 /** 아무 상태도 모를 때 쓰는 빈 상태. */
 export const UNKNOWN_SHOP_CHATTER: ShopChatterState = {
-  hour: null, wornCount: null, appearance: null, furnitureCount: null,
-  writingDone: null, diaryDone: null, missionDone: null, streakDays: null
+  hour: null, wornCount: null, appearance: null, furnitureCount: null
 };
 
 const NAMES: Record<ShopNpcId, string> = { arthur: "아서", chloe: "클로이", leo: "레오", celine: "셀린" };
@@ -142,23 +133,8 @@ function personalLine(npc: ShopNpcId, state: ShopChatterState): ShopLine | null 
     : line("A natural face! Want to try a new look?", "자연스러운 얼굴이네! 새 모습 해 볼래?");
 }
 
-/** 오늘 작문·일기·이웃 미션과 연속 기록에 대한 응원(상태를 하나도 모르면 null). */
-function progressLine(state: ShopChatterState): ShopLine | null {
-  const { writingDone, diaryDone, missionDone, streakDays } = state;
-  if (writingDone === null && diaryDone === null && missionDone === null && streakDays === null) return null;
-  if (streakDays !== null && streakDays >= 2) {
-    return writingDone
-      ? line(`${streakDays} days in a row, and you wrote today too! Amazing!`, `${streakDays}일 연속에 오늘도 썼네! 대단해!`)
-      : line(`${streakDays} days in a row! Keep the streak going today!`, `${streakDays}일 연속이야! 오늘도 이어 가자!`);
-  }
-  if (missionDone) return line("You finished a neighbor mission today. Great job!", "오늘 이웃 미션을 마쳤구나. 잘했어!");
-  if (diaryDone) return line("I heard you wrote a diary today. Lovely!", "오늘 일기도 썼다며? 멋져!");
-  if (writingDone) return line("You wrote today? Great work! Keep it up!", "오늘 글 썼구나? 잘했어! 계속 이렇게 해 보자!");
-  return line("Have you written today? Even one sentence counts!", "오늘 글 썼어? 한 문장도 충분해!");
-}
-
-/** 이웃 간 소소한 안부(티키타카). 이웃 미션을 마쳤으면 그 소식을 섞는다. */
-function neighborLines(npc: ShopNpcId, state: ShopChatterState): ShopLine[] {
+/** 이웃 간 소소한 안부(티키타카). */
+function neighborLines(npc: ShopNpcId): ShopLine[] {
   const pool: Record<ShopNpcId, ShopLine[]> = {
     arthur: [
       line("Oliver dropped by earlier. His postcards are the best!", "아까 올리버가 다녀갔어. 엽서 솜씨가 최고야!"),
@@ -181,18 +157,16 @@ function neighborLines(npc: ShopNpcId, state: ShopChatterState): ShopLine[] {
       line("Arthur says my shop smells like spring.", "아서가 내 가게에서 봄 냄새가 난대.")
     ]
   };
-  const lines = [...pool[npc]];
-  if (state.missionDone) lines.push(line("Oliver and Hazel told me about your chats. So nice!", "올리버랑 헤이즐한테 너희 대화 얘기 들었어. 참 좋더라!"));
-  return lines;
+  return pool[npc];
 }
 
 /**
  * 이번에 할 말. turn은 지금까지 한 말의 수(0부터, 가게에 들어오거나 가까이 갈 때마다 하나씩 는다).
- * 이 NPC만의 말 → 오늘 학습 응원 → 이웃 안부 → 시간대 순서로 돌고, 알 수 없는 말은 건너뛴다. 아무것도 없으면 기본 인사다.
+ * 이 NPC만의 말 → 이웃 안부 → 시간대 순서로 돌고, 알 수 없는 말은 건너뛴다. 아무것도 없으면 기본 인사다.
  */
 export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null | undefined, turn = 0): ShopLine {
   const known = state ?? UNKNOWN_SHOP_CHATTER;
-  const neighbors = neighborLines(npc, known);
+  const neighbors = neighborLines(npc);
   const neighbor = () => neighbors[Math.floor(Math.max(turn, 0) / 4) % neighbors.length];
   // 상태를 하나도 모르면 기본 인사와 이웃 안부만 번갈아 한다
   if (Object.values(known).every((value) => value === null)) {
@@ -200,7 +174,6 @@ export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null |
   }
   const slots: (() => ShopLine | null)[] = [
     () => personalLine(npc, known),
-    () => progressLine(known),
     neighbor,
     () => (known.hour !== null && Number.isFinite(known.hour) ? TIME_LINES[npc][shopDayTime(known.hour)] : null)
   ];

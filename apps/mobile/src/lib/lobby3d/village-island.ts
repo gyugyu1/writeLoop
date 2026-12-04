@@ -13,17 +13,21 @@ export interface IslandCenter {
 export const ISLAND_GRASS_RADIUS = 34;
 /** 해안선(바닷물이 시작하는 곳) 평균 반지름(칸). 모래사장은 평균 6칸 폭이다. */
 export const ISLAND_SHORE_RADIUS = 40;
-/** 바다 판이 섬 가운데에서 덮는 반지름(칸). 마을 카메라가 보여 주는 가장 먼 땅(지평선, 보는 점에서 25~35칸)보다 넉넉하고 카메라 far(200)보다 가깝다. */
-export const ISLAND_SEA_OUTER = 170;
+/**
+ * 바다 판이 섬 가운데에서 덮는 반지름(칸). 거의 평평한 지평선(보는 점에서 65~120칸 앞)을 섬 끝에 서서 보아도, 화면 옆 끝까지 지평선 너머가 바다 판 안이다.
+ * 지평선 너머는 지평선 대기(장면 안개)로 하늘 지평선 색이고, 카메라 far(200) 밖은 같은 색의 하늘 바탕이 보인다.
+ */
+export const ISLAND_SEA_OUTER = 260;
 /** 걸을 수 있는 끝: 해안선에서 이만큼(칸) 안쪽. 물가의 젖은 모래까지 걸어가고 물에는 들어가지 않는다. */
 export const ISLAND_WALK_INSET = 1;
 /** 모래가 풀로 바래는 폭(풀밭 가장자리 안팎으로, 칸). */
 export const ISLAND_SAND_BLEND = 1.4;
 /**
- * 섬 밖으로 카메라 끝 상자가 더 덮는 바다 폭(칸, 해안선을 감싸는 상자에서). 앞뒤(z)는 물가에 서도 화면 아래 끝에 물이 보이게 넉넉히 두고,
- * 옆(x)은 조금만 둔다(마을 왼쪽·오른쪽 끝에서 카메라가 멈추는 규칙을 지키려고. 화면 위쪽은 원근으로 옆 바다가 더 넓게 보인다).
+ * 카메라 끝 상자가 섬 밖으로 더 덮는 폭(칸). 앞뒤(z)는 해안선을 감싸는 상자에서 잰다(물가에 서도 화면 아래 끝에 물이 보이게 넉넉히).
+ * 옆(x)은 걸을 수 있는 가장 바깥 칸 가운데에서 잰다: 낮은 마을 카메라의 화면 아래 끝 줄 반폭(약 2.3칸)보다 1칸 넘게 작아,
+ * 마을 왼쪽·오른쪽 끝 두 칸에서는 카메라가 멈춘다(화면 위쪽은 원근으로 옆 바다가 넓게 보인다).
  */
-export const ISLAND_SEA_VIEW = { x: 0.25, z: 3 } as const;
+export const ISLAND_SEA_VIEW = { x: 1, z: 3 } as const;
 
 /** [진폭(칸), 둘레 물결 수, 위상] — 해안선. 정수 물결 수라 둘레가 이어진다. */
 const SHORE_WAVES: readonly (readonly [number, number, number])[] = [
@@ -100,6 +104,21 @@ export function islandShoreBox(center: IslandCenter): { minX: number; maxX: numb
     box.maxZ = Math.max(box.maxZ, z);
   }
   return box;
+}
+
+/** 걸을 수 있는 칸(칸 가운데가 걷기 끝 안) 가운데 가장 왼쪽·오른쪽 칸 가운데 x. */
+export function islandWalkSpanX(center: IslandCenter): { minX: number; maxX: number } {
+  const grid = islandWalkGrid(center);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (let c = grid.originX; c < grid.originX + grid.width; c += 1) {
+    for (let r = grid.originZ; r < grid.originZ + grid.depth; r += 1) {
+      if (!insideIslandWalk(c + 0.5, r + 0.5, center)) continue;
+      minX = Math.min(minX, c + 0.5);
+      maxX = Math.max(maxX, c + 0.5);
+    }
+  }
+  return { minX, maxX };
 }
 
 /** 섬 걷기 격자: 걸을 수 있는 끝을 모두 덮는 정수 칸 상자(바닥 시작 칸과 크기). */

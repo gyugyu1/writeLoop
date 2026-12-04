@@ -43,8 +43,11 @@ const FADE_SECONDS = 0.25;
 const GLASS_DAY_OPACITY = 0.3;
 const GLASS_NIGHT_OPACITY = 0.8;
 const GLASS_NIGHT_GLOW = 0.85;
-/** 둥근 지평선(world-curve)에서 땅에 붙은 판(풀밭·길)의 가로 변 최대 길이(칸). 길면 가운데가 굽은 풀밭 밑으로 처진다. */
-const GROUND_CURVE_EDGE = 2.5;
+/**
+ * 둥근 지평선(world-curve)에서 땅에 붙은 판(풀밭·길)의 가로 변 최대 길이(칸). 길면 가운데가 굽은 풀밭 밑으로 처진다.
+ * 풀밭은 곡률이 옅고(변 5칸에서 가운데가 0.007칸 처진다) 지평선까지 넓게 뻗어 크게 나눈다. 풀밭이 처지면 길보다 더 낮아질 뿐이다.
+ */
+const GROUND_CURVE_EDGE = 5;
 const PATH_CURVE_EDGE = 1.5;
 // 마을 모델(건물·소품)은 나누지 않는다: 가로로 3칸 넘는 변은 옷집·가구점·라룹이 집에만 있고(가장 긴 변 8칸),
 // 그 가운데가 처지는 깊이(0.09칸 아래)는 건물 바닥·지붕 끝에서 눈에 띄지 않는다.
@@ -380,6 +383,9 @@ function groundPlaceTexture(data: VillageData) {
   const texture = new THREE.DataTexture(map.data, map.width, map.height);
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearFilter;
+  // 지도는 마을과 둘레 숲까지 덮고, 그 너머(지평선까지 뻗는 풀밭)는 지도 가장자리(맨땅·이끼 없는 풀밭)를 늘여 쓴다
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.needsUpdate = true;
   const place = { texture, min: new THREE.Vector2(map.x0, map.z0), size: new THREE.Vector2(map.x1 - map.x0, map.z1 - map.z0) };
   placeTextures.set(data, place);

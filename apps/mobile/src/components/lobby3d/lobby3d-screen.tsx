@@ -1,5 +1,5 @@
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
-import { AccessibilityInfo, ActivityIndicator, Alert, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View, useAnimatedValue, useWindowDimensions } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { afterNextPaint, LobbyStartupReady, RoomLaunchCover } from "@/components/launch-loading";
@@ -15,6 +15,7 @@ import { useHudIdleMotion, useReduceMotion } from "@/components/lobby-hud/use-hu
 import { buildStreakHero, type StreakStatusInput } from "@/lib/streak-hero";
 import { setSoundSetting, useSoundSettings } from "@/lib/audio/sound-settings";
 import { fontFamilyFor } from "@/theme/fonts";
+import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { colors, minTouch, type } from "@/theme/loop-card";
 import Lobby3dCanvas, {
   type Lobby3dCanvasProps,
@@ -1076,6 +1077,8 @@ export default function Lobby3dScreen({
   const [cartAddition, setCartAddition] = useState(0);
   const [purchasedItem, setPurchasedItem] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Android 뒤로 키로 방·마을에서 나가려 할 때 뜨는 종료 확인 시트
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   // 방의 시각: 폰의 지금 시각. 시험판에서 시각·달을 고르면 "지금 시각으로"를 누르기 전까지 그 시각으로 본다.
   const [clockOverride, setClockOverride] = useState<ClockOverride | null>(null);
   const clock = useLobbyClock(clockOverride);
@@ -2537,10 +2540,7 @@ export default function Lobby3dScreen({
       return true;
     }
     if (!confirmExitOnBack) return false;
-    Alert.alert(EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, [
-      { text: "취소", style: "cancel" },
-      { text: "닫기", style: "destructive", onPress: () => BackHandler.exitApp() }
-    ]);
+    setExitConfirmOpen(true);
     return true;
   };
   const handleBackRef = useRef(handleBack);
@@ -2783,6 +2783,19 @@ export default function Lobby3dScreen({
           <FpsText fpsListener={fpsListener} actionListener={actionListener} sim={sim} />
         </View>
       ) : null}
+
+      <ConfirmSheet
+        visible={exitConfirmOpen}
+        title={EXIT_CONFIRM_TITLE}
+        message={EXIT_CONFIRM_MESSAGE}
+        confirmLabel="앱 닫기"
+        onCancel={() => setExitConfirmOpen(false)}
+        onConfirm={() => {
+          setExitConfirmOpen(false);
+          BackHandler.exitApp();
+        }}
+        testID="exit-confirm"
+      />
 
       {toast ? (
         <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: editing ? insets.top + 62 : hudColumnTop }]}>
@@ -3239,7 +3252,7 @@ export default function Lobby3dScreen({
   );
 }
 
-/** 방에서 Android 뒤로 키를 누르면 뜨는 종료 확인 창의 글. */
+/** 방에서 Android 뒤로 키를 누르면 뜨는 종료 확인 시트의 글. */
 const EXIT_CONFIRM_TITLE = "WriteLoop을 닫을까요?";
 const EXIT_CONFIRM_MESSAGE = "라룹이는 방에서 기다리고 있을게요.";
 

@@ -36,6 +36,7 @@ class LlmRequestDeterminismTest {
             "service/DiaryFeedbackPromptSupport.java",
             "service/OpenAiCoachClient.java",
             "service/CoachQueryAnalyzer.java",
+            "service/CoachQueryPatterns.java",
             "service/OpenAiNowInEnglishCoachFeedbackClient.java",
             "service/OpenAiNowInEnglishReflectionClient.java",
             "util/ExpressionTagSupport.java"

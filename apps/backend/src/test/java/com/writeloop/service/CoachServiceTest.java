@@ -64,14 +64,16 @@ class CoachServiceTest {
 
     @BeforeEach
     void setUp() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        CoachQueryAnalyzer coachQueryAnalyzer = new CoachQueryAnalyzer();
+        CoachPromptSuggester promptSuggester = new CoachPromptSuggester(promptService);
+        CoachInteractionStore interactionStore = new CoachInteractionStore(coachInteractionRepository, objectMapper);
+        CoachUsageCheckService usageCheckService = new CoachUsageCheckService(
+                openAiCoachClient, answerAttemptRepository, answerSessionRepository, objectMapper, promptSuggester, interactionStore
+        );
         coachService = new CoachService(
-                promptService,
-                openAiCoachClient,
-                answerAttemptRepository,
-                answerSessionRepository,
-                coachInteractionRepository,
-                new ObjectMapper(),
-                new CoachQueryAnalyzer()
+                promptService, openAiCoachClient, coachQueryAnalyzer, new CoachExpressionCatalog(coachQueryAnalyzer),
+                promptSuggester, interactionStore, usageCheckService
         );
         lenient().when(openAiCoachClient.isConfigured()).thenReturn(false);
         lenient().when(answerSessionRepository.findById(any())).thenAnswer(invocation -> Optional.of(

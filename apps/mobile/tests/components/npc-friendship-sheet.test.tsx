@@ -17,7 +17,17 @@ jest.mock("@/lib/api", () => ({
 
 const props = { npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn() };
 const sheet = () => <NpcMissionSheet {...props} userId={7} />;
-const typeReply = (text: string) => fireEvent.changeText(screen.getByLabelText("영어 답장"), text);
+/** NPC 대사가 한 글자씩 나오는 중이면 대화창을 눌러 바로 다 보인다(선택지 말풍선이 뜬다) */
+async function skipTyping() {
+  const panel = screen.queryByRole("button", { name: "대사 모두 보기" });
+  if (panel) await fireEvent.press(panel);
+}
+/** 대화창 오른쪽 위 선택지 말풍선의 '답장 쓰기'로 답장 쓰기를 연 뒤 쓴다(보내면 대화로 돌아간다) */
+const typeReply = async (text: string) => {
+  await skipTyping();
+  if (!screen.queryByLabelText("영어 답장")) await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+  await fireEvent.changeText(screen.getByLabelText("영어 답장"), text);
+};
 const send = () => fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
 
 beforeEach(() => {
@@ -101,7 +111,9 @@ test("기본 20·실전 10·완주 30·레벨업 50을 한 답장에서 받으�
     await typeReply("I want to keep in touch.");
     await send();
     await act(async () => finish(episodeFinale));
+    // 축하 배너는 바로 뜨고, 새 답장이 다 나오면(눌러 넘기면) 완주 배지가 보인다
     expect(screen.getByText("에피소드 완주 · 우정 레벨업! 총 +110룹")).toBeOnTheScreen();
+    await skipTyping();
     for (const line of ["기본 미션 +20룹", "실전 활용 +10룹", "에피소드 완주 +30룹", "우정 Lv.3 단골 말벗 +50룹", "우정 +4"]) {
       expect(screen.getAllByText(line)).toHaveLength(1);
     }

@@ -1,14 +1,15 @@
 import { memo } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
-import PillButton from "@/components/loop-card/pill-button";
+import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue/dialogue-choice-bubble";
+import { TypewriterText, useDialogueReveal } from "@/components/dialogue/typewriter";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { TranslationToggle } from "@/components/translation-toggle";
 import type { ShopLine, ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
 import { colors, space, type } from "@/theme/loop-card";
 
-/** 가게 NPC와의 대화: 누구와, 무슨 말을, 주 버튼(없으면 닫기만). key가 바뀌면 번역을 다시 숨긴다. */
+/** 가게 NPC와의 대화: 누구와, 무슨 말을, 주 버튼(없으면 닫기만). key가 바뀌면 번역을 다시 숨기고 대사를 처음부터 친다. */
 export interface ShopTalk {
   npc: ShopNpcId;
   line: ShopLine;
@@ -18,8 +19,9 @@ export interface ShopTalk {
 }
 
 /**
- * 가게 NPC 넷(아서·클로이·레오·셀린)과 이야기할 때 화면 아래에 붙는 동물의 숲 대화창.
- * 영어 한마디와 번역 보기 칩, 가게의 주 버튼(누르면 장바구니·거울 창으로 이어진다)과 닫기 버튼을 둔다.
+ * 가게 NPC 넷(아서·클로이·레오·셀린)과 이야기할 때 화면 아래에 뜨는 동물의 숲 대화창.
+ * 대화창에는 한 글자씩 나오는 영어 한마디와 번역 보기 칩만 두고, 대사가 다 나오면(누르면 바로) 오른쪽 위에 따로 뜬 선택지 말풍선에
+ * 가게의 주 선택지(누르면 장바구니·거울 창으로 이어진다)와 '지금은 안 할래'(손님은 '닫기')가 톡 나타난다.
  */
 export const ShopNpcDialogue = memo(function ShopNpcDialogue({
   talk,
@@ -35,27 +37,32 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
   onClose: () => void;
 }) {
   const { shown, progress } = useOverlayTransition(talk, reduceMotion, 220);
+  const reveal = useDialogueReveal(shown ? `${shown.npc}:${shown.key}` : "");
   if (!shown) return null;
   const active = talk !== null;
+  const choices: DialogueChoice[] = shown.actionLabel
+    ? [
+        { label: shown.actionLabel, onPress: onAction, primary: true, testID: "shop-npc-action" },
+        { label: "지금은 안 할래", onPress: onClose, accessibilityLabel: "대화 닫기" }
+      ]
+    : [{ label: "닫기", onPress: onClose, primary: true, accessibilityLabel: "대화 닫기" }];
   return (
     <Animated.View
       testID="shop-npc-dialogue"
       pointerEvents={active ? "box-none" : "none"}
       accessibilityElementsHidden={!active}
       importantForAccessibility={active ? "auto" : "no-hide-descendants"}
+      accessibilityViewIsModal={active}
       style={[styles.root, fadeSlide(progress, 24)]}
     >
-      <NpcDialogueBox npc={shown.npc} title={NPC_DIALOGUE_TITLES[shown.npc]} onClose={onClose} closeLabel="대화 닫기" modal={active}
-        style={{ paddingBottom: bottomInset + space.md }}>
+      {reveal.done ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
+      <NpcDialogueBox npc={shown.npc} title={NPC_DIALOGUE_TITLES[shown.npc]} modal={false}
+        onPress={reveal.done ? undefined : reveal.skip} pressLabel={reveal.done ? undefined : "대사 모두 보기"}
+        indicator={reveal.done} dockStyle={{ paddingBottom: bottomInset + space.sm }}>
         <View style={styles.speech} accessibilityLiveRegion="polite">
-          <Text style={styles.english}>{shown.line.en}</Text>
+          <TypewriterText key={shown.key} text={shown.line.en} reduceMotion={reduceMotion} skip={reveal.skipped}
+            onDone={reveal.markDone} style={styles.english} />
           <TranslationToggle key={shown.key} translation={shown.line.ko} />
-        </View>
-        <View style={styles.actions}>
-          {shown.actionLabel ? (
-            <PillButton label={shown.actionLabel} variant="primary" onPress={onAction} style={styles.primary} testID="shop-npc-action" />
-          ) : null}
-          <PillButton label="닫기" onPress={onClose} style={shown.actionLabel ? styles.secondary : styles.primary} />
         </View>
       </NpcDialogueBox>
     </Animated.View>
@@ -64,9 +71,6 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
 
 const styles = StyleSheet.create({
   root: { position: "absolute", left: 0, right: 0, bottom: 0 },
-  speech: { gap: space.sm, paddingBottom: space.xs },
-  english: { ...type.question, fontSize: 18, lineHeight: 26, color: colors.ink },
-  actions: { flexDirection: "row", gap: space.sm, paddingTop: space.xs },
-  primary: { flex: 1 },
-  secondary: { paddingHorizontal: space.lg }
+  speech: { gap: space.sm, paddingBottom: space.xs, minHeight: 72 },
+  english: { ...type.question, fontSize: 18, lineHeight: 26, color: colors.ink }
 });

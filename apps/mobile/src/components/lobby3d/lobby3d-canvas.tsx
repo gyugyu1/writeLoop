@@ -17,9 +17,11 @@ import {
   blendCameraPose,
   cameraPose,
   dialogueCameraPose,
+  guardDialogueCamera,
   fittingCameraPose,
   stepDialogueBlend,
   type CameraPose,
+  type FloorPoint,
   roomPlaceIds,
   type PlaceId,
   type PointerHit
@@ -245,9 +247,16 @@ function Scene({
   }, [world, inRoom]);
   const target = useRef(new THREE.Vector3(sim.x, 0, sim.z));
   // NPC 대화 카메라: 섞기 정도(0 평소 ~ 1 대화)와 마지막 대화 카메라 자리(대화가 끝나 돌아오는 동안에도 섞는다)
-  const dialogueCamera = useRef<{ blend: number; pose: (CameraPose & { near: number }) | null; out: CameraPose & { near: number } }>({
+  // npc는 대화 상대 자리(대화가 끝나 돌아오는 동안에도 섞인 카메라가 두 사람의 머리를 뚫거나 자르지 않게 지킨다)
+  const dialogueCamera = useRef<{
+    blend: number;
+    pose: (CameraPose & { near: number }) | null;
+    npc: FloorPoint | null;
+    out: CameraPose & { near: number };
+  }>({
     blend: 0,
     pose: null,
+    npc: null,
     out: { position: { x: 0, y: 0, z: 0 }, lookAt: { x: 0, y: 0, z: 0 }, fovDeg: ROOM.fovDeg, near: CAMERA_NEAR }
   });
   const character = useRef<CharacterHandle | null>(null);
@@ -617,11 +626,20 @@ function Scene({
     // NPC와 대화하는 동안: 두 사람이 화면 위쪽(아래는 대화창)에 함께 보이는 3/4 구도로 부드럽게 다가가고, 끝나면 평소 자리로 부드럽게 돌아온다
     const talk = editing || focus ? null : sim.dialogue;
     const talkCamera = dialogueCamera.current;
-    if (talk) talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, DIALOGUE_SHEET_COVER);
+    if (talk) {
+      talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, DIALOGUE_SHEET_COVER);
+      talkCamera.npc = talk.npc;
+    }
     talkCamera.blend = stepDialogueBlend(talkCamera.blend, talk ? 1 : 0, dt, sim.reduceMotion);
     const eased = talkCamera.blend * talkCamera.blend * (3 - 2 * talkCamera.blend);
-    const pose = talkCamera.pose && talkCamera.blend > 0 ? blendCameraPose(basePose, talkCamera.pose, eased, talkCamera.out) : basePose;
-    if (talkCamera.blend === 0) talkCamera.pose = null;
+    // 섞는 도중의 자리도 두 사람의 머리·몸 구 밖에 두고, near가 두 사람을 자르지 않게 줄인다
+    const pose = talkCamera.pose && talkCamera.npc && talkCamera.blend > 0
+      ? guardDialogueCamera(blendCameraPose(basePose, talkCamera.pose, eased, talkCamera.out), [{ x: sim.x, z: sim.z }, talkCamera.npc])
+      : basePose;
+    if (talkCamera.blend === 0) {
+      talkCamera.pose = null;
+      talkCamera.npc = null;
+    }
     if (Math.abs(persp.fov - pose.fovDeg) > 0.01 || Math.abs(persp.aspect - aspect) > 0.001 || Math.abs(persp.near - pose.near) > 0.001) {
       persp.fov = pose.fovDeg;
       persp.aspect = aspect;

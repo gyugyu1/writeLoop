@@ -11,7 +11,7 @@
 | `village_ambience_day.m4a` | Sonniss GDC 2026 Game Audio Bundle, Just Sound Effects "Highlands of Norway"의 `AMBSwmp_Meadow Pipits calling many Insects humming Wind blowing through Grass`. 77초를 끝 3초 겹쳐 되풀이되게 다듬고 -20 LUFS로 맞췄다 | Sonniss GDC Bundle License v2.0(상업 사용 가능, 출처 표기 의무 없음, 소리 자체의 재배포·AI 학습 금지) |
 | `village_ambience_night.m4a` | 같은 번들, 344 Audio "East Coast America Vol. 1"의 `AMBSubn_Ambience, Forest Crickets, Birds, Connecticut 02`. 47초로 같이 다듬었다 | 같다 |
 | `footsteps/*.wav` | 발소리 팩 `pack2_footsteps`(`footsteps/SOURCE.md`) | 출시 전 확인 필요(팩에 라이선스 파일이 없음) |
-| `sfx/*.wav` | WriteLoop이 합성했고, 문 닫기·계단은 발소리 팩 녹음을 다듬었다(`sfx/SOURCE.md`) | 합성은 저장소와 같다. 발소리 팩 부분은 위와 같다 |
+| `sfx/*.wav` | WriteLoop이 합성했고, 문 열기·닫기, 계단, 커튼, 가구 놓기, 옷 갈아입기는 발소리 팩 녹음을 거르고 엔벨로프를 입혀 합쳤다(`sfx/SOURCE.md`). 18종(문·계단·커튼·구매·룹 적립·엽서 열기·표현 저장·피드백 도착·가구 놓기·돌리기·치우기·미용실·메이크업 저장·옷 갈아입기·말풍선)을 -21~-24dBFS RMS, 피크 -5dBTP 이하의 44.1kHz 16비트 모노 WAV로 맞췄다 | 합성은 저장소와 같다. 발소리 팩 부분은 위와 같다 |
 | `ambience-rain.m4a` | Freesound, EduFigueres의 "Soft rain in the countryside"(https://freesound.org/people/EduFigueres/sounds/688896/). 20~68초를 끝 3초 겹쳐 되풀이되게 다듬어 45초로 만들고 -20 LUFS, AAC 128k 48kHz 스테레오로 맞췄다. 공개 미리듣기 mp3에서 받음 | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/, 출처 표기 의무 없음) |
 | `ambience-heavy-rain.m4a` | Freesound, craigsmith의 "R30-25a-Steady Heavy Rain.wav"(https://freesound.org/people/craigsmith/sounds/486272/). 같은 방식으로 42초 루프(원본 모노를 스테레오로) | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/, 출처 표기 의무 없음) |
 | `ambience-wind.m4a` | Freesound, Nox_Sound의 "Ambiance_Wind_Forest_Trees_Loop_01.wav"(https://freesound.org/people/Nox_Sound/sounds/530908/). 같은 방식으로 37초 루프 | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/, 출처 표기 의무 없음) |

@@ -33,6 +33,7 @@ type Props = {
 };
 
 const MAX_LENGTH = 400;
+const EXPRESSION_STRIP_LABEL = "써 볼 표현";
 const neighborTitles = { oliver: "올리버 · 구름 우체부", hazel: "헤이즐 · 버섯 온실 원예가" };
 
 function appendPhrase(draft: string, phrase: string) {
@@ -102,6 +103,18 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   const phrases = [...new Set((session?.suggestedPhrases ?? []).map((phrase) => phrase.trim()).filter(Boolean))]
     .filter((phrase) => !targetKeys.has(normalizeExpressionKey(phrase)));
 
+  const showPhrases = !pending && !atLimit && phrases.length > 0;
+  const renderPhraseChip = (phrase: string) => {
+    const disabled = loading || appendPhrase(draft, phrase) === draft;
+    return (
+      <Pressable key={phrase} accessibilityRole="button" disabled={disabled}
+        accessibilityState={{ disabled }} style={[styles.chip, disabled && styles.chipDisabled]}
+        onPress={() => setDraft((current) => appendPhrase(current, phrase))}>
+        <Text style={styles.detail}>{phrase}</Text>
+      </Pressable>
+    );
+  };
+
   const load = useCallback(async () => {
     const id = ++request.current;
     setLoading(true);
@@ -121,12 +134,16 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     }
   }, [npcId]);
 
-  // 키보드가 올라오면 위 미션 묶음이 한 줄로 접히고 시트가 늘어난다. 그 뒤 가장 최근 대사(NPC의 마지막 말)가 보이게 끝까지 내린다
+  // 키보드가 올라오면 위 미션·진척 묶음이 접히고 시트가 늘어난다. 그 뒤 가장 최근 대사(NPC의 마지막 말)가 보이게 끝까지 내린다.
+  // 시트가 늘어나는 레이아웃 변경은 이 효과보다 늦게 끝나므로 대화 칸의 크기·내용이 바뀔 때도 다시 내린다(아래 onLayout·onContentSizeChange)
   useEffect(() => {
     if (!keyboardOpen) return;
     const timer = setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 0);
     return () => clearTimeout(timer);
   }, [keyboardOpen]);
+  const keepLatestInView = () => {
+    if (keyboardOpen) scroll.current?.scrollToEnd({ animated: false });
+  };
 
   useLayoutEffect(() => {
     if (userId !== null) void load();
@@ -189,13 +206,15 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
             </Animated.View>
           ) : null}
         </View>
-        {userId !== null && session?.friendship ? <NpcFriendshipGauge friendship={session.friendship} /> : null}
+        {/* 키보드가 떠 있으면 'Lv.1 … 0/3' 진척 묶음도 한 줄 머리글로 접어 대화가 보일 자리를 남긴다 */}
+        {userId !== null && session?.friendship ? <NpcFriendshipGauge friendship={session.friendship} compact={keyboardOpen} /> : null}
         <ScrollView ref={scroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
+          onLayout={keepLatestInView}
           onContentSizeChange={() => {
             if (scrollAfterTurn.current) {
               scrollAfterTurn.current = false;
               scroll.current?.scrollToEnd({ animated: false });
-            }
+            } else keepLatestInView();
           }}>
           {userId === null ? (
             <View style={styles.group}>
@@ -233,21 +252,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                     </View>
                   ) : null}
                   {atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
-                  {!pending && !atLimit && phrases.length > 0 ? (
+                  {!keyboardOpen && showPhrases ? (
                     <>
                       <Text style={styles.detail}>써 볼 표현</Text>
-                      <View style={styles.chips}>
-                        {phrases.map((phrase) => {
-                          const disabled = loading || appendPhrase(draft, phrase) === draft;
-                          return (
-                            <Pressable key={phrase} accessibilityRole="button" disabled={disabled}
-                              accessibilityState={{ disabled }} style={[styles.chip, disabled && styles.chipDisabled]}
-                              onPress={() => setDraft((current) => appendPhrase(current, phrase))}>
-                              <Text style={styles.detail}>{phrase}</Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
+                      <View style={styles.chips}>{phrases.map(renderPhraseChip)}</View>
                     </>
                   ) : null}
                 </>
@@ -264,6 +272,13 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
         {session ? (
           <View style={styles.composer}>
             {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
+            {keyboardOpen && showPhrases ? (
+              // 키보드가 떠 있으면 표현 칩을 여러 줄로 늘어놓지 않고 입력 칸 위 가로 한 줄로 둔다(질문 작성 화면 표현 칩과 같은 방식)
+              <ScrollView horizontal testID="npc-phrase-strip" accessibilityLabel={EXPRESSION_STRIP_LABEL} keyboardShouldPersistTaps="handled"
+                showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipStrip} style={styles.chipStripScroll}>
+                {phrases.map(renderPhraseChip)}
+              </ScrollView>
+            ) : null}
             <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
               editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
               onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={styles.input} />
@@ -294,6 +309,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   chip: { borderColor: colors.stampEmpty, borderWidth: lineWidth, borderRadius: radius.chip, minHeight: minTouch, minWidth: minTouch,
     justifyContent: "center", paddingHorizontal: space.md, maxWidth: "100%" },
+  chipStripScroll: { flexGrow: 0 },
+  chipStrip: { gap: space.sm, paddingVertical: space.xs },
   chipDisabled: { backgroundColor: colors.sunken, borderColor: colors.disabled },
   composer: { gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderColor: colors.sunken },
   input: { ...inputFrame, ...type.body, color: colors.ink, padding: space.sm, minHeight: minTouch, maxHeight: 80, textAlignVertical: "top" },

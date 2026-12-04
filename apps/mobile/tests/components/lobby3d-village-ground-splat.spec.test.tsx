@@ -118,7 +118,7 @@ function lightAt(season: Season): Light {
   return { ambience: d.ambience, ceiling: 0, target: d };
 }
 
-type Drawn = { roots: THREE.Object3D[]; light: Light; source: THREE.Object3D };
+type Drawn = { roots: THREE.Object3D[]; light: Light; source: THREE.Object3D; unmount: () => Promise<void> };
 
 async function draw(season: Season = "summer"): Promise<Drawn> {
   const pick: MutableRefObject<THREE.Object3D[]> = { current: [] };
@@ -136,7 +136,7 @@ async function draw(season: Season = "summer"): Promise<Drawn> {
     .map((p) => (p.props as { object: THREE.Object3D }).object);
   expect(roots.length).toBeGreaterThan(0);
   await frames(2);
-  return { roots, light, source };
+  return { roots, light, source, unmount: view.unmount };
 }
 
 async function frames(count: number) {
@@ -229,6 +229,51 @@ beforeEach(() => {
 // ---------- 바뀔 동작 ----------
 
 describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으로(명세 1~3)", () => {
+  it("겨울 셰이더는 맨땅 무늬를 읽지 않고 봄에는 다시 섞는다", async () => {
+    const drawn = await draw("winter");
+    const material = materialOf(theGround(drawn));
+    const winterKey = material.customProgramCacheKey();
+    expect(splatOf(drawn).fragmentAfter).not.toContain("groundLayer(groundLayerMaps[4]");
+    await setSeason(drawn, "spring");
+    expect(material.customProgramCacheKey()).not.toBe(winterKey);
+    expect(splatOf(drawn).fragmentAfter).toContain("groundLayer(groundLayerMaps[4]");
+  });
+
+  it("다시 들어와도 같은 고정 잡음을 쓰고 동시에 열린 마을의 텍스처를 해제하지 않는다", async () => {
+    const first = await draw();
+    const second = await draw();
+    const texture = (view: Drawn, key: string) => splatOf(view).uniforms[key].value as THREE.Texture;
+    const noise = texture(first, "groundNoiseMap");
+    const place = texture(first, "groundPlaceMap");
+    expect(texture(second, "groundNoiseMap")).toBe(noise);
+    expect(texture(second, "groundPlaceMap")).toBe(place);
+    const disposed = jest.fn();
+    noise.addEventListener("dispose", disposed);
+    place.addEventListener("dispose", disposed);
+    await first.unmount();
+    expect(disposed).not.toHaveBeenCalled();
+    await second.unmount();
+    expect(disposed).toHaveBeenCalledTimes(2);
+    noise.removeEventListener("dispose", disposed);
+    place.removeEventListener("dispose", disposed);
+    expect(texture(await draw(), "groundNoiseMap")).toBe(noise);
+  });
+
+  it("퇴장하면 나무와 땅 장식의 인스턴스 버퍼를 한 번씩 해제한다", async () => {
+    const drawn = await draw("summer");
+    await setSeason(drawn, "autumn");
+    const parents = drawn.roots.filter((root) => ["village-trees", "village-ground"].includes(root.name));
+    expect(parents).toHaveLength(2);
+    const disposals = parents.flatMap((root) => root.children.filter((m) => m instanceof THREE.InstancedMesh).map((mesh) => {
+      const disposed = jest.fn();
+      mesh.addEventListener("dispose", disposed);
+      return disposed;
+    }));
+    expect(disposals.length).toBeGreaterThan(0);
+    await drawn.unmount();
+    for (const disposed of disposals) expect(disposed).toHaveBeenCalledTimes(1);
+  });
+
   it("R1 땅 판 하나에서 섞는다(명세 1, 03 결정): 풀밭 판은 하나이고, 재질의 onBeforeCompile이 셰이더를 고쳐 섞을 값 여섯(groundLayerMaps·groundLayerTiles·groundLayerTint·groundNoiseMap·groundPlaceMap·groundBareAmount)을 넣으며, 고친 조각 셰이더 글에 그 이름이 모두 나온다", async () => {
     const drawn = await draw("summer");
     const splat = splatOf(drawn);
@@ -299,25 +344,26 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
     if (!splatLoader.urlOf.has(noise!)) expect(noise!.version > 0).toBe(true);
   });
 
-  it("R6 계절이 바뀌어도 섞기는 그대로이고 재질 색만 계절 색이다(명세 1, 099 K3): 봄·여름·가을·겨울마다 풀밭 판이 하나이고 color가 SEASON_COLORS의 ground이며, 섞을 그림·되풀이 크기·곱하기 값(겨울에도 [1, 1, 1, 1, 0])·자리 지도가 같다", async () => {
+  it("R6 계절마다 바탕색을 적용하고 같은 풀 무늬·크기·색·자리 지도를 쓴다. 겨울에는 맨땅 무늬만 생략한다", async () => {
     const drawn = await draw("summer");
     const look = () => {
       const splat = splatOf(drawn);
       const maps = (splat.uniforms.groundLayerMaps?.value as THREE.Texture[] | undefined) ?? [];
       return {
-        maps: maps.map((t) => t.uuid).join(","),
-        tiles: numbers(splat.uniforms.groundLayerTiles?.value).join(","),
-        tint: numbers(splat.uniforms.groundLayerTint?.value).join(","),
+        maps: maps.map((t) => t.uuid),
+        tiles: numbers(splat.uniforms.groundLayerTiles?.value),
+        tint: numbers(splat.uniforms.groundLayerTint?.value),
         place: (splat.uniforms.groundPlaceMap?.value as THREE.Texture | undefined)?.uuid ?? "없음"
       };
     };
     const summer = look();
-    expect(summer.maps.split(",").length).toBe(5);
+    expect(summer.maps).toHaveLength(5);
     for (const season of ["summer", "autumn", "winter", "spring"] as Season[]) {
       if (season !== "summer") await setSeason(drawn, season);
       const ground = theGround(drawn);
       expect({ season, color: materialOf(ground).color.getHex() }).toEqual({ season, color: new THREE.Color(SEASON_COLORS[season].ground).getHex() });
-      expect({ season, look: look() }).toEqual({ season, look: summer });
+      const layers = season === "winter" ? 4 : 5;
+      expect(look()).toEqual({ maps: summer.maps.slice(0, layers), tiles: summer.tiles.slice(0, layers), tint: summer.tint.slice(0, layers), place: summer.place });
     }
   });
 

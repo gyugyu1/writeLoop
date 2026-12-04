@@ -265,9 +265,25 @@ const GROUND_LAYER_TILES = [3.1, 4.7, 2.3, 3.7, 2.9];
 const GROUND_LAYER_TINT = [1, 1, 1, 1, 0];
 /** 잡음 그림 한 장이 덮는 칸 수(크고 작은 얼룩: 채널마다 다른 크기). */
 const GROUND_NOISE_TILE = 41;
+let cachedGroundNoise: THREE.DataTexture | undefined;
+
+// CPU 그림은 재진입 때 재사용하고, GPU 사본은 마지막 사용 화면이 떠날 때 해제한다.
+const groundTextureUsers = new WeakMap<THREE.Texture, number>();
+function retainGroundTexture(texture: THREE.Texture) {
+  groundTextureUsers.set(texture, (groundTextureUsers.get(texture) ?? 0) + 1);
+  return () => {
+    const remaining = groundTextureUsers.get(texture)! - 1;
+    if (remaining > 0) groundTextureUsers.set(texture, remaining);
+    else {
+      groundTextureUsers.delete(texture);
+      texture.dispose();
+    }
+  };
+}
 
 /** 이음매 없이 되풀이되는 부드러운 잡음 그림(R 큰 얼룩, G 중간, B 작은 얼룩). 코드로 만든다. */
 function groundNoiseTexture(): THREE.DataTexture {
+  if (cachedGroundNoise) return cachedGroundNoise;
   const n = 128;
   const data = new Uint8Array(n * n * 4);
   const lattice = (cells: number, seed: number) => {
@@ -308,6 +324,7 @@ function groundNoiseTexture(): THREE.DataTexture {
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
+  cachedGroundNoise = tex;
   return tex;
 }
 
@@ -330,7 +347,14 @@ function groundPlaceTexture(data: VillageData) {
 /** 풀밭 재질에 무늬 섞기를 더하는 셰이더 고침. 값 객체(uniforms)는 한 번 만들어 컴파일 뒤에도 계절을 따라 바꾼다. */
 function groundSplatPatch(uniforms: Record<string, THREE.IUniform>): (shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) => void {
   return (shader) => {
+    const bare = uniforms.groundBareAmount.value > 0;
+    const layers = bare ? 5 : 4;
     Object.assign(shader.uniforms, uniforms);
+    if (!bare) {
+      for (const key of ["groundLayerMaps", "groundLayerTiles", "groundLayerTint"]) {
+        shader.uniforms[key] = { value: uniforms[key].value.slice(0, layers) };
+      }
+    }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vGroundXZ;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n  vGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
@@ -339,9 +363,9 @@ function groundSplatPatch(uniforms: Record<string, THREE.IUniform>): (shader: { 
         "#include <common>",
         `#include <common>
 varying vec2 vGroundXZ;
-uniform sampler2D groundLayerMaps[5];
-uniform float groundLayerTiles[5];
-uniform float groundLayerTint[5];
+uniform sampler2D groundLayerMaps[${layers}];
+uniform float groundLayerTiles[${layers}];
+uniform float groundLayerTint[${layers}];
 uniform sampler2D groundNoiseMap;
 uniform sampler2D groundPlaceMap;
 uniform vec2 groundPlaceMin;
@@ -364,14 +388,14 @@ vec3 groundLayer(sampler2D map, float tile, float tint, vec3 season) {
     vec3 lushG = groundLayer(groundLayerMaps[1], groundLayerTiles[1], groundLayerTint[1], season);
     vec3 cloverG = groundLayer(groundLayerMaps[2], groundLayerTiles[2], groundLayerTint[2], season);
     vec3 mossG = groundLayer(groundLayerMaps[3], groundLayerTiles[3], groundLayerTint[3], season);
-    vec3 bareG = groundLayer(groundLayerMaps[4], groundLayerTiles[4], groundLayerTint[4], season);
     // 큰 얼룩(R)으로 짧은 풀과 무성한 풀을 넓게 나누고, 중간 얼룩(G)이 짙은 곳에 클로버 밭을 둔다. 작은 얼룩(B)으로 밝기를 살짝 흔든다
     float lush = smoothstep(0.35, 0.65, noise.r);
     vec3 grass = mix(shortG * 1.08, lushG * 0.82, lush);
     grass = mix(grass, cloverG, smoothstep(0.6, 0.72, noise.g) * 0.85);
     grass *= 0.94 + 0.12 * noise.b;
     grass = mix(grass, mossG * 0.92, place.g);
-    diffuseColor.rgb = mix(grass, bareG, place.r * groundBareAmount);
+    ${bare ? `vec3 bareG = groundLayer(groundLayerMaps[4], groundLayerTiles[4], groundLayerTint[4], season);
+    diffuseColor.rgb = mix(grass, bareG, place.r * groundBareAmount);` : "diffuseColor.rgb = grass;"}
   }`
       );
   };
@@ -504,6 +528,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       geo.setAttribute("scatterCell", new THREE.InstancedBufferAttribute(cells, 2));
       owned.push(geo);
       const mesh = new THREE.InstancedMesh(geo, scatterMat, pieces.length);
+      owned.push(mesh);
       pieces.forEach((m, i) => {
         q.setFromAxisAngle(up, m.turn);
         m4.compose(new THREE.Vector3(m.x, SCATTER_Y, m.z), q, new THREE.Vector3(m.size, 1, m.size));
@@ -534,6 +559,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       const mat = new THREE.MeshLambertMaterial({ vertexColors: src.geometry.hasAttribute("color") });
       owned.push(mat);
       const mesh = new THREE.InstancedMesh(src.geometry, mat, mine.length);
+      owned.push(mesh);
       mine.forEach((d, i) => {
         q.setFromAxisAngle(up, d.turn);
         m4.compose(new THREE.Vector3(d.x, 0, d.z), q, new THREE.Vector3(d.scale, d.scale, d.scale));
@@ -548,7 +574,6 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
     for (const t of layerTextures) repeatGroundTexture(t);
     const noise = groundNoiseTexture();
     const place = groundPlaceTexture(villageData);
-    owned.push(noise, place.texture);
     const splatUniforms: Record<string, THREE.IUniform> = {
       groundLayerMaps: { value: layerTextures },
       groundLayerTiles: { value: GROUND_LAYER_TILES },
@@ -558,19 +583,19 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       groundPlaceMap: { value: place.texture },
       groundPlaceMin: { value: place.min },
       groundPlaceSize: { value: place.size },
-      groundBareAmount: { value: 1 }
+      groundBareAmount: { value: daylight.target.season === "winter" ? 0 : 1 }
     };
     const pathUniforms = pathDirtUniforms(dirtTexture, dirtBTexture, layerTextures[4], noise);
     // 꽃·풀 장식은 카메라 시야에 드는 포기만 그린다(흩뿌림은 조각이 납작해 그대로 둔다)
     const decorCulling = new InstanceCulling(decorMeshes);
-    return { root, scatterMeshes, ensureScatter, decorMeshes, decorCulling, owned, splatUniforms, pathUniforms, season: { shown: null as Season | null } };
+    return { root, scatterMeshes, ensureScatter, decorMeshes, decorCulling, owned, noise, place, splatUniforms, pathUniforms, season: { shown: null as Season | null } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [preparation, villageData, scatterTexture, dirtTexture, dirtBTexture, textures, flowers]);
 
   useEffect(() => {
     // 풀밭 바탕 재질에 섞기를 더한다(못 불러오면 이 컴포넌트가 그려지지 않아 한 가지 색 풀밭 그대로)
     groundMaterial.onBeforeCompile = groundSplatPatch(built.splatUniforms);
-    groundMaterial.customProgramCacheKey = () => "village-ground-splat";
+    groundMaterial.customProgramCacheKey = () => built.splatUniforms.groundBareAmount.value ? "village-ground-splat" : "village-ground-snow";
     groundMaterial.needsUpdate = true;
     return () => {
       groundMaterial.onBeforeCompile = THREE.Material.prototype.onBeforeCompile;
@@ -601,7 +626,15 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
     };
   }, [dirtTexture, pathMaterials, built]);
 
-  useEffect(() => () => built.owned.forEach((o) => o.dispose()), [built]);
+  useEffect(() => {
+    const releaseNoise = retainGroundTexture(built.noise);
+    const releasePlace = retainGroundTexture(built.place.texture);
+    return () => {
+      built.owned.forEach((o) => o.dispose());
+      releaseNoise();
+      releasePlace();
+    };
+  }, [built]);
 
   // 땅 꾸밈은 움직이지 않는다(인스턴스 행렬은 따로): 위치 행렬을 한 번 계산해 두고 다시 계산하지 않는다
   useEffect(() => freezeMatrices(built.root), [built]);
@@ -633,7 +666,11 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
     for (const [s, meshes] of built.scatterMeshes) for (const m of meshes) m.visible = s === season;
     built.decorCulling.setHidden(winter);
     // 겨울에는 맨땅도 눈으로 덮는다(맨땅 몫을 0으로: 풀 무늬가 덮고 흰 계절 색을 곱한다)
-    built.splatUniforms.groundBareAmount.value = winter ? 0 : 1;
+    const amount = winter ? 0 : 1;
+    if (built.splatUniforms.groundBareAmount.value !== amount) {
+      built.splatUniforms.groundBareAmount.value = amount;
+      groundMaterial.needsUpdate = true;
+    }
   });
 
   // eslint-disable-next-line react/no-unknown-property
@@ -1157,7 +1194,12 @@ function VillageTrees({ daylight, villageData, preparation }: VillageNatureProps
     return { kit, root, bareFoliageCulling, cullings, season: { shown: null as Season | null } };
   }), [preparation, gltfs, villageData]);
 
-  useEffect(() => () => built.kit.dispose(), [built]);
+  useEffect(() => () => {
+    for (const child of built.root.children) {
+      if (child instanceof THREE.InstancedMesh) child.dispose();
+    }
+    built.kit.dispose();
+  }, [built]);
   // 나무는 움직이지 않는다(인스턴스 행렬은 따로): 위치 행렬을 한 번 계산해 두고 다시 계산하지 않는다
   useEffect(() => freezeMatrices(built.root), [built]);
 

@@ -139,9 +139,40 @@ describe("라룹이 펫 따라다니기(화면)", () => {
 });
 
 describe("라룹이 펫 말풍선(화면)", () => {
+  it("모달과 NPC 말풍선이 끝나면 질문 팻말을 가리키고 이어 쓰기를 연결한다", async () => {
+    const onResume = jest.fn();
+    const props = { devPanel: false, petStatus: { ...STATUS, hasIncomplete: true }, idleButton: { label: "이어 쓰기", onPress: onResume } };
+    await enter({ ...props, inputBlocked: true });
+    await frames(1);
+    expect(pet().bubble(Date.now())).toBeNull();
+    canvas().sim.sayNpc("안녕!", Date.now());
+    await screen.rerender(<Lobby3dScreen {...props} />);
+    await frames(2);
+    expect(pet().bubble(Date.now())).toBeNull();
+    await frames(3);
+    expect(screen.getByText("저 팻말에 오늘의 질문이 있어. 한 문장 써 볼래?")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "이어 쓰기" }));
+    expect(onResume).toHaveBeenCalledTimes(1);
+    await frames(1);
+    expect(pet().bubble(Date.now())).toBeNull();
+  });
+
+  it("마을에 들어가면 미개봉 엽서를 안내하고 기존 엽서 창을 바로 연다", async () => {
+    await AsyncStorage.setItem("writeloop.village-guide.v1", "1");
+    const onOpenPostcard = jest.fn();
+    await enter({ devPanel: true, postcardDate: STATUS.today, postcardUnopened: true, onOpenPostcard });
+    await fireEvent.press(screen.getByText("시험판 펴기"));
+    await fireEvent.press(screen.getByRole("button", { name: "마을" }));
+    await fireEvent.press(screen.getByText("시험판 접기"));
+    await frames(1);
+    expect(screen.getByText("저기 우체통 봐. 네 이름이 적힌 엽서야!")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "엽서 열기" }));
+    expect(onOpenPostcard).toHaveBeenCalledTimes(1);
+  });
+
   it("펫을 톡 누르면 펫 머리 위에 '라룹이' 말풍선이 학습 상태 말과 '쓰러 가기' 버튼으로 뜨고, 누르면 질문 고르기('question')를 연다", async () => {
     const onMenu = jest.fn();
-    await enter({ petStatus: STATUS, onMenu });
+    await enter({ petStatus: STATUS, onMenu, petQuiet: true });
     expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
     await tapPet();
     expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
@@ -181,7 +212,7 @@ describe("라룹이 펫 말풍선(화면)", () => {
   });
 
   it("바닥을 누르면 말풍선을 거두고, 누르지 않아도 6초 뒤에는 사라진다", async () => {
-    await enter({ petStatus: STATUS });
+    await enter({ petStatus: STATUS, petQuiet: true });
     await tapPet();
     expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
     await tapFloor({ x: 4.5, z: 6.5 });

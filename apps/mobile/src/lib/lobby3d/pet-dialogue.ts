@@ -1,0 +1,190 @@
+import { DialogueRotation, type PetDialogueData, type ScanKey, type ScoutKey, type SlangKey } from "../laroop-dialogue";
+import type { FloorPoint, LobbyArea } from "./engine";
+import type { LearningStatus } from "./lobby-greeting";
+import { petLine, petStatusLine } from "./pet-lines";
+import type { PetSpeech } from "./pet";
+import type { NeighborId } from "./neighbor-house";
+import { shopDayTime, type ShopNpcId } from "./shop-chatter";
+import type { WeatherCondition } from "./weather";
+
+type NpcId = NeighborId | ShopNpcId;
+type Weather = "clear" | "cloudy" | "rain" | "snow";
+export function scanWeather(condition: WeatherCondition | null): Weather | null {
+  if (!condition) return null;
+  if (condition === "CLEAR") return "clear";
+  if (condition === "SNOW") return "snow";
+  if (condition === "RAIN" || condition === "THUNDERSTORM") return "rain";
+  return "cloudy";
+}
+
+export interface PetContext {
+  today: string;
+  area: LobbyArea;
+  data?: PetDialogueData;
+  status: LearningStatus | null;
+  postcard: "unopened" | "opened" | null;
+  balance: number | null;
+  furniture: number | null;
+  weather: Weather | null;
+  hour: number;
+}
+
+function todayMission(c: PetContext, npc: NeighborId) {
+  const mission = c.data?.missions[npc];
+  return mission?.missionDate === c.today ? mission : null;
+}
+
+export function scoutKey(c: PetContext): ScoutKey | null {
+  if (c.area === "room") {
+    return c.status?.ready && c.status.today === c.today && c.status.answerSessions !== null &&
+      !c.status.completedToday ? "writing_not_started" : null;
+  }
+  if (c.area !== "village" || !c.postcard) return null;
+  if (c.postcard === "unopened") return "postcard_unopened";
+  for (const npc of ["oliver", "hazel"] as const) {
+    const mission = todayMission(c, npc);
+    if (mission?.status === "ACTIVE" || (!mission && c.data?.recordsDate === c.today)) return `mission_${npc}`;
+  }
+  if (todayMission(c, "oliver")?.status === "CLEARED" && todayMission(c, "hazel")?.status === "CLEARED" &&
+      (c.balance ?? 0) >= 100) return "loops_plentiful";
+  return null;
+}
+
+const scoutFallback: Record<ScoutKey, string> = {
+  postcard_unopened: "저기 우체통 봐. 네 이름이 적힌 엽서야!",
+  mission_oliver: "올리버네 불 켜졌다. 오늘은 무슨 부탁일까?",
+  mission_hazel: "온실 쪽 좀 봐. 헤이즐이 널 기다리나 봐!",
+  writing_not_started: "저 팻말에 오늘의 질문이 있어. 한 문장 써 볼래?",
+  loops_plentiful: "오늘 할 일 끝! 주머니도 묵직한데 가게 한 바퀴 돌까?"
+};
+const slangFallback: Record<SlangKey, string> = {
+  idle_still: "나도 옆에 앉을래. Just chilling.",
+  shop_linger: "아직 고르는 중? Take your time.",
+  late_night: "우리 둘 다 올빼미네. Night owls!",
+  rain: "비 온다! 이런 날엔 stay cozy.",
+  snow: "고글에 눈송이 붙었다. Let it snow!",
+  walking_circles: "어라, 여기 아까 왔는데? Going in circles!",
+  wall_blocked: "거긴 막다른 길이야. Dead end!"
+};
+
+const npcLines: Record<NpcId, string> = {
+  arthur: "아서네 가구점이야. 가구를 둘러볼 땐 “Just browsing.”",
+  chloe: "클로이가 새 옷을 걸었네. 입어 보고 싶으면 “Can I try it on?”",
+  leo: "레오한테 살짝만 잘라 달라고 해 봐. “Just a trim.”",
+  celine: "셀린의 거울 보이지? 새 모습을 보곤 “That's so me!”",
+  oliver: "올리버가 저기 있어. 반갑게 “What's up?” 해 볼까?",
+  hazel: "헤이즐의 온실이야. 식물을 잘 키우는 사람은 “a green thumb”가 있대."
+};
+
+export class PetDialogue {
+  private rotation = new DialogueRotation();
+  private taps = 0;
+  private announced = new Map<LobbyArea, ScoutKey>();
+  readonly changed = new Set<"hair_changed" | "makeup_changed" | "outfit_changed">();
+
+  private line(c: PetContext, keys: readonly (ScoutKey | ScanKey | SlangKey)[]) {
+    return this.rotation.next(c.data?.pack?.date === c.today ? c.data.pack : null, keys);
+  }
+
+  scout(c: PetContext) {
+    const key = scoutKey(c);
+    if (!key || this.announced.get(c.area) === key) return null;
+    this.announced.set(c.area, key);
+    const button: PetSpeech["button"] = key === "postcard_unopened" ? { kind: "postcard", label: "엽서 열기" } :
+      key === "writing_not_started" ? petStatusLine(c.status).button : null;
+    return { key, button, line: this.line(c, [key]) ?? scoutFallback[key] };
+  }
+
+  scan(c: PetContext, npc: NpcId | null) {
+    const fallback = petLine(c.status, this.taps++);
+    const keys: ScanKey[] = [];
+    if (npc) keys.push(`near_${npc}`);
+    keys.push(...this.changed);
+    if (c.area === "room" && c.furniture !== null) keys.push(c.furniture > 7 ? "room_furnished" : "room_sparse");
+    if (c.area === "village") {
+      if (c.weather) keys.push(`outdoor_${c.weather}`);
+      const time = shopDayTime(c.hour);
+      keys.push(time === "afternoon" ? "outdoor_day" : `outdoor_${time}`);
+    }
+    const target = npc === "oliver" || npc === "hazel" ? todayMission(c, npc)?.targetExpressions?.[0] : null;
+    const line = this.line(c, keys.length ? keys : ["scan_anywhere"]) ?? (npc ? npcLines[npc] : fallback.line);
+    return { ...fallback, line: target ? `${line}\n쉿, 오늘은 “${target}” 써 봐.` : line };
+  }
+
+  slang(c: PetContext, key: SlangKey) {
+    return this.line(c, [key]) ?? slangFallback[key];
+  }
+}
+
+interface Sample extends FloorPoint { at: number; blockedAt: number; }
+
+/** 그리기와 독립적으로 0.5초마다 들어오는 위치 표본. 멈춤·구역·방해 상태가 바뀌면 해당 구간부터 다시 잰다. */
+export class PetReactions {
+  private samples: Sample[] = [];
+  private area: LobbyArea | null = null;
+  private entered = 0;
+  private stillSince = 0;
+  private idleSaid = false;
+  private shopSaid = false;
+  private nextSlang = 0;
+  private nextAmbient = 0;
+
+  suspend() {
+    this.area = null;
+    this.samples = [];
+  }
+
+  sample(c: PetContext, sample: Sample, moving: boolean, canSpeak: boolean): SlangKey | null {
+    const { at, x, z } = sample;
+    const last = this.samples[this.samples.length - 1];
+    if (this.area !== c.area || !last || at - last.at > 2000) {
+      this.area = c.area;
+      this.entered = this.stillSince = at;
+      this.idleSaid = this.shopSaid = false;
+      this.nextAmbient = at + 4000;
+      this.samples = [];
+    } else if (moving || Math.hypot(x - last.x, z - last.z) > 0.08) {
+      this.stillSince = at;
+      this.idleSaid = false;
+    }
+    this.samples.push(sample);
+    while (this.samples[0].at < at - 8000) this.samples.shift();
+    if (!canSpeak || at < this.nextSlang) return null;
+    const shop = ["shop", "clothing1", "clothing2", "hairSalon", "makeupShop"].includes(c.area);
+    let key: SlangKey | null = null;
+    if (shop && !this.shopSaid && at - this.entered >= 20_000) {
+      key = "shop_linger";
+      this.shopSaid = true;
+    } else if ((!shop || this.shopSaid) && !this.idleSaid && at - this.stillSince >= 12_000) {
+      key = "idle_still";
+      this.idleSaid = true;
+    } else if (at >= this.nextAmbient) {
+      this.nextAmbient = at + 3000;
+      if (Math.random() < 0.3) {
+        key = this.movementReaction();
+        if (!key && c.area === "village" && (c.weather === "rain" || c.weather === "snow")) key = c.weather;
+        if (!key && (c.hour >= 23 || c.hour < 5)) key = "late_night";
+      }
+    }
+    if (key) this.nextSlang = at + 50_000;
+    return key;
+  }
+
+  private movementReaction(): SlangKey | null {
+    let collisions = 0;
+    let heading: number | null = null;
+    let turn = 0;
+    for (let i = 1; i < this.samples.length; i++) {
+      const prev = this.samples[i - 1], here = this.samples[i];
+      if (here.blockedAt > prev.at && here.blockedAt !== prev.blockedAt) collisions++;
+      const dx = here.x - prev.x, dz = here.z - prev.z;
+      if (Math.hypot(dx, dz) < 0.12) continue;
+      const angle = Math.atan2(dx, dz);
+      if (heading !== null) turn += Math.atan2(Math.sin(angle - heading), Math.cos(angle - heading));
+      heading = angle;
+    }
+    if (collisions >= 3) return "wall_blocked";
+    if (Math.abs(turn) >= 1.8 * Math.PI) return "walking_circles";
+    return null;
+  }
+}

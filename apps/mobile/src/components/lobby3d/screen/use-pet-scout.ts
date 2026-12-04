@@ -1,0 +1,91 @@
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { MARKS, type FloorPoint, type LobbySim } from "@/lib/lobby3d/engine";
+import { PetDialogue, PetReactions, type PetContext } from "@/lib/lobby3d/pet-dialogue";
+import type { PetSim } from "@/lib/lobby3d/pet";
+import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { shopNpcOf, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
+import type { VillageBuildingId, VillageData } from "@/lib/lobby3d/village";
+import type { WearLook } from "@/lib/lobby3d/wear";
+import { shopNpcSpot } from "./utils";
+
+const residents = {
+  furnitureShop: "arthur", clothingShop: "chloe", hairSalon: "leo", makeupShop: "celine",
+  oliverHouse: "oliver", hazelHouse: "hazel"
+} as const satisfies Partial<Record<VillageBuildingId, NeighborId | ShopNpcId>>;
+
+function nearby(area: PetContext["area"], player: FloorPoint, village: VillageData) {
+  const distance = (point: FloorPoint) => Math.hypot(point.x - player.x, point.z - player.z);
+  if (area === "village") {
+    let nearest: ShopNpcId | NeighborId | null = null;
+    let radius = 3;
+    for (const building of Object.keys(residents) as (keyof typeof residents)[]) {
+      const approach = village.places[building]?.approach[0];
+      if (!approach) continue;
+      const d = distance(approach);
+      if (d <= radius) {
+        nearest = residents[building];
+        radius = d;
+      }
+    }
+    return nearest;
+  }
+  if (isNeighborHouse(area)) {
+    const house = NEIGHBOR_HOUSES[area];
+    return distance(house.stand) <= 3 ? house.id : null;
+  }
+  const spot = shopNpcSpot(area);
+  return spot && distance(spot) <= 3 ? shopNpcOf(area) : null;
+}
+
+export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, village: VillageData, look: WearLook | null,
+  quiet: boolean, syncView: () => void) {
+  const session = useMemo(() => ({
+    dialogue: new PetDialogue(), reactions: new PetReactions(), nextSample: 0
+  }), [context.data, context.today]);
+  useLayoutEffect(() => {
+    pet.hush();
+    syncView();
+  }, [session, pet, syncView]);
+  const lastLook = useRef(look);
+  useEffect(() => {
+    if (look && lastLook.current && Object.keys(look).some(k => look[k as keyof WearLook] !== lastLook.current?.[k as keyof WearLook])) {
+      session.dialogue.changed.add("outfit_changed");
+    }
+    lastLook.current = look;
+  }, [look, session]);
+  useLayoutEffect(() => {
+    if (quiet) session.reactions.suspend();
+  }, [quiet, session]);
+
+  // onFrame·onPointer 참조를 바꾸지 않고 최신 화면 상태를 읽는다.
+  const handlers = useRef({ tick, tap, mirrorApplied });
+  function mirrorApplied(shop: "hairSalon" | "makeupShop") {
+    session.dialogue.changed.add(shop === "hairSalon" ? "hair_changed" : "makeup_changed");
+  }
+  function tap(now: number) {
+    const said = session.dialogue.scan(context, nearby(context.area, sim, village));
+    pet.talk({ line: said.line, button: said.button }, said.action, now);
+  }
+  function tick(now: number, blocked: boolean, npcSpeaking: boolean) {
+    if (now < session.nextSample) return;
+    session.nextSample = now + 500;
+    if (quiet || blocked || sim.scene || sim.dialogue || sim.doorway) {
+      session.reactions.suspend();
+      return;
+    }
+    const available = !npcSpeaking && !pet.bubble(now) && !pet.following;
+    const scout = available ? session.dialogue.scout(context) : null;
+    if (scout) {
+      const target = scout.key === "writing_not_started" ? MARKS.board :
+        village.places[scout.key === "postcard_unopened" ? "oliverMailbox" : scout.key === "mission_oliver" ? "oliverHouse" :
+          scout.key === "mission_hazel" ? "hazelHouse" : "furnitureShop"];
+      const action = scout.key === "postcard_unopened" ? "hop" : scout.key.startsWith("mission_") ? "wave" : "point";
+      pet.talk({ line: scout.line, button: scout.button, faceTo: target?.faceTo }, action, now);
+    }
+    const key = session.reactions.sample(context, { x: sim.x, z: sim.z, at: now, blockedAt: sim.blockedMovementAt },
+      sim.walking || sim.dragging, available && !scout);
+    if (key) pet.talk({ line: session.dialogue.slang(context, key), button: null }, key === "idle_still" ? "sit_idle" : "wave", now);
+  }
+  handlers.current = { tick, tap, mirrorApplied };
+  return handlers;
+}

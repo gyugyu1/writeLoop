@@ -81,6 +81,9 @@ export interface Lobby3dScreenProps {
   greeting?: { line: string; action: ActionType; key: number } | null;
   /** 홈: 학습 상태. 라룹이 펫을 누르면 이 상태로 할 말(쓰기 권유·연속 칭찬·영어 팁)을 고른다. 없으면 모르는 상태의 말(쓰기 권유)이다. */
   petStatus?: LearningStatus | null;
+  petDialogue?: import("@/lib/laroop-dialogue").PetDialogueData;
+  petQuiet?: boolean;
+  postcardDate?: string;
   /** 시트를 연 동안처럼 로비 누르기를 막을 때. */
   inputBlocked?: boolean;
   /** 장소 이름표·말풍선의 화면 좌표(로비 안내가 장소를 짚을 때 쓴다). */

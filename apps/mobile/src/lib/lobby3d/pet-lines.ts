@@ -29,6 +29,7 @@ export const PET_TIPS: readonly string[] = [
 
 /** 학습 상태에 맞는 말(로비 인사의 상태 고르기를 그대로 쓴다). 상태를 모르면(로그인 전·정보 없음) 쓰기를 권한다. */
 export function petStatusLine(status: LearningStatus | null): PetLine {
+  if (status?.hasIncomplete) return { line: "쓰다 만 답이 있어. 마저 써 볼까?", button: RESUME_BUTTON, action: "point" };
   const kind = status ? lobbyGreeting(status).kind : "default";
   if (!status || kind === "default" || kind === "longTime") {
     if (status?.ready && status.streakDays > 0 && !status.completedToday) {
@@ -37,7 +38,6 @@ export function petStatusLine(status: LearningStatus | null): PetLine {
     return { line: "오늘은 아직 안 썼지? 나랑 한 문장만 써 보자!", button: WRITE_BUTTON, action: "point" };
   }
   if (kind === "first") return { line: "안녕, 나는 라룹이야! 첫 영어 문장을 같이 써 볼까?", button: WRITE_BUTTON, action: "wave" };
-  if (kind === "resume") return { line: "쓰다 만 답이 있어. 마저 써 볼까?", button: RESUME_BUTTON, action: "point" };
   if (kind === "done") {
     const line = status.streakDays >= 2 ? `${status.streakDays}일 연속이야! 오늘도 해냈네, 최고야!` : "오늘 쓰기 끝! 정말 잘했어.";
     return { line, button: MORE_BUTTON, action: "hop" };

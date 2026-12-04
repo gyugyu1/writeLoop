@@ -3,7 +3,14 @@ import type {
   LoopPointsReward, VillageNotebook, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp,
   VillageNotebookStamps, VillagePostcard, VillagePostcardOpenResponse
 } from "../types";
-import { apiFetch, parseApiError } from "./http";
+import { apiFetch, LAROOP_DIALOGUE_PATH, parseApiError } from "./http";
+import { readDialoguePack } from "../laroop-dialogue";
+
+export async function getTodayLaroopDialogue() {
+  const response = await apiFetch(LAROOP_DIALOGUE_PATH, { method: "POST" });
+  if (!response.ok) throw await parseApiError(response, "라룹이 대사를 불러오지 못했어요.");
+  return readDialoguePack(await response.json());
+}
 
 export interface VillageSeed {
   seed: number;

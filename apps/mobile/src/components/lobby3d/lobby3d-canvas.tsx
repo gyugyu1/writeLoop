@@ -1534,7 +1534,7 @@ function Scene({
   }, [advance, getRootState, internal, wakeRef, paused, idleBehindSheet]);
   useLayoutEffect(() => {
     wakeRef.current?.();
-  }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylight, npcReaction,
+  }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylight, meteorRequest, npcReaction,
     clothingSelected, clothingCurtainClosed, clothingFittingFocus, toon, wear, look, petShown]);
 
   useFrame((_, delta) => {

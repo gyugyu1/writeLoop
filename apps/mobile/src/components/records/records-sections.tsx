@@ -306,6 +306,8 @@ export function RecordsContentTabRow({
   const overflow = useHorizontalOverflow();
   return (
     <View style={styles.contentTabRow} accessibilityRole="tablist">
+      {/* 탭 글자와 흐림 띠는 바깥 알약 테두리 안쪽 여백(space.xs)의 안에서만 잘려, 어떤 글자도 테두리 선에 걸치지 않는다 */}
+      <View style={styles.contentTabClip} testID="records-tab-clip">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -339,6 +341,7 @@ export function RecordsContentTabRow({
         })}
       </ScrollView>
       <ScrollFadeEdge visible={overflow.hasMoreRight} rgb={[255, 246, 230]} />
+      </View>
     </View>
   );
 }

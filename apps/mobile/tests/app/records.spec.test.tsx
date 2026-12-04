@@ -1055,13 +1055,17 @@ describe("[spec] 탭 줄", () => {
     }
   });
 
-  it("탭 줄은 알약 틀이 칸을 잘라 내고(overflow hidden, 늘거나 줄지 않음) 칸은 틀 안에서 옆으로 밀린다", async () => {
+  it("탭 줄은 알약 테두리 안쪽 여백의 잘림 틀(overflow hidden) 안에서만 옆으로 밀려 글자가 테두리 선에 걸치지 않는다", async () => {
     await renderScreen();
 
     const scroll = screen.getByTestId("records-tab-scroll");
     expect(scroll.props.horizontal).toBe(true);
-    const frame = StyleSheet.flatten(scroll.parent?.props.style);
-    expect(frame).toMatchObject({ overflow: "hidden", flexGrow: 0, flexShrink: 0, alignItems: "center", borderWidth: 2 });
+    const clip = scroll.parent;
+    expect(clip?.props.testID).toBe("records-tab-clip");
+    expect(StyleSheet.flatten(clip?.props.style)).toMatchObject({ overflow: "hidden" });
+    const frame = StyleSheet.flatten(clip?.parent?.props.style);
+    // 테두리(2)를 가진 바깥 알약은 안쪽 여백이 있고, 글자를 직접 자르지 않는다
+    expect(frame).toMatchObject({ flexGrow: 0, flexShrink: 0, alignItems: "center", borderWidth: 2, padding: 4 });
   });
 
   it("[spec] 탭을 누르면 그 탭 내용으로 바뀌고 선택 모양이 옮겨 간다", async () => {

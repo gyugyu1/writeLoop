@@ -74,10 +74,69 @@ const KIND: Record<ParticleKind, KindSpec> = {
   leaf: { width: 0.2, height: 0.14, color: 0xffffff, opacity: 1, colors: [0xe8892e, 0xd65a30, 0xe9b83a, 0xc9752a, 0xb8502a] }
 };
 
-/** 바람 세기·기울기(폭우일수록 굵고 빠르고 기운다). */
-export function rainMotion(storm: number) {
+/** 빗줄기 기울기·빠르기·길이·굵기. */
+export interface RainMotion {
+  tilt: number;
+  speed: number;
+  length: number;
+  width: number;
+}
+
+/** 바람 세기·기울기(폭우일수록 굵고 빠르고 기운다). out을 주면 새 객체를 만들지 않고 거기에 써서 돌려준다(매 프레임 부르는 곳). */
+export function rainMotion(storm: number, out?: RainMotion): RainMotion {
   const s = Math.max(0, Math.min(1, storm));
-  return { tilt: 0.06 + 0.28 * s, speed: 15 + 11 * s, length: 1 + 0.45 * s, width: 1 + 0.7 * s };
+  const motion = out ?? { tilt: 0, speed: 0, length: 0, width: 0 };
+  motion.tilt = 0.06 + 0.28 * s;
+  motion.speed = 15 + 11 * s;
+  motion.length = 1 + 0.45 * s;
+  motion.width = 1 + 0.7 * s;
+  return motion;
+}
+
+/** 장면마다 셰이더 미리 준비용 대역을 만드는 함수(창밖 장면처럼 아직 짓지 않은 날씨 물체가 있는 장면이 등록한다). */
+const sceneStandIns = new WeakMap<THREE.Scene, () => THREE.Object3D[]>();
+
+/** scene의 대역 함수를 등록한다(null이면 지운다). */
+export function registerWarmUpStandIns(scene: THREE.Scene, make: (() => THREE.Object3D[]) | null): void {
+  if (make) sceneStandIns.set(scene, make);
+  else sceneStandIns.delete(scene);
+}
+
+/**
+ * scene이 등록한 대역(장면 compile이 모르는 아직 짓지 않은 날씨 물체의 것). 장면에 붙이지 않고 그 장면의 빛·안개로 compile한 뒤 버린다.
+ * 등록하지 않은 장면이면 빈 배열이다.
+ */
+export function warmUpStandInsOf(scene: THREE.Scene | null | undefined): THREE.Object3D[] {
+  return scene ? sceneStandIns.get(scene)?.() ?? [] : [];
+}
+
+const STAND_IN_MATRIX = new THREE.Matrix4();
+const STAND_IN_COLOR = new THREE.Color(0xffffff);
+
+/**
+ * 셰이더를 미리 컴파일할 때 쓸 대역(물체마다 같은 도형·재질의 보이는 물체 하나. 인스턴스 메시는 인스턴스 하나짜리, 색이 있으면 색도).
+ * 날씨 물체는 대부분 숨긴 채 있다가 날씨가 바뀌는 순간 처음 그려져 그때 컴파일로 끊기므로, 준비 표시가 가린 동안 이것으로 미리 만든다.
+ * 다 쓰면 dispose하지 않고 버린다(도형·재질은 원본 것. instance-culling의 warmUpStandIns와 같은 방식).
+ */
+export function weatherStandIns(objects: readonly THREE.Object3D[]): THREE.Object3D[] {
+  const standIns: THREE.Object3D[] = [];
+  for (const object of objects) {
+    if (object instanceof THREE.InstancedMesh) {
+      const standIn = new THREE.InstancedMesh(object.geometry, object.material, 1);
+      standIn.setMatrixAt(0, STAND_IN_MATRIX);
+      if (object.instanceColor) standIn.setColorAt(0, STAND_IN_COLOR);
+      standIns.push(standIn);
+    } else if (object instanceof THREE.Points) {
+      standIns.push(new THREE.Points(object.geometry, object.material));
+    } else if (object instanceof THREE.Mesh) {
+      standIns.push(new THREE.Mesh(object.geometry, object.material));
+    }
+  }
+  for (const standIn of standIns) {
+    standIn.frustumCulled = false;
+    standIn.raycast = () => {};
+  }
+  return standIns;
 }
 
 /**
@@ -97,6 +156,7 @@ export class ParticleLayer {
   private readonly euler = new THREE.Euler();
   private readonly at = new THREE.Vector3();
   private readonly size = new THREE.Vector3();
+  private readonly motion: RainMotion = { tilt: 0, speed: 0, length: 0, width: 0 };
 
   constructor(readonly kind: ParticleKind, readonly max: number, seed: number, facePitch = 0) {
     const spec = KIND[kind];
@@ -144,7 +204,7 @@ export class ParticleLayer {
     const m = this.mesh.instanceMatrix.array as Float32Array;
     const seeds = this.seeds;
     if (this.kind === "rain") {
-      const { tilt, speed, length, width } = rainMotion(storm);
+      const { tilt, speed, length, width } = rainMotion(storm, this.motion);
       // 기울기·크기는 모든 빗줄기가 같아 바뀔 때만 앞 12칸(돌림·크기)을 쓴다
       const fresh = tilt !== this.shownTilt || length !== this.shownLength || width !== this.shownWidth || this.mesh.userData.filled !== count;
       if (fresh) {
@@ -282,15 +342,18 @@ export function nextMeteorDelay(random: number): number {
   return 4 + Math.max(0, Math.min(1, random)) * 7;
 }
 
-/** 진행 p(0~1)에서 머리 자리와 밝기. */
-export function meteorAt(path: MeteorPath, p: number) {
+/** 진행 p(0~1)에서 머리 자리와 밝기. out을 주면 새 객체를 만들지 않고 거기에 써서 돌려준다. */
+export function meteorAt(path: MeteorPath, p: number, out?: { x: number; y: number; opacity: number }) {
   const k = Math.max(0, Math.min(1, p));
-  return {
-    x: path.x + Math.cos(path.angle) * path.distance * k,
-    y: path.y + Math.sin(path.angle) * path.distance * k,
-    opacity: Math.sin(Math.PI * k)
-  };
+  const head = out ?? { x: 0, y: 0, opacity: 0 };
+  head.x = path.x + Math.cos(path.angle) * path.distance * k;
+  head.y = path.y + Math.sin(path.angle) * path.distance * k;
+  head.opacity = Math.sin(Math.PI * k);
+  return head;
 }
+
+/** 별똥별 묶음이 처음 기다리는 시간(초). */
+const FIRST_METEOR_WAIT = 1.2;
 
 /** 별똥별 하나(여러 개를 번갈아 쓴다): 기다렸다가 진행하고 끝나면 다음을 기다린다. */
 export class MeteorShower {
@@ -299,6 +362,7 @@ export class MeteorShower {
   private readonly geometry: THREE.BufferGeometry;
   private readonly slots: { path: MeteorPath | null; age: number }[];
   private wait: number;
+  private readonly head = { x: 0, y: 0, opacity: 0 };
 
   constructor(
     count: number,
@@ -326,12 +390,23 @@ export class MeteorShower {
     });
     this.material.dispose();
     this.slots = this.meshes.map(() => ({ path: null, age: 0 }));
-    this.wait = 1.2;
+    this.wait = FIRST_METEOR_WAIT;
+  }
+
+  /** 처음 만든 때로 되돌린다(날던 것을 지우고 첫 별똥별까지 다시 기다린다). 다시 짓지 않고 다시 쓸 때 부른다. */
+  reset(): void {
+    for (let i = 0; i < this.slots.length; i += 1) {
+      this.slots[i].path = null;
+      this.slots[i].age = 0;
+      this.meshes[i].visible = false;
+    }
+    this.wait = FIRST_METEOR_WAIT;
   }
 
   /** 하나라도 날고 있는지 */
   get active(): boolean {
-    return this.slots.some((s) => s.path !== null);
+    for (const slot of this.slots) if (slot.path !== null) return true;
+    return false;
   }
 
   /** 바로 하나 띄운다(개발 화면). */
@@ -345,20 +420,21 @@ export class MeteorShower {
   /** dt만큼 진행한다. enabled면 기다렸다가 새로 띄우고, 아니면 날던 것만 마저 난다. */
   update(dt: number, enabled: boolean): void {
     // 날던 것을 먼저 옮기고, 새로 띄운 것은 다음 프레임부터 난다(띄운 프레임에 dt만큼 건너뛰지 않게)
-    this.slots.forEach((slot, i) => {
+    for (let i = 0; i < this.slots.length; i += 1) {
+      const slot = this.slots[i];
       const mesh = this.meshes[i];
       if (!slot.path) {
         mesh.visible = false;
-        return;
+        continue;
       }
       slot.age += dt;
       const p = slot.age / METEOR_SECONDS;
       if (p >= 1) {
         slot.path = null;
         mesh.visible = false;
-        return;
+        continue;
       }
-      const head = meteorAt(slot.path, p);
+      const head = meteorAt(slot.path, p, this.head);
       mesh.visible = true;
       (mesh.material as THREE.MeshBasicMaterial).opacity = head.opacity;
       // 꼬리 판(길이 1)을 머리가 진행 방향 앞에 오게 놓는다(자리·방향·크기로 정하고 행렬은 그때 한 번 계산한다)
@@ -366,7 +442,7 @@ export class MeteorShower {
       mesh.rotation.set(0, 0, slot.path.angle);
       mesh.scale.set(slot.path.length, slot.path.length * 2.5, 1);
       mesh.updateMatrix();
-    });
+    }
     if (enabled) {
       this.wait -= dt;
       if (this.wait <= 0) {

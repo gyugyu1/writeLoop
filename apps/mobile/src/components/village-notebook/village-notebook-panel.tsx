@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     borderWidth: lineWidth, padding: space.md },
   stampDone: { backgroundColor: colors.paper, borderColor: colors.stamp },
   stampEmpty: { backgroundColor: colors.sunken, borderColor: colors.stampEmpty, borderStyle: "dashed" },
-  stampMark: { fontSize: 28, lineHeight: 34, color: colors.stamp },
-  stampEmptyMark: { fontSize: 28, lineHeight: 34, color: colors.stampEmpty },
+  stampMark: { fontFamily: fontFamilyFor("700"), fontSize: 28, lineHeight: 34, color: colors.stamp },
+  stampEmptyMark: { fontFamily: fontFamilyFor("700"), fontSize: 28, lineHeight: 34, color: colors.stampEmpty },
   stampName: { ...type.title, color: colors.ink }
 });

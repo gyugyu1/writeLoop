@@ -1,11 +1,11 @@
 import { useFrame, useThree } from "@react-three/fiber/native";
-import { useEffect, useLayoutEffect, useMemo, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { ROOM } from "@/lib/lobby3d/engine";
 import { combinedFog } from "@/lib/lobby3d/weather";
 import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
 import type { DaylightState } from "./lobby3d-daylight";
-import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRandom, softDotTexture, wrapAround, type ParticleBox } from "./weather-fx";
+import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRandom, softDotTexture, weatherStandIns, wrapAround, type ParticleBox, type RainMotion } from "./weather-fx";
 
 // 마을의 날씨(그리기). 하늘이 보이지 않게 내려다보는 카메라라, 하늘에 걸린 것은 이렇게 보인다.
 // - 구름: 땅 위를 흘러가는 구름 그림자(InstancedMesh 하나). 구름이 많고 어두울수록 짙다. 맑은 날은 없다.
@@ -14,6 +14,8 @@ import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRan
 // - 번개: 짧은 환경광 섬광(lobby3d-daylight가 일으킨 state.flash). 천둥 소리는 weather-events 구독자가 붙인다.
 // - 무지개·별·별똥별: 화면 위쪽에 겹쳐 그리는 하늘 띠(카메라에 붙은 판). 카메라는 돌지 않고 옮기기만 하므로 먼 하늘처럼 화면에 머문다.
 // 그림자 없음, 이 묶음의 물체는 직접 행렬을 정하고(matrixAutoUpdate 끔) 고르기(raycast)에서 빠진다.
+// 묶음은 장면(GL 화면)마다 한 번 짓고 마을을 오가도 다시 쓴다(마을 밖에서는 장면에서 떼고 갱신을 멈춘다). 다시 지으면 셰이더·그림도 다시 만들어 끊긴다.
+// 매 프레임 객체를 새로 만들지 않는다(상자·빗줄기 움직임 값은 만들어 둔 것에 쓴다).
 
 /** 맑을 때 안개를 두는 거리(사실상 없음). 카메라 원거리보다 멀되 저사양 GPU mediump 정밀도 안에 둔다. */
 export const FOG_OFF = 1e4;
@@ -200,6 +202,9 @@ export function createVillageWeather() {
   for (const o of [band, stars, rainbow]) o.visible = false;
 
   const state = { time: 0, petals: 0, leaves: 0, rainbow: 0, night: 0, glow: 0, aspect: -1 };
+  const box: ParticleBox = { cx: 0, cz: 0, y: 0, w: 0, h: 0, d: 0 };
+  const flutterBox: ParticleBox = { cx: 0, cz: 0, y: 0, w: 0, h: 0, d: 0 };
+  const motion: RainMotion = { tilt: 0, speed: 0, length: 0, width: 0 };
   const target = new THREE.Vector3();
   const forward = new THREE.Vector3();
   const fogColor = new THREE.Color();
@@ -226,6 +231,30 @@ export function createVillageWeather() {
     /** 개발 화면: 별똥별을 바로 하나 띄운다. */
     launchMeteor() {
       meteors.launch();
+    },
+    /**
+     * 처음 지은 때의 모습으로 되돌린다(마을에 다시 들어올 때). 시간·꽃잎·낙엽·무지개·밤하늘 띠를 0부터 다시 늘려 새로 지은 것과 같이 나타나고,
+     * 날던 별똥별·섬광은 지운다. 도형·재질·그림은 그대로 둔다.
+     */
+    reset() {
+      Object.assign(state, { time: 0, petals: 0, leaves: 0, rainbow: 0, night: 0, glow: 0, aspect: -1 });
+      aspect = 0.5;
+      meteors.reset();
+      flashLight.intensity = 0;
+      shadowMaterial.opacity = 0;
+      shadows.visible = false;
+      rain.update(0, box, 0);
+      snow.update(0, box, 0);
+      petals.update(0, flutterBox, 0);
+      leaves.update(0, flutterBox, 0);
+      bandMaterial.opacity = 0;
+      starMaterial.opacity = 0;
+      rainbowMaterial.opacity = 0;
+      for (const o of [band, stars, rainbow]) o.visible = false;
+    },
+    /** 셰이더를 미리 컴파일할 대역(숨긴 비·눈·꽃잎·낙엽·구름 그림자·하늘 띠·별·무지개·별똥별). 장면에 붙이지 않고 버린다. */
+    warmUpStandIns(): THREE.Object3D[] {
+      return weatherStandIns([shadows, rain.mesh, snow.mesh, petals.mesh, leaves.mesh, band, stars, rainbow, ...meteors.meshes]);
     },
     update(daylight: DaylightState, camera: THREE.Camera, delta: number, fog: THREE.Fog | null) {
       const dt = Math.min(Math.max(delta, 0), 0.1);
@@ -267,7 +296,8 @@ export function createVillageWeather() {
         const d = distance * 3;
         const m = shadows.instanceMatrix.array as Float32Array;
         const wind = 0.6 + look.storm * 1.4;
-        shadowSeeds.forEach((seed, i) => {
+        for (let i = 0; i < shadowSeeds.length; i += 1) {
+          const seed = shadowSeeds[i];
           const size = seed.size * distance;
           const o = i * 16;
           m.fill(0, o, o + 16);
@@ -278,18 +308,28 @@ export function createVillageWeather() {
           m[o + 13] = 0.05;
           m[o + 14] = wrapAround(seed.z + t * wind * 0.3, target.z - distance * 0.3, d);
           m[o + 15] = 1;
-        });
+        }
         shadows.instanceMatrix.needsUpdate = true;
       }
 
       // 비·눈: 카메라가 보는 땅 둘레(화면 위쪽인 먼 쪽으로 더 넓게, 카메라 바로 앞에서 너무 커 보이지 않게 가까운 쪽은 좁게)
-      const box: ParticleBox = { cx: target.x, cz: target.z - distance * 0.3, y: 0, w: distance * 0.55, h: distance * 0.5, d: distance * 1.2 };
-      rain.update(t, box, look.rain, look.rain > 0 ? rainMotion(look.storm) : undefined);
+      box.cx = target.x;
+      box.cz = target.z - distance * 0.3;
+      box.y = 0;
+      box.w = distance * 0.55;
+      box.h = distance * 0.5;
+      box.d = distance * 1.2;
+      rain.update(t, box, look.rain, look.rain > 0 ? rainMotion(look.storm, motion) : undefined);
       snow.update(t, box, look.snow);
       // 꽃잎·낙엽: 계절 연출. 천천히 늘고 준다
       state.petals = approach(state.petals, effects?.petals ? 1 : 0, dt * FLUTTER_RATE);
       state.leaves = approach(state.leaves, effects?.leaves ? 1 : 0, dt * FLUTTER_RATE);
-      const flutterBox: ParticleBox = { ...box, h: distance * 0.3, d: distance };
+      flutterBox.cx = box.cx;
+      flutterBox.cz = box.cz;
+      flutterBox.y = box.y;
+      flutterBox.w = box.w;
+      flutterBox.h = distance * 0.3;
+      flutterBox.d = distance;
       petals.update(t, flutterBox, state.petals);
       leaves.update(t, flutterBox, state.leaves);
 
@@ -348,31 +388,54 @@ export function useSceneFog(scene: THREE.Scene): void {
 
 interface VillageWeatherProps {
   daylight: DaylightState;
+  /** 마을에 있는지. 아니면 날씨 묶음을 장면에서 떼고 갱신을 멈춘다(묶음은 버리지 않고 다음 마을 방문에 다시 쓴다). 기본은 true. */
+  active?: boolean;
   /** 날씨가 빨리 움직이는 중인지 화면 그리기 루프가 묻는 곳 */
   activity?: MutableRefObject<(() => boolean) | null>;
+  /** 셰이더를 미리 컴파일할 대역을 만드는 함수를 두는 곳(방·마을 준비 때 화면이 부른다) */
+  standIns?: MutableRefObject<(() => THREE.Object3D[]) | null>;
   /** 개발 화면: 별똥별 바로 띄우기 요청 번호(바뀔 때마다 하나) */
   meteorRequest?: number;
 }
 
-/** 마을 날씨. 마을 구역에만 둔다(방·가게 안은 밖이 검다). */
-export function VillageWeather({ daylight, activity, meteorRequest = 0 }: VillageWeatherProps) {
+/** 마을 날씨. 늘 마운트해 두고 마을에서만 장면에 붙인다(방·가게 안은 밖이 검다). 묶음은 마운트할 때 한 번 짓고 언마운트할 때 버린다. */
+export function VillageWeather({ daylight, active = true, activity, standIns, meteorRequest = 0 }: VillageWeatherProps) {
   const { scene } = useThree();
   const fx = useMemo(() => createVillageWeather(), []);
+  // 별똥별 요청: 마을에 있는 동안 번호가 바뀌면 하나 띄운다. 마을에 들어올 때 요청이 있었으면(0이 아니면) 들어오며 하나 띄운다(예전에 마을마다 새로 지을 때와 같다)
+  const request = useRef({ latest: meteorRequest, shown: meteorRequest });
+  request.current.latest = meteorRequest;
   useEffect(() => {
-    if (meteorRequest > 0) fx.launchMeteor();
-  }, [fx, meteorRequest]);
-  useEffect(() => {
+    const r = request.current;
+    if (r.shown === meteorRequest) return;
+    r.shown = meteorRequest;
+    if (active && meteorRequest > 0) fx.launchMeteor();
+  }, [fx, meteorRequest, active]);
+  // 마을에 들어오면 처음 지은 모습으로 되돌려 붙이고(꽃잎·무지개·밤하늘이 0부터 다시 나타난다), 나가면 떼고 안개를 걷는다
+  useLayoutEffect(() => {
+    if (!active) return;
+    fx.reset();
+    if (request.current.latest > 0) fx.launchMeteor();
+    scene.add(fx.group);
     if (activity) activity.current = fx.animating;
     return () => {
+      scene.remove(fx.group);
       if (activity && activity.current === fx.animating) activity.current = null;
       fx.clearFog(scene.fog instanceof THREE.Fog ? scene.fog : null);
-      fx.dispose();
     };
-  }, [fx, activity, scene]);
+  }, [fx, active, activity, scene]);
+  useEffect(() => {
+    if (!standIns) return;
+    const make = () => fx.warmUpStandIns();
+    standIns.current = make;
+    return () => {
+      if (standIns.current === make) standIns.current = null;
+    };
+  }, [fx, standIns]);
+  useEffect(() => () => fx.dispose(), [fx]);
   useFrame((state, delta) => {
+    if (!active) return;
     fx.update(daylight, state.camera, delta, scene.fog instanceof THREE.Fog ? scene.fog : null);
   });
-  // react-three-fiber의 three 객체 속성(object)이라 RN 린트 규칙이 모르는 속성으로 본다.
-  // eslint-disable-next-line react/no-unknown-property
-  return <primitive object={fx.group} />;
+  return null;
 }

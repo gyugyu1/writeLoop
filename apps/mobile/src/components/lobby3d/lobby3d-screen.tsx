@@ -1107,6 +1107,8 @@ export default function Lobby3dScreen({
     () => daylightAt(new Date(clockMinute * 60_000), { condition: weatherCondition, recentRainEnded, force: { rainbow: forceRainbow, meteors: forceMeteors } }),
     [clockMinute, weatherCondition, recentRainEnded, forceRainbow, forceMeteors]
   );
+  // 개발 화면에서 고른 시각·날씨·연출. 바뀌면 장면이 활성 속도로 넘어간다(1분 정기 갱신은 정지 속도로 넘어간다)
+  const daylightSelection = `${clockOverride ? `${clockOverride.hours}/${clockOverride.month}` : "now"}|${weatherOverride ?? "live"}|${+forceRainbow}${+forceMeteors}`;
   // 상점 NPC 한마디: 앱이 이미 가진 상태(입은 옷·외모·방 가구 수·시각·오늘 학습)만 읽는다. 렌더마다 ref에 담아 두고 말할 때만 읽는다(다시 그리지 않는다)
   const playerAppearance = usePlayerAppearance();
   const chatterState = useRef<ShopChatterState | null>(null);
@@ -2594,6 +2596,7 @@ export default function Lobby3dScreen({
         paused={paused}
         idleBehindSheet={inputBlocked || fittingShown || cartOpen}
         daylight={daylight}
+        daylightSelection={daylightSelection}
         meteorRequest={meteorRequest}
         layoutKey={layoutKey}
         edit={editView}

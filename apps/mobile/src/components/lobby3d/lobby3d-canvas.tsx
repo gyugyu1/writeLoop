@@ -43,7 +43,8 @@ import { footstepSurfaceAt, villageFootstepSurfaceAt } from "@/lib/lobby3d/foots
 import { createVillageFootstepEffects } from "./village-footstep-effects";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
-import { DaylightRig, createDaylightState, type DaylightState } from "./lobby3d-daylight";
+import { DaylightRig, createDaylightActivity, createDaylightState, daylightActivityKey, type DaylightState } from "./lobby3d-daylight";
+import { warmUpStandInsOf } from "./weather-fx";
 import { VillageWeather, useSceneFog } from "./lobby3d-weather";
 import { BakedFurniture, BakedFurnitureErrorBoundary } from "./lobby3d-furniture";
 import { useLobbyWindowFrames } from "./window-render-pass";
@@ -143,6 +144,11 @@ export interface Lobby3dCanvasProps {
   idleBehindSheet?: boolean;
   /** 지금 시각의 햇빛·하루의 때·계절(daylightAt). 바뀌면 방 색감·창문 빛·천장 조명·창밖이 부드럽게 따라간다. */
   daylight: Daylight;
+  /**
+   * 개발 화면에서 고른 시각·날씨·연출을 한 줄로 적은 것. 바뀌면 daylight가 크게 바뀐 것으로 보고 활성 속도로 넘어간다.
+   * 이것과 하루의 때·날씨가 그대로인 1분 정기 갱신은 정지 속도(30FPS)로 넘어간다.
+   */
+  daylightSelection?: string;
   /** 개발 화면: 바뀔 때마다(0 빼고) 마을 하늘에 별똥별을 바로 하나 띄운다. */
   meteorRequest?: number;
   /** 가구 배치를 바꿀 때마다(applyLobbyLayout) 바뀌는 수. 바뀌면 가구·이름표·창문 빛을 지금 배치로 다시 만든다. */
@@ -945,6 +951,7 @@ function Scene({
   onProject,
   onOverlayFrame,
   daylight,
+  daylightSelection = "",
   meteorRequest = 0,
   layoutKey = 0,
   edit = null,
@@ -1012,8 +1019,17 @@ function Scene({
   useSceneFog(scene);
   // 마을 날씨(비·눈·꽃잎·섬광·별똥별)가 빨리 움직이는 중인지. 그동안은 화면이 쉬지 않고 그린다
   const weatherActivity = useRef<(() => boolean) | null>(null);
+  // 마을 날씨의 숨은 셰이더 대역을 만드는 함수(VillageWeather가 둔다). 방·마을 준비 때 함께 미리 compile한다
+  const weatherStandIns = useRef<(() => THREE.Object3D[]) | null>(null);
+  // 1분 정기 갱신(하루의 때·날씨·개발 화면 선택이 그대로)은 활성 속도로 올리지 않는다
+  const daylightKey = daylightActivityKey(daylight, daylightSelection);
+  const daylightActivity = useMemo(() => createDaylightActivity(), []);
+  useLayoutEffect(() => {
+    daylightActivity.mark();
+  }, [daylightActivity, daylightKey]);
   const warmOutdoor = useCallback((outdoor: THREE.Scene, eye: THREE.Camera) => {
     warmUpScenes(gl, eye, [outdoor]);
+    warmUpStandIns(gl, eye, warmUpStandInsOf(outdoor), outdoor);
   }, [gl]);
   const warmPet = useCallback((root: THREE.Object3D) => {
     try {
@@ -1443,6 +1459,9 @@ function Scene({
           // 방은 마을에 있는 동안에도 마운트되어 GL 자원이 유지된다.
           if (!shown.roomWarmed) {
             warmUpScenes(state.gl, state.camera, [state.scene, outdoorScene.current]);
+            // 아직 장면에 없거나 숨은 날씨(마을 비·눈·꽃잎·낙엽·하늘 띠·별·무지개·별똥별, 창밖 빗줄기)도 첫 날씨 전환에서 끊기지 않게 함께 만든다
+            warmUpStandIns(state.gl, state.camera, weatherStandIns.current?.() ?? [], state.scene);
+            warmUpStandIns(state.gl, state.camera, warmUpStandInsOf(outdoorScene.current), outdoorScene.current);
             shown.roomWarmed = true;
           }
         } catch (error) {
@@ -1506,7 +1525,7 @@ function Scene({
         sim.hasRenderActivity(nowMs) || Boolean(footEffects.current?.pool.active) || Boolean(npc && npc.motion() !== "idle") ||
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
         Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
-        Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightState.progress < 1 ||
+        Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightActivity.busy(daylightState) ||
         daylightState.flash > 0 || Boolean(weatherActivity.current?.());
     };
   });
@@ -1534,7 +1553,7 @@ function Scene({
   }, [advance, getRootState, internal, wakeRef, paused, idleBehindSheet]);
   useLayoutEffect(() => {
     wakeRef.current?.();
-  }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylight, meteorRequest, npcReaction,
+  }, [wakeRef, area, size.width, size.height, settleKey, layoutKey, edit, daylightKey, meteorRequest, npcReaction,
     clothingSelected, clothingCurtainClosed, clothingFittingFocus, toon, wear, look, petShown]);
 
   useFrame((_, delta) => {
@@ -1733,9 +1752,10 @@ function Scene({
       {inRoom && roomIdle && villagePreparation && villagePreparation.readySeason !== daylight.season ? (
         <RoomVillagePrewarm key={villageLayoutKey} data={villageData} preparation={villagePreparation} season={daylight.season} idle={roomIdle} />
       ) : null}
-      {area === "village" ? <VillageWeather daylight={daylightState} activity={weatherActivity} meteorRequest={meteorRequest} /> : null}
+      {/* 날씨 묶음은 한 번 짓고 계속 둔다(마을에서만 장면에 붙인다). 마을에 다시 들어올 때 셰이더·그림을 다시 만들지 않는다 */}
+      <VillageWeather daylight={daylightState} active={area === "village"} activity={weatherActivity} standIns={weatherStandIns} meteorRequest={meteorRequest} />
       {area === "village" ? (
-        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} onReady={finishVisit} onFailed={failVisit} />
       ) : null}
       {isResidentInterior(area) ? (
         <ResidentLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}
@@ -1859,6 +1879,17 @@ function warmUpScenes(gl: THREE.WebGLRenderer, camera: THREE.Camera, roots: (THR
 }
 
 /**
+ * 장면에 붙지 않은 대역(아직 숨은 날씨 셰이더)을 lighting 장면의 빛·안개로 미리 compile한다. 이미 만든 재질은 건너뛴다(warmUpScenes).
+ * 대역은 도형·재질만 원본 것을 빌린 물체라 다 쓰면 버린다.
+ */
+function warmUpStandIns(gl: THREE.WebGLRenderer, camera: THREE.Camera, standIns: THREE.Object3D[], lighting: THREE.Scene | null) {
+  if (!lighting || standIns.length === 0) return;
+  const warm = new THREE.Scene();
+  for (const standIn of standIns) warm.add(standIn);
+  warmUpScenes(gl, camera, [warm], lighting);
+}
+
+/**
  * 방이 안정되고 입력이 멈춘 뒤에 마을 모듈을 읽는다. 별도 타이머 없이 방의 기존 프레임 구독을 따른다.
  */
 function RoomVillagePrewarm(props: {
@@ -1892,6 +1923,7 @@ function VillageLayer({
   sim,
   daylight,
   pickTargets,
+  weatherStandIns,
   onReady,
   onFailed
 }: {
@@ -1900,6 +1932,8 @@ function VillageLayer({
   sim: LobbySim;
   daylight: DaylightState;
   pickTargets: MutableRefObject<THREE.Object3D[]>;
+  /** 마을 날씨의 숨은 셰이더 대역(마을에서 처음 시작할 때도 준비 표시가 가린 동안 함께 만든다) */
+  weatherStandIns?: MutableRefObject<(() => THREE.Object3D[]) | null>;
   onReady?: () => void;
   onFailed?: () => void;
 }) {
@@ -1912,7 +1946,7 @@ function VillageLayer({
         <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
         <village.VillageModelErrorBoundary onFailed={onFailed}>
           <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} />
-          <VillageWarmUp root={root} preparation={preparation} onReady={onReady ?? noop} />
+          <VillageWarmUp root={root} preparation={preparation} standIns={weatherStandIns} onReady={onReady ?? noop} />
         </village.VillageModelErrorBoundary>
       </Suspense>
     </primitive>
@@ -2039,8 +2073,9 @@ function ClothingLayer({
  * (화면 밖 가게·유리·분수까지. 처음 그릴 때 하면 그 프레임들이 끊긴다), 프레임이 고르게 그려지면(방과 같은 기준) 알린다.
  * 준비를 시작하고 ROOM_SHOW_LIMIT_S가 지나면 고르지 않아도 알린다. 미리 준비에 실패해도 알린다(그때는 처음 그릴 때 준비된다).
  */
-function VillageWarmUp({ onReady, root, preparation }: {
+function VillageWarmUp({ onReady, root, preparation, standIns }: {
   onReady: () => void; root?: THREE.Group; preparation?: VillageModule.VillagePreparation;
+  standIns?: MutableRefObject<(() => THREE.Object3D[]) | null>;
 }) {
   const state = useRef({ warmed: false, told: false, since: 0, smooth: 0, frames: 0 });
   // 형제 레이어가 마운트 후 재질과 위치 행렬을 적용한 다음 프레임부터 준비한다.
@@ -2059,6 +2094,8 @@ function VillageWarmUp({ onReady, root, preparation }: {
       try {
         if (root) warmUpScenes(frame.gl, frame.camera, [root], frame.scene);
         else warmUpScenes(frame.gl, frame.camera, [frame.scene]);
+        // 이미 만든 날씨 재질은 건너뛴다(방에서 먼저 만들었으면 아무것도 하지 않는다)
+        warmUpStandIns(frame.gl, frame.camera, standIns?.current?.() ?? [], frame.scene);
       } catch (error) {
         console.warn("[lobby3d] 마을 셰이더·그림을 미리 준비하지 못했습니다", error);
       } finally {

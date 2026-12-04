@@ -78,6 +78,40 @@ export function transitionSeconds(from: Daylight, to: Daylight): number {
   return (from.weather?.condition ?? "CLEAR") !== (to.weather?.condition ?? "CLEAR") ? WEATHER_TRANSITION_SECONDS : TRANSITION_SECONDS;
 }
 
+/**
+ * 화면을 활성 속도(60FPS)로 그릴 만큼 크게 바뀌었는지 가르는 열쇠. 하루의 때·계절·천장 조명·날씨와 그 연출(꽃잎·낙엽·무지개·별똥별·번개),
+ * 개발 화면의 선택(selection)이 같으면 같은 글자다. 그래서 1분마다 해 자리만 조금 옮기는 정기 갱신은 열쇠가 같아 정지 속도(30FPS)로 넘어간다.
+ */
+export function daylightActivityKey(daylight: Daylight, selection = ""): string {
+  const weather = daylight.weather;
+  const e = weather?.effects;
+  const effects = e ? `${+e.petals}${+e.leaves}${+e.rainbow}${+e.meteors}${+e.lightning}` : "";
+  return `${daylight.phase}|${daylight.season}|${+daylight.ceilingLight}|${weather?.condition ?? ""}|${+(weather?.recentRainEnded ?? false)}|${effects}|${selection}`;
+}
+
+/**
+ * 하루의 때가 넘어가는 동안 화면을 활성 속도로 그려야 하는지. 크게 바뀌었다고 알린 때(mark: 열쇠가 바뀜)부터 그 넘어감이 끝날 때까지만 그렇다.
+ * 열쇠가 같은 정기 갱신으로 시작한 넘어감은 활성으로 보지 않는다(정지 속도로도 부드럽게 넘어간다).
+ */
+export function createDaylightActivity() {
+  let marked = false;
+  return {
+    /** 크게 바뀌었다(날씨·하루의 때·개발 화면 선택). */
+    mark(): void {
+      marked = true;
+    },
+    busy(state: Pick<DaylightState, "progress" | "shownTarget" | "target">): boolean {
+      if (!marked) return false;
+      // 넘어감이 마지막으로 받은 값까지 다 끝났으면 내린다(크게 바뀐 뒤 시작도 하지 않은 넘어감은 기다린다)
+      if (state.progress >= 1 && state.shownTarget === state.target) {
+        marked = false;
+        return false;
+      }
+      return state.progress < 1;
+    }
+  };
+}
+
 /** 번개 한 프레임: 폭우면 기다렸다가 치고(개발 화면 부탁이면 바로), 섬광 밝기를 정한다. 섬광이 시작되면 true. dt는 이미 자른 값이다. */
 export function stepLightning(state: DaylightState, dt: number, random: () => number = Math.random): boolean {
   let started = false;
@@ -149,6 +183,32 @@ const CEILING_COLOR = 0xffe2b4;
 const EDGE_COLOR = 0x1c1008;
 const EDGE_OPACITY = 0.75;
 
+/**
+ * 창문 빛 모양(바닥에 비친 창 네 칸)에 새 꼭짓점 자리·그림 좌표를 쓴다. 해가 움직이는 동안 매 프레임 부른다.
+ * 꼭짓점 수가 지금 모양과 같으면 모양을 새로 만들지 않고 그 버퍼에 값만 덮어쓴다(needsUpdate). 다르면(처음, 창 모양이 바뀜) 새 모양으로 바꾸고 앞 것을 버린다.
+ * 경계 구는 비워 두어 three가 그릴 때 새 값으로 다시 잰다(새로 만든 모양과 같다).
+ */
+export function writeWindowLightGeometry(mesh: THREE.Mesh, positions: ArrayLike<number>, uvs: ArrayLike<number>): void {
+  const count = positions.length / 3;
+  const geometry = mesh.geometry;
+  const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+  const uv = geometry.getAttribute("uv") as THREE.BufferAttribute | undefined;
+  if (position && uv && position.count === count && uv.count === count) {
+    (position.array as Float32Array).set(positions);
+    (uv.array as Float32Array).set(uvs);
+    position.needsUpdate = true;
+    uv.needsUpdate = true;
+    geometry.boundingSphere = null;
+    geometry.boundingBox = null;
+    return;
+  }
+  const next = new THREE.BufferGeometry();
+  next.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+  next.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2).setUsage(THREE.DynamicDrawUsage));
+  mesh.geometry = next;
+  geometry.dispose();
+}
+
 export function DaylightRig({ active = true, state, daylight, ambient, sun, roomTint, lightLayout }: DaylightRigProps) {
   state.target = daylight;
 
@@ -205,7 +265,7 @@ export function DaylightRig({ active = true, state, daylight, ambient, sun, room
   }, []);
 
   // 창문 빛 모양을 해 자리와 창 크기로 다시 만든다(넘어가는 동안은 매 프레임, 그 밖에는 바뀔 때만)
-  const shown = useMemo(() => ({ sun: null as SunPosition | null, width: 0, height: 0, window: null as WallPlacementData | null }), []);
+  const shown = useMemo(() => ({ sun: null as SunPosition | null, width: 0, height: 0, window: null as WallPlacementData | null, positions: [] as number[], uvs: [] as number[] }), []);
   const buildWindowLight = (sun: SunPosition) => {
     const { width, height } = state.opening;
     const hung = lightLayout ? viewWindow(lightLayout.current) : null;
@@ -226,29 +286,27 @@ export function DaylightRig({ active = true, state, daylight, ambient, sun, room
     const place = currentFurnitureLayout().find((p) => p.view);
     const opening = { ...WINDOW_OPENING, width, height, x: hung?.along ?? place?.x ?? 4.8, y: place?.y ?? 2.05 };
     const panes = windowLightPanes(sun, opening, ROOM.width, ROOM.depth, hung?.wall ?? "back");
-    const positions: number[] = [];
-    const uvs: number[] = [];
+    // 꼭짓점 값은 만들어 둔 배열에 다시 채운다(넘어가는 동안 매 프레임 새 배열·모양을 만들지 않는다)
+    const positions = shown.positions;
+    const uvs = shown.uvs;
+    positions.length = 0;
+    uvs.length = 0;
     for (const pane of panes) {
       // 자르기 전 평행사변형(origin + s·u + t·v)으로 그림 좌표 (s, t)를 매긴다
       const det = pane.u.x * pane.v.z - pane.u.z * pane.v.x;
-      const uvOf = (p: { x: number; z: number }) => {
+      const corner = (p: { x: number; z: number }) => {
         const dx = p.x - pane.origin.x;
         const dz = p.z - pane.origin.z;
-        return [(dx * pane.v.z - dz * pane.v.x) / det, (pane.u.x * dz - pane.u.z * dx) / det];
+        positions.push(p.x, 0, p.z);
+        uvs.push((dx * pane.v.z - dz * pane.v.x) / det, (pane.u.x * dz - pane.u.z * dx) / det);
       };
       for (let i = 1; i < pane.points.length - 1; i += 1) {
-        for (const p of [pane.points[0], pane.points[i], pane.points[i + 1]]) {
-          positions.push(p.x, 0, p.z);
-          uvs.push(...uvOf(p));
-        }
+        corner(pane.points[0]);
+        corner(pane.points[i]);
+        corner(pane.points[i + 1]);
       }
     }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-    const old = parts.windowLight.geometry;
-    parts.windowLight.geometry = geometry;
-    old.dispose();
+    writeWindowLightGeometry(parts.windowLight, positions, uvs);
   };
 
   useFrame((_, delta) => {

@@ -260,12 +260,25 @@ function expectShowsStrength(strength: string) {
   expect(block().getByText(strength)).toBeOnTheScreen();
 }
 
+/**
+ * 지금(가장 최근) 차수의 해석은 '고칠 이유 보기'가 접혀 있는 동안 숨고(다시 쓰기 첫 화면에 쓰기 칸이 먼저 들어오게), 펼치면 함께 보인다.
+ * 앞 차수나 접는 칸이 없는 화면에서는 늘 보인다
+ */
+function expectShowsAnswerKo(answerKo: string) {
+  const toggle = screen.queryByTestId("fix-detail-toggle");
+  if (toggle && toggle.props.accessibilityState?.expanded === false) {
+    expect(block().queryByText(answerKo)).toBeNull();
+    return;
+  }
+  expect(block().getByText(answerKo)).toBeOnTheScreen();
+}
+
 /** 묶음이 그 차수의 제목·답·해석·잘한 점·지난 미션을 보이는지 */
 function expectShowsAttempt(attemptNo: AttemptNo, { withMission = true }: { withMission?: boolean } = {}) {
   const attempt = ATTEMPTS[attemptNo];
   expect(block().getByText(`${attemptNo}차에 쓴 답`)).toBeOnTheScreen();
   expect(block().getByText(attempt.answer)).toBeOnTheScreen();
-  expect(block().getByText(attempt.answerKo)).toBeOnTheScreen();
+  expectShowsAnswerKo(attempt.answerKo);
   expectShowsStrength(attempt.strength);
   if (attempt.mission && withMission) {
     expect(block().getByText(`지난 미션: ${attempt.mission.title}`)).toBeOnTheScreen();
@@ -320,14 +333,14 @@ afterEach(() => {
 // ---------- 해석 ----------
 
 describe("'N차에 쓴 답'의 한국어 해석", () => {
-  it("답 원문 바로 아래에 그 답의 해석이 보이고, 모범답안 해석과 같은 크기·색이다", async () => {
+  it("해석은 '고칠 이유 보기'를 펼치면 보이고, 모범답안 해석과 같은 크기·색이다", async () => {
     await renderScreen(stateOf(1));
 
-    const answer = block().getByText(ATTEMPTS[1].answer);
+    // 다시 쓰기 첫 화면에서는 접혀 있다가 '고칠 이유 보기'를 펼치면 보인다
+    expect(block().queryByTestId("last-answer-ko")).toBeNull();
+    await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
     const answerKo = block().getByTestId("last-answer-ko");
     expect(answerKo).toHaveTextContent(ATTEMPTS[1].answerKo);
-    const children = screen.getByTestId("last-answer").children as unknown[];
-    expect(children.indexOf(answerKo)).toBe(children.indexOf(answer) + 1);
     expect(StyleSheet.flatten(answerKo.props.style)).toEqual(
       expect.objectContaining({ fontSize: 14, lineHeight: 20, color: "#76563E" })
     );
@@ -348,6 +361,7 @@ describe("'N차에 쓴 답'의 한국어 해석", () => {
       })
     );
 
+    await fireEvent.press(screen.getByTestId("fix-detail-toggle"));
     expect(block().getByTestId("last-answer-ko")).toHaveTextContent(ATTEMPTS[1].answerKo);
   });
 });

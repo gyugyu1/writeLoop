@@ -99,7 +99,7 @@ export const styles = StyleSheet.create({
   // 잘한 점 한 줄(누르면 펼침)
   strengthRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
   // 인용 안 표시한 문장 바로 아래의 고친 문장 보기 단추
-  quoteRevealButton: { alignSelf: "flex-start", marginTop: space.sm },
+  quoteRevealButton: { alignSelf: "flex-start", marginTop: space.xs },
   // 인용 안에서 펼쳐 본 고친 문장. 면을 겹치지 않고 얇은 가름줄로 나눈다
   quoteRevised: {
     gap: 2,
@@ -177,7 +177,7 @@ export const styles = StyleSheet.create({
     gap: space.sm
   },
   // 접힌 '고칠 이유 보기' 줄: 누르는 영역(48)은 그대로 두고 눈에 보이는 줄만 글자 높이로 줄여, 묶음 아래 빈 여백(약 25dp)을 없앤다
-  foldHeaderTight: { marginTop: -space.xs, marginBottom: -13 },
+  foldHeaderTight: { marginTop: -space.sm, marginBottom: -13 },
   foldTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1 },
   foldBody: { gap: space.md },
   refinePanel: { gap: space.sm },

@@ -107,6 +107,13 @@ export function LastAnswerBlock({
   const reveal = isMarked && markedLatest ? sentenceReveal : null;
   const isLatestShown = current.attemptNo === latest.attemptNo;
   const toggleFixDetail = () => setIsFixDetailOpen((open) => !open);
+  // 다시 쓰기 첫 화면에서는 지난 답의 한국어 해석(2줄)을 접어 두고 '고칠 이유 보기'를 펼칠 때 함께 보인다(쓰기 칸이 먼저 들어오게)
+  const foldsAnswerKo = Boolean(fixDetail && fixDetailCollapsible && isLatestShown);
+  const answerKoText = current.answerKo ? (
+    <Text style={styles.lastAnswerKo} testID="last-answer-ko">
+      {current.answerKo}
+    </Text>
+  ) : null;
   return (
     <View style={styles.lastAnswer} testID="last-answer">
       {submittedCount > 1 ? (
@@ -146,11 +153,7 @@ export function LastAnswerBlock({
       ) : (
         <Text style={styles.lastAnswerText}>{current.answer}</Text>
       )}
-      {current.answerKo ? (
-        <Text style={styles.lastAnswerKo} testID="last-answer-ko">
-          {current.answerKo}
-        </Text>
-      ) : null}
+      {foldsAnswerKo ? null : answerKoText}
       {reveal?.isRevealed && markedLatest ? (
         <View style={styles.quoteRevised} testID="last-answer-revised">
           <Text style={styles.swapLabel}>이번에 고친 문장</Text>
@@ -170,7 +173,12 @@ export function LastAnswerBlock({
               <Text style={styles.foldTitle}>{isFixDetailOpen ? "고칠 이유 접기" : "고칠 이유 보기"}</Text>
               <FoldIcon open={isFixDetailOpen} />
             </Pressable>
-            {isFixDetailOpen ? fixDetail : null}
+            {isFixDetailOpen ? (
+              <>
+                {answerKoText}
+                {fixDetail}
+              </>
+            ) : null}
           </>
         ) : (
           fixDetail

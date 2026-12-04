@@ -2783,7 +2783,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   "gap": 8,
                   "justifyContent": "space-between",
                   "marginBottom": -13,
-                  "marginTop": -4,
+                  "marginTop": -8,
                   "minHeight": 48,
                 }
               }
@@ -5026,7 +5026,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                   "gap": 8,
                   "justifyContent": "space-between",
                   "marginBottom": -13,
-                  "marginTop": -4,
+                  "marginTop": -8,
                   "minHeight": 48,
                 }
               }

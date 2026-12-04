@@ -9,7 +9,21 @@ import { colors } from "@/theme/loop-card";
 import { styles } from "./records-styles";
 import type { useNpcMissionRecords } from "./use-npc-mission-records";
 
-export function RecordsNeighborsTab({ groups, loading, error, refresh }: ReturnType<typeof useNpcMissionRecords>) {
+type Props = ReturnType<typeof useNpcMissionRecords> & {
+  /** 마을 이웃 수첩(이웃 도감·우표북·받은 엽서함) 창을 연다 */
+  onOpenNotebook: () => void;
+};
+
+export function RecordsNeighborsTab({ onOpenNotebook, ...records }: Props) {
+  return (
+    <View style={styles.dateFeed}>
+      <PillButton label="이웃 수첩 · 우표북" onPress={onOpenNotebook} accessibilityHint="이웃 도감, 우표북, 받은 엽서함을 열어요" />
+      <NeighborsBody {...records} />
+    </View>
+  );
+}
+
+function NeighborsBody({ groups, loading, error, refresh }: ReturnType<typeof useNpcMissionRecords>) {
   if (loading) return <ActivityIndicator accessibilityLabel="이웃 대화 불러오는 중" color={colors.ink} />;
   if (error) return (
     <Panel tone="flat">

@@ -536,7 +536,8 @@ export interface AppearancePurchaseResult {
 /** 완료 응답에 붙는 이번 룹 적립 결과(라룹 홈쇼핑에서 쓰는 포인트). 적립 시점이 아니면 null이다. */
 export interface LoopPointsReward {
   activity:
-    | "question" | "diary" | "nowInEnglish" | "npcMission" | "npcPractice" | "npcEpisode" | "npcFriendship" | "villagePostcard";
+    | "question" | "diary" | "nowInEnglish" | "npcMission" | "npcPractice" | "npcEpisode" | "npcFriendship" | "villagePostcard"
+    | "villageStampCollection";
   earned: number;
   balance: number;
   dailyLimitReached: boolean;
@@ -565,6 +566,51 @@ export interface VillagePostcard {
 export interface VillagePostcardOpenResponse {
   postcard: VillagePostcard;
   loopReward: LoopPointsReward | null;
+  /** 6종 우표를 처음 완성한 개봉에만 오는 평생 1회 +50룹. 옛 서버 응답에는 없다(null로 읽는다). 동시 지급이면 loopReward와 balance가 같은 최종 잔액이다 */
+  stampCollectionReward?: LoopPointsReward | null;
+}
+
+/** 이웃 수첩의 이웃 한 명(올리버·헤이즐·아서·클로이·레오·셀린 순). 상점 이웃은 friendship null·두 카운트 0·episodes 빈 배열이다 */
+export interface VillageNotebookNeighbor {
+  id: string;
+  nameKo: string;
+  roleKo: string;
+  introKo: string;
+  hasDialogue: boolean;
+  openedPostcardCount: number;
+  stampCollected: boolean;
+  friendship: { level: number; titleKo: string; points: number; nextLevelPoints: number | null } | null;
+  clearedMissionCount: number;
+  practicedExpressionCount: number;
+  episodes: { key: string; titleKo: string; clearedDays: number; completed: boolean }[];
+}
+
+export interface VillageNotebookStamp {
+  senderId: string;
+  nameKo: string;
+  roleKo: string;
+  collected: boolean;
+  openedCount: number;
+  /** 가장 이른 개봉 날짜(서울 YYYY-MM-DD). 미수집이면 null */
+  firstOpenedDate: string | null;
+}
+
+export interface VillageNotebookStamps {
+  collectedCount: number;
+  totalCount: number;
+  completed: boolean;
+  rewardPoints: number;
+  rewardClaimed: boolean;
+  items: VillageNotebookStamp[];
+}
+
+/** 개봉한 엽서만 날짜 내림차순으로 온다 */
+export type VillageNotebookPostcard = Omit<VillagePostcard, "opened">;
+
+export interface VillageNotebook {
+  neighbors: VillageNotebookNeighbor[];
+  stamps: VillageNotebookStamps;
+  postcards: VillageNotebookPostcard[];
 }
 
 export interface NpcMissionTurn {

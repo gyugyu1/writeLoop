@@ -14,7 +14,10 @@ import type { ReactElement } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
-import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getNpcMissionRecords, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
+import {
+  deleteSavedExpression, getAnswerHistory, getDiaryEntries, getNpcMissionRecords, getSavedExpressions, getTodayWritingStatus,
+  getVillageNotebook
+} from "@/lib/api";
 import { cleared, episodeDay, episodeFinale, friendshipOf, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
@@ -26,6 +29,7 @@ import type {
   HistorySession,
   SavedExpression,
   TodayWritingStatus,
+  VillageNotebook,
   VisibleFeedbackSnapshot
 } from "@/lib/types";
 
@@ -82,7 +86,10 @@ jest.mock("@/lib/api", () => ({
   getDiaryEntries: jest.fn(),
   getNpcMissionRecords: jest.fn(),
   getSavedExpressions: jest.fn(),
-  getTodayWritingStatus: jest.fn()
+  getTodayWritingStatus: jest.fn(),
+  getVillageNotebook: jest.fn(),
+  claimVillageStampReward: jest.fn(),
+  getLoopPoints: jest.fn()
 }));
 // 날짜·시각 문구 함수(formatNowInEnglishDateLabel, formatNowInEnglishTime)는 실제 것을 쓰고, 불러오기만 가짜로 둔다.
 jest.mock("@/lib/now-in-english", () => ({
@@ -100,6 +107,15 @@ const PRACTICE_TEXT = "이 표현으로 한 문장 써보기";
 const PROMPT_OPEN_TEXT = "어떤 질문에서 저장했는지 보기";
 const HISTORY_LINK_TEXT = "질문 히스토리로 가기";
 const TAG_PRACTICE_TEXT = "이 태그로 다시 써보기";
+
+const emptyNotebook: VillageNotebook = {
+  neighbors: [{
+    id: "oliver", nameKo: "올리버", roleKo: "구름 우체부", introKo: "마을 우체부예요.", hasDialogue: true, openedPostcardCount: 0,
+    stampCollected: false, friendship: null, clearedMissionCount: 0, practicedExpressionCount: 0, episodes: []
+  }],
+  stamps: { collectedCount: 0, totalCount: 6, completed: false, rewardPoints: 50, rewardClaimed: false, items: [] },
+  postcards: []
+};
 
 const signedInUser: AuthUser = { id: 7, email: "learner@example.com", displayName: "학습자", admin: false };
 
@@ -745,6 +761,7 @@ beforeEach(() => {
   jest.mocked(getNowInEnglishSummary).mockReset().mockResolvedValue(nowSummary());
   jest.mocked(getDiaryEntries).mockReset().mockResolvedValue([]);
   jest.mocked(getNpcMissionRecords).mockReset().mockResolvedValue([]);
+  jest.mocked(getVillageNotebook).mockReset().mockResolvedValue(emptyNotebook);
   jest.mocked(savePracticeFeedbackState).mockReset();
   scrollViewScrollTo.mockClear();
   refreshSession.mockReset().mockResolvedValue(signedInUser);
@@ -2511,6 +2528,34 @@ describe("이웃 대화 기록", () => {
     await rerenderScreen();
     expect(screen.queryByText(cleared.missionTitleKo)).toBeNull();
     expect(screen.getByText("로그인이 필요해요")).toBeOnTheScreen();
+  });
+
+  it("이웃 대화 탭 상단의 '이웃 수첩 · 우표북' 버튼으로 수첩을 열고 닫는다", async () => {
+    setParams({ tab: "neighbors" });
+    await renderScreen();
+    expect(getVillageNotebook).not.toHaveBeenCalled();
+    await press(screen.getByRole("button", { name: "이웃 수첩 · 우표북" }));
+    expect(getVillageNotebook).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("village-notebook")).toBeOnTheScreen();
+    expect(screen.getByRole("tab", { name: "이웃 도감" })).toBeSelected();
+    expect(screen.getByText("마을 우체부예요.")).toBeOnTheScreen();
+    await press(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByTestId("village-notebook")).toBeNull();
+  });
+
+  it("대화가 없어도 수첩 버튼은 보이고, 수첩이 열린 채 계정이 바뀌면 닫히고 늦은 응답은 버려진다", async () => {
+    setParams({ tab: "neighbors" });
+    const pending = deferred<VillageNotebook>();
+    jest.mocked(getVillageNotebook).mockReturnValueOnce(pending.promise);
+    await renderScreen();
+    expect(screen.getByText("아직 이웃과 나눈 대화가 없어요")).toBeOnTheScreen();
+    await press(screen.getByRole("button", { name: "이웃 수첩 · 우표북" }));
+    expect(screen.getByLabelText("이웃 수첩 불러오는 중")).toBeOnTheScreen();
+    setSessionUser({ ...signedInUser, id: 88 });
+    await rerenderScreen();
+    expect(screen.queryByTestId("village-notebook")).toBeNull();
+    await act(async () => pending.resolve(emptyNotebook));
+    expect(screen.queryByText("마을 우체부예요.")).toBeNull();
   });
 
   it("로딩 후 조회 오류가 나면 다시 불러올 수 있다", async () => {

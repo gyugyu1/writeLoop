@@ -1,5 +1,8 @@
 import { readLoopPoints } from "../loop-points";
-import type { VillagePostcard, VillagePostcardOpenResponse } from "../types";
+import type {
+  LoopPointsReward, VillageNotebook, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp,
+  VillageNotebookStamps, VillagePostcard, VillagePostcardOpenResponse
+} from "../types";
 import { apiFetch, parseApiError } from "./http";
 
 export interface VillageSeed {
@@ -62,5 +65,112 @@ export async function openTodayVillagePostcard(): Promise<VillagePostcardOpenRes
   const record = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const postcard = readVillagePostcard(record.postcard);
   if (!postcard) throw new Error("엽서를 읽을 수 없어요.");
-  return { postcard: { ...postcard, opened: true }, loopReward: readLoopPoints(record.loopReward) };
+  return {
+    postcard: { ...postcard, opened: true },
+    loopReward: readLoopPoints(record.loopReward),
+    // 옛 서버 응답에는 없다
+    stampCollectionReward: readLoopPoints(record.stampCollectionReward)
+  };
+}
+
+const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+
+function readNotebookNeighbor(value: unknown): VillageNotebookNeighbor | null {
+  const record = asRecord(value);
+  if (!record || !isText(record.id) || !isText(record.nameKo)) return null;
+  const friendship = asRecord(record.friendship);
+  const episodes = Array.isArray(record.episodes) ? record.episodes : [];
+  return {
+    id: record.id,
+    nameKo: record.nameKo,
+    roleKo: isText(record.roleKo) ? record.roleKo : "",
+    introKo: isText(record.introKo) ? record.introKo : "",
+    hasDialogue: record.hasDialogue === true,
+    openedPostcardCount: isCount(record.openedPostcardCount) ? record.openedPostcardCount : 0,
+    stampCollected: record.stampCollected === true,
+    friendship: friendship && typeof friendship.level === "number" && isText(friendship.titleKo)
+      ? {
+        level: friendship.level,
+        titleKo: friendship.titleKo,
+        points: isCount(friendship.points) ? friendship.points : 0,
+        nextLevelPoints: typeof friendship.nextLevelPoints === "number" ? friendship.nextLevelPoints : null
+      }
+      : null,
+    clearedMissionCount: isCount(record.clearedMissionCount) ? record.clearedMissionCount : 0,
+    practicedExpressionCount: isCount(record.practicedExpressionCount) ? record.practicedExpressionCount : 0,
+    episodes: episodes.flatMap((item) => {
+      const episode = asRecord(item);
+      if (!episode || !isText(episode.key) || !isText(episode.titleKo)) return [];
+      return [{
+        key: episode.key,
+        titleKo: episode.titleKo,
+        clearedDays: isCount(episode.clearedDays) ? episode.clearedDays : 0,
+        completed: episode.completed === true
+      }];
+    })
+  };
+}
+
+function readNotebookStamps(value: unknown): VillageNotebookStamps | null {
+  const record = asRecord(value);
+  if (!record || !Array.isArray(record.items)) return null;
+  const items = record.items.flatMap((item): VillageNotebookStamp[] => {
+    const stamp = asRecord(item);
+    if (!stamp || !isText(stamp.senderId) || !isText(stamp.nameKo)) return [];
+    return [{
+      senderId: stamp.senderId,
+      nameKo: stamp.nameKo,
+      roleKo: isText(stamp.roleKo) ? stamp.roleKo : "",
+      collected: stamp.collected === true,
+      openedCount: isCount(stamp.openedCount) ? stamp.openedCount : 0,
+      firstOpenedDate: isText(stamp.firstOpenedDate) ? stamp.firstOpenedDate : null
+    }];
+  });
+  return {
+    collectedCount: isCount(record.collectedCount) ? record.collectedCount : items.filter((item) => item.collected).length,
+    totalCount: isCount(record.totalCount) ? record.totalCount : items.length,
+    completed: record.completed === true,
+    rewardPoints: isCount(record.rewardPoints) ? record.rewardPoints : 50,
+    rewardClaimed: record.rewardClaimed === true,
+    items
+  };
+}
+
+/** 이웃 수첩 응답을 읽는다. 우표북이나 이웃 목록의 모양이 다르면 null(화면은 불러오지 못한 것으로 둔다). */
+export function readVillageNotebook(value: unknown): VillageNotebook | null {
+  const record = asRecord(value);
+  if (!record || !Array.isArray(record.neighbors)) return null;
+  const stamps = readNotebookStamps(record.stamps);
+  if (!stamps) return null;
+  const neighbors = record.neighbors.flatMap((item) => {
+    const neighbor = readNotebookNeighbor(item);
+    return neighbor ? [neighbor] : [];
+  });
+  const postcards = (Array.isArray(record.postcards) ? record.postcards : []).flatMap((item): VillageNotebookPostcard[] => {
+    const postcard = readVillagePostcard(item);
+    if (!postcard) return [];
+    const { opened: _opened, ...rest } = postcard;
+    return [rest];
+  });
+  return { neighbors, stamps, postcards };
+}
+
+/** 이웃 수첩(이웃 도감·우표북·받은 엽서)을 조회한다. 조회만으로는 룹이 쌓이지 않는다. postcardLimit은 보관함 개수(서버 기본 30). */
+export async function getVillageNotebook(postcardLimit?: number): Promise<VillageNotebook> {
+  const path = postcardLimit === undefined ? "/api/village/notebook" : `/api/village/notebook?postcardLimit=${postcardLimit}`;
+  const response = await apiFetch(path);
+  if (!response.ok) throw await parseApiError(response, "이웃 수첩을 불러오지 못했어요.");
+  const notebook = readVillageNotebook(await response.json());
+  if (!notebook) throw new Error("이웃 수첩을 읽을 수 없어요.");
+  return notebook;
+}
+
+/** 6종 우표 완성 보상(+50룹)을 수령한다. 이미 받았으면 reward가 null, 아직 완성 전이면 오류(409)다. */
+export async function claimVillageStampReward(): Promise<LoopPointsReward | null> {
+  const response = await apiFetch("/api/village/stamps/claim", { method: "POST" });
+  if (!response.ok) throw await parseApiError(response, "우표 보상을 받지 못했어요.");
+  const value: unknown = await response.json();
+  return readLoopPoints(asRecord(value)?.reward);
 }

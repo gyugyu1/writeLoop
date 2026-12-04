@@ -30,3 +30,8 @@ export function postcardReward(reward: LoopPointsReward | null | undefined): { e
 export function postcardUnopened(postcard: VillagePostcard | null | undefined) {
   return postcard ? postcard.opened === false : false;
 }
+
+/** 6종 우표 완성 보너스(+50룹). 이번 응답에 지급이 있을 때만 값이 있고, 아니면 null이라 연출·덧셈을 건너뛴다. */
+export function stampCollectionRewardOf(reward: LoopPointsReward | null | undefined): { earned: number; balance: number } | null {
+  return reward && reward.activity === "villageStampCollection" && reward.earned > 0 ? { earned: reward.earned, balance: reward.balance } : null;
+}

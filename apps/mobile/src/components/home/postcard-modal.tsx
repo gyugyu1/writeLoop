@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SheetModal from "@/components/sheet-modal";
@@ -7,12 +7,13 @@ import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { BalancePill } from "@/components/loop-card/top-pill-bar";
 import { TranslationToggle } from "@/components/translation-toggle";
-import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
+import VillageNotebookPanel from "@/components/village-notebook/village-notebook-panel";
+import { PostcardExpression } from "./postcard-expression";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { getLoopPoints, openTodayVillagePostcard } from "@/lib/api";
 import type { VillagePostcard } from "@/lib/types";
-import { postcardDateLabel, postcardReward, postcardSender } from "@/lib/village-postcard";
-import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
+import { postcardDateLabel, postcardReward, postcardSender, stampCollectionRewardOf } from "@/lib/village-postcard";
+import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
 
 type Props = {
   visible: boolean;
@@ -30,10 +31,18 @@ export default function PostcardModal({ visible, userId, onClose, onBalance, onO
   const account = useRef(0);
   // 열기 요청이 응답 없이 실패했으면, 서버에는 적립됐을 수 있다. 다음에 성공하면 잔액을 다시 읽는다
   const lostResponse = useRef(false);
+  // 이웃 수첩은 같은 시트 창 안에서 엽서와 바꿔 보인다(창 위에 창을 겹쳐 열지 않는다)
+  // 어느 계정이 연 수첩인지 기억해, 계정이 바뀌면 앞 계정의 수첩이 닫힌 채 새 엽서가 열린다
+  const [notebookFor, setNotebookFor] = useState<number | null>(null);
+  const notebookOpen = notebookFor !== null && notebookFor === userId;
+  const setNotebookOpen = useCallback((open: boolean) => setNotebookFor(open ? userId : null), [userId]);
   useLayoutEffect(() => () => {
     account.current += 1;
     lostResponse.current = false;
   }, [userId]);
+  useEffect(() => {
+    if (!visible) setNotebookFor(null);
+  }, [visible]);
   if (!visible || userId === null) return null;
 
   const balanceFromServer = (balance: number, generation: number) => {
@@ -41,8 +50,10 @@ export default function PostcardModal({ visible, userId, onClose, onBalance, onO
   };
 
   return (
-    <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <SheetModal visible transparent animationType="slide" statusBarTranslucent navigationBarTranslucent
+      onRequestClose={() => (notebookOpen ? setNotebookOpen(false) : onClose())}>
       <PostcardContent key={userId} userId={userId} account={account} lostResponse={lostResponse}
+        notebookOpen={notebookOpen} onNotebook={setNotebookOpen}
         onClose={onClose} onBalance={balanceFromServer} onOpened={onOpened} />
     </SheetModal>
   );
@@ -52,12 +63,14 @@ type ContentProps = {
   userId: number;
   account: { current: number };
   lostResponse: { current: boolean };
+  notebookOpen: boolean;
+  onNotebook: (open: boolean) => void;
   onClose: () => void;
   onBalance: (balance: number, generation: number) => void;
   onOpened: (postcard: VillagePostcard) => void;
 };
 
-function PostcardContent({ userId, account, lostResponse, onClose, onBalance, onOpened }: ContentProps) {
+function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebook, onClose, onBalance, onOpened }: ContentProps) {
   const insets = useSafeAreaInsets();
   const request = useRef(0);
   const sheetRef = useRef<View>(null);
@@ -65,11 +78,11 @@ function PostcardContent({ userId, account, lostResponse, onClose, onBalance, on
   const [postcard, setPostcard] = useState<VillagePostcard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  // 첫 개봉에서 쌓인 룹(재개봉이면 null이라 배너·연출·덧셈이 없다)
-  const [reward, setReward] = useState<{ earned: number; balance: number } | null>(null);
+  // 이번 응답에서 쌓인 룹: 첫 개봉 +5와 6종 우표 완성 +50은 따로 알리고, 잔액은 둘이 같은 최종 잔액이다(재개봉이면 null)
+  const [reward, setReward] = useState<{ postcard: number; stamp: number; balance: number } | null>(null);
   const saves = useNpcSavedExpressions(userId, "VILLAGE_POSTCARD");
   const { shownBalance, flight, clearFlight, chipStyle } = useLoopRewardMotion({
-    balance: reward?.balance ?? null, earned: reward?.earned ?? 0, toRef: balanceRef, rootRef: sheetRef
+    balance: reward?.balance ?? null, earned: reward ? reward.postcard + reward.stamp : 0, toRef: balanceRef, rootRef: sheetRef
   });
 
   const load = useCallback(async () => {
@@ -81,7 +94,11 @@ function PostcardContent({ userId, account, lostResponse, onClose, onBalance, on
       const response = await openTodayVillagePostcard();
       // 창을 닫은 뒤에 온 응답이어도 룹은 이미 쌓였으니 홈의 잔액·배지는 맞춘다(계정이 바뀌었으면 버린다)
       if (generation !== account.current) return;
-      const earned = postcardReward(response.loopReward);
+      const postcardEarned = postcardReward(response.loopReward);
+      const stampEarned = stampCollectionRewardOf(response.stampCollectionReward);
+      // 지갑은 이번 응답의 최종 잔액으로 한 번만 바꾼다(보상액을 잔액에 다시 더하지 않는다)
+      const balance = stampEarned?.balance ?? postcardEarned?.balance ?? null;
+      const earned = balance === null ? null : { postcard: postcardEarned?.earned ?? 0, stamp: stampEarned?.earned ?? 0, balance };
       onOpened(response.postcard);
       if (earned) {
         lostResponse.current = false;
@@ -114,16 +131,17 @@ function PostcardContent({ userId, account, lostResponse, onClose, onBalance, on
 
   const sender = postcard ? postcardSender(postcard.senderId) : null;
   const suggestion = postcard?.suggestedExpression ?? null;
-  const key = suggestion ? normalizeExpressionKey(suggestion.expression) : "";
-  const saved = saves.savedKeys.has(key);
-  const saving = saves.savingKeys.has(key);
-  const saveError = saves.errors[key];
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="엽서 닫기" onPress={onClose} style={styles.backdrop} />
-      <View ref={sheetRef} collapsable={false} accessibilityViewIsModal testID="postcard-modal"
-        style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
+      {notebookOpen ? (
+        <VillageNotebookPanel userId={userId} onClose={() => onNotebook(false)}
+          onBalance={(balance) => onBalance(balance, account.current)} />
+      ) : null}
+      {/* 수첩을 보는 동안에도 엽서 화면(보상 배너·연출 상태)은 지우지 않고 가려 둔다 */}
+      <View ref={sheetRef} collapsable={false} accessibilityViewIsModal={!notebookOpen} testID="postcard-modal"
+        style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.lg) }, notebookOpen && styles.hidden]}>
         <View style={sheetHeaderRow}>
           <SheetCloseButton onPress={onClose} />
           <Text style={styles.heading} accessibilityRole="header">오늘의 엽서</Text>
@@ -135,10 +153,16 @@ function PostcardContent({ userId, account, lostResponse, onClose, onBalance, on
         </View>
         <ScrollView testID="postcard-scroll" contentContainerStyle={styles.content}>
           {loading ? <ActivityIndicator accessibilityLabel="엽서 여는 중" color={colors.ink} /> : null}
-          {reward ? (
+          {reward && reward.postcard > 0 ? (
             <View accessibilityLiveRegion="polite" testID="postcard-reward-banner" style={styles.reward}>
-              <Text style={styles.rewardText}>+{reward.earned}룹 쌓였어요!</Text>
+              <Text style={styles.rewardText}>+{reward.postcard}룹 쌓였어요!</Text>
               <Text style={styles.detail}>오늘의 엽서를 처음 열었어요.</Text>
+            </View>
+          ) : null}
+          {reward && reward.stamp > 0 ? (
+            <View accessibilityLiveRegion="polite" testID="postcard-stamp-banner" style={styles.reward}>
+              <Text style={styles.rewardText}>우표북 완성! +{reward.stamp}룹 쌓였어요!</Text>
+              <Text style={styles.detail}>6명 이웃의 우표를 모두 모은 보너스예요.</Text>
             </View>
           ) : null}
           {postcard && sender ? (
@@ -151,24 +175,7 @@ function PostcardContent({ userId, account, lostResponse, onClose, onBalance, on
               <TranslationToggle translation={postcard.messageKo} />
             </View>
           ) : null}
-          {postcard && suggestion ? (
-            <View style={styles.suggestion}>
-              <Text style={styles.caption}>오늘의 표현</Text>
-              <Text style={styles.expression}>{suggestion.expression}</Text>
-              {suggestion.meaningKo ? <Text style={styles.detail}>{suggestion.meaningKo}</Text> : null}
-              {suggestion.exampleEn ? <Text style={styles.example}>{suggestion.exampleEn}</Text> : null}
-              {saved ? (
-                <Text accessibilityRole="text" style={styles.savedLabel}>✓ 저장됨</Text>
-              ) : (
-                <Pressable accessibilityRole="button" accessibilityLabel={`${suggestion.expression} 표현 저장`}
-                  accessibilityState={{ disabled: saving, busy: saving }} disabled={saving}
-                  style={[styles.saveButton, saving && styles.saveButtonBusy]} onPress={() => saves.onSave(suggestion)}>
-                  <Text style={styles.saveButtonText}>{saving ? "저장 중…" : "표현 저장"}</Text>
-                </Pressable>
-              )}
-              {saveError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{saveError}</Text> : null}
-            </View>
-          ) : null}
+          {postcard && suggestion ? <PostcardExpression suggestion={suggestion} saves={saves} /> : null}
           {!postcard && error ? (
             <>
               <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>
@@ -176,7 +183,8 @@ function PostcardContent({ userId, account, lostResponse, onClose, onBalance, on
             </>
           ) : null}
         </ScrollView>
-        {reward && flight ? <LoopCoinFlight {...flight} earned={reward.earned} onDone={clearFlight} /> : null}
+        {!loading ? <PillButton label="우표북 · 보관함 보기" onPress={() => onNotebook(true)} /> : null}
+        {reward && flight ? <LoopCoinFlight {...flight} earned={reward.postcard + reward.stamp} onDone={clearFlight} /> : null}
       </View>
     </View>
   );
@@ -187,6 +195,7 @@ const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
   sheet: { maxHeight: "80%", backgroundColor: colors.panel, borderColor: colors.line, borderWidth: lineWidth,
     borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, padding: space.lg, gap: space.md },
+  hidden: { display: "none" },
   content: { gap: space.md, paddingBottom: space.sm },
   heading: { ...type.guide, color: colors.ink, flexShrink: 1 },
   card: { backgroundColor: colors.paper, borderColor: colors.line, borderWidth: lineWidth, borderRadius: radius.field,
@@ -195,16 +204,7 @@ const styles = StyleSheet.create({
   sender: { ...type.title, color: colors.ink },
   english: { ...type.question, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },
-  caption: { ...type.caption, color: colors.inkSoft },
   reward: { backgroundColor: colors.highlight, borderRadius: radius.field, padding: space.md, gap: space.xs },
   rewardText: { ...type.guide, color: colors.accentInk },
-  suggestion: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.xs },
-  expression: { ...type.title, color: colors.ink },
-  example: { ...type.body, color: colors.ink },
-  saveButton: { alignSelf: "flex-start", minHeight: minTouch, justifyContent: "center", borderColor: colors.ink,
-    borderWidth: lineWidth, borderRadius: radius.chip, paddingHorizontal: space.md },
-  saveButtonBusy: { opacity: 0.5 },
-  saveButtonText: { ...type.label, color: colors.ink },
-  savedLabel: { ...type.label, color: colors.ink, alignSelf: "flex-start", minHeight: minTouch, textAlignVertical: "center" },
   error: { ...type.label, color: colors.removed }
 });

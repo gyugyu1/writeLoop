@@ -1,0 +1,315 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import VillageNotebookSheet from "@/components/village-notebook/village-notebook-sheet";
+import { claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, saveExpression } from "@/lib/api";
+import type { VillageNotebook } from "@/lib/types";
+import { completedStamps, notebook } from "../__fixtures__/village-notebook";
+
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@/lib/api", () => ({
+  ApiError: jest.requireActual("@/lib/api/http").ApiError,
+  getVillageNotebook: jest.fn(), claimVillageStampReward: jest.fn(), getSavedExpressions: jest.fn(),
+  saveExpression: jest.fn(), getLoopPoints: jest.fn()
+}));
+
+const onClose = jest.fn();
+const onBalance = jest.fn();
+const sheet = (userId: number | null = 7, visible = true) => (
+  <VillageNotebookSheet visible={visible} userId={userId} onClose={onClose} onBalance={onBalance} />
+);
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+};
+const reward = { activity: "villageStampCollection" as const, earned: 50, balance: 250, dailyLimitReached: false };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(getVillageNotebook).mockReset().mockResolvedValue(notebook());
+  jest.mocked(claimVillageStampReward).mockReset();
+  jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
+  jest.mocked(saveExpression).mockReset();
+  jest.mocked(getLoopPoints).mockReset();
+});
+
+async function openTab(name: string) {
+  await fireEvent.press(screen.getByRole("tab", { name }));
+}
+
+test("열면 수첩을 한 번 조회하고 이웃 도감·우표북·받은 엽서함 세 탭을 보인다(도감이 먼저)", async () => {
+  await render(sheet());
+  expect(await screen.findByTestId("notebook-neighbors")).toBeOnTheScreen();
+  expect(getVillageNotebook).toHaveBeenCalledTimes(1);
+  expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["이웃 도감", "우표북", "받은 엽서함"]);
+  expect(screen.getByRole("tab", { name: "이웃 도감" })).toBeSelected();
+});
+
+test("이웃 도감은 6명을 정해진 순서로 보이고 대화 이웃은 우정·횟수·연작을, 상점 이웃은 소개·엽서 수를 보인다", async () => {
+  // 서버 순서가 뒤섞여도 올리버·헤이즐·아서·클로이·레오·셀린 순이다
+  const shuffled = notebook();
+  jest.mocked(getVillageNotebook).mockResolvedValue({ ...shuffled, neighbors: [...shuffled.neighbors].reverse() });
+  await render(sheet());
+  const list = await screen.findByTestId("notebook-neighbors");
+  const names = within(list).getAllByRole("header").map((header) => header.children.join(""));
+  expect(names).toEqual([
+    "올리버 · 구름 우체부", "헤이즐 · 버섯 온실 원예가", "아서 · 가구점 주인", "클로이 · 옷집 점원", "레오 · 미용실 헤어 디자이너", "셀린 · 메이크업 아티스트"
+  ]);
+
+  const oliver = within(screen.getByTestId("notebook-neighbor-oliver"));
+  expect(oliver.getByText("구름 위에서 편지를 배달해요.")).toBeOnTheScreen();
+  expect(oliver.getByText("Lv.2 단골 손님")).toBeOnTheScreen();
+  expect(oliver.getByText("30 / 60")).toBeOnTheScreen();
+  expect(oliver.getByText("미션 클리어 4회 · 실전 활용 7회")).toBeOnTheScreen();
+  expect(oliver.getByText("📖 사라진 편지")).toBeOnTheScreen();
+  expect(oliver.getByText("Day 2/3")).toBeOnTheScreen();
+  expect(oliver.getByText("📖 구름 배달길")).toBeOnTheScreen();
+  expect(oliver.getByText("Day 3/3")).toBeOnTheScreen();
+  expect(oliver.getAllByText("에피소드 완주!")).toHaveLength(1);
+  expect(oliver.getByText("개봉한 엽서 3통 · 우표 수집 완료")).toBeOnTheScreen();
+
+  const hazel = within(screen.getByTestId("notebook-neighbor-hazel"));
+  expect(hazel.getByText("Lv.5 마을 단짝")).toBeOnTheScreen();
+  expect(hazel.getByText("MAX")).toBeOnTheScreen();
+  expect(hazel.getByText("Day 0/3")).toBeOnTheScreen();
+  expect(hazel.getByText("Day 1/3")).toBeOnTheScreen();
+  expect(hazel.queryByText("에피소드 완주!")).toBeNull();
+
+  const arthur = within(screen.getByTestId("notebook-neighbor-arthur"));
+  expect(arthur.getByText("아서의 가게 소개")).toBeOnTheScreen();
+  expect(arthur.getByText("개봉한 엽서 1통 · 우표 수집 완료")).toBeOnTheScreen();
+  expect(arthur.queryByText(/미션 클리어/)).toBeNull();
+  expect(arthur.queryByText(/Day/)).toBeNull();
+  expect(within(screen.getByTestId("notebook-neighbor-chloe")).getByText("개봉한 엽서 0통")).toBeOnTheScreen();
+});
+
+test("우표북은 수집한 우표는 개봉 수·첫 수집 날짜로, 못 모은 우표는 빈 자리와 안내로 보인다", async () => {
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  expect(screen.getByRole("tab", { name: "우표북" })).toBeSelected();
+  expect(screen.getByText("우표 2/6")).toBeOnTheScreen();
+  expect(screen.getByText("6명 이웃의 엽서를 모두 열면 우표북이 완성되고 +50룹을 받아요.")).toBeOnTheScreen();
+  expect(screen.queryByTestId("notebook-stamp-complete-badge")).toBeNull();
+  expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
+  const oliver = within(screen.getByTestId("notebook-stamp-oliver"));
+  expect(oliver.getByText("엽서 3통 개봉")).toBeOnTheScreen();
+  expect(oliver.getByText("첫 수집 2026년 11월 30일")).toBeOnTheScreen();
+  const hazel = within(screen.getByTestId("notebook-stamp-hazel"));
+  expect(hazel.getByText("?")).toBeOnTheScreen();
+  expect(hazel.getByText("헤이즐의 엽서를 열면 우표가 찍혀요")).toBeOnTheScreen();
+  expect(screen.getByLabelText("헤이즐 우표, 아직 모으지 못했어요")).toBeOnTheScreen();
+  expect(screen.getAllByTestId(/^notebook-stamp-(oliver|hazel|arthur|chloe|leo|celine)$/)).toHaveLength(6);
+});
+
+test("6종을 모았지만 보상을 못 받았으면 완성 배지와 보상 버튼이 보이고, 눌러 받으면 +50룹 배너·잔액 교체가 한 번 일어난다", async () => {
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: completedStamps(false) }));
+  jest.mocked(claimVillageStampReward).mockResolvedValue(reward);
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  expect(claimVillageStampReward).toHaveBeenCalledTimes(1);
+  expect(await screen.findByTestId("notebook-claim-banner")).toBeOnTheScreen();
+  expect(screen.getByText("+50룹 쌓였어요!")).toBeOnTheScreen();
+  expect(onBalance).toHaveBeenCalledTimes(1);
+  expect(onBalance).toHaveBeenCalledWith(250);
+  expect(screen.queryByRole("button", { name: "+50룹 보상 받기" })).toBeNull();
+  expect(getLoopPoints).not.toHaveBeenCalled();
+});
+
+test("보상 버튼을 연달아 눌러도 수령 요청은 한 번이다", async () => {
+  const pending = deferred<typeof reward>();
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: completedStamps(false) }));
+  jest.mocked(claimVillageStampReward).mockReturnValue(pending.promise);
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  const button = screen.getByRole("button", { name: "+50룹 보상 받기" });
+  await fireEvent.press(button);
+  await fireEvent.press(button);
+  expect(claimVillageStampReward).toHaveBeenCalledTimes(1);
+  await act(async () => pending.resolve(reward));
+  expect(onBalance).toHaveBeenCalledTimes(1);
+});
+
+test("이미 받은 계정이면 버튼이 없고 수령 완료 안내만 보인다. 수령 응답이 reward null이어도 잔액·배너는 바뀌지 않는다", async () => {
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: completedStamps(true) }));
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "+50룹 보상 받기" })).toBeNull();
+  expect(screen.getByText("우표북 완성 보상을 받았어요.")).toBeOnTheScreen();
+});
+
+test("수령 응답이 reward null(다른 기기에서 이미 받음)이면 배너·잔액 없이 버튼만 사라진다", async () => {
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: completedStamps(false) }));
+  jest.mocked(claimVillageStampReward).mockResolvedValue(null);
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  expect(await screen.findByText("우표북 완성 보상을 받았어요.")).toBeOnTheScreen();
+  expect(screen.queryByTestId("notebook-claim-banner")).toBeNull();
+  expect(onBalance).not.toHaveBeenCalled();
+});
+
+test("수령 요청이 실패하면 안내하고 수첩을 다시 읽어 받은 상태면 잔액을 서버에서 다시 읽는다", async () => {
+  jest.mocked(getVillageNotebook).mockResolvedValueOnce(notebook({ stamps: completedStamps(false) }))
+    .mockResolvedValueOnce(notebook({ stamps: completedStamps(true) }));
+  jest.mocked(claimVillageStampReward).mockRejectedValue(new Error("연결이 끊겼어요."));
+  jest.mocked(getLoopPoints).mockResolvedValue({ balance: 300 } as never);
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  expect(await screen.findByText("우표북 완성 보상을 받았어요.")).toBeOnTheScreen();
+  expect(onBalance).toHaveBeenCalledWith(300);
+  expect(screen.queryByText("연결이 끊겼어요.")).toBeNull();
+});
+
+test("수령이 실패하고 아직 못 받았으면 오류 안내를 남기고 다시 누를 수 있다", async () => {
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: completedStamps(false) }));
+  jest.mocked(claimVillageStampReward).mockRejectedValueOnce(new Error("서버가 바빠요.")).mockResolvedValueOnce(reward);
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  expect(await screen.findByText("서버가 바빠요.")).toBeOnTheScreen();
+  expect(onBalance).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  expect(await screen.findByTestId("notebook-claim-banner")).toBeOnTheScreen();
+  expect(onBalance).toHaveBeenCalledTimes(1);
+});
+
+test("받은 엽서함은 최신순으로 영어 본문을 보이고 번역은 처음 숨겨 토글한다", async () => {
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("받은 엽서함");
+  const list = screen.getByTestId("notebook-postcards");
+  expect(within(list).getAllByRole("header").map((header) => header.children.join(""))).toEqual(["아서 · 가구점 주인", "올리버 · 구름 우체부"]);
+  expect(screen.getByText("The new sofa is in. Come and see!")).toBeOnTheScreen();
+  expect(screen.getByText("2026년 12월 4일")).toBeOnTheScreen();
+  expect(screen.queryByText("새 소파가 들어왔어. 와서 봐!")).toBeNull();
+  const toggles = screen.getAllByRole("button", { name: "번역 보기" });
+  expect(toggles).toHaveLength(2);
+  expect(toggles[0]).toBeCollapsed();
+  await fireEvent.press(toggles[0]);
+  expect(screen.getByText("새 소파가 들어왔어. 와서 봐!")).toBeOnTheScreen();
+  expect(screen.queryByText("구름 위에서 좋은 아침!")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "번역 숨기기" }));
+  expect(screen.queryByText("새 소파가 들어왔어. 와서 봐!")).toBeNull();
+});
+
+test("추천 표현은 한 번 누르면 VILLAGE_POSTCARD 출처로 저장되고 저장 중에는 한 번만 요청한다", async () => {
+  const pending = deferred<never>();
+  jest.mocked(saveExpression).mockReturnValue(pending.promise);
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("받은 엽서함");
+  const button = screen.getByRole("button", { name: "Come and see 표현 저장" });
+  await fireEvent.press(button);
+  await fireEvent.press(button);
+  expect(saveExpression).toHaveBeenCalledTimes(1);
+  expect(saveExpression).toHaveBeenCalledWith({
+    expression: "Come and see", meaningKo: "와서 봐", exampleEn: "Come and see my room.", sourceType: "VILLAGE_POSTCARD"
+  });
+  await act(async () => pending.resolve({} as never));
+  expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.getByRole("button", { name: "Good morning 표현 저장" })).toBeOnTheScreen();
+});
+
+test("이미 내 표현함에 있는 표현은 정규화해 대조해 저장됨으로 복원한다", async () => {
+  jest.mocked(getSavedExpressions).mockResolvedValue([{ expression: "  good   MORNING " }] as never);
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("받은 엽서함");
+  expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "Good morning 표현 저장" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Come and see 표현 저장" })).toBeOnTheScreen();
+});
+
+test("저장에 실패하면 그 카드 안에 안내하고 다시 누를 수 있다", async () => {
+  jest.mocked(saveExpression).mockRejectedValueOnce(new Error("서버가 바빠요.")).mockResolvedValueOnce({} as never);
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("받은 엽서함");
+  await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
+  expect(await screen.findByText("표현을 저장하지 못했어요. 서버가 바빠요.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
+  expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(screen.queryByText(/저장하지 못했어요/)).toBeNull();
+});
+
+test("열어 본 엽서가 없으면 빈 상태 안내를 보인다", async () => {
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ postcards: [] }));
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("받은 엽서함");
+  expect(screen.getByTestId("notebook-postcards-empty")).toBeOnTheScreen();
+  expect(screen.getByText("아직 열어 본 엽서가 없어요")).toBeOnTheScreen();
+});
+
+test("불러오기에 실패하면 안내와 다시 불러오기 버튼을 보이고, 다시 누르면 이어서 보인다", async () => {
+  jest.mocked(getVillageNotebook).mockRejectedValueOnce(new Error("offline"));
+  await render(sheet());
+  expect(await screen.findByText("offline")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "다시 불러오기" }));
+  expect(await screen.findByTestId("notebook-neighbors")).toBeOnTheScreen();
+  expect(screen.queryByText("offline")).toBeNull();
+});
+
+test("닫기 버튼은 onClose를 부르고, 닫혀 있거나 손님이면 아무것도 부르지 않는다", async () => {
+  const view = await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+  jest.mocked(getVillageNotebook).mockClear();
+  await view.rerender(sheet(7, false));
+  await view.rerender(sheet(null, true));
+  expect(screen.queryByTestId("village-notebook")).toBeNull();
+  expect(getVillageNotebook).not.toHaveBeenCalled();
+});
+
+test("계정이 바뀌면 앞 계정의 수첩·저장 상태를 지우고 새 계정으로 다시 불러온다", async () => {
+  jest.mocked(saveExpression).mockResolvedValue({} as never);
+  const view = await render(sheet(7));
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("받은 엽서함");
+  await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
+  await screen.findByText("✓ 저장됨");
+  const other: VillageNotebook = notebook({ postcards: [], neighbors: [{ ...notebook().neighbors[0], introKo: "다른 계정의 올리버" }] });
+  jest.mocked(getVillageNotebook).mockResolvedValue(other);
+  await view.rerender(sheet(8));
+  expect(await screen.findByText("다른 계정의 올리버")).toBeOnTheScreen();
+  expect(screen.getByRole("tab", { name: "이웃 도감" })).toBeSelected();
+  expect(screen.queryByText("✓ 저장됨")).toBeNull();
+  expect(getVillageNotebook).toHaveBeenCalledTimes(2);
+});
+
+test("계정이 바뀐 뒤에 도착한 앞 계정의 수첩·수령 응답은 버린다(잔액도 바꾸지 않는다)", async () => {
+  const lateNotebook = deferred<VillageNotebook>();
+  jest.mocked(getVillageNotebook).mockReturnValueOnce(lateNotebook.promise);
+  const view = await render(sheet(7));
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ postcards: [] }));
+  await view.rerender(sheet(8));
+  await act(async () => lateNotebook.resolve(notebook({ neighbors: [{ ...notebook().neighbors[0], introKo: "앞 계정" }] })));
+  expect(screen.queryByText("앞 계정")).toBeNull();
+  expect(screen.getByText("구름 위에서 편지를 배달해요.")).toBeOnTheScreen();
+
+  // 수령 응답이 계정이 바뀐 뒤에 도착해도 잔액을 바꾸지 않는다
+  const lateClaim = deferred<typeof reward>();
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: completedStamps(false) }));
+  jest.mocked(claimVillageStampReward).mockReturnValue(lateClaim.promise);
+  await view.rerender(sheet(9));
+  await screen.findByTestId("notebook-neighbors");
+  await openTab("우표북");
+  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ postcards: [] }));
+  await view.rerender(sheet(10));
+  await act(async () => lateClaim.resolve(reward));
+  expect(onBalance).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("notebook-claim-banner")).toBeNull();
+});

@@ -12,7 +12,7 @@ import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
-import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { furnitureCart, resetShopDisplay, setShopOwner, shopDisplay, shopSlotPrice } from "@/lib/lobby3d/shop";
 import type { FurnitureShop } from "@/lib/types";
@@ -119,7 +119,7 @@ async function checkout() {
 async function toShopDoor() {
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_EXIT_SECONDS);
   expect(area()).toBe("village");
   await walkTo(VILLAGE_PLACES.furnitureShop.approach[0], "furnitureShop");
 }
@@ -127,7 +127,7 @@ async function toShopDoor() {
 async function enterShop() {
   await toShopDoor();
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("shop");
 }
 
@@ -185,7 +185,7 @@ describe("[spec] 입장(S10~S16)", () => {
     await renderLobby();
     await walkTo(MARKS.door.approach[0], "door");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     const clothing = Object.entries(VILLAGE_PLACES).find(([, place]) => (place as { label?: string }).label === "옷집");
     expect(clothing).toBeDefined();
     await walkTo(clothing![1].approach[0], clothing![0] as PointerHit["mark"]);
@@ -194,12 +194,14 @@ describe("[spec] 입장(S10~S16)", () => {
     expect(textCount("옷집은 곧 열려요")).toBe(0);
   });
 
-  it("S12: '들어가기'를 누르면 어두워진 뒤(약 0.3초) 구역이 shop으로 바뀐다", async () => {
+  it("S12: '들어가기'를 누르면 문을 밀어 열고 걸어 들어간 뒤(DOOR_ENTER_SECONDS, 2026-12-04) 어두워지고(약 0.3초) 구역이 shop으로 바뀐다", async () => {
     await renderLobby();
     await toShopDoor();
     await press("들어가기");
     expect(area()).toBe("village");
     await frames(0.1);
+    expect(area()).toBe("village");
+    await frames(DOOR_ENTER_SECONDS);
     expect(area()).toBe("village");
     await frames(0.5);
     expect(area()).toBe("shop");
@@ -245,7 +247,7 @@ describe("[spec] 입장(S10~S16)", () => {
     await renderLobby();
     await toShopDoor();
     await press("들어가기");
-    await frames(1.5);
+    await frames(1.5 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("village");
     expect(dist(pos(), VILLAGE_PLACES.furnitureShop.approach[0])).toBeLessThan(0.01);
     expect(textCount("가구점을 불러오지 못했어요")).toBe(1);
@@ -259,7 +261,7 @@ describe("[spec] 입장(S10~S16)", () => {
     expect(bgm.mock.calls.at(-1)?.[0]).toBe("village");
     bgm.mockClear();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("shop");
     expect(bgm.mock.calls.filter((call) => call[0] === null)).toHaveLength(0);
     expect(bgm.mock.calls.at(-1)?.[0]).toBe("shop");
@@ -490,9 +492,9 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     // 나갔다 들어오며 보낸 진열 요청(아직 답이 없다)
     await goToPlace("shopExit");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await goToPlace("shopSlot1");
     await press("담기");
     await goToPlace("shopCounter");
@@ -521,7 +523,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     fail = true;
     await goToPlace("shopExit");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     await flushAsync();
     expect([...shopDisplay()]).toEqual(["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
     expect([...furnitureCart()]).toEqual([]);
@@ -565,7 +567,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     // 마을로 나가 진열 조회가 시작되고, 답이 오기 전에 화면이 빠진다
     await goToPlace("shopExit");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     await view.unmount();
     await act(async () => {
       fail(new Error("network"));
@@ -609,9 +611,9 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     });
     await goToPlace("shopExit");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await flushAsync();
     await goToPlace("shopSlot1");
     await press("담기");
@@ -667,10 +669,10 @@ describe("[spec] 퇴장(S29·S30·S32)", () => {
     for (let i = 0; i < 3; i += 1) {
       await goToPlace("shopExit");
       await press("나가기");
-      await frames(1.2);
+      await frames(1.2 + DOOR_EXIT_SECONDS);
       expect(area()).toBe("village");
       await press("들어가기");
-      await frames(1.2);
+      await frames(1.2 + DOOR_ENTER_SECONDS);
       expect(area()).toBe("shop");
       expect(dist(pos(), SPAWN)).toBeLessThan(0.01);
       expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);

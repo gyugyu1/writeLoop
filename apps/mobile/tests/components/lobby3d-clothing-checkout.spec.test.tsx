@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import { setItemCatalog } from "@/lib/item-catalog-store";
 import {
@@ -122,7 +122,7 @@ async function atCheckout(props: { order?: Order; balance?: number | null; signe
   expect(area()).toBe("village");
   await walkTo(VILLAGE_PLACES.clothingShop.approach[0], "clothingShop");
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("clothing1");
   await walkTo(CHECKOUT_INTERACT, "clothingCheckout" as PointerHit["mark"]);
   expect(dist(pos(), CHECKOUT_INTERACT)).toBeLessThanOrEqual(0.06);

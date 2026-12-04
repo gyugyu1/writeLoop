@@ -14,6 +14,9 @@
 // 작업 106(마을 가게 넣기) 명세의 "그 때문에 고칠 기존 테스트"(카페·도서관 장소·말풍선을 보는 테스트는 빼거나 옷집으로 바꾼다)로 qa가 고쳤다(106 qa 보고 02-qa-tests.md).
 // 닫힌 건물 표: 카페·도서관을 빼고 옷집("옷집은 곧 열려요", 106 명세 4)을 더했다. 옷집 id는 명세에 없어 이름 "옷집"으로 찾는다. 마을 이름표: 넷 → 셋(라룹이 집·가구점·옷집).
 // C1~C4의 단언은 그대로다(장소를 찾지 못하면 그 테스트가 실패한다).
+// 2026-12-04 마을 건물 문 열기·입장 연출(동물의 숲처럼)로 고쳤다: 마을에서 '들어가기'는 문을 밀어 열고 걸어 들어간 뒤(DOOR_ENTER_SECONDS) 어두워지기 시작하고,
+// 마을로 나오면 밝아지며 라룹이 집 문 안쪽에서 VILLAGE_START로 걸어 나온다(DOOR_EXIT_SECONDS). 그래서 N3의 바뀌는 때를 DOOR_ENTER_SECONDS만큼 늦추고,
+// X3은 바뀐 때 문 안쪽에 서 있다가 걸어 나와 VILLAGE_START에 서는지 보며, 들어간 뒤 기다리는 시간(N7·B3)을 DOOR_ENTER_SECONDS만큼 늘렸다. 동작 줄이기(N5 등)는 그대로다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
@@ -21,7 +24,7 @@ import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import { IRIS_SOLID_TEST_ID } from "@/components/lobby3d/map-iris-transition";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
-import { MARKS, applyArea, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, DOOR_EXIT_SECONDS, MARKS, applyArea, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, type VillageBuildingId } from "@/lib/lobby3d/village";
 import { clothingId } from "../__fixtures__/village-shops-106";
 
@@ -364,6 +367,11 @@ describe("[spec] 방 → 마을(X)", () => {
     expect(area()).toBe("village");
     expect(switched).toBeGreaterThanOrEqual(0.2 - 1e-9);
     expect(switched).toBeLessThanOrEqual(0.5 + 1e-9);
+    // 밝아지기 시작하면 라룹이 집 문 안쪽(집 앞면 뒤)에서 카메라 쪽을 보고 걸어 나온다
+    expect(Math.abs(pos().x - VILLAGE_START.x)).toBeLessThanOrEqual(1e-6);
+    expect(pos().z).toBeLessThan(VILLAGE_PLACES.home.faceTo.z);
+    expect(angleGap(sim().heading, 0)).toBeLessThanOrEqual(1e-6);
+    await frames(DOOR_EXIT_SECONDS);
     expect(dist(pos(), VILLAGE_START)).toBeLessThanOrEqual(1e-6);
     expect(angleGap(sim().heading, 0)).toBeLessThanOrEqual(1e-6);
 
@@ -452,8 +460,8 @@ describe("[spec] 마을 → 방(N)", () => {
 
     const switched = await untilAreaLeaves("village", 0.1);
     expect(area()).toBe("room");
-    expect(switched).toBeGreaterThanOrEqual(0.2 - 1e-9);
-    expect(switched).toBeLessThanOrEqual(0.5 + 1e-9);
+    expect(switched).toBeGreaterThanOrEqual(DOOR_ENTER_SECONDS + 0.2 - 1e-9);
+    expect(switched).toBeLessThanOrEqual(DOOR_ENTER_SECONDS + 0.5 + 1e-9);
     expect(dist(pos(), ROOM_ENTRY)).toBeLessThanOrEqual(1e-6);
     expect(angleGap(sim().heading, Math.PI)).toBeLessThanOrEqual(1e-6);
 
@@ -494,7 +502,7 @@ describe("[spec] 마을 → 방(N)", () => {
     await goOut();
     await arriveAtHome();
     await pressBubble("들어가기");
-    await steps(1.2);
+    await steps(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("room");
     expect(isFree(ROOM_FLOOR.x, ROOM_FLOOR.z)).toBe(true);
     await walkTo(ROOM_FLOOR, null, 10);
@@ -875,8 +883,46 @@ describe("[spec] 전환 중에는 3D를 검은 판이 덮고 위·오른쪽·아
     await pressBubble("들어가기");
     await steps(0.1);
     expect(covered()).toEqual(ALL_COVERED);
-    await steps(1.2);
+    await steps(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("room");
     expect(covered()).toEqual(NONE_COVERED);
+  });
+});
+
+// ---------- D. 마을 건물 문 열기·입장 연출(2026-12-04, 동물의 숲처럼) ----------
+
+describe("마을 건물 문 열기·입장 연출", () => {
+  it("마을 집에서 '들어가기'를 누르면 말풍선을 거두고 문을 밀어 열며 문턱 안쪽으로 걸어 들어가고, 그동안은 마을이며 다 들어간 뒤 방으로 바뀐다", async () => {
+    await renderDev();
+    await goOut();
+    await arriveAtHome();
+    await pressBubble("들어가기");
+    expect(sim().doorway).toMatchObject({ kind: "enter", building: "home" });
+    await steps(0.1);
+    expect(sim().snapshot(Date.now()).bubbleText).toBe("");
+    // 걸어 들어가는 동안 다시 누르거나 걸을 수 없다
+    await tap(farVillageFloor());
+    await steps(DOOR_ENTER_SECONDS - 0.15);
+    expect(area()).toBe("village");
+    expect(Math.abs(pos().x - VILLAGE_PLACES.home.approach[0].x)).toBeLessThan(0.05);
+    expect(pos().z).toBeLessThan(VILLAGE_PLACES.home.faceTo.z);
+    const switched = await untilAreaLeaves("village", DOOR_ENTER_SECONDS - 0.05);
+    expect(area()).toBe("room");
+    expect(switched).toBeLessThanOrEqual(DOOR_ENTER_SECONDS + 0.5 + 1e-9);
+    expect(sim().doorway).toBeNull();
+    expect(dist(pos(), ROOM_ENTRY)).toBeLessThanOrEqual(1e-6);
+  });
+
+  it("동작 줄이기면 문 연출 없이 들어가고, 마을로 나올 때도 문 안쪽에서 걸어 나오지 않고 VILLAGE_START에 바로 선다", async () => {
+    await setReduceMotion(true);
+    await renderDev();
+    await goOut();
+    expect(sim().doorway).toBeNull();
+    expect(dist(pos(), VILLAGE_START)).toBeLessThanOrEqual(1e-6);
+    await arriveAtHome();
+    await pressBubble("들어가기");
+    expect(sim().doorway).toBeNull();
+    await steps(0.3);
+    expect(area()).toBe("room");
   });
 });

@@ -8,7 +8,7 @@ import { AccessibilityInfo, Animated } from "react-native";
 import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/clothing-shop-layout.json";
 
@@ -114,7 +114,7 @@ const press = async (name: string) => {
 async function toClothingDoor() {
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_EXIT_SECONDS);
   expect(area()).toBe("village");
   await walkTo(VILLAGE_PLACES.clothingShop.approach[0], "clothingShop");
 }
@@ -166,7 +166,7 @@ async function renderLobby() {
 async function enterClothing() {
   await toClothingDoor();
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("clothing1");
 }
 
@@ -184,7 +184,7 @@ describe("[spec] 입장(S4~S6, S22)", () => {
     await renderLobby();
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.0);
+    await frames(1.0 + DOOR_ENTER_SECONDS);
     expect(textCount("옷집에 들어가는 중…")).toBe(1);
     await act(async () => {
       canvas().onClothingReady?.();
@@ -201,7 +201,7 @@ describe("[spec] 입장(S4~S6, S22)", () => {
     await renderLobby();
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.5);
+    await frames(1.5 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("village");
     expect(textCount("옷집에 들어가지 못했어요")).toBe(1);
   });
@@ -218,7 +218,7 @@ describe("[spec] 1층 장소와 층 이동(S11~S21, S23)", () => {
     expect(angleGap(sim().heading, 0)).toBeLessThan(0.05);
     expect(bubble()).toBe("마을로 나갈까?");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     expect(area()).toBe("village");
     expect(dist(pos(), VILLAGE_PLACES.clothingShop.approach[0])).toBeLessThan(0.06);
   });
@@ -308,10 +308,10 @@ describe("[spec] 1층 장소와 층 이동(S11~S21, S23)", () => {
     await frames(1.2);
     await goToPlace(placeByLabel("마을로"));
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     expect(area()).toBe("village");
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("clothing1");
     expect(dist(pos(), SPAWN)).toBeLessThan(0.01);
     expect(angleGap(sim().heading, Math.PI)).toBeLessThan(0.01);

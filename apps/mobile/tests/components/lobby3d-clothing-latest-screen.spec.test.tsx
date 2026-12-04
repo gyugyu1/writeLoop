@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { CLOTHING_NODES } from "@/lib/lobby3d/clothing-shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -115,7 +115,7 @@ async function enterClothing(props: Partial<React.ComponentProps<typeof Lobby3dS
   await frames(1.2);
   await walkTo(VILLAGE_PLACES.clothingShop.approach[0], "clothingShop");
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("clothing1");
 }
 

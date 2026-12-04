@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import STOCK from "@/lib/lobby3d/clothing-shop-stock.json";
 import { setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
@@ -123,7 +123,7 @@ async function renderShop(props: Partial<React.ComponentProps<typeof Lobby3dScre
   await frames(1.2);
   await walkTo(VILLAGE_PLACES.clothingShop.approach[0], "clothingShop");
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("clothing1");
 }
 
@@ -322,7 +322,7 @@ describe("[spec] 옷집 임시 착장(명세 2)", () => {
     expect(onSaveLook).not.toHaveBeenCalled();
     await walkTo(VILLAGE_PLACES.clothingShop.approach[0], "clothingShop");
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("clothing1");
     expect(look()).toEqual(BASE_LOOK);
   });

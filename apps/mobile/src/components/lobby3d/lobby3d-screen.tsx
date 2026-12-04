@@ -11,7 +11,18 @@ import { useSoundSettings } from "@/lib/audio/sound-settings";
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { type LobbyPointerPhase, type LobbyProjection, type ToonSettings } from "@/components/lobby3d/lobby3d-canvas";
 import type { VillagePreparation } from "@/components/lobby3d/lobby3d-village";
-import { LobbySim, MARKS, applyArea, applyVillageData, clothingFloorOf, isClosetPlaceId, setClosetSignedIn, markInfo, NPC_FAREWELL_MS, type ActionType, type LobbySnapshot, type LobbyArea, type PlaceId, type PointerHit } from "@/lib/lobby3d/engine";
+import {
+  LobbySim, MARKS, applyArea, applyVillageData, clothingFloorOf, isClosetPlaceId, setClosetSignedIn, markInfo, NPC_FAREWELL_MS,
+  type ActionType, type LobbySnapshot, type LobbyArea, type PlaceId, type PointerHit,
+  DOOR_ENTER_SECONDS,
+  DOOR_EXIT_CLOSE_SFX_SECONDS,
+  DOOR_EXIT_SECONDS,
+  DOOR_WALK_IN_DEPTH,
+  doorBuildingOfArea,
+  doorInsidePoint,
+  headingTo,
+  type DoorBuildingId
+} from "@/lib/lobby3d/engine";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, clothingFittingFloorOf, setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
 import { SHOP_NODES, SHOP_SPAWN_HEADING, addSlotToFurnitureCart, shopSlotIndex } from "@/lib/lobby3d/shop";
@@ -188,6 +199,15 @@ export default function Lobby3dScreen({
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 가게 출입문 '나가기'에서 NPC가 손을 흔드는 동안 기다렸다 나가기 시작하는 타이머
   const farewellTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 마을 건물 문 드나들기의 타이머들(문을 열고 걸어 들어간 뒤 조리개 닫기, 걸어 나온 뒤 문 닫는 소리·입력 풀기). 화면이 사라지면 모두 그친다
+  const doorTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const doorLater = (ms: number, run: () => void) => {
+    const id = setTimeout(() => {
+      doorTimers.current.delete(id);
+      run();
+    }, ms);
+    doorTimers.current.add(id);
+  };
   const stopLoadingText = () => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current);
     loadingTimer.current = null;
@@ -197,6 +217,7 @@ export default function Lobby3dScreen({
     () => () => {
       if (loadingTimer.current) clearTimeout(loadingTimer.current);
       if (farewellTimer.current) clearTimeout(farewellTimer.current);
+      for (const id of doorTimers.current) clearTimeout(id);
     },
     []
   );
@@ -550,11 +571,32 @@ export default function Lobby3dScreen({
       if (waitingForScene.current) setLoadingText(text);
     }, VILLAGE_LOADING_DELAY_MS);
   };
+  /** 문이 있는 마을 건물의 세계 좌표 틀(마을 그리기가 잰 값, 아직 없으면 마을 데이터의 문 가운데 앞면과 모델 깊이). */
+  const doorFrameOf = (building: DoorBuildingId) => {
+    const place = villageData.places[building];
+    return { place, frame: sim.doorFrames[building] ?? { front: place.faceTo.z, depth: DOOR_WALK_IN_DEPTH[building] } };
+  };
+  /** 마을에서 그 건물 문을 밀어 열고 문턱 안쪽으로 걸어 들어가기 시작한다(서 있던 자리에서, 문 안쪽을 보고). */
+  const startDoorEnter = (building: DoorBuildingId) => {
+    const { place, frame } = doorFrameOf(building);
+    const from = { x: sim.x, z: sim.z };
+    const to = doorInsidePoint(place.approach[0], frame.front, frame.depth);
+    sim.startDoorway({ kind: "enter", building, startMs: Date.now(), from, to, heading: headingTo(from, to) });
+  };
+  /** 마을로 나와 조리개가 열릴 때: 그 건물 문 안쪽에서 문 앞 자리로 걸어 나오고, 열려 있던 문이 뒤에서 닫힌다. */
+  const startDoorExit = (building: DoorBuildingId) => {
+    const { place, frame } = doorFrameOf(building);
+    const to = place.approach[0];
+    const from = doorInsidePoint(to, frame.front, frame.depth);
+    sim.startDoorway({ kind: "exit", building, startMs: Date.now(), from, to, heading: villageData.start.heading });
+  };
   /**
    * 얼굴 조리개가 닫히면 구역을 바꾸고, 이번 방문의 모델·카메라·렌더 준비가 끝나면 연다.
    * 기다림이 길면 목적지 문구를 보인다. 동작 줄이기 설정은 이동을 시작할 때의 페이드 방식을 끝까지 쓴다.
    * after는 밝아진 뒤 한다(마을·가구점에서 '바로 놓기': 방으로 와서 꾸미기를 연다).
    * 마을에서 가구점·옷집 1층으로 들어오면 밝아지기 시작할 때 그 가게 NPC가 손을 흔든다(옷집 층 사이는 하지 않는다).
+   * 마을 건물(7채)을 드나들 때는 동물의 숲처럼: 들어갈 때 문을 밀어 열고 걸어 들어간 뒤(DOOR_ENTER_SECONDS) 조리개를 닫고,
+   * 나올 때 조리개가 열리며 문 안쪽에서 걸어 나오고 문이 뒤에서 닫힌다(끝날 때까지 전환 중으로 본다). "동작 줄이기"면 둘 다 하지 않는다.
    */
   const travel = (next: LobbyArea, after?: () => void) => {
     if (next === "village" && !villageLayoutReady) {
@@ -565,6 +607,9 @@ export default function Lobby3dScreen({
     const timing = beginVillageLoad(next, false);
     const reduceTravelMotion = sim.reduceMotion;
     const greetOnArrive = (next === "shop" || next === "clothing1" || isMirrorRoom(next)) && !clothingFloorOf(areaRef.current);
+    // 마을 건물 문 드나들기(동작 줄이기면 하지 않는다)
+    const enterDoor = !reduceTravelMotion && areaRef.current === "village" ? doorBuildingOfArea(next) : null;
+    const exitDoor = !reduceTravelMotion && next === "village" ? doorBuildingOfArea(areaRef.current) : null;
     travelingRef.current = true;
     setTraveling(true);
     sim.pointerCancel();
@@ -573,6 +618,16 @@ export default function Lobby3dScreen({
     playSfx(sfx.start);
     const finish = () => {
       if (!sceneActive.current) return;
+      // 걸어 나오며 문이 닫히는 동안은 전환 중으로 두고, 끝나면 문 앞 자리에 선다
+      const door = sim.doorway;
+      if (door?.kind === "exit") {
+        const wait = door.startMs + DOOR_EXIT_SECONDS * 1000 - Date.now();
+        if (wait > 0) {
+          doorLater(wait, finish);
+          return;
+        }
+        sim.endDoorway();
+      }
       travelingRef.current = false;
       setTraveling(false);
       setLoadingText(null);
@@ -583,7 +638,12 @@ export default function Lobby3dScreen({
       after?.();
     };
     const reveal = () => {
-      if (sfx.end) playSfx(sfx.end);
+      const exiting = exitDoor !== null && areaRef.current === "village";
+      if (exiting) startDoorExit(exitDoor);
+      // 걸어 나올 때는 문이 닫힐 즈음 닫히는 소리를 낸다
+      const end = sfx.end;
+      if (end && exiting) doorLater(DOOR_EXIT_CLOSE_SFX_SECONDS * 1000, () => playSfx(end));
+      else if (end) playSfx(end);
       // 가게에 들어왔으면(못 읽어 되돌아간 때는 빼고) NPC가 인사한다
       if (greetOnArrive && areaRef.current === next) {
         cueNpcGreet();
@@ -600,6 +660,14 @@ export default function Lobby3dScreen({
       if (!clothingFloorOf(next) || !clothingFloorOf(from)) showLoadingLater(travelLoadingTextOf(next, villageData));
       placeInAreaRef.current(next);
     };
+    if (enterDoor) {
+      // 문을 밀어 열고 문턱 안쪽으로 걸어 들어간 뒤 조리개를 닫는다
+      startDoorEnter(enterDoor);
+      doorLater(DOOR_ENTER_SECONDS * 1000, () => {
+        if (sceneActive.current) iris.close(reduceTravelMotion, swap);
+      });
+      return;
+    }
     iris.close(reduceTravelMotion, swap);
   };
   travelRef.current = travel;

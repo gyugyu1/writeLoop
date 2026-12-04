@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
@@ -97,7 +97,7 @@ async function enter(id: "furnitureShop" | "clothingShop" | "hairSalon" | "makeu
   await toVillage();
   await goToPlace(id, VILLAGE_PLACES[id].approach[0]);
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe(inside);
 }
 

@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { CLOTHING_NODES } from "@/lib/lobby3d/clothing-shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -112,10 +112,10 @@ async function enterClothing(props: Partial<React.ComponentProps<typeof Lobby3dS
   await flushAsync();
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_EXIT_SECONDS);
   await walkTo(VILLAGE_PLACES.clothingShop.approach[0], "clothingShop");
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("clothing1");
 }
 
@@ -205,7 +205,7 @@ describe("[spec] 상품 누르기와 선택(S13·S15·S16·S17)", () => {
     await tapProduct("capOrange");
     await walkTo(CLOTHING_MARKS.clothingExit.approach[0], "clothingExit");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     expect(area()).toBe("village");
     expect(canvas().clothingSelected ?? null).toBeNull();
   });
@@ -328,9 +328,9 @@ describe("[spec] 장바구니 표시와 진열 해제(S35~S37, S41~S42)", () => 
     stock.setClothingDisplayed("capBlue", false);
     await walkTo(CLOTHING_MARKS.clothingExit.approach[0], "clothingExit");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("clothing1");
     expect(stock.clothingCart()).toEqual(["capOrange"]);
     expect(stock.clothingDisplayed().capBlue).toBe(false);

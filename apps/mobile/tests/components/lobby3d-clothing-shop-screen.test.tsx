@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { CLOTHING_NODES } from "@/lib/lobby3d/clothing-shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -98,7 +98,7 @@ async function checkout() {
 async function toClothingDoor() {
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_EXIT_SECONDS);
   expect(area()).toBe("village");
   await walkTo(VILLAGE_PLACES.clothingShop.approach[0], "clothingShop");
 }
@@ -125,7 +125,7 @@ it("마을 → 옷집 1층 입장 → 2층 → 1층 → 마을, 다시 들어오
   await toClothingDoor();
   expect(sim().snapshot(Date.now()).bubbleText).toBe("옷집에 들어갈까?");
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("clothing1");
   expect(dist(pos(), CLOTHING_NODES.entranceSpawn)).toBeLessThan(1e-6);
   expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);
@@ -151,12 +151,12 @@ it("마을 → 옷집 1층 입장 → 2층 → 1층 → 마을, 다시 들어오
   await walkTo(CLOTHING_MARKS.clothingExit.approach[0], "clothingExit");
   expect(sim().snapshot(Date.now()).bubbleText).toBe("마을로 나갈까?");
   await press("나가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_EXIT_SECONDS);
   expect(area()).toBe("village");
   expect(dist(pos(), VILLAGE_PLACES.clothingShop.approach[0])).toBeLessThan(1e-6);
 
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("clothing1");
   expect(dist(pos(), CLOTHING_NODES.entranceSpawn)).toBeLessThan(1e-6);
 });
@@ -165,7 +165,7 @@ it("1층 모델을 기다리면 '옷집에 들어가는 중…'을 보이고, �
   mockClothing.mode = { 1: "pending", 2: "ready" };
   await toClothingDoor();
   await press("들어가기");
-  await frames(1.0);
+  await frames(1.0 + DOOR_ENTER_SECONDS);
   expect(screen.queryAllByText("옷집에 들어가는 중…", ALL)).toHaveLength(1);
   await act(async () => {
     canvas().onClothingFailed?.();
@@ -180,7 +180,7 @@ it("2층 모델을 읽지 못하면 1층 계단 자리에 남고 '2층으로 가
   mockClothing.mode = { 1: "ready", 2: "failed" };
   await toClothingDoor();
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   await walkTo(CLOTHING_MARKS.clothingUp.approach[0], "clothingUp");
   await press("올라가기");
   await frames(1.2);
@@ -222,7 +222,7 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
   it("등록된 상품의 이름·가격을 보고 담으면 층을 옮겨도 칩에서 장바구니를 열 수 있다", async () => {
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await tapProduct("capOrange");
     expect(dist(pos(), stock.clothingProduct("capOrange")!.approach)).toBeLessThan(0.1);
     expect(canvas().clothingSelected).toBe("capOrange");
@@ -245,7 +245,7 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
   it("옷집 안에서는 장바구니 칩이 비어 있어도(0) 보이고 층을 옮겨도 그대로 있다", async () => {
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     expect(stock.clothingCart()).toEqual([]);
     expect(screen.queryAllByText("장바구니 0", ALL)).toHaveLength(1);
     await walkTo(CLOTHING_MARKS.clothingUp.approach[0], "clothingUp");
@@ -257,7 +257,7 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
   it("허니 팬토 선글라스는 80룹이고 장바구니에 담긴다", async () => {
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await tapProduct("wear-face-honey-panto");
     expect(screen.queryAllByText("허니 팬토 선글라스 · 80룹", ALL)).toHaveLength(1);
     await press("장바구니");
@@ -267,7 +267,7 @@ describe("옷집 진열 상품 선택과 장바구니", () => {
   it("진열을 해제하면 선택·상품 창이 닫히고 장바구니에서 빠진다", async () => {
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await tapProduct("capOrange");
     await press("장바구니");
     await tapProduct("capOrange");
@@ -315,7 +315,7 @@ describe("옷집 피팅룸", () => {
   async function enterFitting(floor: 1 | 2) {
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     if (floor === 2) {
       await walkTo(CLOTHING_MARKS.clothingUp.approach[0], "clothingUp");
       await press("올라가기");
@@ -398,7 +398,7 @@ describe("옷집 계산대", () => {
     await flushAsync();
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await walkTo(CLOTHING_MARKS.clothingCheckout.approach[0], "clothingCheckout");
     expect(sim().snapshot(Date.now()).bubbleText).toBe("계산할까?");
     await checkout();
@@ -489,7 +489,7 @@ describe("옷집 즉석 입어보기와 피팅 카메라", () => {
     await toClothingDoor();
     const before = canvas().look;
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await tapProduct("capOrange");
     await press("입어보기");
     expect(canvas().look?.hat).toBe("capOrange");
@@ -509,14 +509,14 @@ describe("옷집 즉석 입어보기와 피팅 카메라", () => {
     expect(canvas().look?.hat ?? null).not.toBe("capOrange");
     await walkTo(CLOTHING_MARKS.clothingExit.approach[0], "clothingExit");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     expect(canvas().look).toEqual(before);
   });
 
   it("피팅룸 안에서는 카메라 초점이 그 방 안 자리이고 라룹이는 카메라 쪽을 보며, 버튼은 '피팅 마치기', 나오면 초점이 풀린다", async () => {
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await walkTo(CLOTHING_MARKS.clothingFitting1.approach[0], "clothingFitting1");
     await press("들어가기");
     await frames(6);
@@ -560,7 +560,7 @@ describe("피팅 저장이 옷집을 나간 뒤 실패할 때", () => {
     await toClothingDoor();
     const villageLook = canvas().look;
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     // 진열 상품 앞에서 모자를 입어 본다(옷집 임시 착장 = 피팅 시작 착장에 모자)
     const cap = stock.clothingProduct("capOrange")!;
     await act(async () => {
@@ -582,7 +582,7 @@ describe("피팅 저장이 옷집을 나간 뒤 실패할 때", () => {
     await frames(6);
     await walkTo(CLOTHING_MARKS.clothingExit.approach[0], "clothingExit");
     await press("나가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_EXIT_SECONDS);
     expect(area()).toBe("village");
     await act(async () => {
       rejectSave(new Error("fail"));
@@ -620,7 +620,7 @@ describe("옷집 피팅 회전판", () => {
   it("화면 폭의 1/4을 오른쪽으로 끌면 얼굴이 오른쪽으로 90° 돌고(heading +π/2), 안내가 사라지며, 바깥만 눌러서는 취소되지 않는다", async () => {
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await walkTo(CLOTHING_MARKS.clothingFitting1.approach[0], "clothingFitting1");
     await press("들어가기");
     await frames(6);
@@ -679,7 +679,7 @@ describe("옷집 입고 있는 옷 바로 사기", () => {
     await flushAsync();
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await tryOn("capOrange");
     stock.addToClothingCart("mufflerRed");
     await walkTo(CLOTHING_MARKS.clothingCheckout.approach[0], "clothingCheckout");
@@ -710,7 +710,7 @@ describe("옷집 입고 있는 옷 바로 사기", () => {
     await flushAsync();
     await toClothingDoor();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     await tryOn("capOrange");
     stock.addToClothingCart("mufflerRed");
     await walkTo(CLOTHING_MARKS.clothingCheckout.approach[0], "clothingCheckout");

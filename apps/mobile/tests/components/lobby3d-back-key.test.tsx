@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { AccessibilityInfo, Animated, BackHandler } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { CLOTHING_PRODUCTS, clothingDisplayed } from "@/lib/lobby3d/clothing-stock";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
@@ -110,7 +110,7 @@ async function press(name: string) {
 async function goVillage() {
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_EXIT_SECONDS);
   expect(area()).toBe("village");
 }
 
@@ -118,7 +118,7 @@ async function goClothing1() {
   await goVillage();
   await walkTo(VILLAGE_PLACES.clothingShop.approach[0], "clothingShop");
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("clothing1");
 }
 
@@ -281,7 +281,7 @@ describe("마을·가게", () => {
     await goVillage();
     await walkTo(VILLAGE_PLACES.furnitureShop.approach[0], "furnitureShop");
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("shop");
     expect(await pressBack()).toBe(true);
     await frames(2);
@@ -337,6 +337,10 @@ describe("마을·가게", () => {
     await walkTo(VILLAGE_PLACES.home.approach[0], "home");
     await press("들어가기");
     await frames(0.1);
+    // 문을 밀어 열고 걸어 들어가는 동안(2026-12-04 문 열기 연출)도 이동 중이다
+    expect(await pressBack()).toBe(true);
+    await frames(DOOR_ENTER_SECONDS);
+    expect(area()).toBe("village");
     expect(await pressBack()).toBe(true);
     await frames(0.3);
     // 방으로 바뀌었지만 아직 밝아지는 중

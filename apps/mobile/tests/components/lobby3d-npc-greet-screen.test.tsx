@@ -7,7 +7,7 @@ import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { playSfx } from "@/lib/audio/sfx";
-import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -94,7 +94,8 @@ async function press(name: string) {
 async function settle() {
   // 동작 줄이기도 조리개 대신 짧은 페이드(0.12초 + 0.12초)를 거친다
   if (reduceMotion) await frames(0.3);
-  else await frames(1.2);
+  // 마을 건물 문 열기·걸어 들어가기(DOOR_ENTER_SECONDS)와 걸어 나오기(DOOR_EXIT_SECONDS)까지 기다린다
+  else await frames(1.2 + DOOR_ENTER_SECONDS + DOOR_EXIT_SECONDS);
 }
 
 async function toVillage() {
@@ -151,7 +152,7 @@ describe("들어올 때 인사", () => {
     await goToPlace("furnitureShop", VILLAGE_PLACES.furnitureShop.approach[0]);
     const before = greets();
     await press("들어가기");
-    await frames(1);
+    await frames(1 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("shop");
     expect(greets()).toBe(before);
     await act(async () => {
@@ -169,7 +170,7 @@ describe("들어올 때 인사", () => {
     await goToPlace("furnitureShop", VILLAGE_PLACES.furnitureShop.approach[0]);
     const before = greets();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("village");
     expect(greets()).toBe(before);
   });
@@ -180,7 +181,7 @@ describe("들어올 때 인사", () => {
     await goToPlace("clothingShop", VILLAGE_PLACES.clothingShop.approach[0]);
     const before = greets();
     await press("들어가기");
-    await frames(1.2);
+    await frames(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("clothing1");
     expect(greets()).toBe(before + 1);
     await goToPlace("clothingUp");

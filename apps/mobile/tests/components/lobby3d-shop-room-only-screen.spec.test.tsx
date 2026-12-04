@@ -17,7 +17,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
-import { MARKS, applyArea, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, MARKS, applyArea, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
 
@@ -168,7 +168,8 @@ async function goHome() {
   await walkTo(farVillageFloor());
   await walkTo(VILLAGE_PLACES.home.approach[0], "home");
   await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
-  await steps(1.2);
+  // 2026-12-04: 문을 밀어 열고 걸어 들어가는 연출(DOOR_ENTER_SECONDS) 뒤 어두워진다
+  await steps(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("room");
 }
 

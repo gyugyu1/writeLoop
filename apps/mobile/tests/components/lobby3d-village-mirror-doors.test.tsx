@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { MIRROR_ROOMS } from "@/lib/lobby3d/resident-interiors";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import { VILLAGE_PLACES, buildVillageData } from "@/lib/lobby3d/village";
@@ -107,7 +107,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 문에서 들어가 주민�
   await flushAsync();
   await toVillageDoor(id);
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   const house = NEIGHBOR_HOUSES[id];
   expect(area()).toBe(id);
   expect(dist(pos(), house.spawn)).toBeLessThan(0.01);
@@ -139,7 +139,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   await flushAsync();
   await toVillageDoor(id);
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   const house = NEIGHBOR_HOUSES[id];
   await walkTo(house.interact, house.id);
   expect(screen.getByText(house.exit.label)).toBeTruthy();
@@ -195,7 +195,7 @@ it.each([
   await flushAsync();
   await toVillageDoor(areaId, data.places);
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe(areaId);
   const room = MIRROR_ROOMS[areaId];
   expect(pos()).toEqual({ x: room.spawn.x, z: room.spawn.z });

@@ -11,6 +11,9 @@
 // 작업 106(마을 가게 넣기) 명세의 "그 때문에 고칠 기존 테스트"(카페·도서관 장소·말풍선을 보는 테스트는 빼거나 옷집으로 바꾼다)로 qa가 고쳤다(106 qa 보고 02-qa-tests.md).
 // 마을 이름표 목록: 넷(라룹이 집·가구점·카페·도서관) → 셋(라룹이 집·가구점·옷집). 방에서 마을 이름표가 없다는 단언은 그대로다.
 // 2026-12-01 화면 점검(3D 화면 Android 뒤로 키)에서 O3을 새 동작으로 고쳤다: 방·마을 모두 종료 확인(처음에는 마을에서 방으로였으나 2026-12-04에 바꿨다. 전에는 둘 다 가로채지 않아 앱이 닫혔다).
+// 2026-12-04 마을 건물 문 열기·입장 연출(동물의 숲처럼)로 고쳤다: 마을에서 '들어가기'는 문을 밀어 열고 걸어 들어간 뒤(DOOR_ENTER_SECONDS) 어두워지기 시작하고,
+// 마을로 나오면 밝아지며 라룹이 집 문 안쪽에서 VILLAGE_START로 걸어 나온다(DOOR_EXIT_SECONDS). N2의 바뀌는 때를 DOOR_ENTER_SECONDS만큼 늦추고,
+// X2는 바뀐 때 문 안쪽에 섰다가 걸어 나와 VILLAGE_START에 서는지 보며, 들어간 뒤 기다리는 시간을 DOOR_ENTER_SECONDS만큼 늘렸다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -35,7 +38,7 @@ import {
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
 import { completeHomeTutorial, consumeHomeTutorialReplay, hasCompletedHomeTutorial } from "@/lib/home-tutorial";
 import { clearIncompleteLoop, getIncompleteLoop, type IncompleteLoopState } from "@/lib/incomplete-loop";
-import { MARKS, applyArea, applyLobbyLayout, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_ENTER_SECONDS, DOOR_EXIT_SECONDS, MARKS, applyArea, applyLobbyLayout, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { LobbyEditor } from "@/lib/lobby3d/lobby-edit";
 import { DEFAULT_LOBBY_LAYOUT, makeLayout, storedItems, type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
 import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
@@ -576,6 +579,11 @@ describe("[spec] 홈: 방 → 마을(X1·X2·X4·X6)", () => {
     expect(area()).toBe("village");
     expect(switched).toBeGreaterThanOrEqual(0.2 - 1e-9);
     expect(switched).toBeLessThanOrEqual(0.5 + 1e-9);
+    // 밝아지기 시작하면 라룹이 집 문 안쪽(집 앞면 뒤)에서 카메라 쪽을 보고 걸어 나온다
+    expect(Math.abs(pos().x - VILLAGE_START.x)).toBeLessThanOrEqual(1e-6);
+    expect(pos().z).toBeLessThan(VILLAGE_PLACES.home.faceTo.z);
+    expect(angleGap(sim().heading, 0)).toBeLessThanOrEqual(1e-6);
+    await frames(DOOR_EXIT_SECONDS);
     expect(dist(pos(), VILLAGE_START)).toBeLessThanOrEqual(1e-6);
     expect(angleGap(sim().heading, 0)).toBeLessThanOrEqual(1e-6);
 
@@ -621,8 +629,8 @@ describe("[spec] 홈: 마을 → 방(N2·N4)", () => {
 
     const switched = await untilAreaLeaves("village", 0.1);
     expect(area()).toBe("room");
-    expect(switched).toBeGreaterThanOrEqual(0.2 - 1e-9);
-    expect(switched).toBeLessThanOrEqual(0.5 + 1e-9);
+    expect(switched).toBeGreaterThanOrEqual(DOOR_ENTER_SECONDS + 0.2 - 1e-9);
+    expect(switched).toBeLessThanOrEqual(DOOR_ENTER_SECONDS + 0.5 + 1e-9);
     expect(dist(pos(), ROOM_ENTRY)).toBeLessThanOrEqual(1e-6);
     expect(angleGap(sim().heading, Math.PI)).toBeLessThanOrEqual(1e-6);
     await steps(1.0);
@@ -669,7 +677,7 @@ describe("[spec] 홈: 마을의 위 줄과 아래 메뉴(H1~H6)", () => {
 
     await arriveAtHome();
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
-    await steps(1.2);
+    await steps(1.2 + DOOR_ENTER_SECONDS);
     expect(area()).toBe("room");
     expect(screen.queryByRole("button", { name: "꾸미기" })).not.toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));

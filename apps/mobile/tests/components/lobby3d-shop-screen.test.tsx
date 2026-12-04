@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { MARKS, SHOP_MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, SHOP_MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { SHOP_NODES, resetShopDisplay, shopDisplay } from "@/lib/lobby3d/shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -97,7 +97,7 @@ async function checkout() {
 async function toShopDoor() {
   await walkTo(MARKS.door.approach[0], "door");
   await press("나가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_EXIT_SECONDS);
   expect(area()).toBe("village");
   await walkTo(VILLAGE_PLACES.furnitureShop.approach[0], "furnitureShop");
 }
@@ -125,7 +125,7 @@ it("마을 → 가구점 입장 → 아서 계산대 → 진열대 → 퇴장 �
   await toShopDoor();
   expect(sim().snapshot(Date.now()).bubbleText).toBe("가구점에 들어갈까?");
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   // 들어서는 자리에서 매장 안쪽을 보고, 출입문 안내가 뜬다. 꾸미기·홈쇼핑은 없다
   expect(area()).toBe("shop");
   expect(dist(pos(), SHOP_NODES.playerSpawn)).toBeLessThan(1e-6);
@@ -148,14 +148,14 @@ it("마을 → 가구점 입장 → 아서 계산대 → 진열대 → 퇴장 �
   // 퇴장: 마을 가구점 문 앞에서 카메라 쪽을 본다
   await walkTo(SHOP_MARKS.shopExit.approach[0], "shopExit");
   await press("나가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_EXIT_SECONDS);
   expect(area()).toBe("village");
   expect(dist(pos(), VILLAGE_PLACES.furnitureShop.approach[0])).toBeLessThan(1e-6);
   expect(angleGap(sim().heading, 0)).toBeLessThan(1e-3);
 
   // 재입장: 진열은 그대로
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("shop");
   expect(shopDisplay()).toEqual(["rainbootPlanter", "catPostDesk", "stargazerBed", "walnutBed", "grandmasFloorBedding", "cloudDesk"]);
 });
@@ -164,7 +164,7 @@ it("가구점 모델을 기다리면 어두운 채 '가구점에 들어가는 �
   mockShop.mode = "pending";
   await toShopDoor();
   await press("들어가기");
-  await frames(1.0);
+  await frames(1.0 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("shop");
   expect(screen.queryAllByText("가구점에 들어가는 중…", ALL)).toHaveLength(1);
   await act(async () => {
@@ -178,7 +178,7 @@ it("가구점 모델을 읽지 못하면 마을 가구점 문 앞으로 돌아�
   mockShop.mode = "failed";
   await toShopDoor();
   await press("들어가기");
-  await frames(1.2);
+  await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("village");
   expect(dist(pos(), VILLAGE_PLACES.furnitureShop.approach[0])).toBeLessThan(1e-6);
   expect(screen.queryAllByText("가구점을 불러오지 못했어요", ALL)).toHaveLength(1);

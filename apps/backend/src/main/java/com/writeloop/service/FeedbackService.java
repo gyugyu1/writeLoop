@@ -3,13 +3,9 @@ package com.writeloop.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.writeloop.dto.FeedbackCoachMoveDto;
-import com.writeloop.dto.FeedbackCompletionDto;
 import com.writeloop.dto.FeedbackFinishRequestDto;
-import com.writeloop.dto.FeedbackLoopDto;
 import com.writeloop.dto.FeedbackRequestDto;
 import com.writeloop.dto.FeedbackResponseDto;
-import com.writeloop.dto.FeedbackRevealLaterDto;
 import com.writeloop.dto.FeedbackSessionStatusDto;
 import com.writeloop.dto.LoopPointsRewardDto;
 import com.writeloop.dto.PreviousMissionResultDto;
@@ -202,12 +198,12 @@ public class FeedbackService {
                 );
             }
 
-            FeedbackResponseDto shapedFeedback = attachLoopExperience(
+            FeedbackResponseDto shapedFeedback = FeedbackResponseAssembler.attachLoopExperience(
                     llmFeedbackClient.clearInternalMetadata(internalFeedback)
             );
-            shapedFeedback = withSession(shapedFeedback, session.getId(), attemptNo)
+            shapedFeedback = FeedbackResponseAssembler.withSession(shapedFeedback, session.getId(), attemptNo)
                     .withPreviousMissionResult(evaluatePreviousMission(session.getId(), attemptNo, answer, snapshot));
-            FeedbackResponseDto feedback = shapedFeedback.withVisibleFeedback(buildVisibleFeedback(shapedFeedback));
+            FeedbackResponseDto feedback = shapedFeedback.withVisibleFeedback(FeedbackResponseAssembler.buildVisibleFeedback(shapedFeedback));
             PersistedReview persisted = transactionTemplate.execute(
                     status -> persistReview(preparation, feedback, currentUserId, request.guestId())
             );
@@ -404,125 +400,6 @@ public class FeedbackService {
                 session.getId()
         );
         return new FeedbackSessionStatusDto(session.getId(), SessionStatus.COMPLETED.name(), loopPoints);
-    }
-
-    private FeedbackResponseDto attachLoopExperience(FeedbackResponseDto feedback) {
-        boolean complete = feedback.loopComplete();
-        FeedbackLoopDto loop = new FeedbackLoopDto(
-                complete ? "READY_TO_FINISH" : "NEEDS_REWRITE",
-                complete
-                        ? firstNonBlank(feedback.completionMessage(), "좋아요. 이 답변을 완료할 준비가 됐어요.")
-                        : firstNonBlank(feedback.summary(), "한 가지만 반영해서 다시 써 볼까요?"),
-                complete ? "finish" : "rewrite",
-                complete ? "루프 완료하기" : "다시 써보기",
-                null
-        );
-        FeedbackCoachMoveDto enrichment = feedback.completion() == null ? null : feedback.completion().enrichment();
-        FeedbackCompletionDto completion = complete
-                ? new FeedbackCompletionDto(
-                firstNonBlank(feedback.completionMessage(), loop.headline()),
-                firstNonBlank(feedback.summary(), "질문의 핵심을 충분히 담았어요."),
-                "지금 답변으로 루프를 마쳐도 좋아요.",
-                firstNonBlank(
-                        enrichment == null ? null : enrichment.focus(),
-                        "다음 질문에서도 구체적인 내용을 한 가지 넣어 보세요."
-                ),
-                enrichment
-        )
-                : null;
-        FeedbackRevealLaterDto revealLater = new FeedbackRevealLaterDto(
-                null,
-                complete ? "모범답안" : null
-        );
-        return feedback.withLoopExperience(
-                loop,
-                feedback.coachMove(),
-                feedback.rewriteWorkspace(),
-                completion,
-                revealLater
-        );
-    }
-
-    private FeedbackResponseDto withSession(FeedbackResponseDto feedback, String sessionId, int attemptNo) {
-        return new FeedbackResponseDto(
-                feedback.promptId(),
-                sessionId,
-                attemptNo,
-                feedback.loopComplete(),
-                feedback.completionMessage(),
-                feedback.summary(),
-                feedback.strengths(),
-                feedback.corrections(),
-                feedback.inlineFeedback(),
-                feedback.grammarFeedback(),
-                feedback.revisedAnswer(),
-                feedback.refinementExpressions(),
-                feedback.modelAnswer(),
-                feedback.modelAnswerKo(),
-                feedback.rewriteChallenge(),
-                feedback.ui(),
-                feedback.loop(),
-                feedback.coachMove(),
-                feedback.rewriteWorkspace(),
-                feedback.completion(),
-                feedback.revealLater(),
-                feedback.visibleFeedback()
-        ).withAnswerKo(feedback.answerKo());
-    }
-
-    private VisibleFeedbackSnapshotDto buildVisibleFeedback(FeedbackResponseDto feedback) {
-        String strength = feedback.strengths().stream()
-                .filter(value -> value != null && !value.isBlank())
-                .findFirst()
-                .orElse(null);
-        if (feedback.loopComplete()) {
-            return new VisibleFeedbackSnapshotDto(
-                    1,
-                    VisibleFeedbackState.READY_TO_FINISH,
-                    strength,
-                    null,
-                    feedback.completion(),
-                    feedback.refinementExpressions(),
-                    feedback.modelAnswer(),
-                    feedback.modelAnswerKo(),
-                    false,
-                    feedback.answerKo(),
-                    feedback.previousMissionResult()
-            );
-        }
-        return new VisibleFeedbackSnapshotDto(
-                1,
-                VisibleFeedbackState.NEEDS_REWRITE,
-                strength,
-                toVisibleCoachMove(feedback.coachMove()),
-                null,
-                List.of(),
-                null,
-                null,
-                false,
-                feedback.answerKo(),
-                feedback.previousMissionResult()
-        );
-    }
-
-    private FeedbackCoachMoveDto toVisibleCoachMove(FeedbackCoachMoveDto coachMove) {
-        if (coachMove == null) {
-            return null;
-        }
-        return new FeedbackCoachMoveDto(
-                coachMove.focus(),
-                coachMove.focusType(),
-                coachMove.why(),
-                coachMove.before(),
-                coachMove.after(),
-                coachMove.instruction(),
-                coachMove.skeletonEn(),
-                coachMove.skeletonKo(),
-                coachMove.suggestedPhrases(),
-                null,
-                coachMove.targetSlot(),
-                coachMove.languageCorrections()
-        );
     }
 
     private AnswerSessionEntity resolveSession(FeedbackRequestDto request, String promptId, Long currentUserId) {
@@ -820,7 +697,7 @@ public class FeedbackService {
                     attemptNo,
                     attemptType,
                     answer,
-                    firstNonBlank(feedback.summary(), "피드백이 생성됐어요."),
+                    FeedbackResponseAssembler.firstNonBlank(feedback.summary(), "피드백이 생성됐어요."),
                     objectMapper.writeValueAsString(feedback),
                     submissionId,
                     visibleFeedbackJson
@@ -971,14 +848,5 @@ public class FeedbackService {
         } catch (JsonProcessingException ignored) {
             return objectMapper.writeValueAsString(value);
         }
-    }
-
-    private String firstNonBlank(String... values) {
-        for (String value : values) {
-            if (value != null && !value.isBlank()) {
-                return value.trim();
-            }
-        }
-        return null;
     }
 }

@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
+import { playSfx } from "@/lib/audio/sfx";
 import { MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
@@ -13,6 +14,8 @@ import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 const mockShop: { mode: "ready" | "pending" | "failed" } = { mode: "ready" };
 
+// 효과음(2026-12-04): 소리 재생은 가짜로 두고 어떤 소리를 부르는지만 본다(나머지 효과음 모듈은 진짜)
+jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"), playSfx: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -239,6 +242,23 @@ describe("가구점 '인사하기'(손님)", () => {
       duration: 800, useNativeDriver: true
     }));
     expect(screen.queryAllByText("어서 와! 천천히 둘러보렴.", { includeHiddenElements: true }).length).toBe(1);
+  });
+});
+
+describe("말풍선 소리", () => {
+  it("아서의 말풍선이 새로 뜨면 말풍선 소리를 내고, 말풍선이 없을 때는 내지 않는다", async () => {
+    await renderLobby({ signedIn: false });
+    await enterShop();
+    await goToPlace("shopCounter");
+    // 인사 말풍선이 사라질 때까지 기다린 뒤 센다
+    await frames(8);
+    expect(sim().snapshot(Date.now()).npcText).toBe("");
+    jest.mocked(playSfx).mockClear();
+    await frames(1);
+    expect(jest.mocked(playSfx).mock.calls.filter(([id]) => id === "npcBubble")).toHaveLength(0);
+    await press("인사하기");
+    expect(sim().snapshot(Date.now()).npcText).not.toBe("");
+    expect(jest.mocked(playSfx).mock.calls.filter(([id]) => id === "npcBubble")).toHaveLength(1);
   });
 });
 

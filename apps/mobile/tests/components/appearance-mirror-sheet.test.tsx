@@ -6,6 +6,7 @@ import MirrorSheet from "@/components/appearance/mirror-sheet";
 import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
 import { setItemCatalog, type CatalogItem } from "@/lib/item-catalog-store";
 import { currentPlayerAppearance, DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
+import { playSfx } from "@/lib/audio/sfx";
 
 jest.mock("expo-symbols", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -24,6 +25,7 @@ jest.mock("@/lib/api", () => {
   }
   return { ApiError, getAppearance: jest.fn(), getLoopPoints: jest.fn(), purchaseAppearance: jest.fn(), saveAppearanceLook: jest.fn() };
 });
+jest.mock("@/lib/audio/sfx", () => ({ playSfx: jest.fn() }));
 jest.mock("@/components/lobby-hud/use-hud-motion", () => ({ useReduceMotion: () => true }));
 jest.mock("@/components/home/closet-preview", () => {
   const { Text } = jest.requireActual("react-native");
@@ -52,6 +54,7 @@ beforeEach(() => {
   jest.mocked(purchaseAppearance).mockReset();
   jest.mocked(getLoopPoints).mockReset().mockResolvedValue({ balance: 380 } as never);
   jest.mocked(saveAppearanceLook).mockReset();
+  jest.mocked(playSfx).mockClear();
 });
 
 async function open(shop: "salon" | "makeup", balance: number | null = null) {
@@ -143,6 +146,23 @@ describe("거울 창", () => {
     expect(currentPlayerAppearance()).toEqual(saved);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(playSfx).toHaveBeenCalledTimes(1);
+    expect(playSfx).toHaveBeenCalledWith("makeoverHair");
+  });
+
+  it("메이크업 숍에서 저장하면 메이크업 소리를 낸다(저장하기 전에는 소리가 없다)", async () => {
+    const saved = { ...DEFAULT_APPEARANCE, eyes: "starry" };
+    jest.mocked(purchaseAppearance).mockResolvedValue({
+      slot: "eyes", id: "starry", price: 80, balance: 300,
+      appearance: { look: DEFAULT_APPEARANCE, owned: [{ slot: "eyes", id: "starry", acquiredAt: "x" }], needsFirstPick: false }
+    });
+    jest.mocked(saveAppearanceLook).mockResolvedValue({ look: saved, owned: [], needsFirstPick: false });
+    await open("makeup");
+    await act(async () => fireEvent.press(screen.getByRole("radio", { name: "눈 반짝 눈, 80룹" })));
+    expect(playSfx).not.toHaveBeenCalled();
+    await act(async () => fireEvent.press(screen.getByTestId("mirror-apply")));
+    expect(playSfx).toHaveBeenCalledTimes(1);
+    expect(playSfx).toHaveBeenCalledWith("makeoverMakeup");
   });
 
   it("사지 않은 특별 모양을 고르면 'N룹에 사고 바꾸기'로 사고 나서 바꾸고, 잔액을 알린다", async () => {
@@ -177,6 +197,7 @@ describe("거울 창", () => {
     expect(currentPlayerAppearance()).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(onApplied).not.toHaveBeenCalled();
+    expect(playSfx).not.toHaveBeenCalled();
   });
 
   it("외모를 불러오지 못하면 다시 시도할 수 있다", async () => {

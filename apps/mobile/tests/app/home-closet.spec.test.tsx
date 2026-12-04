@@ -17,6 +17,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { AccessibilityInfo, Animated } from "react-native";
 import HomeScreen from "@/app/index";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
+import { playSfx } from "@/lib/audio/sfx";
 import {
   getDiaryCalendarSummary,
   getFeaturedDailyPrompt,
@@ -143,6 +144,8 @@ jest.mock("@/lib/api", () => ({
   trackDailyPromptClick: jest.fn()
 }));
 jest.mock("@/lib/app-overlay-status", () => ({ useAppOverlayStatus: jest.fn() }));
+// 효과음(2026-12-04): 소리 재생은 가짜로 두고 어떤 소리를 부르는지만 본다(나머지 효과음 모듈은 진짜)
+jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"), playSfx: jest.fn() }));
 jest.mock("@/lib/home-tutorial", () => ({
   completeHomeTutorial: jest.fn(),
   consumeHomeTutorialReplay: jest.fn(),
@@ -582,6 +585,7 @@ beforeEach(async () => {
   useJsAnimation();
   jest.mocked(getWardrobe).mockReset().mockResolvedValue(R0());
   jest.mocked(saveWardrobeEquipped).mockReset();
+  jest.mocked(playSfx).mockClear();
   jest.mocked(getLobbyLayout).mockReset().mockResolvedValue(null);
   jest.mocked(saveLobbyLayout).mockReset().mockImplementation(async (value: LobbyLayout) => JSON.parse(JSON.stringify(value)));
   jest.mocked(getLoopPoints).mockReset().mockResolvedValue(loopPoints(120));
@@ -1111,6 +1115,8 @@ describe("[spec] 089-③ S-D: '저장'", () => {
       expect(isOpen()).toBe(false);
       expect(canvas().paused).toBe(false);
       expect(homeWorn()).toEqual(["hat", "shoes"]);
+      // 저장이 끝난 뒤에 옷 갈아입는 소리를 한 번 낸다
+      expect(jest.mocked(playSfx).mock.calls.filter(([id]) => id === "outfitChange")).toHaveLength(1);
     },
     SLOW_TEST_MS
   );
@@ -1134,6 +1140,8 @@ describe("[spec] 089-③ S-D: '저장'", () => {
         worn: [],
         saveOff: true
       });
+      // 저장에 실패하면 소리가 없다
+      expect(jest.mocked(playSfx).mock.calls.filter(([id]) => id === "outfitChange")).toHaveLength(0);
     },
     SLOW_TEST_MS
   );

@@ -37,6 +37,7 @@ import * as THREE from "three";
 import type { TestInstance } from "test-renderer";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
+import { playSfx } from "@/lib/audio/sfx";
 import { applyLobbyLayout, type FloorPoint, type MarkId, type PointerHit } from "@/lib/lobby3d/engine";
 import { furnitureType } from "@/lib/lobby3d/furniture-catalog";
 import { furniturePlacements, placementKey } from "@/lib/lobby3d/furniture-layout";
@@ -58,6 +59,8 @@ const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 /** 3D 그리기가 마지막 프레임에 화면에 넘긴 이름표 화면 좌표. */
 const mockLabels: { value: Record<MarkId, { x: number; y: number }> | null } = { value: null };
 
+// 가구 효과음(2026-12-04): 소리 재생은 가짜로 두고 어떤 소리를 부르는지만 본다(나머지 효과음 모듈은 진짜)
+jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"), playSfx: jest.fn() }));
 // 090-② 05 결정 3: 일곱 밖 가구의 모델·아이콘은 서버 목록의 파일을 받아 쓴다. 이 테스트는 그 파일을 기기에 이미 받아 둔 것으로 둔다
 // (기기에 있는 파일이면 그 파일의 기기 주소를 준다. 받기·기기 저장 자체는 090-② 테스트 furniture-download*.spec이 본다).
 jest.mock("@/lib/item-files", () => ({
@@ -752,6 +755,38 @@ describe("[spec] 072 더한 가구는 다른 가구처럼 다뤄지고, 꾸미�
       const tapped = await tapAt(toScreen(placed.x, plantHeight / 2, placed.z));
       expect(tapped?.piece ?? null).not.toBe("plant-1");
       expect(lifted()).not.toBe("plant-1");
+    },
+    SLOW_TEST_MS
+  );
+
+  test(
+    "K7 가구 효과음: 보관함에서 꺼내거나 끌어 놓으면 놓는 소리, 돌리면 돌리는 소리, 치우면 치우는 소리가 난다(고르기만 하면 소리가 없다)",
+    async () => {
+      const sounds = () => jest.mocked(playSfx).mock.calls.map(([id]) => id).filter((id) => id.startsWith("furniture"));
+      await renderLobby(DEF_BOUGHT);
+      await enterEdit();
+      jest.mocked(playSfx).mockClear();
+      await tapPiece("wardrobe", WARDROBE_AT);
+      expect(lifted()).toBe("wardrobe");
+      await deselect();
+      expect(sounds()).toEqual([]);
+
+      await addFurniture("화분");
+      expect(sounds()).toEqual(["furniturePlace"]);
+      await pressButton("돌리기");
+      expect(sounds()).toEqual(["furniturePlace", "furnitureRotate"]);
+      await deselect();
+
+      const turned = placementOf(edit().layout, "plant-1");
+      const from = { x: turned.x, z: turned.z };
+      const to = from.x === EMPTY_FLOOR.x && from.z === EMPTY_FLOOR.z ? { x: EMPTY_FLOOR.x, z: EMPTY_FLOOR.z - 1 } : EMPTY_FLOOR;
+      await dragPiece("plant-1", from, to);
+      expect(sounds()).toEqual(["furniturePlace", "furnitureRotate", "furniturePlace"]);
+
+      // 끌어 놓은 가구는 골라진 채라 바로 치울 수 있다
+      expect(lifted()).toBe("plant-1");
+      await pressButton("치우기");
+      expect(sounds()).toEqual(["furniturePlace", "furnitureRotate", "furniturePlace", "furnitureRemove"]);
     },
     SLOW_TEST_MS
   );

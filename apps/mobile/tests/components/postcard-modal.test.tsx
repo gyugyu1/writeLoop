@@ -5,9 +5,11 @@ import {
   claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, openTodayVillagePostcard, saveExpression
 } from "@/lib/api";
 import type { VillagePostcard, VillagePostcardOpenResponse } from "@/lib/types";
+import { playSfx } from "@/lib/audio/sfx";
 import { completedStamps, notebook } from "../__fixtures__/village-notebook";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@/lib/audio/sfx", () => ({ playSfx: jest.fn() }));
 jest.mock("@/lib/api", () => ({
   ApiError: jest.requireActual("@/lib/api/http").ApiError,
   openTodayVillagePostcard: jest.fn(), getSavedExpressions: jest.fn(), saveExpression: jest.fn(), getLoopPoints: jest.fn(),
@@ -52,6 +54,19 @@ test("열면 개봉 API를 부르고 발신자·날짜·영어 본문·한국어
   expect(props.onOpened).toHaveBeenCalledWith(card);
 });
 
+test("엽서가 열리면 엽서 여는 소리를 한 번 낸다", async () => {
+  await render(modal());
+  expect(playSfx).toHaveBeenCalledTimes(1);
+  expect(playSfx).toHaveBeenCalledWith("postcardOpen");
+});
+
+test("엽서를 열지 못하면 소리를 내지 않는다", async () => {
+  jest.mocked(openTodayVillagePostcard).mockRejectedValue(new Error("fail"));
+  await render(modal());
+  expect(await screen.findByText("엽서를 열지 못했어요. 잠시 후 다시 시도해 주세요.")).toBeOnTheScreen();
+  expect(playSfx).not.toHaveBeenCalled();
+});
+
 test("첫 개봉이면 +5룹 배너를 보이고 홈 잔액을 응답 잔액으로 바꾼다", async () => {
   await render(modal());
   expect(screen.getByTestId("postcard-reward-banner")).toBeOnTheScreen();
@@ -77,6 +92,7 @@ test("추천 표현 한 번 누르면 VILLAGE_POSTCARD 출처로 저장하고 �
     expression: "Come and see", meaningKo: "와서 봐", exampleEn: "Come and see my garden.", sourceType: "VILLAGE_POSTCARD"
   });
   expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
+  expect(playSfx).toHaveBeenCalledWith("expressionSave");
   expect(screen.queryByRole("button", { name: "Come and see 표현 저장" })).toBeNull();
 });
 

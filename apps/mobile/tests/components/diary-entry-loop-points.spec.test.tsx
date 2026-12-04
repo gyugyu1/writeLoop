@@ -25,6 +25,7 @@ import {
   saveExpression,
   updateDiaryEntry
 } from "@/lib/api";
+import { playFeedbackReadySfx, playPointsSfx } from "@/lib/audio/sfx";
 import { deleteDiaryDraft, getDiaryDraft, saveDiaryDraft } from "@/lib/diary-drafts";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
@@ -65,6 +66,7 @@ jest.mock("@/lib/diary-drafts", () => ({
   saveDiaryDraft: jest.fn()
 }));
 jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
+jest.mock("@/lib/audio/sfx", () => ({ playFeedbackReadySfx: jest.fn(), playPointsSfx: jest.fn(), playSfx: jest.fn() }));
 
 // ---------- 고정 데이터 ----------
 
@@ -290,6 +292,19 @@ describe("영어일기 위 알약 줄", () => {
     });
     expect(screen.getByLabelText("260룹 있어요")).toBeOnTheScreen();
     expect(screen.getByText(FIRST_SUMMARY)).toBeOnTheScreen();
+  });
+
+  it("피드백이 도착하면 도착 소리를 먼저 내고 이어서 룹 적립 소리를 부른다(둘의 간격은 sfx.ts가 맞춘다)", async () => {
+    jest.mocked(playFeedbackReadySfx).mockClear();
+    jest.mocked(playPointsSfx).mockClear();
+    const order: string[] = [];
+    jest.mocked(playFeedbackReadySfx).mockImplementation(() => void order.push("feedbackReady"));
+    jest.mocked(playPointsSfx).mockImplementation(() => void order.push("points"));
+
+    await getFirstFeedback(withLoopPoints(D_EARNED));
+
+    expect(order).toEqual(["feedbackReady", "points"]);
+    expect(jest.mocked(playPointsSfx)).toHaveBeenCalledWith(D_EARNED);
   });
 
   it("잔액 조회에 실패해도 피드백 응답의 잔액을 표시하고 적립이 0이면 동전을 날리지 않는다", async () => {

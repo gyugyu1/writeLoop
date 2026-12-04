@@ -93,7 +93,7 @@ describe("NPC 대화창(NpcDialogueBox)", () => {
 });
 
 describe("선택지 말풍선(DialogueChoiceBubble)", () => {
-  it("버터 크림 타원 판에 선택지를 세로로 쌓고, 주 선택지에만 노란 하이라이트 알약과 손가락 포인터를 둔다", async () => {
+  it("버터 크림 타원 판에 선택지를 세로로 쌓고, 주 선택지에만 노란 하이라이트 알약을 둔다", async () => {
     const write = jest.fn();
     const stop = jest.fn();
     await render(<DialogueChoiceBubble reduceMotion choices={[
@@ -103,7 +103,7 @@ describe("선택지 말풍선(DialogueChoiceBubble)", () => {
     const bubble = screen.getByTestId("dialogue-choice-bubble");
     expect(bubble).toHaveStyle({ alignSelf: "flex-end", marginBottom: -CHOICE_BUBBLE_OVERLAP });
     expect(bubble.children[0]).toHaveStyle({ backgroundColor: CHOICE_BUBBLE_COLOR, borderColor: colors.line, borderWidth: 2 });
-    expect(screen.getAllByTestId("dialogue-choice-pointer")).toHaveLength(1);
+    expect(screen.queryByTestId("dialogue-choice-pointer")).toBeNull();
     expect(screen.getByText("답장 쓰기").parent).toHaveStyle({ backgroundColor: CHOICE_HIGHLIGHT_COLOR });
     expect(StyleSheet.flatten(screen.getByText("답장 쓰기").props.style)).toMatchObject({ fontFamily: fontFamilyFor("800") });
     expect(StyleSheet.flatten(screen.getByText("그만 말하기").props.style)).not.toHaveProperty("fontWeight");

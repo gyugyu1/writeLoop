@@ -48,21 +48,21 @@ class CoachBatchAuditTest {
         CoachInteractionRepository coachInteractionRepository = mock(CoachInteractionRepository.class);
         ObjectMapper objectMapper = new ObjectMapper();
         CoachQueryAnalyzer coachQueryAnalyzer = new CoachQueryAnalyzer();
+        CoachPromptSuggester promptSuggester = new CoachPromptSuggester(promptService);
+        CoachInteractionStore interactionStore = new CoachInteractionStore(coachInteractionRepository, objectMapper);
+        CoachUsageCheckService usageCheckService = new CoachUsageCheckService(
+                openAiCoachClient, answerAttemptRepository, answerSessionRepository, objectMapper, promptSuggester, interactionStore
+        );
         CoachService coachService = new CoachService(
-                promptService,
-                openAiCoachClient,
-                answerAttemptRepository,
-                answerSessionRepository,
-                coachInteractionRepository,
-                objectMapper,
-                coachQueryAnalyzer
+                promptService, openAiCoachClient, coachQueryAnalyzer, new CoachExpressionCatalog(coachQueryAnalyzer),
+                promptSuggester, interactionStore, usageCheckService
         );
 
         List<PromptDto> prompts = createPrompts();
         Map<String, PromptDto> promptById = prompts.stream()
                 .collect(Collectors.toMap(PromptDto::id, prompt -> prompt, (left, right) -> left, LinkedHashMap::new));
 
-        when(promptService.findAll()).thenReturn(prompts);
+        when(promptService.activePromptIndex()).thenReturn(new CoachPromptIndex(prompts));
         when(promptService.findHintsByPromptId(anyString())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(false);
         when(coachInteractionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));

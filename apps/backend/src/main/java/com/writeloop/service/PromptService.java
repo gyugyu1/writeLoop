@@ -35,29 +35,34 @@ public class PromptService {
     private final PromptTaskMetaSupport promptTaskMetaSupport;
     private final TodayQuestionRecommendationService todayQuestionRecommendationService;
 
-    private volatile List<PromptDto> cachedActivePrompts;
-    private volatile Instant cachedActivePromptsExpiresAt = Instant.EPOCH;
+    private record CachedActivePrompts(CoachPromptIndex index, Instant expiresAt) {
+    }
+
+    private volatile CachedActivePrompts cachedActivePrompts;
 
     public List<PromptDto> findAll() {
-        Instant now = Instant.now();
-        List<PromptDto> cachedPrompts = cachedActivePrompts;
-        if (cachedPrompts != null && now.isBefore(cachedActivePromptsExpiresAt)) {
-            return cachedPrompts;
+        return activePromptIndex().prompts();
+    }
+
+    CoachPromptIndex activePromptIndex() {
+        CachedActivePrompts cached = cachedActivePrompts;
+        if (cached != null && Instant.now().isBefore(cached.expiresAt())) {
+            return cached.index();
         }
 
         synchronized (this) {
-            now = Instant.now();
-            cachedPrompts = cachedActivePrompts;
-            if (cachedPrompts != null && now.isBefore(cachedActivePromptsExpiresAt)) {
-                return cachedPrompts;
+            Instant now = Instant.now();
+            cached = cachedActivePrompts;
+            if (cached != null && now.isBefore(cached.expiresAt())) {
+                return cached.index();
             }
 
-            List<PromptDto> nextPrompts = promptRepository.findAllByActiveTrueOrderByDisplayOrderAsc().stream()
+            List<PromptDto> prompts = promptRepository.findAllByActiveTrueOrderByDisplayOrderAsc().stream()
                     .map(this::toDto)
                     .toList();
-            cachedActivePrompts = nextPrompts;
-            cachedActivePromptsExpiresAt = now.plus(ACTIVE_PROMPTS_CACHE_TTL);
-            return nextPrompts;
+            CoachPromptIndex index = new CoachPromptIndex(prompts);
+            cachedActivePrompts = new CachedActivePrompts(index, now.plus(ACTIVE_PROMPTS_CACHE_TTL));
+            return index;
         }
     }
 

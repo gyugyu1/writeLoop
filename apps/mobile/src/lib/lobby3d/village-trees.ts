@@ -63,6 +63,20 @@ function computeTreeSpots(data: VillageData): VillageTreeSpot[] {
   for (const [x, z] of [...band, ...back]) {
     spots.push({ species: inAClump(x, z) ? "A" : "Pine", lod: 2, x, z, scale: (1.6 + rnd() * 0.5) * TREE_SIZE, turn: rnd() * Math.PI * 2, shade: TREE_SHADE_MIN + rnd() * TREE_SHADE_SPAN });
   }
+  // 지평선까지 이어지는 뒤쪽 숲(같은 격자 간격). 앞의 숲 자리가 바뀌지 않게 씨앗을 따로 둔다
+  const farRnd = seeded(29);
+  const farEnd = bz - radius - FOREST_REACH_BACK;
+  for (let x = bx - radius - FOREST_REACH_SIDE; x <= bx + radius + FOREST_REACH_SIDE; x += FOREST_STEP) {
+    for (let z = bz - radius - FOREST_REACH_HORIZON; z < farEnd - FOREST_STEP / 2; z += FOREST_STEP) {
+      const jx = x + (farRnd() - 0.5) * FOREST_JITTER;
+      const jz = z + (farRnd() - 0.5) * FOREST_JITTER;
+      const skip = farRnd() < FOREST_GAP || beyondEdge(jx, jz) < FOREST_BAND;
+      const scale = (1.6 + farRnd() * 0.5) * TREE_SIZE;
+      const turn = farRnd() * Math.PI * 2;
+      const shade = TREE_SHADE_MIN + farRnd() * TREE_SHADE_SPAN;
+      if (!skip) spots.push({ species: inAClump(jx, jz) ? "A" : "Pine", lod: 2, x: jx, z: jz, scale, turn, shade });
+    }
+  }
   return spots;
 }
 
@@ -107,6 +121,11 @@ function inAClump(x: number, z: number): boolean {
 const FOREST_REACH_SIDE = 9;
 const FOREST_REACH_BACK = 12;
 const FOREST_REACH_FRONT = 4;
+/**
+ * 둥근 지평선(world-curve)의 마을 카메라는 마을 뒤쪽 끝에서 지평선(보는 점에서 25~35칸 앞)까지 보여 준다. 그 땅(경계 원 뒤
+ * FOREST_REACH_BACK칸 너머 FOREST_REACH_HORIZON칸까지)도 숲으로 채워 지평선 위로 숲 끝이 이어져 보이게 한다.
+ */
+const FOREST_REACH_HORIZON = 24;
 /** 숲 안쪽 가장자리 반지름(각도 a에서): 원 반지름 + 0~2칸. 사인 둘을 섞어 부드럽게 들쭉날쭉하다. */
 function forestEdge(a: number, radius: number): number {
   return radius + 1 + 0.6 * Math.sin(3 * a + 1.3) + 0.4 * Math.sin(7 * a + 0.4);

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { worldCurveUniform } from "./world-curve-shader";
 
 // 마을·창밖 비와 마을 눈(GPU 알갱이). 알갱이마다 고정 씨앗(vec4)만 올리고, 자리는 셰이더가 시계·상자 유니폼으로 정한다.
 // - 세계 좌표: 알갱이의 집 자리는 세계 원점에 붙은 격자(상자 가로·깊이 크기) 위에 있고, 상자는 그 격자의 어느 칸을 보일지만 고른다.
@@ -50,6 +51,7 @@ const f = (value: number) => value.toFixed(4);
 // - periodicRate: 낙하 빠르기를 주기(PERIOD) 안에 정수 번 도는 값으로 맞춘다.
 // - fallingCenter: 세계 격자에 붙은 집 자리(씨앗 × 상자 크기)를 상자 안 칸으로 옮기고, 떨어진 높이만큼 아래로·옆(slope)으로 민다.
 // - 눈: 중심을 뷰 좌표로 옮긴 뒤 판을 펼쳐 늘 카메라를 본다. 크기는 세계 칸이라 멀수록 작고, 카메라 바로 앞(NEAR_FADE)은 줄여 없앤다.
+// - 둥근 지평선: 알갱이 중심을 땅과 같게 곡률만큼 내린다(WORLD_CURVE_DROP은 world-curve-shader가 common 조각에 둔다. 실내는 0).
 // - 비: 떨어지는 방향(기울기)대로 세운 세계 판이다. 창밖에서는 창 바로 앞 줄기도 보여야 해 가까워도 줄이지 않는다.
 const COMMON_VERTEX = `
 attribute vec4 particleSeed;
@@ -84,6 +86,7 @@ void main() {
   float sway = particleClock * 6.2831853 * turns / PERIOD + w * 6.2831853;
   center.x += sin(sway) * 0.35;
   center.z += cos(sway) * 0.2;
+  center.y -= WORLD_CURVE_DROP(center);
   vec4 mvPosition = modelViewMatrix * vec4(center, 1.0);
   float nearFade = smoothstep(${f(NEAR_FADE_START)}, ${f(NEAR_FADE_END)}, -mvPosition.z);
   mvPosition.xy += position.xy * (${f(SNOW_SIZE)} * (0.7 + 0.6 * w) * nearFade);
@@ -99,6 +102,7 @@ void main() {
   float c = cos(rainMotion.x), s = sin(rainMotion.x);
   vec3 center = fallingCenter(periodicRate(${f(RAIN_REFERENCE_SPEED)} * (0.85 + 0.3 * w), boxSize.y), vec2(-s / c, 0.0));
   center.xy += mat2(c, -s, s, c) * (position.xy * rainMotion.wz);
+  center.y -= WORLD_CURVE_DROP(center);
   vec4 mvPosition = modelViewMatrix * vec4(center, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -188,7 +192,8 @@ export function createVillagePrecipitation(kind: PrecipitationKind, max: number,
     particleClock: { value: 0 },
     boxMin: { value: new THREE.Vector3() },
     boxSize: { value: new THREE.Vector3(1, 1, 1) },
-    rainMotion: { value: new THREE.Vector4(0, RAIN_REFERENCE_SPEED, 1, 1) }
+    rainMotion: { value: new THREE.Vector4(0, RAIN_REFERENCE_SPEED, 1, 1) },
+    worldCurve: worldCurveUniform()
   };
   // 깊이 검사로 건물·나무 뒤의 알갱이는 가리고, 깊이는 쓰지 않아 겹친 알갱이끼리 서로 지우지 않는다.
   const material = new THREE.ShaderMaterial({

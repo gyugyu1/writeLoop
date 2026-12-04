@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { Season } from "@/lib/lobby3d/daylight";
-import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, type VillageData, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, type VillageData, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { subdivideForCurve } from "@/lib/lobby3d/curve-subdivide";
 import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
 import { villageDecorSpots, villageSeasonScatter, villageDecorWork, villageScatterWork, type VillageDecorKind } from "@/lib/lobby3d/village-decor";
 import { villageWork } from "@/lib/lobby3d/village-work";
@@ -38,8 +39,18 @@ const FADE_SECONDS = 0.25;
 const GLASS_DAY_OPACITY = 0.3;
 const GLASS_NIGHT_OPACITY = 0.8;
 const GLASS_NIGHT_GLOW = 0.85;
-/** 마을 둘레 숲의 넓이(마을 끝에서 바깥으로, 칸). */
-const FOREST_MARGIN = 9;
+/** 둥근 지평선(world-curve)에서 땅에 붙은 판(풀밭·길)의 가로 변 최대 길이(칸). 길면 가운데가 굽은 풀밭 밑으로 처진다. */
+const GROUND_CURVE_EDGE = 2.5;
+const PATH_CURVE_EDGE = 1.5;
+// 마을 모델(건물·소품)은 나누지 않는다: 가로로 3칸 넘는 변은 옷집·가구점·라룹이 집에만 있고(가장 긴 변 8칸),
+// 그 가운데가 처지는 깊이(0.09칸 아래)는 건물 바닥·지붕 끝에서 눈에 띄지 않는다.
+
+/** 나눈 도형으로 바꾸고(같으면 그대로) 원래 도형은 버린다. */
+function curveReady(geometry: THREE.BufferGeometry, maxEdge: number): THREE.BufferGeometry {
+  const out = subdivideForCurve(geometry, maxEdge);
+  if (out !== geometry) geometry.dispose();
+  return out;
+}
 
 function seeded(seed: number) {
   let s = seed;
@@ -75,7 +86,7 @@ function flatShapeGeometry(outlines: { outer: readonly PathPoint[]; holes: reado
   });
   const geometry = new THREE.ShapeGeometry(shapes);
   geometry.rotateX(-Math.PI / 2);
-  return geometry;
+  return curveReady(geometry, PATH_CURVE_EDGE);
 }
 
 /** 두 고리(같은 점 수: 안쪽 선 a는 불투명, 바깥 선 b는 투명) 사이를 잇는 띠. 꼭짓점 알파로 흙이 풀로 바랜다. uv는 판과 같게 (x, -z)다. */
@@ -113,7 +124,7 @@ function fadeBandGeometry(loops: [readonly PathPoint[], readonly PathPoint[]][])
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(col, 4));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  return geometry;
+  return curveReady(geometry, PATH_CURVE_EDGE);
 }
 
 interface Paths {
@@ -158,7 +169,12 @@ function buildPaths(data: VillageData): Paths {
 function buildNature(data: VillageData): Nature {
   const group = new THREE.Group();
   const groundMat = new THREE.MeshLambertMaterial({ color: 0x8cc76a });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(data.size.width + FOREST_MARGIN * 6, data.size.depth + FOREST_MARGIN * 6), groundMat);
+  // 마을 칸 밖으로 VILLAGE_GROUND_MARGIN씩 뻗는 풀밭(마을 카메라는 지평선이 이 판 안에 있게 따라간다).
+  // 둥근 지평선 곡률이 꼭짓점마다 들어가도록 잘게 나눈다
+  const groundWidth = data.size.width + VILLAGE_GROUND_MARGIN * 2;
+  const groundDepth = data.size.depth + VILLAGE_GROUND_MARGIN * 2;
+  const groundGeometry = new THREE.PlaneGeometry(groundWidth, groundDepth, Math.ceil(groundWidth / GROUND_CURVE_EDGE), Math.ceil(groundDepth / GROUND_CURVE_EDGE));
+  const ground = new THREE.Mesh(groundGeometry, groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(data.size.width / 2, VILLAGE_GROUND_Y, data.size.depth / 2);
   ground.raycast = () => {};

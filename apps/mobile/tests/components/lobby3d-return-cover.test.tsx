@@ -408,6 +408,34 @@ async function leaveAndReturn(options: { gl: boolean; props?: Partial<Lobby3dScr
   await flushAsync();
 }
 
+describe("첫 입장 인사 중 HUD", () => {
+  test("기본 wave를 재생하는 동안 팻말을 누를 수 있다", async () => {
+    preloaded(...ALL_FILES);
+    await openLobby({ greeting: null });
+    await framesUntilRoomShown();
+    await frame();
+    expect(mockCanvas.props!.sim.action?.type).toBe("wave");
+    await fireEvent.press(screen.getByRole("button", { name: "질문에 답하기" }));
+    expect(onMenu).toHaveBeenCalledWith("question");
+  });
+
+  test("크림 덮개 뒤에 온 인사는 덮개가 걷힌 뒤 동작하고 메뉴를 가리지 않는다", async () => {
+    preloaded(...ALL_FILES);
+    await openLobby({ greeting: null });
+    const greeting = { key: 1, line: "쓰다 만 답이 있어. 이어서 써 볼까?", action: "point" } as const;
+    await screen.rerender(lobby({ greeting }));
+    const sim = mockCanvas.props!.sim;
+    expect(screen.getByTestId("room-launch-cover")).toBeTruthy();
+    expect(sim.action?.type).not.toBe("point");
+    await framesUntilRoomShown();
+    await frame();
+    expect(sim.action?.type).toBe("point");
+    expect(textShown(greeting.line)).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: STREAK }));
+    expect(onStreakPress).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("다른 화면에서 돌아와 3D 장면을 새로 지을 때", () => {
   test("마을에서 내정보로 갔다가 새 GL 화면으로 돌아오면 마을 준비를 마치고 제자리에 선다", async () => {
     preloaded(...ALL_FILES);

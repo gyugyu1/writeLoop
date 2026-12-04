@@ -441,18 +441,26 @@ export default function Lobby3dScreen({
   const npcLabel = isResidentInterior(area) ? RESIDENT_INTERIORS[area].id
     : area === "shop" ? "shopCounter" : area === "clothing1" ? "clothingCheckout" : null;
 
-  // 로비 인사: 홈이 새 인사를 줄 때마다(key) 한 번 한다
+  // 말풍선은 미리 준비하고, 동작은 크림 덮개가 걷힌 뒤 한 번만 재생한다.
+  const pendingGreetingAction = useRef<ActionType | "default" | null>("default");
   const greetingKey = greeting?.key;
   useEffect(() => {
     if (!greeting) return;
-    // 첫 크림 덮개 뒤에서 도착한 인사는 말풍선으로 남기고, 열린 방에서 받은 인사만 몸짓으로 보여 준다.
-    sim.greet(greeting.line, showRoomCover ? null : greeting.action, Date.now());
+    sim.greet(greeting.line, null, Date.now());
+    pendingGreetingAction.current = greeting.action;
     syncView();
-    // 같은 인사를 다시 하지 않게 key가 바뀔 때만 돈다
+    // 홈은 새 인사마다 key를 바꾼다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [greetingKey, sim, syncView]);
+  useEffect(() => {
+    const action = pendingGreetingAction.current;
+    if (showRoomCover || !action) return;
+    pendingGreetingAction.current = null;
+    if (action === "default") sim.startAction("wave", "entry");
+    else sim.playGreetingAction(action);
+    syncView();
+  }, [greetingKey, showRoomCover, sim, syncView]);
 
-  // 처음에는 가만히 선다. 홈에서 인사가 오면 그 인사에 맞는 동작을 한다.
   useEffect(() => {
     let alive = true;
     void AccessibilityInfo.isReduceMotionEnabled()
@@ -858,7 +866,7 @@ export default function Lobby3dScreen({
       }
       applyOverlay(snap);
       syncView(snap);
-      const active = sim.hasPlayerActivity(nowMs) || visit.current !== null ||
+      const active = sim.hasPlayerActivity(nowMs) ||
         fittingRef.current !== null || viewStore.get().petText !== "";
       if (active !== activity.get()) activity.set(active);
     },

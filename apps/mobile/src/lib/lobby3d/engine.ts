@@ -55,6 +55,7 @@ export {
   VIEW_WIDTH_DEFAULT,
   VIEW_WIDTH_MAX,
   VIEW_WIDTH_MIN,
+  VILLAGE_VIEW,
   blendCameraPose,
   cameraPose,
   clampViewWidth,

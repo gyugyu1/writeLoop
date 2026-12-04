@@ -1,6 +1,6 @@
 // 키보드가 떠 있는 동안 아래 버튼 줄(BottomBar)과 키보드 사이에 시스템 내비게이션 바 높이(3버튼 약 48dp)의 빈 간격이 남던 문제
 // (2026-12-02 실기기 점검). Android는 키보드가 내비게이션 바 자리까지 덮고 BottomBar는 아래 안전 영역만큼 여백을 그대로 둔다.
-// tuckBottomInset을 켠 틀은 그 여백(BottomBar의 최소 여백 16을 뺀 만큼)을 키보드 밑으로 밀어 넣는다.
+// tuckBottomInset을 켠 틀은 그 여백(BottomBar는 안전 영역 + 12를 두므로 안전 영역 전체)을 키보드 밑으로 밀어 넣는다.
 import { act, render, screen } from "@testing-library/react-native";
 import { DeviceEventEmitter, Platform, StyleSheet, Text } from "react-native";
 import type { TestInstance } from "test-renderer";
@@ -45,20 +45,20 @@ async function paddingWithKeyboard(element: React.ReactElement) {
   return Number((StyleSheet.flatten(frameOf().props.style) as { paddingBottom?: number } | undefined)?.paddingBottom ?? 0);
 }
 
-it("BottomBar가 최소 여백 16을 남기므로 아래 안전 영역에서 그만큼을 뺀 높이를 밀어 넣는다", () => {
-  expect(bottomInsetToTuck(48)).toBe(32);
-  expect(bottomInsetToTuck(16)).toBe(0);
+it("BottomBar가 안전 영역 위로 12만 더 두므로 아래 안전 영역 전체를 밀어 넣는다", () => {
+  expect(bottomInsetToTuck(48)).toBe(48);
+  expect(bottomInsetToTuck(16)).toBe(16);
   expect(bottomInsetToTuck(0)).toBe(0);
 });
 
-it("Android에서 tuckBottomInset을 켜면 키보드 높이(300)에서 밀어 넣은 안전 영역(32)만큼 아래 여백을 덜 둔다", async () => {
+it("Android에서 tuckBottomInset을 켜면 키보드 높이(300)에서 밀어 넣은 안전 영역(48)만큼 아래 여백을 덜 둔다", async () => {
   const padding = await paddingWithKeyboard(
     <KeyboardFrame style={{ flex: 1 }} tuckBottomInset>
       <Text testID="child">내용</Text>
     </KeyboardFrame>
   );
 
-  expect(padding).toBe(268);
+  expect(padding).toBe(252);
 });
 
 it("tuckBottomInset을 끄면(기본) 키보드 높이 그대로 아래 여백을 둔다", async () => {

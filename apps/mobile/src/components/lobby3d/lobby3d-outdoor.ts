@@ -10,8 +10,8 @@ import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, registerW
 // 라룹이 방 창문 너머의 바깥(실제 풍경이 아니다). 방과 따로 둔 장면이라 방 화면에는 그려지지 않고,
 // lobby3d-furniture가 창문 자리에서 들여다본 모습을 그림판에 그려 창 안쪽에 붙인다.
 // 좌표는 방과 같은 앱 좌표(칸)다. 뒷벽 바깥면(z = -0.4) 뒤, z가 음수인 쪽에 놓는다.
-// 하늘·구름·먼 언덕·나무·울타리·덤불·꽃·나비·별. 멀수록 하늘빛으로 옅어지고, 나무가 바람에 흔들리고 구름이 흘러간다.
-// 하늘색·햇빛·별은 하루의 때를, 잎·풀·눈은 계절을 따른다(setDaylight). 나무는 마을과 같은 나무 모델(LOD2)이고, 모델이 없으면 나무만 빠진다.
+// 하늘·구름·먼 언덕·나무·울타리·덤불·꽃·나비. 멀수록 하늘빛으로 옅어지고, 나무가 바람에 흔들리고 구름이 흘러간다.
+// 하늘색·햇빛은 하루의 때를, 잎·풀·눈은 계절을 따른다(setDaylight). 나무는 마을과 같은 나무 모델(LOD2)이고, 모델이 없으면 나무만 빠진다.
 // 날씨(setDaylight의 넷째 인자)는 마을과 같은 상태로 구름 양·어두움, 안개, 비·눈, 무지개, 별똥별, 번개 섬광을 더한다.
 // 날씨 물체(더 많은 구름, 빗줄기·눈송이, 무지개, 별똥별)는 날씨가 처음 필요할 때 따로 묶어 짓는다(맑은 날 장면은 예전과 같다).
 // 빗줄기는 마을과 같은 GPU 알갱이(createVillagePrecipitation)라 행렬을 CPU에서 옮기지 않는다. 눈송이는 창 정면에서 보므로 CPU 알갱이(판을 눕히지 않는다) 그대로다.
@@ -330,20 +330,6 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
     clouds.push(g);
   }
 
-  // 별: 창 너머 하늘 높이 흩어진 작은 점. 밤에만 보인다.
-  const starPositions: number[] = [];
-  for (let i = 0; i < 160; i += 1) {
-    const a = (rnd() - 0.5) * Math.PI * 0.9;
-    const h = 0.08 + rnd() * 0.85;
-    starPositions.push(centerX + Math.sin(a) * Math.cos(h) * 80, Math.sin(h) * 80, -10 - Math.cos(a) * Math.cos(h) * 80);
-  }
-  const starGeometry = geo(new THREE.BufferGeometry());
-  starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
-  const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
-  const stars = new THREE.Points(starGeometry, starMaterial);
-  stars.visible = false;
-  scene.add(stars);
-
   // 나비 둘: 날개 두 장이 팔랑이며 덤불 위를 맴돈다
   const wingGeometry = geo(new THREE.CircleGeometry(0.09, 8));
   const butterflies = [0xfff6a8, 0xffffff].map((color, i) => {
@@ -539,8 +525,6 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       hemi.intensity = ambience.outdoorHemiIntensity;
       sun.color.setHex(ambience.outdoorSunColor);
       sun.intensity = ambience.outdoorSunIntensity;
-      starMaterial.opacity = ambience.stars;
-      stars.visible = ambience.stars > 0.01;
       // 구름 빛깔: 아침 흰 구름, 골든아워 황금, 석양 주황·분홍, 어스름 보라(cloudColor). 밤에는 어두운 남색으로 잠긴다
       cloudTint.setHex(ambience.cloudColor ?? 0xffffff);
       cloudLit.copy(cloudDay).multiply(cloudTint);
@@ -637,7 +621,7 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       }
       for (const g of new Set(geometries)) g.dispose();
       for (const m of materials.values()) m.dispose();
-      for (const m of [...hillMats, ...bushMats, groundMat, starMaterial]) m.dispose();
+      for (const m of [...hillMats, ...bushMats, groundMat]) m.dispose();
       skyMaterial.dispose();
       cloudMaterial.dispose();
       for (const b of butterflies) b.wings[0].wingMaterial.dispose();

@@ -14,7 +14,7 @@ import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRan
 //   상자는 카메라가 보는 땅 둘레를 고르지만 알갱이 자리는 세계 격자에 붙어 있어, 걸으면 눈송이 사이를 지나간다. 건물·나무 뒤는 깊이 검사로 가린다.
 // - 벚꽃잎·낙엽: 카메라가 보는 땅 둘레 상자 안을 도는 알갱이(InstancedMesh 하나).
 // - 번개: 짧은 환경광 섬광(lobby3d-daylight가 일으킨 state.flash). 천둥 소리는 weather-events 구독자가 붙인다.
-// - 무지개·별·별똥별: 화면 위쪽에 겹쳐 그리는 하늘 띠(카메라에 붙은 판). 카메라는 돌지 않고 옮기기만 하므로 먼 하늘처럼 화면에 머문다.
+// - 무지개·별똥별: 화면 위쪽에 겹쳐 그리는 하늘 띠(카메라에 붙은 판). 카메라는 돌지 않고 옮기기만 하므로 먼 하늘처럼 화면에 머문다.
 // 그림자 없음, 이 묶음의 물체는 직접 행렬을 정하고(matrixAutoUpdate 끔) 고르기(raycast)에서 빠진다.
 // 묶음은 장면(GL 화면)마다 한 번 짓고 마을을 오가도 다시 쓴다(마을 밖에서는 장면에서 떼고 갱신을 멈춘다). 다시 지으면 셰이더·그림도 다시 만들어 끊긴다.
 // 매 프레임 객체를 새로 만들지 않는다(상자·빗줄기 움직임 값은 만들어 둔 것에 쓴다).
@@ -148,7 +148,7 @@ export function createVillageWeather() {
     object.onBeforeRender = (_renderer, _scene, camera) => followCamera(camera);
   };
   // 하늘 띠: 화면 위 가장자리가 진하고 아래로 투명해진다(꼭짓점 색의 알파). 색은 위(하늘 위)에서 아래(하늘 가운데)로 꼭짓점 색으로 칠한다.
-  // 밤에는 별과 함께 짙고, 여명·아침·골든아워·석양·어스름에는 은은한 그라데이션(bandGlow)으로만 보인다.
+  // 밤에는 짙고, 여명·아침·골든아워·석양·어스름에는 은은한 그라데이션(bandGlow)으로만 보인다.
   const bandGeometry = new THREE.PlaneGeometry(2, 0.75, 1, 6);
   bandGeometry.translate(0, 1 - 0.75 / 2 + 0.02, 0);
   const bandColors: number[] = [];
@@ -183,16 +183,6 @@ export function createVillageWeather() {
   const band = new THREE.Mesh(bandGeometry, bandMaterial);
   band.name = "weather-night-band";
   attachToCamera(band);
-  // 별: 띠 안에 흩어진 점(화면 크기 고정)
-  const starRnd = seededRandom(733);
-  const starPositions: number[] = [];
-  for (let i = 0; i < 70; i += 1) starPositions.push(starRnd() * 2 - 1, 0.5 + Math.pow(starRnd(), 0.7) * 0.5, 0);
-  const starGeometry = new THREE.BufferGeometry();
-  starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
-  const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
-  const stars = new THREE.Points(starGeometry, starMaterial);
-  stars.name = "weather-village-stars";
-  attachToCamera(stars);
   // 무지개: 화면 위쪽을 가로지르는 아치
   const rainbowMaterial = new THREE.MeshBasicMaterial({
     vertexColors: true,
@@ -217,10 +207,10 @@ export function createVillageWeather() {
     length: 0.32
   }));
   for (const m of meteors.meshes) attachToCamera(m);
-  const sky = [band, stars, rainbow, ...meteors.meshes];
+  const sky = [band, rainbow, ...meteors.meshes];
   for (const o of sky) skyGroup.add(o);
   group.add(skyGroup);
-  for (const o of [band, stars, rainbow]) o.visible = false;
+  for (const o of [band, rainbow]) o.visible = false;
 
   const state = { time: 0, petals: 0, leaves: 0, rainbow: 0, night: 0, glow: 0, aspect: -1 };
   const box: ParticleBox = { cx: 0, cz: 0, y: 0, w: 0, h: 0, d: 0 };
@@ -269,13 +259,12 @@ export function createVillageWeather() {
       petals.update(0, flutterBox, 0);
       leaves.update(0, flutterBox, 0);
       bandMaterial.opacity = 0;
-      starMaterial.opacity = 0;
       rainbowMaterial.opacity = 0;
-      for (const o of [band, stars, rainbow]) o.visible = false;
+      for (const o of [band, rainbow]) o.visible = false;
     },
-    /** 셰이더를 미리 컴파일할 대역(숨긴 비·눈·꽃잎·낙엽·구름 그림자·하늘 띠·별·무지개·별똥별). 장면에 붙이지 않고 버린다. */
+    /** 셰이더를 미리 컴파일할 대역(숨긴 비·눈·꽃잎·낙엽·구름 그림자·하늘 띠·무지개·별똥별). 장면에 붙이지 않고 버린다. */
     warmUpStandIns(): THREE.Object3D[] {
-      return weatherStandIns([shadows, rain.mesh, snow.mesh, petals.mesh, leaves.mesh, band, stars, rainbow, ...meteors.meshes]);
+      return weatherStandIns([shadows, rain.mesh, snow.mesh, petals.mesh, leaves.mesh, band, rainbow, ...meteors.meshes]);
     },
     update(daylight: DaylightState, camera: THREE.Camera, delta: number, fog: THREE.Fog | null) {
       const dt = Math.min(Math.max(delta, 0), 0.1);
@@ -290,9 +279,7 @@ export function createVillageWeather() {
         state.aspect = cam.aspect;
         aspect = cam.aspect;
         band.scale.set(aspect, 1, 1);
-        stars.scale.set(aspect, 1, 1);
         band.updateMatrix();
-        stars.updateMatrix();
         // 무지개는 화면 폭보다 조금 크게, 꼭대기가 화면 위 끝 조금 아래에 오게
         const radius = Math.max(0.85, aspect * 1.25);
         rainbow.position.set(0, 0.9 - radius, 0);
@@ -352,15 +339,13 @@ export function createVillageWeather() {
       // 번개 섬광
       flashLight.intensity = FLASH_INTENSITY * (daylight.flash ?? 0);
 
-      // 하늘 띠: 밤하늘(별이 보일 때)과 해가 낮을 때의 은은한 그라데이션(여명·아침·골든아워·석양·어스름), 무지개
+      // 하늘 띠: 밤하늘(a.stars가 클 때)과 해가 낮을 때의 은은한 그라데이션(여명·아침·골든아워·석양·어스름), 무지개
       state.night = approach(state.night, a.stars > 0.05 ? a.stars : 0, dt * SKY_RATE);
       state.glow = approach(state.glow, a.bandGlow ?? 0, dt * SKY_RATE);
       paintBand(a.skyTop, a.skyMid ?? a.skyTop);
       // 그라데이션만일 때는 땅·화면 글자가 가려지지 않게 옅게(최대 0.42) 둔다
       bandMaterial.opacity = Math.max(0.8 * state.night, BAND_GLOW_OPACITY * state.glow);
       band.visible = bandMaterial.opacity > 0.004;
-      starMaterial.opacity = state.night * (0.85 + 0.15 * Math.sin(t * 2.3));
-      stars.visible = state.night > 0.005;
       state.rainbow = approach(state.rainbow, effects?.rainbow ? 1 : 0, dt * SKY_RATE);
       rainbowMaterial.opacity = 0.38 * state.rainbow;
       rainbow.visible = state.rainbow > 0.005;
@@ -380,8 +365,6 @@ export function createVillageWeather() {
       for (const layer of [rain, snow, petals, leaves]) layer.dispose();
       bandGeometry.dispose();
       bandMaterial.dispose();
-      starGeometry.dispose();
-      starMaterial.dispose();
       rainbow.geometry.dispose();
       rainbowMaterial.dispose();
       meteors.dispose();

@@ -450,7 +450,7 @@ function Scene({
           // 방은 마을에 있는 동안에도 마운트되어 GL 자원이 유지된다.
           if (!shown.roomWarmed) {
             warmUpScenes(state.gl, state.camera, [state.scene, outdoorScene.current]);
-            // 아직 장면에 없거나 숨은 날씨(마을 비·눈·꽃잎·낙엽·하늘 띠·별·무지개·별똥별, 창밖 빗줄기)도 첫 날씨 전환에서 끊기지 않게 함께 만든다
+            // 아직 장면에 없거나 숨은 날씨(마을 비·눈·꽃잎·낙엽·하늘 띠·무지개·별똥별, 창밖 빗줄기)도 첫 날씨 전환에서 끊기지 않게 함께 만든다
             warmUpStandIns(state.gl, state.camera, weatherStandIns.current?.() ?? [], state.scene);
             warmUpStandIns(state.gl, state.camera, warmUpStandInsOf(outdoorScene.current), outdoorScene.current);
             shown.roomWarmed = true;

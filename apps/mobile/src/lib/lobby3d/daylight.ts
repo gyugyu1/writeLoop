@@ -175,7 +175,7 @@ export interface Ambience {
   outdoorSunColor: number;
   outdoorSunIntensity: number;
   outdoorHemiIntensity: number;
-  /** 밤하늘 별(0~1) */
+  /** 밤 정도(0~1). 구름의 밤빛과 마을 하늘 띠가 쓴다(별은 그리지 않는다) */
   stars: number;
   /** 구름 빛깔(창밖 구름에 곱한다). 골든아워 황금, 석양 주황·분홍, 어스름 보라 */
   cloudColor: number;

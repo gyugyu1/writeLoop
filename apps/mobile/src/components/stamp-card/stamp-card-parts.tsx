@@ -515,6 +515,7 @@ export function LastAnswerBlock({
   sentenceReveal = null,
   strengthElsewhere = false,
   fixDetail = null,
+  fixDetailCollapsible = false,
   arrival = null
 }: {
   /** 넘겨 볼 수 있는 차수. 차수 순이고 마지막이 지금 차수다 */
@@ -535,11 +536,17 @@ export function LastAnswerBlock({
   strengthElsewhere?: boolean;
   /** 지금 차수의 세부 교정과 이유. 지금 차수를 볼 때만 보인다(교정은 지금 답에 대한 것이다) */
   fixDetail?: ReactNode;
+  /**
+   * 세부 교정과 이유(fixDetail)를 처음엔 접어 두고, 고칠 곳 표시 인용(빈칸)이나 '고칠 이유 보기'를 누르면 연다.
+   * 다시 쓰기 첫 화면에 고칠 곳과 쓰기 칸이 함께 들어오게 한다
+   */
+  fixDetailCollapsible?: boolean;
   /** 피드백이 그 자리에 도착했을 때: 고칠 곳 표시를 형광펜처럼 긋고, 지난 미션 해결 체크를 그린다(지금 차수만) */
   arrival?: { motion: ArrivalMotion | null; delay: number } | null;
 }) {
   const latest = attempts[attempts.length - 1] ?? null;
   const [selectedAttemptNo, setSelectedAttemptNo] = useState<number | null>(null);
+  const [isFixDetailOpen, setIsFixDetailOpen] = useState(false);
   const selectedIndex = attempts.findIndex((item) => item.attemptNo === selectedAttemptNo);
   const index = selectedIndex >= 0 ? selectedIndex : attempts.length - 1;
   const current = attempts[index] ?? null;
@@ -552,6 +559,8 @@ export function LastAnswerBlock({
   const label = current.attemptNo > 0 ? `${current.attemptNo}차에 쓴 답` : "지난 답";
   const isMarked = Boolean(markedLatest) && current.attemptNo === latest.attemptNo;
   const reveal = isMarked && markedLatest ? sentenceReveal : null;
+  const isLatestShown = current.attemptNo === latest.attemptNo;
+  const toggleFixDetail = () => setIsFixDetailOpen((open) => !open);
   return (
     <View style={styles.lastAnswer} testID="last-answer">
       {submittedCount > 1 ? (
@@ -567,7 +576,15 @@ export function LastAnswerBlock({
       )}
       {markedLatest && isMarked ? (
         <View testID="last-answer-marked">
-          <DiffText before={markedLatest.before} after={markedLatest.after} mode="original" arrival={arrival} />
+          {/* 고칠 곳 표시(빈칸)를 누르면 그 이유가 열린다. 화면 읽기에는 아래 '고칠 이유 보기' 단추가 같은 일을 한다 */}
+          <Pressable
+            accessible={false}
+            disabled={!fixDetailCollapsible || !fixDetail}
+            onPress={toggleFixDetail}
+            testID="last-answer-marked-text"
+          >
+            <DiffText before={markedLatest.before} after={markedLatest.after} mode="original" arrival={arrival} />
+          </Pressable>
           {/* 보기 단추는 표시한 문장 바로 아래 자기 줄에 둔다 */}
           {reveal && !reveal.isRevealed ? (
             <Pressable
@@ -594,7 +611,25 @@ export function LastAnswerBlock({
           <DiffText before={markedLatest.before} after={markedLatest.after} mode="revised" />
         </View>
       ) : null}
-      {fixDetail && current.attemptNo === latest.attemptNo ? fixDetail : null}
+      {fixDetail && isLatestShown ? (
+        fixDetailCollapsible ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isFixDetailOpen }}
+              onPress={toggleFixDetail}
+              style={({ pressed }) => [styles.foldHeader, pressed ? styles.pressed : null]}
+              testID="fix-detail-toggle"
+            >
+              <Text style={styles.foldTitle}>{isFixDetailOpen ? "고칠 이유 접기" : "고칠 이유 보기"}</Text>
+              <FoldIcon open={isFixDetailOpen} />
+            </Pressable>
+            {isFixDetailOpen ? fixDetail : null}
+          </>
+        ) : (
+          fixDetail
+        )
+      ) : null}
       <PreviousMissionResultRow
         result={current.previousMissionResult}
         arrival={current.attemptNo === latest.attemptNo ? arrival : null}
@@ -733,19 +768,27 @@ function CorrectionItem({
   item,
   isFocus,
   hideAnswer,
-  onReveal
+  onReveal,
+  showLabel,
+  divided
 }: {
   item: IndexedLanguageCorrection;
   isFocus: boolean;
   hideAnswer: boolean;
   onReveal: (index: number) => void;
+  /** 같은 이름의 교정이 이어질 때 묶음 머리에서 한 번만 이름을 보인다 */
+  showLabel: boolean;
+  /** 앞에 다른 교정이 있으면 가는 가름줄로 나눈다 */
+  divided: boolean;
 }) {
   const { correction, index } = item;
   const before = trimText(correction.before);
   const after = trimText(correction.after);
   return (
-    <View style={styles.correction}>
-      <Text style={[styles.correctionBadge, isFocus ? styles.correctionBadgeFocus : null]}>{correction.label}</Text>
+    <View style={[styles.correction, divided ? styles.correctionDivided : null]}>
+      {showLabel ? (
+        <Text style={[styles.correctionBadge, isFocus ? styles.correctionBadgeFocus : null]}>{correction.label}</Text>
+      ) : null}
       {before || after ? (
         <View style={styles.correctionSwap}>
           {before ? <Text style={styles.correctionBefore}>{correction.before}</Text> : null}
@@ -778,7 +821,7 @@ function CorrectionItem({
 
 /**
  * 이번 미션의 고칠 곳: 지금 문장과 고친 문장, 이번 미션에 걸린 교정, 이유. 나머지 교정은 접어 둔다.
- * 지난 답 묶음(LastAnswerBlock) 안, 고칠 곳 표시 바로 아래에 들어간다. 묶음의 가라앉은 면 위라 안쪽 면은 크림색으로 띄운다
+ * 지난 답 묶음(LastAnswerBlock) 안, 고칠 곳 표시 바로 아래에 들어간다. 묶음의 가라앉은 면 위라 안쪽에 면을 겹치지 않고 가는 가름줄로만 나눈다
  */
 export function FixBlock({
   before,
@@ -870,13 +913,15 @@ export function FixBlock({
 
       {focusCorrections.length > 0 ? (
         <View style={styles.correctionList}>
-          {focusCorrections.map((item) => (
+          {focusCorrections.map((item, position) => (
             <CorrectionItem
               key={`${item.correction.kind}-${item.correction.before ?? ""}-${item.index}`}
               item={item}
               isFocus
               hideAnswer={isHidden(item.index)}
               onReveal={onRevealCorrection}
+              showLabel={position === 0 || focusCorrections[position - 1].correction.label !== item.correction.label}
+              divided={position > 0}
             />
           ))}
           {hiddenFocusCount > 0 ? (
@@ -914,13 +959,15 @@ export function FixBlock({
           </Pressable>
           {isOtherOpen ? (
             <View style={styles.correctionList}>
-              {otherCorrections.map((item) => (
+              {otherCorrections.map((item, position) => (
                 <CorrectionItem
                   key={`${item.correction.kind}-${item.correction.before ?? ""}-${item.index}`}
                   item={item}
                   isFocus={false}
                   hideAnswer={isHidden(item.index)}
                   onReveal={onRevealCorrection}
+                  showLabel={position === 0 || otherCorrections[position - 1].correction.label !== item.correction.label}
+                  divided={position > 0}
                 />
               ))}
             </View>

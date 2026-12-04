@@ -222,23 +222,29 @@ function setParams(params: { difficulty?: string; promptId?: string }) {
   jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
 }
 
-async function renderScreen(state: PracticeFeedbackState) {
+async function renderScreen(state: PracticeFeedbackState, options: { keepFixDetailFolded?: boolean } = {}) {
   savePracticeFeedbackState(state);
   await render(<PracticeFeedbackScreen />);
+  if (!options.keepFixDetailFolded) {
+    await expandFixDetail();
+  }
 }
 
-// 교정 한 줄의 칸: 이유 글자에서 위로 올라가며 배지 이름(과 고치기 전 표현)을 함께 담은 가장 가까운 요소.
-function correctionRow(correction: Row): TestInstance {
-  let node: TestInstance | null = screen.getByText(correction.reason);
-  while (node) {
-    const hasLabel = within(node).queryAllByText(correction.label, { exact: false }).length > 0;
-    const hasBefore = !correction.before || within(node).queryAllByText(correction.before, { exact: false }).length > 0;
-    if (hasLabel && hasBefore) {
-      return node;
-    }
-    node = node.parent;
+// 다시 쓰기의 세부 교정과 이유는 처음엔 접혀 있다(첫 화면에 쓰기 칸이 들어오게). 내용을 검증하는 테스트는 먼저 펼친다
+async function expandFixDetail() {
+  const toggle = screen.queryByTestId("fix-detail-toggle");
+  if (toggle) {
+    await fireEvent.press(toggle);
   }
-  throw new Error(`교정 줄을 찾지 못함: ${correction.reason}`);
+}
+
+// 교정 한 줄의 칸: 이유 글자의 바로 윗 칸. 같은 이름의 교정이 이어지면 이름(배지)은 묶음 머리에 한 번만 있으므로 줄마다 찾지 않는다.
+function correctionRow(correction: Row): TestInstance {
+  const row = screen.getByText(correction.reason).parent;
+  if (!row) {
+    throw new Error(`교정 줄을 찾지 못함: ${correction.reason}`);
+  }
+  return row;
 }
 
 function revealButtonOf(correction: Row) {
@@ -261,7 +267,7 @@ function accessibleNameOf(button: TestInstance) {
 // 가려진 교정 줄: 배지, 고치기 전 표현(있으면), 화살표, 이유는 보이고 고친 표현은 보이지 않으며, 그 줄에 "고친 표현 보기" 버튼이 하나 있다.
 function expectRowHidden(correction: Row) {
   const row = correctionRow(correction);
-  expect(within(row).getAllByText(correction.label, { exact: false }).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(correction.label, { exact: false }).length).toBeGreaterThan(0);
   if (correction.before) {
     expect(within(row).getAllByText(correction.before, { exact: false }).length).toBeGreaterThan(0);
   }
@@ -437,7 +443,9 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
     expect(await screen.findByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
 
-    // 새 시도에서는 세부 교정 줄까지 모두 다시 가려진다.
+    // 새 시도에서는 세부 교정 묶음이 다시 접히고, 펼치면 줄까지 모두 다시 가려져 있다.
+    expect(screen.queryByText(CORRECTIONS[0].reason)).toBeNull();
+    await expandFixDetail();
     FOCUS_ROWS.forEach(expectRowHidden);
     expectSentenceHidden();
   });
@@ -462,6 +470,7 @@ describe("[spec] 문장 교정 미션 정답 가리기(모바일 피드백 화�
     await screen.rerender(<PracticeFeedbackScreen />);
     expect(await screen.findByText("두 번째 질문의 잘한 점")).toBeOnTheScreen();
 
+    await expandFixDetail();
     FOCUS_ROWS.forEach(expectRowHidden);
     expectSentenceHidden();
   });

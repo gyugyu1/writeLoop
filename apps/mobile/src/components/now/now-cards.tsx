@@ -259,26 +259,29 @@ export function InstantCoachFeedbackCard({
         )}
       </MascotBubble>
 
+      {/* 방금 문장과 고친 제안은 테두리 없는 가라앉은 면 하나 안의 두 줄이고, 줄 사이는 stampEmpty 가는 가름줄이다(No Nested Panel) */}
       <View style={styles.quote}>
-        <Text style={styles.quoteLabel}>방금 남긴 문장</Text>
-        <Text style={styles.quoteText}>{entry.text}</Text>
-      </View>
-
-      {feedback && hasUsefulSuggestion ? (
-        <View style={styles.suggestionBox}>
-          <Text style={styles.blockLabel}>이렇게도 말해요</Text>
-          <Text style={styles.suggestionText}>{feedback.suggestionEn}</Text>
-          {feedback.suggestionTranslationKo ? (
-            <Text style={styles.suggestionTranslation}>{feedback.suggestionTranslationKo}</Text>
-          ) : null}
-          {feedback.suggestionKo ? (
-            <View style={styles.plainSection}>
-              <Text style={styles.blockLabel}>왜 이렇게 말하나요</Text>
-              <Text style={styles.sectionBody}>{feedback.suggestionKo}</Text>
-            </View>
-          ) : null}
+        <View style={styles.quoteRow}>
+          <Text style={styles.quoteLabel}>방금 남긴 문장</Text>
+          <Text style={styles.quoteText}>{entry.text}</Text>
         </View>
-      ) : null}
+
+        {feedback && hasUsefulSuggestion ? (
+          <View style={[styles.quoteRow, styles.quoteRowDivided]}>
+            <Text style={styles.blockLabel}>이렇게도 말해요</Text>
+            <Text style={styles.suggestionText}>{feedback.suggestionEn}</Text>
+            {feedback.suggestionTranslationKo ? (
+              <Text style={styles.suggestionTranslation}>{feedback.suggestionTranslationKo}</Text>
+            ) : null}
+            {feedback.suggestionKo ? (
+              <View style={styles.plainSection}>
+                <Text style={styles.blockLabel}>왜 이렇게 말하나요</Text>
+                <Text style={styles.sectionBody}>{feedback.suggestionKo}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
 
       {feedback?.nextQuestionKo ? (
         <View style={styles.plainSection}>

@@ -6278,90 +6278,50 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   {
                     "backgroundColor": "#EAD8BB",
                     "borderRadius": 18,
-                    "gap": 2,
                     "paddingHorizontal": 16,
-                    "paddingVertical": 12,
                   }
                 }
               >
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  방금 남긴 문장
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  I am walking.
-                </Text>
-              </View>
-              <View
-                style={
-                  {
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#3D1B0F",
-                    "borderRadius": 18,
-                    "borderWidth": 2,
-                    "gap": 4,
-                    "paddingHorizontal": 16,
-                    "paddingVertical": 12,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#76563E",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    }
-                  }
-                >
-                  이렇게도 말해요
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#2E6B30",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 16,
-                      "lineHeight": 24,
-                    }
-                  }
-                >
-                  I'm taking a walk.
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  산책하고 있어요.
-                </Text>
                 <View
                   style={
                     {
                       "gap": 2,
+                      "paddingVertical": 12,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 13,
+                        "lineHeight": 18,
+                      }
+                    }
+                  >
+                    방금 남긴 문장
+                  </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 16,
+                        "lineHeight": 24,
+                      }
+                    }
+                  >
+                    I am walking.
+                  </Text>
+                </View>
+                <View
+                  style={
+                    {
+                      "borderTopColor": "#8A6A4F",
+                      "borderTopWidth": 0.5,
+                      "gap": 4,
+                      "paddingVertical": 12,
                     }
                   }
                 >
@@ -6375,20 +6335,64 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                       }
                     }
                   >
-                    왜 이렇게 말하나요
+                    이렇게도 말해요
                   </Text>
                   <Text
                     style={
                       {
-                        "color": "#2B1810",
-                        "fontFamily": "WriteLoopSans-Medium",
-                        "fontSize": 15,
-                        "lineHeight": 22,
+                        "color": "#2E6B30",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 16,
+                        "lineHeight": 24,
                       }
                     }
                   >
-                    take a walk가 더 자연스러워요.
+                    I'm taking a walk.
                   </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      }
+                    }
+                  >
+                    산책하고 있어요.
+                  </Text>
+                  <View
+                    style={
+                      {
+                        "gap": 2,
+                      }
+                    }
+                  >
+                    <Text
+                      style={
+                        {
+                          "color": "#76563E",
+                          "fontFamily": "WriteLoopSans-Bold",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        }
+                      }
+                    >
+                      왜 이렇게 말하나요
+                    </Text>
+                    <Text
+                      style={
+                        {
+                          "color": "#2B1810",
+                          "fontFamily": "WriteLoopSans-Medium",
+                          "fontSize": 15,
+                          "lineHeight": 22,
+                        }
+                      }
+                    >
+                      take a walk가 더 자연스러워요.
+                    </Text>
+                  </View>
                 </View>
               </View>
               <View
@@ -8269,36 +8273,43 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   {
                     "backgroundColor": "#EAD8BB",
                     "borderRadius": 18,
-                    "gap": 2,
                     "paddingHorizontal": 16,
-                    "paddingVertical": 12,
                   }
                 }
               >
-                <Text
+                <View
                   style={
                     {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
+                      "gap": 2,
+                      "paddingVertical": 12,
                     }
                   }
                 >
-                  방금 남긴 문장
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 13,
+                        "lineHeight": 18,
+                      }
                     }
-                  }
-                >
-                  I am walking.
-                </Text>
+                  >
+                    방금 남긴 문장
+                  </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 16,
+                        "lineHeight": 24,
+                      }
+                    }
+                  >
+                    I am walking.
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -10045,36 +10056,43 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
                   {
                     "backgroundColor": "#EAD8BB",
                     "borderRadius": 18,
-                    "gap": 2,
                     "paddingHorizontal": 16,
-                    "paddingVertical": 12,
                   }
                 }
               >
-                <Text
+                <View
                   style={
                     {
-                      "color": "#6B4C36",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 13,
-                      "lineHeight": 18,
+                      "gap": 2,
+                      "paddingVertical": 12,
                     }
                   }
                 >
-                  방금 남긴 문장
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 16,
-                      "lineHeight": 24,
+                  <Text
+                    style={
+                      {
+                        "color": "#6B4C36",
+                        "fontFamily": "WriteLoopSans-Bold",
+                        "fontSize": 13,
+                        "lineHeight": 18,
+                      }
                     }
-                  }
-                >
-                  I am walking.
-                </Text>
+                  >
+                    방금 남긴 문장
+                  </Text>
+                  <Text
+                    style={
+                      {
+                        "color": "#2B1810",
+                        "fontFamily": "WriteLoopSans-Medium",
+                        "fontSize": 16,
+                        "lineHeight": 24,
+                      }
+                    }
+                  >
+                    I am walking.
+                  </Text>
+                </View>
               </View>
               <View>
                 <Text

@@ -341,11 +341,22 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-async function renderScreen(state: PracticeFeedbackState | null) {
+async function renderScreen(state: PracticeFeedbackState | null, options: { keepFixDetailFolded?: boolean } = {}) {
   if (state) {
     savePracticeFeedbackState(state);
   }
   await render(<PracticeFeedbackScreen />);
+  if (!options.keepFixDetailFolded) {
+    await expandFixDetail();
+  }
+}
+
+// 다시 쓰기의 세부 교정과 이유는 처음엔 접혀 있다(첫 화면에 쓰기 칸이 들어오게). 내용을 검증하는 테스트는 먼저 펼친다
+async function expandFixDetail() {
+  const toggle = screen.queryByTestId("fix-detail-toggle");
+  if (toggle) {
+    await fireEvent.press(toggle);
+  }
 }
 
 function findHost(root: TestInstance, type: string) {
@@ -370,14 +381,13 @@ const LANGUAGE_FIX_INSTRUCTION = "이유를 보고 표시된 곳을 직접 고�
 
 // 교정 한 줄의 칸: 이유 글자에서 위로 올라가며 배지 이름을 함께 담은 가장 가까운 요소.
 function correctionRowOf(label: string, reason: string): TestInstance {
-  let node: TestInstance | null = screen.getByText(reason);
-  while (node) {
-    if (within(node).queryAllByText(label).length > 0) {
-      return node;
-    }
-    node = node.parent;
+  // 같은 이름의 교정이 이어지면 이름은 묶음 머리에 한 번만 있으므로, 줄은 이유 글자의 바로 윗 칸이다. 이름은 화면에 있는지만 본다
+  expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+  const row = screen.getByText(reason).parent;
+  if (!row) {
+    throw new Error(`교정 줄을 찾지 못함: ${reason}`);
   }
-  throw new Error(`교정 줄을 찾지 못함: ${reason}`);
+  return row;
 }
 
 function lastAlertTitle() {
@@ -916,7 +926,7 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     const treeIndexOf = (id: string) => JSON.stringify(screen.toJSON()).indexOf(`"testID":"${id}"`);
     const textIndexOf = (text: string) => JSON.stringify(screen.toJSON()).indexOf(JSON.stringify(text));
 
-    it("말풍선 → 잘한 점 한 줄 → 지난 답 인용(고칠 곳 표시 → 세부 교정과 이유 → 지난 미션 결과) → 고쳐 쓸 칸 → 작문 취소", async () => {
+    it("말풍선 → 지난 답 인용(고칠 곳 표시 → 세부 교정과 이유 → 지난 미션 결과) → 고쳐 쓸 칸 → 잘한 점 한 줄 → 작문 취소", async () => {
       await renderScreen(
         makeState(
           coachFeedback(
@@ -931,13 +941,13 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
 
       const order = [
         treeIndexOf("mission-bubble"),
-        treeIndexOf("rewrite-strength"),
         treeIndexOf("last-answer"),
         treeIndexOf("last-answer-marked"),
         treeIndexOf("fix-block"),
         textIndexOf("어제 일이라 과거형을 써요."),
         treeIndexOf("previous-mission-RESOLVED"),
         treeIndexOf("answer-input"),
+        treeIndexOf("rewrite-strength"),
         textIndexOf("작문 취소")
       ];
       expect(order).not.toContain(-1);
@@ -983,11 +993,52 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
       const quote = within(screen.getByTestId("last-answer"));
       expect(quote.getByTestId("fix-block")).toBeOnTheScreen();
       expect(quote.getByText("이유가 있으면 답이 더 구체적이에요.")).toBeOnTheScreen();
-      expect(treeIndexOf("rewrite-strength")).toBeLessThan(treeIndexOf("last-answer"));
+      // 잘한 점은 쓰기 칸 아래로 내려 다시 쓰기 첫 화면에 쓰기 칸이 들어오게 한다(2026-12-04)
+      expect(treeIndexOf("answer-input")).toBeLessThan(treeIndexOf("rewrite-strength"));
       expect(treeIndexOf("fix-block")).toBeLessThan(treeIndexOf("answer-input"));
       expect(treeIndexOf("answer-input")).toBeLessThan(textIndexOf("써 볼 표현"));
       expect(textIndexOf("써 볼 표현")).toBeLessThan(textIndexOf("작문 취소"));
     });
+  });
+
+  // 2026-12-04 계약 FIRST VIEWPORT: 다시 쓰기 첫 화면에 고칠 곳 표시 인용과 쓰기 칸이 함께 들어오게 세부 교정과 이유는 접어 둔다
+  it("세부 교정과 이유는 처음엔 접혀 있고, 고칠 곳 표시 인용과 쓰기 칸은 함께 보인다. 인용의 빈칸이나 '고칠 이유 보기'를 누르면 열리고 다시 누르면 접힌다", async () => {
+    await renderScreen(
+      makeState(coachFeedback({ ...languageFixCoachMove, before: "I go to school.", after: "I went to school." })),
+      { keepFixDetailFolded: true }
+    );
+
+    expect(screen.queryByTestId("fix-block")).toBeNull();
+    expect(screen.queryByText("어제 일이라 과거형을 써요.")).toBeNull();
+    expect(within(screen.getByTestId("last-answer-marked")).getByText("go")).toHaveStyle(REMOVED_LOOK);
+    expect(screen.getByTestId("answer-input")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "고칠 이유 보기" })).toBeCollapsed();
+
+    await fireEvent.press(screen.getByTestId("last-answer-marked-text"));
+    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "고칠 이유 접기" })).toBeExpanded();
+
+    await fireEvent.press(screen.getByRole("button", { name: "고칠 이유 접기" }));
+    expect(screen.queryByTestId("fix-block")).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: "고칠 이유 보기" }));
+    expect(screen.getByTestId("fix-block")).toBeOnTheScreen();
+  });
+
+  it("같은 이름의 교정이 이어져도 '세부 교정' 같은 이름은 묶음 머리에 한 번만 보이고, 교정 줄은 면·테두리 없이 가는 가름줄로 나뉜다(2026-12-04)", async () => {
+    const sameLabel = sixBlockingCorrections.slice(0, 3).map((item) => ({ ...item, label: "세부 교정" }));
+    await renderScreen(makeState(coachFeedback({ ...languageFixCoachMove, languageCorrections: sameLabel })));
+
+    const block = within(screen.getByTestId("fix-block"));
+    expect(block.getAllByText("세부 교정")).toHaveLength(1);
+    const rowOf = (index: number) => StyleSheet.flatten(block.getByText(sameLabel[index].reason).parent!.props.style);
+    expect(rowOf(0)).not.toHaveProperty("borderTopWidth");
+    for (const index of [1, 2]) {
+      const row = rowOf(index);
+      expect(row).not.toHaveProperty("backgroundColor");
+      expect(row).not.toHaveProperty("borderRadius");
+      expect(row).toMatchObject({ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#8A6A4F" });
+    }
   });
 
   // 고친 문장 전체 보기는 펼쳐 보이는 대상(표시한 문장) 바로 아래, 인용 묶음 안에 둔다(2026-11-30 마무리 검토 2회차)
@@ -1003,10 +1054,10 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     const button = quote.getByRole("button", { name: LANGUAGE_FIX_REVEAL_SENTENCE });
     const tree = JSON.stringify(screen.toJSON());
     expect(tree.indexOf("고친 문장 전체 보기")).toBeLessThan(tree.indexOf('"testID":"answer-input"'));
-    // 지금 차수의 잘한 점은 인용 밖, 말풍선과 인용 사이 한 줄에 둔다(2026-11-30 피드백을 쓰기 칸 위로 모음)
+    // 지금 차수의 잘한 점은 인용 밖, 쓰기 칸 아래 한 줄에 둔다(2026-12-04 다시 쓰기 첫 화면에 쓰기 칸이 들어오게)
     expect(quote.queryByTestId("last-answer-strength")).toBeNull();
     expect(within(screen.getByTestId("rewrite-strength")).getByTestId("last-answer-strength")).toBeOnTheScreen();
-    expect(tree.indexOf('"testID":"rewrite-strength"')).toBeLessThan(tree.indexOf('"testID":"last-answer"'));
+    expect(tree.indexOf('"testID":"answer-input"')).toBeLessThan(tree.indexOf('"testID":"rewrite-strength"'));
 
     await fireEvent.press(button);
     const revised = within(screen.getByTestId("last-answer-revised"));
@@ -1252,6 +1303,9 @@ describe("[spec] 미션 말풍선과 고칠 곳", () => {
     await fireEvent.press(screen.getByRole("button", { name: SUBMIT_LABEL }));
 
     expect(await screen.findByText("두 번째 시도의 잘한 점")).toBeOnTheScreen();
+    // 새 시도에서는 세부 교정과 이유 묶음이 다시 접히고, 펼쳐도 추가 교정은 접혀 있다
+    expect(screen.queryByText("막는 문법 5")).toBeNull();
+    await expandFixDetail();
     expect(screen.queryByText("막는 문법 5")).toBeNull();
     expect(screen.getByRole("button", { name: "교정 2개 더 보기" })).toBeCollapsed();
   });

@@ -488,96 +488,6 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
             style={
               {
                 "backgroundColor": "#EAD8BB",
-                "borderRadius": 20,
-                "paddingHorizontal": 16,
-                "paddingVertical": 4,
-              }
-            }
-          >
-            <View
-              accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": false,
-                  "selected": undefined,
-                }
-              }
-              style={
-                {
-                  "alignItems": "center",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 32,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "alignItems": "baseline",
-                    "flex": 1,
-                    "flexDirection": "row",
-                    "gap": 8,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  잘한 점
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "flex": 1,
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  아침 일과를 분명하게 말했어요.
-                </Text>
-              </View>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "expand_more",
-                    "ios": "chevron.down",
-                    "web": "expand_more",
-                  }
-                }
-                size={20}
-                tintColor="#6B4C36"
-                weight="semibold"
-              />
-            </View>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "opacity": 1,
-              "transform": [],
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "backgroundColor": "#EAD8BB",
                 "borderRadius": 18,
                 "gap": 8,
                 "paddingHorizontal": 16,
@@ -609,6 +519,53 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
             >
               I go to school.
             </Text>
+            <View
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": true,
+                  "selected": undefined,
+                }
+              }
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "justifyContent": "space-between",
+                  "minHeight": 48,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "flexShrink": 1,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 15,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                고칠 이유 접기
+              </Text>
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "expand_less",
+                    "ios": "chevron.up",
+                    "web": "expand_less",
+                  }
+                }
+                size={20}
+                tintColor="#6B4C36"
+                weight="semibold"
+              />
+            </View>
             <View
               style={
                 {
@@ -792,6 +749,96 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
                   </Text>
                 </View>
               </View>
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 20,
+                "paddingHorizontal": 16,
+                "paddingVertical": 4,
+              }
+            }
+          >
+            <View
+              accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "minHeight": 32,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "baseline",
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 8,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  잘한 점
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "flex": 1,
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  아침 일과를 분명하게 말했어요.
+                </Text>
+              </View>
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "expand_more",
+                    "ios": "chevron.down",
+                    "web": "expand_more",
+                  }
+                }
+                size={20}
+                tintColor="#6B4C36"
+                weight="semibold"
+              />
             </View>
           </View>
         </View>
@@ -3510,96 +3557,6 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
             style={
               {
                 "backgroundColor": "#EAD8BB",
-                "borderRadius": 20,
-                "paddingHorizontal": 16,
-                "paddingVertical": 4,
-              }
-            }
-          >
-            <View
-              accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": false,
-                  "selected": undefined,
-                }
-              }
-              style={
-                {
-                  "alignItems": "center",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "minHeight": 32,
-                }
-              }
-            >
-              <View
-                style={
-                  {
-                    "alignItems": "baseline",
-                    "flex": 1,
-                    "flexDirection": "row",
-                    "gap": 8,
-                  }
-                }
-              >
-                <Text
-                  style={
-                    {
-                      "color": "#2B1810",
-                      "fontFamily": "WriteLoopSans-Bold",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  잘한 점
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#6B4C36",
-                      "flex": 1,
-                      "fontFamily": "WriteLoopSans-Medium",
-                      "fontSize": 14,
-                      "lineHeight": 20,
-                    }
-                  }
-                >
-                  아침 일과를 분명하게 말했어요.
-                </Text>
-              </View>
-              <ExpoSymbolView
-                name={
-                  {
-                    "android": "expand_more",
-                    "ios": "chevron.down",
-                    "web": "expand_more",
-                  }
-                }
-                size={20}
-                tintColor="#6B4C36"
-                weight="semibold"
-              />
-            </View>
-          </View>
-        </View>
-        <View
-          style={
-            {
-              "opacity": 1,
-              "transform": [],
-            }
-          }
-        >
-          <View
-            style={
-              {
-                "backgroundColor": "#EAD8BB",
                 "borderRadius": 18,
                 "gap": 8,
                 "paddingHorizontal": 16,
@@ -3632,6 +3589,53 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
               I go to school.
             </Text>
             <View
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": true,
+                  "selected": undefined,
+                }
+              }
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "justifyContent": "space-between",
+                  "minHeight": 48,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2B1810",
+                    "flexShrink": 1,
+                    "fontFamily": "WriteLoopSans-Bold",
+                    "fontSize": 15,
+                    "lineHeight": 20,
+                  }
+                }
+              >
+                고칠 이유 접기
+              </Text>
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "expand_less",
+                    "ios": "chevron.up",
+                    "web": "expand_less",
+                  }
+                }
+                size={20}
+                tintColor="#6B4C36"
+                weight="semibold"
+              />
+            </View>
+            <View
               style={
                 {
                   "borderTopColor": "#8A6A4F",
@@ -3642,20 +3646,13 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
               }
             >
               <View
-                style={
-                  {
-                    "backgroundColor": "#FFF6E6",
-                    "borderRadius": 18,
-                    "overflow": "hidden",
-                  }
-                }
+                style={{}}
               >
                 <View
                   style={
                     {
                       "gap": 2,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 12,
+                      "paddingVertical": 8,
                     }
                   }
                 >
@@ -3706,8 +3703,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                       "borderTopColor": "#8A6A4F",
                       "borderTopWidth": 0.5,
                       "gap": 2,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 12,
+                      "paddingVertical": 8,
                     }
                   }
                 >
@@ -3751,20 +3747,13 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 </View>
               </View>
               <View
-                style={
-                  {
-                    "gap": 8,
-                  }
-                }
+                style={{}}
               >
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 18,
                       "gap": 4,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 12,
+                      "paddingVertical": 8,
                     }
                   }
                 >
@@ -3872,11 +3861,10 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 18,
+                      "borderTopColor": "#8A6A4F",
+                      "borderTopWidth": 0.5,
                       "gap": 4,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 12,
+                      "paddingVertical": 8,
                     }
                   }
                 >
@@ -3984,11 +3972,10 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 18,
+                      "borderTopColor": "#8A6A4F",
+                      "borderTopWidth": 0.5,
                       "gap": 4,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 12,
+                      "paddingVertical": 8,
                     }
                   }
                 >
@@ -4096,11 +4083,10 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 18,
+                      "borderTopColor": "#8A6A4F",
+                      "borderTopWidth": 0.5,
                       "gap": 4,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 12,
+                      "paddingVertical": 8,
                     }
                   }
                 >
@@ -4195,11 +4181,10 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 18,
+                      "borderTopColor": "#8A6A4F",
+                      "borderTopWidth": 0.5,
                       "gap": 4,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 12,
+                      "paddingVertical": 8,
                     }
                   }
                 >
@@ -4270,11 +4255,10 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                 <View
                   style={
                     {
-                      "backgroundColor": "#FFF6E6",
-                      "borderRadius": 18,
+                      "borderTopColor": "#8A6A4F",
+                      "borderTopWidth": 0.5,
                       "gap": 4,
-                      "paddingHorizontal": 16,
-                      "paddingVertical": 12,
+                      "paddingVertical": 8,
                     }
                   }
                 >
@@ -4489,6 +4473,96 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
                   </Text>
                 </View>
               </View>
+            </View>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "opacity": 1,
+              "transform": [],
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#EAD8BB",
+                "borderRadius": 20,
+                "paddingHorizontal": 16,
+                "paddingVertical": 4,
+              }
+            }
+          >
+            <View
+              accessibilityLabel="잘한 점, 아침 일과를 분명하게 말했어요."
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": false,
+                  "selected": undefined,
+                }
+              }
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "minHeight": 32,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "baseline",
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 8,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#2B1810",
+                      "fontFamily": "WriteLoopSans-Bold",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  잘한 점
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B4C36",
+                      "flex": 1,
+                      "fontFamily": "WriteLoopSans-Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    }
+                  }
+                >
+                  아침 일과를 분명하게 말했어요.
+                </Text>
+              </View>
+              <ExpoSymbolView
+                name={
+                  {
+                    "android": "expand_more",
+                    "ios": "chevron.down",
+                    "web": "expand_more",
+                  }
+                }
+                size={20}
+                tintColor="#6B4C36"
+                weight="semibold"
+              />
             </View>
           </View>
         </View>

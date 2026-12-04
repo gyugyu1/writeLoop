@@ -993,6 +993,22 @@ describe("[spec] 쓰기와 저장", () => {
     ]);
   });
 
+  it("'이렇게도 말해요'는 흰 2px 카드가 아니라 방금 남긴 문장과 같은 가라앉은 면 안의 한 줄이고, 두 줄은 가는 가름줄로 나뉜다(2026-12-04)", async () => {
+    jest.mocked(requestNowInEnglishCoachFeedback).mockResolvedValueOnce(coachFeedback());
+    await renderScreen();
+    await saveText("I am walking.");
+
+    const group = screen.getByText("방금 남긴 문장").parent!.parent!;
+    const groupStyle = StyleSheet.flatten(group.props.style);
+    expect(groupStyle).toMatchObject({ backgroundColor: "#EAD8BB" });
+    expect(groupStyle).not.toHaveProperty("borderWidth");
+    expect(within(group).getByText("이렇게도 말해요")).toBeOnTheScreen();
+    const suggestionRow = StyleSheet.flatten(screen.getByText("이렇게도 말해요").parent!.props.style);
+    expect(suggestionRow).not.toHaveProperty("backgroundColor");
+    expect(suggestionRow).not.toHaveProperty("borderWidth");
+    expect(suggestionRow).toMatchObject({ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#8A6A4F" });
+  });
+
   it("[spec] 바로 코치 제안이 원문과 같으면(대소문자·끝 문장부호·공백 무시) 제안과 이유 칸을 숨긴다", async () => {
     jest.mocked(requestNowInEnglishCoachFeedback).mockResolvedValueOnce(coachFeedback({ suggestionEn: "  i am   WALKING!! " }));
     await renderScreen();

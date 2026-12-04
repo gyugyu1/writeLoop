@@ -259,9 +259,20 @@ function setParams(params: { difficulty?: string; promptId?: string }) {
   jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
 }
 
-async function renderScreen(state: PracticeFeedbackState) {
+async function renderScreen(state: PracticeFeedbackState, options: { keepFixDetailFolded?: boolean } = {}) {
   savePracticeFeedbackState(state);
   await render(<PracticeFeedbackScreen />);
+  if (!options.keepFixDetailFolded) {
+    await expandFixDetail();
+  }
+}
+
+// 다시 쓰기의 세부 교정과 이유는 처음엔 접혀 있다(첫 화면에 쓰기 칸이 들어오게). 내용을 검증하는 테스트는 먼저 펼친다
+async function expandFixDetail() {
+  const toggle = screen.queryByTestId("fix-detail-toggle");
+  if (toggle) {
+    await fireEvent.press(toggle);
+  }
 }
 
 // 렌더 트리를 깊이 우선으로 펼친 글자 목록(시나리오 1절 "맨 위"의 기준).
@@ -396,8 +407,9 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
   );
 
   // 2026-11-29 개편: 도장 카드 화면은 미션 말풍선을 먼저 보이고, 지난 미션 결과는 그 아래 지난 답 인용 안에 둔다.
-  // 2026-11-30 피드백을 쓰기 칸 위로 모음: 미션 말풍선 → 잘한 점(한 줄) → 지난 답 인용(내 답 → 세부 교정 → 지난 미션 결과).
-  it("[spec] F2: 카드는 지난 답 인용 안에서 내 답(과 세부 교정) 아래에 있고, 미션 말풍선과 '잘한 점'은 그보다 위에 있다", async () => {
+  // 2026-11-30 피드백을 쓰기 칸 위로 모음: 미션 말풍선 → 지난 답 인용(내 답 → 세부 교정 → 지난 미션 결과).
+  // 2026-12-04 첫 화면에 쓰기 칸이 들어오게 '잘한 점'은 쓰기 칸 아래로 내렸다.
+  it("[spec] F2: 카드는 지난 답 인용 안에서 내 답(과 세부 교정) 아래에 있고, 미션 말풍선은 그보다 위, '잘한 점'은 쓰기 칸 아래에 있다", async () => {
     const p1 = caseOf("P1");
     await renderScreen(makeState(rewriteMissionFeedback({ previousMissionResult: p1.result })));
 
@@ -410,12 +422,14 @@ describe("[spec] 지난 미션 결과 카드(모바일 피드백 화면): 카드
     const strength = indexOfText(texts, "잘한 점");
 
     expect(header).toBeLessThan(mission);
-    expect(mission).toBeLessThan(strength);
-    expect(strength).toBeLessThan(answer);
+    expect(mission).toBeLessThan(answer);
+    expect(indexOfText(texts, "고쳐 쓸 답")).toBeLessThan(strength);
     expect(answer).toBeLessThan(cardTitle);
     expect(cardTitle).toBeLessThan(cardMessage);
-    // 내 답과 카드 제목 사이에는 세부 교정 묶음의 글자만 있다
-    const fixTexts = screen.queryByTestId("fix-block") ? textsIn(screen.getByTestId("fix-block")) : [];
+    // 내 답과 카드 제목 사이에는 세부 교정 접기 단추의 글자와 세부 교정 묶음의 글자만 있다
+    const fixTexts = screen.queryByTestId("fix-block")
+      ? ["고칠 이유 접기", ...textsIn(screen.getByTestId("fix-block"))]
+      : [];
     expect(texts.slice(answer + 1, cardTitle)).toEqual(fixTexts);
     expect(within(screen.getByTestId("last-answer")).getByText(p1.title)).toBeOnTheScreen();
     expect(within(screen.getByTestId("last-answer")).queryByText("잘한 점")).toBeNull();

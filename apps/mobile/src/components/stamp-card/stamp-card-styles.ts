@@ -119,23 +119,14 @@ export const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.stampEmpty
   },
-  swap: {
-    borderRadius: radius.field,
-    backgroundColor: colors.panel,
-    overflow: "hidden"
-  },
-  swapRow: { paddingVertical: space.md, paddingHorizontal: space.lg, gap: 2 },
+  // 지금·고친 문장 비교: 가라앉은 면 위에 면을 또 얹지 않고 가는 가름줄로 나눈다
+  swap: {},
+  swapRow: { paddingVertical: space.sm, gap: 2 },
   swapRowAfter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   swapLabel: { ...type.caption, color: colors.inkMute, fontFamily: fontFamilyFor("700") },
   swapText: { ...type.body, color: colors.ink },
   // 지금 답을 위 인용에 보였을 때 고친 문장만 두는 면
-  revisedFace: {
-    borderRadius: radius.field,
-    backgroundColor: colors.panel,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-    gap: 2
-  },
+  revisedFace: { paddingVertical: space.sm, gap: 2 },
   removedText: {
     color: colors.removed,
     backgroundColor: colors.highlight,
@@ -150,15 +141,10 @@ export const styles = StyleSheet.create({
     textDecorationColor: colors.removed
   },
   addedText: { color: colors.added, fontFamily: fontFamilyFor("700"), backgroundColor: "#E3F0DD" },
-  correctionList: { gap: space.sm },
-  // 교정 하나: 테두리 없는 크림 면(1px 흰 카드를 쓰지 않는다). 지난 답 묶음의 가라앉은 면 위에 놓인다
-  correction: {
-    borderRadius: radius.field,
-    backgroundColor: colors.panel,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-    gap: space.xs
-  },
+  correctionList: {},
+  // 교정 하나: 면도 테두리도 없는 줄. 지난 답 묶음의 가라앉은 면 위에서 stampEmpty 가는 가름줄로 나눈다(이름은 묶음 머리에 한 번만)
+  correction: { paddingVertical: space.sm, gap: space.xs },
+  correctionDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.stampEmpty },
   correctionBadge: { ...type.caption, color: colors.inkSoft, fontFamily: fontFamilyFor("700") },
   correctionBadgeFocus: { color: colors.ink },
   correctionSwap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm, rowGap: 2 },

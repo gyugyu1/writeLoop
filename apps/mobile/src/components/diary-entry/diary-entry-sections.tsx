@@ -18,7 +18,7 @@ import type { DiaryFeedback } from "@/lib/types";
 import { CONTROL_MAX_FONT_SCALE, colors, minTouch } from "@/theme/loop-card";
 import { MOOD_OPTIONS, normalizeExpressionKey, getDiaryFeedbackHeadline, todayDateKey } from "./diary-entry-helpers";
 import DiaryDateField, { formatDiaryDateLabel } from "./diary-date-field";
-import { DiaryFeedbackPanel, ScorePill, getDiaryFeedbackSummary, getDiaryMissionText } from "./diary-feedback-panel";
+import { DiaryFeedbackPanel, ScoreCaption, getDiaryFeedbackSummary, getDiaryMissionText } from "./diary-feedback-panel";
 import type { DiaryEntryScreenValues } from "./diary-entry-screen-values";
 import { styles } from "./diary-entry-styles";
 
@@ -297,14 +297,15 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, lo
     const summary = getDiaryFeedbackSummary(feedback);
     return (
       <MascotBubble testID="diary-guide-bubble">
-        <View style={styles.bubbleLead}>
-          <DiaryLoopNotice notice={loopNotice} />
-          <Text style={styles.bubbleTitle} accessibilityRole="header">
-            {getDiaryFeedbackHeadline(feedback)}
-          </Text>
-        </View>
+        <Text style={styles.bubbleTitle} accessibilityRole="header">
+          {getDiaryFeedbackHeadline(feedback)}
+        </Text>
         {summary ? <Text style={styles.bubbleBody}>{summary}</Text> : null}
-        <ScorePill score={feedback.score} />
+        {/* 점수와 받은 룹은 눌리지 않는 값이라 제목 위 알약이 아니라 말풍선 맨 아래 caption 한 줄이다 */}
+        <View style={styles.bubbleMeta}>
+          <ScoreCaption score={feedback.score} />
+          <DiaryLoopNotice notice={loopNotice} />
+        </View>
       </MascotBubble>
     );
   }
@@ -314,12 +315,9 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, lo
     const starter = feedback.nextDiaryMission?.starterEn?.trim();
     return (
       <MascotBubble testID="diary-guide-bubble">
-        <View style={styles.bubbleLead}>
-          <DiaryLoopNotice notice={loopNotice} />
-          <Text style={styles.bubbleTitle} accessibilityRole="header">
-            피드백을 반영해 다시 써 보세요
-          </Text>
-        </View>
+        <Text style={styles.bubbleTitle} accessibilityRole="header">
+          피드백을 반영해 다시 써 보세요
+        </Text>
         {missionText ? <Text style={styles.bubbleBody}>{missionText}</Text> : null}
         {starter ? (
           <View style={styles.starterBox}>
@@ -327,6 +325,7 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, lo
             <Text style={styles.starterText}>{starter}</Text>
           </View>
         ) : null}
+        <DiaryLoopNotice notice={loopNotice} />
       </MascotBubble>
     );
   }
@@ -342,15 +341,15 @@ export function DiaryGuideBubble({ feedback, step, isSubmitting, isTextEmpty, lo
   );
 }
 
-// 받은 룹(서버 응답의 적립 결과로 만든 문구). 눌리지 않는 안내라 테두리 없는 가라앉은 면 배지로, 말풍선 안 맨 위에 붙는다
+// 받은 룹(서버 응답의 적립 결과로 만든 문구). 눌리지 않는 안내라 알약 없이 caption 한 줄로, 말풍선 안 맨 아래에 붙는다
 export function DiaryLoopNotice({ notice }: { notice: string | null }) {
   if (!notice) {
     return null;
   }
   return (
-    <View accessible accessibilityLabel={notice} style={styles.loopNotice}>
-      <Text style={styles.loopNoticeText}>{notice}</Text>
-    </View>
+    <Text accessible accessibilityLabel={notice} style={styles.loopNoticeText}>
+      {notice}
+    </Text>
   );
 }
 

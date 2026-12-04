@@ -212,18 +212,13 @@ async function openPreviousFeedback(feedback: Feedback) {
   return modals[0];
 }
 
-// 교정 한 줄의 칸: 이유 글자에서 위로 올라가며 배지 이름(과 고치기 전 표현)을 함께 담은 가장 가까운 요소.
+// 교정 한 줄의 칸: 이유 글자의 바로 윗 칸. 같은 이름의 교정이 이어지면 이름(배지)은 묶음 머리에 한 번만 있다.
 function correctionRow(correction: Row, container: TestInstance): TestInstance {
-  let node: TestInstance | null = within(container).getByText(correction.reason);
-  while (node) {
-    const hasLabel = within(node).queryAllByText(correction.label, { exact: false }).length > 0;
-    const hasBefore = !correction.before || within(node).queryAllByText(correction.before, { exact: false }).length > 0;
-    if (hasLabel && hasBefore) {
-      return node;
-    }
-    node = node.parent;
+  const row = within(container).getByText(correction.reason).parent;
+  if (!row) {
+    throw new Error(`교정 줄을 찾지 못함: ${correction.reason}`);
   }
-  throw new Error(`교정 줄을 찾지 못함: ${correction.reason}`);
+  return row;
 }
 
 function revealButtonOf(correction: Row, container: TestInstance) {
@@ -235,7 +230,7 @@ function revealButtonOf(correction: Row, container: TestInstance) {
 // 가린 뒤 화살표의 모양은 결정에 없어 보지 않는다.)
 function expectRowHidden(correction: Row, container: TestInstance) {
   const row = correctionRow(correction, container);
-  expect(within(row).getAllByText(correction.label, { exact: false }).length).toBeGreaterThan(0);
+  expect(within(container).getAllByText(correction.label, { exact: false }).length).toBeGreaterThan(0);
   if (correction.before) {
     expect(within(row).getAllByText(correction.before, { exact: false }).length).toBeGreaterThan(0);
   }

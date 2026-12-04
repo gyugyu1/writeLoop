@@ -9,7 +9,7 @@
 // 기기 저장소는 AsyncStorage 가짜, 알림(expo-notifications)은 비운다. 날짜가 오늘에 기대므로 가짜 시계로 돌린다.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { AccessibilityInfo, Alert, Keyboard } from "react-native";
+import { AccessibilityInfo, Alert, Keyboard, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NowInEnglishScreen from "@/app/now";
@@ -396,6 +396,19 @@ describe("[spec] 저장 뒤 안내(2026-12-01): 저장 완료 표시와 룹 동�
 
     expect(screen.queryByTestId("now-saved-notice")).toBeNull();
     expect(screen.getByRole("button", { name: "저장하기" })).not.toBeDisabled();
+  });
+
+  it("저장 성공 안내는 초록 2px 테두리 카드가 아니라 체크와 caption 한 줄이다(2026-12-04)", async () => {
+    serverLoopPoints = [N_NEITHER];
+    await renderScreen();
+    await saveText("I am reading a book.");
+
+    const notice = screen.getByTestId("now-saved-notice");
+    const box = StyleSheet.flatten(notice.props.style);
+    expect(box).not.toHaveProperty("borderWidth");
+    expect(box).not.toHaveProperty("borderColor");
+    expect(box).not.toHaveProperty("backgroundColor");
+    expect(StyleSheet.flatten(within(notice).getByText(SAVED).props.style)).toMatchObject({ fontSize: 13 });
   });
 
   it("[spec] 룹을 새로 받으면 위 알약 줄에 잔액 칩이 받기 전 잔액으로 나타나고, 동전이 닿은 뒤 서버 잔액까지 올라간다", async () => {

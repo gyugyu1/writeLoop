@@ -13,7 +13,7 @@ import { requestLightningFlash } from "@/lib/lobby3d/weather-events";
 import { type ClockOverride } from "@/lib/lobby3d/use-lobby-clock";
 import type { Dispatch, SetStateAction } from "react";
 import { styles } from "./styles";
-import { TEST_ACTIONS, ACTION_LABELS, DEV_AREAS, AREA_LABELS, DAY_PHASE_LABEL, WEATHER_LABEL } from "./constants";
+import { TEST_ACTIONS, ACTION_LABELS, DEV_AREAS, AREA_LABELS, DAY_PHASE_LABEL, WEATHER_LABEL, DEV_TEMPERATURES, SURFACE_LABEL } from "./constants";
 import { clockText } from "./utils";
 
 interface DevPanelProps {
@@ -43,6 +43,9 @@ interface DevPanelProps {
   daylight: ReturnType<typeof daylightAt>;
   weatherOverride: WeatherCondition | null;
   setWeatherOverride: Dispatch<SetStateAction<WeatherCondition | null>>;
+  /** 시험판 기온(°C). null이면 서울 실시간 기온. 없을 수 있다(옛 호출). */
+  temperatureOverride?: number | null;
+  setTemperatureOverride?: Dispatch<SetStateAction<number | null>>;
   liveWeather: ReturnType<typeof useVillageWeather>;
   forceRainbow: boolean;
   setForceRainbow: Dispatch<SetStateAction<boolean>>;
@@ -79,6 +82,8 @@ export function DevPanel({
   daylight,
   weatherOverride,
   setWeatherOverride,
+  temperatureOverride = null,
+  setTemperatureOverride,
   liveWeather,
   forceRainbow,
   setForceRainbow,
@@ -295,6 +300,31 @@ export function DevPanel({
                 );
               })}
             </View>
+            {setTemperatureOverride ? (
+              <>
+                <Text style={styles.panelLabel}>
+                  기온 {temperatureOverride !== null ? `${temperatureOverride}°C (시험)` : "실시간"} · 바닥 {SURFACE_LABEL[daylight.surface.groundMood]}
+                  {daylight.surface.isWet ? " · 젖음" : ""}
+                </Text>
+                <View style={[styles.row, styles.rowWrap]}>
+                  {([null, ...DEV_TEMPERATURES] as const).map((temperature) => {
+                    const on = temperatureOverride === temperature;
+                    return (
+                      <Pressable
+                        key={temperature ?? "live"}
+                        accessibilityRole="button"
+                        accessibilityLabel={`기온 ${temperature === null ? "실시간" : `${temperature}도`}`}
+                        accessibilityState={{ selected: on }}
+                        style={[styles.stepButton, on && styles.stepButtonOn]}
+                        onPress={() => setTemperatureOverride(temperature)}
+                      >
+                        <Text style={[styles.stepText, on && styles.stepTextOn]}>{temperature === null ? "실시간" : `${temperature}°`}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
             <Text style={styles.panelLabel}>특수 연출 시험</Text>
             <View style={[styles.row, styles.rowWrap]}>
               <Pressable

@@ -7,6 +7,7 @@ import { ROOM_MARK_IDS, SHOP_MARK_IDS, VILLAGE_MARK_IDS, type ActionType, type L
 import { CLOTHING_PLACE_IDS, type ClothingFloor } from "@/lib/lobby3d/clothing-shop";
 import { type DayPhase } from "@/lib/lobby3d/daylight";
 import { type WeatherCondition } from "@/lib/lobby3d/weather";
+import { type GroundMood } from "@/lib/lobby3d/village-surface";
 import { RESIDENT_INTERIORS } from "@/lib/lobby3d/resident-interiors";
 import { type SignMenuId } from "./types";
 
@@ -126,6 +127,18 @@ export const WEATHER_LABEL: Record<WeatherCondition, string> = {
   RAIN: "비",
   THUNDERSTORM: "폭우·천둥",
   SNOW: "눈"
+};
+
+/** 시험판 기온 단추(°C): 영하 설경, 영상 초겨울, 봄·가을, 여름을 바로 견준다. */
+export const DEV_TEMPERATURES = [-3, 6, 18, 28] as const;
+
+/** 시험판에 보이는 마을 바닥 상태 이름 */
+export const SURFACE_LABEL: Record<GroundMood, string> = {
+  spring: "봄",
+  summer: "여름",
+  autumn: "가을",
+  snow: "설경",
+  bareWinter: "초겨울(눈 없음)"
 };
 
 /** 개발 화면(시험판)의 연속 칩: 1일, 오늘 씀. */

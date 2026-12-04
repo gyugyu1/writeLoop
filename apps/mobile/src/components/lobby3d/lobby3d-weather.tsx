@@ -10,7 +10,9 @@ import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRan
 // 마을의 날씨(그리기). 하늘이 보이지 않게 내려다보는 카메라라, 하늘에 걸린 것은 이렇게 보인다.
 // - 구름: 땅 위를 흘러가는 구름 그림자(InstancedMesh 하나). 구름이 많고 어두울수록 짙다. 맑은 날은 없다.
 // - 안개: 장면 안개(scene.fog, 선형). 장면은 늘 안개를 달고 있고(셰이더를 다시 짓지 않게), 맑으면 아주 멀리 둔다.
-// - 비·폭우·눈·벚꽃잎·낙엽: 카메라가 보는 땅 둘레 상자 안을 도는 알갱이(종류마다 인스턴싱으로 그리기 1번).
+// - 비·폭우·눈: 마을 세계 좌표에 붙은 강수 상자(땅 y=0부터 지붕·나무 위 하늘까지) 안을 GPU가 움직이는 알갱이(종류마다 그리기 1번).
+//   상자는 카메라가 보는 땅 둘레를 고르지만 알갱이 자리는 세계 격자에 붙어 있어, 걸으면 눈송이 사이를 지나간다. 건물·나무 뒤는 깊이 검사로 가린다.
+// - 벚꽃잎·낙엽: 카메라가 보는 땅 둘레 상자 안을 도는 알갱이(InstancedMesh 하나).
 // - 번개: 짧은 환경광 섬광(lobby3d-daylight가 일으킨 state.flash). 천둥 소리는 weather-events 구독자가 붙인다.
 // - 무지개·별·별똥별: 화면 위쪽에 겹쳐 그리는 하늘 띠(카메라에 붙은 판). 카메라는 돌지 않고 옮기기만 하므로 먼 하늘처럼 화면에 머문다.
 // 그림자 없음, 이 묶음의 물체는 직접 행렬을 정하고(matrixAutoUpdate 끔) 고르기(raycast)에서 빠진다.
@@ -43,6 +45,25 @@ export function cloudShadowOpacity(cloudCover: number, cloudShade: number, sunIn
 }
 
 const CLOUD_SHADOWS = 6;
+/** 강수 상자 높이(칸): 2층 건물 지붕(8칸)과 나무보다 높은 하늘에서 땅까지 내린다. 고정값이라 줌·이동에 알갱이가 튀지 않는다. */
+export const PRECIPITATION_TOP = 16;
+/** 강수 상자 가로·깊이를 정하는 카메라 거리 단위(칸). 이 단위로 올림해, 화면 크기가 바뀔 때만 상자 크기가 바뀐다. */
+const PRECIPITATION_SPAN_STEP = 10;
+/** 강수 상자 가로·깊이(카메라 거리 단위 배수). 보는 땅의 먼 끝과 화면 아래 끝 위로 높이 뜬 알갱이까지 덮고, 상자 가장자리(넘어가는 곳)는 화면 밖에 둔다. */
+const PRECIPITATION_WIDTH = 0.55;
+const PRECIPITATION_DEPTH = 1.5;
+
+/** 마을 강수 상자: 보는 땅 가운데 둘레, 세계에 붙은 높이(0~PRECIPITATION_TOP)와 카메라 거리 단위로 올림한 가로·깊이. */
+export function precipitationBox(targetX: number, targetZ: number, distance: number, out: ParticleBox): ParticleBox {
+  const span = Math.max(2, Math.ceil(distance / PRECIPITATION_SPAN_STEP)) * PRECIPITATION_SPAN_STEP;
+  out.cx = targetX;
+  out.cz = targetZ;
+  out.y = 0;
+  out.w = span * PRECIPITATION_WIDTH;
+  out.h = PRECIPITATION_TOP;
+  out.d = span * PRECIPITATION_DEPTH;
+  return out;
+}
 const SKY_DEPTH = 6;
 const FLASH_COLOR = 0xdde6ff;
 const FLASH_INTENSITY = 2.2;
@@ -89,8 +110,8 @@ export function createVillageWeather() {
   group.add(shadows);
 
   // 알갱이
-  const rain = createVillagePrecipitation("rain", 640, seededRandom(401));
-  const snow = createVillagePrecipitation("snow", 420, seededRandom(402), softDotTexture(32, 0.25));
+  const rain = createVillagePrecipitation("rain", 1000, seededRandom(401));
+  const snow = createVillagePrecipitation("snow", 900, seededRandom(402));
   const petals = new ParticleLayer("petal", 42, 403);
   const leaves = new ParticleLayer("leaf", 38, 404);
   group.add(rain.mesh, snow.mesh, petals.mesh, leaves.mesh);
@@ -312,22 +333,17 @@ export function createVillageWeather() {
         shadows.instanceMatrix.needsUpdate = true;
       }
 
-      // 비·눈: 카메라가 보는 땅 둘레(화면 위쪽인 먼 쪽으로 더 넓게, 카메라 바로 앞에서 너무 커 보이지 않게 가까운 쪽은 좁게)
-      box.cx = target.x;
-      box.cz = target.z - distance * 0.3;
-      box.y = 0;
-      box.w = distance * 0.55;
-      box.h = distance * 0.5;
-      box.d = distance * 1.2;
+      // 비·눈: 세계에 붙은 강수 상자(보는 땅 둘레, 땅부터 지붕 위 하늘까지)
+      precipitationBox(target.x, target.z, distance, box);
       rain.update(t, box, look.rain, look.rain > 0 ? rainMotion(look.storm, motion) : undefined);
       snow.update(t, box, look.snow);
-      // 꽃잎·낙엽: 계절 연출. 천천히 늘고 준다
+      // 꽃잎·낙엽: 계절 연출. 천천히 늘고 준다(화면 위쪽인 먼 쪽으로 더 넓게, 가까운 쪽은 좁게)
       state.petals = approach(state.petals, effects?.petals ? 1 : 0, dt * FLUTTER_RATE);
       state.leaves = approach(state.leaves, effects?.leaves ? 1 : 0, dt * FLUTTER_RATE);
-      flutterBox.cx = box.cx;
-      flutterBox.cz = box.cz;
-      flutterBox.y = box.y;
-      flutterBox.w = box.w;
+      flutterBox.cx = target.x;
+      flutterBox.cz = target.z - distance * 0.3;
+      flutterBox.y = 0;
+      flutterBox.w = distance * 0.55;
       flutterBox.h = distance * 0.3;
       flutterBox.d = distance;
       petals.update(t, flutterBox, state.petals);

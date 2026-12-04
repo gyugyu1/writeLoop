@@ -1,0 +1,167 @@
+import type { NeighborId } from "../lobby3d/neighbor-house";
+import type { LoopPointsReward } from "./common";
+
+/** NPC 답장이 추천하는 표현. 원탭으로 내 표현함에 저장한다. */
+export interface NpcSuggestedExpression {
+  expression: string;
+  meaningKo: string;
+  exampleEn: string;
+}
+
+/** 올리버의 아침 우체통 엽서. 하루 1통이고 발신자는 이웃들이 번갈아 맡는다(서울 날짜 기준). */
+export interface VillagePostcard {
+  /** 서울 날짜 YYYY-MM-DD */
+  postcardDate: string;
+  /** oliver / hazel / arthur / chloe / leo / celine. 모르는 값이면 화면은 이웃 일반 이름으로 보인다 */
+  senderId: string;
+  messageEn: string;
+  messageKo: string;
+  suggestedExpression: NpcSuggestedExpression;
+  opened: boolean;
+}
+
+/** 엽서 개봉 응답. loopReward는 그날 첫 개봉(+5룹)에만 있고 재개봉에서는 null이다. */
+export interface VillagePostcardOpenResponse {
+  postcard: VillagePostcard;
+  loopReward: LoopPointsReward | null;
+  /** 6종 우표를 처음 완성한 개봉에만 오는 평생 1회 +50룹. 옛 서버 응답에는 없다(null로 읽는다). 동시 지급이면 loopReward와 balance가 같은 최종 잔액이다 */
+  stampCollectionReward?: LoopPointsReward | null;
+}
+
+/** 이웃 수첩의 이웃 한 명(올리버·헤이즐·아서·클로이·레오·셀린 순). 상점 이웃은 friendship null·두 카운트 0·episodes 빈 배열이다 */
+export interface VillageNotebookNeighbor {
+  id: string;
+  nameKo: string;
+  roleKo: string;
+  introKo: string;
+  hasDialogue: boolean;
+  openedPostcardCount: number;
+  stampCollected: boolean;
+  friendship: { level: number; titleKo: string; points: number; nextLevelPoints: number | null } | null;
+  clearedMissionCount: number;
+  practicedExpressionCount: number;
+  episodes: { key: string; titleKo: string; clearedDays: number; completed: boolean }[];
+}
+
+export interface VillageNotebookStamp {
+  senderId: string;
+  nameKo: string;
+  roleKo: string;
+  collected: boolean;
+  openedCount: number;
+  /** 가장 이른 개봉 날짜(서울 YYYY-MM-DD). 미수집이면 null */
+  firstOpenedDate: string | null;
+}
+
+export interface VillageNotebookStamps {
+  collectedCount: number;
+  totalCount: number;
+  completed: boolean;
+  rewardPoints: number;
+  rewardClaimed: boolean;
+  items: VillageNotebookStamp[];
+}
+
+/** 개봉한 엽서만 날짜 내림차순으로 온다 */
+export type VillageNotebookPostcard = Omit<VillagePostcard, "opened">;
+
+export interface VillageNotebook {
+  neighbors: VillageNotebookNeighbor[];
+  stamps: VillageNotebookStamps;
+  postcards: VillageNotebookPostcard[];
+}
+
+export interface NpcMissionTurn {
+  turnNo: number;
+  speaker: "NPC" | "USER";
+  messageEn: string;
+  translationKo: string | null;
+  tipKo: string | null;
+  /** NPC 답장의 추천 표현. 옛 서버 응답에는 없다. */
+  suggestedExpression?: NpcSuggestedExpression | null;
+  /** 이 USER 턴에서 자연스럽게 쓴 오늘의 타깃 표현 원문. 옛 서버 응답에는 없다. */
+  practicedExpression?: string | null;
+}
+
+export interface NpcMissionSession {
+  sessionId: number;
+  npcId: NeighborId;
+  npcName: string;
+  npcNameEn: string;
+  npcRoleKo: string;
+  missionDate: string;
+  missionKey: string;
+  missionTitleKo: string;
+  missionGuideKo: string;
+  openingEn: string;
+  openingKo: string;
+  suggestedPhrases: string[];
+  status: "ACTIVE" | "CLEARED";
+  clearReasonKo: string | null;
+  rewardPoints: number;
+  rewardEarned: boolean;
+  clearedAt: string | null;
+  turns: NpcMissionTurn[];
+  /** 맞춤 미션 여부. 고정·옛 서버 응답은 false/없음. */
+  personalized?: boolean;
+  /** 오늘 써 볼 타깃 표현(맞춤 1~2개, 고정은 빈 배열). */
+  targetExpressions?: string[];
+  /** 이 세션에서 타깃 표현 실전 활용에 성공했는지(누적). */
+  practiceSucceeded?: boolean;
+  /** 실전 활용 보너스 누적 룹(0 또는 10). */
+  practiceBonusPoints?: number;
+  /** 이 이웃과의 우정 레벨. today·records에서는 gainedPoints 0, leveledUp false다. 옛 서버 응답에는 없다. */
+  friendship?: NpcFriendship | null;
+  /** 3일 연작 에피소드 정보. 일반·옛 미션은 null/없음. */
+  episode?: NpcEpisode | null;
+  /** 이 세션에서 적립한 종류별 룹 합계. 옛 서버 응답에는 없다(rewardPoints + practiceBonusPoints로 대신한다). */
+  rewards?: NpcSessionRewards | null;
+}
+
+export interface NpcFriendship {
+  level: number;
+  titleKo: string;
+  /** 해당 이웃의 현재 누적 우정 포인트. */
+  points: number;
+  /** 다음 레벨의 총점 기준. 최고 레벨(5)은 null. */
+  nextLevelPoints: number | null;
+  /** 이번 답장에서 얻은 우정 포인트(today·records는 0). */
+  gainedPoints: number;
+  /** 이번 답장에서 레벨이 올랐는지(today·records는 false). */
+  leveledUp: boolean;
+}
+
+export interface NpcEpisode {
+  key: string;
+  titleKo: string;
+  /** 1~3 */
+  day: number;
+  /** Day 1·2의 다음 이야기 예고. Day 3는 null. */
+  previewKo: string | null;
+  /** 이 세션에서 완주 보상을 확정했는지. */
+  completed: boolean;
+}
+
+export interface NpcSessionRewards {
+  missionPoints: number;
+  practicePoints: number;
+  episodePoints: number;
+  milestonePoints: number;
+}
+
+export interface NpcMilestoneReward {
+  level: number;
+  /** activity는 npcFriendship다. */
+  reward: LoopPointsReward;
+}
+
+export interface NpcMissionReplyResponse {
+  session: NpcMissionSession;
+  loopReward: LoopPointsReward | null;
+  /** 실전 활용 보너스(+10룹)를 이번 답장에서 새로 적립한 경우만 있다. */
+  bonusReward?: LoopPointsReward | null;
+  /** 3일 연작 Day 3 완주 보상(+30룹, activity npcEpisode). 이번 답장에서 새로 적립한 경우만 있다. */
+  episodeReward?: LoopPointsReward | null;
+  /** 이번 답장에서 지급한 우정 레벨업 마일스톤 보상(레벨 오름차순). 없으면 빈 배열. */
+  milestoneRewards?: NpcMilestoneReward[];
+}

@@ -889,6 +889,31 @@ describe("[spec] 089-③ S-C: 부위 탭 일곱과 고른 탭의 칸", () => {
   );
 
   it(
+    "SC7-배지: 저장된 착장 칸에만 '착용 중' 배지가 보이고, 벗으면 사라지며 다시 입으면 돌아온다",
+    async () => {
+      await openCloset(R4());
+      expect(inModal().getAllByText("착용 중", ALL)).toHaveLength(1);
+      expect(inModal().queryAllByText("시착 중", ALL)).toHaveLength(0);
+      await chooseCell(OFF);
+      expect(inModal().queryAllByText("착용 중", ALL)).toHaveLength(0);
+      await chooseCell(CAP);
+      expect(inModal().getAllByText("착용 중", ALL)).toHaveLength(1);
+    },
+    SLOW_TEST_MS
+  );
+
+  it(
+    "SC7-시착: 저장된 착장이 아닌 칸을 누르면 그 칸에 '시착 중' 배지가 보이고 '착용 중'은 없다",
+    async () => {
+      await openCloset(R4_NONE());
+      await chooseCell(CAP);
+      expect(inModal().getAllByText("시착 중", ALL)).toHaveLength(1);
+      expect(inModal().queryAllByText("착용 중", ALL)).toHaveLength(0);
+    },
+    SLOW_TEST_MS
+  );
+
+  it(
     "SC8: R4에서 모자 '벗기'를 누르면 미리보기가 상의·하의·신발만 입고 '벗기'가 고른 표시이며, 저장은 불리지 않는다",
     async () => {
       await openCloset(R4());

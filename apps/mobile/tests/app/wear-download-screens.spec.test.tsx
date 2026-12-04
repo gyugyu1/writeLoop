@@ -134,7 +134,7 @@ function cellNames(): string[] {
     .queryAllByRole("button", ALL)
     .filter((button) => !tabs.has(button))
     .map((button) => labelOf(button) ?? "")
-    .filter((name) => name !== "" && name !== "옷장 닫기");
+    .filter((name) => name !== "" && name !== "옷장 닫기" && name !== "닫기");
 }
 
 function cellOf(name: string): UiNode {

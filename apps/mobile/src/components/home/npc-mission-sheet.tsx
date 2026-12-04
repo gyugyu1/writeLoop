@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import SheetModal from "@/components/sheet-modal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -121,6 +121,13 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     }
   }, [npcId]);
 
+  // 키보드가 올라오면 위 미션 묶음이 한 줄로 접히고 시트가 늘어난다. 그 뒤 가장 최근 대사(NPC의 마지막 말)가 보이게 끝까지 내린다
+  useEffect(() => {
+    if (!keyboardOpen) return;
+    const timer = setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 0);
+    return () => clearTimeout(timer);
+  }, [keyboardOpen]);
+
   useLayoutEffect(() => {
     if (userId !== null) void load();
     return () => { request.current += 1; };
@@ -172,7 +179,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" onPress={onClose} style={styles.backdrop} />
       <View ref={sheetRef} collapsable={false} accessibilityViewIsModal
-        style={[styles.sheet, keyboardOpen && styles.expanded, { paddingBottom: keyboardOpen ? space.lg : Math.max(insets.bottom, space.lg) }]}>
+        style={[styles.sheet, keyboardOpen && styles.expanded, { paddingBottom: keyboardOpen ? space.lg : insets.bottom + space.md }]}>
         <View style={sheetHeaderRow}>
           <SheetCloseButton onPress={onClose} />
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
@@ -202,10 +209,19 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
               {loading ? <ActivityIndicator accessibilityLabel="오늘의 미션 불러오는 중" color={colors.ink} /> : null}
               {session ? (
                 <>
-                  <NpcEpisodeInfo session={session} />
-                  <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
-                  <Text style={styles.body}>{session.missionGuideKo}</Text>
-                  <NpcMissionRewardBadge session={session} />
+                  {keyboardOpen ? (
+                    // 키보드가 떠 있으면 대화가 보일 자리를 위해 미션 제목·설명·보상을 한 줄로 접는다(큰 제목은 시트에 하나)
+                    <Text numberOfLines={1} accessibilityLabel={`오늘의 미션 ${session.missionTitleKo}`} style={styles.compactMission}>
+                      {session.missionTitleKo}
+                    </Text>
+                  ) : (
+                    <>
+                      <NpcEpisodeInfo session={session} />
+                      <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
+                      <Text style={styles.body}>{session.missionGuideKo}</Text>
+                      <NpcMissionRewardBadge session={session} />
+                    </>
+                  )}
                   <NpcMissionTargets session={session} disabled={!!pending || loading || atLimit}
                     onPick={(target) => setDraft((current) => appendPhrase(current, target))} />
                   <NpcMissionConversation session={session} saves={saves} pending={pending} />
@@ -271,6 +287,7 @@ const styles = StyleSheet.create({
   expanded: { maxHeight: "100%" },
   title: { ...type.guide, color: colors.ink, flexShrink: 1 },
   mission: { ...type.mission, color: colors.ink },
+  compactMission: { ...type.title, color: colors.inkSoft },
   body: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },
   group: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },

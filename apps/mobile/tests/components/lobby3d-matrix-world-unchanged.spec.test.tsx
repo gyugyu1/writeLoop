@@ -41,6 +41,7 @@ import { LobbySim, ROOM, applyArea, applyLobbyLayout, type LobbyArea, type Point
 import { furniturePlacements, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { DEFAULT_LOBBY_LAYOUT, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { VILLAGE_PLACES, VILLAGE_START } from "@/lib/lobby3d/village";
+import { worldCurveDrop } from "@/lib/lobby3d/world-curve";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { mockUnreadableAssets, sceneFromGlb } from "../__fixtures__/village-scene-101";
 
@@ -577,8 +578,11 @@ async function probe(at: { x: number; y: number }): Promise<PointerHit | null> {
   return down!.hit;
 }
 
+/** 세계 점이 그려지는 화면 자리. 2026-12-04부터 마을 야외는 둥근 지평선(world-curve)으로 높이가 곡률만큼 내려 그려지므로 그 자리를 쓴다(실내는 0). */
 function toScreen(p: THREE.Vector3): { x: number; y: number } {
-  const v = p.clone().project(mockThree.camera!);
+  const v = p.clone();
+  v.y -= worldCurveDrop(p.x, p.z);
+  v.project(mockThree.camera!);
   const { width, height } = mockThree.size;
   const at = { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height };
   expect(at.x > 0 && at.x < width && at.y > 0 && at.y < height).toBe(true);
@@ -736,7 +740,15 @@ describe("마을", () => {
       }
     });
     const center = box.getCenter(new THREE.Vector3());
-    const hit = await probe(toScreen(center));
+    // 2026-12-04: 마을 카메라를 낮춰(하늘이 보이게) 이 건물 상자 가운데가 장소 이름표 상자(가운데에서 가로 ±40, 세로 ±22px) 밑에 든다.
+    // 이름표가 아닌 건물을 누르려고, 상자 가운데 세로줄에서 이름표 상자 밖인 높이 가운데 가장 가운데에 가까운 곳을 누른다
+    const lp = VILLAGE_PLACES.home.labelPoint;
+    const label = toScreen(new THREE.Vector3(lp.x, lp.y, lp.z));
+    const target = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1]
+      .map((f) => toScreen(new THREE.Vector3(center.x, box.min.y + (box.max.y - box.min.y) * f, center.z)))
+      .find((s) => Math.abs(s.x - label.x) > 40 || Math.abs(s.y - label.y) > 22);
+    expect(target).toBeDefined();
+    const hit = await probe(target!);
     expect(hit).not.toBeNull();
     expect(hit!.onCharacter).toBe(false);
     expect(hit!.mark).toBeNull();

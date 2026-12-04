@@ -46,7 +46,7 @@ import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId } from "@/lib/lobby3d
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
-import { sameView, isRoomMark, reportVillageLoad, placesOf, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
+import { sameView, isRoomMark, reportVillageLoad, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
 import { useLobbyToast } from "./screen/use-lobby-toast";
 import { useLobbyCamera } from "./screen/use-lobby-camera";
 import { useLobbyEnvironment } from "./screen/use-lobby-environment";
@@ -286,7 +286,7 @@ export default function Lobby3dScreen({
     shownHours,
     shownMonth
   } = useLobbyEnvironment({ area });
-  const { sayShopNpc, nextShopLine } = useShopChatter({ sim, clock, devPanel, testLook, lookProp, layout, chatterProgress });
+  const { sayShopNpc, nextShopLine } = useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookProp, layout, chatterProgress });
   const {
     shopVacant,
     fittingLook,
@@ -397,18 +397,8 @@ export default function Lobby3dScreen({
     setCartOpen
   });
 
-  // 손을 흔드는 NPC의 이름을 같은 자리에서 잠깐 키운다.
-  const greetingProgress = useRef(new Animated.Value(0)).current;
-  const cueNpcGreet = useCallback(() => {
-    if (!sim.cueNpcGreet()) return false;
-    greetingProgress.setValue(0);
-    Animated.timing(greetingProgress, { toValue: 1, duration: 800, useNativeDriver: true, isInteraction: false }).start();
-    return true;
-  }, [sim, greetingProgress]);
-  useEffect(() => {
-    greetingProgress.setValue(0);
-    return () => greetingProgress.stopAnimation();
-  }, [area, reduceMotion, greetingProgress]);
+  // 손을 흔드는 NPC의 인사를 시작한다.
+  const cueNpcGreet = useCallback(() => sim.cueNpcGreet(), [sim]);
   // NPC 대화(동물의 숲 대화창): 가게 NPC 넷은 이 화면이 아래 대화창을 띄우고, 이웃(올리버·헤이즐)은 홈이 연 이웃 미션 창(missionNpc)이 대화창이다.
   // 대화 중에는 플레이어와 NPC가 마주 보고, 카메라가 두 사람을 3/4 구도로 가까이 비추며(lobby3d-canvas), 위 줄·오른쪽 아이콘·아래 팻말·말풍선을 숨긴다.
   const [shopTalk, setShopTalk] = useState<ShopTalk | null>(null);
@@ -450,20 +440,27 @@ export default function Lobby3dScreen({
   const closeShopTalk = useCallback(() => setShopTalk(null), []);
   const npcLabel = isResidentInterior(area) ? RESIDENT_INTERIORS[area].id
     : area === "shop" ? "shopCounter" : area === "clothing1" ? "clothingCheckout" : null;
-  const greetingScale = greetingProgress.interpolate({ inputRange: [0, 0.2, 0.65, 1], outputRange: [1, 1.18, 1.18, 1] });
 
-  // 로비 인사: 홈이 새 인사를 줄 때마다(key) 한 번 한다
+  // 말풍선은 미리 준비하고, 동작은 크림 덮개가 걷힌 뒤 한 번만 재생한다.
+  const pendingGreetingAction = useRef<ActionType | "default" | null>("default");
   const greetingKey = greeting?.key;
   useEffect(() => {
     if (!greeting) return;
-    // 첫 크림 덮개 뒤에서 도착한 인사는 말풍선으로 남기고, 열린 방에서 받은 인사만 몸짓으로 보여 준다.
-    sim.greet(greeting.line, showRoomCover ? null : greeting.action, Date.now());
+    sim.greet(greeting.line, null, Date.now());
+    pendingGreetingAction.current = greeting.action;
     syncView();
-    // 같은 인사를 다시 하지 않게 key가 바뀔 때만 돈다
+    // 홈은 새 인사마다 key를 바꾼다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [greetingKey, sim, syncView]);
+  useEffect(() => {
+    const action = pendingGreetingAction.current;
+    if (showRoomCover || !action) return;
+    pendingGreetingAction.current = null;
+    if (action === "default") sim.startAction("wave", "entry");
+    else sim.playGreetingAction(action);
+    syncView();
+  }, [greetingKey, showRoomCover, sim, syncView]);
 
-  // 처음에는 가만히 선다. 홈에서 인사가 오면 그 인사에 맞는 동작을 한다.
   useEffect(() => {
     let alive = true;
     void AccessibilityInfo.isReduceMotionEnabled()
@@ -548,6 +545,8 @@ export default function Lobby3dScreen({
     mirrorVisit.current = null;
     nearClerk.current = false;
     setMirrorReaction(undefined);
+    // 이전 구역 NPC의 머리 위 말풍선은 구역을 바꾸는 순간 거둔다(마을·다른 가게에 남지 않게)
+    sim.clearNpcLine();
     applyArea(next);
     areaRef.current = next;
     const nowMs = Date.now();
@@ -619,6 +618,8 @@ export default function Lobby3dScreen({
     travelingRef.current = true;
     setTraveling(true);
     sim.pointerCancel();
+    // 떠나는 구역 NPC의 말풍선은 이동을 시작하는 순간 거둔다
+    sim.clearNpcLine();
     // 문을 열고(어두워질 때) 밝아질 때 닫는다. 옷가게 층 사이는 계단 소리 한 번
     const sfx = travelSfx(areaRef.current, next);
     playSfx(sfx.start);
@@ -869,7 +870,7 @@ export default function Lobby3dScreen({
       }
       applyOverlay(snap);
       syncView(snap);
-      const active = sim.hasPlayerActivity(nowMs) || visit.current !== null ||
+      const active = sim.hasPlayerActivity(nowMs) ||
         fittingRef.current !== null || viewStore.get().petText !== "";
       if (active !== activity.get()) activity.set(active);
     },
@@ -1297,27 +1298,6 @@ export default function Lobby3dScreen({
         </View>
       ) : null}
 
-      {/* 편집 모드, 방이 보이기 전, '완료' 뒤 로딩 표시가 떠 있는 동안에는 이름표·장소 안내·말풍선을 숨긴다 */}
-      {editing || !roomShown || returning || talking ? null : placesOf(area).map((id) => (
-        <Animated.View
-          key={id}
-          pointerEvents="none"
-          style={[
-            styles.label,
-            {
-              // 네이티브 애니메이션은 자리를 transform으로만 옮길 수 있다(styles.label의 가운데 맞춤 이동도 여기서 함께 한다)
-              transform: [{ translateX: labelPos[id].left }, { translateY: labelPos[id].top }, { translateX: -40 }, { translateY: -22 }]
-            }
-          ]}
-        >
-          {id === npcLabel && !reduceMotion ? (
-            <Animated.Text style={[styles.labelText, { transform: [{ scale: greetingScale }] }]}>{markInfo(id).label}</Animated.Text>
-          ) : (
-            <Text style={styles.labelText}>{markInfo(id).label}</Text>
-          )}
-        </Animated.View>
-      ))}
-
       {/* 옷집에서 선택한 상품의 이름표: 그 진열대의 이름표 자리(textAnchor)를 따라간다. 이름과 가격 글(판매 준비 중·가진 옷).
           아래 상품 창이 떠 있으면 창이 이름·가격을 보이므로 숨긴다(이름이 두 번 나오지 않게) */}
       {editing || !roomShown || returning || talking || !clothingSelected || !clothingFloorOf(area) || productPanelId !== null ? null : (
@@ -1355,6 +1335,7 @@ export default function Lobby3dScreen({
         idleButton={idleButton}
         onPlaceButton={pressPlace}
         npcAnchor={labelPos[npcLabel ?? "shopCounter"]}
+        npcAnchorReady={npcLabel !== null}
         topInset={insets.top}
         petAnchor={petAnchor}
         onPetButton={pressPetButton}

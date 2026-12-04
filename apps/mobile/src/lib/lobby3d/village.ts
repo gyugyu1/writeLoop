@@ -1,6 +1,6 @@
 import type { NeighborHouseArea } from "./neighbor-house";
 import LAYOUT from "./village-layout.json";
-import { ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, type IslandGroveTree } from "./village-island";
+import { ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, type IslandGroveTree } from "./village-island";
 
 // 바깥 마을의 데이터: 크기, 걸어갈 수 없는 칸, 장소(건물 문 앞), 라룹이가 나타나는 자리, 라룹이를 가리는 건물.
 // 배치는 village-layout.json 하나에서 읽는다(마을 모델을 만드는 scripts/lobby3d/build-village.py도 같은 파일을 읽는다).
@@ -19,6 +19,11 @@ export const OLIVER_MAILBOX_OFFSET = 2;
 /** 마을 바닥은 수평이다. 흙길은 풀밭·계절 장식 위에 겹쳐 그린다. */
 export const VILLAGE_GROUND_Y = -0.02;
 export const VILLAGE_PATH_Y = 0.008;
+/**
+ * 마을 풀밭 판이 마을 칸(가로·깊이) 밖으로 더 뻗는 칸(풀밭 섞기 지도도 이만큼 덮는다). 마을 카메라는 화면에 보이는 가장 먼 땅
+ * (둥근 지평선, 보는 점에서 25~35칸 앞)이 이 판 안에 있게 따라가므로 땅 끝이 보이지 않는다.
+ */
+export const VILLAGE_GROUND_MARGIN = 27;
 
 export interface VillagePoint {
   x: number;
@@ -186,6 +191,8 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
     size: grid as { width: number; depth: number; originX: number; originZ: number },
     solidTiles: buildSolidTiles(layout, island, grove) as ReadonlySet<string>,
     start: { ...places.home.approach[0], heading: 0 } as const,
+    /** 마을 카메라가 지평선을 둘 수 있는 가장 뒤 땅(z). 섬이면 바다 판 뒤끝, 예전 마을이면 풀밭 판 뒤끝이다. */
+    farGroundZ: island ? z - ISLAND_SEA_OUTER : -VILLAGE_GROUND_MARGIN,
     bounds: { minX: shore.minX - sea.x, maxX: shore.maxX + sea.x, minY: 0, maxY: 0, minZ: shore.minZ - sea.z, maxZ: shore.maxZ + sea.z }
   };
 }

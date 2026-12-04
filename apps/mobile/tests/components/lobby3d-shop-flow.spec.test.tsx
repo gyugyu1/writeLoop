@@ -271,14 +271,15 @@ describe("[spec] 입장(S10~S16)", () => {
 });
 
 describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
-  it("S25: 입장 직후 '마을로 나갈까?'와 '나가기' 버튼이 뜬다. 이름표 '마을로'·'아서'·'진열대'가 있다", async () => {
+  it("S25: 입장 직후 '마을로 나갈까?'와 '나가기' 버튼이 뜬다. 화면 위 이름표 '마을로'·'아서'·'진열대'는 없다", async () => {
     await renderLobby();
     await enterShop();
     expect(bubble()).toBe("마을로 나갈까?");
     expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
-    expect(textCount("마을로")).toBeGreaterThan(0);
+    expect(textCount("마을로")).toBe(0);
+    // '아서'는 화면 위 이름표가 아니라 NPC 말풍선의 이름이라 남는다
     expect(textCount("아서")).toBeGreaterThan(0);
-    expect(textCount("진열대")).toBeGreaterThanOrEqual(6);
+    expect(textCount("진열대")).toBe(0);
   });
 
   it("S24: 이름표를 눌러 아서에게 가면 '계산할까?'와 '계산하기'가 뜬다. 서버 진열을 받기 전(개발 화면) 진열대는 상품 이름만 말하고 버튼이 없다('바꾸기'는 없앴다)", async () => {

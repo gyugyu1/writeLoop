@@ -13,6 +13,8 @@ export interface IslandCenter {
 export const ISLAND_GRASS_RADIUS = 34;
 /** 해안선(바닷물이 시작하는 곳) 평균 반지름(칸). 모래사장은 평균 6칸 폭이다. */
 export const ISLAND_SHORE_RADIUS = 40;
+/** 바다 판이 섬 가운데에서 덮는 반지름(칸). 마을 카메라가 보여 주는 가장 먼 땅(지평선, 보는 점에서 25~35칸)보다 넉넉하고 카메라 far(200)보다 가깝다. */
+export const ISLAND_SEA_OUTER = 170;
 /** 걸을 수 있는 끝: 해안선에서 이만큼(칸) 안쪽. 물가의 젖은 모래까지 걸어가고 물에는 들어가지 않는다. */
 export const ISLAND_WALK_INSET = 1;
 /** 모래가 풀로 바래는 폭(풀밭 가장자리 안팎으로, 칸). */
@@ -21,7 +23,7 @@ export const ISLAND_SAND_BLEND = 1.4;
  * 섬 밖으로 카메라 끝 상자가 더 덮는 바다 폭(칸, 해안선을 감싸는 상자에서). 앞뒤(z)는 물가에 서도 화면 아래 끝에 물이 보이게 넉넉히 두고,
  * 옆(x)은 조금만 둔다(마을 왼쪽·오른쪽 끝에서 카메라가 멈추는 규칙을 지키려고. 화면 위쪽은 원근으로 옆 바다가 더 넓게 보인다).
  */
-export const ISLAND_SEA_VIEW = { x: 0.5, z: 3 } as const;
+export const ISLAND_SEA_VIEW = { x: 0.25, z: 3 } as const;
 
 /** [진폭(칸), 둘레 물결 수, 위상] — 해안선. 정수 물결 수라 둘레가 이어진다. */
 const SHORE_WAVES: readonly (readonly [number, number, number])[] = [

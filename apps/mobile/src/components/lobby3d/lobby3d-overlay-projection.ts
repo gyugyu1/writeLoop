@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { worldCurveDrop, sceneCurve, type WorldCurveValue } from "@/lib/lobby3d/world-curve";
 
 export interface ScreenPoint {
   x: number;
@@ -10,10 +11,20 @@ const SCRATCH = new THREE.Vector3();
 
 /**
  * 세계 좌표 점을 화면 좌표로 투영해 out에 쓴다. 벡터를 새로 만들지 않는다.
+ * 마을 야외의 둥근 지평선(world-curve)이 켜져 있으면 점을 셰이더와 같게 곡률만큼 내려 투영한다(말풍선·이름표가 그림에 붙어 있게).
  * @returns 투영한 깊이(z). 1 이상이면 카메라 뒤·먼 평면 밖이다.
  */
-export function projectToScreen(point: THREE.Vector3, camera: THREE.Camera, width: number, height: number, out: ScreenPoint): number {
-  SCRATCH.copy(point).project(camera);
+export function projectToScreen(
+  point: THREE.Vector3,
+  camera: THREE.Camera,
+  width: number,
+  height: number,
+  out: ScreenPoint,
+  curve: WorldCurveValue = sceneCurve
+): number {
+  SCRATCH.copy(point);
+  SCRATCH.y -= worldCurveDrop(point.x, point.z, curve);
+  SCRATCH.project(camera);
   out.x = ((SCRATCH.x + 1) / 2) * width;
   out.y = ((1 - SCRATCH.y) / 2) * height;
   return SCRATCH.z;

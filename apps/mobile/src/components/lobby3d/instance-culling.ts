@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { sceneCurve, type WorldCurveValue } from "@/lib/lobby3d/world-curve";
 
 /**
  * 인스턴스 메시에서 카메라 시야에 드는 인스턴스만 그리게 한다.
@@ -8,6 +9,8 @@ import * as THREE from "three";
  * 모든 인스턴스의 행렬·색은 따로 들고 있다가 고른 것만 메시 자료에 옮겨 쓴다(인스턴스 순서는 원래 순서 그대로).
  * 판정은 바닥 구역(CELL칸 네모)부터 한다: 구역이 시야 밖이면 그 안은 모두 빼고, 시야 안에 다 들면 모두 넣고, 걸치면 인스턴스마다 본다.
  * 고른 인스턴스가 없는 메시는 숨겨 three.js가 그리기 준비(셰이더·값 확인)도 하지 않게 한다.
+ * 마을 야외의 둥근 지평선(world-curve)이 켜져 있으면 공을 곡률로 내린 자리에서 본다(먼 나무가 지평선 위로 보이는데 빠지지 않게).
+ * 인스턴스 행렬은 세계 좌표로 본다(메시 자체는 원점에 둔다).
  */
 export class InstanceCulling {
   private readonly entries: CulledMesh[];
@@ -18,8 +21,12 @@ export class InstanceCulling {
   private hasLast = false;
   /** 묶음 전체를 숨기는지(겨울의 꽃·풀 장식). 숨기는 동안은 고른 수와 관계없이 보이지 않는다. */
   private hidden = false;
+  /** 앞서 고른 곡률(x·y·z·w). */
+  private readonly lastCurve = new Float64Array(4);
+  private readonly curve: WorldCurveValue;
 
-  constructor(meshes: THREE.InstancedMesh[]) {
+  constructor(meshes: THREE.InstancedMesh[], curve: WorldCurveValue = sceneCurve) {
+    this.curve = curve;
     this.entries = meshes.map((mesh) => new CulledMesh(mesh));
   }
 
@@ -58,7 +65,16 @@ export class InstanceCulling {
       return;
     }
     camera.updateMatrixWorld();
-    const moved = !this.hasLast || !sameCamera(this.lastCamera, camera);
+    const c = this.curve;
+    const lc = this.lastCurve;
+    const curveMoved = lc[0] !== c.x || lc[1] !== c.y || lc[2] !== c.z || lc[3] !== c.w;
+    const moved = !this.hasLast || curveMoved || !sameCamera(this.lastCamera, camera);
+    if (curveMoved) {
+      lc[0] = c.x;
+      lc[1] = c.y;
+      lc[2] = c.z;
+      lc[3] = c.w;
+    }
     if (moved) {
       this.lastCamera.set(camera.matrixWorld.elements, 0);
       this.lastCamera.set(camera.projectionMatrix.elements, 16);
@@ -67,7 +83,7 @@ export class InstanceCulling {
       this.frustum.setFromProjectionMatrix(this.viewProjection, camera.coordinateSystem);
     }
     for (const e of this.entries) {
-      e.cull(moved ? this.frustum : null);
+      e.cull(moved ? this.frustum : null, c);
       e.showIf(!this.hidden);
     }
   }
@@ -183,7 +199,7 @@ class CulledMesh {
   }
 
   /** frustum이 null이면 카메라가 그대로라 고른 것은 두고, 바뀐 색만 옮긴다. */
-  cull(frustum: THREE.Frustum | null): void {
+  cull(frustum: THREE.Frustum | null, curve: WorldCurveValue = sceneCurve): void {
     if (!frustum) {
       if (this.colorsDirty) this.write(this.shownCount, false, this.shown);
       return;
@@ -198,6 +214,13 @@ class CulledMesh {
       pl[p * 4 + 2] = plane.normal.z;
       pl[p * 4 + 3] = plane.constant;
     }
+    // 둥근 지평선: 공 가운데를 kz·dz² + kx·dx²만큼 내리고, 공 안에서 달라지는 만큼(기울기·반지름 + 곡률·반지름²) 키운다
+    const kz = curve.x;
+    const kx = curve.y;
+    const ccx = curve.z;
+    const ccz = curve.w;
+    const curved = kz !== 0 || kx !== 0;
+    const kMax = Math.max(kz, kx);
     const picked = this.picked;
     picked.fill(0);
     const spheres = this.spheres;
@@ -206,9 +229,15 @@ class CulledMesh {
     for (let c = 0; c < cellCount; c += 1) {
       const cs = c * 4;
       const cx = cellSpheres[cs];
-      const cy = cellSpheres[cs + 1];
+      let cy = cellSpheres[cs + 1];
       const cz = cellSpheres[cs + 2];
-      const cellRadius = cellSpheres[cs + 3];
+      let cellRadius = cellSpheres[cs + 3];
+      if (curved) {
+        const dz = cz - ccz;
+        const dx = cx - ccx;
+        cy -= kz * dz * dz + kx * dx * dx;
+        cellRadius += 2 * Math.hypot(kz * dz, kx * dx) * cellRadius + kMax * cellRadius * cellRadius;
+      }
       // 구역 공이 어느 면 밖에 다 있으면 빼고, 모든 면 안쪽에 다 있으면 모두 넣고, 걸치면 인스턴스마다 본다
       let outside = false;
       let whole = true;
@@ -230,9 +259,15 @@ class CulledMesh {
         }
         const s = i * 4;
         const x = spheres[s];
-        const y = spheres[s + 1];
+        let y = spheres[s + 1];
         const z = spheres[s + 2];
-        const radius = spheres[s + 3];
+        let radius = spheres[s + 3];
+        if (curved) {
+          const dz = z - ccz;
+          const dx = x - ccx;
+          y -= kz * dz * dz + kx * dx * dx;
+          radius += 2 * Math.hypot(kz * dz, kx * dx) * radius + kMax * radius * radius;
+        }
         let inside = true;
         for (let p = 0; p < 24; p += 4) {
           if (pl[p] * x + pl[p + 1] * y + pl[p + 2] * z + pl[p + 3] < -radius) {

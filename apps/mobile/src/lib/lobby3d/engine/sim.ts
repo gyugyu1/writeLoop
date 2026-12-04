@@ -81,6 +81,7 @@ export class LobbySim {
   settings: LobbySettings = { speed: 2.4, turn: 10 };
   reduceMotion = false;
   action: { type: ActionType; t: number } | null = null;
+  private actionSource: "player" | "entry" = "player";
   arrived: PlaceId | null = null;
   dragging = false;
   /** 앉기 자세(서 있으면 null). 앉아 있는 동안과 일어나는 동안은 걷기·동작이 기다린다. */
@@ -135,19 +136,24 @@ export class LobbySim {
   /** 대화를 시작하거나 마친 뒤 카메라 전환·몸 돌리기가 끝날 때까지 그리기를 이어 갈 끝 시각(밀리초). */
   private dialogueMotionUntilMs = 0;
 
-  private get movingOrActing(): boolean {
-    return this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 || this.doorway !== null ||
-      this.action !== null || (this.posture !== null && this.posture.kind !== "sitting");
+  private get moving(): boolean {
+    return this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 || this.doorway !== null;
+  }
+
+  private get changingPosture(): boolean {
+    return this.posture !== null && this.posture.kind !== "sitting";
   }
 
   /** 가구를 쓰는 동안은 자세를 유지하는 구간도 활동이다. 오래 쉬어 앉은 sit_idle은 휴식이다. */
   hasPlayerActivity(nowMs: number): boolean {
-    return this.movingOrActing || this.scene !== null || this.dialogue !== null ||
-      (!this.npcChatter && nowMs < this.npcUntilMs);
+    const entryGreeting = this.action !== null && this.actionSource === "entry";
+    return this.moving || (!entryGreeting && (this.action !== null || this.changingPosture)) ||
+      this.scene !== null || this.dialogue !== null || (!this.npcChatter && nowMs < this.npcUntilMs);
   }
 
   hasRenderActivity(nowMs: number): boolean {
-    return this.down !== null || this.movingOrActing || (this.scene !== null && this.scene.phase !== "hold") ||
+    return this.down !== null || this.moving || this.action !== null || this.changingPosture ||
+      (this.scene !== null && this.scene.phase !== "hold") ||
       (this.posture === null && this.goalHeading !== null && Math.cos(this.goalHeading - this.heading) < 0.999999) ||
       nowMs < Math.max(this.quipUntilMs, this.npcUntilMs, this.npcMotionUntilMs, this.dialogueMotionUntilMs);
   }
@@ -167,9 +173,11 @@ export class LobbySim {
   }
 
   /** 동작을 시작한다. "동작 줄이기"면 큰 동작은 하지 않고 false. */
-  startAction(type: ActionType): boolean {
+  startAction(type: ActionType, source: "player" | "entry" = "player"): boolean {
     if (this.reduceMotion && LARGE_MOTIONS.has(type)) return false;
+    if (source === "entry") this.wake();
     this.action = { type, t: 0 };
+    this.actionSource = source;
     return true;
   }
 
@@ -187,6 +195,11 @@ export class LobbySim {
     this.wake(nowMs);
     this.greeting = line;
     this.quipUntilMs = 0;
+    this.playGreetingAction(action);
+  }
+
+  playGreetingAction(action: ActionType | null): void {
+    if (!this.greeting) return;
     // '들어가기' 동작 중이면(판을 연 채 돌아왔거나 책을 꽂는 중) 동작을 마치고 제자리로 돌아온 뒤 인사한다
     if (this.scene) {
       this.greetAfterScene = action;
@@ -196,7 +209,7 @@ export class LobbySim {
     this.target = null;
     this.arrived = null;
     this.goalHeading = 0;
-    if (action) this.startAction(action);
+    if (action) this.startAction(action, "entry");
   }
 
   /**
@@ -224,6 +237,11 @@ export class LobbySim {
     this.npcLine = line;
     this.npcChatter = true;
     this.npcUntilMs = nowMs + NPC_CHATTER_MS;
+  }
+
+  /** NPC 머리 위 말풍선(인사·한마디)을 바로 거둔다. 구역을 떠날 때 부른다. */
+  clearNpcLine(): void {
+    this.npcUntilMs = 0;
   }
 
   /**
@@ -436,11 +454,7 @@ export class LobbySim {
   private greetAfterSceneEnds(): void {
     const action = this.greetAfterScene;
     this.greetAfterScene = null;
-    if (!action || !this.greeting) return;
-    this.target = null;
-    this.arrived = null;
-    this.goalHeading = 0;
-    this.startAction(action);
+    if (action) this.playGreetingAction(action);
   }
 
   /** 의자를 책상 밑에서 뺀 정도(0 들어가 있음 ~ 1 다 뺌). */

@@ -12,7 +12,9 @@
 // 그래서 C4의 "끝 근처 두 자리"를 x 1.5·2.5(오른쪽 w−1.5·w−2.5) 고정 대신, 걸어갈 수 있는 칸 가운데 나란한 두 칸이 가장 왼쪽(오른쪽)인 곳으로 찾는다.
 // 지금(사각형)은 그 두 자리가 옛 자리 x 1.5·2.5(68.5·67.5)와 같다. 단언(두 자리에서 카메라 보는 점 x가 같다)은 그대로다.
 // C3(화면 아래에 보이는 바닥은 마을 칸 0~70, 0~60 안)은 새 카메라 범위(x 3~55, z 0~52)가 그 안이라 그대로 둔다(새 범위는 115 qa 테스트가 본다).
-import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_BOUNDS, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
+// 2026-12-04(사용자 요청: 모여봐요 동물의 숲처럼 마을 일반 시점에도 하늘이 담기게)로 C1을 고쳤다. 마을 카메라는 방과 같은 값(42도·30도) 대신
+// 덜 숙인 VILLAGE_VIEW(내려다보는 각 30도, 시야각 36도)로 보고, 옆으로 돌지 않는 것은 그대로다. 다른 단언은 그대로다.
+import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_BOUNDS, VILLAGE_VIEW, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
 import { VILLAGE, VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
 // 섬 확장(2026-12-05)으로 고쳤다: 걷기 바닥은 섬 전체(음수 좌표에서 시작, X0~X1·Z0~Z1)이고, 카메라 끝 상자(VILLAGE_BOUNDS)는
@@ -100,13 +102,14 @@ afterEach(() => {
 });
 
 describe("[spec] 마을 카메라(C1~C4, C6, C7)", () => {
-  it("C1: 방과 같이 시야각 30도, 내려다보는 각 42도로 보고, 옆으로 돌지 않는다", () => {
+  it("C1: 마을 시점(VILLAGE_VIEW: 시야각 36도, 내려다보는 각 30도)으로 보고, 옆으로 돌지 않는다", () => {
+    expect(VILLAGE_VIEW).toEqual({ pitchDeg: 30, fovDeg: 36 });
     const follow = nearestFreeTile({ x: LAYOUT.fountain.x - 3, z: LAYOUT.fountain.z });
     const p = pose(follow, VIEW_WIDTH_DEFAULT, PHONE);
-    expect(p.fovDeg).toBe(30);
+    expect(p.fovDeg).toBe(36);
     const d = sub(p.lookAt, p.position);
     const pitch = (Math.atan2(-d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI;
-    expect(Math.abs(pitch - 42)).toBeLessThanOrEqual(EPS);
+    expect(Math.abs(pitch - 30)).toBeLessThanOrEqual(EPS);
     expect(Math.abs(p.position.x - p.lookAt.x)).toBeLessThanOrEqual(EPS);
   });
 

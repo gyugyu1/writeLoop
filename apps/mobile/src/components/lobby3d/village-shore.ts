@@ -2,8 +2,11 @@ import * as THREE from "three";
 import type { Ambience } from "@/lib/lobby3d/daylight";
 import type { WeatherLook } from "@/lib/lobby3d/weather";
 import { wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
+import { subdivideForCurve } from "@/lib/lobby3d/curve-subdivide";
+import { worldCurveUniform } from "@/lib/lobby3d/world-curve-shader";
 import {
   ISLAND_MAX_SHORE,
+  ISLAND_SEA_OUTER,
   ISLAND_MIN_SHORE,
   ISLAND_SAND_BLEND,
   grassEdgeRadiusAt,
@@ -18,15 +21,23 @@ import {
 // - 바다: 해안선 조금 안쪽에서 멀리(SEA_OUTER)까지 고리 판 하나(ShaderMaterial). 해안선 모양은 village-island와 같은 식(islandGlsl)이다.
 //   얕은 물 → 깊은 물 색, 잔물결 법선으로 하늘빛 반사와 해·달빛 반짝임, 물가를 오가는 물결과 하얀 포말, 멀수록 하늘빛으로 옅어진다.
 //   하루의 때(하늘빛·햇빛·하늘빛 반사광 세기)와 날씨(비·폭우·먹구름)를 매 프레임 유니폼으로 따른다. 장면 안개도 받는다.
+// 둥근 지평선(world-curve): 모래 판은 three 기본 재질이라 곡률 조각을 그대로 받고, 꼭짓점 사이가 처지지 않게 잘게 나눈다.
+// 바다는 직접 쓴 셰이더라 꼭짓점 셰이더에서 같은 식(WORLD_CURVE_DROP, 공유 유니폼 worldCurve)으로 높이를 내린다. 그래서 섬·모래·바다가 함께 휜다.
+// 바다 판은 가까운 곳은 촘촘하고 멀수록 성긴 고리로 짓는다(지평선 너머는 굽어 내려가 보이지 않는다).
 // 그리기는 판 셋(그리기 3번)이다. 누르기 대상이 아니다.
 
 /** 땅·모래·물 높이. 풀밭(-0.02) 위에 모래, 그 위에 물(라룹이 발 높이 0보다 아래). */
 const BEACH_Y = -0.012;
 const SEA_Y = -0.004;
-/** 바다 판 바깥 반지름(칸). 가장 멀리 물러난 카메라의 화면 위 끝(약 70칸)보다 넉넉하고 카메라 far(200)보다 가깝다. */
-export const SEA_OUTER = 170;
+/** 바다 판 바깥 반지름(칸, village-island의 ISLAND_SEA_OUTER). */
+export const SEA_OUTER = ISLAND_SEA_OUTER;
 /** 둘레를 나누는 수(모래·바다). */
 const SEGMENTS = 192;
+/** 둥근 지평선에서 판의 가로 변 최대 길이(칸). 풀밭 판(lobby3d-village GROUND_CURVE_EDGE)과 같다. */
+const CURVE_EDGE = 2.5;
+/** 바다 판 고리 간격: 해안선 가까이 SEA_RING_NEAR칸에서 멀수록 늘어 SEA_RING_FAR칸까지. */
+const SEA_RING_NEAR = 1.5;
+const SEA_RING_FAR = 14;
 /** 바다 물결 주기(초). 셰이더의 모든 움직임이 이 주기의 정수배라 시간을 이 주기로 되감아도 이어진다(정밀도 유지). */
 export const SEA_PERIOD = 120;
 
@@ -106,6 +117,38 @@ export function sandRingGeometry(center: IslandCenter, stations: readonly Statio
   geometry.setAttribute("color", new THREE.BufferAttribute(color, 4));
   geometry.setAttribute("wetness", new THREE.BufferAttribute(wetness, 1));
   geometry.setIndex(index);
+  // 둥근 지평선에서 판 가운데가 처지지 않게 긴 변을 나눈다(모든 속성: 색·젖은 정도를 함께 나눈다)
+  const curved = subdivideForCurve(geometry, CURVE_EDGE);
+  if (curved !== geometry) geometry.dispose();
+  curved.computeBoundingSphere();
+  return curved;
+}
+
+/** 바다 고리 판(위를 본다, 섬 가운데 기준): 안쪽은 촘촘하고 멀수록 성긴 고리. */
+export function seaRingGeometry(inner: number, outer: number, segments = SEGMENTS * 2): THREE.BufferGeometry {
+  const radii = [inner];
+  while (radii[radii.length - 1] < outer) {
+    const r = radii[radii.length - 1];
+    radii.push(Math.min(outer, r + Math.min(SEA_RING_FAR, SEA_RING_NEAR + (r - inner) * 0.08)));
+  }
+  const rings = radii.length;
+  const pos = new Float32Array(segments * rings * 3);
+  for (let j = 0; j < segments; j += 1) {
+    const a = (j / segments) * Math.PI * 2;
+    radii.forEach((r, i) => pos.set([Math.cos(a) * r, 0, Math.sin(a) * r], (j * rings + i) * 3));
+  }
+  const index: number[] = [];
+  for (let j = 0; j < segments; j += 1) {
+    const n = (j + 1) % segments;
+    for (let i = 0; i < rings - 1; i += 1) {
+      const a0 = j * rings + i;
+      const b0 = n * rings + i;
+      index.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geometry.setIndex(index);
   geometry.computeBoundingSphere();
   return geometry;
 }
@@ -159,13 +202,19 @@ function sandMaterial(transparent: boolean): THREE.MeshLambertMaterial {
   return material;
 }
 
+/** 카메라에서 바다가 지평선 하늘빛으로 녹기 시작하는 거리와 거의 다 녹는 거리(칸). */
+const SEA_HAZE_NEAR = "22.0";
+const SEA_HAZE_FAR = "70.0";
+
 const SEA_VERTEX = `
 varying vec3 vWorld;
 #include <common>
 #include <fog_pars_vertex>
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
+  // 물 무늬·해안선은 평평한 세계 좌표로 계산하고, 그리는 자리는 땅과 같은 곡률만큼 내린다(둥근 지평선)
   vWorld = world.xyz;
+  world.y -= WORLD_CURVE_DROP( world );
   vec4 mvPosition = viewMatrix * world;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -233,8 +282,9 @@ void main() {
   float foam = clamp(edgeFoam * (0.7 + 0.3 * grain) + line * (0.35 + 0.65 * grain) * 0.8, 0.0, 1.0);
   vec3 col = mix(water, uFoam * uLight, foam);
 
-  // 멀수록 하늘빛으로 옅어진다(맑은 날에도 수평선 쪽이 아득하게)
-  col = mix(col, uSky, smoothstep(18.0, 95.0, depth) * 0.6);
+  // 멀수록 하늘빛으로 옅어진다: 섬에서 멀어질수록 조금, 카메라에서 지평선(약 40~60칸) 쪽으로 갈수록 더 짙게 지평선 하늘색에 녹는다
+  float camDist = length(cameraPosition.xz - vWorld.xz);
+  col = mix(col, uSky, max(smoothstep(18.0, 95.0, depth) * 0.6, smoothstep(${SEA_HAZE_NEAR}, ${SEA_HAZE_FAR}, camDist) * 0.85));
 
   // 물가는 얕아 모래가 비친다. 조금만 나가도 불투명하다
   float alpha = mix(0.5, 1.0, smoothstep(0.0, 3.5, depth));
@@ -282,8 +332,7 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
   // 투명한 것 가운데 먼저 그린다(바다 → 반투명 건물·날씨 순서)
   fade.renderOrder = -2;
 
-  const seaGeometry = new THREE.RingGeometry(ISLAND_MIN_SHORE - 1, SEA_OUTER, SEGMENTS, 8);
-  seaGeometry.rotateX(-Math.PI / 2);
+  const seaGeometry = seaRingGeometry(ISLAND_MIN_SHORE - 1, SEA_OUTER);
   const seaUniforms = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     uTime: { value: 0 },
@@ -295,7 +344,8 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
     uSunDir: { value: SUN_DIR.clone() },
     uSunColor: { value: new THREE.Color(0xffffff) },
     uLight: { value: 1 },
-    uChop: { value: 1 }
+    uChop: { value: 1 },
+    worldCurve: worldCurveUniform()
   };
   const seaMaterial = new THREE.ShaderMaterial({
     name: "village-sea",

@@ -276,7 +276,7 @@ const NOW = new Date("2026-11-12T03:00:00.000Z");
 const LOADING = "방을 정리하고 있어요";
 /** 처음 로비 준비 표시 글(그대로 둘 동작). */
 const SAVE_FAILED = "배치를 저장하지 못했어요. 다시 눌러 주세요";
-/** 장소 이름표(지금 화면의 글). "학습 기록"은 아래 메뉴 버튼과 글이 같아 버튼 안의 글은 빼고 본다. */
+/** 예전에 화면 위에 떠 있던 장소 이름표 글(화면 위 라벨 제거 뒤로는 하나도 보이지 않아야 한다). */
 const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
 const GREETING_LINE = "오늘도 해냈어!";
 const ROOM_FILE = "lobby-room.glb";
@@ -489,7 +489,7 @@ function loadingView() {
 }
 const LOADING_VIEW = { loading: true, tags: [], greeting: false };
 /** 표시를 내린 뒤 모습: 표시가 없고 이름표 다섯과 인사 말풍선이 보인다. */
-const QUIET_VIEW = { loading: false, tags: NAME_TAGS, greeting: true };
+const QUIET_VIEW = { loading: false, tags: [], greeting: true };
 
 /** 표시가 사라질 때까지 ms 간격으로 그린다(최대 limit프레임). 사라질 때까지 그린 프레임 수(못 사라지면 null). */
 async function framesUntilLoadingGone(ms: number, limit: number): Promise<number | null> {
@@ -877,7 +877,7 @@ async function openReadyLobby(loaded: LobbyLayout = DEF) {
     await frameAfter(FAST_MS);
     ready = screen.queryByRole("progressbar", { name: "불러오는 중" }) === null;
   }
-  expect({ ready, tags: shownTags(), greeting: textShown(GREETING_LINE) }).toEqual({ ready: true, tags: NAME_TAGS, greeting: true });
+  expect({ ready, tags: shownTags(), greeting: textShown(GREETING_LINE) }).toEqual({ ready: true, tags: [], greeting: true });
 }
 
 async function enterEdit() {

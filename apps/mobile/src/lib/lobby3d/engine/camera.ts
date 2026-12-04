@@ -1,4 +1,5 @@
 import { PLAYER_RATIO } from "../player";
+import { WORLD_CURVE, curvedGroundHit } from "../world-curve";
 import { activeBounds, currentArea } from "./area";
 import { activeVillage } from "./marks";
 import { ROOM, ROOM_BOUNDS } from "./room-state";
@@ -402,41 +403,72 @@ export function stepDialogueBlend(current: number, target: number, dt: number, r
 }
 
 /**
- * 마을의 카메라 자리. 방과 같은 기울기·시야각·거리로 내려다보되, 마을은 넓어서 끝 상자의 모든 모서리를 카메라 앞에 둘 수 없다.
- * 그래서 바닥으로 정한다: 화면 아래 끝에 보이는 바닥이 마을 앞끝을 넘지 않고, 화면 위 끝에 보이는 바닥이 마을 뒤끝 너머
- * VILLAGE_TOP_SLACK칸(마을 끝 너머 바다)까지만 가는 범위에서 follow를 따라간다. 세로로 다 들어오면 앞끝을 화면 아래 끝에 맞춘다(넘쳐 보이는 곳은 화면 위쪽, 섬 뒤 바다다).
- * 마을 끝 상자는 섬의 해안선을 감싸는 상자에 바다 몇 칸을 더한 것이다(village.ts bounds).
- * 가로는 화면 아래 끝 줄(가장 가까워 가장 좁게 보이는 바닥)의 양 끝이 마을 옆끝을 넘지 않게 막는다.
+ * 마을 야외의 카메라(모여봐요 동물의 숲처럼 낮게 내려다봐, 둥근 지평선 위로 화면 위쪽에 하늘이 담긴다).
+ * 방(42도·30도)보다 덜 숙이고 조금 넓게 본다. 보는 점과의 거리는 방과 같이 viewWidth(보는 점 깊이의 화면 가로 폭)로 정한다.
+ * 기본 거리·폰 세로 화면에서 지평선은 화면 위에서 20%쯤 아래(가장 가까이 10%, 가장 멀리 26%)에 온다(2026-12-04 사용자 요청).
  */
-/** 마을 화면 위 끝이 마을 뒤끝 너머로 보여도 되는 칸(그 너머는 바다다). 뒤쪽 물가에서도 라룹이가 화면 위에 붙지 않게 한다. */
-const VILLAGE_TOP_SLACK = 6;
+export const VILLAGE_VIEW = {
+  pitchDeg: 30,
+  fovDeg: 36
+} as const;
 /** 마을 카메라가 라룹이보다 앞(+z)을 보는 칸. */
 const VILLAGE_LOOK_AHEAD = 1;
+/** 화면에 보이는 가장 먼 땅(지평선)이 땅 판(섬이면 바다 판) 뒤끝에서 떨어져 있어야 하는 칸. */
+const VILLAGE_GROUND_EDGE_GAP = 4;
 
+interface VillageReach {
+  key: string;
+  /** 보는 점에서 화면 아래 끝 줄이 닿는 땅까지 앞(+z)쪽 칸. 평평한 땅으로 잰다(굽은 땅은 낮아 더 멀리, 곧 보는 점 쪽에서 닿으므로 평평한 값이 넉넉하다) */
+  bottom: number;
+  /** 보는 점에서 화면에 보이는 가장 먼 땅(위 끝 줄이 닿는 땅, 땅에 닿지 않으면 지평선)까지 뒤(−z)쪽 칸 */
+  far: number;
+}
+let villageReach: VillageReach | undefined;
+
+/** 곡률 가운데가 보는 점이라, 보는 점에서 잰 화면 끝 줄의 땅 자리는 보는 점이 어디든 같다. 보는 점을 원점에 둔 카메라로 한 번 잰다. */
+function villageReachOf(height: number, back: number, pitch: number, half: number): VillageReach {
+  const key = `${height},${back},${pitch},${half}`;
+  if (villageReach?.key === key) return villageReach;
+  const curve = { x: WORLD_CURVE.depth, y: WORLD_CURVE.side, z: 0, w: 0 };
+  const origin = { x: 0, y: height, z: back };
+  const ray = (angle: number) => ({ x: 0, y: -Math.sin(angle), z: -Math.cos(angle) });
+  const topHit = curvedGroundHit(origin, ray(pitch - half), curve);
+  const bottom = back - height / Math.tan(pitch + half);
+  // 위 끝 줄이 땅에 닿지 않으면 지평선(카메라에서 그은 접선이 닿는 곳)이 가장 먼 땅이다
+  const far = topHit ? -topHit.z : Math.sqrt((curve.x * back * back + height) / curve.x) - back;
+  villageReach = { key, bottom, far };
+  return villageReach;
+}
+
+/**
+ * 마을의 카메라 자리. 화면 아래 끝 줄에 보이는 굽은 땅이 마을 앞끝(섬이면 해안선 너머 바다 몇 칸)을 넘지 않고, 화면에 보이는 가장 먼 땅(지평선)이
+ * 땅 판 끝 안에 있는 범위에서 follow를 따라간다(섬이면 모래사장 너머 지평선까지 바다가 이어지고 그 위로 하늘이 보인다). 세로로 다 들어오면 앞끝을 화면 아래 끝에 맞춘다.
+ * 가로는 화면 아래 끝 줄(가장 가까워 가장 좁게 보이는 바닥)의 양 끝이 마을 옆끝을 넘지 않게 막는다.
+ */
 function villageCameraPose(follow: FloorPoint, viewWidth: number, aspect: number): CameraPose {
-  const pitch = (ROOM.pitchDeg * Math.PI) / 180;
-  const half = (ROOM.fovDeg * Math.PI) / 360;
+  const pitch = (VILLAGE_VIEW.pitchDeg * Math.PI) / 180;
+  const half = (VILLAGE_VIEW.fovDeg * Math.PI) / 360;
   const tanH = Math.tan(half) * Math.max(aspect, 0.01);
   const dist = viewWidth / (2 * tanH);
   const height = dist * Math.sin(pitch);
   const back = dist * Math.cos(pitch);
   const b = activeVillage().bounds;
-  // 보는 점 z가 cz면 카메라는 cz + back에 있고, 화면 아래·위 끝 줄은 카메라에서 이만큼 앞(−z)의 바닥에 닿는다
-  const bottomReach = height / Math.tan(pitch + half);
-  const topReach = height / Math.tan(pitch - half);
-  const hi = b.maxZ - back + bottomReach;
-  const lo = b.minZ - VILLAGE_TOP_SLACK - back + topReach;
-  // 라룹이보다 조금 앞(카메라 쪽)을 본다. 라룹이가 화면 위쪽에 오고, 앞쪽(아래 메뉴에 가리는 쪽)이 더 넓게 보인다
+  const reach = villageReachOf(height, back, pitch, half);
+  const hi = b.maxZ - reach.bottom;
+  // 땅 판의 뒤끝(섬이면 바다 판 뒤끝, 예전 마을이면 풀밭 판 뒤끝 z = -VILLAGE_GROUND_MARGIN)
+  const lo = activeVillage().farGroundZ + VILLAGE_GROUND_EDGE_GAP + reach.far;
+  // 라룹이보다 조금 앞(카메라 쪽)을 본다. 라룹이가 화면 가운데보다 조금 위에 오고, 앞쪽(아래 메뉴에 가리는 쪽)이 더 넓게 보인다
   const cz = lo > hi ? hi : Math.min(Math.max(follow.z + VILLAGE_LOOK_AHEAD, lo), hi);
-  // 화면 아래 끝 줄 바닥까지의 깊이(보는 방향으로 잰 거리)와 그 깊이에서 화면 옆 끝까지의 폭
+  // 화면 아래 끝 줄 바닥까지의 깊이(보는 방향으로 잰 거리)와 그 깊이에서 화면 옆 끝까지의 폭(평평한 땅으로 잰다).
+  // 굽은 땅은 옆으로 갈수록 더 낮아 같은 화면 끝 줄이 마을 가운데 쪽 땅에 닿는다
   const bottomDepth = (height / Math.sin(pitch + half)) * Math.cos(half);
-  const reach = bottomDepth * tanH;
+  const side = bottomDepth * tanH;
   const centerX = (b.minX + b.maxX) / 2;
-  const cx = b.maxX - b.minX <= reach * 2 ? centerX : Math.min(Math.max(follow.x, b.minX + reach), b.maxX - reach);
+  const cx = b.maxX - b.minX <= side * 2 ? centerX : Math.min(Math.max(follow.x, b.minX + side), b.maxX - side);
   return {
     position: { x: cx, y: height, z: cz + back },
     lookAt: { x: cx, y: 0, z: cz },
-    fovDeg: ROOM.fovDeg
+    fovDeg: VILLAGE_VIEW.fovDeg
   };
 }
 

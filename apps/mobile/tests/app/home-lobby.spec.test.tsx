@@ -563,12 +563,12 @@ describe("[spec] 화면 구성(S1~S4)", () => {
     expect(getMobileHomeSnapshot).not.toHaveBeenCalled();
   });
 
-  it("S3: 로그인한 사용자의 홈은 3D 로비다(이름표 4개, 말풍선, 아래 팻말 3개, 오른쪽 내정보·꾸미기·옵션, 아래 탭바 없음)", async () => {
+  it("S3: 로그인한 사용자의 홈은 3D 로비다(화면 위 이름표 없음, 말풍선, 아래 팻말 3개, 오른쪽 내정보·꾸미기·옵션, 아래 탭바 없음)", async () => {
     await renderHome();
 
     expect(canvases()).toHaveLength(1);
     for (const label of ["오늘의 질문", "생각 창가", "일기 책상", "밖으로"]) {
-      expect(screen.getByText(label)).toBeOnTheScreen();
+      expect(screen.queryByText(label)).toBeNull();
     }
     expect(screen.getByText(DONE_GREETING)).toBeOnTheScreen();
     for (const menu of ["질문에 답하기", "영어일기", "지금 생각나는 대로"]) {

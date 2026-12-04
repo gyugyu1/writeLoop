@@ -86,6 +86,7 @@ function placeOf(id: string) {
 const LOADING = "마을로 나가는 중…";
 const FAILED = "마을을 불러오지 못했어요. 잠시 뒤 다시 나가 주세요";
 const VILLAGE_LABELS = ["라룹이 집", "가구점", "옷집"];
+// 장소 이름표는 화면 위에 그리지 않으므로(화면 위 라벨 제거) 방 이름표 글도 마을 이름표 글도 화면에 없다.
 const ROOM_ONLY_LABELS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로"];
 /** 방 입구 발판 안쪽 서는 자리. */
 const ROOM_ENTRY: FloorPoint = { x: 4.0, z: 10.5 };
@@ -353,7 +354,7 @@ describe("[spec] 방 → 마을(X)", () => {
     expect(screen.getByText(DOOR_PROMPT)).toBeTruthy();
     expect(screen.queryByText(/마을은 다음에 열려/, ALL)).toBeNull();
     expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
-    expect(textCount("밖으로")).toBe(1);
+    expect(textCount("밖으로")).toBe(0);
   });
 
   it("X3(개발 화면): '나가기'를 누르면 0.1초에는 아직 방, 0.2~0.5초 사이에 마을로 바뀌어 VILLAGE_START에 방향 0으로 서고, 3초 뒤에도 그대로다", async () => {
@@ -445,7 +446,7 @@ describe("[spec] 마을 → 방(N)", () => {
     const snap = sim().snapshot(Date.now());
     expect(snap.bubbleText).toBe(HOME_PROMPT);
     expect(snap.bubbleButton).toBe("들어가기");
-    expect(textCount("라룹이 집")).toBe(1);
+    expect(textCount("라룹이 집")).toBe(0);
     expect(screen.getByText(HOME_PROMPT)).toBeTruthy();
     expect(screen.getByRole("button", { name: "들어가기" })).toBeTruthy();
   });
@@ -466,7 +467,7 @@ describe("[spec] 마을 → 방(N)", () => {
     expect(angleGap(sim().heading, Math.PI)).toBeLessThanOrEqual(1e-6);
 
     await steps(1.0);
-    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 1 });
+    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
     for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
   });
 
@@ -568,7 +569,7 @@ describe("[spec] 그 밖의 동작(O2·O4·O6)", () => {
     mockCanvas.props = null;
     await renderLobby();
     expect(area()).toBe("room");
-    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 1 });
+    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
     for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
   });
 

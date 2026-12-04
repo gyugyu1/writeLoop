@@ -290,16 +290,6 @@ function alerts() {
   return screen.root!.queryAll((instance) => typeof instance.type === "string" && instance.props.accessibilityRole === "alert");
 }
 
-/** 이름표 글을 감싼 판 중 누르기를 받지 않는 것(pointerEvents "none")이 있는지. 03 결정: 이름표는 누르기를 받지 않고 뒤의 방이 받는다. */
-function labelTakesNoTouch(node: TestInstance) {
-  let cur: TestInstance | null = node.parent;
-  while (cur) {
-    if (cur.props.pointerEvents === "none") return true;
-    cur = cur.parent;
-  }
-  return false;
-}
-
 function hasButtonAncestor(node: TestInstance) {
   let cur: TestInstance | null = node.parent;
   while (cur) {
@@ -352,24 +342,23 @@ describe("[spec] 작업 062 바뀔 동작: 아래 메뉴는 한 줄에 넷(명�
     expect(screen.queryAllByRole("button", { name: BOOK_LABEL })).toHaveLength(0);
   });
 
-  it("C2(03 결정): 방에 책장 이름표 '학습 기록'이 있고(메뉴 버튼 글과 별도), 다른 장소 이름표처럼 누르기를 받지 않는다(감싸개 pointerEvents \"none\")", async () => {
+  it("C2: 방에 책장 이름표 '학습 기록'이 화면 위에 떠 있지 않다(메뉴 버튼 글과 별도, 화면 위 라벨 제거)", async () => {
     await enter({ onEnterMark: jest.fn(() => true), onMenu: jest.fn() });
 
-    const labels = screen.getAllByText(BOOK_LABEL).filter((node) => !hasButtonAncestor(node));
-    expect(labels).toHaveLength(1);
-    expect(labelTakesNoTouch(labels[0])).toBe(true);
+    const labels = screen.queryAllByText(BOOK_LABEL).filter((node) => !hasButtonAncestor(node));
+    expect(labels).toHaveLength(0);
   });
 });
 
-describe("[spec] 작업 062 그대로 둘 동작: 장소 이름표는 누르기를 받지 않는다(03 결정: 지금 동작 그대로)", () => {
-  it("K3: 기존 네 장소의 이름표(오늘의 질문, 생각 창가, 일기 책상, 밖으로)는 누르기를 받지 않는다(감싸개 pointerEvents \"none\")", async () => {
+describe("[spec] 작업 062 그대로 둘 동작: 장소 이름표는 화면 위에 그리지 않는다(화면 위 라벨 제거)", () => {
+  it("K3: 기존 네 장소의 이름표(오늘의 질문, 생각 창가, 일기 책상, 밖으로)가 화면에 하나도 없다", async () => {
     await enter({ onEnterMark: jest.fn(() => true), onMenu: jest.fn() });
 
-    const result = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로"].map((label) => {
-      const nodes = screen.getAllByText(label).filter((node) => !hasButtonAncestor(node));
-      return { label, count: nodes.length, noTouch: nodes.length === 1 && labelTakesNoTouch(nodes[0]) };
-    });
-    expect(result).toEqual(["오늘의 질문", "생각 창가", "일기 책상", "밖으로"].map((label) => ({ label, count: 1, noTouch: true })));
+    const result = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로"].map((label) => ({
+      label,
+      count: screen.queryAllByText(label).filter((node) => !hasButtonAncestor(node)).length
+    }));
+    expect(result).toEqual(["오늘의 질문", "생각 창가", "일기 책상", "밖으로"].map((label) => ({ label, count: 0 })));
   });
 });
 

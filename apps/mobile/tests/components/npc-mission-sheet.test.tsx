@@ -544,8 +544,8 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
     expect(within(screen.getByTestId("npc-mission-dialog")).queryByTestId("dialogue-choice-bubble")).toBeNull();
     const names = within(bubble).getAllByRole("button").map((button) => button.props.accessibilityLabel);
     expect(names).toEqual(["답장 쓰기", "대화 내역", "그만 말하기"]);
-    // 주 선택지(답장 쓰기)에만 손가락 포인터와 하이라이트가 있다
-    expect(within(bubble).getAllByTestId("dialogue-choice-pointer")).toHaveLength(1);
+    // 주 선택지(답장 쓰기)에만 하이라이트가 있고 화살표 포인터는 없다
+    expect(within(bubble).queryByTestId("dialogue-choice-pointer")).toBeNull();
     // 답장 쓰기는 입력 칸 옆에 보내기 버튼을 붙인 한 줄 전송 바다
     await openComposer();
     expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();

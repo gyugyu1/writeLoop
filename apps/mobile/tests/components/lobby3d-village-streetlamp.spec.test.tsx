@@ -21,7 +21,7 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+import { VILLAGE_BUILDINGS, VILLAGE_START } from "@/lib/lobby3d/village";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb } from "../__fixtures__/village-scene-101";
 import {
@@ -426,5 +426,61 @@ describe("[spec] 120 마을을 나갔다 들어오기(명세 5)", () => {
       await drawn.unmount();
       expect({ round: round_, framesLeft: mockFrames.length }).toEqual({ round: round_, framesLeft: 0 });
     }
+  });
+});
+
+// 밤 바닥 빛(가로등 빛 웅덩이·헤일로, 불 켜진 건물 문 앞·둘레 빛 번짐)이 마을 그리기에 붙어 점등·바닥 상태를 따르고, 나가면 버려지는지.
+describe("밤 바닥 빛(가로등·불 켜진 건물 둘레)", () => {
+  /** 그린 장면의 밤 바닥 빛 인스턴스 메시(이름 village-night-lights). */
+  function nightLights(drawn: Drawn): THREE.InstancedMesh {
+    const found = allObjects(drawn.roots).filter((o) => o.name === "village-night-lights");
+    expect(found).toHaveLength(1);
+    expect(found[0]).toBeInstanceOf(THREE.InstancedMesh);
+    return found[0] as THREE.InstancedMesh;
+  }
+  const opacity = (mesh: THREE.Mesh) => (mesh.material as THREE.MeshBasicMaterial).opacity;
+  const withNight = (drawn: Drawn, stars: number) => {
+    drawn.light.ambience = { ...(drawn.light.ambience as object), stars };
+  };
+
+  it("낮(점등 0)에는 숨고, 밤에는 점등대로 켜지며, 날씨로 은은히 켜진 낮에는 약하게 켜진다", async () => {
+    const drawn = await draw(0);
+    const mesh = nightLights(drawn);
+    await frames(1);
+    expect(mesh.visible).toBe(false);
+    withNight(drawn, 1);
+    drawn.light.ceiling = 1;
+    await frames(1);
+    expect({ visible: mesh.visible, opacity: opacity(mesh) }).toEqual({ visible: true, opacity: 1 });
+    withNight(drawn, 0);
+    drawn.light.ceiling = 0.35;
+    await frames(1);
+    expect(mesh.visible).toBe(true);
+    expect(opacity(mesh)).toBeGreaterThan(0);
+    expect(opacity(mesh)).toBeLessThan(0.35);
+    drawn.light.ceiling = 0;
+    await frames(1);
+    expect(mesh.visible).toBe(false);
+  });
+
+  it("가로등 넷 아래 바닥 빛과 헤일로, 건물마다 문 앞·둘레 빛이 한 메시에 있고, 실제 광원·그림자는 더하지 않는다", async () => {
+    const drawn = await draw(1);
+    const mesh = nightLights(drawn);
+    await frames(1);
+    expect(mesh.count).toBe(LANTERNS.length * 2 + VILLAGE_BUILDINGS.length * 2);
+    expect({ cast: mesh.castShadow, receive: mesh.receiveShadow }).toEqual({ cast: false, receive: false });
+    const lights = allObjects(drawn.roots).filter((o) => (o as THREE.Light).isLight);
+    expect(lights.filter((o) => ["PointLight", "SpotLight", "RectAreaLight"].includes(o.type)).map((o) => o.type)).toEqual([]);
+    expect(drawn.pick.current.includes(mesh)).toBe(false);
+  });
+
+  it("마을 그리기가 빠지면 빛 판의 재질·그림·모양을 버린다", async () => {
+    const drawn = await draw(1);
+    const mesh = nightLights(drawn);
+    await frames(1);
+    const material = mesh.material as THREE.MeshBasicMaterial;
+    const spies = [jest.spyOn(material, "dispose"), jest.spyOn(material.map!, "dispose"), jest.spyOn(mesh.geometry, "dispose")];
+    await drawn.unmount();
+    expect(spies.map((s) => s.mock.calls.length > 0)).toEqual([true, true, true]);
   });
 });

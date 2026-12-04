@@ -1513,11 +1513,11 @@ function Scene({
   const frameLoop = useRef<ReturnType<typeof startLobbyFrameLoop> | null>(null);
   useLayoutEffect(() => {
     if (!advance) return;
-    // 렌더는 이 루프가 vsync마다 직접 그린다. R3F 내부 invalidate(속성 변경·저장소 변경 등)가 따로 프레임을
+    // 렌더는 이 루프가 직접 그린다. R3F 내부 invalidate(속성 변경·저장소 변경 등)가 따로 프레임을
     // 만들어 60FPS 상한을 넘기지 못하게 internal.frames도 맡긴다.
     const loop = startLobbyFrameLoop(() => {
       const state = getRootState();
-      // 새 GL 루트가 아직 활성화되기 전이거나 화면이 멈춘 동안은 그리지 않고 다음 vsync에 다시 시도한다.
+      // 새 GL 루트가 아직 활성화되기 전이거나 화면이 멈춘 동안은 그리지 않는다.
       if (!state.internal.active || state.frameloop === "never") return false;
       advance(performance.now() / 1000, true);
     }, () => frameActivity.current(), internal);

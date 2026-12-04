@@ -39,18 +39,17 @@ function lockFrames(host: FrameCounterHost) {
 }
 
 /**
- * 활성 프레임은 최대 60FPS로, 휴면 중에는 30FPS로 직접 그린다. 매 vsync(requestAnimationFrame)에 확인해
- * 마지막 렌더에서 하한이 지났을 때만 `render`를 부른다. 요청한 프레임이 언제 그려질지 예측하지 않고 그 자리에서
- * 그리므로, 주사율·콜백 순서·렌더 작업 시간과 무관하게 간격을 지킨다.
- * 입력(`wake`)은 그리지 않고 활성 기한만 늘린다. 다음 vsync에 이어받는다.
+ * 활성 중에는 vsync에서 최대 60FPS로 직접 그리고, 휴면 중에는 30FPS 기한까지 타이머로 쉰다.
+ * 입력(`wake`)은 대기 중인 타이머를 취소하고 다음 vsync를 예약한다. 두 경로 모두 같은 렌더 상한을 지킨다.
  *
- * @param render 한 프레임을 지금 그린다. 그릴 수 없으면(GL 루트 비활성 등) false를 돌려주면 다음 vsync에 다시 시도한다.
+ * @param render 한 프레임을 지금 그린다. GL 루트 비활성 등으로 그릴 수 없으면 false를 돌려준다.
  * @param frameCounter 주면 R3F 내부 invalidate가 따로 프레임을 만들지 못하게 막는다.
  */
 export function startLobbyFrameLoop(render: () => boolean | void, active: () => boolean, frameCounter?: FrameCounterHost) {
   let fullUntil = 0;
   let nextIdle = 0;
   let probe: number | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
   let stopped = false;
   let mode: LobbyFrameMode = "normal";
   let lastRender = Number.NEGATIVE_INFINITY;
@@ -58,8 +57,23 @@ export function startLobbyFrameLoop(render: () => boolean | void, active: () => 
   const renderTimes: number[] = [];
   const unlock = frameCounter ? lockFrames(frameCounter) : null;
 
-  function windowOk(now: number) {
-    return renderTimes.length < WINDOW_MAX_FRAMES || now - renderTimes[renderTimes.length - WINDOW_MAX_FRAMES] >= WINDOW_MS;
+  function cancelTimer() {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  }
+
+  function cancelPending() {
+    cancelTimer();
+    if (probe !== null) cancelAnimationFrame(probe);
+    probe = null;
+  }
+
+  function requestFrame() {
+    if (probe !== null) return;
+    probe = requestAnimationFrame(() => {
+      probe = null;
+      poll();
+    });
   }
 
   function draw(now: number) {
@@ -70,11 +84,11 @@ export function startLobbyFrameLoop(render: () => boolean | void, active: () => 
   }
 
   function poll() {
-    probe = null;
     if (stopped) return;
     const now = performance.now();
-    if (mode === "normal" && active()) fullUntil = now + IDLE_DELAY_MS;
-    const allowed = now - lastRender >= ACTIVE_MIN_INTERVAL_MS && windowOk(now);
+    const windowLimit = renderTimes.length === WINDOW_MAX_FRAMES ? renderTimes[0] + WINDOW_MS : Number.NEGATIVE_INFINITY;
+    const earliest = Math.max(lastRender + ACTIVE_MIN_INTERVAL_MS, windowLimit);
+    const allowed = now >= earliest;
     if (mode === "normal" && now < fullUntil) {
       if (allowed) draw(now);
       nextIdle = now + IDLE_INTERVAL_MS;
@@ -83,13 +97,26 @@ export function startLobbyFrameLoop(render: () => boolean | void, active: () => 
       nextIdle += (1 + Math.floor((now - nextIdle) / IDLE_INTERVAL_MS)) * IDLE_INTERVAL_MS;
       draw(now);
     }
-    if (!stopped && mode !== "paused" && probe === null) probe = requestAnimationFrame(poll);
+    // render 중에도 입력·화면 전환·해제가 일어날 수 있다.
+    if (stopped || mode === "paused" || probe !== null) return;
+    // 이번 프레임의 시뮬레이션에서 막 시작한 이동·동작도 다음 주사부터 이어 간다.
+    if (mode === "normal" && active()) fullUntil = now + IDLE_DELAY_MS;
+    if (mode === "normal" && now < fullUntil) {
+      requestFrame();
+    } else {
+      const delay = Math.ceil(Math.max(nextIdle, earliest) - performance.now());
+      timer = setTimeout(() => {
+        timer = null;
+        poll();
+      }, Math.max(0, delay));
+    }
   }
 
   function wake() {
-    if (stopped || mode === "paused") return;
+    if (stopped || mode === "paused" || (mode === "idle" && timer !== null)) return;
     if (mode === "normal") fullUntil = performance.now() + IDLE_DELAY_MS;
-    if (probe === null) probe = requestAnimationFrame(poll);
+    cancelTimer();
+    requestFrame();
   }
 
   wake();
@@ -99,17 +126,17 @@ export function startLobbyFrameLoop(render: () => boolean | void, active: () => 
       if (stopped || mode === next) return;
       mode = next;
       if (next === "paused") {
-        if (probe !== null) cancelAnimationFrame(probe);
-        probe = null;
+        cancelPending();
       } else {
+        cancelTimer();
         nextIdle = performance.now();
         wake();
       }
     },
     stop() {
+      if (stopped) return;
       stopped = true;
-      if (probe !== null) cancelAnimationFrame(probe);
-      probe = null;
+      cancelPending();
       unlock?.();
     }
   };

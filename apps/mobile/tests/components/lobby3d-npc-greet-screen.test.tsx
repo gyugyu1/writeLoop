@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
+import { playNpcBubbleVoice } from "@/lib/audio/npc-voice";
 import { playSfx } from "@/lib/audio/sfx";
 import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
@@ -16,6 +17,8 @@ const mockShop: { mode: "ready" | "pending" | "failed" } = { mode: "ready" };
 
 // 효과음(2026-12-04): 소리 재생은 가짜로 두고 어떤 소리를 부르는지만 본다(나머지 효과음 모듈은 진짜)
 jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"), playSfx: jest.fn() }));
+// NPC 말소리(2026-12-05): 가게·이웃 집 안의 말풍선은 그 NPC의 말소리를 낸다. 어떤 NPC·글로 부르는지만 본다
+jest.mock("@/lib/audio/npc-voice", () => ({ ...jest.requireActual<typeof import("@/lib/audio/npc-voice")>("@/lib/audio/npc-voice"), playNpcBubbleVoice: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -244,7 +247,13 @@ describe("가구점 '인사하기'(손님)", () => {
 });
 
 describe("말풍선 소리", () => {
-  it("아서의 말풍선이 새로 뜨면 말풍선 소리를 내고, 말풍선이 없을 때는 내지 않는다", async () => {
+  const bubbleClicks = () => jest.mocked(playSfx).mock.calls.filter(([id]) => id === "npcBubble");
+  // 말풍선 글은 "영어\n한국어"다
+  const WELCOME = ["Welcome!", "어서 와!"].join("\n");
+  const TRY_ON = ["Try this on?", "입어 볼래?"].join("\n");
+  const HELLO = ["Hello!", "안녕!"].join("\n");
+
+  it("아서의 말풍선이 새로 뜨면 아서의 말소리를 내고(일반 말풍선 소리는 내지 않고), 말풍선이 없을 때는 내지 않는다", async () => {
     await renderLobby({ signedIn: false });
     await enterShop();
     await goToPlace("shopCounter");
@@ -252,13 +261,40 @@ describe("말풍선 소리", () => {
     await frames(8);
     expect(sim().snapshot(Date.now()).npcText).toBe("");
     jest.mocked(playSfx).mockClear();
+    jest.mocked(playNpcBubbleVoice).mockClear();
     await frames(1);
-    expect(jest.mocked(playSfx).mock.calls.filter(([id]) => id === "npcBubble")).toHaveLength(0);
+    expect(jest.mocked(playNpcBubbleVoice)).not.toHaveBeenCalled();
+    expect(bubbleClicks()).toHaveLength(0);
     // 아서의 머리 위 한마디(가까이 갈 때·들어올 때 하는 말)
-    await act(async () => sim().sayNpc("Welcome!\n어서 와!", Date.now()));
+    await act(async () => sim().sayNpc(WELCOME, Date.now()));
     await frames(0.1);
     expect(sim().snapshot(Date.now()).npcText).not.toBe("");
-    expect(jest.mocked(playSfx).mock.calls.filter(([id]) => id === "npcBubble")).toHaveLength(1);
+    expect(jest.mocked(playNpcBubbleVoice).mock.calls).toEqual([["arthur", WELCOME]]);
+    expect(bubbleClicks()).toHaveLength(0);
+  });
+
+  it("옷집 말풍선은 클로이의 말소리를 낸다", async () => {
+    await renderLobby({ signedIn: false });
+    await enterClothing();
+    await frames(8);
+    jest.mocked(playSfx).mockClear();
+    jest.mocked(playNpcBubbleVoice).mockClear();
+    await act(async () => sim().sayNpc(TRY_ON, Date.now()));
+    await frames(0.1);
+    expect(jest.mocked(playNpcBubbleVoice).mock.calls).toEqual([["chloe", TRY_ON]]);
+    expect(bubbleClicks()).toHaveLength(0);
+  });
+
+  it("NPC가 없는 구역(마을)의 말풍선은 NPC 말소리가 아니라 기존 말풍선 소리를 낸다", async () => {
+    await renderLobby({ signedIn: false });
+    await toVillage();
+    await frames(8);
+    jest.mocked(playSfx).mockClear();
+    jest.mocked(playNpcBubbleVoice).mockClear();
+    await act(async () => sim().sayNpc(HELLO, Date.now()));
+    await frames(0.1);
+    expect(jest.mocked(playNpcBubbleVoice)).not.toHaveBeenCalled();
+    expect(bubbleClicks()).toHaveLength(1);
   });
 });
 

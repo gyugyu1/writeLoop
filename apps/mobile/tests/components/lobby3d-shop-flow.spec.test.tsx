@@ -109,6 +109,12 @@ const press = async (name: string) => {
   await fireEvent.press(screen.getByRole("button", { name }));
 };
 
+/** 계산대 말풍선 '계산하기'는 점원 대화창(동물의 숲 대화창)을 열고, 대화창의 주 버튼 '계산하기'가 장바구니 창을 연다 */
+async function checkout() {
+  await press("계산하기");
+  await fireEvent.press(screen.getByTestId("shop-npc-action"));
+}
+
 /** 방 → 마을 → 가구점 문 앞. */
 async function toShopDoor() {
   await walkTo(MARKS.door.approach[0], "door");
@@ -311,18 +317,24 @@ describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
 });
 
 describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => {
-  it("S37: '인사하기'를 누르면 아서 머리 위 말풍선 '어서 와! 천천히 둘러보렴.'이 뜨고 3초쯤 뒤 사라진다. 그동안 장소 말풍선은 거둔다", async () => {
+  it("S37: '인사하기'를 누르면 아서 머리 위 말풍선 대신 아서 대화창이 뜨고(영어 한마디·번역 보기·닫기만), 대화 카메라로 마주 보며 장소 말풍선은 거둔다", async () => {
     await renderLobby({ signedIn: false });
     await enterShop();
     await goToPlace("shopCounter");
     await press("인사하기");
-    expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(1);
-    // 숨은 말풍선(투명)은 세지 않고 보이는 것만 센다
+    const dialog = screen.getByTestId("shop-npc-dialogue");
+    expect(screen.getByText("아서 · 가구점 주인")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "번역 보기" })).toBeTruthy();
+    // 손님은 계산할 수 없으니 주 버튼 없이 닫기만 있다
+    expect(screen.queryByTestId("shop-npc-action")).toBeNull();
+    expect(dialog).toBeTruthy();
+    expect(sim().dialogue).not.toBeNull();
     expect(screen.queryAllByText("아서에게 인사할까?")).toHaveLength(0);
-    await frames(1);
-    expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(1);
-    await frames(2.5);
     expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(0);
+    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+    await frames(0.5);
+    expect(sim().dialogue).toBeNull();
+    expect(screen.queryByTestId("shop-npc-dialogue")).toBeNull();
     expect(bubble()).toBe("아서에게 인사할까?");
   });
 
@@ -332,9 +344,10 @@ describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => 
     await goToPlace("shopCounter");
     for (let i = 0; i < 3; i += 1) {
       await press("인사하기");
-      expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(1);
-      await frames(3.5);
-      expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(0);
+      expect(screen.getByTestId("shop-npc-dialogue")).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: "대화 닫기" }));
+      await frames(0.5);
+      expect(screen.queryByTestId("shop-npc-dialogue")).toBeNull();
     }
   });
 });
@@ -396,7 +409,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     await goToPlace("shopSlot1");
     await press("담기");
     await goToPlace("shopCounter");
-    await press("계산하기");
+    await checkout();
     expect(textCount("별지기 침대")).toBeGreaterThan(0);
     expect(textCount("합계 380룹")).toBe(1);
     expect(textCount("잔액 500룹")).toBe(1);
@@ -423,7 +436,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     await goToPlace("shopSlot1");
     await press("담기");
     await goToPlace("shopCounter");
-    await press("계산하기");
+    await checkout();
     await press("구매");
     await flushAsync();
     expect(textCount("룹이 모자라요.")).toBe(1);
@@ -439,7 +452,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     await goToPlace("shopSlot2");
     await press("담기");
     await goToPlace("shopCounter");
-    await press("계산하기");
+    await checkout();
     expect(textCount("룹이 120 모자라요")).toBe(1);
     await press("구매");
     expect(order).not.toHaveBeenCalled();
@@ -454,7 +467,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     await goToPlace("shopSlot1");
     await press("담기");
     await goToPlace("shopCounter");
-    await press("계산하기");
+    await checkout();
     await press("구매");
     await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
     await goToPlace("shopSlot2");
@@ -483,7 +496,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     await goToPlace("shopSlot1");
     await press("담기");
     await goToPlace("shopCounter");
-    await press("계산하기");
+    await checkout();
     await press("구매");
     await flushAsync();
     expect([...shopDisplay()]).toEqual([null, "catPostDesk", "stargazerBed", null, null, null]);
@@ -529,7 +542,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     await goToPlace("shopSlot1");
     await press("담기");
     await goToPlace("shopCounter");
-    await press("계산하기");
+    await checkout();
     await press("구매");
     await flushAsync();
     expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
@@ -587,7 +600,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     await goToPlace("shopSlot1");
     await press("담기");
     await goToPlace("shopCounter");
-    await press("계산하기");
+    await checkout();
     await press("구매");
     await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
     // 다른 계정으로 바뀌고 그 계정의 진열을 받아 같은 상품을 담았다

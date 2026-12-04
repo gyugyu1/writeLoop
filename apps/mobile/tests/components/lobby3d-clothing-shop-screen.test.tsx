@@ -88,6 +88,12 @@ async function press(name: string) {
   await fireEvent.press(screen.getByRole("button", { name }));
 }
 
+/** 계산대 말풍선 '계산하기'는 점원 대화창(동물의 숲 대화창)을 열고, 대화창의 주 버튼 '계산하기'가 장바구니 창을 연다 */
+async function checkout() {
+  await press("계산하기");
+  await fireEvent.press(screen.getByTestId("shop-npc-action"));
+}
+
 /** 방 → 마을 → 옷집 문 앞. */
 async function toClothingDoor() {
   await walkTo(MARKS.door.approach[0], "door");
@@ -395,7 +401,7 @@ describe("옷집 계산대", () => {
     await frames(1.2);
     await walkTo(CLOTHING_MARKS.clothingCheckout.approach[0], "clothingCheckout");
     expect(sim().snapshot(Date.now()).bubbleText).toBe("계산할까?");
-    await press("계산하기");
+    await checkout();
   }
 
   it("담은 상품과 합계·잔액이 보이고, 구매하면 홈이 주문한 뒤 장바구니가 비고 안내가 뜬다", async () => {
@@ -677,7 +683,7 @@ describe("옷집 입고 있는 옷 바로 사기", () => {
     await tryOn("capOrange");
     stock.addToClothingCart("mufflerRed");
     await walkTo(CLOTHING_MARKS.clothingCheckout.approach[0], "clothingCheckout");
-    await press("계산하기");
+    await checkout();
     expect(screen.queryAllByText("지금 입고 있는 옷", ALL)).toHaveLength(1);
     expect(screen.getByRole("checkbox", { name: "주황 야구모자 60룹" }).props.accessibilityState.checked).toBe(true);
     expect(screen.queryAllByText("합계 150룹", ALL)).toHaveLength(1);
@@ -708,7 +714,7 @@ describe("옷집 입고 있는 옷 바로 사기", () => {
     await tryOn("capOrange");
     stock.addToClothingCart("mufflerRed");
     await walkTo(CLOTHING_MARKS.clothingCheckout.approach[0], "clothingCheckout");
-    await press("계산하기");
+    await checkout();
     await act(async () => fireEvent.press(screen.getByRole("checkbox", { name: "주황 야구모자 60룹" })));
     await press("구매");
     await flushAsync();

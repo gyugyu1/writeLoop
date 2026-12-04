@@ -1,0 +1,195 @@
+// NPC 대화 카메라(동물의 숲 구도)와 대화 중 플레이어 상태.
+// 여섯 실내(올리버 집·헤이즐 온실·가구점 아서·옷집 1층 클로이·미용실 레오·메이크업 숍 셀린)에서 두 사람이 대화창(아래 48%) 위에 함께 보이는지 본다.
+import {
+  DIALOGUE_BLEND_SECONDS,
+  DIALOGUE_MOTION_MS,
+  DIALOGUE_SHEET_COVER,
+  DIALOGUE_VIEW,
+  LobbySim,
+  applyArea,
+  blendCameraPose,
+  dialogueCameraDirection,
+  dialogueCameraPose,
+  stepDialogueBlend,
+  type CameraPose,
+  type FloorPoint
+} from "@/lib/lobby3d/engine";
+import { CLOTHING_NODES } from "@/lib/lobby3d/clothing-shop";
+import { MIRROR_ROOMS } from "@/lib/lobby3d/resident-interiors";
+import { NEIGHBOR_HOUSES } from "@/lib/lobby3d/neighbor-house";
+import { SHOP_NODES } from "@/lib/lobby3d/shop";
+
+const PHONE_ASPECT = 390 / 844;
+
+const PAIRS: [string, FloorPoint, FloorPoint][] = [
+  ["올리버 집", NEIGHBOR_HOUSES.oliverHouse.interact, NEIGHBOR_HOUSES.oliverHouse.stand],
+  ["헤이즐 온실", NEIGHBOR_HOUSES.hazelHouse.interact, NEIGHBOR_HOUSES.hazelHouse.stand],
+  ["가구점 아서", SHOP_NODES.checkoutInteract, SHOP_NODES.checkoutNpc],
+  ["옷집 1층 클로이", CLOTHING_NODES.checkoutInteract, CLOTHING_NODES.checkoutNpc],
+  ["미용실 레오", MIRROR_ROOMS.hairSalon.interact, MIRROR_ROOMS.hairSalon.stand],
+  ["미용실 레오(거울 앞)", MIRROR_ROOMS.hairSalon.stations[0].approach[0], MIRROR_ROOMS.hairSalon.stand],
+  ["메이크업 숍 셀린", MIRROR_ROOMS.makeupShop.interact, MIRROR_ROOMS.makeupShop.stand],
+  ["메이크업 숍 셀린(거울 앞)", MIRROR_ROOMS.makeupShop.stations[1].approach[0], MIRROR_ROOMS.makeupShop.stand]
+];
+
+type V = { x: number; y: number; z: number };
+const sub = (a: V, b: V): V => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const dot = (a: V, b: V) => a.x * b.x + a.y * b.y + a.z * b.z;
+const cross = (a: V, b: V): V => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+const norm = (a: V): V => {
+  const l = Math.hypot(a.x, a.y, a.z);
+  return { x: a.x / l, y: a.y / l, z: a.z / l };
+};
+
+/** 원근 카메라(위 +y)로 세계 점을 정규 화면 좌표(-1~1)와 깊이로 옮긴다. */
+function project(pose: CameraPose, aspect: number, p: V) {
+  const fwd = norm(sub(pose.lookAt, pose.position));
+  const right = norm(cross(fwd, { x: 0, y: 1, z: 0 }));
+  const up = cross(right, fwd);
+  const v = sub(p, pose.position);
+  const depth = dot(v, fwd);
+  const tanV = Math.tan((pose.fovDeg * Math.PI) / 360);
+  return { x: dot(v, right) / (depth * tanV * aspect), y: dot(v, up) / (depth * tanV), depth };
+}
+
+/** 두 사람의 발끝·머리 위와 어깨 양끝 */
+function bodyPoints(pose: CameraPose, people: FloorPoint[]) {
+  const fwd = norm(sub(pose.lookAt, pose.position));
+  const right = norm(cross(fwd, { x: 0, y: 1, z: 0 }));
+  const w = DIALOGUE_VIEW.bodyHalfWidth;
+  return people.flatMap((p) => [0, DIALOGUE_VIEW.bodyHeight].flatMap((y) =>
+    [-1, 1].map((s) => ({ x: p.x + right.x * w * s, y, z: p.z + right.z * w * s }))));
+}
+
+afterEach(() => applyArea("room"));
+
+describe("대화 카메라 자리(dialogueCameraPose)", () => {
+  it.each(PAIRS)("%s: 두 사람이 대화창 위쪽 화면 가운데에 함께 크게 보이고, 가까운 면(near)이 두 사람을 자르지 않는다", (_name, player, npc) => {
+    const pose = dialogueCameraPose(player, npc, PHONE_ASPECT);
+    const shown = bodyPoints(pose, [player, npc]).map((p) => project(pose, PHONE_ASPECT, p));
+    const boxBottom = -1 + 2 * DIALOGUE_SHEET_COVER;
+    for (const s of shown) {
+      expect(Math.abs(s.x)).toBeLessThanOrEqual(1 - DIALOGUE_VIEW.margin + 1e-6);
+      expect(s.y).toBeLessThanOrEqual(1 - DIALOGUE_VIEW.margin + 1e-6);
+      // 대화창(화면 아래 48%)에 가리지 않는다
+      expect(s.y).toBeGreaterThanOrEqual(boxBottom);
+      expect(s.depth).toBeGreaterThan(pose.near);
+    }
+    const ys = shown.map((s) => s.y);
+    const xs = shown.map((s) => s.x);
+    // 대화창 위 칸을 세로로 넉넉히 채우고(확대), 가로·세로 가운데에 온다
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.6);
+    expect(Math.abs((Math.max(...ys) + Math.min(...ys)) / 2 - (1 + boxBottom) / 2)).toBeLessThan(0.15);
+    expect(Math.abs((Math.max(...xs) + Math.min(...xs)) / 2)).toBeLessThan(0.15);
+    expect(pose.fovDeg).toBe(DIALOGUE_VIEW.fovDeg);
+  });
+
+  it.each(PAIRS)("%s: 앞(+z, 실내가 열린 쪽)에서 옆으로 50도 안의 3/4 구도로 본다", (_name, player, npc) => {
+    const u = dialogueCameraDirection(player, npc);
+    expect(u.z).toBeGreaterThan(0);
+    expect(Math.abs(Math.atan2(u.x, u.z))).toBeLessThanOrEqual((DIALOGUE_VIEW.maxSideDeg * Math.PI) / 180 + 1e-9);
+    // 두 사람을 잇는 선과 나란히 보지 않는다(한 사람이 다른 사람을 가리지 않게)
+    const line = Math.atan2(npc.x - player.x, npc.z - player.z);
+    const cosToLine = Math.abs(Math.cos(Math.atan2(u.x, u.z) - line));
+    expect(cosToLine).toBeLessThan(Math.cos((30 * Math.PI) / 180));
+    const pose = dialogueCameraPose(player, npc, PHONE_ASPECT);
+    const mid = { x: (player.x + npc.x) / 2, z: (player.z + npc.z) / 2 };
+    expect(pose.position.z).toBeGreaterThan(mid.z);
+    // 카메라는 내려다본다
+    expect(pose.position.y).toBeGreaterThan(pose.lookAt.y);
+  });
+
+  it("두 사람이 같은 자리여도 앞에서 보고, 같은 값이면 지난 결과를 다시 쓴다", () => {
+    expect(dialogueCameraDirection({ x: 1, z: 1 }, { x: 1, z: 1 })).toEqual({ x: 0, z: 1 });
+    const a = dialogueCameraPose({ x: 1, z: 3 }, { x: 1, z: 1.5 }, PHONE_ASPECT);
+    expect(dialogueCameraPose({ x: 1, z: 3 }, { x: 1, z: 1.5 }, PHONE_ASPECT)).toBe(a);
+    expect(dialogueCameraPose({ x: 1, z: 3 }, { x: 1, z: 1.5 }, 0.6)).not.toBe(a);
+  });
+
+  it("넓은 화면에서도 대화창 위에 들어온다", () => {
+    const pose = dialogueCameraPose(SHOP_NODES.checkoutInteract, SHOP_NODES.checkoutNpc, 0.75);
+    for (const s of bodyPoints(pose, [SHOP_NODES.checkoutInteract, SHOP_NODES.checkoutNpc]).map((p) => project(pose, 0.75, p))) {
+      expect(s.y).toBeGreaterThanOrEqual(-1 + 2 * DIALOGUE_SHEET_COVER);
+      expect(Math.abs(s.x)).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe("대화 카메라 섞기", () => {
+  const from = { position: { x: 0, y: 10, z: 30 }, lookAt: { x: 0, y: 0, z: 0 }, fovDeg: 30, near: 1 };
+  const to = { position: { x: 4, y: 2, z: 8 }, lookAt: { x: 2, y: 0, z: 2 }, fovDeg: 36, near: 7 };
+
+  it("blendCameraPose는 자리·보는 점·시야각·near를 t만큼 섞고, 범위를 벗어난 t는 끝에 맞춘다", () => {
+    expect(blendCameraPose(from, to, 0)).toEqual(from);
+    expect(blendCameraPose(from, to, 1)).toEqual(to);
+    expect(blendCameraPose(from, to, 2)).toEqual(to);
+    const mid = blendCameraPose(from, to, 0.5);
+    expect(mid).toEqual({ position: { x: 2, y: 6, z: 19 }, lookAt: { x: 1, y: 0, z: 1 }, fovDeg: 33, near: 4 });
+    const out = { position: { x: 0, y: 0, z: 0 }, lookAt: { x: 0, y: 0, z: 0 }, fovDeg: 0, near: 0 };
+    expect(blendCameraPose(from, to, 0.5, out)).toBe(out);
+  });
+
+  it("stepDialogueBlend는 DIALOGUE_BLEND_SECONDS 동안 0↔1로 가고, 동작 줄이기면 바로 간다", () => {
+    let t = 0;
+    for (let i = 0; i < Math.round(DIALOGUE_BLEND_SECONDS / 0.05) - 1; i += 1) t = stepDialogueBlend(t, 1, 0.05);
+    expect(t).toBeGreaterThan(0.9);
+    expect(t).toBeLessThan(1);
+    t = stepDialogueBlend(t, 1, 0.05);
+    expect(t).toBeCloseTo(1, 9);
+    expect(stepDialogueBlend(1, 1, 0.05)).toBe(1);
+    expect(stepDialogueBlend(1, 0, 0.4)).toBeCloseTo(1 - 0.4 / DIALOGUE_BLEND_SECONDS, 9);
+    expect(stepDialogueBlend(0.3, 1, 0.01, true)).toBe(1);
+    expect(stepDialogueBlend(0.3, 0, 0.01, true)).toBe(0);
+  });
+});
+
+describe("대화 중 플레이어(LobbySim.startDialogue·endDialogue)", () => {
+  const npc = NEIGHBOR_HOUSES.oliverHouse.stand;
+  const start = NEIGHBOR_HOUSES.oliverHouse.interact;
+
+  it("걷던 길과 NPC 말풍선을 거두고 그 자리에서 NPC 쪽으로 돌아서며, 대화 중에는 앉지 않는다", () => {
+    applyArea("oliverHouse");
+    const sim = new LobbySim({ x: start.x, z: start.z });
+    sim.heading = 0;
+    let now = 1_000_000;
+    sim.update(0.016, now);
+    sim.sayNpc("Hi!\n안녕!", now);
+    expect(sim.snapshot(now).npcText).not.toBe("");
+    sim.startDialogue(npc, now);
+    expect(sim.dialogue).toEqual({ npc: { x: npc.x, z: npc.z } });
+    expect(sim.walking).toBe(false);
+    expect(sim.snapshot(now).npcText).toBe("");
+    expect(sim.hasRenderActivity(now + DIALOGUE_MOTION_MS - 1)).toBe(true);
+    for (let i = 0; i < 30 * 60; i += 1) {
+      now += 50;
+      sim.update(0.05, now);
+    }
+    const facing = Math.atan2(npc.x - sim.x, npc.z - sim.z);
+    expect(Math.abs(Math.atan2(Math.sin(sim.heading - facing), Math.cos(sim.heading - facing)))).toBeLessThan(1e-3);
+    expect({ x: sim.x, z: sim.z }).toEqual({ x: start.x, z: start.z });
+    expect(sim.posture).toBeNull();
+    expect(sim.hasRenderActivity(now)).toBe(false);
+  });
+
+  it("대화를 마치면 상대가 사라지고 잠시 그리기를 이어 가며, 앉기까지의 시간은 그때부터 다시 잰다", () => {
+    applyArea("oliverHouse");
+    const sim = new LobbySim({ x: start.x, z: start.z });
+    let now = 2_000_000;
+    sim.update(0.016, now);
+    sim.startDialogue(npc, now);
+    now += 5000;
+    sim.update(0.05, now);
+    sim.endDialogue(now);
+    expect(sim.dialogue).toBeNull();
+    expect(sim.hasRenderActivity(now + DIALOGUE_MOTION_MS - 1)).toBe(true);
+    // 끝낸 직후에는 앉지 않는다
+    for (let i = 0; i < 100; i += 1) {
+      now += 50;
+      sim.update(0.05, now);
+    }
+    expect(sim.posture).toBeNull();
+    // 다시 끝내도 아무 일 없다
+    sim.endDialogue(now);
+    expect(sim.dialogue).toBeNull();
+  });
+});

@@ -449,3 +449,47 @@ test("새 NPC 답장은 이미 번역을 펼친 말풍선과 상관없이 숨김
   expect(screen.queryByText(newReply)).toBeNull();
   expect(screen.getByText(mission.openingKo)).toBeOnTheScreen();
 });
+
+describe("동물의 숲 하단 대화창 모양", () => {
+  const { NPC_DIALOGUE_COLORS } = jest.requireActual<typeof import("@/lib/npc-dialogue")>("@/lib/npc-dialogue");
+  const keyboard = (shown: boolean) => act(() => {
+    if (shown) DeviceEventEmitter.emit("keyboardDidShow", { duration: 0, endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 } });
+    else DeviceEventEmitter.emit("keyboardDidHide");
+  });
+
+  test("위쪽을 어둡게 덮지 않고, 키보드가 닫혀 있으면 대화창은 화면 높이의 47%를 넘지 않으며 키보드가 뜨면 늘어난다", async () => {
+    await render(sheet());
+    expect(screen.getByLabelText("대화 닫기", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: "transparent" });
+    expect(screen.getByTestId("npc-mission-dialog")).toHaveStyle({ maxHeight: "47%" });
+    try {
+      await keyboard(true);
+      expect(screen.getByTestId("npc-mission-dialog")).toHaveStyle({ maxHeight: "100%" });
+    } finally {
+      await keyboard(false);
+    }
+    expect(screen.getByTestId("npc-mission-dialog")).toHaveStyle({ maxHeight: "47%" });
+  });
+
+  test("왼쪽 위 이름표는 이웃 색 알약이고, 닫기 버튼으로 닫는다", async () => {
+    await render(sheet());
+    expect(screen.getByTestId("npc-dialogue-name-tag")).toHaveStyle({ backgroundColor: NPC_DIALOGUE_COLORS.oliver });
+    expect(screen.getByRole("header", { name: "올리버 · 구름 우체부" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test("우정·에피소드·보상은 대화 칸 밖 머리 1~2줄에 접어 두고, 입력 칸과 보내기 버튼은 한 줄 전송 바다", async () => {
+    jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
+    await render(sheet());
+    const history = within(screen.getByTestId("npc-mission-history"));
+    expect(history.queryByTestId("npc-friendship-gauge")).toBeNull();
+    expect(history.queryByLabelText("3일 중 1일째")).toBeNull();
+    expect(screen.getByTestId("npc-friendship-gauge")).toBeOnTheScreen();
+    expect(screen.getByLabelText("3일 중 1일째")).toBeOnTheScreen();
+    expect(screen.getByText("클리어 시 +20룹 (일 1회)")).toBeOnTheScreen();
+    const send = screen.getByRole("button", { name: "답장 보내기" });
+    const row = input().parent;
+    expect(row).toHaveStyle({ flexDirection: "row" });
+    expect(within(row!).getByRole("button", { name: "답장 보내기" })).toBe(send);
+  });
+});

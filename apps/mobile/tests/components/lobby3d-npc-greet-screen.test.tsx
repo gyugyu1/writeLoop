@@ -230,7 +230,7 @@ describe("나갈 때 인사", () => {
 });
 
 describe("가구점 '인사하기'(손님)", () => {
-  it("아서 말풍선과 함께 아서가 손을 흔드는 신호를 보낸다", async () => {
+  it("아서 대화창(동물의 숲 대화창)과 함께 아서가 손을 흔드는 신호를 보낸다", async () => {
     await renderLobby({ signedIn: false });
     await enterShop();
     await goToPlace("shopCounter");
@@ -241,7 +241,8 @@ describe("가구점 '인사하기'(손님)", () => {
     expect(Animated.timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       duration: 800, useNativeDriver: true
     }));
-    expect(screen.queryAllByText("어서 와! 천천히 둘러보렴.", { includeHiddenElements: true }).length).toBe(1);
+    expect(screen.getByTestId("shop-npc-dialogue")).toBeTruthy();
+    expect(screen.getByText("아서 · 가구점 주인")).toBeTruthy();
   });
 });
 
@@ -256,7 +257,9 @@ describe("말풍선 소리", () => {
     jest.mocked(playSfx).mockClear();
     await frames(1);
     expect(jest.mocked(playSfx).mock.calls.filter(([id]) => id === "npcBubble")).toHaveLength(0);
-    await press("인사하기");
+    // 아서의 머리 위 한마디(가까이 갈 때·들어올 때 하는 말)
+    await act(async () => sim().sayNpc("Welcome!\n어서 와!", Date.now()));
+    await frames(0.1);
     expect(sim().snapshot(Date.now()).npcText).not.toBe("");
     expect(jest.mocked(playSfx).mock.calls.filter(([id]) => id === "npcBubble")).toHaveLength(1);
   });
@@ -272,6 +275,7 @@ describe("동작 줄이기", () => {
     await goToPlace("shopCounter");
     await press("인사하기");
     expect(greets()).toBe(before);
+    await press("대화 닫기");
     await goToPlace("shopExit");
     await press("나가기");
     await frames(0.3);

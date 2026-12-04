@@ -133,6 +133,37 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 문에서 들어가 주민�
   expect(pos()).toEqual(VILLAGE_PLACES[id].approach[0]);
 });
 
+it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 있는 동안 대화 카메라로 마주 보고 위 HUD·이름표·말풍선을 숨기며, 닫으면 돌아온다", async (id) => {
+  const mission = jest.fn();
+  const view = await render(<Lobby3dScreen onOpenNpcMission={mission} />);
+  await flushAsync();
+  await toVillageDoor(id);
+  await press("들어가기");
+  await frames(1.2);
+  const house = NEIGHBOR_HOUSES[id];
+  await walkTo(house.interact, house.id);
+  expect(screen.getByText(house.exit.label)).toBeTruthy();
+  expect(sim().dialogue).toBeNull();
+  // 홈이 미션 창을 열면(입력 막기와 함께) 이 이웃과 대화 중이다
+  await view.rerender(<Lobby3dScreen onOpenNpcMission={mission} inputBlocked missionNpc={house.id} />);
+  await frames(0.2);
+  expect(sim().dialogue).toEqual({ npc: { x: house.stand.x, z: house.stand.z } });
+  expect(angleGap(sim().heading, Math.atan2(house.stand.x - sim().x, house.stand.z - sim().z))).toBeLessThan(0.05);
+  expect(screen.queryByText(house.exit.label)).toBeNull();
+  // 위쪽 3D가 보이므로 시트 뒤 대기 그리기로 낮추지 않는다
+  expect(canvas().idleBehindSheet).toBe(false);
+  // 오래 서 있어도 대화 중에는 앉지 않는다
+  await frames(25);
+  expect(sim().posture).toBeNull();
+  // 다른 이웃의 창이면(그 집이 아니면) 대화 카메라를 쓰지 않는다
+  await view.rerender(<Lobby3dScreen onOpenNpcMission={mission} inputBlocked missionNpc={id === "oliverHouse" ? "hazel" : "oliver"} />);
+  expect(sim().dialogue).toBeNull();
+  await view.rerender(<Lobby3dScreen onOpenNpcMission={mission} missionNpc={null} />);
+  await frames(0.2);
+  expect(sim().dialogue).toBeNull();
+  expect(screen.getByText(house.exit.label)).toBeTruthy();
+});
+
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 5, 21, 12, 30) });
   await AsyncStorage.clear();
@@ -177,7 +208,15 @@ it.each([
   expect(dist(pos(), room.interact)).toBeLessThan(0.06);
   expect(canvas().npcReaction).toMatchObject({ npcId: room.id, clip: "Talk" });
   expect(sim().npcGreets).toBeGreaterThan(entryGreets);
+  // 점원 앞에 서면 거울 창을 바로 열지 않고 점원 대화창(대화 카메라)이 뜨고, 주 버튼이 거울 창을 연다
+  const action = shop === "salon" ? "머리 바꾸기" : "메이크업하기";
+  expect(open).not.toHaveBeenCalled();
+  expect(sim().dialogue).toEqual({ npc: { x: room.stand.x, z: room.stand.z } });
+  expect(screen.getByText(shop === "salon" ? "레오 · 미용사" : "셀린 · 메이크업 아티스트")).toBeTruthy();
+  await press(action);
   expect(open.mock.calls.map(([mode]) => mode)).toEqual([shop]);
+  await frames(0.2);
+  expect(sim().dialogue).toBeNull();
   await act(async () => open.mock.calls[0][1]());
   expect(canvas().npcReaction).toMatchObject({ npcId: room.id, clip: "Surprised" });
   for (const station of room.stations) {
@@ -186,7 +225,10 @@ it.each([
     expect(open).not.toHaveBeenCalled();
     await frames(5);
     expect(dist(pos(), station.approach[0])).toBeLessThan(0.06);
+    expect(open).not.toHaveBeenCalled();
+    await press(action);
     expect(open.mock.calls.map(([mode]) => mode)).toEqual([shop]);
+    await frames(0.2);
   }
   if (areaId === "hairSalon") {
     await tap(room.door, room.exit.id);

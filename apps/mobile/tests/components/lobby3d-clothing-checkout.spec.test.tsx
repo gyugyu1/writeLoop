@@ -104,6 +104,12 @@ const press = async (name: string) => {
   await fireEvent.press(screen.getByRole("button", { name }));
 };
 
+/** 계산대 말풍선 '계산하기'는 점원 대화창(동물의 숲 대화창)을 열고, 대화창의 주 버튼 '계산하기'가 장바구니 창을 연다 */
+async function checkout() {
+  await press("계산하기");
+  await fireEvent.press(screen.getByTestId("shop-npc-action"));
+}
+
 type Order = (items: { type: string; price: number }[]) => Promise<void>;
 
 async function atCheckout(props: { order?: Order; balance?: number | null; signedIn?: boolean } = {}) {
@@ -162,7 +168,7 @@ describe("[spec] 계산대 장소와 창 열기(M1~M5)", () => {
   it("M1·M2·M4: 계산대 앞에 서면 '계산할까?'와 '계산하기'가 뜨고, 누르면 장바구니 창이 열린다", async () => {
     await atCheckout();
     expect(bubble()).toBe("계산할까?");
-    await press("계산하기");
+    await checkout();
     expect(textCount("장바구니가 비었어요")).toBe(1);
     expect(screen.getByRole("button", { name: "구매" })).toBeTruthy();
   });
@@ -175,7 +181,7 @@ describe("[spec] 계산대 장소와 창 열기(M1~M5)", () => {
 
   it("M5: 창이 열린 동안 로비를 눌러도 걷지 않는다", async () => {
     await atCheckout();
-    await press("계산하기");
+    await checkout();
     const before = pos();
     await act(async () => {
       canvas().onPointer("down", { point: { x: before.x + 1.5, z: before.z }, mark: null, onCharacter: false }, 100, 100);
@@ -194,7 +200,7 @@ describe("[spec] 장바구니 창(M6~M12)", () => {
     addToClothingCart("capOrange");
     addToClothingCart("mufflerRed");
     await atCheckout({ order: jest.fn(async () => {}) });
-    await press("계산하기");
+    await checkout();
     expect(textCount("60룹")).toBe(1);
     expect(textCount("90룹")).toBe(1);
     expect(textCount(/150룹/)).toBe(1);
@@ -209,7 +215,7 @@ describe("[spec] 장바구니 창(M6~M12)", () => {
   it("M9: 잔액을 모르면 잔액이 숨겨지고 룹 부족 안내도 없으며 구매가 막히지 않는다", async () => {
     addToClothingCart("capOrange");
     await atCheckout({ order: jest.fn(async () => {}), balance: null });
-    await press("계산하기");
+    await checkout();
     expect(textCount(/잔액/)).toBe(0);
     expect(textCount(/모자라요/)).toBe(0);
     expect(buyDisabled()).toBe(false);
@@ -218,7 +224,7 @@ describe("[spec] 장바구니 창(M6~M12)", () => {
   it("M10: 장바구니가 비었으면 '장바구니가 비었어요'이고 구매를 누를 수 없다", async () => {
     const order = jest.fn(async () => {});
     await atCheckout({ order });
-    await press("계산하기");
+    await checkout();
     expect(textCount("장바구니가 비었어요")).toBe(1);
     expect(buyDisabled()).toBe(true);
     await press("구매");
@@ -230,7 +236,7 @@ describe("[spec] 장바구니 창(M6~M12)", () => {
     addToClothingCart("mufflerRed");
     const order = jest.fn(async () => {});
     await atCheckout({ order, balance: 100 });
-    await press("계산하기");
+    await checkout();
     expect(textCount("50룹 더 필요해요")).toBe(1);
     expect(buyDisabled()).toBe(true);
     await press("구매");
@@ -241,7 +247,7 @@ describe("[spec] 장바구니 창(M6~M12)", () => {
     addToClothingCart("capOrange");
     addToClothingCart("mufflerRed");
     await atCheckout({ order: jest.fn(async () => {}), balance: 150 });
-    await press("계산하기");
+    await checkout();
     expect(textCount(/모자라요/)).toBe(0);
     expect(buyDisabled()).toBe(false);
   });
@@ -253,7 +259,7 @@ describe("[spec] 구매(M13~M19)", () => {
     addToClothingCart("wear-bottom-field-trousers");
     const order = jest.fn(async () => {});
     await atCheckout({ order });
-    await press("계산하기");
+    await checkout();
     await press("구매");
     await flushAsync();
     expect(order).toHaveBeenCalledTimes(1);
@@ -275,7 +281,7 @@ describe("[spec] 구매(M13~M19)", () => {
         throw new Error(message);
       });
       await atCheckout({ order });
-      await press("계산하기");
+      await checkout();
       await press("구매");
       await flushAsync();
       expect(textCount(message)).toBeGreaterThan(0);
@@ -297,7 +303,7 @@ describe("[spec] 구매(M13~M19)", () => {
         })
     );
     await atCheckout({ order });
-    await press("계산하기");
+    await checkout();
     await press("구매");
     // 주문하는 동안 버튼 글이 바뀌어도(구현 몫) 그 버튼은 눌러지지 않는다
     expect(screen.queryByRole("button", { name: "구매" })).toBeNull();
@@ -318,7 +324,7 @@ describe("[spec] 구매(M13~M19)", () => {
   it("M19: 홈이 주문을 맡지 않는 개발 화면 시험판에서는 '홈 화면에서 살 수 있어요'를 안내하고 장바구니는 그대로다", async () => {
     addToClothingCart("capOrange");
     await atCheckout({ order: undefined });
-    await press("계산하기");
+    await checkout();
     await press("구매");
     await flushAsync();
     expect(textCount("홈 화면에서 살 수 있어요")).toBeGreaterThan(0);

@@ -87,6 +87,12 @@ async function press(name: string) {
   await fireEvent.press(screen.getByRole("button", { name }));
 }
 
+/** 계산대 말풍선 '계산하기'는 점원 대화창(동물의 숲 대화창)을 열고, 대화창의 주 버튼 '계산하기'가 장바구니 창을 연다 */
+async function checkout() {
+  await press("계산하기");
+  await fireEvent.press(screen.getByTestId("shop-npc-action"));
+}
+
 /** 방 → 마을 → 가구점 문 앞. */
 async function toShopDoor() {
   await walkTo(MARKS.door.approach[0], "door");
@@ -129,7 +135,7 @@ it("마을 → 가구점 입장 → 아서 계산대 → 진열대 → 퇴장 �
 
   // 아서 계산대: 로그인한 계정은 '계산하기'로 장바구니 창이 열린다(담은 것이 없으면 빈 창)
   await walkTo(SHOP_MARKS.shopCounter.approach[0], "shopCounter");
-  await press("계산하기");
+  await checkout();
   expect(screen.getByText("장바구니가 비었어요")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
   expect(screen.queryByText("장바구니가 비었어요")).toBeNull();

@@ -562,3 +562,68 @@ describe("인사 신호(followNpcCue)와 가게 그리기", () => {
     });
   });
 });
+
+describe("대화 중 몸 돌리기(마주 보기)", () => {
+  const { NPC_TURN, turnToward } = require("@/components/lobby3d/lobby3d-npc") as typeof import("@/components/lobby3d/lobby3d-npc");
+  const wrapGap = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+  it("turnToward는 가장 짧은 쪽으로 감쇠해 돌고, 거의 다 돌면 목표에 맞춘다", () => {
+    const half = turnToward(0, 1, Math.log(2) / NPC_TURN.rate);
+    expect(half).toBeCloseTo(0.5, 5);
+    // 3.0 → -3.0은 2π를 건너 짧은 쪽(+)으로 돈다
+    expect(turnToward(3.0, -3.0, 0.1)).toBeGreaterThan(3.0);
+    expect(turnToward(0.5, 0.5 + NPC_TURN.settle / 2, 0)).toBeCloseTo(0.5 + NPC_TURN.settle / 2, 9);
+  });
+
+  it("faceToward로 플레이어 쪽으로 부드럽게 돌고, null이면 처음 서 있던 방향(baseHeading)으로 돌아온다", () => {
+    const npc = buildNpc(beodeul, kit(), { name: "npc", scale: 1, heading: 0.3, random: () => 0.5 });
+    expect(npc.baseHeading).toBe(0.3);
+    expect(npc.turning()).toBe(false);
+    // 오른쪽(+x)에 선 플레이어를 본다: 목표 방향 π/2
+    npc.faceToward({ x: 2, z: 0 });
+    expect(npc.turning()).toBe(true);
+    step(npc, 0.05);
+    const mid = npc.group.rotation.y;
+    expect(mid).toBeGreaterThan(0.3);
+    expect(mid).toBeLessThan(Math.PI / 2);
+    step(npc, 3);
+    expect(npc.group.rotation.y).toBe(Math.PI / 2);
+    expect(npc.turning()).toBe(false);
+    npc.faceToward(null);
+    step(npc, 0.05);
+    expect(wrapGap(npc.group.rotation.y, 0.3)).toBeGreaterThan(0.05);
+    step(npc, 3);
+    expect(npc.group.rotation.y).toBe(0.3);
+  });
+
+  it("동작 줄이기면 한 번에 돈다", () => {
+    const npc = buildNpc(beodeul, kit(), { name: "npc", scale: 1, heading: 0, random: () => 0.5 });
+    npc.reduceMotion = true;
+    npc.faceToward({ x: 0, z: -3 });
+    step(npc, 0.05);
+    expect(wrapGap(npc.group.rotation.y, Math.PI)).toBeLessThan(1e-9);
+  });
+
+  it("followNpcCue: 대화 상대 NPC만 플레이어 쪽으로 돌고, 대화가 끝나면 처음 방향으로 돌아온다", () => {
+    const partner = buildNpc(beodeul, kit(), { name: "a", scale: 1, heading: 0, random: () => 0.5 });
+    const other = buildNpc(beodeul, kit(), { name: "b", scale: 1, heading: 0, random: () => 0.5 });
+    other.group.position.set(5, 0, 5);
+    const cue: { npcGreets: number; reduceMotion: boolean; dialogue: { npc: { x: number; z: number } } | null; x: number; z: number } = {
+      npcGreets: 0, reduceMotion: false, dialogue: { npc: { x: 0.1, z: 0 } }, x: -2, z: 0
+    };
+    for (let i = 0; i < 60; i += 1) {
+      followNpcCue(partner, cue, 0);
+      followNpcCue(other, cue, 0);
+      step(partner, 0.05);
+      step(other, 0.05);
+    }
+    expect(wrapGap(partner.group.rotation.y, -Math.PI / 2)).toBeLessThan(1e-6);
+    expect(other.group.rotation.y).toBe(0);
+    cue.dialogue = null;
+    for (let i = 0; i < 60; i += 1) {
+      followNpcCue(partner, cue, 0);
+      step(partner, 0.05);
+    }
+    expect(partner.group.rotation.y).toBe(0);
+  });
+});

@@ -3,11 +3,24 @@
 import * as THREE from "three";
 import { createDaylightState, stepLightning, transitionSeconds, WEATHER_TRANSITION_SECONDS } from "@/components/lobby3d/lobby3d-daylight";
 import { createOutdoor } from "@/components/lobby3d/lobby3d-outdoor";
-import { FOG_OFF, cloudShadowOpacity, createVillageWeather, villageFogRange } from "@/components/lobby3d/lobby3d-weather";
+import {
+  FOG_OFF,
+  NIGHT_STARS,
+  STAR_HORIZON_GAP,
+  cloudShadowOpacity,
+  createVillageWeather,
+  nightStars,
+  skyCloudNightFade,
+  skyCloudOpacity,
+  skyCloudOpacityAt,
+  starBrightness,
+  starScreenY,
+  villageFogRange
+} from "@/components/lobby3d/lobby3d-weather";
 import { MeteorShower, ParticleLayer, meteorAt, rainMotion, wrapAround } from "@/components/lobby3d/weather-fx";
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import { weatherLookOf, type WeatherCondition } from "@/lib/lobby3d/weather";
-import { horizonDepth, setWorldCurve } from "@/lib/lobby3d/world-curve";
+import { horizonDepth, horizonScreenY, setWorldCurve } from "@/lib/lobby3d/world-curve";
 import { onLightningFlash, requestLightningFlash, resetLightningEventsForTest } from "@/lib/lobby3d/weather-events";
 
 jest.mock("three", () => {
@@ -36,13 +49,25 @@ function villageCamera() {
   return camera;
 }
 
+/** 마을 야외 카메라(VILLAGE_VIEW: 18도로 낮게 내려다보고 시야각 38도)라 화면 위쪽에 하늘이 보인다. */
+function skyCamera() {
+  const camera = new THREE.PerspectiveCamera(38, 390 / 844, 1, 200);
+  camera.position.set(20, 9.1, 40 + 28.1);
+  camera.lookAt(20, 0, 40);
+  camera.updateMatrixWorld(true);
+  return camera;
+}
+
 /** 날씨로 하루의 때 상태를 만들고 넘어가기를 끝낸 것처럼 둔다. */
 function settled(date: Date, condition: WeatherCondition, force?: { rainbow?: boolean; meteors?: boolean }) {
   const state = createDaylightState(daylightAt(date, { condition, force }));
   return state;
 }
 
-afterEach(() => resetLightningEventsForTest());
+afterEach(() => {
+  resetLightningEventsForTest();
+  setWorldCurve(false, 0, 0);
+});
 
 describe("알갱이(InstancedMesh 하나)", () => {
   test("양만큼만 보이고, 없으면 그리지 않는다", () => {
@@ -234,21 +259,140 @@ describe("마을 날씨", () => {
     fx.dispose();
   });
 
-  test("맑은 밤은 하늘 띠가 보이고(밤하늘 별은 그리지 않는다), 강제한 무지개가 서서히 나타난다", () => {
+  // 2026-12-05 사용자 요청으로 바뀌었다: 밤에는 구름 대신 별이 보인다(전에는 별을 그리지 않았다)
+  test("맑은 밤은 하늘 띠와 별이 보이고 하늘 구름은 걷히며, 강제한 무지개가 서서히 나타난다", () => {
     const fx = createVillageWeather();
     const night = settled(NIGHT, "CLEAR", { rainbow: true });
-    for (let i = 0; i < 40; i += 1) fx.update(night, villageCamera(), 0.1, null);
+    for (let i = 0; i < 40; i += 1) fx.update(night, skyCamera(), 0.1, null);
     expect(fx.group.getObjectByName("weather-night-band")!.visible).toBe(true);
-    expect(fx.group.getObjectByName("weather-village-stars")).toBeUndefined();
-    let points = 0;
-    fx.group.traverse((o) => {
-      if (o instanceof THREE.Points) points += 1;
-    });
-    expect(points).toBe(0);
+    const stars = fx.group.getObjectByName("weather-night-stars") as THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    expect(stars.visible).toBe(true);
+    expect(stars.material.opacity).toBeGreaterThan(0.9);
+    expect(stars.count).toBe(NIGHT_STARS);
+    expect(fx.group.getObjectByName("weather-sky-clouds")!.visible).toBe(false);
     const rainbow = fx.group.getObjectByName("weather-rainbow") as THREE.Mesh;
     expect(rainbow.visible).toBe(true);
     expect((rainbow.material as THREE.MeshBasicMaterial).opacity).toBeGreaterThan(0.3);
     fx.dispose();
+  });
+
+  test("별은 지평선 위 하늘에만 뜨고(지평선 바로 위는 흐리다) 크기·밝기가 다르며, 시간이 가면 은은히 반짝인다", () => {
+    const fx = createVillageWeather();
+    const camera = skyCamera();
+    // 마을 야외처럼 둥근 지평선(가운데 = 보는 점)을 켠다
+    setWorldCurve(true, 20, 40);
+    const night = settled(NIGHT, "CLEAR");
+    for (let i = 0; i < 40; i += 1) fx.update(night, camera, 0.1, null);
+    const stars = fx.group.getObjectByName("weather-night-stars") as THREE.InstancedMesh;
+    const look = new THREE.Vector3();
+    camera.getWorldDirection(look).add(camera.position);
+    const horizon = horizonScreenY(camera.position, look, camera.fov);
+    expect(horizon).toBeLessThan(0.8);
+    const m = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const color = new THREE.Color();
+    const sizes = new Set<string>();
+    const lit: number[] = [];
+    const wrong: string[] = [];
+    for (let i = 0; i < stars.count; i += 1) {
+      stars.getMatrixAt(i, m);
+      m.decompose(at, q, size);
+      stars.getColorAt(i, color);
+      sizes.add(size.x.toFixed(4));
+      const glow = Math.max(color.r, color.g, color.b);
+      if (glow > 0) lit.push(glow);
+      if (at.y < horizon + STAR_HORIZON_GAP - 1e-6) wrong.push(`${i}: y ${at.y.toFixed(3)} < 지평선 ${horizon.toFixed(3)}`);
+    }
+    expect(wrong).toEqual([]);
+    expect(sizes.size).toBeGreaterThan(20);
+    expect(Math.max(...lit)).toBeGreaterThan(Math.min(...lit) * 3);
+    // 반짝임: 1초 뒤 밝기가 달라진 별이 많다
+    const before = Array.from({ length: stars.count }, (_, i) => stars.getColorAt(i, new THREE.Color()).r);
+    fx.update(night, camera, 0.1, null);
+    for (let i = 0; i < 9; i += 1) fx.update(night, camera, 0.1, null);
+    const changed = before.filter((r, i) => Math.abs(stars.getColorAt(i, color).r - r) > 0.01).length;
+    expect(changed).toBeGreaterThan(stars.count / 3);
+    setWorldCurve(false, 0, 0);
+    fx.dispose();
+  });
+
+  test("별 자리·밝기: 지평선 아래(바로 위 틈 포함)는 0이고 지평선 쪽은 흐리며, 지평선이 화면 위로 올라가도 화면 위 끝 너머까지만 둔다", () => {
+    const seeds = nightStars();
+    expect(seeds).toEqual(nightStars());
+    for (const h of [-0.3, 0.2, 0.6, 0.95]) {
+      for (const star of seeds) {
+        const y = starScreenY(star.y, h);
+        expect(y).toBeGreaterThanOrEqual(h + STAR_HORIZON_GAP - 1e-9);
+        expect(y).toBeLessThanOrEqual(1.05 + 1e-9);
+      }
+    }
+    const star = { ...seeds[0], bright: 1, phase: 0, speed: 1 };
+    expect(starBrightness(star, 0.6, 0.6, 0)).toBe(0);
+    expect(starBrightness(star, 0.62, 0.6, 0)).toBe(0);
+    expect(starBrightness(star, 0.7, 0.6, 0)).toBeLessThan(starBrightness(star, 1, 0.6, 0));
+  });
+
+  test("낮·흐린 밤·비 오는 밤·안개 밤에는 별이 없고, 구름 조금인 밤은 맑은 밤보다 흐리다", () => {
+    const starsAfter = (date: Date, condition: WeatherCondition) => {
+      const fx = createVillageWeather();
+      const state = settled(date, condition);
+      for (let i = 0; i < 40; i += 1) fx.update(state, skyCamera(), 0.1, null);
+      const stars = fx.group.getObjectByName("weather-night-stars") as THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+      const out = { visible: stars.visible, opacity: stars.material.opacity };
+      fx.dispose();
+      return out;
+    };
+    expect(starsAfter(NOON, "CLEAR").visible).toBe(false);
+    for (const condition of ["OVERCAST", "RAIN", "SNOW", "FOG", "THUNDERSTORM"] as const) expect({ condition, visible: starsAfter(NIGHT, condition).visible }).toEqual({ condition, visible: false });
+    const partly = starsAfter(NIGHT, "PARTLY_CLOUDY");
+    expect(partly.visible).toBe(true);
+    expect(partly.opacity).toBeLessThan(starsAfter(NIGHT, "CLEAR").opacity * 0.7);
+  });
+
+  test("밤 구름: 맑은·구름 조금인 밤은 하늘 구름이 없고, 하늘을 덮은 밤(흐림·비·눈)은 아주 옅고 하늘빛에 녹은 어두운 색이다. 저녁에서 밤으로 부드럽게 옅어진다", () => {
+    const cloudsAfter = (date: Date, condition: WeatherCondition) => {
+      const fx = createVillageWeather();
+      const state = settled(date, condition);
+      fx.update(state, skyCamera(), 0.1, null);
+      const clouds = fx.group.getObjectByName("weather-sky-clouds") as THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+      const out = { visible: clouds.visible, opacity: clouds.material.opacity, color: clouds.material.color.clone(), sky: new THREE.Color(state.ambience.skyMid) };
+      fx.dispose();
+      return out;
+    };
+    expect(cloudsAfter(NIGHT, "CLEAR").visible).toBe(false);
+    expect(cloudsAfter(NIGHT, "PARTLY_CLOUDY").visible).toBe(false);
+    const dayOvercast = cloudsAfter(NOON, "OVERCAST");
+    expect(dayOvercast.visible).toBe(true);
+    for (const condition of ["OVERCAST", "RAIN", "SNOW"] as const) {
+      const night = cloudsAfter(NIGHT, condition);
+      expect({ condition, faint: night.opacity <= dayOvercast.opacity * 0.16 + 1e-6 }).toEqual({ condition, faint: true });
+      // 색은 밤하늘 가운데 색에 가깝다(밝은 구름이 연기처럼 튀지 않게)
+      const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+      expect({ condition, dark: lum(night.color) < lum(night.sky) + 0.05 }).toEqual({ condition, dark: true });
+    }
+    // 밤 정도가 오를수록 구름이 옅어지고(늘지 않는다), 낮·노을 끝(밤 정도 0.05)은 그대로, 깊은 밤은 0이다
+    expect(skyCloudNightFade(0)).toBe(0);
+    expect(skyCloudNightFade(0.05)).toBe(0);
+    expect(skyCloudNightFade(1)).toBe(1);
+    let last = Infinity;
+    for (let n = 0; n <= 1.0001; n += 0.05) {
+      const v = skyCloudOpacityAt(0.6, 0, n);
+      expect(v).toBeLessThanOrEqual(last + 1e-9);
+      last = v;
+    }
+    expect(skyCloudOpacityAt(0.6, 0, 1)).toBe(0);
+    expect(skyCloudOpacityAt(1, 0, 0)).toBe(skyCloudOpacity(1, 0));
+  });
+
+  test("밤 정도(ambience.night)는 날씨와 상관없고, 별이 보이는 정도(stars)는 흐린 날씨에 0이다", () => {
+    const clear = daylightAt(NIGHT, { condition: "CLEAR" }).ambience;
+    const rain = daylightAt(NIGHT, { condition: "RAIN" }).ambience;
+    expect(clear.night).toBe(1);
+    expect(rain.night).toBe(1);
+    expect(rain.stars).toBe(0);
+    expect(daylightAt(NOON, { condition: "CLEAR" }).ambience.night).toBe(0);
   });
 
   test("번개 섬광이면 환경광이 번쩍인다", () => {

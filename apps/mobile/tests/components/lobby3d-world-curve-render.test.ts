@@ -262,9 +262,9 @@ describe("마을 하늘 판", () => {
     expect(skyCloudOpacity(5, 0)).toBeLessThanOrEqual(1);
   });
 
-  it("카메라에 붙은 하늘 판(바탕·구름·밤하늘 띠·무지개·별똥별)은 곡률에서 빠지고, 카메라 원거리 가까이에 둬 땅·건물이 깊이 검사로 지평선 아래를 덮는다", () => {
+  it("카메라에 붙은 하늘 판(바탕·구름·밤하늘 띠·무지개·별·별똥별)은 곡률에서 빠지고, 카메라 원거리 가까이에 둬 땅·건물이 깊이 검사로 지평선 아래를 덮는다", () => {
     const fx = createVillageWeather();
-    const names = ["weather-sky-backdrop", "weather-sky-clouds", "weather-night-band", "weather-rainbow", "weather-meteor-0"];
+    const names = ["weather-sky-backdrop", "weather-sky-clouds", "weather-night-band", "weather-rainbow", "weather-night-stars", "weather-meteor-0"];
     const camera = villageCamera();
     for (const name of names) {
       const mesh = fx.group.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;

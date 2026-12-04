@@ -70,8 +70,21 @@ export const styles = StyleSheet.create({
   // 라룹이 말풍선(MascotBubble)처럼 모서리를 조금 더 둥글게 둔다
   petBubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
   petBubbleTail: { marginTop: -6 },
-  bubbleButton: { minHeight: 48, minWidth: 48, paddingHorizontal: 14, borderRadius: 17, backgroundColor: ACCENT, justifyContent: "center" },
-  bubbleButtonText: { color: "#FFFFFF", fontSize: 13, fontFamily: fontFamilyFor("700") },
+  // 말풍선 주 버튼: "질문에 답하기" 화면의 주 버튼(PillButton primary)과 같은 모양(주황 바탕, 진갈색 2px 테두리, 완전 알약, 흰 굵은 글자).
+  // 말풍선 폭(196) 안에서 균형이 맞게 높이는 46, 글자는 15로 둔다. 누르면 살짝 작아지고 짙어진다
+  bubbleButton: {
+    minHeight: 46,
+    minWidth: 104,
+    paddingHorizontal: 20,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: colors.line,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  bubbleButtonPressed: { backgroundColor: colors.accentInk, transform: [{ scale: 0.96 }] },
+  bubbleButtonText: { color: colors.onAccent, fontSize: 15, lineHeight: 20, fontFamily: fontFamilyFor("800") },
   bubbleTail: {
     width: 10,
     height: 10,

@@ -13,6 +13,19 @@ import { placesOf } from "./utils";
 import { styles } from "./styles";
 import { PlaceBubbleMotion } from "./place-bubble-motion";
 
+/** 말풍선의 주 버튼(장소·인사·펫 말풍선이 함께 쓴다). 모양은 질문 화면의 주 버튼과 같고, 누르는 동안 살짝 작아지고 짙어진다. */
+export function BubbleButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.bubbleButton, pressed && styles.bubbleButtonPressed]}
+      onPress={onPress}
+    >
+      <Text style={styles.bubbleButtonText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export interface LobbyBubblesProps {
   viewStore: Store<ViewState>;
   /** 말풍선 자리가 멈출 때마다 늘어나는 수. 바뀌면 말풍선 묶음을 다시 그려 버튼을 누르는 자리를 실제 자리와 맞춘다. */
@@ -133,13 +146,9 @@ export const LobbyBubbles = memo(function LobbyBubbles({
                   </View>
                 ) : null}
                 {markInfo(id).buttonLabel ? (
-                <Pressable
-                  accessibilityRole="button"
-                  style={styles.bubbleButton}
+                <BubbleButton
                   onPress={() => onPlaceButton(id)}
-                >
-                  <Text style={styles.bubbleButtonText}>{markInfo(id).buttonLabel}</Text>
-                </Pressable>
+                  label={markInfo(id).buttonLabel} />
                 ) : null}
               </View>
               <View style={styles.bubbleTail} pointerEvents="none" />
@@ -172,16 +181,12 @@ export const LobbyBubbles = memo(function LobbyBubbles({
                 <Text style={styles.bubbleText}>{line.shown}</Text>
               </View>
               {showIdleButton && idleButton ? (
-                <Pressable
-                  accessibilityRole="button"
-                  style={styles.bubbleButton}
+                <BubbleButton
                   onPress={() => {
                     // 누른 순간 인사 말풍선을 보이는 중일 때만 누른다(걷기 시작해 숨었는데 아직 다시 그리기 전이면 누르지 않은 것으로 본다)
                     if (sim.snapshot(Date.now()).idleBubble) idleButton.onPress();
                   }}
-                >
-                  <Text style={styles.bubbleButtonText}>{idleButton.label}</Text>
-                </Pressable>
+                  label={idleButton.label} />
               ) : null}
             </View>
             <View style={styles.bubbleTail} pointerEvents="none" />
@@ -251,9 +256,9 @@ export const LobbyBubbles = memo(function LobbyBubbles({
                 <Text style={styles.bubbleText}>{pet.shown}</Text>
               </View>
               {view.petButton ? (
-                <Pressable accessibilityRole="button" style={styles.bubbleButton} onPress={() => onPetButton(view.petButton!.kind)}>
-                  <Text style={styles.bubbleButtonText}>{view.petButton.label}</Text>
-                </Pressable>
+                <BubbleButton
+                  onPress={() => onPetButton(view.petButton!.kind)}
+                  label={view.petButton.label} />
               ) : null}
             </View>
             <View style={[styles.bubbleTail, styles.petBubbleTail]} pointerEvents="none" />

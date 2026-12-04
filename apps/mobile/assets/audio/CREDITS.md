@@ -3,6 +3,7 @@
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
 | `village_day.m4a`, `village_day_cheerful.m4a`, `village_night.m4a` | 마을 배경음악. WriteLoop이 Suno로 만든 곡 | 저장소와 같다 |
+| `village_sunset.m4a` | 마을 노을(sunset 시간대) 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Autumn Goodnight`(ID `a805807c-bf29-4c99-b8ad-a35e81e48ae2`). 앞 0.15초·끝 1초 무음을 잘라 178.8초로 만들고 앞 20ms·끝 0.4초에 페이드를 넣어 되풀이 이음매를 다듬었다. -20 LUFS, AAC 64k 44.1kHz 스테레오로 맞췄다 | 저장소와 같다 |
 | `room_bgm.m4a` | 방 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Cozy Desk Corner`(ID `d9ce570c-d919-4f94-92c7-907c1ceb82d9`). 끝 1.8초 무음을 잘라 127.8초로 만들고 앞 20ms·끝 0.4초에 페이드를 넣어 되풀이 이음매를 다듬었다. -20 LUFS, AAC 64k 44.1kHz 스테레오로 맞췄다 | 저장소와 같다 |
 | `shop_furniture.m4a`, `shop_clothing.m4a` | 가구점(Workbench Pulse)·옷가게(Village Streetwear) 배경음악. 사용자가 준 곡을 -20 LUFS, AAC 128k로 다듬었다 | 출시 전 확인 필요(사용자가 준 곡) |
 | `shop_hair_salon.m4a` | 미용실(레오) 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Cedar & Scissors`(ID `0a0f7e9f-5764-4f36-bd8b-29034c558144`). 끝 1.65초 무음을 잘라 117.9초로 만들고 앞 20ms·끝 0.4초에 페이드를 넣어 되풀이 이음매를 다듬었다. -20 LUFS, AAC 64k 44.1kHz 스테레오로 맞췄다 | 저장소와 같다 |

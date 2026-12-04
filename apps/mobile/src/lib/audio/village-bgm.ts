@@ -7,13 +7,13 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 // 마을 배경음악을 관리하는 곳(하나). 홈 화면(초점), 로비 화면(구역·하루의 때), 영작 화면(열림), 앱 상태가 이곳에 알린다.
 // - 구역마다 곡이 다르다: 마을은 하루의 때에 따라 낮 곡·밤 곡, 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡, 미용실·메이크업 숍 안은 각자의 곡, 방은 낮·밤 없이 방 곡 하나.
 //   가구점·옷가게·미용실·메이크업 숍·방 곡은 낮·밤 없이 되풀이한다. 구역이 바뀌면(방↔마을↔가게) 낮↔밤처럼 겹쳐 바꾼다. 옷가게 층을 옮겨도 같은 곡이 이어진다.
-// - 마을의 낮(day·sunset)에는 포근한 곡과 명랑한 곡을 한 곡이 끝날 때마다 번갈아 틀고, 밤(dusk·night·dawn)에는 밤 곡을 되풀이한다.
-//   마지막으로 들은 낮 곡을 기기에 저장해, 마을에 다시 들어오면 그 다음 곡부터 튼다.
-// - 마을에 머무는 중 낮↔밤이 바뀌거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
+// - 마을의 낮(morning·day·golden_hour)에는 포근한 곡과 명랑한 곡을 한 곡이 끝날 때마다 번갈아 틀고, 노을(sunset)에는 노을 곡을 되풀이하며, 밤(predawn·dawn·dusk·night)에는 밤 곡을 되풀이한다.
+//   마지막으로 들은 낮 곡을 기기에 저장해, 마을에 다시 들어오면 그 다음 곡부터 튼다(노을 곡·밤 곡은 이 기록을 바꾸지 않는다).
+// - 마을에 머무는 중 낮↔노을↔밤이 바뀌거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
 // - 마을·가게·방에서 연 영작 화면에서는 재생 위치를 지키고 볼륨을 평소의 40%로 낮춘다. 홈으로 돌아오면 되돌린다.
 // - 로비와 이어진 화면(마을·가게·방, 홈 안의 시트, 거기서 연 영작 화면)을 벗어나면 정리하고, 백그라운드에서는 일시정지한다.
 // - 옵션 메뉴에서 배경음악을 끄면(sound-settings) 바로 정리하고 다시 틀지 않는다. 켜면 그때 있는 곳에 맞게 다시 튼다(처음부터).
-// - 마을 밖(가게 안 제외)에 서 있는 동안에는 배경음악 밑에 환경음을 작게 되풀이한다: 낮(day·sunset)은 초원(새·풀벌레·바람), 밤(dusk·night·dawn)은 숲의 풀벌레.
+// - 마을 밖(가게 안 제외)에 서 있는 동안에는 배경음악 밑에 환경음을 작게 되풀이한다: 낮(노을 포함)은 초원(새·풀벌레·바람), 밤(dusk·night·dawn·predawn)은 숲의 풀벌레.
 //   마을을 벗어나거나(가게·방) 영작 화면을 열면 줄여 끄고, 낮↔밤이 바뀌면 겹쳐 바꾼다. 백그라운드로 가면 바로 끈다.
 //   환경음도 깔리는 소리라 옵션의 배경음악 스위치를 따른다(끄면 같이 끈다).
 // - 날씨(setVillageBgmWeather)가 마을 환경음을 정한다. 맑음·구름 많음은 낮·밤 환경음 그대로, 흐림·안개·눈은 바람, 비는 빗소리,
@@ -25,8 +25,8 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 /** 배경음악이 나오는 로비 구역. 방은 낮·밤 없이 방 곡 하나다. */
 // 이웃집은 마을의 시간대 곡을 이어 듣고, 야외 환경음은 문 밖에서만 들린다.
 export type VillageBgmPlace = "village" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse";
-export type VillageBgmGroup = "day" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop";
-type TrackId = "dayCozy" | "dayCheerful" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop";
+export type VillageBgmGroup = "day" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop";
+type TrackId = "dayCozy" | "dayCheerful" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop";
 
 /** 낮 두 곡의 차례(포근한 곡이 먼저). */
 const DAY_TRACKS: readonly TrackId[] = ["dayCozy", "dayCheerful"];
@@ -47,14 +47,14 @@ const RAMP_STEP_MS = 50;
 /** 마지막으로 들은 낮 곡을 저장하는 열쇠. */
 export const VILLAGE_BGM_LAST_DAY_KEY = "writeloop.villageBgm.lastDayTrack";
 
-/** 하루의 때 8단계 → 배경음악 묶음. 해가 떠 있는 아침·한낮·골든아워·석양은 낮, 여명·어스름·깊은 새벽·밤은 밤이다. */
-const BGM_GROUP_OF_PHASE: Record<DayPhase, "day" | "night"> = {
+/** 하루의 때 8단계 → 배경음악 묶음. 해가 떠 있는 아침·한낮·골든아워는 낮, 석양(sunset)은 노을, 여명·어스름·깊은 새벽·밤은 밤이다. */
+const BGM_GROUP_OF_PHASE: Record<DayPhase, "day" | "sunset" | "night"> = {
   predawn: "night",
   dawn: "night",
   morning: "day",
   day: "day",
   golden_hour: "day",
-  sunset: "day",
+  sunset: "sunset",
   dusk: "night",
   night: "night"
 };
@@ -62,6 +62,11 @@ const BGM_GROUP_OF_PHASE: Record<DayPhase, "day" | "night"> = {
 /** 하루의 때를 배경음악 묶음으로(모르는 값은 낮). */
 export function villageBgmGroupOf(phase: DayPhase): VillageBgmGroup {
   return BGM_GROUP_OF_PHASE[phase] ?? "day";
+}
+
+/** 마을 환경음이 낮 소리(초원)인지. 노을도 해가 떠 있는 때라 낮 소리를 쓴다. */
+function isDaylightGroup(group: VillageBgmGroup): boolean {
+  return group === "day" || group === "sunset";
 }
 
 type AudioModule = typeof import("expo-audio");
@@ -101,6 +106,7 @@ function trackSource(id: TrackId): number {
   if (id === "makeupShop") return require("../../../assets/audio/shop_makeup.m4a") as number;
   if (id === "dayCozy") return require("../../../assets/audio/village_day.m4a") as number;
   if (id === "dayCheerful") return require("../../../assets/audio/village_day_cheerful.m4a") as number;
+  if (id === "sunset") return require("../../../assets/audio/village_sunset.m4a") as number;
   return require("../../../assets/audio/village_night.m4a") as number;
 }
 
@@ -305,7 +311,7 @@ function startTrack(group: VillageBgmGroup, track: TrackId, volume: number): Pla
   }
   const item: Playing = { player, group, track, volume, ramp: null, finished: null };
   try {
-    // 낮 곡만 끝나면 다른 곡으로 넘어가고, 밤·방·가게 곡은 되풀이한다
+    // 낮 곡만 끝나면 다른 곡으로 넘어가고, 노을·밤·방·가게 곡은 되풀이한다
     player.loop = group !== "day";
     player.volume = volume;
     player.play();
@@ -380,7 +386,7 @@ function wantedAmbience(): { id: AmbienceId; volume: number } | null {
   const hasWeather = weather !== null && Boolean(WEATHER_AUDIO_SOURCES[weather]);
   if (where === "outdoor") {
     if (weather && hasWeather) return { id: weather, volume: VILLAGE_WEATHER_VOLUMES[weather].outdoor };
-    return { id: villageBgmGroupOf(state.phase ?? "day") === "day" ? "day" : "night", volume: VILLAGE_AMBIENCE_VOLUME };
+    return { id: isDaylightGroup(villageBgmGroupOf(state.phase ?? "day")) ? "day" : "night", volume: VILLAGE_AMBIENCE_VOLUME };
   }
   if (weather && hasWeather && VILLAGE_WEATHER_VOLUMES[weather].indoor > 0) return { id: weather, volume: VILLAGE_WEATHER_VOLUMES[weather].indoor };
   return null;

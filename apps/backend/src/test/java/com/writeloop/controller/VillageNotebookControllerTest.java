@@ -93,10 +93,15 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         assertThat(stamps.rewardClaimed()).isTrue();
         assertThat(jdbc.queryForList("select amount from loop_point_entries where user_id=? order by amount",
                 Integer.class, owner.id())).containsExactly(5, 50, 200);
+        for (var account : List.of(owner, other)) {
+            jdbc.update("insert into laroop_daily_dialogue_packs (user_id, pack_date) values (?, ?)", account.id(), START);
+        }
         var deletion = new HttpEntity<>(Map.of("confirmationText", "탈퇴", "currentPassword", owner.password()), owner.request().getHeaders());
         assertThat(rest.exchange("/api/auth/account", HttpMethod.DELETE, deletion, String.class).getStatusCode()).isEqualTo(HttpStatus.OK);
         for (var table : List.of("village_postcards", "loop_point_entries", "loop_point_balances")) assertThat(rows(owner, table)).isZero();
         assertThat(notebook(other, "").stamps().collectedCount()).isOne();
+        assertThat(rows(owner, "laroop_daily_dialogue_packs")).isZero();
+        assertThat(rows(other, "laroop_daily_dialogue_packs")).isOne();
     }
 
     @Test

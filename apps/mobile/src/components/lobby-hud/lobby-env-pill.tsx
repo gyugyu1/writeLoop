@@ -133,6 +133,7 @@ export default memo(LobbyEnvPill);
 const styles = StyleSheet.create({
   pill: {
     alignSelf: "flex-start",
+    flexShrink: 1,
     height: ENV_PILL_HEIGHT,
     flexDirection: "row",
     alignItems: "center",

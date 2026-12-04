@@ -5,6 +5,7 @@ import { RoomLaunchCover } from "@/components/launch-loading";
 import MapIrisTransition, { travelLoadingTextOf, useIrisController } from "@/components/lobby3d/map-iris-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero from "@/components/lobby-hud/streak-hero";
+import LobbyDevWeather from "@/components/lobby-hud/lobby-dev-weather";
 import LobbyEnvPill, { ENV_PILL_HEIGHT } from "@/components/lobby-hud/lobby-env-pill";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { useSoundSettings } from "@/lib/audio/sound-settings";
@@ -1413,8 +1414,13 @@ export default function Lobby3dScreen({
 
       {/* 연속 칩 아래 왼쪽의 일자·시각·날씨 칩. 둥근 버튼 줄과 같이 꾸미기·피팅·이동 중에는 숨고, 같은 높이의 알림(토스트)이 뜨는 동안도 숨긴다. 터치는 막지 않는다 */}
       {envPillShown ? (
-        <View pointerEvents="none" style={[styles.envPillPosition, { top: heroBottom + 8 }]}>
-          <LobbyEnvPill condition={weatherOverride ?? liveWeather.condition} fixedDate={clockOverride ? clock : null} paused={paused} />
+        <View pointerEvents={__DEV__ ? "box-none" : "none"} style={[styles.envPillPosition, { top: heroBottom + 8 }]}>
+          {/* 개발 기간에만 칩 오른쪽에 날씨 바로 조절 버튼이 붙는다(릴리스 빌드에서는 칩만) */}
+          <LobbyDevWeather weatherOverride={weatherOverride} onSelect={setWeatherOverride} paused={paused}>
+            <View pointerEvents="none" style={styles.envPillWrap}>
+              <LobbyEnvPill condition={weatherOverride ?? liveWeather.condition} fixedDate={clockOverride ? clock : null} paused={paused} />
+            </View>
+          </LobbyDevWeather>
         </View>
       ) : null}
 

@@ -47,7 +47,7 @@ import {
   getWritingDraft,
   submitFeedback
 } from "@/lib/api";
-import { playPointsSfx } from "@/lib/audio/sfx";
+import { playFeedbackReadySfx, playPointsSfx } from "@/lib/audio/sfx";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
 import { getOrCreateGuestId } from "@/lib/guest-id";
 import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
@@ -915,6 +915,7 @@ function StampCard({ entry, session, accountSession }: {
       // 화면을 옮기지 않고 그 자리에서 도장을 찍고, 다시 쓰기 칸에는 방금 낸 답을 채운다
       appliedFeedback = true;
       setFeedbackState(nextState);
+      playFeedbackReadySfx();
       latestAnswerRef.current = trimmedAnswer;
       setAnswer(trimmedAnswer);
       setJustStampedAttempt(nextFeedback.attemptNo);

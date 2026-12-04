@@ -4,12 +4,32 @@ import { isSfxEnabled } from "./sound-settings";
 // 앱 효과음(한 번 울리는 짧은 소리).
 // - 로비: 문 열기·닫기(방↔마을, 마을↔가게), 옷가게 계단 오르기·내리기, 피팅룸 커튼 닫기·열기.
 // - 구매(옷가게 계산대, 홈쇼핑 주문이 끝났을 때. 새 옷·가구가 생기는 때와 같다), 룹 적립(완료 응답에 적립한 룹이 있을 때).
+// - 엽서 열기, 내 표현함 저장, 영작 피드백 도착, 방 가구 놓기·돌리기·치우기, 미용실·메이크업 저장, 옷 갈아입기, 상점 NPC·이웃 말풍선.
+// - 연속으로 날 수 있는 소리(말풍선, 가구 돌리기)는 쿨다운으로 겹침을 막고, 피드백 도착 소리 바로 뒤의 룹 적립 소리는 조금 늦춰 겹치지 않게 한다.
 // - 소리 파일은 assets/audio/sfx(만든 방법은 그 폴더의 SOURCE.md).
 // - 소리마다 플레이어를 처음 낼 때 만들어 두고 다시 쓴다(처음부터 다시 튼다). 로비가 닫히면 모두 놓는다(다음에 낼 때 다시 만든다).
 // 재생 모듈(expo-audio)은 처음 낼 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 // 옵션 메뉴에서 효과음을 끄면(sound-settings) 아무 소리도 내지 않는다.
 
-export type SfxId = "doorOpen" | "doorClose" | "stairsUp" | "stairsDown" | "curtainClose" | "curtainOpen" | "purchase" | "points";
+export type SfxId =
+  | "doorOpen"
+  | "doorClose"
+  | "stairsUp"
+  | "stairsDown"
+  | "curtainClose"
+  | "curtainOpen"
+  | "purchase"
+  | "points"
+  | "postcardOpen"
+  | "expressionSave"
+  | "feedbackReady"
+  | "furniturePlace"
+  | "furnitureRotate"
+  | "furnitureRemove"
+  | "makeoverHair"
+  | "makeoverMakeup"
+  | "outfitChange"
+  | "npcBubble";
 
 /** 효과음 볼륨(배경음악은 1, 발소리는 0.48). 파일은 RMS -21~-27dBFS로 맞춰 두었다. */
 export const SFX_VOLUME = 0.7;
@@ -22,8 +42,27 @@ const SOURCES: Record<SfxId, number> = {
   curtainClose: require("../../../assets/audio/sfx/curtain-close.wav"),
   curtainOpen: require("../../../assets/audio/sfx/curtain-open.wav"),
   purchase: require("../../../assets/audio/sfx/purchase.wav"),
-  points: require("../../../assets/audio/sfx/points.wav")
+  points: require("../../../assets/audio/sfx/points.wav"),
+  postcardOpen: require("../../../assets/audio/sfx/postcard-open.wav"),
+  expressionSave: require("../../../assets/audio/sfx/expression-save.wav"),
+  feedbackReady: require("../../../assets/audio/sfx/feedback-ready.wav"),
+  furniturePlace: require("../../../assets/audio/sfx/furniture-place.wav"),
+  furnitureRotate: require("../../../assets/audio/sfx/furniture-rotate.wav"),
+  furnitureRemove: require("../../../assets/audio/sfx/furniture-remove.wav"),
+  makeoverHair: require("../../../assets/audio/sfx/makeover-hair.wav"),
+  makeoverMakeup: require("../../../assets/audio/sfx/makeover-makeup.wav"),
+  outfitChange: require("../../../assets/audio/sfx/outfit-change.wav"),
+  npcBubble: require("../../../assets/audio/sfx/npc-bubble.wav")
 };
+
+/** 같은 소리를 다시 내기까지 기다릴 시간(밀리초). 여기 없는 소리는 바로 다시 낸다. */
+export const SFX_COOLDOWN_MS: Partial<Record<SfxId, number>> = {
+  npcBubble: 1500,
+  furnitureRotate: 80
+};
+
+/** 피드백 도착 소리가 끝나기를 기다린 뒤 룹 적립 소리를 낸다(밀리초). */
+export const FEEDBACK_POINTS_DELAY_MS = 750;
 
 type AudioModule = typeof import("expo-audio");
 type Player = import("expo-audio").AudioPlayer;
@@ -45,10 +84,20 @@ function audioModule(): AudioModule | null {
 }
 
 const players = new Map<SfxId, Player | null>();
+const lastPlayedAt = new Map<SfxId, number>();
+let feedbackReadyAt = Number.NEGATIVE_INFINITY;
+let pendingPoints: ReturnType<typeof setTimeout> | null = null;
 
-/** 효과음 하나를 처음부터 낸다. */
+/** 효과음 하나를 처음부터 낸다. 쿨다운 안에 다시 부르면 내지 않는다. */
 export function playSfx(id: SfxId): void {
   if (!isSfxEnabled()) return;
+  const cooldown = SFX_COOLDOWN_MS[id];
+  if (cooldown) {
+    const now = Date.now();
+    const last = lastPlayedAt.get(id);
+    if (last !== undefined && now - last < cooldown) return;
+    lastPlayedAt.set(id, now);
+  }
   const module = audioModule();
   if (!module) return;
   let player = players.get(id);
@@ -71,8 +120,13 @@ export function playSfx(id: SfxId): void {
   }
 }
 
-/** 플레이어를 모두 놓는다(로비가 닫힐 때). */
+/** 플레이어를 모두 놓는다(로비가 닫힐 때). 기다리던 룹 적립 소리도 거둔다. */
 export function releaseSfx(): void {
+  if (pendingPoints !== null) {
+    clearTimeout(pendingPoints);
+    pendingPoints = null;
+  }
+  lastPlayedAt.clear();
   for (const player of players.values()) {
     try {
       player?.remove();
@@ -86,6 +140,7 @@ export function releaseSfx(): void {
 /** 테스트용: 플레이어와 불러온 모듈을 처음으로 되돌린다. */
 export function resetSfxForTest(): void {
   releaseSfx();
+  feedbackReadyAt = Number.NEGATIVE_INFINITY;
   audio = undefined;
 }
 
@@ -99,7 +154,27 @@ export function travelSfx(from: string, to: string): { start: SfxId; end: SfxId 
   return { start: "doorOpen", end: "doorClose" };
 }
 
-/** 완료 응답의 룹 적립 결과에 적립한 룹이 있으면 룹 적립 소리를 낸다. */
+/** 영작 피드백이 도착했을 때 낸다. 곧이어 룹 적립 소리가 나면 그 소리를 조금 늦춘다(playPointsSfx). */
+export function playFeedbackReadySfx(): void {
+  if (!isSfxEnabled()) return;
+  feedbackReadyAt = Date.now();
+  playSfx("feedbackReady");
+}
+
+/**
+ * 완료 응답의 룹 적립 결과에 적립한 룹이 있으면 룹 적립 소리를 낸다.
+ * 피드백 도착 소리를 낸 지 얼마 안 됐으면 그 소리가 끝난 뒤에 낸다(두 소리가 겹쳐 귀에 거슬리지 않게).
+ */
 export function playPointsSfx(reward: { earned: number } | null | undefined): void {
-  if (reward && reward.earned > 0) playSfx("points");
+  if (!reward || reward.earned <= 0) return;
+  const wait = feedbackReadyAt + FEEDBACK_POINTS_DELAY_MS - Date.now();
+  if (wait <= 0) {
+    playSfx("points");
+    return;
+  }
+  if (pendingPoints !== null) return;
+  pendingPoints = setTimeout(() => {
+    pendingPoints = null;
+    playSfx("points");
+  }, wait);
 }

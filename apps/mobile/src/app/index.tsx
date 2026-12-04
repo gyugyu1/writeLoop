@@ -211,6 +211,7 @@ export default function HomeScreen() {
     setLobbyEquipped({ value: wardrobe.equipped });
     setLobbyOwned(wardrobe.items.map((item) => item.type));
     setIsClosetOpen(false);
+    playSfx("outfitChange");
   }, []);
   // 옷집 피팅룸 '끝내기': 가진 옷으로 바꾼 착장을 옷장에 저장하고 바로 입힌다(실패하면 로비가 안내한다)
   const handleSaveLook = useCallback(async (look: Wardrobe["equipped"]) => {
@@ -289,6 +290,7 @@ export default function HomeScreen() {
     setLobbyEquipped({ value: wardrobe.equipped });
     setLobbyOwned(wardrobe.items.map((item) => item.type));
     setIsShopOpen(false);
+    playSfx("outfitChange");
   }, []);
   // 로비 위로 올라오는 판(질문·일기·생각). 한 번에 하나만 연다.
   const [openSheet, setOpenSheet] = useState<LobbyMenuId | null>(null);

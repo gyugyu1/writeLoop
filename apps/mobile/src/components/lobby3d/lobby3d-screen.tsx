@@ -563,6 +563,10 @@ const LobbyBubbles = memo(function LobbyBubbles({
   const lineText = view.place === null ? view.bubbleText : "";
   const line = useOverlayTransition(lineText || null, reduceMotion || hidden);
   const npc = useOverlayTransition(view.npcText || null, reduceMotion);
+  // 상점 NPC·이웃의 말풍선이 새로 뜨면 작은 '뽁' 소리를 낸다(연달아 뜨는 말은 sfx.ts의 쿨다운이 겹침을 막는다)
+  useEffect(() => {
+    if (view.npcText && !hidden) playSfx("npcBubble");
+  }, [view.npcText, hidden]);
   const pet = useOverlayTransition(view.petText || null, reduceMotion);
   const showIdleButton = Boolean(idleButton) && view.idleBubble;
   // 계산대·점원 앞에서 장소 말풍선("계산하기" 등)이 함께 보이면 NPC 말풍선을 그 높이 + 여백만큼 올려 겹치지 않게 한다.
@@ -1989,10 +1993,14 @@ export default function Lobby3dScreen({
           if (editor.pointerDown(hit ?? EMPTY_HIT, x, y) === "red-first") showToast(EDIT_RED_FIRST);
         } else if (phase === "move") editor.pointerMove(hit ?? EMPTY_HIT, x, y);
         else if (phase === "up") {
+          // 끌어 놓았거나(놓을 수 있는 자리), 고른 가구를 눌러 옮겼으면 놓는 소리를 낸다
+          const before = editor.layout;
+          const wasDragging = editor.dragging !== null;
           const notice = editor.pointerUp();
           if (notice === "cannot-place") showToast(EDIT_CANNOT_PLACE);
           else if (notice === "cannot-move-here") showToast(EDIT_CANNOT_MOVE_HERE);
           else if (notice === "fixed") showToast(EDIT_FIXED);
+          else if (wasDragging || editor.layout !== before) playSfx("furniturePlace");
         }
         else editor.pointerCancel();
         refreshEdit();
@@ -2093,22 +2101,28 @@ export default function Lobby3dScreen({
   const storeEdit = () => {
     const editor = editorRef.current;
     if (!editor || savingRef.current) return;
+    const storable = editor.storable;
     editor.store();
+    if (storable) playSfx("furnitureRemove");
     refreshEdit();
   };
   const takeOutEdit = (item: StoredItem) => {
     const editor = editorRef.current;
     if (!editor || savingRef.current) return;
     // 보관함 줄은 열린 채로 둔다(여러 개를 이어서 꺼낼 수 있고, 줄이 열린 채로도 꺼낸 가구를 끌 수 있다)
+    const before = editor.layout;
     const notice = editor.takeOut(item.type, item.id);
     if (notice === "red-first") showToast(EDIT_RED_FIRST);
     else if (notice === "no-room") showToast(EDIT_NO_ROOM);
+    else if (editor.layout !== before) playSfx("furniturePlace");
     refreshEdit();
   };
   const rotateEdit = () => {
     const editor = editorRef.current;
     if (!editor || savingRef.current) return;
+    const handle = editor.handle;
     editor.rotate();
+    if (handle) playSfx("furnitureRotate");
     refreshEdit();
   };
   const finishEditWithSave = async () => {
@@ -2277,7 +2291,7 @@ export default function Lobby3dScreen({
       if (changed) {
         if (devPanel || !onSaveLook) setTestLook(saved);
         else
-          void onSaveLook(saved).catch(() => {
+          void onSaveLook(saved).then(() => playSfx("outfitChange")).catch(() => {
             // 저장에 실패하면 들어오기 전 착장(피팅 시작 착장)으로 돌리고 안내한다. 그사이 옷집을 나갔으면 옷집 착장은 이미 버렸으니 되살리지 않는다
             if (shopBaseRef.current) setShopLook(base);
             showToast("옷을 저장하지 못했어요");

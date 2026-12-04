@@ -1,4 +1,4 @@
-import { playPointsSfx } from "@/lib/audio/sfx";
+import { playFeedbackReadySfx, playPointsSfx } from "@/lib/audio/sfx";
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
@@ -520,6 +520,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       setEntryId(saved.entryId);
       setContent(targetText);
       setFeedback(nextFeedback);
+      playFeedbackReadySfx();
       playPointsSfx(nextFeedback.loopPoints);
       applyReward(nextFeedback.loopPoints);
       const nextLoopNotice = loopPointsNotice(nextFeedback.loopPoints);

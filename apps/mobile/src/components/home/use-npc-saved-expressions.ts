@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSavedExpressions, saveExpression } from "@/lib/api";
+import { playSfx } from "@/lib/audio/sfx";
 import type { NpcSuggestedExpression, SavedExpressionSourceType } from "@/lib/types";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 
@@ -53,7 +54,10 @@ export function useNpcSavedExpressions(userId: number | null, sourceType: SavedE
       sourceType
     })
       .then(() => {
-        if (alive.current) setSavedKeys((current) => new Set(current).add(key));
+        if (alive.current) {
+          setSavedKeys((current) => new Set(current).add(key));
+          playSfx("expressionSave");
+        }
       })
       .catch((cause) => {
         if (!alive.current) return;

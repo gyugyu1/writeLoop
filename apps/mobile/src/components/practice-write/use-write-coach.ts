@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { showLoginPrompt } from "@/components/login-prompt";
 import { requestCoachHelp, saveExpression } from "@/lib/api";
+import { playSfx } from "@/lib/audio/sfx";
 import { notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
 import type { AuthUser, CoachHelpResponse, Feedback, Prompt } from "@/lib/types";
 import { getPromptNotFoundMessage, normalizeExpressionKey } from "./write-helpers";
@@ -77,6 +78,7 @@ export function useWriteCoach({
       setSavedCoachExpressionKeys((current) =>
         current.includes(normalizedKey) ? current : [...current, normalizedKey]
       );
+      playSfx("expressionSave");
     } catch (caughtError) {
       notifyExpressionSaveFailed(caughtError);
     } finally {

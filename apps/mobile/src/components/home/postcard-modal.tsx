@@ -11,6 +11,7 @@ import VillageNotebookPanel from "@/components/village-notebook/village-notebook
 import { PostcardExpression } from "./postcard-expression";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { getLoopPoints, openTodayVillagePostcard } from "@/lib/api";
+import { playSfx } from "@/lib/audio/sfx";
 import type { VillagePostcard } from "@/lib/types";
 import { postcardDateLabel, postcardReward, postcardSender, stampCollectionRewardOf } from "@/lib/village-postcard";
 import { colors, lineWidth, radius, space, type } from "@/theme/loop-card";
@@ -113,6 +114,7 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
       if (id !== request.current) return;
       setPostcard(response.postcard);
       setReward(earned);
+      playSfx("postcardOpen");
     } catch {
       if (generation === account.current) lostResponse.current = true;
       if (id !== request.current) return;

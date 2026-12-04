@@ -6,6 +6,7 @@ import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { ApiError, getAppearance, getLoopPoints, purchaseAppearance, saveAppearanceLook } from "@/lib/api";
+import { playSfx } from "@/lib/audio/sfx";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { formatBalance, fullBalanceText } from "@/lib/lobby-top-row";
@@ -148,6 +149,7 @@ export default function MirrorSheet({ visible, shop, balance, onClose, onApplied
       setDraft(look);
       setOwned(saved.owned);
       setAppliedLook(look);
+      playSfx(shop === "salon" ? "makeoverHair" : "makeoverMakeup");
       onApplied?.();
     } catch (error) {
       setStatus("ready");

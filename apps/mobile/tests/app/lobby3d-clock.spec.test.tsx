@@ -372,6 +372,39 @@ describe("[spec] 개발 화면에서 미리 보기(D1~D5)", () => {
   });
 });
 
+describe("개발 화면 8단계 시간대 원터치(D7)", () => {
+  const LABELS = [
+    ["predawn", "깊은새벽"],
+    ["dawn", "여명"],
+    ["morning", "아침"],
+    ["day", "한낮"],
+    ["golden_hour", "골든아워"],
+    ["sunset", "석양"],
+    ["dusk", "어스름"],
+    ["night", "밤"]
+  ] as const;
+
+  it("D7: 여덟 단추를 누르면 고른 달(6월·12월)의 그 시간대로 점프하고, 그 단추가 켜진다", async () => {
+    await renderDev();
+    await openPanel();
+    for (const month of [6, 12]) {
+      if (month === 12) await nudge("달", "increment", 6);
+      for (const [phase, label] of LABELS) {
+        await fireEvent.press(screen.getByRole("button", { name: `시간대 ${label}` }));
+        await flushAsync();
+        expect({ month, phase: daylight().phase }).toEqual({ month, phase });
+        expect(sliderValue("달").now).toBe(month);
+        expect(screen.getByRole("button", { name: `시간대 ${label}` }).props.accessibilityState).toMatchObject({ selected: true });
+      }
+    }
+    // 날씨와 함께 고를 수 있다(시간대는 그대로 두고 날씨만 바뀐다)
+    await fireEvent.press(screen.getByRole("button", { name: "날씨 RAIN" }));
+    await flushAsync();
+    expect(daylight().phase).toBe("night");
+    expect(daylight().weather.condition).toBe("RAIN");
+  });
+});
+
 describe("[spec] 홈에는 시험판이 없다(D6)", () => {
   for (const dev of [false, true]) {
     it(`D6 ${dev ? "개발" : "출시"} 빌드: 홈에 시각·달 조절과 '지금 시각으로'가 없고, 폰 시각 그대로 보인다`, async () => {

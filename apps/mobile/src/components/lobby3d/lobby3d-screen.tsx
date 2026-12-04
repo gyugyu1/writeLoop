@@ -113,7 +113,7 @@ import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearanc
 import { formatShopLine, shopChatterLine, shopNpcName, shopNpcOf, type ShopChatterProgress, type ShopChatterState } from "@/lib/lobby3d/shop-chatter";
 import { DEFAULT_LOOK, EXTRA_WEAR_SLOTS, NO_LOOK, NO_WEAR, WEAR_SLOTS, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop, WardrobeSlot } from "@/lib/types";
-import { daylightAt } from "@/lib/lobby3d/daylight";
+import { DAY_PHASES, daylightAt, phasePresetHours, type DayPhase } from "@/lib/lobby3d/daylight";
 import { WEATHER_CONDITIONS, type WeatherCondition } from "@/lib/lobby3d/weather";
 import { useVillageWeather } from "@/lib/lobby3d/use-village-weather";
 import { requestLightningFlash, useLightningFlash } from "@/lib/lobby3d/weather-events";
@@ -325,6 +325,18 @@ const HOME_TOON: ToonSettings = { steps: 3, outline: 1 };
 const EMPTY_HIT: PointerHit = { point: null, mark: null, onCharacter: false };
 
 /** 시각(0~24시)을 "7:15"처럼 쓴다. */
+/** 시험판 하루의 때(8단계) 단추 이름 */
+const DAY_PHASE_LABEL: Record<DayPhase, string> = {
+  predawn: "깊은새벽",
+  dawn: "여명",
+  morning: "아침",
+  day: "한낮",
+  golden_hour: "골든아워",
+  sunset: "석양",
+  dusk: "어스름",
+  night: "밤"
+};
+
 /** 시험판 날씨 단추 이름 */
 const WEATHER_LABEL: Record<WeatherCondition, string> = {
   CLEAR: "맑음",
@@ -2951,8 +2963,26 @@ export default function Lobby3dScreen({
             />
             <Text style={styles.panelLabel}>
               시각 {clockText(shownHours)}
-              {clockOverride ? "" : " (지금)"}
+              {clockOverride ? "" : " (지금)"} · {DAY_PHASE_LABEL[daylight.phase]}
             </Text>
+            <View style={[styles.row, styles.rowWrap]}>
+              {DAY_PHASES.map((phase) => {
+                const on = daylight.phase === phase;
+                return (
+                  <Pressable
+                    key={phase}
+                    testID={`lobby3d-dev-phase-${phase}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`시간대 ${DAY_PHASE_LABEL[phase]}`}
+                    accessibilityState={{ selected: on }}
+                    style={[styles.stepButton, on && styles.stepButtonOn]}
+                    onPress={() => setClockOverride({ hours: phasePresetHours(phase, shownMonth, clock.getFullYear()), month: shownMonth })}
+                  >
+                    <Text style={[styles.stepText, on && styles.stepTextOn]}>{DAY_PHASE_LABEL[phase]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <SimpleSlider
               label="시각"
               value={shownHours}

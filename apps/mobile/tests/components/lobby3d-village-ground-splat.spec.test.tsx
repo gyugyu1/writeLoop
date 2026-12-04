@@ -233,10 +233,20 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
     const drawn = await draw("winter");
     const material = materialOf(theGround(drawn));
     const winterKey = material.customProgramCacheKey();
-    expect(splatOf(drawn).fragmentAfter).not.toContain("groundLayer(groundLayerMaps[4]");
+    const winter = splatOf(drawn);
+    expect(winter.fragmentAfter).not.toContain("groundLayer(groundLayerMaps[4]");
     await setSeason(drawn, "spring");
     expect(material.customProgramCacheKey()).not.toBe(winterKey);
-    expect(splatOf(drawn).fragmentAfter).toContain("groundLayer(groundLayerMaps[4]");
+    const spring = splatOf(drawn);
+    expect(spring.fragmentAfter).toContain("groundLayer(groundLayerMaps[4]");
+    // three는 캐시된 프로그램으로 돌아갈 때 재컴파일 없이 마지막 uniforms를 사용한다.
+    for (const key of ["groundLayerMaps", "groundLayerTiles", "groundLayerTint"]) {
+      expect(winter.uniforms[key].value).toHaveLength(5);
+    }
+    await setSeason(drawn, "winter");
+    for (const key of ["groundLayerMaps", "groundLayerTiles", "groundLayerTint"]) {
+      expect(spring.uniforms[key].value).toHaveLength(4);
+    }
   });
 
   it("다시 들어와도 같은 고정 잡음을 쓰고 동시에 열린 마을의 텍스처를 해제하지 않는다", async () => {

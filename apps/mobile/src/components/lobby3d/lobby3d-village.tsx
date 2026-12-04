@@ -350,11 +350,6 @@ function groundSplatPatch(uniforms: Record<string, THREE.IUniform>): (shader: { 
     const bare = uniforms.groundBareAmount.value > 0;
     const layers = bare ? 5 : 4;
     Object.assign(shader.uniforms, uniforms);
-    if (!bare) {
-      for (const key of ["groundLayerMaps", "groundLayerTiles", "groundLayerTint"]) {
-        shader.uniforms[key] = { value: uniforms[key].value.slice(0, layers) };
-      }
-    }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vGroundXZ;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n  vGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
@@ -583,12 +578,20 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       groundPlaceMap: { value: place.texture },
       groundPlaceMin: { value: place.min },
       groundPlaceSize: { value: place.size },
-      groundBareAmount: { value: daylight.target.season === "winter" ? 0 : 1 }
+      groundBareAmount: { value: 1 }
     };
+    // 같은 재질의 프로그램 캐시를 오갈 때도 three는 마지막 uniform 객체들을 계속 쓴다.
+    const setBareGround = (bare: boolean) => {
+      splatUniforms.groundLayerMaps.value = bare ? layerTextures : layerTextures.slice(0, 4);
+      splatUniforms.groundLayerTiles.value = bare ? GROUND_LAYER_TILES : GROUND_LAYER_TILES.slice(0, 4);
+      splatUniforms.groundLayerTint.value = bare ? GROUND_LAYER_TINT : GROUND_LAYER_TINT.slice(0, 4);
+      splatUniforms.groundBareAmount.value = bare ? 1 : 0;
+    };
+    setBareGround(daylight.target.season !== "winter");
     const pathUniforms = pathDirtUniforms(dirtTexture, dirtBTexture, layerTextures[4], noise);
     // 꽃·풀 장식은 카메라 시야에 드는 포기만 그린다(흩뿌림은 조각이 납작해 그대로 둔다)
     const decorCulling = new InstanceCulling(decorMeshes);
-    return { root, scatterMeshes, ensureScatter, decorMeshes, decorCulling, owned, noise, place, splatUniforms, pathUniforms, season: { shown: null as Season | null } };
+    return { root, scatterMeshes, ensureScatter, decorMeshes, decorCulling, owned, noise, place, splatUniforms, setBareGround, pathUniforms, season: { shown: null as Season | null } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [preparation, villageData, scatterTexture, dirtTexture, dirtBTexture, textures, flowers]);
 
@@ -668,7 +671,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
     // 겨울에는 맨땅도 눈으로 덮는다(맨땅 몫을 0으로: 풀 무늬가 덮고 흰 계절 색을 곱한다)
     const amount = winter ? 0 : 1;
     if (built.splatUniforms.groundBareAmount.value !== amount) {
-      built.splatUniforms.groundBareAmount.value = amount;
+      built.setBareGround(!winter);
       groundMaterial.needsUpdate = true;
     }
   });

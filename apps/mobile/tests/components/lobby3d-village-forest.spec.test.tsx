@@ -27,6 +27,13 @@ import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb } from "../__fixtures__/village-scene-101";
 import { allTreeFilesPresent, resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
 import { CIRCLE_115_2, EDGE_MAX_115_2, SPACING_115_2, VIEW_CELL_115_2, centerDistance115b, nearestFinder, visibleGround115b } from "../__fixtures__/village-forest-115-2";
+import { FOREST_REACH_HORIZON, distantStep } from "@/lib/lobby3d/village-trees";
+
+// 2026-12-05(지평선 곡률을 1/10로): 지평선이 보는 점에서 65~120칸 앞으로 멀어져, 경계 원 뒤 FOREST_REACH_HORIZON칸 너머는
+// 멀수록 성기고 큰 먼 숲(distantStep)으로 채운다. F3·F4의 2칸 간격·3칸 이하는 그 앞(가까운 숲)에서 보고, 먼 숲은 간격에 비례해 본다.
+/** 경계 원 뒤(−z)로 잰 칸. 원 뒤끝(z = 원 가운데 z − 반지름)이 0이다. */
+const behindCircle = (z: number) => CIRCLE_115_2.z - CIRCLE_115_2.radius - z;
+const nearForest = (z: number) => behindCircle(z) <= FOREST_REACH_HORIZON;
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -153,10 +160,10 @@ describe("[spec] 115 ② 둘레 숲(명세 1)", () => {
 
   it(`[바뀔] F3 그루 사이는 약 ${SPACING_115_2}칸이다: 카메라가 보여 줄 수 있는 땅 가운데 원 가운데에서 29칸 넘는 곳의 넓이 ÷ 그곳에 선 숲 그루 수의 제곱근이 1.8~2.8칸이다(117: 가장자리 띠가 3.3칸 격자라 2칸보다 넓다. 117 전: 1.6~2.4칸)`, async () => {
     const forest = await forestSpots();
-    const cells = visibleGround115b().filter((p) => centerDistance115b(p.x, p.z) > 29);
+    const cells = visibleGround115b().filter((p) => centerDistance115b(p.x, p.z) > 29 && nearForest(p.z));
     const cellKeys = new Set(cells.map((p) => `${Math.floor(p.x / VIEW_CELL_115_2)},${Math.floor(p.z / VIEW_CELL_115_2)}`));
     const area = cells.length * VIEW_CELL_115_2 * VIEW_CELL_115_2;
-    const trees = forest.filter((p) => centerDistance115b(p.x, p.z) > 29 && cellKeys.has(`${Math.floor(p.x / VIEW_CELL_115_2)},${Math.floor(p.z / VIEW_CELL_115_2)}`)).length;
+    const trees = forest.filter((p) => centerDistance115b(p.x, p.z) > 29 && nearForest(p.z) && cellKeys.has(`${Math.floor(p.x / VIEW_CELL_115_2)},${Math.floor(p.z / VIEW_CELL_115_2)}`)).length;
     const spacing = trees > 0 ? Math.sqrt(area / trees) : Infinity;
     expect({ area: area > 500, trees, spacing: Number(spacing.toFixed(3)), about2: spacing >= 1.8 && spacing <= 2.8 }).toEqual({
       area: true,
@@ -166,12 +173,18 @@ describe("[spec] 115 ② 둘레 숲(명세 1)", () => {
     });
   });
 
-  it("[바뀔] F4 숲은 마을 카메라가 보여 줄 수 있는 곳까지 채워진다: 카메라가 보여 줄 수 있는 땅 가운데 원 가운데에서 28.5칸 넘는 곳의 모든 점(0.5칸 격자)에서 가장 가까운 숲 그루까지 3칸 이하다", async () => {
+  it("[바뀔] F4 숲은 마을 카메라가 보여 줄 수 있는 곳까지 채워진다: 카메라가 보여 줄 수 있는 땅 가운데 원 가운데에서 28.5칸 넘는 곳의 모든 점(0.5칸 격자)에서 가장 가까운 숲 그루까지 3칸 이하다(가장자리 띠는 띠 격자 3.3칸, 경계 원 뒤 24칸 너머 먼 숲은 그 줄 간격의 1.5배)", async () => {
     const forest = await forestSpots();
     const near = nearestFinder(forest);
     const points = visibleGround115b().filter((p) => centerDistance115b(p.x, p.z) > EDGE_MAX_115_2 + 0.5);
     expect(points.length).toBeGreaterThan(1000);
-    const bare = points.filter((p) => near(p.x, p.z, 3) > 3);
+    // 먼 숲은 그 줄 간격(distantStep)에 비례해 넓게 본다(가까운 숲 간격 2칸에서 3칸 = 간격의 1.5배)
+    // 가장자리 띠(3.3칸 격자, 명세 117)는 사이로 풀밭이 보이게 성기게 심어 띠 격자 간격까지 본다
+    const reach = (x: number, z: number) =>
+      !nearForest(z) ? 1.5 * distantStep(behindCircle(z) + distantStep(behindCircle(z))) : centerDistance115b(x, z) <= BAND_EDGE_MAX_117 ? 3.3 : 3;
+    const bare = points.filter((p) => near(p.x, p.z, reach(p.x, p.z)) > reach(p.x, p.z));
     expect({ count: bare.length, first: bare.slice(0, 10).map(fmt) }).toEqual({ count: 0, first: [] });
+    // 먼 숲까지 보이는 땅이 있다(지평선이 멀다)
+    expect(points.some((p) => !nearForest(p.z))).toBe(true);
   });
 });

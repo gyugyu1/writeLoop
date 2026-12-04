@@ -176,8 +176,13 @@ export interface Ambience {
   outdoorSunColor: number;
   outdoorSunIntensity: number;
   outdoorHemiIntensity: number;
-  /** 밤 정도(0~1). 구름의 밤빛과 마을 하늘 띠가 쓴다(별은 그리지 않는다) */
+  /** 별이 보이는 정도(0~1, 날씨를 덧씌우면 흐림·비·눈·안개에 줄거나 0). 창밖 구름의 밤빛, 마을 하늘 띠와 마을 밤하늘 별이 쓴다 */
   stars: number;
+  /**
+   * 밤 정도(0~1, 날씨와 상관없다: 날씨를 덧씌워도 그대로다). 마을 하늘 구름이 밤에 걷히고 하늘에 녹는 정도에 쓴다.
+   * 없으면(옛 값) stars를 쓴다.
+   */
+  night?: number;
   /** 구름 빛깔(창밖 구름에 곱한다). 골든아워 황금, 석양 주황·분홍, 어스름 보라 */
   cloudColor: number;
   /** 아침 물안개(0~1). 날씨 안개와 함께 합성한다(1 - (1-날씨)(1-물안개)) */
@@ -206,6 +211,7 @@ const DAY: Ambience = {
   outdoorSunIntensity: 1.75,
   outdoorHemiIntensity: 1.5,
   stars: 0,
+  night: 0,
   cloudColor: 0xffffff,
   mist: 0,
   bandGlow: 0
@@ -220,13 +226,15 @@ const NIGHT: Ambience = {
   sunIntensity: 0.7,
   windowColor: 0xfff1d0,
   windowStrength: 0,
-  skyTop: 0x0b1230,
-  skyMid: 0x141d42,
-  skyHorizon: 0x1f2b55,
+  // 동물의 숲처럼 깊고 깔끔한 밤하늘: 위는 짙은 남색, 지평선 쪽은 조금 밝은 밤색(숲 실루엣이 읽히게)
+  skyTop: 0x070c28,
+  skyMid: 0x121c4a,
+  skyHorizon: 0x24346a,
   outdoorSunColor: 0x9fb2e8,
   outdoorSunIntensity: 0.15,
   outdoorHemiIntensity: 0.35,
   stars: 1,
+  night: 1,
   cloudColor: 0x8a94bc,
   mist: 0,
   bandGlow: 0
@@ -252,6 +260,7 @@ const PREDAWN: Ambience = {
   outdoorSunIntensity: 0.2,
   outdoorHemiIntensity: 0.45,
   stars: 0.8,
+  night: 0.8,
   cloudColor: 0x8e88c0,
   mist: 0.1,
   bandGlow: 0.2
@@ -272,6 +281,7 @@ const DAWN_EARLY: Ambience = {
   outdoorSunIntensity: 0.45,
   outdoorHemiIntensity: 0.7,
   stars: 0.25,
+  night: 0.25,
   cloudColor: 0xe2a8c4,
   mist: 0.3,
   bandGlow: 0.5
@@ -418,6 +428,7 @@ const SUNSET_END: Ambience = {
   outdoorSunIntensity: 0.75,
   outdoorHemiIntensity: 0.85,
   stars: 0.05,
+  night: 0.05,
   cloudColor: 0xf090a0,
   bandGlow: 0.75
 };
@@ -437,6 +448,7 @@ const DUSK: Ambience = {
   outdoorSunIntensity: 0.35,
   outdoorHemiIntensity: 0.6,
   stars: 0.35,
+  night: 0.35,
   cloudColor: 0xa088c8,
   bandGlow: 0.6
 };
@@ -451,6 +463,7 @@ const DUSK_LATE: Ambience = {
   outdoorSunIntensity: 0.18,
   outdoorHemiIntensity: 0.42,
   stars: 0.75,
+  night: 0.75,
   cloudColor: 0x9088bc,
   bandGlow: 0.3
 };
@@ -501,7 +514,10 @@ export const isColorKey = (key: string) => key.endsWith("Color") || key === "roo
 function mixAmbience(a: Ambience, b: Ambience, t: number): Ambience {
   const out = {} as Ambience;
   for (const k of Object.keys(a) as (keyof Ambience)[]) {
-    out[k] = isColorKey(k) ? mixColor(a[k], b[k], t) : a[k] + (b[k] - a[k]) * t;
+    // 없을 수 있는 값은 밤 정도(night)뿐이고, 없으면 stars를 쓴다
+    const av = a[k] ?? a.stars;
+    const bv = b[k] ?? b.stars;
+    out[k] = isColorKey(k) ? mixColor(av, bv, t) : av + (bv - av) * t;
   }
   return out;
 }

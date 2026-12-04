@@ -1,0 +1,265 @@
+import { memo, useEffect, useLayoutEffect, useMemo, useState, type MutableRefObject } from "react";
+import { Animated, Pressable, Text, View } from "react-native";
+import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
+import { LobbySim, hasPlaceBubble, markInfo, type LobbySnapshot, type LobbyArea, type PlaceId } from "@/lib/lobby3d/engine";
+import { npcBubbleLift, npcBubbleOffset } from "@/lib/lobby3d/npc-bubble-layout";
+import { type PetButtonKind } from "@/lib/lobby3d/pet";
+import { shopNpcName, shopNpcOf } from "@/lib/lobby3d/shop-chatter";
+import { playSfx } from "@/lib/audio/sfx";
+import { type Store, type ViewState } from "./types";
+import { useStore } from "./store";
+import { ALL_PLACE_IDS, BUBBLE_WIDTH } from "./constants";
+import { placesOf } from "./utils";
+import { styles } from "./styles";
+import { PlaceBubbleMotion } from "./place-bubble-motion";
+
+export interface LobbyBubblesProps {
+  viewStore: Store<ViewState>;
+  /** 말풍선 자리가 멈출 때마다 늘어나는 수. 바뀌면 말풍선 묶음을 다시 그려 버튼을 누르는 자리를 실제 자리와 맞춘다. */
+  settleStore: Store<number>;
+  area: LobbyArea;
+  hidden: boolean;
+  reduceMotion: boolean;
+  sim: LobbySim;
+  bubbleLeft: Animated.Value;
+  bubbleTop: Animated.Value;
+  bubbleOpacity: Animated.Value;
+  placeOpacity: Record<PlaceId, Animated.Value>;
+  renderedLine: MutableRefObject<string>;
+  applyOverlay: (snap: LobbySnapshot) => void;
+  idleButton: { label: string; onPress: () => void } | null;
+  onPlaceButton: (id: PlaceId) => void;
+  /** 가구점 아서 이름표 화면 자리(아서 말풍선을 그 위에 띄운다). */
+  npcAnchor: { left: Animated.Value; top: Animated.Value };
+  /** 화면 위 안전 영역 높이(올린 NPC 말풍선이 이 밑으로 나가지 않게 한다). */
+  topInset: number;
+  /** 라룹이 펫 머리 위 화면 자리와 보임(펫이 숨으면 0). */
+  petAnchor: { left: Animated.Value; top: Animated.Value; shown: Animated.Value };
+  /** 펫 말풍선 버튼을 눌렀을 때. */
+  onPetButton: (kind: PetButtonKind) => void;
+}
+
+/**
+ * 장소 안내 말풍선(장소마다 미리 만들어 두고 지금 장소의 것만 네이티브 쪽 투명도로 보인다)과 인사·짧은 말 말풍선.
+ * 말풍선 상태(viewStore)를 구독해 이 부분만 다시 그린다. 자리·투명도는 로비 화면이 프레임마다 네이티브 값으로 옮긴다.
+ */
+export const LobbyBubbles = memo(function LobbyBubbles({
+  viewStore,
+  settleStore,
+  area,
+  hidden,
+  reduceMotion,
+  sim,
+  bubbleLeft,
+  bubbleTop,
+  bubbleOpacity,
+  placeOpacity,
+  renderedLine,
+  applyOverlay,
+  idleButton,
+  onPlaceButton,
+  npcAnchor,
+  topInset,
+  petAnchor,
+  onPetButton
+}: LobbyBubblesProps) {
+  const view = useStore(viewStore);
+  useStore(settleStore);
+  // 말풍선 높이(재어 본 값). 꼬리 끝이 머리 위 점에 오도록 이만큼 올린다.
+  const [bubbleHeight, setBubbleHeight] = useState(60);
+  const [npcHeight, setNpcHeight] = useState(48);
+  const [petHeight, setPetHeight] = useState(80);
+  // 재지 않은 장소(처음 보이는 옷장)는 80으로 본다
+  const [placeHeights, setPlaceHeights] = useState<Partial<Record<PlaceId, number>>>(
+    () => Object.fromEntries(ALL_PLACE_IDS.map((id) => [id, 80])) as Record<PlaceId, number>
+  );
+  // 장소 안내가 아닌 말(인사·짧은 말). 장소 안내는 아래에서 장소마다 미리 만든 말풍선이 보인다.
+  const lineText = view.place === null ? view.bubbleText : "";
+  const line = useOverlayTransition(lineText || null, reduceMotion || hidden);
+  const npc = useOverlayTransition(view.npcText || null, reduceMotion);
+  // 상점 NPC·이웃의 말풍선이 새로 뜨면 작은 '뽁' 소리를 낸다(연달아 뜨는 말은 sfx.ts의 쿨다운이 겹침을 막는다)
+  useEffect(() => {
+    if (view.npcText && !hidden) playSfx("npcBubble");
+  }, [view.npcText, hidden]);
+  const pet = useOverlayTransition(view.petText || null, reduceMotion);
+  const showIdleButton = Boolean(idleButton) && view.idleBubble;
+  // 계산대·점원 앞에서 장소 말풍선("계산하기" 등)이 함께 보이면 NPC 말풍선을 그 높이 + 여백만큼 올려 겹치지 않게 한다.
+  // 올린 자리는 화면 위 안전 영역 밑으로 막는다(npcBubbleTop과 같은 계산을 네이티브 값 위에서 한다).
+  const placeShownHeight = view.place !== null && hasPlaceBubble(view.place) ? placeHeights[view.place] ?? 80 : null;
+  const npcOffset = npcBubbleOffset(npcHeight, npcBubbleLift(placeShownHeight !== null, placeShownHeight ?? 0));
+  const npcTopClamped = useMemo(
+    () =>
+      npcAnchor.top.interpolate({
+        inputRange: [topInset - npcOffset, topInset - npcOffset + 1],
+        outputRange: [topInset, topInset + 1],
+        extrapolateLeft: "clamp"
+      }),
+    [npcAnchor.top, npcOffset, topInset]
+  );
+  // 그린 뒤 그린 글을 적어 두고 보임을 다시 맞춘다(프레임을 기다리지 않게)
+  useLayoutEffect(() => {
+    renderedLine.current = lineText;
+    applyOverlay(sim.snapshot(Date.now()));
+  });
+  return (
+    <>
+      {/* 대사도 버튼도 없는 장소는 말풍선이 없다. 대사가 없는 장소(옷장)는 버튼만 있는 말풍선이다 */}
+      {hidden ? null : placesOf(area).filter((id) => hasPlaceBubble(id)).map((id) => {
+        const active = view.place === id;
+        return (
+          <Animated.View
+            key={`place-${id}`}
+            // 닫힘 전환 중인 말풍선도 누르기와 화면 읽기에서 바로 뺀다
+            pointerEvents={active ? "box-none" : "none"}
+            accessibilityElementsHidden={!active}
+            importantForAccessibility={active ? "auto" : "no-hide-descendants"}
+            onLayout={(e) => {
+              const h = Math.round(e.nativeEvent.layout.height);
+              if (h > 0 && h !== (placeHeights[id] ?? 80)) setPlaceHeights((prev) => ({ ...prev, [id]: h }));
+            }}
+            style={[
+              styles.bubbleWrap,
+              {
+                opacity: placeOpacity[id],
+                transform: [{ translateX: bubbleLeft }, { translateY: bubbleTop }, { translateY: -(placeHeights[id] ?? 80) - 12 }]
+              }
+            ]}
+          >
+            <PlaceBubbleMotion active={active} reduceMotion={reduceMotion}>
+              <View style={styles.bubble} pointerEvents="box-none">
+                {markInfo(id).prompt ? (
+                  <View pointerEvents="none">
+                    <Text style={styles.bubbleText}>{markInfo(id).prompt}</Text>
+                  </View>
+                ) : null}
+                {markInfo(id).buttonLabel ? (
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.bubbleButton}
+                  onPress={() => onPlaceButton(id)}
+                >
+                  <Text style={styles.bubbleButtonText}>{markInfo(id).buttonLabel}</Text>
+                </Pressable>
+                ) : null}
+              </View>
+              <View style={styles.bubbleTail} pointerEvents="none" />
+            </PlaceBubbleMotion>
+          </Animated.View>
+        );
+      })}
+
+      {line.shown && !hidden ? (
+        <Animated.View
+          pointerEvents={lineText ? "box-none" : "none"}
+          accessibilityElementsHidden={!lineText}
+          importantForAccessibility={lineText ? "auto" : "no-hide-descendants"}
+          onLayout={(e) => {
+            const h = Math.round(e.nativeEvent.layout.height);
+            if (h > 0 && h !== bubbleHeight) setBubbleHeight(h);
+          }}
+          style={[
+            styles.bubbleWrap,
+            {
+              opacity: bubbleOpacity,
+              transform: [{ translateX: bubbleLeft }, { translateY: bubbleTop }, { translateY: -bubbleHeight - 12 }]
+            }
+          ]}
+        >
+          <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(line.progress)]}>
+            {/* 글 부분은 누르기를 받지 않고(뒤의 방이 받는다) 버튼만 누를 수 있다 */}
+            <View style={styles.bubble} pointerEvents="box-none">
+              <View pointerEvents="none">
+                <Text style={styles.bubbleText}>{line.shown}</Text>
+              </View>
+              {showIdleButton && idleButton ? (
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.bubbleButton}
+                  onPress={() => {
+                    // 누른 순간 인사 말풍선을 보이는 중일 때만 누른다(걷기 시작해 숨었는데 아직 다시 그리기 전이면 누르지 않은 것으로 본다)
+                    if (sim.snapshot(Date.now()).idleBubble) idleButton.onPress();
+                  }}
+                >
+                  <Text style={styles.bubbleButtonText}>{idleButton.label}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <View style={styles.bubbleTail} pointerEvents="none" />
+          </Animated.View>
+        </Animated.View>
+      ) : null}
+
+      {/* 가구점 아서의 인사 말풍선: 아서 이름표 바로 위(이름표 상자 위 끝에서 꼬리가 닿는다) */}
+      {npc.shown && !hidden ? (
+        <Animated.View
+          pointerEvents="none"
+          accessibilityElementsHidden={!view.npcText}
+          importantForAccessibility={view.npcText ? "auto" : "no-hide-descendants"}
+          accessibilityLiveRegion="polite"
+          onLayout={(e) => {
+            const h = Math.round(e.nativeEvent.layout.height);
+            if (h > 0 && h !== npcHeight) setNpcHeight(h);
+          }}
+          style={[
+            styles.bubbleWrap,
+            {
+              transform: [{ translateX: npcAnchor.left }, { translateY: npcTopClamped }, { translateX: -BUBBLE_WIDTH / 2 }]
+            }
+          ]}
+        >
+          <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(npc.progress)]}>
+            <View style={styles.bubble}>
+              <Text style={styles.npcName}>{shopNpcName(shopNpcOf(area) ?? "arthur")}</Text>
+              {npc.shown.split("\n").map((text, index) => (
+                <Text key={index} style={index === 0 ? styles.bubbleText : styles.bubbleSub}>{text}</Text>
+              ))}
+            </View>
+            <View style={styles.bubbleTail} />
+          </Animated.View>
+        </Animated.View>
+      ) : null}
+
+      {/* 라룹이 펫 말풍선: 펫 머리 위. 모양은 라룹이 말풍선(loop-card의 MascotBubble)과 같은 흰 바탕·진갈색 테두리다 */}
+      {pet.shown && !hidden ? (
+        <Animated.View
+          testID="lobby-pet-bubble"
+          pointerEvents={view.petText ? "box-none" : "none"}
+          accessibilityElementsHidden={!view.petText}
+          importantForAccessibility={view.petText ? "auto" : "no-hide-descendants"}
+          accessibilityLiveRegion="polite"
+          onLayout={(e) => {
+            const h = Math.round(e.nativeEvent.layout.height);
+            if (h > 0 && h !== petHeight) setPetHeight(h);
+          }}
+          style={[
+            styles.bubbleWrap,
+            {
+              opacity: petAnchor.shown,
+              transform: [
+                { translateX: petAnchor.left },
+                { translateY: petAnchor.top },
+                { translateX: -BUBBLE_WIDTH / 2 },
+                { translateY: -petHeight - 12 }
+              ]
+            }
+          ]}
+        >
+          <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(pet.progress)]}>
+            <View style={[styles.bubble, styles.petBubble]} pointerEvents="box-none">
+              <View pointerEvents="none">
+                <Text style={styles.npcName}>라룹이</Text>
+                <Text style={styles.bubbleText}>{pet.shown}</Text>
+              </View>
+              {view.petButton ? (
+                <Pressable accessibilityRole="button" style={styles.bubbleButton} onPress={() => onPetButton(view.petButton!.kind)}>
+                  <Text style={styles.bubbleButtonText}>{view.petButton.label}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <View style={[styles.bubbleTail, styles.petBubbleTail]} pointerEvents="none" />
+          </Animated.View>
+        </Animated.View>
+      ) : null}
+    </>
+  );
+});

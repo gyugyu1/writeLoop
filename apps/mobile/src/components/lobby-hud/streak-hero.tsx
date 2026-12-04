@@ -1,12 +1,13 @@
-import { memo, useEffect, useRef } from "react";
+import { memo } from "react";
 import { HUD_MAX_FONT_SCALE } from "./hud-text";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { STREAK_HERO_WIDTH_FULL } from "@/lib/lobby-top-row";
 import type { StreakHero as StreakHeroState, WeekStamp } from "@/lib/streak-hero";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, type } from "@/theme/loop-card";
 import FlipBook, { StillFrame } from "./flip-book";
 import { FLAME_FRAMES, LAROOP_FRAMES, LAROOP_SLEEPY } from "./streak-art";
+import { useHudEntryProgress } from "./use-hud-motion";
 
 // 로비 맨 윗줄의 연속 칩(시안 v8의 hero). 라룹이 얼굴(칩 밖으로 살짝 큼), 빨간 숫자 도장, 'N일 연속 이어가는 중',
 // 이번 주 요일 도장 줄. 칩 뒤로 손그림 불꽃이 타고, 오늘 아직 안 썼으면 칩 아래 크림 말풍선.
@@ -45,36 +46,8 @@ interface StreakHeroProps {
   showWeek?: boolean;
 }
 
-function useLoop(make: () => Animated.CompositeAnimation, run: boolean, reset: () => void) {
-  const makeRef = useRef(make);
-  makeRef.current = make;
-  const resetRef = useRef(reset);
-  resetRef.current = reset;
-  useEffect(() => {
-    resetRef.current();
-    if (!run) return undefined;
-    const loop = Animated.loop(makeRef.current());
-    loop.start();
-    return () => {
-      loop.stop();
-      resetRef.current();
-    };
-  }, [run]);
-}
-
-function TodayStamp({ stamp, playing }: { stamp: WeekStamp; playing: boolean }) {
-  const pulse = useRef(new Animated.Value(0)).current;
+function TodayStamp({ stamp, pulseScale }: { stamp: WeekStamp; pulseScale: Animated.AnimatedInterpolation<number> }) {
   const pending = stamp.isPendingToday;
-  useLoop(
-    () =>
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
-      ]),
-    playing && pending,
-    () => pulse.setValue(0)
-  );
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] });
   return (
     <Animated.View
       testID={`streak-week-${stamp.key}`}
@@ -82,7 +55,7 @@ function TodayStamp({ stamp, playing }: { stamp: WeekStamp; playing: boolean }) 
         styles.day,
         stamp.isStamped && styles.dayStamped,
         pending && styles.dayPending,
-        pending ? { transform: [{ scale }] } : stamp.isStamped ? styles.dayTilt : null
+        pending ? { transform: [{ scale: pulseScale }] } : stamp.isStamped ? styles.dayTilt : null
       ]}
     >
       <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={[styles.dayText, stamp.isStamped && styles.dayTextStamped, pending && styles.dayTextPending]}>{stamp.label}</Text>
@@ -94,29 +67,10 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
   const cardWidth = width - CARD_LEFT;
   const shineWidth = Math.round(cardWidth * 0.35);
   const flameWidth = cardWidth - FLAME_INSET * 2;
-  const shine = useRef(new Animated.Value(0)).current;
-  const float = useRef(new Animated.Value(0)).current;
-  useLoop(
-    () =>
-      Animated.sequence([
-        Animated.delay(3000),
-        Animated.timing(shine, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(shine, { toValue: 0, duration: 0, useNativeDriver: true })
-      ]),
-    playing && hero.shine,
-    () => shine.setValue(0)
-  );
-  useLoop(
-    () =>
-      Animated.sequence([
-        Animated.timing(float, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(float, { toValue: 0, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
-      ]),
-    playing && hero.nudge !== null,
-    () => float.setValue(0)
-  );
-  const shineX = shine.interpolate({ inputRange: [0, 1], outputRange: [-shineWidth * 1.4, cardWidth + shineWidth] });
-  const floatY = float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] });
+  const progress = useHudEntryProgress(playing && (hero.shine || showWeek || !!hero.nudge), 1200);
+  const shineX = progress.interpolate({ inputRange: [0, 1], outputRange: [-shineWidth * 1.4, cardWidth + shineWidth] });
+  const floatY = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -3, 0] });
+  const pulseScale = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.18, 1] });
   const flameFrames = hero.flame ? FLAME_FRAMES[hero.flame] : null;
   const off = hero.days === 0;
 
@@ -167,7 +121,7 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
             {showWeek ? (
               <View style={styles.week}>
                 {hero.week.map((stamp) => (
-                  <TodayStamp key={stamp.key} stamp={stamp} playing={playing} />
+                  <TodayStamp key={stamp.key} stamp={stamp} pulseScale={pulseScale} />
                 ))}
               </View>
             ) : null}

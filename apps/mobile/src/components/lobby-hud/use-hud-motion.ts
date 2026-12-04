@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, AppState } from "react-native";
+import { AccessibilityInfo, Animated, AppState, Easing, useAnimatedValue } from "react-native";
 
-// 로비 버튼의 쉬는 동안 움직임(불꽃·얼굴 넘기기·칩 빛·팻말 흔들림·말풍선)을 돌릴지.
-// 기기에서는 네이티브 쪽에서 돌아 JS를 쓰지 않는다. 시험 환경(jest)은 네이티브 애니메이션이 없어 JS로 흉내 내는데,
-// requestAnimationFrame이 setTimeout(0)이라 가짜 시계 1초마다 끝없는 반복이 수백 번씩 다시 그려져 로비 시험이 몇 배 느려진다.
-// 그래서 시험 설정(tests/setup/lobby-hud-motion.js)이 이 값을 꺼 두고, 움직임을 보는 시험만 켠다.
+// 화면 시험은 HUD 연출을 끄고, 움직임을 확인하는 시험에서만 켠다.
 let idleMotionAllowed = true;
 
 /** 시험용: 로비 버튼의 쉬는 동안 움직임을 켜고 끈다(기본은 켬). */
@@ -12,9 +9,9 @@ export function setLobbyHudIdleMotionAllowed(allowed: boolean): void {
   idleMotionAllowed = allowed;
 }
 
-/** 기기의 "동작 줄이기"가 켜져 있는지. 처음에는 꺼짐으로 보고, 읽거나 바뀌면 따른다. */
+/** 설정을 읽기 전에도 동작 줄이기를 적용한다. */
 export function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
+  const [reduce, setReduce] = useState(true);
   useEffect(() => {
     let alive = true;
     Promise.resolve()
@@ -51,4 +48,21 @@ export function useAppActive(): boolean {
 export function useHudIdleMotion(paused: boolean, reduceMotion: boolean): boolean {
   const appActive = useAppActive();
   return idleMotionAllowed && !paused && appActive && !reduceMotion;
+}
+
+/** HUD가 보일 때 한 번만 0에서 1까지 진행한다. 가려지면 연출을 취소하고 처음 위치로 돌아간다. */
+export function useHudEntryProgress(playing: boolean, duration: number) {
+  const progress = useAnimatedValue(0);
+  useEffect(() => {
+    if (!playing) return;
+    const motion = Animated.timing(progress, {
+      toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false
+    });
+    motion.start();
+    return () => {
+      motion.stop();
+      progress.setValue(0);
+    };
+  }, [playing, progress, duration]);
+  return progress;
 }

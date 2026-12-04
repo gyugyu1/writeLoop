@@ -126,8 +126,9 @@ class LaroopDialogueIntegrationTest extends IntegrationTestSupport {
     }
 
     private long user() {
-        String email = UUID.randomUUID() + "@example.com";
-        jdbc.update("insert into users (email,password_hash,display_name) values (?, 'unused', 'test')", email);
+        String name = "pet-" + UUID.randomUUID();
+        String email = name + "@example.com";
+        jdbc.update("insert into users (email,password_hash,display_name) values (?, 'unused', ?)", email, name);
         return jdbc.queryForObject("select id from users where email = ?", Long.class, email);
     }
 

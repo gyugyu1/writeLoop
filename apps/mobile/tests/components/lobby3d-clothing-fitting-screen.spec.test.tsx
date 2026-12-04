@@ -174,7 +174,7 @@ afterEach(() => {
 describe("[spec] 피팅룸 장소와 들어가기(B1~B5, B31)", () => {
   it("B1·B2·B3·B4·B5·B31: 1층 피팅룸 이름표, 앞에서 안내, 들어가면 방 안 노드에 그 방향으로 서고 커튼이 닫히고 입구가 막히고 로비를 누를 수 없다", async () => {
     await renderHome();
-    expect(texts("피팅룸").length).toBeGreaterThan(0);
+    expect(texts("피팅룸").length).toBe(0);
     expect(canvas().clothingCurtainClosed ?? null).toBeNull();
     expect(roomReachable(1)).toBe(true);
     await enterFitting(1);
@@ -196,7 +196,7 @@ describe("[spec] 피팅룸 장소와 들어가기(B1~B5, B31)", () => {
   it("B1·B3·B4: 2층 피팅룸은 2층 그 방(F2_Fitting1)에 서고 2층 커튼만 닫히고 2층 입구가 막힌다", async () => {
     await renderHome();
     await goUp();
-    expect(texts("피팅룸").length).toBeGreaterThan(0);
+    expect(texts("피팅룸").length).toBe(0);
     expect(roomReachable(2)).toBe(true);
     await enterFitting(2);
     expect(dist(pos(), appPoint(2, "Fitting1"))).toBeLessThan(0.05);

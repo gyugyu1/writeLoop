@@ -169,7 +169,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 // ---------- 고정 값 ----------
 
 const NOW = new Date("2026-11-12T03:00:00.000Z");
-/** 장소 이름표(지금 화면의 글). "학습 기록"은 아래 메뉴 버튼과 글이 같다. */
+/** 예전에 화면 위에 떠 있던 장소 이름표 글(화면 위 라벨 제거 뒤로는 하나도 보이지 않아야 한다). */
 const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
 const MENU: { label: string; id: string }[] = [
   { label: "질문에 답하기", id: "question" },
@@ -342,7 +342,7 @@ const BEFORE_ROOM = { indicator: true, tags: [], greeting: false, boardPrompt: f
 function afterRoomView() {
   return { indicator: indicatorShown(), tags: shownTags(), greeting: textShown(GREETING_LINE) };
 }
-const AFTER_ROOM = { indicator: false, tags: NAME_TAGS, greeting: true };
+const AFTER_ROOM = { indicator: false, tags: [], greeting: true };
 
 const onMenu = jest.fn();
 const onStreakPress = jest.fn();
@@ -566,11 +566,11 @@ describe("[spec] 079 바뀌는 동작: 방이 처음 보일 때까지 준비 표
 
       await screen.rerender(lobby({ layout: MOVED_DESK }));
       // 다시 지은 직후(장면을 아직 그리기 전)에도 표시가 없다
-      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: NAME_TAGS });
+      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: [] });
       await flushAsync();
-      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: NAME_TAGS });
+      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: [] });
       await frame(3);
-      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: NAME_TAGS });
+      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: [] });
     },
     SLOW_TEST_MS
   );
@@ -596,9 +596,9 @@ describe("[spec] 079 바뀌는 동작: 방이 처음 보일 때까지 준비 표
 
       await fireEvent.press(screen.getByRole("button", { name: "취소" }));
       await flushAsync();
-      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: NAME_TAGS });
+      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: [] });
       await frame(3);
-      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: NAME_TAGS });
+      expect({ indicator: indicatorShown(), tags: shownTags() }).toEqual({ indicator: false, tags: [] });
     },
     SLOW_TEST_MS
   );

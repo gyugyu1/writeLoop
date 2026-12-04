@@ -208,11 +208,11 @@ describe("[spec] 입장(S4~S6, S22)", () => {
 });
 
 describe("[spec] 1층 장소와 층 이동(S11~S21, S23)", () => {
-  it("S11~S13: 1층에서 이름표 '마을로'·'2층'이 보이고, '마을로'에 서면 문 쪽(0)을 보며 '마을로 나갈까?'/'나가기', 누르면 마을 옷집 문 앞에 나온다", async () => {
+  it("S11~S13: 1층에 화면 위 이름표는 없고, '마을로'에 서면 문 쪽(0)을 보며 '마을로 나갈까?'/'나가기', 누르면 마을 옷집 문 앞에 나온다", async () => {
     await renderLobby();
     await enterClothing();
-    expect(textCount("마을로")).toBeGreaterThan(0);
-    expect(textCount("2층")).toBeGreaterThan(0);
+    expect(textCount("마을로")).toBe(0);
+    expect(textCount("2층")).toBe(0);
     await goToPlace(placeByLabel("마을로"));
     expect(dist(pos(), EXIT_APPROACH)).toBeLessThanOrEqual(0.06);
     expect(angleGap(sim().heading, 0)).toBeLessThan(0.05);
@@ -236,13 +236,13 @@ describe("[spec] 1층 장소와 층 이동(S11~S21, S23)", () => {
     expect(angleGap(sim().heading, FROM_LOWER.yaw)).toBeLessThan(0.01);
   });
 
-  it("S16~S18: 2층 이름표는 '1층'이고, 서면 '1층으로 내려갈까?'/'내려가기', 누르면 1층 F1_FromUpper에 yaw 0으로 선다", async () => {
+  it("S16~S18: 2층의 이전 이름표 자리에도 화면 위 이름표는 없고, 서면 '1층으로 내려갈까?'/'내려가기', 누르면 1층 F1_FromUpper에 yaw 0으로 선다", async () => {
     await renderLobby();
     await enterClothing();
     await goToPlace(placeByLabel("2층"));
     await press("올라가기");
     await frames(1.2);
-    expect(textCount("1층")).toBeGreaterThan(0);
+    expect(textCount("1층")).toBe(0);
     await goToPlace(placeByLabel("1층"));
     expect(dist(pos(), STAIRS_DOWN)).toBeLessThanOrEqual(0.06);
     expect(bubble()).toBe("1층으로 내려갈까?");

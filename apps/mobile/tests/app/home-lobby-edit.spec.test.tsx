@@ -185,6 +185,7 @@ const shownCount = (label: string) =>
   (TAB_LABELS.includes(label) ? screen.queryAllByRole("button", { name: label }) : screen.queryAllByText(label)).length;
 /** 085: '완료'로 꾸미기에서 나온 뒤 뜨는 로딩 표시 글(085 명세 바뀌는 동작 2). */
 const DONE_LOADING = "방을 정리하고 있어요";
+/** 예전에 화면 위에 떠 있던 장소 이름표 글(화면 위 라벨 제거 뒤로는 하나도 보이지 않아야 한다). */
 const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
 const ALL_MARKS: MarkId[] = ["board", "window", "desk", "bookcase", "door"];
 
@@ -629,7 +630,7 @@ describe("들어가기와 숨기기", () => {
     await renderHome();
     // 들어가기 전에는 보인다(대조)
     expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
-    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(shownCount(label)).toBeGreaterThan(0);
+    for (const label of [...MENU_LABELS, ...TAB_LABELS]) expect(shownCount(label)).toBeGreaterThan(0);
 
     await enterEdit();
 
@@ -645,7 +646,7 @@ describe("들어가기와 숨기기", () => {
 
     expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
     expect(screen.getByRole("button", { name: "꾸미기" })).toBeTruthy();
-    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(shownCount(label)).toBeGreaterThan(0);
+    for (const label of [...MENU_LABELS, ...TAB_LABELS]) expect(shownCount(label)).toBeGreaterThan(0);
     expect(screen.queryByText(GUIDE)).toBeNull();
   });
 
@@ -1229,7 +1230,7 @@ describe("나오기와 저장", () => {
     await flushAsync();
     expectLobbyReady();
     expect(screen.getByRole("button", { name: STREAK_CHIP })).toBeTruthy();
-    for (const label of [...MENU_LABELS, ...TAB_LABELS, ...NAME_TAGS]) expect(shownCount(label)).toBeGreaterThan(0);
+    for (const label of [...MENU_LABELS, ...TAB_LABELS]) expect(shownCount(label)).toBeGreaterThan(0);
   });
 
   test("[spec] X4 저장 응답을 기다리는 동안 세 버튼을 눌러도 저장은 한 번, 나오지도 바뀌지도 않고, 성공한 뒤 W-center로 나온다", async () => {

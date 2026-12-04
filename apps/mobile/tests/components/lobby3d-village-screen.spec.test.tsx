@@ -189,11 +189,11 @@ describe("[spec] 개발 화면에서 마을 열기(D1~D8)", () => {
 
     expect(areaButton("마을").props.accessibilityState).toMatchObject({ selected: true });
     expect(areaButton("방").props.accessibilityState?.selected ?? false).toBe(false);
-    for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 1 });
+    for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
     for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
     for (const label of REMOVED_VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
-    // "학습 기록"은 아래 메뉴에도 있어, 방 이름표 몫 하나만 빠진다
-    expect(textCount("학습 기록")).toBe(recordsInRoom - 1);
+    // 방 이름표도 그리지 않으므로 "학습 기록" 글 수는 방에서와 같다
+    expect(textCount("학습 기록")).toBe(recordsInRoom);
   });
 
   it("D3: 방에서 걷는 중에 '마을'을 누르면 바로 라룹이 집 문 앞에서 카메라 쪽을 보고 서고, 몇 초 뒤에도 그 자리에 서 있다", async () => {
@@ -227,7 +227,7 @@ describe("[spec] 개발 화면에서 마을 열기(D1~D8)", () => {
     expect(areaButton("마을").props.accessibilityState?.selected ?? false).toBe(false);
     expect(sim().x).toBeCloseTo(4.0, 9);
     expect(sim().z).toBeCloseTo(10.5, 9);
-    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 1 });
+    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
     expect(textCount("학습 기록")).toBe(recordsInRoom);
     for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
   });

@@ -142,7 +142,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   await frames(1.2 + DOOR_ENTER_SECONDS);
   const house = NEIGHBOR_HOUSES[id];
   await walkTo(house.interact, house.id);
-  expect(screen.getByText(house.exit.label)).toBeTruthy();
+  expect(screen.queryByText(house.exit.label)).toBeNull();
   expect(screen.queryByTestId("lobby-env-pill")).toBeNull();
   await act(async () => { canvas().onNeighborGreeted?.(house.id); });
   expect(sim().dialogue).toBeNull();
@@ -165,7 +165,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   await view.rerender(<Lobby3dScreen onOpenNpcMission={mission} missionNpc={null} />);
   await frames(0.8);
   expect(sim().dialogue).toBeNull();
-  expect(screen.getByText(house.exit.label)).toBeTruthy();
+  expect(screen.queryByText(house.exit.label)).toBeNull();
   expect(screen.getByTestId("lobby-env-pill")).toBeTruthy();
 });
 

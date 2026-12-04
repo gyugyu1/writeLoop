@@ -37,6 +37,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -76,17 +77,20 @@ class TodayQuestionRecommendationServiceTest {
 
     @BeforeEach
     void setUp() {
-        recommendationService = new TodayQuestionRecommendationService(
+        var scorer = new RecommendationScorer(promptCoachProfileSupport, promptTaskMetaSupport);
+        var exposureService = new RecommendationExposureService(promptRecommendationExposureRepository);
+        var reader = new RecommendationReader(
                 promptRepository,
                 promptHintRepository,
                 answerSessionRepository,
                 answerAttemptRepository,
                 savedExpressionRepository,
-                promptRecommendationExposureRepository,
-                promptCoachProfileSupport,
-                promptTaskMetaSupport,
+                scorer,
+                exposureService,
                 promptRecommendationTimingRecorder
         );
+        recommendationService = new TodayQuestionRecommendationService(
+                reader, exposureService, promptRecommendationTimingRecorder);
     }
 
     @Test
@@ -143,7 +147,7 @@ class TodayQuestionRecommendationServiceTest {
         DailyPromptRecommendationDto recommendation = recommendationService.recommend(DailyDifficultyDto.A, null, null);
 
         assertThat(recommendation.featured()).isNotNull();
-        verify(promptRecommendationExposureRepository, never()).save(any(PromptRecommendationExposureEntity.class));
+        verifyNoInteractions(promptRecommendationExposureRepository);
     }
 
     @Test

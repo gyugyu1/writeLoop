@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import { showToast } from "@/components/toast";
 
 // 표현 저장의 결과를 화면을 막지 않고 알린다(Alert 대신). 저장 성공은 가벼운 토스트와 약한 진동, 실패는 오류 토스트다.
-// 로그인이 필요하다는 안내는 로그인 화면으로 가는 선택이 있어 여전히 Alert로 둔다.
+// 로그인이 필요하다는 안내는 로그인 화면으로 가는 선택이 있어 토스트 대신 `login-prompt`의 확인 시트로 묻는다.
 
 export function notifyExpressionSaved() {
   showToast("표현을 저장했어요");

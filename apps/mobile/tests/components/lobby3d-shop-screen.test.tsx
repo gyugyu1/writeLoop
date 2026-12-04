@@ -136,7 +136,9 @@ it("마을 → 가구점 입장 → 아서 계산대 → 진열대 → 퇴장 �
   expect(dist(pos(), SHOP_NODES.playerSpawn)).toBeLessThan(1e-6);
   expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);
   expect(sim().snapshot(Date.now()).bubbleText).toBe("마을로 나갈까?");
-  for (const label of ["마을로", "아서", "진열대"]) expect(screen.queryAllByText(label, ALL).length).toBeGreaterThan(0);
+  for (const label of ["마을로", "진열대"]) expect(screen.queryAllByText(label, ALL)).toHaveLength(0);
+  // '아서'는 화면 위 이름표가 아니라 NPC 말풍선의 이름이라 남는다
+  expect(screen.queryAllByText("아서", ALL).length).toBeGreaterThan(0);
 
   // 아서 계산대: 로그인한 계정은 '계산하기'로 장바구니 창이 열린다(담은 것이 없으면 빈 창)
   await walkTo(SHOP_MARKS.shopCounter.approach[0], "shopCounter");

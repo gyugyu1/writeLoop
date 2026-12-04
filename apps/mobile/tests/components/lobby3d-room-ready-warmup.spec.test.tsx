@@ -231,7 +231,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 // ---------- 고정 값 ----------
 
 const NOW = new Date("2026-11-12T03:00:00.000Z");
-/** 장소 이름표(지금 화면의 글). "학습 기록"은 아래 메뉴 버튼과 글이 같다. */
+/** 예전에 화면 위에 떠 있던 장소 이름표 글(화면 위 라벨 제거 뒤로는 하나도 보이지 않아야 한다). */
 const NAME_TAGS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로", "학습 기록"];
 const MENU: { label: string; id: string }[] = [
   { label: "질문에 답하기", id: "question" },
@@ -497,7 +497,7 @@ const PREPARING = { indicator: true, tags: [], greeting: false, boardPrompt: fal
 function shownView() {
   return { indicator: indicatorShown(), tags: shownTags(), greeting: textShown(GREETING_LINE) };
 }
-const SHOWN = { indicator: false, tags: NAME_TAGS, greeting: true };
+const SHOWN = { indicator: false, tags: [], greeting: true };
 
 // ---------- 베이지 판 찾기 ----------
 
@@ -978,7 +978,7 @@ describe("[spec] 082 그대로여야 할 동작", () => {
 
       await frameAfter(250);
       const quiet = () => ({ indicator: indicatorShown(), brandCover: coverPanels().length > 0, tags: shownTags() });
-      const QUIET = { indicator: false, brandCover: false, tags: NAME_TAGS };
+      const QUIET = { indicator: false, brandCover: false, tags: [] };
       await screen.rerender(lobby({ layout: MOVED_DESK }));
       expect(quiet()).toEqual(QUIET);
       await flushAsync();
@@ -1027,7 +1027,7 @@ describe("[spec] 082 그대로여야 할 동작", () => {
       expect(await framesUntilShown(FAST_MS, 60)).not.toBeNull();
       expect({ indicator: indicatorShown(), tags: shownTags(), greeting: textShown(GREETING_LINE) }).toEqual({
         indicator: false,
-        tags: NAME_TAGS,
+        tags: [],
         greeting: true
       });
     },

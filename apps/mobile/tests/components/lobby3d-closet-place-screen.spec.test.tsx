@@ -161,15 +161,6 @@ function labelTexts(name: string) {
   return screen.queryAllByText(name);
 }
 
-function labelTakesNoTouch(node: TestInstance) {
-  let cur: TestInstance | null = node.parent;
-  while (cur) {
-    if (cur.props.pointerEvents === "none") return true;
-    cur = cur.parent;
-  }
-  return false;
-}
-
 function routerCalls() {
   return [
     ...jest.mocked(router.push).mock.calls.map((call) => ["push", call[0]]),
@@ -203,12 +194,10 @@ afterEach(() => {
 // ---------- P. 방 화면의 옷장 ----------
 
 describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고, 누르면 걸어가 말풍선을 띄운다", () => {
-  it("P1(03 결정 B1): 처음 배치(L0)에서 이름표 '옷장'이 정확히 하나 보이고 누르기를 받지 않으며, 기존 다섯 장소 이름표도 그대로 보인다", async () => {
+  it("P1: 처음 배치(L0)에서 화면 위에 이름표 '옷장'도 기존 다섯 장소 이름표도 떠 있지 않다(화면 위 라벨 제거)", async () => {
     await enter({ layout: L0(), onEnterCloset: jest.fn() });
-    const labels = labelTexts(CLOSET_LABEL);
-    expect(labels).toHaveLength(1);
-    expect(labelTakesNoTouch(labels[0])).toBe(true);
-    expect(OLD_LABELS.map((name) => labelTexts(name).length >= 1)).toEqual(OLD_LABELS.map(() => true));
+    expect(labelTexts(CLOSET_LABEL)).toHaveLength(0);
+    expect(OLD_LABELS.map((name) => labelTexts(name).length)).toEqual(OLD_LABELS.map(() => 0));
   });
 
   it(
@@ -239,9 +228,10 @@ describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고
     SLOW_TEST_MS
   );
 
-  it("P7: 옷장이 둘이면(L-two) 이름표 '옷장'이 정확히 둘 보인다", async () => {
+  it("P7: 옷장이 둘이면(L-two) 옷장 장소가 둘이고 이름표는 화면 위에 없다", async () => {
     await enter({ layout: L_TWO(), onEnterCloset: jest.fn() });
-    expect(labelTexts(CLOSET_LABEL)).toHaveLength(2);
+    expect(closets()).toHaveLength(2);
+    expect(labelTexts(CLOSET_LABEL)).toHaveLength(0);
   });
 
   it(
@@ -261,11 +251,11 @@ describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고
     SLOW_TEST_MS
   );
 
-  it("P9: 옷장을 보관함에 넣으면(L-stored) 이름표 '옷장'과 옷장 말풍선이 없고(숨긴 것까지 '들어가기'는 게시판·창가·책상·책장 넷뿐), 기존 다섯 장소 이름표는 그대로다", async () => {
+  it("P9: 옷장을 보관함에 넣으면(L-stored) 옷장 장소와 옷장 말풍선이 없다(숨긴 것까지 '들어가기'는 게시판·창가·책상·책장 넷뿐)", async () => {
     await enter({ layout: L_STORED(), onEnterCloset: jest.fn() });
     expect(labelTexts(CLOSET_LABEL)).toHaveLength(0);
+    expect(closets()).toHaveLength(0);
     expect(screen.queryAllByRole("button", { name: CLOSET_BUTTON, includeHiddenElements: true })).toHaveLength(4);
-    expect(OLD_LABELS.map((name) => labelTexts(name).length >= 1)).toEqual(OLD_LABELS.map(() => true));
   });
 
   it.each([
@@ -278,16 +268,14 @@ describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고
   });
 
   it(
-    "P11: 가구 꾸미기 중에는 이름표 '옷장'이 숨고 옷장을 눌러도 라룹이가 걸어가지 않으며, '취소'로 나오면 이름표가 다시 보인다",
+    "P11: 가구 꾸미기 중에는 옷장을 눌러도 라룹이가 걸어가지 않는다",
     async () => {
       await enter({ layout: L0(), onEnterCloset: jest.fn(), onSaveLayout: async (value: LobbyLayout) => value });
-      expect(labelTexts(CLOSET_LABEL)).toHaveLength(1);
       const [id] = closets();
       await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
       // 꾸미기는 오른쪽 둥근 버튼의 메뉴에서 연다(로비 메뉴 개편)
       await fireEvent.press(screen.getByRole("button", { name: "방 꾸미기" }));
       await frames(0.3);
-      expect(labelTexts(CLOSET_LABEL)).toHaveLength(0);
       const before = { x: canvas().sim.x, z: canvas().sim.z };
       await tapMark(id);
       await frames(3);
@@ -295,13 +283,12 @@ describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고
       expect(shownEnterButtons()).toHaveLength(0);
       await fireEvent.press(screen.getByRole("button", { name: "취소" }));
       await frames(0.5);
-      expect(labelTexts(CLOSET_LABEL)).toHaveLength(1);
     },
     SLOW_TEST_MS
   );
 
   it(
-    "P12: '밖으로' → '나가기'로 마을에 가면 이름표 '옷장'이 없고 마을 장소 이름표 셋만 있다",
+    "P12: '밖으로' → '나가기'로 마을에 가면 옷장 장소가 없고 마을 장소 이름표도 화면 위에 없다",
     async () => {
       await enter({ layout: L0(), onEnterCloset: jest.fn() });
       await walkToMark("door");
@@ -311,7 +298,7 @@ describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고
       expect(labelTexts(CLOSET_LABEL)).toHaveLength(0);
       const villageLabels = ["home", "furnitureShop", clothingId()].map((id) => markInfo(id as PlaceId)?.label);
       expect(villageLabels).toEqual(["라룹이 집", "가구점", "옷집"]);
-      expect(villageLabels.map((name) => labelTexts(name!).length >= 1)).toEqual(Array(VILLAGE_LABEL_COUNT).fill(true));
+      expect(villageLabels.map((name) => labelTexts(name!).length)).toEqual(Array(VILLAGE_LABEL_COUNT).fill(0));
     },
     SLOW_TEST_MS
   );
@@ -334,7 +321,7 @@ describe("[spec] 089-③ P: 방에 놓인 옷장에 이름표 '옷장'이 붙고
 
 describe("[spec] 089-③ 03 결정 B9: 개발 화면(/dev/lobby-3d)에서는 옷장 이름표·말풍선이 보이고 '들어가기'는 아무것도 열지 않는다", () => {
   it(
-    "B9: 개발 화면에서 이름표 '옷장'이 보이고, 도착하면 옷장 말풍선과 '들어가기'가 보이며, 눌러도 라우터로 가지 않고 꾸미기 화면(제목 '옷장')이 열리지 않는다",
+    "B9: 개발 화면에서도 이름표 '옷장'은 떠 있지 않고, 도착하면 옷장 말풍선과 '들어가기'가 보이며, 눌러도 라우터로 가지 않고 꾸미기 화면(제목 '옷장')이 열리지 않는다",
     async () => {
       devGlobal.__DEV__ = true;
       await render(<DevLobby3dRoute />);
@@ -342,7 +329,7 @@ describe("[spec] 089-③ 03 결정 B9: 개발 화면(/dev/lobby-3d)에서는 옷
         await Promise.resolve();
       });
       await frames(0.1);
-      expect(labelTexts(CLOSET_LABEL)).toHaveLength(1);
+      expect(labelTexts(CLOSET_LABEL)).toHaveLength(0);
       const [id] = closets();
       await walkToMark(id);
       const buttons = shownEnterButtons();

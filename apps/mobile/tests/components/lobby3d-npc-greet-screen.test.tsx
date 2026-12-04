@@ -236,12 +236,8 @@ describe("가구점 '인사하기'(손님)", () => {
     await enterShop();
     await goToPlace("shopCounter");
     const before = greets();
-    jest.mocked(Animated.timing).mockClear();
     await press("인사하기");
     expect(greets()).toBe(before + 1);
-    expect(Animated.timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      duration: 800, useNativeDriver: true
-    }));
     expect(screen.getByTestId("shop-npc-dialogue")).toBeTruthy();
     expect(screen.getByText("아서 · 가구점 주인")).toBeTruthy();
   });

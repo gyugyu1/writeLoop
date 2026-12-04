@@ -24,18 +24,6 @@ export const styles = StyleSheet.create({
     textAlign: "center"
   },
   root: { flex: 1, backgroundColor: "#000000" },
-  label: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    paddingHorizontal: 8,
-    paddingVertical: 1,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: LINE,
-    backgroundColor: "#FFFFFF"
-  },
-  labelText: { fontSize: 11, fontFamily: fontFamilyFor("700"), color: "#2B1810" },
   preparing: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#000000" },
   preparingText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: "#FFFFFF" },
   retryScene: { paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderColor: "#FFFFFF", borderRadius: 10 },

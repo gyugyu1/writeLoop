@@ -158,6 +158,7 @@ const DOOR_PROMPT = "밖으로 나가 볼까?";
 const OLD_DOOR_MESSAGE = "마을은 다음 업데이트에서 열려요";
 const HOME_PROMPT = "집으로 들어갈까?";
 const VILLAGE_LABELS = ["라룹이 집", "가구점", "옷집"];
+// 장소 이름표는 화면 위에 그리지 않으므로(화면 위 라벨 제거) 방 이름표 글도 마을 이름표 글도 화면에 없다.
 const ROOM_ONLY_LABELS = ["오늘의 질문", "생각 창가", "일기 책상", "밖으로"];
 const ROOM_ENTRY: FloorPoint = { x: 4.0, z: 10.5 };
 // (로비 메뉴 개편) 아래 할 일은 팻말 셋이고('학습 기록'은 뺌) '지금 생각나는 대로' 판의 팻말 이름도 '지금 생각나는 대로'다(2026-11-30 판 제목에 맞춤)
@@ -565,7 +566,7 @@ describe("[spec] 홈: 방 → 마을(X1·X2·X4·X6)", () => {
     expect(snap.bubbleButton).toBe("나가기");
     expect(screen.getByText(DOOR_PROMPT)).toBeTruthy();
     expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
-    expect(textCount("밖으로")).toBe(1);
+    expect(textCount("밖으로")).toBe(0);
   });
 
   it("X2: '나가기'를 누르면 0.1초에는 아직 방, 0.2~0.5초 사이에 마을로 바뀌어 VILLAGE_START에 방향 0으로 서고, 3초 뒤에도 그대로 서 있다", async () => {
@@ -634,7 +635,7 @@ describe("[spec] 홈: 마을 → 방(N2·N4)", () => {
     expect(dist(pos(), ROOM_ENTRY)).toBeLessThanOrEqual(1e-6);
     expect(angleGap(sim().heading, Math.PI)).toBeLessThanOrEqual(1e-6);
     await steps(1.0);
-    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 1 });
+    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
     for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
   });
 
@@ -742,7 +743,7 @@ describe("[spec] 홈: 그 밖의 동작(O1~O3·O5)", () => {
     mockCanvas.props = null;
     await renderHome();
     expect(area()).toBe("room");
-    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 1 });
+    for (const label of ROOM_ONLY_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
     for (const label of VILLAGE_LABELS) expect({ label, count: textCount(label) }).toEqual({ label, count: 0 });
   });
 

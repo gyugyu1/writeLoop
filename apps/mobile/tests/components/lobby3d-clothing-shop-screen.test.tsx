@@ -131,7 +131,7 @@ it("마을 → 옷집 1층 입장 → 2층 → 1층 → 마을, 다시 들어오
   expect(area()).toBe("clothing1");
   expect(dist(pos(), CLOTHING_NODES.entranceSpawn)).toBeLessThan(1e-6);
   expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);
-  for (const label of ["마을로", "2층"]) expect(screen.queryAllByText(label, ALL).length).toBeGreaterThan(0);
+  for (const label of ["마을로", "2층"]) expect(screen.queryAllByText(label, ALL)).toHaveLength(0);
 
   await walkTo(CLOTHING_MARKS.clothingUp.approach[0], "clothingUp");
   expect(sim().snapshot(Date.now()).bubbleText).toBe("2층으로 올라갈까?");
@@ -140,7 +140,7 @@ it("마을 → 옷집 1층 입장 → 2층 → 1층 → 마을, 다시 들어오
   expect(area()).toBe("clothing2");
   expect(dist(pos(), CLOTHING_NODES.fromLower)).toBeLessThan(1e-6);
   expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);
-  expect(screen.queryAllByText("1층", ALL).length).toBeGreaterThan(0);
+  expect(screen.queryAllByText("1층", ALL)).toHaveLength(0);
 
   await walkTo(CLOTHING_MARKS.clothingDown.approach[0], "clothingDown");
   expect(sim().snapshot(Date.now()).bubbleText).toBe("1층으로 내려갈까?");

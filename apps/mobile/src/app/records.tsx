@@ -132,6 +132,7 @@ export default function RecordsScreen() {
     todayStatus
   } = useRecordsData({
     currentUser,
+    isSavedExpressionsTabActive: activeTab === "expressions",
     loadNowEnglishRecords,
     refreshSession,
     setSavedExpressionSearchQuery,

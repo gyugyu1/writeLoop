@@ -92,4 +92,26 @@ describe("아이템 목록 업그레이드", () => {
     await again.catalog.refreshItemCatalog({ store: true });
     expect(await AsyncStorage.getItem("writeloop.item-catalog.v1")).toBeNull();
   });
+  it("받기에 실패하면 같은 날 다음 호출에서 다시 받고, 성공한 뒤에는 그날 다시 받지 않는다", async () => {
+    const { catalog, store } = freshModules();
+    jest.mocked(getItemCatalog).mockRejectedValueOnce(new Error("offline"));
+    await catalog.refreshItemCatalog({ store: true });
+    expect(getItemCatalog).toHaveBeenCalledTimes(1);
+    expect(store.currentItemCatalog()).toBeNull();
+    // 모양이 틀린 응답도 실패로 본다
+    jest.mocked(getItemCatalog).mockResolvedValueOnce({ nonsense: true } as never);
+    await catalog.refreshItemCatalog({ store: true });
+    expect(getItemCatalog).toHaveBeenCalledTimes(2);
+    await catalog.refreshItemCatalog({ store: true });
+    expect(getItemCatalog).toHaveBeenCalledTimes(3);
+    expect(store.currentItemCatalog()?.items).toHaveLength(2);
+    await catalog.refreshItemCatalog({ store: true });
+    expect(getItemCatalog).toHaveBeenCalledTimes(3);
+  });
+
+  it("받는 중에 들어온 같은 날 요청은 하나로 합친다", async () => {
+    const { catalog } = freshModules();
+    await Promise.all([catalog.refreshItemCatalog({ store: true }), catalog.refreshItemCatalog({ store: true })]);
+    expect(getItemCatalog).toHaveBeenCalledTimes(1);
+  });
 });

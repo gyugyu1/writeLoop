@@ -16,8 +16,9 @@ import {
 
 export { WEATHER_ICON, WEATHER_LABEL } from "./lobby-env-format";
 
-// 로비 왼쪽 위(연속 칩 아래)에 3D 장면 위로 떠 있는 시각·날짜·날씨 표시. 판이나 테두리 없이 크림색 글자와 부드러운 그림자만 쓴다.
-//   윗줄: 작은 AM/PM + 굵은 12시간제 시각 + 날씨 아이콘·기온   (가는 가로선)   아랫줄: M월 D일 + 요일 알약 + 날씨 이름
+// 로비 맨 윗줄 연속 칩 바로 오른쪽에 3D 장면 위로 떠 있는 시각·날짜·날씨 표시. 판이나 테두리 없이 크림색 글자와 부드러운 그림자만 쓴다.
+// 칩 옆 좁은 자리(폭 ENV_PILL_WIDTH)에 맞춰 세 줄로 쌓는다.
+//   윗줄: 작은 AM/PM + 굵은 12시간제 시각   (가는 가로선)   가운데: M월 D일 + 요일 알약   아랫줄: 날씨 아이콘 + 기온 + 날씨 이름
 // 누를 수 없는 표시라 터치를 막지 않는다(pointerEvents none).
 // 시각은 분이 바뀔 때만 다시 그린다: 다음 분 경계까지 setTimeout 하나만 걸고, 앱이 뒤로 가거나(background) 로비가 멈추거나(paused)
 // 언마운트되면 타이머를 걷어 움직임(프레임 부하)이 0이 된다. 시험판에서 시각·달을 골랐으면(fixedDate) 그 시각을 그대로 보이고 타이머를 걸지 않는다.
@@ -33,11 +34,12 @@ const MINUTE_MS = 60_000;
 /** 분 경계보다 살짝 늦게 깨워 같은 분을 다시 읽는 일을 막는다(ms) */
 const BOUNDARY_SLACK_MS = 30;
 
-const TIME_ROW_HEIGHT = 36;
-const RULE_GAP = 3;
-const DATE_ROW_HEIGHT = 24;
-/** HUD 전체 높이(윗줄 + 가는 선과 위아래 간격 + 아랫줄). 아래 장바구니 칩 자리를 잡는 데 쓴다 */
-export const ENV_PILL_HEIGHT = TIME_ROW_HEIGHT + RULE_GAP * 2 + 2 + DATE_ROW_HEIGHT;
+const TIME_ROW_HEIGHT = 28;
+const RULE_GAP = 2;
+const DATE_ROW_HEIGHT = 17;
+const WEATHER_ROW_HEIGHT = 17;
+/** HUD 전체 높이(시각 줄 + 가는 선과 위아래 간격 + 날짜 줄 + 날씨 줄). 연속 칩 몸체(70)와 거의 같아 칩 옆에 나란히 선다 */
+export const ENV_PILL_HEIGHT = TIME_ROW_HEIGHT + RULE_GAP * 2 + 2 + DATE_ROW_HEIGHT + WEATHER_ROW_HEIGHT;
 
 /** 다음 분 경계까지 남은 시간(ms). 정각이면 한 분 */
 export function msUntilNextMinute(now: Date): number {
@@ -109,24 +111,12 @@ function LobbyEnvPill({ condition, temperature = null, isBright = true, fixedDat
       testID="lobby-env-pill"
     >
       <View style={styles.timeRow}>
-        <View style={styles.clock}>
-          <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.meridiem} numberOfLines={1} testID="lobby-env-pill-meridiem">
-            {meridiem}
-          </Text>
-          <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.time} numberOfLines={1} testID="lobby-env-pill-time">
-            {time}
-          </Text>
-        </View>
-        <View style={styles.weatherNow}>
-          <View style={styles.iconShadow}>
-            <SymbolView name={weatherIconFor(condition, isBright) as SymbolName} size={20} weight="bold" tintColor={CREAM} />
-          </View>
-          {temperature ? (
-            <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.temperature} numberOfLines={1} testID="lobby-env-pill-temperature">
-              {temperature}
-            </Text>
-          ) : null}
-        </View>
+        <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.meridiem} numberOfLines={1} testID="lobby-env-pill-meridiem">
+          {meridiem}
+        </Text>
+        <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.time} numberOfLines={1} testID="lobby-env-pill-time">
+          {time}
+        </Text>
       </View>
       <View style={styles.rule} testID="lobby-env-pill-rule" />
       <View style={styles.dateRow}>
@@ -138,7 +128,17 @@ function LobbyEnvPill({ condition, temperature = null, isBright = true, fixedDat
             {formatWeekday(date)}
           </Text>
         </View>
-        <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.weather} numberOfLines={1} testID="lobby-env-pill-weather">
+      </View>
+      <View style={styles.weatherRow}>
+        <View style={styles.iconShadow}>
+          <SymbolView name={weatherIconFor(condition, isBright) as SymbolName} size={14} weight="bold" tintColor={CREAM} />
+        </View>
+        {temperature ? (
+          <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.temperature} numberOfLines={1} testID="lobby-env-pill-temperature">
+            {temperature}
+          </Text>
+        ) : null}
+        <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.weather} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} testID="lobby-env-pill-weather">
           {weatherText}
         </Text>
       </View>
@@ -155,15 +155,11 @@ const textShadow = {
 } as const;
 
 const styles = StyleSheet.create({
-  root: { alignSelf: "flex-start", flexShrink: 1, minWidth: 132 },
-  timeRow: { height: TIME_ROW_HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  clock: { flexDirection: "row", alignItems: "baseline", gap: 5 },
-  meridiem: { fontSize: 15, lineHeight: 20, fontFamily: fontFamilyFor("700"), color: CREAM, ...textShadow },
-  time: { fontSize: 30, lineHeight: 36, fontFamily: fontFamilyFor("800"), color: CREAM, fontVariant: ["tabular-nums"], ...textShadow },
-  weatherNow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  // 아이콘은 글자 그림자를 못 받아 같은 결의 그림자를 감싼 판에 준다(Android는 elevation이 판 모양을 그려 쓰지 않는다)
-  iconShadow: { shadowColor: INK, shadowOpacity: 0.55, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  temperature: { fontSize: 18, lineHeight: 24, fontFamily: fontFamilyFor("800"), color: CREAM, fontVariant: ["tabular-nums"], ...textShadow },
+  // 폭은 바깥 자리(칩 옆 ENV_PILL_WIDTH)가 정한다. 줄마다 왼쪽에 맞춘다
+  root: { alignSelf: "stretch" },
+  timeRow: { height: TIME_ROW_HEIGHT, flexDirection: "row", alignItems: "baseline", gap: 3 },
+  meridiem: { fontSize: 10, lineHeight: 14, fontFamily: fontFamilyFor("700"), color: CREAM, ...textShadow },
+  time: { fontSize: 22, lineHeight: 28, fontFamily: fontFamilyFor("800"), color: CREAM, fontVariant: ["tabular-nums"], ...textShadow },
   rule: {
     height: 2,
     borderRadius: 1,
@@ -175,13 +171,13 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 }
   },
-  dateRow: { height: DATE_ROW_HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  date: { fontSize: 15, lineHeight: 20, fontFamily: fontFamilyFor("700"), color: CREAM, ...textShadow },
+  dateRow: { height: DATE_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 4 },
+  date: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("700"), color: CREAM, ...textShadow },
   weekdayPill: {
-    minWidth: 26,
-    height: 22,
-    paddingHorizontal: 7,
-    borderRadius: 11,
+    minWidth: 20,
+    height: 17,
+    paddingHorizontal: 5,
+    borderRadius: 8.5,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: CREAM,
@@ -190,6 +186,11 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 }
   },
-  weekday: { fontSize: 13, lineHeight: 17, fontFamily: fontFamilyFor("800"), color: INK },
-  weather: { flexShrink: 1, fontSize: 14, lineHeight: 20, fontFamily: fontFamilyFor("700"), color: CREAM, ...textShadow }
+  weekday: { fontSize: 11, lineHeight: 14, fontFamily: fontFamilyFor("800"), color: INK },
+  weatherRow: { height: WEATHER_ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 3 },
+  // 아이콘은 글자 그림자를 못 받아 같은 결의 그림자를 감싼 판에 준다(Android는 elevation이 판 모양을 그려 쓰지 않는다)
+  iconShadow: { shadowColor: INK, shadowOpacity: 0.55, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  temperature: { fontSize: 13, lineHeight: 16, fontFamily: fontFamilyFor("800"), color: CREAM, fontVariant: ["tabular-nums"], ...textShadow },
+  // 이름이 길고 기온이 두 자리 음수여도 줄바꿈 없이 자리 안에서 조금 줄여 맞춘다
+  weather: { flexShrink: 1, fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("700"), color: CREAM, ...textShadow }
 });

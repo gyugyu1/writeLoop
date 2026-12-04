@@ -98,6 +98,12 @@ export const HUD_MENU_WIDTH = 228;
 export const HUD_MENU_RIGHT = HUD_COLUMN_RIGHT + HUD_ROUND_WIDTH + 6 + 12;
 /** 연속 칩 아래 둥근 버튼 줄까지 띄우는 높이(칩 아래 말풍선 자리). */
 export const HUD_BELOW_HERO = 14;
+/** 연속 칩 바로 밑 왼쪽 작은 룹 알약: 칩 아래와의 간격, 알약 왼쪽 안쪽 여백(칩 얼굴 왼쪽 선에 가깝게), 알약 높이 */
+export const BALANCE_BELOW_HERO = 2;
+export const BALANCE_LEFT = 4;
+export const BALANCE_PILL_HEIGHT = 26;
+/** 작은 알약이 차지하는 칩 밑 세로 자리(알약 아래 6pt 여유 포함). 장바구니 칩·알림이 그 아래로 내려선다 */
+export const BALANCE_STRIP = BALANCE_BELOW_HERO + BALANCE_PILL_HEIGHT + 6;
 
 /** 홈의 카툰 명암(3단)과 외곽선(1배). 시험판에서만 바꿀 수 있다. */
 export const HOME_TOON: ToonSettings = { steps: 3, outline: 1 };

@@ -1,7 +1,7 @@
 // 로비 왼쪽 위의 시각·날짜·날씨 HUD: 날씨별 글·아이콘·기온, 분 경계 갱신과 타이머 정리, 로비 화면에서 숨는 때.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AppState } from "react-native";
-import LobbyEnvPill, { WEATHER_ICON, WEATHER_LABEL, msUntilNextMinute } from "@/components/lobby-hud/lobby-env-pill";
+import LobbyEnvPill, { ENV_PILL_HEIGHT, WEATHER_ICON, WEATHER_LABEL, msUntilNextMinute } from "@/components/lobby-hud/lobby-env-pill";
 import { weatherIconFor } from "@/components/lobby-hud/lobby-env-format";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { WEATHER_CONDITIONS } from "@/lib/lobby3d/weather";
@@ -117,6 +117,24 @@ describe("HUD", () => {
     expect([text("meridiem"), text("time"), text("date"), text("weekday")]).toEqual(["AM", "12:00", "12월 5일", "토"]);
     await view.rerender(<LobbyEnvPill condition="CLEAR" fixedDate={new Date(2026, 11, 5, 12, 0)} />);
     expect([text("meridiem"), text("time")]).toEqual(["PM", "12:00"]);
+  });
+
+  it("칩 옆 좁은 자리에 세 줄로 쌓는다: 시각 줄, 가는 선, 날짜+요일 알약 줄, 날씨 아이콘+기온+이름 줄. 전체 높이는 칩 카드(70)와 거의 같다", async () => {
+    jest.useFakeTimers({ now: NOW });
+    await render(<LobbyEnvPill condition="PARTLY_CLOUDY" temperature="-12°" />);
+    expect(ENV_PILL_HEIGHT).toBe(68);
+    const order = (id: string) => screen.getByTestId(`lobby-env-pill-${id}`);
+    const rows = screen.getByTestId("lobby-env-pill").children.filter((node) => typeof node === "object");
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toBe(order("meridiem").parent);
+    expect(rows[1]).toBe(order("rule"));
+    expect(rows[2]).toBe(order("date").parent);
+    expect(rows[3]).toBe(order("temperature").parent);
+    expect(order("weekday").parent!.parent).toBe(rows[2]);
+    expect(order("weather").parent).toBe(rows[3]);
+    // 이름은 줄바꿈 없이 한 줄이고 자리가 모자라면 글자를 조금 줄인다
+    expect(order("weather").props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+    expect(order("time").props.numberOfLines).toBe(1);
   });
 
   it("가는 가로선은 높이 2에 둥근 끝이다", async () => {

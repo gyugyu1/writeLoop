@@ -1,8 +1,7 @@
 import { StyleSheet } from "react-native";
-import { STREAK_HERO_HEIGHT } from "@/components/lobby-hud/streak-hero";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, minTouch, type } from "@/theme/loop-card";
-import { PRODUCT_LABEL_WIDTH, LINE, BUBBLE_WIDTH, ACCENT, TRAY_ACTION_SIZE, HUD_COLUMN_RIGHT, HUD_COLUMN_GAP } from "./constants";
+import { PRODUCT_LABEL_WIDTH, LINE, BUBBLE_WIDTH, ACCENT, TRAY_ACTION_SIZE, HUD_COLUMN_RIGHT, HUD_COLUMN_GAP, BALANCE_LEFT } from "./constants";
 
 export const styles = StyleSheet.create({
   productLabel: {
@@ -96,8 +95,8 @@ export const styles = StyleSheet.create({
     transform: [{ rotate: "45deg" }]
   },
   header: { position: "absolute", left: 12, right: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  // 불꽃 여백 아래의 칩 몸체와 같은 높이에서 알약을 가운데 맞춘다.
-  balanceSlot: { alignSelf: "flex-end", height: STREAK_HERO_HEIGHT, justifyContent: "center" },
+  // 연속 칩 바로 밑 왼쪽의 작은 룹 알약(머리 줄 안에서 칩 높이 아래에 붙는다. top은 칩 높이에 따라 화면이 준다)
+  balanceSlot: { position: "absolute", left: BALANCE_LEFT, alignItems: "flex-start" },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
   editGuide: {
     flexShrink: 1,
@@ -174,7 +173,8 @@ export const styles = StyleSheet.create({
   villageGuideText: { ...type.body, flex: 1, color: colors.ink },
   villageGuideClose: { ...type.button, color: colors.ink },
   cartPosition: { position: "absolute", left: 12 },
-  envPillPosition: { position: "absolute", left: 12, right: 80, zIndex: 5 },
+  // 연속 칩 오른쪽 옆. top·left·width는 화면이 칩 폭에 맞춰 준다
+  envPillPosition: { position: "absolute", zIndex: 5 },
   envPillWrap: { flexShrink: 1 },
   cartChip: {
     minHeight: minTouch,

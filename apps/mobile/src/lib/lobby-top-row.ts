@@ -112,6 +112,45 @@ export function lobbyTopRowLayout(screenWidth: number, balance: number | null): 
   return { heroWidth: STREAK_HERO_WIDTH_NARROW, showWeek: false, balanceText: compact, balanceFontScale: BALANCE_FONT_SCALE_SMALL };
 }
 
+// ---------- 로비 맨 윗줄 새 배치(2026-12-04) ----------
+// 왼쪽 연속 칩 옆(오른쪽)에 시각·날짜·날씨 HUD, 칩 바로 밑 왼쪽에 작은 룹 잔액 알약을 둔다.
+// 위 lobbyTopRowLayout은 칩과 큰 알약이 한 줄을 나누던 때의 계산이다(formatBalance가 시트·홈쇼핑의 줄인 잔액 글에 아직 쓴다).
+
+/** 칩 옆 시각·날짜·날씨 HUD 폭(pt). 윗줄 'AM 12:59' 약 85, 가운데 '12월 30일 금' 약 82, 아랫줄 '해 6° 맑음' 약 80 */
+export const ENV_PILL_WIDTH = 90;
+
+/** 칩 밑의 작은 룹 알약 모양(pt). 큰 알약(BALANCE_PILL)보다 한 단계 작다 */
+export const BALANCE_PILL_SMALL = { fontSize: 12, lineHeight: 16, coin: 11, gap: 3, paddingHorizontal: 7, border: 2, height: 26 } as const;
+const SMALL_PILL_OVERHEAD = BALANCE_PILL_SMALL.coin + BALANCE_PILL_SMALL.gap + BALANCE_PILL_SMALL.paddingHorizontal * 2 + BALANCE_PILL_SMALL.border * 2;
+
+/** 작은 알약 폭. 글자 사이 간격·반올림 차이로 글이 잘리지 않게 2pt를 더 둔다 */
+export function smallBalancePillWidth(text: string) {
+  return Math.ceil(balanceTextWidth(text, BALANCE_PILL_SMALL.fontSize) + SMALL_PILL_OVERHEAD + 2);
+}
+
+/** 작은 알약의 글: 칩 폭 안에 들어가면 '123,456룹'처럼 쉼표 전체 금액, 끝내 모자랄 때만 줄인 글 */
+export function smallBalanceText(balance: number, maxPillWidth: number) {
+  return fittedBalanceText(balance, maxPillWidth - SMALL_PILL_OVERHEAD - 2, BALANCE_PILL_SMALL.fontSize);
+}
+
+export interface LobbyHeaderLayout {
+  heroWidth: number;
+  /** 칩의 요일 도장 줄을 보일지 */
+  showWeek: boolean;
+  /** 칩 오른쪽 시각·날짜·날씨 HUD가 쓸 폭 */
+  envWidth: number;
+}
+
+/**
+ * 맨 윗줄 자리: 칩(넓은 모양 → 요일 줄을 숨긴 좁은 모양 차례)과 오른쪽 HUD가 화면 안에서 겹치지 않는 첫 모양.
+ * 389폭부터 넓은 칩, 358~388폭(360 포함)은 좁은 칩이다. 그보다 좁은 화면은 좁은 칩을 두고 HUD 폭을 남는 만큼으로 줄인다.
+ */
+export function lobbyHeaderLayout(screenWidth: number): LobbyHeaderLayout {
+  const room = screenWidth - TOP_ROW_SIDE * 2 - TOP_ROW_GAP;
+  if (STREAK_HERO_WIDTH_FULL + ENV_PILL_WIDTH <= room) return { heroWidth: STREAK_HERO_WIDTH_FULL, showWeek: true, envWidth: ENV_PILL_WIDTH };
+  return { heroWidth: STREAK_HERO_WIDTH_NARROW, showWeek: false, envWidth: Math.max(0, Math.min(ENV_PILL_WIDTH, room - STREAK_HERO_WIDTH_NARROW)) };
+}
+
 /** 화면에 보이는 잔액은 로비 알약을 기준으로 줄이고, 화면 읽기는 언제나 전체 금액을 사용한다. */
 export function formatBalance(balance: number, screenWidth: number, maxTextWidth = Infinity, fontSize: number = BALANCE_PILL.fontSize) {
   const full = fullBalanceText(balance);

@@ -6,7 +6,7 @@ import MapIrisTransition, { travelLoadingTextOf, useIrisController } from "@/com
 import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero from "@/components/lobby-hud/streak-hero";
 import LobbyDevWeather from "@/components/lobby-hud/lobby-dev-weather";
-import LobbyEnvPill, { ENV_PILL_HEIGHT } from "@/components/lobby-hud/lobby-env-pill";
+import LobbyEnvPill from "@/components/lobby-hud/lobby-env-pill";
 import { formatTemperature } from "@/components/lobby-hud/lobby-env-format";
 import { isBrightPhase } from "@/lib/lobby3d/daylight";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
@@ -43,7 +43,7 @@ import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, travelSfx } from "@/lib/audio/sfx";
 import { RESIDENT_INTERIORS, MIRROR_ROOMS, isResidentInterior, isMirrorRoom, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE } from "./screen/constants";
+import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
 import { sameView, isRoomMark, reportVillageLoad, placesOf, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
@@ -1094,12 +1094,16 @@ export default function Lobby3dScreen({
     balanceSlot,
     menuBalance,
     topRow,
+    balanceText,
     openHudMenu,
     headerTop,
     canShowVillageGuide,
     villageGuide,
     setVillageGuide,
+    heroHeight,
     heroBottom,
+    envPillTop,
+    envPillLeft,
     hudColumnTop,
     hudSlotTop,
     toggleHudMenu,
@@ -1128,6 +1132,8 @@ export default function Lobby3dScreen({
   });
   // 대화 중(동물의 숲 대화창)에는 다른 HUD와 함께 숨긴다
   const envPillShown = hudColumnShown && !toast && !talking;
+  // 연속 칩 밑 작은 룹 알약이 보이는 때(위 머리 줄이 보이는 조건과 같다). 보이면 장바구니 칩·알림이 그 밑으로 내려선다
+  const balanceShown = hudVisible && !fittingShown && !talking && Boolean(onOpenShop) && shopBalance !== null && balanceText !== null;
 
   /**
    * Android 뒤로 키(2026-12-01): 하나씩 닫는다. 이동 중(어두운 화면·가게 NPC 인사 기다림)에는 삼키기만 한다 →
@@ -1374,15 +1380,14 @@ export default function Lobby3dScreen({
             </Pressable>
           </View>
         ) : (
-          // 맨 윗줄은 연속 칩과 룹 잔액 알약(꾸미기는 오른쪽 '꾸미기' 메뉴로, 카메라 거리는 '옵션' 메뉴로 옮겼다)
+          // 맨 윗줄은 연속 칩. 칩 바로 밑 왼쪽에 작은 룹 잔액 알약, 칩 오른쪽 옆에 시각·날짜·날씨 HUD가 선다(꾸미기는 오른쪽 '꾸미기' 메뉴로, 카메라 거리는 '옵션' 메뉴로 옮겼다)
           <>
             <StreakHero hero={hero} playing={hudPlaying} onPress={onStreakPress} width={topRow.heroWidth} showWeek={topRow.showWeek} />
-            {balanceSlot && onOpenShop && shopBalance !== null && topRow.balanceText ? (
-              <View pointerEvents="box-none" style={styles.balanceSlot}>
+            {balanceSlot && onOpenShop && shopBalance !== null && balanceText ? (
+              <View pointerEvents="box-none" style={[styles.balanceSlot, { top: heroHeight + BALANCE_BELOW_HERO }]}>
                 <BalancePill
                   balance={shopBalance}
-                  text={topRow.balanceText}
-                  fontScale={topRow.balanceFontScale}
+                  text={balanceText}
                   onPress={decorateAvailable ? () => chooseHudItem(onOpenShop) : undefined}
                 />
               </View>
@@ -1414,10 +1419,10 @@ export default function Lobby3dScreen({
         </View>
       )}
 
-      {/* 연속 칩 아래 왼쪽의 시각·날짜·날씨 표시(장면 위에 떠 있는 글자). 둥근 버튼 줄과 같이 꾸미기·피팅·이동 중에는 숨고, 같은 높이의 알림(토스트)이 뜨는 동안도 숨긴다. 터치는 막지 않는다 */}
+      {/* 연속 칩 오른쪽 옆의 시각·날짜·날씨 표시(장면 위에 떠 있는 글자). 둥근 버튼 줄과 같이 꾸미기·피팅·이동 중에는 숨고, 알림(토스트)이 뜨는 동안도 숨긴다. 터치는 막지 않는다 */}
       {envPillShown ? (
-        <View pointerEvents={__DEV__ ? "box-none" : "none"} style={[styles.envPillPosition, { top: heroBottom + 8 }]}>
-          {/* 개발 기간에만 칩 오른쪽에 날씨 바로 조절 버튼이 붙는다(릴리스 빌드에서는 칩만) */}
+        <View pointerEvents={__DEV__ ? "box-none" : "none"} style={[styles.envPillPosition, { top: envPillTop, left: envPillLeft, width: topRow.envWidth }]}>
+          {/* 개발 기간에만 HUD 바로 밑에 날씨 바로 조절 버튼이 붙는다(릴리스 빌드에서는 HUD만) */}
           <LobbyDevWeather weatherOverride={weatherOverride} onSelect={setWeatherOverride} paused={paused}>
             <View pointerEvents="none" style={styles.envPillWrap}>
               <LobbyEnvPill
@@ -1432,9 +1437,9 @@ export default function Lobby3dScreen({
         </View>
       ) : null}
 
-      {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다(시각·날짜·날씨 표시이 보이면 그 아래) */}
+      {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다(작은 룹 알약이 보이면 그 아래) */}
       {hudColumnShown && !talking && (shopCartCount > 0 || inClothingShop) ? (
-        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: heroBottom + 8 + (envPillShown ? ENV_PILL_HEIGHT + 6 : 0) }]}>
+        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: balanceShown ? heroBottom + BALANCE_STRIP : heroBottom + 8 }]}>
           <CartChip
             accessibilityRole={inClothingShop ? "button" : undefined}
             pointerEvents={inClothingShop ? "auto" : "none"}
@@ -1483,7 +1488,7 @@ export default function Lobby3dScreen({
       />
 
       {toast ? (
-        <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: editing ? insets.top + 62 : hudColumnTop }]}>
+        <View accessibilityRole="alert" pointerEvents="none" style={[styles.toast, { top: editing ? insets.top + 62 : balanceShown ? Math.max(hudColumnTop, heroBottom + BALANCE_STRIP) : hudColumnTop }]}>
           {purchasedItem ? (
             <ShopBounce event={purchasedItem} reduceMotion={reduceMotion} style={styles.purchasedImage}>
               <ClothingItemImage itemId={purchasedItem} slot={wearableSlotOf(purchasedItem) ?? "top"} />

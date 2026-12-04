@@ -646,7 +646,7 @@ describe("[spec] 099 그대로 둘 동작: 길 말고는 마을 그리기가 같
       const ground = objects.filter((o): o is THREE.Mesh => {
         if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return false;
         const pts = worldPositions(o);
-        return pts.length > 0 && pts.every((p) => Math.abs(p.y + 0.02) < 1e-6) && Math.min(...pts.map((p) => p.x)) < 0 && Math.max(...pts.map((p) => p.x)) > VILLAGE.width;
+        return pts.length > 0 && pts.every((p) => Math.abs(p.y + 0.02) < 1e-6) && Math.min(...pts.map((p) => p.x)) < 0 && Math.max(...pts.map((p) => p.x)) > LAYOUT.width /* 섬 확장: 풀밭은 섬 가운데의 원판이고, 배치 파일 칸(70×60) 밖으로 나간다 */;
       });
       expect({ season, grounds: ground.length }).toEqual({ season, grounds: 1 });
       expect({ season, ground: (ground[0].material as THREE.MeshLambertMaterial).color.getHex() }).toEqual({

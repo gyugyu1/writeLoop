@@ -197,7 +197,7 @@ function groundPlates(drawn: Drawn): THREE.Mesh[] {
       pts.length > 0 &&
       pts.every((p) => Math.abs(p.y + 0.02) < 1e-6) &&
       Math.min(...pts.map((p) => p.x)) < 0 &&
-      Math.max(...pts.map((p) => p.x)) > VILLAGE.width &&
+      Math.max(...pts.map((p) => p.x)) > LAYOUT.width /* 섬 확장: 풀밭은 섬 가운데의 원판이고, 배치 파일 칸(70×60) 밖으로 나간다 */ &&
       drawnVisible(o, drawn.roots)
     );
   });

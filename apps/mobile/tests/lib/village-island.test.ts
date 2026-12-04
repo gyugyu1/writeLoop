@@ -1,0 +1,227 @@
+/** @jest-environment node */
+// 마을 섬 확장(2026-12-05, 경계 숲 → 풀밭 · 모래사장 · 바다): 섬 모양, 걷기 끝(물가), 걷기 바닥(음수 좌표), 바깥 풀밭 나무·장식,
+// 모래 발소리, 카메라 끝 상자, 모래 판 모양을 본다. 시드 마을 결정론은 village-island-seed.test.ts가 본다.
+import * as THREE from "three";
+import { applyArea, cameraPose, findPath, isFree, VIEW_WIDTH_DEFAULT, VILLAGE_BOUNDS, VILLAGE_MARKS } from "@/lib/lobby3d/engine";
+import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
+import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, VILLAGE, VILLAGE_SOLID_TILES, buildVillageData } from "@/lib/lobby3d/village";
+import { villageDecorSpots, villagePathIndex, villageSeasonScatter } from "@/lib/lobby3d/village-decor";
+import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
+import {
+  ISLAND_GRASS_RADIUS,
+  ISLAND_SHORE_RADIUS,
+  ISLAND_WALK_INSET,
+  grassEdgeRadiusAt,
+  insideIslandWalk,
+  islandGlsl,
+  islandZoneAt,
+  shoreRadiusAt,
+  walkRadiusAt
+} from "@/lib/lobby3d/village-island";
+import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
+import { sandPalette, sandRingGeometry } from "@/components/lobby3d/village-shore";
+
+jest.mock("three", () => {
+  const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
+  const file = require.resolve("three");
+  return nodeModule.createRequire(file)(file);
+});
+
+const CENTER = DEFAULT_VILLAGE_LAYOUT.boundary;
+const ANGLES = Array.from({ length: 96 }, (_, i) => (i / 96) * Math.PI * 2);
+const at = (a: number, r: number) => ({ x: CENTER.x + Math.cos(a) * r, z: CENTER.z + Math.sin(a) * r });
+const HOME = VILLAGE_MARKS.home.approach[0];
+
+beforeAll(() => applyArea("village"));
+afterAll(() => applyArea("room"));
+
+describe("섬 모양", () => {
+  test("시드 마을 경계 원(반지름 26)보다 풀밭이 체감되게 넓고, 모래사장 폭은 곳마다 3~9칸이다", () => {
+    expect(CENTER).toEqual({ x: 29, z: 26, radius: 26 });
+    expect(ISLAND_GRASS_RADIUS - CENTER.radius).toBeGreaterThanOrEqual(6);
+    for (const a of ANGLES) {
+      const sand = shoreRadiusAt(a) - grassEdgeRadiusAt(a);
+      expect(sand).toBeGreaterThanOrEqual(3);
+      expect(sand).toBeLessThanOrEqual(9);
+      expect(grassEdgeRadiusAt(a)).toBeGreaterThan(CENTER.radius + 4);
+    }
+    // 걸을 수 있는 넓이(칸)가 시드 마을 원의 두 배 가까이 된다
+    let walk = 0;
+    for (let c = VILLAGE.originX; c < VILLAGE.originX + VILLAGE.width; c += 1) {
+      for (let r = VILLAGE.originZ; r < VILLAGE.originZ + VILLAGE.depth; r += 1) if (insideIslandWalk(c + 0.5, r + 0.5, CENTER)) walk += 1;
+    }
+    expect(walk / (Math.PI * CENTER.radius ** 2)).toBeGreaterThan(1.8);
+  });
+
+  test("가운데에서 바깥으로 풀밭 → 모래사장 → 바다 순서다", () => {
+    for (const a of ANGLES) {
+      expect(islandZoneAt(at(a, CENTER.radius).x, at(a, CENTER.radius).z, CENTER)).toBe("grass");
+      const sand = at(a, (grassEdgeRadiusAt(a) + shoreRadiusAt(a)) / 2);
+      expect(islandZoneAt(sand.x, sand.z, CENTER)).toBe("sand");
+      const sea = at(a, shoreRadiusAt(a) + 0.5);
+      expect(islandZoneAt(sea.x, sea.z, CENTER)).toBe("sea");
+    }
+  });
+
+  test("셰이더의 해안선·풀밭 가장자리 식은 TS 식과 같은 상수로 만든다", () => {
+    const glsl = islandGlsl();
+    expect(glsl).toContain(`float islandShoreRadius(float a) { return ${ISLAND_SHORE_RADIUS}.0 +`);
+    expect(glsl).toContain(`float islandGrassRadius(float a) { return ${ISLAND_GRASS_RADIUS}.0 +`);
+    // 식을 JS로 옮겨 값을 견준다
+    const toJs = (name: string) => {
+      const body = new RegExp(`float ${name}\\(float a\\) \\{ return (.*); \\}`).exec(glsl)![1];
+      return new Function("a", `return ${body.replace(/sin\(/g, "Math.sin(")};`) as (a: number) => number;
+    };
+    const shore = toJs("islandShoreRadius");
+    const grass = toJs("islandGrassRadius");
+    for (const a of ANGLES) {
+      expect(shore(a)).toBeCloseTo(shoreRadiusAt(a), 10);
+      expect(grass(a)).toBeCloseTo(grassEdgeRadiusAt(a), 10);
+    }
+  });
+});
+
+describe("걷기: 모래사장까지 걷고 물가에서 멈춘다", () => {
+  test("걷기 바닥은 섬 전체를 덮고 음수 좌표에서 시작한다(예전 70×60 칸을 모두 품는다)", () => {
+    expect(VILLAGE.originX).toBeLessThan(0);
+    expect(VILLAGE.originZ).toBeLessThan(0);
+    expect(VILLAGE.originX + VILLAGE.width).toBeGreaterThanOrEqual(DEFAULT_VILLAGE_LAYOUT.width);
+    expect(VILLAGE.originZ + VILLAGE.depth).toBeGreaterThanOrEqual(DEFAULT_VILLAGE_LAYOUT.depth);
+  });
+
+  test("모든 방향에서 모래사장 한가운데는 설 수 있고 집 앞에서 걸어갈 수 있다. 물가 너머(해안선 안쪽 0.4칸 밖)는 설 수 없다", () => {
+    const unreachable: string[] = [];
+    for (const a of ANGLES.filter((_, i) => i % 4 === 0)) {
+      const beach = at(a, (grassEdgeRadiusAt(a) + walkRadiusAt(a)) / 2);
+      if (!isFree(beach.x, beach.z) || findPath(HOME, [beach]) === null) unreachable.push(`${beach.x.toFixed(1)},${beach.z.toFixed(1)}`);
+    }
+    expect(unreachable).toEqual([]);
+    for (const a of ANGLES) {
+      const wet = at(a, shoreRadiusAt(a) - 0.4);
+      const sea = at(a, shoreRadiusAt(a) + 3);
+      expect({ a, wet: isFree(wet.x, wet.z), sea: isFree(sea.x, sea.z) }).toEqual({ a, wet: false, sea: false });
+    }
+  });
+
+  test("물가 가까이 젖은 모래(해안선에서 약 2.5칸 안쪽)까지 걸어갈 수 있다", () => {
+    let reached = 0;
+    for (const a of ANGLES) {
+      const edge = at(a, shoreRadiusAt(a) - ISLAND_WALK_INSET - 1.5);
+      if (isFree(edge.x, edge.z)) reached += 1;
+    }
+    expect(reached / ANGLES.length).toBeGreaterThan(0.9);
+  });
+
+  test("바다를 누른 곳까지 가는 길은 없고, 음수 좌표의 모래사장까지는 길이 있다", () => {
+    expect(findPath(HOME, [at(Math.PI, shoreRadiusAt(Math.PI) + 4)])).toBeNull();
+    const backBeach = at(-Math.PI / 2, (grassEdgeRadiusAt(-Math.PI / 2) + walkRadiusAt(-Math.PI / 2)) / 2);
+    expect(backBeach.z).toBeLessThan(0);
+    const path = findPath(HOME, [backBeach]);
+    expect(path).not.toBeNull();
+    expect(path![path!.length - 1]).toEqual(backBeach);
+  });
+
+  test("시드 마을(배치 파일·시드 생성 배치)의 건물·장소는 그대로 예전 경계 원 안이고 섬 데이터에서도 모든 문 앞에 걸어갈 수 있다", () => {
+    for (const seed of [1, 99, 123456, 0xffffffff]) {
+      const layout = generateVillageLayout(seed, 1);
+      const data = buildVillageData(layout);
+      for (const b of data.buildings) {
+        for (const [x, z] of [[b.rect[0], b.rect[1]], [b.rect[2], b.rect[3]]]) expect(Math.hypot(x - 29, z - 26)).toBeLessThanOrEqual(26);
+      }
+      for (const place of Object.values(data.places)) {
+        const goal = place.approach[0];
+        expect({ seed, id: place.id, free: isFree(goal.x, goal.z, data.solidTiles, data.size), path: findPath(data.start, [goal], data.solidTiles, data.size) !== null })
+          .toEqual({ seed, id: place.id, free: true, path: true });
+      }
+    }
+  });
+});
+
+describe("바깥 풀밭 나무·장식", () => {
+  const grove = DEFAULT_VILLAGE_DATA.grove;
+
+  test("바깥 풀밭 나무는 시드와 관계없이 같고, 예전 경계 원 밖 · 풀밭 가장자리 안쪽에 성기게 서며 걷기를 막는다", () => {
+    expect(grove.length).toBeGreaterThanOrEqual(24);
+    expect(buildVillageData(generateVillageLayout(7, 1)).grove).toEqual(grove);
+    for (const t of grove) {
+      const d = Math.hypot(t.x - CENTER.x, t.z - CENTER.z);
+      expect(d).toBeGreaterThan(CENTER.radius + 1.5);
+      expect(d).toBeLessThan(grassEdgeRadiusAt(Math.atan2(t.z - CENTER.z, t.x - CENTER.x)) - 2);
+      expect(VILLAGE_SOLID_TILES.has(`${Math.floor(t.x)},${Math.floor(t.z)}`)).toBe(true);
+      expect(grove.filter((o) => o !== t).every((o) => Math.hypot(o.x - t.x, o.z - t.z) >= 4.2)).toBe(true);
+    }
+    expect(new Set(grove.map((t) => t.species))).toEqual(new Set(["A", "Pine"]));
+    // 그리는 나무 자리에 모두 들고(LOD1), 둘레 숲(LOD2)은 없다
+    const spots = villageTreeSpots();
+    expect(spots.filter((s) => s.lod === 2)).toEqual([]);
+    for (const t of grove) expect(spots.some((s) => s.x === t.x && s.z === t.z && s.species === t.species && s.lod === 1)).toBe(true);
+  });
+
+  test("바깥 풀밭에도 꽃 무리와 계절 흩뿌림이 이어지고, 모래사장·바다에는 없다", () => {
+    const outside = (p: { x: number; z: number }) => Math.hypot(p.x - CENTER.x, p.z - CENTER.z) > CENTER.radius;
+    const decor = villageDecorSpots().filter(outside);
+    const scatter = villageSeasonScatter("summer").filter(outside);
+    expect(decor.length).toBeGreaterThan(30);
+    expect(scatter.length).toBeGreaterThan(100);
+    for (const p of [...decor, ...scatter]) expect(islandZoneAt(p.x, p.z, CENTER)).toBe("grass");
+    expect(villageSeasonScatter("winter")).toEqual([]);
+  });
+});
+
+describe("모래 발소리", () => {
+  test("모래사장은 모래, 눈에 덮이면 눈, 풀밭은 풀, 길은 흙이다", () => {
+    const beach = at(0.4, (grassEdgeRadiusAt(0.4) + walkRadiusAt(0.4)) / 2);
+    const step = (p: { x: number; z: number }, hasSnowCover = false) => footstepSurfaceAt({ area: "village", x: p.x, z: p.z, layout: null, hasSnowCover });
+    expect(step(beach)).toBe("sand");
+    expect(step(beach, true)).toBe("snow");
+    expect(step({ x: 20, z: 40 })).toBe(villagePathIndex().inside(20, 40) ? "dirt" : "grass");
+    expect(step(HOME)).toBe(villagePathIndex().inside(HOME.x, HOME.z) ? "dirt" : "grass");
+    // 예전 경계로 지은 마을(섬이 아니면)에는 모래가 없다
+    const legacy = buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false });
+    expect(footstepSurfaceAt({ area: "village", x: beach.x, z: beach.z, layout: null, villageData: legacy })).toBe("grass");
+  });
+});
+
+describe("카메라 끝 상자", () => {
+  test("걸을 수 있는 칸을 모두 품고, 앞쪽 물가에 서면 화면 아래에 바다(해안선 너머)가 보인다", () => {
+    const b = VILLAGE_BOUNDS;
+    let front = { x: 0, z: -Infinity };
+    for (let c = VILLAGE.originX; c < VILLAGE.originX + VILLAGE.width; c += 1) {
+      for (let r = VILLAGE.originZ; r < VILLAGE.originZ + VILLAGE.depth; r += 1) {
+        if (!isFree(c + 0.5, r + 0.5)) continue;
+        expect(c + 0.5 > b.minX && c + 0.5 < b.maxX && r + 0.5 > b.minZ && r + 0.5 < b.maxZ).toBe(true);
+        if (r + 0.5 > front.z) front = { x: c + 0.5, z: r + 0.5 };
+      }
+    }
+    const pose = cameraPose(front, VIEW_WIDTH_DEFAULT, 390 / 844);
+    const pitch = Math.atan2(pose.position.y - pose.lookAt.y, pose.position.z - pose.lookAt.z);
+    const half = (pose.fovDeg * Math.PI) / 360;
+    const bottomZ = pose.position.z - pose.position.y / Math.tan(pitch + half);
+    const shoreFront = CENTER.z + Math.max(...ANGLES.map((a) => Math.sin(a) * shoreRadiusAt(a)));
+    expect(bottomZ).toBeGreaterThan(shoreFront);
+  });
+});
+
+describe("모래 판", () => {
+  test("고리 판의 면은 모두 위(+y)를 보고, 설경이면 마른 모래가 희다", () => {
+    const geometry = sandRingGeometry(CENTER, [
+      { radius: (a) => grassEdgeRadiusAt(a), wet: 0, alpha: 1 },
+      { radius: (a) => shoreRadiusAt(a), wet: 1, alpha: 1 }
+    ], 48);
+    const pos = geometry.getAttribute("position");
+    const index = geometry.getIndex()!;
+    const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    for (let i = 0; i < index.count; i += 3) {
+      for (let k = 0; k < 3; k += 1) p[k].fromBufferAttribute(pos, index.getX(i + k));
+      const n = new THREE.Vector3().subVectors(p[1], p[0]).cross(new THREE.Vector3().subVectors(p[2], p[0]));
+      expect(n.y).toBeGreaterThan(0);
+    }
+    const lum = (hex: number) => ((hex >> 16) & 255) + ((hex >> 8) & 255) + (hex & 255);
+    const summer = sandPalette({ hasSnowCover: false, isWet: false, groundMood: "summer" });
+    const snow = sandPalette({ hasSnowCover: true, isWet: false, groundMood: "snow" });
+    const wet = sandPalette({ hasSnowCover: false, isWet: true, groundMood: "summer" });
+    expect(lum(snow.dry)).toBeGreaterThan(lum(summer.dry));
+    expect(lum(wet.dry)).toBeLessThan(lum(summer.dry));
+    expect(lum(summer.wet)).toBeLessThan(lum(summer.dry));
+  });
+});

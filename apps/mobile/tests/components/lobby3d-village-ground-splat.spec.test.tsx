@@ -28,7 +28,8 @@ import { SEASON_COLORS, surfaceColors } from "@/components/lobby3d/lobby3d-outdo
 import type { WeatherCondition } from "@/lib/lobby3d/weather";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE, VILLAGE_START } from "@/lib/lobby3d/village";
+import { VILLAGE_START } from "@/lib/lobby3d/village";
+import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
 import { isLampMesh120 } from "../__fixtures__/village-streetlamp-120";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
@@ -170,7 +171,7 @@ function groundPlates(drawn: Drawn): THREE.Mesh[] {
       pts.length > 0 &&
       pts.every((p) => Math.abs(p.y + 0.02) < 1e-6) &&
       Math.min(...pts.map((p) => p.x)) < 0 &&
-      Math.max(...pts.map((p) => p.x)) > VILLAGE.width &&
+      Math.max(...pts.map((p) => p.x)) > LAYOUT.width /* 섬 확장: 풀밭은 섬 가운데의 원판이고, 배치 파일 칸(70×60) 밖으로 나간다 */ &&
       drawnVisible(o, drawn.roots)
     );
   });
@@ -408,7 +409,17 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
       return pts.length > 0 && pts.every((p) => p.y >= -0.05 && p.y <= 0);
     });
     const ground = theGround(drawn);
-    expect(covers.map((m) => (m === ground ? "풀밭 판" : `${m.name || m.type} ${worldPositions(m)[0].y.toFixed(4)}`))).toEqual(["풀밭 판"]);
+    // 섬 확장(2026-12-05): 풀밭 판 밖으로 모래사장(불투명 판·풀로 바래는 띠)과 바다 판이 더해진다. 셋은 섬 가장자리에만 있다(마을 안 얼룩이 아니다)
+    expect(covers.map((m) => (m === ground ? "풀밭 판" : `${m.name || m.type} ${worldPositions(m)[0].y.toFixed(4)}`))).toEqual([
+      "풀밭 판",
+      "village-beach-fade -0.0120",
+      "village-beach -0.0120",
+      "village-sea -0.0040"
+    ]);
+    for (const m of covers.filter((c) => c !== ground)) {
+      const inner = Math.min(...worldPositions(m).map((p) => Math.hypot(p.x - 29, p.z - 26)));
+      expect({ name: m.name, outsideVillage: inner > 30 }).toEqual({ name: m.name, outsideVillage: true });
+    }
   });
 
   it("R8 겨울에는 맨땅도 눈으로 덮인다(03 결정): groundBareAmount가 봄·여름·가을 1, 겨울 0이다. 처음 컴파일 때 넣은 그 값 객체도 계절을 따라 바뀐다(다시 컴파일하지 않아도)", async () => {

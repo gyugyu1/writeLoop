@@ -23,10 +23,12 @@ import { buildSeparateBuildings, separateModelWork, separateVillageBuildings, us
 import { buildVillageFountain, startFountainFlow, villageFountainAsset } from "./village-fountain";
 import { accelerateRaycast, applyBoxRaycast } from "./raycast-acceleration";
 import { buildVillageStreetlamps, villageStreetlampAsset } from "./village-streetlamp";
+import { ISLAND_GROUND_RADIUS, buildIslandShore, type IslandShore } from "./village-shore";
 
 // 바깥 마을 그리기. 풀밭·하늘·길(코드로 짓고 풀밭은 계절·하루의 때를 따른다. 길은 칸 모양의 경계를 둥글게 다듬어 짓는다)과, Kenney 키트로 조립한 마을 모델(lobby-village.glb: 건물·소품·나무 틀)을 그린다.
 // 풀밭 바탕은 여러 무늬(짧은 풀·무성한 풀·클로버·이끼·맨땅)를 잡음과 자리 지도로 섞어 그리고(셰이더), 그 위에 계절 흩뿌림(가을 낙엽·봄 꽃잎·여름 잎)을 흩고, 3D 꽃·풀 장식(village-flowers.glb)을 무리 지어 심으며, 길에 흙 무늬를 입힌다(VillageGround. 그림·모델을 못 불러오면 빼고 그린다).
-// 나무는 모델의 나무 틀을 마을 나무 자리와 둘레 숲에 여러 그루 찍고(인스턴스), 잎을 계절 색으로 칠한다.
+// 나무는 모델의 나무 틀을 마을 나무 자리와 섬 바깥 풀밭에 여러 그루 찍고(인스턴스), 잎을 계절 색으로 칠한다.
+// 마을은 섬이다: 풀밭 둘레로 모래사장이 이어지고 그 너머는 바다다(village-shore. 둘레 숲은 없다).
 // 모델을 불러오지 못하면 풀밭·길·하늘만 보인다(길은 배치 파일에서 코드로 짓는다. 걸어갈 수 없는 곳은 village.ts 데이터대로 막는다).
 // 라룹이를 가리는 건물은 반투명하게 하고, 새벽·어스름·밤에는 창과 가로등에 불을 켠다.
 
@@ -38,9 +40,6 @@ const FADE_SECONDS = 0.25;
 const GLASS_DAY_OPACITY = 0.3;
 const GLASS_NIGHT_OPACITY = 0.8;
 const GLASS_NIGHT_GLOW = 0.85;
-/** 마을 둘레 숲의 넓이(마을 끝에서 바깥으로, 칸). */
-const FOREST_MARGIN = 9;
-
 function seeded(seed: number) {
   let s = seed;
   return () => {
@@ -52,6 +51,8 @@ function seeded(seed: number) {
 interface Nature {
   group: THREE.Group;
   paths: Paths;
+  /** 모래사장과 바다(섬이 아니면 없다). */
+  shore: IslandShore | null;
   /** 풀밭 바탕 재질(땅 무늬 섞기를 더한다). */
   groundMaterial: THREE.MeshLambertMaterial;
   /** 마을 바닥 상태(설경·초겨울·젖음)의 풀밭 색. */
@@ -154,21 +155,33 @@ function buildPaths(data: VillageData): Paths {
   };
 }
 
-/** 풀밭(마을 안팎)과 둥근 길. 풀밭은 계절 색을 따른다. */
+/** 섬이 아닌 예전 마을의 풀밭 판이 마을 끝 밖으로 더 덮는 넓이(칸). */
+const LEGACY_GROUND_MARGIN = 27;
+
+/** 풀밭(섬 땅)과 둥근 길, 모래사장·바다. 풀밭과 모래는 계절·바닥 상태 색을 따른다. */
 function buildNature(data: VillageData): Nature {
   const group = new THREE.Group();
   const groundMat = new THREE.MeshLambertMaterial({ color: 0x8cc76a });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(data.size.width + FOREST_MARGIN * 6, data.size.depth + FOREST_MARGIN * 6), groundMat);
+  const { x: cx, z: cz } = data.layout.boundary;
+  // 섬이면 풀밭은 섬 가운데의 원판이다(가장자리는 모래가 덮는다). 예전 마을은 둘레 숲 밑까지 넓은 판이다
+  const groundGeometry = data.island
+    ? new THREE.CircleGeometry(ISLAND_GROUND_RADIUS, 128)
+    : new THREE.PlaneGeometry(data.layout.width + LEGACY_GROUND_MARGIN * 2, data.layout.depth + LEGACY_GROUND_MARGIN * 2);
+  const ground = new THREE.Mesh(groundGeometry, groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(data.size.width / 2, VILLAGE_GROUND_Y, data.size.depth / 2);
+  if (data.island) ground.position.set(cx, VILLAGE_GROUND_Y, cz);
+  else ground.position.set(data.layout.width / 2, VILLAGE_GROUND_Y, data.layout.depth / 2);
   ground.raycast = () => {};
   group.add(ground);
   const paths = buildPaths(data);
   group.add(paths.group);
+  const shore = data.island ? buildIslandShore(data.layout.boundary) : null;
+  if (shore) group.add(shore.group);
   let shownSurface: string | null = null;
   return {
     group,
     paths,
+    shore,
     groundMaterial: groundMat,
     setSurface(surface) {
       const key = surfaceKey(surface);
@@ -176,11 +189,13 @@ function buildNature(data: VillageData): Nature {
       shownSurface = key;
       // 색 값(16진)은 화면 색이고, set이 알아서 선형 색으로 바꾼다. 셰이더는 이 색을 계절 색으로 곱하므로 다시 짓지 않는다
       groundMat.color.set(surfaceColors(surface).ground);
+      shore?.setSurface(surface, key);
     },
     dispose() {
       ground.geometry.dispose();
       groundMat.dispose();
       paths.dispose();
+      shore?.dispose();
     }
   };
 }
@@ -191,14 +206,14 @@ interface VillageNatureProps {
   daylight: DaylightState;
 }
 
-/** 풀밭·나무·숲과 하늘색 배경, 마을 빛(하늘빛 반사광과 햇빛). 마을 모델이 없어도 보인다. */
+/** 풀밭·나무·모래사장·바다와 하늘색 배경, 마을 빛(하늘빛 반사광과 햇빛). 마을 모델이 없어도 보인다. */
 export function VillageNature({ daylight, preparation, villageData = DEFAULT_VILLAGE_DATA }: VillageNatureProps) {
   const nature = useMemo(() => measureVillageWork(preparation, "buildMs", () => buildNature(villageData)), [preparation, villageData]);
   const hemi = useMemo(() => new THREE.HemisphereLight(0xe4f4ff, 0x6f9f55, 1.5), []);
   const sun = useMemo(() => {
     const light = new THREE.DirectionalLight(0xfff0d8, 1.7);
-    light.position.set(villageData.size.width / 2 - 10, 18, villageData.size.depth / 2 + 12);
-    light.target.position.set(villageData.size.width / 2, 0, villageData.size.depth / 2);
+    light.position.set(villageData.layout.width / 2 - 10, 18, villageData.layout.depth / 2 + 12);
+    light.target.position.set(villageData.layout.width / 2, 0, villageData.layout.depth / 2);
     return light;
   }, [villageData]);
   const { scene } = useThree();
@@ -218,9 +233,10 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
     };
   }, [scene, nature]);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const a = daylight.ambience;
     nature.setSurface(daylightSurface(daylight.target));
+    nature.shore?.update(delta, a, daylight.weather);
     sky.set(a.skyHorizon);
     scene.background = sky;
     hemi.intensity = a.outdoorHemiIntensity;
@@ -1189,7 +1205,7 @@ function mergeParts(geos: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
 }
 
 /**
- * 마을 나무: 새 나무 모델(tree-models)로 마을 안(LOD1)과 둘레 숲(LOD2)을 심는다. 종류·단계·부품(잎·줄기)마다 인스턴스 메시 하나.
+ * 마을 나무: 새 나무 모델(tree-models)로 마을 안과 섬 바깥 풀밭(LOD1)을 심는다. 종류·단계·부품(잎·줄기)마다 인스턴스 메시 하나.
  * 잎은 그 계절 그림 칸을 그리고 겨울에는 A 잎만 숨긴다(Pine 잎은 눈 덮인 칸, 줄기는 눈 칸). 시야에 드는 그루만 그리고(InstanceCulling), 위치 행렬은 얼린다.
  * 누르기 대상이 아니고 걷기를 막지 않는다. 모델을 못 불러오면 나무만 빠진다(VillageTreesErrorBoundary).
  */

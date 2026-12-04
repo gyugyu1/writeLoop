@@ -1,22 +1,8 @@
-// [spec] qa 테스트(작업 115 ② 숲과 땅 꾸밈, 기능 변경, 모바일): 바깥 마을 그리기(VillageNature)에서 본 둘레 숲 그루의 자리.
-// 흩뿌림·장식·풀밭 무늬·출처·설명은 lobby3d-village-forest.spec.test.ts가 본다.
-// 기대값은 명세(private 작업 폴더 115-2026-11-18-마을-동그란-숲-경계/03-숲과-땅-꾸밈/01-main-spec.md "바뀌는 동작" 1)에서만 가져온다.
-// 구현 코드는 부르는 방법(lobby3d-village.tsx의 VillageNature 속성 daylight, 나무 모델을 react-three-fiber useLoader로 읽는 것,
-// useFrame으로 프레임마다 바꾸는 것, 장면을 <primitive object>로 넘기는 것)을 알려고만 읽었다.
-//
-// 바뀔 동작(구현 전 실패): F2, F3, F4. F1은 명세 1의 "숲 그루는 원 안에 서지 않는다"인데, 지금 숲(옛 사각형 바깥)도 모두 원 밖이라 지금도 통과한다.
-// 종류·단계·크기·방향·밝기 규칙과 늘 같은 결과는 113 qa 테스트(lobby3d-village-new-trees.spec.test.tsx N1~N5)가 그대로 본다.
-// 어떻게 보나(115 ① qa 테스트 lobby3d-village-boundary.spec.test.tsx와 같은 가짜 환경):
-// - react-three-fiber만 가짜로 둔다. 가짜 불러오기는 tests/__fixtures__/village-trees-113.ts의 treeUseLoader(나무 파일은 앱 자산 폴더의 새 나무 모델,
-//   그 밖은 101의 가짜)다. Jest가 읽지 못하는 자산은 파일 이름 글자로 바꾼 뒤 마을 그리기 모듈을 require한다.
-// - "숲 그루" = 새 나무 모델의 메시 도형으로 찍은 인스턴스 메시 가운데 LOD2 잎(foliage) 인스턴스의 세계 변환 옮김 x·z(밑동 자리).
-//   둘레 숲은 LOD2, 마을 안 나무는 LOD1이다(113 명세 1, 115 ② 명세 1 "단계(LOD2) 그대로").
-// 가정(02-qa-tests.md "가정", 값은 tests/__fixtures__/village-forest-115-2.ts 머리말):
-// - F2 "안쪽 가장자리는 원을 따라가되 대략 반지름 + 0 ~ + 2칸": 원 가운데에서 본 각도 15도 부채꼴 24개마다 가장 가까운 숲 그루가 26 넘고 30 이하
-//   (가장자리 28 + 한 간격 2). 들쭉날쭉함이 자연스러운지는 폰에서 본다.
-// - F3 "약 2칸 간격": 카메라가 보여 줄 수 있는 땅 가운데 원 가운데에서 29칸 넘는 곳의 넓이 ÷ 그곳의 숲 그루 수의 제곱근이 1.6~2.4칸.
-// - F4 "마을 카메라가 보여 줄 수 있는 곳까지 채워진다, 어디서 보아도 숲 너머가 빈 땅으로 보이지 않을 만큼": 카메라가 보여 줄 수 있는 땅 가운데 원 가운데에서
-//   28.5칸 넘는 곳(0.5칸 격자)의 모든 점에서 가장 가까운 숲 그루까지 3칸 이하.
+// [spec] 섬 확장(2026-12-05, 마을 경계 숲 → 모래사장·바다): 바깥 마을 그리기(VillageNature)에서 본 둘레 숲·모래사장·바다.
+// 이 파일은 원래 작업 115 ②의 둘레 숲 그루 자리(F1~F4)를 봤다. 사용자 요청으로 둘레 숲을 없애고 섬(풀밭 → 모래사장 → 바다)으로 바꿔,
+// 같은 가짜 환경에서 "둘레 숲(LOD2) 그루가 없다", "바깥 풀밭 나무(LOD1)는 섬 풀밭 안이다", "모래사장·바다 판이 있고 바다가 움직이며 하루의 때를 따른다"를 본다.
+// 어떻게 보나: react-three-fiber만 가짜로 둔다. 가짜 불러오기는 tests/__fixtures__/village-trees-113.ts의 treeUseLoader(나무 파일은 앱 자산 폴더의 새 나무 모델,
+// 그 밖은 101의 가짜)다. Jest가 읽지 못하는 자산은 파일 이름 글자로 바꾼 뒤 마을 그리기 모듈을 require한다.
 import { act, render } from "@testing-library/react-native";
 import type { TestInstance } from "test-renderer";
 import * as THREE from "three";
@@ -26,7 +12,8 @@ import { daylightAt } from "@/lib/lobby3d/daylight";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb } from "../__fixtures__/village-scene-101";
 import { allTreeFilesPresent, resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
-import { CIRCLE_115_2, EDGE_MAX_115_2, SPACING_115_2, VIEW_CELL_115_2, centerDistance115b, nearestFinder, visibleGround115b } from "../__fixtures__/village-forest-115-2";
+import { CIRCLE_115_2, centerDistance115b } from "../__fixtures__/village-forest-115-2";
+import { grassEdgeRadiusAt, shoreRadiusAt } from "@/lib/lobby3d/village-island";
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -82,96 +69,135 @@ beforeAll(() => {
 
 jest.setTimeout(300000);
 
-type Spot = { x: number; z: number };
-let forestCache: Spot[] | null = null;
+type Spot = { x: number; z: number; lod: number };
+interface Drawn {
+  trees: Spot[];
+  objects: THREE.Object3D[];
+  frame: (delta: number) => void;
+  unmount: () => Promise<void>;
+}
 
-/** 마을 풀밭·나무(VillageNature)를 여름 한낮, 카메라 없이 그리고 숲 그루(LOD2 잎 인스턴스) 자리를 모은다. 한 번 그린 것을 테스트마다 쓴다. */
-async function forestSpots(): Promise<Spot[]> {
-  if (forestCache) return forestCache;
+/** 마을 풀밭·나무·모래사장·바다(VillageNature)를 여름 한낮(또는 주어진 때), 카메라 없이 그리고 나무 잎 인스턴스 자리(단계 포함)를 모은다. */
+async function drawNature(when = new Date(2026, 5, 21, 12, 30)): Promise<Drawn> {
   mockFrames.length = 0;
   mockScene.background = null;
   resetFakeLoader();
   resetTreeLoader();
   loaderState.village = { scene: sceneFromGlb(nowVillageGlb()) };
-  const d = daylightAt(new Date(2026, 5, 21, 12, 30));
+  const d = daylightAt(when);
   const light = { ambience: d.ambience, ceiling: 0, target: d };
   const view = await render(<village.VillageNature daylight={light as unknown as DaylightState} />);
+  const frame = (delta: number) => {
+    for (const f of [...mockFrames]) f({}, delta);
+  };
   await act(async () => {
-    for (let i = 0; i < 2; i += 1) for (const f of [...mockFrames]) f({}, 0.1);
+    for (let i = 0; i < 2; i += 1) frame(0.1);
   });
   const roots = view.container
     .queryAll((instance: TestInstance) => instance.type === "primitive")
     .map((p) => (p.props as { object: THREE.Object3D }).object);
   expect({ treeFilesInApp: allTreeFilesPresent() }).toEqual({ treeFilesInApp: true });
-  const out: Spot[] = [];
+  const trees: Spot[] = [];
   const m = new THREE.Matrix4();
-  for (const o of allObjects(roots)) {
+  const objects = allObjects(roots);
+  for (const o of objects) {
     if (!(o instanceof THREE.InstancedMesh)) continue;
     const info = treePartOf(o.geometry);
-    if (!info || info.part !== "foliage" || info.lod !== 2) continue;
+    if (!info || info.part !== "foliage") continue;
     o.updateWorldMatrix(true, false);
     for (let i = 0; i < o.count; i += 1) {
       o.getMatrixAt(i, m);
       const w = new THREE.Matrix4().multiplyMatrices(o.matrixWorld, m);
-      out.push({ x: w.elements[12], z: w.elements[14] });
+      trees.push({ x: w.elements[12], z: w.elements[14], lod: info.lod });
     }
   }
-  await act(async () => view.unmount());
-  mockFrames.length = 0;
-  expect(out.length).toBeGreaterThan(0);
-  forestCache = out;
-  return out;
+  return {
+    trees,
+    objects,
+    frame,
+    unmount: async () => {
+      await act(async () => view.unmount());
+      mockFrames.length = 0;
+    }
+  };
 }
 
 const fmt = (p: Spot) => `${p.x.toFixed(2)},${p.z.toFixed(2)} (가운데에서 ${centerDistance115b(p.x, p.z).toFixed(2)})`;
+const angleOf = (p: { x: number; z: number }) => Math.atan2(p.z - CIRCLE_115_2.z, p.x - CIRCLE_115_2.x);
 
-/** 117 명세 2: 가장자리 띠는 3.3칸 격자(흔들기 ±0.5)라 부채꼴의 가장 가까운 그루는 가장자리(반지름 + 2) + 3.3 + 0.5 이하다(117 전: 반지름 + 2 + 2칸). */
-const BAND_EDGE_MAX_117 = EDGE_MAX_115_2 + 3.8;
-
-describe("[spec] 115 ② 둘레 숲(명세 1)", () => {
-  it(`[그대로·명세 1] F1 숲 그루는 걸을 수 있는 땅(원 안)에 서지 않는다: 숲 그루마다 밑동이 원 가운데 (${CIRCLE_115_2.x}, ${CIRCLE_115_2.z})에서 ${CIRCLE_115_2.radius} 넘게 떨어져 있다`, async () => {
-    const forest = await forestSpots();
-    const inside = forest.filter((p) => centerDistance115b(p.x, p.z) <= CIRCLE_115_2.radius);
-    expect({ count: inside.length, first: inside.slice(0, 10).map(fmt) }).toEqual({ count: 0, first: [] });
+describe("[spec] 섬 확장: 둘레 숲 대신 모래사장과 바다", () => {
+  it("F1 둘레 숲(LOD2 그루)이 없다. 경계 원 밖 그루는 모두 LOD1이고 모래사장(풀밭 가장자리)보다 안쪽 풀밭에 선다", async () => {
+    const drawn = await drawNature();
+    try {
+      expect(drawn.trees.filter((t) => t.lod === 2).map(fmt)).toEqual([]);
+      const outside = drawn.trees.filter((t) => centerDistance115b(t.x, t.z) > CIRCLE_115_2.radius);
+      expect(outside.length).toBeGreaterThanOrEqual(20);
+      expect(outside.filter((t) => centerDistance115b(t.x, t.z) >= grassEdgeRadiusAt(angleOf(t)) - 1).map(fmt)).toEqual([]);
+    } finally {
+      await drawn.unmount();
+    }
   });
 
-  it(`[바뀔] F2 숲의 안쪽 가장자리는 원을 따라간다(반지름 + 0 ~ + 2칸, 그루 간격 약 ${SPACING_115_2}칸): 원 가운데에서 본 15도 부채꼴 24개마다 가장 가까운 숲 그루가 가운데에서 ${CIRCLE_115_2.radius} 넘고 ${BAND_EDGE_MAX_117} 이하다(117: 띠가 3.3칸 격자라 가장 가까운 그루가 가장자리보다 조금 더 바깥일 수 있다. 117 전: ${EDGE_MAX_115_2 + SPACING_115_2})`, async () => {
-    const forest = await forestSpots();
-    const sectors = 24;
-    const rows = Array.from({ length: sectors }, (_, k) => {
-      const mine = forest.filter((p) => {
-        const a = (Math.atan2(p.z - CIRCLE_115_2.z, p.x - CIRCLE_115_2.x) * 180) / Math.PI;
-        const deg = (a + 360) % 360;
-        return deg >= k * (360 / sectors) && deg < (k + 1) * (360 / sectors);
-      });
-      const nearest = mine.length ? Math.min(...mine.map((p) => centerDistance115b(p.x, p.z))) : Infinity;
-      return { sector: `${k * 15}~${(k + 1) * 15}도`, nearest: Number(nearest.toFixed(2)) };
-    });
-    const wrong = rows.filter((r) => !(r.nearest > CIRCLE_115_2.radius && r.nearest <= BAND_EDGE_MAX_117));
-    expect(wrong).toEqual([]);
+  it("F2 모래사장(불투명 판과 풀로 바래는 반투명 띠)과 바다 판이 있고, 바다는 해안선 너머 멀리까지 덮으며 장면 안개를 받는다", async () => {
+    const drawn = await drawNature();
+    try {
+      const byName = (name: string) => drawn.objects.find((o) => o.name === name) as THREE.Mesh | undefined;
+      const sand = byName("village-beach");
+      const fade = byName("village-beach-fade");
+      const sea = byName("village-sea");
+      expect({ sand: !!sand, fade: !!fade, sea: !!sea }).toEqual({ sand: true, fade: true, sea: true });
+      expect((sand!.material as THREE.Material).transparent).toBe(false);
+      expect((fade!.material as THREE.Material).transparent).toBe(true);
+      const seaMaterial = sea!.material as THREE.ShaderMaterial;
+      expect(seaMaterial).toBeInstanceOf(THREE.ShaderMaterial);
+      expect(seaMaterial.fog).toBe(true);
+      // 바다 판: 해안선 안쪽에서 시작해 120칸 넘게 바깥까지
+      sea!.geometry.computeBoundingSphere();
+      const pos = sea!.geometry.getAttribute("position");
+      let inner = Infinity;
+      let outer = 0;
+      for (let i = 0; i < pos.count; i += 1) {
+        const r = Math.hypot(pos.getX(i), pos.getZ(i));
+        inner = Math.min(inner, r);
+        outer = Math.max(outer, r);
+      }
+      expect(inner).toBeLessThan(Math.min(...Array.from({ length: 72 }, (_, i) => shoreRadiusAt((i / 72) * Math.PI * 2))));
+      expect(outer).toBeGreaterThan(120);
+      expect({ x: sea!.position.x, z: sea!.position.z }).toEqual({ x: CIRCLE_115_2.x, z: CIRCLE_115_2.z });
+      // 모래는 풀밭 가장자리 안쪽에서 시작해 해안선 너머(물 밑)까지 덮는다
+      const radii = (mesh: THREE.Mesh) => {
+        const p = mesh.geometry.getAttribute("position");
+        let min = Infinity;
+        let max = 0;
+        for (let i = 0; i < p.count; i += 1) {
+          const r = Math.hypot(p.getX(i) - CIRCLE_115_2.x, p.getZ(i) - CIRCLE_115_2.z);
+          min = Math.min(min, r);
+          max = Math.max(max, r);
+        }
+        return { min, max };
+      };
+      expect(radii(fade!).min).toBeLessThan(grassEdgeRadiusAt(0) + 2);
+      expect(radii(sand!).max).toBeGreaterThan(shoreRadiusAt(0) + 3);
+    } finally {
+      await drawn.unmount();
+    }
   });
 
-  it(`[바뀔] F3 그루 사이는 약 ${SPACING_115_2}칸이다: 카메라가 보여 줄 수 있는 땅 가운데 원 가운데에서 29칸 넘는 곳의 넓이 ÷ 그곳에 선 숲 그루 수의 제곱근이 1.8~2.8칸이다(117: 가장자리 띠가 3.3칸 격자라 2칸보다 넓다. 117 전: 1.6~2.4칸)`, async () => {
-    const forest = await forestSpots();
-    const cells = visibleGround115b().filter((p) => centerDistance115b(p.x, p.z) > 29);
-    const cellKeys = new Set(cells.map((p) => `${Math.floor(p.x / VIEW_CELL_115_2)},${Math.floor(p.z / VIEW_CELL_115_2)}`));
-    const area = cells.length * VIEW_CELL_115_2 * VIEW_CELL_115_2;
-    const trees = forest.filter((p) => centerDistance115b(p.x, p.z) > 29 && cellKeys.has(`${Math.floor(p.x / VIEW_CELL_115_2)},${Math.floor(p.z / VIEW_CELL_115_2)}`)).length;
-    const spacing = trees > 0 ? Math.sqrt(area / trees) : Infinity;
-    expect({ area: area > 500, trees, spacing: Number(spacing.toFixed(3)), about2: spacing >= 1.8 && spacing <= 2.8 }).toEqual({
-      area: true,
-      trees,
-      spacing: Number(spacing.toFixed(3)),
-      about2: true
-    });
-  });
-
-  it("[바뀔] F4 숲은 마을 카메라가 보여 줄 수 있는 곳까지 채워진다: 카메라가 보여 줄 수 있는 땅 가운데 원 가운데에서 28.5칸 넘는 곳의 모든 점(0.5칸 격자)에서 가장 가까운 숲 그루까지 3칸 이하다", async () => {
-    const forest = await forestSpots();
-    const near = nearestFinder(forest);
-    const points = visibleGround115b().filter((p) => centerDistance115b(p.x, p.z) > EDGE_MAX_115_2 + 0.5);
-    expect(points.length).toBeGreaterThan(1000);
-    const bare = points.filter((p) => near(p.x, p.z, 3) > 3);
-    expect({ count: bare.length, first: bare.slice(0, 10).map(fmt) }).toEqual({ count: 0, first: [] });
+  it("F3 바다는 프레임마다 물결 시계가 흐르고, 밤에는 낮보다 어둡고 하늘빛(지평선 색)을 따른다", async () => {
+    const day = await drawNature(new Date(2026, 5, 21, 12, 30));
+    const sea = day.objects.find((o) => o.name === "village-sea") as THREE.Mesh;
+    const u = (sea.material as THREE.ShaderMaterial).uniforms;
+    const t0 = u.uTime.value as number;
+    await act(async () => day.frame(0.2));
+    expect(u.uTime.value).toBeCloseTo(t0 + 0.2, 6);
+    const dayLight = u.uLight.value as number;
+    const daySky = (u.uSky.value as THREE.Color).getHex();
+    await day.unmount();
+    const night = await drawNature(new Date(2026, 5, 21, 23, 30));
+    const nightSea = night.objects.find((o) => o.name === "village-sea") as THREE.Mesh;
+    const nu = (nightSea.material as THREE.ShaderMaterial).uniforms;
+    expect(nu.uLight.value).toBeLessThan(dayLight * 0.7);
+    expect((nu.uSky.value as THREE.Color).getHex()).not.toBe(daySky);
+    await night.unmount();
   });
 });

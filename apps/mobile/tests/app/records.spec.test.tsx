@@ -795,7 +795,7 @@ describe("[spec] 진입", () => {
     expect(getSavedExpressions).not.toHaveBeenCalled();
   });
 
-  it("[spec] 경로 값이 없으면 작문 기록 탭으로 열고, 작문 기록과 저장 표현과 Now in English 기록을 한 번씩 부른다", async () => {
+  it("[spec] 경로 값이 없으면 작문 기록 탭으로 열고, 작문 기록과 Now in English 기록을 한 번씩 부르며 저장 표현은 탭을 열 때 부른다", async () => {
     await renderScreen();
 
     // 머리 제목 하나(아래 내비게이션은 없앰)
@@ -804,9 +804,39 @@ describe("[spec] 진입", () => {
     expect(getAnswerHistory).toHaveBeenCalledTimes(1);
     expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });
     expect(getTodayWritingStatus).toHaveBeenCalledTimes(1);
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+
+    await openTab("저장 표현");
     expect(getSavedExpressions).toHaveBeenCalledTimes(1);
     expect(getSavedExpressions).toHaveBeenCalledWith();
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it("[spec] 처음 탭이 저장 표현이면 처음 그릴 때 바로 저장 표현을 한 번 부르고, 탭을 다시 오가도 더 부르지 않는다", async () => {
+    setParams({ tab: "expressions" });
+    await renderScreen();
+
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("6개의 표현")).toBeOnTheScreen();
+
+    await openTab("일기");
+    await openTab("저장 표현");
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("6개의 표현")).toBeOnTheScreen();
+  });
+
+  it("[spec] 저장 표현 탭을 처음 열 때 한 번만 부르고, 다른 탭에 갔다 돌아와도 다시 부르지 않는다", async () => {
+    await renderScreen();
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+
+    await openTab("저장 표현");
+    await openTab("영어 답변");
+    await openTab("저장 표현");
+    await openTab("지금 생각나는 대로");
+    await openTab("저장 표현");
+
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("6개의 표현")).toBeOnTheScreen();
   });
 
   it.each([
@@ -916,7 +946,7 @@ describe("[spec] 로그인 전", () => {
     expect(screen.queryByText("영어 답변")).toBeNull();
   });
 
-  it("[spec] 로그인하면 작문 기록(첫 페이지)과 저장 표현을 부르고, Now in English 기록도 다시 부른다", async () => {
+  it("[spec] 로그인하면 작문 기록(첫 페이지)을 부르고 저장 표현은 탭을 열 때 부르며, Now in English 기록도 다시 부른다", async () => {
     await renderScreen();
 
     setSessionUser(signedInUser);
@@ -925,10 +955,13 @@ describe("[spec] 로그인 전", () => {
     expect(getAnswerHistory).toHaveBeenCalledTimes(1);
     expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });
     expect(getTodayWritingStatus).toHaveBeenCalledTimes(1);
-    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(getSavedExpressions).not.toHaveBeenCalled();
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
     expect(screen.getByText("학습자")).toBeOnTheScreen();
     expect(screen.getByText(s1.questionEn)).toBeOnTheScreen();
+
+    await openTab("저장 표현");
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
   });
 
   it("[spec] 로그아웃하면 기록·표현·열린 상세·검색어·태그를 비우고 로그인 안내를 보인다", async () => {
@@ -2408,8 +2441,10 @@ describe("[spec] 월 달력 모달", () => {
 // ---------- 당겨서 새로고침 ----------
 
 describe("[spec] 당겨서 새로고침", () => {
-  it("[spec] 세션 새로고침과 Now in English 기록을 함께 부르고, 세션이 있으면 작문 기록과 저장 표현을 다시 부르며, 도는 동안만 새로고침 표시가 켜진다", async () => {
+  it("[spec] 세션 새로고침과 Now in English 기록을 함께 부르고, 세션이 있으면 작문 기록과 (이미 불러온) 저장 표현을 다시 부르며, 도는 동안만 새로고침 표시가 켜진다", async () => {
     await renderScreen();
+    await openTab("저장 표현");
+    await openTab("영어 답변");
     expect(refreshControl().props.refreshing).toBe(false);
     jest.mocked(getAnswerHistory).mockClear();
     jest.mocked(getTodayWritingStatus).mockClear();
@@ -2440,15 +2475,32 @@ describe("[spec] 당겨서 새로고침", () => {
     expect(visibleHeadings()).toEqual([HEADING_1111]);
   });
 
-  it("[spec] 새로고침에서 세션이 없으면 저장 표현만 비우고 작문 기록은 다시 부르지 않는다", async () => {
+  it("[spec] 저장 표현 탭을 아직 열지 않았으면 새로고침해도 저장 표현을 부르지 않고, 탭을 처음 열 때 부른다", async () => {
     await renderScreen();
     jest.mocked(getAnswerHistory).mockClear();
+
+    await pullToRefresh();
+
+    expect(getAnswerHistory).toHaveBeenCalledTimes(1);
+    expect(getSavedExpressions).not.toHaveBeenCalled();
+
+    await openTab("저장 표현");
+    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("6개의 표현")).toBeOnTheScreen();
+  });
+
+  it("[spec] 새로고침에서 세션이 없으면 저장 표현만 비우고 작문 기록은 다시 부르지 않는다", async () => {
+    await renderScreen();
+    await openTab("저장 표현");
+    await openTab("영어 답변");
+    jest.mocked(getAnswerHistory).mockClear();
+    jest.mocked(getSavedExpressions).mockClear();
     refreshSession.mockResolvedValue(null);
 
     await pullToRefresh();
 
     expect(getAnswerHistory).not.toHaveBeenCalled();
-    expect(getSavedExpressions).toHaveBeenCalledTimes(1);
+    expect(getSavedExpressions).not.toHaveBeenCalled();
     expect(refreshControl().props.refreshing).toBe(false);
     expect(visibleHeadings()).toEqual([HEADING_1112, HEADING_1111, HEADING_1109]);
     await openTab("저장 표현");

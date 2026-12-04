@@ -532,6 +532,9 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     jest.mocked(getTodayWritingStatus).mockReturnValueOnce(todayA.promise).mockResolvedValueOnce(statusB);
     jest.mocked(getSavedExpressions).mockReturnValueOnce(expressionsALate.promise).mockResolvedValueOnce(expressionsB);
     await renderScreen();
+    // 저장 표현은 탭을 열 때 불러오므로, 앞 사용자의 요청이 떠 있게 탭을 열었다가 돌아온다
+    await pressText("저장 표현");
+    await pressText("영어 답변");
 
     await changeUser(userB);
     expect(screen.getByText("B question 51?")).toBeOnTheScreen();
@@ -564,6 +567,9 @@ describe("[spec] A1 로그인 사용자가 바뀐 뒤 늦게 온 응답", () => 
     jest.mocked(getTodayWritingStatus).mockResolvedValueOnce(statusA).mockResolvedValueOnce(statusB);
     jest.mocked(getSavedExpressions).mockReturnValueOnce(expressionsALate.promise).mockResolvedValueOnce(expressionsB);
     await renderScreen();
+    // 저장 표현은 탭을 열 때 불러오므로, 앞 사용자의 요청이 떠 있게 탭을 열었다가 돌아온다
+    await pressText("저장 표현");
+    await pressText("영어 답변");
 
     await changeUser(userB);
     await settle(() => {
@@ -741,6 +747,8 @@ describe("[spec] A3 새로고침 때 오늘 상태 요청만 실패", () => {
 describe("[spec] A4 새로고침 한 번에 같은 요청이 두 번", () => {
   it("[spec] 세션 다시 확인이 같은 id의 새 사용자 객체를 넣어도, 새로고침 한 번에 작문 기록·오늘 상태·저장 표현·지금 생각나는 대로 요청이 한 번씩만 나간다", async () => {
     await renderScreen();
+    await pressText("저장 표현");
+    await pressText("영어 답변");
     clearApiCalls();
     sessionStore.refreshSession.mockImplementation(async () => {
       const fresh = { ...userA };
@@ -753,6 +761,15 @@ describe("[spec] A4 새로고침 한 번에 같은 요청이 두 번", () => {
     expect(sessionStore.refreshSession).toHaveBeenCalledTimes(1);
     expectApiCallCounts({ history: 1, today: 1, expressions: 1, now: 1 });
     expect(getAnswerHistory).toHaveBeenCalledWith({ limit: 30 });
+  });
+
+  it("[spec] 저장 표현 탭을 아직 열지 않았으면 새로고침 한 번에 저장 표현은 부르지 않는다", async () => {
+    await renderScreen();
+    clearApiCalls();
+
+    await pullToRefresh();
+
+    expectApiCallCounts({ history: 1, today: 1, expressions: 0, now: 1 });
   });
 
   it("[spec] 그대로: 새로고침에서 세션 다시 확인이 다른 사용자를 넣으면 새 사용자 기준으로 불러와 그 사용자의 기록이 보인다", async () => {

@@ -19,10 +19,13 @@ const props = { npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest
 const sheet = (userId: number | null = 7) => <NpcMissionSheet {...props} userId={userId} />;
 const input = () => screen.getByLabelText("영어 답장");
 const send = () => fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
-/** NPC 대사가 한 글자씩 나오는 중이면 대화창을 눌러 바로 다 보인다(선택지 말풍선이 뜬다) */
+/** NPC 대사가 한 글자씩 나오는 중이면 눌러 바로 다 보이고, 다음 페이지가 남았으면 마지막 페이지까지 넘긴다(선택지 말풍선이 뜬다) */
 async function skipTyping() {
-  const panel = screen.queryByRole("button", { name: "대사 모두 보기" });
-  if (panel) await fireEvent.press(panel);
+  for (let i = 0; i < 20; i += 1) {
+    const panel = screen.queryByRole("button", { name: "대사 모두 보기" }) ?? screen.queryByRole("button", { name: "다음 대사" });
+    if (!panel) return;
+    await fireEvent.press(panel);
+  }
 }
 /** 오른쪽 위 선택지 말풍선의 '답장 쓰기'로 답장 쓰기를 연다(이미 열려 있으면 그대로) */
 async function openComposer() {

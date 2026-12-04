@@ -13,6 +13,7 @@ import { ShopNpcDialogue, type ShopTalk } from "@/components/lobby3d/screen/shop
 import { BubbleButton } from "@/components/lobby3d/screen/lobby-bubbles";
 import { styles as lobbyStyles } from "@/components/lobby3d/screen/styles";
 import { TranslationToggle } from "@/components/translation-toggle";
+import { DIALOGUE_PAGE_MAX_CHARS, paginateDialogue, splitDialoguePages } from "@/lib/dialogue-pages";
 import { NPC_DIALOGUE_COLORS, NPC_DIALOGUE_TITLES, type DialogueNpcId } from "@/lib/npc-dialogue";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors } from "@/theme/loop-card";
@@ -235,7 +236,7 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
     expect(screen.getByRole("button", { name: "머리 바꾸기" })).toBeTruthy();
   });
 
-  it("대사가 다 나오기 전에는 선택지가 없고, 대화창을 누르면 바로 다 나오며 선택지 말풍선과 다음 표시가 뜬다", async () => {
+  it("대사가 다 나오기 전에는 선택지가 없고, 대화창을 누르면 바로 다 나오며 선택지 말풍선이 뜬다(마지막 페이지라 ▼는 없다)", async () => {
     jest.useFakeTimers();
     try {
       const view = await renderTalk(null, jest.fn(), jest.fn(), false);
@@ -244,7 +245,7 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
       expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
       await fireEvent.press(screen.getByRole("button", { name: "대사 모두 보기" }));
       expect(screen.getByTestId("dialogue-choice-bubble")).toBeTruthy();
-      expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+      expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
       expect(screen.getByTestId("shop-npc-action")).toBeTruthy();
       // 가만히 두어도 타자가 끝나면 선택지가 뜬다(다음 말은 처음부터 다시 친다)
       await view.rerender(<ShopNpcDialogue talk={talk({ key: 2, line: { en: "Bye!", ko: "잘 가!" } })} bottomInset={20} reduceMotion={false}
@@ -254,6 +255,99 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
       expect(screen.getByTestId("dialogue-choice-bubble")).toBeTruthy();
     } finally {
       jest.useRealTimers();
+    }
+  });
+});
+
+describe("긴 대사 페이지 넘기기(동물의 숲)", () => {
+  const LONG_EN = "Hello, neighbor! I'm Hazel, and I'm glad to meet you. This little seed glows in the dark. Where shall we plant it first?";
+  const LONG_KO = "안녕, 이웃! 난 헤이즐이야, 만나서 반가워. 이 작은 씨앗은 어둠 속에서 빛나. 어디에 먼저 심을까?";
+  const longTalk = (): ShopTalk => ({ npc: "arthur", line: { en: LONG_EN, ko: LONG_KO }, actionLabel: "계산하기", key: 7 });
+  const dialogue = (reduceMotion: boolean) => (
+    <ShopNpcDialogue talk={longTalk()} bottomInset={20} reduceMotion={reduceMotion} onAction={() => {}} onClose={() => {}} />
+  );
+  const pages = splitDialoguePages(LONG_EN);
+  const finishTyping = async () => { for (let i = 0; i < 40; i += 1) await act(async () => { jest.advanceTimersByTime(250); }); };
+
+  it("긴 대사는 여러 페이지다(한 페이지는 잘리지 않는 분량)", () => {
+    expect(pages.length).toBeGreaterThanOrEqual(2);
+    for (const page of pages) expect(page.length).toBeLessThanOrEqual(DIALOGUE_PAGE_MAX_CHARS);
+  });
+
+  it("타자 중 탭 → 이 페이지 즉시 전체 / 다 나오면 ▼(선택지는 아직 숨김) → 탭하면 다음 페이지를 새로 치고 / 마지막 페이지가 다 나오면 ▼를 숨기고 선택지를 띄운다", async () => {
+    jest.useFakeTimers();
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await render(dialogue(false));
+      // 첫 페이지는 한 글자씩 나오는 중: 탭하면 이 페이지만 바로 다 나온다
+      expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "대사 모두 보기" }));
+      expect(screen.getByText(pages[0])).toBeTruthy();
+      expect(screen.queryByText(pages[1])).toBeNull();
+      expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+      expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+      // 다음 페이지로: 새 페이지는 처음부터 타자기로 친다
+      await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+      expect(screen.queryByText(pages[0])).toBeNull();
+      expect(screen.getByRole("button", { name: "대사 모두 보기" })).toBeTruthy();
+      expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
+      // 가만히 두어도 이 페이지가 다 나오면 ▼가 뜬다(마지막이 아니면)
+      await finishTyping();
+      expect(screen.getByText(pages[1])).toBeTruthy();
+      if (pages.length > 2) {
+        expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+        expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+        for (let i = 2; i < pages.length; i += 1) {
+          await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+          await finishTyping();
+        }
+      }
+      // 마지막 페이지까지 다 나오면 ▼는 없고 선택지가 뜬다
+      expect(screen.getByText(pages[pages.length - 1])).toBeTruthy();
+      expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
+      expect(screen.getByTestId("dialogue-choice-bubble")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "다음 대사" })).toBeNull();
+      // 글과 번역 칩의 key가 겹쳐 생기는 React 경고가 한 번도 없었다
+      expect(errors.mock.calls.filter((call) => String(call[0]).includes("same key"))).toHaveLength(0);
+    } finally {
+      errors.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it("동작 줄이기: 기다림 없이 페이지가 바로 나오지만, 페이지가 둘 이상이면 탭으로 다음 페이지를 넘겨야 선택지가 뜬다", async () => {
+    await render(dialogue(true));
+    expect(screen.getByText(pages[0])).toBeTruthy();
+    expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+    expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+    for (let i = 1; i < pages.length; i += 1) {
+      await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+      expect(screen.getByText(pages[i])).toBeTruthy();
+    }
+    expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
+    expect(screen.getByTestId("dialogue-choice-bubble")).toBeTruthy();
+  });
+
+  it("번역은 페이지에 맞춰 나뉘어 잘리지 않고, 펼쳐 둔 채 다음 페이지로 넘겨도 펼침이 이어진다", async () => {
+    await render(dialogue(true));
+    const koPages = paginateDialogue(LONG_EN, LONG_KO).map((page) => page.ko!);
+    expect(koPages.join(" ")).toBe(LONG_KO);
+    await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+    expect(screen.getByText(koPages[0])).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+    expect(screen.getByText(koPages[1])).toBeTruthy();
+    expect(screen.queryByText(koPages[0])).toBeNull();
+  });
+
+  it("글과 번역 칩 key가 같아서 나는 'two children with the same key' 경고가 없다(짧은 대사도 마찬가지)", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await render(dialogue(true));
+      await render(<ShopNpcDialogue talk={{ npc: "leo", line: { en: "Hi!", ko: "안녕!" }, actionLabel: null, key: 3 }}
+        bottomInset={0} reduceMotion onAction={() => {}} onClose={() => {}} />);
+      expect(errors.mock.calls.filter((call) => String(call[0]).includes("same key"))).toHaveLength(0);
+    } finally {
+      errors.mockRestore();
     }
   });
 });

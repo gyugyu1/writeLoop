@@ -13,8 +13,13 @@ import {
   clothingFloorOf,
   VILLAGE_MARK_IDS,
   activeLobbyLayout,
+  DIALOGUE_SHEET_COVER,
+  blendCameraPose,
   cameraPose,
+  dialogueCameraPose,
   fittingCameraPose,
+  stepDialogueBlend,
+  type CameraPose,
   roomPlaceIds,
   type PlaceId,
   type PointerHit
@@ -239,6 +244,12 @@ function Scene({
     if (!inRoom) world.room.removeFromParent();
   }, [world, inRoom]);
   const target = useRef(new THREE.Vector3(sim.x, 0, sim.z));
+  // NPC 대화 카메라: 섞기 정도(0 평소 ~ 1 대화)와 마지막 대화 카메라 자리(대화가 끝나 돌아오는 동안에도 섞는다)
+  const dialogueCamera = useRef<{ blend: number; pose: (CameraPose & { near: number }) | null; out: CameraPose & { near: number } }>({
+    blend: 0,
+    pose: null,
+    out: { position: { x: 0, y: 0, z: 0 }, lookAt: { x: 0, y: 0, z: 0 }, fovDeg: ROOM.fovDeg, near: CAMERA_NEAR }
+  });
   const character = useRef<CharacterHandle | null>(null);
   const petHandle = useRef<PetHandle | null>(null);
   const petPoint = useMemo(() => new THREE.Vector3(), []);
@@ -506,6 +517,7 @@ function Scene({
         Boolean(petVisible && pet?.hasRenderActivity(nowMs)) ||
         Math.abs(follow.x - target.current.x) + Math.abs(follow.z - target.current.z) > 0.001 ||
         Boolean(editing?.dragging || editing?.lifted || clothingFittingFocus) || daylightActivity.busy(daylightState) ||
+        dialogueCamera.current.blend !== (sim.dialogue ? 1 : 0) || Boolean(npc?.turning()) ||
         daylightState.flash > 0 || Boolean(weatherActivity.current?.());
     };
   });
@@ -601,7 +613,15 @@ function Scene({
     target.current.z += (follow.z - target.current.z) * k;
     // 피팅 중에는 라룹이 앞(매장 앞쪽)에서 전신을 크게 비춘다(피팅 창이 화면 아래쪽을 덮어 라룹이가 화면 위쪽에 오게 아래를 본다)
     const focus = fittingFocusRef.current;
-    const pose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidthRef.current, aspect), near: CAMERA_NEAR };
+    const basePose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidthRef.current, aspect), near: CAMERA_NEAR };
+    // NPC와 대화하는 동안: 두 사람이 화면 위쪽(아래는 대화창)에 함께 보이는 3/4 구도로 부드럽게 다가가고, 끝나면 평소 자리로 부드럽게 돌아온다
+    const talk = editing || focus ? null : sim.dialogue;
+    const talkCamera = dialogueCamera.current;
+    if (talk) talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, DIALOGUE_SHEET_COVER);
+    talkCamera.blend = stepDialogueBlend(talkCamera.blend, talk ? 1 : 0, dt, sim.reduceMotion);
+    const eased = talkCamera.blend * talkCamera.blend * (3 - 2 * talkCamera.blend);
+    const pose = talkCamera.pose && talkCamera.blend > 0 ? blendCameraPose(basePose, talkCamera.pose, eased, talkCamera.out) : basePose;
+    if (talkCamera.blend === 0) talkCamera.pose = null;
     if (Math.abs(persp.fov - pose.fovDeg) > 0.01 || Math.abs(persp.aspect - aspect) > 0.001 || Math.abs(persp.near - pose.near) > 0.001) {
       persp.fov = pose.fovDeg;
       persp.aspect = aspect;

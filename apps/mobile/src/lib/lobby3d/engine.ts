@@ -47,14 +47,21 @@ export { isBlocked, isClearLine, isFree, nearestOpenSpot, nearestReachableSpot }
 export const findPath: typeof findPathImpl = findPathImpl;
 export { headingTo, lerpAngle } from "./engine/math";
 export {
+  DIALOGUE_BLEND_SECONDS,
+  DIALOGUE_SHEET_COVER,
+  DIALOGUE_VIEW,
   FITTING_VIEW,
   VIEW_WIDTH_DEFAULT,
   VIEW_WIDTH_MAX,
   VIEW_WIDTH_MIN,
+  blendCameraPose,
   cameraPose,
   clampViewWidth,
+  dialogueCameraDirection,
+  dialogueCameraPose,
   fittingCameraPose,
   roomFitViewWidth,
+  stepDialogueBlend,
   type CameraPose
 } from "./engine/camera";
 export { CHAIR, activeLobbyLayout, applyLobbyLayout, applyRoom } from "./engine/layout";
@@ -81,4 +88,4 @@ export {
   type ScenePhase,
   type SceneState
 } from "./engine/motion";
-export { LobbySim, type LobbySettings, type LobbySnapshot } from "./engine/sim";
+export { DIALOGUE_MOTION_MS, LobbySim, type LobbySettings, type LobbySnapshot } from "./engine/sim";

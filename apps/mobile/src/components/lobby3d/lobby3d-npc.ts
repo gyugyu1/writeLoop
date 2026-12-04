@@ -41,6 +41,24 @@ export const NPC_MOTION = {
 } as const;
 
 /**
+ * 대화 중 몸 돌리기: 대화를 시작하면 몸 전체(묶음의 방향)를 플레이어 쪽으로 돌리고, 마치면 원래 서 있던 방향(NpcStand)으로 돌아온다.
+ * rate는 1초에 남은 각도 차이를 줄이는 비율의 지수다(시선과 같은 감쇠).
+ */
+export const NPC_TURN = {
+  rate: 5,
+  /** 남은 각도가 이보다 작으면 다 돈 것으로 보고 맞춘다(라디안). */
+  settle: 0.002
+} as const;
+
+/** 각도 current에서 goal로 delta초만큼 가장 짧은 쪽으로 감쇠해 돈다(rate는 NPC_TURN.rate). */
+export function turnToward(current: number, goal: number, delta: number, rate: number = NPC_TURN.rate): number {
+  const twoPi = Math.PI * 2;
+  const diff = ((((goal - current + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
+  if (Math.abs(diff) <= NPC_TURN.settle) return current + diff;
+  return current + diff * (1 - Math.exp(-rate * Math.max(0, delta)));
+}
+
+/**
  * 이웃(올리버·헤이즐)에게 말을 걸면 인사(Greet 2.4초)를 시작하고 이만큼(초) 지나면 대화창이 열린다.
  * 인사가 끝나길 다 기다리면 답답해서(2026-12-03 사용자 피드백) 손 흔들기가 한 번 보일 만큼만 기다린다. 인사는 대화창 뒤에서 계속된다.
  */
@@ -96,6 +114,12 @@ export interface BuiltNpc {
   gaze: { yaw: number; pitch: number };
   /** 동작 줄이기: 켜면 딴짓을 시작하지 않고 인사를 받지 않는다(하던 동작은 끝까지 하고 Idle로 돌아간다). */
   reduceMotion: boolean;
+  /** 처음 서 있던 몸 방향(NpcStand의 heading). 대화가 끝나면 이 방향으로 돌아온다. */
+  readonly baseHeading: number;
+  /** 몸이 볼 곳(세계 바닥 좌표). 주면 그 쪽으로, null이면 처음 방향(baseHeading)으로 부드럽게 돈다(update에서 돈다). */
+  faceToward(target: { x: number; z: number } | null): void;
+  /** 몸이 아직 돌고 있는지(목표 방향과 다르면 true). */
+  turning(): boolean;
   /** 지금 하는 동작. */
   motion(): NpcMotion;
   /** 지금 동작을 시작하고 지난 시간(초). 서 있을 때는 0. */
@@ -313,12 +337,32 @@ export function buildNpc(
     bone.quaternion.premultiply(parentQ).premultiply(turn).premultiply(parentQ.invert());
   };
 
+  // 몸 돌리기: 목표 방향(라디안). null이면 처음 방향
+  const baseHeading = options.heading;
+  let faceGoal: number | null = null;
+  const facePoint = new THREE.Vector3();
   const npc: BuiltNpc = {
     group,
     model,
     mixer,
     gaze,
     reduceMotion: false,
+    baseHeading,
+    faceToward(target) {
+      if (!target) {
+        faceGoal = null;
+        return;
+      }
+      group.getWorldPosition(facePoint);
+      const dx = target.x - facePoint.x;
+      const dz = target.z - facePoint.z;
+      if (Math.hypot(dx, dz) < 1e-3) return;
+      // 부모 묶음은 자리만 옮기고 돌리지 않으므로 세계 방향을 그대로 쓴다
+      faceGoal = Math.atan2(dx, dz);
+    },
+    turning() {
+      return group.rotation.y !== (faceGoal ?? baseHeading);
+    },
     motion: () => state,
     motionTime: () => (current ? t : 0),
     greet() {
@@ -336,6 +380,12 @@ export function buildNpc(
     },
     update(delta, lookAt) {
       advance(delta);
+      // 몸 돌리기(동작 줄이기면 바로 돈다)
+      const faceTo = faceGoal ?? baseHeading;
+      if (group.rotation.y !== faceTo) {
+        group.rotation.y = npc.reduceMotion ? faceTo : turnToward(group.rotation.y, faceTo, delta);
+        if (Math.cos(faceTo - group.rotation.y) > 0.9999995) group.rotation.y = faceTo;
+      }
       // 머리는 동작(Idle·인사·딴짓을 섞은 자세) 위에 시선을 얹는다. 믹서 갱신 전에 동작 자세(base)로 되돌려 돌림이 쌓이지 않게 한다
       const bone = head as THREE.Bone | null;
       if (bone) bone.quaternion.copy(base);
@@ -361,11 +411,20 @@ export function buildNpc(
   return npc;
 }
 
-/** 화면이 가게 NPC에 보내는 신호(LobbySim이 맞춘다): 인사 요청 수(늘면 한 번 인사)와 동작 줄이기. */
+/** 화면이 가게 NPC에 보내는 신호(LobbySim이 맞춘다): 인사 요청 수(늘면 한 번 인사), 동작 줄이기, 대화 중인지와 플레이어 자리. */
 export interface NpcCue {
   readonly npcGreets: number;
   readonly reduceMotion: boolean;
+  /** 대화 중이면 대화 상대 NPC의 바닥 자리. 이 NPC가 그 자리(가까이)에 서 있으면 플레이어 쪽으로 몸을 돌린다. */
+  readonly dialogue?: { npc: { x: number; z: number } } | null;
+  /** 플레이어 바닥 자리(대화 중 마주 볼 곳). */
+  readonly x?: number;
+  readonly z?: number;
 }
+
+/** 대화 상대로 볼 만큼 NPC가 대화 자리 가까이 서 있는지(m). */
+const DIALOGUE_NPC_RADIUS = 0.8;
+const cuePoint = new THREE.Vector3();
 
 /**
  * NPC가 신호를 따른다(가게 그리기가 프레임마다 갱신 전에 부른다): 동작 줄이기를 옮기고, 인사 요청 수가 지난번 본 수(seen)와 다르면 인사한다.
@@ -376,6 +435,14 @@ export function followNpcCue(npc: BuiltNpc | null | undefined, cue: NpcCue | nul
   if (npc) {
     npc.reduceMotion = cue.reduceMotion;
     if (cue.npcGreets !== seen) npc.greet();
+    // 대화 중이고 이 NPC가 대화 상대면 플레이어 쪽으로 몸을 돌리고, 아니면 처음 방향으로 돌아온다
+    const talk = cue.dialogue?.npc;
+    let partner = false;
+    if (talk && cue.x !== undefined && cue.z !== undefined) {
+      npc.group.getWorldPosition(cuePoint);
+      partner = Math.hypot(cuePoint.x - talk.x, cuePoint.z - talk.z) <= DIALOGUE_NPC_RADIUS;
+    }
+    npc.faceToward(partner ? { x: cue.x!, z: cue.z! } : null);
   }
   return cue.npcGreets;
 }

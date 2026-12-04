@@ -67,6 +67,9 @@ interface PointerState {
 }
 
 
+/** 대화를 시작·마친 뒤 카메라 전환과 몸 돌리기가 끝나도록 그리기를 이어 가는 시간(밀리초). */
+export const DIALOGUE_MOTION_MS = 1600;
+
 export class LobbySim {
   x = 4.2;
   z = 6.2;
@@ -113,13 +116,20 @@ export class LobbySim {
   /** 가게 NPC(아서·클로이)에 보낸 인사 요청 수. 늘 때마다 지금 가게의 NPC가 손을 한 번 흔든다(가게 그리기가 본다). */
   npcGreets = 0;
   private npcMotionUntilMs = 0;
+  /**
+   * NPC와 마주 보고 대화하는 중이면 그 NPC의 바닥 자리(대화 카메라와 서로 마주 보기에 쓴다). 대화 중이 아니면 null.
+   * 대화하는 동안 플레이어는 그 자리에 서서 NPC 쪽을 보고, 앉지 않는다. 가게 그리기도 이 값을 보고 NPC 몸을 플레이어 쪽으로 돌린다.
+   */
+  dialogue: { npc: FloorPoint } | null = null;
+  /** 대화를 시작하거나 마친 뒤 카메라 전환·몸 돌리기가 끝날 때까지 그리기를 이어 갈 끝 시각(밀리초). */
+  private dialogueMotionUntilMs = 0;
 
   hasRenderActivity(nowMs: number): boolean {
     return this.down !== null || this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 ||
       this.action !== null || (this.posture !== null && this.posture.kind !== "sitting") ||
       (this.scene !== null && this.scene.phase !== "hold") ||
       (this.posture === null && this.goalHeading !== null && Math.cos(this.goalHeading - this.heading) < 0.999999) ||
-      nowMs < Math.max(this.quipUntilMs, this.npcUntilMs, this.npcMotionUntilMs);
+      nowMs < Math.max(this.quipUntilMs, this.npcUntilMs, this.npcMotionUntilMs, this.dialogueMotionUntilMs);
   }
   /** 마지막으로 무언가 한 때(밀리초). 이때부터 SIT_AFTER_MS가 지나면 앉는다. null이면 다음 프레임에 지금으로 잡는다. */
   private idleSinceMs: number | null = null;
@@ -205,6 +215,36 @@ export class LobbySim {
     // 말풍선 없이 인사만 하는 경우에도 가게 점원의 Greet 클립이 끝날 때까지 그린다.
     this.npcMotionUntilMs = Date.now() + SHOPKEEPER_GREETING_MS;
     return true;
+  }
+
+  /**
+   * NPC와 대화를 시작한다: 걷던 길·누르기·끌기·짧은 말·NPC 머리 위 말풍선을 거두고 그 자리에 멈춰 NPC 쪽으로 몸을 돌린다.
+   * 대화를 마칠(endDialogue) 때까지 앉지 않는다. 이미 대화 중이면 상대만 바꾼다.
+   */
+  startDialogue(npc: FloorPoint, nowMs: number): void {
+    this.wake(nowMs);
+    this.greeting = null;
+    this.quipUntilMs = 0;
+    this.npcUntilMs = 0;
+    this.path = [];
+    this.target = null;
+    this.dragging = false;
+    this.dragPoint = null;
+    this.down = null;
+    this.checkZoneWhenStopped = false;
+    this.vx = 0;
+    this.vz = 0;
+    this.dialogue = { npc: { x: npc.x, z: npc.z } };
+    this.goalHeading = headingTo({ x: this.x, z: this.z }, npc);
+    this.dialogueMotionUntilMs = nowMs + DIALOGUE_MOTION_MS;
+  }
+
+  /** 대화를 마친다. 카메라가 제자리로 돌아가는 동안 그리기를 이어 가고, 앉기까지의 시간은 지금부터 다시 잰다. */
+  endDialogue(nowMs: number): void {
+    if (!this.dialogue) return;
+    this.dialogue = null;
+    this.idleSinceMs = nowMs;
+    this.dialogueMotionUntilMs = nowMs + DIALOGUE_MOTION_MS;
   }
 
   /** 시험판 동작 버튼: 멈춰서 앞을 보고 동작한다. */
@@ -567,6 +607,11 @@ export class LobbySim {
         this.vz = 0;
         return;
       }
+    }
+    // 대화 중에는 NPC 쪽을 보고 서 있는다(앉지 않는다)
+    if (this.dialogue) {
+      this.idleSinceMs = nowMs;
+      this.goalHeading = headingTo({ x: this.x, z: this.z }, this.dialogue.npc);
     }
     const busy = this.path.length > 0 || this.dragging || this.down !== null || this.action !== null || Math.hypot(this.vx, this.vz) > 0.05;
     if (busy) this.idleSinceMs = nowMs;

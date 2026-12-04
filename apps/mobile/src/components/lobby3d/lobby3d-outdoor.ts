@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Ambience, DayPhase, Season } from "@/lib/lobby3d/daylight";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { TREE_SPECIES, buildTreeKit, dropsLeavesInWinter, type TreeKit, type TreeSpecies } from "./tree-models";
-import type { WeatherEffects, WeatherLook } from "@/lib/lobby3d/weather";
+import { combinedFog, type WeatherEffects, type WeatherLook } from "@/lib/lobby3d/weather";
 import { MeteorShower, ParticleLayer, rainbowArchGeometry, seededRandom } from "./weather-fx";
 
 // 라룹이 방 창문 너머의 바깥(실제 풍경이 아니다). 방과 따로 둔 장면이라 방 화면에는 그려지지 않고,
@@ -39,6 +39,9 @@ const EXTRA_CLOUDS = 8;
 
 const SKY_TOP = 0x76b8ea;
 const SKY_HORIZON = 0xd4ecf6;
+const SKY_MID = 0x9cccf0;
+/** 하늘 공에서 가운데 색이 오는 높이(위 색까지의 높이 45 중 비율). 지평선 → 가운데 → 위로 세 색을 잇는다. */
+const SKY_MID_AT = 0.3;
 
 /** 계절마다 칠하는 색. 잎·언덕·덤불은 자리마다(나무마다 정한 번호) 다른 색을 쓴다. 봄은 넷 중 둘이 벚꽃이다. 바깥 마을(lobby3d-village)도 같은 색을 쓴다. */
 export const SEASON_COLORS: Record<Season, { leaves: number[]; pine: number; ground: number; hills: number[]; bushes: number[] }> = {
@@ -161,21 +164,25 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
   const skyGeometry = geo(new THREE.SphereGeometry(90, 24, 12));
   const skyColors = new THREE.BufferAttribute(new Float32Array(skyGeometry.attributes.position.count * 3), 3);
   skyGeometry.setAttribute("color", skyColors);
-  let skyShown = { top: -1, horizon: -1 };
-  const paintSky = (topHex: number, horizonHex: number) => {
-    if (skyShown.top === topHex && skyShown.horizon === horizonHex) return;
-    skyShown = { top: topHex, horizon: horizonHex };
+  let skyShown = { top: -1, mid: -1, horizon: -1 };
+  // 지평선 → 가운데 → 위 세 색 그라데이션(여명 분홍·석양 코랄 띠가 지평선 위에 걸리고 위는 남색·하늘색으로 이어진다)
+  const paintSky = (topHex: number, midHex: number, horizonHex: number) => {
+    if (skyShown.top === topHex && skyShown.mid === midHex && skyShown.horizon === horizonHex) return;
+    skyShown = { top: topHex, mid: midHex, horizon: horizonHex };
     const top = new THREE.Color(topHex);
+    const mid = new THREE.Color(midHex);
     const horizon = new THREE.Color(horizonHex);
     const pos = skyGeometry.attributes.position;
     const c = new THREE.Color();
     for (let i = 0; i < pos.count; i += 1) {
-      c.copy(horizon).lerp(top, THREE.MathUtils.clamp(pos.getY(i) / 45, 0, 1));
+      const t = THREE.MathUtils.clamp(pos.getY(i) / 45, 0, 1);
+      if (t < SKY_MID_AT) c.copy(horizon).lerp(mid, t / SKY_MID_AT);
+      else c.copy(mid).lerp(top, (t - SKY_MID_AT) / (1 - SKY_MID_AT));
       skyColors.setXYZ(i, c.r, c.g, c.b);
     }
     skyColors.needsUpdate = true;
   };
-  paintSky(SKY_TOP, SKY_HORIZON);
+  paintSky(SKY_TOP, SKY_MID, SKY_HORIZON);
   const skyMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
   const sky = new THREE.Mesh(skyGeometry, skyMaterial);
   sky.position.set(centerX, 0, -10);
@@ -424,6 +431,8 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
   const cloudWhite = new THREE.Color(0xffffff);
   const cloudGrey = new THREE.Color(0x8a919c);
   const flashSky = new THREE.Color(0xe8eeff);
+  const cloudTint = new THREE.Color();
+  const cloudLit = new THREE.Color();
   const fog = scene.fog as THREE.Fog;
 
   // 날씨 물체: 처음 필요할 때 짓는다(맑은 날에는 짓지 않는다)
@@ -499,10 +508,11 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       if (flash > 0.001) {
         // 번개: 하늘이 희게 번쩍인다(하늘 색을 칠한 값 위에 섞어 칠한다)
         const top = new THREE.Color(ambience.skyTop).lerp(flashSky, flash * 0.8).getHex();
+        const mid = new THREE.Color(ambience.skyMid ?? ambience.skyTop).lerp(flashSky, flash * 0.75).getHex();
         const horizon = new THREE.Color(ambience.skyHorizon).lerp(flashSky, flash * 0.7).getHex();
-        paintSky(top, horizon);
+        paintSky(top, mid, horizon);
       } else {
-        paintSky(ambience.skyTop, ambience.skyHorizon);
+        paintSky(ambience.skyTop, ambience.skyMid ?? ambience.skyTop, ambience.skyHorizon);
       }
       (scene.fog as THREE.Fog).color.setHex(ambience.skyHorizon);
       hemi.intensity = ambience.outdoorHemiIntensity;
@@ -510,14 +520,19 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       sun.intensity = ambience.outdoorSunIntensity;
       starMaterial.opacity = ambience.stars;
       stars.visible = ambience.stars > 0.01;
-      cloudMaterial.emissive.copy(cloudNight).lerp(cloudDay, 1 - ambience.stars);
+      // 구름 빛깔: 아침 흰 구름, 골든아워 황금, 석양 주황·분홍, 어스름 보라(cloudColor). 밤에는 어두운 남색으로 잠긴다
+      cloudTint.setHex(ambience.cloudColor ?? 0xffffff);
+      cloudLit.copy(cloudDay).multiply(cloudTint);
+      cloudMaterial.emissive.copy(cloudNight).lerp(cloudLit, 1 - ambience.stars);
+      cloudMaterial.color.copy(cloudWhite).multiply(cloudTint);
+      // 안개: 날씨 안개와 여명~이른 아침 물안개(ambience.mist)를 합한 만큼 원경 안개가 창 가까이 당겨진다
+      const haze = combinedFog(weather?.look.fog ?? 0, ambience.mist ?? 0);
+      fog.near = FOG_CLEAR.near + (FOG_THICK.near - FOG_CLEAR.near) * haze;
+      fog.far = FOG_CLEAR.far + (FOG_THICK.far - FOG_CLEAR.far) * haze;
       if (weather) {
         const look = weather.look;
-        // 안개: 짙을수록 원경 안개가 창 가까이 당겨진다
-        fog.near = FOG_CLEAR.near + (FOG_THICK.near - FOG_CLEAR.near) * look.fog;
-        fog.far = FOG_CLEAR.far + (FOG_THICK.far - FOG_CLEAR.far) * look.fog;
         // 구름: 비·폭우일수록 회색 먹구름이 된다
-        cloudMaterial.color.copy(cloudWhite).lerp(cloudGrey, look.cloudShade);
+        cloudMaterial.color.lerp(cloudGrey, look.cloudShade);
         cloudMaterial.emissive.lerp(cloudStorm, look.cloudShade * 0.7);
         if (flash > 0.001) cloudMaterial.emissive.lerp(flashSky, flash * 0.6);
         hemi.intensity = ambience.outdoorHemiIntensity + flash * 1.6;
@@ -534,8 +549,8 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       }
       paintSeason(season);
       paintTrees(season);
-      // 나비는 봄·여름·가을의 낮에만 난다
-      const butterfliesOut = season !== "winter" && phase === "day";
+      // 나비는 봄·여름·가을의 해가 높은 때(아침·한낮·골든아워)에만 난다
+      const butterfliesOut = season !== "winter" && (phase === "morning" || phase === "day" || phase === "golden_hour");
       for (const b of butterflies) b.g.visible = butterfliesOut;
     },
 

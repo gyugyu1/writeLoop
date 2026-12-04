@@ -243,6 +243,95 @@ describe("마을 날씨", () => {
   });
 });
 
+describe("하루의 때 8단계 마을 분위기", () => {
+  const DAWN = new Date(2026, 2, 20, 6, 20);
+  const MORNING_LATE = new Date(2026, 2, 20, 8, 20);
+  const SUNSET = new Date(2026, 2, 20, 18, 10);
+  const WINTER_DAWN = new Date(2026, 11, 21, 7, 40);
+
+  test("물안개: 맑은 여명에는 옅은 안개가 드리우고(FOG_OFF보다 가깝다), 한낮에는 걷힌다. 날씨 안개보다는 옅다", () => {
+    const fx = createVillageWeather();
+    for (const date of [DAWN, WINTER_DAWN]) {
+      const fog = new THREE.Fog(0, FOG_OFF, FOG_OFF + 1);
+      fx.update(settled(date, "CLEAR"), villageCamera(), 1 / 30, fog);
+      expect(fog.near).toBeLessThan(FOG_OFF);
+      const fogDay = new THREE.Fog(0, FOG_OFF, FOG_OFF + 1);
+      fx.update(settled(date, "FOG"), villageCamera(), 1 / 30, fogDay);
+      expect(fogDay.far).toBeLessThan(fog.far);
+    }
+    // 아침이 깊어질수록 옅어진다(먼 끝이 멀어진다)
+    const early = new THREE.Fog(0, FOG_OFF, FOG_OFF + 1);
+    fx.update(settled(DAWN, "CLEAR"), villageCamera(), 1 / 30, early);
+    const late = new THREE.Fog(0, FOG_OFF, FOG_OFF + 1);
+    fx.update(settled(MORNING_LATE, "CLEAR"), villageCamera(), 1 / 30, late);
+    expect(late.far).toBeGreaterThan(early.far);
+    const noon = new THREE.Fog(0, FOG_OFF, FOG_OFF + 1);
+    fx.update(settled(NOON, "CLEAR"), villageCamera(), 1 / 30, noon);
+    expect(noon.near).toBe(FOG_OFF);
+    fx.dispose();
+  });
+
+  test("옅은 안개는 0으로 끊김 없이 걷힌다(짙기가 줄면 거리가 늘 멀어지고 FOG_OFF를 넘지 않는다)", () => {
+    let previous = villageFogRange(0.4, 30);
+    for (let fog = 0.39; fog >= 0; fog -= 0.01) {
+      const range = villageFogRange(fog, 30);
+      expect(range.near).toBeGreaterThanOrEqual(previous.near);
+      expect(range.far).toBeGreaterThanOrEqual(previous.far - 1e-9);
+      expect(range.far).toBeLessThanOrEqual(FOG_OFF + 1);
+      previous = range;
+    }
+    // 끊기기 직전(0.011)에도 안개가 보는 땅의 3배 거리 밖에 있다
+    expect(villageFogRange(0.011, 30).near).toBeGreaterThan(30 * 3);
+  });
+
+  test("하늘 띠: 석양에는 위 색 → 가운데 색 그라데이션이 은은하게(0.42 이하) 보이고 별은 없다. 한낮에는 없다", () => {
+    const fx = createVillageWeather();
+    const state = settled(SUNSET, "CLEAR");
+    for (let i = 0; i < 40; i += 1) fx.update(state, villageCamera(), 0.1, null);
+    const band = fx.group.getObjectByName("weather-night-band") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    expect(band.visible).toBe(true);
+    expect(band.material.opacity).toBeGreaterThan(0.1);
+    expect(band.material.opacity).toBeLessThanOrEqual(0.42);
+    expect(fx.group.getObjectByName("weather-village-stars")!.visible).toBe(false);
+    const colors = band.geometry.getAttribute("color");
+    const top = new THREE.Color(state.ambience.skyTop);
+    const mid = new THREE.Color(state.ambience.skyMid);
+    // 위 끝 꼭짓점은 하늘 위 색, 아래 끝은 가운데 색에 가깝다
+    const ys = Array.from({ length: colors.count }, (_, i) => band.geometry.getAttribute("position").getY(i));
+    const topIndex = ys.indexOf(Math.max(...ys));
+    const bottomIndex = ys.indexOf(Math.min(...ys));
+    expect(colors.getX(topIndex)).toBeCloseTo(top.r, 2);
+    expect(colors.getX(bottomIndex)).toBeCloseTo(mid.r, 2);
+    // 셰이더는 그대로(꼭짓점 색만 바뀐다), 같은 색이면 다시 올리지 않는다
+    const version = (colors as THREE.BufferAttribute).version;
+    fx.update(state, villageCamera(), 0.1, null);
+    expect((colors as THREE.BufferAttribute).version).toBe(version);
+    fx.dispose();
+  });
+
+  test("창밖: 맑은 여명은 물안개로 원경 안개가 당겨지고, 석양 구름은 주황·분홍으로 물든다", () => {
+    const outdoor = createOutdoor(0, 0);
+    const fog = outdoor.scene.fog as THREE.Fog;
+    const noon = daylightAt(NOON);
+    outdoor.setDaylight(noon.ambience, noon.season, noon.phase, { look: noon.weather.look, effects: noon.weather.effects, flash: 0 });
+    const clearFar = fog.far;
+    const dawn = daylightAt(DAWN);
+    outdoor.setDaylight(dawn.ambience, dawn.season, dawn.phase, { look: dawn.weather.look, effects: dawn.weather.effects, flash: 0 });
+    expect(fog.far).toBeLessThan(clearFar);
+    // 날씨를 주지 않아도 물안개는 반영한다
+    outdoor.setDaylight(dawn.ambience, dawn.season, dawn.phase);
+    expect(fog.far).toBeLessThan(clearFar);
+    const sunset = daylightAt(SUNSET);
+    outdoor.setDaylight(sunset.ambience, sunset.season, sunset.phase, { look: sunset.weather.look, effects: sunset.weather.effects, flash: 0 });
+    expect(fog.far).toBe(clearFar);
+    const cloud = outdoor.scene.getObjectsByProperty("type", "Mesh").find((o) => (o as THREE.Mesh).material instanceof THREE.MeshLambertMaterial && ((o as THREE.Mesh).material as THREE.MeshLambertMaterial).emissive.getHex() !== 0) as THREE.Mesh | undefined;
+    expect(cloud).toBeDefined();
+    const material = cloud!.material as THREE.MeshLambertMaterial;
+    expect(material.emissive.r).toBeGreaterThan(material.emissive.b);
+    outdoor.dispose();
+  });
+});
+
 describe("번개(lobby3d-daylight)", () => {
   test("폭우면 기다렸다가 번개를 치고 알린다. 맑으면 치지 않는다", () => {
     const heard: number[] = [];

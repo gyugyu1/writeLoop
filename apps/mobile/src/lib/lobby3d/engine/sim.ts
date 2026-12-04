@@ -1,5 +1,6 @@
 import { SHOPKEEPER_GREETING, SHOPKEEPER_GREETING_MS } from "../shop";
 import { currentArea } from "./area";
+import { doorwayPose, type DoorBuildingId, type DoorwayMotion } from "./doorway";
 import { CHAIR } from "./layout";
 import { hasPlaceBubble, markInfo } from "./marks";
 import { easeInOut, headingTo, lerpAngle, lerpPoint, pathLength } from "./math";
@@ -94,6 +95,16 @@ export class LobbySim {
   private greetAfterScene: ActionType | null = null;
   private path: FloorPoint[] = [];
 
+  /**
+   * 마을 건물 문 드나들기 연출(들어갈 때 문을 밀어 열고 걸어 들어가기, 나올 때 걸어 나오며 문 닫기). 없으면 null.
+   * 하는 동안은 자리·방향·걷는 빠르기를 연출이 정하고, 말풍선을 거둔다. 다른 자리에 세우면(placeAt) 끝난다.
+   */
+  doorway: DoorwayMotion | null = null;
+  /**
+   * 마을 그리기가 잰 건물 문의 세계 좌표: 닫힌 경첩 면의 z와 안쪽으로 걸어 들어갈 깊이(모델 깊이 × 건물 배율).
+   * 아직 재지 않은 건물은 화면이 마을 데이터(문 가운데 앞면, 모델 깊이)로 대신한다.
+   */
+  doorFrames: Partial<Record<DoorBuildingId, { front: number; depth: number }>> = {};
   /** 걸어갈 길이 남아 있는지(누른 곳으로 가는 중). */
   get walking(): boolean {
     return this.path.length > 0;
@@ -125,7 +136,7 @@ export class LobbySim {
   private dialogueMotionUntilMs = 0;
 
   hasRenderActivity(nowMs: number): boolean {
-    return this.down !== null || this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 ||
+    return this.down !== null || this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 || this.doorway !== null ||
       this.action !== null || (this.posture !== null && this.posture.kind !== "sitting") ||
       (this.scene !== null && this.scene.phase !== "hold") ||
       (this.posture === null && this.goalHeading !== null && Math.cos(this.goalHeading - this.heading) < 0.999999) ||
@@ -366,6 +377,44 @@ export class LobbySim {
     this.heading = heading;
     this.goalHeading = heading;
     this.checkZoneWhenStopped = checkZone;
+    this.doorway = null;
+  }
+
+  /**
+   * 문 드나들기 연출을 시작한다: 걷던 길·끌기·한 번 하는 동작을 거두고, 연출의 처음 자리에 선다(방향은 연출 방향으로 빠르게 돈다).
+   * 들어가기는 문 앞에서 그대로, 나오기는 문 안쪽(조리개가 닫힌 동안)으로 옮겨 선다.
+   */
+  startDoorway(motion: DoorwayMotion): void {
+    this.wake(motion.startMs);
+    this.greeting = null;
+    this.path = [];
+    this.target = null;
+    this.arrived = null;
+    this.action = null;
+    this.posture = null;
+    this.pointerCancel();
+    this.x = motion.from.x;
+    this.z = motion.from.z;
+    this.vx = 0;
+    this.vz = 0;
+    if (motion.kind === "exit") this.heading = motion.heading;
+    this.goalHeading = motion.heading;
+    this.doorway = motion;
+  }
+
+  /** 문 드나들기 연출을 그친다(문은 닫힌 각으로 돌아간다). 나오기였으면 문 앞 자리에 연출 방향으로 서고, 들어가기였으면 그 자리에 멈춰 선다. */
+  endDoorway(): void {
+    const motion = this.doorway;
+    if (!motion) return;
+    this.doorway = null;
+    this.vx = 0;
+    this.vz = 0;
+    if (motion.kind === "exit") {
+      this.x = motion.to.x;
+      this.z = motion.to.z;
+      this.heading = motion.heading;
+      this.goalHeading = motion.heading;
+    }
   }
 
   /** 제자리에서 몸을 돌린다(라디안, 바로 그 방향을 본다). 옷집 피팅룸 회전판이 쓴다. */
@@ -587,6 +636,20 @@ export class LobbySim {
     this.lastUpdateMs = nowMs;
     if (this.idleSinceMs === null || dt > 1 || gap > 1000) this.idleSinceMs = nowMs;
 
+    // 문 드나들기: 자리·빠르기는 연출이 정하고, 방향은 연출 방향으로 빠르게 돈다. 걷기·끌기·앉기는 기다린다
+    if (this.doorway) {
+      const pose = doorwayPose(this.doorway, nowMs);
+      this.x = pose.x;
+      this.z = pose.z;
+      this.vx = pose.vx;
+      this.vz = pose.vz;
+      this.heading = lerpAngle(this.heading, this.doorway.heading, Math.min(1, step * 18));
+      this.idleSinceMs = nowMs;
+      // 나오기는 문이 다 닫히면 끝난다. 들어가기는 조리개가 닫혀 다른 구역에 설 때까지 문 안쪽에 서 있는다
+      if (this.doorway.kind === "exit" && pose.phase === "done") this.endDoorway();
+      return;
+    }
+
     // 장소에서 '들어가기'를 누른 뒤의 동작: 하는 동안은 걷기·앉기가 기다린다
     if (this.scene) {
       this.updateScene(step);
@@ -701,8 +764,8 @@ export class LobbySim {
     // 장소에서 '들어가기'를 누른 뒤에는 말풍선을 거둔다
     // 아서가 인사하는 동안은 라룹이의 장소 말풍선을 거둔다
     const npcText = nowMs < this.npcUntilMs ? this.npcLine : "";
-    const place = this.scene || (npcText && !this.npcChatter) ? null : this.currentPlace();
-    if (this.scene) bubbleText = "";
+    const place = this.scene || this.doorway || (npcText && !this.npcChatter) ? null : this.currentPlace();
+    if (this.scene || this.doorway) bubbleText = "";
     else if (moving && !place) bubbleText = "";
     else if (nowMs < this.quipUntilMs) bubbleText = this.quip;
     else if (!moving && this.greeting) {

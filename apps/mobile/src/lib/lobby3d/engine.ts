@@ -89,3 +89,23 @@ export {
   type SceneState
 } from "./engine/motion";
 export { DIALOGUE_MOTION_MS, LobbySim, type LobbySettings, type LobbySnapshot } from "./engine/sim";
+export {
+  DOOR_BUILDINGS,
+  DOOR_ENTER_SECONDS,
+  DOOR_EXIT_CLOSE_SFX_SECONDS,
+  DOOR_EXIT_SECONDS,
+  DOOR_OPEN_ANGLE,
+  DOOR_PUSH_SECONDS,
+  DOOR_WALK_IN_DEPTH,
+  DOOR_WALK_SECONDS,
+  doorAngleOf,
+  doorBuildingOfArea,
+  doorBuildingOfNode,
+  doorInsidePoint,
+  doorNodeName,
+  doorOpenCurve,
+  doorwayPose,
+  type DoorBuildingId,
+  type DoorwayMotion,
+  type DoorwayPose
+} from "./engine/doorway";

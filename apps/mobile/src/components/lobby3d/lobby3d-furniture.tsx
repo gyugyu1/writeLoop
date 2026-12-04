@@ -431,13 +431,47 @@ export function BakedFurniture({
   );
 }
 
-/** 마을과 같은 나무 모델을 읽어(미리 읽기와 같은 목록) 창밖에 쓸 LOD2(A·Pine)를 넘긴다. */
+// useLoader는 목록 단위로 캐시한다. 마을 목록이 없으면 실제 load가 시작되기 전(extensions)에
+// 빠져나와 창밖 두 파일만 요청한다. 이미 읽는 중이면 마을과 같은 Suspense 요청을 기다린다.
+const villageTreesMissing = Symbol("villageTreesMissing");
+function villageTreesRequested(assets: string[]) {
+  if (!useLoader.preload) return false;
+  try {
+    useLoader.preload(GLTFLoader, assets, () => { throw villageTreesMissing; });
+    return true;
+  } catch (error) {
+    if (error !== villageTreesMissing) throw error;
+    return false;
+  }
+}
+
+// 방이 먼저 열렸으면 나중의 마을 목록도 이 두 파일의 진행 중인 읽기·결과를 빌린다.
+// R3F가 공유하는 로더 인스턴스에만 적용하고, 다른 파일은 원래 로더에 맡긴다.
+function shareOutdoorTreeLoads(loader: GLTFLoader) {
+  const assets = treeModelAssets();
+  const lod2 = new Set([assets[1], assets[3]]);
+  const loading = new Map<string, Promise<GLTF>>();
+  const load = loader.load.bind(loader);
+  loader.load = (url, onLoad, onProgress, onError) => {
+    if (!lod2.has(url)) return load(url, onLoad, onProgress, onError);
+    let result = loading.get(url);
+    if (!result) {
+      result = new Promise<GLTF>((resolve, reject) => load(url, resolve, onProgress, reject));
+      loading.set(url, result);
+      result.catch(() => loading.delete(url));
+    }
+    void result.then(onLoad, onError);
+  };
+}
+
 function OutdoorTrees({ onLoaded }: { onLoaded: (trees: GLTF[]) => void }) {
-  const gltfs = useLoader(GLTFLoader, treeModelAssets()) as GLTF[];
+  const assets = treeModelAssets();
+  const fromVillage = useMemo(() => villageTreesRequested(assets), [assets]);
+  const input = fromVillage ? assets : [assets[1], assets[3]];
+  const gltfs = useLoader(GLTFLoader, input, fromVillage ? undefined : shareOutdoorTreeLoads) as GLTF[];
   useEffect(() => {
-    // 목록 순서: 종류마다 LOD1, LOD2
-    onLoaded(gltfs.filter((_, i) => i % 2 === 1));
-  }, [gltfs, onLoaded]);
+    onLoaded(fromVillage ? [gltfs[1], gltfs[3]] : gltfs);
+  }, [gltfs, fromVillage, onLoaded]);
   return null;
 }
 

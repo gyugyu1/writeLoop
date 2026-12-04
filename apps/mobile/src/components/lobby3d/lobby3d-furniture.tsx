@@ -66,6 +66,13 @@ const nearlySame = (a: ArrayLike<number>, b: ArrayLike<number>) => {
   return true;
 };
 
+/** 두 Vector4가 VIEW_MOVE_EPS 안에서 같은지(배열로 옮기지 않고 x·y·z·w를 바로 본다. 매 프레임 부른다). */
+const nearlySameVector4 = (a: THREE.Vector4, b: THREE.Vector4) =>
+  !(Math.abs(a.x - b.x) > VIEW_MOVE_EPS) &&
+  !(Math.abs(a.y - b.y) > VIEW_MOVE_EPS) &&
+  !(Math.abs(a.z - b.z) > VIEW_MOVE_EPS) &&
+  !(Math.abs(a.w - b.w) > VIEW_MOVE_EPS);
+
 interface BakedFurnitureProps {
   active?: boolean;
   /** 코드로 만든 대체 가구. 가구 묶음이 뜨는 동안 숨긴다(누르기 판정은 그대로 맡는다). */
@@ -362,7 +369,7 @@ export function BakedFurniture({
     // 창문 자체의 자리도 본다. 끄는 동안은 창밖 장면이 끌기 전 자리에 머물러도(lightLayout) 창문은 손가락을 따라 움직인다
     const moved =
       !nearlySame(state.camera.matrixWorld.elements, drawn.camera.elements) ||
-      !nearlySame(place.toArray(), drawn.place.toArray()) ||
+      !nearlySameVector4(place, drawn.place) ||
       !nearlySame(view.piece.matrixWorld.elements, drawn.piece.elements);
     // R3F는 화면 복귀로 frameloop가 바뀌면 같은 장면에서도 시계를 0부터 다시 센다.
     const elapsed = now - drawn.at;

@@ -391,8 +391,12 @@ describe("창밖 날씨", () => {
     outdoor.update(1, 0.1);
     const layer = outdoor.scene.getObjectByName("outdoor-weather")!;
     expect(layer).toBeDefined();
-    const rain = layer.getObjectByName("weather-rain") as THREE.InstancedMesh;
-    expect(rain.count).toBeGreaterThan(0);
+    // 창밖 빗줄기도 마을과 같은 GPU 알갱이(인스턴스 도형 + 씨앗 속성)다. 보일 개수는 260개 × 비의 양
+    const rain = layer.getObjectByName("weather-rain") as THREE.Mesh<THREE.InstancedBufferGeometry>;
+    expect(rain).not.toBeInstanceOf(THREE.InstancedMesh);
+    expect(rain.geometry.instanceCount).toBe(Math.round(260 * w.look.rain));
+    expect(rain.geometry.instanceCount).toBeGreaterThan(0);
+    expect(rain.visible).toBe(true);
     expect(fog.far).toBeLessThan(farBefore);
     const extraClouds = layer.children.filter((o) => o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && o.name === "" && o.visible);
     expect(extraClouds.length).toBeGreaterThan(0);

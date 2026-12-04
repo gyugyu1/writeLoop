@@ -4,7 +4,8 @@ import type { Ambience, DayPhase, Season } from "@/lib/lobby3d/daylight";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { TREE_SPECIES, buildTreeKit, dropsLeavesInWinter, type TreeKit, type TreeSpecies } from "./tree-models";
 import { combinedFog, type WeatherEffects, type WeatherLook } from "@/lib/lobby3d/weather";
-import { MeteorShower, ParticleLayer, rainbowArchGeometry, seededRandom } from "./weather-fx";
+import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
+import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, registerWarmUpStandIns, seededRandom, weatherStandIns, type ParticleBox, type RainMotion } from "./weather-fx";
 
 // 라룹이 방 창문 너머의 바깥(실제 풍경이 아니다). 방과 따로 둔 장면이라 방 화면에는 그려지지 않고,
 // lobby3d-furniture가 창문 자리에서 들여다본 모습을 그림판에 그려 창 안쪽에 붙인다.
@@ -13,6 +14,7 @@ import { MeteorShower, ParticleLayer, rainbowArchGeometry, seededRandom } from "
 // 하늘색·햇빛·별은 하루의 때를, 잎·풀·눈은 계절을 따른다(setDaylight). 나무는 마을과 같은 나무 모델(LOD2)이고, 모델이 없으면 나무만 빠진다.
 // 날씨(setDaylight의 넷째 인자)는 마을과 같은 상태로 구름 양·어두움, 안개, 비·눈, 무지개, 별똥별, 번개 섬광을 더한다.
 // 날씨 물체(더 많은 구름, 빗줄기·눈송이, 무지개, 별똥별)는 날씨가 처음 필요할 때 따로 묶어 짓는다(맑은 날 장면은 예전과 같다).
+// 빗줄기는 마을과 같은 GPU 알갱이(createVillagePrecipitation)라 행렬을 CPU에서 옮기지 않는다. 눈송이는 창 정면에서 보므로 CPU 알갱이(판을 눕히지 않는다) 그대로다.
 
 /** 바깥 장면. update는 그릴 때마다 부른다(t: 지난 시간 초, dt: 앞서 그린 때와의 차이 초). */
 export interface Outdoor {
@@ -164,16 +166,22 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
   const skyGeometry = geo(new THREE.SphereGeometry(90, 24, 12));
   const skyColors = new THREE.BufferAttribute(new Float32Array(skyGeometry.attributes.position.count * 3), 3);
   skyGeometry.setAttribute("color", skyColors);
-  let skyShown = { top: -1, mid: -1, horizon: -1 };
+  const skyShown = { top: -1, mid: -1, horizon: -1 };
+  const skyTopColor = new THREE.Color();
+  const skyMidColor = new THREE.Color();
+  const skyHorizonColor = new THREE.Color();
+  const skyPaint = new THREE.Color();
   // 지평선 → 가운데 → 위 세 색 그라데이션(여명 분홍·석양 코랄 띠가 지평선 위에 걸리고 위는 남색·하늘색으로 이어진다)
   const paintSky = (topHex: number, midHex: number, horizonHex: number) => {
     if (skyShown.top === topHex && skyShown.mid === midHex && skyShown.horizon === horizonHex) return;
-    skyShown = { top: topHex, mid: midHex, horizon: horizonHex };
-    const top = new THREE.Color(topHex);
-    const mid = new THREE.Color(midHex);
-    const horizon = new THREE.Color(horizonHex);
+    skyShown.top = topHex;
+    skyShown.mid = midHex;
+    skyShown.horizon = horizonHex;
+    const top = skyTopColor.setHex(topHex);
+    const mid = skyMidColor.setHex(midHex);
+    const horizon = skyHorizonColor.setHex(horizonHex);
     const pos = skyGeometry.attributes.position;
-    const c = new THREE.Color();
+    const c = skyPaint;
     for (let i = 0; i < pos.count; i += 1) {
       const t = THREE.MathUtils.clamp(pos.getY(i) / 45, 0, 1);
       if (t < SKY_MID_AT) c.copy(horizon).lerp(mid, t / SKY_MID_AT);
@@ -433,7 +441,20 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
   const flashSky = new THREE.Color(0xe8eeff);
   const cloudTint = new THREE.Color();
   const cloudLit = new THREE.Color();
+  const flashMix = new THREE.Color();
   const fog = scene.fog as THREE.Fog;
+  // 창 앞 비·눈이 도는 상자와 빗줄기 움직임(매번 새로 만들지 않는다)
+  const fallBox: ParticleBox = { cx: centerX, cz: -6.5, y: -0.2, w: 16, h: 10, d: 11 };
+  const motion: RainMotion = { tilt: 0, speed: 0, length: 0, width: 0 };
+
+  // 빗줄기(GPU): 날씨 물체를 짓거나 셰이더를 미리 준비할 때 처음 짓는다
+  let gpuRain: ReturnType<typeof createVillagePrecipitation> | null = null;
+  const ensureRain = () => {
+    gpuRain ??= createVillagePrecipitation("rain", 260, seededRandom(501));
+    return gpuRain;
+  };
+  // 방을 준비할 때(창밖 장면 compile과 함께) 아직 짓지 않은 빗줄기의 셰이더도 만들게 대역을 등록한다(warmUpStandInsOf)
+  registerWarmUpStandIns(scene, () => weatherStandIns([ensureRain().mesh]));
 
   // 날씨 물체: 처음 필요할 때 짓는다(맑은 날에는 짓지 않는다)
   let weatherLayer: ReturnType<typeof buildWeatherLayer> | null = null;
@@ -464,7 +485,7 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       extraClouds.push(cloud);
     }
     // 비·눈: 창 앞 상자 안을 돈다(창밖 눈은 정면에서 보므로 판을 눕히지 않는다)
-    const rain = new ParticleLayer("rain", 260, 501);
+    const rain = ensureRain();
     const snow = new ParticleLayer("snow", 180, 502);
     group.add(rain.mesh, snow.mesh);
     // 무지개: 먼 언덕 너머 하늘에 걸린 아치
@@ -507,9 +528,9 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       const flash = weather?.flash ?? 0;
       if (flash > 0.001) {
         // 번개: 하늘이 희게 번쩍인다(하늘 색을 칠한 값 위에 섞어 칠한다)
-        const top = new THREE.Color(ambience.skyTop).lerp(flashSky, flash * 0.8).getHex();
-        const mid = new THREE.Color(ambience.skyMid ?? ambience.skyTop).lerp(flashSky, flash * 0.75).getHex();
-        const horizon = new THREE.Color(ambience.skyHorizon).lerp(flashSky, flash * 0.7).getHex();
+        const top = flashMix.setHex(ambience.skyTop).lerp(flashSky, flash * 0.8).getHex();
+        const mid = flashMix.setHex(ambience.skyMid ?? ambience.skyTop).lerp(flashSky, flash * 0.75).getHex();
+        const horizon = flashMix.setHex(ambience.skyHorizon).lerp(flashSky, flash * 0.7).getHex();
         paintSky(top, mid, horizon);
       } else {
         paintSky(ambience.skyTop, ambience.skyMid ?? ambience.skyTop, ambience.skyHorizon);
@@ -540,9 +561,8 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
         weatherShown = weather;
         if (weatherLayer) {
           const extra = Math.round(EXTRA_CLOUDS * Math.max(0, Math.min(1, (look.cloudCover - 0.3) / 0.7)));
-          weatherLayer.extraClouds.forEach((c, i) => {
-            c.visible = i < extra;
-          });
+          const extraClouds = weatherLayer.extraClouds;
+          for (let i = 0; i < extraClouds.length; i += 1) extraClouds[i].visible = i < extra;
         }
       } else {
         weatherShown = null;
@@ -558,7 +578,10 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       // 나무 잎은 그루마다 다른 위상으로 줄기 밑을 축으로 살짝 흔들린다
       if (planted) {
         for (const { mesh, spots } of planted.foliage) {
-          spots.forEach((spot, i) => placeTree(mesh, i, spot, Math.sin(t * 1.1 + spot.phase) * TREE_SWAY, Math.sin(t * 0.8 + spot.phase * 1.7) * TREE_SWAY * 0.6));
+          for (let i = 0; i < spots.length; i += 1) {
+            const spot = spots[i];
+            placeTree(mesh, i, spot, Math.sin(t * 1.1 + spot.phase) * TREE_SWAY, Math.sin(t * 0.8 + spot.phase * 1.7) * TREE_SWAY * 0.6);
+          }
           mesh.instanceMatrix.needsUpdate = true;
         }
       }
@@ -580,9 +603,9 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
           c.position.x += dt * wind;
           if (c.position.x > centerX + 48) c.position.x -= 96;
         }
-        const box = { cx: centerX, cz: -6.5, y: -0.2, w: 16, h: 10, d: 11 };
-        layer.rain.update(t, box, look?.rain ?? 0, look?.storm ?? 0);
-        layer.snow.update(t, box, look?.snow ?? 0);
+        const rainAmount = look?.rain ?? 0;
+        layer.rain.update(t, fallBox, rainAmount, rainAmount > 0 ? rainMotion(look?.storm ?? 0, motion) : undefined);
+        layer.snow.update(t, fallBox, look?.snow ?? 0);
         // 무지개는 천천히 나타나고 사라진다
         const goal = w?.effects.rainbow ? 1 : 0;
         // 배경에서 돌아온 첫 그림처럼 dt가 길어도 한 번에 건너뛰지 않게 0.1초로 자른다
@@ -602,8 +625,10 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
     },
     dispose() {
       removeTrees();
+      registerWarmUpStandIns(scene, null);
+      gpuRain?.dispose();
+      gpuRain = null;
       if (weatherLayer) {
-        weatherLayer.rain.dispose();
         weatherLayer.snow.dispose();
         weatherLayer.rainbow.geometry.dispose();
         weatherLayer.rainbowMaterial.dispose();

@@ -141,7 +141,6 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const [npcReaction, setNpcReaction] = useState<NeighborReaction>();
   const reactionSequence = useRef(0);
   const openNpcMission = useCallback((npcId: NeighborId) => {
-    darkenStatusBarBeforeSheet();
     setNpcReaction(undefined);
     setMissionNpc(npcId);
   }, []);
@@ -149,11 +148,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const village = useVillageLayout(homeUserId);
   // 오늘의 엽서: 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다
   const postcard = useVillagePostcard(homeUserId);
-  const openPostcardNow = postcard.open;
-  const openPostcard = useCallback(() => {
-    darkenStatusBarBeforeSheet();
-    openPostcardNow();
-  }, [openPostcardNow]);
+  const openPostcard = postcard.open;
   // 오늘 이웃 미션을 마쳤는지(이웃 미션 창에서 클리어를 확인한 날짜). 가게 이웃의 응원 말에 쓰고, 계정이 바뀌면 비운다
   const [missionClearedOn, setMissionClearedOn] = useState<{ userId: number | null; date: string } | null>(null);
   const handleMissionCleared = useCallback(() => setMissionClearedOn({ userId: homeUserId, date: toDateKey(new Date()) }), [homeUserId]);
@@ -652,10 +647,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   // 할 일(아래 팻말·장소 말풍선): 학습 기록(책장)은 기록 화면으로 가고, 나머지는 그 판을 연다.
   const handleMenu = (id: LobbyMenuId) => {
     if (id === "records") router.push(historyRoute);
-    else {
-      darkenStatusBarBeforeSheet();
-      setOpenSheet(id);
-    }
+    else setOpenSheet(id);
   };
   // 오른쪽 '내정보' 메뉴: 작문 기록, 내 계정(손님이면 로그인), 의견 보내기, 이용 안내(내정보 화면의 '도움말과 의견'으로 가서 그 칸을 보인다)
   const profileMenu: LobbyProfileMenuItem[] = [
@@ -687,15 +679,12 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
 
   const home = (
     <View style={styles.lobbyScreen}>
-      {/* 어두운 3D 로비가 보이는 동안만 상태 막대(시계·배터리)를 밝게 한다. 다른 화면이 위에 있거나 크림색 창(홈쇼핑·옷장·거울·질문·일기·생각·이웃 대화·엽서)이 열리면 앱 기본(어두운 글자)으로 돌아간다 */}
+      {/* 어두운 3D 로비가 보이는 동안만 상태 막대(시계·배터리)를 밝게 한다. 다른 화면이 위에 있거나 상태 막대까지 크림색인 전체 화면 창(홈쇼핑·옷장·거울·달력)이 열리면 앱 기본(어두운 글자)으로 돌아간다. 위가 어두운 스크림인 바텀 시트(질문·일기·생각·이웃 대화·엽서)는 밝은 글자를 유지한다 */}
       {lobbyStatusBarStyle({
         focused: isFocused,
         shop: isShopOpen,
         closet: isClosetOpen,
         mirror: mirror !== null,
-        sheet: openSheet !== null,
-        npc: missionNpc !== null,
-        postcard: postcard.isOpen,
         calendar: isCalendarOpen
       }) ? <StatusBar style="light" /> : null}
       <View style={styles.lobbyArea}>

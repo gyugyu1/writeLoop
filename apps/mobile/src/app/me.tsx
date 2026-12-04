@@ -4,10 +4,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { SymbolView } from "expo-symbols";
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppTextInput from "@/components/app-text-input";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
+import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import PillButton from "@/components/loop-card/pill-button";
 import { BackToLobbyButton } from "@/components/loop-card/round-icon-button";
@@ -60,6 +61,7 @@ export default function MeScreen() {
   const [deleteError, setDeleteError] = useState("");
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [isOpeningHomeTutorial, setIsOpeningHomeTutorial] = useState(false);
   const [homeTutorialError, setHomeTutorialError] = useState("");
   // 학습 가이드(옛 홈의 "가이드 보기")는 홈이 로비로 바뀐 뒤 여기서 연다.
@@ -173,15 +175,7 @@ export default function MeScreen() {
   }
 
   function confirmSignOut() {
-    const question = "로그아웃할까요?";
-    if (Platform.OS === "web") {
-      if (window.confirm(question)) void handleSignOut();
-      return;
-    }
-    Alert.alert(question, undefined, [
-      { text: "취소", style: "cancel" },
-      { text: "로그아웃", onPress: () => void handleSignOut() }
-    ], { cancelable: true });
+    setSignOutConfirmOpen(true);
   }
 
   async function handleReplayHomeTutorial() {
@@ -541,6 +535,17 @@ export default function MeScreen() {
         </KeyboardFrame>
       </View>
       <HomeGuideModal isGuideOpen={isGuideOpen} setIsGuideOpen={setIsGuideOpen} />
+      <ConfirmSheet
+        visible={signOutConfirmOpen}
+        title="로그아웃할까요?"
+        confirmLabel="로그아웃"
+        onCancel={() => setSignOutConfirmOpen(false)}
+        onConfirm={() => {
+          setSignOutConfirmOpen(false);
+          void handleSignOut();
+        }}
+        testID="sign-out-confirm"
+      />
     </SafeAreaView>
   );
 }

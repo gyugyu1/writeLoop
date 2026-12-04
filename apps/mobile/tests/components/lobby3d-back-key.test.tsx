@@ -3,8 +3,8 @@
 // 3D 그리기는 가짜로 바꾼다. 가짜는 구역이 마을이면 onVillageReady, 가구점이면 onShopReady, 옷집 층이면 onClothingReady를 부른다.
 // Android 뒤로 키는 BackHandler에 건 처리기를 늦게 건 것부터 불러 흉내 낸다. 아무도 가로채지 않으면(false) 기기는 앱을 닫는다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, Alert, Animated, BackHandler, type AlertButton } from "react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { AccessibilityInfo, Animated, BackHandler } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
@@ -56,7 +56,6 @@ const dist = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.z - b.z);
 
 type BackListener = () => boolean | null | undefined;
 let backListeners: BackListener[] = [];
-let alertSpy: jest.SpyInstance;
 let exitSpy: jest.SpyInstance;
 
 /** 기기 뒤로 키 한 번. 가로챈 처리기가 있으면 true, 없으면 false(기기가 앱을 닫는다). */
@@ -157,7 +156,6 @@ beforeEach(async () => {
       }
     };
   }) as never);
-  alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   exitSpy = jest.spyOn(BackHandler, "exitApp").mockImplementation(() => {});
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
   const realTiming = Animated.timing;
@@ -175,17 +173,15 @@ describe("방", () => {
   it("뒤로 키를 가로채 앱을 바로 닫지 않고 종료 확인 창('취소'·'닫기')을 띄운다. '닫기'를 눌러야 앱을 닫는다", async () => {
     await renderLobby();
     expect(await pressBack()).toBe(true);
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    const [title, message, buttons] = alertSpy.mock.calls[0] as [string, string, AlertButton[]];
-    expect({ title, message, labels: buttons.map((b) => b.text) }).toEqual({
-      title: "WriteLoop을 닫을까요?",
-      message: "라룹이는 방에서 기다리고 있을게요.",
-      labels: ["취소", "닫기"]
-    });
+    expect(screen.getByText("WriteLoop을 닫을까요?")).toBeOnTheScreen();
+    expect(screen.getByText("라룹이는 방에서 기다리고 있을게요.")).toBeOnTheScreen();
+    const sheet = () => within(screen.getByTestId("exit-confirm"));
     expect(exitSpy).not.toHaveBeenCalled();
-    buttons[0].onPress?.();
+    await fireEvent.press(sheet().getByRole("button", { name: "취소" }));
     expect(exitSpy).not.toHaveBeenCalled();
-    buttons[1].onPress?.();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
+    expect(await pressBack()).toBe(true);
+    await fireEvent.press(within(screen.getByTestId("exit-confirm")).getByRole("button", { name: "앱 닫기" }));
     expect(exitSpy).toHaveBeenCalledTimes(1);
     expect(area()).toBe("room");
   });
@@ -198,15 +194,15 @@ describe("방", () => {
     expect(screen.queryByRole("switch", { name: "배경음악" })).toBeNull();
     await act(async () => { jest.advanceTimersByTime(250); });
     expect(screen.queryAllByText("배경음악", ALL)).toHaveLength(0);
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
     expect(await pressBack()).toBe(true);
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("exit-confirm")).toBeOnTheScreen();
   });
 
   it("종료 확인을 맡지 않은 화면(개발 화면처럼 스택 위에 쌓인 화면)에서는 방에서 뒤로 키를 가로채지 않는다(내비게이션이 뒤로 간다)", async () => {
     await renderLobby({ confirmExitOnBack: false });
     expect(await pressBack()).toBe(false);
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
   });
 
   it("다른 화면 아래에 깔려 있거나(paused) 홈의 판이 열려 있으면(inputBlocked) 가로채지 않는다(2D 화면·판의 뒤로 가기 그대로)", async () => {
@@ -215,7 +211,7 @@ describe("방", () => {
     await view.rerender(<Lobby3dScreen devPanel={false} confirmExitOnBack inputBlocked />);
     await flushAsync();
     expect(await pressBack()).toBe(false);
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
   });
 });
 
@@ -249,14 +245,13 @@ describe("마을·가게", () => {
     expect(await pressBack()).toBe(true);
     await frames(1.2);
     expect(area()).toBe("village");
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    const [title, , buttons] = alertSpy.mock.calls[0] as [string, string, AlertButton[]];
-    expect({ title, labels: buttons.map((b) => b.text) }).toEqual({ title: "WriteLoop을 닫을까요?", labels: ["취소", "닫기"] });
+    expect(screen.getByText("WriteLoop을 닫을까요?")).toBeOnTheScreen();
     expect(exitSpy).not.toHaveBeenCalled();
-    buttons[0].onPress?.();
+    await fireEvent.press(within(screen.getByTestId("exit-confirm")).getByRole("button", { name: "취소" }));
     expect(exitSpy).not.toHaveBeenCalled();
     expect(area()).toBe("village");
-    buttons[1].onPress?.();
+    expect(await pressBack()).toBe(true);
+    await fireEvent.press(within(screen.getByTestId("exit-confirm")).getByRole("button", { name: "앱 닫기" }));
     expect(exitSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -266,7 +261,7 @@ describe("마을·가게", () => {
     expect(await pressBack()).toBe(false);
     await frames(1.2);
     expect(area()).toBe("village");
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
   });
 
   it("마을에서 오른쪽 메뉴(옵션)를 연 채 뒤로 키를 누르면 메뉴만 닫고 종료 확인 창은 띄우지 않는다. 한 번 더 누르면 종료 확인", async () => {
@@ -275,9 +270,9 @@ describe("마을·가게", () => {
     await press("옵션");
     expect(await pressBack()).toBe(true);
     await act(async () => { jest.advanceTimersByTime(250); });
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
     expect(await pressBack()).toBe(true);
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("exit-confirm")).toBeOnTheScreen();
     expect(area()).toBe("village");
   });
 
@@ -291,11 +286,11 @@ describe("마을·가게", () => {
     expect(await pressBack()).toBe(true);
     await frames(2);
     expect(area()).toBe("village");
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
     expect(await pressBack()).toBe(true);
     await frames(1.2);
     expect(area()).toBe("village");
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("exit-confirm")).toBeOnTheScreen();
   });
 
   it("옷집 2층에서 뒤로 키를 누르면 마을로 나간다", async () => {
@@ -321,7 +316,7 @@ describe("마을·가게", () => {
     expect(await pressBack()).toBe(true);
     await frames(2);
     expect(area()).toBe("village");
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
   });
 
   // 2026-12-01 화면 점검 13번: 상품 창이 이름·가격을 보이는 동안 진열대 위 이름표를 숨겨 이름이 두 번 나오지 않게 한다
@@ -349,6 +344,6 @@ describe("마을·가게", () => {
     expect(await pressBack()).toBe(true);
     await frames(1.2);
     expect(area()).toBe("room");
-    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
   });
 });

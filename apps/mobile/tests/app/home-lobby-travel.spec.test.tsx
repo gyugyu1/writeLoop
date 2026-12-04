@@ -14,7 +14,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { AccessibilityInfo, Alert, Animated, AppState, BackHandler } from "react-native";
+import { AccessibilityInfo, Animated, AppState, BackHandler } from "react-native";
 import HomeScreen from "@/app/index";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import {
@@ -739,16 +739,18 @@ describe("[spec] 홈: 그 밖의 동작(O1~O3·O5)", () => {
   });
 
   it("O3: 홈에서 기기 뒤로 가기는 앱을 바로 닫지 않는다. 방에서도 마을에서도 종료 확인 창을 띄우고(마을에서 방으로 돌아가지 않는다) router.back·replace가 불리지 않는다", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await renderHome();
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
     const inRoom = await pressBack();
-    expect(alert).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("exit-confirm")).toBeOnTheScreen();
+    await fireEvent.press(within(screen.getByTestId("exit-confirm")).getByRole("button", { name: "취소" }));
+    expect(screen.queryByTestId("exit-confirm")).toBeNull();
     await goOut();
     const inVillage = await pressBack();
     await frames(1.2);
     expect({ inRoom, inVillage }).toEqual({ inRoom: 1, inVillage: 1 });
     expect(area()).toBe("village");
-    expect(alert).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("exit-confirm")).toBeOnTheScreen();
     expect(router.back).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });

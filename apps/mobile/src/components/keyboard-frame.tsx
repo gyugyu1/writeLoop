@@ -25,18 +25,18 @@ type KeyboardFrameProps = {
    * 아래에 BottomBar(버튼 줄)가 붙은 화면에서 켠다. Android는 키보드가 시스템 내비게이션 바 자리까지 덮는데, BottomBar는
    * 내비게이션 바 높이만큼의 아래 여백(안전 영역)을 그대로 두어서 키보드가 떠 있어도 버튼 줄과 키보드 사이에 그 높이(3버튼 내비게이션 약 48dp)의
    * 빈 크림 간격이 남았다(2026-12-02 점검). 키보드가 떠 있는 동안 그 여백을 키보드 밑으로 밀어 넣어 버튼 줄이 키보드 바로 위에 오게 한다.
-   * BottomBar가 최소로 두는 아래 여백(space.lg)은 남긴다.
+   * BottomBar가 안전 영역 위로 더 두는 여백(space.md)은 남긴다.
    */
   tuckBottomInset?: boolean;
   children: ReactNode;
 };
 
-/** BottomBar가 아래 안전 영역과 관계없이 늘 두는 아래 여백(loop-card/bottom-bar.tsx의 Math.max(insets.bottom, space.lg)와 같은 값) */
-const BOTTOM_BAR_MIN_PADDING = 16;
-
-/** 키보드가 떠 있는 동안 키보드 밑으로 밀어 넣을 높이: 아래 안전 영역 중 BottomBar가 최소 여백 위로 더한 만큼 */
+/**
+ * 키보드가 떠 있는 동안 키보드 밑으로 밀어 넣을 높이. BottomBar의 아래 여백은 `insets.bottom + space.md`(loop-card/bottom-bar.tsx)이므로
+ * 안전 영역 전체를 밀어 넣으면 버튼 줄 아래에는 space.md만 남는다.
+ */
 export function bottomInsetToTuck(bottomInset: number) {
-  return Math.max(bottomInset - BOTTOM_BAR_MIN_PADDING, 0);
+  return Math.max(bottomInset, 0);
 }
 
 /** Android에서 키보드가 떠 있는가(다른 플랫폼은 늘 false). */

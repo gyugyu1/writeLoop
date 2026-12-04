@@ -1,5 +1,5 @@
 // 내정보 계정 정보: 이메일은 이름 아래 한 줄을 더 써서 길어도(글자 1.3배) 잘리지 않고, 비밀번호 확인 안내 글은 짧다.
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Alert, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import MeScreen from "@/app/me";
@@ -46,14 +46,16 @@ describe("내정보 계정 정보(큰 글자)", () => {
       const button = screen.getByRole("button", { name: "로그아웃" });
       await fireEvent.press(button);
       expect(signOut).not.toHaveBeenCalled();
-      const cancel = alert.mock.lastCall?.[2]?.find((action) => action.style === "cancel");
-      expect(cancel?.text).toBe("취소");
-      await act(() => cancel?.onPress?.());
+      // 네이티브 Alert 대신 앱 확인 시트가 열린다
+      expect(alert).not.toHaveBeenCalled();
+      const sheet = () => within(screen.getByTestId("sign-out-confirm"));
+      expect(screen.getByText("로그아웃할까요?")).toBeOnTheScreen();
+      await fireEvent.press(sheet().getByRole("button", { name: "취소" }));
       expect(signOut).not.toHaveBeenCalled();
       expect(router.replace).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("sign-out-confirm")).toBeNull();
       await fireEvent.press(button);
-      const confirm = alert.mock.lastCall?.[2]?.find((action) => action.text === "로그아웃");
-      await act(() => confirm?.onPress?.());
+      await fireEvent.press(sheet().getByRole("button", { name: "로그아웃" }));
       expect(signOut).toHaveBeenCalledTimes(1);
       expect(router.replace).toHaveBeenCalledWith("/");
     } finally {

@@ -30,11 +30,11 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-test("답장 칸은 하단 바를 피하고 키보드가 열리면 기본 여백만 남긴다", async () => {
+test("답장 칸은 하단 바 위로 12를 더 띄우고 키보드가 열리면 기본 여백(16)만 남긴다", async () => {
   await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 24, bottom: 48, left: 0, right: 0 }), async () => {
     await render(sheet());
     const panel = () => screen.getByTestId("npc-mission-history").parent;
-    expect(panel()).toHaveStyle({ paddingBottom: 48 });
+    expect(panel()).toHaveStyle({ paddingBottom: 60 });
     try {
       await act(() => DeviceEventEmitter.emit("keyboardDidShow", {
         duration: 0, endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }
@@ -43,8 +43,24 @@ test("답장 칸은 하단 바를 피하고 키보드가 열리면 기본 여백
     } finally {
       await act(() => DeviceEventEmitter.emit("keyboardDidHide"));
     }
-    expect(panel()).toHaveStyle({ paddingBottom: 48 });
+    expect(panel()).toHaveStyle({ paddingBottom: 60 });
   });
+});
+
+test("키보드가 열리면 미션 제목·설명·보상이 한 줄로 접히고 닫히면 돌아온다", async () => {
+  await render(sheet());
+  expect(screen.getByText(mission.missionGuideKo)).toBeOnTheScreen();
+  try {
+    await act(() => DeviceEventEmitter.emit("keyboardDidShow", {
+      duration: 0, endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }
+    }));
+    expect(screen.queryByText(mission.missionGuideKo)).toBeNull();
+    expect(screen.getByText(mission.missionTitleKo)).toBeOnTheScreen();
+    expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
+  } finally {
+    await act(() => DeviceEventEmitter.emit("keyboardDidHide"));
+  }
+  expect(screen.getByText(mission.missionGuideKo)).toBeOnTheScreen();
 });
 
 test("입력과 전송은 대화 목록 밖에 있고 표현 칩은 초안을 보존한다", async () => {

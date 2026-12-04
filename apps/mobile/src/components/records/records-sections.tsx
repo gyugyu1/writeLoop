@@ -9,6 +9,7 @@ import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { SymbolView } from "expo-symbols";
 import MascotBubble from "@/components/loop-card/mascot-bubble";
 import PillButton from "@/components/loop-card/pill-button";
+import { ScrollFadeEdge, useHorizontalOverflow } from "@/components/loop-card/scroll-fade-edge";
 import StampRow from "@/components/loop-card/stamp-row";
 import { getDifficultyLabel } from "@/lib/difficulty";
 import { buildLoginHref } from "@/lib/login-redirect";
@@ -297,13 +298,24 @@ const CONTENT_TABS: { key: RecordsContentTabRowProps["activeTab"]; label: string
 ];
 
 // 탭은 한 줄·48dp다. 좁은 폭이나 큰 글자에서도 옆으로 밀어 모든 탭을 볼 수 있다.
+// 오른쪽에 더 있는 탭이 알약 테두리에 글자째 잘려 보이지 않게(360dp에서 '저장 표현' 잘림), 더 볼 것이 있을 때만 오른쪽 가장자리를 흐리게 한다
 export function RecordsContentTabRow({
   activeTab,
   setActiveTab
 }: RecordsContentTabRowProps) {
+  const overflow = useHorizontalOverflow();
   return (
     <View style={styles.contentTabRow} accessibilityRole="tablist">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.contentTabScroll} testID="records-tab-scroll">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.contentTabScroll}
+        testID="records-tab-scroll"
+        scrollEventThrottle={16}
+        onLayout={overflow.onLayout}
+        onContentSizeChange={overflow.onContentSizeChange}
+        onScroll={overflow.onScroll}
+      >
         {CONTENT_TABS.map((tab) => {
           const isActive = activeTab === tab.key;
           return (
@@ -326,6 +338,7 @@ export function RecordsContentTabRow({
           );
         })}
       </ScrollView>
+      <ScrollFadeEdge visible={overflow.hasMoreRight} rgb={[255, 246, 230]} />
     </View>
   );
 }

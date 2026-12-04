@@ -536,7 +536,7 @@ export default function HomeShoppingSheet({ visible, onClose, onBalance, onOrder
                 <View style={styles.broadcastTop}>
                   <View style={styles.onAir}>
                     <LiveDot reduceMotion={reduceMotion} />
-                    <Text style={styles.onAirText}>ON AIR</Text>
+                    <Text numberOfLines={1} style={styles.onAirText}>ON AIR</Text>
                   </View>
                   <Text style={styles.broadcastKicker}>오늘은 {discountOf(broadcastItem) ?? 20}% 할인</Text>
                 </View>
@@ -681,9 +681,9 @@ const styles = StyleSheet.create({
   broadcast: { borderWidth: lineWidth, borderColor: colors.line, backgroundColor: colors.panel, borderRadius: radius.panel, overflow: "hidden", marginBottom: space.lg },
   broadcastTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md },
   // 눌리지 않는 상태 표시: 알약(누르는 모양)이 아니라 선 없는 sunken 면의 작은 배지
-  onAir: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.sunken },
+  onAir: { flexDirection: "row", alignItems: "center", flexShrink: 0, gap: 6, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.sunken },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink },
-  onAirText: { ...type.caption, fontFamily: fontFamilyFor("700"), color: colors.ink, letterSpacing: 0.6 },
+  onAirText: { ...type.caption, fontFamily: fontFamilyFor("700"), color: colors.ink, letterSpacing: 0.6, flexShrink: 0 },
   broadcastKicker: { ...type.caption, flexShrink: 1, color: colors.inkSoft },
   feature: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, paddingTop: 6, paddingBottom: space.sm },
   featureArt: { alignItems: "center", justifyContent: "center" },

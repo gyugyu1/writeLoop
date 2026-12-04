@@ -1,5 +1,6 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { Redirect, router, type Href } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import HomeFeatureTutorial from "@/components/home-feature-tutorial";
@@ -664,6 +665,8 @@ export default function HomeScreen() {
 
   const home = (
     <View style={styles.lobbyScreen}>
+      {/* 어두운 3D 로비가 보이는 동안만 상태 막대(시계·배터리)를 밝게 한다. 다른 화면이 위에 있거나 크림색 전체 화면 창(홈쇼핑·옷장·거울)이 열리면 앱 기본(어두운 글자)으로 돌아간다 */}
+      {isFocused && !isShopOpen && !isClosetOpen && mirror === null ? <StatusBar style="light" /> : null}
       <View style={styles.lobbyArea}>
         <Lobby3dScreen
           key={village.roomKey}

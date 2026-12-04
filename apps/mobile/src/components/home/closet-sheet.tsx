@@ -17,25 +17,17 @@ import { lookFromEquipped, wearFromEquipped } from "@/lib/lobby3d/wear";
 import { wardrobeSlotIcon, wearableIcon } from "@/lib/lobby3d/wearable-icons";
 import type { Wardrobe, WardrobeSlot } from "@/lib/types";
 import type { ClosetPreviewProps } from "./closet-preview";
+import ConfirmSheet from "@/components/loop-card/confirm-sheet";
+import PillButton from "@/components/loop-card/pill-button";
+import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { fontFamilyFor } from "@/theme/fonts";
+import { colors, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 // 옷장(캐릭터 꾸미기 화면): 방의 옷장 '들어가기'로 홈 위에 전체 화면으로 열린다.
 // 위쪽은 라룹이 미리보기(closet-preview), 아래쪽은 부위 탭과 그 부위의 칸("벗기"와 가진 아이템).
 // 칸을 누르면 미리보기 라룹이가 바로 입고, '저장'을 눌러야 서버에 저장한다(성공하면 닫히고 홈이 저장한 옷을 입힌다).
 // 바꾼 채로 닫으면 화면 안에서 저장하지 않고 나갈지 묻는다.
 
-const C = {
-  bg: "#FFF8EE",
-  paper: "#FFFEFB",
-  ink: "#3D291C",
-  muted: "#796655",
-  line: "#E7D9C5",
-  soft: "#F4E8D6",
-  accent: "#BF4C13",
-  button: "#C85720",
-  buttonText: "#FFFAF4",
-  dim: "rgba(42, 26, 16, 0.45)"
-};
 const LOAD_FAILED = "옷장을 불러오지 못했어요";
 const SAVE_FAILED = "입지 못했어요. 다시 시도해 주세요";
 const SAVE_INVALID = "입을 수 없는 아이템이 있어요";
@@ -196,52 +188,31 @@ export default function ClosetSheet({ visible, onClose, onSaved }: ClosetSheetPr
   return (
     <Modal animationType="slide" visible={visible} onRequestClose={handleClose} statusBarTranslucent>
       <View style={styles.root}>
-        <View style={[styles.header, { paddingTop: insets.top + 8, paddingLeft: Math.max(8, insets.left + 4), paddingRight: Math.max(14, insets.right + 10) }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="옷장 닫기"
-            accessibilityState={{ disabled: saving }}
-            disabled={saving}
-            hitSlop={6}
-            style={styles.iconButton}
-            onPress={handleClose}
-          >
-            <Text style={styles.iconText}>✕</Text>
-          </Pressable>
+        <View style={[styles.header, { paddingTop: insets.top + space.sm, paddingLeft: Math.max(space.lg, insets.left + space.sm), paddingRight: Math.max(space.lg, insets.right + space.sm) }]}>
+          <SheetCloseButton onPress={handleClose} />
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
             옷장
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !dirty || saving }}
-            disabled={!dirty || saving}
-            style={[styles.saveButton, (!dirty || saving) && styles.saveButtonOff]}
-            onPress={handleSave}
-          >
-            {saving ? <ActivityIndicator color={C.buttonText} size="small" /> : null}
-            <Text style={[styles.saveText, (!dirty || saving) && styles.saveTextOff]}>저장</Text>
-          </Pressable>
+          <PillButton label="저장" variant="primary" disabled={!dirty || saving} loading={saving} onPress={handleSave} />
         </View>
 
         <View style={styles.stage}>
           {ready && Preview ? <Preview wear={wear} look={look} reduceMotion={reduceMotion} /> : null}
           {status === "loading" ? (
             <View style={styles.center}>
-              <ActivityIndicator color={C.accent} />
+              <ActivityIndicator color={colors.ink} />
               <Text style={styles.centerText}>옷장을 여는 중…</Text>
             </View>
           ) : null}
           {status === "error" ? (
             <View style={styles.center}>
               <Text style={styles.centerText}>{LOAD_FAILED}</Text>
-              <Pressable accessibilityRole="button" style={styles.retry} onPress={load}>
-                <Text style={styles.retryText}>다시 시도</Text>
-              </Pressable>
+              <PillButton label="다시 시도" onPress={load} />
             </View>
           ) : null}
         </View>
 
-        <View style={[styles.panel, { paddingBottom: insets.bottom + 14 }]}>
+        <View style={[styles.panel, { paddingBottom: insets.bottom + space.md }]}>
           {message ? (
             <Text accessibilityLiveRegion="polite" style={styles.message}>
               {message}
@@ -261,7 +232,7 @@ export default function ClosetSheet({ visible, onClose, onSaved }: ClosetSheetPr
                   style={[styles.tab, on && styles.tabOn, off && styles.tabDisabled]}
                   onPress={() => setTab(entry.slot)}
                 >
-                  <Image source={wardrobeSlotIcon(entry.slot)} style={[styles.tabIcon, { tintColor: on ? C.buttonText : C.ink }]} />
+                  <Image source={wardrobeSlotIcon(entry.slot)} style={[styles.tabIcon, { tintColor: on ? colors.panel : colors.ink }]} />
                   <Text style={[styles.tabText, on && styles.tabTextOn]}>{entry.label}</Text>
                 </Pressable>
               );
@@ -276,6 +247,8 @@ export default function ClosetSheet({ visible, onClose, onSaved }: ClosetSheetPr
                 label={item.label}
                 icon={wearableIcon(item.type)}
                 selected={selection === item.type}
+                // 저장된 실제 착장(original)과 같으면 '착용 중', 시착만 한 것이면 '시착 중'
+                status={selection === item.type ? (original[tab] === item.type ? "착용 중" : "시착 중") : undefined}
                 disabled={!ready || saving}
                 onPress={() => choose(item.type)}
               />
@@ -288,28 +261,18 @@ export default function ClosetSheet({ visible, onClose, onSaved }: ClosetSheetPr
           </ScrollView>
         </View>
 
-        {confirming ? (
-          <View style={styles.dim}>
-            <View accessibilityViewIsModal style={styles.dialog}>
-              <Text style={styles.dialogText}>저장하지 않고 나갈까요?</Text>
-              <View style={styles.dialogButtons}>
-                <Pressable accessibilityRole="button" style={styles.dialogSecondary} onPress={() => setConfirming(false)}>
-                  <Text style={styles.dialogSecondaryText}>계속 꾸미기</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  style={styles.dialogPrimary}
-                  onPress={() => {
-                    setConfirming(false);
-                    onClose();
-                  }}
-                >
-                  <Text style={styles.dialogPrimaryText}>나가기</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        ) : null}
+        <ConfirmSheet
+          visible={confirming}
+          title="저장하지 않고 나갈까요?"
+          cancelLabel="계속 꾸미기"
+          confirmLabel="나가기"
+          destructive
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            onClose();
+          }}
+        />
       </View>
     </Modal>
   );
@@ -320,6 +283,7 @@ function Cell({
   icon,
   none,
   selected,
+  status,
   disabled,
   onPress
 }: {
@@ -328,6 +292,8 @@ function Cell({
   /** '벗기' 칸(그림 대신 ✕). */
   none?: boolean;
   selected: boolean;
+  /** 고른 칸 위의 잉크 배지: 저장된 착장이면 '착용 중', 입어 보기만 한 것이면 '시착 중'. */
+  status?: "착용 중" | "시착 중";
   disabled: boolean;
   onPress: () => void;
 }) {
@@ -336,6 +302,7 @@ function Cell({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected, disabled }}
+      accessibilityValue={status ? { text: status } : undefined}
       disabled={disabled}
       style={[styles.cell, selected && styles.cellOn]}
       onPress={onPress}
@@ -349,6 +316,13 @@ function Cell({
           // 칸 그림을 받기 전이나 받지 못했으면 이름 첫 글자
           <Text style={styles.cellInitial}>{label.slice(0, 1)}</Text>
         )}
+        {status ? (
+          <View style={styles.statusBadge}>
+            <Text numberOfLines={1} style={styles.statusBadgeText}>
+              {status}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <Text numberOfLines={1} style={[styles.cellText, selected && styles.cellTextOn]}>
         {label}
@@ -358,46 +332,43 @@ function Cell({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
-  header: { flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 10, backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.line },
-  iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  iconText: { fontSize: 20, fontFamily: fontFamilyFor("400"), color: C.ink },
-  title: { flex: 1, fontSize: 20, fontFamily: fontFamilyFor("700"), color: C.ink },
-  saveButton: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 18, height: 40, borderRadius: 20, backgroundColor: C.button },
-  saveButtonOff: { backgroundColor: C.soft },
-  saveText: { fontSize: 16, fontFamily: fontFamilyFor("700"), color: C.buttonText },
-  saveTextOff: { color: C.muted },
-  stage: { flex: 1, backgroundColor: "#F3E2CB" },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 12 },
-  centerText: { fontSize: 16, fontFamily: fontFamilyFor("400"), color: C.ink },
-  retry: { paddingHorizontal: 20, height: 42, borderRadius: 21, justifyContent: "center", backgroundColor: C.button },
-  retryText: { fontSize: 16, fontFamily: fontFamilyFor("700"), color: C.buttonText },
-  panel: { backgroundColor: C.paper, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12, gap: 12 },
-  message: { marginHorizontal: 16, fontSize: 14, fontFamily: fontFamilyFor("400"), color: C.accent },
-  tabs: { paddingHorizontal: 12, gap: 8 },
-  tab: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
-  tabOn: { backgroundColor: C.button, borderColor: C.button },
+  root: { flex: 1, backgroundColor: colors.ground },
+  header: { ...sheetHeaderRow, paddingBottom: space.md, backgroundColor: colors.ground },
+  title: { ...type.guide, flex: 1, color: colors.ink },
+  stage: { flex: 1, backgroundColor: colors.sunken },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: space.md },
+  centerText: { ...type.body, color: colors.ink },
+  panel: { backgroundColor: colors.panel, borderTopWidth: lineWidth, borderTopColor: colors.line, paddingTop: space.md, gap: space.md },
+  message: { ...type.label, marginHorizontal: space.lg, color: colors.removed },
+  tabs: { paddingHorizontal: space.lg, gap: space.sm },
+  // 기록 탭과 같은 잉크 채움 알약: 고른 탭은 잉크 바탕에 크림 글자
+  tab: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: space.md,
+    minHeight: minTouch,
+    borderRadius: radius.pill,
+    borderWidth: lineWidth,
+    borderColor: colors.line,
+    backgroundColor: colors.panel
+  },
+  tabOn: { backgroundColor: colors.ink },
   tabDisabled: { opacity: 0.5 },
   tabIcon: { width: 20, height: 20 },
-  tabText: { fontSize: 14, fontFamily: fontFamilyFor("600"), color: C.ink },
-  tabTextOn: { color: C.buttonText },
-  cells: { paddingHorizontal: 12, gap: 10, minHeight: 124, alignItems: "flex-start" },
-  cell: { width: 92, alignItems: "center", gap: 6, padding: 6, borderRadius: 16, borderWidth: 2, borderColor: "transparent" },
-  cellOn: { borderColor: C.button, backgroundColor: C.soft },
-  cellArt: { width: 76, height: 76, borderRadius: 14, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  tabText: { ...type.label, fontFamily: fontFamilyFor("700"), color: colors.inkSoft },
+  tabTextOn: { color: colors.panel },
+  cells: { paddingHorizontal: space.lg, gap: 10, minHeight: 124, alignItems: "flex-start" },
+  cell: { width: 92, alignItems: "center", gap: 6, padding: 6, borderRadius: radius.field, borderWidth: lineWidth, borderColor: "transparent" },
+  cellOn: { borderColor: colors.line, backgroundColor: colors.sunken },
+  cellArt: { width: 76, height: 76, borderRadius: 14, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   cellImage: { width: 72, height: 72 },
-  cellNone: { fontSize: 26, fontFamily: fontFamilyFor("400"), color: C.muted },
-  cellInitial: { fontSize: 28, fontFamily: fontFamilyFor("700"), color: C.muted },
-  cellText: { fontSize: 13, fontFamily: fontFamilyFor("400"), color: C.ink },
-  cellTextOn: { fontFamily: fontFamilyFor("700"), color: C.accent },
-  empty: { justifyContent: "center", height: 92, paddingHorizontal: 8 },
-  emptyText: { fontSize: 14, fontFamily: fontFamilyFor("400"), color: C.muted },
-  dim: { ...StyleSheet.absoluteFillObject, backgroundColor: C.dim, alignItems: "center", justifyContent: "center", padding: 24 },
-  dialog: { width: "100%", maxWidth: 340, borderRadius: 20, backgroundColor: C.paper, padding: 20, gap: 18 },
-  dialogText: { fontSize: 17, fontFamily: fontFamilyFor("700"), color: C.ink, textAlign: "center" },
-  dialogButtons: { flexDirection: "row", gap: 10 },
-  dialogSecondary: { flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
-  dialogSecondaryText: { fontSize: 16, fontFamily: fontFamilyFor("600"), color: C.ink },
-  dialogPrimary: { flex: 1, height: 46, borderRadius: 23, backgroundColor: C.button, alignItems: "center", justifyContent: "center" },
-  dialogPrimaryText: { fontSize: 16, fontFamily: fontFamilyFor("700"), color: C.buttonText }
+  cellNone: { ...type.mission, fontSize: 26, color: colors.inkMute },
+  cellInitial: { ...type.guide, fontSize: 28, color: colors.inkMute },
+  statusBadge: { position: "absolute", top: 3, left: 3, paddingHorizontal: 7, minHeight: 20, justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.ink },
+  statusBadgeText: { fontSize: 11, lineHeight: 15, fontFamily: fontFamilyFor("700"), color: colors.panel },
+  cellText: { ...type.caption, color: colors.ink },
+  cellTextOn: { fontFamily: fontFamilyFor("700") },
+  empty: { justifyContent: "center", height: 92, paddingHorizontal: space.sm },
+  emptyText: { ...type.label, color: colors.inkMute }
 });

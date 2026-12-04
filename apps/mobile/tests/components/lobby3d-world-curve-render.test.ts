@@ -8,7 +8,7 @@ import { projectToScreen } from "@/components/lobby3d/lobby3d-overlay-projection
 import { intersectCurved } from "@/components/lobby3d/canvas/picking";
 import { WorldCurveCulling, curvedSphere } from "@/components/lobby3d/world-curve-culling";
 import { InstanceCulling } from "@/components/lobby3d/instance-culling";
-import { createVillageWeather, skyBackdropRows, skyCloudOpacity } from "@/components/lobby3d/lobby3d-weather";
+import { FOG_OFF, createVillageWeather, horizonHazeRange, mergeFogRange, skyBackdropRows, skyCloudOpacity, villageFogRange } from "@/components/lobby3d/lobby3d-weather";
 
 // 다른 날씨 테스트와 같이 three를 node 모듈(cjs)로 불러오고, react-three-fiber는 쓰지 않는다
 jest.mock("three", () => {
@@ -28,10 +28,10 @@ type WithSphere = THREE.Object3D & { boundingSphere?: THREE.Sphere };
 
 const ON = (x: number, z: number): WorldCurveValue => ({ x: WORLD_CURVE.depth, y: WORLD_CURVE.side, z: x, w: z });
 
-/** 마을 야외 카메라 비슷한 자리(보는 점 (0, 0, 0), 뒤 27칸·높이 15.7칸, 시야각 36도). */
+/** 마을 야외 카메라 비슷한 자리(보는 점 (0, 0, 0), 뒤 28.1칸·높이 9.1칸, 시야각 38도: 기본 거리·폰 세로 화면의 VILLAGE_VIEW). */
 function villageCamera(): THREE.PerspectiveCamera {
-  const camera = new THREE.PerspectiveCamera(36, 390 / 844, 1, 200);
-  camera.position.set(0, 15.7, 27.2);
+  const camera = new THREE.PerspectiveCamera(38, 390 / 844, 1, 200);
+  camera.position.set(0, 9.1, 28.1);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
@@ -154,10 +154,12 @@ describe("이름표 투영·누르기·시야 판정 보정", () => {
   it("먼 건물을 그려진 자리(곡률로 내려간 자리)에서 누르면 그 건물에 맞고 맞은 자리는 평평한 세계 좌표다. 곡률이 꺼지면 원래대로 쏜다", () => {
     const camera = villageCamera();
     const house = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4));
-    house.position.set(0, 2, -22);
+    // 곡률이 옅어 지평선 가까이(보는 점에서 90칸 뒤)의 건물로 본다. 그 자리는 건물 높이보다 더 내려간다
+    house.position.set(0, 2, -90);
     house.updateMatrixWorld();
     setWorldCurve(true, 0, 0);
-    const drawn = curvedPoint(new THREE.Vector3(0, 2, -20), new THREE.Vector3(), ON(0, 0)).project(camera);
+    expect(worldCurveDrop(0, -88)).toBeGreaterThan(4);
+    const drawn = curvedPoint(new THREE.Vector3(0, 2, -88), new THREE.Vector3(), ON(0, 0)).project(camera);
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(new THREE.Vector2(drawn.x, drawn.y), camera);
     const origin = raycaster.ray.origin.clone();
@@ -166,8 +168,8 @@ describe("이름표 투영·누르기·시야 판정 보정", () => {
     const hits = intersectCurved(raycaster, [house]);
     expect(hits.length).toBeGreaterThan(0);
     expect(Math.abs(hits[0].point.x)).toBeLessThanOrEqual(2 + 1e-6);
-    expect(hits[0].point.z).toBeGreaterThanOrEqual(-24 - 1e-6);
-    expect(hits[0].point.z).toBeLessThanOrEqual(-20 + 1e-6);
+    expect(hits[0].point.z).toBeGreaterThanOrEqual(-92 - 1e-6);
+    expect(hits[0].point.z).toBeLessThanOrEqual(-88 + 1e-6);
     expect(raycaster.ray.origin.equals(origin)).toBe(true);
     setWorldCurve(false, 0, 0);
     expect(intersectCurved(raycaster, [house])).toHaveLength(0);
@@ -176,8 +178,8 @@ describe("이름표 투영·누르기·시야 판정 보정", () => {
   it("평평한 자리로는 화면 위로 벗어난 먼 물체도 곡률로 내려와 보이면 그린다(메시 공·인스턴스 모두). 곡률이 꺼지면 둔 공을 떼어 도형의 공으로 되돌린다", () => {
     const camera = villageCamera();
     const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    // 평평한 땅으로는 화면 위 끝 너머(먼 곳)의 높은 나무. 곡률(가운데 = 보는 점)로 내려오면 지평선 위로 보인다
-    const far = { x: 0, y: 3, z: -50 };
+    // 평평한 땅으로는 화면 위 끝 너머(지평선 가까이 먼 곳)의 높은 나무. 곡률(가운데 = 보는 점)로 내려오면 화면 안으로 들어온다
+    const far = { x: 0, y: 14, z: -100 };
     const sphere = new THREE.Sphere(new THREE.Vector3(far.x, far.y, far.z), 1.5);
     expect(frustum.intersectsSphere(sphere)).toBe(false);
     const c = ON(0, 0);
@@ -222,7 +224,7 @@ describe("이름표 투영·누르기·시야 판정 보정", () => {
     cullingI.update(camera);
     expect(instanced.count).toBe(1);
     expect(sceneCurve.x).toBe(WORLD_CURVE.depth);
-    expect(worldCurveDrop(far.x, far.z)).toBeGreaterThan(10);
+    expect(worldCurveDrop(far.x, far.z)).toBeGreaterThan(5);
   });
 });
 
@@ -233,6 +235,24 @@ describe("마을 하늘 판", () => {
       for (let i = 1; i < rows.length; i += 1) expect(rows[i]).toBeGreaterThanOrEqual(rows[i - 1]);
     }
     expect(skyBackdropRows(0.55)[1]).toBe(0.55);
+  });
+
+  it("지평선 대기: 먼 땅은 지평선 깊이에서 하늘 지평선 색(안개 색)이 되고, 마을 안(보는 땅 둘레)은 맑다. 곡률이 꺼지면 없다", () => {
+    expect(horizonHazeRange(30, Infinity)).toEqual({ near: FOG_OFF, far: FOG_OFF + 1 });
+    const haze = horizonHazeRange(30, 125);
+    expect(haze.far).toBe(125);
+    expect(haze.near).toBeGreaterThanOrEqual(30 * 2);
+    expect(haze.near).toBeLessThan(haze.far);
+    // 가까이 보면 지평선 깊이의 절반 넘게까지 맑고, 멀리 보아도 지평선 앞에서 옅어지기 시작한다
+    expect(horizonHazeRange(12, 80).near).toBeGreaterThanOrEqual(80 * 0.5);
+    expect(horizonHazeRange(60, 125).near).toBeLessThan(125);
+    // 날씨 안개와 합치면 더 짙은 쪽(가까운 끝·먼 끝 모두 가까운 값)이고, 맑은 날은 지평선 대기만 남는다
+    expect(mergeFogRange(villageFogRange(0, 30), haze)).toEqual(haze);
+    const thick = villageFogRange(1, 30);
+    const merged = mergeFogRange(thick, haze);
+    expect(merged.near).toBe(Math.min(thick.near, haze.near));
+    expect(merged.far).toBe(Math.min(thick.far, haze.far));
+    expect(mergeFogRange({ near: 50, far: 60 }, { near: 70, far: 40 }).far).toBeGreaterThan(50);
   });
 
   it("하늘 구름은 맑아도 옅게 있고 구름이 많을수록 짙으며, 비·눈이 오면 옅어진다", () => {

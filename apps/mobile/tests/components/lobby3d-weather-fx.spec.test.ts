@@ -7,6 +7,7 @@ import { FOG_OFF, cloudShadowOpacity, createVillageWeather, villageFogRange } fr
 import { MeteorShower, ParticleLayer, meteorAt, rainMotion, wrapAround } from "@/components/lobby3d/weather-fx";
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import { weatherLookOf, type WeatherCondition } from "@/lib/lobby3d/weather";
+import { horizonDepth, setWorldCurve } from "@/lib/lobby3d/world-curve";
 import { onLightningFlash, requestLightningFlash, resetLightningEventsForTest } from "@/lib/lobby3d/weather-events";
 
 jest.mock("three", () => {
@@ -190,6 +191,24 @@ describe("마을 날씨", () => {
     expect(mesh.visible).toBe(false);
     expect(mesh.geometry.instanceCount).toBe(0);
     fx.clearFog(fog);
+    expect(fog.near).toBe(FOG_OFF);
+    fx.dispose();
+  });
+
+  test("둥근 지평선이 켜진 마을에서는 맑은 낮에도 먼 땅에 지평선 대기가 끼어, 안개 먼 끝이 지평선 깊이다", () => {
+    const fx = createVillageWeather();
+    const camera = villageCamera();
+    setWorldCurve(true, 20, 40);
+    const fog = new THREE.Fog(0, FOG_OFF, FOG_OFF + 1);
+    fx.update(settled(NOON, "CLEAR"), camera, 1 / 30, fog);
+    const look = new THREE.Vector3();
+    camera.getWorldDirection(look).add(camera.position);
+    expect(fog.far).toBeCloseTo(horizonDepth(camera.position, look), 6);
+    expect(fog.near).toBeGreaterThan(30 * 2);
+    expect(fog.near).toBeLessThan(fog.far);
+    expect(fog.color.getHex()).toBe(new THREE.Color(settled(NOON, "CLEAR").ambience.skyHorizon).getHex());
+    setWorldCurve(false, 0, 0);
+    fx.update(settled(NOON, "CLEAR"), camera, 1 / 30, fog);
     expect(fog.near).toBe(FOG_OFF);
     fx.dispose();
   });

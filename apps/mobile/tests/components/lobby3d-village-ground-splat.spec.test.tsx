@@ -330,7 +330,7 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
     expect({ count: tiles.length, positive: tiles.every((v) => Number.isFinite(v) && v > 0), distinct: new Set(tiles).size }).toEqual({ count: 5, positive: true, distinct: 5 });
   });
 
-  it("R5 섞는 자리와 잡음(명세 1): groundPlaceMap의 크기와 R·G 픽셀이 villageGroundPlaceMap()과 같고 올려 보낼 준비가 됐으며(version > 0), 지도가 풀밭 판 전체(마을 밖 둘레 포함)를 덮는다. groundPlaceMap과 groundNoiseMap은 선형 거르기(경계가 부드럽게)다", async () => {
+  it("R5 섞는 자리와 잡음(명세 1): groundPlaceMap의 크기와 R·G 픽셀이 villageGroundPlaceMap()과 같고 올려 보낼 준비가 됐으며(version > 0), 지도가 마을과 둘레 숲(마을 밖 27칸)을 덮고 그 너머 풀밭 판은 지도 가장자리(맨땅·이끼 없음)를 늘여 쓴다. groundPlaceMap과 groundNoiseMap은 선형 거르기(경계가 부드럽게)다", async () => {
     const drawn = await draw("summer");
     const ground = theGround(drawn);
     const splat = readSplat(materialOf(ground));
@@ -345,9 +345,21 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
     }
     expect(diff).toBe(0);
     expect(place!.version > 0).toBe(true);
+    // 2026-12-05: 풀밭 판이 거의 평평한 지평선까지(마을 밖 110칸) 뻗어, 지도는 마을과 둘레 숲(마을 밖 27칸)만 덮고 그 너머는 가장자리를 늘인다
     const pts = worldPositions(ground);
     const bounds = { x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), z0: Math.min(...pts.map((p) => p.z)), z1: Math.max(...pts.map((p) => p.z)) };
-    expect({ x0: want.x0 <= bounds.x0 + 1e-6, x1: want.x1 >= bounds.x1 - 1e-6, z0: want.z0 <= bounds.z0 + 1e-6, z1: want.z1 >= bounds.z1 - 1e-6 }).toEqual({ x0: true, x1: true, z0: true, z1: true });
+    const near = { x0: -27, z0: -27, x1: want.x1 - want.x0 - 56 + 27, z1: want.z1 - want.z0 - 56 + 27 };
+    expect({ x0: want.x0 <= near.x0, x1: want.x1 >= near.x1, z0: want.z0 <= near.z0, z1: want.z1 >= near.z1 }).toEqual({ x0: true, x1: true, z0: true, z1: true });
+    expect({ x0: bounds.x0 < want.x0, z0: bounds.z0 < want.z0 }).toEqual({ x0: true, z0: true });
+    expect({ s: place!.wrapS, t: place!.wrapT }).toEqual({ s: THREE.ClampToEdgeWrapping, t: THREE.ClampToEdgeWrapping });
+    let edgeMarked = 0;
+    for (let i = 0; i < want.width; i += 1) {
+      for (const j of [0, want.height - 1]) if (want.data[(j * want.width + i) * 4] > 0 || want.data[(j * want.width + i) * 4 + 1] > 0) edgeMarked += 1;
+    }
+    for (let j = 0; j < want.height; j += 1) {
+      for (const i of [0, want.width - 1]) if (want.data[(j * want.width + i) * 4] > 0 || want.data[(j * want.width + i) * 4 + 1] > 0) edgeMarked += 1;
+    }
+    expect(edgeMarked).toBe(0);
     const noise = splat.uniforms.groundNoiseMap?.value as THREE.Texture | undefined;
     expect(noise instanceof THREE.Texture).toBe(true);
     const filters = (t: THREE.Texture) => ({ mag: t.magFilter === THREE.LinearFilter, min: LINEAR_MIN.has(t.minFilter) });

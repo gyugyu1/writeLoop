@@ -21,7 +21,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { VILLAGE, VILLAGE_BOUNDARY, VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_SOLID_TILES, VILLAGE_TREES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
-import { villageTreeSpots, type VillageTreeSpot } from "@/lib/lobby3d/village-trees";
+import { FOREST_REACH_DISTANT, FOREST_REACH_HORIZON, distantStep, villageTreeSpots, type VillageTreeSpot } from "@/lib/lobby3d/village-trees";
+
+/** 숲 범위 뒤 끝(경계 원 뒤 12칸, 명세 117). 먼 숲은 지평선 숲 띠 옆에서 이 칸부터 심는다. */
+const FOREST_REACH_BACK_117 = 12;
 import { REPO } from "../__fixtures__/village-glb-098";
 import { rectTiles } from "../__fixtures__/village-shops-106";
 import {
@@ -46,7 +49,9 @@ const median = (values: number[]) => {
 };
 const CROWN_HALF_WIDTH: Record<string, number> = { A: 0.9, Pine: 0.94 };
 const interiorSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 1);
-const forestSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 2);
+// 2026-12-05(지평선 곡률 1/10): 지평선까지 이어지는 먼 숲(distant)은 F7에서 따로 보고, F1~F6은 그 앞의 둘레 숲을 본다
+const forestSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 2 && !s.distant);
+const distantSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.distant);
 const centerDistance = (p: { x: number; z: number }) => Math.hypot(p.x - VILLAGE_BOUNDARY.x, p.z - VILLAGE_BOUNDARY.z);
 const nearest = (spots: { x: number; z: number }[], p: { x: number; z: number }, skip?: object) =>
   Math.min(...spots.filter((s) => s !== skip && !(s.x === p.x && s.z === p.z)).map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
@@ -208,10 +213,32 @@ describe("[spec] 117 바뀔 동작: 둘레 숲(명세 2)", () => {
       const fresh = require("@/lib/lobby3d/village-trees") as typeof import("@/lib/lobby3d/village-trees");
       second = fresh
         .villageTreeSpots()
-        .filter((s) => s.lod === 2)
+        .filter((s) => s.lod === 2 && !s.distant)
         .map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
     });
     expect(second).toEqual(first);
+  });
+
+  it("F7 먼 숲(2026-12-05): 지평선까지(경계 원 뒤 130칸 안) 뒤쪽과 지평선 숲 띠 옆에만 있고, 멀수록 줄 간격(distantStep)에 비례해 성기고 커서 화면에서는 앞 숲처럼 이어진다. 그루 수는 300~700이다", () => {
+    const far = distantSpots();
+    const { x: bx, z: bz, radius } = VILLAGE_BOUNDARY;
+    const behind = (s: { z: number }) => bz - radius - s.z;
+    expect(far.length).toBeGreaterThanOrEqual(300);
+    expect(far.length).toBeLessThanOrEqual(700);
+    const wrong = far.filter((s) => {
+      const back = behind(s);
+      if (back < FOREST_REACH_BACK_117 - 1 || back > FOREST_REACH_DISTANT + 1 || s.lod !== 2 || centerDistance(s) <= radius) return true;
+      // 지평선 숲 띠(옆 9·뒤 24칸 상자) 안에는 심지 않는다
+      if (back < FOREST_REACH_HORIZON - 1.5 && Math.abs(s.x - bx) < radius + 9 - 1) return true;
+      // 배율은 앞 숲 배율(1.44~1.89)에 그 줄 간격 ÷ 2를 곱한 값이다
+      const k = distantStep(Math.max(0, back - distantStep(back) * 1.5)) / 2;
+      const k2 = distantStep(back + 1) / 2;
+      return s.scale < 1.44 * Math.min(k, k2) - 1e-6 || s.scale > 1.89 * Math.max(k, k2) * 1.2 + 1e-6;
+    });
+    expect(wrong.map((s) => `${key(s.x, s.z)} ×${s.scale.toFixed(2)}`)).toEqual([]);
+    // 멀수록 성기다: 지평선 가까이(뒤 90칸 넘게)의 가장 가까운 그루 간격 가운데값이 뒤 24~40칸보다 넓다
+    const gap = (list: VillageTreeSpot[]) => median(list.map((s) => nearest(far, s, s)));
+    expect(gap(far.filter((s) => behind(s) > 90))).toBeGreaterThan(gap(far.filter((s) => behind(s) >= 24 && behind(s) <= 40)) * 2);
   });
 });
 

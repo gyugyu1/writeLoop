@@ -62,7 +62,7 @@ class CoachBatchAuditTest {
         Map<String, PromptDto> promptById = prompts.stream()
                 .collect(Collectors.toMap(PromptDto::id, prompt -> prompt, (left, right) -> left, LinkedHashMap::new));
 
-        when(promptService.findAll()).thenReturn(prompts);
+        when(promptService.activePromptIndex()).thenReturn(new CoachPromptIndex(prompts));
         when(promptService.findHintsByPromptId(anyString())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(false);
         when(coachInteractionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));

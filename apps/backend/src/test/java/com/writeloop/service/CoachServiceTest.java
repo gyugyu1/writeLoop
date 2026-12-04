@@ -87,6 +87,10 @@ class CoachServiceTest {
         ));
     }
 
+    private void givenActivePrompts(PromptDto... prompts) {
+        when(promptService.activePromptIndex()).thenReturn(new CoachPromptIndex(List.of(prompts)));
+    }
+
     @Test
     void help_prioritizes_explicit_reason_intent_over_starter_hints() {
         PromptDto prompt = new PromptDto(
@@ -97,7 +101,7 @@ class CoachServiceTest {
                 "왜 매일 영어를 공부하나요?",
                 "Explain your reason."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of(
                 new PromptHintDto(
                         "hint-1",
@@ -135,7 +139,7 @@ class CoachServiceTest {
                 "왜 매일 영어를 공부하나요?",
                 "Explain your reason."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of(
                 new PromptHintDto(
                         "hint-1",
@@ -173,7 +177,7 @@ class CoachServiceTest {
                 "답을 적어 보세요.",
                 "Use a natural sentence."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of(
                 new PromptHintDto(
                         "hint-1",
@@ -202,7 +206,7 @@ class CoachServiceTest {
                 "시간 관리에서 어떤 어려움을 겪나요?",
                 "Use natural expressions."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of(
                 new PromptHintDto(
                         "hint-1",
@@ -238,7 +242,7 @@ class CoachServiceTest {
                 "밤에 보통 무엇을 하나요?",
                 "Talk about your routine."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of(
                 new PromptHintDto(
                         "hint-1",
@@ -271,7 +275,7 @@ class CoachServiceTest {
                 "밤에 보통 무엇을 하나요?",
                 "Talk about your routine."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         lenient().when(openAiCoachClient.isConfigured()).thenReturn(true);
         String lookup = "\uD589\uBCF5\uD558\uB2E4\uACE0 \uB9D0\uD558\uACE0 \uC2F6\uC5B4";
@@ -307,7 +311,7 @@ class CoachServiceTest {
                 "주말을 보통 어떻게 보내나요?",
                 "Answer with a simple daily-life example."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -334,7 +338,7 @@ class CoachServiceTest {
                 "오늘 기분이 어떤가요?",
                 "Describe your feeling."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -371,7 +375,7 @@ class CoachServiceTest {
                 "왜 매일 영어를 공부하나요?",
                 "Explain your reason."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
 
         AnswerAttemptEntity attempt = new AnswerAttemptEntity(
                 "session-1",
@@ -417,7 +421,7 @@ class CoachServiceTest {
                 "올해 만들고 싶은 습관은 무엇인가요?",
                 "Explain your habit clearly."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
 
         CoachUsageCheckResponseDto response = coachService.checkUsage(
                 new CoachUsageCheckRequestDto(
@@ -450,7 +454,7 @@ class CoachServiceTest {
                 "올해 키우고 싶은 기술 하나를 말해 보세요.",
                 "Share one skill and how you will practice it."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
 
         FeedbackResponseDto feedbackPayload = new FeedbackResponseDto(
                 prompt.id(),
@@ -531,7 +535,7 @@ class CoachServiceTest {
                 "가 보고 싶은 장소와 이유를 말해 보세요.",
                 "Use one or two sentences."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
 
         CoachUsageCheckResponseDto response = coachService.checkUsage(
                 new CoachUsageCheckRequestDto(
@@ -587,12 +591,12 @@ class CoachServiceTest {
                 "Use one or two sentences."
         );
 
-        when(promptService.findAll()).thenReturn(List.of(
+        givenActivePrompts(
                 currentPrompt,
                 fallbackPrompt,
                 sameCategoryPrompt,
                 sameTopicDetailPrompt
-        ));
+        );
 
         CoachUsageCheckResponseDto response = coachService.checkUsage(
                 new CoachUsageCheckRequestDto(
@@ -620,7 +624,7 @@ class CoachServiceTest {
                 "기술이 인간관계 맺는 방식을 어떻게 바꿨는지 말해 보세요.",
                 "Use one clear idea."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
 
         FeedbackResponseDto feedbackPayload = new FeedbackResponseDto(
                 prompt.id(),
@@ -695,7 +699,7 @@ class CoachServiceTest {
                 "경험해 보고 싶은 장소나 문화를 말해 보세요.",
                 "Share one short reason."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
 
         CoachUsageCheckResponseDto response = coachService.checkUsage(
                 new CoachUsageCheckRequestDto(
@@ -723,7 +727,7 @@ class CoachServiceTest {
                 "주말을 보통 어떻게 보내나요?",
                 "장소나 함께 있는 사람을 함께 말하면 더 좋아요."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
 
         CoachUsageCheckResponseDto response = coachService.checkUsage(
                 new CoachUsageCheckRequestDto(
@@ -751,7 +755,7 @@ class CoachServiceTest {
                 "가 보고 싶은 장소와 이유를 말해 보세요.",
                 "Use one or two sentences."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(openAiCoachClient.isConfigured()).thenReturn(true);
         when(openAiCoachClient.extractSelfDiscoveredExpressions(
                 prompt,
@@ -798,7 +802,7 @@ class CoachServiceTest {
                 "가 보고 싶은 장소를 말해 보세요.",
                 "Share one short reason."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(openAiCoachClient.isConfigured()).thenReturn(true);
         when(openAiCoachClient.extractSelfDiscoveredExpressions(
                 prompt,
@@ -839,7 +843,7 @@ class CoachServiceTest {
                 "주말을 보통 어떻게 보내나요?",
                 "Answer with a simple daily-life example."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of(
                 new PromptHintDto(
                         "hint-meaning-1",
@@ -875,7 +879,7 @@ class CoachServiceTest {
                 "\uC0DD\uAC01\uC744 \uBD84\uBA85\uD558\uAC8C \uC801\uC5B4 \uBCF4\uC138\uC694.",
                 "Use a clear answer."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
 
         record QueryCase(String query, List<String> expectedExpressions) {}
@@ -938,7 +942,7 @@ class CoachServiceTest {
                 "\uC0DD\uAC01\uC744 \uBD84\uBA85\uD558\uAC8C \uC801\uC5B4 \uBCF4\uC138\uC694.",
                 "Use a clear answer."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
 
         CoachHelpResponseDto response = coachService.help(
@@ -959,7 +963,7 @@ class CoachServiceTest {
                 "\uB2F5\uC744 \uC801\uC5B4 \uBCF4\uC138\uC694.",
                 "Use a clear answer."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
 
         CoachHelpResponseDto response = coachService.help(
@@ -980,7 +984,7 @@ class CoachServiceTest {
                 "\uC8FC\uB9D0\uC744 \uBCF4\uD1B5 \uC5B4\uB5BB\uAC8C \uBCF4\uB0B4\uC138\uC694?",
                 "Answer with a simple daily-life example."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1005,7 +1009,7 @@ class CoachServiceTest {
                 "\uC624\uB298 \uAE30\uBD84\uC774 \uC5B4\uB54C\uC694?",
                 "Describe your feeling."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1040,7 +1044,7 @@ class CoachServiceTest {
                 "\uC62C\uD574 \uB298\uB9AC\uACE0 \uC2F6\uC740 \uAE30\uC220 \uD558\uB098\uC640 \uC5B4\uB5BB\uAC8C \uC5F0\uC2B5\uD560\uC9C0 \uC4F0\uC138\uC694.",
                 "Talk about a skill and your practice plan."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1072,7 +1076,7 @@ class CoachServiceTest {
                 "\uC62C\uD574 \uB298\uB9AC\uACE0 \uC2F6\uC740 \uAE30\uC220 \uD558\uB098\uC640 \uC5B4\uB5BB\uAC8C \uC5F0\uC2B5\uD560\uC9C0 \uC4F0\uC138\uC694.",
                 "Talk about a skill and your practice plan."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1104,7 +1108,7 @@ class CoachServiceTest {
                 "\uC62C\uD574 \uBC14\uAFB8\uACE0 \uC2F6\uC740 \uC2B5\uAD00 \uD558\uB098\uB97C \uC368 \uBCF4\uC138\uC694.",
                 "Talk about one habit you want to change."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1135,7 +1139,7 @@ class CoachServiceTest {
                 "\uC62C\uD574 \uB354 \uC88B\uAC8C \uB9CC\uB4E4\uACE0 \uC2F6\uC740 \uAC83\uC744 \uC368 \uBCF4\uC138\uC694.",
                 "Talk about something you want to improve."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1175,7 +1179,7 @@ class CoachServiceTest {
                 "\uB2E4\uB978 \uC0AC\uB78C\uC5D0\uAC8C \uC5B4\uB5A4 \uC778\uC0C1\uC73C\uB85C \uBCF4\uC774\uACE0 \uC2F6\uB098\uC694?",
                 "Talk about the impression you want to give."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1214,7 +1218,7 @@ class CoachServiceTest {
                 "\uB2E4\uB978 \uC0AC\uB78C\uC5D0\uAC8C \uC5B4\uB5A4 \uC778\uC0C1\uC73C\uB85C \uBCF4\uC774\uACE0 \uC2F6\uB098\uC694?",
                 "Talk about the impression you want to give."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1259,7 +1263,7 @@ class CoachServiceTest {
                 "성공한 기업이 현대 사회에서 어떤 사회적 책임을 가져야 하는지 써 보세요.",
                 "State your opinion and support it."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
 
         CoachHelpResponseDto response = coachService.help(
@@ -1286,7 +1290,7 @@ class CoachServiceTest {
                 "올해 늘리고 싶은 기술 하나와 어떻게 연습할지 써 보세요.",
                 "Talk about a skill and your practice plan."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1325,7 +1329,7 @@ class CoachServiceTest {
                 "기술이 사람들이 관계를 맺는 방식을 어떻게 바꿨는지, 그리고 그 변화가 대체로 긍정적인지 써 보세요.",
                 "Discuss one clear change and your opinion."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1364,7 +1368,7 @@ class CoachServiceTest {
                 "\uC62C\uD574 \uB298\uB9AC\uACE0 \uC2F6\uC740 \uAE30\uC220 \uD558\uB098\uC640 \uC5B4\uB5BB\uAC8C \uC5F0\uC2B5\uD560\uC9C0 \uC4F0\uC138\uC694.",
                 "Talk about a skill and your practice plan."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1404,7 +1408,7 @@ class CoachServiceTest {
                 "\uAE30\uC220\uC740 \uC0AC\uB78C\uB4E4\uC774 \uAD00\uACC4\uB97C \uB9FA\uB294 \uBC29\uC2DD\uC744 \uC5B4\uB5BB\uAC8C \uBC14\uAFC8\uB098\uC694? \uADF8 \uBCC0\uD654\uAC00 \uB300\uCCB4\uB85C \uAE0D\uC815\uC801\uC774\uB77C\uACE0 \uC0DD\uAC01\uD558\uB098\uC694?",
                 "Talk about relationship changes and your opinion."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1435,7 +1439,7 @@ class CoachServiceTest {
                 "\uAC00 \uBCF4\uACE0 \uC2F6\uC740 \uACF3\uACFC \uADF8\uACF3\uC5D0\uC11C \uD558\uACE0 \uC2F6\uC740 \uAC83\uC744 \uB9D0\uD574 \uBCF4\uC138\uC694.",
                 "Share one place and one activity."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
 
         String lookup = "\uBA54\uC774\uB4DC\uCE74\uD398\uC5D0 \uAC00\uBCF4\uACE0 \uC2F6\uB2E4\uACE0 \uB9D0\uD558\uACE0 \uC2F6\uC5B4";
@@ -1466,7 +1470,7 @@ class CoachServiceTest {
                 "\uC9E7\uAC8C \uB2F5\uD574 \uBCF4\uC138\uC694.",
                 "Write one or two sentences."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
 
@@ -1501,7 +1505,7 @@ class CoachServiceTest {
                 "올해 키우고 싶은 기술 하나와, 어떻게 연습할지 말해 보세요.",
                 "Talk about one skill and your practice plan."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of(
                 new PromptHintDto("hint-1", prompt.id(), "STRUCTURE", "Use one clear reason.", 1)
         ));
@@ -1552,7 +1556,7 @@ class CoachServiceTest {
                 "올해 만들고 싶은 습관을 말해 보세요.",
                 "Talk about one habit."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
 
         AnswerAttemptEntity attempt = new AnswerAttemptEntity(
                 "session-1",
@@ -1630,7 +1634,7 @@ class CoachServiceTest {
                 "성공한 기업이 현대 사회에서 어떤 사회적 책임을 가져야 하는지 써 보세요.",
                 "State your opinion and support it."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
 
         CoachHelpResponseDto response = coachService.help(
@@ -1655,7 +1659,7 @@ class CoachServiceTest {
                 "성공한 기업은 현대 사회에서 어떤 사회적 책임을 가져야 하는지 써 보세요.",
                 "State your opinion and support it."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
 
         CoachHelpResponseDto response = coachService.help(
@@ -1680,7 +1684,7 @@ class CoachServiceTest {
                 "기술이 사람들이 관계를 맺는 방식을 어떻게 바꿨는지 말해 보세요.",
                 "Discuss one clear change."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
 
         CoachHelpResponseDto response = coachService.help(
@@ -1705,7 +1709,7 @@ class CoachServiceTest {
                 "친구들과 보통 어떻게 시간을 보내는지 써 보세요.",
                 "Mention one example."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(false);
 
@@ -1728,7 +1732,7 @@ class CoachServiceTest {
                 "가 보고 싶은 곳과 거기서 하고 싶은 일을 말해 보세요.",
                 "Share one place and one activity."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(false);
 
@@ -1751,7 +1755,7 @@ class CoachServiceTest {
                 "기술이 사람들이 관계를 맺는 방식을 어떻게 바꿨는지 말해 보세요.",
                 "Discuss one clear change."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(false);
 
@@ -1777,7 +1781,7 @@ class CoachServiceTest {
                 "기술이 사람들이 관계를 맺는 방식을 어떻게 바꿨는지 말해 보세요.",
                 "Discuss one clear change."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(false);
 
@@ -1804,7 +1808,7 @@ class CoachServiceTest {
                 "湲곗닠???ъ엺?ㅼ씠 愿怨꾨? 留뚮뱶???⑸땲寃??대? ?대뼸寃?諛붾퓭?덉뒗吏, 洹?蹂?붽? ???濡?湲띿젙?곸씤吏 留먰빐 蹂댁꽭??",
                 "Start with your main point."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(true);
         when(openAiCoachClient.help(prompt, "泥?臾몄옣???쒖옉?섎뒗 ?먯뿰?ㅻ읇? ?쒗쁽 ?뚮젮以?", List.of())).thenReturn(
@@ -1845,7 +1849,7 @@ class CoachServiceTest {
                 "\uC62C\uD574 \uD5A5\uC0C1\uD558\uACE0 \uC2F6\uC740 \uAE30\uC220 \uD558\uB098\uC640 \uC5F0\uC2B5 \uACC4\uD68D\uC744 \uB9D0\uD574 \uBCF4\uC138\uC694.",
                 "Start with your main point."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of());
         when(openAiCoachClient.isConfigured()).thenReturn(false);
 
@@ -1870,7 +1874,7 @@ class CoachServiceTest {
                 "What challenge do you face with time management?",
                 "Use natural expressions."
         );
-        when(promptService.findAll()).thenReturn(List.of(prompt));
+        givenActivePrompts(prompt);
         when(promptService.findHintsByPromptId(prompt.id())).thenReturn(List.of(
                 new PromptHintDto(
                         "hint-1",

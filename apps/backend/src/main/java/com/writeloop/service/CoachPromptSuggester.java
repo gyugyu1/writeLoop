@@ -7,10 +7,8 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
-import static com.writeloop.service.CoachTextMatcher.inferCategories;
 import static com.writeloop.service.CoachTextMatcher.tokenize;
 
 @Service
@@ -18,6 +16,16 @@ import static com.writeloop.service.CoachTextMatcher.tokenize;
 class CoachPromptSuggester {
 
     private static final String DIARY_FREE_WRITING_PROMPT_ID = "diary-free-writing";
+
+    private static final PromptDto DIARY_PROMPT = new PromptDto(
+            DIARY_FREE_WRITING_PROMPT_ID,
+            "Diary - Free Writing",
+            "FREE",
+            "Write a short English diary entry about your day.",
+            "오늘 하루를 짧은 영어 일기로 남겨 보세요.",
+            "Focus on one small moment, how you felt, and what happened next."
+    );
+    private static final CoachPromptIndex.Terms DIARY_TERMS = CoachPromptIndex.Terms.from(DIARY_PROMPT);
 
     private final PromptService promptService;
 
@@ -27,37 +35,21 @@ class CoachPromptSuggester {
             throw new IllegalArgumentException("promptId is required");
         }
         if (DIARY_FREE_WRITING_PROMPT_ID.equals(normalizedPromptId)) {
-            return new PromptDto(
-                    DIARY_FREE_WRITING_PROMPT_ID,
-                    "Diary - Free Writing",
-                    "FREE",
-                    "Write a short English diary entry about your day.",
-                    "오늘 하루를 짧은 영어 일기로 남겨 보세요.",
-                    "Focus on one small moment, how you felt, and what happened next."
-            );
+            return DIARY_PROMPT;
         }
 
-        return promptService.findAll().stream()
-                .filter(prompt -> prompt.id().equals(normalizedPromptId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Prompt not found"));
+        return promptService.activePromptIndex().requirePrompt(normalizedPromptId);
     }
 
     List<String> suggestPromptIds(PromptDto currentPrompt, String answer, Set<String> usedCategories) {
-        List<PromptDto> prompts = promptService.findAll();
+        CoachPromptIndex index = promptService.activePromptIndex();
+        List<PromptDto> prompts = index.prompts();
         List<ScoredPrompt> scoredPrompts = new ArrayList<>();
 
-        Set<String> currentCategories = new LinkedHashSet<>(inferCategories(
-                currentPrompt.questionEn() + " " + currentPrompt.questionKo() + " " + currentPrompt.tip() + " " + currentPrompt.topic()
-        ));
+        CoachPromptIndex.Terms current = currentPrompt == DIARY_PROMPT ? DIARY_TERMS : index.termsFor(currentPrompt);
+        Set<String> currentCategories = new LinkedHashSet<>(current.categories());
         currentCategories.addAll(usedCategories);
-        String currentTopicCategory = normalizePromptTopicKey(currentPrompt.topicCategory());
-        String currentTopicDetail = normalizePromptTopicKey(currentPrompt.topicDetail());
-
         Set<String> answerTokens = tokenize(answer);
-        Set<String> currentTokens = tokenize(
-                currentPrompt.topic() + " " + currentPrompt.questionEn() + " " + currentPrompt.questionKo() + " " + currentPrompt.tip()
-        );
 
         for (int i = 0; i < prompts.size(); i++) {
             PromptDto prompt = prompts.get(i);
@@ -65,11 +57,12 @@ class CoachPromptSuggester {
                 continue;
             }
 
+            CoachPromptIndex.Terms candidate = index.termsFor(prompt);
             TopicMatch topicMatch = matchPromptTopics(
-                    currentTopicCategory,
-                    currentTopicDetail,
-                    normalizePromptTopicKey(prompt.topicCategory()),
-                    normalizePromptTopicKey(prompt.topicDetail())
+                    current.topicCategory(),
+                    current.topicDetail(),
+                    candidate.topicCategory(),
+                    candidate.topicDetail()
             );
             int score = 0;
             if (prompt.difficulty().equalsIgnoreCase(currentPrompt.difficulty())) {
@@ -81,23 +74,17 @@ class CoachPromptSuggester {
                 score += 7;
             }
 
-            Set<String> promptCategories = inferCategories(
-                    prompt.questionEn() + " " + prompt.questionKo() + " " + prompt.tip() + " " + prompt.topic()
-            );
-            for (String category : promptCategories) {
+            for (String category : candidate.categories()) {
                 if (currentCategories.contains(category)) {
                     score += 5;
                 }
             }
 
-            Set<String> promptTokens = tokenize(
-                    prompt.topic() + " " + prompt.questionEn() + " " + prompt.questionKo() + " " + prompt.tip()
-            );
-            for (String token : promptTokens) {
+            for (String token : candidate.tokens()) {
                 if (answerTokens.contains(token)) {
                     score += 2;
                 }
-                if (currentTokens.contains(token)) {
+                if (current.tokens().contains(token)) {
                     score += 1;
                 }
             }
@@ -184,13 +171,6 @@ class CoachPromptSuggester {
                 return;
             }
         }
-    }
-
-    private String normalizePromptTopicKey(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.trim().toUpperCase(Locale.ROOT);
     }
 
     private TopicMatch matchPromptTopics(

@@ -5,13 +5,13 @@ import { APP_AUDIO_MODE } from "./audio-mode";
 import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 
 // 마을 배경음악을 관리하는 곳(하나). 홈 화면(초점), 로비 화면(구역·하루의 때), 영작 화면(열림), 앱 상태가 이곳에 알린다.
-// - 구역마다 곡이 다르다: 마을은 하루의 때에 따라 낮 곡·밤 곡, 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡. 가구점·옷가게 곡은 되풀이한다.
-//   구역이 바뀌면(마을↔가게) 낮↔밤처럼 겹쳐 바꾼다. 옷가게 층을 옮겨도 같은 곡이 이어진다.
+// - 구역마다 곡이 다르다: 마을은 하루의 때에 따라 낮 곡·밤 곡, 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡, 방은 낮·밤 없이 방 곡 하나.
+//   가구점·옷가게·방 곡은 되풀이한다. 구역이 바뀌면(방↔마을↔가게) 낮↔밤처럼 겹쳐 바꾼다. 옷가게 층을 옮겨도 같은 곡이 이어진다.
 // - 마을의 낮(day·sunset)에는 포근한 곡과 명랑한 곡을 한 곡이 끝날 때마다 번갈아 틀고, 밤(dusk·night·dawn)에는 밤 곡을 되풀이한다.
 //   마지막으로 들은 낮 곡을 기기에 저장해, 마을에 다시 들어오면 그 다음 곡부터 튼다.
 // - 마을에 머무는 중 낮↔밤이 바뀌거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
-// - 마을·가게에서 연 영작 화면에서는 재생 위치를 지키고 볼륨을 평소의 40%로 낮춘다. 홈으로 돌아오면 되돌린다.
-// - 마을과 이어진 화면(마을·가게, 홈 안의 시트, 거기서 연 영작 화면)을 벗어나면 정리하고, 백그라운드에서는 일시정지한다. 방은 마을이 아니다.
+// - 마을·가게·방에서 연 영작 화면에서는 재생 위치를 지키고 볼륨을 평소의 40%로 낮춘다. 홈으로 돌아오면 되돌린다.
+// - 로비와 이어진 화면(마을·가게·방, 홈 안의 시트, 거기서 연 영작 화면)을 벗어나면 정리하고, 백그라운드에서는 일시정지한다.
 // - 옵션 메뉴에서 배경음악을 끄면(sound-settings) 바로 정리하고 다시 틀지 않는다. 켜면 그때 있는 곳에 맞게 다시 튼다(처음부터).
 // - 마을 밖(가게 안 제외)에 서 있는 동안에는 배경음악 밑에 환경음을 작게 되풀이한다: 낮(day·sunset)은 초원(새·풀벌레·바람), 밤(dusk·night·dawn)은 숲의 풀벌레.
 //   마을을 벗어나거나(가게·방) 영작 화면을 열면 줄여 끄고, 낮↔밤이 바뀌면 겹쳐 바꾼다. 백그라운드로 가면 바로 끈다.
@@ -22,11 +22,11 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 // - 번개가 치면(scheduleVillageThunder) 0.3~1.2초 뒤 천둥을 한 번 튼다(실내는 작게). 영작 화면·백그라운드·로비를 떠나면 기다리던 천둥도 버린다.
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
-/** 배경음악이 나오는 로비 구역. 방은 넣지 않는다(틀지 않는다). */
+/** 배경음악이 나오는 로비 구역. 방은 낮·밤 없이 방 곡 하나다. */
 // 이웃집은 마을의 시간대 곡을 이어 듣고, 야외 환경음은 문 밖에서만 들린다.
-export type VillageBgmPlace = "village" | "shop" | "clothing" | "oliverHouse" | "hazelHouse";
-export type VillageBgmGroup = "day" | "night" | "shop" | "clothing";
-type TrackId = "dayCozy" | "dayCheerful" | "night" | "shop" | "clothing";
+export type VillageBgmPlace = "village" | "room" | "shop" | "clothing" | "oliverHouse" | "hazelHouse";
+export type VillageBgmGroup = "day" | "night" | "room" | "shop" | "clothing";
+type TrackId = "dayCozy" | "dayCheerful" | "night" | "room" | "shop" | "clothing";
 
 /** 낮 두 곡의 차례(포근한 곡이 먼저). */
 const DAY_TRACKS: readonly TrackId[] = ["dayCozy", "dayCheerful"];
@@ -82,6 +82,7 @@ function storage(): Storage | null {
 }
 
 function trackSource(id: TrackId): number {
+  if (id === "room") return require("../../../assets/audio/room_bgm.m4a") as number;
   if (id === "shop") return require("../../../assets/audio/shop_furniture.m4a") as number;
   if (id === "clothing") return require("../../../assets/audio/shop_clothing.m4a") as number;
   if (id === "dayCozy") return require("../../../assets/audio/village_day.m4a") as number;
@@ -150,8 +151,6 @@ const state = {
   place: null as VillageBgmPlace | null,
   phase: null as DayPhase | null,
   weather: null as WeatherCondition | null,
-  /** 로비의 방 안인지(방은 배경음악 구역이 아니지만 빗소리는 작게 남긴다) */
-  inRoom: false,
   writing: 0,
   appActive: AppState.currentState !== "background",
   /** 마을에서 시작해 이어지는 중인지(영작 화면은 이때만 낮춰 이어 간다). */
@@ -292,7 +291,7 @@ function startTrack(group: VillageBgmGroup, track: TrackId, volume: number): Pla
   }
   const item: Playing = { player, group, track, volume, ramp: null, finished: null };
   try {
-    // 낮 곡만 끝나면 다른 곡으로 넘어가고, 밤·가게 곡은 되풀이한다
+    // 낮 곡만 끝나면 다른 곡으로 넘어가고, 밤·방·가게 곡은 되풀이한다
     player.loop = group !== "day";
     player.volume = volume;
     player.play();
@@ -317,13 +316,14 @@ function startTrack(group: VillageBgmGroup, track: TrackId, volume: number): Pla
   return item;
 }
 
-/** 마을(가게 포함)에 있는지: 홈이 초점이고 로비가 배경음악 구역이다. */
+/** 로비(마을·가게·방)에 있는지: 홈이 초점이고 로비가 배경음악 구역이다. */
 function inVillage(): boolean {
   return state.homeFocused && state.place !== null;
 }
 
-/** 지금 틀어야 할 묶음. 가게 안이면 가게 곡, 마을이면 하루의 때(구역을 모르면 마을 낮). */
+/** 지금 틀어야 할 묶음. 방이면 방 곡, 가게 안이면 가게 곡, 마을이면 하루의 때(구역을 모르면 마을 낮). */
 function currentGroup(): VillageBgmGroup {
+  if (state.place === "room") return "room";
   if (state.place === "shop") return "shop";
   if (state.place === "clothing") return "clothing";
   return villageBgmGroupOf(state.phase ?? "day");
@@ -348,7 +348,7 @@ function stopAmbience() {
 function whereNow(): "outdoor" | "indoor" | null {
   if (!state.homeFocused) return null;
   if (state.place === "village") return "outdoor";
-  if (state.place !== null || state.inRoom) return "indoor";
+  if (state.place !== null) return "indoor";
   return null;
 }
 
@@ -460,7 +460,7 @@ function pauseAll() {
   }
 }
 
-/** 마을·가게에 있거나 거기서 연 영작 화면에 있으면 그때 묶음의 곡을 튼다. */
+/** 마을·가게·방에 있거나 거기서 연 영작 화면에 있으면 그때 묶음의 곡을 튼다. */
 async function play() {
   const group = currentGroup();
   const volume = targetVolume();
@@ -493,7 +493,7 @@ async function play() {
     current = startTrack(stillGroup, trackFor(stillGroup), targetVolume());
     return;
   }
-  // 마을에 머무는 중 낮↔밤이나 구역이 바뀌면 겹쳐 바꾼다. 이미 겹치는 중이었으면 더 먼저 나가던 곡은 바로 놓는다(둘을 넘지 않게)
+  // 로비에 머무는 중 낮↔밤이나 구역이 바뀌면 겹쳐 바꾼다. 이미 겹치는 중이었으면 더 먼저 나가던 곡은 바로 놓는다(둘을 넘지 않게)
   release(fading);
   fading = current;
   const leaving = fading;
@@ -561,14 +561,12 @@ export function setVillageBgmHomeFocused(focused: boolean): void {
 }
 
 /**
- * 로비 화면의 구역(마을·가구점·옷가게, 방이나 로비가 닫혔으면 null)과 하루의 때. 같은 값이 다시 와도 곡은 그대로다.
- * inRoom은 로비의 방 안인지다(방은 곡이 없지만 빗소리를 작게 남긴다). 로비가 닫히면 거짓이다.
+ * 로비 화면의 구역(마을·방·가구점·옷가게, 로비가 닫혔으면 null)과 하루의 때. 같은 값이 다시 와도 곡은 그대로다.
  */
-export function setVillageBgmArea(place: VillageBgmPlace | null, phase: DayPhase, inRoom = false): void {
-  if (state.place === place && state.phase === phase && state.inRoom === inRoom) return;
+export function setVillageBgmArea(place: VillageBgmPlace | null, phase: DayPhase): void {
+  if (state.place === place && state.phase === phase) return;
   state.place = place;
   state.phase = phase;
-  state.inRoom = inRoom;
   evaluate();
 }
 
@@ -660,7 +658,7 @@ export function resetVillageBgmForTest(): void {
   appStateSubscription = null;
   unsubscribeSound?.();
   unsubscribeSound = null;
-  Object.assign(state, { homeFocused: false, place: null, phase: null, weather: null, inRoom: false, writing: 0, appActive: AppState.currentState !== "background", linked: false, resumed: false });
+  Object.assign(state, { homeFocused: false, place: null, phase: null, weather: null, writing: 0, appActive: AppState.currentState !== "background", linked: false, resumed: false });
   lastDay = null;
   prepared = null;
   audio = undefined;

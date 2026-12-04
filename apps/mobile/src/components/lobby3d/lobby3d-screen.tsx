@@ -1117,11 +1117,10 @@ export default function Lobby3dScreen({
     sim.sayNpc(formatShopLine(shopChatterLine(npc, chatterState.current, chatterTurn.current)), nowMs);
     chatterTurn.current += 1;
   }, [sim]);
-  // 배경음악: 구역(마을·가구점·옷가게, 방은 없음)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다.
-  // 방 안인지도 함께 알린다(방은 곡이 없지만 비·폭우 소리는 작게 남는다)
+  // 배경음악: 구역(마을·방·가구점·옷가게)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 방은 낮·밤 없이 방 곡, 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다.
   useEffect(() => {
-    const place = isMirrorRoom(area) ? "shop" : area === "clothing1" || area === "clothing2" ? "clothing" : area === "room" ? null : area;
-    setVillageBgmArea(place, daylight.phase, area === "room");
+    const place = isMirrorRoom(area) ? "shop" : area === "clothing1" || area === "clothing2" ? "clothing" : area;
+    setVillageBgmArea(place, daylight.phase);
   }, [area, daylight.phase]);
   useEffect(() => () => setVillageBgmArea(null, "day"), []);
   // 날씨 소리: 날씨를 알리고(흐림·안개·눈은 바람, 비·폭우는 빗소리), 번개가 치면 조금 뒤 천둥을 붙인다

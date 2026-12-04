@@ -69,6 +69,7 @@ jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true
 jest.mock("../../../assets/audio/village_day.m4a", () => "A");
 jest.mock("../../../assets/audio/village_day_cheerful.m4a", () => "B");
 jest.mock("../../../assets/audio/village_night.m4a", () => "N");
+jest.mock("../../../assets/audio/room_bgm.m4a", () => "R");
 jest.mock("../../../assets/audio/shop_furniture.m4a", () => "F");
 jest.mock("../../../assets/audio/shop_clothing.m4a", () => "C");
 jest.mock("../../../assets/audio/village_ambience_day.m4a", () => "AD");
@@ -83,6 +84,7 @@ const audio = jest.requireMock("expo-audio") as { createAudioPlayer: jest.Mock; 
 const A = require("../../../assets/audio/village_day.m4a");
 const B = require("../../../assets/audio/village_day_cheerful.m4a");
 const N = require("../../../assets/audio/village_night.m4a");
+const R = require("../../../assets/audio/room_bgm.m4a");
 const F = require("../../../assets/audio/shop_furniture.m4a");
 const C = require("../../../assets/audio/shop_clothing.m4a");
 const AD = require("../../../assets/audio/village_ambience_day.m4a");
@@ -101,7 +103,7 @@ let appListener: ((s: string) => void) | null = null;
 const alive = () => players.filter((p) => !p.removed);
 const playingNow = () => alive().filter((p) => p.playing);
 const tick = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
-const NAMES = new Map<unknown, string>([[A, "A"], [B, "B"], [N, "N"], [F, "F"], [C, "C"]]);
+const NAMES = new Map<unknown, string>([[A, "A"], [B, "B"], [N, "N"], [R, "R"], [F, "F"], [C, "C"]]);
 const nameOf = (p: FakePlayer) => NAMES.get(p.source) ?? "?";
 const aliveNames = () => alive().map(nameOf);
 const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -170,13 +172,15 @@ function walk(dir: string): string[] {
 describe("[spec] 자산·의존성 (S01~S06)", () => {
   // 발소리(2026-11-29)를 더하며 바꿈: 발소리 파일은 하위 폴더 footsteps에 둔다. 가게 곡 둘(2026-11-29)을 더하며 바꿈
   // 날씨 소리(2026-12-04)를 더하며 바꿈: 날씨 환경음 셋(비·폭우·바람)과 천둥 원샷 하나
-  it("S01 오디오 폴더의 파일은 M4A 열하나(마을 셋·가게 둘·마을 환경음 둘·날씨 환경음 셋·천둥 하나)와 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
+  // 방 곡(2026-12-04)을 더하며 바꿈: 방 배경음악 하나
+  it("S01 오디오 폴더의 파일은 M4A 열둘(마을 셋·방 하나·가게 둘·마을 환경음 둘·날씨 환경음 셋·천둥 하나)와 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
     const entries = fs.readdirSync(assetsDir, { withFileTypes: true });
     expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual([
       "CREDITS.md",
       "ambience-heavy-rain.m4a",
       "ambience-rain.m4a",
       "ambience-wind.m4a",
+      "room_bgm.m4a",
       "sfx-thunder.m4a",
       "shop_clothing.m4a",
       "shop_furniture.m4a",
@@ -192,6 +196,7 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
     "village_day.m4a",
     "village_day_cheerful.m4a",
     "village_night.m4a",
+    "room_bgm.m4a",
     "shop_furniture.m4a",
     "shop_clothing.m4a",
     "village_ambience_day.m4a",
@@ -214,12 +219,13 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
     expect(pkg.dependencies["expo-audio"]).toBeDefined();
     expect(pkg.dependencies["expo-av"]).toBeUndefined();
   });
-  it("S04 src의 코드가 다섯 파일을 require로 연결한다", () => {
+  it("S04 src의 코드가 배경음·날씨음 파일을 require로 연결한다", () => {
     const code = walk(srcDir).filter((f) => /\.tsx?$/.test(f)).map((f) => fs.readFileSync(f, "utf8")).join("\n");
     for (const name of [
       "village_day.m4a",
       "village_day_cheerful.m4a",
       "village_night.m4a",
+      "room_bgm.m4a",
       "shop_furniture.m4a",
       "shop_clothing.m4a",
       "ambience-rain.m4a",
@@ -248,7 +254,7 @@ describe("[spec] 시작과 곡 고르기 (S07~S14, S52)", () => {
     await tick(3000);
     expect(alive()).toHaveLength(1);
   });
-  it("S09 방이면 틀지 않는다", async () => {
+  it("S09 로비가 닫혀 구역이 없으면 틀지 않는다", async () => {
     setVillageBgmHomeFocused(true);
     setVillageBgmArea(null, "day");
     await tick(3000);
@@ -312,7 +318,7 @@ describe("[spec] 시작과 곡 고르기 (S07~S14, S52)", () => {
     await enter("day");
     expect(aliveNames()).toEqual(["B"]);
   });
-  it("S52 방에서는 플레이어를 만들지 않는다", async () => {
+  it("S52 구역이 없으면 플레이어를 만들지 않는다", async () => {
     setVillageBgmHomeFocused(true);
     setVillageBgmArea(null, "night");
     await tick(5000);
@@ -478,7 +484,7 @@ describe("[spec] 영작 화면 (S22~S27)", () => {
     expect(p.removed).toBe(false);
     expect(players).toHaveLength(1);
   });
-  it("S26 방에서 연 영작 화면은 아무것도 틀지 않는다", async () => {
+  it("S26 구역이 없을 때 연 영작 화면은 아무것도 틀지 않는다", async () => {
     setVillageBgmHomeFocused(true);
     setVillageBgmArea(null, "day");
     await tick(100);
@@ -513,7 +519,7 @@ describe("[spec] 마을과 이어진 화면 (S29~S33)", () => {
     expect(p.volume).toBe(1);
     expect(p.playing).toBe(true);
   });
-  it("S30 방으로 들어가면 정리한다", async () => {
+  it("S30 로비를 닫으면(구역 없음) 정리한다", async () => {
     await enter("day");
     const p = alive()[0];
     setVillageBgmArea(null, "day");
@@ -752,6 +758,105 @@ describe("[spec] 실패 처리 (S49, S50)", () => {
   });
 });
 
+// 방 배경음악(2026-12-04 사용자 요청: 방 구역 전용 곡 하나를 낮·밤 없이 되풀이)
+describe("방 배경음악", () => {
+  async function enterRoom(phase: DayPhase = "day") {
+    setVillageBgmHomeFocused(true);
+    setVillageBgmArea("room", phase);
+    await tick(0);
+  }
+
+  it("방 안에서는 낮·밤 모두 방 곡 하나를 되풀이해 튼다", async () => {
+    for (const phase of ["day", "sunset", "dusk", "night", "dawn"] as const) {
+      resetVillageBgmForTest();
+      players = [];
+      await enterRoom(phase);
+      expect(aliveNames()).toEqual(["R"]);
+      expect(alive()[0].loop).toBe(true);
+      expect(alive()[0].playing).toBe(true);
+      alive()[0].finish();
+      await tick(0);
+      expect(players).toHaveLength(1);
+    }
+  });
+
+  it("방에서 하루의 때가 바뀌어도 곡이 끊기지 않고, 마지막으로 들은 낮 곡을 바꾸지 않는다", async () => {
+    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+    await enterRoom("day");
+    const p = alive()[0];
+    setVillageBgmArea("room", "dusk");
+    setVillageBgmArea("room", "night");
+    await tick(3000);
+    expect(players).toHaveLength(1);
+    expect(p.removed).toBe(false);
+    expect(p.playing).toBe(true);
+    expect([...mockStore.values()]).toEqual(["dayCozy"]);
+  });
+
+  it("방에서는 마을 환경음을 틀지 않는다", async () => {
+    await enterRoom("day");
+    await tick(2000);
+    expect(ambPlayers.filter((p) => !p.removed)).toHaveLength(0);
+  });
+
+  it("방→마을은 1.5초 겹쳐 바꾸고 마을 낮 곡은 이어듣기 규칙대로 다음 곡부터, 마을→방도 겹쳐 방 곡으로 바꾼다", async () => {
+    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+    await enterRoom("day");
+    const room = alive()[0];
+    setVillageBgmArea("village", "day");
+    await tick(750);
+    expect(aliveNames().sort()).toEqual(["B", "R"]);
+    await tick(900);
+    expect(room.removed).toBe(true);
+    expect(aliveNames()).toEqual(["B"]);
+    expect(alive()[0].volume).toBeCloseTo(1, 2);
+    setVillageBgmArea("room", "day");
+    await tick(750);
+    expect(aliveNames().sort()).toEqual(["B", "R"]);
+    await tick(900);
+    expect(aliveNames()).toEqual(["R"]);
+    expect(alive()[0].volume).toBeCloseTo(1, 2);
+  });
+
+  it("방↔가게도 겹쳐 바꾼다", async () => {
+    await enterRoom("day");
+    setVillageBgmArea("shop", "day");
+    await tick(750);
+    expect(aliveNames().sort()).toEqual(["F", "R"]);
+    await tick(900);
+    expect(aliveNames()).toEqual(["F"]);
+    setVillageBgmArea("room", "day");
+    await tick(2000);
+    expect(aliveNames()).toEqual(["R"]);
+  });
+
+  it("방에서 연 영작 화면에서는 방 곡을 40%로 낮춰 이어 가고, 홈으로 돌아오면 되돌리며, 홈을 벗어나면 정리한다", async () => {
+    await enterRoom("day");
+    const p = alive()[0];
+    await openWriting();
+    expect(p.removed).toBe(false);
+    expect(p.playing).toBe(true);
+    expect(p.volume).toBeCloseTo(0.4, 2);
+    setVillageBgmWriting(false);
+    setVillageBgmHomeFocused(true);
+    await tick(1000);
+    expect(p.volume).toBeCloseTo(1, 2);
+    await leaveHome();
+    expect(alive()).toHaveLength(0);
+    expect(p.removed).toBe(true);
+  });
+
+  it("배경음악을 끄면 방 곡도 바로 정리하고, 백그라운드에서는 일시정지한다", async () => {
+    await enterRoom("day");
+    const p = alive()[0];
+    await setApp("background");
+    expect(p.playing).toBe(false);
+    expect(p.removed).toBe(false);
+    await setApp("active");
+    expect(p.playing).toBe(true);
+  });
+});
+
 // 가게 배경음악(2026-11-29 사용자 요청: 가구점·옷가게 폴더의 곡을 각 가게의 배경음악으로)
 describe("가게 배경음악", () => {
   async function enterPlace(place: "shop" | "clothing", phase: DayPhase = "day") {
@@ -810,7 +915,7 @@ describe("가게 배경음악", () => {
     expect(p.playing).toBe(true);
   });
 
-  it("가게에서 방으로 가면 정리하고, 가게에서 연 영작 화면에서는 가게 곡을 40%로 낮춰 이어 간다", async () => {
+  it("가게에서 로비를 닫으면 정리하고, 가게에서 연 영작 화면에서는 가게 곡을 40%로 낮춰 이어 간다", async () => {
     await enterPlace("shop");
     const p = alive()[0];
     await openWriting();
@@ -859,7 +964,7 @@ describe("마을 환경음", () => {
     expect(ambAlive().map(ambName)).toEqual(["AN"]);
   });
 
-  it("가게·방에 들어가거나 영작 화면을 열면 줄여 끄고, 마을로 돌아오면 다시 튼다", async () => {
+  it("가게에 들어가거나 영작 화면을 열면 줄여 끄고, 마을로 돌아오면 다시 튼다", async () => {
     await enter("day");
     await tick(2000);
     setVillageBgmArea("shop", "day");
@@ -946,7 +1051,7 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
     await enter("day");
     await tick(2000);
     const rain = ambAlive()[0];
-    setVillageBgmArea(null, "day", true);
+    setVillageBgmArea("room", "day");
     await tick(700);
     expect(rain.volume).toBeGreaterThan(VILLAGE_WEATHER_VOLUMES.rain.indoor);
     await tick(2000);
@@ -954,8 +1059,8 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
     expect(rain.volume).toBeCloseTo(VILLAGE_WEATHER_VOLUMES.rain.indoor);
     expect(VILLAGE_WEATHER_VOLUMES.rain.indoor).toBeGreaterThanOrEqual(0.12);
     expect(VILLAGE_WEATHER_VOLUMES.rain.indoor).toBeLessThanOrEqual(0.15);
-    // 방에서 곡이 정리된 뒤에도 빗소리는 남는다
-    expect(alive()).toHaveLength(0);
+    // 방에서는 방 곡이 나오고 빗소리는 실내 볼륨으로 남는다
+    expect(aliveNames()).toEqual(["R"]);
     setVillageBgmArea("shop", "day");
     await tick(2000);
     expect(ambAlive()).toEqual([rain]);
@@ -973,7 +1078,7 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
     await enter("day");
     await tick(2000);
     expect(ambNow()).toEqual(["wind"]);
-    setVillageBgmArea(null, "day", true);
+    setVillageBgmArea("room", "day");
     await tick(2000);
     expect(ambAlive()).toHaveLength(0);
   });
@@ -987,7 +1092,7 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
     expect(ambAlive()).toHaveLength(0);
     setVillageBgmWriting(false);
     setVillageBgmHomeFocused(true);
-    setVillageBgmArea(null, "day", true);
+    setVillageBgmArea("room", "day");
     await tick(2000);
     expect(ambNow()).toEqual(["rain"]);
     await setApp("background");
@@ -1033,7 +1138,7 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
   it("실내에서는 천둥이 작고, 영작 화면·백그라운드·로비 밖에서는 울리지 않으며 기다리던 천둥도 버린다", async () => {
     setVillageBgmWeather("THUNDERSTORM");
     setVillageBgmHomeFocused(true);
-    setVillageBgmArea(null, "night", true);
+    setVillageBgmArea("room", "night");
     await tick(0);
     expect(playVillageThunder(1)).toBe(true);
     expect(thunderPlayers[0].volume).toBeCloseTo(VILLAGE_THUNDER_VOLUME * VILLAGE_THUNDER_INDOOR_RATIO);
@@ -1052,7 +1157,7 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
     expect(playVillageThunder(1)).toBe(false);
     setVillageBgmWriting(false);
     setVillageBgmHomeFocused(true);
-    // 로비를 닫으면(구역 없음, 방 아님) 기다리던 천둥을 버린다
+    // 로비를 닫으면(구역 없음) 기다리던 천둥을 버린다
     scheduleVillageThunder(1, () => 0.5);
     setVillageBgmArea(null, "day");
     await tick(2000);

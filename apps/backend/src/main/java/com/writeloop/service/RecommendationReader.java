@@ -17,7 +17,6 @@ import com.writeloop.service.RecommendationScorer.RecommendationSnapshot;
 import com.writeloop.service.RecommendationScorer.ScoredCandidate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -41,7 +40,7 @@ class RecommendationReader {
     private final RecommendationExposureService exposureService;
     private final PromptRecommendationTimingRecorder promptRecommendationTimingRecorder;
 
-    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+    @Transactional(readOnly = true)
     public RecommendationComputation computeRecommendation(
             DailyDifficultyDto difficulty,
             Long currentUserId,

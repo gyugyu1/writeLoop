@@ -1,12 +1,14 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, type MutableRefObject } from "react";
 import { LobbySim, type LobbyArea } from "@/lib/lobby3d/engine";
 import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearance";
 import { formatShopLine, shopChatterLine, shopNpcOf, type ShopChatterProgress, type ShopChatterState, type ShopLine, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 import { type WearLook } from "@/lib/lobby3d/wear";
 import { type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 
-export function useShopChatter({ sim, clock, devPanel, testLook, lookProp, layout, chatterProgress }: {
+export function useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookProp, layout, chatterProgress }: {
   sim: LobbySim;
+  /** 지금 구역(바뀐 구역의 NPC가 늦게 말하지 않게 거른다) */
+  areaRef: MutableRefObject<LobbyArea>;
   clock: Date;
   devPanel: boolean;
   testLook: WearLook;
@@ -33,12 +35,13 @@ export function useShopChatter({ sim, clock, devPanel, testLook, lookProp, layou
   /** 이 가게 NPC가 지금 상태에 맞는 영어+한국어 한마디를 한다(너무 자주 하지 않게 몇 초 쉰다). */
   const sayShopNpc = useCallback((where: LobbyArea, nowMs: number, force = false) => {
     const npc = shopNpcOf(where);
-    if (!npc) return;
+    // 말하려는 가게가 지금 있는 구역이 아니면(나가는 중에 늦게 불린 말) 하지 않는다
+    if (!npc || where !== areaRef.current) return;
     if (!force && nowMs - chatterAt.current < 8000) return;
     chatterAt.current = nowMs;
     sim.sayNpc(formatShopLine(shopChatterLine(npc, chatterState.current, chatterTurn.current)), nowMs);
     chatterTurn.current += 1;
-  }, [sim]);
+  }, [sim, areaRef]);
   /** 대화창에 띄울 이 NPC의 다음 한마디(머리 위 한마디와 같은 차례를 이어 쓴다). */
   const nextShopLine = useCallback((npc: ShopNpcId): ShopLine => {
     const said = shopChatterLine(npc, chatterState.current, chatterTurn.current);

@@ -1,4 +1,5 @@
 import {
+  NPC_NAME_CHIP_OVERHANG,
   NPC_BUBBLE_STACK_GAP,
   NPC_BUBBLE_TAIL_GAP,
   npcBubbleLift,
@@ -31,5 +32,15 @@ describe("NPC 말풍선과 장소 말풍선 겹침 방지", () => {
   test("화면 위 안전 영역 밖으로 나가지 않게 막는다", () => {
     expect(npcBubbleTop(300, -150, 44)).toBe(150);
     expect(npcBubbleTop(100, -150, 44)).toBe(44);
+  });
+
+  test("위 테두리에 걸친 이름 칩 높이까지 말풍선 높이로 재므로, 안전 영역 아래에 칩이 잘리지 않는다", () => {
+    // 잰 높이 = 영어 한 줄 본문 + 칩이 튀어나온 칸. 위 끝이 안전 영역에 닿아도 칩은 그 아래에 있다
+    const body = 36;
+    const measured = body + NPC_NAME_CHIP_OVERHANG;
+    const top = npcBubbleTop(60, npcBubbleOffset(measured, 0), 44);
+    expect(top).toBe(44);
+    expect(top + NPC_NAME_CHIP_OVERHANG).toBeGreaterThan(44);
+    expect(NPC_NAME_CHIP_OVERHANG).toBeGreaterThanOrEqual(12);
   });
 });

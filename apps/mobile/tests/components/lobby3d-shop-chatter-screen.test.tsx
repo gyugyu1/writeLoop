@@ -10,6 +10,7 @@ import { DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit 
 import { DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
+import { NPC_DIALOGUE_COLORS } from "@/lib/npc-dialogue";
 import { NO_LOOK, wearOfLook, type WearLook } from "@/lib/lobby3d/wear";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
@@ -107,6 +108,7 @@ async function renderLobby(extra: Partial<React.ComponentProps<typeof Lobby3dScr
 }
 
 /** 보이는 말풍선(숨김 포함)에서 글을 찾는다. */
+const afterEachRestore: Array<() => void> = [];
 const bubbleHas = (text: string | RegExp) => screen.queryAllByText(text, { includeHiddenElements: true }).length > 0;
 const lookOf = (patch: Partial<WearLook>): WearLook => ({ ...NO_LOOK, ...patch });
 
@@ -124,6 +126,7 @@ afterEach(() => {
   applyArea("room");
   resetShopDisplay();
   setPlayerAppearance(null);
+  while (afterEachRestore.length) afterEachRestore.pop()?.();
   jest.restoreAllMocks();
   jest.useRealTimers();
 });
@@ -136,8 +139,85 @@ describe("상점 NPC 반응 말풍선", () => {
       "Your room is neat and simple. Maybe one more chair?", "방이 깔끔하고 단출하네. 의자 하나 더 어때?"
     ]);
     expect(bubbleHas("Your room is neat and simple. Maybe one more chair?")).toBe(true);
-    expect(bubbleHas("방이 깔끔하고 단출하네. 의자 하나 더 어때?")).toBe(true);
+    // 기본은 영어만 보이고, 한국어는 번역 버튼을 눌러야 보인다
+    expect(bubbleHas("방이 깔끔하고 단출하네. 의자 하나 더 어때?")).toBe(false);
     expect(bubbleHas("아서")).toBe(true);
+    expect(screen.getByTestId("npc-bubble-name-chip")).toHaveStyle({ backgroundColor: NPC_DIALOGUE_COLORS.arthur, borderWidth: 2 });
+  });
+
+  it("번역 버튼: 누르면 한국어 ↔ 영어 원문으로 바뀌고, 새 말이 뜨면 영어로 돌아간다", async () => {
+    await renderLobby({ layout: { ...DEFAULT_LOBBY_LAYOUT, items: DEFAULT_LOBBY_LAYOUT.items.slice(0, 3) } });
+    await enter("furnitureShop", "shop");
+    const en = "Your room is neat and simple. Maybe one more chair?";
+    const ko = "방이 깔끔하고 단출하네. 의자 하나 더 어때?";
+    const button = () => screen.getByRole("button", { name: /한국어 번역 보기|영어 원문 보기/ });
+    expect(button().props.accessibilityLabel).toBe("한국어 번역 보기");
+    expect(button().props.hitSlop).toBeGreaterThanOrEqual(10);
+    await fireEvent.press(button());
+    expect(bubbleHas(ko)).toBe(true);
+    expect(bubbleHas(en)).toBe(false);
+    expect(button().props.accessibilityLabel).toBe("영어 원문 보기");
+    await fireEvent.press(button());
+    expect(bubbleHas(en)).toBe(true);
+    expect(bubbleHas(ko)).toBe(false);
+    // 한국어로 바꿔 둔 채 새 말이 뜨면 다시 영어로 시작한다
+    await fireEvent.press(button());
+    await act(async () => {
+      sim().sayNpc("Hello there!" + String.fromCharCode(10) + "안녕하세요!", Date.now());
+      jest.advanceTimersByTime(100);
+    });
+    await frames(0.2);
+    expect(bubbleHas("Hello there!")).toBe(true);
+    expect(bubbleHas("안녕하세요!")).toBe(false);
+  });
+
+  it("번역문이 없는 한 줄 말이면 번역 버튼을 숨기고 그대로 보인다", async () => {
+    await renderLobby();
+    await enter("furnitureShop", "shop");
+    await act(async () => {
+      sim().sayNpc("Only English here.", Date.now());
+      jest.advanceTimersByTime(100);
+    });
+    await frames(0.2);
+    expect(bubbleHas("Only English here.")).toBe(true);
+    expect(screen.queryByTestId("npc-bubble-translate")).toBeNull();
+  });
+
+  it.each(["furnitureShop", "makeupShop"] as const)("실내(%s)에서 NPC 말풍선이 떠 있는 채 마을로 나가면 말풍선이 마을에 남지 않는다", async (id) => {
+    const inside = id === "furnitureShop" ? "shop" : id;
+    await renderLobby();
+    await enter(id, inside);
+    expect(npcText()).not.toBe("");
+    // 나가기 직전에 말을 새로 띄워 둔다(말풍선이 시간이 다 돼 저절로 사라진 것과 구분한다)
+    await act(async () => {
+      sim().sayNpc("Come again soon!" + String.fromCharCode(10) + "또 와!", Date.now());
+    });
+    expect(npcText()).not.toBe("");
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).not.toBeNull();
+    // 말풍선이 닫히는 연출(사라지는 동안 마지막 글을 남겨 두는 전환)이 끝나지 않아도 마을에는 그리지 않아야 한다
+    const animated = Animated as unknown as { timing: typeof Animated.timing };
+    const realTiming = animated.timing;
+    animated.timing = ((value, config) =>
+      config.isInteraction === false && config.duration === 180
+        ? ({ start: () => undefined, stop: () => undefined, reset: () => undefined } as unknown as Animated.CompositeAnimation)
+        : realTiming(value, config)) as typeof Animated.timing;
+    afterEachRestore.push(() => { animated.timing = realTiming; });
+    await press("나가기");
+    await frames(1.2);
+    expect(area()).toBe("village");
+    expect(npcText()).toBe("");
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+    await frames(1);
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("나가는 중에 늦게 불린 NPC 한마디(이미 구역이 바뀐 가게)는 무시한다", async () => {
+    await renderLobby();
+    await enter("furnitureShop", "shop");
+    await press("나가기");
+    await frames(1.2);
+    expect(area()).toBe("village");
+    expect(npcText()).toBe("");
   });
 
   it("클로이: 옷집에 들어오면 입은 옷에 반응하고 이름은 클로이다", async () => {

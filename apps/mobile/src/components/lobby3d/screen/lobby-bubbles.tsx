@@ -5,6 +5,7 @@ import { LobbySim, hasPlaceBubble, markInfo, type LobbySnapshot, type LobbyArea,
 import { npcBubbleLift, npcBubbleOffset } from "@/lib/lobby3d/npc-bubble-layout";
 import { type PetButtonKind } from "@/lib/lobby3d/pet";
 import { shopNpcName, shopNpcOf } from "@/lib/lobby3d/shop-chatter";
+import { NPC_DIALOGUE_COLORS } from "@/lib/npc-dialogue";
 import { playSfx } from "@/lib/audio/sfx";
 import { type Store, type ViewState } from "./types";
 import { useStore } from "./store";
@@ -44,6 +45,8 @@ export interface LobbyBubblesProps {
   onPlaceButton: (id: PlaceId) => void;
   /** 가구점 아서 이름표 화면 자리(아서 말풍선을 그 위에 띄운다). */
   npcAnchor: { left: Animated.Value; top: Animated.Value };
+  /** 지금 구역에 NPC 말풍선을 붙일 이름표 자리가 있는지(없으면 NPC 말풍선을 그리지 않는다). */
+  npcAnchorReady: boolean;
   /** 화면 위 안전 영역 높이(올린 NPC 말풍선이 이 밑으로 나가지 않게 한다). */
   topInset: number;
   /** 라룹이 펫 머리 위 화면 자리와 보임(펫이 숨으면 0). */
@@ -72,6 +75,7 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   idleButton,
   onPlaceButton,
   npcAnchor,
+  npcAnchorReady,
   topInset,
   petAnchor,
   onPetButton
@@ -90,6 +94,11 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   const lineText = view.place === null ? view.bubbleText : "";
   const line = useOverlayTransition(lineText || null, reduceMotion || hidden);
   const npc = useOverlayTransition(view.npcText || null, reduceMotion);
+  // NPC 말풍선은 영어만 보이고, 번역 버튼을 누르면 그 말만 한국어로 바뀐다(새 말이 뜨거나 말풍선이 사라지면 영어로 돌아간다)
+  const [koShownFor, setKoShownFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!view.npcText) setKoShownFor(null);
+  }, [view.npcText]);
   // 상점 NPC·이웃의 말풍선이 새로 뜨면 작은 '뽁' 소리를 낸다(연달아 뜨는 말은 sfx.ts의 쿨다운이 겹침을 막는다)
   useEffect(() => {
     if (view.npcText && !hidden) playSfx("npcBubble");
@@ -114,6 +123,12 @@ export const LobbyBubbles = memo(function LobbyBubbles({
     renderedLine.current = lineText;
     applyOverlay(sim.snapshot(Date.now()));
   });
+  // 말하는 가게 NPC가 없는 구역(마을 등)이나 이름표 화면 자리가 없으면 NPC 말풍선은 그리지 않는다(실내에서 나온 뒤 좌상단에 남지 않게)
+  const npcId = npcAnchorReady ? shopNpcOf(area) : null;
+  const [npcEn, ...npcKoLines] = (npc.shown ?? "").split("\n");
+  const npcKo = npcKoLines.join("\n");
+  const showNpcKo = Boolean(npcKo) && koShownFor === npc.shown;
+  const npcLine = showNpcKo ? npcKo : npcEn;
   return (
     <>
       {/* 대사도 버튼도 없는 장소는 말풍선이 없다. 대사가 없는 장소(옷장)는 버튼만 있는 말풍선이다 */}
@@ -195,9 +210,9 @@ export const LobbyBubbles = memo(function LobbyBubbles({
       ) : null}
 
       {/* 가구점 아서의 인사 말풍선: 아서 이름표 바로 위(이름표 상자 위 끝에서 꼬리가 닿는다) */}
-      {npc.shown && !hidden ? (
+      {npc.shown && npcId && !hidden ? (
         <Animated.View
-          pointerEvents="none"
+          pointerEvents={view.npcText ? "box-none" : "none"}
           accessibilityElementsHidden={!view.npcText}
           importantForAccessibility={view.npcText ? "auto" : "no-hide-descendants"}
           accessibilityLiveRegion="polite"
@@ -212,14 +227,31 @@ export const LobbyBubbles = memo(function LobbyBubbles({
             }
           ]}
         >
-          <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, fadeSlide(npc.progress)]}>
-            <View style={styles.bubble}>
-              <Text style={styles.npcName}>{shopNpcName(shopNpcOf(area) ?? "arthur")}</Text>
-              {npc.shown.split("\n").map((text, index) => (
-                <Text key={index} style={index === 0 ? styles.bubbleText : styles.bubbleSub}>{text}</Text>
-              ))}
+          <Animated.View pointerEvents="box-none" style={[styles.bubbleMotion, styles.npcBubbleMotion, fadeSlide(npc.progress)]}>
+            <View style={styles.npcBubbleHolder} pointerEvents="box-none">
+              <View style={styles.bubble} pointerEvents="box-none">
+                <View pointerEvents="none">
+                  <Text style={styles.bubbleText}>{npcLine}</Text>
+                </View>
+                {npcKo ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={showNpcKo ? "영어 원문 보기" : "한국어 번역 보기"}
+                    testID="npc-bubble-translate"
+                    hitSlop={12}
+                    onPress={() => setKoShownFor(showNpcKo ? null : npc.shown)}
+                    style={({ pressed }) => [styles.npcTranslate, pressed && styles.npcTranslatePressed]}
+                  >
+                    <Text style={styles.npcTranslateText}>{showNpcKo ? "A" : "가"}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              {/* 이름 칩: 대화창 이름표와 같은 모양으로 말풍선 위 테두리에 걸친다 */}
+              <View testID="npc-bubble-name-chip" pointerEvents="none" style={[styles.npcChip, { backgroundColor: NPC_DIALOGUE_COLORS[npcId] }]}>
+                <Text numberOfLines={1} style={styles.npcChipText}>{shopNpcName(npcId)}</Text>
+              </View>
             </View>
-            <View style={styles.bubbleTail} />
+            <View style={styles.bubbleTail} pointerEvents="none" />
           </Animated.View>
         </Animated.View>
       ) : null}

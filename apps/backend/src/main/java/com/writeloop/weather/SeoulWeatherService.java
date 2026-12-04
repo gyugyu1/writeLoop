@@ -56,9 +56,10 @@ class SeoulWeatherService {
             Thread.currentThread().interrupt();
             published = new Published(previous, true);
             return;
-        } catch (IOException | RuntimeException ignored) {
-            // 요청 URI와 기상청 오류 본문에는 서비스 키가 들어갈 수 있다.
-            log.warn("서울 날씨 기상청 갱신에 실패했습니다.");
+        } catch (IOException | RuntimeException failure) {
+            // 요청 URI와 기상청 오류 본문·예외 메시지에는 서비스 키가 들어갈 수 있어 고정 사유 코드와 예외 종류만 남긴다.
+            String reason = failure instanceof KmaWeatherException kma ? kma.reason() : "UNCLASSIFIED";
+            log.warn("서울 날씨 기상청 갱신에 실패했습니다. reason={} type={}", reason, failure.getClass().getSimpleName());
             published = new Published(previous, true);
             return;
         }

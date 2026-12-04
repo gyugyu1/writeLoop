@@ -2,6 +2,9 @@ package com.writeloop.weather;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.config.HttpClientConfig;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +30,7 @@ class KmaWeatherClient {
     static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("uuuuMMdd");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HHmm");
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+    private final HttpClient http;
     private final ObjectMapper json;
     private final boolean enabled;
     private final String key;
@@ -35,10 +38,28 @@ class KmaWeatherClient {
     private final int nx;
     private final int ny;
 
-    KmaWeatherClient(ObjectMapper json, @Value("${app.weather.kma.enabled}") boolean enabled,
-                     @Value("${app.weather.kma.service-key}") String key,
-                     @Value("${app.weather.kma.base-url}") String baseUrl,
-                     @Value("${app.weather.kma.nx}") int nx, @Value("${app.weather.kma.ny}") int ny) {
+    KmaWeatherClient(
+            ObjectMapper json,
+            boolean enabled,
+            String key,
+            String baseUrl,
+            int nx,
+            int ny
+    ) {
+        this(HttpClientConfig.httpClient2s(), json, enabled, key, baseUrl, nx, ny);
+    }
+
+    @Autowired
+    KmaWeatherClient(
+            @Qualifier("httpClient2s") HttpClient http,
+            ObjectMapper json,
+            @Value("${app.weather.kma.enabled}") boolean enabled,
+            @Value("${app.weather.kma.service-key}") String key,
+            @Value("${app.weather.kma.base-url}") String baseUrl,
+            @Value("${app.weather.kma.nx}") int nx,
+            @Value("${app.weather.kma.ny}") int ny
+    ) {
+        this.http = http;
         this.json = json;
         this.enabled = enabled;
         this.key = key.strip();

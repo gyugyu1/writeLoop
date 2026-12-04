@@ -2,6 +2,7 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.CoachExpressionDto;
 import com.writeloop.dto.CoachHelpResponseDto;
 import com.writeloop.dto.CoachSelfDiscoveredCandidateDto;
@@ -10,6 +11,7 @@ import com.writeloop.dto.PromptHintDto;
 import com.writeloop.util.ExpressionTagSupport;
 import com.writeloop.util.OrderedMaps;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +19,6 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -40,17 +41,30 @@ public class OpenAiCoachClient implements CoachLlmEngine {
     public OpenAiCoachClient(
             ObjectMapper objectMapper,
             CoachQueryAnalyzer coachQueryAnalyzer,
+            String apiKey,
+            String model,
+            String apiUrl,
+            String reasoningEffort,
+            int requestTimeoutSeconds
+    ) {
+        this(HttpClientConfig.httpClient20s(), objectMapper, coachQueryAnalyzer, apiKey, model, apiUrl,
+                reasoningEffort, requestTimeoutSeconds);
+    }
+
+    @Autowired
+    public OpenAiCoachClient(
+            @Qualifier("httpClient20s") HttpClient httpClient,
+            ObjectMapper objectMapper,
+            CoachQueryAnalyzer coachQueryAnalyzer,
             @Value("${openai.api-key:}") String apiKey,
             @Value("${openai.coach-model:${OPENAI_COACH_MODEL:${OPENAI_FEEDBACK_MODEL:${OPENAI_MODEL:gpt-6-luna}}}}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
             @Value("${openai.coach-reasoning-effort:${OPENAI_COACH_REASONING_EFFORT:${OPENAI_FEEDBACK_REASONING_EFFORT:}}}") String reasoningEffort,
             @Value("${openai.coach-request-timeout-seconds:40}") int requestTimeoutSeconds
     ) {
+        this.httpClient = httpClient;
         this.objectMapper = objectMapper;
         this.coachQueryAnalyzer = coachQueryAnalyzer;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(20))
-                .build();
         this.apiKey = apiKey;
         this.model = model;
         this.apiUrl = apiUrl;

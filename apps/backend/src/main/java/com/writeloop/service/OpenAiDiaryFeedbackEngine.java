@@ -1,17 +1,18 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.DiaryFeedbackResponseDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Duration;
 
 @Service
 class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
@@ -31,16 +32,28 @@ class OpenAiDiaryFeedbackEngine implements DiaryFeedbackLlmEngine {
 
     OpenAiDiaryFeedbackEngine(
             ObjectMapper objectMapper,
+            String apiKey,
+            String model,
+            String apiUrl,
+            String reasoningEffort,
+            int requestTimeoutSeconds
+    ) {
+        this(HttpClientConfig.httpClient20s(), objectMapper, apiKey, model, apiUrl, reasoningEffort,
+                requestTimeoutSeconds);
+    }
+
+    @Autowired
+    OpenAiDiaryFeedbackEngine(
+            @Qualifier("httpClient20s") HttpClient httpClient,
+            ObjectMapper objectMapper,
             @Value("${openai.api-key:}") String apiKey,
             @Value("${openai.diary-model:${openai.feedback-model:${OPENAI_MODEL:gpt-6-luna}}}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
             @Value("${openai.diary-reasoning-effort:${openai.feedback-reasoning-effort:}}") String reasoningEffort,
             @Value("${openai.diary-request-timeout-seconds:75}") int requestTimeoutSeconds
     ) {
+        this.httpClient = httpClient;
         this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(20))
-                .build();
         this.apiKey = apiKey;
         this.model = model;
         this.apiUrl = apiUrl;

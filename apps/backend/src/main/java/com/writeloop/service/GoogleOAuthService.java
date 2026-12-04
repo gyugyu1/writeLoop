@@ -2,7 +2,9 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
+import com.writeloop.config.HttpClientConfig;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -19,13 +21,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 @Service
-@RequiredArgsConstructor
 public class GoogleOAuthService {
 
     private final ObjectMapper objectMapper;
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15))
-            .build();
+    private final HttpClient httpClient;
 
     @Value("${app.oauth.google.client-id:}")
     private String clientId;
@@ -44,6 +43,16 @@ public class GoogleOAuthService {
 
     @Value("${app.oauth.google.redirect-uri:}")
     private String redirectUri;
+
+    public GoogleOAuthService(ObjectMapper objectMapper) {
+        this(HttpClientConfig.httpClient15s(), objectMapper);
+    }
+
+    @Autowired
+    public GoogleOAuthService(@Qualifier("httpClient15s") HttpClient httpClient, ObjectMapper objectMapper) {
+        this.httpClient = httpClient;
+        this.objectMapper = objectMapper;
+    }
 
     public boolean isConfigured() {
         return clientId != null && !clientId.isBlank() && clientSecret != null && !clientSecret.isBlank();

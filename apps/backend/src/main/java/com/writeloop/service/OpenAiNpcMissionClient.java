@@ -2,9 +2,12 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.dto.NpcMissionDto.SuggestedExpression;
 import com.writeloop.util.OrderedMaps;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,17 +30,33 @@ class OpenAiNpcMissionClient {
     static final Duration OPENING_DEADLINE = Duration.ofSeconds(6);
     private static final Map<String, Object> STRING = OrderedMaps.of("type", "string");
     private static final Pattern ENGLISH = Pattern.compile("[A-Za-z]");
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient http;
     private final ObjectMapper json;
     private final String key;
     private final String url;
     private final String model;
     private final String effort;
 
-    OpenAiNpcMissionClient(ObjectMapper json, @Value("${openai.api-key:}") String key,
-                           @Value("${openai.api-url:https://api.openai.com/v1/responses}") String url,
-                           @Value("${openai.coach-model:gpt-6-luna}") String model,
-                           @Value("${openai.coach-reasoning-effort:low}") String effort) {
+    OpenAiNpcMissionClient(
+            ObjectMapper json,
+            String key,
+            String url,
+            String model,
+            String effort
+    ) {
+        this(HttpClientConfig.httpClient10s(), json, key, url, model, effort);
+    }
+
+    @Autowired
+    OpenAiNpcMissionClient(
+            @Qualifier("httpClient10s") HttpClient http,
+            ObjectMapper json,
+            @Value("${openai.api-key:}") String key,
+            @Value("${openai.api-url:https://api.openai.com/v1/responses}") String url,
+            @Value("${openai.coach-model:gpt-6-luna}") String model,
+            @Value("${openai.coach-reasoning-effort:low}") String effort
+    ) {
+        this.http = http;
         this.json = json;
         this.key = key;
         this.url = url;

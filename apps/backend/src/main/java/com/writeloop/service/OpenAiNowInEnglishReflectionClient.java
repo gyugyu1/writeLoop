@@ -1,11 +1,14 @@
 package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.NowInEnglishReflectionEntryDto;
 import com.writeloop.dto.NowInEnglishReflectionResponseDto;
 import com.writeloop.util.OrderedMaps;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -13,7 +16,6 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,17 +38,30 @@ class OpenAiNowInEnglishReflectionClient {
     OpenAiNowInEnglishReflectionClient(
             ObjectMapper objectMapper,
             FeedbackTimingRecorder feedbackTimingRecorder,
+            String apiKey,
+            String model,
+            String apiUrl,
+            String reasoningEffort,
+            int requestTimeoutSeconds
+    ) {
+        this(HttpClientConfig.httpClient20s(), objectMapper, feedbackTimingRecorder, apiKey, model, apiUrl,
+                reasoningEffort, requestTimeoutSeconds);
+    }
+
+    @Autowired
+    OpenAiNowInEnglishReflectionClient(
+            @Qualifier("httpClient20s") HttpClient httpClient,
+            ObjectMapper objectMapper,
+            FeedbackTimingRecorder feedbackTimingRecorder,
             @Value("${openai.api-key:}") String apiKey,
             @Value("${openai.now-reflection-model:${openai.coach-model:${OPENAI_COACH_MODEL:${OPENAI_FEEDBACK_MODEL:${OPENAI_MODEL:gpt-6-luna}}}}}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
             @Value("${openai.now-reflection-reasoning-effort:${openai.coach-reasoning-effort:${OPENAI_COACH_REASONING_EFFORT:${OPENAI_FEEDBACK_REASONING_EFFORT:low}}}}") String reasoningEffort,
             @Value("${openai.now-reflection-request-timeout-seconds:40}") int requestTimeoutSeconds
     ) {
+        this.httpClient = httpClient;
         this.objectMapper = objectMapper;
         this.feedbackTimingRecorder = feedbackTimingRecorder;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(20))
-                .build();
         this.apiKey = apiKey;
         this.model = model;
         this.apiUrl = apiUrl;

@@ -2,6 +2,7 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.config.HttpClientConfig;
 import com.writeloop.dto.FeedbackResponseDto;
 import com.writeloop.dto.InlineFeedbackSegmentDto;
 import com.writeloop.dto.PromptDto;
@@ -10,6 +11,7 @@ import com.writeloop.exception.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -50,6 +52,21 @@ public class OpenAiFeedbackClient {
 
     public OpenAiFeedbackClient(
             ObjectMapper objectMapper,
+            String apiKey,
+            String model,
+            String apiUrl,
+            String reasoningEffort,
+            int requestTimeoutSeconds,
+            int requestBudgetSeconds
+    ) {
+        this(HttpClientConfig.httpClient20s(), objectMapper, apiKey, model, apiUrl, reasoningEffort,
+                requestTimeoutSeconds, requestBudgetSeconds);
+    }
+
+    @Autowired
+    public OpenAiFeedbackClient(
+            @Qualifier("httpClient20s") HttpClient httpClient,
+            ObjectMapper objectMapper,
             @Value("${openai.api-key:}") String apiKey,
             @Value("${openai.feedback-model:${OPENAI_MODEL:gpt-6-luna}}") String model,
             @Value("${openai.api-url:https://api.openai.com/v1/responses}") String apiUrl,
@@ -57,8 +74,8 @@ public class OpenAiFeedbackClient {
             @Value("${openai.feedback-attempt-timeout-seconds:40}") int requestTimeoutSeconds,
             @Value("${openai.feedback-request-budget-seconds:80}") int requestBudgetSeconds
     ) {
+        this.httpClient = httpClient;
         this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
         this.apiKey = apiKey;
         this.model = model;
         this.apiUrl = apiUrl;

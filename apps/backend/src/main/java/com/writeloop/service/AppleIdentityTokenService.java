@@ -7,7 +7,10 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.writeloop.config.HttpClientConfig;
 import com.writeloop.exception.ApiException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,9 +29,7 @@ public class AppleIdentityTokenService {
 
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
 
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(REQUEST_TIMEOUT)
-            .build();
+    private final HttpClient httpClient;
 
     @Value("${app.oauth.apple.audience:kr.writeloop}")
     private String audience;
@@ -38,6 +39,15 @@ public class AppleIdentityTokenService {
 
     @Value("${app.oauth.apple.jwks-uri:https://appleid.apple.com/auth/keys}")
     private String jwksUri;
+
+    public AppleIdentityTokenService() {
+        this(HttpClientConfig.httpClient8s());
+    }
+
+    @Autowired
+    public AppleIdentityTokenService(@Qualifier("httpClient8s") HttpClient httpClient) {
+        this.httpClient = httpClient;
+    }
 
     public AppleUserProfile verify(String identityToken, String fallbackDisplayName) {
         if (identityToken == null || identityToken.isBlank()) {

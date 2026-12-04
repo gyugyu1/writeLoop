@@ -2,7 +2,9 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
+import com.writeloop.config.HttpClientConfig;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,13 +19,10 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 
 @Service
-@RequiredArgsConstructor
 public class NaverOAuthService {
 
     private final ObjectMapper objectMapper;
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15))
-            .build();
+    private final HttpClient httpClient;
 
     @Value("${app.oauth.naver.client-id:}")
     private String clientId;
@@ -42,6 +41,16 @@ public class NaverOAuthService {
 
     @Value("${app.oauth.naver.redirect-uri:}")
     private String redirectUri;
+
+    public NaverOAuthService(ObjectMapper objectMapper) {
+        this(HttpClientConfig.httpClient15s(), objectMapper);
+    }
+
+    @Autowired
+    public NaverOAuthService(@Qualifier("httpClient15s") HttpClient httpClient, ObjectMapper objectMapper) {
+        this.httpClient = httpClient;
+        this.objectMapper = objectMapper;
+    }
 
     public boolean isConfigured() {
         return clientId != null && !clientId.isBlank() && clientSecret != null && !clientSecret.isBlank();

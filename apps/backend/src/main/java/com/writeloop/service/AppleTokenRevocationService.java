@@ -7,9 +7,12 @@ import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.ECDSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.writeloop.config.HttpClientConfig;
 import com.writeloop.exception.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -54,6 +57,21 @@ public class AppleTokenRevocationService {
 
     public AppleTokenRevocationService(
             ObjectMapper objectMapper,
+            String clientId,
+            String teamId,
+            String keyId,
+            String privateKeyPem,
+            String tokenUri,
+            String revokeUri
+    ) {
+        this(HttpClientConfig.httpClient10s(), objectMapper, clientId, teamId, keyId, privateKeyPem, tokenUri,
+                revokeUri);
+    }
+
+    @Autowired
+    public AppleTokenRevocationService(
+            @Qualifier("httpClient10s") HttpClient httpClient,
+            ObjectMapper objectMapper,
             @Value("${app.oauth.apple.audience:kr.writeloop}") String clientId,
             @Value("${app.oauth.apple.team-id:}") String teamId,
             @Value("${app.oauth.apple.key-id:}") String keyId,
@@ -61,8 +79,8 @@ public class AppleTokenRevocationService {
             @Value("${app.oauth.apple.token-uri:https://appleid.apple.com/auth/token}") String tokenUri,
             @Value("${app.oauth.apple.revoke-uri:https://appleid.apple.com/auth/revoke}") String revokeUri
     ) {
+        this.httpClient = httpClient;
         this.objectMapper = objectMapper;
-        this.httpClient = HttpClient.newBuilder().connectTimeout(REQUEST_TIMEOUT).build();
         this.clientId = clientId;
         this.teamId = teamId;
         this.keyId = keyId;

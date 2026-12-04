@@ -42,6 +42,7 @@ import {
   PinnedQuestionBar,
   StampProgressCard,
   StrengthLine,
+  TextLinkButton,
   type ChipPhrase
 } from "./stamp-card-parts";
 import {
@@ -859,12 +860,11 @@ function StampCard({ entry, session, accountSession }: {
                       savingExpressionKeys={savingExpressionKeys}
                     />
                   )}
-                  <PillButton
+                  <TextLinkButton
                     label="작문 취소"
                     onPress={handleCancelWriting}
                     loading={isCancellingWriting}
                     disabled={isSubmitting}
-                    style={styles.cancelButton}
                   />
                 </>
               ) : null}

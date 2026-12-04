@@ -176,6 +176,8 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: space.sm
   },
+  // 접힌 '고칠 이유 보기' 줄: 누르는 영역(48)은 그대로 두고 눈에 보이는 줄만 글자 높이로 줄여, 묶음 아래 빈 여백(약 25dp)을 없앤다
+  foldHeaderTight: { marginTop: -space.xs, marginBottom: -13 },
   foldTitle: { ...type.label, fontSize: 15, color: colors.ink, fontFamily: fontFamilyFor("700"), flexShrink: 1 },
   foldBody: { gap: space.md },
   refinePanel: { gap: space.sm },
@@ -229,7 +231,18 @@ export const styles = StyleSheet.create({
   // 바닥 줄
   bottomSecondary: { flexShrink: 0 },
   bottomPrimary: { flex: 1 },
-  cancelButton: { alignSelf: "center", minWidth: 160 },
+  // 작문 취소 글자 링크: 배경·테두리 없이 글자만, 누르는 영역은 48
+  textLink: {
+    alignSelf: "center",
+    minHeight: minTouch,
+    paddingHorizontal: space.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.sm
+  },
+  textLinkBlocked: { opacity: 0.6 },
+  textLinkText: { ...type.label, color: colors.inkSoft, textDecorationLine: "underline" },
 
   // 빈 화면과 불러오는 중
   emptyTitle: { ...type.title, color: colors.ink },

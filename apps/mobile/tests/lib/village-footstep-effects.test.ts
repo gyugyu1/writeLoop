@@ -20,12 +20,12 @@ it("반 주기 경계마다 한 발만 디디며 멈춰 있는 동안에는 다�
   expect(plantedFoot(0, 0.02)).toBeNull();
 });
 
-it("디딘 자리가 길이면 겨울에도 흙, 길 밖이면 계절에 따라 풀이나 눈이다", () => {
+it("디딘 자리가 길이면 눈에 덮여도 흙, 길 밖이면 눈 덮임(hasSnowCover)에 따라 풀이나 눈이다", () => {
   const [x0, z0, x1, z1] = VILLAGE_PATH_RECTS[0];
   const [x, z] = VILLAGE_TREES.find(([tx, tz]) => !villagePathIndex().inside(tx, tz))!;
-  expect(villageFootstepSurfaceAt((x0 + x1) / 2, (z0 + z1) / 2, "winter")).toBe("dirt");
-  expect(villageFootstepSurfaceAt(x, z, "autumn")).toBe("grass");
-  expect(villageFootstepSurfaceAt(x, z, "winter")).toBe("snow");
+  expect(villageFootstepSurfaceAt((x0 + x1) / 2, (z0 + z1) / 2, true)).toBe("dirt");
+  expect(villageFootstepSurfaceAt(x, z, false)).toBe("grass");
+  expect(villageFootstepSurfaceAt(x, z, true)).toBe("snow");
 });
 
 it("강하게 달리면 조각이 더 퍼지며, 풀이 가득 차면 오래된 디딤 자리를 재사용한다", () => {

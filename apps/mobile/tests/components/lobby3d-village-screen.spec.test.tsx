@@ -316,6 +316,31 @@ describe("[spec] 개발 화면에서 마을 열기(D1~D8)", () => {
   });
 });
 
+describe("[spec] 시험판 기온(마을 바닥 상태)", () => {
+  it("12월에 기온 6°(눈 없음)·-3°(설경)·비(젖음)를 바로 견주고, '실시간'이면 실시간 기온(못 받으면 모름)으로 돌아간다", async () => {
+    await renderDev();
+    await openPanel();
+    await pressArea("마을");
+    // 6월 → 12월
+    await nudge("달", "increment", 6);
+    expect(sliderNow("달")).toBe(12);
+    await fireEvent.press(screen.getByRole("button", { name: "날씨 CLEAR" }));
+    await fireEvent.press(screen.getByRole("button", { name: "기온 6도" }));
+    await flushAsync();
+    expect(canvas().daylight.surface).toEqual({ hasSnowCover: false, isWet: false, groundMood: "bareWinter" });
+    await fireEvent.press(screen.getByRole("button", { name: "기온 -3도" }));
+    await flushAsync();
+    expect(canvas().daylight.surface).toEqual({ hasSnowCover: true, isWet: false, groundMood: "snow" });
+    await fireEvent.press(screen.getByRole("button", { name: "날씨 RAIN" }));
+    await flushAsync();
+    expect(canvas().daylight.surface).toEqual({ hasSnowCover: false, isWet: true, groundMood: "bareWinter" });
+    await fireEvent.press(screen.getByRole("button", { name: "날씨 CLEAR" }));
+    await fireEvent.press(screen.getByRole("button", { name: "기온 실시간" }));
+    await flushAsync();
+    expect(canvas().daylight.surface.hasSnowCover).toBe(false);
+  });
+});
+
 // ---------- B10. 마을 화면에서 누르기 ----------
 
 describe("[spec] 마을 화면에서 누르기(B10)", () => {

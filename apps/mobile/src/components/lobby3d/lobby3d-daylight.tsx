@@ -8,6 +8,7 @@ import { WINDOW_OPENING, currentFurnitureLayout } from "@/lib/lobby3d/furniture-
 import { viewWindow, type LobbyLayout, type WallPlacementData } from "@/lib/lobby3d/lobby-layout";
 import { LIGHTNING_SECONDS, blendWeatherLook, lightningEnvelope, nextLightningDelay, weatherLookOf, type WeatherLook } from "@/lib/lobby3d/weather";
 import { emitLightningFlash, takeLightningRequest } from "@/lib/lobby3d/weather-events";
+import { surfaceKey } from "@/lib/lobby3d/village-surface";
 
 // 시각에 따른 방의 빛. 방 조명 색·세기, 구운 방에 곱하는 색, 바닥의 창문 빛, 밤의 천장 조명을 맡는다.
 // 시각이 바뀌면 그때 보이던 색감에서 새 색감으로 TRANSITION_SECONDS 동안 부드럽게 넘어간다. 창밖 풍경은 이 상태를 읽어 lobby3d-furniture가 그린다.
@@ -86,7 +87,8 @@ export function daylightActivityKey(daylight: Daylight, selection = ""): string 
   const weather = daylight.weather;
   const e = weather?.effects;
   const effects = e ? `${+e.petals}${+e.leaves}${+e.rainbow}${+e.meteors}${+e.lightning}` : "";
-  return `${daylight.phase}|${daylight.season}|${+daylight.ceilingLight}|${weather?.condition ?? ""}|${+(weather?.recentRainEnded ?? false)}|${effects}|${selection}`;
+  const surface = daylight.surface ? surfaceKey(daylight.surface) : "";
+  return `${daylight.phase}|${daylight.season}|${surface}|${+daylight.ceilingLight}|${weather?.condition ?? ""}|${+(weather?.recentRainEnded ?? false)}|${effects}|${selection}`;
 }
 
 /**

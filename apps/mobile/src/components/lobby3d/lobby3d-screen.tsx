@@ -271,6 +271,8 @@ export default function Lobby3dScreen({
     liveWeather,
     weatherOverride,
     setWeatherOverride,
+    temperatureOverride,
+    setTemperatureOverride,
     forceRainbow,
     setForceRainbow,
     forceMeteors,
@@ -1528,6 +1530,8 @@ export default function Lobby3dScreen({
             daylight={daylight}
             weatherOverride={weatherOverride}
             setWeatherOverride={setWeatherOverride}
+            temperatureOverride={temperatureOverride}
+            setTemperatureOverride={setTemperatureOverride}
             liveWeather={liveWeather}
             forceRainbow={forceRainbow}
             setForceRainbow={setForceRainbow}

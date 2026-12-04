@@ -244,20 +244,22 @@ export interface WeatherEffectInput {
   phase: DayPhase;
   recentRainEnded: boolean;
   force?: WeatherForce;
+  /** 마을이 눈에 덮였는지(village-surface). 덮였으면 벚꽃잎·낙엽을 날리지 않는다. 주지 않으면 덮이지 않은 것으로 본다. */
+  snowCover?: boolean;
 }
 
 /**
  * 특수 연출이 켜지는 조건.
- * - 벚꽃잎: 봄 + 강수 없음(맑음·구름 많음·흐림·안개). 낙엽: 가을 + 강수 없음.
+ * - 벚꽃잎: 봄 + 강수 없음(맑음·구름 많음·흐림·안개) + 눈 덮이지 않음. 낙엽: 가을 + 강수 없음 + 눈 덮이지 않음(3월·11월 영하 설경에는 날리지 않는다).
  * - 무지개: 최근 비가 그침 + 강수 없음(안개 포함) + 해가 떠 있는 때(아침·한낮·골든아워·석양, 개발 화면 강제면 언제나).
  * - 별똥별: 맑음 + 밤(어스름·깊은 새벽 제외, 개발 화면 강제면 언제나).
  * - 번개: 폭우·천둥.
  */
-export function weatherEffectsFor({ condition, season, phase, recentRainEnded, force }: WeatherEffectInput): WeatherEffects {
+export function weatherEffectsFor({ condition, season, phase, recentRainEnded, force, snowCover = false }: WeatherEffectInput): WeatherEffects {
   const dry = !isPrecipitating(condition);
   return {
-    petals: season === "spring" && dry,
-    leaves: season === "autumn" && dry,
+    petals: season === "spring" && dry && !snowCover,
+    leaves: season === "autumn" && dry && !snowCover,
     rainbow: Boolean(force?.rainbow) || (recentRainEnded && dry && RAINBOW_PHASES.includes(phase)),
     meteors: Boolean(force?.meteors) || (condition === "CLEAR" && phase === "night"),
     lightning: condition === "THUNDERSTORM"
@@ -269,6 +271,10 @@ export interface WeatherInput {
   condition: WeatherCondition;
   recentRainEnded?: boolean;
   force?: WeatherForce;
+  /** 기온(°C). hasLiveTemperature가 true일 때만 마을 바닥 상태(설경)에 쓴다. */
+  temperatureC?: number | null;
+  /** 기온이 실제 값인지(서버 source KMA 또는 개발 화면 기온). FALLBACK이면 false라 영하를 확인하지 못한 것으로 본다. */
+  hasLiveTemperature?: boolean;
 }
 
 /** 하루의 때 계산(daylightAt)이 함께 돌려주는 날씨 상태. */

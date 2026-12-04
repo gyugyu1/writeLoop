@@ -1,6 +1,6 @@
 # 효과음 출처
 
-`C:\WriteLoop-asset\소리\효과음\작업\build-lobby-sfx.mjs`로 만든다(`node build-lobby-sfx.mjs ../../발소리/pack2_footsteps ../out ../미리듣기`). 44.1kHz 16비트 모노 WAV, 앞뒤 무음을 잘랐다. 피크는 모두 -5dBTP 이하다.
+`C:\WriteLoop-asset\소리\효과음\작업\build-lobby-sfx.mjs`로 만든다(`node build-lobby-sfx.mjs ../../발소리/pack2_footsteps ../out ../미리듣기`). 44.1kHz 16비트 모노 WAV, 앞뒤 무음을 잘랐다. 피크는 합성 파일 모두 -5dBTP 이하다.
 
 | 파일 | 만든 방법 |
 |---|---|
@@ -24,4 +24,4 @@
 
 크기는 소리가 나는 부분의 RMS를 -21~-24dBFS로 맞췄다(문 닫기 -21, 가구 놓기 -22, 문 열기·계단·구매·표현 저장·가구 돌리기·가위 -23, 그 밖 -24). 앱에서 0.7을 곱한다.
 
-우정 레벨업 팡파르와 라룹이 강아지 반응음은 따로 Suno 음원으로 추가할 예정이라 여기에는 없다.
+라룹이 펫 탭 반응음(`pet-tap.wav`)은 합성이 아니라 Suno(`sounds-create`) 음원 `Laroop Puppy Happy Yap`을 다듬은 것이다(출처는 `../CREDITS.md`). `C:\WriteLoop-asset\소리\효과음\suno\Laroop Puppy Happy Yap.wav`(48kHz 스테레오 2초)에서 앞 0.72초만 남기고 끝 0.12초에 페이드를 넣은 뒤 `ffmpeg -af volume=-3.4dB -ac 1 -ar 44100 -c:a pcm_s16le -map_metadata -1 -fflags +bitexact`(헤더를 44바이트로 맞춤)로 만들었다. 0.72초, 소리가 나는 부분의 RMS -22.5dBFS, 피크 -8.6dBFS다. 우정 레벨업 팡파르는 4.6초로 길어 이 폴더가 아니라 `../sfx-friendship-fanfare.m4a`에 있다.

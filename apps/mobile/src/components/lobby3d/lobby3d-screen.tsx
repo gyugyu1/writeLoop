@@ -31,7 +31,7 @@ import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId } from "@/lib/lobby3d
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
-import { sameView, isRoomMark, reportVillageLoad, placesOf, productLabelText, preparingTextOf } from "./screen/utils";
+import { sameView, isRoomMark, reportVillageLoad, placesOf, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
 import { useLobbyToast } from "./screen/use-lobby-toast";
 import { useLobbyCamera } from "./screen/use-lobby-camera";
 import { useLobbyEnvironment } from "./screen/use-lobby-environment";
@@ -50,6 +50,8 @@ import { DevPanel } from "./screen/dev-panel";
 import { StorageTray } from "./screen/storage-tray";
 import { LobbySigns } from "./screen/lobby-signs";
 import { HudMenus } from "./screen/hud-menus";
+import { ShopNpcDialogue, type ShopTalk } from "./screen/shop-npc-dialogue";
+import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 
 export { ACTION_LABELS } from "./screen/constants";
 export { preparingTextOf } from "./screen/utils";
@@ -89,6 +91,7 @@ export default function Lobby3dScreen({
   onEnterCloset,
   onOpenMirror,
   onOpenNpcMission,
+  missionNpc = null,
   npcReaction,
   onOpenPostcard,
   postcardUnopened = false,
@@ -254,7 +257,7 @@ export default function Lobby3dScreen({
     shownHours,
     shownMonth
   } = useLobbyEnvironment({ area });
-  const sayShopNpc = useShopChatter({ sim, clock, devPanel, testLook, lookProp, layout, chatterProgress });
+  const { sayShopNpc, nextShopLine } = useShopChatter({ sim, clock, devPanel, testLook, lookProp, layout, chatterProgress });
   const {
     shopVacant,
     fittingLook,
@@ -377,6 +380,45 @@ export default function Lobby3dScreen({
     greetingProgress.setValue(0);
     return () => greetingProgress.stopAnimation();
   }, [area, reduceMotion, greetingProgress]);
+  // NPC 대화(동물의 숲 대화창): 가게 NPC 넷은 이 화면이 아래 대화창을 띄우고, 이웃(올리버·헤이즐)은 홈이 연 이웃 미션 창(missionNpc)이 대화창이다.
+  // 대화 중에는 플레이어와 NPC가 마주 보고, 카메라가 두 사람을 3/4 구도로 가까이 비추며(lobby3d-canvas), 위 줄·오른쪽 아이콘·아래 팻말·말풍선을 숨긴다.
+  const [shopTalk, setShopTalk] = useState<ShopTalk | null>(null);
+  const shopTalkRef = useRef(shopTalk);
+  shopTalkRef.current = shopTalk;
+  const talkSequence = useRef(0);
+  // 주 버튼으로 장바구니·거울 창을 연 동안에도 대화 카메라를 붙들어 두고, 창이 닫히면 함께 돌아온다
+  const [talkHold, setTalkHold] = useState<ShopNpcId | null>(null);
+  useEffect(() => {
+    if (talkHold && !cartOpen && !paused) setTalkHold(null);
+  }, [talkHold, cartOpen, paused]);
+  // 구역이 바뀌면(나가기·이동) 가게 대화는 끝난다
+  useEffect(() => {
+    setShopTalk(null);
+    setTalkHold(null);
+  }, [area]);
+  const missionPartner = missionNpc && isNeighborHouse(area) && NEIGHBOR_HOUSES[area].id === missionNpc ? NEIGHBOR_HOUSES[area].stand : null;
+  const shopPartner = shopTalk || talkHold ? shopNpcSpot(area) : null;
+  const talkPartner = missionPartner ?? shopPartner;
+  const talking = talkPartner !== null;
+  const talkingRef = useRef(talking);
+  talkingRef.current = talking;
+  useLayoutEffect(() => {
+    if (talkPartner) sim.startDialogue(talkPartner, Date.now());
+    else sim.endDialogue(Date.now());
+    syncView();
+    // 상대의 자리가 바뀔 때만 다시 시작한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sim, syncView, talkPartner?.x, talkPartner?.z]);
+  useEffect(() => () => sim.endDialogue(Date.now()), [sim]);
+  /** 가게 NPC와 대화를 시작한다(지금 상태에 맞는 한마디와 주 버튼). */
+  const openShopTalk = useCallback((npc: ShopNpcId, actionLabel: string | null) => {
+    sim.pointerCancel();
+    talkSequence.current += 1;
+    setShopTalk({ npc, line: nextShopLine(npc), actionLabel, key: talkSequence.current });
+  }, [sim, nextShopLine]);
+  const openShopTalkRef = useRef(openShopTalk);
+  openShopTalkRef.current = openShopTalk;
+  const closeShopTalk = useCallback(() => setShopTalk(null), []);
   const npcLabel = isResidentInterior(area) ? RESIDENT_INTERIORS[area].id
     : area === "shop" ? "shopCounter" : area === "clothing1" ? "clothingCheckout" : null;
   const greetingScale = greetingProgress.interpolate({ inputRange: [0, 0.2, 0.65, 1], outputRange: [1, 1.18, 1.18, 1] });
@@ -662,7 +704,7 @@ export default function Lobby3dScreen({
       const snap = sim.snapshot(Date.now());
       const pendingVisit = visit.current;
       const here = areaRef.current;
-      if (isMirrorRoom(here) && !paused && !inputBlockedRef.current && !travelingRef.current) {
+      if (isMirrorRoom(here) && !paused && !inputBlockedRef.current && !travelingRef.current && !talkingRef.current) {
         const room = MIRROR_ROOMS[here];
         const distance = Math.hypot(sim.x - room.stand.x, sim.z - room.stand.z);
         if (!nearClerk.current && distance <= 1.8) {
@@ -675,22 +717,17 @@ export default function Lobby3dScreen({
           if (visit.mark === room.exit.id) {
             mirrorVisit.current = null;
             travelRef.current("village");
-          } else if (visit.mark === room.id && visit.openAt === undefined) {
-            sim.greetShopkeeper(nowMs, here === "hairSalon" ? "어떤 머리로 바꿔 볼까?" : "어떤 모습이 마음에 들어?");
-            reactClerk(room.id, "Talk");
-            visit.openAt = nowMs + (sim.reduceMotion ? 0 : 900);
-          } else if (nowMs >= (visit.openAt ?? 0)) {
+          } else {
+            // 점원·거울 앞에 서면 바로 창을 열지 않고 점원과 대화한다(주 버튼 '머리 바꾸기'·'메이크업하기'가 거울 창을 연다)
             mirrorVisit.current = null;
-            if (onOpenMirror) onOpenMirror(here === "hairSalon" ? "salon" : "makeup", () => {
-              if (sceneActive.current && areaRef.current === here) reactClerk(room.id, "Surprised");
-            });
-            else showToast("홈에서 외모를 바꿀 수 있어요");
+            reactClerk(room.id, "Talk");
+            openShopTalkRef.current(room.id, here === "hairSalon" ? "머리 바꾸기" : "메이크업하기");
           }
         }
       }
       // 가구점·옷집 1층: 계산대 앞(점원 앞)에 다가서면 점원이 지금 상태에 맞는 한마디를 한다(떠나면 다음에 다시 다가설 때 또 한다)
       const counter = here === "shop" ? SHOP_NODES.checkoutInteract : here === "clothing1" ? CLOTHING_NODES.checkoutInteract : null;
-      if (counter && !paused && !inputBlockedRef.current && !travelingRef.current && !fittingRef.current) {
+      if (counter && !paused && !inputBlockedRef.current && !travelingRef.current && !fittingRef.current && !talkingRef.current) {
         const distance = Math.hypot(sim.x - counter.x, sim.z - counter.z);
         if (!nearClerk.current && distance <= 1.6) {
           nearClerk.current = true;
@@ -758,7 +795,7 @@ export default function Lobby3dScreen({
       applyOverlay(snap);
       syncView(snap);
     },
-    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, onOpenMirror, paused, reactClerk, showToast]
+    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, paused, reactClerk]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -803,7 +840,7 @@ export default function Lobby3dScreen({
       }
       // 시트를 연 동안에는 로비를 누르지 못한다. 막는 중에 누른 것이 남지 않게 지금 누르기도 거둔다.
       // 시트를 연 동안과 '들어가기' 동작을 하는 동안에는 로비를 누르지 못한다
-      if (inputBlockedRef.current || sim.scene || travelingRef.current || fittingRef.current || cartOpenRef.current) {
+      if (inputBlockedRef.current || talkingRef.current || sim.scene || travelingRef.current || fittingRef.current || cartOpenRef.current) {
         if (phase !== "move") sim.pointerCancel();
         return;
       }
@@ -911,7 +948,8 @@ export default function Lobby3dScreen({
     }
     // 계산대의 '계산하기': 장바구니 창을 연다
     if (id === "clothingCheckout") {
-      openCart();
+      cueNpcGreet();
+      openShopTalk("chloe", "계산하기");
       return;
     }
     // 피팅룸의 '들어가기': 들어오기 전 착장을 기억하고 그 방 안까지 걸어 들어간다
@@ -926,15 +964,12 @@ export default function Lobby3dScreen({
       return;
     }
     // 가구점 계산대: 로그인했으면 '계산하기'(장바구니 창), 손님이면 '인사하기'(라룹이가 손을 흔들고 아서 머리 위에 인사 말풍선이 뜬다)
+    // 가구점 계산대: 아서와 대화한다. 로그인했으면 주 버튼 '계산하기'(장바구니 창), 손님이면 라룹이가 손을 흔들어 인사하고 닫기만 둔다
     if (id === "shopCounter") {
-      if (signedIn) {
-        sim.pointerCancel();
-        setCartOpen(true);
-        return;
-      }
-      sim.greetShopkeeper(Date.now());
       // 아서도 손을 흔들어 답한다(동작 줄이기면 하지 않는다)
       cueNpcGreet();
+      if (!signedIn) sim.startAction("wave");
+      openShopTalk("arthur", signedIn ? "계산하기" : null);
       syncView();
       return;
     }
@@ -1029,6 +1064,10 @@ export default function Lobby3dScreen({
    */
   const handleBack = (): boolean => {
     if (travelingRef.current || farewellTimer.current || (!roomShown && areaRef.current !== "room")) return true;
+    if (shopTalkRef.current) {
+      closeShopTalk();
+      return true;
+    }
     if (editorRef.current) {
       if (cameraOpen) setCameraOpen(false);
       else cancelEdit();
@@ -1071,6 +1110,30 @@ export default function Lobby3dScreen({
     setExitConfirmOpen(true);
     return true;
   };
+  /** 가게 NPC 대화창의 주 버튼: 대화창을 닫고(카메라는 열린 창이 닫힐 때까지 붙든다) 장바구니·거울 창을 연다. */
+  const pressShopTalkAction = useCallback(() => {
+    const talk = shopTalkRef.current;
+    if (!talk) return;
+    setShopTalk(null);
+    const here = areaRef.current;
+    if (talk.npc === "arthur" || talk.npc === "chloe") {
+      if (talk.npc === "arthur" && !signedIn) return;
+      setTalkHold(talk.npc);
+      if (talk.npc === "arthur") setCartOpen(true);
+      else openCart();
+      return;
+    }
+    if (!isMirrorRoom(here)) return;
+    const room = MIRROR_ROOMS[here];
+    if (!onOpenMirror) {
+      showToast("홈에서 외모를 바꿀 수 있어요");
+      return;
+    }
+    setTalkHold(talk.npc);
+    onOpenMirror(here === "hairSalon" ? "salon" : "makeup", () => {
+      if (sceneActive.current && areaRef.current === here) reactClerk(room.id, "Surprised");
+    });
+  }, [signedIn, setCartOpen, openCart, onOpenMirror, showToast, reactClerk]);
   const handleBackRef = useRef(handleBack);
   handleBackRef.current = handleBack;
   // 다른 화면 아래에 깔려 있거나(2D 스택 화면이 위에 있음) 홈의 판이 열려 있으면 가로채지 않는다(그 화면·판의 뒤로 가기 그대로)
@@ -1108,7 +1171,8 @@ export default function Lobby3dScreen({
         onProject={handleProjection}
         onOverlayFrame={onOverlayFrame}
         paused={paused}
-        idleBehindSheet={inputBlocked || fittingShown || cartOpen}
+        // 이웃 대화창은 위쪽 3D가 보이므로(대화 카메라) 평소처럼 그린다
+        idleBehindSheet={(inputBlocked && !talking) || fittingShown || cartOpen}
         daylight={daylight}
         daylightSelection={daylightSelection}
         meteorRequest={meteorRequest}
@@ -1148,7 +1212,7 @@ export default function Lobby3dScreen({
       ) : null}
 
       {/* 편집 모드, 방이 보이기 전, '완료' 뒤 로딩 표시가 떠 있는 동안에는 이름표·장소 안내·말풍선을 숨긴다 */}
-      {editing || !roomShown || returning ? null : placesOf(area).map((id) => (
+      {editing || !roomShown || returning || talking ? null : placesOf(area).map((id) => (
         <Animated.View
           key={id}
           pointerEvents="none"
@@ -1170,7 +1234,7 @@ export default function Lobby3dScreen({
 
       {/* 옷집에서 선택한 상품의 이름표: 그 진열대의 이름표 자리(textAnchor)를 따라간다. 이름과 가격 글(판매 준비 중·가진 옷).
           아래 상품 창이 떠 있으면 창이 이름·가격을 보이므로 숨긴다(이름이 두 번 나오지 않게) */}
-      {editing || !roomShown || returning || !clothingSelected || !clothingFloorOf(area) || productPanelId !== null ? null : (
+      {editing || !roomShown || returning || talking || !clothingSelected || !clothingFloorOf(area) || productPanelId !== null ? null : (
         <Animated.View
           pointerEvents="none"
           testID="clothing-product-label"
@@ -1194,7 +1258,7 @@ export default function Lobby3dScreen({
         viewStore={viewStore}
         settleStore={settleStore}
         area={area}
-        hidden={editing || !roomShown || returning}
+        hidden={editing || !roomShown || returning || talking}
         sim={sim}
         bubbleLeft={bubbleLeft}
         bubbleTop={bubbleTop}
@@ -1211,7 +1275,7 @@ export default function Lobby3dScreen({
       />
 
       {/* 옷집 피팅 중에는 위쪽 버튼·표시를 숨겨 라룹이 머리를 가리지 않게 한다 */}
-      {!hudVisible || fittingShown ? null : (
+      {!hudVisible || fittingShown || talking ? null : (
         <View pointerEvents="box-none" style={[styles.header, { top: headerTop }]}>
         {editing ? (
           // 편집 모드의 위 여백: 왼쪽에 취소·처음 배치로, 오른쪽에 완료·카메라(안내 문구는 이 줄 바로 밑)
@@ -1277,7 +1341,7 @@ export default function Lobby3dScreen({
       )}
 
       {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다 */}
-      {hudColumnShown && (shopCartCount > 0 || inClothingShop) ? (
+      {hudColumnShown && !talking && (shopCartCount > 0 || inClothingShop) ? (
         <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: heroBottom + 8 }]}>
           <CartChip
             accessibilityRole={inClothingShop ? "button" : undefined}
@@ -1392,16 +1456,16 @@ export default function Lobby3dScreen({
             takeOutEdit={takeOutEdit}
           />
         ) : null}
-        {!hudVisible || editing || productPanelId !== null ? null : (
+        {!hudVisible || editing || talking || productPanelId !== null ? null : (
           <LobbySigns viewStore={viewStore} menuLitOpacity={menuLitOpacity} width={screenWidth} swaying={hudPlaying} onPress={pressMenu} />
         )}
       </View>
       <HudMenus
         openHudMenu={openHudMenu}
         setHudMenu={setHudMenu}
-        hudColumnShown={hudColumnShown}
+        hudColumnShown={hudColumnShown && !talking}
         hudColumnTop={hudColumnTop}
-        hudVisible={hudVisible}
+        hudVisible={hudVisible && !talking}
         decorateAvailable={decorateAvailable}
         profileMenu={profileMenu}
         onOpenPostcard={onOpenPostcard}
@@ -1416,7 +1480,7 @@ export default function Lobby3dScreen({
         cameraDistance={cameraDistance}
         sound={sound}
       />
-      {canShowVillageGuide && villageGuide ? (
+      {canShowVillageGuide && villageGuide && !talking ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${VILLAGE_GUIDE} 닫기`}
@@ -1442,6 +1506,14 @@ export default function Lobby3dScreen({
           )}
         </View>
       )}
+
+      <ShopNpcDialogue
+        talk={shopTalk}
+        bottomInset={bottomPad}
+        reduceMotion={reduceMotion}
+        onAction={pressShopTalkAction}
+        onClose={closeShopTalk}
+      />
 
       {/* 맵 이동: 원형 조리개가 닫혔다 열린다. 로비의 맨 위에 덮여, 전환 중에는 3D·위 줄·아래 메뉴 모두 누르기가 닿지 않는다 */}
       <MapIrisTransition controller={iris} active={traveling} loadingText={loadingText} reduceMotion={reduceMotion} />
@@ -1482,7 +1554,7 @@ export default function Lobby3dScreen({
       />
       <ClothingProductSheet
         reduceMotion={reduceMotion}
-        productId={productPanelId}
+        productId={talking ? null : productPanelId}
         owned={ownedSet}
         bottom={bottomPad + 12}
         equipped={selectedItemId !== null && Object.values(shownLook(baseWear, baseLook)).includes(selectedItemId)}

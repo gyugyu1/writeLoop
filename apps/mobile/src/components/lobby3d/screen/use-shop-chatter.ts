@@ -1,7 +1,7 @@
 import { useCallback, useRef } from "react";
 import { LobbySim, type LobbyArea } from "@/lib/lobby3d/engine";
 import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearance";
-import { formatShopLine, shopChatterLine, shopNpcOf, type ShopChatterProgress, type ShopChatterState } from "@/lib/lobby3d/shop-chatter";
+import { formatShopLine, shopChatterLine, shopNpcOf, type ShopChatterProgress, type ShopChatterState, type ShopLine, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 import { type WearLook } from "@/lib/lobby3d/wear";
 import { type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 
@@ -39,5 +39,11 @@ export function useShopChatter({ sim, clock, devPanel, testLook, lookProp, layou
     sim.sayNpc(formatShopLine(shopChatterLine(npc, chatterState.current, chatterTurn.current)), nowMs);
     chatterTurn.current += 1;
   }, [sim]);
-  return sayShopNpc;
+  /** 대화창에 띄울 이 NPC의 다음 한마디(머리 위 한마디와 같은 차례를 이어 쓴다). */
+  const nextShopLine = useCallback((npc: ShopNpcId): ShopLine => {
+    const said = shopChatterLine(npc, chatterState.current, chatterTurn.current);
+    chatterTurn.current += 1;
+    return said;
+  }, []);
+  return { sayShopNpc, nextShopLine };
 }

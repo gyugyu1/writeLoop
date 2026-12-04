@@ -1,10 +1,11 @@
 import type { VillagePreparation } from "@/components/lobby3d/lobby3d-village";
 import { ROOM_MARK_IDS, SHOP_MARK_IDS, VILLAGE_MARK_IDS, clothingFloorOf, roomPlaceIds, type LobbyArea, type MarkId, type PlaceId } from "@/lib/lobby3d/engine";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
-import { CLOTHING_PLACE_IDS } from "@/lib/lobby3d/clothing-shop";
+import { CLOTHING_NODES, CLOTHING_PLACE_IDS } from "@/lib/lobby3d/clothing-shop";
 import { clothingCatalogPrice } from "@/components/lobby3d/clothing-product-sheet";
 import { clothingPriceText, clothingProduct } from "@/lib/lobby3d/clothing-stock";
-import { RESIDENT_INTERIORS, isResidentInterior, isMirrorRoom } from "@/lib/lobby3d/resident-interiors";
+import { MIRROR_ROOMS, RESIDENT_INTERIORS, isResidentInterior, isMirrorRoom } from "@/lib/lobby3d/resident-interiors";
+import { SHOP_NODES } from "@/lib/lobby3d/shop";
 import { isNeighborHouse } from "@/lib/lobby3d/neighbor-house";
 import { ALL_PLACE_IDS } from "./constants";
 import { type ViewState } from "./types";
@@ -90,4 +91,12 @@ export function sameView(a: ViewState, b: ViewState) {
     a.petButton?.label === b.petButton?.label &&
     a.petButton?.kind === b.petButton?.kind
   );
+}
+
+/** 이 구역의 가게 NPC(아서·클로이·레오·셀린)가 서 있는 바닥 자리. 가게가 아니면 null(대화 카메라·마주 보기에 쓴다). */
+export function shopNpcSpot(area: LobbyArea): { x: number; z: number } | null {
+  if (area === "shop") return SHOP_NODES.checkoutNpc;
+  if (area === "clothing1") return CLOTHING_NODES.checkoutNpc;
+  if (isMirrorRoom(area)) return MIRROR_ROOMS[area].stand;
+  return null;
 }

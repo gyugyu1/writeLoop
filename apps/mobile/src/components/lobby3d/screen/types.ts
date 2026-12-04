@@ -116,6 +116,8 @@ export interface Lobby3dScreenProps {
   onOpenMirror?: (shop: MirrorShop, onApplied: () => void) => void;
   /** 주민에게 다가가 인사를 마치면 호출한다. 대화 중에는 sequence를 늘려 표정을 재생한다. */
   onOpenNpcMission?: (npcId: NeighborId) => void;
+  /** 홈이 열어 둔 이웃 미션 창의 이웃(없으면 null). 그 이웃 집 안이면 대화 카메라로 두 사람을 비추고 위 줄·아이콘·팻말·말풍선을 숨긴다. */
+  missionNpc?: NeighborId | null;
   npcReaction?: NeighborReaction;
   /** 오늘의 엽서 창 열기(홈의 우체통 버튼과 마을 올리버 집 앞 우체통이 함께 쓴다). 없으면(개발 화면·손님) 버튼도 우체통도 동작하지 않는다. */
   onOpenPostcard?: () => void;

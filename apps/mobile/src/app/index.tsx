@@ -724,6 +724,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           }}
           onOpenMirror={openMirror}
           onOpenNpcMission={openNpcMission}
+          missionNpc={isFocused ? missionNpc : null}
           onOpenPostcard={openPostcard}
           postcardUnopened={postcardUnopened(postcard.postcard)}
           chatterProgress={chatterProgress}

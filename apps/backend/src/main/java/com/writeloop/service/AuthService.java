@@ -23,98 +23,57 @@ import com.writeloop.persistence.PasswordResetTokenEntity;
 import com.writeloop.persistence.PasswordResetTokenRepository;
 import com.writeloop.persistence.UserEntity;
 import com.writeloop.persistence.UserRepository;
-import com.writeloop.service.PendingSocialRegistrationService.PendingSocialRegistrationSession;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.util.UriComponentsBuilder;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
-    public static final String SESSION_USER_ID = "AUTH_USER_ID";
-    public static final String REQUEST_USER_ID_ATTRIBUTE = "AUTH_REQUEST_USER_ID";
+    public static final String SESSION_USER_ID = AuthSessionResolver.SESSION_USER_ID;
+    public static final String REQUEST_USER_ID_ATTRIBUTE = AuthSessionResolver.REQUEST_USER_ID_ATTRIBUTE;
+
     private static final Duration VERIFICATION_CODE_TTL = Duration.ofMinutes(3);
     // 인증 코드는 6자리라 틀린 횟수를 세지 않으면 계속 추측해서 맞힐 수 있다.
     // 발급한 코드 하나당 5번까지 틀릴 수 있고, 6번째로 틀리면 그 이메일의 남은 코드를 모두 무효로 만든다.
     private static final int MAX_VERIFICATION_CODE_FAILURES = 5;
-    private static final String SESSION_NAVER_STATE = "NAVER_OAUTH_STATE";
-    private static final String SESSION_NAVER_RETURN_TO = "NAVER_OAUTH_RETURN_TO";
-    private static final String SESSION_NAVER_REMEMBER_ME = "NAVER_OAUTH_REMEMBER_ME";
-    private static final String SESSION_NAVER_APP_REDIRECT = "NAVER_OAUTH_APP_REDIRECT";
-    private static final String SESSION_NAVER_MOBILE_STATE = "NAVER_OAUTH_MOBILE_STATE";
-    private static final String SESSION_GOOGLE_STATE = "GOOGLE_OAUTH_STATE";
-    private static final String SESSION_GOOGLE_RETURN_TO = "GOOGLE_OAUTH_RETURN_TO";
-    private static final String SESSION_GOOGLE_REMEMBER_ME = "GOOGLE_OAUTH_REMEMBER_ME";
-    private static final String SESSION_GOOGLE_APP_REDIRECT = "GOOGLE_OAUTH_APP_REDIRECT";
-    private static final String SESSION_GOOGLE_MOBILE_STATE = "GOOGLE_OAUTH_MOBILE_STATE";
-    private static final String SESSION_KAKAO_STATE = "KAKAO_OAUTH_STATE";
-    private static final String SESSION_KAKAO_RETURN_TO = "KAKAO_OAUTH_RETURN_TO";
-    private static final String SESSION_KAKAO_REMEMBER_ME = "KAKAO_OAUTH_REMEMBER_ME";
-    private static final String SESSION_KAKAO_APP_REDIRECT = "KAKAO_OAUTH_APP_REDIRECT";
-    private static final String SESSION_KAKAO_MOBILE_STATE = "KAKAO_OAUTH_MOBILE_STATE";
     private static final String PASSWORD_RESET_GENERIC_NOTICE_MESSAGE = "입력한 이메일로 계정이 확인되면 비밀번호 재설정 코드를 보내드릴게요.";
 
     private final UserRepository userRepository;
-    private final AccountDataPurgeService accountDataPurgeService;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final VerificationMailService verificationMailService;
-    private final RememberLoginService rememberLoginService;
-    private final RefreshTokenService refreshTokenService;
-    private final MobileSocialAuthCodeService mobileSocialAuthCodeService;
-    private final PendingSocialRegistrationService pendingSocialRegistrationService;
-    private final NaverOAuthService naverOAuthService;
-    private final GoogleOAuthService googleOAuthService;
-    private final KakaoOAuthService kakaoOAuthService;
     private final RequestRateLimiter requestRateLimiter;
-    private final AppleTokenRevocationService appleTokenRevocationService;
-    private final TransactionTemplate transactionTemplate;
-
-    @Value("${app.frontend-base-url:}")
-    private String frontendBaseUrl;
-
-    @Value("${app.admin.emails:}")
-    private String adminEmails;
-
-    @Value("${app.auth.mobile-redirect-prefixes:writeloop://}")
-    private String mobileRedirectPrefixes;
+    private final AuthSessionResolver authSessionResolver;
+    private final AuthUserProfileService authUserProfileService;
+    private final SocialLoginService socialLoginService;
+    private final AccountDeletionService accountDeletionService;
 
     public AuthNoticeDto register(RegisterRequestDto request) {
-        String email = normalizeEmail(request.email());
-        String password = normalizePassword(request.password());
-        String displayName = normalizeDisplayName(request.displayName());
+        String email = authUserProfileService.normalizeEmail(request.email());
+        String password = authUserProfileService.normalizePassword(request.password());
+        String displayName = authUserProfileService.normalizeDisplayName(request.displayName());
 
         if (userRepository.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "이미 가입된 이메일이에요.");
         }
 
-        ensureDisplayNameAvailable(displayName, null);
+        authUserProfileService.ensureDisplayNameAvailable(displayName, null);
 
         UserEntity user = userRepository.save(new UserEntity(
                 email,
@@ -130,7 +89,7 @@ public class AuthService {
     }
 
     public AuthNoticeDto sendRegistrationCode(SendRegistrationCodeRequestDto request) {
-        String email = normalizeEmail(request.email());
+        String email = authUserProfileService.normalizeEmail(request.email());
 
         UserEntity user = userRepository.findByEmail(email)
                 .map(existing -> {
@@ -158,10 +117,10 @@ public class AuthService {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        String email = normalizeEmail(request.email());
+        String email = authUserProfileService.normalizeEmail(request.email());
         String code = normalizeVerificationCode(request.code());
-        String password = normalizePassword(request.password());
-        String displayName = normalizeDisplayName(request.displayName());
+        String password = authUserProfileService.normalizePassword(request.password());
+        String displayName = authUserProfileService.normalizeDisplayName(request.displayName());
 
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "가입 중인 사용자를 찾을 수 없어요."));
@@ -176,7 +135,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VERIFICATION_CODE_EXPIRED", "인증코드가 만료됐어요. 다시 받아 주세요.");
         }
 
-        ensureDisplayNameAvailable(displayName, user.getId());
+        authUserProfileService.ensureDisplayNameAvailable(displayName, user.getId());
         user.completeLocalRegistration(passwordEncoder.encode(password), displayName);
         user.markEmailVerified();
         userRepository.save(user);
@@ -184,8 +143,8 @@ public class AuthService {
         token.markUsed();
         emailVerificationTokenRepository.save(token);
 
-        completeLogin(user, session, httpRequest, httpResponse, false);
-        return toResponse(user);
+        authSessionResolver.completeLogin(user, httpRequest, httpResponse, false);
+        return authUserProfileService.toAuthResponse(user);
     }
 
     public AuthResponseDto login(
@@ -194,8 +153,8 @@ public class AuthService {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        String email = normalizeEmail(request.email());
-        String password = normalizePassword(request.password());
+        String email = authUserProfileService.normalizeEmail(request.email());
+        String password = authUserProfileService.normalizePassword(request.password());
 
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(
@@ -212,8 +171,8 @@ public class AuthService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "이메일 또는 비밀번호가 올바르지 않아요.");
         }
 
-        completeLogin(user, session, httpRequest, httpResponse, Boolean.TRUE.equals(request.rememberMe()));
-        return toResponse(user);
+        authSessionResolver.completeLogin(user, httpRequest, httpResponse, Boolean.TRUE.equals(request.rememberMe()));
+        return authUserProfileService.toAuthResponse(user);
     }
 
     public AuthResponseDto verifyEmail(
@@ -222,7 +181,7 @@ public class AuthService {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        String email = normalizeEmail(request.email());
+        String email = authUserProfileService.normalizeEmail(request.email());
         String code = normalizeVerificationCode(request.code());
 
         UserEntity user = userRepository.findByEmail(email)
@@ -242,12 +201,12 @@ public class AuthService {
             userRepository.save(user);
         }
 
-        completeLogin(user, session, httpRequest, httpResponse, false);
-        return toResponse(user);
+        authSessionResolver.completeLogin(user, httpRequest, httpResponse, false);
+        return authUserProfileService.toAuthResponse(user);
     }
 
     public AuthNoticeDto resendVerificationEmail(ResendVerificationRequestDto request) {
-        String email = normalizeEmail(request.email());
+        String email = authUserProfileService.normalizeEmail(request.email());
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "가입한 사용자를 찾을 수 없어요."));
 
@@ -260,18 +219,18 @@ public class AuthService {
     }
 
     public PasswordResetAvailabilityDto checkPasswordResetEmail(SendPasswordResetCodeRequestDto request) {
-        String email = normalizeEmail(request.email());
+        String email = authUserProfileService.normalizeEmail(request.email());
         return buildPasswordResetAvailability(email);
     }
 
     public AuthNoticeDto sendPasswordResetCode(SendPasswordResetCodeRequestDto request) {
-        String email = normalizeEmail(request.email());
+        String email = authUserProfileService.normalizeEmail(request.email());
         findPasswordResetEligibleUser(email).ifPresent(this::issuePasswordResetCode);
         return buildPasswordResetCodeNotice(email);
     }
 
     public AuthNoticeDto verifyPasswordResetCode(VerifyPasswordResetCodeRequestDto request) {
-        String email = normalizeEmail(request.email());
+        String email = authUserProfileService.normalizeEmail(request.email());
         String code = normalizeVerificationCode(request.code());
 
         findPasswordResetEligibleUser(email)
@@ -293,9 +252,9 @@ public class AuthService {
     }
 
     public AuthNoticeDto resetPassword(ResetPasswordRequestDto request) {
-        String email = normalizeEmail(request.email());
+        String email = authUserProfileService.normalizeEmail(request.email());
         String code = normalizeVerificationCode(request.code());
-        String newPassword = normalizePassword(request.newPassword());
+        String newPassword = authUserProfileService.normalizePassword(request.newPassword());
 
         UserEntity user = findPasswordResetEligibleUser(email)
                 .orElseThrow(this::invalidPasswordResetCodeException);
@@ -319,7 +278,7 @@ public class AuthService {
         if (!activeTokens.isEmpty()) {
             passwordResetTokenRepository.saveAll(activeTokens);
         }
-        revokePersistentLoginState(user.getId());
+        authSessionResolver.revokePersistentLoginState(user.getId());
 
         return new AuthNoticeDto(
                 user.getEmail(),
@@ -328,61 +287,19 @@ public class AuthService {
     }
 
     public void logout(HttpSession session, HttpServletRequest request, HttpServletResponse response) {
-        rememberLoginService.clearRememberedLogin(request, response);
-        session.invalidate();
-    }
-
-    private void revokePersistentLoginState(Long userId) {
-        rememberLoginService.revokeAllForUser(userId);
-        refreshTokenService.revokeAllForUser(userId);
-    }
-
-    private void refreshAuthenticatedSession(HttpServletRequest request, Long userId, boolean createIfMissing) {
-        if (request == null || userId == null) {
-            return;
-        }
-
-        HttpSession session = createIfMissing ? request.getSession(true) : request.getSession(false);
-        if (session == null) {
-            return;
-        }
-
-        try {
-            request.changeSessionId();
-        } catch (IllegalStateException ignored) {
-            // Fall back to the existing session when the container cannot rotate it.
-        }
-
-        HttpSession refreshedSession = request.getSession(false);
-        if (refreshedSession == null) {
-            refreshedSession = session;
-        }
-        refreshedSession.setAttribute(SESSION_USER_ID, userId);
+        authSessionResolver.logout(session, request, response);
     }
 
     public AuthResponseDto getCurrentUser(HttpServletRequest request) {
-        Long userId = getCurrentUserIdOrNull(request, request.getSession(false));
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD574\uC694.");
-        }
-        return toResponse(findUserEntity(userId));
+        return authUserProfileService.getCurrentUser(request);
     }
 
     public AuthResponseDto getCurrentUser(HttpSession session) {
-        Long userId = getCurrentUserId(session);
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD574\uC694.");
-        }
-        return toResponse(findUserEntity(userId));
+        return authUserProfileService.getCurrentUser(session);
     }
 
     public PendingSocialRegistrationDto getPendingSocialRegistration(String token) {
-        PendingSocialRegistrationSession pending = pendingSocialRegistrationService.require(token);
-        return new PendingSocialRegistrationDto(
-                pending.provider(),
-                resolveSuggestedDisplayName(pending.providerDisplayName()),
-                normalizeReturnTo(pending.returnTo())
-        );
+        return socialLoginService.getPendingSocialRegistration(token);
     }
 
     public AuthResponseDto completeSocialRegistration(
@@ -391,68 +308,15 @@ public class AuthService {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        PendingSocialRegistrationSession pending = pendingSocialRegistrationService.require(request == null ? null : request.token());
-        UserEntity user = completeSocialRegistration(request, pending);
-        completeLogin(user, session, httpRequest, httpResponse, pending.rememberMe());
-        return toResponse(user);
+        return socialLoginService.completeSocialRegistration(request, session, httpRequest, httpResponse);
     }
 
     public UserEntity completeSocialRegistration(CompleteSocialRegistrationRequestDto request) {
-        return completeSocialRegistration(
-                request,
-                pendingSocialRegistrationService.require(request == null ? null : request.token())
-        );
+        return socialLoginService.completeSocialRegistration(request);
     }
 
-    private UserEntity completeSocialRegistration(
-            CompleteSocialRegistrationRequestDto request,
-            PendingSocialRegistrationSession pending
-    ) {
-        String token = request == null ? null : request.token();
-        String displayName = normalizeDisplayName(request == null ? null : request.displayName());
-        ensureDisplayNameAvailable(displayName, null);
-
-        UserEntity user;
-        try {
-            user = createSocialUser(
-                    pending.provider(),
-                    pending.providerUserId(),
-                    resolveSocialSignupEmail(pending),
-                    displayName
-            );
-        } catch (DataIntegrityViolationException exception) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "SOCIAL_REGISTRATION_CONFLICT",
-                    "이미 사용 중인 닉네임이거나 연결된 소셜 계정이에요."
-            );
-        }
-        pendingSocialRegistrationService.delete(token);
-        return user;
-    }
-
-    @Transactional
     public UserEntity authenticateAppleUser(String providerUserId, String email, String providerDisplayName) {
-        String normalizedProviderUserId = normalizeProviderUserId(providerUserId);
-        Optional<UserEntity> existingUser = findSocialUser("APPLE", normalizedProviderUserId);
-        if (existingUser.isPresent()) {
-            return updateSocialUser(existingUser.get(), "APPLE", normalizedProviderUserId);
-        }
-
-        try {
-            return createSocialUser(
-                    "APPLE",
-                    normalizedProviderUserId,
-                    resolveAppleSignupEmail(email, normalizedProviderUserId),
-                    resolveUniqueSocialDisplayName(providerDisplayName)
-            );
-        } catch (DataIntegrityViolationException exception) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "APPLE_REGISTRATION_CONFLICT",
-                    "Apple 계정을 연결하지 못했어요. 다른 로그인 방법으로 이미 가입한 계정인지 확인해 주세요."
-            );
-        }
+        return socialLoginService.authenticateAppleUser(providerUserId, email, providerDisplayName);
     }
 
     public AuthResponseDto updateProfile(
@@ -460,211 +324,52 @@ public class AuthService {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        Long userId = getCurrentUserIdOrNull(httpRequest, httpRequest.getSession(false));
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD574\uC694.");
-        }
-
-        UserEntity user = findUserEntity(userId);
-        String displayName = normalizeDisplayName(request.displayName());
-        ensureDisplayNameAvailable(displayName, user.getId());
-        user.updateDisplayName(displayName);
-
-        boolean wantsPasswordChange = request.newPassword() != null && !request.newPassword().isBlank();
-        if (wantsPasswordChange) {
-            if (user.getSocialProvider() != null && !user.getSocialProvider().isBlank()) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "SOCIAL_PASSWORD_CHANGE_UNSUPPORTED",
-                        "소셜 로그인 계정은 비밀번호를 변경할 수 없어요."
-                );
-            }
-
-            if (request.currentPassword() == null || request.currentPassword().isBlank()) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "CURRENT_PASSWORD_REQUIRED",
-                        "현재 비밀번호를 입력해 주세요."
-                );
-            }
-
-            if (!passwordEncoder.matches(request.currentPassword().trim(), user.getPasswordHash())) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "INVALID_CURRENT_PASSWORD",
-                        "현재 비밀번호가 올바르지 않아요."
-                );
-            }
-
-            user.updatePasswordHash(passwordEncoder.encode(normalizePassword(request.newPassword())));
-            revokePersistentLoginState(user.getId());
-            rememberLoginService.clearRememberedLogin(httpRequest, httpResponse);
-            refreshAuthenticatedSession(httpRequest, user.getId(), false);
-        }
-
-        return toResponse(userRepository.save(user));
+        return authUserProfileService.updateProfile(request, httpRequest, httpResponse);
     }
 
     public AuthResponseDto updateProfile(UpdateProfileRequestDto request, HttpSession session) {
-        Long userId = getCurrentUserId(session);
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD574\uC694.");
-        }
-
-        UserEntity user = findUserEntity(userId);
-        String displayName = normalizeDisplayName(request.displayName());
-        ensureDisplayNameAvailable(displayName, user.getId());
-        user.updateDisplayName(displayName);
-
-        boolean wantsPasswordChange = request.newPassword() != null && !request.newPassword().isBlank();
-        if (wantsPasswordChange) {
-            if (user.getSocialProvider() != null && !user.getSocialProvider().isBlank()) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "SOCIAL_PASSWORD_CHANGE_UNSUPPORTED",
-                        "소셜 로그인 계정은 비밀번호를 변경할 수 없어요."
-                );
-            }
-
-            if (request.currentPassword() == null || request.currentPassword().isBlank()) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "CURRENT_PASSWORD_REQUIRED",
-                        "현재 비밀번호를 입력해 주세요."
-                );
-            }
-
-            if (!passwordEncoder.matches(request.currentPassword().trim(), user.getPasswordHash())) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "INVALID_CURRENT_PASSWORD",
-                        "현재 비밀번호가 올바르지 않아요."
-                );
-            }
-
-            user.updatePasswordHash(passwordEncoder.encode(normalizePassword(request.newPassword())));
-        }
-
-        return toResponse(userRepository.save(user));
+        return authUserProfileService.updateProfile(request, session);
     }
 
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AuthNoticeDto deleteAccount(
             DeleteAccountRequestDto request,
             HttpSession session,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        // \uBAA8\uBC14\uC77C\uC740 \uC138\uC158 \uC5C6\uC774 \uC561\uC138\uC2A4 \uD1A0\uD070\uC73C\uB85C \uB85C\uADF8\uC778\uD558\uBBC0\uB85C \uD1A0\uD070 \uC0AC\uC6A9\uC790\uB3C4 \uD568\uAED8 \uD655\uC778\uD55C\uB2E4.
-        Long userId = getCurrentUserIdOrNull(httpRequest, session);
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD574\uC694.");
-        }
-
-        UserEntity user = findUserEntity(userId);
-        String confirmationText = request.confirmationText() == null ? "" : request.confirmationText().trim();
-        if (!"탈퇴".equals(confirmationText)) {
-            throw new ApiException(
-                    HttpStatus.BAD_REQUEST,
-                    "ACCOUNT_DELETE_CONFIRMATION_REQUIRED",
-                    "회원 탈퇴를 진행하려면 확인 문구에 '탈퇴'를 입력해 주세요."
-            );
-        }
-
-        if (user.getSocialProvider() == null || user.getSocialProvider().isBlank()) {
-            if (request.currentPassword() == null || request.currentPassword().isBlank()) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "CURRENT_PASSWORD_REQUIRED",
-                        "회원 탈퇴를 진행하려면 현재 비밀번호를 입력해 주세요."
-                );
-            }
-
-            if (!passwordEncoder.matches(request.currentPassword().trim(), user.getPasswordHash())) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "INVALID_CURRENT_PASSWORD",
-                        "현재 비밀번호가 올바르지 않아요."
-                );
-            }
-        }
-
-        // Apple 로그인 계정은 앱이 Apple 재인증 코드를 보내면 Apple 토큰부터 해지한다. 해지에 실패하면 탈퇴하지 않는다.
-        // 코드가 없으면(예전 앱, Apple 로그인이 없는 기기) 지금처럼 해지 없이 탈퇴한다.
-        if ("APPLE".equalsIgnoreCase(user.getSocialProvider())
-                && request.appleAuthorizationCode() != null
-                && !request.appleAuthorizationCode().isBlank()) {
-            appleTokenRevocationService.revokeWithAuthorizationCode(request.appleAuthorizationCode().trim());
-        }
-
-        transactionTemplate.executeWithoutResult(status -> {
-            accountDataPurgeService.purgeUserData(userId);
-            userRepository.delete(user);
-            rememberLoginService.clearRememberedLogin(httpRequest, httpResponse);
-            session.invalidate();
-        });
-
-        return new AuthNoticeDto(user.getEmail(), "회원 탈퇴가 완료되었어요.");
+        return accountDeletionService.deleteAccount(request, session, httpRequest, httpResponse);
     }
 
     public Long getCurrentUserIdOrNull(HttpSession session) {
-        return getCurrentUserId(session);
+        return authSessionResolver.getCurrentUserIdOrNull(session);
     }
 
     public Long getCurrentUserIdOrNull(HttpServletRequest request, HttpSession session) {
-        Long tokenUserId = getRequestUserId(request);
-        if (tokenUserId != null) {
-            return tokenUserId;
-        }
-        if (session == null) {
-            return null;
-        }
-        return getCurrentUserId(session);
+        return authSessionResolver.getCurrentUserIdOrNull(request, session);
     }
 
     public Long getCurrentUserIdOrNull(HttpServletRequest request) {
-        return getCurrentUserIdOrNull(request, request.getSession(false));
+        return authSessionResolver.getCurrentUserIdOrNull(request);
     }
 
     public UserEntity findUserEntity(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "사용자 정보를 찾을 수 없어요."));
+        return authUserProfileService.findUserEntity(userId);
     }
 
     public AuthResponseDto toAuthResponse(UserEntity user) {
-        return toResponse(user);
+        return authUserProfileService.toAuthResponse(user);
     }
 
     public void requireAdmin(HttpSession session) {
-        Long userId = getCurrentUserId(session);
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD574\uC694.");
-        }
-
-        UserEntity user = findUserEntity(userId);
-        if (!isAdminUser(user)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 필요해요.");
-        }
+        authUserProfileService.requireAdmin(session);
     }
 
     public void requireAdmin(HttpServletRequest request, HttpSession session) {
-        Long userId = getCurrentUserIdOrNull(request, session);
-        if (userId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "\uB85C\uADF8\uC778\uC774 \uD544\uC694\uD574\uC694.");
-        }
-
-        UserEntity user = findUserEntity(userId);
-        if (!isAdminUser(user)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 필요해요.");
-        }
+        authUserProfileService.requireAdmin(request, session);
     }
 
     public boolean isAdminUser(UserEntity user) {
-        if (user == null || user.getEmail() == null || user.getEmail().isBlank()) {
-            return false;
-        }
-
-        return resolveAdminEmails().contains(user.getEmail().trim().toLowerCase(Locale.ROOT));
+        return authUserProfileService.isAdminUser(user);
     }
 
     public void startNaverLogin(
@@ -675,18 +380,7 @@ public class AuthService {
             HttpSession session,
             HttpServletResponse response
     ) throws IOException {
-        if (!naverOAuthService.isConfigured()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "NAVER_LOGIN_NOT_CONFIGURED", "네이버 로그인이 아직 설정되지 않았어요.");
-        }
-
-        String state = UUID.randomUUID().toString();
-        session.setAttribute(SESSION_NAVER_STATE, state);
-        session.setAttribute(SESSION_NAVER_RETURN_TO, normalizeReturnTo(returnTo));
-        session.setAttribute(SESSION_NAVER_REMEMBER_ME, rememberMe);
-        session.setAttribute(SESSION_NAVER_APP_REDIRECT, normalizeAppRedirectUri(appRedirect));
-        session.setAttribute(SESSION_NAVER_MOBILE_STATE, normalizeMobileState(mobileState));
-
-        response.sendRedirect(naverOAuthService.buildAuthorizationUrl(state));
+        socialLoginService.startNaverLogin(returnTo, rememberMe, appRedirect, mobileState, session, response);
     }
 
     public void finishNaverLogin(
@@ -696,36 +390,7 @@ public class AuthService {
             HttpServletRequest request,
             HttpServletResponse response
     ) throws IOException {
-        String expectedState = (String) session.getAttribute(SESSION_NAVER_STATE);
-        String returnTo = (String) session.getAttribute(SESSION_NAVER_RETURN_TO);
-        boolean rememberMe = Boolean.TRUE.equals(session.getAttribute(SESSION_NAVER_REMEMBER_ME));
-        String appRedirect = (String) session.getAttribute(SESSION_NAVER_APP_REDIRECT);
-        String mobileState = (String) session.getAttribute(SESSION_NAVER_MOBILE_STATE);
-
-        session.removeAttribute(SESSION_NAVER_STATE);
-        session.removeAttribute(SESSION_NAVER_RETURN_TO);
-        session.removeAttribute(SESSION_NAVER_REMEMBER_ME);
-        session.removeAttribute(SESSION_NAVER_APP_REDIRECT);
-        session.removeAttribute(SESSION_NAVER_MOBILE_STATE);
-
-        if (expectedState == null || !expectedState.equals(state)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SOCIAL_STATE", "소셜 로그인 상태 검증에 실패했어요.");
-        }
-
-        NaverOAuthService.NaverUserProfile profile = naverOAuthService.fetchUserProfile(code, state);
-        finishSocialLogin(
-                "NAVER",
-                profile.providerUserId(),
-                profile.email(),
-                profile.displayName(),
-                appRedirect,
-                mobileState,
-                returnTo,
-                rememberMe,
-                session,
-                request,
-                response
-        );
+        socialLoginService.finishNaverLogin(code, state, session, request, response);
     }
 
     public void startGoogleLogin(
@@ -736,18 +401,7 @@ public class AuthService {
             HttpSession session,
             HttpServletResponse response
     ) throws IOException {
-        if (!googleOAuthService.isConfigured()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "GOOGLE_LOGIN_NOT_CONFIGURED", "구글 로그인이 아직 설정되지 않았어요.");
-        }
-
-        String state = UUID.randomUUID().toString();
-        session.setAttribute(SESSION_GOOGLE_STATE, state);
-        session.setAttribute(SESSION_GOOGLE_RETURN_TO, normalizeReturnTo(returnTo));
-        session.setAttribute(SESSION_GOOGLE_REMEMBER_ME, rememberMe);
-        session.setAttribute(SESSION_GOOGLE_APP_REDIRECT, normalizeAppRedirectUri(appRedirect));
-        session.setAttribute(SESSION_GOOGLE_MOBILE_STATE, normalizeMobileState(mobileState));
-
-        response.sendRedirect(googleOAuthService.buildAuthorizationUrl(state));
+        socialLoginService.startGoogleLogin(returnTo, rememberMe, appRedirect, mobileState, session, response);
     }
 
     public void finishGoogleLogin(
@@ -757,36 +411,7 @@ public class AuthService {
             HttpServletRequest request,
             HttpServletResponse response
     ) throws IOException {
-        String expectedState = (String) session.getAttribute(SESSION_GOOGLE_STATE);
-        String returnTo = (String) session.getAttribute(SESSION_GOOGLE_RETURN_TO);
-        boolean rememberMe = Boolean.TRUE.equals(session.getAttribute(SESSION_GOOGLE_REMEMBER_ME));
-        String appRedirect = (String) session.getAttribute(SESSION_GOOGLE_APP_REDIRECT);
-        String mobileState = (String) session.getAttribute(SESSION_GOOGLE_MOBILE_STATE);
-
-        session.removeAttribute(SESSION_GOOGLE_STATE);
-        session.removeAttribute(SESSION_GOOGLE_RETURN_TO);
-        session.removeAttribute(SESSION_GOOGLE_REMEMBER_ME);
-        session.removeAttribute(SESSION_GOOGLE_APP_REDIRECT);
-        session.removeAttribute(SESSION_GOOGLE_MOBILE_STATE);
-
-        if (expectedState == null || !expectedState.equals(state)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SOCIAL_STATE", "소셜 로그인 상태 검증에 실패했어요.");
-        }
-
-        GoogleOAuthService.GoogleUserProfile profile = googleOAuthService.fetchUserProfile(code);
-        finishSocialLogin(
-                "GOOGLE",
-                profile.providerUserId(),
-                profile.email(),
-                profile.displayName(),
-                appRedirect,
-                mobileState,
-                returnTo,
-                rememberMe,
-                session,
-                request,
-                response
-        );
+        socialLoginService.finishGoogleLogin(code, state, session, request, response);
     }
 
     public void startKakaoLogin(
@@ -797,18 +422,7 @@ public class AuthService {
             HttpSession session,
             HttpServletResponse response
     ) throws IOException {
-        if (!kakaoOAuthService.isConfigured()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "KAKAO_LOGIN_NOT_CONFIGURED", "카카오 로그인이 아직 설정되지 않았어요.");
-        }
-
-        String state = UUID.randomUUID().toString();
-        session.setAttribute(SESSION_KAKAO_STATE, state);
-        session.setAttribute(SESSION_KAKAO_RETURN_TO, normalizeReturnTo(returnTo));
-        session.setAttribute(SESSION_KAKAO_REMEMBER_ME, rememberMe);
-        session.setAttribute(SESSION_KAKAO_APP_REDIRECT, normalizeAppRedirectUri(appRedirect));
-        session.setAttribute(SESSION_KAKAO_MOBILE_STATE, normalizeMobileState(mobileState));
-
-        response.sendRedirect(kakaoOAuthService.buildAuthorizationUrl(state));
+        socialLoginService.startKakaoLogin(returnTo, rememberMe, appRedirect, mobileState, session, response);
     }
 
     public void finishKakaoLogin(
@@ -818,162 +432,12 @@ public class AuthService {
             HttpServletRequest request,
             HttpServletResponse response
     ) throws IOException {
-        String expectedState = (String) session.getAttribute(SESSION_KAKAO_STATE);
-        String returnTo = (String) session.getAttribute(SESSION_KAKAO_RETURN_TO);
-        boolean rememberMe = Boolean.TRUE.equals(session.getAttribute(SESSION_KAKAO_REMEMBER_ME));
-        String appRedirect = (String) session.getAttribute(SESSION_KAKAO_APP_REDIRECT);
-        String mobileState = (String) session.getAttribute(SESSION_KAKAO_MOBILE_STATE);
-
-        session.removeAttribute(SESSION_KAKAO_STATE);
-        session.removeAttribute(SESSION_KAKAO_RETURN_TO);
-        session.removeAttribute(SESSION_KAKAO_REMEMBER_ME);
-        session.removeAttribute(SESSION_KAKAO_APP_REDIRECT);
-        session.removeAttribute(SESSION_KAKAO_MOBILE_STATE);
-
-        if (expectedState == null || !expectedState.equals(state)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SOCIAL_STATE", "소셜 로그인 상태 검증에 실패했어요.");
-        }
-
-        KakaoOAuthService.KakaoUserProfile profile = kakaoOAuthService.fetchUserProfile(code);
-        finishSocialLogin(
-                "KAKAO",
-                profile.providerUserId(),
-                profile.email(),
-                profile.displayName(),
-                appRedirect,
-                mobileState,
-                returnTo,
-                rememberMe,
-                session,
-                request,
-                response
-        );
-    }
-
-    private void finishSocialLogin(
-            String provider,
-            String providerUserId,
-            String email,
-            String providerDisplayName,
-            String appRedirect,
-            String mobileState,
-            String returnTo,
-            boolean rememberMe,
-            HttpSession session,
-            HttpServletRequest request,
-            HttpServletResponse response
-    ) throws IOException {
-        Optional<UserEntity> existingUser = findSocialUser(provider, providerUserId);
-        if (existingUser.isPresent()) {
-            UserEntity user = updateSocialUser(existingUser.get(), provider, providerUserId);
-            if (appRedirect != null && !appRedirect.isBlank()) {
-                recordSuccessfulLogin(user);
-                String mobileAuthCode = mobileSocialAuthCodeService.issue(user.getId());
-                response.sendRedirect(buildMobileSocialRedirectUri(appRedirect, mobileAuthCode, mobileState));
-                return;
-            }
-
-            completeLogin(user, session, request, response, rememberMe);
-            response.sendRedirect(frontendBaseUrl + normalizeReturnTo(returnTo));
-            return;
-        }
-
-        String signupToken = pendingSocialRegistrationService.issue(new PendingSocialRegistrationSession(
-                provider,
-                providerUserId,
-                email,
-                providerDisplayName,
-                normalizeReturnTo(returnTo),
-                rememberMe
-        ));
-
-        if (appRedirect != null && !appRedirect.isBlank()) {
-            response.sendRedirect(buildMobileSocialSignupRedirectUri(appRedirect, signupToken, provider, mobileState));
-            return;
-        }
-
-        response.sendRedirect(buildWebSocialSignupRedirectUri(signupToken, returnTo));
-    }
-
-    private String buildMobileSocialRedirectUri(String appRedirect, String code, String mobileState) {
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(appRedirect)
-                .replaceQueryParam("code")
-                .replaceQueryParam("state")
-                .queryParam("code", code)
-                .queryParamIfPresent("state", Optional.ofNullable(mobileState));
-        return builder.build(true).toUriString();
-    }
-
-    private String buildMobileSocialSignupRedirectUri(String appRedirect, String token, String provider, String mobileState) {
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(appRedirect)
-                .replaceQueryParam("code")
-                .replaceQueryParam("signupToken")
-                .replaceQueryParam("provider")
-                .replaceQueryParam("state")
-                .queryParam("signupToken", token)
-                .queryParam("provider", provider.toLowerCase(Locale.ROOT))
-                .queryParamIfPresent("state", Optional.ofNullable(mobileState));
-        return builder.build(true).toUriString();
-    }
-
-    private String buildWebSocialSignupRedirectUri(String token, String returnTo) {
-        return UriComponentsBuilder.fromUriString(frontendBaseUrl + "/social-signup")
-                .queryParam("token", token)
-                .queryParam("returnTo", normalizeReturnTo(returnTo))
-                .build(true)
-                .toUriString();
-    }
-
-    private Optional<UserEntity> findSocialUser(String provider, String providerUserId) {
-        return userRepository.findBySocialProviderAndSocialProviderUserId(provider, providerUserId);
-    }
-
-    private UserEntity updateSocialUser(
-            UserEntity existing,
-            String provider,
-            String providerUserId
-    ) {
-        existing.linkSocialAccount(provider, providerUserId);
-        if (!existing.isEmailVerified()) {
-            existing.markEmailVerified();
-        }
-        return userRepository.save(existing);
-    }
-
-    private UserEntity createSocialUser(
-            String provider,
-            String providerUserId,
-            String email,
-            String displayName
-    ) {
-        String resolvedDisplayName = (displayName == null || displayName.isBlank())
-                ? "writeLoop user"
-                : displayName.trim();
-
-        UserEntity user = new UserEntity(
-                email,
-                passwordEncoder.encode(UUID.randomUUID().toString()),
-                resolvedDisplayName
-        );
-        user.linkSocialAccount(provider, providerUserId);
-        user.markEmailVerified();
-        return userRepository.save(user);
-    }
-
-    private String normalizeProviderUserId(String providerUserId) {
-        if (providerUserId == null || providerUserId.isBlank()) {
-            throw new ApiException(
-                    HttpStatus.UNAUTHORIZED,
-                    "INVALID_SOCIAL_PROVIDER_USER_ID",
-                    "소셜 로그인 사용자 정보를 확인하지 못했어요."
-            );
-        }
-        return providerUserId.trim();
+        socialLoginService.finishKakaoLogin(code, state, session, request, response);
     }
 
     public UserEntity authenticateLocalUser(LoginRequestDto request) {
-        String email = normalizeEmail(request.email());
-        String password = normalizePassword(request.password());
+        String email = authUserProfileService.normalizeEmail(request.email());
+        String password = authUserProfileService.normalizePassword(request.password());
 
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ApiException(
@@ -993,188 +457,8 @@ public class AuthService {
         return user;
     }
 
-    private String resolveSocialSignupEmail(PendingSocialRegistrationSession pending) {
-        if (pending != null && pending.email() != null && !pending.email().isBlank()) {
-            String normalizedEmail = normalizeEmail(pending.email());
-            if (!userRepository.existsByEmail(normalizedEmail)) {
-                return normalizedEmail;
-            }
-        }
-
-        return normalizeSocialEmail(
-                pending == null ? null : pending.provider(),
-                pending == null ? null : pending.providerUserId()
-        );
-    }
-
-    private String resolveAppleSignupEmail(String email, String providerUserId) {
-        if (email != null && !email.isBlank()) {
-            String normalizedEmail = normalizeEmail(email);
-            if (!userRepository.existsByEmail(normalizedEmail)) {
-                return normalizedEmail;
-            }
-        }
-
-        String syntheticEmail = normalizeSocialEmail("apple", providerUserId);
-        if (!userRepository.existsByEmail(syntheticEmail)) {
-            return syntheticEmail;
-        }
-
-        return normalizeSocialEmail("apple", providerUserId + "-" + UUID.randomUUID());
-    }
-
-    private String resolveUniqueSocialDisplayName(String providerDisplayName) {
-        String base = providerDisplayName == null ? "" : providerDisplayName.trim();
-        if (base.length() < 2) {
-            base = "Apple user";
-        }
-        base = truncateDisplayName(base);
-
-        if (!userRepository.existsByDisplayNameIgnoreCase(base)) {
-            return base;
-        }
-
-        for (int attempt = 0; attempt < 20; attempt += 1) {
-            String suffix = " " + ThreadLocalRandom.current().nextInt(1000, 10000);
-            String candidate = truncateDisplayName(base, suffix.length()) + suffix;
-            if (!userRepository.existsByDisplayNameIgnoreCase(candidate)) {
-                return candidate;
-            }
-        }
-
-        return truncateDisplayName("Apple user " + UUID.randomUUID().toString().substring(0, 8));
-    }
-
-    private String truncateDisplayName(String value) {
-        return truncateDisplayName(value, 0);
-    }
-
-    private String truncateDisplayName(String value, int reservedChars) {
-        int maxLength = Math.max(2, 80 - Math.max(0, reservedChars));
-        String trimmed = value == null ? "" : value.trim();
-        if (trimmed.length() <= maxLength) {
-            return trimmed;
-        }
-        return trimmed.substring(0, maxLength).trim();
-    }
-
-    private String normalizeSocialEmail(String provider, String providerUserId) {
-        String normalizedProvider = provider == null || provider.isBlank()
-                ? "social"
-                : provider.trim().toLowerCase(Locale.ROOT);
-        String normalizedProviderUserId = providerUserId == null || providerUserId.isBlank()
-                ? UUID.randomUUID().toString()
-                : providerUserId.trim().toLowerCase(Locale.ROOT);
-        String localPart = ("social+" + normalizedProvider + "-" + normalizedProviderUserId)
-                .replaceAll("[^a-z0-9+._-]", "");
-
-        return localPart + "@writeloop.local";
-    }
-
-    private void completeLogin(
-            UserEntity user,
-            HttpSession session,
-            HttpServletRequest request,
-            HttpServletResponse response,
-            boolean rememberMe
-    ) {
-        recordSuccessfulLogin(user);
-        refreshAuthenticatedSession(request, user.getId(), true);
-
-        if (rememberMe) {
-            rememberLoginService.rememberUser(user.getId(), response);
-        } else {
-            rememberLoginService.clearRememberedLogin(request, response);
-        }
-    }
-
     public void recordSuccessfulLogin(UserEntity user) {
-        user.markLoggedIn();
-        userRepository.save(user);
-    }
-
-    private Long getCurrentUserId(HttpSession session) {
-        Object value = session.getAttribute(SESSION_USER_ID);
-        if (value instanceof Long longValue) {
-            return longValue;
-        }
-        if (value instanceof Integer intValue) {
-            return intValue.longValue();
-        }
-        return null;
-    }
-
-    private Long getRequestUserId(HttpServletRequest request) {
-        if (request == null) {
-            return null;
-        }
-
-        Object value = request.getAttribute(REQUEST_USER_ID_ATTRIBUTE);
-        if (value instanceof Long longValue) {
-            return longValue;
-        }
-        if (value instanceof Integer intValue) {
-            return intValue.longValue();
-        }
-        if (value instanceof String stringValue && !stringValue.isBlank()) {
-            try {
-                return Long.parseLong(stringValue.trim());
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private String normalizeEmail(String email) {
-        if (email == null || email.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이메일을 입력해 주세요.");
-        }
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private String normalizePassword(String password) {
-        if (password == null || password.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호를 입력해 주세요.");
-        }
-        String trimmed = password.trim();
-        if (trimmed.length() < 8) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호는 8자 이상이어야 해요.");
-        }
-        return trimmed;
-    }
-
-    private String normalizeDisplayName(String displayName) {
-        if (displayName == null || displayName.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "표시 이름을 입력해 주세요.");
-        }
-        String trimmed = displayName.trim();
-        if (trimmed.length() < 2) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "표시 이름은 2자 이상이어야 해요.");
-        }
-        return trimmed;
-    }
-
-    private void ensureDisplayNameAvailable(String displayName, Long currentUserId) {
-        boolean exists = currentUserId == null
-                ? userRepository.existsByDisplayNameIgnoreCase(displayName)
-                : userRepository.existsByDisplayNameIgnoreCaseAndIdNot(displayName, currentUserId);
-
-        if (exists) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "DISPLAY_NAME_ALREADY_EXISTS",
-                    "이미 사용 중인 닉네임이에요."
-            );
-        }
-    }
-
-    private String resolveSuggestedDisplayName(String providerDisplayName) {
-        if (providerDisplayName == null || providerDisplayName.isBlank()) {
-            return "";
-        }
-
-        return providerDisplayName.trim();
+        authSessionResolver.recordSuccessfulLogin(user);
     }
 
     private String normalizeVerificationCode(String code) {
@@ -1185,52 +469,6 @@ public class AuthService {
         if (trimmed.length() != 6) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_VERIFICATION_CODE", "인증 코드는 6자리여야 해요.");
         }
-        return trimmed;
-    }
-
-    private String normalizeReturnTo(String returnTo) {
-        if (returnTo == null || returnTo.isBlank() || !returnTo.startsWith("/")) {
-            return "/";
-        }
-        return returnTo;
-    }
-
-    private String normalizeAppRedirectUri(String appRedirect) {
-        if (appRedirect == null || appRedirect.isBlank()) {
-            return null;
-        }
-
-        String trimmed = appRedirect.trim();
-        boolean allowed = Arrays.stream(mobileRedirectPrefixes.split(","))
-                .map(String::trim)
-                .filter(value -> !value.isBlank())
-                .anyMatch(trimmed::startsWith);
-
-        if (!allowed) {
-            throw new ApiException(
-                    HttpStatus.BAD_REQUEST,
-                    "INVALID_APP_REDIRECT",
-                    "앱 로그인으로 돌아갈 주소가 올바르지 않아요."
-            );
-        }
-
-        return trimmed;
-    }
-
-    private String normalizeMobileState(String mobileState) {
-        if (mobileState == null || mobileState.isBlank()) {
-            return null;
-        }
-
-        String trimmed = mobileState.trim();
-        if (trimmed.length() < 16 || trimmed.length() > 128 || !trimmed.matches("[A-Za-z0-9._~-]+")) {
-            throw new ApiException(
-                    HttpStatus.BAD_REQUEST,
-                    "INVALID_MOBILE_STATE",
-                    "앱 로그인 상태값이 올바르지 않아요."
-            );
-        }
-
         return trimmed;
     }
 
@@ -1380,27 +618,5 @@ public class AuthService {
 
     private String generateVerificationCode() {
         return String.format("%06d", ThreadLocalRandom.current().nextInt(0, 1_000_000));
-    }
-
-    private AuthResponseDto toResponse(UserEntity user) {
-        return new AuthResponseDto(
-                user.getId(),
-                user.getEmail(),
-                user.getDisplayName(),
-                user.getSocialProvider(),
-                isAdminUser(user)
-        );
-    }
-
-    private Set<String> resolveAdminEmails() {
-        if (adminEmails == null || adminEmails.isBlank()) {
-            return Set.of();
-        }
-
-        return Arrays.stream(adminEmails.split(","))
-                .map(String::trim)
-                .filter(value -> !value.isBlank())
-                .map(value -> value.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toSet());
     }
 }

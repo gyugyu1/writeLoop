@@ -111,28 +111,32 @@ class AuthServiceTest {
     private HttpServletResponse httpResponse;
 
     private AuthService authService;
+    private SocialLoginService socialLoginService;
 
     @BeforeEach
     void setUp() {
+        AuthSessionResolver sessionResolver = new AuthSessionResolver(userRepository, rememberLoginService, refreshTokenService);
+        AuthUserProfileService profiles = new AuthUserProfileService(userRepository, passwordEncoder, rememberLoginService, sessionResolver);
+        socialLoginService = new SocialLoginService(
+                userRepository, passwordEncoder, mobileSocialAuthCodeService, pendingSocialRegistrationService,
+                naverOAuthService, googleOAuthService, kakaoOAuthService, sessionResolver, profiles
+        );
+        AccountDeletionService deletion = new AccountDeletionService(
+                userRepository, accountDataPurgeService, passwordEncoder, appleTokenRevocationService,
+                new TransactionTemplate(transactionManager), sessionResolver, profiles
+        );
         authService = new AuthService(
                 userRepository,
-                accountDataPurgeService,
                 emailVerificationTokenRepository,
                 passwordResetTokenRepository,
                 passwordEncoder,
                 verificationMailService,
-                rememberLoginService,
-                refreshTokenService,
-                mobileSocialAuthCodeService,
-                pendingSocialRegistrationService,
-                naverOAuthService,
-                googleOAuthService,
-                kakaoOAuthService,
                 new RequestRateLimiter(Clock.systemUTC(), Duration.ofHours(1)),
-                appleTokenRevocationService,
-                new TransactionTemplate(transactionManager)
+                sessionResolver,
+                profiles,
+                socialLoginService,
+                deletion
         );
-        ReflectionTestUtils.setField(authService, "adminEmails", "");
         lenient().when(httpRequest.getSession(true)).thenReturn(session);
         lenient().when(httpRequest.getSession(false)).thenReturn(session);
     }
@@ -276,7 +280,7 @@ class AuthServiceTest {
 
     @Test
     void mobile_social_login_redirect_includes_verified_mobile_state() throws Exception {
-        ReflectionTestUtils.setField(authService, "mobileRedirectPrefixes", "writeloop://");
+        ReflectionTestUtils.setField(socialLoginService, "mobileRedirectPrefixes", "writeloop://");
 
         MockHttpSession oauthSession = new MockHttpSession();
         MockHttpServletResponse startResponse = new MockHttpServletResponse();

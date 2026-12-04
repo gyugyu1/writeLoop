@@ -1132,9 +1132,9 @@ export default function Lobby3dScreen({
     sim.sayNpc(formatShopLine(shopChatterLine(npc, chatterState.current, chatterTurn.current)), nowMs);
     chatterTurn.current += 1;
   }, [sim]);
-  // 배경음악: 구역(마을·방·가구점·옷가게)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 방은 낮·밤 없이 방 곡, 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다.
+  // 배경음악: 구역(마을·방·가구점·옷가게·미용실·메이크업 숍)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 방은 낮·밤 없이 방 곡, 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다.
   useEffect(() => {
-    const place = isMirrorRoom(area) ? "shop" : area === "clothing1" || area === "clothing2" ? "clothing" : area;
+    const place = area === "clothing1" || area === "clothing2" ? "clothing" : area;
     setVillageBgmArea(place, daylight.phase);
   }, [area, daylight.phase]);
   useEffect(() => () => setVillageBgmArea(null, "day"), []);

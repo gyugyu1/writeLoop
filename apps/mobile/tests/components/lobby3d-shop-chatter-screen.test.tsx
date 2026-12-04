@@ -12,9 +12,14 @@ import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
 import { NO_LOOK, wearOfLook, type WearLook } from "@/lib/lobby3d/wear";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
+import { setVillageBgmArea } from "@/lib/audio/village-bgm";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 
+jest.mock("@/lib/audio/village-bgm", () => ({
+  ...jest.requireActual<typeof import("@/lib/audio/village-bgm")>("@/lib/audio/village-bgm"),
+  setVillageBgmArea: jest.fn()
+}));
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -208,6 +213,22 @@ describe("상점 NPC 반응 말풍선", () => {
     }
     expect(next).not.toBe("");
     expect(next).not.toBe(entry);
+  });
+});
+
+// 미용실·메이크업 숍 배경음악(2026-12-04): 두 실내는 가게 공용 곡이 아니라 각자의 곡 구역으로 알린다
+describe("미용실·메이크업 숍 배경음악 구역", () => {
+  it.each(["hairSalon", "makeupShop"] as const)("%s에 들어가면 배경음악 구역을 그 실내로 알리고, 마을로 나오면 마을로 되돌린다", async (id) => {
+    const bgm = setVillageBgmArea as jest.Mock;
+    bgm.mockClear();
+    await renderLobby();
+    await enter(id, id);
+    expect(bgm.mock.calls.at(-1)?.[0]).toBe(id);
+    expect(bgm.mock.calls.filter((call) => call[0] === "shop")).toHaveLength(0);
+    await press("나가기");
+    await frames(1.2);
+    expect(area()).toBe("village");
+    expect(bgm.mock.calls.at(-1)?.[0]).toBe("village");
   });
 });
 

@@ -1,6 +1,6 @@
 // 마을 날씨 계산(weather.ts·daylight.ts의 날씨 합성·발소리 표면) 단위 테스트.
 // 서울 실시간 날씨 응답 정규화, 7종 × 하루의 때 조명·안개·가로등, 특수 연출 켜짐 조건, 번개 섬광, 눈 발소리를 본다.
-import { ambienceAt, daylightAt, sunPosition, type Ambience, type DayPhase } from "@/lib/lobby3d/daylight";
+import { DAY_PHASES, ambienceAt, daylightAt, sunPosition, type Ambience, type DayPhase } from "@/lib/lobby3d/daylight";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import { villagePathIndex } from "@/lib/lobby3d/village-decor";
 import {
@@ -9,7 +9,9 @@ import {
   WEATHER_CONDITIONS,
   applyWeatherToAmbience,
   blendWeatherLook,
+  combinedFog,
   lampLevel,
+  lampLevelAt,
   lightningEnvelope,
   nextLightningDelay,
   normalizeWeatherCondition,
@@ -26,14 +28,31 @@ const saturation = (hex: number) => {
   return Math.max(...c) - Math.min(...c);
 };
 
-/** 하루의 때마다 대표 시각(3월 20일). */
+/** 하루의 때 8단계마다 대표 시각(3월 20일). */
 const PHASE_TIMES: Record<DayPhase, Date> = {
-  dawn: at(3, 20, 6, 15),
+  predawn: at(3, 20, 5, 40),
+  dawn: at(3, 20, 6, 20),
+  morning: at(3, 20, 7, 40),
   day: at(3, 20, 12, 30),
+  golden_hour: at(3, 20, 17, 0),
   sunset: at(3, 20, 18, 10),
   dusk: at(3, 20, 18, 50),
   night: at(3, 20, 23, 0)
 };
+/** 겨울(12월 21일) 대표 시각. 남중이 낮아도 8단계가 모두 나온다. */
+const WINTER_TIMES: Record<DayPhase, Date> = {
+  predawn: at(12, 21, 6, 50),
+  dawn: at(12, 21, 7, 40),
+  morning: at(12, 21, 8, 45),
+  day: at(12, 21, 12, 30),
+  golden_hour: at(12, 21, 16, 10),
+  sunset: at(12, 21, 17, 0),
+  dusk: at(12, 21, 17, 45),
+  night: at(12, 21, 21, 0)
+};
+const red = (hex: number) => (hex >> 16) & 0xff;
+const green = (hex: number) => (hex >> 8) & 0xff;
+const blue = (hex: number) => hex & 0xff;
 
 describe("날씨 응답 정규화", () => {
   test("7종은 그대로, 대소문자·빈칸은 봐주고, 모르는 값·빈 값은 맑음", () => {
@@ -117,6 +136,95 @@ describe("7종 × 하루의 때 조명·하늘·안개", () => {
     }
   });
 
+  test.each(Object.entries(WINTER_TIMES) as [DayPhase, Date][])("겨울 %s: 그 때로 판정되고 모든 날씨의 값이 올바른 범위다", (phase, date) => {
+    expect(daylightAt(date).phase).toBe(phase);
+    for (const condition of WEATHER_CONDITIONS) {
+      const d = daylightAt(date, { condition });
+      for (const value of Object.values(d.ambience)) expect(Number.isFinite(value) && value >= 0).toBe(true);
+      expect(d.ceilingLevel).toBeGreaterThanOrEqual(0);
+      expect(d.ceilingLevel).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("7종 × 8단계: 비·폭우·흐림은 맑음보다 해가 약하고, 별·하늘 띠·물안개 값이 0~1이다", () => {
+    for (const phase of DAY_PHASES) {
+      const clear = daylightAt(PHASE_TIMES[phase]).ambience;
+      for (const condition of WEATHER_CONDITIONS) {
+        const a = daylightAt(PHASE_TIMES[phase], { condition }).ambience;
+        for (const value of [a.stars, a.mist, a.bandGlow]) {
+          expect(value).toBeGreaterThanOrEqual(0);
+          expect(value).toBeLessThanOrEqual(1);
+        }
+        expect(a.bandGlow).toBeLessThanOrEqual(clear.bandGlow);
+        if (condition === "CLEAR") continue;
+        expect(a.outdoorSunIntensity).toBeLessThan(clear.outdoorSunIntensity);
+        expect(a.windowStrength).toBeLessThanOrEqual(clear.windowStrength);
+      }
+    }
+  });
+
+  test("8단계 팔레트: 아침은 청량한 하늘, 골든아워는 황금, 석양은 주황·코랄, 어스름은 보라, 밤은 남색", () => {
+    const a = (phase: DayPhase) => ambienceAt(sunPosition(PHASE_TIMES[phase]));
+    // 아침·한낮: 위 하늘이 파랗다
+    for (const phase of ["morning", "day"] as const) expect(blue(a(phase).skyTop)).toBeGreaterThan(red(a(phase).skyTop) + 60);
+    // 골든아워: 지평선이 노랗고(빨강·초록 > 파랑), 햇빛이 한낮보다 따뜻하다
+    expect(red(a("golden_hour").skyHorizon)).toBeGreaterThan(blue(a("golden_hour").skyHorizon) + 60);
+    expect(green(a("golden_hour").skyHorizon)).toBeGreaterThan(blue(a("golden_hour").skyHorizon));
+    expect(blue(a("golden_hour").outdoorSunColor)).toBeLessThan(blue(a("day").outdoorSunColor));
+    // 석양: 지평선이 주황·코랄로 골든아워보다 붉다
+    expect(red(a("sunset").skyHorizon) - green(a("sunset").skyHorizon)).toBeGreaterThan(red(a("golden_hour").skyHorizon) - green(a("golden_hour").skyHorizon));
+    expect(red(a("sunset").cloudColor)).toBeGreaterThan(blue(a("sunset").cloudColor));
+    // 어스름: 하늘 가운데가 보라(파랑·빨강 > 초록)
+    expect(blue(a("dusk").skyMid)).toBeGreaterThan(green(a("dusk").skyMid));
+    expect(red(a("dusk").skyMid)).toBeGreaterThan(green(a("dusk").skyMid));
+    // 여명: 지평선이 분홍·살구
+    expect(red(a("dawn").skyHorizon)).toBeGreaterThan(200);
+    // 깊은 새벽·밤: 남색 하늘에 별
+    for (const phase of ["predawn", "night"] as const) {
+      expect(luminance(a(phase).skyTop)).toBeLessThan(50);
+      expect(a(phase).stars).toBeGreaterThan(0.5);
+    }
+    // 밝기 차례: 한낮 > 골든아워 > 석양 > 어스름 > 밤(창밖 햇빛)
+    const sun = (phase: DayPhase) => a(phase).outdoorSunIntensity;
+    expect(sun("day")).toBeGreaterThan(sun("golden_hour"));
+    expect(sun("golden_hour")).toBeGreaterThan(sun("sunset"));
+    expect(sun("sunset")).toBeGreaterThan(sun("dusk"));
+    expect(sun("dusk")).toBeGreaterThan(sun("night"));
+  });
+
+  test("아침 물안개는 여명~이른 아침에 있다가 한낮에 걷히고, 하늘 띠는 해가 낮을 때만 은은하다", () => {
+    const a = (phase: DayPhase) => ambienceAt(sunPosition(PHASE_TIMES[phase]));
+    expect(a("dawn").mist).toBeGreaterThan(0.2);
+    expect(a("morning").mist).toBeGreaterThan(0);
+    expect(a("morning").mist).toBeLessThan(a("dawn").mist);
+    for (const phase of ["day", "golden_hour", "sunset", "dusk", "night"] as const) expect(a(phase).mist).toBe(0);
+    for (const phase of ["dawn", "morning", "golden_hour", "sunset", "dusk"] as const) expect(a(phase).bandGlow).toBeGreaterThan(0.2);
+    expect(a("day").bandGlow).toBe(0);
+    expect(a("night").bandGlow).toBe(0);
+    // 맑은 여명은 물안개만큼, 안개 날씨는 그보다 짙다
+    expect(combinedFog(0, a("dawn").mist)).toBeCloseTo(a("dawn").mist);
+    expect(combinedFog(1, a("dawn").mist)).toBe(1);
+    expect(combinedFog(0.35, 0.3)).toBeGreaterThan(0.35);
+    // 같은 아침 시각은 겨울에도 물안개가 있다
+    expect(ambienceAt(sunPosition(WINTER_TIMES.dawn)).mist).toBeGreaterThan(0.2);
+  });
+
+  test("방 실내 빛: 아침·한낮·골든아워·석양·어스름·밤의 방 색·햇빛이 또렷이 다르다", () => {
+    const a = (phase: DayPhase) => ambienceAt(sunPosition(PHASE_TIMES[phase]));
+    const phases = ["morning", "day", "golden_hour", "sunset", "dusk", "night"] as const;
+    for (let i = 0; i < phases.length; i += 1) {
+      for (let j = i + 1; j < phases.length; j += 1) {
+        const x = a(phases[i]);
+        const y = a(phases[j]);
+        const diff = Math.abs(red(x.roomTint) - red(y.roomTint)) + Math.abs(green(x.roomTint) - green(y.roomTint)) + Math.abs(blue(x.roomTint) - blue(y.roomTint)) + Math.abs(red(x.sunColor) - red(y.sunColor)) + Math.abs(blue(x.sunColor) - blue(y.sunColor));
+        expect({ pair: `${phases[i]}-${phases[j]}`, distinct: diff > 12 }).toEqual({ pair: `${phases[i]}-${phases[j]}`, distinct: true });
+      }
+    }
+    // 골든아워·석양 창가 빛은 한낮보다 노랗고 붉다
+    expect(blue(a("golden_hour").windowColor)).toBeLessThan(blue(a("day").windowColor));
+    expect(green(a("sunset").windowColor)).toBeLessThan(green(a("golden_hour").windowColor));
+  });
+
   test("낮: 흐림·비·폭우일수록 해가 약하고 하늘이 어둡고 회색이다", () => {
     const sky = (c: WeatherCondition) => daylightAt(PHASE_TIMES.day, { condition: c }).ambience;
     expect(sky("PARTLY_CLOUDY").outdoorSunIntensity).toBeLessThan(sky("CLEAR").outdoorSunIntensity);
@@ -153,6 +261,14 @@ describe("7종 × 하루의 때 조명·하늘·안개", () => {
     }
     expect(day("THUNDERSTORM")).toBeGreaterThan(day("OVERCAST"));
     expect(lampLevel(true, "CLEAR")).toBe(1);
+    expect(lampLevelAt(0.3, "CLEAR")).toBeCloseTo(0.3);
+    expect(lampLevelAt(0.1, "THUNDERSTORM")).toBeCloseTo(0.7);
+    expect(lampLevelAt(2, "CLEAR")).toBe(1);
+    // 8단계: 깊은 새벽·어스름·밤은 맑아도 1, 아침·한낮·골든아워는 맑으면 0, 석양은 켜지기 시작
+    for (const phase of ["predawn", "dusk", "night"] as const) expect(daylightAt(PHASE_TIMES[phase]).ceilingLevel).toBe(1);
+    for (const phase of ["morning", "day", "golden_hour"] as const) expect(daylightAt(PHASE_TIMES[phase]).ceilingLevel).toBe(0);
+    expect(daylightAt(PHASE_TIMES.sunset).ceilingLevel).toBeGreaterThan(0);
+    expect(daylightAt(PHASE_TIMES.sunset).ceilingLevel).toBeLessThan(1);
     // ceilingLight(하루의 때만)는 날씨와 관계없이 예전 그대로다
     expect(daylightAt(PHASE_TIMES.day, { condition: "THUNDERSTORM" }).ceilingLight).toBe(false);
   });
@@ -191,7 +307,8 @@ describe("특수 연출 켜짐 조건", () => {
     expect(weatherEffectsFor({ ...base, recentRainEnded: true, condition: "FOG" }).rainbow).toBe(true);
     expect(weatherEffectsFor({ ...base, recentRainEnded: true, phase: "sunset", condition: "FOG" }).rainbow).toBe(true);
     for (const c of ["RAIN", "THUNDERSTORM", "SNOW"] as const) expect(weatherEffectsFor({ ...base, condition: c, recentRainEnded: true }).rainbow).toBe(false);
-    for (const p of ["dawn", "dusk", "night"] as const) expect(weatherEffectsFor({ ...base, phase: p, recentRainEnded: true }).rainbow).toBe(false);
+    for (const p of ["predawn", "dawn", "dusk", "night"] as const) expect(weatherEffectsFor({ ...base, phase: p, recentRainEnded: true }).rainbow).toBe(false);
+    for (const p of ["morning", "day", "golden_hour", "sunset"] as const) expect(weatherEffectsFor({ ...base, phase: p, recentRainEnded: true }).rainbow).toBe(true);
     expect(weatherEffectsFor({ ...base, condition: "RAIN", phase: "night", force: { rainbow: true } }).rainbow).toBe(true);
   });
 
@@ -199,11 +316,27 @@ describe("특수 연출 켜짐 조건", () => {
     expect(weatherEffectsFor({ ...base, phase: "night" }).meteors).toBe(true);
     expect(weatherEffectsFor({ ...base, phase: "dusk" }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "dawn" }).meteors).toBe(false);
+    for (const p of DAY_PHASES) expect(weatherEffectsFor({ ...base, phase: p }).meteors).toBe(p === "night");
     for (const c of ["OVERCAST", "FOG", "RAIN", "THUNDERSTORM", "SNOW"] as const) expect(weatherEffectsFor({ ...base, phase: "night", condition: c }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "dusk", force: { meteors: true } }).meteors).toBe(true);
     expect(weatherEffectsFor({ ...base, phase: "day" }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "night", condition: "PARTLY_CLOUDY" }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "day", force: { meteors: true } }).meteors).toBe(true);
+  });
+
+  test("7종 × 8단계 모든 조합: 무지개·별똥별·번개·꽃잎이 조건대로 켜진다", () => {
+    for (const phase of DAY_PHASES) {
+      const bright = phase === "morning" || phase === "day" || phase === "golden_hour" || phase === "sunset";
+      for (const condition of WEATHER_CONDITIONS) {
+        const dry = condition !== "RAIN" && condition !== "THUNDERSTORM" && condition !== "SNOW";
+        const fx = weatherEffectsFor({ condition, season: "spring", phase, recentRainEnded: true });
+        expect({ phase, condition, fx }).toEqual({
+          phase,
+          condition,
+          fx: { petals: dry, leaves: false, rainbow: bright && dry, meteors: condition === "CLEAR" && phase === "night", lightning: condition === "THUNDERSTORM" }
+        });
+      }
+    }
   });
 
   test("번개는 폭우·천둥에서만", () => {

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AppState } from "react-native";
 
-import type { DayPhase } from "@/lib/lobby3d/daylight";
+import { DAY_PHASES, type DayPhase } from "@/lib/lobby3d/daylight";
 import {
   VILLAGE_AMBIENCE_VOLUME,
   VILLAGE_THUNDER_INDOOR_RATIO,
@@ -17,6 +17,7 @@ import {
   setVillageBgmHomeFocused,
   setVillageBgmWeather,
   setVillageBgmWriting,
+  villageBgmGroupOf,
   villageWeatherAmbienceOf
 } from "@/lib/audio/village-bgm";
 
@@ -169,6 +170,22 @@ function walk(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }
 
+describe("하루의 때 8단계 → 낮·밤 묶음", () => {
+  it("해가 떠 있는 아침·한낮·골든아워·석양은 낮, 여명·어스름·깊은 새벽·밤은 밤이다(빠짐없이)", () => {
+    const groups = Object.fromEntries(DAY_PHASES.map((phase) => [phase, villageBgmGroupOf(phase)]));
+    expect(groups).toEqual({
+      predawn: "night",
+      dawn: "night",
+      morning: "day",
+      day: "day",
+      golden_hour: "day",
+      sunset: "day",
+      dusk: "night",
+      night: "night"
+    });
+  });
+});
+
 describe("[spec] 자산·의존성 (S01~S06)", () => {
   // 발소리(2026-11-29)를 더하며 바꿈: 발소리 파일은 하위 폴더 footsteps에 둔다. 가게 곡 둘(2026-11-29)을 더하며 바꿈
   // 날씨 소리(2026-12-04)를 더하며 바꿈: 날씨 환경음 셋(비·폭우·바람)과 천둥 원샷 하나
@@ -274,10 +291,13 @@ describe("[spec] 시작과 곡 고르기 (S07~S14, S52)", () => {
     expect(playingNow()).toHaveLength(0);
   });
   it.each([
+    ["morning", "A"],
     ["day", "A"],
+    ["golden_hour", "A"],
     ["sunset", "A"],
     ["dusk", "N"],
     ["night", "N"],
+    ["predawn", "N"],
     ["dawn", "N"]
   ] as const)("S10 %s 로 들어가면 %s", async (phase, name) => {
     await enter(phase);
@@ -383,7 +403,18 @@ describe("[spec] 낮·밤 전환 (S17~S20)", () => {
     expect(aliveNames()).toEqual(["B"]);
   });
   it("S19 같은 묶음 안의 시간대 변화는 곡을 바꾸지 않는다", async () => {
-    for (const [from, to] of [["day", "sunset"], ["sunset", "day"], ["dusk", "night"], ["night", "dawn"], ["dawn", "dusk"]] as const) {
+    for (const [from, to] of [
+      ["day", "sunset"],
+      ["sunset", "day"],
+      ["morning", "day"],
+      ["day", "golden_hour"],
+      ["golden_hour", "sunset"],
+      ["dusk", "night"],
+      ["night", "predawn"],
+      ["predawn", "dawn"],
+      ["night", "dawn"],
+      ["dawn", "dusk"]
+    ] as const) {
       resetVillageBgmForTest();
       players = [];
       await enter(from);
@@ -767,7 +798,7 @@ describe("방 배경음악", () => {
   }
 
   it("방 안에서는 낮·밤 모두 방 곡 하나를 되풀이해 튼다", async () => {
-    for (const phase of ["day", "sunset", "dusk", "night", "dawn"] as const) {
+    for (const phase of ["predawn", "dawn", "morning", "day", "golden_hour", "sunset", "dusk", "night"] as const) {
       resetVillageBgmForTest();
       players = [];
       await enterRoom(phase);

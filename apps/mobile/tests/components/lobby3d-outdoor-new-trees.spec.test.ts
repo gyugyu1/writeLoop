@@ -160,7 +160,11 @@ const AMBIENCE_DAY: Ambience = {
   outdoorSunColor: 0xfff0d8,
   outdoorSunIntensity: 1.7,
   outdoorHemiIntensity: 1.5,
-  stars: 0
+  stars: 0,
+  skyMid: 0x9cccf0,
+  cloudColor: 0xffffff,
+  mist: 0,
+  bandGlow: 0
 };
 const paint = (outdoor: Outdoor, season: Season) => outdoor.setDaylight(AMBIENCE_DAY, season, "day");
 

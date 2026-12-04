@@ -135,6 +135,13 @@ export function weatherLookOf(condition: WeatherCondition): WeatherLook {
   return { fog, cloudCover, cloudShade, rain, storm, snow, lampBoost };
 }
 
+/** 날씨 안개와 아침 물안개(Ambience.mist)를 합한 짙기(0~1). 둘 중 하나만 있어도 그 값이고, 함께면 조금 더 짙다. */
+export function combinedFog(weatherFog: number, mist: number): number {
+  const w = Math.max(0, Math.min(1, weatherFog));
+  const m = Math.max(0, Math.min(1, mist));
+  return 1 - (1 - w) * (1 - m);
+}
+
 /** 두 장면 값 사이(a에서 b로 t만큼). */
 export function blendWeatherLook(a: WeatherLook, b: WeatherLook, t: number): WeatherLook {
   const k = Math.max(0, Math.min(1, t));
@@ -175,6 +182,7 @@ export function applyWeatherToAmbience(a: Ambience, condition: WeatherCondition)
   const p = PROFILES[condition];
   const horizon = greyHex(a.skyHorizon, p.desat, p.sky);
   const top = mixHex(greyHex(a.skyTop, p.desat, p.sky), horizon, p.flatten);
+  const mid = mixHex(greyHex(a.skyMid, p.desat, p.sky), horizon, p.flatten);
   const roomSun = 1 - (1 - p.sun) * 0.6;
   return {
     ...a,
@@ -184,17 +192,26 @@ export function applyWeatherToAmbience(a: Ambience, condition: WeatherCondition)
     sunIntensity: a.sunIntensity * roomSun,
     windowStrength: a.windowStrength * p.window,
     skyTop: top,
+    skyMid: mid,
     skyHorizon: horizon,
     outdoorSunColor: greyHex(a.outdoorSunColor, p.desat * 0.6),
     outdoorSunIntensity: a.outdoorSunIntensity * p.sun,
     outdoorHemiIntensity: a.outdoorHemiIntensity * p.hemi,
-    stars: a.stars * p.stars
+    stars: a.stars * p.stars,
+    // 구름 빛깔(노을·황금)도 회색으로 빠지고, 하늘 띠 그라데이션은 구름이 낄수록 옅다
+    cloudColor: greyHex(a.cloudColor, p.desat),
+    bandGlow: a.bandGlow * (1 - p.flatten)
   };
 }
 
 /** 가로등·창문·천장 조명 켜짐 정도(0~1): 해가 지면 1, 낮에는 날씨(흐림·안개·비·폭우)만큼 은은히 켜진다. */
 export function lampLevel(ceilingLight: boolean, condition: WeatherCondition): number {
   return ceilingLight ? 1 : PROFILES[condition].lampBoost;
+}
+
+/** 점등 곡선(daylight.lampCurve, 0~1)과 날씨 중 큰 값. 여명에 서서히 꺼지고 석양에 켜지기 시작하며, 흐린 낮에는 날씨만큼 켜진다. */
+export function lampLevelAt(curve: number, condition: WeatherCondition): number {
+  return Math.max(Math.max(0, Math.min(1, curve)), PROFILES[condition].lampBoost);
 }
 
 // ---------- 특수 연출 ----------
@@ -218,6 +235,9 @@ export interface WeatherEffects {
   lightning: boolean;
 }
 
+/** 무지개가 뜰 수 있는 때(해가 떠 있는 밝은 때, daylight.BRIGHT_PHASES와 같다. 서로 부르는 값 import를 피하려 따로 둔다). */
+const RAINBOW_PHASES: readonly DayPhase[] = ["morning", "day", "golden_hour", "sunset"];
+
 export interface WeatherEffectInput {
   condition: WeatherCondition;
   season: Season;
@@ -229,8 +249,8 @@ export interface WeatherEffectInput {
 /**
  * 특수 연출이 켜지는 조건.
  * - 벚꽃잎: 봄 + 강수 없음(맑음·구름 많음·흐림·안개). 낙엽: 가을 + 강수 없음.
- * - 무지개: 최근 비가 그침 + 강수 없음(안개 포함) + 낮·노을(개발 화면 강제면 언제나).
- * - 별똥별: 맑음 + 밤(어스름 제외, 개발 화면 강제면 언제나).
+ * - 무지개: 최근 비가 그침 + 강수 없음(안개 포함) + 해가 떠 있는 때(아침·한낮·골든아워·석양, 개발 화면 강제면 언제나).
+ * - 별똥별: 맑음 + 밤(어스름·깊은 새벽 제외, 개발 화면 강제면 언제나).
  * - 번개: 폭우·천둥.
  */
 export function weatherEffectsFor({ condition, season, phase, recentRainEnded, force }: WeatherEffectInput): WeatherEffects {
@@ -238,7 +258,7 @@ export function weatherEffectsFor({ condition, season, phase, recentRainEnded, f
   return {
     petals: season === "spring" && dry,
     leaves: season === "autumn" && dry,
-    rainbow: Boolean(force?.rainbow) || (recentRainEnded && dry && (phase === "day" || phase === "sunset")),
+    rainbow: Boolean(force?.rainbow) || (recentRainEnded && dry && RAINBOW_PHASES.includes(phase)),
     meteors: Boolean(force?.meteors) || (condition === "CLEAR" && phase === "night"),
     lightning: condition === "THUNDERSTORM"
   };

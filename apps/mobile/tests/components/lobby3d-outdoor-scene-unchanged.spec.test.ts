@@ -22,6 +22,8 @@
 // - 스냅숏은 고치기 전 코드(기준 커밋 3b11555)로 나무를 뺀 채 다시 만들었다. 나무 말고의 줄은 081 때 만든 스냅숏의 줄과 같다(03-qa-tests.md에 대조 결과).
 // - 무작위 순서: 나무 뒤에 짓는 덤불·꽃·구름·별도 같은 씨앗의 난수를 이어 쓰므로, 나무가 난수를 쓰는 횟수가 바뀌면 이 비교가 실패한다
 //   (그것들의 자리가 바뀌는 것이므로 실패가 맞다).
+// 시간대 8단계(기능 변경, 2026-12-04): 창밖 하늘을 지평선 → 가운데(skyMid) → 위 세 색 그라데이션으로 바꿔 하늘 꼭짓점 색(sky color)
+// 스냅숏만 다시 만들었다. 하늘 색 말고(물체·모양·재질·안개·빛)는 그대로다. 아침 물안개(mist 0)·구름 빛깔(흰색)은 입력에서 고치기 전과 같게 둔다.
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createOutdoor, type Outdoor } from "@/components/lobby3d/lobby3d-outdoor";
@@ -341,11 +343,16 @@ const AMBIENCE_DAY: Ambience = {
   outdoorSunColor: 0xfff0d8,
   outdoorSunIntensity: 1.7,
   outdoorHemiIntensity: 1.5,
-  stars: 0
+  stars: 0,
+  skyMid: 0x9cccf0,
+  cloudColor: 0xffffff,
+  mist: 0,
+  bandGlow: 0
 };
 const AMBIENCE_NIGHT: Ambience = {
   ...AMBIENCE_DAY,
   skyTop: 0x0b1530,
+  skyMid: 0x152246,
   skyHorizon: 0x22305a,
   outdoorSunColor: 0x8fa0d0,
   outdoorSunIntensity: 0.25,
@@ -355,6 +362,7 @@ const AMBIENCE_NIGHT: Ambience = {
 const AMBIENCE_DUSK: Ambience = {
   ...AMBIENCE_DAY,
   skyTop: 0x3a4f8a,
+  skyMid: 0xa8748a,
   skyHorizon: 0xe59a6a,
   outdoorSunColor: 0xffb070,
   outdoorSunIntensity: 0.9,
@@ -364,6 +372,7 @@ const AMBIENCE_DUSK: Ambience = {
 const AMBIENCE_DAWN: Ambience = {
   ...AMBIENCE_DAY,
   skyTop: 0x8aa8d8,
+  skyMid: 0xc8b4c8,
   skyHorizon: 0xf2c6a0,
   outdoorSunColor: 0xffd0a0,
   outdoorSunIntensity: 1.1,

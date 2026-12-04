@@ -216,6 +216,15 @@ const notGlass = (meshes: THREE.Mesh[]) => {
   return meshes.filter((m) => !glass.has(m.geometry));
 };
 
+/** 문 힌지 분리 모델(2026-12-04)의 문틀 안쪽 어두운 면(재질 doorway-…)을 쓰는 원본 메시의 도형. 색 그림 없이 정점색만 쓴다. */
+function doorwayGeometries(): Set<THREE.BufferGeometry> {
+  const out = new Set<THREE.BufferGeometry>();
+  (mockGltf.value as { scene: THREE.Object3D }).scene.traverse((o) => {
+    if (o instanceof THREE.Mesh && /^doorway-/.test((o.material as THREE.Material).name)) out.add(o.geometry);
+  });
+  return out;
+}
+
 beforeEach(() => {
   mockFrame.current = null;
   mockFrameEntries.length = 0;
@@ -247,8 +256,17 @@ describe("[spec] 098 그대로 둘 동작: 마을 모델 그리기와 라룹이 
       side: m.side
     });
     const want = { lambert: true, colorMapFromModel: true, color: 0xffffff, side: THREE.FrontSide };
-    for (const m of materialsOf(home)) expect(look(m)).toEqual(want);
-    for (const name of OTHER_BUILDINGS) for (const m of materialsOf(notGlass(meshesUnder(root, name)))) expect({ name, ...look(m) }).toEqual({ name, ...want });
+    // 문틀 안쪽 어두운 면(2026-12-04 문 힌지 분리 모델)은 색 그림이 없어 정점색만 쓰는 흰색 Lambert 재질이다
+    const doorway = doorwayGeometries();
+    const textured = (meshes: THREE.Mesh[]) => meshes.filter((m) => !doorway.has(m.geometry));
+    for (const m of materialsOf(textured(home))) expect(look(m)).toEqual(want);
+    for (const name of OTHER_BUILDINGS) for (const m of materialsOf(textured(notGlass(meshesUnder(root, name))))) expect({ name, ...look(m) }).toEqual({ name, ...want });
+    const interiors = [home, ...OTHER_BUILDINGS.map((name) => meshesUnder(root, name))].flat().filter((m) => doorway.has(m.geometry));
+    expect(interiors.length).toBeGreaterThan(0);
+    for (const m of materialsOf(interiors)) {
+      expect({ ...look(m), colorMapFromModel: undefined, vertexColors: (m as THREE.MeshLambertMaterial).vertexColors })
+        .toEqual({ ...want, colorMapFromModel: undefined, vertexColors: true });
+    }
   });
 
   it("R3 집을 누르면: 집의 메시가 모두 누르기 판정 대상(pickTargets)에 들어 있다", async () => {

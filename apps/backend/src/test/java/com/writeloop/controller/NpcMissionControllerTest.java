@@ -474,6 +474,17 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             var state = result.at("/session/friendship");
             int gained = finale ? 4 : 2;
             friendship += gained;
+            var profile = get(user, "/api/village/notebook").required("neighbors").get(npc.equals("oliver") ? 0 : 1);
+            assertThat(profile.at("/friendship/points").intValue()).isEqualTo(friendship);
+            assertThat(profile.required("clearedMissionCount").intValue()).isEqualTo(visit + 1);
+            assertThat(profile.required("practicedExpressionCount").intValue()).isEqualTo(visit * 2 + 1);
+            var episodes = profile.required("episodes");
+            assertThat(episodes.get(0).required("key").asText()).isEqualTo(first);
+            assertThat(episodes.get(1).required("key").asText()).isEqualTo(second);
+            assertThat(episodes.at("/0/clearedDays").intValue()).isEqualTo(Math.min(visit + 1, 3));
+            assertThat(episodes.at("/1/clearedDays").intValue()).isEqualTo(Math.clamp(visit - 2, 0, 3));
+            assertThat(episodes.at("/0/completed").booleanValue()).isEqualTo(visit >= 2);
+            assertThat(episodes.at("/1/completed").booleanValue()).isEqualTo(visit >= 5);
             int milestone = switch (visit) { case 1 -> 30; case 2 -> 50; case 5 -> 80; case 10 -> 120; default -> 0; };
             balance += 30 + (finale ? 30 : 0) + milestone;
             assertThat(state.path("points").intValue()).isEqualTo(friendship);
@@ -502,6 +513,13 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(get(user, path).at("/friendship/nextLevelPoints").isNull()).isTrue();
         assertThat(get(user, path).at("/friendship/titleKo").asText()).isEqualTo("베스트 프렌드");
         assertThat(get(user, npc.equals("oliver") ? HAZEL : OLIVER).at("/friendship/points").intValue()).isZero();
+        var otherProfiles = get(user(), "/api/village/notebook").required("neighbors");
+        for (int i = 0; i < 2; i++) {
+            assertThat(otherProfiles.get(i).at("/friendship/points").intValue()).isZero();
+            assertThat(otherProfiles.get(i).required("practicedExpressionCount").intValue()).isZero();
+            assertThat(otherProfiles.get(i).required("clearedMissionCount").intValue()).isZero();
+            assertThat(otherProfiles.get(i).at("/episodes/0/clearedDays").intValue()).isZero();
+        }
         save(user, "upstream unavailable");
         visitOn(date.plusDays(36));
         var regular = get(user, path);

@@ -1,0 +1,52 @@
+package com.writeloop.service;
+
+import com.writeloop.dto.VillageNotebookDto.*;
+import java.time.LocalDate;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
+class VillageNotebookServiceTest {
+    @Test
+    void buildsSixProfilesAndCountsOnlyStampsFromCatalogSenders() {
+        var stamps = mock(VillageStampService.class);
+        var points = mock(LoopPointService.class);
+        var postcards = mock(VillagePostcardService.class);
+        var date = LocalDate.of(2026, 12, 1);
+        var opened = new VillageStampService.Opened(2, date);
+        when(stamps.openedBySender(17L)).thenReturn(Map.of("arthur", opened, "unknown", opened));
+
+        var book = new VillageNotebookService(mock(JdbcTemplate.class), stamps, postcards, points).notebook(17L, 0);
+
+        assertThat(book.neighbors()).extracting(Neighbor::id).containsExactly("oliver", "hazel", "arthur", "chloe", "leo", "celine");
+        assertThat(book.neighbors()).extracting(Neighbor::nameKo).containsExactly("올리버", "헤이즐", "아서", "클로이", "레오", "셀린");
+        assertThat(book.neighbors()).allSatisfy(n -> {
+            assertThat(n.roleKo()).isNotBlank();
+            assertThat(n.introKo()).isNotBlank();
+        });
+        assertThat(book.neighbors().subList(0, 2)).allSatisfy(n -> {
+            assertThat(n.hasDialogue()).isTrue();
+            assertThat(n.friendship()).isEqualTo(new Friendship(1, "낯선 이웃", 0, 3));
+            assertThat(n.episodes()).hasSize(2).allMatch(e -> e.clearedDays() == 0 && !e.completed());
+        });
+        assertThat(book.neighbors().subList(2, 6)).allSatisfy(n -> {
+            assertThat(n.hasDialogue()).isFalse();
+            assertThat(n.friendship()).isNull();
+            assertThat(n.episodes()).isEmpty();
+            assertThat(n.clearedMissionCount()).isZero();
+            assertThat(n.practicedExpressionCount()).isZero();
+        });
+        assertThat(book.neighbors().get(2).openedPostcardCount()).isEqualTo(2);
+        assertThat(book.neighbors().get(2).stampCollected()).isTrue();
+        var items = book.stamps().items();
+        assertThat(items).extracting(Stamp::senderId).containsExactlyElementsOf(book.neighbors().stream().map(Neighbor::id).toList());
+        assertThat(items.get(2)).isEqualTo(new Stamp("arthur", "아서", "가구점 주인", true, 2, date));
+        assertThat(items.getFirst().firstOpenedDate()).isNull();
+        assertThat(book.stamps()).isEqualTo(new Stamps(1, 6, false, 50, false, items));
+        verify(points).stampCollectionClaimed(17L);
+        verifyNoMoreInteractions(points);
+    }
+}

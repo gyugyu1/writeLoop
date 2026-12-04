@@ -5,11 +5,15 @@
 // 땅은 곡률 가운데(카메라가 보는 점)에서 멀어질수록 depth·dz² + side·dx²만큼 내려간다. 높이만 바꾸고 x·z는 그대로라
 // 누르기·길찾기·배치 좌표는 평평한 세계 좌표 그대로 쓴다. 실내에서는 곡률이 0이라 평평한 세계와 똑같다.
 
-/** 마을 야외 곡률 세기. 보는 점에서 앞뒤로 d칸 떨어진 땅은 depth·d², 옆으로 d칸 떨어진 땅은 side·d²만큼 내려간다. */
+/**
+ * 마을 야외 곡률 세기. 보는 점에서 앞뒤로 d칸 떨어진 땅은 depth·d², 옆으로 d칸 떨어진 땅은 side·d²만큼 내려간다.
+ * 멀리 보이는 지평선이 거의 수평으로 보이고 아주 은은한 둥근 느낌만 남게 처음 값(0.0056·0.0112)의 1/10로 둔다(2026-12-05 사용자 요청).
+ * 그래서 지평선이 카메라에서 80~160칸 앞으로 멀어지고, 하늘은 낮게 내려다보는 카메라(VILLAGE_VIEW)로 담는다.
+ */
 export const WORLD_CURVE = {
-  depth: 0.0056,
+  depth: 0.00056,
   /** 옆 방향은 더 세게 굽혀, 세로 화면에서도 지평선 양끝이 둥글게 처져 보이게 한다. */
-  side: 0.0112
+  side: 0.00112
 } as const;
 
 /**
@@ -176,4 +180,28 @@ export function horizonScreenY(position: Vec3, lookAt: Vec3, fovDeg: number, c: 
     depression = Math.atan(2 * a * u + b);
   }
   return Math.tan(pitch - depression) / tanV;
+}
+
+/**
+ * 카메라 정면 지평선(굽은 땅에 카메라에서 그은 접선이 닿는 곳)까지 보는 방향으로 잰 깊이(안개 깊이와 같은 값).
+ * 곡률이 없거나 카메라가 땅 아래면 지평선이 끝없이 멀어 Infinity다. 마을의 먼 땅 옅은 안개(지평선 대기)가 이 깊이에서 하늘 지평선 색이 된다.
+ */
+export function horizonDepth(position: Vec3, lookAt: Vec3, c: WorldCurveValue = sceneCurve, groundY = 0): number {
+  const fx = lookAt.x - position.x;
+  const fy = lookAt.y - position.y;
+  const fz = lookAt.z - position.z;
+  const flat = Math.hypot(fx, fz);
+  const len = Math.hypot(flat, fy);
+  if (flat < 1e-9 || len < 1e-9) return Infinity;
+  const hx = fx / flat;
+  const hz = fz / flat;
+  const az = position.z - c.w;
+  const ax = position.x - c.z;
+  const a = c.x * hz * hz + c.y * hx * hx;
+  const b = 2 * (c.x * az * hz + c.y * ax * hx);
+  const k = c.x * az * az + c.y * ax * ax + position.y - groundY;
+  if (!(a > 1e-12) || !(k > 0)) return Infinity;
+  const u = Math.sqrt(k / a);
+  const dy = -(a * u * u + b * u + k);
+  return (u * flat + dy * fy) / len;
 }

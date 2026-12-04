@@ -4,6 +4,8 @@
 
 /** NPC 말풍선 꼬리 끝이 이름표 위 끝에 닿도록 두는 간격 */
 export const NPC_BUBBLE_TAIL_GAP = 34;
+/** 이름 칩이 말풍선 위 테두리 밖으로 튀어나오는 높이(말풍선 위에 비워 두는 칸). 잰 말풍선 높이에 들어가 화면 위 안전 영역 계산에 쓰인다. */
+export const NPC_NAME_CHIP_OVERHANG = 14;
 /** 장소 말풍선과 그 위로 올린 NPC 말풍선 사이 여백 */
 export const NPC_BUBBLE_STACK_GAP = 8;
 

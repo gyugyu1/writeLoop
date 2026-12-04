@@ -2,7 +2,8 @@ import { memo } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
 import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue/dialogue-choice-bubble";
-import { TypewriterText, useDialogueReveal } from "@/components/dialogue/typewriter";
+import { TypewriterText } from "@/components/dialogue/typewriter";
+import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { TranslationToggle } from "@/components/translation-toggle";
 import type { ShopLine, ShopNpcId } from "@/lib/lobby3d/shop-chatter";
@@ -37,7 +38,7 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
   onClose: () => void;
 }) {
   const { shown, progress } = useOverlayTransition(talk, reduceMotion, 220);
-  const reveal = useDialogueReveal(shown ? `${shown.npc}:${shown.key}` : "");
+  const pager = useDialoguePages(shown ? `${shown.npc}:${shown.key}` : "", shown?.line.en ?? "", shown?.line.ko);
   if (!shown) return null;
   const active = talk !== null;
   const choices: DialogueChoice[] = shown.actionLabel
@@ -55,14 +56,15 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
       accessibilityViewIsModal={active}
       style={[styles.root, fadeSlide(progress, 24)]}
     >
-      {reveal.done ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
+      {pager.allDone ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
       <NpcDialogueBox npc={shown.npc} title={NPC_DIALOGUE_TITLES[shown.npc]} modal={false}
-        onPress={reveal.done ? undefined : reveal.skip} pressLabel={reveal.done ? undefined : "대사 모두 보기"}
-        indicator={reveal.done} dockStyle={{ paddingBottom: bottomInset + space.sm }}>
+        onPress={pager.onPress} pressLabel={pager.pressLabel}
+        indicator={pager.hasNext} dockStyle={{ paddingBottom: bottomInset + space.sm }}>
         <View style={styles.speech} accessibilityLiveRegion="polite">
-          <TypewriterText key={shown.key} text={shown.line.en} reduceMotion={reduceMotion} skip={reveal.skipped}
-            onDone={reveal.markDone} style={styles.english} />
-          <TranslationToggle key={shown.key} translation={shown.line.ko} />
+          {/* 두 자식의 key가 같으면 React가 중복 key 경고를 낸다: 글과 번역 칩은 서로 다른 key를 쓴다 */}
+          <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en} reduceMotion={reduceMotion} skip={pager.reveal.skipped}
+            onDone={pager.reveal.markDone} style={styles.english} />
+          <TranslationToggle key={`${shown.npc}:${shown.key}:ko`} translation={pager.page.ko} />
         </View>
       </NpcDialogueBox>
     </Animated.View>

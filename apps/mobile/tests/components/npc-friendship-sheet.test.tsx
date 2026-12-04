@@ -8,6 +8,8 @@ import type { NpcMissionReplyResponse } from "@/lib/types";
 import { cleared, episodeDay, episodeFinale, firstClear, friendshipOf, mission, multiLevelUp, rewardOf } from "../__fixtures__/npc-mission";
 
 jest.mock("@/lib/audio/sfx", () => ({ playSfx: jest.fn(), playFriendshipFanfareSfx: jest.fn() }));
+// 이 파일은 우정 화면을 본다. NPC 말소리(2026-12-05)는 npc-mission-sheet-voice.test.tsx가 본다
+jest.mock("@/lib/audio/npc-voice", () => ({ playNpcDialogueVoice: jest.fn(), cancelNpcVoice: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
@@ -17,10 +19,13 @@ jest.mock("@/lib/api", () => ({
 
 const props = { npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn() };
 const sheet = () => <NpcMissionSheet {...props} userId={7} />;
-/** NPC 대사가 한 글자씩 나오는 중이면 대화창을 눌러 바로 다 보인다(선택지 말풍선이 뜬다) */
+/** NPC 대사가 한 글자씩 나오는 중이면 눌러 바로 다 보이고, 다음 페이지가 남았으면 마지막 페이지까지 넘긴다(선택지 말풍선이 뜬다) */
 async function skipTyping() {
-  const panel = screen.queryByRole("button", { name: "대사 모두 보기" });
-  if (panel) await fireEvent.press(panel);
+  for (let i = 0; i < 20; i += 1) {
+    const panel = screen.queryByRole("button", { name: "대사 모두 보기" }) ?? screen.queryByRole("button", { name: "다음 대사" });
+    if (!panel) return;
+    await fireEvent.press(panel);
+  }
 }
 /** 대화창 오른쪽 위 선택지 말풍선의 '답장 쓰기'로 답장 쓰기를 연 뒤 쓴다(보내면 대화로 돌아간다) */
 const typeReply = async (text: string) => {

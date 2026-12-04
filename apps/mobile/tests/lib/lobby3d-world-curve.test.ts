@@ -7,6 +7,7 @@ import {
   bindWorldCurve,
   curvedGroundHit,
   curvedPoint,
+  horizonDepth,
   horizonScreenY,
   sceneCurve,
   setWorldCurve,
@@ -104,6 +105,43 @@ describe("곡률 값", () => {
     expect(curvedGroundHit(position, rayAt(h + 0.01), c)).toBeNull();
   });
 
+  it("지평선 깊이: 곡률이 없으면 끝없이 멀고, 있으면 지평선 방향 광선이 굽은 땅에 스치는 점까지 보는 방향으로 잰 깊이다", () => {
+    const position = { x: 0, y: 9.1, z: 28.1 };
+    const lookAt = { x: 0, y: 0, z: 0 };
+    expect(horizonDepth(position, lookAt, OFF)).toBe(Infinity);
+    const c = curveAt(0, 0);
+    const depth = horizonDepth(position, lookAt, c);
+    const pitch = Math.atan2(9.1, 28.1);
+    // 정면으로 s칸 간 굽은 땅을 내려다보는 기울기((카메라 높이 + 내려간 높이) / s)가 가장 작은 곳이 지평선이다
+    let best = { s: 0, slope: Infinity };
+    for (let s = 1; s < 400; s += 0.05) {
+      const slope = (9.1 + worldCurveDrop(0, 28.1 - s, c)) / s;
+      if (slope < best.slope) best = { s, slope };
+    }
+    const drop = 9.1 + worldCurveDrop(0, 28.1 - best.s, c);
+    const expected = best.s * Math.cos(pitch) + drop * Math.sin(pitch);
+    expect(Math.abs(depth - expected) / expected).toBeLessThan(0.005);
+    // 그 깊이는 마을 풀밭 판 안(카메라에서 80~160칸)이다
+    expect(depth).toBeGreaterThan(80);
+    expect(depth).toBeLessThan(160);
+  });
+
+  it("곡률은 처음 값(앞뒤 0.0056·옆 0.0112)의 1/8 아래로 옅어, 멀리 보이는 지평선이 화면 옆 끝까지 거의 수평이다", () => {
+    expect(WORLD_CURVE.depth).toBeLessThanOrEqual(0.0056 / 8);
+    expect(WORLD_CURVE.side).toBeLessThanOrEqual(0.0112 / 8);
+    applyArea("village");
+    for (const [w, h] of SCREENS) {
+      const pose = cameraPose({ x: VILLAGE.width / 2, z: VILLAGE.depth / 2 }, VIEW_WIDTH_DEFAULT, w / h);
+      const c = curveAt(pose.lookAt.x, pose.lookAt.z);
+      const depth = horizonDepth(pose.position, pose.lookAt, c);
+      // 지평선 깊이에서 화면 옆 끝까지의 폭만큼 옆으로 가면 더 내려가는 높이를 화면 세로(반 = 1)로 잰다
+      const tanV = Math.tan((pose.fovDeg * Math.PI) / 360);
+      const side = depth * tanV * (w / h);
+      const sag = (WORLD_CURVE.side * side * side) / (depth * tanV);
+      expect({ screen: `${w}x${h}`, flat: sag < 0.02 }).toEqual({ screen: `${w}x${h}`, flat: true });
+    }
+  });
+
   it("셰이더 유니폼은 장면을 그리는 동안에만 장면 곡률을 갖고(다른 GL 화면은 굽지 않는다), 장면의 원래 갈고리도 부르며, 풀면 되돌린다", () => {
     const scene = new THREE.Scene();
     const calls: string[] = [];
@@ -145,7 +183,7 @@ describe("마을 야외 카메라(하늘이 담기는 시점)", () => {
     ...Object.values(VILLAGE_PLACES).map((p) => p.approach[0])
   ];
 
-  it("어느 폰 화면·거리·자리에서도 화면 위쪽에 하늘이 담긴다(지평선이 화면 위에서 5~35% 아래), 기본 거리에서는 15~30%다", () => {
+  it("어느 폰 화면·거리·자리에서도 화면 위쪽에 하늘이 담긴다(지평선이 화면 위에서 12~25% 아래), 기본 거리에서는 18~22%다", () => {
     applyArea("village");
     const wrong: string[] = [];
     for (const [w, h] of SCREENS) {
@@ -155,7 +193,7 @@ describe("마을 야외 카메라(하늘이 담기는 시점)", () => {
           expect(pose.fovDeg).toBe(VILLAGE_VIEW.fovDeg);
           const y = horizonScreenY(pose.position, pose.lookAt, pose.fovDeg, curveAt(pose.lookAt.x, pose.lookAt.z));
           const sky = (1 - y) / 2;
-          const [lo, hi] = width === VIEW_WIDTH_DEFAULT ? [0.15, 0.3] : [0.05, 0.35];
+          const [lo, hi] = width === VIEW_WIDTH_DEFAULT ? [0.18, 0.22] : [0.12, 0.25];
           if (!(sky >= lo && sky <= hi)) wrong.push(`${w}x${h} 폭${width} (${follow.x},${follow.z}) 하늘 ${(sky * 100).toFixed(1)}%`);
         }
       }

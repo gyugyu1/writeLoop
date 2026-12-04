@@ -95,20 +95,21 @@ afterEach(() => {
 });
 
 describe("[spec] 마을 카메라(C1~C4, C6, C7)", () => {
-  it("C1: 마을 시점(VILLAGE_VIEW: 시야각 36도, 내려다보는 각 30도)으로 보고, 옆으로 돌지 않는다", () => {
-    expect(VILLAGE_VIEW).toEqual({ pitchDeg: 30, fovDeg: 36 });
+  it("C1: 마을 시점(VILLAGE_VIEW: 시야각 38도, 내려다보는 각 18도)으로 보고, 옆으로 돌지 않는다", () => {
+    expect(VILLAGE_VIEW).toEqual({ pitchDeg: 18, fovDeg: 38 });
     const follow = nearestFreeTile({ x: LAYOUT.fountain.x - 3, z: LAYOUT.fountain.z });
     const p = pose(follow, VIEW_WIDTH_DEFAULT, PHONE);
-    expect(p.fovDeg).toBe(36);
+    expect(p.fovDeg).toBe(38);
     const d = sub(p.lookAt, p.position);
     const pitch = (Math.atan2(-d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI;
-    expect(Math.abs(pitch - 30)).toBeLessThanOrEqual(EPS);
+    expect(Math.abs(pitch - 18)).toBeLessThanOrEqual(EPS);
     expect(Math.abs(p.position.x - p.lookAt.x)).toBeLessThanOrEqual(EPS);
   });
 
   // 07-main-decision.md(사용자 결정 "테스트를 고침", 2026-11-13)로 고쳤다: 가로로 따라가는 부분(기본 거리)은 그대로이고,
   // "앞으로 2칸 가면 보는 점도 2칸"은 마을 깊이가 화면에 다 들어오지 않는 가까운 거리(가장 가까이 4.0)에서 본다.
-  // 그 거리에서 마을 깊이가 화면에 다 들어오지 않는다는 전제도 함께 확인한다(화면 위·아래 끝에 보이는 바닥의 깊이 폭 < 마을 깊이).
+  // 그 거리에서 마을 깊이가 화면에 다 들어오지 않는다는 전제도 함께 확인한다(화면 아래 끝에 보이는 바닥이 마을 앞끝보다 뒤다.
+  // 낮게 내려다보는 시점(2026-12-05)에서는 화면 위 끝이 하늘이라, 위·아래 끝 바닥의 깊이 폭 대신 아래 끝으로 본다).
   it("C2: 마을 끝에서 먼 곳에서는 라룹이를 가로로 따라가고(보는 점 x = 따라갈 점 x), 마을 깊이가 다 들어오지 않는 가까운 거리에서는 앞으로 2칸 가면 보는 점도 2칸 간다", () => {
     const cx = VILLAGE.width / 2;
     const cz = VILLAGE.depth / 2;
@@ -135,10 +136,8 @@ describe("[spec] 마을 카메라(C1~C4, C6, C7)", () => {
     const nearFront = pose({ x: mid!.x, z: mid!.z + 2 }, VIEW_WIDTH_MIN, PHONE);
     const cam = camera(near, PHONE);
     const bottom = cam.groundAt(0, -1);
-    const top = cam.groundAt(0, 1);
     expect(bottom).not.toBeNull();
-    expect(top).not.toBeNull();
-    expect(bottom!.z - top!.z).toBeLessThan(VILLAGE.depth);
+    expect(bottom!.z).toBeLessThan(VILLAGE.depth);
     expect(Math.abs(nearFront.lookAt.z - near.lookAt.z - 2)).toBeLessThanOrEqual(EPS);
   });
 

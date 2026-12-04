@@ -61,6 +61,7 @@ import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import { VILLAGE_BOUNDARY, VILLAGE_START, VILLAGE_TREES } from "@/lib/lobby3d/village";
+import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
 import { NEW_TREES_117 } from "../__fixtures__/village-trees-117";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb, sourceGeometries } from "../__fixtures__/village-scene-101";
@@ -581,9 +582,12 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
     const drawn = await draw("summer");
     const rows = rowsOf(needTrees(drawn));
     const bad: string[] = [];
+    // 2026-12-05: 지평선까지 이어지는 먼 숲 그루는 멀수록 커서(줄 간격에 비례, 배율 범위는 나무 자리 F7이 본다) 자리 데이터의 배율 그대로 그리는지 본다
+    const distant = villageTreeSpots().filter((t) => t.distant);
     for (const r of rows) {
       const [sx, sy, sz] = r.scale;
-      const [lo, hi] = isInterior(r.x, r.z) ? [1.53, 1.845] : [1.44, 1.89];
+      const far = distant.find((t) => Math.abs(t.x - r.x) < 0.01 && Math.abs(t.z - r.z) < 0.01)?.scale;
+      const [lo, hi] = far !== undefined ? [far, far] : isInterior(r.x, r.z) ? [1.53, 1.845] : [1.44, 1.89];
       if (Math.abs(sx - sy) > 1e-4 || Math.abs(sy - sz) > 1e-4) bad.push(`고르지 않은 배율 ${r.part} ${spotKey(r.x, r.z)} ${r.scale.map((v) => v.toFixed(4)).join("/")}`);
       if (sy < lo - 1e-4 || sy > hi + 1e-4) bad.push(`배율 밖 ${r.part} ${spotKey(r.x, r.z)} ${sy.toFixed(4)} (${lo}~${hi})`);
       if (Math.abs(r.quat.x) > 1e-5 || Math.abs(r.quat.z) > 1e-5) bad.push(`y축 말고 돌림 ${r.part} ${spotKey(r.x, r.z)}`);

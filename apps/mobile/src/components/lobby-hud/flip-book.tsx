@@ -1,5 +1,5 @@
-import { memo, useEffect, useMemo, useRef } from "react";
-import { Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { memo, useEffect, useState } from "react";
+import { Image, View, type StyleProp, type ViewStyle } from "react-native";
 import type { FlipFrame } from "./streak-art";
 
 interface FlipBookProps {
@@ -14,56 +14,31 @@ interface FlipBookProps {
   resizeMode?: "contain" | "stretch";
 }
 
-/** 넘길 때 장 사이 경계(ms). 앞 장이 사라지고 다음 장이 나타나는 사이를 거의 없게 한다. */
-const EDGE_MS = 0.5;
-
-/**
- * 그림 넘기기. 장을 모두 겹쳐 두고 시간 값 하나(네이티브 쪽에서 돈다)로 지금 장만 보이게 한다.
- * 새 네이티브 모듈 없이, 장마다 다시 그리지 않아 3D 로비의 JS 프레임을 쓰지 않는다.
- */
+/** 원래 프레임 간격으로 한 번 재생하고 첫 장에서 쉰다. 다음 장을 넘길 때만 타이머가 필요하다. */
 function FlipBook({ frames, width, height, playing, style, testID, resizeMode = "contain" }: FlipBookProps) {
-  const time = useRef(new Animated.Value(0)).current;
-  const total = useMemo(() => frames.reduce((sum, frame) => sum + frame.ms, 0), [frames]);
-  const opacities = useMemo(() => {
-    let start = 0;
-    return frames.map((frame, index) => {
-      const end = start + frame.ms;
-      const range =
-        frames.length === 1
-          ? null
-          : index === 0
-            ? time.interpolate({ inputRange: [0, end - EDGE_MS, end], outputRange: [1, 1, 0], extrapolate: "clamp" })
-            : index === frames.length - 1
-              ? time.interpolate({ inputRange: [start - EDGE_MS, start, total], outputRange: [0, 1, 1], extrapolate: "clamp" })
-              : time.interpolate({ inputRange: [start - EDGE_MS, start, end - EDGE_MS, end], outputRange: [0, 1, 1, 0], extrapolate: "clamp" });
-      start = end;
-      return range;
-    });
-  }, [frames, time, total]);
-
+  const [index, setIndex] = useState(0);
   useEffect(() => {
-    time.setValue(0);
-    if (!playing || frames.length < 2) return undefined;
-    const loop = Animated.loop(
-      Animated.timing(time, { toValue: total, duration: total, easing: Easing.linear, useNativeDriver: true })
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      time.setValue(0);
-    };
-  }, [playing, frames, time, total]);
+    setIndex(0);
+    if (!playing || frames.length < 2) return;
+    let current = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    function advance() {
+      current += 1;
+      if (current === frames.length) {
+        setIndex(0);
+        return;
+      }
+      setIndex(current);
+      timer = setTimeout(advance, frames[current].ms);
+    }
+    timer = setTimeout(advance, frames[0].ms);
+    return () => clearTimeout(timer);
+  }, [frames, playing]);
 
+  const frame = frames[playing ? index : 0] ?? frames[0];
   return (
     <View pointerEvents="none" style={[{ width, height }, style]} testID={testID}>
-      {frames.map((frame, index) => (
-        <Animated.Image
-          key={index}
-          source={frame.source}
-          resizeMode={resizeMode}
-          style={[StyleSheet.absoluteFill, { width, height, opacity: opacities[index] ?? 1 }]}
-        />
-      ))}
+      {frame && <Image accessible={false} source={frame.source} fadeDuration={0} resizeMode={resizeMode} style={{ width, height }} />}
     </View>
   );
 }

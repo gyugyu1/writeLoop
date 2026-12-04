@@ -1,12 +1,13 @@
 import { SymbolView } from "expo-symbols";
 import { HUD_MAX_FONT_SCALE } from "./hud-text";
-import { memo, useEffect, useMemo, useRef, type ComponentProps } from "react";
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { memo, useMemo, type ComponentProps } from "react";
+import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { type } from "@/theme/loop-card";
 import { LOBBY_HUD_ART, WOOD } from "./hud-art";
+import { useHudEntryProgress } from "./use-hud-motion";
 
 // 로비 아래 할 일 줄(시안 v8): 화면 아래를 가로지르는 나무 들보에 못이 박혀 있고, 버튼마다 그 못에 밧줄로 걸린 나무 팻말이다.
-// 팻말은 못(밧줄 꼭짓점)을 축으로 천천히 흔들리고(팻말마다 박자가 조금 다르다), 누르면 살짝 눌린다.
+// 팻말은 진입할 때 못(밧줄 꼭짓점)을 축으로 가볍게 흔들린 뒤 멈추고, 누르면 살짝 눌린다.
 // 팻말 그림(hud-art.ts)이 있으면 그림으로, 없으면 같은 크기·같은 축의 임시 모양으로 그린다.
 
 type SymbolName = ComponentProps<typeof SymbolView>["name"];
@@ -36,13 +37,8 @@ const BEAM_TILE_WIDTH = 120;
 const BEAM_CAP_WIDTH = 12;
 const SIDE_MARGIN = 12;
 const MIN_GAP = 6;
-/** 흔들림 폭(도)과 팻말마다의 한 번 왕복 시간·시작 위상. */
-const SWAY_DEG = 2.2;
-const SWAY = [
-  { ms: 4000, phase: 0 },
-  { ms: 4400, phase: 0.32 },
-  { ms: 3800, phase: 0.68 }
-] as const;
+/** 팻말마다 첫 흔들림의 방향과 폭을 조금씩 다르게 한다. */
+const SWAY_DEGREES = [2.2, -1.8, 1.5];
 /** 팻말 글자 크기(pt, 화면 비율을 곱하기 전). 판 안쪽 폭은 108pt다.
  * 빈칸을 빼고 8자 넘는 이름('지금 생각나는 대로', Bold 14.5pt에서 약 104pt)은 한 단계 줄여(13pt, 약 93pt) 판 안에 여유 있게 한 줄로 둔다. */
 const LABEL_SIZE = 14.5;
@@ -52,8 +48,6 @@ const LONG_LABEL_LENGTH = 8;
 export function signLabelSize(label: string) {
   return label.replace(/\s/g, "").length >= LONG_LABEL_LENGTH ? LONG_LABEL_SIZE : LABEL_SIZE;
 }
-/** 흔들림 곡선을 이 만큼 나눠 사인 모양을 따라가게 한다. */
-const SWAY_SAMPLES = 16;
 
 /** 화면 폭에 맞춘 팻말 줄의 자리. 좁은 화면에서는 팻말을 같은 비율로 줄인다. */
 export function hangingSignLayout(width: number, count: number) {
@@ -69,17 +63,6 @@ export function hangingSignLayout(width: number, count: number) {
     signTop,
     height: signTop + SIGN_HEIGHT * scale
   };
-}
-
-function swayRotation(progress: Animated.Value, phase: number) {
-  const inputRange: number[] = [];
-  const outputRange: string[] = [];
-  for (let i = 0; i <= SWAY_SAMPLES; i += 1) {
-    const t = i / SWAY_SAMPLES;
-    inputRange.push(t);
-    outputRange.push(`${(SWAY_DEG * Math.sin(2 * Math.PI * (t + phase))).toFixed(3)}deg`);
-  }
-  return progress.interpolate({ inputRange, outputRange });
 }
 
 /** 밧줄 한 가닥(임시 모양): 두 점을 잇는 가는 막대. */
@@ -150,7 +133,7 @@ function SwayingSign<Id extends string>({
   index,
   left,
   layout,
-  swaying,
+  progress,
   onPress,
   lit,
   selected
@@ -159,21 +142,15 @@ function SwayingSign<Id extends string>({
   index: number;
   left: number;
   layout: ReturnType<typeof hangingSignLayout>;
-  swaying: boolean;
+  progress: Animated.Value;
   onPress: (item: HangingSignItem<Id>) => void;
   lit?: Animated.Value;
   selected: boolean;
 }) {
-  const sway = SWAY[index % SWAY.length];
-  const progress = useRef(new Animated.Value(0)).current;
-  const rotate = useMemo(() => swayRotation(progress, sway.phase), [progress, sway.phase]);
-  useEffect(() => {
-    progress.setValue(0);
-    if (!swaying) return undefined;
-    const loop = Animated.loop(Animated.timing(progress, { toValue: 1, duration: sway.ms, easing: Easing.linear, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [swaying, progress, sway.ms]);
+  const angle = SWAY_DEGREES[index % SWAY_DEGREES.length];
+  const rotate = useMemo(() => progress.interpolate({
+    inputRange: [0, 0.25, 0.65, 1], outputRange: ["0deg", `${angle}deg`, `${-angle * 0.45}deg`, "0deg"]
+  }), [angle, progress]);
   const { scale, signWidth, signHeight } = layout;
   // 밧줄 꼭짓점을 축으로 돌린다: 가운데에서 꼭짓점까지 옮기고, 돌리고, 되돌린다
   const pivotY = SIGN_APEX.y * scale - signHeight / 2;
@@ -185,7 +162,7 @@ function SwayingSign<Id extends string>({
       style={[
         styles.sign,
         { left, top: layout.signTop, width: signWidth, height: signHeight },
-        swaying ? { transform: [{ translateY: pivotY }, { rotate }, { translateY: -pivotY }] } : null
+        { transform: [{ translateY: pivotY }, { rotate }, { translateY: -pivotY }] }
       ]}
     >
       <Pressable
@@ -228,6 +205,7 @@ function SwayingSign<Id extends string>({
 
 function HangingSignRow<Id extends string>({ items, width, swaying, onPress, litOpacity, litId = null }: HangingSignRowProps<Id>) {
   const layout = useMemo(() => hangingSignLayout(width, items.length), [width, items.length]);
+  const progress = useHudEntryProgress(swaying, 1600);
   const beamTile = LOBBY_HUD_ART.beamTile;
   return (
     <View pointerEvents="box-none" style={{ width, height: layout.height }} testID="lobby-hanging-signs">
@@ -261,7 +239,7 @@ function HangingSignRow<Id extends string>({ items, width, swaying, onPress, lit
           index={index}
           left={layout.lefts[index]}
           layout={layout}
-          swaying={swaying}
+          progress={progress}
           onPress={onPress}
           lit={litOpacity?.[item.id]}
           selected={litId === item.id}

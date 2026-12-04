@@ -27,6 +27,7 @@ import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { REPO, boxOf, imageBytes, imageSize, nowVillageGlb, parseGlb, type Glb } from "../__fixtures__/village-glb-098";
 import { describeGroups, gitShow, VILLAGE_GLB_PATH_106 } from "../__fixtures__/village-shops-106";
 import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
+import { doorHingeBase } from "../__fixtures__/village-door-hinge";
 import {
   BACKREST_BEHIND,
   BACKREST_Y,
@@ -224,7 +225,8 @@ describe("[spec] 114 그대로 둘 동작: 벤치 자리, 배치 파일, 다른 
     expect(rootNamesKept115(now)).toEqual(rootNamesKept115(base));
     const all = () => true;
     // 118: 마을 모델에서 옛 Kenney 분수가 빠진다(명세 바뀌는 동작 1). 양쪽에서 옛 분수 삼각형(소품 묶음, 가운데에서 1.7칸 안)을 뺀 뒤 견준다
-    const baseMeshes = lowpolyBase12(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))), all));
+    // 2026-12-04 문 힌지 분리: 집·가구점·옷집 묶음은 문 힌지 분리 GLB 실측값으로 견준다(village-door-hinge 머리말)
+    const baseMeshes = doorHingeBase(lowpolyBase12(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))), all)));
     expect(Object.keys(baseMeshes).length).toBeGreaterThan(0);
     expect(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(now))), all)).toEqual(baseMeshes);
   });

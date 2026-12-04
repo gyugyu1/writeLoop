@@ -66,7 +66,8 @@ import {
   worldPoints,
   type Glb
 } from "../__fixtures__/village-glb-098";
-import { HOME_MODEL, changedBy106 } from "../__fixtures__/village-shops-106";
+import { changedBy106 } from "../__fixtures__/village-shops-106";
+import { DOOR_HINGE_HOME, DOORWAY_INTERIOR_MATERIAL } from "../__fixtures__/village-door-hinge";
 import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
 import { BENCH_TILE_RECTS, withoutBenchPrimitives, withoutBenchRot } from "../__fixtures__/village-bench-114";
 import { REMOVED_GROUPS_115, SOLID_OUTSIDE_CHANGED_115, solidOutsideChanged115, withoutBoundary115, withoutBoundaryGlb115 } from "../__fixtures__/village-boundary-115";
@@ -75,7 +76,8 @@ import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-street
 /** 지금(기준 커밋) 라룹이 집 땅. */
 const OLD_HOME_RECT = [31, 6, 40, 12] as const;
 /** 넣을 모델의 삼각형 수(명세 1 "삼각형 1만"). 106 명세 3-1로 나무 프레임 집의 10852로 고쳤다. */
-const MODEL_TRIANGLES = HOME_MODEL.triangles;
+// 2026-12-04 문 힌지 분리: 경량화한 집(10728)에 문짝과 문틀 안쪽 면이 더해졌다(village-door-hinge)
+const MODEL_TRIANGLES = DOOR_HINGE_HOME.triangles;
 const DOOR_X = 35.5;
 const FRONT_Z = 12;
 
@@ -141,6 +143,8 @@ describe("[spec] 098 바뀔 동작: 라룹이 집 모델·크기·땅·가리기
     for (const i of homeMeshNodes(glb)) {
       for (const p of glb.json.meshes[glb.json.nodes[i].mesh!].primitives) {
         expect(p.material).toBeDefined();
+        // 문틀 안쪽 어두운 면(2026-12-04 문 힌지 분리)은 색 그림 없이 정점색만 쓴다
+        if (DOORWAY_INTERIOR_MATERIAL.test(glb.json.materials![p.material!].name ?? "")) continue;
         const texture = glb.json.materials![p.material!].pbrMetallicRoughness?.baseColorTexture;
         expect({ node: glb.json.nodes[i].name, hasColorMap: texture !== undefined }).toEqual({ node: glb.json.nodes[i].name, hasColorMap: true });
         const source = glb.json.textures![texture!.index].source;

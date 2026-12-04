@@ -70,6 +70,7 @@ import {
   type Glb
 } from "../__fixtures__/village-glb-098";
 import { HOME_FRONT_Z, HOME_MODEL } from "../__fixtures__/village-shops-106";
+import { DOOR_HINGE_HOME, DOORWAY_INTERIOR_MATERIAL } from "../__fixtures__/village-door-hinge";
 import { HOME_DEPTH_107, HOME_NEAR_107, HOME_WIDTH_107 } from "../__fixtures__/village-home-size-107";
 import { BENCH_TILE_RECTS, withoutBenchRot } from "../__fixtures__/village-bench-114";
 import { SOLID_OUTSIDE_CHANGED_115, solidOutsideChanged115, withoutBoundary115 } from "../__fixtures__/village-boundary-115";
@@ -145,10 +146,12 @@ describe("[spec] 100 바뀔 동작: 각진 집 모델, 땅, 스크립트 머리�
   it("N1 집 모델(명세 1, 106 명세 3-1): 마을 모델의 bld-home은 넣을 나무 프레임 집이다. 삼각형 10852개이고, 쓰는 색 그림 한 장의 바이트가 넣을 모델의 색 그림과 같다", () => {
     const glb = nowVillageGlb();
     const nodes = homeMeshNodes(glb);
-    expect(nodes.reduce((sum, i) => sum + triangleCount(glb, i), 0)).toBe(HOME_MODEL.triangles);
+    // 2026-12-04 문 힌지 분리: 문짝과 문틀 안쪽 면(색 그림 없음)이 더해졌다(village-door-hinge)
+    expect(nodes.reduce((sum, i) => sum + triangleCount(glb, i), 0)).toBe(DOOR_HINGE_HOME.triangles);
     const images = new Set<number>();
     for (const i of nodes) {
       for (const p of glb.json.meshes[glb.json.nodes[i].mesh!].primitives) {
+        if (DOORWAY_INTERIOR_MATERIAL.test(glb.json.materials![p.material!].name ?? "")) continue;
         const texture = glb.json.materials![p.material!].pbrMetallicRoughness?.baseColorTexture;
         expect(texture).toBeDefined();
         images.add(glb.json.textures![texture!.index].source!);

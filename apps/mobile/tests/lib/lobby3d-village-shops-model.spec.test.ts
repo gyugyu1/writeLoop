@@ -45,6 +45,7 @@ import {
   type Rect
 } from "../__fixtures__/village-shops-106";
 import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
+import { DOOR_HINGE_CLOTHING_SHOP, DOOR_HINGE_FURNITURE_SHOP } from "../__fixtures__/village-door-hinge";
 import { withoutBenchPrimitives } from "../__fixtures__/village-bench-114";
 import { REMOVED_GROUPS_115, withoutBoundaryGlb115 } from "../__fixtures__/village-boundary-115";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
@@ -107,18 +108,20 @@ describe("[spec] 106 바뀔 동작: 마을 모델의 건물", () => {
   it("M2 가구점 모델(명세 2): bld-furnitureShop은 가구점 모델이다. 유리 재질 삼각형 30개, 그 밖 9634개이고(2026-12-04 경량화), 그 밖은 모두 색 그림을 쓰며 그 그림 한 장의 바이트가 모델의 색 그림과 같다", () => {
     expect(buildingParts(nowVillageGlb(), "bld-furnitureShop")).toEqual({
       glassTriangles: FURNITURE_SHOP_MODEL.glassTriangles,
-      otherTriangles: FURNITURE_SHOP_MODEL.buildingTriangles,
+      // 2026-12-04 문 힌지 분리: 문짝과 문틀 안쪽 면(색 그림 없음)이 더해졌다(village-door-hinge)
+      otherTriangles: DOOR_HINGE_FURNITURE_SHOP.buildingTriangles,
       images: [FURNITURE_SHOP_MODEL.colorMapSha256],
-      untextured: []
+      untextured: DOOR_HINGE_FURNITURE_SHOP.untextured
     });
   });
 
   it("M3 옷집 모델(명세 3): bld-<옷집 id>는 옷집 모델이다. 유리 재질 삼각형 16개, 그 밖 4580개이고(2026-12-04 경량화), 그 밖은 모두 색 그림을 쓰며 그 그림 한 장의 바이트가 모델의 색 그림과 같다", () => {
     expect(buildingParts(nowVillageGlb(), `bld-${clothingId()}`)).toEqual({
       glassTriangles: CLOTHING_SHOP_MODEL.glassTriangles,
-      otherTriangles: CLOTHING_SHOP_MODEL.buildingTriangles,
+      // 2026-12-04 문 힌지 분리: 문짝과 문틀 안쪽 면(색 그림 없음)이 더해졌다(village-door-hinge)
+      otherTriangles: DOOR_HINGE_CLOTHING_SHOP.buildingTriangles,
       images: [CLOTHING_SHOP_MODEL.colorMapSha256],
-      untextured: []
+      untextured: DOOR_HINGE_CLOTHING_SHOP.untextured
     });
   });
 

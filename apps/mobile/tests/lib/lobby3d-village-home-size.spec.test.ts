@@ -28,6 +28,7 @@ import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { nowVillageGlb, triangleCount, meshNodesUnder, rootIndex, type Glb } from "../__fixtures__/village-glb-098";
 import { describeGroups, rectTiles, sha256 } from "../__fixtures__/village-shops-106";
 import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
+import { DOOR_HINGE_HOME, doorHingeBase } from "../__fixtures__/village-door-hinge";
 import { BENCH_TILE_RECTS, withoutBenchPrimitives, withoutBenchRot } from "../__fixtures__/village-bench-114";
 import { SOLID_OUTSIDE_HOME_107_115, inKeepRegion115, rootNamesKept115, withoutBoundary115, withoutBoundaryGlb115 } from "../__fixtures__/village-boundary-115";
 import {
@@ -123,9 +124,11 @@ describe("[spec] 107 바뀔 동작: 라룹이 집 땅과 마을 모델 안 집 �
     const got = uniquePoints(homePoints107(now));
     // 2026-12-04 경량화(12종 경량화 GLB 반영): 집 모델의 점·삼각형이 줄었다(점 5518 → 5456, 삼각형 10852 → 10728).
     // 새 집의 점은 모두 기준 커밋 집의 점을 1.25배한 자리 위에 있고(0.002칸), 기준 쪽에서 새 집에 없는 점은 줄어든 수(62개)뿐이다.
-    expect({ points: got.length, triangles: homeTriangles(now) }).toEqual({ points: 5456, triangles: 10728 });
-    expect(unmatchedPoints(got, expected, 0.002)).toEqual({ count: 0, first: [] });
-    expect(unmatchedPoints(expected, got, 0.002).count).toBe(expected.length - got.length);
+    // 2026-12-04 문 힌지 분리: 문짝(경첩 노드 아래)과 문틀 안쪽 면이 더해져 점 5456 → 5760, 삼각형 10728 → 11315(village-door-hinge)
+    expect({ points: got.length, triangles: homeTriangles(now) }).toEqual(DOOR_HINGE_HOME);
+    // 문 힌지 분리로 더해진 점(문짝·문틀 안쪽 면, 5760 - 5456 = 304개)만 기준 커밋 집에 없고, 기준 쪽에서 새 집에 없는 점은 경량화로 줄어든 62개(5518 - 5456) 그대로다
+    expect(unmatchedPoints(got, expected, 0.002).count).toBe(DOOR_HINGE_HOME.points - 5456);
+    expect(unmatchedPoints(expected, got, 0.002).count).toBe(5518 - 5456);
   });
 
   it("H5 가리기(지금 규칙 그대로, 새 땅에 따라): 새 땅 왼쪽 끝 x 33에 몸이 걸치는 집 뒤 자리(x 32.8, z 6.5. 지금 땅 x 33.5에는 걸치지 않는다)에 서면 라룹이 집이 가린다", () => {
@@ -178,7 +181,8 @@ describe("[spec] 107 그대로 둘 동작: 배치 파일, 막힌 칸, 장소, �
     const keep = (name: string) => name !== "bld-home";
     // 114: 소품 묶음의 벤치 조각만 빼고 견준다. 115: 빠지는 묶음과 소품의 빠지는 바위 삼각형도 뺀다
     // 118: 마을 모델에서 옛 Kenney 분수가 빠진다(명세 바뀌는 동작 1). 양쪽에서 옛 분수 삼각형(소품 묶음, 가운데에서 1.7칸 안)을 뺀 뒤 견준다
-    const baseMeshes = lowpolyBase12(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))), keep));
+    // 2026-12-04 문 힌지 분리: 가구점·옷집 묶음은 문 힌지 분리 GLB 실측값으로 견준다(village-door-hinge 머리말)
+    const baseMeshes = doorHingeBase(lowpolyBase12(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(base))), keep)));
     expect(Object.keys(baseMeshes).length).toBeGreaterThan(0);
     expect(describeGroups(withoutFountainAndLanternsGlb120(withoutBenchPrimitives(withoutBoundaryGlb115(now))), keep)).toEqual(baseMeshes);
   });

@@ -112,6 +112,8 @@ const press = async (name: string) => {
 /** 계산대 말풍선 '계산하기'는 점원 대화창(동물의 숲 대화창)을 열고, 대화창의 주 버튼 '계산하기'가 장바구니 창을 연다 */
 async function checkout() {
   await press("계산하기");
+  // 점원 대사가 한 글자씩 나오는 동안 대화창을 누르면 바로 다 나오고 선택지 말풍선이 뜬다
+  await fireEvent.press(screen.getByTestId("npc-dialogue-panel"));
   await fireEvent.press(screen.getByTestId("shop-npc-action"));
 }
 
@@ -333,7 +335,11 @@ describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => 
     expect(sim().dialogue).not.toBeNull();
     expect(screen.queryAllByText("아서에게 인사할까?")).toHaveLength(0);
     expect(textCount("어서 와! 천천히 둘러보렴.")).toBe(0);
-    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
+    // 대사가 다 나오기 전에는 선택지 말풍선이 없고, 대화창을 누르면 바로 다 나오며 '닫기'만 있는 선택지 말풍선이 뜬다
+    expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+    await fireEvent.press(screen.getByTestId("npc-dialogue-panel"));
+    expect(screen.getByText("닫기")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "대화 닫기" }));
     await frames(0.5);
     expect(sim().dialogue).toBeNull();
     expect(screen.queryByTestId("shop-npc-dialogue")).toBeNull();
@@ -347,6 +353,7 @@ describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => 
     for (let i = 0; i < 3; i += 1) {
       await press("인사하기");
       expect(screen.getByTestId("shop-npc-dialogue")).toBeTruthy();
+      await fireEvent.press(screen.getByTestId("npc-dialogue-panel"));
       await fireEvent.press(screen.getByRole("button", { name: "대화 닫기" }));
       await frames(0.5);
       expect(screen.queryByTestId("shop-npc-dialogue")).toBeNull();

@@ -107,6 +107,8 @@ const press = async (name: string) => {
 /** 계산대 말풍선 '계산하기'는 점원 대화창(동물의 숲 대화창)을 열고, 대화창의 주 버튼 '계산하기'가 장바구니 창을 연다 */
 async function checkout() {
   await press("계산하기");
+  // 점원 대사가 한 글자씩 나오는 동안 대화창을 누르면 바로 다 나오고 선택지 말풍선이 뜬다
+  await fireEvent.press(screen.getByTestId("npc-dialogue-panel"));
   await fireEvent.press(screen.getByTestId("shop-npc-action"));
 }
 

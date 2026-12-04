@@ -193,7 +193,7 @@ export const DIALOGUE_BODY_SPHERES: readonly { y: number; r: number }[] = [
   { y: 1.6 * PLAYER_RATIO, r: 0.8 * PLAYER_RATIO }
 ];
 
-/** 대화창이 덮는 화면 아래 비율(구름 대화창 30~38%와 오른쪽 위 선택지 말풍선이 걸치는 자리까지). */
+/** 대화창이 덮는 화면 아래 비율(대화창 30~38%와 오른쪽 위 선택지 말풍선이 걸치는 자리까지). */
 export const DIALOGUE_SHEET_COVER = 0.42;
 
 let dialogueView: { key: string; pose: CameraPose & { near: number } } | undefined;

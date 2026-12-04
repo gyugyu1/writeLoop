@@ -7,33 +7,50 @@ import java.time.LocalDate;
 import java.util.Locale;
 
 enum VillagePostcardSender {
-    OLIVER("Hazel slipped a daisy into my mailbag so we could keep in touch.",
+    OLIVER(NpcMissionCatalog.OLIVER.nameKo, NpcMissionCatalog.OLIVER.roleKo, "구름을 타고 집집마다 편지를 배달해요.",
+            "Hazel slipped a daisy into my mailbag so we could keep in touch.",
             "헤이즐이 서로 안부를 전하자며 내 우편 가방에 데이지 한 송이를 넣어 줬네.",
             "keep in touch", "연락을 이어 가다", "Let's keep in touch by postcard."),
-    HAZEL("Oliver helped me make room for a new fern in the greenhouse.",
+    HAZEL(NpcMissionCatalog.HAZEL.nameKo, NpcMissionCatalog.HAZEL.roleKo, "버섯 온실에서 식물을 돌보며 새싹 소식을 들려줘요.",
+            "Oliver helped me make room for a new fern in the greenhouse.",
             "올리버가 온실에 새 고사리를 놓을 자리를 마련해 줬어.",
             "make room for", "~을 위한 자리를 마련하다", "Let's make room for one more plant."),
-    ARTHUR("Chloe stopped by to try out the little oak chair I made.",
+    ARTHUR("아서", "가구점 주인", "마을 가구점에서 이웃의 집에 어울리는 가구를 만들어요.",
+            "Chloe stopped by to try out the little oak chair I made.",
             "클로이가 들러서 내가 만든 작은 참나무 의자에 앉아 봤어.",
             "try out", "시험 삼아 써 보다", "Would you like to try out this chair?"),
-    CHLOE("Leo helped me pick out a silk ribbon for my new coat.",
+    CHLOE("클로이", "옷집 점원", "옷집을 찾은 이웃에게 오늘 입을 옷을 골라 줘요.",
+            "Leo helped me pick out a silk ribbon for my new coat.",
             "레오가 내 새 코트에 어울릴 실크 리본을 함께 골라 줬어.",
             "pick out", "골라내다", "Can you help me pick out a scarf?"),
-    LEO("Celine let me try something new with her curls this morning.",
+    LEO("레오", "미용실 헤어 디자이너", "마을 미용실에서 새로운 머리 모양을 함께 찾아줘요.",
+            "Celine let me try something new with her curls this morning.",
             "오늘 아침 셀린이 자기 곱슬머리에 새 스타일을 시도해 보라고 했어.",
             "try something new", "새로운 것을 시도하다", "Let's try something new with your hair."),
-    CELINE("Arthur brought me a mirror to go with my rosewood brushes.",
+    CELINE("셀린", "메이크업 아티스트", "메이크업 숍에서 이웃에게 어울리는 색을 골라 줘요.",
+            "Arthur brought me a mirror to go with my rosewood brushes.",
             "아서가 내 장미목 브러시와 어울리는 거울을 가져다줬어.",
             "go with", "~와 어울리다", "These colors go with your scarf.");
 
+    final String nameKo;
+    final String roleKo;
+    final String introKo;
     private final String newsEn;
     private final String newsKo;
     private final SuggestedExpression signature;
 
-    VillagePostcardSender(String newsEn, String newsKo, String phrase, String meaning, String example) {
+    VillagePostcardSender(String nameKo, String roleKo, String introKo, String newsEn, String newsKo,
+                          String phrase, String meaning, String example) {
+        this.nameKo = nameKo;
+        this.roleKo = roleKo;
+        this.introKo = introKo;
         this.newsEn = newsEn;
         this.newsKo = newsKo;
         this.signature = new SuggestedExpression(phrase, meaning, example);
+    }
+
+    String id() {
+        return name().toLowerCase(Locale.ROOT);
     }
 
     static VillagePostcardSender on(LocalDate date) {
@@ -50,7 +67,7 @@ enum VillagePostcardSender {
         // 예전 표현에 뜻·예문이 없으면 본문에서 복습하고, 저장용 카드에는 첫 문장의 표현을 담는다.
         var suggestion = saved != null && saved.meaningKo() != null && !saved.meaningKo().isBlank()
                 && saved.exampleEn() != null && !saved.exampleEn().isBlank() ? saved : signature;
-        return new VillagePostcardDto(date, name().toLowerCase(Locale.ROOT),
+        return new VillagePostcardDto(date, id(),
                 newsEn + " " + greeting + ", " + invitation.formatted(phrase) + ending,
                 newsKo + " " + greetingKo + ", " + invitationKo.formatted(phrase) + ending,
                 suggestion, false);

@@ -49,7 +49,7 @@ enum NpcEpisode {
 
     final NpcMissionCatalog npc;
     final String key;
-    private final String titleKo;
+    final String titleKo;
     private final List<Day> days;
 
     private record Day(String title, String guide, String english, String korean, String phrase1,

@@ -1,6 +1,8 @@
 package com.writeloop.service;
 
+import com.writeloop.dto.LoopPointsRewardDto;
 import com.writeloop.dto.NpcMissionDto.SuggestedExpression;
+import com.writeloop.dto.VillageNotebookDto.Postcard;
 import com.writeloop.dto.VillagePostcardDto;
 import com.writeloop.dto.VillagePostcardDto.OpenResponse;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +16,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +27,7 @@ public class VillagePostcardService {
             """;
     private final JdbcTemplate jdbc;
     private final LoopPointService points;
+    private final VillageStampService stamps;
     private final TransactionTemplate transaction;
 
     @Transactional
@@ -37,13 +41,24 @@ public class VillagePostcardService {
         return transaction.execute(tx -> {
             var balance = points.lockAccount(userId);
             var card = findOrCreate(userId, date);
-            if (card.opened()) return new OpenResponse(card, null);
-
-            var reward = points.earnPostcard(balance, date);
-            jdbc.update("update village_postcards set opened = true where user_id = ? and postcard_date = ?", userId, date);
-            return new OpenResponse(new VillagePostcardDto(date, card.senderId(), card.messageEn(), card.messageKo(),
-                    card.suggestedExpression(), true), reward);
+            LoopPointsRewardDto daily = null;
+            if (!card.opened()) {
+                daily = points.earnPostcard(balance, date);
+                jdbc.update("update village_postcards set opened = true where user_id = ? and postcard_date = ?", userId, date);
+                card = new VillagePostcardDto(date, card.senderId(), card.messageEn(), card.messageKo(),
+                        card.suggestedExpression(), true);
+            }
+            var collection = stamps.awardIfComplete(balance, date);
+            return new OpenResponse(card, LoopPointsRewardDto.finalBalance(daily, balance.getBalance()), collection);
         });
+    }
+
+    List<Postcard> archive(long userId, int limit) {
+        return jdbc.query("""
+                select postcard_date, sender_id, message_en, message_ko, expression, meaning_ko, example_en
+                from village_postcards where user_id = ? and opened = true order by postcard_date desc limit ?
+                """, (rs, row) -> new Postcard(rs.getObject("postcard_date", LocalDate.class), rs.getString("sender_id"),
+                rs.getString("message_en"), rs.getString("message_ko"), expression(rs)), userId, limit);
     }
 
     private VillagePostcardDto findOrCreate(long userId, LocalDate date) {

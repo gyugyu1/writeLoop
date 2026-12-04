@@ -10,4 +10,7 @@ public record LoopPointsRewardDto(
         int balance,
         boolean dailyLimitReached
 ) {
+    public static LoopPointsRewardDto finalBalance(LoopPointsRewardDto reward, int balance) {
+        return reward == null ? null : new LoopPointsRewardDto(reward.activity(), reward.earned(), balance, reward.dailyLimitReached());
+    }
 }

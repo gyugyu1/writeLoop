@@ -1,0 +1,21 @@
+package com.writeloop.dto;
+
+import com.writeloop.dto.NpcMissionDto.SuggestedExpression;
+import java.time.LocalDate;
+import java.util.List;
+
+public record VillageNotebookDto(List<Neighbor> neighbors, Stamps stamps, List<Postcard> postcards) {
+    public record Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
+                           int openedPostcardCount, boolean stampCollected, Friendship friendship,
+                           int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes) {}
+
+    public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints) {}
+    public record Episode(String key, String titleKo, int clearedDays, boolean completed) {}
+    public record Stamps(int collectedCount, int totalCount, boolean completed, int rewardPoints,
+                         boolean rewardClaimed, List<Stamp> items) {}
+    public record Stamp(String senderId, String nameKo, String roleKo, boolean collected,
+                        int openedCount, LocalDate firstOpenedDate) {}
+    public record ClaimResponse(LoopPointsRewardDto reward) {}
+    public record Postcard(LocalDate postcardDate, String senderId, String messageEn, String messageKo,
+                           SuggestedExpression suggestedExpression) {}
+}

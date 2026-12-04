@@ -30,6 +30,9 @@ public class LoopPointService {
     public static final int START_GIFT = 200;
     static final String START_GIFT_REASON = "START_GIFT";
     static final String START_GIFT_SOURCE = "start";
+    static final int STAMP_COLLECTION_POINTS = 50;
+    private static final String STAMP_COLLECTION_REASON = "VILLAGE_STAMP_COLLECTION";
+    private static final String STAMP_COLLECTION_SOURCE = "six-neighbors";
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     /** 적립하는 활동: 응답에 쓰는 이름, 1번에 쌓이는 룹, 하루 한도. */
@@ -129,7 +132,16 @@ public class LoopPointService {
         return earnLocked(balance, Activity.VILLAGE_POSTCARD, "postcard:" + date, date);
     }
 
-    LoopPointsRewardDto earnNpcLifetime(LoopPointBalanceEntity balance, String reason, String activity,
+    boolean stampCollectionClaimed(long userId) {
+        return entryRepository.existsByUserIdAndReasonAndSourceKey(userId, STAMP_COLLECTION_REASON, STAMP_COLLECTION_SOURCE);
+    }
+
+    LoopPointsRewardDto earnStampCollection(LoopPointBalanceEntity balance, LocalDate date) {
+        return earnLifetime(balance, STAMP_COLLECTION_REASON, "villageStampCollection", STAMP_COLLECTION_SOURCE,
+                STAMP_COLLECTION_POINTS, date);
+    }
+
+    LoopPointsRewardDto earnLifetime(LoopPointBalanceEntity balance, String reason, String activity,
                                         String sourceKey, int amount, LocalDate date) {
         if (entryRepository.existsByUserIdAndReasonAndSourceKey(balance.getUserId(), reason, sourceKey)) return null;
         return recordEarning(balance, reason, activity, sourceKey, amount, date, false);

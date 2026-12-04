@@ -1,0 +1,83 @@
+package com.writeloop.service;
+
+import com.writeloop.dto.VillageNotebookDto;
+import com.writeloop.dto.VillageNotebookDto.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class VillageNotebookService {
+    private final JdbcTemplate jdbc;
+    private final VillageStampService stamps;
+    private final VillagePostcardService postcards;
+    private final LoopPointService points;
+
+    private record MissionTotals(int points, int cleared, int practiced) {
+        static final MissionTotals NONE = new MissionTotals(0, 0, 0);
+    }
+    private record Story(String npcId, String key) {}
+
+    @Transactional(readOnly = true)
+    public VillageNotebookDto notebook(long userId, int postcardLimit) {
+        var opened = stamps.openedBySender(userId);
+        var totals = missionTotals(userId);
+        var progress = episodeProgress(userId);
+        var neighbors = new ArrayList<Neighbor>();
+        var items = new ArrayList<Stamp>();
+        int collectedCount = 0;
+        for (var sender : VillagePostcardSender.values()) {
+            var id = sender.id();
+            var cards = opened.getOrDefault(id, VillageStampService.Opened.NONE);
+            boolean collected = cards.count() > 0;
+            if (collected) collectedCount++;
+            items.add(new Stamp(id, sender.nameKo, sender.roleKo, collected, cards.count(), cards.firstDate()));
+
+            var episodes = Arrays.stream(NpcEpisode.values()).filter(e -> e.npc.id.equals(id)).map(e -> {
+                int days = progress.getOrDefault(new Story(id, e.key), 0);
+                return new Episode(e.key, e.titleKo, days, days == 3);
+            }).toList();
+            var missions = totals.getOrDefault(id, MissionTotals.NONE);
+            var state = NpcFriendship.state(missions.points(), 0);
+            boolean hasDialogue = !episodes.isEmpty();
+            var friendship = hasDialogue ? new Friendship(state.level(), state.titleKo(), state.points(), state.nextLevelPoints()) : null;
+            neighbors.add(new Neighbor(id, sender.nameKo, sender.roleKo, sender.introKo, hasDialogue,
+                    cards.count(), collected, friendship, missions.cleared(), missions.practiced(), episodes));
+        }
+        var book = new Stamps(collectedCount, items.size(), collectedCount == items.size(),
+                LoopPointService.STAMP_COLLECTION_POINTS, points.stampCollectionClaimed(userId), items);
+        return new VillageNotebookDto(neighbors, book, postcards.archive(userId, Math.clamp(postcardLimit, 0, 100)));
+    }
+
+    private Map<String, MissionTotals> missionTotals(long userId) {
+        var totals = new HashMap<String, MissionTotals>();
+        jdbc.query("""
+                select s.npc_id, sum(s.friendship_points) as points, count(s.cleared_at) as cleared,
+                       sum((select count(*) from npc_mission_turns t where t.session_id = s.id
+                            and t.speaker = 'USER' and t.practiced_expression is not null)) as practiced
+                from npc_mission_sessions s where s.user_id = ? group by s.npc_id
+                """, rs -> {
+            totals.put(rs.getString("npc_id"), new MissionTotals(rs.getInt("points"), rs.getInt("cleared"), rs.getInt("practiced")));
+        }, userId);
+        return totals;
+    }
+
+    private Map<Story, Integer> episodeProgress(long userId) {
+        var progress = new HashMap<Story, Integer>();
+        jdbc.query("""
+                select npc_id, episode_key, max(episode_day) as days from npc_mission_sessions
+                where user_id = ? and cleared_at is not null and episode_key is not null and episode_day between 1 and 3
+                group by npc_id, episode_key
+                """, rs -> {
+            progress.put(new Story(rs.getString("npc_id"), rs.getString("episode_key")), rs.getInt("days"));
+        }, userId);
+        return progress;
+    }
+}

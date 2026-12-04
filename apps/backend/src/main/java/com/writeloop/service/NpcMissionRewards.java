@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.writeloop.dto.LoopPointsRewardDto.finalBalance;
+
 @Service
 @RequiredArgsConstructor
 class NpcMissionRewards {
@@ -37,7 +39,7 @@ class NpcMissionRewards {
         if (practice != null) session.recordPracticeBonus(practice.earned());
         LoopPointsRewardDto episode = null;
         if (firstClear && Integer.valueOf(3).equals(session.getEpisodeDay())) {
-            episode = points.earnNpcLifetime(balance, "NPC_EPISODE", "npcEpisode", npc + ":" + session.getEpisodeKey(), 30, date);
+            episode = points.earnLifetime(balance, "NPC_EPISODE", "npcEpisode", npc + ":" + session.getEpisodeKey(), 30, date);
         }
         // 우정은 클리어(첫 클리어)면 항상 +1이지만, 실전 연습은 일일 한도로 earned가 0이면 +1하지 않는다(earned > 0 기준).
         int gained = (firstClear ? 1 : 0) + (practice != null && practice.earned() > 0 ? 1 : 0) + (episode != null ? 2 : 0);
@@ -46,7 +48,7 @@ class NpcMissionRewards {
         int milestonePoints = 0;
         for (var level : NpcFriendship.values()) {
             if (before < level.threshold && level.threshold <= friendship.points()) {
-                var reward = points.earnNpcLifetime(balance, "NPC_FRIENDSHIP", "npcFriendship",
+                var reward = points.earnLifetime(balance, "NPC_FRIENDSHIP", "npcFriendship",
                         npc + ":" + level.level(), level.reward, date);
                 if (reward != null) {
                     milestones.add(new MilestoneReward(level.level(), reward));
@@ -58,9 +60,5 @@ class NpcMissionRewards {
         int total = balance.getBalance();
         return new Result(friendship, finalBalance(base, total), finalBalance(practice, total), finalBalance(episode, total),
                 milestones.stream().map(m -> new MilestoneReward(m.level(), finalBalance(m.reward(), total))).toList());
-    }
-
-    private static LoopPointsRewardDto finalBalance(LoopPointsRewardDto reward, int balance) {
-        return reward == null ? null : new LoopPointsRewardDto(reward.activity(), reward.earned(), balance, reward.dailyLimitReached());
     }
 }

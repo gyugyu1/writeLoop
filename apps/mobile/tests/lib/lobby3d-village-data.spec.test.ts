@@ -41,9 +41,16 @@ function building(id: PlaceKey) {
 const fountain: FloorPoint = { x: LAYOUT.fountain.x, z: LAYOUT.fountain.z };
 
 /** 마을 칸의 모든 칸 가운데 중 걸어갈 수 있는 곳. */
+/** 섬의 걷기 바닥(칸 x X0~X1, z Z0~Z1). */
+const X0 = VILLAGE.originX;
+const X1 = VILLAGE.originX + VILLAGE.width;
+const Z0 = VILLAGE.originZ;
+const Z1 = VILLAGE.originZ + VILLAGE.depth;
+
 function freeTileCenters(): FloorPoint[] {
   const out: FloorPoint[] = [];
-  for (let c = 0; c < VILLAGE.width; c += 1) for (let r = 0; r < VILLAGE.depth; r += 1) if (isFree(c + 0.5, r + 0.5)) out.push({ x: c + 0.5, z: r + 0.5 });
+  // 섬 확장(2026-12-05): 걷기 바닥은 섬 전체(음수 좌표에서 시작)다
+  for (let c = X0; c < X1; c += 1) for (let r = Z0; r < Z1; r += 1) if (isFree(c + 0.5, r + 0.5)) out.push({ x: c + 0.5, z: r + 0.5 });
   return out;
 }
 
@@ -56,8 +63,9 @@ afterEach(() => {
 });
 
 describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
-  it("A1: 마을은 가로 70칸 × 깊이 60칸(19 결정)", () => {
-    expect({ width: VILLAGE.width, depth: VILLAGE.depth }).toEqual({ width: 70, depth: 60 });
+  it("A1: 마을은 가로 70칸 × 깊이 60칸(19 결정). 섬 확장(2026-12-05) 뒤 걷기 바닥은 그 칸을 모두 품는 섬 바닥이다", () => {
+    expect({ width: LAYOUT.width, depth: LAYOUT.depth }).toEqual({ width: 70, depth: 60 });
+    expect({ x0: X0 < 0, z0: Z0 < 0, x1: X1 >= LAYOUT.width, z1: Z1 >= LAYOUT.depth }).toEqual({ x0: true, z0: true, x1: true, z1: true });
   });
 
   it("A2: 라룹이 집과 상점 네 곳, 이웃집 두 채, 올리버 집 앞 우체통의 이름표가 있다", () => {
@@ -70,7 +78,7 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
   it("A3: 일곱 장소의 문 앞에 모두 걸어서 설 수 있다", () => {
     for (const id of PLACE_IDS) {
       const p = spot(id);
-      expect({ id, free: isFree(p.x, p.z), inside: p.x >= 0 && p.x <= VILLAGE.width && p.z >= 0 && p.z <= VILLAGE.depth }).toEqual({ id, free: true, inside: true });
+      expect({ id, free: isFree(p.x, p.z), inside: p.x >= 0 && p.x <= LAYOUT.width && p.z >= 0 && p.z <= LAYOUT.depth }).toEqual({ id, free: true, inside: true });
     }
   });
 
@@ -179,14 +187,14 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     }
   });
 
-  it("A9: 마을 칸 바로 바깥은 걸어갈 수 없다", () => {
-    for (let z = 0.5; z < VILLAGE.depth; z += 1) {
-      expect(isFree(-0.5, z)).toBe(false);
-      expect(isFree(VILLAGE.width + 0.5, z)).toBe(false);
+  it("A9: 마을(섬 걷기 바닥) 칸 바로 바깥은 걸어갈 수 없다", () => {
+    for (let z = Z0 + 0.5; z < Z1; z += 1) {
+      expect(isFree(X0 - 0.5, z)).toBe(false);
+      expect(isFree(X1 + 0.5, z)).toBe(false);
     }
-    for (let x = 0.5; x < VILLAGE.width; x += 1) {
-      expect(isFree(x, -0.5)).toBe(false);
-      expect(isFree(x, VILLAGE.depth + 0.5)).toBe(false);
+    for (let x = X0 + 0.5; x < X1; x += 1) {
+      expect(isFree(x, Z0 - 0.5)).toBe(false);
+      expect(isFree(x, Z1 + 0.5)).toBe(false);
     }
   });
 

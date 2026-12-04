@@ -10,6 +10,20 @@ export const FOOTSTEP_VOLUME = 0.48;
 /** 디딜 때마다 볼륨을 이 비율 안에서 줄인다(1 - 이 값 ~ 1). */
 const VOLUME_JITTER = 0.15;
 
+/** 흙길 소리. 모래사장(sand)도 같은 소리를 쓴다(따로 녹음한 모래 소리가 없고, 둘 다 알갱이를 밟는 소리다). */
+const DIRT_SOURCES: Record<FootstepGait, number[]> = {
+  walk: [
+    require("../../../assets/audio/footsteps/dirt-walk-1.wav"),
+    require("../../../assets/audio/footsteps/dirt-walk-2.wav"),
+    require("../../../assets/audio/footsteps/dirt-walk-3.wav")
+  ],
+  run: [
+    require("../../../assets/audio/footsteps/dirt-run-1.wav"),
+    require("../../../assets/audio/footsteps/dirt-run-2.wav"),
+    require("../../../assets/audio/footsteps/dirt-run-3.wav")
+  ]
+};
+
 const SOURCES: Record<FootstepSurface, Record<FootstepGait, number[]>> = {
   grass: {
     walk: [
@@ -24,18 +38,8 @@ const SOURCES: Record<FootstepSurface, Record<FootstepGait, number[]>> = {
       require("../../../assets/audio/footsteps/grass-run-3.wav")
     ]
   },
-  dirt: {
-    walk: [
-      require("../../../assets/audio/footsteps/dirt-walk-1.wav"),
-      require("../../../assets/audio/footsteps/dirt-walk-2.wav"),
-      require("../../../assets/audio/footsteps/dirt-walk-3.wav")
-    ],
-    run: [
-      require("../../../assets/audio/footsteps/dirt-run-1.wav"),
-      require("../../../assets/audio/footsteps/dirt-run-2.wav"),
-      require("../../../assets/audio/footsteps/dirt-run-3.wav")
-    ]
-  },
+  dirt: DIRT_SOURCES,
+  sand: DIRT_SOURCES,
   snow: {
     walk: [
       require("../../../assets/audio/footsteps/snow-walk-1.wav"),
@@ -90,7 +94,8 @@ export function pickFootstepVariant(count: number, last: number, random: number)
   return pick >= last ? pick + 1 : pick;
 }
 
-const samples = Object.values(SOURCES).flatMap(({ walk, run }) => [...walk, ...run]);
+// 같은 소리를 쓰는 재질(흙길·모래사장)은 한 번만 싣는다
+const samples = [...new Set(Object.values(SOURCES).flatMap(({ walk, run }) => [...walk, ...run]))];
 
 /** 로비 한 곳의 발소리와 예약 작업을 소유한다. 착지 프레임은 최근 요청 하나만 남긴다. */
 export function mountFootsteps() {

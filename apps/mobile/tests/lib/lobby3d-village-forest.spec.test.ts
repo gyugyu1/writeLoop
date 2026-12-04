@@ -24,6 +24,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { VILLAGE, VILLAGE_BUILDINGS, VILLAGE_SOLID_TILES, VILLAGE_TREES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import { grassEdgeRadiusAt } from "@/lib/lobby3d/village-island";
+
+/** 섬 풀밭(모래사장이 시작하는 풀밭 가장자리 안쪽)인지. */
+const inIslandGrass = (x: number, z: number) => Math.hypot(x - 29, z - 26) < grassEdgeRadiusAt(Math.atan2(z - 26, x - 29));
 import {
   BASE_115_2,
   CREDITS_PATH_115_2,
@@ -71,10 +75,14 @@ const outsideList = <T extends { x: number; z: number }>(items: T[]) =>
     .map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)} (가운데에서 ${centerDistance115b(p.x, p.z).toFixed(2)})`);
 
 describe("[spec] 115 ② 흩뿌림·장식(명세 2)", () => {
-  it("[바뀔] E1 낙엽·꽃잎·잎 흩뿌림은 원 안에만 둔다: 가을·봄·여름 모두 조각 가운데가 원 가운데 (29, 26)까지 26 이하이고, 원 밖 조각이 없다", () => {
+  // 섬 확장(2026-12-05): 원 밖은 숲이 아니라 섬 풀밭이라 흩뿌림·장식이 풀밭 가장자리(모래 시작)까지 이어진다.
+  // 그래서 E1·E4는 "원 밖 조각은 섬 풀밭 안에만 있다"를 따로 보고, 원 안만 견준다.
+  it("[바뀔] E1 낙엽·꽃잎·잎 흩뿌림은 원 안과 섬 풀밭에만 둔다: 원 밖 조각은 모래사장(풀밭 가장자리)보다 안쪽이고, 원 안 조각은 그대로 원 안 규칙을 따른다", () => {
     const mod = scatterModule();
     for (const season of SEASONS) {
-      const pieces = mod.villageSeasonScatter(season);
+      const all = mod.villageSeasonScatter(season);
+      expect(all.filter((p) => !insideCircle115b(p.x, p.z) && !inIslandGrass(p.x, p.z))).toEqual([]);
+      const pieces = all.filter((p) => insideCircle115b(p.x, p.z));
       expect({ season, some: pieces.length > 0, outside: pieces.filter((p) => !insideCircle115b(p.x, p.z)).length, first: outsideList(pieces) }).toEqual({
         season,
         some: true,
@@ -100,7 +108,9 @@ describe("[spec] 115 ② 흩뿌림·장식(명세 2)", () => {
   });
 
   it("[그대로] E4 꽃·풀 장식은 원 안에만 있다: 장식이 모두 원 안이다(117: 막힌 칸을 피하는 규칙·종류·배율 범위는 그대로이고 자리 모음은 나무 자리를 따라 바뀐다. 117 전: 개수 127과 sha256이 기준 커밋 be29bd1과 같다)", () => {
-    const spots = decorModule().villageDecorSpots();
+    const all = decorModule().villageDecorSpots();
+    expect(all.filter((p) => !insideCircle115b(p.x, p.z) && !inIslandGrass(p.x, p.z))).toEqual([]);
+    const spots = all.filter((p) => insideCircle115b(p.x, p.z));
     expect({ outside: spots.filter((p) => !insideCircle115b(p.x, p.z)).length, first: outsideList(spots) }).toEqual({ outside: 0, first: [] });
     // 117: 장식은 막힌 칸(나무 포함)을 피해 자리를 뽑으므로 나무 자리가 바뀌면 장식 모음도 바뀐다(115 전 기대: 개수 127과 sha256 69594c4c…). 개수 범위와 규칙만 본다
     expect({ countInRange: spots.length >= 100 && spots.length <= 150, count127: DECOR_115_2.count }).toEqual({ countInRange: true, count127: 127 });

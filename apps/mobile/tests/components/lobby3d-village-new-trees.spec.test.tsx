@@ -464,12 +464,7 @@ const INTERIOR_TREES = 28;
 /** N2 마을 안 종류별 그루 수 범위(116 명세 2: 28그루 가운데 A 70%(19.6)·Pine 30%(8.4)에서 qa가 3그루 안으로 잡은 허용치). */
 // 117 명세 1: 마을 안은 자리마다 종류가 정해져 A 20그루·Pine 8그루다(117 전: A 17~22·Pine 6~11)
 const INSIDE_COUNT = { A: { lo: 20, hi: 20 }, Pine: { lo: 8, hi: 8 } };
-/** N2 둘레 숲의 종류별 몫(116 명세 2: Pine 65%·A 35%에서 qa가 7%p 안으로 잡은 허용치). */
-// 117 명세 2: 둘레 숲은 기본이 Pine이고 A는 무리로 섞여 숲 전체에서 약 20%다. "약"의 허용치는 qa가 6%p 안(A 14~26%)으로 잡았다(117 전: Pine 58~72%·A 28~42%)
-const FOREST_SHARE = { Pine: { lo: 0.74, hi: 0.86 }, A: { lo: 0.14, hi: 0.26 } };
-/** 몫 범위를 그루 수 범위로(아래는 올림, 위는 내림. 몫을 적을 때 생기는 소수 끝은 1e-9 안에서 봐준다). */
-const countRange = (total: number, share: { lo: number; hi: number }) => ({ lo: Math.ceil(total * share.lo - 1e-9), hi: Math.floor(total * share.hi + 1e-9) });
-
+// 섬 확장(2026-12-05): 둘레 숲 몫(117 명세 2: Pine 약 80%·A 약 20%)은 둘레 숲이 없어져 보지 않는다
 
 /** 시드로 정해지는 수열(Math.random 대신 넣는다). */
 function sequence(seed: number): () => number {
@@ -490,7 +485,8 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
     const rows = rowsOf(trees);
     for (const part of TREE_PARTS) {
       const mine = rows.filter((r) => r.part === part);
-      const wrongLod = mine.filter((r) => (isInterior(r.x, r.z) ? r.lod !== 1 : r.lod !== 2)).map((r) => `LOD${r.lod} ${spotKey(r.x, r.z)}`);
+      // 섬 확장(2026-12-05): 둘레 숲(LOD2)을 심지 않는다. 원 밖 그루는 바깥 풀밭 나무(LOD1)다
+      const wrongLod = mine.filter((r) => r.lod !== 1).map((r) => `LOD${r.lod} ${spotKey(r.x, r.z)}`);
       // 116: 자리마다 하나씩 대신 마을 안 그루 수(28)와, 그 자리끼리 겹치지 않는 것을 본다
       const interior = mine.filter((r) => isInterior(r.x, r.z));
       const distinctSpots = new Set(interior.map((r) => spotKey(r.x, r.z))).size;
@@ -524,7 +520,7 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
         if (geometryAtStart.get(t.mesh) !== t.mesh.geometry) wrong.push(`${t.label} 도형 바뀜`);
         for (const i of drawnInstances(t.mesh, drawn.roots)) {
           seen += 1;
-          if ((t.info.lod === 1) !== isInterior(i.x, i.z)) wrong.push(`${t.label} ${spotKey(i.x, i.z)}`);
+          if (t.info.lod !== 1) wrong.push(`${t.label} ${spotKey(i.x, i.z)}`);
         }
       }
       expect({ name, seen: seen > 0, wrong: wrong.slice(0, 10) }).toEqual({ name, seen: true, wrong: [] });
@@ -544,15 +540,14 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
     const forestCounts = Object.fromEntries(TREE_KINDS.map((k) => [k, count(forest, k)])) as Record<TreeKind, number>;
     const between = (n: number, range: { lo: number; hi: number }) => n >= range.lo && n <= range.hi;
     // 116: 마을 안 A 70%·Pine 30%에서 3그루 안, 둘레 숲 Pine 65%·A 35%에서 7%p 안
-    const pineForest = countRange(forest.length, FOREST_SHARE.Pine);
-    const aForest = countRange(forest.length, FOREST_SHARE.A);
     expect({
       kinds: [...TREE_KINDS],
       inside: insideCounts,
       insideTotal: inside.length,
       insideShare: between(insideCounts.A, INSIDE_COUNT.A) && between(insideCounts.Pine, INSIDE_COUNT.Pine),
       forestTotal: forest.length > 0,
-      forestShare: between(forestCounts.Pine, pineForest) && between(forestCounts.A, aForest)
+      // 섬 확장(2026-12-05): 원 밖은 둘레 숲 대신 바깥 풀밭 나무라 몫 대신 두 종류가 모두 있는지만 본다
+      forestShare: forestCounts.Pine > 0 && forestCounts.A > 0
     }).toEqual({
       kinds: ["A", "Pine"],
       inside: insideCounts,
@@ -673,9 +668,10 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
     const drawn = await draw("summer");
     const trees = needTrees(drawn);
     const labels = trees.map((t) => t.label).sort();
-    const want = TREE_KINDS.flatMap((k) => TREE_LODS.flatMap((l) => TREE_PARTS.map((p) => `${k}-LOD${l}-${p}`))).sort();
+    // 섬 확장(2026-12-05): 그루가 있는 단계(LOD1)만 메시를 만든다(둘레 숲 LOD2가 없다) → 종류 2 × 부품 2 = 4개
+    const want = TREE_KINDS.flatMap((k) => TREE_LODS.filter((l) => l === 1).flatMap((l) => TREE_PARTS.map((p) => `${k}-LOD${l}-${p}`))).sort();
     expect(labels).toEqual(want);
-    expect(want).toEqual(["A-LOD1-foliage", "A-LOD1-wood", "A-LOD2-foliage", "A-LOD2-wood", "Pine-LOD1-foliage", "Pine-LOD1-wood", "Pine-LOD2-foliage", "Pine-LOD2-wood"]);
+    expect(want).toEqual(["A-LOD1-foliage", "A-LOD1-wood", "Pine-LOD1-foliage", "Pine-LOD1-wood"]);
   });
 
   it("[바뀔] N6-b 재질과 그림(명세 새 모델·4 계절 · 116): 잎은 그림이 있고 양면·알파 잘라내기 0.5, 줄기는 그림이 있다. A와 Pine은 잎 그림도 줄기 그림도 서로 다르다(같은 내용 그림만 함께 쓴다). 그림은 그 파일의 그 그림이다", async () => {
@@ -698,7 +694,7 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
       }))
     );
     const sourceOf = (kind: TreeKind, lod: number, part: string) => mat(trees.find((t) => t.info.kind === kind && t.info.lod === lod && t.info.part === part)!).map!.source;
-    for (const lod of TREE_LODS) {
+    for (const lod of TREE_LODS.filter((l) => l === 1)) {
       expect({
         lod,
         foliageAPine: sourceOf("A", lod, "foliage") === sourceOf("Pine", lod, "foliage"),
@@ -753,7 +749,11 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
     await setSeason(drawn, "spring", { camera: looking }, 1);
     let view = checkView(trees, base, drawn.roots, looking);
     expect(view.checks).toEqual(view.want);
+    // 섬 확장(2026-12-05): 집 앞 시야에는 둘레 숲 A 무리가 없어 넓은 시야에서 A 잎이 다시 그려지는지 본다
+    const wide = villageCamera(MIDDLE, 30);
+    await frames(1, { camera: wide });
     expect(foliageA.some((t) => drawnInstances(t.mesh, drawn.roots).length > 0)).toBe(true);
+    await frames(1, { camera: looking });
     const empty = emptyCamera();
     await setSeason(drawn, "winter", { camera: empty }, 1);
     await setSeason(drawn, "spring", { camera: empty }, 1);
@@ -852,8 +852,9 @@ describe("[spec] 116 바뀔 동작: 겨울", () => {
     const drawn = await draw("summer");
     const trees = needTrees(drawn);
     const leaves = (kind: TreeKind) => trees.filter((t) => t.info.part === "foliage" && t.info.kind === kind);
-    expect(leaves("A")).toHaveLength(2);
-    expect(leaves("Pine")).toHaveLength(2);
+    // 섬 확장(2026-12-05): 잎 메시는 종류마다 LOD1 하나다(둘레 숲 LOD2가 없다)
+    expect(leaves("A")).toHaveLength(1);
+    expect(leaves("Pine")).toHaveLength(1);
     await setSeason(drawn, "winter", {}, 2);
     expect(leaves("A").map((t) => ({ mesh: t.label, drawn: drawnInstances(t.mesh, drawn.roots).length }))).toEqual(leaves("A").map((t) => ({ mesh: t.label, drawn: 0 })));
     expect(

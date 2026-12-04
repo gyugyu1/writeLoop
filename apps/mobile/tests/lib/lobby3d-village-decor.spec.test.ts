@@ -34,8 +34,8 @@ describe("[spec] 101 바뀔 동작: 꽃·풀 장식 자리(01의 3, 03 결정 3)
     expect(c).toEqual(a);
   });
 
-  it("D2 마을 안에 대략 100~150개다", () => {
-    const n = decorModule().villageDecorSpots().length;
+  it("D2 마을 안에 대략 100~150개다(섬 확장 뒤: 경계 원 안. 원 밖 섬 풀밭 장식은 village-island 테스트가 본다)", () => {
+    const n = decorModule().villageDecorSpots().filter((s) => Math.hypot(s.x - LAYOUT.boundary.x, s.z - LAYOUT.boundary.z) <= LAYOUT.boundary.radius).length;
     expect(n).toBeGreaterThanOrEqual(100);
     expect(n).toBeLessThanOrEqual(150);
   });
@@ -55,7 +55,8 @@ describe("[spec] 101 바뀔 동작: 꽃·풀 장식 자리(01의 3, 03 결정 3)
       .map((s) => {
         const p = { x: s.x, z: s.z };
         const problems: string[] = [];
-        if (!(s.x > 0 && s.x < VILLAGE.width && s.z > 0 && s.z < VILLAGE.depth)) problems.push("마을 밖");
+        // 섬 확장(2026-12-05): 마을 바닥은 섬의 걷기 바닥(음수 좌표에서 시작)이다
+        if (!(s.x > VILLAGE.originX && s.x < VILLAGE.originX + VILLAGE.width && s.z > VILLAGE.originZ && s.z < VILLAGE.originZ + VILLAGE.depth)) problems.push("마을 밖");
         if (VILLAGE_SOLID_TILES.has(`${Math.floor(s.x)},${Math.floor(s.z)}`)) problems.push("막힌 칸");
         if (index.inside(p)) problems.push("길 안");
         else if (index.distance(p) < 0.5) problems.push(`길에서 ${index.distance(p).toFixed(2)}`);

@@ -27,7 +27,7 @@ import { VILLAGE_START } from "@/lib/lobby3d/village";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, drawnVisible, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb } from "../__fixtures__/village-scene-101";
 import { allTreeFilesPresent, resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
-import { OLD_MILL_CLEAR_115, OLD_WINDMILL_115, REMOVED_GROUPS_115, TREES_KEPT_115, inOldMillClear115 } from "../__fixtures__/village-boundary-115";
+import { CIRCLE_115, OLD_MILL_CLEAR_115, OLD_WINDMILL_115, REMOVED_GROUPS_115, TREES_KEPT_115, inOldMillClear115 } from "../__fixtures__/village-boundary-115";
 import { NEW_TREES_117 } from "../__fixtures__/village-trees-117";
 
 type FramePart = (state: unknown, delta: number) => void;
@@ -161,17 +161,19 @@ function foliageSpots(roots: THREE.Object3D[]): { lod: number; x: number; z: num
 const isRemovedGroupName = (name: string) => REMOVED_GROUPS_115.some((g) => name === g || name.startsWith(`${g}-`));
 
 describe("[spec] 115 ① 바뀔 동작: 마을 나무·둘레 숲·풍차 묶음(그리기)", () => {
-  it(`G1 둘레 숲(명세 3 "풍차 둘레를 비우던 규칙도 없앤다"): 옛 풍차 (${OLD_WINDMILL_115.x}, ${OLD_WINDMILL_115.z}) 둘레(가로·깊이 ${OLD_MILL_CLEAR_115}칸 안)에 둘레 숲 그루(LOD2)가 선다`, async () => {
+  // 섬 확장(2026-12-05): 둘레 숲을 없애 마을 둘레는 모래사장·바다다. 옛 풍차 둘레(바다)에도 숲 그루가 없다
+  it(`G1 둘레 숲(섬 확장 뒤 없음): 옛 풍차 (${OLD_WINDMILL_115.x}, ${OLD_WINDMILL_115.z}) 둘레(가로·깊이 ${OLD_MILL_CLEAR_115}칸 안)를 포함해 둘레 숲 그루(LOD2)가 없다`, async () => {
     const drawn = await draw();
-    const near = foliageSpots(drawn.roots).filter((s) => s.lod === 2 && inOldMillClear115(s.x, s.z));
-    expect({ forestNearOldMill: near.length > 0 }).toEqual({ forestNearOldMill: true });
+    const forest = foliageSpots(drawn.roots).filter((s) => s.lod === 2);
+    expect({ forestNearOldMill: forest.some((s) => inOldMillClear115(s.x, s.z)), forest: forest.length }).toEqual({ forestNearOldMill: false, forest: 0 });
   });
 
   it("G2 마을 나무(명세 3): 마을 안 그루(LOD1)는 원 가운데까지 24.5 안의 28그루이고, 자리가 117 명세 표의 28자리와 같다(117 전: 기준 커밋 배치의 그 28자리)", async () => {
     const drawn = await draw();
     const key = (x: number, z: number) => `${x.toFixed(3)},${z.toFixed(3)}`;
+    // 섬 확장: 원 밖 바깥 풀밭 나무(LOD1)는 빼고 원 안 그루만 본다
     const interior = foliageSpots(drawn.roots)
-      .filter((s) => s.lod === 1)
+      .filter((s) => s.lod === 1 && Math.hypot(s.x - CIRCLE_115.x, s.z - CIRCLE_115.z) <= CIRCLE_115.radius)
       .map((s) => key(s.x, s.z))
       .sort();
     // 117: 마을 안 28자리는 117 명세 표의 자리

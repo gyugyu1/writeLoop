@@ -17,9 +17,14 @@
 // - 숲 범위 상자(옆 9·뒤 12·앞 4칸)는 흔들기 폭을 1칸 봐준다.
 // - "수관이 길 칸에 걸리지 않는다"는 수관 원(반지름 = 수관 반폭 × 1.845)과 길 사각형 사이 거리가 수관 반지름 이상인 것으로, 밑동은 0.8칸 정사각형이 건물·분수(반지름 1.6)·가로등(0.6)·벤치(2.3×0.9, rot ±90은 0.9×2.3)·바위(1.8)와 겹치지 않는 것으로 본다.
 // - 카메라 가림(분수·문·간판·걷는 라룹이)은 카메라가 따라가는 자리에 따라 달라 테스트로 옮기지 않았다(보고의 "테스트로 확인할 수 없는 것").
+//
+// 섬 확장(2026-12-05, 마을 경계 숲 → 모래사장·바다)으로 고쳤다: 둘레 숲(LOD2)을 심지 않고, 예전 경계 원 밖 풀밭에 나무(LOD1)를 성기게 심는다.
+// - 마을 안 그루는 "LOD1이고 경계 원 안"인 그루로 본다(바깥 풀밭 나무는 원 밖이다). T1~T9의 규칙은 그대로다.
+// - F1~F6(둘레 숲 심기 규칙)은 "둘레 숲이 없다"로 바꿨다. 바깥 풀밭 나무는 tests/lib/village-island.test.ts가 본다.
+// - K1의 마을 크기는 배치 파일 칸(70×60)이다(VILLAGE는 이제 섬의 걷기 바닥이다).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { VILLAGE, VILLAGE_BOUNDARY, VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_SOLID_TILES, VILLAGE_TREES } from "@/lib/lobby3d/village";
+import { VILLAGE_BOUNDARY, VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_SOLID_TILES, VILLAGE_TREES } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { villageTreeSpots, type VillageTreeSpot } from "@/lib/lobby3d/village-trees";
 import { REPO } from "../__fixtures__/village-glb-098";
@@ -45,9 +50,9 @@ const median = (values: number[]) => {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 const CROWN_HALF_WIDTH: Record<string, number> = { A: 0.9, Pine: 0.94 };
-const interiorSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 1);
-const forestSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 2);
 const centerDistance = (p: { x: number; z: number }) => Math.hypot(p.x - VILLAGE_BOUNDARY.x, p.z - VILLAGE_BOUNDARY.z);
+const interiorSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 1 && centerDistance(s) <= VILLAGE_BOUNDARY.radius);
+const forestSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 2);
 const nearest = (spots: { x: number; z: number }[], p: { x: number; z: number }, skip?: object) =>
   Math.min(...spots.filter((s) => s !== skip && !(s.x === p.x && s.z === p.z)).map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
 /** 점에서 사각형 [x0, z0, x1, z1]까지의 거리(안이면 0). */
@@ -107,7 +112,7 @@ describe("[spec] 117 바뀔 동작: 마을 안 28그루(명세 1·3, 결정 03)"
       const fresh = require("@/lib/lobby3d/village-trees") as typeof import("@/lib/lobby3d/village-trees");
       second = fresh
         .villageTreeSpots()
-        .filter((s) => s.lod === 1)
+        .filter((s) => s.lod === 1 && centerDistance(s) <= VILLAGE_BOUNDARY.radius)
         .map((s) => ({ ...s }));
     });
     expect(second).toEqual(first);
@@ -153,58 +158,21 @@ describe("[spec] 117 바뀔 동작: 마을 안 28그루(명세 1·3, 결정 03)"
   });
 });
 
-describe("[spec] 117 바뀔 동작: 둘레 숲(명세 2)", () => {
-  it("F1 그루 수와 범위(명세 2): 둘레 숲 그루(LOD2)가 약 490그루(440~540)이고, 모두 경계 원 밖이며 숲 범위(옆 9·뒤 12·앞 4칸, 흔들기 1칸 여유) 안이다", () => {
-    const forest = forestSpots();
-    const { x: bx, z: bz, radius } = VILLAGE_BOUNDARY;
-    expect({ count: forest.length >= 440 && forest.length <= 540, inside: forest.filter((s) => centerDistance(s) <= radius).length }).toEqual({ count: true, inside: 0 });
-    const outOfBox = forest.filter((s) => s.x < bx - radius - 9 - 1 || s.x > bx + radius + 9 + 1 || s.z < bz - radius - 12 - 1 || s.z > bz + radius + 4 + 1);
-    expect(outOfBox.map((s) => key(s.x, s.z))).toEqual([]);
+describe("[spec] 섬 확장: 둘레 숲이 없다(117 둘레 숲 규칙을 대신한다)", () => {
+  it("F1 둘레 숲 그루(LOD2)가 하나도 없다. 경계 원 밖 그루는 모두 LOD1(바깥 풀밭 나무)이다", () => {
+    expect(forestSpots()).toEqual([]);
+    const outside = villageTreeSpots().filter((s) => centerDistance(s) > VILLAGE_BOUNDARY.radius);
+    expect(outside.length).toBeGreaterThan(0);
+    expect(outside.every((s) => s.lod === 1)).toBe(true);
   });
 
-  it("F2 가장자리 띠(명세 2): 경계 원 가운데에서 반지름 + 5 이하의 그루는 가장 가까운 그루와의 간격 가운데값이 약 3.1칸(2.8~3.4)이고 모두 1.8칸 이상 떨어져 있다", () => {
-    const forest = forestSpots();
-    const band = forest.filter((s) => centerDistance(s) <= VILLAGE_BOUNDARY.radius + 5);
-    expect(band.length).toBeGreaterThan(30);
-    const gaps = band.map((s) => nearest(forest, s, s));
-    expect({ minOk: Math.min(...gaps) >= 1.8, median: median(gaps) >= 2.8 && median(gaps) <= 3.4 }).toEqual({ minOk: true, median: true });
-  });
-
-  it("F3 뒤쪽(명세 2): 반지름 + 9 넘게 먼 그루가 가장 가까운 그루와의 간격 가운데값이 2칸 안팎(1.5~2.3)으로 빽빽하다. 지금(2칸 격자 흔들기)과 같은 밀도다", () => {
-    const forest = forestSpots();
-    const back = forest.filter((s) => centerDistance(s) > VILLAGE_BOUNDARY.radius + 9);
-    expect(back.length).toBeGreaterThan(150);
-    const gaps = back.map((s) => nearest(forest, s, s));
-    expect(median(gaps) >= 1.5 && median(gaps) <= 2.3).toBe(true);
-  });
-
-  it("F4 종류(명세 2): 기본은 Pine이고 A는 숲 전체에서 약 20%(14~26%)이며 종류는 A·Pine 둘뿐이다. 가장자리 띠의 A는 대부분 무리 지어 있다(다른 A가 5.2칸 안에 있는 그루가 60% 이상)", () => {
-    const forest = forestSpots();
-    const aShare = forest.filter((s) => s.species === "A").length / forest.length;
-    expect({ species: [...new Set(forest.map((s) => s.species))].sort(), aShare: aShare >= 0.14 && aShare <= 0.26 }).toEqual({ species: ["A", "Pine"], aShare: true });
-    const bandA = forest.filter((s) => s.species === "A" && centerDistance(s) <= VILLAGE_BOUNDARY.radius + 5);
-    expect(bandA.length).toBeGreaterThan(3);
-    const grouped = bandA.filter((s) => forest.some((o) => o !== s && o.species === "A" && Math.hypot(o.x - s.x, o.z - s.z) <= 5.2));
-    expect(grouped.length / bandA.length).toBeGreaterThanOrEqual(0.6);
-  });
-
-  it("F5 크기·단계(명세 2): 숲 그루의 배율은 1.44~1.89, 밝기는 0.9~1.05이고 모두 LOD2다", () => {
-    const forest = forestSpots();
-    expect(forest.length).toBeGreaterThan(0);
-    const bad = forest.filter((s) => s.scale < 1.44 - 1e-6 || s.scale > 1.89 + 1e-6 || s.shade < 0.9 - 1e-6 || s.shade > 1.05 + 1e-6 || s.lod !== 2);
-    expect(bad).toEqual([]);
-  });
-
-  it("F6 늘 같은 결과(명세 2): 모듈을 새로 읽어도 숲 그루의 종류·자리가 같다", () => {
-    const first = forestSpots().map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
+  it("F6 늘 같은 결과: 모듈을 새로 읽어도 모든 그루의 종류·자리가 같다", () => {
+    const first = villageTreeSpots().map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
     let second: string[] = [];
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const fresh = require("@/lib/lobby3d/village-trees") as typeof import("@/lib/lobby3d/village-trees");
-      second = fresh
-        .villageTreeSpots()
-        .filter((s) => s.lod === 2)
-        .map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
+      second = fresh.villageTreeSpots().map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
     });
     expect(second).toEqual(first);
   });
@@ -212,7 +180,7 @@ describe("[spec] 117 바뀔 동작: 둘레 숲(명세 2)", () => {
 
 describe("[spec] 117 그대로 둘 동작", () => {
   it("K1 마을 크기와 경계 원: 마을은 70×60, 경계 원은 (29, 26)·반지름 26이다", () => {
-    expect({ width: VILLAGE.width, depth: VILLAGE.depth, boundary: { ...VILLAGE_BOUNDARY } }).toEqual({ width: 70, depth: 60, boundary: { x: 29, z: 26, radius: 26 } });
+    expect({ width: LAYOUT.width, depth: LAYOUT.depth, boundary: { ...VILLAGE_BOUNDARY } }).toEqual({ width: 70, depth: 60, boundary: { x: 29, z: 26, radius: 26 } });
   });
 
   it("K2 나무가 걷기를 막는 넓이(밑동 0.8칸): 배치 파일의 자리마다 가운데에서 0.8×0.8칸이 막힌 칸이다", () => {

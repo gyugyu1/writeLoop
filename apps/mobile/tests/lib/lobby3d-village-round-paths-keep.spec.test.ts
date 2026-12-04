@@ -29,7 +29,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
+import { VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { meshNodesUnder, parseGlb, sceneRoots, worldMatrices, worldPoints, type Glb } from "../__fixtures__/village-glb-098";
 import { REMOVED_PATH_RECTS, changedBy106, rectTiles, type Rect } from "../__fixtures__/village-shops-106";
@@ -46,7 +46,8 @@ const sha256 = (data: Buffer | string) => createHash("sha256").update(data).dige
 
 describe("[spec] 099 그대로 둘 동작: 마을 데이터와 파일", () => {
   it("K4 걸어갈 수 없는 칸 가운데 106이 바꾸는 곳 밖이 기준 커밋과 같다(마을 크기 70×60, 그 칸 587개와 목록의 sha256. 114: 벤치가 바꿀 수 있는 곳도 빼서 575개. 115: 원 밖·가장자리 줄·빠지는 나무·바위 칸도 빼서 169개). 길은 걷기에 영향을 주지 않는다", () => {
-    expect({ width: VILLAGE.width, depth: VILLAGE.depth }).toEqual({ width: 70, depth: 60 });
+    // 섬 확장(2026-12-05): VILLAGE는 섬의 걷기 바닥이 됐다. 마을 크기 70×60은 배치 파일 칸이다
+    expect({ width: LAYOUT.width, depth: LAYOUT.depth }).toEqual({ width: 70, depth: 60 });
     expect(VILLAGE_SOLID_TILES.size).toBeGreaterThan(0);
     // 114 전 기대값: { count: 587, sha256: "a261d8ba50c1bf7ef47178706c1f74c5d952842b04c545454301b92038299651" }
     // 115: 원 밖·사각형 가장자리 줄·빠지는 나무·바위 칸도 빼고 견준다(115 전 기대값 { count: 575, sha256: "354f2cce…" })

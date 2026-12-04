@@ -530,7 +530,8 @@ describe("[spec] 112 ③ 그대로 둘 동작: 진짜 마을 모델의 모양·�
       .filter((info) => info !== null)
       .map((info) => `${info!.kind}-LOD${info!.lod}-${info!.part}`)
       .sort();
-    expect(treeLabels).toEqual(TREE_KINDS.flatMap((k) => TREE_LODS.flatMap((l) => TREE_PARTS.map((p) => `${k}-LOD${l}-${p}`))).sort());
+    // 섬 확장(2026-12-05): 둘레 숲(LOD2)을 심지 않아 그루가 있는 LOD1만 인스턴스로 그려진다
+    expect(treeLabels).toEqual(TREE_KINDS.flatMap((k) => TREE_LODS.filter((l) => l === 1).flatMap((l) => TREE_PARTS.map((p) => `${k}-LOD${l}-${p}`))).sort());
     // 밤: 불빛 판이 그대로 그려진다
     drawn.light.ceiling = 1;
     await frames(1);

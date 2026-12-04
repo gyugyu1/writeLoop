@@ -72,7 +72,8 @@ function placeBuildings(random: () => number): Building[] | null {
 // Search with a two-tile-wide brush. A reached brush overlaps the already connected road.
 function connectDoors(buildings: Building[]): Rect[] | null {
   const layout = { ...base, buildings, trees: [], paths: ring };
-  const { solidTiles } = buildVillageData(layout);
+  // 시드 마을은 예전 경계(섬 확장 전) 그대로 계산한다(같은 시드면 같은 마을)
+  const { solidTiles } = buildVillageData(layout, { island: false });
   const { width, depth } = layout;
   const road = new Uint8Array(width * depth);
   const passable = new Uint8Array(width * depth);
@@ -151,7 +152,7 @@ export function generateVillageLayout(seed: number, layoutVersion: number): Vill
     const trees = plantTrees(buildings, paths, random);
     if (!trees) continue;
     const layout = { ...base, buildings, paths, trees };
-    const { places, start, size, solidTiles } = buildVillageData(layout);
+    const { places, start, size, solidTiles } = buildVillageData(layout, { island: false });
     if (Object.values(places).filter((place) => place.id !== "oliverMailbox").every(({ approach }) => isFree(approach[0].x, approach[0].z, solidTiles, size)
       && findPath(start, approach, solidTiles, size) !== null)) return layout;
   }

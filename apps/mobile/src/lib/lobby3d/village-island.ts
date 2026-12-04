@@ -1,0 +1,165 @@
+// 바깥 마을 섬의 모양(그림을 그리지 않는 계산): 마을 경계 원과 같은 가운데에서 풀밭 → 모래사장 → 바다로 이어진다.
+// 시드 마을(건물·길·마을 안 나무)은 예전 경계 원(village-layout.json boundary, 반지름 26) 안에 그대로 두고,
+// 그 바깥을 풀밭(GRASS_RADIUS까지)과 모래사장(SHORE_RADIUS 해안선까지)으로 넓힌다. 해안선 너머는 바다라 걸을 수 없다.
+// 가장자리는 사인 몇 개를 섞어 부드럽게 들쭉날쭉하다. 걷기(village.ts 막힌 칸), 땅·모래·바다 그리기(lobby3d-village·village-sea),
+// 발소리(footstep-surface)가 모두 이 파일의 같은 식을 쓴다. 셰이더는 islandGlsl()이 같은 상수로 만든 GLSL을 쓴다.
+
+export interface IslandCenter {
+  x: number;
+  z: number;
+}
+
+/** 풀밭 가장자리(모래가 시작하는 곳) 평균 반지름(칸). 예전 경계 원(26)보다 8칸 넓다. */
+export const ISLAND_GRASS_RADIUS = 34;
+/** 해안선(바닷물이 시작하는 곳) 평균 반지름(칸). 모래사장은 평균 6칸 폭이다. */
+export const ISLAND_SHORE_RADIUS = 40;
+/** 걸을 수 있는 끝: 해안선에서 이만큼(칸) 안쪽. 물가의 젖은 모래까지 걸어가고 물에는 들어가지 않는다. */
+export const ISLAND_WALK_INSET = 1;
+/** 모래가 풀로 바래는 폭(풀밭 가장자리 안팎으로, 칸). */
+export const ISLAND_SAND_BLEND = 1.4;
+/**
+ * 섬 밖으로 카메라 끝 상자가 더 덮는 바다 폭(칸, 해안선을 감싸는 상자에서). 앞뒤(z)는 물가에 서도 화면 아래 끝에 물이 보이게 넉넉히 두고,
+ * 옆(x)은 조금만 둔다(마을 왼쪽·오른쪽 끝에서 카메라가 멈추는 규칙을 지키려고. 화면 위쪽은 원근으로 옆 바다가 더 넓게 보인다).
+ */
+export const ISLAND_SEA_VIEW = { x: 0.5, z: 3 } as const;
+
+/** [진폭(칸), 둘레 물결 수, 위상] — 해안선. 정수 물결 수라 둘레가 이어진다. */
+const SHORE_WAVES: readonly (readonly [number, number, number])[] = [
+  [1.2, 3, 0.7],
+  [0.7, 5, 2.1],
+  [0.3, 11, 4.0]
+];
+/** 풀밭 가장자리(모래 시작). 해안선과 다른 물결이라 모래사장 폭이 곳마다 조금씩 다르다(약 3~9칸). */
+const GRASS_WAVES: readonly (readonly [number, number, number])[] = [
+  [0.9, 4, 1.9],
+  [0.5, 7, 0.3],
+  [0.2, 13, 2.6]
+];
+
+const wave = (list: typeof SHORE_WAVES, angle: number) => list.reduce((sum, [amp, k, phase]) => sum + amp * Math.sin(k * angle + phase), 0);
+const maxWave = (list: typeof SHORE_WAVES) => list.reduce((sum, [amp]) => sum + amp, 0);
+
+/** 각도 a(가운데에서 atan2(z, x))의 해안선 반지름. */
+export function shoreRadiusAt(angle: number): number {
+  return ISLAND_SHORE_RADIUS + wave(SHORE_WAVES, angle);
+}
+
+/** 각도 a의 풀밭 가장자리 반지름(이 밖은 모래). */
+export function grassEdgeRadiusAt(angle: number): number {
+  return ISLAND_GRASS_RADIUS + wave(GRASS_WAVES, angle);
+}
+
+/** 각도 a에서 걸을 수 있는 끝 반지름. */
+export function walkRadiusAt(angle: number): number {
+  return shoreRadiusAt(angle) - ISLAND_WALK_INSET;
+}
+
+/** 해안선이 가장 멀리 나가는 반지름(걷기 격자·바다 판 크기에 쓴다). */
+export const ISLAND_MAX_SHORE = ISLAND_SHORE_RADIUS + maxWave(SHORE_WAVES);
+/** 해안선이 가장 안쪽으로 드는 반지름. */
+export const ISLAND_MIN_SHORE = ISLAND_SHORE_RADIUS - maxWave(SHORE_WAVES);
+/** 풀밭 가장자리가 가장 안쪽으로 드는 반지름. */
+export const ISLAND_MIN_GRASS = ISLAND_GRASS_RADIUS - maxWave(GRASS_WAVES);
+
+export type IslandZone = "grass" | "sand" | "sea";
+
+/** 점 (x, z)이 풀밭·모래사장·바다 가운데 어디인지. 모래와 풀이 바래는 띠는 가운데(풀밭 가장자리)에서 가른다. */
+export function islandZoneAt(x: number, z: number, center: IslandCenter): IslandZone {
+  const dx = x - center.x;
+  const dz = z - center.z;
+  const r = Math.hypot(dx, dz);
+  if (r < ISLAND_MIN_GRASS) return "grass";
+  const a = Math.atan2(dz, dx);
+  if (r >= shoreRadiusAt(a)) return "sea";
+  return r >= grassEdgeRadiusAt(a) ? "sand" : "grass";
+}
+
+/** 점 (x, z)이 걸을 수 있는 섬 안(해안선에서 ISLAND_WALK_INSET 안쪽)인지. */
+export function insideIslandWalk(x: number, z: number, center: IslandCenter): boolean {
+  const dx = x - center.x;
+  const dz = z - center.z;
+  const r = Math.hypot(dx, dz);
+  if (r < ISLAND_MIN_SHORE - ISLAND_WALK_INSET) return true;
+  return r <= walkRadiusAt(Math.atan2(dz, dx));
+}
+
+/** 해안선을 감싸는 상자(각도를 촘촘히 나눠 잰다). 카메라 끝 상자는 이 상자에서 ISLAND_SEA_VIEW만큼 넓다. */
+export function islandShoreBox(center: IslandCenter): { minX: number; maxX: number; minZ: number; maxZ: number } {
+  const box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+  const steps = 1440;
+  for (let i = 0; i < steps; i += 1) {
+    const a = (i / steps) * Math.PI * 2;
+    const r = shoreRadiusAt(a);
+    const x = center.x + Math.cos(a) * r;
+    const z = center.z + Math.sin(a) * r;
+    box.minX = Math.min(box.minX, x);
+    box.maxX = Math.max(box.maxX, x);
+    box.minZ = Math.min(box.minZ, z);
+    box.maxZ = Math.max(box.maxZ, z);
+  }
+  return box;
+}
+
+/** 섬 걷기 격자: 걸을 수 있는 끝을 모두 덮는 정수 칸 상자(바닥 시작 칸과 크기). */
+export function islandWalkGrid(center: IslandCenter): { originX: number; originZ: number; width: number; depth: number } {
+  const reach = ISLAND_MAX_SHORE - ISLAND_WALK_INSET + 1;
+  const originX = Math.floor(center.x - reach);
+  const originZ = Math.floor(center.z - reach);
+  return { originX, originZ, width: Math.ceil(center.x + reach) - originX, depth: Math.ceil(center.z + reach) - originZ };
+}
+
+const glslFloat = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
+const glslWave = (list: typeof SHORE_WAVES) => list.map(([amp, k, phase]) => `${glslFloat(amp)} * sin(${glslFloat(k)} * a + ${glslFloat(phase)})`).join(" + ");
+
+/** 셰이더용 해안선·풀밭 가장자리 함수(위 TS 식과 같은 상수). */
+export function islandGlsl(): string {
+  return `
+float islandShoreRadius(float a) { return ${glslFloat(ISLAND_SHORE_RADIUS)} + ${glslWave(SHORE_WAVES)}; }
+float islandGrassRadius(float a) { return ${glslFloat(ISLAND_GRASS_RADIUS)} + ${glslWave(GRASS_WAVES)}; }
+`;
+}
+
+// ---------- 섬 바깥 풀밭 나무 ----------
+
+/** 섬 바깥 풀밭(예전 경계 원과 모래사장 사이)에 심는 나무 한 그루. 걷기를 막고(0.8칸), 마을 안 나무와 같은 모델로 그린다. */
+export interface IslandGroveTree {
+  x: number;
+  z: number;
+  species: "A" | "Pine";
+}
+
+/** 바깥 풀밭 나무 수와 서로 띄울 거리(칸), 예전 경계 원과 풀밭 가장자리에서 띄울 거리(칸). */
+const GROVE_COUNT = 30;
+const GROVE_GAP = 4.2;
+const GROVE_INNER_CLEAR = 1.6;
+const GROVE_EDGE_CLEAR = 2.2;
+
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+/**
+ * 예전 경계 원(innerRadius) 밖 풀밭에 성기게 심는 나무 자리. 시드·배치와 관계없이 늘 같다(가운데만 따른다).
+ * 시드 마을의 건물·길은 모두 예전 경계 원 안이라 겹치지 않는다. 모래사장 쪽(바깥)은 Pine을 조금 더 많이 둔다.
+ */
+export function islandGroveTrees(center: IslandCenter, innerRadius: number): IslandGroveTree[] {
+  const rnd = seeded(4049);
+  const trees: IslandGroveTree[] = [];
+  for (let tries = 0; tries < 3000 && trees.length < GROVE_COUNT; tries += 1) {
+    const a = rnd() * Math.PI * 2;
+    const t = rnd();
+    const lo = innerRadius + GROVE_INNER_CLEAR;
+    const hi = grassEdgeRadiusAt(a) - GROVE_EDGE_CLEAR;
+    const r = lo + (hi - lo) * t;
+    const species = rnd() < 0.35 + 0.4 * t ? "Pine" : "A";
+    const x = Math.round((center.x + Math.cos(a) * r) * 10) / 10;
+    const z = Math.round((center.z + Math.sin(a) * r) * 10) / 10;
+    if (trees.some((o) => Math.hypot(o.x - x, o.z - z) < GROVE_GAP)) continue;
+    trees.push({ x, z, species });
+  }
+  return trees;
+}

@@ -9,6 +9,9 @@
 // 도우미·값은 tests/__fixtures__/village-boundary-115.ts.
 //
 // 바뀔 동작(구현 전 실패): B1~B9. 그대로 둘 동작(구현 전·뒤 통과): K1~K4.
+// 섬 확장(2026-12-05, 경계 숲 → 모래사장·바다)으로 고쳤다: 경계 원은 시드 마을의 경계로 남고(시드 생성기가 이 경계로 계산한다),
+// 걸을 수 있는 곳은 원 밖 해안선까지 넓어졌다. 그래서 B2·B4(원 밖 칸이 막힌다)는 예전 경계로 지은 데이터(buildVillageData(..., { island: false }))로 보고,
+// B8·B9(카메라 범위)는 섬 상자(경계 원 가운데에서 해안선 + 바다 몇 칸)로 본다. 섬의 막힌 칸·범위는 tests/lib/village-island.test.ts가 본다.
 // 가정(02-qa-tests.md "가정"):
 // - B1: 명세는 경계 원의 열쇠 이름을 정하지 않았다. 배치 파일 윗단계 값 가운데, village.ts 내보내기 가운데 원 하나(가운데 x·z와 반지름)를 나타내는 값을
 //   모양으로 찾는다: { x, z, radius|r } 또는 { cx, cz, radius|r } 또는 { center: [x, z] | { x, z }, radius|r }.
@@ -20,7 +23,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_BOUNDS, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
 import * as villageModule from "@/lib/lobby3d/village";
-import { VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_TREES } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_LAYOUT, VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_TREES, buildVillageData } from "@/lib/lobby3d/village";
+import { ISLAND_SEA_VIEW, islandShoreBox } from "@/lib/lobby3d/village-island";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { REPO, parseGlb, type Glb } from "../__fixtures__/village-glb-098";
 import { describeGroups, gitShow, rectTiles } from "../__fixtures__/village-shops-106";
@@ -54,6 +58,15 @@ import { stallTiles127 } from "../__fixtures__/village-stalls-127";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
 
 type Circle = { x: number; z: number; radius: number };
+
+/** 예전 경계(시드 마을 생성기가 쓰는 경계)로 지은 막힌 칸. */
+const LEGACY_SOLID_TILES = buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false }).solidTiles;
+/** 섬 카메라 범위: 해안선을 감싸는 상자 + 바다 ISLAND_SEA_VIEW칸(옆 x, 앞뒤 z). */
+const SHORE_BOX = islandShoreBox({ x: 29, z: 26 });
+const ISLAND_BOUNDS = {
+  minX: SHORE_BOX.minX - ISLAND_SEA_VIEW.x, maxX: SHORE_BOX.maxX + ISLAND_SEA_VIEW.x, minY: 0, maxY: 0,
+  minZ: SHORE_BOX.minZ - ISLAND_SEA_VIEW.z, maxZ: SHORE_BOX.maxZ + ISLAND_SEA_VIEW.z
+};
 
 /** 원 하나를 나타내는 값이면 { x, z, radius }(머리말 가정 B1). */
 function asCircle(value: unknown): Circle | null {
@@ -100,10 +113,10 @@ describe("[spec] 115 ① 바뀔 동작: 경계 원, 막힌 칸, 빠지는 나무
     expect({ inLayout: inLayout.length, exported: exported.length > 0 }).toEqual({ inLayout: 1, exported: true });
   });
 
-  it("B2 막힌 칸(명세 2): 칸 가운데가 원 밖(가운데까지 거리 > 26)인 칸은 모두 막힌다", () => {
+  it("B2 막힌 칸(명세 2, 섬 확장 뒤에는 예전 경계): 칸 가운데가 원 밖(가운데까지 거리 > 26)인 칸은 모두 막힌다", () => {
     const outside = allTiles().filter(tileOutside115);
     expect(outside.length).toBe(2072);
-    const open = outside.filter((t) => !VILLAGE_SOLID_TILES.has(t));
+    const open = outside.filter((t) => !LEGACY_SOLID_TILES.has(t));
     expect({ open: open.length, examples: open.slice(0, 10) }).toEqual({ open: 0, examples: [] });
   });
 
@@ -121,7 +134,7 @@ describe("[spec] 115 ① 바뀔 동작: 경계 원, 막힌 칸, 빠지는 나무
     const expected = [...new Set([...allTiles().filter(tileOutside115), ...solidKeep115(), ...rectTiles(NEW_TREES_117.map(trunkRect117))])].sort();
     // 127: 노점이 막던 칸(stallTiles127)은 양쪽에서 뺀다(solidKeep115가 이미 뺐다. 노점을 없애는 일은 127 테스트가 본다)
     // 2026-12-01: 미용실·메이크업 숍 땅이 막는 칸은 양쪽에서 뺀다(solidKeep115가 이미 뺐다)
-    expect(digest115([...VILLAGE_SOLID_TILES].filter((t) => !stallTiles127().has(t) && !inNewBuilding(t)).sort())).toEqual(digest115(expected));
+    expect(digest115([...LEGACY_SOLID_TILES].filter((t) => !stallTiles127().has(t) && !inNewBuilding(t)).sort())).toEqual(digest115(expected));
   });
 
   it("B5 마을 나무(명세 3, 117 명세 1): 마을 안 나무는 28자리이고 원 가운데까지 24.5(반지름 − 1.5) 안에 있으며, 자리는 117 명세 표의 28자리다. VILLAGE_TREES도 같다", () => {
@@ -149,16 +162,28 @@ describe("[spec] 115 ① 바뀔 동작: 경계 원, 막힌 칸, 빠지는 나무
     expect({ removedRocks: propsTrianglesAround115(now, removedRocks115()), keptRock: propsTrianglesAround115(now, ROCKS_KEPT_115) }).toEqual({ removedRocks: 0, keptRock: 200 });
   });
 
-  it("B8 카메라 범위(명세 5): VILLAGE_BOUNDS가 원을 감싸는 상자 x 3~55, z 0~52(높이 0)다", () => {
-    expect({ ...VILLAGE_BOUNDS }).toEqual(VILLAGE_BOUNDS_115);
+  it("B8 카메라 범위(명세 5, 섬 확장 뒤): VILLAGE_BOUNDS가 섬(해안선 + 바다 몇 칸)을 감싸는 상자(높이 0)이고, 예전 경계는 원을 감싸는 상자 x 3~55, z 0~52다", () => {
+    expect({ ...VILLAGE_BOUNDS }).toEqual(ISLAND_BOUNDS);
+    // 섬 상자는 걸을 수 있는 칸을 모두 품고, 바다는 해안선 상자 밖으로 3칸 넘게 덮지 않는다
+    applyArea("village");
+    for (let c = VILLAGE.originX; c < VILLAGE.originX + VILLAGE.width; c += 1) {
+      for (let r = VILLAGE.originZ; r < VILLAGE.originZ + VILLAGE.depth; r += 1) {
+        if (!isFree(c + 0.5, r + 0.5)) continue;
+        expect(c + 0.5 > VILLAGE_BOUNDS.minX && c + 0.5 < VILLAGE_BOUNDS.maxX && r + 0.5 > VILLAGE_BOUNDS.minZ && r + 0.5 < VILLAGE_BOUNDS.maxZ).toBe(true);
+      }
+    }
+    expect(Math.max(ISLAND_SEA_VIEW.x, ISLAND_SEA_VIEW.z)).toBeLessThanOrEqual(3);
+    expect({ ...buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false }).bounds }).toEqual(VILLAGE_BOUNDS_115);
   });
 
-  it("B9 카메라 범위(명세 5, 따라가는 규칙 그대로): 어느 화면·거리에서도, 원 둘레 끝 자리와 장소 셋에서 화면 아래 모서리 둘과 아래 가운데에 보이는 바닥이 새 상자(x 3~55, z 0~52) 안이다", () => {
+  it("B9 카메라 범위(명세 5, 따라가는 규칙 그대로): 어느 화면·거리에서도, 섬 둘레 끝 자리와 장소 셋에서 화면 아래 모서리 둘과 아래 가운데에 보이는 바닥이 섬 상자 안이다", () => {
     applyArea("village");
     try {
       // 원 둘레 끝 자리: 걸어갈 수 있는 칸 가운데 앞·뒤·왼쪽·오른쪽 끝과 네 대각선 쪽에서 가장 먼 칸
       const free: FloorPoint[] = [];
-      for (let c = 0; c < VILLAGE.width; c += 1) for (let r = 0; r < VILLAGE.depth; r += 1) if (isFree(c + 0.5, r + 0.5)) free.push({ x: c + 0.5, z: r + 0.5 });
+      for (let c = VILLAGE.originX; c < VILLAGE.originX + VILLAGE.width; c += 1) {
+        for (let r = VILLAGE.originZ; r < VILLAGE.originZ + VILLAGE.depth; r += 1) if (isFree(c + 0.5, r + 0.5)) free.push({ x: c + 0.5, z: r + 0.5 });
+      }
       expect(free.length).toBeGreaterThan(0);
       const farthest = (dx: number, dz: number) => free.reduce((best, p) => (p.x * dx + p.z * dz > best.x * dx + best.z * dz ? p : best));
       const follows = [
@@ -190,7 +215,7 @@ describe("[spec] 115 ① 바뀔 동작: 경계 원, 막힌 칸, 빠지는 나무
               const t = d.y < 0 ? -pose.position.y / d.y : NaN;
               const gx = pose.position.x + d.x * t;
               const gz = pose.position.z + d.z * t;
-              const b = VILLAGE_BOUNDS_115;
+              const b = ISLAND_BOUNDS;
               const ok = Number.isFinite(t) && gx >= b.minX - EPS && gx <= b.maxX + EPS && gz >= b.minZ - EPS && gz <= b.maxZ + EPS;
               if (!ok) outside.push(`${w}x${h} 폭${width.toFixed(1)} 라룹이(${follow.x},${follow.z}) 화면(${sx},-1) → ${gx.toFixed(3)},${gz.toFixed(3)}`);
             }

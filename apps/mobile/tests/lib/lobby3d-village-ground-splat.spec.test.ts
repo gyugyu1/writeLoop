@@ -18,7 +18,7 @@
 // - G6: "생울타리 안쪽 띠(마을 끝에서 1~2칸)" 대신 "원 경계 안쪽 1칸 띠(원 가운데에서 25~26칸)". 숲 가장자리는 원에서 바깥으로 0~2칸이라,
 //   원 경계로 재든 숲 가장자리로 재든 이끼가 닿는 원 바로 안쪽 띠를 골랐다. 나무에서 2칸·길에서 1칸 넘게, 건물 밖인 것은 그대로다.
 // - G7: "생울타리에서 4칸 넘게" 대신 "원 경계에서 4칸 넘게 안쪽(원 가운데에서 22칸 안)". 나무에서 4칸·길 칸에서 3.5칸 넘게는 그대로다.
-import { VILLAGE, VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_PLACES, VILLAGE_TREES } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_LAYOUT, VILLAGE, VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_PLACES, VILLAGE_TREES, buildVillageData } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 import { freshSplatModule, rectsDistance, sampleMap, splatModule, type VillageGroundPlaceMap } from "../__fixtures__/village-splat-102";
 import { boundaryDistance, shapeIndex, type PathShape, type Rect, type RoundedPathShapes } from "../__fixtures__/village-paths-099";
@@ -164,7 +164,11 @@ describe("[spec] 102 바뀔 동작: 맨땅·이끼를 섞을 자리 지도(명�
     expect({ count: wrong.length, first: wrong.slice(0, 10) }).toEqual({ count: 0, first: [] });
   });
 
-  it("G6 나무·생울타리 가까이는 이끼(115 ②: 생울타리 대신 원 경계): 마을 나무 가운데에서 0.6~1.4칸(길에서 1칸 넘게)과, 원 경계 안쪽 1칸 띠(원 가운데에서 25~26칸, 나무에서 2칸·길에서 1칸 넘게)의 이끼 몫 평균이 각각 0.25 이상이다", () => {
+  // 섬 확장(2026-12-05): 원 경계 밖이 숲이 아니라 섬 풀밭이라 원 경계 둘레 이끼 띠를 두지 않는다(풀밭 가운데 고리로 보이지 않게).
+  // 원 경계 띠의 이끼는 예전 경계로 지은 데이터(island: false)에서만 본다. 나무 둘레 이끼는 그대로다.
+  it("G6 나무·생울타리 가까이는 이끼(115 ②: 생울타리 대신 원 경계, 섬 확장 뒤에는 예전 경계에서만): 마을 나무 가운데에서 0.6~1.4칸(길에서 1칸 넘게)과, 원 경계 안쪽 1칸 띠(원 가운데에서 25~26칸, 나무에서 2칸·길에서 1칸 넘게)의 이끼 몫 평균이 각각 0.25 이상이다", () => {
+    const islandMap = map;
+    const legacyMap = (splatModule().villageGroundPlaceMap as (data?: unknown) => VillageGroundPlaceMap)(buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false }));
     const index = shapeIndex(pathShapes());
     const awayFromPath = (p: { x: number; z: number }) => !index.inside(p) && index.distance(p) === Infinity;
     const nearTree = villageGrid().filter((p) => {
@@ -177,14 +181,18 @@ describe("[spec] 102 바뀔 동작: 맨땅·이끼를 섞을 자리 지도(명�
       return inVillage(p) && d >= 0 && d <= 1 && treeDistance(p) > 2 && awayFromPath(p) && !inBuilding(p);
     });
     expect({ tree: nearTree.length > 200, hedge: nearHedge.length > 200 }).toEqual({ tree: true, hedge: true });
-    const treeMoss = mean(nearTree.map((p) => sampleMap(map, 1, p.x, p.z)));
-    const hedgeMoss = mean(nearHedge.map((p) => sampleMap(map, 1, p.x, p.z)));
+    const treeMoss = mean(nearTree.map((p) => sampleMap(legacyMap, 1, p.x, p.z)));
+    const hedgeMoss = mean(nearHedge.map((p) => sampleMap(legacyMap, 1, p.x, p.z)));
     expect({ tree: Number(treeMoss.toFixed(3)), hedge: Number(hedgeMoss.toFixed(3)), treeEnough: treeMoss >= 0.25, hedgeEnough: hedgeMoss >= 0.25 }).toEqual({
       tree: Number(treeMoss.toFixed(3)),
       hedge: Number(hedgeMoss.toFixed(3)),
       treeEnough: true,
       hedgeEnough: true
     });
+    // 섬: 나무 둘레 이끼는 같고, 원 경계 띠의 이끼는 옅다(나무 둘레의 절반 아래)
+    const islandTree = mean(nearTree.map((p) => sampleMap(islandMap, 1, p.x, p.z)));
+    const islandHedge = mean(nearHedge.map((p) => sampleMap(islandMap, 1, p.x, p.z)));
+    expect({ treeEnough: islandTree >= 0.25, hedgeFaint: islandHedge < islandTree / 2 }).toEqual({ treeEnough: true, hedgeFaint: true });
   });
 
   it("G7 이끼는 자리로 정한다(115 ②: 생울타리 대신 원 경계): 나무에서 4칸 넘게, 원 경계에서 4칸 넘게 안쪽인 마을 안 풀밭(길 칸에서 3.5칸 넘게)의 이끼 몫 평균이 나무 둘레(G6) 평균의 절반 이하다", () => {

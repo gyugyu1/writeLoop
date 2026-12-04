@@ -385,6 +385,8 @@ describe("[spec] 101 그대로 둘 동작: 나무(113에서 고침)", () => {
         // 115 ②: 마을 안 그루(LOD1)만 본다
         .filter((m) => treePartOf(m.geometry)!.part === part && treePartOf(m.geometry)!.lod === 1)
         .flatMap((m) => instanceWorldMatrices(m))
+        // 섬 확장(2026-12-05): 경계 원 밖 바깥 풀밭 나무(LOD1)는 빼고 원 안 그루만 본다
+        .filter((w) => Math.hypot(w.elements[12] - 29, w.elements[14] - 26) <= 26)
         .map((w) => `${w.elements[12].toFixed(3)},${w.elements[13].toFixed(3)},${w.elements[14].toFixed(3)}`)
         .sort();
       return { part, count: spots.length, spots };

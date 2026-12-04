@@ -516,7 +516,8 @@ describe("[spec] 112-② 그대로 둘 동작: 겨울 장식, 카메라가 없�
       // 113: 줄기는 111 기준대로, 잎은 시야와 관계없이 그려지지 않는다. 116: Pine 잎은 줄기처럼 111 기준대로, A 잎만 그려지지 않는다
       const trunks = drawn.trees.filter((t) => t.kind === "trunk" || t.label.startsWith("Pine-"));
       const leaves = drawn.trees.filter((t) => t.kind === "leaf" && t.label.startsWith("A-"));
-      expect(leaves).toHaveLength(2);
+      // 섬 확장(2026-12-05): 둘레 숲(LOD2)이 없어 A 잎 메시는 LOD1 하나다(113·116 때는 LOD1·LOD2 둘)
+      expect(leaves).toHaveLength(1);
       const checks = checkSelection(drawn, base, camera, "winter", trunks);
       expect({ step, checks }).toEqual({ step, checks: clean(checks) });
       expect(leaves.map((t) => ({ step, mesh: t.label, drawn: drawnInstances(t, drawn.roots).length }))).toEqual(leaves.map((t) => ({ step, mesh: t.label, drawn: 0 })));
@@ -558,7 +559,8 @@ describe("[spec] 112-② 그대로 둘 동작: 겨울 장식, 카메라가 없�
       const rows = orderRows("winter", drawn.trees.filter((t) => t.kind === "trunk" || t.label.startsWith("Pine-")), `겨울 ${name}`);
       expect(rows.got).toEqual(rows.want);
       const leaves = drawn.trees.filter((t) => t.kind === "leaf" && t.label.startsWith("A-"));
-      expect(leaves).toHaveLength(2);
+      // 섬 확장(2026-12-05): 둘레 숲(LOD2)이 없어 A 잎 메시는 LOD1 하나다(113·116 때는 LOD1·LOD2 둘)
+      expect(leaves).toHaveLength(1);
       expect(leaves.map((t) => ({ name, mesh: t.label, visible: t.mesh.visible, drawn: drawnInstances(t, drawn.roots).length }))).toEqual(
         leaves.map((t) => ({ name, mesh: t.label, visible: false, drawn: 0 }))
       );

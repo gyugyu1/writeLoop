@@ -1,9 +1,12 @@
 import type { NeighborHouseArea } from "./neighbor-house";
 import LAYOUT from "./village-layout.json";
+import { ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, islandShoreBox, islandWalkGrid, type IslandGroveTree } from "./village-island";
 
 // 바깥 마을의 데이터: 크기, 걸어갈 수 없는 칸, 장소(건물 문 앞), 라룹이가 나타나는 자리, 라룹이를 가리는 건물.
 // 배치는 village-layout.json 하나에서 읽는다(마을 모델을 만드는 scripts/lobby3d/build-village.py도 같은 파일을 읽는다).
 // 좌표는 방과 같은 칸 단위(x 왼쪽→오른쪽, z 뒤→앞, 앞이 카메라 쪽). 3D 그리기와 떨어져 있어 테스트에서 바로 부를 수 있다.
+// 마을은 섬이다(village-island): 시드 마을은 배치 파일의 경계 원 안에 있고, 그 밖으로 풀밭·모래사장이 해안선까지 이어진다.
+// 걸을 수 있는 바닥(size)은 해안선 안쪽을 덮어 음수 좌표에서 시작한다(originX·originZ). 시드 마을 생성기는 예전 경계(island: false)로 계산한다.
 
 export type VillageBuildingId = "home" | "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop" | NeighborHouseArea;
 
@@ -85,14 +88,30 @@ function propTiles(x: number, z: number, w: number, d: number): string[] {
 const BENCH_LENGTH = 2.3;
 const BENCH_DEPTH = 0.9;
 
-function buildSolidTiles(layout: VillageLayout): Set<string> {
+/** 칸 (c, r)이 예전 경계(배치 파일 칸 0~width·0~depth 안에서 칸 가운데가 경계 원 밖)인지. 시드 마을 생성기와 꽃·풀 장식이 이 경계를 쓴다. */
+export function isLegacyEdgeTile(layout: VillageLayout, c: number, r: number): boolean {
+  const { x, z, radius } = layout.boundary;
+  return c >= 0 && r >= 0 && c < layout.width && r < layout.depth && Math.hypot(c + 0.5 - x, r + 0.5 - z) > radius;
+}
+
+function buildSolidTiles(layout: VillageLayout, island: boolean, grove: readonly IslandGroveTree[]): Set<string> {
   const solid = new Set<string>();
   const add = (tiles: string[]) => tiles.forEach((t) => solid.add(t));
-  // 경계 원 밖(칸 가운데가 원 밖인 칸)은 숲이라 걸을 수 없다
-  const { x: bx, z: bz, radius } = layout.boundary;
-  for (let c = 0; c < layout.width; c += 1) {
-    for (let r = 0; r < layout.depth; r += 1) {
-      if (Math.hypot(c + 0.5 - bx, r + 0.5 - bz) > radius) add([key(c, r)]);
+  if (island) {
+    // 섬: 걸을 수 있는 끝(해안선 조금 안쪽) 밖의 칸(칸 가운데가 밖)은 바다라 걸을 수 없다
+    const grid = islandWalkGrid(layout.boundary);
+    for (let c = grid.originX; c < grid.originX + grid.width; c += 1) {
+      for (let r = grid.originZ; r < grid.originZ + grid.depth; r += 1) {
+        if (!insideIslandWalk(c + 0.5, r + 0.5, layout.boundary)) add([key(c, r)]);
+      }
+    }
+    for (const t of grove) add(propTiles(t.x, t.z, 0.8, 0.8));
+  } else {
+    // 예전 경계: 원 밖(칸 가운데가 원 밖인 칸)은 걸을 수 없다
+    for (let c = 0; c < layout.width; c += 1) {
+      for (let r = 0; r < layout.depth; r += 1) {
+        if (isLegacyEdgeTile(layout, c, r)) add([key(c, r)]);
+      }
     }
   }
   for (const b of layout.buildings) add(rectTiles(...b.rect));
@@ -116,7 +135,12 @@ export interface VillagePlace {
   labelPoint: { x: number; y: number; z: number };
 }
 
-export function buildVillageData(layout: VillageLayout) {
+export interface VillageDataOptions {
+  /** false면 예전 경계 원(숲 경계)으로 막힌 칸·바닥·끝 상자를 짓는다. 시드 마을 생성기가 결정론을 지키려고 쓴다. 기본은 섬. */
+  island?: boolean;
+}
+
+export function buildVillageData(layout: VillageLayout, { island = true }: VillageDataOptions = {}) {
   const buildings: readonly VillageBuilding[] = layout.buildings.map((b) => ({
     id: b.id, label: b.label, rect: b.rect, floors: b.floors, doorX: b.door,
     height: b.floors * STORY + ROOF_HEIGHT
@@ -150,11 +174,19 @@ export function buildVillageData(layout: VillageLayout) {
     };
   }
   const { x, z, radius } = layout.boundary;
+  // 섬 바깥 풀밭의 나무(시드와 관계없이 늘 같은 자리. 예전 경계 원 밖이라 시드 마을과 겹치지 않는다)
+  const grove = island ? islandGroveTrees(layout.boundary, layout.boundary.radius) : [];
+  // 카메라 끝 상자: 섬이면 해안선을 감싸는 상자에서 바다를 조금 더 보여 준다. 예전 경계는 원을 감싸는 상자다
+  const shore = island ? islandShoreBox(layout.boundary) : { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius };
+  const sea = island ? ISLAND_SEA_VIEW : { x: 0, z: 0 };
+  const grid = island ? islandWalkGrid(layout.boundary) : { originX: 0, originZ: 0, width: layout.width, depth: layout.depth };
   return {
-    layout, buildings, places, size: { width: layout.width, depth: layout.depth },
-    solidTiles: buildSolidTiles(layout) as ReadonlySet<string>,
+    layout, buildings, places, island, grove,
+    /** 걸을 수 있는 바닥(길 찾기 격자). 섬이면 음수 좌표에서 시작한다. */
+    size: grid as { width: number; depth: number; originX: number; originZ: number },
+    solidTiles: buildSolidTiles(layout, island, grove) as ReadonlySet<string>,
     start: { ...places.home.approach[0], heading: 0 } as const,
-    bounds: { minX: x - radius, maxX: x + radius, minY: 0, maxY: 0, minZ: z - radius, maxZ: z + radius }
+    bounds: { minX: shore.minX - sea.x, maxX: shore.maxX + sea.x, minY: 0, maxY: 0, minZ: shore.minZ - sea.z, maxZ: shore.maxZ + sea.z }
   };
 }
 

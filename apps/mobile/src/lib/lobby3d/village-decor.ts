@@ -5,7 +5,8 @@
 //   떨어뜨린다(밑동에 가까울수록 빽빽하다). 길과 건물 땅 위, 경계 원 밖에는 두지 않는다. 겨울에는 없다(눈).
 import { villageWork } from "./village-work";
 import type { Season } from "./daylight";
-import { DEFAULT_VILLAGE_DATA, type VillageData } from "./village";
+import { DEFAULT_VILLAGE_DATA, isLegacyEdgeTile, type VillageData } from "./village";
+import { grassEdgeRadiusAt } from "./village-island";
 import { pointInLoop, roundedPathShapes, type PathPoint } from "./village-paths";
 import { villageTreeSpots } from "./village-trees";
 
@@ -183,12 +184,21 @@ export function villagePathIndex(data = DEFAULT_VILLAGE_DATA): PathIndex {
   return index;
 }
 
+/**
+ * 장식 자리를 고를 때 막힌 것으로 보는 칸. 예전 경계 원 안(시드 마을)은 섬이 되기 전과 같은 칸(예전 경계 밖 칸 포함)을 보고,
+ * 섬 바깥 풀밭(ring)은 섬의 막힌 칸(바깥 풀밭 나무)을 본다. 그래서 예전 경계 원 안 장식은 섬 확장 전과 같다.
+ */
+function decorSolid(data: VillageData, c: number, r: number, ring: boolean): boolean {
+  if (data.solidTiles.has(`${c},${r}`)) return true;
+  return !ring && isLegacyEdgeTile(data.layout, c, r);
+}
+
 /** 점에서 막힌 칸들까지 가장 짧은 거리(2칸 넘으면 2). */
-function solidDistance(data: VillageData, x: number, z: number): number {
+function solidDistance(data: VillageData, x: number, z: number, ring = false): number {
   let best = 2;
   for (let c = Math.floor(x) - 2; c <= Math.floor(x) + 2; c += 1) {
     for (let r = Math.floor(z) - 2; r <= Math.floor(z) + 2; r += 1) {
-      if (!data.solidTiles.has(`${c},${r}`)) continue;
+      if (!decorSolid(data, c, r, ring)) continue;
       const dx = Math.max(c - x, 0, x - (c + 1));
       const dz = Math.max(r - z, 0, z - (r + 1));
       best = Math.min(best, Math.hypot(dx, dz));
@@ -200,8 +210,8 @@ function solidDistance(data: VillageData, x: number, z: number): number {
 /** 장식을 둘 수 있는 자리인가: 마을 안, 막힌 칸이 아니고 길 밖이며, 길 경계와 막힌 칸에서 CLEAR칸 넘게 떨어진다. */
 const DECOR_CLEAR = 0.6;
 function decorFits(data: VillageData, x: number, z: number): boolean {
-  if (!(x > 1 && x < data.size.width - 1 && z > 1 && z < data.size.depth - 1)) return false;
-  if (data.solidTiles.has(`${Math.floor(x)},${Math.floor(z)}`)) return false;
+  if (!(x > 1 && x < data.layout.width - 1 && z > 1 && z < data.layout.depth - 1)) return false;
+  if (decorSolid(data, Math.floor(x), Math.floor(z), false)) return false;
   if (solidDistance(data, x, z) <= DECOR_CLEAR) return false;
   const paths = villagePathIndex(data);
   return !paths.inside(x, z) && paths.distance(x, z) > DECOR_CLEAR;
@@ -236,8 +246,8 @@ function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
   while (spots.length < 125 && tries < 4000) {
     if (tries > 0 && tries % 32 === 0) yield;
     tries += 1;
-    const cx = 2 + rnd() * (data.size.width - 4);
-    const cz = 2 + rnd() * (data.size.depth - 4);
+    const cx = 2 + rnd() * (data.layout.width - 4);
+    const cz = 2 + rnd() * (data.layout.depth - 4);
     if (!decorFits(data, cx, cz) || centers.some((c) => Math.hypot(c.x - cx, c.z - cz) < CLUSTER_GAP)) continue;
     const main = CLUSTER_FLOWERS[centers.length % CLUSTER_FLOWERS.length];
     const want = 6 + Math.floor(rnd() * 5);
@@ -250,6 +260,57 @@ function* buildDecor(data: VillageData): Generator<void, VillageDecorSpot[]> {
       const x = from.x + Math.cos(a) * d;
       const z = from.z + Math.sin(a) * d;
       if (Math.hypot(x - cx, z - cz) > 1.6 || !decorFits(data, x, z)) continue;
+      if (members.some((m) => Math.hypot(m.x - x, m.z - z) < 0.42)) continue;
+      const roll = rnd();
+      const kind: VillageDecorKind = roll < 0.7 ? main : roll < 0.85 ? "clover" : "grassTuft";
+      members.push({ kind, x, z, turn: rnd() * Math.PI * 2, scale: 0.75 + rnd() * 0.35 });
+    }
+    if (members.length < 4) continue;
+    centers.push({ x: cx, z: cz });
+    spots.push(...members);
+  }
+  if (data.island) {
+    yield;
+    spots.push(...ringDecor(data));
+  }
+  return spots;
+}
+
+/** 섬 바깥 풀밭(예전 경계 원과 모래사장 사이)의 꽃 무리 수. 넓이에 맞춰 마을 안보다 성기다. */
+const RING_CLUSTERS = 14;
+
+/** 섬 바깥 풀밭의 자리인가: 예전 경계 원 밖이고 풀밭 가장자리(모래)에서 RING_EDGE_CLEAR칸 넘게 안쪽이다. */
+const RING_EDGE_CLEAR = 1.2;
+function inGrassRing(data: VillageData, x: number, z: number): boolean {
+  const { x: bx, z: bz, radius } = data.layout.boundary;
+  const d = Math.hypot(x - bx, z - bz);
+  return d > radius && d < grassEdgeRadiusAt(Math.atan2(z - bz, x - bx)) - RING_EDGE_CLEAR;
+}
+
+/** 섬 바깥 풀밭의 꽃 무리(마을 안 장식과 따로 고른다. 마을 안 장식의 난수 순서를 바꾸지 않는다). */
+function ringDecor(data: VillageData): VillageDecorSpot[] {
+  const rnd = seeded(3301);
+  const { x: bx, z: bz, radius } = data.layout.boundary;
+  const centers: { x: number; z: number }[] = [];
+  const spots: VillageDecorSpot[] = [];
+  const fits = (x: number, z: number) =>
+    inGrassRing(data, x, z) && !decorSolid(data, Math.floor(x), Math.floor(z), true) && solidDistance(data, x, z, true) > DECOR_CLEAR;
+  for (let tries = 0; tries < 1500 && centers.length < RING_CLUSTERS; tries += 1) {
+    const a = rnd() * Math.PI * 2;
+    const d = radius + 0.5 + rnd() * 9;
+    const cx = bx + Math.cos(a) * d;
+    const cz = bz + Math.sin(a) * d;
+    if (!fits(cx, cz) || centers.some((c) => Math.hypot(c.x - cx, c.z - cz) < CLUSTER_GAP)) continue;
+    const main = CLUSTER_FLOWERS[centers.length % CLUSTER_FLOWERS.length];
+    const want = 5 + Math.floor(rnd() * 4);
+    const members: VillageDecorSpot[] = [];
+    for (let k = 0; k < want * 6 && members.length < want; k += 1) {
+      const from = members.length ? members[Math.floor(rnd() * members.length)] : { x: cx, z: cz };
+      const turn = rnd() * Math.PI * 2;
+      const step = members.length ? 0.5 + rnd() * 0.6 : 0;
+      const x = from.x + Math.cos(turn) * step;
+      const z = from.z + Math.sin(turn) * step;
+      if (Math.hypot(x - cx, z - cz) > 1.6 || !fits(x, z)) continue;
       if (members.some((m) => Math.hypot(m.x - x, m.z - z) < 0.42)) continue;
       const roll = rnd();
       const kind: VillageDecorKind = roll < 0.7 ? main : roll < 0.85 ? "clover" : "grassTuft";
@@ -313,9 +374,9 @@ function* buildScatter(season: Season, data: VillageData): Generator<void, Villa
   const rnd = seeded(conf.seed);
   const paths = villagePathIndex(data);
   const pieces: VillageScatterPiece[] = [];
-  for (let c = 0; c < data.size.width; c += 1) {
+  for (let c = 0; c < data.layout.width; c += 1) {
     if (c > 0) yield;
-    for (let r = 0; r < data.size.depth; r += 1) {
+    for (let r = 0; r < data.layout.depth; r += 1) {
       // 빽빽한 정도: 큰 얼룩(약 9칸)과 작은 얼룩(약 3칸)을 섞은 0~1 값 → 칸당 0~maxPerCell개
       const n = smoothNoise(c / 9, r / 9, 11) * 0.7 + smoothNoise(c / 3, r / 3, 23) * 0.3;
       // 가을은 A 그루 둘레(밑동에 가까울수록 빽빽하게)에만, 작은 얼룩으로 조금 고르지 않게 한다
@@ -339,5 +400,37 @@ function* buildScatter(season: Season, data: VillageData): Generator<void, Villa
   }
   // 경계 원 밖(숲 밑)의 조각은 다 계산한 뒤 뺀다(원 안 조각의 자리·종류는 그대로 두려고 난수 순서를 바꾸지 않는다)
   const kept = pieces.filter((m) => Math.hypot(m.x - data.layout.boundary.x, m.z - data.layout.boundary.z) <= data.layout.boundary.radius);
+  // 섬 바깥 풀밭: 같은 빽빽한 정도 식(자리로 정하는 잡음이라 경계 원에서 이어진다)으로 따로 흩는다. 모래사장 가까이는 비운다
+  if (data.island) kept.push(...(yield* ringScatter(season, data, conf)));
   return kept;
+}
+
+function* ringScatter(season: Season, data: VillageData, conf: (typeof SCATTER_SEASONS)[keyof typeof SCATTER_SEASONS]): Generator<void, VillageScatterPiece[]> {
+  const rnd = seeded(conf.seed + 7919);
+  const { x: bx, z: bz, radius } = data.layout.boundary;
+  const reach = Math.ceil(radius + 10);
+  const pieces: VillageScatterPiece[] = [];
+  for (let c = Math.floor(bx - reach); c < bx + reach; c += 1) {
+    yield;
+    for (let r = Math.floor(bz - reach); r < bz + reach; r += 1) {
+      const d = Math.hypot(c + 0.5 - bx, r + 0.5 - bz);
+      if (d < radius - 1 || d > reach) continue;
+      const n = smoothNoise(c / 9, r / 9, 11) * 0.7 + smoothNoise(c / 3, r / 3, 23) * 0.3;
+      const density =
+        season === "autumn"
+          ? leafFall(data, c + 0.5, r + 0.5) * (0.6 + 0.4 * smoothNoise(c / 3, r / 3, 23)) * conf.maxPerCell * LEAF_DENSITY
+          : Math.max(0, (n - 0.25) / 0.75) ** 1.4 * conf.maxPerCell;
+      let count = Math.floor(density);
+      if (rnd() < density - count) count += 1;
+      for (let k = 0; k < count; k += 1) {
+        const x = c + rnd();
+        const z = r + rnd();
+        const size = 0.3 + rnd() * 0.25;
+        if (!inGrassRing(data, x, z)) continue;
+        if (season === "autumn" && leafFall(data, x, z) <= 0) continue;
+        pieces.push({ kind: conf.kinds[Math.floor(rnd() * conf.kinds.length)], x, z, turn: rnd() * Math.PI * 2, size, shade: 0.85 + rnd() * 0.3 });
+      }
+    }
+  }
+  return pieces;
 }

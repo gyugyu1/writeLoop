@@ -4,6 +4,7 @@
 // 어떻게 보나: lobby3d-village-new-trees.spec.test.tsx와 같은 가짜 환경에서 마을을 그리고, 그린 장면에서 조각 메시(도형에 scatterCell 속성이 있는 인스턴스 메시)의 그려진 조각 자리를
 // A 잎 그루 자리·배율과 견준다. 구현 방법(lib 함수가 그루 자리를 받는지, 그리는 쪽이 거르는지)과 관계없이 그린 결과만 본다.
 // - A 수관 반폭 0.92(수관 폭 1.84 ÷ 2, LOD1·LOD2 같음).
+import { grassEdgeRadiusAt } from "@/lib/lobby3d/village-island";
 import { act, render } from "@testing-library/react-native";
 import { Suspense, type MutableRefObject } from "react";
 import type { TestInstance } from "test-renderer";
@@ -251,6 +252,9 @@ function drawnInstances(mesh: THREE.InstancedMesh, roots: THREE.Object3D[]): Ins
 
 /** 116: 마을 안 그루 = 밑동이 마을 경계 원 안인 그루(둘레 숲 그루 밑동은 늘 원 밖이다. 115). */
 const isInterior = (x: number, z: number) => Math.hypot(x - VILLAGE_BOUNDARY.x, z - VILLAGE_BOUNDARY.z) < VILLAGE_BOUNDARY.radius;
+/** 섬 확장(2026-12-05): 원 밖 섬 풀밭(모래사장이 시작하는 풀밭 가장자리 안쪽)인지. */
+const isIslandGrass = (x: number, z: number) =>
+  Math.hypot(x - VILLAGE_BOUNDARY.x, z - VILLAGE_BOUNDARY.z) < grassEdgeRadiusAt(Math.atan2(z - VILLAGE_BOUNDARY.z, x - VILLAGE_BOUNDARY.x));
 
 // ---------- 그루 표 ----------
 
@@ -342,10 +346,11 @@ describe("[spec] 116 04 결정 3: 가을 낙엽은 A 그루 둘레에만", () =>
     expect({ innerCount: inner > 0, denser: inner / innerArea > outer / outerArea }).toEqual({ innerCount: true, denser: true });
   });
 
-  it("[그대로] D4 길·건물 땅 위와 경계 원 밖에는 두지 않고, 조각 크기는 0.3~0.55칸이다", async () => {
+  // 섬 확장(2026-12-05): 원 밖은 숲 대신 섬 풀밭이라 바깥 풀밭 A 그루 둘레에도 낙엽이 진다(모래사장에는 두지 않는다)
+  it("[그대로] D4 길·건물 땅 위와 섬 풀밭 밖(모래사장·바다)에는 두지 않고, 조각 크기는 0.3~0.55칸이다", async () => {
     const { pieces } = await drawSeason("autumn");
     expect(pieces.length).toBeGreaterThan(0);
-    const bad = pieces.filter((p) => !isInterior(p.x, p.z) || inBuildingRect(p.x, p.z) || p.size < 0.3 - 1e-3 || p.size > 0.55 + 1e-3);
+    const bad = pieces.filter((p) => !(isInterior(p.x, p.z) || isIslandGrass(p.x, p.z)) || inBuildingRect(p.x, p.z) || p.size < 0.3 - 1e-3 || p.size > 0.55 + 1e-3);
     expect(bad.slice(0, 5)).toEqual([]);
   });
 

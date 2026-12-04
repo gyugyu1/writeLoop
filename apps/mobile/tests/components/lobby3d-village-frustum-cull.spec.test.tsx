@@ -349,8 +349,8 @@ const clean = (checks: Check[]) => checks.map((c) => ({ mesh: c.mesh, unknown: 0
 
 /** 라룹이 집 문 앞을 보는 카메라(마을 가운데쯤). */
 const cameraAtStart = () => villageCamera(VILLAGE_START);
-/** 마을 왼쪽 앞 구석(둘레 숲)을 보는 카메라. */
-const CORNER = { x: 6, z: 52 };
+/** 마을 왼쪽 앞 구석(섬 확장 전에는 둘레 숲, 뒤에는 바깥 풀밭 나무와 모래사장)을 보는 카메라. */
+const CORNER = { x: 4, z: 50 };
 /** 마을 오른쪽 뒤를 보는 카메라. */
 const FAR_SIDE = { x: 60, z: 10 };
 /**
@@ -702,8 +702,11 @@ describe("[spec] 111 그대로 둘 동작: 카메라가 없을 때, 메시, 겨�
   });
 });
 
-/** K1의 기대값. 나무 메시 수는 113 명세(116: 종류 A·Pine × 단계 × 부품 = 8), 장식 메시 수·적은 블록 수·sha256은 113 기준 커밋 3b11555에서 장식만으로 잰 값(장식 메시 수는 1d07fa9와 같다). */
-const K1_TREE_MESHES = 8;
+/**
+ * K1의 기대값. 나무 메시 수는 113 명세(116: 종류 A·Pine × 단계 × 부품 = 8)였고, 섬 확장(2026-12-05)으로 둘레 숲(LOD2)을 심지 않아
+ * 그루가 있는 단계(LOD1)만 메시를 만든다(A·Pine × 잎·줄기 = 4). 장식 메시 수·적은 블록 수·sha256은 113 기준 커밋 3b11555에서 장식만으로 잰 값(장식 메시 수는 1d07fa9와 같다).
+ */
+const K1_TREE_MESHES = 4;
 const K1_DECOR_MESHES = 6;
 const K1_LINES = 24;
 // 115 전 값 "35d966b6997baa368dc7dd2b97335b57fafb92b56f3c5e5474d9b23adde2435f". 115: 원 밖 칸이 막혀 장식 자리가 따라 바뀐 값(머리말)

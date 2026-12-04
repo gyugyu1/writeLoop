@@ -1,22 +1,25 @@
 import type { LobbyArea } from "./engine";
 import { findFurnitureType } from "./furniture-catalog";
 import type { LobbyLayout } from "./lobby-layout";
-import type { VillageData } from "./village";
+import { DEFAULT_VILLAGE_DATA, type VillageData } from "./village";
 import { villagePathIndex } from "./village-decor";
+import { islandZoneAt } from "./village-island";
 
 // 발소리를 낼 바닥 재질을 정하는 규칙(그림을 그리지 않는 계산). 좌표는 그 구역의 칸 단위(시뮬레이션 sim.x·sim.z와 같다).
-// - 마을: 길(둥근 길 경계 안)은 흙길, 그 밖은 풀밭이다. 마을이 눈에 덮였으면(village-surface의 hasSnowCover: 눈이 내리거나 추운 때 영하)
-//   풀밭에서 눈을 밟는다(길은 흙빛 그대로라 흙길). 달력 겨울이어도 영상의 눈 없는 날·비 오는 날은 풀밭이다.
+// - 마을: 길(둥근 길 경계 안)은 흙길, 섬 가장자리의 모래사장(village-island)은 모래, 그 밖은 풀밭이다. 마을이 눈에 덮였으면
+//   (village-surface의 hasSnowCover: 눈이 내리거나 추운 때 영하) 풀밭·모래사장에서 눈을 밟는다(길은 흙빛 그대로라 흙길).
+//   달력 겨울이어도 영상의 눈 없는 날·비 오는 날은 풀밭·모래다.
 // - 방: 나무 마루. 깔개(덮개형 가구) 위에서는 깔개를 밟는다.
 // - 가구점·옷집·올리버와 헤이즐의 집은 나무 마루다.
 
-export type VillageFootstepSurface = "grass" | "dirt" | "snow";
+export type VillageFootstepSurface = "grass" | "dirt" | "snow" | "sand";
 export type FootstepSurface = VillageFootstepSurface | "wood" | "rug";
 
-/** 마을 바닥 재질. 눈에 덮였으면(hasSnowCover) 풀밭을 눈으로 본다(길은 흙길). 마을 땅·나무·창밖과 같은 규칙이다. */
-export function villageFootstepSurfaceAt(x: number, z: number, hasSnowCover: boolean, data?: VillageData): VillageFootstepSurface {
+/** 마을 바닥 재질. 눈에 덮였으면(hasSnowCover) 풀밭·모래사장을 눈으로 본다(길은 흙길). 마을 땅·나무·창밖과 같은 규칙이다. */
+export function villageFootstepSurfaceAt(x: number, z: number, hasSnowCover: boolean, data: VillageData = DEFAULT_VILLAGE_DATA): VillageFootstepSurface {
   if (villagePathIndex(data).inside(x, z)) return "dirt";
-  return hasSnowCover ? "snow" : "grass";
+  if (hasSnowCover) return "snow";
+  return data.island && islandZoneAt(x, z, data.layout.boundary) !== "grass" ? "sand" : "grass";
 }
 
 export interface FootstepSurfaceInput {

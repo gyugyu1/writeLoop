@@ -381,8 +381,9 @@ describe("번개 섬광", () => {
 describe("눈 발소리", () => {
   // 길 밖 풀밭 자리 하나(마을 가장자리)를 찾는다
   const index = villagePathIndex();
-  let grass = { x: 0, z: 0 };
-  for (let x = 0; x < 60 && index.inside(grass.x, grass.z); x += 1) grass = { x, z: 1 };
+  // 섬 확장(2026-12-05): 마을 칸 모서리는 모래사장이라 풀밭 점은 경계 원 안(z 26 줄 왼쪽)에서 고른다
+  let grass = { x: 5, z: 26 };
+  for (let x = 5; x < 60 && index.inside(grass.x, grass.z); x += 1) grass = { x, z: 26 };
   // 발소리는 마을 땅과 같은 바닥 상태(resolveVillageSurfaceState)를 따른다
   const step = (season: "spring" | "summer" | "autumn" | "winter", weather: WeatherCondition = "CLEAR", temperatureC: number | null = null) => {
     const { hasSnowCover } = resolveVillageSurfaceState({ season, weather, temperatureC, hasLiveTemperature: temperatureC !== null });

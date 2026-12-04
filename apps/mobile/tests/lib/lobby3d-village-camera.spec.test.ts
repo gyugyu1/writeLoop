@@ -12,8 +12,15 @@
 // 그래서 C4의 "끝 근처 두 자리"를 x 1.5·2.5(오른쪽 w−1.5·w−2.5) 고정 대신, 걸어갈 수 있는 칸 가운데 나란한 두 칸이 가장 왼쪽(오른쪽)인 곳으로 찾는다.
 // 지금(사각형)은 그 두 자리가 옛 자리 x 1.5·2.5(68.5·67.5)와 같다. 단언(두 자리에서 카메라 보는 점 x가 같다)은 그대로다.
 // C3(화면 아래에 보이는 바닥은 마을 칸 0~70, 0~60 안)은 새 카메라 범위(x 3~55, z 0~52)가 그 안이라 그대로 둔다(새 범위는 115 qa 테스트가 본다).
-import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
+import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_BOUNDS, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
 import { VILLAGE, VILLAGE_PLACES } from "@/lib/lobby3d/village";
+
+// 섬 확장(2026-12-05)으로 고쳤다: 걷기 바닥은 섬 전체(음수 좌표에서 시작, X0~X1·Z0~Z1)이고, 카메라 끝 상자(VILLAGE_BOUNDS)는
+// 해안선 너머 바다를 몇 칸 더 덮는다. 그래서 C3은 "화면 아래 끝에 보이는 바닥이 카메라 끝 상자 안", 네 모퉁이 자리는 섬 바닥 모퉁이에서 고른다.
+const X0 = VILLAGE.originX;
+const X1 = VILLAGE.originX + VILLAGE.width;
+const Z0 = VILLAGE.originZ;
+const Z1 = VILLAGE.originZ + VILLAGE.depth;
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 
 type Vec3 = { x: number; y: number; z: number };
@@ -64,8 +71,8 @@ function camera(p: Pose, [w, h]: Screen) {
 
 function nearestFreeTile(target: FloorPoint): FloorPoint {
   let best: FloorPoint | null = null;
-  for (let c = 0; c < VILLAGE.width; c += 1) {
-    for (let r = 0; r < VILLAGE.depth; r += 1) {
+  for (let c = X0; c < X1; c += 1) {
+    for (let r = Z0; r < Z1; r += 1) {
       const p = { x: c + 0.5, z: r + 0.5 };
       if (isFree(p.x, p.z) && (!best || Math.hypot(p.x - target.x, p.z - target.z) < Math.hypot(best.x - target.x, best.z - target.z))) best = p;
     }
@@ -141,10 +148,10 @@ describe("[spec] 마을 카메라(C1~C4, C6, C7)", () => {
 
   it("C3: 어느 화면·거리·자리에서도 화면 아래 모서리 둘과 아래 가운데에 보이는 바닥은 마을 칸 안이다", () => {
     const follows: FloorPoint[] = [
-      nearestFreeTile({ x: 0, z: 0 }),
-      nearestFreeTile({ x: VILLAGE.width, z: 0 }),
-      nearestFreeTile({ x: 0, z: VILLAGE.depth }),
-      nearestFreeTile({ x: VILLAGE.width, z: VILLAGE.depth }),
+      nearestFreeTile({ x: X0, z: Z0 }),
+      nearestFreeTile({ x: X1, z: Z0 }),
+      nearestFreeTile({ x: X0, z: Z1 }),
+      nearestFreeTile({ x: X1, z: Z1 }),
       ...Object.values(VILLAGE_PLACES).map((p) => p.approach[0])
     ];
     const outside: string[] = [];
@@ -158,7 +165,8 @@ describe("[spec] 마을 카메라(C1~C4, C6, C7)", () => {
             [0, -1]
           ]) {
             const g = cam.groundAt(sx, sy);
-            const ok = g !== null && g.x >= -EPS && g.x <= VILLAGE.width + EPS && g.z >= -EPS && g.z <= VILLAGE.depth + EPS;
+            const b = VILLAGE_BOUNDS;
+            const ok = g !== null && g.x >= b.minX - EPS && g.x <= b.maxX + EPS && g.z >= b.minZ - EPS && g.z <= b.maxZ + EPS;
             if (!ok) outside.push(`${screen.join("x")} ${name} 라룹이(${follow.x},${follow.z}) 화면(${sx},${sy}) → ${g ? `${g.x.toFixed(3)},${g.z.toFixed(3)}` : "닿지 않음"}`);
           }
         }
@@ -171,10 +179,10 @@ describe("[spec] 마을 카메라(C1~C4, C6, C7)", () => {
   // 따라가는 카메라라면 라룹이가 선 자리(발밑)는 어느 화면·거리에서도 화면 안에 있어야 한다고 본다.
   it("C7: 어느 화면·거리에서도 라룹이가 선 자리(장소 넷의 서는 자리, 네 모퉁이 근처)가 화면 안에 보인다", () => {
     const follows: FloorPoint[] = [
-      nearestFreeTile({ x: 0, z: 0 }),
-      nearestFreeTile({ x: VILLAGE.width, z: 0 }),
-      nearestFreeTile({ x: 0, z: VILLAGE.depth }),
-      nearestFreeTile({ x: VILLAGE.width, z: VILLAGE.depth }),
+      nearestFreeTile({ x: X0, z: Z0 }),
+      nearestFreeTile({ x: X1, z: Z0 }),
+      nearestFreeTile({ x: X0, z: Z1 }),
+      nearestFreeTile({ x: X1, z: Z1 }),
       ...Object.values(VILLAGE_PLACES).map((p) => p.approach[0])
     ];
     const hidden: string[] = [];
@@ -194,10 +202,9 @@ describe("[spec] 마을 카메라(C1~C4, C6, C7)", () => {
   it("C4: 마을 왼쪽·오른쪽 끝 근처에서는 카메라가 멈춰 더 따라가지 않는다", () => {
     let left: [FloorPoint, FloorPoint] | null = null;
     let right: [FloorPoint, FloorPoint] | null = null;
-    const w = VILLAGE.width;
     // 115: 걸어갈 수 있는 나란한 두 칸 가운데 가장 왼쪽(오른쪽)인 곳(같으면 뒤쪽, 곧 z가 작은 줄이 먼저)
-    for (let z = 2.5; z < VILLAGE.depth - 2; z += 1) {
-      for (let x = 1.5; x + 1 < w; x += 1) {
+    for (let z = Z0 + 2.5; z < Z1 - 2; z += 1) {
+      for (let x = X0 + 1.5; x + 1 < X1; x += 1) {
         if (!(isFree(x, z) && isFree(x + 1, z))) continue;
         if (!left || x < left[1].x) left = [{ x: x + 1, z }, { x, z }];
         if (!right || x > right[0].x) right = [{ x, z }, { x: x + 1, z }];

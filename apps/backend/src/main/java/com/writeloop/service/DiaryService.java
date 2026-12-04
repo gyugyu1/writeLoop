@@ -20,7 +20,7 @@ import com.writeloop.dto.UpdateDiaryEntryRequestDto;
 import com.writeloop.exception.ApiException;
 import com.writeloop.persistence.DiaryAttemptEntity;
 import com.writeloop.persistence.DiaryAttemptRepository;
-import com.writeloop.persistence.DiaryCalendarEntryProjection;
+import com.writeloop.persistence.DiaryCalendarDayProjection;
 import com.writeloop.persistence.DiaryEntryEntity;
 import com.writeloop.persistence.DiaryEntryRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,8 +32,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -54,7 +52,6 @@ public class DiaryService {
     private static final TypeReference<List<DiaryCorrectionPointDto>> DIARY_CORRECTION_LIST_TYPE =
             new TypeReference<>() {
             };
-    private static final ZoneId SEOUL_ZONE_ID = ZoneId.of("Asia/Seoul");
 
     private final DiaryEntryRepository diaryEntryRepository;
     private final DiaryAttemptRepository diaryAttemptRepository;
@@ -134,28 +131,11 @@ public class DiaryService {
     }
 
     public DiaryCalendarSummaryDto getCalendarSummary(Long userId) {
-        long totalEntries = diaryEntryRepository.countByUserId(userId);
-        Map<LocalDate, DiaryCalendarDayAccumulator> daysByDate = new java.util.LinkedHashMap<>();
-
-        for (DiaryCalendarEntryProjection entry : diaryEntryRepository.findCalendarEntriesByUserId(userId)) {
-            LocalDate date = resolveDiaryCalendarDate(entry);
-            daysByDate.compute(date, (key, current) -> {
-                if (current == null) {
-                    return new DiaryCalendarDayAccumulator(entry.getId(), 1);
-                }
-                current.increment();
-                return current;
-            });
-        }
-
-        List<DiaryCalendarDayDto> days = daysByDate.entrySet().stream()
-                .map(item -> new DiaryCalendarDayDto(
-                        item.getKey(),
-                        item.getValue().entryId(),
-                        item.getValue().entryCount()
-                ))
+        var summaries = diaryEntryRepository.findCalendarDaysByUserId(userId);
+        List<DiaryCalendarDayDto> days = summaries.stream()
+                .map(day -> new DiaryCalendarDayDto(day.getEntryDate(), day.getEntryId(), (int) day.getEntryCount()))
                 .toList();
-
+        long totalEntries = summaries.stream().mapToLong(DiaryCalendarDayProjection::getEntryCount).sum();
         return new DiaryCalendarSummaryDto(totalEntries, days);
     }
 
@@ -380,16 +360,6 @@ public class DiaryService {
         return diaryAttemptRepository.findByEntryIdOrderByCreatedAtAsc(entryId);
     }
 
-    private LocalDate resolveDiaryCalendarDate(DiaryCalendarEntryProjection entry) {
-        if (entry.getEntryDate() != null) {
-            return entry.getEntryDate();
-        }
-        if (entry.getCreatedAt() != null) {
-            return LocalDate.ofInstant(entry.getCreatedAt(), SEOUL_ZONE_ID);
-        }
-        return LocalDate.now(SEOUL_ZONE_ID);
-    }
-
     private DiaryEntryEntity requireOwnedEntry(Long userId, String entryId) {
         return diaryEntryRepository.findByIdAndUserId(entryId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Diary entry not found"));
@@ -546,28 +516,6 @@ public class DiaryService {
             return diaryFeedbackClient.model();
         } catch (RuntimeException exception) {
             return null;
-        }
-    }
-
-    private static final class DiaryCalendarDayAccumulator {
-        private final String entryId;
-        private int entryCount;
-
-        private DiaryCalendarDayAccumulator(String entryId, int entryCount) {
-            this.entryId = entryId;
-            this.entryCount = entryCount;
-        }
-
-        private String entryId() {
-            return entryId;
-        }
-
-        private int entryCount() {
-            return entryCount;
-        }
-
-        private void increment() {
-            entryCount += 1;
         }
     }
 

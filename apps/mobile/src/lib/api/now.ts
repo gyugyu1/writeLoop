@@ -1,3 +1,4 @@
+import { readForHome } from "./home-read-cache";
 import { readLoopPoints } from "../loop-points";
 import { apiFetch, createApiError, parseApiError } from "./http";
 import type {
@@ -110,7 +111,11 @@ function hasDistinctNowInEnglishSuggestion(originalText: string, suggestionEn: s
   return normalizedSuggestion !== normalizeNowInEnglishSuggestionComparison(originalText);
 }
 
-export async function getNowInEnglishEntries(): Promise<NowInEnglishEntryPayload[]> {
+export function getNowInEnglishEntries() {
+  return readForHome("nowEntries", fetchNowInEnglishEntries);
+}
+
+async function fetchNowInEnglishEntries(): Promise<NowInEnglishEntryPayload[]> {
   const response = await apiFetch("/api/now-in-english/entries");
 
   if (response.status === 401) {

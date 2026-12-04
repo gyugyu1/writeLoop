@@ -6,6 +6,7 @@ import {
   notifyAuthSessionExpired
 } from "../auth-expiry";
 import { apiBaseUrl } from "../env";
+import { invalidateHomeReads, setHomeReadUser } from "./home-read-cache";
 import { reportNetworkOffline, reportNetworkOnline } from "../network-status";
 import type { TokenAuthResponse } from "../types";
 
@@ -85,6 +86,9 @@ export async function getStoredTokenSession(): Promise<TokenSession | null> {
     SecureStore.getItemAsync(REFRESH_TOKEN_KEY)
   ]);
 
+  // 저장소를 기다리는 동안 로그인·로그아웃이 메모리에 반영된 경우 그 값을 유지한다.
+  if (tokenSessionCache !== undefined) return tokenSessionCache;
+
   tokenSessionCache =
     accessToken && refreshToken
       ? {
@@ -143,6 +147,7 @@ export async function writeTokenSession(payload: TokenAuthResponse): Promise<Tok
 }
 
 export async function clearTokenSession(): Promise<void> {
+  setHomeReadUser(null);
   // 로그아웃·만료는 로그인 세대를 끝낸다. 그 전에 보낸 요청의 결과는 버린다(auth-expiry.ts)
   advanceAuthGeneration();
   tokenSessionCache = null;
@@ -161,6 +166,7 @@ export { onAuthSessionExpired } from "../auth-expiry";
 
 /** 새로 로그인해 받은 토큰 묶음을 저장한다. 새 로그인 세대가 시작된다(토큰 갱신은 같은 세대라 writeTokenSession만 쓴다) */
 export async function beginLoginSession(payload: TokenAuthResponse) {
+  setHomeReadUser(null);
   advanceAuthGeneration();
   return writeTokenSession(payload);
 }
@@ -267,7 +273,14 @@ async function refreshTokenSession(): Promise<TokenSession | null> {
     return refreshPromise;
   }
 
-  const promise = requestTokenRefresh().finally(() => {
+  const generation = currentAuthGeneration();
+  const promise = requestTokenRefresh().then((session) => {
+    if (!session && currentAuthGeneration() === generation) invalidateHomeReads();
+    return session;
+  }, (error: unknown) => {
+    if (currentAuthGeneration() === generation) invalidateHomeReads();
+    throw error;
+  }).finally(() => {
     if (refreshPromise === promise) {
       refreshPromise = null;
       refreshPromiseGeneration = null;
@@ -386,6 +399,8 @@ export async function apiFetch(
     }
   };
   ensureSameGeneration();
+  const writing = isWriteMethod(init);
+  if (writing) invalidateHomeReads();
   const authSignal = currentAuthSignal();
   const tokenSession = await getStoredTokenSession();
   ensureSameGeneration();
@@ -405,9 +420,14 @@ export async function apiFetch(
     if (token) {
       headers.set("Authorization", `Bearer ${token}`);
     }
-    const result = await fetchWithRetry(url, { ...init, headers }, authSignal);
-    ensureSameGeneration();
-    return result;
+    try {
+      const result = await fetchWithRetry(url, { ...init, headers }, authSignal);
+      ensureSameGeneration();
+      return result;
+    } finally {
+      // 쓰기 응답을 기다리던 중에 시작된 조회도 다음 읽기에서 재사용하지 않는다.
+      if (writing && currentAuthGeneration() === startGeneration) invalidateHomeReads();
+    }
   };
 
   // 같은 세대의 토큰으로 다시 보낸다. 그래도 401이면 그 토큰도 거절된 것이라 만료로 끝낸다

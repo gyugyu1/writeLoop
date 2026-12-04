@@ -2,6 +2,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { router, type Href } from "expo-router";
 import { useCallback, useRef } from "react";
 import { getAppearance } from "@/lib/api";
+import { readForHome } from "@/lib/api/home-read-cache";
 import { setPlayerAppearance } from "@/lib/lobby3d/appearance";
 
 /**
@@ -20,7 +21,7 @@ export function useAppearanceSync(userId: string | number | null): void {
       }
       // 부르기 자체가 던져도(함수가 없는 시험 환경 등) 지금 외모 그대로 홈을 쓴다
       Promise.resolve()
-        .then(() => getAppearance())
+        .then(() => readForHome("appearance", getAppearance))
         .then((appearance) => {
           if (mine !== request.current || !appearance) return;
           setPlayerAppearance(appearance.look);

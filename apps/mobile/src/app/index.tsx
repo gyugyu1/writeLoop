@@ -48,6 +48,8 @@ import { useAppearanceSync } from "@/components/home/use-appearance-sync";
 import MirrorSheet, { type MirrorShop } from "@/components/appearance/mirror-sheet";
 import { useLobbyTutorial } from "@/components/home/use-lobby-tutorial";
 import { getFurnitureShop, getLoopPoints, getWardrobe, orderClothingShop, orderFurnitureShop, saveWardrobeEquipped, trackDailyPromptClick } from "@/lib/api";
+import { readForHome } from "@/lib/api/home-read-cache";
+import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { playSfx } from "@/lib/audio/sfx";
 import { refreshItemCatalog } from "@/lib/item-catalog";
 import { useItemCatalog } from "@/lib/item-catalog-store";
@@ -68,8 +70,13 @@ const Lobby3dScreen = lazy(async () => {
 });
 
 export default function HomeScreen() {
+  const session = useSession();
+  return <SessionHome key={`${currentAuthGeneration()}:${session.currentUser?.id ?? "guest"}`} session={session} />;
+}
+
+function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const lobbyReady = useContext(LobbyStartupReady);
-  const { currentUser, isHydrating, refreshSession } = useSession();
+  const { currentUser, isHydrating, refreshSession } = session;
   const { appUpdateNoticePhase } = useAppOverlayStatus();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const {
@@ -162,7 +169,7 @@ export default function HomeScreen() {
       }
       // 부르기 자체가 던져도(함수가 없는 시험 환경 등) 칩만 숨기고 홈은 그대로 쓴다
       Promise.resolve()
-        .then(() => getLoopPoints())
+        .then(() => readForHome("loopPoints", getLoopPoints))
         .then((summary) => {
           if (request === loopBalanceRequest.current) setLoopBalance(summary ? summary.balance : null);
         })
@@ -188,7 +195,7 @@ export default function HomeScreen() {
         return;
       }
       Promise.resolve()
-        .then(() => getWardrobe())
+        .then(() => readForHome("wardrobe", getWardrobe))
         .then((wardrobe) => {
           if (request === wardrobeRequest.current) {
             // 옷장을 받지 못했으면(로그인이 풀림 등 null) 입은 것을 모르는 것으로 둔다(라룹이 기본 모습대로 고글을 쓴다)

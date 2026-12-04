@@ -396,7 +396,8 @@ async function renderHome() {
  */
 async function renderWithGreetingReady(data: MobileHomeSnapshot) {
   const pending = deferred<MobileHomeSnapshot>();
-  jest.mocked(getMobileHomeSnapshot).mockResolvedValue(data).mockReturnValueOnce(pending.promise);
+  // 초안 확인으로 추천 난이도가 바뀐 경우에도 모든 스냅샷을 같은 프레임까지 보류한다.
+  jest.mocked(getMobileHomeSnapshot).mockReturnValue(pending.promise);
   await renderHome();
   await frames(3);
   await act(async () => {

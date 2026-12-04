@@ -768,19 +768,21 @@ describe("[spec] 진입", () => {
 // ---------- 홈 데이터 ----------
 
 describe("[spec] 홈 데이터", () => {
-  it("[spec] 이어 쓰기 상태를 확인한 뒤 홈 스냅샷을 한 번 부르고, 학습 일지·일기·추천 질문을 그린다", async () => {
-    const pendingLoop = deferred<IncompleteLoopState | null>();
-    jest.mocked(getIncompleteLoop).mockReturnValue(pendingLoop.promise);
+  it("[spec] 서버 초안을 기다리는 동안 스냅샷을 그리고 초안이 확인되면 이어 쓰기를 표시한다", async () => {
+    const pendingDraft = deferred<WritingDraft>();
+    jest.mocked(getIncompleteLoop).mockResolvedValue(loop("answer", { difficulty: "I" }));
+    jest.mocked(getWritingDraft).mockReturnValue(pendingDraft.promise);
     await renderScreen();
 
-    // 이어 쓰기 상태를 확인하는 동안: 스냅샷을 부르지 않고, 불러오는 중 표시 없이 추천 질문 자리에 준비 문구가 보인다.
-    expect(getMobileHomeSnapshot).not.toHaveBeenCalled();
+    expect(getWritingDraft).toHaveBeenCalled();
+    expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: RESUME_LABEL })).toBeNull();
     const question = await openSheet("question");
     expect(spinners(question)).toHaveLength(0);
-    expect(within(question).getByText(FEATURED_FALLBACK)).toBeOnTheScreen();
+    expect(within(question).getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
 
     await act(async () => {
-      pendingLoop.resolve(null);
+      pendingDraft.resolve(writingDraft());
     });
     await flushAsync();
 
@@ -799,6 +801,7 @@ describe("[spec] 홈 데이터", () => {
     expect(within(loaded).getByText("지금 생각나는 대로 4줄")).toBeOnTheScreen();
     expect(within(loaded).getByText(featuredPrompt.questionEn)).toBeOnTheScreen();
     await closeSheet("question");
+    expect(screen.getByRole("button", { name: RESUME_LABEL })).toBeOnTheScreen();
     const diary = await openSheet("diary");
     expect(within(diary).getByText("오늘 일기 이어보기")).toBeOnTheScreen();
     expect(getTodayWritingStatus).not.toHaveBeenCalled();
@@ -812,8 +815,8 @@ describe("[spec] 홈 데이터", () => {
     jest.mocked(getWritingDraft).mockResolvedValue(writingDraft());
     await renderLoaded();
 
-    expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
-    expect(getMobileHomeSnapshot).toHaveBeenCalledWith("C");
+    expect(getMobileHomeSnapshot).toHaveBeenNthCalledWith(1, "I");
+    expect(getMobileHomeSnapshot).toHaveBeenNthCalledWith(2, "C");
   });
 
   it("[spec] 스냅샷을 기다리는 동안 추천 질문과 영어일기 달력에 불러오는 중 표시가 보이고, 받으면 사라진다", async () => {

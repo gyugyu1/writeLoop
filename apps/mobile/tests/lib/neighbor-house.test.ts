@@ -67,6 +67,6 @@ describe.each([["oliverHouse", oliver, 0.4400070671], ["hazelHouse", hazel, 0.35
       const path = findPath(from, [to])!;
       expect(path[path.length - 1]).toEqual({ x: to.x, z: to.z });
     }
-    expect(footstepSurfaceAt({ area, ...house.spawn, layout: null, season: "winter" })).toBe("wood");
+    expect(footstepSurfaceAt({ area, ...house.spawn, layout: null, hasSnowCover: true })).toBe("wood");
   });
 });

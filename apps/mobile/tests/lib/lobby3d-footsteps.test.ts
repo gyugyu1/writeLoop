@@ -100,8 +100,8 @@ describe("발 디딤 판정", () => {
 });
 
 describe("밟은 바닥 재질", () => {
-  const village = (x: number, z: number, season: "summer" | "winter" = "summer") =>
-    footstepSurfaceAt({ area: "village", x, z, season, layout: null });
+  const village = (x: number, z: number, hasSnowCover = false) =>
+    footstepSurfaceAt({ area: "village", x, z, hasSnowCover, layout: null });
   const [px0, pz0, px1, pz1] = VILLAGE_PATH_RECTS[0];
   const pathPoint = { x: (px0 + px1) / 2, z: (pz0 + pz1) / 2 };
   const [tx, tz] = VILLAGE_TREES.find(([x, z]) => !villagePathIndex().inside(x, z))!;
@@ -112,13 +112,13 @@ describe("밟은 바닥 재질", () => {
     expect(village(tx, tz)).toBe("grass");
   });
 
-  it("겨울에는 풀밭이 눈이고, 길은 흙길 그대로다", () => {
-    expect(village(tx, tz, "winter")).toBe("snow");
-    expect(village(pathPoint.x, pathPoint.z, "winter")).toBe("dirt");
+  it("눈에 덮이면 풀밭이 눈이고, 길은 흙길 그대로다", () => {
+    expect(village(tx, tz, true)).toBe("snow");
+    expect(village(pathPoint.x, pathPoint.z, true)).toBe("dirt");
   });
 
   it("방은 나무 마루이고, 깔개 모델(2.576칸) 위만 깔개다", () => {
-    const room = (x: number, z: number, layout: LobbyLayout = DEFAULT_LOBBY_LAYOUT) => footstepSurfaceAt({ area: "room", x, z, season: "winter", layout });
+    const room = (x: number, z: number, layout: LobbyLayout = DEFAULT_LOBBY_LAYOUT) => footstepSurfaceAt({ area: "room", x, z, hasSnowCover: true, layout });
     // 처음 배치의 깔개: 가운데 (4.6, 7.2)
     expect(room(4.6, 7.2)).toBe("rug");
     expect(room(4.6 + 1.2, 7.2 - 1.2)).toBe("rug");
@@ -129,9 +129,9 @@ describe("밟은 바닥 재질", () => {
     expect(room(4.6, 7.2, noRug)).toBe("wood");
   });
 
-  it("가구점·옷가게 두 층은 나무 마루다(겨울에도)", () => {
+  it("가구점·옷가게 두 층은 나무 마루다(눈에 덮인 날에도)", () => {
     for (const area of ["shop", "clothing1", "clothing2"] as const) {
-      expect(footstepSurfaceAt({ area, x: 0, z: 0, season: "winter", layout: DEFAULT_LOBBY_LAYOUT })).toBe("wood");
+      expect(footstepSurfaceAt({ area, x: 0, z: 0, hasSnowCover: true, layout: DEFAULT_LOBBY_LAYOUT })).toBe("wood");
     }
   });
 });

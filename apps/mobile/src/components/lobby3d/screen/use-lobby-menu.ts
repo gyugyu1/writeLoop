@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { HUD_ROUND_SLOT_HEIGHT } from "@/components/lobby-hud/hud-round-button";
-import { streakHeroHeight } from "@/components/lobby-hud/streak-hero";
-import { formatBalance, lobbyTopRowLayout } from "@/lib/lobby-top-row";
+import { STREAK_HERO_HEIGHT, STREAK_HERO_CARD_TOP, streakHeroHeight } from "@/components/lobby-hud/streak-hero";
+import { TOP_ROW_GAP, TOP_ROW_SIDE, formatBalance, lobbyHeaderLayout, smallBalanceText } from "@/lib/lobby-top-row";
 import { useHudIdleMotion } from "@/components/lobby-hud/use-hud-motion";
 import { buildStreakHero } from "@/lib/streak-hero";
 import { LobbySim, type LobbyArea } from "@/lib/lobby3d/engine";
@@ -65,12 +65,13 @@ export function useLobbyMenu({
     "options"
   ];
   // 열린 메뉴는 그 버튼이 보이는 동안만 둔다(꾸미기를 시작하거나 장소를 옮기거나 다른 화면으로 가면 닫힌다)
-  // 맨 윗줄 오른쪽 룹 잔액 알약: 홈쇼핑을 쓸 수 있으면(onOpenShop) 꾸미기 중이 아닐 때 방·마을·가게 어디서나 보인다.
+  // 연속 칩 바로 밑 왼쪽의 작은 룹 잔액 알약: 홈쇼핑을 쓸 수 있으면(onOpenShop) 꾸미기 중이 아닐 때 방·마을·가게 어디서나 보인다.
   // 누르면 홈쇼핑을 여는 것은 방에서만이다(홈쇼핑에서 산 가구를 바로 방에 놓기 때문). 밖에서는 잔액만 보인다.
-  // 잔액을 모르면 알약은 숨기고, 칩은 알약이 들어갈 자리를 0룹 기준으로 남겨 잔액이 늦게 와도 칩 모양이 바뀌지 않게 한다
+  // 잔액을 모르면 알약은 숨긴다. 칩 모양과 칩 옆 시각·날짜·날씨 자리는 잔액과 상관없이 화면 폭만으로 정해 잔액이 늦게 와도 바뀌지 않는다
   const balanceSlot = Boolean(onOpenShop) && !editing;
   const menuBalance = shopBalance !== null ? formatBalance(shopBalance, screenWidth) : null;
-  const topRow = lobbyTopRowLayout(screenWidth, balanceSlot ? (shopBalance ?? 0) : null);
+  const topRow = lobbyHeaderLayout(screenWidth);
+  const balanceText = balanceSlot && shopBalance !== null ? smallBalanceText(shopBalance, topRow.heroWidth) : null;
   const openHudMenu = hudMenu && hudColumnShown && !paused && hudButtons.includes(hudMenu) ? hudMenu : null;
   useEffect(() => {
     if (hudMenu !== null && openHudMenu === null) setHudMenu(null);
@@ -99,7 +100,11 @@ export function useLobbyMenu({
     }).catch(() => undefined);
     return () => { active = false; };
   }, [canShowVillageGuide]);
-  const heroBottom = headerTop + streakHeroHeight(hero.flame);
+  const heroHeight = streakHeroHeight(hero.flame);
+  const heroBottom = headerTop + heroHeight;
+  // 칩 몸체(불꽃 여백 아래) 윗선. 옆 시각·날짜·날씨 HUD는 카드 윗선에 맞추고, 연속 칩 오른쪽 TOP_ROW_GAP 떨어져 선다
+  const envPillTop = heroBottom - STREAK_HERO_HEIGHT + STREAK_HERO_CARD_TOP;
+  const envPillLeft = TOP_ROW_SIDE + topRow.heroWidth + TOP_ROW_GAP;
   const hudColumnTop = heroBottom + HUD_BELOW_HERO;
   const hudSlotTop = (id: HudMenuId) => hudColumnTop + hudButtons.indexOf(id) * (HUD_ROUND_SLOT_HEIGHT + HUD_COLUMN_GAP);
   const toggleHudMenu = (id: HudMenuId) => setHudMenu((current) => (current === id ? null : id));
@@ -120,12 +125,16 @@ export function useLobbyMenu({
     balanceSlot,
     menuBalance,
     topRow,
+    balanceText,
     openHudMenu,
     headerTop,
     canShowVillageGuide,
     villageGuide,
     setVillageGuide,
+    heroHeight,
     heroBottom,
+    envPillTop,
+    envPillLeft,
     hudColumnTop,
     hudSlotTop,
     toggleHudMenu,

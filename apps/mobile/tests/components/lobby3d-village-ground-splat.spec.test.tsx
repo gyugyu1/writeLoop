@@ -24,7 +24,8 @@ import type { TestInstance } from "test-renderer";
 import * as THREE from "three";
 import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
-import { SEASON_COLORS } from "@/components/lobby3d/lobby3d-outdoor";
+import { SEASON_COLORS, surfaceColors } from "@/components/lobby3d/lobby3d-outdoor";
+import type { WeatherCondition } from "@/lib/lobby3d/weather";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import { VILLAGE, VILLAGE_START } from "@/lib/lobby3d/village";
@@ -113,7 +114,8 @@ const SEASON_DATES: Record<Season, Date> = {
 type Light = { ambience: unknown; ceiling: number; target: { season: Season } };
 
 function lightAt(season: Season): Light {
-  const d = daylightAt(SEASON_DATES[season]);
+  // 겨울은 눈 덮인 마을(실제 기온 -3° 맑음)로 본다: 기온을 모르면 12~2월도 눈 없는 초겨울이다(village-surface)
+  const d = daylightAt(SEASON_DATES[season], season === "winter" ? { condition: "CLEAR", temperatureC: -3, hasLiveTemperature: true } : undefined);
   expect(d.season).toBe(season);
   return { ambience: d.ambience, ceiling: 0, target: d };
 }
@@ -420,6 +422,47 @@ describe("[spec] 102 바뀔 동작: 풀밭 바탕을 여러 무늬의 섞임으�
       const fresh = splatOf(drawn).uniforms.groundBareAmount?.value;
       expect({ season, compiled: first!.value, fresh }).toEqual({ season, compiled: want, fresh: want });
     }
+  });
+});
+
+describe("기온·날씨 기반 마을 바닥 상태(village-surface)", () => {
+  const DECEMBER = new Date(2026, 11, 4, 13, 0);
+  async function setWeather(drawn: Drawn, condition: WeatherCondition, temperatureC: number | null) {
+    const d = daylightAt(DECEMBER, { condition, temperatureC, hasLiveTemperature: temperatureC !== null });
+    drawn.light.ambience = d.ambience;
+    drawn.light.target = d;
+    await frames(2);
+    return d.surface;
+  }
+
+  it("12월 6°(눈 없음) → -3°(설경) → 비(젖음) → 6°로 바로 바뀐다: 풀밭 색·맨땅 몫·셰이더 열쇠가 그 프레임에 따른다", async () => {
+    const drawn = await draw("summer");
+    const material = materialOf(theGround(drawn));
+    const steps: [WeatherCondition, number | null, { color: number; bare: number; key: string }][] = [];
+    for (const [condition, temperatureC] of [["PARTLY_CLOUDY", 6], ["CLEAR", -3], ["RAIN", -1], ["PARTLY_CLOUDY", 6], ["CLEAR", null]] as const) {
+      const surface = await setWeather(drawn, condition, temperatureC);
+      steps.push([condition, temperatureC, {
+        color: material.color.getHex(),
+        bare: splatOf(drawn).uniforms.groundBareAmount?.value as number,
+        key: material.customProgramCacheKey()
+      }]);
+      expect(material.color.getHex()).toBe(new THREE.Color(surfaceColors(surface).ground).getHex());
+    }
+    const [mild, frozen, rain, mildAgain, fallback] = steps.map((s) => s[2]);
+    // 영상 초겨울: 눈 색이 아니고 맨땅이 드러난다
+    expect(mild.color).not.toBe(new THREE.Color(SEASON_COLORS.winter.ground).getHex());
+    expect(mild.bare).toBe(1);
+    // 영하: 설경(눈 색, 맨땅 덮임, 눈 셰이더)
+    expect(frozen.color).toBe(new THREE.Color(SEASON_COLORS.winter.ground).getHex());
+    expect(frozen.bare).toBe(0);
+    expect(frozen.key).not.toBe(mild.key);
+    // 비: 눈이 녹고 젖은 초겨울(더 어둡다)
+    expect(rain.bare).toBe(1);
+    expect(rain.color).not.toBe(mild.color);
+    expect(rain.key).toBe(mild.key);
+    expect(mildAgain).toEqual(mild);
+    // 기온을 모르면(FALLBACK) 설경이 아니다
+    expect(fallback.bare).toBe(1);
   });
 });
 

@@ -1,7 +1,14 @@
-// 동물의 숲 스타일 NPC 대화창(공용 판), 가게 NPC 대화창, 번역 보기 칩, 말풍선 주 버튼 모양.
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+// 동물의 숲 스타일 NPC 대화창(공용 판), 오른쪽 위 선택지 말풍선, 타자기 대사, 가게 NPC 대화창, 번역 보기 칩, 말풍선 주 버튼 모양.
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import type { ReactElement } from "react";
+import { AccessibilityInfo, Animated, StyleSheet, Text, View } from "react-native";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
+import {
+  CHOICE_BUBBLE_COLOR, CHOICE_BUBBLE_OVERLAP, CHOICE_HIGHLIGHT_COLOR, DialogueChoiceBubble
+} from "@/components/dialogue/dialogue-choice-bubble";
+import {
+  TYPE_CHAR_MS, TYPE_COMMA_PAUSE_MS, TYPE_SENTENCE_PAUSE_MS, TypewriterText, typewriterDelay
+} from "@/components/dialogue/typewriter";
 import { ShopNpcDialogue, type ShopTalk } from "@/components/lobby3d/screen/shop-npc-dialogue";
 import { BubbleButton } from "@/components/lobby3d/screen/lobby-bubbles";
 import { styles as lobbyStyles } from "@/components/lobby3d/screen/styles";
@@ -41,17 +48,15 @@ describe("말풍선 주 버튼(장소·인사·펫 말풍선 공용)", () => {
 });
 
 describe("NPC 대화창(NpcDialogueBox)", () => {
-  it.each(Object.keys(NPC_DIALOGUE_TITLES) as DialogueNpcId[])("%s: 이름표 알약은 NPC 색에 흰 글자이고, 닫기 버튼이 있다", async (npc) => {
-    const onClose = jest.fn();
+  it.each(Object.keys(NPC_DIALOGUE_TITLES) as DialogueNpcId[])("%s: 이름표 알약은 NPC 색에 흰 글자이고, 판 안에 닫기 버튼을 두지 않는다", async (npc) => {
     await render(
-      <NpcDialogueBox npc={npc} title={NPC_DIALOGUE_TITLES[npc]} onClose={onClose}>
+      <NpcDialogueBox npc={npc} title={NPC_DIALOGUE_TITLES[npc]}>
         <Text>Hello!</Text>
       </NpcDialogueBox>
     );
     expect(screen.getByTestId("npc-dialogue-name-tag")).toHaveStyle({ backgroundColor: NPC_DIALOGUE_COLORS[npc], borderRadius: 999 });
     expect(screen.getByRole("header", { name: NPC_DIALOGUE_TITLES[npc] })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("NPC 색은 서로 다르고 흰 글자와 대비 4.5:1을 넘는다", () => {
@@ -65,10 +70,119 @@ describe("NPC 대화창(NpcDialogueBox)", () => {
     for (const hex of values) expect(1.05 / (luminance(hex) + 0.05)).toBeGreaterThan(4.5);
   });
 
-  it("판은 크림 바탕에 진갈색 2px 테두리다", async () => {
-    await render(<NpcDialogueBox npc="oliver" title="올리버 · 구름 우체부" onClose={() => {}} testID="box"><View testID="child" /></NpcDialogueBox>);
-    const panel = screen.getByTestId("child").parent;
-    expect(panel).toHaveStyle({ backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 2 });
+  it("판은 크림 바탕에 진갈색 2px 테두리의 둥근 사각형이다", async () => {
+    await render(<NpcDialogueBox npc="oliver" title="올리버 · 구름 우체부" testID="box"><View testID="child" /></NpcDialogueBox>);
+    expect(screen.getByTestId("npc-dialogue-panel")).toHaveStyle({ backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 2 });
+    const radius = StyleSheet.flatten(screen.getByTestId("npc-dialogue-panel").props.style).borderRadius as number;
+    expect(radius).toBeGreaterThanOrEqual(16);
+    expect(radius).toBeLessThan(999);
+  });
+
+  it("onPress·pressLabel을 주면 판 전체가 버튼 하나가 되고, indicator면 아래 가운데 다음 표시를 둔다", async () => {
+    const onPress = jest.fn();
+    const view = await render(
+      <NpcDialogueBox npc="leo" title="레오" onPress={onPress} pressLabel="대사 모두 보기"><Text>Hi</Text></NpcDialogueBox>
+    );
+    expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "대사 모두 보기" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await view.rerender(<NpcDialogueBox npc="leo" title="레오" indicator><Text>Hi</Text></NpcDialogueBox>);
+    expect(screen.queryByRole("button", { name: "대사 모두 보기" })).toBeNull();
+    expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+  });
+});
+
+describe("선택지 말풍선(DialogueChoiceBubble)", () => {
+  it("버터 크림 타원 판에 선택지를 세로로 쌓고, 주 선택지에만 노란 하이라이트 알약과 손가락 포인터를 둔다", async () => {
+    const write = jest.fn();
+    const stop = jest.fn();
+    await render(<DialogueChoiceBubble reduceMotion choices={[
+      { label: "답장 쓰기", onPress: write, primary: true },
+      { label: "그만 말하기", onPress: stop }
+    ]} />);
+    const bubble = screen.getByTestId("dialogue-choice-bubble");
+    expect(bubble).toHaveStyle({ alignSelf: "flex-end", marginBottom: -CHOICE_BUBBLE_OVERLAP });
+    expect(bubble.children[0]).toHaveStyle({ backgroundColor: CHOICE_BUBBLE_COLOR, borderColor: colors.line, borderWidth: 2 });
+    expect(screen.getAllByTestId("dialogue-choice-pointer")).toHaveLength(1);
+    expect(screen.getByText("답장 쓰기").parent).toHaveStyle({ backgroundColor: CHOICE_HIGHLIGHT_COLOR });
+    expect(StyleSheet.flatten(screen.getByText("답장 쓰기").props.style)).toMatchObject({ fontFamily: fontFamilyFor("800") });
+    expect(StyleSheet.flatten(screen.getByText("그만 말하기").props.style)).not.toHaveProperty("fontWeight");
+    await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "그만 말하기" }));
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("동작 줄이기가 아니면 톡 튀어나오는 spring으로 나타난다", async () => {
+    const spring = jest.spyOn(Animated, "spring");
+    await render(<DialogueChoiceBubble reduceMotion={false} choices={[{ label: "닫기", onPress: () => {}, primary: true }]} />);
+    expect(spring).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, useNativeDriver: true }));
+    spring.mockClear();
+    await render(<DialogueChoiceBubble reduceMotion choices={[{ label: "닫기", onPress: () => {}, primary: true }]} />);
+    expect(spring).not.toHaveBeenCalled();
+  });
+});
+
+describe("타자기 대사(TypewriterText)", () => {
+  const typed = () => {
+    const children = screen.getByTestId("line").props.children as string | (string | ReactElement | null)[];
+    return (Array.isArray(children) ? children[0] : children) as string;
+  };
+
+  it("쉼표·문장 끝에서 더 쉰다", () => {
+    expect(typewriterDelay("a")).toBe(TYPE_CHAR_MS);
+    expect(typewriterDelay(",")).toBe(TYPE_CHAR_MS + TYPE_COMMA_PAUSE_MS);
+    for (const end of [".", "?", "!"]) expect(typewriterDelay(end)).toBe(TYPE_CHAR_MS + TYPE_SENTENCE_PAUSE_MS);
+    expect(TYPE_CHAR_MS).toBeGreaterThanOrEqual(22);
+    expect(TYPE_CHAR_MS).toBeLessThanOrEqual(26);
+  });
+
+  it("한 글자씩 나오고(안 나온 글자는 투명하게 깔고 화면 읽기는 전체), 다 나오면 onDone을 한 번 부른다", async () => {
+    jest.useFakeTimers();
+    try {
+      const onDone = jest.fn();
+      const text = "Hi, you!";
+      await render(<TypewriterText testID="line" text={text} reduceMotion={false} onDone={onDone} />);
+      const start = typed().length;
+      expect(start).toBeLessThan(text.length);
+      expect(screen.getByTestId("line").props.accessibilityLabel).toBe(text);
+      expect(screen.getByText(text)).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(TYPE_CHAR_MS); });
+      expect(typed().length).toBe(start + 1);
+      // 쉼표 뒤에는 한 글자 간격으로는 다음 글자가 나오지 않는다
+      while (!typed().endsWith(",")) await act(async () => { jest.advanceTimersByTime(TYPE_CHAR_MS); });
+      const atComma = typed().length;
+      await act(async () => { jest.advanceTimersByTime(TYPE_CHAR_MS); });
+      expect(typed().length).toBe(atComma);
+      await act(async () => { jest.advanceTimersByTime(TYPE_COMMA_PAUSE_MS); });
+      expect(typed().length).toBe(atComma + 1);
+      expect(onDone).not.toHaveBeenCalled();
+      // 글자마다 다음 타이머를 다시 걸므로 조금씩 넘긴다
+      for (let i = 0; i < 20; i += 1) await act(async () => { jest.advanceTimersByTime(250); });
+      expect(typed()).toBe(text);
+      expect(onDone).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("skip이면 바로 다 보이고, 동작 줄이기면 기다리지 않으며, 아직 모르면(null) 시작하지 않는다", async () => {
+    jest.useFakeTimers();
+    try {
+      const onDone = jest.fn();
+      const view = await render(<TypewriterText testID="line" text="Hello there." reduceMotion={null} onDone={onDone} />);
+      await act(async () => { jest.advanceTimersByTime(1000); });
+      expect(typed()).toBe("");
+      expect(onDone).not.toHaveBeenCalled();
+      await view.rerender(<TypewriterText testID="line" text="Hello there." reduceMotion={false} skip onDone={onDone} />);
+      expect(typed()).toBe("Hello there.");
+      expect(onDone).toHaveBeenCalledTimes(1);
+      await view.rerender(<TypewriterText testID="line" text="New line!" reduceMotion onDone={onDone} />);
+      expect(typed()).toBe("New line!");
+      expect(onDone).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 
@@ -76,36 +190,42 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
   const talk = (over: Partial<ShopTalk> = {}): ShopTalk => ({
     npc: "arthur", line: { en: "Welcome! Take your time.", ko: "어서 와! 천천히 둘러봐." }, actionLabel: "계산하기", key: 1, ...over
   });
-  const renderTalk = (value: ShopTalk | null, onAction = jest.fn(), onClose = jest.fn()) =>
-    render(<ShopNpcDialogue talk={value} bottomInset={20} reduceMotion onAction={onAction} onClose={onClose} />);
+  const renderTalk = (value: ShopTalk | null, onAction = jest.fn(), onClose = jest.fn(), reduceMotion = true) =>
+    render(<ShopNpcDialogue talk={value} bottomInset={20} reduceMotion={reduceMotion} onAction={onAction} onClose={onClose} />);
 
   it("대화가 없으면 그리지 않는다", async () => {
     await renderTalk(null);
     expect(screen.queryByTestId("shop-npc-dialogue")).toBeNull();
   });
 
-  it("영어 한마디와 처음엔 숨긴 번역, 이름표, 주 버튼과 닫기 버튼을 보인다", async () => {
+  it("대화창에는 영어 한마디와 처음엔 숨긴 번역만, 오른쪽 위 선택지 말풍선에는 주 선택지와 '지금은 안 할래'를 둔다", async () => {
     const onAction = jest.fn();
     const onClose = jest.fn();
     await renderTalk(talk(), onAction, onClose);
     expect(screen.getByText("아서 · 가구점 주인")).toBeTruthy();
     expect(screen.getByText("Welcome! Take your time.")).toBeTruthy();
     expect(screen.queryByText("어서 와! 천천히 둘러봐.")).toBeNull();
+    // 선택지는 대화창(판) 안이 아니라 판 위에 따로 뜬다
+    const panel = within(screen.getByTestId("npc-dialogue-panel"));
+    expect(panel.queryByRole("button", { name: "계산하기" })).toBeNull();
+    const bubble = within(screen.getByTestId("dialogue-choice-bubble"));
+    expect(bubble.getAllByRole("button").map((button) => button.props.accessibilityLabel)).toEqual(["계산하기", "대화 닫기"]);
+    expect(screen.getByText("지금은 안 할래")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
     expect(screen.getByText("어서 와! 천천히 둘러봐.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "계산하기" }));
     expect(onAction).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole("button", { name: "닫기" }));
     await fireEvent.press(screen.getByRole("button", { name: "대화 닫기" }));
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
     // 아래 안전 영역만큼 더 띄운다
-    expect(screen.getByText("Welcome! Take your time.").parent?.parent).toHaveStyle({ paddingBottom: 32 });
+    expect(screen.getByTestId("npc-dialogue-panel").parent).toHaveStyle({ paddingBottom: 28 });
   });
 
-  it("주 버튼이 없으면(손님 인사) 닫기만 두고, 새 말(key)이면 번역을 다시 숨긴다", async () => {
+  it("주 버튼이 없으면(손님 인사) '닫기'만 두고, 새 말(key)이면 번역을 다시 숨긴다", async () => {
     const view = await renderTalk(talk({ actionLabel: null }));
     expect(screen.queryByTestId("shop-npc-action")).toBeNull();
-    expect(screen.getByRole("button", { name: "닫기" })).toBeTruthy();
+    expect(screen.getByText("닫기")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "대화 닫기" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
     expect(screen.getByText("어서 와! 천천히 둘러봐.")).toBeTruthy();
     await view.rerender(<ShopNpcDialogue talk={talk({ npc: "leo", actionLabel: "머리 바꾸기", key: 2, line: { en: "Take a seat.", ko: "앉아 봐." } })}
@@ -113,6 +233,28 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
     expect(screen.getByText("레오 · 미용사")).toBeTruthy();
     expect(screen.queryByText("앉아 봐.")).toBeNull();
     expect(screen.getByRole("button", { name: "머리 바꾸기" })).toBeTruthy();
+  });
+
+  it("대사가 다 나오기 전에는 선택지가 없고, 대화창을 누르면 바로 다 나오며 선택지 말풍선과 다음 표시가 뜬다", async () => {
+    jest.useFakeTimers();
+    try {
+      const view = await renderTalk(null, jest.fn(), jest.fn(), false);
+      await view.rerender(<ShopNpcDialogue talk={talk()} bottomInset={20} reduceMotion={false} onAction={() => {}} onClose={() => {}} />);
+      expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+      expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "대사 모두 보기" }));
+      expect(screen.getByTestId("dialogue-choice-bubble")).toBeTruthy();
+      expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+      expect(screen.getByTestId("shop-npc-action")).toBeTruthy();
+      // 가만히 두어도 타자가 끝나면 선택지가 뜬다(다음 말은 처음부터 다시 친다)
+      await view.rerender(<ShopNpcDialogue talk={talk({ key: 2, line: { en: "Bye!", ko: "잘 가!" } })} bottomInset={20} reduceMotion={false}
+        onAction={() => {}} onClose={() => {}} />);
+      expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+      for (let i = 0; i < 20; i += 1) await act(async () => { jest.advanceTimersByTime(250); });
+      expect(screen.getByTestId("dialogue-choice-bubble")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

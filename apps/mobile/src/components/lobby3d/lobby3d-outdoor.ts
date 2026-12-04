@@ -4,6 +4,7 @@ import type { Ambience, DayPhase, Season } from "@/lib/lobby3d/daylight";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { TREE_SPECIES, buildTreeKit, dropsLeavesInWinter, type TreeKit, type TreeSpecies } from "./tree-models";
 import { combinedFog, type WeatherEffects, type WeatherLook } from "@/lib/lobby3d/weather";
+import { leavesFallen, legacySurfaceOf, surfaceKey, wetHex, type GroundMood, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
 import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
 import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, registerWarmUpStandIns, seededRandom, weatherStandIns, type ParticleBox, type RainMotion } from "./weather-fx";
 
@@ -11,7 +12,7 @@ import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, registerW
 // lobby3d-furniture가 창문 자리에서 들여다본 모습을 그림판에 그려 창 안쪽에 붙인다.
 // 좌표는 방과 같은 앱 좌표(칸)다. 뒷벽 바깥면(z = -0.4) 뒤, z가 음수인 쪽에 놓는다.
 // 하늘·구름·먼 언덕·나무·울타리·덤불·꽃·나비. 멀수록 하늘빛으로 옅어지고, 나무가 바람에 흔들리고 구름이 흘러간다.
-// 하늘색·햇빛은 하루의 때를, 잎·풀·눈은 계절을 따른다(setDaylight). 나무는 마을과 같은 나무 모델(LOD2)이고, 모델이 없으면 나무만 빠진다.
+// 하늘색·햇빛은 하루의 때를, 잎·풀·눈은 마을 바닥 상태(설경·초겨울·젖음, 날씨에 주는 surface. 없으면 계절)를 따른다(setDaylight). 나무는 마을과 같은 나무 모델(LOD2)이고, 모델이 없으면 나무만 빠진다.
 // 날씨(setDaylight의 넷째 인자)는 마을과 같은 상태로 구름 양·어두움, 안개, 비·눈, 무지개, 별똥별, 번개 섬광을 더한다.
 // 날씨 물체(더 많은 구름, 빗줄기·눈송이, 무지개, 별똥별)는 날씨가 처음 필요할 때 따로 묶어 짓는다(맑은 날 장면은 예전과 같다).
 // 빗줄기는 마을과 같은 GPU 알갱이(createVillagePrecipitation)라 행렬을 CPU에서 옮기지 않는다. 눈송이는 창 정면에서 보므로 CPU 알갱이(판을 눕히지 않는다) 그대로다.
@@ -31,6 +32,8 @@ export interface OutdoorWeather {
   effects: WeatherEffects;
   /** 번개 섬광(0~1) */
   flash: number;
+  /** 마을 바닥 상태(설경·초겨울·젖음). 마을과 같은 규칙으로 창밖 땅·언덕·덤불·나무를 칠한다. 없으면 계절로 정한다(겨울이면 설경). */
+  surface?: VillageSurfaceState;
 }
 
 /** 평소 창밖 원경 안개(가까운 끝, 먼 끝). 짙은 안개면 FOG_THICK까지 당겨진다. */
@@ -76,6 +79,28 @@ export const SEASON_COLORS: Record<Season, { leaves: number[]; pine: number; gro
     bushes: [0xe6edf2, 0xdfe7ee, 0xeaf0f4]
   }
 };
+
+/** 눈 없는 초겨울: 마른 풀빛 땅, 차분한 회갈색 언덕, 잎이 바랜 덤불(잎 진 나무는 나무 모델이 맡는다). */
+export const BARE_WINTER_COLORS: { leaves: number[]; pine: number; ground: number; hills: number[]; bushes: number[] } = {
+  leaves: [0xa99d7c, 0xa09474, 0xb0a483, 0x9c916f],
+  pine: 0x4b6b55,
+  ground: 0xaaa67c,
+  hills: [0xa7a684, 0x9d9c7a, 0xb0ae8b, 0xa4a280],
+  bushes: [0x7f8a62, 0x8a8b66, 0x76825e]
+};
+
+/** 마을 바닥 상태의 색(땅·언덕·덤불). 설경은 겨울 색, 초겨울은 BARE_WINTER_COLORS, 그 밖은 그 계절 색이고, 젖으면 깊은 톤이다. 마을 풀밭도 같은 색을 쓴다. */
+export function surfaceColors(surface: VillageSurfaceState): { ground: number; hills: number[]; bushes: number[] } {
+  const base = moodColors(surface.groundMood);
+  const wet = surface.isWet;
+  return { ground: wetHex(base.ground, wet), hills: base.hills.map((c) => wetHex(c, wet)), bushes: base.bushes.map((c) => wetHex(c, wet)) };
+}
+
+function moodColors(mood: GroundMood) {
+  if (mood === "snow") return SEASON_COLORS.winter;
+  if (mood === "bareWinter") return BARE_WINTER_COLORS;
+  return SEASON_COLORS[mood];
+}
 
 /** 창밖 나무 잎이 흔들리는 폭(라디안, 줄기 밑을 축으로). */
 const TREE_SWAY = 0.025;
@@ -234,7 +259,7 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
   const sway: { object: THREE.Object3D; phase: number; amount: number }[] = [];
   const clouds: THREE.Object3D[] = [];
 
-  // 겨울에 숨기는 것(꽃)
+  // 설경·초겨울에 숨기는 것(꽃)
   const notWinter: THREE.Object3D[] = [];
   // 나무 자리: 예전 둥근 나무·소나무와 같은 자리·같은 난수 순서로 정해 두고(아래 언덕·덤불·꽃 자리가 그대로이게), 모델을 다 읽으면 심는다.
   // 종류·밝기는 따로 둔 난수로 고른다. 크기는 s×1.26배다(예전 둥근 나무 높이에 맞춘 1.4배를, 새 모델이 커서 0.9배로 줄였다)
@@ -348,27 +373,30 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
     return { g, wings, phase: i * 2.4 };
   });
 
-  let seasonShown: Season | null = null;
-  const paintSeason = (season: Season) => {
-    if (seasonShown === season) return;
-    seasonShown = season;
-    const c = SEASON_COLORS[season];
+  let surfaceShown: string | null = null;
+  const paintSurface = (surface: VillageSurfaceState) => {
+    const key = surfaceKey(surface);
+    if (surfaceShown === key) return;
+    surfaceShown = key;
+    const c = surfaceColors(surface);
     groundMat.color.setHex(c.ground);
     hillMats.forEach((m, i) => m.color.setHex(c.hills[i]));
     bushMats.forEach((m, i) => m.color.setHex(c.bushes[i]));
-    const winter = season === "winter";
-    for (const o of notWinter) o.visible = !winter;
+    const bare = leavesFallen(surface);
+    for (const o of notWinter) o.visible = !bare;
   };
-  // 심은 나무: 종류마다 잎·줄기 인스턴스 메시. 잎은 계절 그림 칸을 그리고 겨울에는 A 잎만 숨긴다(Pine 잎은 눈 덮인 칸, 줄기는 눈 칸)
+  // 심은 나무: 종류마다 잎·줄기 인스턴스 메시. 잎은 계절 그림 칸을 그리고 설경·초겨울에는 A 잎만 숨긴다(설경의 Pine 잎은 눈 덮인 칸, 줄기는 눈 칸)
   let planted: { kit: TreeKit; foliage: { mesh: THREE.InstancedMesh; species: TreeSpecies; spots: typeof treeSpots }[]; all: THREE.InstancedMesh[] } | null = null;
   // 나무 그림(계절 칸 옮김)은 마을 나무와 함께 쓰는 것이라, 지을 때 정한 계절(여름)로 칠하지 않고 실제 계절을 받을 때(setDaylight)만 칠한다.
   // 마을에 있는 동안 창밖 장면을 다시 지어도 마을 나무의 계절이 바뀌지 않게 하려는 것이다(마을과 창밖은 늘 같은 계절을 따른다)
-  let treesShown: Season | null = null;
-  const paintTrees = (season: Season) => {
-    if (!planted || treesShown === season) return;
-    treesShown = season;
-    planted.kit.setSeason(season);
-    for (const { mesh, species } of planted.foliage) mesh.visible = !(season === "winter" && dropsLeavesInWinter(species));
+  let treesShown: string | null = null;
+  const paintTrees = (surface: VillageSurfaceState) => {
+    const key = surfaceKey(surface);
+    if (!planted || treesShown === key) return;
+    treesShown = key;
+    planted.kit.setSurface(surface);
+    const bare = leavesFallen(surface);
+    for (const { mesh, species } of planted.foliage) mesh.visible = !(bare && dropsLeavesInWinter(species));
   };
   const treeMatrix = new THREE.Matrix4();
   const treeTurn = new THREE.Quaternion();
@@ -418,7 +446,7 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
     }
     planted = { kit, foliage, all };
   }
-  paintSeason("summer");
+  paintSurface(legacySurfaceOf("summer"));
   const cloudDay = new THREE.Color(0xc8d8e6);
   const cloudNight = new THREE.Color(0x1c2440);
   const cloudStorm = new THREE.Color(0x5a6270);
@@ -551,10 +579,11 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
       } else {
         weatherShown = null;
       }
-      paintSeason(season);
-      paintTrees(season);
-      // 나비는 봄·여름·가을의 해가 높은 때(아침·한낮·골든아워)에만 난다
-      const butterfliesOut = season !== "winter" && (phase === "morning" || phase === "day" || phase === "golden_hour");
+      const surface = weather?.surface ?? legacySurfaceOf(season);
+      paintSurface(surface);
+      paintTrees(surface);
+      // 나비는 봄·여름·가을의 해가 높은 때(아침·한낮·골든아워)에만 난다(눈에 덮인 날은 날지 않는다)
+      const butterfliesOut = season !== "winter" && !surface.hasSnowCover && (phase === "morning" || phase === "day" || phase === "golden_hour");
       for (const b of butterflies) b.g.visible = butterfliesOut;
     },
 

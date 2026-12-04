@@ -13,7 +13,8 @@ import { preloadVillageModelParts, retryVillageModelParts, VILLAGE_MODEL_ASSET }
 import { villageFlowersAsset, villageGroundTextureAssets } from "./village-ground-assets";
 import { buildPathOutlines, insetLoop, type PathPoint } from "@/lib/lobby3d/village-paths";
 import type { DaylightState } from "./lobby3d-daylight";
-import { SEASON_COLORS } from "./lobby3d-outdoor";
+import { surfaceColors } from "./lobby3d-outdoor";
+import { daylightSurface, leavesFallen, surfaceKey, wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
 import { sameCamera, InstanceCulling } from "./instance-culling";
 import { freezeMatrices } from "./static-matrices";
 import { closeVillageDoors, collectVillageDoors, measureDoorFrames, poseVillageDoors } from "./village-doors";
@@ -53,7 +54,8 @@ interface Nature {
   paths: Paths;
   /** 풀밭 바탕 재질(땅 무늬 섞기를 더한다). */
   groundMaterial: THREE.MeshLambertMaterial;
-  setSeason(season: Season): void;
+  /** 마을 바닥 상태(설경·초겨울·젖음)의 풀밭 색. */
+  setSurface(surface: VillageSurfaceState): void;
   dispose(): void;
 }
 
@@ -163,16 +165,17 @@ function buildNature(data: VillageData): Nature {
   group.add(ground);
   const paths = buildPaths(data);
   group.add(paths.group);
-  let shownSeason: Season | null = null;
+  let shownSurface: string | null = null;
   return {
     group,
     paths,
     groundMaterial: groundMat,
-    setSeason(season) {
-      if (season === shownSeason) return;
-      shownSeason = season;
-      // 색 값(16진)은 화면 색이고, set이 알아서 선형 색으로 바꾼다
-      groundMat.color.set(SEASON_COLORS[season].ground);
+    setSurface(surface) {
+      const key = surfaceKey(surface);
+      if (key === shownSurface) return;
+      shownSurface = key;
+      // 색 값(16진)은 화면 색이고, set이 알아서 선형 색으로 바꾼다. 셰이더는 이 색을 계절 색으로 곱하므로 다시 짓지 않는다
+      groundMat.color.set(surfaceColors(surface).ground);
     },
     dispose() {
       ground.geometry.dispose();
@@ -217,7 +220,7 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
 
   useFrame(() => {
     const a = daylight.ambience;
-    nature.setSeason(daylight.target.season);
+    nature.setSurface(daylightSurface(daylight.target));
     sky.set(a.skyHorizon);
     scene.background = sky;
     hemi.intensity = a.outdoorHemiIntensity;
@@ -258,6 +261,12 @@ const DECOR_MESH: Record<VillageDecorKind, string> = {
 const SCATTER_Y = -0.016;
 /** 흩뿌림을 그리는 계절. */
 const SCATTER_SEASONS: Season[] = ["spring", "summer", "autumn"];
+
+/** 바닥 상태에서 흩뿌림을 그리는 계절(설경·초겨울에는 없음). */
+function scatterSeasonOf(surface: VillageSurfaceState): Season | null {
+  const mood = surface.groundMood;
+  return mood === "spring" || mood === "summer" || mood === "autumn" ? mood : null;
+}
 /** 흙길 무늬(순서: 잔잔한 흙 a, 자갈 많은 흙 b, 다져진 맨땅) 한 장이 덮는 칸 수, 바래는 정도를 잡음으로 흔드는 세기. */
 const PATH_DIRT_TILES = [3, 4.3, 2.9];
 const PATH_EDGE_NOISE = 0.35;
@@ -539,11 +548,14 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrixWorld(true);
     };
-    // 처음 계절만 읽는다(이후 계절은 프레임에서 지음)
-    ensureScatter(daylight.target.season);
+    // 처음 바닥 상태의 계절만 읽는다(이후 계절은 프레임에서 지음)
+    const firstSurface = daylightSurface(daylight.target);
+    const firstScatter = scatterSeasonOf(firstSurface);
+    if (firstScatter) ensureScatter(firstScatter);
     // 3D 꽃·풀 장식: 종류마다 모델 메시 하나를 인스턴스로 찍는다
     const decor = villageDecorSpots(villageData);
     const decorMeshes: THREE.InstancedMesh[] = [];
+    const decorMaterials: THREE.MeshLambertMaterial[] = [];
     for (const kind of Object.keys(DECOR_MESH) as VillageDecorKind[]) {
       const mine = decor.filter((d) => d.kind === kind);
       let source: THREE.Mesh | null = null;
@@ -563,6 +575,7 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       });
       mesh.raycast = () => {};
       decorMeshes.push(mesh);
+      decorMaterials.push(mat);
       root.add(mesh);
     }
     // 풀밭 바탕 무늬 섞기: 그림 다섯, 잡음 그림, 자리 지도. 값 객체는 여기서 한 번 만들어 계절을 따라 바꾼다
@@ -588,11 +601,13 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       splatUniforms.groundLayerTint.value = bare ? GROUND_LAYER_TINT : GROUND_LAYER_TINT.slice(0, 4);
       splatUniforms.groundBareAmount.value = bare ? 1 : 0;
     };
-    setBareGround(daylight.target.season !== "winter");
+    setBareGround(!firstSurface.hasSnowCover);
     const pathUniforms = pathDirtUniforms(dirtTexture, dirtBTexture, layerTextures[4], noise);
     // 꽃·풀 장식은 카메라 시야에 드는 포기만 그린다(흩뿌림은 조각이 납작해 그대로 둔다)
     const decorCulling = new InstanceCulling(decorMeshes);
-    return { root, scatterMeshes, ensureScatter, decorMeshes, decorCulling, owned, noise, place, splatUniforms, setBareGround, pathUniforms, season: { shown: null as Season | null } };
+    // 비에 젖으면 흩뿌림·장식을 조금 깊은 톤으로 누른다(재질 색만 바꿔 셰이더를 다시 짓지 않는다)
+    const wetTinted: THREE.MeshLambertMaterial[] = [scatterMat, ...decorMaterials];
+    return { root, scatterMeshes, ensureScatter, decorMeshes, decorCulling, owned, noise, place, splatUniforms, setBareGround, pathUniforms, wetTinted, surface: { shown: null as string | null } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [preparation, villageData, scatterTexture, dirtTexture, dirtBTexture, textures, flowers]);
 
@@ -619,6 +634,8 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       m.customProgramCacheKey = () => (i === 1 ? "village-path-fade" : "village-path-fill");
       m.needsUpdate = true;
     });
+    // 길 색을 흰색으로 돌렸으니 다음 프레임에 바닥 상태(젖은 톤)를 다시 칠한다
+    built.surface.shown = null;
     return () => {
       for (const m of pathMaterials) {
         m.map = null;
@@ -661,18 +678,24 @@ function VillageGround({ preparation, villageData, daylight, pathMaterials, grou
       }
     }
     built.decorCulling.update(frame?.camera);
-    const season = daylight.target.season;
-    if (built.season.shown === season) return;
-    built.season.shown = season;
-    built.ensureScatter(season);
-    const winter = season === "winter";
-    // 계절 흩뿌림은 그 계절 조각만 보인다(겨울에는 없음). 장식은 겨울에 숨긴다
-    for (const [s, meshes] of built.scatterMeshes) for (const m of meshes) m.visible = s === season;
-    built.decorCulling.setHidden(winter);
-    // 겨울에는 맨땅도 눈으로 덮는다(맨땅 몫을 0으로: 풀 무늬가 덮고 흰 계절 색을 곱한다)
-    const amount = winter ? 0 : 1;
+    const surface = daylightSurface(daylight.target);
+    const key = surfaceKey(surface);
+    if (built.surface.shown === key) return;
+    built.surface.shown = key;
+    const scatterSeason = scatterSeasonOf(surface);
+    if (scatterSeason) built.ensureScatter(scatterSeason);
+    // 계절 흩뿌림은 그 계절 조각만 보인다(설경·초겨울에는 없음). 꽃·풀 장식은 설경·초겨울에 숨긴다
+    for (const [s, meshes] of built.scatterMeshes) for (const m of meshes) m.visible = s === scatterSeason;
+    built.decorCulling.setHidden(leavesFallen(surface));
+    // 젖은 날은 흩뿌림·장식·길이 조금 깊은 톤이다
+    const wetTint = wetHex(0xffffff, surface.isWet);
+    for (const m of built.wetTinted) m.color.setHex(wetTint);
+    for (const m of pathMaterials) if (m.map) m.color.setHex(wetTint);
+    // 눈에 덮이면 맨땅도 눈으로 덮는다(맨땅 몫을 0으로: 풀 무늬가 덮고 흰 계절 색을 곱한다). 눈 없는 초겨울은 맨땅이 드러난다.
+    // 실시간으로 바뀌어도 셰이더 열쇠(customProgramCacheKey)가 맨땅 몫을 따르므로 needsUpdate로 맞는 프로그램을 다시 고른다
+    const amount = surface.hasSnowCover ? 0 : 1;
     if (built.splatUniforms.groundBareAmount.value !== amount) {
-      built.setBareGround(!winter);
+      built.setBareGround(!surface.hasSnowCover);
       groundMaterial.needsUpdate = true;
     }
   });
@@ -1208,7 +1231,7 @@ function VillageTrees({ daylight, villageData, preparation }: VillageNatureProps
     // 겨울에 지는 잎(A), 늘 푸른 잎(Pine), 줄기를 따로 고른다: 겨울에는 A 잎 묶음 전체를 숨긴다(빈 칸을 그리는 비용도 들지 않게)
     const bareFoliageCulling = new InstanceCulling(bareFoliage);
     const cullings = [bareFoliageCulling, new InstanceCulling(evergreenFoliage), new InstanceCulling(wood)];
-    return { kit, root, bareFoliageCulling, cullings, season: { shown: null as Season | null } };
+    return { kit, root, bareFoliageCulling, cullings, surface: { shown: null as string | null } };
   }), [preparation, gltfs, villageData]);
 
   useEffect(() => () => {
@@ -1237,11 +1260,13 @@ function VillageTrees({ daylight, villageData, preparation }: VillageNatureProps
         }
       }
     }
-    const season = daylight.target.season;
-    if (built.season.shown !== season) {
-      built.season.shown = season;
-      built.kit.setSeason(season);
-      built.bareFoliageCulling.setHidden(season === "winter");
+    const surface = daylightSurface(daylight.target);
+    const key = surfaceKey(surface);
+    if (built.surface.shown !== key) {
+      built.surface.shown = key;
+      // 설경은 눈 칸, 눈 없는 초겨울은 잎 진 A와 차분한 Pine, 젖은 날은 깊은 톤(재질 색만 바꾼다)
+      built.kit.setSurface(surface);
+      built.bareFoliageCulling.setHidden(leavesFallen(surface));
     }
     for (const culling of built.cullings) culling.update(frame?.camera);
   });

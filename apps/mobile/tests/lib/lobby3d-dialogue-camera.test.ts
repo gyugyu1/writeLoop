@@ -1,16 +1,22 @@
 // NPC 대화 카메라(동물의 숲 구도)와 대화 중 플레이어 상태.
-// 여섯 실내(올리버 집·헤이즐 온실·가구점 아서·옷집 1층 클로이·미용실 레오·메이크업 숍 셀린)에서 두 사람이 대화창(아래 48%) 위에 함께 보이는지 본다.
+// 여섯 실내(올리버 집·헤이즐 온실·가구점 아서·옷집 1층 클로이·미용실 레오·메이크업 숍 셀린)에서 두 사람이 대화창(아래 42%) 위에 함께 보이는지,
+// 어느 방향(15도 간격 24방향)에서 말을 걸어도 카메라가 두 사람의 머리·몸에서 떨어져 있고 near가 머리를 자르지 않는지 본다.
 import {
   DIALOGUE_BLEND_SECONDS,
+  DIALOGUE_BODY_SPHERES,
   DIALOGUE_MOTION_MS,
   DIALOGUE_SHEET_COVER,
   DIALOGUE_VIEW,
   LobbySim,
   applyArea,
   blendCameraPose,
+  cameraPose,
   dialogueCameraDirection,
   dialogueCameraPose,
+  dialogueSafeNear,
+  guardDialogueCamera,
   stepDialogueBlend,
+  VIEW_WIDTH_DEFAULT,
   type CameraPose,
   type FloorPoint
 } from "@/lib/lobby3d/engine";
@@ -71,20 +77,21 @@ describe("대화 카메라 자리(dialogueCameraPose)", () => {
     for (const s of shown) {
       expect(Math.abs(s.x)).toBeLessThanOrEqual(1 - DIALOGUE_VIEW.margin + 1e-6);
       expect(s.y).toBeLessThanOrEqual(1 - DIALOGUE_VIEW.margin + 1e-6);
-      // 대화창(화면 아래 48%)에 가리지 않는다
+      // 대화창(화면 아래 42%)에 가리지 않는다
       expect(s.y).toBeGreaterThanOrEqual(boxBottom);
       expect(s.depth).toBeGreaterThan(pose.near);
     }
     const ys = shown.map((s) => s.y);
     const xs = shown.map((s) => s.x);
-    // 대화창 위 칸을 세로로 넉넉히 채우고(확대), 가로·세로 가운데에 온다
-    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.6);
+    // 대화창 위 칸을 세로로 넉넉히 채우고(확대), 가로·세로 가운데에 온다. 측면 2-shot은 두 사람이 가로로 나란히 서서
+    // 좁은 폰에서는 가로 폭이 먼저 차므로(옷집 클로이처럼 멀리 떨어지면) 세로는 절반 남짓을 채운다
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.55);
     expect(Math.abs((Math.max(...ys) + Math.min(...ys)) / 2 - (1 + boxBottom) / 2)).toBeLessThan(0.15);
     expect(Math.abs((Math.max(...xs) + Math.min(...xs)) / 2)).toBeLessThan(0.15);
     expect(pose.fovDeg).toBe(DIALOGUE_VIEW.fovDeg);
   });
 
-  it.each(PAIRS)("%s: 앞(+z, 실내가 열린 쪽)에서 옆으로 50도 안의 3/4 구도로 본다", (_name, player, npc) => {
+  it.each(PAIRS)("%s: 두 사람을 잇는 선의 수직(측면 2-shot) 중 앞(+z) 쪽에서, 앞에서 옆으로 50도 안으로 본다", (_name, player, npc) => {
     const u = dialogueCameraDirection(player, npc);
     expect(u.z).toBeGreaterThan(0);
     expect(Math.abs(Math.atan2(u.x, u.z))).toBeLessThanOrEqual((DIALOGUE_VIEW.maxSideDeg * Math.PI) / 180 + 1e-9);
@@ -97,6 +104,18 @@ describe("대화 카메라 자리(dialogueCameraPose)", () => {
     expect(pose.position.z).toBeGreaterThan(mid.z);
     // 카메라는 내려다본다
     expect(pose.position.y).toBeGreaterThan(pose.lookAt.y);
+  });
+
+  it("두 사람을 잇는 선이 앞에서 50도 넘게 돌아가지 않으면 정확히 수직에서 본다(두 사람이 카메라에서 같은 거리)", () => {
+    const npc = { x: 5, z: 3 };
+    for (const deg of [0, 20, 45, 135, 160, 180]) {
+      const t = (deg * Math.PI) / 180;
+      // 선이 x축과 이루는 각 deg: 수직은 앞(+z)에서 deg만큼 돌아간다
+      const player = { x: npc.x - Math.cos(t) * 1.4, z: npc.z - Math.sin(t) * 1.4 };
+      const u = dialogueCameraDirection(player, npc);
+      const along = (u.x * (npc.x - player.x) + u.z * (npc.z - player.z)) / 1.4;
+      expect(Math.abs(along)).toBeLessThan(1e-9);
+    }
   });
 
   it("두 사람이 같은 자리여도 앞에서 보고, 같은 값이면 지난 결과를 다시 쓴다", () => {
@@ -112,6 +131,87 @@ describe("대화 카메라 자리(dialogueCameraPose)", () => {
       expect(s.y).toBeGreaterThanOrEqual(-1 + 2 * DIALOGUE_SHEET_COVER);
       expect(Math.abs(s.x)).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+/** 머리·몸 구 가운데(바닥 자리 p 위). */
+const spheresOf = (p: FloorPoint) => DIALOGUE_BODY_SPHERES.map((s) => ({ x: p.x, y: s.y, z: p.z, r: s.r }));
+const depthOf = (pose: CameraPose, p: V) => dot(sub(p, pose.position), norm(sub(pose.lookAt, pose.position)));
+
+const INTERIORS: [string, Parameters<typeof applyArea>[0], FloorPoint, FloorPoint][] = [
+  ["올리버 집", "oliverHouse", NEIGHBOR_HOUSES.oliverHouse.interact, NEIGHBOR_HOUSES.oliverHouse.stand],
+  ["헤이즐 온실", "hazelHouse", NEIGHBOR_HOUSES.hazelHouse.interact, NEIGHBOR_HOUSES.hazelHouse.stand],
+  ["가구점 아서", "shop", SHOP_NODES.checkoutInteract, SHOP_NODES.checkoutNpc],
+  ["옷집 1층 클로이", "clothing1", CLOTHING_NODES.checkoutInteract, CLOTHING_NODES.checkoutNpc],
+  ["미용실 레오", "hairSalon", MIRROR_ROOMS.hairSalon.interact, MIRROR_ROOMS.hairSalon.stand],
+  ["메이크업 숍 셀린", "makeupShop", MIRROR_ROOMS.makeupShop.interact, MIRROR_ROOMS.makeupShop.stand]
+];
+const SAFE = DIALOGUE_VIEW.clearance;
+const ANGLES = Array.from({ length: 24 }, (_, i) => i * 15);
+
+describe("대화 카메라가 두 사람의 머리를 뚫거나 자르지 않는다(사진 2 버그: 셀린 앞 대각선에서 뒤통수가 잘림)", () => {
+  it.each(INTERIORS)("%s: NPC 둘레 24방향(15도 간격)에서 말을 걸어도 두 사람 모두 안전 거리(2.2) 밖, near 면 앞에 있고 대화창 위에 함께 보인다", (_name, area, interact, npc) => {
+    applyArea(area);
+    const reach = Math.hypot(interact.x - npc.x, interact.z - npc.z);
+    const boxBottom = -1 + 2 * DIALOGUE_SHEET_COVER;
+    for (const aspect of [PHONE_ASPECT, 0.75]) {
+      for (const deg of ANGLES) {
+        const t = (deg * Math.PI) / 180;
+        const player = { x: npc.x + Math.sin(t) * reach, z: npc.z + Math.cos(t) * reach };
+        const pose = dialogueCameraPose(player, npc, aspect);
+        for (const who of [player, npc]) {
+          for (const s of spheresOf(who)) {
+            const at = { x: s.x, y: s.y, z: s.z };
+            // 카메라-머리·몸 가운데 거리 ≥ 안전 거리, 구 전체가 near 면 너머에 있다
+            expect(Math.hypot(at.x - pose.position.x, at.y - pose.position.y, at.z - pose.position.z)).toBeGreaterThanOrEqual(SAFE);
+            expect(depthOf(pose, at) - s.r).toBeGreaterThan(pose.near);
+          }
+        }
+        // 두 사람의 발끝·머리 위·어깨가 대화창 위 화면 안에 있다
+        for (const s of bodyPoints(pose, [player, npc]).map((p) => project(pose, aspect, p))) {
+          expect(s.depth).toBeGreaterThan(pose.near);
+          expect(Math.abs(s.x)).toBeLessThanOrEqual(1 - DIALOGUE_VIEW.margin + 1e-6);
+          expect(s.y).toBeLessThanOrEqual(1 - DIALOGUE_VIEW.margin + 1e-6);
+          expect(s.y).toBeGreaterThanOrEqual(boxBottom);
+        }
+      }
+    }
+  });
+
+  it.each(INTERIORS)("%s: 평소 카메라에서 대화 카메라로 들어가고 나오는 도중에도 머리·몸을 뚫거나 near로 자르지 않는다", (_name, area, interact, npc) => {
+    applyArea(area);
+    const reach = Math.hypot(interact.x - npc.x, interact.z - npc.z);
+    for (const deg of ANGLES) {
+      const t = (deg * Math.PI) / 180;
+      const player = { x: npc.x + Math.sin(t) * reach, z: npc.z + Math.cos(t) * reach };
+      const base = { ...cameraPose(player, VIEW_WIDTH_DEFAULT, PHONE_ASPECT), near: 1 };
+      const talk = dialogueCameraPose(player, npc, PHONE_ASPECT);
+      for (let k = 0; k <= 20; k += 1) {
+        const pose = guardDialogueCamera(blendCameraPose(base, talk, k / 20), [player, npc]);
+        for (const who of [player, npc]) {
+          for (const s of spheresOf(who)) {
+            const at = { x: s.x, y: s.y, z: s.z };
+            expect(Math.hypot(at.x - pose.position.x, at.y - pose.position.y, at.z - pose.position.z)).toBeGreaterThanOrEqual(SAFE - 1e-9);
+            expect(depthOf(pose, at) - s.r).toBeGreaterThan(pose.near);
+          }
+        }
+      }
+    }
+  });
+
+  it("guardDialogueCamera는 머리에 붙은 카메라를 안전 거리까지 밀어내고 near를 머리 앞까지 줄인다", () => {
+    const npc = { x: 0, z: 0 };
+    const player = { x: 1.4, z: 0 };
+    const head = DIALOGUE_BODY_SPHERES[1];
+    const pose = guardDialogueCamera(
+      { position: { x: 1.4, y: head.y + 0.3, z: 0.5 }, lookAt: { x: 0, y: 1, z: 0 }, fovDeg: 36, near: 5 },
+      [player, npc]
+    );
+    for (const s of [...spheresOf(player), ...spheresOf(npc)]) {
+      expect(Math.hypot(s.x - pose.position.x, s.y - pose.position.y, s.z - pose.position.z)).toBeGreaterThanOrEqual(SAFE - 1e-9);
+    }
+    expect(pose.near).toBeLessThan(5);
+    expect(pose.near).toBe(dialogueSafeNear(pose, [player, npc]));
   });
 });
 

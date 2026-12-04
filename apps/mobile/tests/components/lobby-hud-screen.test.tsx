@@ -79,7 +79,10 @@ async function renderLobby(props: Partial<Parameters<typeof Lobby3dScreen>[0]> =
 const saveLayout = jest.fn(async (layout: LobbyLayout) => layout);
 
 it("방에서 이동하면 열린 HUD 메뉴가 닫히고 가장자리 버튼은 터치와 화면 읽기에서 빠진다", async () => {
-  await renderLobby({ onSaveLayout: saveLayout, onOpenShop: jest.fn(), shopBalance: 120 });
+  const openShop = jest.fn();
+  await renderLobby({ onSaveLayout: saveLayout, onOpenShop: openShop, shopBalance: 120 });
+  expect(screen.getByTestId("lobby-env-pill")).toBeOnTheScreen();
+  expect(screen.getByTestId("lobby-balance-pill")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
   expect(screen.getByTestId("lobby-hud-menu-backdrop")).toBeTruthy();
   await act(() => {
@@ -92,7 +95,10 @@ it("방에서 이동하면 열린 HUD 메뉴가 닫히고 가장자리 버튼은
   expect(screen.queryByTestId("lobby-hud-menu-backdrop")).toBeNull();
   expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
   expect(screen.queryByRole("button", { name: "질문에 답하기" })).toBeNull();
+  expect(screen.queryByTestId("lobby-env-pill")).toBeNull();
   expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
+  await fireEvent.press(screen.getByTestId("lobby-balance-pill", { includeHiddenElements: true }));
+  expect(openShop).not.toHaveBeenCalled();
 });
 
 it("꾸미기 중에는 캐릭터 활동이 있어도 카메라와 편집 도구를 누를 수 있다", async () => {
@@ -111,7 +117,7 @@ it("꾸미기 중에는 캐릭터 활동이 있어도 카메라와 편집 도구
 it("펫을 누른 동안에도 펫의 말은 보이고, 말이 끝나면 HUD가 돌아온다", async () => {
   jest.useFakeTimers();
   try {
-    const view = await renderLobby();
+    const view = await renderLobby({ onOpenShop: jest.fn(), shopBalance: 120 });
     const frame = () => mockCanvas.onFrame(0.05, Date.now());
     await act(async () => { frame(); });
     await act(async () => {
@@ -122,10 +128,14 @@ it("펫을 누른 동안에도 펫의 말은 보이고, 말이 끝나면 HUD가 
     });
     const speech = mockCanvas.pet!.bubble(Date.now())!;
     expect(screen.getByText(speech.line)).toBeTruthy();
+    expect(screen.queryByTestId("lobby-env-pill")).toBeNull();
+    expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
     expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
     await act(async () => { jest.advanceTimersByTime(6001); frame(); });
     await act(async () => { jest.advanceTimersByTime(750); });
     expect(screen.getByRole("button", { name: "옵션" })).toBeTruthy();
+    expect(screen.getByTestId("lobby-env-pill")).toBeOnTheScreen();
+    expect(screen.getByTestId("lobby-balance-pill")).toBeOnTheScreen();
     await view.unmount();
   } finally {
     jest.useRealTimers();
@@ -148,7 +158,7 @@ it.each([
   { days: 1, level: "small" },
   { days: 7, level: "medium" },
   { days: 30, level: "large" }
-])("360dp 화면에서 연속 $days일의 불꽃 비율·상단 여백과 카드·잔액 알약 중심을 지킨다", async ({ days, level }) => {
+])("360dp 화면에서 연속 $days일의 불꽃 비율·상단 여백과 카드 윗선·칩 밑 작은 잔액 알약·칩 옆 HUD 자리를 지킨다", async ({ days, level }) => {
   const window = Dimensions.get("window");
   const notch = 32;
   Dimensions.set({ window: { ...window, width: 360 } });
@@ -196,14 +206,23 @@ it.each([
       expect(screen.queryByTestId(/^streak-flame-/)).toBeNull();
     }
 
+    // 잔액 알약은 칩 바로 밑 왼쪽에 칩과 겹치지 않게 붙는다(칩 높이 + 2pt 아래)
+    const heroStyle = StyleSheet.flatten(hero.props.style);
+    const rowBottom = rowTop + heroStyle.height;
     const pill = screen.getByTestId("lobby-balance-pill");
     const slot = pill.parent!;
     expect(slot.parent === row).toBe(true);
     const slotStyle = StyleSheet.flatten(slot.props.style);
-    expect(slotStyle).toMatchObject({ alignSelf: "flex-end", justifyContent: "center" });
-    const rowBottom = rowTop + StyleSheet.flatten(hero.props.style).height;
-    const pillCenter = rowBottom - slotStyle.height / 2;
-    expect(pillCenter).toBe(cardTop + cardStyle.height / 2);
+    expect(slotStyle).toMatchObject({ position: "absolute", left: 4, top: heroStyle.height + 2 });
+    expect(StyleSheet.flatten(pill.props.style).height).toBe(26);
+    expect(rowTop + slotStyle.top).toBeGreaterThan(rowBottom - 1);
+
+    // 시각·날짜·날씨 HUD는 칩 오른쪽 옆에서 카드 윗선에 맞추고, 칩과 겹치지 않으며 화면 오른쪽 여백 안에 든다
+    const env = StyleSheet.flatten(screen.getByTestId("lobby-dev-weather").parent!.props.style);
+    expect(env.top).toBe(cardTop);
+    expect(env.left).toBe(12 + heroStyle.width + 6);
+    expect(env.left + env.width).toBeLessThanOrEqual(360 - 12);
+    expect(env.width).toBe(90);
   } finally {
     await screen.unmount();
     Dimensions.set({ window });
@@ -295,8 +314,8 @@ describe("맨 윗줄", () => {
     expect(within(pill).getByText("1,234룹")).toBeOnTheScreen();
     const coin = StyleSheet.flatten(within(pill).getByTestId("lobby-balance-coin").props.style);
     expect({ width: coin.width, height: coin.height, color: coin.backgroundColor, border: coin.borderColor }).toEqual({
-      width: 13,
-      height: 13,
+      width: 11,
+      height: 11,
       color: "#F2A93B",
       border: "#D98A1C"
     });
@@ -327,7 +346,7 @@ describe("맨 윗줄", () => {
     expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
   });
 
-  it("연속 칩과 잔액 알약만 있고 꾸미기·홈쇼핑·돋보기 버튼은 위 줄에 없다. 칩을 누르면 작문 기록으로 간다", async () => {
+  it("연속 칩·칩 밑 잔액 알약·칩 옆 HUD만 있고 꾸미기·홈쇼핑·돋보기 버튼은 위 줄에 없다. 칩을 누르면 작문 기록으로 간다", async () => {
     const onStreakPress = jest.fn();
     await renderLobby({
       streak: { date: "2026-12-03", completed: true, streakDays: 4 },
@@ -341,7 +360,7 @@ describe("맨 윗줄", () => {
     expect(screen.getByText("일 연속 이어가는 중")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "카메라 거리 설정" })).toBeNull();
     expect(screen.queryByRole("button", { name: "홈쇼핑" })).toBeNull();
-    // (2026-11-30) 머리 줄 잔액은 연속 칩 옆 알약으로 다시 둔다
+    // (2026-12-04) 룹 잔액은 연속 칩 바로 밑 왼쪽 작은 알약, 칩 옆 자리는 시각·날짜·날씨 HUD다
     expect(screen.getByRole("button", { name: "120룹, 홈쇼핑 열기" })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 4일 연속 이어가는 중" }));
@@ -638,5 +657,49 @@ describe("로비 진입 연출", () => {
     await advance(120);
     expect(frameSource("streak-flame-small")).toEqual(first);
     expect(timing).not.toHaveBeenCalled();
+  });
+});
+
+// 2026-12-04 상단 재배치: 연속 칩 옆에 시각·날짜·날씨 HUD, 칩 밑 왼쪽에 작은 룹. 화면 폭마다 겹치지 않고 화면 안에 든다
+describe("맨 윗줄 새 배치(칩 옆 HUD·칩 밑 작은 룹)", () => {
+  async function layoutAt(width: number, shopBalance: number) {
+    const window = Dimensions.get("window");
+    Dimensions.set({ window: { ...window, width } });
+    try {
+      await render(<Lobby3dScreen devPanel={false} showFps={false} streak={{ date: "2026-12-03", completed: true, streakDays: 4 }} onOpenShop={jest.fn()} onSaveLayout={saveLayout} shopBalance={shopBalance} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const hero = StyleSheet.flatten(screen.getByTestId("streak-hero").props.style);
+      const env = StyleSheet.flatten(screen.getByTestId("lobby-dev-weather").parent!.props.style);
+      const pill = screen.getByTestId("lobby-balance-pill");
+      const slot = StyleSheet.flatten(pill.parent!.props.style);
+      const text = within(pill).getAllByText(/룹$/)[0].props.children as string;
+      return { hero, env, slot, text, label: pill.props.accessibilityLabel as string, pillWidth: StyleSheet.flatten(pill.props.style).width as number, hasWeek: screen.queryAllByTestId(/^streak-week-/).length > 0 };
+    } finally {
+      await screen.unmount();
+      Dimensions.set({ window });
+    }
+  }
+
+  it.each([360, 384, 390, 412, 430])("%dpt 폭: 칩·HUD가 겹치지 않고 오른쪽 여백 12pt 안에 들며, 작은 룹은 칩 폭 안에서 칩 밑에 선다", async (width) => {
+    const { hero, env, slot, pillWidth, hasWeek } = await layoutAt(width, 1234);
+    expect(env.left).toBeGreaterThanOrEqual(12 + hero.width + 6);
+    expect(env.left + env.width).toBeLessThanOrEqual(width - 12);
+    expect(env.width).toBe(90);
+    expect(slot.top).toBe(hero.height + 2);
+    expect(pillWidth).toBeLessThanOrEqual(hero.width);
+    // 389폭부터 요일 도장 줄이 있는 넓은 칩, 그보다 좁으면 요일 줄을 숨긴 좁은 칩
+    expect(hasWeek).toBe(width >= 389);
+  });
+
+  it.each([
+    [123_456, "123,456룹"],
+    [12_345_678, "12,345,678룹"]
+  ])("룹 %d: 6~8자리 큰 수여도 360폭 칩 폭 안에서 쉼표 전체 금액으로 보이고, 알약은 글에 맞춰 넓어져 잘리지 않는다", async (balance, expectedText) => {
+    const { hero, text, pillWidth, label } = await layoutAt(360, balance);
+    expect(text).toBe(expectedText);
+    expect(pillWidth).toBeLessThanOrEqual(hero.width);
+    expect(label).toBe(`${expectedText}, 홈쇼핑 열기`);
   });
 });

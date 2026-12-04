@@ -48,6 +48,7 @@ export const findPath: typeof findPathImpl = findPathImpl;
 export { headingTo, lerpAngle } from "./engine/math";
 export {
   DIALOGUE_BLEND_SECONDS,
+  DIALOGUE_BODY_SPHERES,
   DIALOGUE_SHEET_COVER,
   DIALOGUE_VIEW,
   FITTING_VIEW,
@@ -59,7 +60,9 @@ export {
   clampViewWidth,
   dialogueCameraDirection,
   dialogueCameraPose,
+  dialogueSafeNear,
   fittingCameraPose,
+  guardDialogueCamera,
   roomFitViewWidth,
   stepDialogueBlend,
   type CameraPose

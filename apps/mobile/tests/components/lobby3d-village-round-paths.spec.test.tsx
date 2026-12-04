@@ -131,7 +131,8 @@ const SEASON_DATES: Record<Season, Date> = {
 type Light = { ambience: unknown; ceiling: number; target: { season: Season } };
 
 function lightAt(season: Season): Light {
-  const d = daylightAt(SEASON_DATES[season]);
+  // 겨울은 눈 덮인 마을(실제 기온 -3° 맑음)로 본다: 기온을 모르면 12~2월도 눈 없는 초겨울이다(village-surface)
+  const d = daylightAt(SEASON_DATES[season], season === "winter" ? { condition: "CLEAR", temperatureC: -3, hasLiveTemperature: true } : undefined);
   expect(d.season).toBe(season);
   return { ambience: d.ambience, ceiling: 0, target: d };
 }

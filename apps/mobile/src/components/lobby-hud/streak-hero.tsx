@@ -21,7 +21,9 @@ const LINE = "#3D1B0F";
 const INK = "#2B1810";
 const STAMP = "#C8452F";
 const CARD_LEFT = 30;
-const CARD_TOP = 8;
+/** 칩 몸체(STREAK_HERO_HEIGHT) 안에서 카드가 시작하는 높이. 옆 시각·날짜·날씨 HUD가 카드 윗선에 맞춘다 */
+export const STREAK_HERO_CARD_TOP = 8;
+const CARD_TOP = STREAK_HERO_CARD_TOP;
 const CARD_HEIGHT = 70;
 // 260:70 그림을 36dp 높이 안에 가운데 맞추고 아래 6dp는 카드 뒤에 둔다.
 const FLAME_HEIGHT = 36;

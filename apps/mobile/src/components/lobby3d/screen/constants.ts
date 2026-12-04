@@ -7,6 +7,7 @@ import { ROOM_MARK_IDS, SHOP_MARK_IDS, VILLAGE_MARK_IDS, type ActionType, type L
 import { CLOTHING_PLACE_IDS, type ClothingFloor } from "@/lib/lobby3d/clothing-shop";
 import { type DayPhase } from "@/lib/lobby3d/daylight";
 import { type WeatherCondition } from "@/lib/lobby3d/weather";
+import { type GroundMood } from "@/lib/lobby3d/village-surface";
 import { RESIDENT_INTERIORS } from "@/lib/lobby3d/resident-interiors";
 import { type SignMenuId } from "./types";
 
@@ -98,6 +99,12 @@ export const HUD_MENU_WIDTH = 228;
 export const HUD_MENU_RIGHT = HUD_COLUMN_RIGHT + HUD_ROUND_WIDTH + 6 + 12;
 /** 연속 칩 아래 둥근 버튼 줄까지 띄우는 높이(칩 아래 말풍선 자리). */
 export const HUD_BELOW_HERO = 14;
+/** 연속 칩 바로 밑 왼쪽 작은 룹 알약: 칩 아래와의 간격, 알약 왼쪽 안쪽 여백(칩 얼굴 왼쪽 선에 가깝게), 알약 높이 */
+export const BALANCE_BELOW_HERO = 2;
+export const BALANCE_LEFT = 4;
+export const BALANCE_PILL_HEIGHT = 26;
+/** 작은 알약이 차지하는 칩 밑 세로 자리(알약 아래 6pt 여유 포함). 장바구니 칩·알림이 그 아래로 내려선다 */
+export const BALANCE_STRIP = BALANCE_BELOW_HERO + BALANCE_PILL_HEIGHT + 6;
 
 /** 홈의 카툰 명암(3단)과 외곽선(1배). 시험판에서만 바꿀 수 있다. */
 export const HOME_TOON: ToonSettings = { steps: 3, outline: 1 };
@@ -126,6 +133,18 @@ export const WEATHER_LABEL: Record<WeatherCondition, string> = {
   RAIN: "비",
   THUNDERSTORM: "폭우·천둥",
   SNOW: "눈"
+};
+
+/** 시험판 기온 단추(°C): 영하 설경, 영상 초겨울, 봄·가을, 여름을 바로 견준다. */
+export const DEV_TEMPERATURES = [-3, 6, 18, 28] as const;
+
+/** 시험판에 보이는 마을 바닥 상태 이름 */
+export const SURFACE_LABEL: Record<GroundMood, string> = {
+  spring: "봄",
+  summer: "여름",
+  autumn: "가을",
+  snow: "설경",
+  bareWinter: "초겨울(눈 없음)"
 };
 
 /** 개발 화면(시험판)의 연속 칩: 1일, 오늘 씀. */

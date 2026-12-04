@@ -10,6 +10,7 @@ import LobbySheet from "@/components/home/lobby-sheet";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import PostcardModal from "@/components/home/postcard-modal";
 import { useVillagePostcard } from "@/components/home/use-village-postcard";
+import { usePetDialogue } from "@/components/home/use-pet-dialogue";
 import { postcardUnopened } from "@/lib/village-postcard";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import HomeShoppingSheet from "@/components/home/home-shopping-sheet";
@@ -144,6 +145,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
     setMissionNpc(npcId);
   }, []);
   const homeUserId = currentUser?.id ?? null;
+  const petDialogue = usePetDialogue(homeUserId, Boolean(lobbyReady) && !isHydrating);
   const village = useVillageLayout(homeUserId);
   // 오늘의 엽서: 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다
   const postcard = useVillagePostcard(homeUserId);
@@ -469,7 +471,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
     () =>
       currentUser
         ? {
-            ready: true,
+            ready: Boolean(todayStatus) && !isResolvingIncompleteLoop,
             answerSessions: todayStatus ? todayStatus.totalAnswerSessions : null,
             diaryEntries: diaryCalendarSummary ? diaryCalendarSummary.totalEntries : null,
             hasIncomplete: Boolean(incompleteLoopRoute),
@@ -477,10 +479,10 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
             streakDays: displayedStreakDays,
             lastWritingDate: null,
             historyKnown: false,
-            today: toDateKey(new Date())
+            today: todayStatus?.date ?? toDateKey(new Date())
           }
         : null,
-    [currentUser, todayStatus, diaryCalendarSummary, incompleteLoopRoute, displayedStreakDays]
+    [currentUser, todayStatus, diaryCalendarSummary, incompleteLoopRoute, displayedStreakDays, isResolvingIncompleteLoop]
   );
 
   const {
@@ -620,6 +622,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       userId={homeUserId}
       onClose={() => setMissionNpc(null)}
       onBalance={handleShopBalance}
+      onSession={petDialogue.remember}
       onReaction={(clip) => {
         if (missionNpc) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });
       }}
@@ -688,6 +691,9 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           idleButton={incompleteLoopRoute ? { label: "이어 쓰기", onPress: handleResumeLoop } : null}
           greeting={lobbyGreeting}
           petStatus={petStatus}
+          petDialogue={petDialogue.data}
+          petQuiet={isHomeTutorialVisible || appUpdateNoticePhase === "visible"}
+          postcardDate={postcard.postcard?.postcardDate}
           inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null || postcard.isOpen}
           onProjection={handleProjection}
           paused={!isFocused || isShopOpen || isClosetOpen || mirror !== null}

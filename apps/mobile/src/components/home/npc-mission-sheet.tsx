@@ -37,6 +37,7 @@ type Props = {
   onReaction: (clip: NeighborReaction["clip"]) => void;
   /** 오늘의 이웃 미션이 클리어 상태로 확인됐다(불러오기·답장 응답). 가게 이웃의 응원 말에 쓴다 */
   onCleared?: () => void;
+  onSession?: (session: NpcMissionSession) => void;
 };
 
 const MAX_LENGTH = 400;
@@ -53,7 +54,7 @@ function appendPhrase(draft: string, phrase: string) {
   return merged.length <= MAX_LENGTH ? merged : draft;
 }
 
-export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction, onCleared }: Props) {
+export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction, onCleared, onSession }: Props) {
   // 시트를 닫아도 이미 보낸 답장은 적립될 수 있다. 같은 계정의 홈에만 그 잔액을 전달한다.
   const account = useRef(0);
   useLayoutEffect(() => () => { account.current += 1; }, [userId]);
@@ -64,26 +65,29 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
     const response = await replyNpcMission(id, message);
     // 한 답장의 모든 보상에는 적립을 마친 같은 최종 잔액이 들어 있다. 한 번만 갱신하고 보상액을 다시 더하지 않는다.
     const balance = npcReplyBalance(response);
-    if (generation === account.current && balance !== null) onBalance(balance);
+    if (generation === account.current) {
+      onSession?.(response.session);
+      if (balance !== null) onBalance(balance);
+    }
     return response;
   }
 
   return (
     <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <MissionSheetContent key={`${userId}:${npcId}`} npcId={npcId} userId={userId}
-        onClose={onClose} reply={reply} onReaction={onReaction} onCleared={onCleared} />
+        onClose={onClose} reply={reply} onReaction={onReaction} onCleared={onCleared} onSession={onSession} />
     </SheetModal>
   );
 }
 
-type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared"> & {
+type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared" | "onSession"> & {
   npcId: NeighborId;
   reply: (id: NeighborId, message: string) => Promise<NpcMissionReplyResponse>;
 };
 
 type Mode = "talk" | "compose" | "history";
 
-function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onCleared }: ContentProps) {
+function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onCleared, onSession }: ContentProps) {
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const reduceMotion = useReduceMotion();
@@ -163,6 +167,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
       const latest = await getTodayNpcMission(npcId);
       if (id === request.current) {
         setSession(latest);
+        onSession?.(latest);
         if (latest.status === "CLEARED") onCleared?.();
       }
     } catch {

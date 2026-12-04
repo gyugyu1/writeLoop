@@ -84,6 +84,8 @@ export class LobbySim {
   private actionSource: "player" | "entry" = "player";
   arrived: PlaceId | null = null;
   dragging = false;
+  /** 가장 최근에 바닥을 향해 걸으려다 충돌한 시각. 펫이 드문 간격으로만 읽는다. */
+  blockedMovementAt = -Infinity;
   /** 앉기 자세(서 있으면 null). 앉아 있는 동안과 일어나는 동안은 걷기·동작이 기다린다. */
   posture: { kind: PostureKind; t: number } | null = null;
   /** 장소에서 '들어가기'를 누른 뒤의 동작. 하는 동안은 걷기·누르기·앉기가 기다린다. */
@@ -237,6 +239,10 @@ export class LobbySim {
     this.npcLine = line;
     this.npcChatter = true;
     this.npcUntilMs = nowMs + NPC_CHATTER_MS;
+  }
+
+  npcSpeaking(nowMs: number): boolean {
+    return nowMs < this.npcUntilMs;
   }
 
   /** NPC 머리 위 말풍선(인사·한마디)을 바로 거둔다. 구역을 떠날 때 부른다. */
@@ -616,7 +622,9 @@ export class LobbySim {
       this.pokeIndex += 1;
       return "poke";
     }
-    return this.goTo(hit.point, hit.mark ?? hit.building ?? null) ? "walk" : "none";
+    if (this.goTo(hit.point, hit.mark ?? hit.building ?? null)) return "walk";
+    if (hit.point && !isFree(hit.point.x, hit.point.z)) this.blockedMovementAt = nowMs;
+    return "none";
   }
 
   pointerCancel(): void {
@@ -740,7 +748,9 @@ export class LobbySim {
     if (speed > 0.05) {
       const nx = this.x + this.vx * step;
       const nz = this.z + this.vz * step;
-      if (isFree(nx, nz)) {
+      const free = isFree(nx, nz);
+      if (!free && tgt) this.blockedMovementAt = nowMs;
+      if (free) {
         this.x = nx;
         this.z = nz;
       } else if (isFree(nx, this.z)) {

@@ -31,7 +31,9 @@ import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, clothingFittingFloorOf, setClot
 import { SHOP_NODES, SHOP_SPAWN_HEADING, addSlotToFurnitureCart, shopSlotIndex } from "@/lib/lobby3d/shop";
 import { retryShopFiles } from "@/lib/lobby3d/shop-files";
 import { PetSim, type PetButtonKind, type PetLeader } from "@/lib/lobby3d/pet";
-import { petLine } from "@/lib/lobby3d/pet-lines";
+import { scanWeather } from "@/lib/lobby3d/pet-dialogue";
+import { toDateKey } from "@/lib/now-in-english/time";
+import { usePetScout } from "./screen/use-pet-scout";
 import ShopBounce from "@/components/lobby3d/shop-bounce";
 import FurnitureCartSheet from "@/components/lobby3d/furniture-cart-sheet";
 import ClothingProductSheet, { ClothingItemImage } from "@/components/lobby3d/clothing-product-sheet";
@@ -91,6 +93,9 @@ export default function Lobby3dScreen({
   idleButton = null,
   greeting = null,
   petStatus = null,
+  petDialogue,
+  petQuiet = false,
+  postcardDate,
   inputBlocked = false,
   onProjection,
   bottomInset,
@@ -146,10 +151,6 @@ export default function Lobby3dScreen({
   const petRef = useRef<PetSim | null>(null);
   if (!petRef.current) petRef.current = new PetSim();
   const pet = petRef.current;
-  const petStatusRef = useRef(petStatus);
-  petStatusRef.current = petStatus;
-  // 펫을 누른 횟수(상태 말과 영어 팁을 번갈아 한다)
-  const petTaps = useRef(0);
   // 지금 누르기가 펫에서 시작했는지
   const petDownRef = useRef(false);
   /** 펫이 따라갈 플레이어의 지금 모습. */
@@ -769,6 +770,18 @@ export default function Lobby3dScreen({
     else showToast("이웃과의 대화는 준비 중이에요");
   }, [onOpenNpcMission, paused, showToast]);
 
+  const today = useMemo(() => toDateKey(new Date()), [clock]);
+  const menuQuiet = useRef(false);
+  const scout = usePetScout({
+    today, area, status: petStatus, data: petDialogue, balance: shopBalance,
+    postcard: onOpenPostcard && postcardDate === today ? (postcardUnopened ? "unopened" : "opened") : null,
+    furniture: layoutReady && layout ? layout.items.length : null,
+    weather: scanWeather(weatherOverride ?? (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null)),
+    hour: clock.getHours()
+  }, sim, pet, villageData, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
+    petQuiet || inputBlocked || editing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||
+    productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen || traveling, syncView);
+
   const onFrame = useCallback(
     (dt: number, nowMs: number) => {
       sim.update(dt, nowMs);
@@ -867,13 +880,15 @@ export default function Lobby3dScreen({
         clothingSelectedRef.current = interact;
         setClothingSelected(interact);
       }
+      scout.current.tick(nowMs, menuQuiet.current || Boolean(fittingRef.current || editorRef.current || visit.current?.greeting ||
+        travelingRef.current || cartOpenRef.current || inputBlockedRef.current), sim.npcSpeaking(nowMs));
       applyOverlay(snap);
       syncView(snap);
       const active = sim.hasPlayerActivity(nowMs) ||
-        fittingRef.current !== null || viewStore.get().petText !== "";
+        fittingRef.current !== null || pet.tappedBubbleActive;
       if (active !== activity.get()) activity.set(active);
     },
-    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, paused, reactClerk, activity, viewStore]
+    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -935,6 +950,7 @@ export default function Lobby3dScreen({
         productDownRef.current = hit?.product ?? null;
         // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다
         petDownRef.current = hit?.onPet === true;
+        scout.current.dismiss();
         if (!petDownRef.current) pet.hush();
         sim.pointerDown(hit ?? EMPTY_HIT, x, y, now);
       } else if (phase === "move") sim.pointerMove(hit ?? EMPTY_HIT, x, y);
@@ -947,12 +963,9 @@ export default function Lobby3dScreen({
         pendingProductRef.current = result === "walk" ? productDownRef.current : null;
         productDownRef.current = null;
         petDownRef.current = false;
-        // 펫을 톡 누르면 학습 상태에 맞는 말(짝수 번째)과 영어 팁(홀수 번째)을 번갈아 한다
         if (result === "pet") {
-          const said = petLine(petStatusRef.current, petTaps.current);
-          petTaps.current += 1;
           playSfx("petTap");
-          pet.talk({ line: said.line, button: said.button }, said.action, now);
+          scout.current.tap(now);
         }
       } else {
         productDownRef.current = null;
@@ -961,7 +974,7 @@ export default function Lobby3dScreen({
       }
       syncView();
     },
-    [sim, pet, syncView, showToast, refreshEdit]
+    [sim, pet, syncView, showToast, refreshEdit, scout]
   );
 
   const handleProjection = useCallback(
@@ -1084,10 +1097,11 @@ export default function Lobby3dScreen({
       pet.hush();
       syncView();
       const resume = idleButtonRef.current;
-      if (kind === "resume" && resume) resume.onPress();
+      if (kind === "postcard") onOpenPostcard?.();
+      else if (kind === "resume" && resume) resume.onPress();
       else pressMenuRef.current(MENU[0]);
     },
-    [pet, syncView]
+    [pet, syncView, onOpenPostcard]
   );
   const {
     hudMenu,
@@ -1138,6 +1152,7 @@ export default function Lobby3dScreen({
   });
   // 대화 중(동물의 숲 대화창)에는 다른 HUD와 함께 숨긴다
   const envPillShown = hudColumnShown && !toast && !talking;
+  menuQuiet.current = Boolean(hudMenu || villageGuide);
   // 연속 칩 밑 작은 룹 알약이 보이는 때(위 머리 줄이 보이는 조건과 같다). 보이면 장바구니 칩·알림이 그 밑으로 내려선다
   const balanceShown = hudVisible && !fittingShown && !talking && Boolean(onOpenShop) && shopBalance !== null && balanceText !== null;
 
@@ -1217,9 +1232,10 @@ export default function Lobby3dScreen({
     }
     setTalkHold(talk.npc);
     onOpenMirror(here === "hairSalon" ? "salon" : "makeup", () => {
+      scout.current.mirrorApplied(here);
       if (sceneActive.current && areaRef.current === here) reactClerk(room.id, "Surprised");
     });
-  }, [signedIn, setCartOpen, openCart, onOpenMirror, showToast, reactClerk]);
+  }, [signedIn, setCartOpen, openCart, onOpenMirror, showToast, reactClerk, scout]);
   const handleBackRef = useRef(handleBack);
   handleBackRef.current = handleBack;
   // 다른 화면 아래에 깔려 있거나(2D 스택 화면이 위에 있음) 홈의 판이 열려 있으면 가로채지 않는다(그 화면·판의 뒤로 가기 그대로)

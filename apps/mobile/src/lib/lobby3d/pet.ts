@@ -63,11 +63,13 @@ export interface PetLeader {
 }
 
 /** 말풍선 버튼이 할 일: 질문 고르기(쓰기 시작) 또는 쓰다 만 답 이어 쓰기. */
-export type PetButtonKind = "question" | "resume";
+export type PetButtonKind = "question" | "resume" | "postcard";
 
 export interface PetSpeech {
   line: string;
   button: { label: string; kind: PetButtonKind } | null;
+  faceTo?: FloorPoint;
+  automatic?: boolean;
 }
 
 /** 옮겨 놓을 때 플레이어를 기준으로 볼 자리(오른쪽 뒤 → 왼쪽 뒤 → 옆 → 뒤 → 앞). x는 플레이어 오른쪽, z는 플레이어 앞. */
@@ -137,21 +139,30 @@ export class PetSim {
    * 눌렸을 때: 멈춰서 화면 쪽을 보고 동작하며 말한다. 앉아 있었으면 일어난다.
    * "동작 줄이기"면 큰 동작(hop 등)은 손 흔들기로 바꾼다.
    */
-  talk(speech: PetSpeech, action: ActionType, nowMs: number): void {
+  talk(speech: PetSpeech, action: ActionType | "sit_idle", nowMs: number): void {
     this.speech = { ...speech, untilMs: nowMs + PET_BUBBLE_MS };
     this.following = false;
     this.path = [];
     this.vx = 0;
     this.vz = 0;
-    this.posture = null;
-    const type = this.reduceMotion && LARGE_MOTIONS.has(action) ? "wave" : action;
-    this.action = { type, t: 0 };
+    if (action === "sit_idle") {
+      this.posture = { kind: "sitting", t: 0 };
+      this.action = null;
+    } else {
+      this.posture = null;
+      this.action = { type: this.reduceMotion && LARGE_MOTIONS.has(action) ? "wave" : action, t: 0 };
+    }
     this.stillSinceMs = nowMs;
   }
 
   /** 말풍선을 거둔다(다른 곳을 눌렀을 때). */
   hush(): void {
     this.speech = null;
+  }
+
+  /** 자동 안내는 플레이어 조작이 아니므로 상점·메뉴 HUD를 숨기지 않는다. */
+  get tappedBubbleActive(): boolean {
+    return this.speech !== null && !this.speech.automatic;
   }
 
   hasRenderActivity(nowMs: number): boolean {
@@ -277,7 +288,10 @@ export class PetSim {
     // 방향: 움직이면 가는 쪽, 말하는 중이면 화면 쪽, 서 있으면 플레이어 쪽
     let want: number | null = null;
     if (Math.hypot(this.vx, this.vz) > 0.3) want = Math.atan2(this.vx, this.vz);
-    else if (this.speech) want = 0;
+    else if (this.speech) {
+      const target = this.speech.faceTo;
+      want = target ? Math.atan2(target.x - this.x, target.z - this.z) : 0;
+    }
     else if (dist > 0.3) want = Math.atan2(dx, dz);
     if (want !== null) this.heading = lerpAngle(this.heading, want, Math.min(1, step * 8));
 

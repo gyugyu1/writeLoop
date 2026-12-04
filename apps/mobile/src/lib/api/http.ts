@@ -27,6 +27,7 @@ const FEEDBACK_FETCH_TIMEOUT_MS = 90000;
 const COACH_FETCH_TIMEOUT_MS = 45000;
 
 function resolveFetchTimeoutMs(url: string) {
+  if (url.endsWith(LAROOP_DIALOGUE_PATH)) return 35_000; // 첫 개인화 팩 생성은 서버에서 최대 25초
   // 이웃 답장은 서버에서 최대 40초 기다린다. 조회는 기본 제한 시간을 쓴다.
   if (url.includes("/api/npc-missions/") && url.endsWith("/today/reply")) {
     return 48_000;
@@ -199,7 +200,8 @@ function refreshUnavailableError() {
 }
 
 /** 로그인 없이 보내도 되는 쓰기 요청(의견 보내기, 질문 누름 기록). 나머지 쓰기는 토큰이 있어야 보낸다 */
-const ANONYMOUS_WRITE_PATHS = new Set(["/api/user-feedback", "/api/prompts/daily/click"]);
+export const LAROOP_DIALOGUE_PATH = "/api/village/laroop/dialogue/today";
+const ANONYMOUS_WRITE_PATHS = new Set(["/api/user-feedback", "/api/prompts/daily/click", LAROOP_DIALOGUE_PATH]);
 
 function isWriteMethod(init: RequestInit = {}) {
   return !shouldRetryTransientFailure(init);
@@ -399,7 +401,7 @@ export async function apiFetch(
     }
   };
   ensureSameGeneration();
-  const writing = isWriteMethod(init);
+  const writing = isWriteMethod(init) && path !== LAROOP_DIALOGUE_PATH;
   if (writing) invalidateHomeReads();
   const authSignal = currentAuthSignal();
   const tokenSession = await getStoredTokenSession();

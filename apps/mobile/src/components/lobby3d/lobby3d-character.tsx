@@ -6,6 +6,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { setClipWeight, shareClonedSkeletons } from "@/lib/lobby3d/model-animation";
 import { characterClipState, plantedFoot, footstepGait, locomotionPhaseRate } from "@/lib/lobby3d/character-clips";
 import { outlineAttributes, type OutlineAttributeChoice } from "@/lib/lobby3d/outline-attributes";
+import { curvedModelViewGlsl } from "@/lib/lobby3d/world-curve-shader";
 import { doorwayPose, type LobbySim } from "@/lib/lobby3d/engine";
 import { PLAYER_RATIO, PLAYER_SCALE } from "@/lib/lobby3d/player";
 import { fillAppearance, skinToneColor, usePlayerAppearance, type AppearanceValue } from "@/lib/lobby3d/appearance";
@@ -135,7 +136,8 @@ function outlineMaterial(uniforms: OutlineUniforms, choice: OutlineAttributeChoi
         .replace("#include <begin_vertex>", `vec3 transformed = position + normalize(${direction}) * outlineThickness;`)
         .replace(
           "#include <project_vertex>",
-          `vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);\nmvPosition.z -= ${bias} * outlineScale;\ngl_Position = projectionMatrix * mvPosition;`
+          // 마을 야외의 둥근 지평선(world-curve-shader)도 몸과 같게 넣는다(외곽선이 몸에서 떠 보이지 않게)
+          `vec4 mvPosition = vec4(transformed, 1.0);\n${curvedModelViewGlsl("mvPosition", "vec4(transformed, 1.0)")}\nmvPosition.z -= ${bias} * outlineScale;\ngl_Position = projectionMatrix * mvPosition;`
         );
   };
   // 고른 속성에 따라 셰이더가 달라지므로, 같은 재질로 묶어 컴파일하지 않게 구별한다.

@@ -17,6 +17,7 @@ import type { CharacterHandle } from "../lobby3d-character";
 import type { PetHandle } from "../lobby3d-pet";
 import type * as ShopModule from "../lobby3d-shop";
 import type * as ClothingModule from "../lobby3d-clothing-shop";
+import { curvedGroundHit, sceneCurve, worldCurveActive, worldCurveDrop } from "@/lib/lobby3d/world-curve";
 import { wallUnderRay } from "./edit-overlay";
 import type { LobbyCanvasEdit, LobbyPointerPhase } from "./types";
 import type { World } from "./world";
@@ -28,6 +29,62 @@ export function villageBuildingMark(object: THREE.Object3D): PlaceId | null {
     if (id) return VILLAGE_MARK_IDS.includes(id as PlaceId) ? (id as PlaceId) : null;
   }
   return null;
+}
+
+/**
+ * 둥근 지평선(world-curve)이 켜져 있을 때 광선이 굽어 그려진 물체에 맞는지 본다. 물체는 그 자리의 곡률만큼 내려 그려지므로,
+ * 광선을 그만큼 올려 평평한 물체에 쏘면 같다. 처음에는 굽은 땅에 닿는 점의 높이로 올려 쏘고, 맞은 자리의 높이로 다시 쏜다(두세 번이면 맞는다).
+ * 맞은 자리(point)는 평평한 세계 좌표다. 곡률이 꺼져 있으면 그대로 쏜다.
+ */
+export function intersectCurved(raycaster: THREE.Raycaster, targets: THREE.Object3D[]): THREE.Intersection[] {
+  if (!worldCurveActive()) return raycaster.intersectObjects(targets, true);
+  const origin = raycaster.ray.origin.clone();
+  try {
+    // 첫 어림이 물체를 넘겨 빗나가면 다음 어림으로 다시 쏜다
+    for (const start of liftGuesses(origin, raycaster.ray.direction)) {
+      let lift = start;
+      let hits: THREE.Intersection[] = [];
+      for (let i = 0; i < 3; i += 1) {
+        raycaster.ray.origin.set(origin.x, origin.y + lift, origin.z);
+        hits = raycaster.intersectObjects(targets, true);
+        const first = hits[0];
+        if (!first) break;
+        const next = worldCurveDrop(first.point.x, first.point.z);
+        if (Math.abs(next - lift) < 0.02) break;
+        lift = next;
+      }
+      if (hits.length > 0) return hits;
+    }
+    return [];
+  } finally {
+    raycaster.ray.origin.copy(origin);
+  }
+}
+
+/**
+ * 올려 쏠 높이 어림(차례대로): 광선이 굽은 땅에 닿으면 그 자리의 곡률, 그리고 광선이 굽은 땅에 가장 가까이 지나는 자리
+ * (땅 위 높이 y + 곡률이 가장 작은 곳, 지평선 위로 솟은 먼 건물을 누를 때)의 곡률.
+ */
+function liftGuesses(origin: THREE.Vector3, dir: THREE.Vector3): number[] {
+  const guesses: number[] = [];
+  const ground = curvedGroundHit(origin, dir);
+  if (ground) guesses.push(worldCurveDrop(ground.x, ground.z));
+  const c = sceneCurve;
+  const ox = origin.x - c.z;
+  const oz = origin.z - c.w;
+  const a = c.x * dir.z * dir.z + c.y * dir.x * dir.x;
+  const b = 2 * (c.x * oz * dir.z + c.y * ox * dir.x) + dir.y;
+  const t = a > 1e-12 ? Math.max(0, -b / (2 * a)) : 0;
+  const closest = worldCurveDrop(origin.x + dir.x * t, origin.z + dir.z * t);
+  if (guesses.every((g) => Math.abs(g - closest) >= 0.02)) guesses.push(closest);
+  return guesses;
+}
+
+/** 이름표 점을 화면 정규 좌표로 투영한다(둥근 지평선이 켜져 있으면 그림과 같게 곡률만큼 내린다). */
+function projectLabel(point: THREE.Vector3, camera: THREE.Camera): THREE.Vector3 {
+  const p = point.clone();
+  p.y -= worldCurveDrop(point.x, point.z);
+  return p.project(camera);
 }
 
 /** 화면 이름표 상자의 반 크기(px). 화면(lobby3d-screen)의 이름표가 가운데에서 (-40, -22)만큼 옮겨 그려진다. */
@@ -69,6 +126,11 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     const ndc = new THREE.Vector2((x / size.width) * 2 - 1, -(y / size.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const floorPoint = () => {
+      // 둥근 지평선에서는 굽은 땅에 닿는 점(x·z는 평평한 세계 좌표 그대로)
+      if (worldCurveActive()) {
+        const hit = curvedGroundHit(raycaster.ray.origin, raycaster.ray.direction);
+        return hit ? { x: hit.x, z: hit.z } : null;
+      }
       const floorHit = new THREE.Vector3();
       return raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), floorHit) ? { x: floorHit.x, z: floorHit.z } : null;
     };
@@ -132,13 +194,13 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     if (areaRef.current === "village") {
       // 이름표(화면 이름표 상자: 가운데에서 가로 ±40, 세로 ±22)는 3D 물체가 아니라 화면 자리로 본다
       for (const id of VILLAGE_MARK_IDS) {
-        const p = villageLabels[id].clone().project(camera);
+        const p = projectLabel(villageLabels[id], camera);
         const lx = ((p.x + 1) / 2) * size.width;
         const ly = ((1 - p.y) / 2) * size.height;
         if (p.z < 1 && Math.abs(x - lx) <= LABEL_HALF_WIDTH && Math.abs(y - ly) <= LABEL_HALF_HEIGHT) return { point: floorPoint(), mark: id, onCharacter: false };
       }
       const targets: THREE.Object3D[] = [...actorTargets(), ...villagePick.current];
-      const hit = raycaster.intersectObjects(targets, true)[0];
+      const hit = intersectCurved(raycaster, targets)[0];
       if (onPet(hit)) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
       if (hit && (hit.object.userData as { isCharacter?: boolean }).isCharacter) return { point: floorPoint(), mark: null, onCharacter: true };
       // 건물·소품: 장소가 있는 건물(bld-<id>)이면 그 장소(문 앞으로 간다), 아니면 맞은 자리

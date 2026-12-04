@@ -11,12 +11,15 @@
 // - "카메라가 보여 줄 수 있는 땅": 마을 카메라(engine.ts cameraPose, 마을 구역)를 걸을 수 있는 칸 가운데마다 따라가게 두고,
 //   마을 카메라 테스트(lobby3d-village-camera.spec.test.ts)의 폰 화면 셋과 보는 거리 여섯(가장 가까이·기본값·가장 멀리·사이 셋)으로 본 화면 네 모서리가
 //   바닥에 닿는 사각형(사다리꼴)들을 합친 곳. 0.5칸 격자 칸 가운데로 잰다.
+//   2026-12-04(둥근 지평선, 마을 카메라가 하늘을 담게 낮춤)부터 바닥은 마을 곡률(world-curve, 가운데 = 보는 점)로 굽은 땅이고,
+//   화면 위 모서리 선이 굽은 땅에 닿지 않으면(하늘) 그 방향의 지평선(카메라에서 그은 접선이 닿는 곳)까지 보인다.
 // - "원 안" = 자리(x, z)가 원 가운데까지 26 이하. "원 밖" = 26 넘음.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, applyArea, cameraPose, isFree } from "@/lib/lobby3d/engine";
 import { VILLAGE } from "@/lib/lobby3d/village";
+import { WORLD_CURVE, curvedGroundHit } from "@/lib/lobby3d/world-curve";
 
 export const REPO_115_2 = join(__dirname, "..", "..", "..", "..");
 /** 작업 115 ②의 기준 커밋(명세 첫 줄). */
@@ -55,8 +58,20 @@ function viewWidths(): number[] {
 type V3 = { x: number; y: number; z: number };
 type Pose = { position: V3; lookAt: V3; fovDeg: number };
 
-/** 화면 네 모서리((-1,-1), (1,-1), (1,1), (-1,1))에서 쏜 선이 바닥에 닿는 점. 하나라도 닿지 않으면 null. */
+/** 카메라에서 바닥 방향 (hx, hz)(단위 벡터)로 본 굽은 땅의 지평선 자리. */
+function horizonPoint(p: Pose, hx: number, hz: number): { x: number; z: number } {
+  const c = { x: WORLD_CURVE.depth, y: WORLD_CURVE.side, z: p.lookAt.x, w: p.lookAt.z };
+  const ax = p.position.x - c.z;
+  const az = p.position.z - c.w;
+  const a = c.x * hz * hz + c.y * hx * hx;
+  const k = c.x * az * az + c.y * ax * ax + p.position.y;
+  const u = Math.sqrt(k / a);
+  return { x: p.position.x + hx * u, z: p.position.z + hz * u };
+}
+
+/** 화면 네 모서리((-1,-1), (1,-1), (1,1), (-1,1))에서 쏜 선이 굽은 바닥에 닿는 점(위 모서리가 닿지 않으면 그 방향의 지평선). 아래 모서리가 닿지 않으면 null. */
 function groundQuad(p: Pose, aspect: number): { x: number; z: number }[] | null {
+  const curve = { x: WORLD_CURVE.depth, y: WORLD_CURVE.side, z: p.lookAt.x, w: p.lookAt.z };
   const f0 = { x: p.lookAt.x - p.position.x, y: p.lookAt.y - p.position.y, z: p.lookAt.z - p.position.z };
   const fl = Math.hypot(f0.x, f0.y, f0.z);
   const f = { x: f0.x / fl, y: f0.y / fl, z: f0.z / fl };
@@ -75,9 +90,12 @@ function groundQuad(p: Pose, aspect: number): { x: number; z: number }[] | null 
     [-1, 1]
   ]) {
     const d = { x: f.x + r.x * sx * tanH + u.x * sy * tanV, y: f.y + r.y * sx * tanH + u.y * sy * tanV, z: f.z + r.z * sx * tanH + u.z * sy * tanV };
-    if (d.y >= 0) return null;
-    const t = -p.position.y / d.y;
-    out.push({ x: p.position.x + d.x * t, z: p.position.z + d.z * t });
+    const hit = curvedGroundHit(p.position, d, curve);
+    if (hit) out.push({ x: hit.x, z: hit.z });
+    else if (sy > 0) {
+      const hl = Math.hypot(d.x, d.z);
+      out.push(horizonPoint(p, d.x / hl, d.z / hl));
+    } else return null;
   }
   return out;
 }

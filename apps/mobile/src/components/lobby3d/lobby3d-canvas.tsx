@@ -2,6 +2,8 @@
 import "@/lib/lobby3d/hermes-polyfills";
 // 모델 파일을 바이트로 바로 읽게 r3f의 파일 읽기를 바꾼다.
 import "@/lib/lobby3d/model-file-loader";
+// 둥근 지평선 셰이더 조각을 첫 셰이더 컴파일 전에 설치한다
+import "@/lib/lobby3d/world-curve-shader";
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
 import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { StyleSheet, View, type GestureResponderEvent } from "react-native";
@@ -11,6 +13,7 @@ import {
   ROOM,
   SHOP_MARK_IDS,
   clothingFloorOf,
+  currentArea,
   VILLAGE_MARK_IDS,
   activeLobbyLayout,
   DIALOGUE_SHEET_COVER,
@@ -50,6 +53,8 @@ import type * as ClothingModule from "./lobby3d-clothing-shop";
 import { startLobbyFrameLoop } from "@/lib/lobby3d/frame-loop";
 import type { BuiltNpc } from "./lobby3d-npc";
 import { ProjectionCache, projectToScreen } from "./lobby3d-overlay-projection";
+import { bindWorldCurve, setWorldCurve, updateSceneCurve } from "@/lib/lobby3d/world-curve";
+import { WorldCurveCulling } from "./world-curve-culling";
 import { disposeEditGrid, disposeWorld } from "./canvas/dispose";
 import { buildEditGrid, drawEditMarks } from "./canvas/edit-overlay";
 import { liftObjects, poseFurniture, type LiftedObject } from "./canvas/furniture-pose";
@@ -229,6 +234,15 @@ function Scene({
       scene.matrixAutoUpdate = true;
     };
   }, [scene, world]);
+  // 둥근 지평선 유니폼은 이 장면을 그리는 동안에만 장면 곡률을 갖는다(옷장 미리보기 같은 다른 GL 화면은 굽지 않는다).
+  // 화면을 떠나면 장면 곡률도 끈다
+  useEffect(() => {
+    const unbind = bindWorldCurve(scene);
+    return () => {
+      unbind();
+      setWorldCurve(false, 0, 0);
+    };
+  }, [scene]);
   // JSX 모델은 계속 마운트해 두고, 방 전용 자식은 같은 Three 묶음 아래에 붙인다.
   const roomOnly = useMemo(() => {
     const parts = new THREE.Group();
@@ -264,6 +278,7 @@ function Scene({
   const petPoint = useMemo(() => new THREE.Vector3(), []);
   const bubbleFallback = useMemo(() => new THREE.Vector3(), []);
   const overlayView = useRef({ bubble: { x: 0, y: 0 }, pet: { x: 0, y: 0 } });
+  const curveCulling = useRef(new WorldCurveCulling());
   const labelCache = useRef(new ProjectionCache<{ labels: Partial<Record<PlaceId, { x: number; y: number }>>; productLabel: { x: number; y: number } | null }>());
   const fps = useRef({ frames: 0, since: 0, value: 0, lastSent: 0 });
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
@@ -651,6 +666,10 @@ function Scene({
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
     camera.lookAt(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z);
     camera.updateMatrixWorld();
+    // 둥근 지평선: 마을 야외에서만 켠다(가운데는 카메라가 보는 바닥 점이라 라룹이 둘레는 거의 평평하다). 실내·피팅은 0이라 평평하다.
+    // 셰이더는 함께 쓰는 유니폼 값만 바뀌므로 다시 컴파일하지 않는다. 시야 판정 공은 곡률이 바뀐 프레임에만 다시 맞춘다
+    const curveChanged = updateSceneCurve(currentArea(), Boolean(focus), pose.lookAt);
+    curveCulling.current.update(scene, curveChanged);
 
     // 말풍선(플레이어·펫)은 움직이므로 매 프레임 투영하되 벡터·결과 객체는 재사용한다.
     // 정적 이름표(장소 라벨·상품 이름표)는 카메라 상태·구역·화면 크기가 바뀔 때만 다시 투영하고, 정지 중에는 지난 결과를 그대로 쓴다.

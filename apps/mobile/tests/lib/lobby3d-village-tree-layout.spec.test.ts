@@ -154,12 +154,17 @@ describe("[spec] 117 바뀔 동작: 마을 안 28그루(명세 1·3, 결정 03)"
 });
 
 describe("[spec] 117 바뀔 동작: 둘레 숲(명세 2)", () => {
-  it("F1 그루 수와 범위(명세 2): 둘레 숲 그루(LOD2)가 약 490그루(440~540)이고, 모두 경계 원 밖이며 숲 범위(옆 9·뒤 12·앞 4칸, 흔들기 1칸 여유) 안이다", () => {
+  // 2026-12-04(둥근 지평선, 마을 카메라가 하늘을 담게 낮춤)으로 고쳤다: 마을 뒤쪽 끝에서 카메라가 지평선(보는 점에서 25~35칸 앞)까지 보여 주어,
+  // 숲 범위 뒤(뒤 12칸) 너머 뒤 24칸까지 지평선 숲 띠를 더 심는다. 숲 범위 안의 그루 수(약 490)와 범위는 그대로 보고, 늘어난 그루는 그 띠 안에만 있는지 본다.
+  it("F1 그루 수와 범위(명세 2): 숲 범위(옆 9·뒤 12·앞 4칸, 흔들기 1칸 여유) 안의 둘레 숲 그루(LOD2)가 약 490그루(440~540)이고, 모두 경계 원 밖이며, 그 밖의 그루는 뒤쪽 지평선 숲 띠(옆 9·뒤 12~24칸) 안에만 약 200그루(150~250) 있다", () => {
     const forest = forestSpots();
     const { x: bx, z: bz, radius } = VILLAGE_BOUNDARY;
-    expect({ count: forest.length >= 440 && forest.length <= 540, inside: forest.filter((s) => centerDistance(s) <= radius).length }).toEqual({ count: true, inside: 0 });
-    const outOfBox = forest.filter((s) => s.x < bx - radius - 9 - 1 || s.x > bx + radius + 9 + 1 || s.z < bz - radius - 12 - 1 || s.z > bz + radius + 4 + 1);
-    expect(outOfBox.map((s) => key(s.x, s.z))).toEqual([]);
+    const inBox = (s: { x: number; z: number }) => !(s.x < bx - radius - 9 - 1 || s.x > bx + radius + 9 + 1 || s.z < bz - radius - 12 - 1 || s.z > bz + radius + 4 + 1);
+    const boxed = forest.filter(inBox);
+    expect({ count: boxed.length >= 440 && boxed.length <= 540, inside: forest.filter((s) => centerDistance(s) <= radius).length }).toEqual({ count: true, inside: 0 });
+    const horizon = forest.filter((s) => !inBox(s));
+    const outOfStrip = horizon.filter((s) => s.x < bx - radius - 9 - 1 || s.x > bx + radius + 9 + 1 || s.z < bz - radius - 24 - 1 || s.z > bz - radius - 12 + 1);
+    expect({ count: horizon.length >= 150 && horizon.length <= 250, outOfStrip: outOfStrip.map((s) => key(s.x, s.z)) }).toEqual({ count: true, outOfStrip: [] });
   });
 
   it("F2 가장자리 띠(명세 2): 경계 원 가운데에서 반지름 + 5 이하의 그루는 가장 가까운 그루와의 간격 가운데값이 약 3.1칸(2.8~3.4)이고 모두 1.8칸 이상 떨어져 있다", () => {

@@ -487,22 +487,60 @@ describe("로비 진입 연출", () => {
     expect(timerCount()).toBe(idleTimers);
   });
 
-  it("불꽃과 얼굴은 각각 한 번 재생하고 첫 장에서 멈춘다", async () => {
+  it("불꽃은 playing인 동안 계속 반복하고 얼굴은 한 번 재생하고 첫 장에서 멈춘다", async () => {
     await renderLobby({ streak });
     const flame = "streak-flame-small";
     const face = "streak-face-03";
     const firstFlame = frameSource(flame);
     const firstFace = frameSource(face);
-    await advance(60);
-    expect(frameSource(flame)).not.toEqual(firstFlame);
-    await advance(2300);
-    expect(frameSource(flame)).toEqual(firstFlame);
-    expect(frameSource(face)).not.toEqual(firstFace);
-    await advance(800);
+    const seen = new Set<unknown>([firstFlame]);
+    let wraps = 0;
+    let previous = firstFlame;
+    // 5초(불꽃 18장 한 바퀴가 1초) 동안 56ms마다 본다: 모든 장을 지나고 첫 장으로 여러 번 돌아온다.
+    for (let elapsed = 0; elapsed < 5000; elapsed += 56) {
+      await advance(56);
+      const current = frameSource(flame);
+      seen.add(current);
+      if (current === firstFlame && previous !== firstFlame) wraps += 1;
+      previous = current;
+    }
+    expect(seen.size).toBe(FLAME_FRAMES.small.length);
+    expect(wraps).toBeGreaterThanOrEqual(3);
+    // 한참 뒤에도 불꽃은 계속 움직인다.
+    const later = new Set<unknown>();
+    for (let elapsed = 0; elapsed < 300; elapsed += 56) {
+      await advance(56);
+      later.add(frameSource(flame));
+    }
+    expect(later.size).toBeGreaterThan(1);
+    // 얼굴은 한 번 재생하고 첫 장에서 쉰다.
     expect(frameSource(face)).toEqual(firstFace);
-    await advance(2370);
-    expect(frameSource(flame)).toEqual(firstFlame);
-    expect(frameSource(face)).toEqual(firstFace);
+  });
+
+  it("불꽃은 반복하면서도 타이머를 하나만 쥐고 playing이 꺼지면 모두 취소한다", async () => {
+    const flame = (playing: boolean) => <FlipBook loop frames={FLAME_FRAMES.small} width={220} height={36} playing={playing} />;
+    function timerCount() {
+      jest.runAllTicks();
+      return jest.getTimerCount();
+    }
+    const view = await render(flame(false));
+    const idleTimers = timerCount();
+    await view.rerender(flame(true));
+    await advance(3000);
+    expect(timerCount()).toBe(idleTimers + 1);
+    await view.rerender(flame(false));
+    expect(timerCount()).toBe(idleTimers);
+    await view.rerender(flame(true));
+    await view.unmount();
+    expect(timerCount()).toBe(idleTimers);
+  });
+
+  it("동작 줄이기 설정을 읽지 못해도 불꽃이 첫 장에 굳지 않는다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockRejectedValue(new Error("unsupported"));
+    await renderLobby({ streak });
+    const first = frameSource("streak-flame-small");
+    await advance(120);
+    expect(frameSource("streak-flame-small")).not.toEqual(first);
   });
 
   it("화면이 가려지면 첫 장으로 돌아가고 복귀할 때 한 번 재생한다", async () => {

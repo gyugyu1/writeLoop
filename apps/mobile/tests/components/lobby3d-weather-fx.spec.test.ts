@@ -215,12 +215,17 @@ describe("마을 날씨", () => {
     fx.dispose();
   });
 
-  test("맑은 밤은 하늘 띠·별이 보이고, 강제한 무지개가 서서히 나타난다", () => {
+  test("맑은 밤은 하늘 띠가 보이고(밤하늘 별은 그리지 않는다), 강제한 무지개가 서서히 나타난다", () => {
     const fx = createVillageWeather();
     const night = settled(NIGHT, "CLEAR", { rainbow: true });
     for (let i = 0; i < 40; i += 1) fx.update(night, villageCamera(), 0.1, null);
     expect(fx.group.getObjectByName("weather-night-band")!.visible).toBe(true);
-    expect(fx.group.getObjectByName("weather-village-stars")!.visible).toBe(true);
+    expect(fx.group.getObjectByName("weather-village-stars")).toBeUndefined();
+    let points = 0;
+    fx.group.traverse((o) => {
+      if (o instanceof THREE.Points) points += 1;
+    });
+    expect(points).toBe(0);
     const rainbow = fx.group.getObjectByName("weather-rainbow") as THREE.Mesh;
     expect(rainbow.visible).toBe(true);
     expect((rainbow.material as THREE.MeshBasicMaterial).opacity).toBeGreaterThan(0.3);
@@ -284,7 +289,7 @@ describe("하루의 때 8단계 마을 분위기", () => {
     expect(villageFogRange(0.011, 30).near).toBeGreaterThan(30 * 3);
   });
 
-  test("하늘 띠: 석양에는 위 색 → 가운데 색 그라데이션이 은은하게(0.42 이하) 보이고 별은 없다. 한낮에는 없다", () => {
+  test("하늘 띠: 석양에는 위 색 → 가운데 색 그라데이션이 은은하게(0.42 이하) 보인다. 한낮에는 없다", () => {
     const fx = createVillageWeather();
     const state = settled(SUNSET, "CLEAR");
     for (let i = 0; i < 40; i += 1) fx.update(state, villageCamera(), 0.1, null);
@@ -292,7 +297,6 @@ describe("하루의 때 8단계 마을 분위기", () => {
     expect(band.visible).toBe(true);
     expect(band.material.opacity).toBeGreaterThan(0.1);
     expect(band.material.opacity).toBeLessThanOrEqual(0.42);
-    expect(fx.group.getObjectByName("weather-village-stars")!.visible).toBe(false);
     const colors = band.geometry.getAttribute("color");
     const top = new THREE.Color(state.ambience.skyTop);
     const mid = new THREE.Color(state.ambience.skyMid);

@@ -1,20 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
-import { randomUUID } from "expo-crypto";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
-import {
-  ActivityIndicator,
-  Keyboard,
-  Platform,
-  ScrollView,
-  Text,
-  View,
-  type TextInput
-} from "react-native";
+import { ActivityIndicator, Platform, ScrollView, Text, View, type TextInput } from "react-native";
 import BottomBar from "@/components/loop-card/bottom-bar";
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
-import { showToast } from "@/components/toast";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import type { StampSlot } from "@/components/loop-card/stamp-row";
@@ -23,9 +13,6 @@ import {
   REWRITE_FEEDBACK_LOADING_STAGES
 } from "@/components/feedback-loading-overlay";
 import {
-  getPromptNotFoundMessage,
-  type WritingGuideHintCard,
-  getWritingGuide,
   countWords,
   normalizeExpressionKey,
   isLikelyCompletePracticeExpression,
@@ -33,55 +20,15 @@ import {
   toDraftStatusBadgeLabel,
   pickFirstNonEmpty
 } from "@/components/practice-write/write-helpers";
-import { useWriteCoach } from "@/components/practice-write/use-write-coach";
 import { derivePracticeFeedbackView } from "@/components/practice-feedback/feedback-view";
 import { useLanguageFixReveal } from "@/components/practice-feedback/use-language-fix-reveal";
 import { useFeedbackSavedExpressions } from "@/components/practice-feedback/use-feedback-saved-expressions";
 import { COMPLETION_READY_BODY, trimText } from "@/components/practice-feedback/feedback-helpers";
-import {
-  ApiError,
-  completeFeedbackSession,
-  getDailyPrompts,
-  getPromptHints,
-  getPrompts,
-  getWritingDraft,
-  submitFeedback
-} from "@/lib/api";
-import { playFeedbackReadySfx, playPointsSfx } from "@/lib/audio/sfx";
 import { useVillageBgmWritingScreen } from "@/lib/audio/use-village-bgm-writing";
-import { getOrCreateGuestId } from "@/lib/guest-id";
-import { clearIncompleteLoopForPrompt } from "@/lib/incomplete-loop";
-import { loopPointsNotice } from "@/lib/loop-points";
-import {
-  getPracticeAttempts,
-  practiceAccountSessionKey,
-  recordPracticeAttempt,
-  type PracticeAttemptRecord
-} from "@/lib/practice-attempt-history";
-import { currentAuthGeneration } from "@/lib/auth-expiry";
-import {
-  getPracticeFeedbackState,
-  hydratePracticeFeedbackState,
-  savePracticeFeedbackState,
-  type PracticeFeedbackState
-} from "@/lib/practice-feedback-state";
-import {
-  buildDistinctCategoryPromptSelection,
-  isDailyDifficulty,
-  isPromptCompatibleWithDailyDifficulty,
-  resolvePracticeDifficulty
-} from "@/lib/practice";
-import { getPromptHintMeaningFallback } from "@/lib/prompt-hint-meanings";
+import { getPracticeAttempts, practiceAccountSessionKey } from "@/lib/practice-attempt-history";
+import { isDailyDifficulty } from "@/lib/practice";
 import { useSession } from "@/lib/session";
-import { getLocalWritingDraft } from "@/lib/writing-drafts";
-import type {
-  DailyDifficulty,
-  DailyPromptRecommendation,
-  Prompt,
-  PromptHint,
-  WritingDraft,
-  WritingDraftType
-} from "@/lib/types";
+import type { DailyDifficulty } from "@/lib/types";
 import {
   AnswerField,
   EmptyStatePanel,
@@ -104,17 +51,18 @@ import {
   RISE_MS,
   RiseIn,
   animateLayoutChange,
-  currentMotionMode,
   riseDelay,
   useKeyboardOpen,
-  useReduceMotion,
-  type ArrivalMotion
+  useReduceMotion
 } from "@/components/loop-card/card-motion";
-import BubbleReveal, { animateBubbleReveal } from "./bubble-reveal";
+import BubbleReveal from "./bubble-reveal";
 import { AttemptSheet, CoachSheet, HintSheet } from "./stamp-card-sheets";
 import { styles } from "./stamp-card-styles";
+import { useStampCardActions } from "./use-stamp-card-actions";
+import { useStampCardPanels } from "./use-stamp-card-panels";
+import { useStampCardPromptHints } from "./use-stamp-card-prompt-hints";
+import { useStampCardSession } from "./use-stamp-card-session";
 import { useAnswerAttemptViews, type AnswerAttemptView } from "./use-answer-attempt-views";
-import { useStampCardDraftAutosave, useWritingDraftStore } from "./use-stamp-card-draft";
 import { colors } from "@/theme/loop-card";
 
 /**
@@ -145,8 +93,6 @@ type Phase = "loading" | "empty" | "answer" | "rewrite" | "ready" | "completed";
 /** 제출 중 버튼에 도는 표시 옆에 보이는 글(회색 막힌 바탕 위 점 하나만 보이던 것을 고침) */
 const SUBMITTING_LABEL = "피드백 만드는 중...";
 
-const GUEST_LIMIT_MESSAGE =
-  "게스트는 질문 1개와 다시쓰기 1회까지만 체험할 수 있어요. 이어서 학습하려면 로그인해 주세요.";
 const REWRITE_PLACEHOLDER = "코치 포인트를 반영해서 다시 써보세요.";
 const ANSWER_PLACEHOLDER = "영어로 답안을 써 보세요.";
 // 더 다듬어 보기의 두 칩 줄. 화면 이름만이고, 저장할 때 붙는 표현 태그('넣어볼 표현', '표현 더하기')는 그대로 둔다
@@ -155,12 +101,6 @@ export const EXPRESSION_GROUP_LABEL = "써 볼 표현";
 const OTHER_PHRASES_LABEL = "다른 표현";
 /** 화면이 넘어오는 움직임이 끝난 뒤 쓰기 칸에 초점을 준다(넘어오는 중에 키보드가 올라오면 끊겨 보인다) */
 const AUTO_FOCUS_DELAY_MS = 350;
-/** 빈 답 오류로 쓰기 칸 묶음으로 스크롤할 때 위에 남길 여유 */
-const ANSWER_FIELD_SCROLL_MARGIN = 12;
-
-function recommendationOf(difficulty: DailyDifficulty, prompt: Prompt): DailyPromptRecommendation {
-  return { recommendedDate: "", difficulty, prompts: [prompt] };
-}
 
 export default function StampCardScreen({ entry }: { entry: StampCardEntry }) {
   const session = useSession();
@@ -211,83 +151,72 @@ function StampCard({ entry, session, accountSession }: {
     return expressions;
   }, [rawPracticeExpressions, prefillExpression]);
   const primaryPracticeExpression = practiceExpressions[0] ?? prefillExpression;
-  const { currentUser, isHydrating: isSessionHydrating, refreshSession } = session;
+  const { currentUser } = session;
   const isFocused = useIsFocused();
 
-  // 피드백 경로로 들어왔고 메모리에 상태가 있으면 처음 그릴 때부터 보인다
-  const initialFeedbackState = useMemo(
-    () => (isFeedbackEntry ? getPracticeFeedbackState(requestedDifficulty, requestedPromptId) : null),
-    // 처음 한 번만 쓴다. 질문이 바뀌면 불러오기 효과가 다시 채운다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
 
-  const [recommendation, setRecommendation] = useState<DailyPromptRecommendation | null>(() =>
-    initialFeedbackState ? recommendationOf(requestedDifficulty, initialFeedbackState.prompt) : null
-  );
-  const [feedbackState, setFeedbackState] = useState<PracticeFeedbackState | null>(initialFeedbackState);
-  const [answer, setAnswer] = useState(() =>
-    initialFeedbackState
-      ? initialFeedbackState.answer ?? initialFeedbackState.feedback.rewriteWorkspace?.seedText ?? ""
-      : ""
-  );
-  const [isTranslationVisible, setIsTranslationVisible] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
-  const [isCoachOpen, setIsCoachOpen] = useState(false);
-  // 네이티브 Alert 대신 앱 확인 시트: 작문 취소 확인, 체험 한도에 닿았을 때의 로그인 안내('rewrite'는 다시 쓰기 중이라는 뜻)
-  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
-  const [loginPrompt, setLoginPrompt] = useState<null | "write" | "rewrite">(null);
-  const [isLoading, setIsLoading] = useState(() => !initialFeedbackState);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const isSubmittingRef = useRef(false);
-  // 작문 취소가 도는 동안(진행 중인 저장과 지우기를 기다리는 동안) 버튼·답 칸·표현 넣기를 막는다.
-  // 다시 그리기 전에 들어온 누르기도 막으려고 ref로도 둔다.
-  const [isCancellingWriting, setIsCancellingWriting] = useState(false);
-  const isCancellingWritingRef = useRef(false);
-  const [isFinishing, setIsFinishing] = useState(false);
-  const isFinishingRef = useRef(false);
-  const [promptHints, setPromptHints] = useState<PromptHint[]>([]);
-  const [isLoadingPromptHints, setIsLoadingPromptHints] = useState(false);
-  const [draftStatusMessage, setDraftStatusMessage] = useState("");
-  const [isDraftPersistencePaused, setIsDraftPersistencePaused] = useState(false);
-  const [error, setError] = useState("");
-  const [justStampedAttempt, setJustStampedAttempt] = useState<number | null>(null);
-  // 피드백이 그 자리에 도착한 연출(말풍선 바뀜 → 차례로 올라옴 → 형광펜·체크). 저장된 피드백을 다시 열 때는 없다
-  const [arrivalMotion, setArrivalMotion] = useState<ArrivalMotion | null>(null);
+  const panels = useStampCardPanels();
+  const {
+    isTranslationVisible,
+    setIsTranslationVisible,
+    isGuideOpen,
+    setIsGuideOpen,
+    isCoachOpen,
+    setIsCoachOpen,
+    confirmCancelOpen,
+    setConfirmCancelOpen,
+    loginPrompt,
+    setLoginPrompt,
+    justStampedAttempt,
+    arrivalMotion,
+    setArrivalMotion,
+    viewingAttempt,
+    setViewingAttempt,
+    isRefineOpen,
+    setIsRefineOpen,
+    isModelAnswerOpen,
+    setIsModelAnswerOpen,
+    areAllLanguageCorrectionsVisible,
+    setAreAllLanguageCorrectionsVisible,
+    isOtherCorrectionsOpen,
+    setIsOtherCorrectionsOpen,
+    refineFieldY,
+    setRefineFieldY,
+    emptyAnswerShake
+  } = panels;
   const reduceMotion = useReduceMotion();
-  const [viewingAttempt, setViewingAttempt] = useState<PracticeAttemptRecord | null>(null);
-  const [isRefineOpen, setIsRefineOpen] = useState(false);
-  const [isModelAnswerOpen, setIsModelAnswerOpen] = useState(false);
-  const [areAllLanguageCorrectionsVisible, setAreAllLanguageCorrectionsVisible] = useState(false);
-  const [isOtherCorrectionsOpen, setIsOtherCorrectionsOpen] = useState(false);
-  const [refineFieldY, setRefineFieldY] = useState<number | null>(null);
   const scrollViewRef = useRef<ScrollView | null>(null);
   const answerInputRef = useRef<TextInput | null>(null);
   const answerFieldRef = useRef<View | null>(null);
   const autoFocusDoneRef = useRef(false);
-  // 빈 답을 내면 1씩 커져 쓰기 칸이 한 번 흔들린다
-  const [emptyAnswerShake, setEmptyAnswerShake] = useState(0);
   const shouldAutoFocusAnswer = !isFeedbackEntry && params.autoFocus === "1";
   const handleKeyboardScroll = useKeepFocusedInputVisible(scrollViewRef, WRITING_FIELD_FOOTER);
   // 키보드가 떠 있는 동안에는 위에 고정된 질문 줄을 두 줄까지만 보여 쓰기 칸 자리를 지킨다
   const isKeyboardOpen = useKeyboardOpen();
-  const latestAnswerRef = useRef(answer);
-  const latestSelectedPromptRef = useRef<Prompt | null>(initialFeedbackState?.prompt ?? null);
-  const pendingSubmissionRef = useRef<{ answer: string; submissionId: string } | null>(null);
-  // 다시 쓰기 단계에서는 학습자가 직접 고친 뒤에만 임시저장한다. 피드백을 받을 때 채운 글은 저장하지 않는다.
-  const hasEditedRewriteRef = useRef(false);
-  // 이 화면에서 피드백을 받은 질문. 로그인 등으로 다시 불러와도 그 피드백의 다시 쓰기 단계로 이어 간다.
-  const inPlaceFeedbackPromptIdRef = useRef<string | null>(null);
-  const loadedPromptIdRef = useRef<string | null>(null);
 
-  const feedback = feedbackState?.feedback ?? null;
-  const rewriteSeedAnswer = feedbackState?.answer ?? "";
-  const selectedPrompt = useMemo(() => {
-    const prompts = recommendation?.prompts ?? [];
-    return prompts.find((prompt) => prompt.id === requestedPromptId) ?? null;
-  }, [recommendation?.prompts, requestedPromptId]);
-
+  const state = useStampCardSession({
+    session,
+    accountSession,
+    panels,
+    isFocused,
+    isFeedbackEntry,
+    isRewriteEntry,
+    shouldRestoreRewriteDraft,
+    requestedDifficulty,
+    requestedPromptId,
+    primaryPracticeExpression
+  });
   const {
+    feedbackState,
+    feedback,
+    selectedPrompt,
+    answer,
+    isLoading,
+    isSubmitting,
+    isCancellingWriting,
+    isFinishing,
+    error,
+    draftStatusMessage,
     coachQuestion,
     setCoachQuestion,
     coachHelp,
@@ -301,15 +230,11 @@ function StampCard({ entry, session, accountSession }: {
     setSavingCoachExpressionKeys,
     coachQuickQuestions,
     handleSaveCoachExpression,
-    handleRequestCoachHelp
-  } = useWriteCoach({
-    currentUser,
-    selectedPrompt,
-    feedback,
-    answer,
-    setError,
-    setIsCoachOpen
-  });
+    handleRequestCoachHelp,
+    handleAnswerChange
+  } = state;
+  const { isLoadingPromptHints, vocabularyWordHintItems, vocabularyPhraseHintItems, answerGuide } =
+    useStampCardPromptHints(selectedPrompt, requestedDifficulty);
 
   const view = derivePracticeFeedbackView({
     feedbackState,
@@ -363,51 +288,12 @@ function StampCard({ entry, session, accountSession }: {
     handleToggleFeedbackExpression
   } = useFeedbackSavedExpressions({ currentUser, feedbackState });
 
-  const vocabularyWordHintItems = useMemo<WritingGuideHintCard[]>(
-    () =>
-      promptHints
-        .filter((hint) => hint.hintType === "VOCAB_WORD")
-        .flatMap((hint) =>
-          (hint.items ?? [])
-            .filter((item) => item.content.trim().length > 0)
-            .map((item) => ({
-              id: item.id,
-              content: item.content,
-              meaningKo: item.meaningKo?.trim() || getPromptHintMeaningFallback(item.content)
-            }))
-        ),
-    [promptHints]
-  );
-  const vocabularyPhraseHintItems = useMemo<WritingGuideHintCard[]>(
-    () =>
-      promptHints
-        .filter((hint) => hint.hintType === "VOCAB_PHRASE")
-        .flatMap((hint) =>
-          (hint.items ?? [])
-            .filter((item) => item.content.trim().length > 0)
-            .map((item) => ({
-              id: item.id,
-              content: item.content,
-              meaningKo: item.meaningKo?.trim() || getPromptHintMeaningFallback(item.content)
-            }))
-        ),
-    [promptHints]
-  );
-  const starterHint = useMemo(
-    () =>
-      promptHints
-        .filter((hint) => hint.hintType === "STARTER")
-        .flatMap((hint) => hint.items ?? [])
-        .map((item) => item.content.trim())
-        .find((content) => content.length > 0) ?? null,
-    [promptHints]
-  );
-  const answerGuide = useMemo(
-    () => getWritingGuide(resolvePracticeDifficulty(requestedDifficulty, selectedPrompt?.difficulty), starterHint),
-    [requestedDifficulty, selectedPrompt?.difficulty, starterHint]
-  );
+  useEffect(() => {
+    setSavedCoachExpressionKeys([]);
+    setSavingCoachExpressionKeys([]);
+    setSavingExpressionKeys([]);
+  }, [selectedPrompt?.id, setSavedCoachExpressionKeys, setSavingCoachExpressionKeys, setSavingExpressionKeys]);
 
-  const activeDraftType: WritingDraftType = feedback ? "REWRITE" : "ANSWER";
   const answerWordCount = useMemo(() => countWords(answer), [answer]);
   const draftStatusBadgeLabel = useMemo(
     () => (draftStatusMessage ? toDraftStatusBadgeLabel(draftStatusMessage) : ""),
@@ -427,616 +313,18 @@ function StampCard({ entry, session, accountSession }: {
             : "rewrite";
   const isWritingOpen = phase === "answer" || phase === "rewrite" || (phase === "ready" && isRefineOpen);
 
-  const resolveFeedbackGuestId = useCallback(async () => {
-    const resolvedUser = currentUser ?? (await refreshSession().catch(() => null));
-    return resolvedUser ? undefined : (await getOrCreateGuestId()) || undefined;
-  }, [currentUser, refreshSession]);
-
-  // ---------- 불러오기 ----------
-
-  const { clearPersistedDraft, findRewriteDraft, draftSavedMessage } = useWritingDraftStore(currentUser);
-
-  const resetPerPromptUi = useCallback(() => {
-    setIsTranslationVisible(false);
-    setIsGuideOpen(false);
-    setIsCoachOpen(false);
-    setViewingAttempt(null);
-    setIsRefineOpen(false);
-    setIsModelAnswerOpen(false);
-    setJustStampedAttempt(null);
-    setArrivalMotion(null);
-    setRefineFieldY(null);
-    setCoachQuestion("");
-    setCoachHelp(null);
-    setCoachHelpError("");
-    pendingSubmissionRef.current = null;
-  }, [setCoachHelp, setCoachHelpError, setCoachQuestion]);
-
-  // 피드백 경로: 저장된 피드백 상태로 바로 다시 쓰기 단계를 연다
-  const loadFeedbackEntry = useCallback(async () => {
-    const inMemoryState = getPracticeFeedbackState(requestedDifficulty, requestedPromptId);
-    if (!inMemoryState) {
-      setIsLoading(true);
-    }
-
-    // 저장된 상태를 읽지 못해도 불러오기를 끝낸다. 상태가 없으면 빈 상태 안내를 보인다.
-    const state =
-      inMemoryState ??
-      (await hydratePracticeFeedbackState(requestedDifficulty, requestedPromptId).catch(() => null));
-
-    if (practiceAccountSessionKey() !== accountSession) return;
-    if (!state) {
-      latestSelectedPromptRef.current = null;
-      setRecommendation(null);
-      setFeedbackState(null);
-      setAnswer("");
-      latestAnswerRef.current = "";
-      setDraftStatusMessage("");
-      setIsLoading(false);
-      return;
-    }
-
-    recordPracticeAttempt({ attemptNo: state.feedback.attemptNo, answer: state.answer, feedback: state.feedback });
-    const seed = state.answer ?? state.feedback.rewriteWorkspace?.seedText ?? "";
-    latestSelectedPromptRef.current = state.prompt;
-    setRecommendation(recommendationOf(requestedDifficulty, state.prompt));
-    setFeedbackState(state);
-    if (!hasEditedRewriteRef.current) {
-      setAnswer(seed);
-      latestAnswerRef.current = seed;
-      setDraftStatusMessage("");
-    }
-    setIsDraftPersistencePaused(false);
-    setIsLoading(false);
-
-    if (state.sessionCompleted) {
-      return;
-    }
-
-    try {
-      const draft = await findRewriteDraft(state.prompt.id);
-      if (!draft || hasEditedRewriteRef.current || draft.sessionId !== state.feedback.sessionId) {
-        return;
-      }
-      const restoredText = draft.rewrite || draft.answer;
-      if (restoredText.trim() && restoredText.trim() !== seed.trim()) {
-        setAnswer(restoredText);
-        latestAnswerRef.current = restoredText;
-        setDraftStatusMessage(draftSavedMessage(draft));
-      }
-    } catch {
-      // 초안을 읽지 못하면 피드백 때 답으로 둔다
-    }
-  }, [accountSession, draftSavedMessage, findRewriteDraft, requestedDifficulty, requestedPromptId]);
-
-  // 작성 경로: 질문을 불러와 첫 답(또는 mode=rewrite면 저장된 피드백의 다시 쓰기)부터 시작한다
-  const loadWriteEntry = useCallback(async () => {
-    if (!requestedPromptId) {
-      setError(getPromptNotFoundMessage());
-      setIsLoading(false);
-      return;
-    }
-
-    // 불러오기를 시작한 로그인 세대. 그사이 계정이 바뀌면 초안을 지우거나 차수 기록·화면 상태에 넣지 않는다
-    const loadGeneration = currentAuthGeneration();
-    try {
-      setIsLoading(true);
-      setError("");
-      const guestId = await resolveFeedbackGuestId();
-      const nextRecommendation = await getDailyPrompts(requestedDifficulty, guestId);
-      let sameDifficultyPromptPool: Prompt[] | null = null;
-      let nextPrompt = nextRecommendation.prompts.find((prompt) => prompt.id === requestedPromptId) ?? null;
-
-      if (!nextPrompt) {
-        const promptPool = await getPrompts();
-        sameDifficultyPromptPool = promptPool.filter((prompt) =>
-          isPromptCompatibleWithDailyDifficulty(prompt.difficulty, requestedDifficulty)
-        );
-        nextPrompt = sameDifficultyPromptPool.find((prompt) => prompt.id === requestedPromptId) ?? null;
-      }
-
-      const savedFeedbackState =
-        getPracticeFeedbackState(requestedDifficulty, requestedPromptId) ??
-        (await hydratePracticeFeedbackState(requestedDifficulty, requestedPromptId));
-      const fallbackPromptPool = sameDifficultyPromptPool ?? nextRecommendation.prompts;
-      const primaryPromptCandidates = nextPrompt ? [nextPrompt, ...nextRecommendation.prompts] : nextRecommendation.prompts;
-      const desiredPromptCount = Math.min(3, Math.max(primaryPromptCandidates.length, fallbackPromptPool.length));
-      const normalizedRecommendation = {
-        ...nextRecommendation,
-        prompts: buildDistinctCategoryPromptSelection(primaryPromptCandidates, fallbackPromptPool, desiredPromptCount)
-      };
-      const continuesInPlace = inPlaceFeedbackPromptIdRef.current === requestedPromptId;
-      const rewriteState = isRewriteEntry || continuesInPlace ? savedFeedbackState ?? null : null;
-      // 다시 쓰기 경로는 저장된 피드백이 없어도 다시 쓰기 초안을 찾는다(쓰던 글은 첫 답으로 이어 쓴다)
-      const draftType: WritingDraftType = rewriteState || isRewriteEntry ? "REWRITE" : "ANSWER";
-
-      let restoredAnswer = rewriteState?.answer ?? "";
-      let restoredDraftStatusMessage = "";
-
-      try {
-        let restoredDraft: WritingDraft | null = null;
-
-        if (currentUser) {
-          restoredDraft = await getWritingDraft(requestedPromptId, draftType);
-        }
-
-        if (!restoredDraft) {
-          restoredDraft = await getLocalWritingDraft(requestedPromptId, draftType);
-        }
-
-        const isOtherSessionDraft =
-          Boolean(rewriteState) && Boolean(restoredDraft?.sessionId) && restoredDraft?.sessionId !== rewriteState?.feedback.sessionId;
-
-        if (
-          restoredDraft &&
-          (!rewriteState || ((shouldRestoreRewriteDraft || continuesInPlace) && !isOtherSessionDraft))
-        ) {
-          restoredAnswer = draftType === "REWRITE" ? restoredDraft.rewrite || restoredDraft.answer : restoredDraft.answer;
-          restoredDraftStatusMessage = draftSavedMessage(restoredDraft);
-        } else if (restoredDraft && rewriteState) {
-          // 이어 쓰기가 아닌 다시 쓰기(또는 앞 세션의 초안)는 남은 다시 쓰기 초안을 지우고 피드백 때 답으로 시작한다
-          await clearPersistedDraft(requestedPromptId, "REWRITE", loadGeneration);
-        }
-      } catch {
-        restoredDraftStatusMessage = "";
-      }
-
-      if (!rewriteState && primaryPracticeExpression) {
-        restoredAnswer = primaryPracticeExpression;
-        restoredDraftStatusMessage = "";
-      }
-
-      if (practiceAccountSessionKey() !== accountSession) {
-        return;
-      }
-
-      if (rewriteState) {
-        recordPracticeAttempt({
-          attemptNo: rewriteState.feedback.attemptNo,
-          answer: rewriteState.answer,
-          feedback: rewriteState.feedback
-        });
-      }
-
-      hasEditedRewriteRef.current = false;
-      latestAnswerRef.current = restoredAnswer;
-      latestSelectedPromptRef.current = nextPrompt;
-      setRecommendation(normalizedRecommendation);
-      setFeedbackState(rewriteState);
-      setAnswer(restoredAnswer);
-      setDraftStatusMessage(restoredDraftStatusMessage);
-      setIsDraftPersistencePaused(false);
-
-      if (!nextPrompt) {
-        setError(getPromptNotFoundMessage());
-      }
-    } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "질문을 불러오지 못했어요.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [
-    accountSession,
-    clearPersistedDraft,
-    currentUser,
-    draftSavedMessage,
-    isRewriteEntry,
-    primaryPracticeExpression,
-    requestedDifficulty,
-    requestedPromptId,
-    resolveFeedbackGuestId,
-    shouldRestoreRewriteDraft
-  ]);
-
-  const loadScreen = useCallback(async () => {
-    if (isSessionHydrating && !isFeedbackEntry) {
-      return;
-    }
-    // 질문이 바뀌었을 때만 앞 질문의 화면 상태(열린 창, 제출 아이디, 고친 글 표시)를 비운다.
-    // 같은 질문을 다시 불러오는 때(로그인 상태가 바뀜)는 학습자가 쓰던 것을 그대로 둔다.
-    if (loadedPromptIdRef.current !== requestedPromptId) {
-      loadedPromptIdRef.current = requestedPromptId;
-      hasEditedRewriteRef.current = false;
-      resetPerPromptUi();
-    }
-    if (isFeedbackEntry) {
-      await loadFeedbackEntry();
-      return;
-    }
-    await loadWriteEntry();
-  }, [isFeedbackEntry, isSessionHydrating, loadFeedbackEntry, loadWriteEntry, resetPerPromptUi]);
-
-  useEffect(() => {
-    void loadScreen();
-  }, [loadScreen]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadSelectedPromptHints() {
-      if (!selectedPrompt) {
-        setPromptHints([]);
-        setIsLoadingPromptHints(false);
-        return;
-      }
-
-      try {
-        setIsLoadingPromptHints(true);
-        setPromptHints([]);
-        const nextHints = await getPromptHints(selectedPrompt.id);
-        if (!cancelled) {
-          setPromptHints(nextHints);
-        }
-      } catch {
-        if (!cancelled) {
-          setPromptHints([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingPromptHints(false);
-        }
-      }
-    }
-
-    void loadSelectedPromptHints();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedPrompt]);
-
-  useEffect(() => {
-    setSavedCoachExpressionKeys([]);
-    setSavingCoachExpressionKeys([]);
-    setSavingExpressionKeys([]);
-  }, [selectedPrompt?.id, setSavedCoachExpressionKeys, setSavingCoachExpressionKeys, setSavingExpressionKeys]);
-
-  // ---------- 임시저장 ----------
-
-  // 다시 쓰기 단계는 학습자가 고친 뒤에만, 첫 답 단계는 언제나 저장한다(불러온 초안도 새 시각으로 다시 저장)
-  const canPersistDraft = !isDraftPersistencePaused && !isLoading && !isSubmitting && !isSessionCompleted;
-
-  const { cancelDraftAutosave, waitForPendingDraftSaves, saveIncompleteLoopSnapshot } = useStampCardDraftAutosave({
-    currentUser,
-    requestedDifficulty,
-    feedback,
-    activeDraftType,
-    rewriteSeedAnswer,
-    canPersistDraft,
-    isFocused,
-    answer,
-    selectedPrompt,
-    hasEditedRewriteRef,
-    latestAnswerRef,
-    latestSelectedPromptRef,
-    clearPersistedDraft,
-    setDraftStatusMessage
-  });
-
-  // ---------- 입력 ----------
-
-  const handleAnswerChange = useCallback((nextValue: string) => {
-    if (isCancellingWritingRef.current) {
-      return;
-    }
-
-    hasEditedRewriteRef.current = true;
-    setIsDraftPersistencePaused(false);
-    latestAnswerRef.current = nextValue;
-    setAnswer(nextValue);
-    setError("");
-  }, []);
-
-  // ---------- 나가기·취소 ----------
-
-  function handleBackToQuestions() {
-    router.replace({
-      pathname: "/practice/[difficulty]",
-      params: {
-        difficulty: requestedDifficulty
-      }
+  const { handleBackToQuestions, handleClose, cancelCurrentWriting, handleCancelWriting, handleSubmit, handleFinish } =
+    useStampCardActions({
+      session,
+      accountSession,
+      state,
+      panels,
+      navigation,
+      requestedDifficulty,
+      reduceMotion,
+      scrollViewRef,
+      answerFieldRef
     });
-  }
-
-  function handleClose() {
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-      return;
-    }
-
-    handleBackToQuestions();
-  }
-
-  async function cancelCurrentWriting() {
-    if (!selectedPrompt) {
-      handleBackToQuestions();
-      return;
-    }
-
-    if (isCancellingWritingRef.current) {
-      return;
-    }
-
-    // 질문 목록으로 돌아가면 이 화면이 사라지므로 다시 풀지 않는다.
-    isCancellingWritingRef.current = true;
-    setIsCancellingWriting(true);
-    setIsDraftPersistencePaused(true);
-    cancelDraftAutosave();
-    Keyboard.dismiss();
-    // 취소를 시작한 로그인 세대. 진행 중인 저장을 기다리는 사이 계정이 바뀌면 지우지도, 화면을 옮기지도 않는다
-    const cancelGeneration = currentAuthGeneration();
-    let cancelled = false;
-
-    try {
-      await waitForPendingDraftSaves();
-      cancelled = !(await clearPersistedDraft(selectedPrompt.id, activeDraftType, cancelGeneration));
-      // 초안을 지운 뒤에도 계정이 바뀌었으면 새 계정의 이어 쓰기를 지우지 않는다
-      if (!cancelled && currentAuthGeneration() === cancelGeneration) {
-        await clearIncompleteLoopForPrompt(selectedPrompt.id);
-      }
-    } finally {
-      if (cancelled || currentAuthGeneration() !== cancelGeneration) {
-        isCancellingWritingRef.current = false;
-        setIsCancellingWriting(false);
-        setIsDraftPersistencePaused(false);
-      } else {
-        latestAnswerRef.current = "";
-        setAnswer("");
-        setDraftStatusMessage("");
-        handleBackToQuestions();
-      }
-    }
-  }
-
-  function handleCancelWriting() {
-    if (isCancellingWritingRef.current) {
-      return;
-    }
-
-    if (!selectedPrompt) {
-      handleBackToQuestions();
-      return;
-    }
-
-    if (!answer.trim() && !draftStatusMessage && !feedback) {
-      void cancelCurrentWriting();
-      return;
-    }
-
-    setConfirmCancelOpen(true);
-  }
-
-  // ---------- 제출 ----------
-
-  /** 쓰기 칸 묶음(라벨 + 칸 + 오류 글자)이 위쪽에 오게 스크롤한다. 칸이 화면 밖에 있어도 오류를 볼 수 있다 */
-  function scrollToAnswerField() {
-    const scroll = scrollViewRef.current;
-    const field = answerFieldRef.current;
-    const content = scroll?.getInnerViewNode?.() ?? null;
-    if (!scroll || !field || !content) {
-      return;
-    }
-    field.measureLayout(
-      content,
-      (_x, y) => scroll.scrollTo({ y: Math.max(y - ANSWER_FIELD_SCROLL_MARGIN, 0), animated: true }),
-      () => undefined
-    );
-  }
-
-  async function handleSubmit() {
-    if (isCancellingWritingRef.current || isSubmittingRef.current) {
-      return;
-    }
-
-    if (!selectedPrompt) {
-      setError(getPromptNotFoundMessage());
-      return;
-    }
-
-    if (isSessionCompleted) {
-      return;
-    }
-
-    const isRewrite = Boolean(feedback);
-    if (!answer.trim()) {
-      setError(isRewrite ? "다시 쓴 답변을 입력해 주세요." : "영어 답안을 입력해 주세요.");
-      setEmptyAnswerShake((current) => current + 1);
-      scrollToAnswerField();
-      return;
-    }
-
-    // 첫 제출이 피드백을 받아 다시 쓰기로 넘어갔는지. 아니면(실패·중단) 기다림 말풍선을 접는다
-    let appliedFeedback = false;
-    try {
-      Keyboard.dismiss();
-      isSubmittingRef.current = true;
-      if (!isRewrite) {
-        // 기다림 말풍선이 나타나고 답 칸이 내려가는 것을 네이티브로 움직인다(다음 화면 반영 하나에만 걸린다)
-        animateBubbleReveal("enter", reduceMotion);
-      }
-      setIsSubmitting(true);
-      setError("");
-      // 라룹이 말풍선이 기다리는 동안의 안내를 보이도록 카드 쪽으로 올린다
-      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
-      const trimmedAnswer = answer.trim();
-      // 제출할 때의 로그인 세대. 응답을 기다리는 사이 계정이 바뀌면 그 응답을 이어 쓰기 상태·차수 기록·초안에 반영하지 않는다
-      const submitGeneration = currentAuthGeneration();
-      const guestId = await resolveFeedbackGuestId();
-      const pendingSubmission =
-        pendingSubmissionRef.current?.answer === trimmedAnswer
-          ? pendingSubmissionRef.current
-          : {
-              answer: trimmedAnswer,
-              submissionId: randomUUID()
-            };
-      pendingSubmissionRef.current = pendingSubmission;
-      // 누른 때의 세대 그대로 api를 부른다(api는 부른 때의 세대를 첫 전송 직전까지 확인한다)
-      if (practiceAccountSessionKey() !== accountSession) {
-        return;
-      }
-      const nextFeedback = await submitFeedback({
-        promptId: selectedPrompt.id,
-        answer: trimmedAnswer,
-        sessionId: feedback?.sessionId,
-        attemptType: isRewrite ? "REWRITE" : "INITIAL",
-        guestId: guestId || undefined,
-        submissionId: pendingSubmission.submissionId
-      });
-      if (practiceAccountSessionKey() !== accountSession) {
-        return;
-      }
-
-      // 처음 답(완료 화면의 비교)은 1차 원문이다. 이어 쓰기 상태에 없으면 직전 차수가 1차일 때만 직전 답을 쓰고,
-      // 1차를 확인할 수 없으면 비워 둔다(작문 기록에서 2차를 이어 쓰면 직전 답이 2차 원문이다)
-      const initialAnswer = isRewrite
-        ? pickFirstNonEmpty(
-            feedbackState?.initialAnswer,
-            feedbackState?.feedback.attemptNo === 1 ? feedbackState.answer : null
-          )
-        : trimmedAnswer;
-      const nextState: PracticeFeedbackState = {
-        difficulty: requestedDifficulty,
-        prompt: selectedPrompt,
-        ...(initialAnswer ? { initialAnswer } : {}),
-        answer: trimmedAnswer,
-        feedback: nextFeedback
-      };
-      savePracticeFeedbackState(nextState);
-      recordPracticeAttempt({ attemptNo: nextFeedback.attemptNo, answer: trimmedAnswer, feedback: nextFeedback });
-      setIsDraftPersistencePaused(true);
-      cancelDraftAutosave();
-      await waitForPendingDraftSaves();
-      if (!(await clearPersistedDraft(selectedPrompt.id, activeDraftType, submitGeneration))) {
-        return;
-      }
-      setDraftStatusMessage("");
-      hasEditedRewriteRef.current = false;
-      pendingSubmissionRef.current = null;
-      // 화면을 옮기지 않고 그 자리에서 도장을 찍고, 다시 쓰기 칸에는 방금 낸 답을 채운다
-      appliedFeedback = true;
-      setFeedbackState(nextState);
-      playFeedbackReadySfx();
-      latestAnswerRef.current = trimmedAnswer;
-      setAnswer(trimmedAnswer);
-      setJustStampedAttempt(nextFeedback.attemptNo);
-      // 키보드는 제출할 때 내렸다. 그래도 올라와 있으면 움직이지 않고, 동작 줄이기면 페이드만 한다
-      setArrivalMotion({
-        key: `${nextFeedback.sessionId}:${nextFeedback.attemptNo}`,
-        mode: currentMotionMode(reduceMotion)
-      });
-      inPlaceFeedbackPromptIdRef.current = selectedPrompt.id;
-      setIsRefineOpen(false);
-      setIsCoachOpen(false);
-      await saveIncompleteLoopSnapshot("feedback", selectedPrompt, new Date().toISOString(), {
-        sessionId: nextFeedback.sessionId,
-        generation: submitGeneration
-      });
-      requestAnimationFrame(() => {
-        scrollViewRef.current?.scrollTo({ y: 0, animated: true });
-      });
-    } catch (caughtError) {
-      if (caughtError instanceof ApiError && caughtError.code === "GUEST_LIMIT_REACHED") {
-        setError(GUEST_LIMIT_MESSAGE);
-        // 로그인하면 이 질문과 쓰던 글을 그대로 이어받는다.
-        setLoginPrompt(isRewrite ? "rewrite" : "write");
-        return;
-      }
-
-      setError(caughtError instanceof Error ? caughtError.message : "피드백을 생성하지 못했어요.");
-    } finally {
-      isSubmittingRef.current = false;
-      if (!isRewrite && !appliedFeedback) {
-        animateBubbleReveal("leave", reduceMotion);
-      }
-      setIsSubmitting(false);
-    }
-  }
-
-  // ---------- 완료 ----------
-
-  async function handleFinish() {
-    if (!feedbackState) {
-      handleBackToQuestions();
-      return;
-    }
-
-    if (isFinishingRef.current) {
-      return;
-    }
-
-    // 완료하기를 누른 로그인 세대. 그사이 계정이 바뀌면 초안을 지우거나, 세션을 마치거나, 완료 화면으로 가지 않는다
-    const finishGeneration = currentAuthGeneration();
-    let navigatedToComplete = false;
-    try {
-      isFinishingRef.current = true;
-      setIsFinishing(true);
-      if (!feedbackState.sessionCompleted && hasEditedRewriteRef.current) {
-        // 더 다듬던 글이 있으면 마치기 전에 지워, 완료한 질문이 로비의 이어 쓰기로 남지 않게 한다
-        setIsDraftPersistencePaused(true);
-        cancelDraftAutosave();
-        await waitForPendingDraftSaves();
-        if (!(await clearPersistedDraft(feedbackState.prompt.id, "REWRITE", finishGeneration))) {
-          return;
-        }
-      }
-      const resolvedUser = currentUser ?? (await refreshSession().catch(() => null));
-      const guestId = resolvedUser ? undefined : await getOrCreateGuestId();
-      // 누른 때의 세대 그대로 api를 부른다(api는 부른 때의 세대를 첫 전송 직전까지 확인한다)
-      if (practiceAccountSessionKey() !== accountSession) {
-        return;
-      }
-      const finished = await completeFeedbackSession(feedbackState.feedback.sessionId, guestId || undefined);
-      if (practiceAccountSessionKey() !== accountSession) {
-        return;
-      }
-      const loopNotice = loopPointsNotice(finished?.loopPoints);
-      const earnedLoop =
-        finished?.loopPoints && finished.loopPoints.earned > 0 && Number.isFinite(finished.loopPoints.balance)
-          ? finished.loopPoints
-          : null;
-      playPointsSfx(finished?.loopPoints);
-      const completedState = { ...feedbackState, sessionCompleted: true };
-      savePracticeFeedbackState(completedState);
-      // 이 화면을 '완료한 질문' 모양으로 바꾸는 것은 완료 화면으로 넘어간 뒤 이 화면에 돌아올 때 한다. 넘어가기 전에 바꾸면
-      // 전환 동안 펼친 모범답안·더 다듬어 보기가 잠깐 비치고 무거운 다시 그리기로 화면이 멈칫했다(2026-12-01 2차 촬영)
-      const showCompleted = () => {
-        setFeedbackState(completedState);
-        setIsRefineOpen(false);
-        isFinishingRef.current = false;
-        setIsFinishing(false);
-      };
-      let waitsForReturn = false;
-      const listen = (navigation as { addListener?: (event: "focus", callback: () => void) => () => void }).addListener;
-      if (typeof listen === "function") {
-        const unsubscribe = listen.call(navigation, "focus", () => {
-          unsubscribe();
-          showCompleted();
-        });
-        waitsForReturn = true;
-      } else {
-        showCompleted();
-      }
-      router.push({
-        pathname: "/practice/complete",
-        params: {
-          difficulty: requestedDifficulty,
-          promptId: feedbackState.prompt.id,
-          ...(loopNotice ? { loopNotice } : {}),
-          // 완료 화면의 동전 연출과 잔액 알약용. 서버 완료 응답 값 그대로이고, 새로 적립했을 때만 넘긴다
-          ...(earnedLoop ? { loopBalance: String(earnedLoop.balance), loopEarned: String(earnedLoop.earned) } : {})
-        }
-      });
-      navigatedToComplete = waitsForReturn;
-    } catch (caughtError) {
-      showToast(caughtError instanceof Error && caughtError.message ? caughtError.message : "완료하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
-    } finally {
-      // 완료 화면으로 넘어갔으면 돌아올 때(showCompleted)까지 완료하기 버튼을 누른 모양 그대로 둔다
-      if (!navigatedToComplete) {
-        isFinishingRef.current = false;
-        setIsFinishing(false);
-      }
-    }
-  }
 
   function handleToggleRefine() {
     setIsRefineOpen((current) => !current);

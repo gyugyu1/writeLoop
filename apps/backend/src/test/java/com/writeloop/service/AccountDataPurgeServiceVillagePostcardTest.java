@@ -66,9 +66,10 @@ class AccountDataPurgeServiceVillagePostcardTest {
     }
 
     @Test
-    void purgeDeletesVillagePostcardsExplicitly() {
+    void purgeDeletesVillagePostcardsAndLaroopDailyPacksExplicitly() {
         accountDataPurgeService.purgeUserData(42L);
 
         verify(jdbcTemplate).update("delete from village_postcards where user_id = ?", 42L);
+        verify(jdbcTemplate).update("delete from laroop_daily_dialogue_packs where user_id = ?", 42L);
     }
 }

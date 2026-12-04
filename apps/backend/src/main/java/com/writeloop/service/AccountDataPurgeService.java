@@ -137,7 +137,7 @@ public class AccountDataPurgeService {
     @Autowired(required = false)
     private AppearanceLookRepository appearanceLookRepository;
 
-    // 마을 엽서(village_postcards)는 엔티티 없이 JdbcTemplate으로만 다룬다.
+    // 마을 엽서와 라룹이 대사 팩은 JdbcTemplate으로 다룬다.
     @Autowired(required = false)
     private JdbcTemplate jdbcTemplate;
 
@@ -156,9 +156,9 @@ public class AccountDataPurgeService {
         lobbyLayoutRepository.deleteAllByUserId(userId);
         userVillageRepository.deleteById(userId);
         npcMissionSessionRepository.purgeByUserId(userId);
-        // 마을 엽서: FK CASCADE에만 기대지 않고 명시적으로 지운다.
         if (jdbcTemplate != null) {
             jdbcTemplate.update("delete from village_postcards where user_id = ?", userId);
+            jdbcTemplate.update("delete from laroop_daily_dialogue_packs where user_id = ?", userId);
         }
         // 룹 기록·잔액(사용자 행을 지울 때 외래 키로도 함께 지워진다)
         if (loopPointEntryRepository != null) {

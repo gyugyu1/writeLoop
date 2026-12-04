@@ -33,7 +33,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -92,6 +94,7 @@ public class AuthService {
     private final KakaoOAuthService kakaoOAuthService;
     private final RequestRateLimiter requestRateLimiter;
     private final AppleTokenRevocationService appleTokenRevocationService;
+    private final TransactionTemplate transactionTemplate;
 
     @Value("${app.frontend-base-url:}")
     private String frontendBaseUrl;
@@ -545,7 +548,7 @@ public class AuthService {
         return toResponse(userRepository.save(user));
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AuthNoticeDto deleteAccount(
             DeleteAccountRequestDto request,
             HttpSession session,
@@ -594,11 +597,12 @@ public class AuthService {
             appleTokenRevocationService.revokeWithAuthorizationCode(request.appleAuthorizationCode().trim());
         }
 
-        accountDataPurgeService.purgeUserData(userId);
-        userRepository.delete(user);
-
-        rememberLoginService.clearRememberedLogin(httpRequest, httpResponse);
-        session.invalidate();
+        transactionTemplate.executeWithoutResult(status -> {
+            accountDataPurgeService.purgeUserData(userId);
+            userRepository.delete(user);
+            rememberLoginService.clearRememberedLogin(httpRequest, httpResponse);
+            session.invalidate();
+        });
 
         return new AuthNoticeDto(user.getEmail(), "회원 탈퇴가 완료되었어요.");
     }

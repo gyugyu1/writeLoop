@@ -32,6 +32,9 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -41,6 +44,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -95,6 +99,9 @@ class AuthServiceTest {
     private AppleTokenRevocationService appleTokenRevocationService;
 
     @Mock
+    private PlatformTransactionManager transactionManager;
+
+    @Mock
     private HttpSession session;
 
     @Mock
@@ -122,7 +129,8 @@ class AuthServiceTest {
                 googleOAuthService,
                 kakaoOAuthService,
                 new RequestRateLimiter(Clock.systemUTC(), Duration.ofHours(1)),
-                appleTokenRevocationService
+                appleTokenRevocationService,
+                new TransactionTemplate(transactionManager)
         );
         ReflectionTestUtils.setField(authService, "adminEmails", "");
         lenient().when(httpRequest.getSession(true)).thenReturn(session);
@@ -366,6 +374,8 @@ class AuthServiceTest {
         accountSession.setAttribute(AuthService.SESSION_USER_ID, 8L);
         when(userRepository.findById(8L)).thenReturn(Optional.of(user));
 
+        SimpleTransactionStatus deletionTransaction = new SimpleTransactionStatus();
+        when(transactionManager.getTransaction(any())).thenReturn(deletionTransaction);
         authService.deleteAccount(
                 new DeleteAccountRequestDto("탈퇴", null, "apple-authorization-code"),
                 accountSession,
@@ -373,10 +383,12 @@ class AuthServiceTest {
                 new MockHttpServletResponse()
         );
 
-        InOrder deletionOrder = inOrder(appleTokenRevocationService, accountDataPurgeService, userRepository);
+        InOrder deletionOrder = inOrder(appleTokenRevocationService, transactionManager, accountDataPurgeService, userRepository);
         deletionOrder.verify(appleTokenRevocationService).revokeWithAuthorizationCode("apple-authorization-code");
+        deletionOrder.verify(transactionManager).getTransaction(any());
         deletionOrder.verify(accountDataPurgeService).purgeUserData(8L);
         deletionOrder.verify(userRepository).delete(user);
+        deletionOrder.verify(transactionManager).commit(deletionTransaction);
     }
 
     @Test
@@ -397,7 +409,7 @@ class AuthServiceTest {
                 new MockHttpServletResponse()
         )).isInstanceOf(ApiException.class);
 
-        verifyNoInteractions(accountDataPurgeService);
+        verifyNoInteractions(transactionManager, accountDataPurgeService);
         verify(userRepository, never()).delete(user);
     }
 

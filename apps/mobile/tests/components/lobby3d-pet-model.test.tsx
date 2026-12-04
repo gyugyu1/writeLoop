@@ -187,18 +187,27 @@ describe("라룹이 펫 3D", () => {
     expect(PET_BUBBLE_HEIGHT).toBeCloseTo(0.9, 10);
   });
 
-  it("몸과 외곽선 껍질(뼈대를 함께 쓰는 한 장)을 그리고, 둘 다 몸 둘레 구가 있어 화면 밖이면 그리지 않는다", async () => {
-    const { handle, toon } = await draw({ current: null });
-    const skinned = meshes(handle.group).filter((m) => (m as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh[];
-    expect(skinned).toHaveLength(2);
-    const [body, shell] = skinned;
-    expect(body.material).toBeInstanceOf(THREE.MeshToonMaterial);
-    expect(toon.toonMaterials).toContain(body.material);
-    expect((shell.material as THREE.Material).side).toBe(THREE.BackSide);
-    expect(shell.skeleton).toBe(body.skeleton);
-    for (const mesh of skinned) {
-      expect(mesh.frustumCulled).toBe(true);
-      expect(mesh.boundingSphere?.radius).toBe(0.9);
+  it("몸은 화면 밖에서 생략하고, 메시 하나의 카툰 표면에서 외곽선 굵기를 갱신한다", async () => {
+    const toon = kit();
+    const handleRef: MutableRefObject<PetHandle | null> = { current: null };
+    const pet = (outline: number) => <Pet kit={toon} outline={outline} handleRef={handleRef} />;
+    const view = await render(pet(1));
+    const skinned = meshes(handleRef.current!.group).filter((m) => (m as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh[];
+    expect(skinned).toHaveLength(1);
+    const [body] = skinned;
+    expect(body.frustumCulled).toBe(true);
+    expect(body.boundingSphere?.radius).toBe(0.9);
+    const surface = body.material as THREE.MeshToonMaterial;
+    expect(surface).toBeInstanceOf(THREE.MeshToonMaterial);
+    expect(toon.toonMaterials).toContain(surface);
+    const shader = { ...THREE.ShaderLib.toon, uniforms: { ...THREE.ShaderLib.toon.uniforms } };
+    surface.onBeforeCompile(shader as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+    expect(shader.fragmentShader).toContain("dot(normal, geometryViewDir)");
+    expect(shader.vertexShader).toBe(THREE.ShaderLib.toon.vertexShader);
+    for (const scale of [0, 2]) {
+      await view.rerender(pet(scale));
+      expect(shader.uniforms.petOutlineScale.value).toBe(scale);
+      expect(handleRef.current!.group.getObjectByName("writeloop_body")).toBe(body);
     }
   });
 

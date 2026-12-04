@@ -1,6 +1,7 @@
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { apiBaseUrl } from "../env";
+import { setHomeReadUser } from "./home-read-cache";
 import {
   apiFetch,
   beginLoginSession,
@@ -228,6 +229,7 @@ export async function completeSocialRegistration(
 }
 
 export async function logout(): Promise<void> {
+  setHomeReadUser(null);
   const tokenSession = await getStoredTokenSession();
 
   try {

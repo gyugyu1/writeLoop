@@ -11,6 +11,7 @@ import {
 } from "react";
 import { getCurrentUser, login, loginWithApple, loginWithSocial, logout } from "./api";
 import { currentAuthGeneration, onAuthSessionExpired } from "./auth-expiry";
+import { invalidateHomeReads, setHomeReadUser } from "./api/home-read-cache";
 import { clearIncompleteLoop } from "./incomplete-loop";
 import { forgetRememberedVillages } from "./lobby3d/village-storage";
 import { forgetRememberedLayouts } from "./lobby3d/layout-storage";
@@ -65,6 +66,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (user && pendingSignOut.current) return;
     if (!user && currentUserRef.current) void forgetRememberedVillages();
     setActiveStorageOwnerScope(user?.id);
+    setHomeReadUser(user?.id ?? null);
     currentUserRef.current = user;
     setCurrentUser(user);
     setIsHydrating(false);
@@ -92,6 +94,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       }
       return user;
     } catch {
+      if (refreshRequestIdRef.current === requestId) invalidateHomeReads();
       const fallbackUser =
         currentUserRef.current !== undefined ? currentUserRef.current : await readCachedSessionUser();
       if (refreshRequestIdRef.current === requestId) {
@@ -149,6 +152,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     invalidateRefreshRequests();
     // 홈을 떠난 뒤 도착한 주문 응답도 첫 await부터 이전 계정의 것으로 판별한다.
     setActiveStorageOwnerScope(null);
+    setHomeReadUser(null);
     currentUserRef.current = null;
     setCurrentUser(null);
     const clearVillages = forgetRememberedVillages();
@@ -186,6 +190,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         }
         invalidateRefreshRequests();
         releaseSessionStorageOwner();
+        setHomeReadUser(null);
         void forgetRememberedVillages();
         currentUserRef.current = null;
         setCurrentUser(null);
@@ -216,8 +221,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
     return () => {
       cancelled = true;
+      invalidateRefreshRequests();
+      setHomeReadUser(null);
     };
-  }, [applySessionUser, refreshSession]);
+  }, [applySessionUser, invalidateRefreshRequests, refreshSession]);
 
   const value = useMemo(
     () => ({

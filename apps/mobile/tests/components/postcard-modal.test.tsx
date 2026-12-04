@@ -1,13 +1,17 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import PostcardModal from "@/components/home/postcard-modal";
-import { getLoopPoints, getSavedExpressions, openTodayVillagePostcard, saveExpression } from "@/lib/api";
+import {
+  claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, openTodayVillagePostcard, saveExpression
+} from "@/lib/api";
 import type { VillagePostcard, VillagePostcardOpenResponse } from "@/lib/types";
+import { completedStamps, notebook } from "../__fixtures__/village-notebook";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
   ApiError: jest.requireActual("@/lib/api/http").ApiError,
-  openTodayVillagePostcard: jest.fn(), getSavedExpressions: jest.fn(), saveExpression: jest.fn(), getLoopPoints: jest.fn()
+  openTodayVillagePostcard: jest.fn(), getSavedExpressions: jest.fn(), saveExpression: jest.fn(), getLoopPoints: jest.fn(),
+  getVillageNotebook: jest.fn(), claimVillageStampReward: jest.fn()
 }));
 
 const card: VillagePostcard = {
@@ -31,6 +35,8 @@ beforeEach(() => {
   jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
   jest.mocked(saveExpression).mockReset();
   jest.mocked(getLoopPoints).mockReset();
+  jest.mocked(getVillageNotebook).mockReset().mockResolvedValue(notebook());
+  jest.mocked(claimVillageStampReward).mockReset();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -188,4 +194,87 @@ test("엽서를 닫았다 다시 열면 해석은 다시 숨김이고, 해석이
   await view.rerender(modal(7, false));
   await view.rerender(modal(7, true));
   expect(screen.queryByRole("button", { name: "번역 보기" })).toBeNull();
+});
+
+// ---------- 6종 우표 완성 보너스와 이웃 수첩 ----------
+
+const stampReward = { activity: "villageStampCollection" as const, earned: 50, balance: 155, dailyLimitReached: false };
+const withStamp: VillagePostcardOpenResponse = {
+  postcard: card, loopReward: { activity: "villagePostcard", earned: 5, balance: 155, dailyLimitReached: false }, stampCollectionReward: stampReward
+};
+
+test("첫 개봉과 6종 완성이 함께 오면 +5룹·+50룹 배너를 보이고 잔액은 최종 잔액으로 한 번만 바꾼다", async () => {
+  jest.mocked(openTodayVillagePostcard).mockResolvedValue(withStamp);
+  await render(modal());
+  expect(screen.getByText("+5룹 쌓였어요!")).toBeOnTheScreen();
+  expect(screen.getByTestId("postcard-stamp-banner")).toBeOnTheScreen();
+  expect(screen.getByText("우표북 완성! +50룹 쌓였어요!")).toBeOnTheScreen();
+  expect(props.onBalance).toHaveBeenCalledTimes(1);
+  expect(props.onBalance).toHaveBeenCalledWith(155);
+  expect(getLoopPoints).not.toHaveBeenCalled();
+});
+
+test("완성 보너스만 오면(엽서 보상 없음) +50룹 배너만 보이고 그 잔액으로 바꾼다", async () => {
+  jest.mocked(openTodayVillagePostcard).mockResolvedValue({ ...again, stampCollectionReward: stampReward });
+  await render(modal());
+  expect(screen.queryByTestId("postcard-reward-banner")).toBeNull();
+  expect(screen.getByTestId("postcard-stamp-banner")).toBeOnTheScreen();
+  expect(props.onBalance).toHaveBeenCalledTimes(1);
+  expect(props.onBalance).toHaveBeenCalledWith(155);
+});
+
+test("옛 서버 응답(stampCollectionReward 없음)이나 지급 없음(null)이면 완성 배너가 없다", async () => {
+  await render(modal());
+  expect(screen.getByTestId("postcard-reward-banner")).toBeOnTheScreen();
+  expect(screen.queryByTestId("postcard-stamp-banner")).toBeNull();
+  expect(props.onBalance).toHaveBeenCalledWith(105);
+});
+
+test("'우표북 · 보관함 보기'는 같은 창 안에서 이웃 수첩을 열고, 닫으면 엽서와 보상 배너가 그대로 돌아온다", async () => {
+  jest.mocked(openTodayVillagePostcard).mockResolvedValue(withStamp);
+  await render(modal());
+  expect(getVillageNotebook).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", { name: "우표북 · 보관함 보기" }));
+  expect(await screen.findByTestId("village-notebook")).toBeOnTheScreen();
+  expect(getVillageNotebook).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button", { name: "우표북 · 보관함 보기" })).toBeNull();
+  // 수첩을 닫아도 창은 닫히지 않고 엽서로 돌아온다(엽서를 다시 열지 않는다)
+  await fireEvent.press(screen.getByRole("button", { name: "닫기", hidden: false }));
+  expect(screen.queryByTestId("village-notebook")).toBeNull();
+  expect(props.onClose).not.toHaveBeenCalled();
+  expect(openTodayVillagePostcard).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId("postcard-stamp-banner")).toBeOnTheScreen();
+  expect(screen.getByText(card.messageEn)).toBeOnTheScreen();
+});
+
+test("열기에 실패해도 수첩은 열 수 있다. 불러오는 중에는 수첩 버튼이 없다", async () => {
+  let arrive: (value: VillagePostcardOpenResponse) => void = () => undefined;
+  jest.mocked(openTodayVillagePostcard).mockReturnValueOnce(new Promise((resolve) => { arrive = resolve; }));
+  await render(modal());
+  expect(screen.queryByRole("button", { name: "우표북 · 보관함 보기" })).toBeNull();
+  await act(async () => arrive(again));
+  expect(screen.getByRole("button", { name: "우표북 · 보관함 보기" })).toBeOnTheScreen();
+});
+
+test("엽서 창 안의 수첩에서 6종 보상을 받으면 잔액을 그 응답의 잔액으로 한 번 바꾼다", async () => {
+  jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: completedStamps(false) }));
+  jest.mocked(claimVillageStampReward).mockResolvedValue({ ...stampReward, balance: 260 });
+  jest.mocked(openTodayVillagePostcard).mockResolvedValue(again);
+  await render(modal());
+  await fireEvent.press(screen.getByRole("button", { name: "우표북 · 보관함 보기" }));
+  await screen.findByTestId("village-notebook");
+  await fireEvent.press(screen.getByRole("tab", { name: "우표북" }));
+  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  expect(await screen.findByTestId("notebook-claim-banner")).toBeOnTheScreen();
+  expect(props.onBalance).toHaveBeenCalledTimes(1);
+  expect(props.onBalance).toHaveBeenCalledWith(260);
+});
+
+test("수첩을 연 채 계정이 바뀌면 수첩이 닫히고 새 계정의 엽서가 열린다", async () => {
+  const view = await render(modal(7));
+  await fireEvent.press(screen.getByRole("button", { name: "우표북 · 보관함 보기" }));
+  await screen.findByTestId("village-notebook");
+  await view.rerender(modal(8));
+  expect(screen.queryByTestId("village-notebook")).toBeNull();
+  expect(openTodayVillagePostcard).toHaveBeenCalledTimes(2);
 });

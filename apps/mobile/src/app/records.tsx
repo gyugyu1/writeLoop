@@ -36,6 +36,7 @@ import { styles } from "@/components/records/records-styles";
 import { useDiaryRecords } from "@/components/records/use-diary-records";
 import { useNpcMissionRecords } from "@/components/records/use-npc-mission-records";
 import { RecordsNeighborsTab } from "@/components/records/records-neighbors-tab";
+import VillageNotebookSheet from "@/components/village-notebook/village-notebook-sheet";
 import { useNowEnglishRecords } from "@/components/records/use-now-english-records";
 import { useRecordsData } from "@/components/records/use-records-data";
 import { useRecordsDateScroll } from "@/components/records/use-records-date-scroll";
@@ -66,6 +67,13 @@ export default function RecordsScreen() {
   const [showAllDateGroups, setShowAllDateGroups] = useState(false);
   const [selectedDateKey, setSelectedDateKey] = useState(highlightedDateKey);
   const [selectedSession, setSelectedSession] = useState<HistorySession | null>(null);
+  const [isNotebookOpen, setIsNotebookOpen] = useState(false);
+
+  // 로그아웃·계정 전환 때 열려 있던 수첩 창을 닫는다
+  const currentUserId = currentUser?.id ?? null;
+  useEffect(() => {
+    setIsNotebookOpen(false);
+  }, [currentUserId]);
 
   useEffect(() => {
     setActiveTab(requestedTab);
@@ -529,7 +537,7 @@ export default function RecordsScreen() {
                   visibleGroupedHistoryEntries={visibleGroupedHistoryEntries}
                 />
                 ) : activeTab === "neighbors" ? (
-                  <RecordsNeighborsTab {...neighbors} />
+                  <RecordsNeighborsTab {...neighbors} onOpenNotebook={() => setIsNotebookOpen(true)} />
                 ) : activeTab === "diary" ? (
                   <RecordsDiaryTab
                     diaryEntryCount={diaryEntries.length}
@@ -586,6 +594,8 @@ export default function RecordsScreen() {
         onResume={handleResumeSession}
         session={selectedSession}
       />
+
+      <VillageNotebookSheet visible={isNotebookOpen} userId={currentUserId} onClose={() => setIsNotebookOpen(false)} />
 
       <RecordsMonthCalendarModal
         canGoToNextCalendarMonth={canGoToNextCalendarMonth}

@@ -390,13 +390,9 @@ function correctionRowOf(label: string, reason: string): TestInstance {
   return row;
 }
 
-function lastAlertTitle() {
-  return (alertSpy.mock.calls.at(-1) as [string])[0];
-}
-
-function lastAlertButtons() {
-  const call = alertSpy.mock.calls.at(-1) as [string, string, { text: string; style?: string; onPress?: () => void }[]];
-  return call[2];
+// 작문 취소 확인은 네이티브 Alert 대신 앱 확인 시트다
+function cancelSheet() {
+  return within(screen.getByTestId("write-cancel-confirm"));
 }
 
 async function flushAsync() {
@@ -1863,10 +1859,9 @@ describe("[spec] 다시 쓰기 칸", () => {
     await renderScreen(makeState(coachFeedback()));
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
-    expect(lastAlertTitle()).toBe("작문을 취소할까요?");
-    await act(async () => {
-      lastAlertButtons()[1].onPress?.();
-    });
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: "작문을 취소할까요?" })).toBeOnTheScreen();
+    await fireEvent.press(cancelSheet().getByRole("button", { name: "작문 취소" }));
     await flushAsync();
 
     expect(deleteWritingDraft).toHaveBeenCalledWith("prompt-1", "REWRITE");
@@ -2241,15 +2236,16 @@ describe("[spec] 마무리 단계", () => {
 
   it.each([
     ["Error", new Error("이미 끝난 세션이에요"), "이미 끝난 세션이에요"],
-    ["Error가 아닌 값", "문자열 실패", "잠시 후 다시 시도해 주세요."]
-  ])("[spec] 완료에 실패하면(%s) 안내를 띄우고 버튼을 되돌린다", async (_name, failure, message) => {
+    ["Error가 아닌 값", "문자열 실패", "완료하지 못했어요. 잠시 후 다시 시도해 주세요."]
+  ])("[spec] 완료에 실패하면(%s) 오류 토스트를 띄우고 버튼을 되돌린다", async (_name, failure, message) => {
     jest.mocked(completeFeedbackSession).mockRejectedValue(failure);
     await renderScreen(makeState(readyFeedback()));
 
     await fireEvent.press(screen.getByRole("button", { name: FINISH_LABEL }));
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledWith("완료하지 못했어요", message);
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(toastSpy).toHaveBeenCalledWith(message, "error");
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: FINISH_LABEL })).toBeEnabled();
     expect(getPracticeFeedbackState("A", "prompt-1")?.sessionCompleted).toBeUndefined();

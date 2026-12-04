@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import type { ReactElement } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
+import * as toast from "@/components/toast";
 import RecordsScreen from "@/app/records";
 import { deleteSavedExpression, getAnswerHistory, getDiaryEntries, getNpcMissionRecords, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { cleared, episodeDay, episodeFinale, friendshipOf, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
@@ -473,11 +474,11 @@ function normalizeText(value: string) {
 
 // ---------- 도우미 ----------
 
-type AlertButton = { text: string; style?: string; onPress?: () => void };
 
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 const scrollViewScrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 
 function setSessionUser(currentUser: AuthUser | null, isHydrating = false) {
   jest.mocked(useSession).mockReturnValue({
@@ -649,16 +650,13 @@ function navIconTint(name: "이전 달" | "다음 달") {
   return findHost(button, "ExpoSymbolView")[0].props.tintColor as string;
 }
 
-function lastAlert() {
-  const call = alertSpy.mock.calls.at(-1) as [string, string, AlertButton[] | undefined];
-  return { title: call[0], message: call[1], buttons: call[2] };
+// 저장한 표현 삭제 확인은 네이티브 Alert 대신 앱 확인 시트다
+function deleteConfirmSheet() {
+  return within(screen.getByTestId("saved-expression-delete-confirm"));
 }
 
 async function pressAlertButton(text: string) {
-  const button = lastAlert().buttons!.find((item) => item.text === text)!;
-  await act(async () => {
-    button.onPress?.();
-  });
+  await fireEvent.press(deleteConfirmSheet().getByRole("button", { name: text }));
   await flushAsync();
 }
 
@@ -751,10 +749,12 @@ beforeEach(() => {
   setSessionUser(signedInUser);
   setParams({});
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   jest.useRealTimers();
 });
 
@@ -2114,12 +2114,11 @@ describe("[spec] 저장 표현 탭", () => {
     expect(icon.props).toMatchObject({ size: 18, weight: "semibold", tintColor: "#B3261E", type: "hierarchical" });
     await press(icon);
 
-    expect(lastAlert().title).toBe("저장한 표현을 삭제할까요?");
-    expect(lastAlert().message).toBe("삭제하면 이 표현은 저장 목록에서 사라져요.");
-    expect(lastAlert().buttons!.map(({ text, style }) => ({ text, style }))).toEqual([
-      { text: "취소", style: "cancel" },
-      { text: "삭제", style: "destructive" }
-    ]);
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: "저장한 표현을 삭제할까요?" })).toBeOnTheScreen();
+    expect(screen.getByText("삭제하면 이 표현은 저장 목록에서 사라져요.")).toBeOnTheScreen();
+    expect(deleteConfirmSheet().getByRole("button", { name: "취소" })).toBeOnTheScreen();
+    expect(deleteConfirmSheet().getByRole("button", { name: "삭제" })).toBeOnTheScreen();
 
     await pressAlertButton("취소");
     expect(deleteSavedExpression).not.toHaveBeenCalled();
@@ -2151,21 +2150,21 @@ describe("[spec] 저장 표현 탭", () => {
     expect(screen.getByText("5개의 표현")).toBeOnTheScreen();
   });
 
-  it("[spec] 삭제가 실패하면 실패 창(기본 문구 포함)을 띄우고 카드는 남는다", async () => {
+  it("[spec] 삭제가 실패하면 오류 토스트(기본 문구 포함)를 띄우고 카드는 남는다", async () => {
     jest.mocked(deleteSavedExpression).mockRejectedValue(new Error("삭제 서버 오류"));
     await renderScreen();
     await openTab("저장 표현");
 
     await press(deleteButtons()[0]);
     await pressAlertButton("삭제");
-    expect(alertSpy).toHaveBeenLastCalledWith("삭제에 실패했어요", "삭제 서버 오류");
+    expect(toastSpy).toHaveBeenLastCalledWith("삭제 서버 오류", "error");
     expect(expressionOrder()).toHaveLength(6);
     expect(deleteButtons()).toHaveLength(6);
 
     jest.mocked(deleteSavedExpression).mockRejectedValue("문자열 오류");
     await press(deleteButtons()[0]);
     await pressAlertButton("삭제");
-    expect(alertSpy).toHaveBeenLastCalledWith("삭제에 실패했어요", "잠시 후 다시 시도해 주세요.");
+    expect(toastSpy).toHaveBeenLastCalledWith("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
   });
 });
 

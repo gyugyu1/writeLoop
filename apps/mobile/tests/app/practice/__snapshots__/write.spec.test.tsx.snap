@@ -3168,7 +3168,7 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -5363,7 +5363,7 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -6419,7 +6419,7 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -7162,7 +7162,7 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }

@@ -273,7 +273,6 @@ const coachHelp: CoachHelpResponse = {
 
 // ---------- 도우미 ----------
 
-type AlertButton = { text: string; style?: string; onPress?: () => void };
 
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
@@ -412,16 +411,15 @@ function styleOf(node: TestInstance) {
   return StyleSheet.flatten(node.props.style);
 }
 
-function lastAlert() {
-  const call = alertSpy.mock.calls.at(-1) as [string, string, AlertButton[] | undefined, object | undefined];
-  return { title: call[0], message: call[1], buttons: call[2], options: call[3] };
+// 임시본 이어쓰기·삭제 확인은 네이티브 Alert 대신 앱 확인 시트다
+function openConfirmSheet() {
+  const sheets = ["diary-draft-confirm", "diary-delete-confirm"].flatMap((id) => screen.queryAllByTestId(id));
+  expect(sheets).toHaveLength(1);
+  return within(sheets[0]);
 }
 
 async function pressAlertButton(text: string) {
-  const button = lastAlert().buttons!.find((item) => item.text === text)!;
-  await act(async () => {
-    button.onPress?.();
-  });
+  await fireEvent.press(openConfirmSheet().getByRole("button", { name: text }));
   await flushAsync();
 }
 
@@ -713,16 +711,11 @@ describe("[spec] 새 일기", () => {
     jest.mocked(getDiaryDraft).mockResolvedValue(draft());
     await renderNew();
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith(
-      "저장하지 않은 일기가 있어요",
-      "이 기기에 임시 저장된 내용을 이어서 쓸까요?",
-      [
-        { text: "버리기", style: "destructive", onPress: expect.any(Function) },
-        { text: "이어서 쓰기", onPress: expect.any(Function) }
-      ],
-      { cancelable: false }
-    );
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: "저장하지 않은 일기가 있어요" })).toBeOnTheScreen();
+    expect(screen.getByText("이 기기에 임시 저장된 내용을 이어서 쓸까요?")).toBeOnTheScreen();
+    expect(openConfirmSheet().getByRole("button", { name: "버리기" })).toBeOnTheScreen();
+    expect(openConfirmSheet().getByRole("button", { name: "이어서 쓰기" })).toBeOnTheScreen();
     // 답하기 전에는 화면이 그대로다.
     expect(dateValue()).toBe(TODAY);
   });
@@ -1320,20 +1313,20 @@ describe("[spec] 피드백 단계", () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/diary/complete", params: { entryId: "entry-1" } });
   });
 
-  it("[spec] 완료가 실패하면 오류 줄과 '완료 실패' 창을 보이고 피드백 단계에 남는다(메시지가 없으면 기본 문구)", async () => {
+  it("[spec] 완료가 실패하면 오류 줄과 오류 토스트를 보이고 피드백 단계에 남는다(메시지가 없으면 기본 문구)", async () => {
     jest.mocked(updateDiaryEntry).mockRejectedValueOnce(new Error("완료 서버 오류"));
     await renderFeedbackStep();
     await pressText("완료하기");
 
     expect(screen.getByText("완료 서버 오류")).toBeOnTheScreen();
-    expect(alertSpy).toHaveBeenCalledWith("완료 실패", "완료 서버 오류");
+    expect(toastSpy).toHaveBeenCalledWith("완료 서버 오류", "error");
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByText("완료하기")).toBeEnabled();
 
     jest.mocked(updateDiaryEntry).mockRejectedValueOnce("문자열 오류");
     await pressText("완료하기");
     expect(screen.getByText("일기를 완료하지 못했어요.")).toBeOnTheScreen();
-    expect(alertSpy).toHaveBeenLastCalledWith("완료 실패", "일기를 완료하지 못했어요.");
+    expect(toastSpy).toHaveBeenLastCalledWith("일기를 완료하지 못했어요.", "error");
   });
 
   it("[spec] 본문이 비면 다시 써보기 칸의 글로 완료하고, 둘 다 비면 저장 없이 기록으로 보낸다", async () => {
@@ -1422,8 +1415,8 @@ describe("[spec] 피드백 단계", () => {
     jest.mocked(getDiaryDraft).mockResolvedValue(draft());
     await pressText("새 일기");
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(lastAlert().title).toBe("저장하지 않은 일기가 있어요");
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: "저장하지 않은 일기가 있어요" })).toBeOnTheScreen();
     await pressAlertButton("이어서 쓰기");
     expect(bodyInput().props.value).toBe("I was writing this before.");
   });
@@ -2118,10 +2111,10 @@ describe("[spec] 삭제", () => {
     });
     await pressButton("일기 삭제");
 
-    expect(alertSpy).toHaveBeenCalledWith("이 일기를 삭제할까요?", "삭제하면 피드백 기록도 함께 사라져요.", [
-      { text: "취소", style: "cancel" },
-      { text: "삭제하기", style: "destructive", onPress: expect.any(Function) }
-    ]);
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: "이 일기를 삭제할까요?" })).toBeOnTheScreen();
+    expect(screen.getByText("삭제하면 피드백 기록도 함께 사라져요.")).toBeOnTheScreen();
+    expect(openConfirmSheet().getByRole("button", { name: "취소" })).toBeOnTheScreen();
     expect(deleteDiaryEntry).not.toHaveBeenCalled();
 
     await pressAlertButton("삭제하기");
@@ -2158,13 +2151,13 @@ describe("[spec] 삭제", () => {
     expect(router.replace).toHaveBeenCalledWith("/diary");
   });
 
-  it("[spec] 삭제가 실패하면 '삭제 실패' 창과 오류를 보이고 이동하지 않는다(메시지가 없으면 기본 문구)", async () => {
+  it("[spec] 삭제가 실패하면 오류 토스트와 오류 줄을 보이고 이동하지 않는다(메시지가 없으면 기본 문구)", async () => {
     jest.mocked(deleteDiaryEntry).mockRejectedValueOnce(new Error("삭제 서버 오류"));
     await renderExisting(makeEntry());
     await pressButton("일기 삭제");
     await pressAlertButton("삭제하기");
 
-    expect(alertSpy).toHaveBeenLastCalledWith("삭제 실패", "삭제 서버 오류");
+    expect(toastSpy).toHaveBeenLastCalledWith("삭제 서버 오류", "error");
     expect(screen.getByText("삭제 서버 오류")).toBeOnTheScreen();
     expect(router.replace).not.toHaveBeenCalled();
     expect(deleteDiaryDraft).not.toHaveBeenCalledWith("entry-1", 7);
@@ -2175,7 +2168,7 @@ describe("[spec] 삭제", () => {
     jest.mocked(deleteDiaryEntry).mockRejectedValueOnce("문자열 오류");
     await pressButton("일기 삭제");
     await pressAlertButton("삭제하기");
-    expect(alertSpy).toHaveBeenLastCalledWith("삭제 실패", "일기를 삭제하지 못했어요.");
+    expect(toastSpy).toHaveBeenLastCalledWith("일기를 삭제하지 못했어요.", "error");
   });
 
   it("[spec] 편집 화면에서는 기존 일기일 때만 삭제 버튼이 보인다", async () => {

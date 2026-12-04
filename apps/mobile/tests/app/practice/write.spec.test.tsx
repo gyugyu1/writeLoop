@@ -14,6 +14,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { advanceAuthGeneration } from "@/lib/auth-expiry";
 import { Alert, Animated, AppState, DeviceEventEmitter, Keyboard, LayoutAnimation, Platform, ScrollView, StyleSheet } from "react-native";
 import { setReduceMotionForTest } from "@/components/loop-card/card-motion";
+import * as toast from "@/components/toast";
 import type { TestInstance } from "test-renderer";
 import PracticeWriteScreen from "@/app/practice/write";
 import {
@@ -425,6 +426,7 @@ type WriteParams = {
 const navigation = { canGoBack: jest.fn(), goBack: jest.fn() };
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 let keyboardDismissSpy: jest.SpyInstance;
 let appStateSubscriptions: { listener: (state: string) => void; removed: boolean }[] = [];
 
@@ -513,8 +515,9 @@ function openModal() {
   return modals[0];
 }
 
-function lastAlert() {
-  return alertSpy.mock.calls.at(-1) as [string, string, { text: string; style?: string; onPress?: () => void }[]?];
+// 작문 취소 확인은 네이티브 Alert 대신 앱 확인 시트다
+function cancelSheet() {
+  return within(screen.getByTestId("write-cancel-confirm"));
 }
 
 function pressText(text: string) {
@@ -665,11 +668,13 @@ beforeEach(() => {
   refreshSession.mockReset().mockResolvedValue(null);
   setSessionUser(signedInUser);
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
   keyboardDismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   keyboardDismissSpy.mockRestore();
   jest.useRealTimers();
 });
@@ -1450,11 +1455,12 @@ describe("[spec] 답 쓰기 카드", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith(CANCEL_TITLE, CANCEL_BODY, [
-      { text: "계속 쓰기", style: "cancel" },
-      { text: "작문 취소", style: "destructive", onPress: expect.any(Function) }
-    ]);
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: CANCEL_TITLE })).toBeOnTheScreen();
+    expect(screen.getByText(CANCEL_BODY)).toBeOnTheScreen();
+    expect(cancelSheet().getByRole("button", { name: "작문 취소" })).toBeOnTheScreen();
+    await fireEvent.press(cancelSheet().getByRole("button", { name: "계속 쓰기" }));
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
     expect(deleteWritingDraft).not.toHaveBeenCalled();
     expect(deleteLocalWritingDraft).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
@@ -1466,9 +1472,7 @@ describe("[spec] 답 쓰기 카드", () => {
     await typeAnswer("I drink coffee.");
     await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
 
-    await act(async () => {
-      lastAlert()[2]![1].onPress!();
-    });
+    await fireEvent.press(cancelSheet().getByRole("button", { name: "작문 취소" }));
     await flushAsync();
 
     expect(keyboardDismissSpy).toHaveBeenCalledTimes(1);
@@ -1495,8 +1499,8 @@ describe("[spec] 답 쓰기 카드", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(lastAlert()[0]).toBe(CANCEL_TITLE);
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: CANCEL_TITLE })).toBeOnTheScreen();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -1508,8 +1512,8 @@ describe("[spec] 답 쓰기 카드", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(lastAlert()[0]).toBe(CANCEL_TITLE);
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: CANCEL_TITLE })).toBeOnTheScreen();
   });
 });
 
@@ -1928,9 +1932,7 @@ describe("[spec] 임시저장", () => {
     expect(saveWritingDraft).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
-    await act(async () => {
-      lastAlert()[2]![1].onPress!();
-    });
+    await fireEvent.press(cancelSheet().getByRole("button", { name: "작문 취소" }));
     // 취소가 진행 중인 저장을 기다리는 사이 다른 계정이 로그인한다
     advanceAuthGeneration();
     await act(async () => {
@@ -2427,7 +2429,7 @@ describe("[spec] AI 코치 창", () => {
     expect(screen.getByText("저장됨")).toBeOnTheScreen();
   });
 
-  it("[spec] 저장이 실패하면 실패 안내 창을 띄우고(오류 객체가 아니면 기본 문구) 다시 '저장'으로 돌아간다", async () => {
+  it("[spec] 저장이 실패하면 오류 토스트를 띄우고(오류 객체가 아니면 기본 문구) 다시 '저장'으로 돌아간다", async () => {
     jest.mocked(saveExpression).mockRejectedValueOnce(new Error("저장 서버 오류")).mockRejectedValueOnce("boom");
     jest.mocked(requestCoachHelp).mockResolvedValue(coachHelp());
     await renderLoaded();
@@ -2436,13 +2438,13 @@ describe("[spec] AI 코치 창", () => {
 
     await fireEvent.press(screen.getAllByText("저장")[0]);
     await flushAsync();
-    expect(alertSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요.", "저장 서버 오류");
+    expect(toastSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요. 저장 서버 오류", "error");
     expect(screen.getAllByText("저장")).toHaveLength(2);
     expect(screen.getAllByText("저장")[0]).toBeEnabled();
 
     await fireEvent.press(screen.getAllByText("저장")[0]);
     await flushAsync();
-    expect(alertSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요.", "잠시 후 다시 시도해 주세요.");
+    expect(toastSpy).toHaveBeenLastCalledWith("표현 저장에 실패했어요. 잠시 후 다시 시도해 주세요.", "error");
   });
 
   // 2026-11-30: 로그인 사용자로 본다(게스트 쓰기 없음)

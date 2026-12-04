@@ -1,10 +1,12 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { BackToLobbyButton } from "@/components/loop-card/round-icon-button";
 import MobileScreenHeader from "@/components/mobile-screen-header";
+import { showToast } from "@/components/toast";
 import {
   RecordsContentTabRow,
   RecordsDiaryTab,
@@ -63,6 +65,8 @@ export default function RecordsScreen() {
     {}
   );
   const [openDates, setOpenDates] = useState<Record<string, boolean>>({});
+  // 저장한 표현을 지울지 묻는 확인 시트(네이티브 Alert 대신)
+  const [savedExpressionToDelete, setSavedExpressionToDelete] = useState<SavedExpression | null>(null);
   const [showAllDateGroups, setShowAllDateGroups] = useState(false);
   const [selectedDateKey, setSelectedDateKey] = useState(highlightedDateKey);
   const [selectedSession, setSelectedSession] = useState<HistorySession | null>(null);
@@ -276,18 +280,7 @@ export default function RecordsScreen() {
   }
 
   function handleDeleteSavedExpression(savedExpression: SavedExpression) {
-    Alert.alert(
-      "저장한 표현을 삭제할까요?",
-      "삭제하면 이 표현은 저장 목록에서 사라져요.",
-      [
-        { text: "취소", style: "cancel" },
-        {
-          text: "삭제",
-          style: "destructive",
-          onPress: () => void confirmDeleteSavedExpression(savedExpression.id)
-        }
-      ]
-    );
+    setSavedExpressionToDelete(savedExpression);
   }
 
   async function confirmDeleteSavedExpression(savedExpressionId: number) {
@@ -301,10 +294,7 @@ export default function RecordsScreen() {
         return next;
       });
     } catch (caughtError) {
-      Alert.alert(
-        "삭제에 실패했어요",
-        caughtError instanceof Error ? caughtError.message : "잠시 후 다시 시도해 주세요."
-      );
+      showToast(caughtError instanceof Error && caughtError.message ? caughtError.message : "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     } finally {
       setDeletingSavedExpressionIds((current) => {
         const next = { ...current };
@@ -352,7 +342,7 @@ export default function RecordsScreen() {
   function handleOpenSavedExpressionHistory(savedExpression: SavedExpression) {
     const targetSession = findHistorySessionForSavedExpression(savedExpression);
     if (!targetSession) {
-      Alert.alert("기록을 찾지 못했어요", "이 질문의 작문 기록을 아직 찾지 못했어요.");
+      showToast("이 질문의 작문 기록을 아직 찾지 못했어요.", "error");
       return;
     }
 
@@ -373,10 +363,7 @@ export default function RecordsScreen() {
     const expression = savedExpression.expression.trim();
 
     if (!practiceTarget || !expression) {
-      Alert.alert(
-        "연습을 시작할 수 없어요",
-        "이 표현을 다시 써볼 질문 정보를 아직 찾지 못했어요."
-      );
+      showToast("이 표현을 다시 써볼 질문 정보를 아직 찾지 못했어요.", "error");
       return;
     }
 
@@ -445,10 +432,7 @@ export default function RecordsScreen() {
     }
 
     if (!selectedTagPracticeCandidate) {
-      Alert.alert(
-        "연습을 시작할 수 없어요",
-        "이 태그에 연결된 다시 써보기 표현을 아직 찾지 못했어요."
-      );
+      showToast("이 태그에 연결된 다시 써보기 표현을 아직 찾지 못했어요.", "error");
       return;
     }
 
@@ -595,6 +579,21 @@ export default function RecordsScreen() {
         isCalendarOpen={isCalendarOpen}
         monthCalendar={monthCalendar}
         setCalendarMonthCursor={setCalendarMonthCursor}
+      />
+
+      <ConfirmSheet
+        visible={savedExpressionToDelete !== null}
+        title="저장한 표현을 삭제할까요?"
+        message="삭제하면 이 표현은 저장 목록에서 사라져요."
+        confirmLabel="삭제"
+        destructive
+        onCancel={() => setSavedExpressionToDelete(null)}
+        onConfirm={() => {
+          const target = savedExpressionToDelete;
+          setSavedExpressionToDelete(null);
+          if (target) void confirmDeleteSavedExpression(target.id);
+        }}
+        testID="saved-expression-delete-confirm"
       />
     </>
   );

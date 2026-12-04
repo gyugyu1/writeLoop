@@ -21,8 +21,10 @@ export type ConfirmSheetProps = {
   loading?: boolean;
   /** 확인 버튼을 눌렀다. 시트를 닫는 일은 부른 쪽이 `visible`을 꺼서 한다 */
   onConfirm: () => void;
-  /** 취소 버튼·× 버튼·바깥·시스템 뒤로 가기 */
+  /** 취소 버튼 */
   onCancel: () => void;
+  /** × 버튼·바깥·시스템 뒤로 가기. 없으면 onCancel과 같다. 취소가 되돌릴 수 없는 동작(임시본 버리기 등)일 때 안전한 쪽으로 따로 정한다 */
+  onDismiss?: () => void;
   testID?: string;
 };
 
@@ -40,10 +42,12 @@ export default function ConfirmSheet({
   loading = false,
   onConfirm,
   onCancel,
+  onDismiss,
   testID
 }: ConfirmSheetProps) {
+  const dismiss = onDismiss ?? onCancel;
   return (
-    <SheetModal visible={visible} transparent animationType="slide" onRequestClose={onCancel} statusBarTranslucent navigationBarTranslucent>
+    <SheetModal visible={visible} transparent animationType="slide" onRequestClose={dismiss} statusBarTranslucent navigationBarTranslucent>
       <ConfirmSheetBody
         title={title}
         message={message}
@@ -53,25 +57,26 @@ export default function ConfirmSheet({
         loading={loading}
         onConfirm={onConfirm}
         onCancel={onCancel}
+        onDismiss={dismiss}
         testID={testID}
       />
     </SheetModal>
   );
 }
 
-function ConfirmSheetBody({ title, message, confirmLabel, cancelLabel, destructive, loading, onConfirm, onCancel, testID }: Omit<ConfirmSheetProps, "visible">) {
+function ConfirmSheetBody({ title, message, confirmLabel, cancelLabel, destructive, loading, onConfirm, onCancel, onDismiss, testID }: Omit<ConfirmSheetProps, "visible">) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.root}>
       {/* 바깥 막은 눌러서 닫는 보조 수단이다. 화면 읽기에는 × 버튼과 취소 버튼이 있어 중복으로 읽히지 않게 숨긴다 */}
-      <Pressable accessible={false} importantForAccessibility="no" onPress={onCancel} style={styles.backdrop} />
+      <Pressable accessible={false} importantForAccessibility="no" onPress={onDismiss ?? onCancel} style={styles.backdrop} />
       <View
         testID={testID}
         accessibilityViewIsModal
         style={[styles.sheet, { paddingBottom: insets.bottom + space.md }]}
       >
         <View style={sheetHeaderRow}>
-          <SheetCloseButton onPress={onCancel} />
+          <SheetCloseButton onPress={onDismiss ?? onCancel} />
           <Text accessibilityRole="header" style={styles.title}>
             {title}
           </Text>

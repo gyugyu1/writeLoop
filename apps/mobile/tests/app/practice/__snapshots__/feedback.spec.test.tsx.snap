@@ -1118,7 +1118,7 @@ exports[`[spec] 화면 구조 [spec] 고침이 아닌 미션의 다시 쓰기 �
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -3063,7 +3063,7 @@ exports[`[spec] 화면 구조 [spec] 마칠 준비 화면(더 다듬어 보기 �
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -4622,7 +4622,7 @@ exports[`[spec] 화면 구조 [spec] 문장 교정 미션의 다시 쓰기 화�
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -6103,7 +6103,7 @@ exports[`[spec] 화면 구조 [spec] 이미 완료한 질문의 화면 1`] = `
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -6497,7 +6497,7 @@ exports[`[spec] 화면 구조 [spec] 제출 중인 말풍선과 바닥 줄 2`] =
       "borderTopWidth": 0.5,
       "flexDirection": "row",
       "gap": 12,
-      "paddingBottom": 16,
+      "paddingBottom": 12,
       "paddingHorizontal": 16,
       "paddingTop": 12,
     }

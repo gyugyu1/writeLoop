@@ -7,6 +7,7 @@ import * as LegacyFS from "expo-file-system/legacy";
 import { Image, NativeModules, Platform } from "react-native";
 import * as THREE from "three";
 import { GLTFLoader, type GLTFParser } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { parseImageHeaderSize } from "./image-header-size";
 
 type Load = THREE.TextureLoader["load"];
 
@@ -97,15 +98,33 @@ export async function embeddedImageFile(url: string): Promise<string> {
   return cacheImage(hash, type, (part) => LegacyFS.writeAsStringAsync(part, data, { encoding: LegacyFS.EncodingType.Base64 }));
 }
 
-async function byteImageFile(buffer: ArrayBuffer | Uint8Array<ArrayBuffer>, type: string) {
-  const bytes = ArrayBuffer.isView(buffer) ? buffer : new Uint8Array(buffer);
+async function byteImageFile(bytes: Uint8Array<ArrayBuffer>, type: string) {
   const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes);
   const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return cacheImage(hash, type, (part) => new File(part).write(bytes), bytes.byteLength);
 }
 
-async function loadFileTexture(uri: string, texture: NativeFileTexture) {
-  const { width, height } = await new Promise<{ width: number; height: number }>((resolve, reject) =>
+const MAX_HEADER_BYTES = 64 * 1024;
+
+function fileHeaderSize(uri: string) {
+  try {
+    const file = new File(uri).open();
+    try {
+      return parseImageHeaderSize(file.readBytes(Math.min(file.size ?? MAX_HEADER_BYTES, MAX_HEADER_BYTES)));
+    } finally {
+      file.close();
+    }
+  } catch {
+    // 이전 네이티브 모듈에 File.open이 없거나 파일을 읽지 못하면 Image.getSize로 넘긴다.
+    return null;
+  }
+}
+
+async function loadFileTexture(uri: string, texture: NativeFileTexture, bytes?: Uint8Array) {
+  const header = bytes
+    ? parseImageHeaderSize(bytes.subarray(0, MAX_HEADER_BYTES))
+    : fileHeaderSize(uri);
+  const { width, height } = header ?? await new Promise<{ width: number; height: number }>((resolve, reject) =>
     Image.getSize(uri, (w, h) => resolve({ width: w, height: h }), reject)
   );
   texture.image = { data: { localUri: uri }, width, height };
@@ -127,11 +146,12 @@ function embeddedImagesPlugin(parser: GLTFParser) {
     }
     const cached = sources.get(index);
     if (cached) return cached.then((texture) => texture.clone());
-    const loaded = parser.getDependency("bufferView", source.bufferView).then(async (buffer: ArrayBuffer) => {
+    const loaded = parser.getDependency("bufferView", source.bufferView).then(async (buffer: ArrayBuffer | Uint8Array<ArrayBuffer>) => {
       // JS API가 있어도 설치된 네이티브 모듈이 바이너리 연산을 지원하지 않을 수 있다.
-      const uri = await byteImageFile(buffer, source.mimeType.slice(6)).catch(() => null);
+      const bytes = ArrayBuffer.isView(buffer) ? buffer : new Uint8Array(buffer);
+      const uri = await byteImageFile(bytes, source.mimeType.slice(6)).catch(() => null);
       if (!uri) return original(index, loader);
-      const texture = await loadFileTexture(uri, new NativeFileTexture());
+      const texture = await loadFileTexture(uri, new NativeFileTexture(), bytes);
       if (typeof source.extras === "object") Object.assign(texture.userData, source.extras);
       texture.userData.mimeType = source.mimeType;
       return texture;

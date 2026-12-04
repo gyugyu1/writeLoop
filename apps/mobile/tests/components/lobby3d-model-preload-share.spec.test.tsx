@@ -37,7 +37,7 @@ const MODEL_FILES = [
   "lobby-room.glb",
   "player-human.glb"
 ].sort();
-const ROOM_WITH_OUTDOOR_TREES = [...MODEL_FILES, ...TREE_FILES.map(treeAssetRel)].sort();
+const ROOM_WITH_OUTDOOR_TREES = [...MODEL_FILES, ...TREE_FILES.filter((file) => file.endsWith("_LOD2.glb")).map(treeAssetRel)].sort();
 
 type PendingLoad = { url: string; onLoad: (data: unknown) => void; onError: (error: unknown) => void; settled: boolean };
 

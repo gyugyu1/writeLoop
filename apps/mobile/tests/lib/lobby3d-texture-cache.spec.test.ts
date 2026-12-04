@@ -178,6 +178,29 @@ async function parseImage(bytes: Uint8Array, fallback: jest.Mock) {
   return parser.getDependency("texture", 0) as Promise<import("three").Texture<TextureLike["image"]>>;
 }
 
+test("GLB의 PNG 크기는 이미 읽은 바이트에서 구하고 data URI 캐시 파일은 헤더만 읽는다", async () => {
+  const bytes = new Uint8Array(256 * 1024);
+  bytes.set(Buffer.from("89504e470d0a1a0a0000000d4948445200000140000000f0", "hex"));
+  const readBytes = jest.fn((length: number) => bytes.subarray(0, length));
+  const close = jest.fn();
+  const open = jest.fn(() => ({ size: bytes.length, readBytes, close }));
+  jest.requireMock("expo-file-system").File.prototype.open = open;
+  const texture = await parseImage(bytes, jest.fn());
+  expect(texture.image).toMatchObject({ width: 320, height: 240 });
+  expect(open).not.toHaveBeenCalled();
+  const fileTexture = await loadTexture(dataUrl("image/png", bytes));
+  expect(fileTexture.returned.image).toMatchObject({ width: 320, height: 240 });
+  expect(readBytes).toHaveBeenCalledTimes(1);
+  expect(readBytes.mock.calls[0][0]).toBeLessThan(bytes.length);
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(getSizeCalls).toEqual([]);
+  readBytes.mockImplementationOnce(() => { throw new Error("파일 읽기 실패"); });
+  const fallback = await loadTexture(dataUrl("image/png", bytes));
+  expect(fallback.returned.image).toMatchObject({ width: 64, height: 32 });
+  expect(getSizeCalls).toEqual([localUriOf(fallback)]);
+  expect(close).toHaveBeenCalledTimes(2);
+});
+
 test("GLB bufferView는 원본 바이트 SHA-256으로 저장하며, 같은 파일은 재사용하고 잘린 파일만 다시 쓴다", async () => {
   const crypto = jest.requireMock("expo-crypto");
   const fs = jest.requireMock("expo-file-system/legacy");

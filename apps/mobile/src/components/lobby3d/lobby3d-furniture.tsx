@@ -346,14 +346,11 @@ export function BakedFurniture({
     // 꾸미기에서 꺼내 보이게 된 대체 상자는 그때 모델을 받는다
     built.requestShown();
     const view = built.view.current;
-    if (!view) return;
-    // 창(또는 창을 담은 묶음)이 숨겨져 있으면(마을에 나가 방을 숨겼을 때) 쓰이지 않는 창밖 그림을 그리지 않는다.
-    // 다시 보이면 그 첫 프레임에 바로 그리도록 마지막으로 그린 때를 지운다
-    for (let o: THREE.Object3D | null = view.piece; o; o = o.parent) {
-      if (!o.visible) {
-        drawn.at = -Infinity;
-        return;
-      }
+    const pass = windowPass.current;
+    if (!view || !built.viewPlane || !pass) return;
+    if (!pass.isVisible(state.camera, built.viewPlane)) {
+      drawn.at = -Infinity;
+      return;
     }
     const hung = viewWindow(lightLayout?.current ?? activeLobbyLayout());
     if (!hung) return;
@@ -363,7 +360,6 @@ export function BakedFurniture({
     place.set(mount.x + (lift?.x ?? 0), groundY + (lift?.y ?? 0), mount.z + (lift?.z ?? 0), mount.rotY);
     const now = state.clock.elapsedTime;
     // 창문 자체의 자리도 본다. 끄는 동안은 창밖 장면이 끌기 전 자리에 머물러도(lightLayout) 창문은 손가락을 따라 움직인다
-    view.piece.updateWorldMatrix(true, false);
     const moved =
       !nearlySame(state.camera.matrixWorld.elements, drawn.camera.elements) ||
       !nearlySame(place.toArray(), drawn.place.toArray()) ||
@@ -371,7 +367,7 @@ export function BakedFurniture({
     // R3F는 화면 복귀로 frameloop가 바뀌면 같은 장면에서도 시계를 0부터 다시 센다.
     const elapsed = now - drawn.at;
     if (!moved && elapsed >= 0 && elapsed < (weatherMoving(daylight) ? WEATHER_REDRAW_SECONDS : VIEW_REDRAW_SECONDS)) return;
-    windowPass.current?.render(state.gl, () => {
+    pass.render(state.gl, () => {
       drawn.camera.copy(state.camera.matrixWorld);
       drawn.place.copy(place);
       drawn.piece.copy(view.piece.matrixWorld);
@@ -435,13 +431,47 @@ export function BakedFurniture({
   );
 }
 
-/** 마을과 같은 나무 모델을 읽어(미리 읽기와 같은 목록) 창밖에 쓸 LOD2(A·Pine)를 넘긴다. */
+// useLoader는 목록 단위로 캐시한다. 마을 목록이 없으면 실제 load가 시작되기 전(extensions)에
+// 빠져나와 창밖 두 파일만 요청한다. 이미 읽는 중이면 마을과 같은 Suspense 요청을 기다린다.
+const villageTreesMissing = Symbol("villageTreesMissing");
+function villageTreesRequested(assets: string[]) {
+  if (!useLoader.preload) return false;
+  try {
+    useLoader.preload(GLTFLoader, assets, () => { throw villageTreesMissing; });
+    return true;
+  } catch (error) {
+    if (error !== villageTreesMissing) throw error;
+    return false;
+  }
+}
+
+// 방이 먼저 열렸으면 나중의 마을 목록도 이 두 파일의 진행 중인 읽기·결과를 빌린다.
+// R3F가 공유하는 로더 인스턴스에만 적용하고, 다른 파일은 원래 로더에 맡긴다.
+function shareOutdoorTreeLoads(loader: GLTFLoader) {
+  const assets = treeModelAssets();
+  const lod2 = new Set([assets[1], assets[3]]);
+  const loading = new Map<string, Promise<GLTF>>();
+  const load = loader.load.bind(loader);
+  loader.load = (url, onLoad, onProgress, onError) => {
+    if (!lod2.has(url)) return load(url, onLoad, onProgress, onError);
+    let result = loading.get(url);
+    if (!result) {
+      result = new Promise<GLTF>((resolve, reject) => load(url, resolve, onProgress, reject));
+      loading.set(url, result);
+      result.catch(() => loading.delete(url));
+    }
+    void result.then(onLoad, onError);
+  };
+}
+
 function OutdoorTrees({ onLoaded }: { onLoaded: (trees: GLTF[]) => void }) {
-  const gltfs = useLoader(GLTFLoader, treeModelAssets()) as GLTF[];
+  const assets = treeModelAssets();
+  const fromVillage = useMemo(() => villageTreesRequested(assets), [assets]);
+  const input = fromVillage ? assets : [assets[1], assets[3]];
+  const gltfs = useLoader(GLTFLoader, input, fromVillage ? undefined : shareOutdoorTreeLoads) as GLTF[];
   useEffect(() => {
-    // 목록 순서: 종류마다 LOD1, LOD2
-    onLoaded(gltfs.filter((_, i) => i % 2 === 1));
-  }, [gltfs, onLoaded]);
+    onLoaded(fromVillage ? [gltfs[1], gltfs[3]] : gltfs);
+  }, [gltfs, fromVillage, onLoaded]);
   return null;
 }
 

@@ -321,6 +321,20 @@ afterEach(async () => {
 });
 
 describe("[spec] 새 나무 모델을 앱 시작 때 미리 읽고 방(창밖)이 같은 것을 쓴다(113 명세 바뀌는 동작 11·7)", () => {
+  test("방만 열면 창밖에 쓰는 A·Pine LOD2만 읽는다", async () => {
+    const m = loadModules();
+    m.preload.preloadLobbyModels();
+    await settleLoads(m);
+    await openRoom(m);
+    await settleLoads(m);
+    await settleLoads(m);
+    expect(treeLoads()).toEqual(LOD2_FILES);
+    expect(LOD2_FILES.every(outdoorReceived)).toBe(true);
+    m.preload.preloadVillageModels();
+    await settleLoads(m);
+    expect(treeLoads()).toEqual(TREE_FILES);
+  });
+
   test("L1 미리 읽기(preloadVillageModels)가 새 나무 GLB 4개를 한 번씩 읽기 시작한다", async () => {
     const m = loadModules();
     m.preload.preloadVillageModels();

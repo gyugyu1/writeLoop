@@ -3,6 +3,19 @@ import * as THREE from "three";
 import type { Daylight } from "@/lib/lobby3d/daylight";
 
 const WINDOW_MIN_INTERVAL_MS = 50;
+const skipPresent = () => {};
+
+// R3F native가 gl.render 끝에서 context.endFrameEXP()를 부른다. 그림판을 그리는 동기 호출 동안만 제출을 막는다.
+function drawOffscreen(context: WebGLRenderingContext & { endFrameEXP?: () => void }, draw: () => void) {
+  const present = context.endFrameEXP;
+  if (typeof present !== "function") return draw();
+  context.endFrameEXP = skipPresent;
+  try {
+    draw();
+  } finally {
+    context.endFrameEXP = present;
+  }
+}
 // 방의 창 그리기 구독마다 새 기한을 쓴다. 첫 프레임과 새 그림판은 직전 구독의 제한을 상속하지 않는다.
 const lobbyWindowVisits = new WeakMap<THREE.WebGLRenderer, object>();
 
@@ -32,8 +45,27 @@ export class WindowRenderPass {
   private retryAfter = 0;
   private lastVisit?: object;
   private nextDraw = 0;
+  private readonly frustum = new THREE.Frustum();
+  private readonly clipFromWindow = new THREE.Matrix4();
 
   constructor(private readonly material: THREE.MeshBasicMaterial) {}
+
+  isVisible(camera: THREE.Camera, plane: THREE.Mesh) {
+    for (let object: THREE.Object3D | null = plane; object; object = object.parent) {
+      if (!object.visible) {
+        this.nextDraw = 0;
+        return false;
+      }
+    }
+    camera.updateWorldMatrix(true, false);
+    plane.updateWorldMatrix(true, false);
+    this.clipFromWindow.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(plane.matrixWorld);
+    this.frustum.setFromProjectionMatrix(this.clipFromWindow, camera.coordinateSystem, camera.reversedDepth);
+    if (!plane.geometry.boundingBox) plane.geometry.computeBoundingBox();
+    const visible = this.frustum.intersectsBox(plane.geometry.boundingBox!);
+    if (!visible) this.nextDraw = 0;
+    return visible;
+  }
 
   dispose() {
     const target = this.target;
@@ -82,7 +114,7 @@ export class WindowRenderPass {
           return;
         }
         gl.setRenderTarget(target);
-        draw();
+        drawOffscreen(context, draw);
         this.lastVisit = visit;
         this.nextDraw = frameTime + WINDOW_MIN_INTERVAL_MS;
         if (this.material.map !== target.texture) {

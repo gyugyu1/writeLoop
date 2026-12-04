@@ -223,7 +223,8 @@ const gl = {
 };
 
 function resetCamera() {
-  camera = new THREE.PerspectiveCamera(30, 0.5, 0.1, 200);
+  // 창을 왼쪽 벽으로 옮기는 동안에도 화면 안에서 그리기 주기와 원근을 검사한다.
+  camera = new THREE.PerspectiveCamera(65, 1, 0.1, 200);
   camera.position.set(4, 9, 15);
   camera.lookAt(4, 0, 4);
   camera.updateMatrixWorld();

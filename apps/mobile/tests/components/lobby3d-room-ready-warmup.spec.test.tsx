@@ -147,7 +147,8 @@ jest.mock("@react-three/fiber/native", () => {
     // 읽은 값은 파일마다 같은 가짜 모델의 배열이다(진짜 useLoader처럼 같은 모델이면 같은 배열)
     useLoader: (_loader: unknown, input: unknown) => {
       const furnitureList = Array.isArray(input);
-      if (input === mockTreeAssets) mockTreeLoad();
+      const outdoorTrees = furnitureList && input.length === 2 && input[0] === "A-LOD2" && input[1] === "Pine-LOD2";
+      if (outdoorTrees) mockTreeLoad();
       if (input === "writeloop.glb") mockPetLoad();
       const value = ((url: unknown) => {
         const model = mockModels.get(String(url));
@@ -155,7 +156,7 @@ jest.mock("@react-three/fiber/native", () => {
         if (model.status === "loaded") return model.value;
         if (model.status === "failed") throw model.error;
         throw model.promise;
-      })(input === mockTreeAssets ? "trees" : furnitureList ? "furniture/처음-방-일곱" : input);
+      })(outdoorTrees ? "trees" : furnitureList ? "furniture/처음-방-일곱" : input);
       return furnitureList ? mockFurnitureListOf(value, (input as unknown[]).length) : value;
     }
   };

@@ -100,17 +100,33 @@ class KmaWeatherClient {
                 + "&base_date=" + DATE.format(base) + "&base_time=" + TIME.format(base));
         var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(4)).GET().build();
         var response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        if (response.statusCode() != 200) throw new IOException("KMA HTTP request failed");
-        JsonNode root = json.readTree(response.body()).path("response");
-        JsonNode rows = root.path("body").path("items").path("item");
-        if (!"00".equals(root.path("header").path("resultCode").asText()) || !rows.isArray() || rows.isEmpty()) {
-            throw new IOException("KMA data unavailable");
+        int status = response.statusCode();
+        if (status != 200) throw new KmaWeatherException(operation, KmaWeatherException.Stage.HTTP_STATUS, status, null);
+        JsonNode root;
+        try {
+            root = json.readTree(response.body()).path("response");
+        } catch (IOException parseFailure) {
+            // 파싱 오류 메시지에 응답 본문 조각이 들어갈 수 있다.
+            throw new KmaWeatherException(operation, KmaWeatherException.Stage.PARSE, status, null);
         }
+        String resultCode = root.path("header").path("resultCode").asText();
+        if (!"00".equals(resultCode)) {
+            throw new KmaWeatherException(operation, KmaWeatherException.Stage.RESULT_CODE, status, resultCode);
+        }
+        JsonNode rows = root.path("body").path("items").path("item");
+        if (!rows.isArray() || rows.isEmpty()) {
+            throw new KmaWeatherException(operation, KmaWeatherException.Stage.EMPTY_ITEMS, status, null);
+        }
+        // 초단기예보는 base_time=HH30으로 요청해도 같은 시의 HH00을 발표 시각으로 돌려준다.
+        boolean forecast = "getUltraSrtFcst".equals(operation);
+        String requestedTime = TIME.format(base);
+        String hourlyTime = TIME.format(base.truncatedTo(ChronoUnit.HOURS));
         for (JsonNode row : rows) {
-            if (!DATE.format(base).equals(row.path("baseDate").asText())
-                    || !TIME.format(base).equals(row.path("baseTime").asText())
+            String rowTime = row.path("baseTime").asText();
+            boolean timeMatches = requestedTime.equals(rowTime) || (forecast && hourlyTime.equals(rowTime));
+            if (!DATE.format(base).equals(row.path("baseDate").asText()) || !timeMatches
                     || nx != row.path("nx").asInt(-1) || ny != row.path("ny").asInt(-1)) {
-                throw new IOException("Unexpected KMA publication or grid");
+                throw new KmaWeatherException(operation, KmaWeatherException.Stage.PUBLICATION_MISMATCH, status, null);
             }
         }
         return rows;

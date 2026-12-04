@@ -1,7 +1,11 @@
 package com.writeloop.weather;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
@@ -104,6 +108,29 @@ class SeoulWeatherServiceTest {
         });
         when(clock.instant()).thenReturn(START.plusSeconds(7200));
         assertThat(service.current().source()).isEqualTo("FALLBACK");
+    }
+
+    @Test
+    void refreshFailureLogsSafeReasonWithoutKeyOrMessage() throws Exception {
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        var logger = (Logger) LoggerFactory.getLogger(SeoulWeatherService.class);
+        logger.addAppender(appender);
+        try {
+            var service = configuredService();
+            when(client.fetch(any())).thenThrow(new KmaWeatherException("getUltraSrtFcst",
+                    KmaWeatherException.Stage.PUBLICATION_MISMATCH, 200, null))
+                    .thenThrow(new IOException("https://x/?serviceKey=SECRET"));
+            service.refresh();
+            service.refresh();
+        } finally {
+            logger.detachAppender(appender);
+        }
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).satisfiesExactly(
+                first -> assertThat(first).contains("reason=getUltraSrtFcst:PUBLICATION_MISMATCH:http=200",
+                        "type=KmaWeatherException"),
+                second -> assertThat(second).contains("reason=UNCLASSIFIED", "type=IOException")
+                        .doesNotContain("SECRET", "serviceKey"));
     }
 
     @Test

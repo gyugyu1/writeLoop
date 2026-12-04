@@ -10,6 +10,7 @@ import { DOOR_ENTER_SECONDS, MARKS, applyArea, type FloorPoint, type PointerHit 
 import { DEFAULT_APPEARANCE, setPlayerAppearance } from "@/lib/lobby3d/appearance";
 import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
 import { resetShopDisplay } from "@/lib/lobby3d/shop";
+import { NPC_DIALOGUE_COLORS } from "@/lib/npc-dialogue";
 import { NO_LOOK, wearOfLook, type WearLook } from "@/lib/lobby3d/wear";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 import { setVillageBgmArea } from "@/lib/audio/village-bgm";
@@ -136,8 +137,48 @@ describe("상점 NPC 반응 말풍선", () => {
       "Your room is neat and simple. Maybe one more chair?", "방이 깔끔하고 단출하네. 의자 하나 더 어때?"
     ]);
     expect(bubbleHas("Your room is neat and simple. Maybe one more chair?")).toBe(true);
-    expect(bubbleHas("방이 깔끔하고 단출하네. 의자 하나 더 어때?")).toBe(true);
+    // 기본은 영어만 보이고, 한국어는 번역 버튼을 눌러야 보인다
+    expect(bubbleHas("방이 깔끔하고 단출하네. 의자 하나 더 어때?")).toBe(false);
     expect(bubbleHas("아서")).toBe(true);
+    expect(screen.getByTestId("npc-bubble-name-chip")).toHaveStyle({ backgroundColor: NPC_DIALOGUE_COLORS.arthur, borderWidth: 2 });
+  });
+
+  it("번역 버튼: 누르면 한국어 ↔ 영어 원문으로 바뀌고, 새 말이 뜨면 영어로 돌아간다", async () => {
+    await renderLobby({ layout: { ...DEFAULT_LOBBY_LAYOUT, items: DEFAULT_LOBBY_LAYOUT.items.slice(0, 3) } });
+    await enter("furnitureShop", "shop");
+    const en = "Your room is neat and simple. Maybe one more chair?";
+    const ko = "방이 깔끔하고 단출하네. 의자 하나 더 어때?";
+    const button = () => screen.getByRole("button", { name: /한국어 번역 보기|영어 원문 보기/ });
+    expect(button().props.accessibilityLabel).toBe("한국어 번역 보기");
+    expect(button().props.hitSlop).toBeGreaterThanOrEqual(10);
+    await fireEvent.press(button());
+    expect(bubbleHas(ko)).toBe(true);
+    expect(bubbleHas(en)).toBe(false);
+    expect(button().props.accessibilityLabel).toBe("영어 원문 보기");
+    await fireEvent.press(button());
+    expect(bubbleHas(en)).toBe(true);
+    expect(bubbleHas(ko)).toBe(false);
+    // 한국어로 바꿔 둔 채 새 말이 뜨면 다시 영어로 시작한다
+    await fireEvent.press(button());
+    await act(async () => {
+      sim().sayNpc("Hello there!" + String.fromCharCode(10) + "안녕하세요!", Date.now());
+      jest.advanceTimersByTime(100);
+    });
+    await frames(0.2);
+    expect(bubbleHas("Hello there!")).toBe(true);
+    expect(bubbleHas("안녕하세요!")).toBe(false);
+  });
+
+  it("번역문이 없는 한 줄 말이면 번역 버튼을 숨기고 그대로 보인다", async () => {
+    await renderLobby();
+    await enter("furnitureShop", "shop");
+    await act(async () => {
+      sim().sayNpc("Only English here.", Date.now());
+      jest.advanceTimersByTime(100);
+    });
+    await frames(0.2);
+    expect(bubbleHas("Only English here.")).toBe(true);
+    expect(screen.queryByTestId("npc-bubble-translate")).toBeNull();
   });
 
   it("클로이: 옷집에 들어오면 입은 옷에 반응하고 이름은 클로이다", async () => {

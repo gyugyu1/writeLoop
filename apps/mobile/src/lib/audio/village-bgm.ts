@@ -176,7 +176,7 @@ let current: Playing | null = null;
 let fading: Playing | null = null;
 let ambience: Ambience | null = null;
 let ambienceFading: Ambience | null = null;
-/** 울리는 중인 천둥(한 번 트는 소리)과 번개 뒤 기다리는 천둥 타이머. */
+/** 천둥 플레이어(한 번 트는 소리. 번개마다 새로 만들지 않고 처음으로 되감아 다시 쓴다)와 번개 뒤 기다리는 천둥 타이머. */
 let thunder: Voice | null = null;
 let thunderTimer: ReturnType<typeof setTimeout> | null = null;
 let leaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -600,7 +600,8 @@ export function villageBgmWeather(): WeatherCondition | null {
 
 /**
  * 천둥을 지금 한 번 튼다(strength 0~1로 볼륨을 정한다). 배경음악이 켜져 있고 앱이 앞에 있으며 마을 밖이나 실내(작게)에 있을 때만이고,
- * 천둥 파일이 없으면 아무것도 하지 않는다. 앞 천둥이 아직 울리면 그것을 놓고 새로 튼다. 다 울리면 플레이어를 놓는다. 소리를 틀었으면 true.
+ * 천둥 파일이 없으면 아무것도 하지 않는다. 플레이어는 처음 칠 때 하나 만들어 두고, 다음 천둥부터는 처음으로 되감아(seekTo(0)) 볼륨을 정하고 다시 튼다
+ * (앞 천둥이 아직 울리면 처음부터 다시 울린다). 영작 화면·백그라운드·로비 밖·배경음악 끔이면 stopThunder가 멈추고 놓는다. 소리를 틀었으면 true.
  */
 export function playVillageThunder(strength = 1): boolean {
   if (!isBgmEnabled() || !state.appActive) return false;
@@ -610,8 +611,23 @@ export function playVillageThunder(strength = 1): boolean {
   if (!load) return false;
   const module = audioModule();
   if (!module) return false;
-  release(thunder);
-  thunder = null;
+  const volume = VILLAGE_THUNDER_VOLUME * Math.max(0.3, Math.min(1, strength)) * (where === "indoor" ? VILLAGE_THUNDER_INDOOR_RATIO : 1);
+  if (thunder) {
+    const item = thunder;
+    try {
+      // 되감기는 비동기라 실패를 따로 받는다(되감지 못해도 다음 천둥에서 다시 되감는다)
+      void Promise.resolve(item.player.seekTo(0)).catch((error: unknown) => console.warn("[bgm] 천둥을 되감지 못했습니다", error));
+      item.volume = volume;
+      item.player.volume = volume;
+      item.player.play();
+      return true;
+    } catch (error) {
+      // 다시 쓰지 못하는 플레이어(이미 놓였거나 고장)는 놓고 새로 만든다
+      console.warn("[bgm] 천둥 플레이어를 다시 쓰지 못했습니다", error);
+      release(item);
+      thunder = null;
+    }
+  }
   let player: Player;
   try {
     player = module.createAudioPlayer(load());
@@ -619,7 +635,6 @@ export function playVillageThunder(strength = 1): boolean {
     console.warn("[bgm] 천둥 플레이어를 만들지 못했습니다", error);
     return false;
   }
-  const volume = VILLAGE_THUNDER_VOLUME * Math.max(0.3, Math.min(1, strength)) * (where === "indoor" ? VILLAGE_THUNDER_INDOOR_RATIO : 1);
   const item: Voice = { player, volume, ramp: null, finished: null };
   try {
     player.loop = false;
@@ -631,17 +646,6 @@ export function playVillageThunder(strength = 1): boolean {
     return false;
   }
   thunder = item;
-  // 다 울리면 놓는다(곡 끝 알림 모양은 낮 곡과 같다)
-  try {
-    const events = player as unknown as { addListener(event: "playbackStatusUpdate", listener: (status: { didJustFinish: boolean }) => void): { remove(): void } };
-    item.finished = events.addListener("playbackStatusUpdate", (status) => {
-      if (!status.didJustFinish || thunder !== item) return;
-      release(item);
-      thunder = null;
-    });
-  } catch {
-    // 알림을 못 받으면 다음 천둥이나 정리 때 놓는다
-  }
   return true;
 }
 

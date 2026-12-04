@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AppState } from "react-native";
 
+import { setSoundSetting } from "@/lib/audio/sound-settings";
 import { DAY_PHASES, type DayPhase } from "@/lib/lobby3d/daylight";
 import {
   VILLAGE_AMBIENCE_VOLUME,
@@ -1204,7 +1205,7 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
     expect(ambPlayers.every((p) => p.removed)).toBe(true);
   });
 
-  it("번개 뒤 0.3~1.2초 기다렸다가 천둥을 한 번 튼다. 다 울리면 놓는다", async () => {
+  it("번개 뒤 0.3~1.2초 기다렸다가 천둥을 한 번 튼다. 플레이어는 하나만 만들어 처음으로 되감아 다시 쓴다", async () => {
     setVillageBgmWeather("THUNDERSTORM");
     await enter("day");
     scheduleVillageThunder(1, () => 0.5);
@@ -1215,22 +1216,93 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
     const t = thunderPlayers[0];
     expect(t.loop).toBe(false);
     expect(t.playing).toBe(true);
+    expect(t.playCalls).toBe(1);
     expect(t.volume).toBeCloseTo(VILLAGE_THUNDER_VOLUME);
+    // 다 울려도 놓지 않고 다음 천둥에 다시 쓴다
+    t.playing = false;
     t.finish();
-    expect(t.removed).toBe(true);
-    // 가장 짧게·길게 기다리는 때
+    expect(t.removed).toBe(false);
+    // 가장 짧게·길게 기다리는 때(새 플레이어 없이 되감아 다시 튼다)
     scheduleVillageThunder(1, () => 0);
     await tick(299);
+    expect(t.playCalls).toBe(1);
+    await tick(1);
     expect(thunderPlayers).toHaveLength(1);
-    await tick(1);
-    expect(thunderPlayers).toHaveLength(2);
-    scheduleVillageThunder(1, () => 1);
+    expect(t.seekCalls).toBe(1);
+    expect(t.playCalls).toBe(2);
+    expect(t.playing).toBe(true);
+    expect(t.volume).toBeCloseTo(VILLAGE_THUNDER_VOLUME);
+    // 앞 천둥이 울리는 중이어도 같은 플레이어를 처음부터 다시 울리고, 이번 세기로 볼륨을 다시 정한다
+    scheduleVillageThunder(0.5, () => 1);
     await tick(1199);
-    expect(thunderPlayers).toHaveLength(2);
+    expect(t.playCalls).toBe(2);
     await tick(1);
-    expect(thunderPlayers).toHaveLength(3);
-    // 앞 천둥이 울리는 중이면 놓고 새로 튼다(하나만 남는다)
-    expect(thunderAlive()).toHaveLength(1);
+    expect(thunderPlayers).toHaveLength(1);
+    expect(t.seekCalls).toBe(2);
+    expect(t.playCalls).toBe(3);
+    expect(t.volume).toBeCloseTo(VILLAGE_THUNDER_VOLUME * 0.5);
+    expect(thunderAlive()).toEqual([t]);
+    expect(audio.createAudioPlayer.mock.calls.filter(([source]) => source === TH)).toHaveLength(1);
+  });
+
+  it("다시 쓰던 천둥 플레이어는 영작 화면·백그라운드·로비 닫기·배경음악 끔에서 멈추고 놓으며, 다음 천둥은 새로 만든다", async () => {
+    setVillageBgmWeather("THUNDERSTORM");
+    await enter("day");
+    const leaveWays: [string, () => Promise<void>, () => Promise<void>][] = [
+      ["백그라운드", () => setApp("background"), () => setApp("active")],
+      ["영작 화면", () => openWriting(), async () => {
+        setVillageBgmWriting(false);
+        setVillageBgmHomeFocused(true);
+        await tick(0);
+      }],
+      ["로비 닫기", async () => {
+        setVillageBgmArea(null, "day");
+        await tick(0);
+      }, async () => {
+        setVillageBgmArea("village", "day");
+        await tick(0);
+      }],
+      ["배경음악 끔", async () => {
+        setSoundSetting("bgm", false);
+        await tick(0);
+      }, async () => {
+        setSoundSetting("bgm", true);
+        await tick(0);
+      }]
+    ];
+    for (const [, leave, back] of leaveWays) {
+      const before = thunderPlayers.length;
+      expect(playVillageThunder(1)).toBe(true);
+      expect(playVillageThunder(1)).toBe(true);
+      expect(thunderPlayers).toHaveLength(before + 1);
+      const t = thunderPlayers[before];
+      expect(t.playCalls).toBe(2);
+      await leave();
+      expect(t.playing).toBe(false);
+      expect(t.removed).toBe(true);
+      await back();
+    }
+    expect(thunderAlive()).toHaveLength(0);
+    // 언마운트(테스트 정리)도 울리던 천둥을 놓는다
+    expect(playVillageThunder(1)).toBe(true);
+    const last = thunderPlayers[thunderPlayers.length - 1];
+    resetVillageBgmForTest();
+    expect(last.removed).toBe(true);
+  });
+
+  it("되감아 다시 틀지 못하는 천둥 플레이어는 놓고 새로 만들어 튼다", async () => {
+    setVillageBgmWeather("THUNDERSTORM");
+    await enter("day");
+    expect(playVillageThunder(1)).toBe(true);
+    const broken = thunderPlayers[0];
+    broken.play = () => {
+      throw new Error("released");
+    };
+    expect(playVillageThunder(1)).toBe(true);
+    expect(broken.removed).toBe(true);
+    expect(thunderPlayers).toHaveLength(2);
+    expect(thunderPlayers[1].playing).toBe(true);
+    expect(thunderAlive()).toEqual([thunderPlayers[1]]);
   });
 
   it("실내에서는 천둥이 작고, 영작 화면·백그라운드·로비 밖에서는 울리지 않으며 기다리던 천둥도 버린다", async () => {

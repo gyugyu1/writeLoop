@@ -11,7 +11,7 @@ import { useHudEntryProgress } from "./use-hud-motion";
 
 // 로비 맨 윗줄의 연속 칩(시안 v8의 hero). 라룹이 얼굴(칩 밖으로 살짝 큼), 빨간 숫자 도장, 'N일 연속 이어가는 중',
 // 이번 주 요일 도장 줄. 칩 뒤로 손그림 불꽃이 타고, 오늘 아직 안 썼으면 칩 아래 크림 말풍선.
-// 움직임(불꽃·얼굴 넘기기·칩 빛·오늘 칸 깜빡임·말풍선)은 playing일 때만 돈다(화면이 안 보이거나 동작 줄이기면 멈춘다).
+// 움직임(불꽃·얼굴 넘기기·칩 빛·오늘 칸 깜빡임·말풍선)은 playing일 때만 돈다. 불꽃은 playing인 동안 계속 반복하고, 얼굴·칩 빛·말풍선은 진입 때 한 번만 돈다(화면이 안 보이거나 동작 줄이기면 멈춘다).
 // 오른쪽에 룹 잔액 알약을 두려고 칩 폭은 맨 윗줄 자리 계산(src/lib/lobby-top-row.ts)이 정한다. 좁은 칩은 요일 도장 줄을 숨기고 제목을 두 줄까지 쓴다.
 
 /** 칩 높이(얼굴 포함). 말풍선은 이 아래로 넘친다. */
@@ -94,6 +94,7 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
               width={flameWidth}
               height={FLAME_HEIGHT}
               playing={playing}
+              loop
               resizeMode="contain"
               style={[styles.flame, { left: CARD_LEFT + FLAME_INSET }]}
             />

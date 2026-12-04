@@ -19,7 +19,10 @@ export function useReduceMotion(): boolean {
       .then((enabled) => {
         if (alive) setReduce(Boolean(enabled));
       })
-      .catch(() => undefined);
+      // 설정을 읽지 못하면 켜진 것으로 보지 않는다(초기값 true로 영영 멈춰 있지 않게).
+      .catch(() => {
+        if (alive) setReduce(false);
+      });
     let subscription: { remove(): void } | null = null;
     try {
       subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled: boolean) => setReduce(Boolean(enabled)));

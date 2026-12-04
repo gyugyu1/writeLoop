@@ -7,6 +7,8 @@ import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero from "@/components/lobby-hud/streak-hero";
 import LobbyDevWeather from "@/components/lobby-hud/lobby-dev-weather";
 import LobbyEnvPill, { ENV_PILL_HEIGHT } from "@/components/lobby-hud/lobby-env-pill";
+import { formatTemperature } from "@/components/lobby-hud/lobby-env-format";
+import { isBrightPhase } from "@/lib/lobby3d/daylight";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { useSoundSettings } from "@/lib/audio/sound-settings";
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
@@ -1412,19 +1414,25 @@ export default function Lobby3dScreen({
         </View>
       )}
 
-      {/* 연속 칩 아래 왼쪽의 일자·시각·날씨 칩. 둥근 버튼 줄과 같이 꾸미기·피팅·이동 중에는 숨고, 같은 높이의 알림(토스트)이 뜨는 동안도 숨긴다. 터치는 막지 않는다 */}
+      {/* 연속 칩 아래 왼쪽의 시각·날짜·날씨 표시(장면 위에 떠 있는 글자). 둥근 버튼 줄과 같이 꾸미기·피팅·이동 중에는 숨고, 같은 높이의 알림(토스트)이 뜨는 동안도 숨긴다. 터치는 막지 않는다 */}
       {envPillShown ? (
         <View pointerEvents={__DEV__ ? "box-none" : "none"} style={[styles.envPillPosition, { top: heroBottom + 8 }]}>
           {/* 개발 기간에만 칩 오른쪽에 날씨 바로 조절 버튼이 붙는다(릴리스 빌드에서는 칩만) */}
           <LobbyDevWeather weatherOverride={weatherOverride} onSelect={setWeatherOverride} paused={paused}>
             <View pointerEvents="none" style={styles.envPillWrap}>
-              <LobbyEnvPill condition={weatherOverride ?? liveWeather.condition} fixedDate={clockOverride ? clock : null} paused={paused} />
+              <LobbyEnvPill
+                condition={weatherOverride ?? liveWeather.condition}
+                temperature={formatTemperature(liveWeather, weatherOverride !== null)}
+                isBright={isBrightPhase(daylight.phase)}
+                fixedDate={clockOverride ? clock : null}
+                paused={paused}
+              />
             </View>
           </LobbyDevWeather>
         </View>
       ) : null}
 
-      {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다(일자·시각·날씨 칩이 보이면 그 아래) */}
+      {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다(시각·날짜·날씨 표시이 보이면 그 아래) */}
       {hudColumnShown && !talking && (shopCartCount > 0 || inClothingShop) ? (
         <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: heroBottom + 8 + (envPillShown ? ENV_PILL_HEIGHT + 6 : 0) }]}>
           <CartChip

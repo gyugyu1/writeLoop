@@ -2,6 +2,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { getTodayVillagePostcard } from "@/lib/api";
+import { readForHome } from "@/lib/api/home-read-cache";
 import type { VillagePostcard } from "@/lib/types";
 
 /**
@@ -39,7 +40,7 @@ export function useVillagePostcard(userId: number | null) {
       const mine = generation.current;
       // 조회에 실패해도 홈은 그대로 쓴다(배지만 없다)
       Promise.resolve()
-        .then(() => getTodayVillagePostcard())
+        .then(() => readForHome("postcard", getTodayVillagePostcard))
         .then((next) => {
           if (mine === generation.current) setPostcard(next);
         })

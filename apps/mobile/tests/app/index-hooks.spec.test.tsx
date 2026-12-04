@@ -23,6 +23,7 @@ import {
   trackDailyPromptClick
 } from "@/lib/api";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
+import { setHomeReadUser } from "@/lib/api/home-read-cache";
 import { completeHomeTutorial, consumeHomeTutorialReplay, hasCompletedHomeTutorial } from "@/lib/home-tutorial";
 import { clearIncompleteLoop, getIncompleteLoop } from "@/lib/incomplete-loop";
 import { getNowInEnglishSummary, type NowInEnglishSummary } from "@/lib/now-in-english";
@@ -356,13 +357,24 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setHomeReadUser(null);
   jest.useRealTimers();
 });
 
 // ---------- 효과 실행 순서 ----------
 
 describe("[spec] 효과 실행 순서", () => {
-  it("[spec] 처음 그리면 지금 영어로 요약(④) → 이어 쓰기 확인(⑤) → 튜토리얼 요청 확인(⑦) 순서로 부르고, 스냅샷은 이어 쓰기 확인이 끝난 뒤 부른다", async () => {
+  it("같은 계정이 곧바로 돌아오면 스냅샷과 달력은 TTL 안에 한 번씩만 요청한다", async () => {
+    setHomeReadUser(signedInUser.id);
+    await renderLoaded();
+    await refocus();
+    await refocus();
+    expect(getIncompleteLoop).toHaveBeenCalledTimes(3);
+    expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
+    expect(getDiaryCalendarSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it("[spec] 처음 그리면 지금 영어로·이어 쓰기·튜토리얼을 확인하고, 초안을 기다리는 동안 스냅샷을 한 번 부른다", async () => {
     const pendingLoop = deferred<null>();
     jest.mocked(getIncompleteLoop).mockReturnValue(pendingLoop.promise);
     await render(<HomeScreen />);
@@ -371,7 +383,7 @@ describe("[spec] 효과 실행 순서", () => {
     expect(getIncompleteLoop).toHaveBeenCalledTimes(1);
     expect(consumeHomeTutorialReplay).toHaveBeenCalledTimes(1);
     expect(getDiaryCalendarSummary).not.toHaveBeenCalled();
-    expect(getMobileHomeSnapshot).not.toHaveBeenCalled();
+    expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
     expect(lastCallOrder(getNowInEnglishSummary)).toBeLessThan(lastCallOrder(getIncompleteLoop));
     expect(lastCallOrder(getIncompleteLoop)).toBeLessThan(lastCallOrder(consumeHomeTutorialReplay));
 
@@ -381,10 +393,9 @@ describe("[spec] 효과 실행 순서", () => {
     await flushAsync();
 
     expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
-    expect(lastCallOrder(consumeHomeTutorialReplay)).toBeLessThan(lastCallOrder(getMobileHomeSnapshot));
   });
 
-  it("[spec] 포커스를 다시 받으면 이어 쓰기 확인(⑤) → 일기 달력(⑥) → 지금 영어로 요약(⑥) → 튜토리얼 요청 확인(⑦) 순서로 부르고, 스냅샷은 그 뒤에 부른다", async () => {
+  it("[spec] 포커스를 다시 받으면 이어 쓰기·달력·지금 영어로·튜토리얼을 확인하고 스냅샷도 병렬로 부른다", async () => {
     await renderLoaded();
     const pendingLoop = deferred<null>();
     jest.mocked(getIncompleteLoop).mockReturnValue(pendingLoop.promise);
@@ -395,7 +406,7 @@ describe("[spec] 효과 실행 순서", () => {
     expect(getDiaryCalendarSummary).toHaveBeenCalledTimes(1);
     expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
     expect(consumeHomeTutorialReplay).toHaveBeenCalledTimes(2);
-    expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
+    expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(2);
     expect(lastCallOrder(getIncompleteLoop)).toBeLessThan(lastCallOrder(getDiaryCalendarSummary));
     expect(lastCallOrder(getDiaryCalendarSummary)).toBeLessThan(lastCallOrder(getNowInEnglishSummary));
     expect(lastCallOrder(getNowInEnglishSummary)).toBeLessThan(lastCallOrder(consumeHomeTutorialReplay));
@@ -407,10 +418,9 @@ describe("[spec] 효과 실행 순서", () => {
 
     expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(2);
     expect(getMobileHomeSnapshot).toHaveBeenLastCalledWith("I");
-    expect(lastCallOrder(consumeHomeTutorialReplay)).toBeLessThan(lastCallOrder(getMobileHomeSnapshot));
   });
 
-  it("[spec] 로그인한 사용자가 바뀌면 첫 불러오기 표시를 먼저 되돌려(①) 일기 달력·지금 영어로를 따로 부르지 않고(⑥), 이어 쓰기·튜토리얼 요청을 다시 확인한 뒤 새 사용자의 스냅샷을 그린다", async () => {
+  it("[spec] 계정이 바뀌면 새 사용자의 스냅샷·지금 영어로·이어 쓰기·튜토리얼을 처음부터 읽는다", async () => {
     await renderLoaded();
     expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(1);
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue(homeSnapshot({ todayStatus: todayStatus({ streakDays: 4 }) }));
@@ -420,17 +430,17 @@ describe("[spec] 효과 실행 순서", () => {
     await flushAsync();
 
     expect(getDiaryCalendarSummary).not.toHaveBeenCalled();
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(1);
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
     expect(getIncompleteLoop).toHaveBeenCalledTimes(2);
     expect(consumeHomeTutorialReplay).toHaveBeenCalledTimes(2);
-    expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(3);
+    expect(getMobileHomeSnapshot).toHaveBeenCalledTimes(2);
     expect(getMobileHomeSnapshot).toHaveBeenLastCalledWith("I");
     expect(within(await openQuestionSheet()).getByText("작문 4일 연속")).toBeOnTheScreen();
 
     // 새 사용자의 첫 불러오기가 끝났으므로, 포커스를 다시 받으면 일기 달력·지금 영어로를 다시 부른다.
     await refocus();
     expect(getDiaryCalendarSummary).toHaveBeenCalledTimes(1);
-    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(2);
+    expect(getNowInEnglishSummary).toHaveBeenCalledTimes(3);
   });
 });
 

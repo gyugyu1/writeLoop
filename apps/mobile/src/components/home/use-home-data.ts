@@ -8,6 +8,7 @@ import {
   getTodayWritingStatus,
   getWritingDraft
 } from "@/lib/api";
+import { invalidateHomeReads, readForHome } from "@/lib/api/home-read-cache";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { clearIncompleteLoop, getIncompleteLoop, type IncompleteLoopState } from "@/lib/incomplete-loop";
 import { useSession } from "@/lib/session";
@@ -50,7 +51,6 @@ export function useHomeData({
   const [homeLoadCount, setHomeLoadCount] = useState(0);
   const featuredRecommendationRequestIdRef = useRef(0);
   const homeSnapshotRequestIdRef = useRef(0);
-  const diaryCalendarLoadPromiseRef = useRef<Promise<void> | null>(null);
   const hasCompletedInitialHomeLoadRef = useRef(false);
   const featuredRecommendationDifficulty = incompleteLoop?.difficulty ?? "I";
   const featuredRecommendationItem = featuredRecommendation?.featured ?? null;
@@ -80,32 +80,16 @@ export function useHomeData({
       return;
     }
 
-    if (diaryCalendarLoadPromiseRef.current) {
-      await diaryCalendarLoadPromiseRef.current;
-      return;
-    }
-
-    const loadPromise = (async () => {
-      try {
-        setIsDiaryCalendarLoading(true);
-        setDiaryCalendarError("");
-        setDiaryCalendarSummary(await getDiaryCalendarSummary());
-      } catch (caughtError) {
-        setDiaryCalendarError(
-          caughtError instanceof Error ? caughtError.message : "영어일기 달력을 불러오지 못했어요."
-        );
-      } finally {
-        setIsDiaryCalendarLoading(false);
-      }
-    })();
-
-    diaryCalendarLoadPromiseRef.current = loadPromise;
     try {
-      await loadPromise;
+      setIsDiaryCalendarLoading(true);
+      setDiaryCalendarError("");
+      setDiaryCalendarSummary(await readForHome("diaryCalendar", getDiaryCalendarSummary));
+    } catch (caughtError) {
+      setDiaryCalendarError(
+        caughtError instanceof Error ? caughtError.message : "영어일기 달력을 불러오지 못했어요."
+      );
     } finally {
-      if (diaryCalendarLoadPromiseRef.current === loadPromise) {
-        diaryCalendarLoadPromiseRef.current = null;
-      }
+      setIsDiaryCalendarLoading(false);
     }
   }, [currentUser]);
 
@@ -119,10 +103,6 @@ export function useHomeData({
         setFeaturedRecommendation(null);
         setFeaturedRecommendationError("");
         setIsFeaturedRecommendationLoading(false);
-        return;
-      }
-
-      if (isResolvingIncompleteLoop) {
         return;
       }
 
@@ -151,7 +131,7 @@ export function useHomeData({
         }
       }
     },
-    [currentUser, featuredRecommendationDifficulty, isResolvingIncompleteLoop]
+    [currentUser, featuredRecommendationDifficulty]
   );
 
   const loadHomeSnapshot = useCallback(
@@ -170,10 +150,6 @@ export function useHomeData({
         return;
       }
 
-      if (isResolvingIncompleteLoop) {
-        return;
-      }
-
       const requestId = homeSnapshotRequestIdRef.current + 1;
       homeSnapshotRequestIdRef.current = requestId;
 
@@ -184,7 +160,7 @@ export function useHomeData({
         setIsDiaryCalendarLoading(true);
         setIsFeaturedRecommendationLoading(true);
 
-        const snapshot = await getMobileHomeSnapshot(difficulty);
+        const snapshot = await readForHome(`snapshot:${difficulty}`, () => getMobileHomeSnapshot(difficulty));
         if (homeSnapshotRequestIdRef.current !== requestId) {
           return;
         }
@@ -215,37 +191,11 @@ export function useHomeData({
     [
       currentUser,
       featuredRecommendationDifficulty,
-      isResolvingIncompleteLoop,
       loadDiaryEntries,
       loadFeaturedRecommendation,
       loadTodayStatus
     ]
   );
-
-  useEffect(() => {
-    if (!currentUser) {
-      hasCompletedInitialHomeLoadRef.current = false;
-      setIsInitialHomeLoadComplete(false);
-      setTodayStatus(null);
-      setStatusError("");
-      setFeaturedRecommendation(null);
-      setFeaturedRecommendationError("");
-      setDiaryCalendarSummary(null);
-      setDiaryCalendarError("");
-      return;
-    }
-
-    if (isResolvingIncompleteLoop) {
-      return;
-    }
-
-    void loadHomeSnapshot(featuredRecommendationDifficulty);
-  }, [
-    currentUser,
-    featuredRecommendationDifficulty,
-    isResolvingIncompleteLoop,
-    loadHomeSnapshot
-  ]);
 
   useEffect(() => {
     setIsFeaturedRecommendationTranslationVisible(false);
@@ -357,21 +307,33 @@ export function useHomeData({
     }, [loadDiaryEntries, loadNowInEnglishSummary, appActiveCount])
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      void appActiveCount;
+      void loadHomeSnapshot();
+      return () => { homeSnapshotRequestIdRef.current += 1; };
+    }, [loadHomeSnapshot, appActiveCount])
+  );
+
   const handleRefresh = useCallback(async () => {
+    invalidateHomeReads();
     setIsRefreshing(true);
-    const user = await refreshSession();
-    await loadNowInEnglishSummary();
-    if (user) {
-      await loadHomeSnapshot();
-    } else {
-      setTodayStatus(null);
-      setStatusError("");
-      setFeaturedRecommendation(null);
-      setFeaturedRecommendationError("");
-      setDiaryCalendarSummary(null);
-      setDiaryCalendarError("");
+    try {
+      const user = await refreshSession();
+      await loadNowInEnglishSummary();
+      if (user) {
+        await loadHomeSnapshot();
+      } else {
+        setTodayStatus(null);
+        setStatusError("");
+        setFeaturedRecommendation(null);
+        setFeaturedRecommendationError("");
+        setDiaryCalendarSummary(null);
+        setDiaryCalendarError("");
+      }
+    } finally {
+      setIsRefreshing(false);
     }
-    setIsRefreshing(false);
   }, [
     loadNowInEnglishSummary,
     loadHomeSnapshot,
@@ -388,7 +350,7 @@ export function useHomeData({
     featuredRecommendationPrompt,
     handleRefresh,
     homeLoadCount,
-    incompleteLoop,
+    incompleteLoop: isResolvingIncompleteLoop ? null : incompleteLoop,
     isDiaryCalendarLoading,
     isFeaturedRecommendationLoading,
     isFeaturedRecommendationTranslationVisible,

@@ -12,7 +12,7 @@
 // 가짜로 두는 것은 write.spec.test.tsx와 같다: API, 기기 저장소, 로그인 상태, 라우터·내비게이션, expo-crypto.
 // 03-main-decision.md로 범위에 넣은 두 경우(확인 창 없이 바로 도는 취소, 취소 중 AI 코치 '문장에 넣기')도 확인한다.
 // 임시저장 타이머(900ms)가 저절로 돌지 않게 가짜 시계로 돌린다(시각 2026-11-02T06:00:00Z에서 멈춤).
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -318,12 +318,10 @@ async function typeAnswer(text: string) {
 // 작문 취소를 누르고, 확인 창에서 "작문 취소"를 확정한다.
 async function confirmCancelWriting() {
   await fireEvent.press(cancelButton());
-  expect(alertSpy).toHaveBeenCalledTimes(1);
-  const [title, , buttons] = alertSpy.mock.calls[0] as [string, string, { text: string; onPress?: () => void }[]];
-  expect(title).toBe(CANCEL_TITLE);
-  await act(async () => {
-    buttons.find((button) => button.text === CANCEL_LABEL)!.onPress!();
-  });
+  // 네이티브 Alert 대신 앱 확인 시트가 열린다
+  expect(alertSpy).not.toHaveBeenCalled();
+  expect(screen.getByRole("header", { name: CANCEL_TITLE })).toBeOnTheScreen();
+  await fireEvent.press(within(screen.getByTestId("write-cancel-confirm")).getByRole("button", { name: "작문 취소" }));
   await flushAsync();
 }
 
@@ -532,11 +530,11 @@ describe("[spec] 작문 취소를 확정하고 진행 중인 임시저장(서버
     await fireEvent.press(cancelButton());
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
 
     await release(save.finish);
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
     expect(deleteWritingDraft).toHaveBeenCalledTimes(1);
     // 이 기기 초안 지우기: 늦게 끝난 첫 저장의 서버 저장 뒤 한 번, 취소에서 한 번
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(2);
@@ -613,11 +611,11 @@ describe("[spec] 작문 취소를 확정하고 서버 초안 지우기 응답을
     await fireEvent.press(cancelButton());
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
 
     await release(remove.finish);
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("write-cancel-confirm")).toBeNull();
     expect(deleteWritingDraft).toHaveBeenCalledTimes(1);
     // 이 기기 초안 지우기: 취소 전 첫 저장의 서버 저장 뒤 한 번, 취소에서 한 번
     expect(deleteLocalWritingDraft).toHaveBeenCalledTimes(2);

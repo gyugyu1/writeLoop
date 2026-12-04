@@ -6,7 +6,7 @@
 // AsyncStorage는 메모리 저장소로 대신한다(hold(op)로 그 종류의 다음 호출 하나를 붙잡고, 풀 때 저장소에 반영한다).
 // 주인 범위는 실제 모듈에 설정한다. 나머지 가짜(API, 로그인 상태, 라우터, Alert, AppState, 네이티브 모듈)는
 // diary-entry-screen.spec.test.tsx와 같은 방식으로 둔다. 자동 저장 타이머 때문에 가짜 시계로 돌린다(2026-11-12T03:00:00Z에서 멈춤).
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
@@ -118,7 +118,6 @@ jest.mock("@/lib/session", () => ({ useSession: jest.fn() }));
 const control = (AsyncStorage as unknown as { __control: MemoryStorageControl }).__control;
 const NOW = new Date("2026-11-12T03:00:00.000Z");
 const NEW_KEY = "writeloop_diary_draft.user:7.new";
-const DRAFT_ALERT_TITLE = "저장하지 않은 일기가 있어요";
 const signedInUser: AuthUser = { id: 7, email: "learner@example.com", displayName: "학습자", admin: false };
 
 function makeEntry(overrides: Partial<DiaryEntry> = {}): DiaryEntry {
@@ -178,8 +177,10 @@ function bodyInput() {
   return screen.root!.queryAll((instance: TestInstance) => instance.type === "TextInput")[1];
 }
 
-function draftAlertCalls() {
-  return alertSpy.mock.calls.filter((call) => call[0] === DRAFT_ALERT_TITLE);
+// 임시본 이어쓰기 확인은 네이티브 Alert 대신 앱 확인 시트다. 열려 있으면 그 시트를, 아니면 null
+function draftSheet() {
+  const sheet = screen.queryByTestId("diary-draft-confirm");
+  return sheet ? within(sheet) : null;
 }
 
 beforeEach(() => {
@@ -227,7 +228,7 @@ describe("[spec] 새 일기 첫 서버 저장과 자동 저장의 경쟁(APP-ETC
     async (buttonText) => {
       await render(<DiaryEntryScreen />);
       await flushAsync();
-      expect(draftAlertCalls()).toHaveLength(0);
+      expect(draftSheet()).toBeNull();
 
       await fireEvent.changeText(bodyInput(), "I went home.");
       await flushAsync();
@@ -259,7 +260,7 @@ describe("[spec] 새 일기 첫 서버 저장과 자동 저장의 경쟁(APP-ETC
       await render(<DiaryEntryScreen />);
       await flushAsync();
 
-      expect(draftAlertCalls()).toHaveLength(0);
+      expect(draftSheet()).toBeNull();
     }
   );
 });
@@ -289,7 +290,7 @@ it.each(["임시저장", "AI 피드백 받기"])(
 
     await render(<DiaryEntryScreen />);
     await flushAsync();
-    expect(draftAlertCalls()).toHaveLength(0);
+    expect(draftSheet()).toBeNull();
   }
 );
 
@@ -357,8 +358,7 @@ it("같은 계정에서 다시 연 쓰기 화면의 새 초안은 이전 화면�
 
   await render(<DiaryEntryScreen />);
   await flushAsync();
-  const [discard] = draftAlertCalls()[0][2];
-  await act(async () => { discard.onPress(); });
+  await fireEvent.press(draftSheet()!.getByRole("button", { name: "버리기" }));
   await fireEvent.changeText(bodyInput(), "This is my second diary.");
   await advance(800);
   const secondDraft = control.store.get(NEW_KEY);
@@ -470,7 +470,7 @@ it.each(["임시저장", "AI 피드백 받기"])(
   }
 );
 
-it("전환 전에 뜬 복원 알림의 두 버튼 모두 이전 초안에 영향을 주지 않는다", async () => {
+it("전환 전에 뜬 복원 확인 시트는 계정이 바뀌면 사라지고 이전 초안에 영향을 주지 않는다", async () => {
   const previous = JSON.stringify({
     entryId: "", entryDate: "2026-11-12", title: "private", moodTags: [],
     content: "A's draft", rewriteText: "", step: "write", updatedAt: NOW.toISOString()
@@ -478,9 +478,10 @@ it("전환 전에 뜬 복원 알림의 두 버튼 모두 이전 초안에 영향
   control.store.set(NEW_KEY, previous);
   await render(<DiaryEntryScreen />);
   await flushAsync();
-  const buttons = draftAlertCalls()[0][2];
+  expect(draftSheet()!.getByRole("button", { name: "이어서 쓰기" })).toBeOnTheScreen();
   await switchUser(8);
-  await act(async () => { buttons[1].onPress(); buttons[0].onPress(); });
+  // 다른 계정으로 바뀌면 이전 계정의 복원 확인 시트는 남지 않는다
+  expect(draftSheet()).toBeNull();
   await flushAsync();
   expect(bodyInput().props.value).toBe("");
   expect(AsyncStorage.removeItem).not.toHaveBeenCalled();

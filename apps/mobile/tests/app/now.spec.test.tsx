@@ -1744,7 +1744,7 @@ describe("[spec] 알림", () => {
     ["알림 끄기", "알림을 끄지 못했어요", true],
     ["지금부터", "알림 기준을 바꾸지 못했어요", false],
     ["방해금지 시간", "방해금지 시간을 바꾸지 못했어요", false]
-  ] as const)("[spec] '%s'에 실패하면 '%s' Alert를 띄우고(Error는 그 문구, 아니면 기본 문구) 조절을 다시 연다", async (buttonText, title, enabled) => {
+  ] as const)("[spec] '%s'에 실패하면 '%s' 오류 줄을 설정 창 안에 보이고(Error는 그 문구, 아니면 기본 문구) 조절을 다시 연다", async (buttonText, title, enabled) => {
     storedSettings = reminderSettings({ enabled });
     const failing = {
       "알림 켜기": enableNowInEnglishReminders,
@@ -1760,14 +1760,15 @@ describe("[spec] 알림", () => {
     const control = () => (buttonText === "방해금지 시간" ? quietSwitch() : within(openModal()).getByText(buttonText));
     const pressControl = () => (buttonText === "방해금지 시간" ? toggleQuietSwitch() : press(control()));
     await pressControl();
-    expect(alertSpy).toHaveBeenLastCalledWith(title, "알림 권한이 필요해요");
+    // 설정 창은 네이티브 Modal이라 토스트가 가려진다. Alert도 토스트도 아닌 창 안의 오류 줄로 알린다
+    expect(within(openModal()).getByText(`${title}. 알림 권한이 필요해요`)).toBeOnTheScreen();
     expect(control()).not.toBeDisabled();
 
     await pressControl();
-    expect(alertSpy).toHaveBeenLastCalledWith(title, "잠시 후 다시 시도해 주세요.");
-    expect(alertSpy).toHaveBeenCalledTimes(2);
+    expect(within(openModal()).getByText(`${title}. 잠시 후 다시 시도해 주세요.`)).toBeOnTheScreen();
+    expect(alertSpy).not.toHaveBeenCalled();
     expect(within(openModal()).getByText(enabled ? "알림 끄기" : "알림 켜기")).toBeOnTheScreen();
-    expect(screen.queryByText(/알림을 보내드릴게요|알림을 껐어요|알림을 맞췄어요|방해금지 시간을/)).toBeNull();
+    expect(screen.queryByText(/알림을 보내드릴게요|알림을 껐어요|알림을 맞췄어요|방해금지 시간을 (\d|껐어요)/)).toBeNull();
   });
 });
 

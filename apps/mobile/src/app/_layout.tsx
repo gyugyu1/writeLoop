@@ -11,6 +11,7 @@ import { SessionProvider } from "@/lib/session";
 import { AppErrorBoundary, AppErrorFallback } from "@/components/app-error-boundary";
 import AppUpdateNotice from "@/components/app-update-notice";
 import OfflineBanner from "@/components/offline-banner";
+import { LoginPromptHost } from "@/components/login-prompt";
 import { ToastHost } from "@/components/toast";
 import { afterNextPaint, LobbyStartupReady, type LobbyStartup } from "@/components/launch-loading";
 import { AppOverlayStatusProvider } from "@/lib/app-overlay-status";
@@ -121,6 +122,7 @@ function ReadyLayout() {
               </LobbyStartupReady.Provider>
               <OfflineBanner />
               <ToastHost />
+              <LoginPromptHost />
             </AppOverlayStatusProvider>
           </SessionProvider>
         </View>

@@ -2966,7 +2966,7 @@ exports[`[spec] 화면 구조 [spec] 기존 일기 편집 화면(본문, 고른 
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -4249,7 +4249,7 @@ exports[`[spec] 화면 구조 [spec] 다시 써보기 단계 1`] = `
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -5647,7 +5647,7 @@ exports[`[spec] 화면 구조 [spec] 새 일기 편집 화면(빈 본문, 말풍
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }
@@ -8423,7 +8423,7 @@ exports[`[spec] 화면 구조 [spec] 피드백 단계(모든 칸을 채운 패�
           "borderTopWidth": 0.5,
           "flexDirection": "row",
           "gap": 12,
-          "paddingBottom": 16,
+          "paddingBottom": 12,
           "paddingHorizontal": 16,
           "paddingTop": 12,
         }

@@ -63,6 +63,7 @@ export type NowScreenValues = {
   quietHours: NowInEnglishQuietHours;
   reflectionDateKey: string | null;
   reflectionDateLabel: string;
+  reminderError: string;
   reminderLabel: string;
   remindersEnabled: boolean;
   saveButtonLabel: string;

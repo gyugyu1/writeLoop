@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { Alert } from "react-native";
 import {
   DEFAULT_QUIET_HOURS,
   clampReminderIntervalHours,
@@ -33,6 +32,8 @@ export function useNowReminderSettings({
   const [quietHours, setQuietHours] = useState<NowInEnglishQuietHours>(DEFAULT_QUIET_HOURS);
   const [reminderClockTick, setReminderClockTick] = useState(() => Date.now());
   const [isScheduling, setIsScheduling] = useState(false);
+  // 설정 창은 네이티브 Modal이라 앱 토스트가 그 아래에 가려진다. 실패 안내는 Alert 대신 창 안에 한 줄로 보인다
+  const [reminderError, setReminderError] = useState("");
 
   const applyReminderSettings = useCallback((settings: NowInEnglishReminderSettings) => {
     setRemindersEnabled(settings.enabled);
@@ -67,13 +68,14 @@ export function useNowReminderSettings({
   async function handleEnableReminder(nextIntervalHours: NowInEnglishIntervalHours) {
     try {
       setIsScheduling(true);
+      setReminderError("");
       const normalizedIntervalHours = clampReminderIntervalHours(nextIntervalHours);
       const settings = await enableNowInEnglishReminders(normalizedIntervalHours, quietHours, scheduleMode);
       applyReminderSettings(settings);
       setReminderClockTick(Date.now());
       setStatusMessage(`${normalizedIntervalHours}시간마다 지금 생각나는 대로 알림을 보내드릴게요.`);
     } catch (error) {
-      Alert.alert("알림을 켜지 못했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
+      setReminderError(`알림을 켜지 못했어요. ${error instanceof Error && error.message ? error.message : "잠시 후 다시 시도해 주세요."}`);
     } finally {
       setIsScheduling(false);
     }
@@ -82,12 +84,13 @@ export function useNowReminderSettings({
   async function handleDisableReminder() {
     try {
       setIsScheduling(true);
+      setReminderError("");
       const settings = await disableNowInEnglishReminders();
       applyReminderSettings(settings);
       setReminderClockTick(Date.now());
       setStatusMessage("지금 생각나는 대로 알림을 껐어요.");
     } catch (error) {
-      Alert.alert("알림을 끄지 못했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
+      setReminderError(`알림을 끄지 못했어요. ${error instanceof Error && error.message ? error.message : "잠시 후 다시 시도해 주세요."}`);
     } finally {
       setIsScheduling(false);
     }
@@ -96,6 +99,7 @@ export function useNowReminderSettings({
   async function handleUpdateScheduleMode(nextScheduleMode: NowInEnglishScheduleMode) {
     try {
       setIsScheduling(true);
+      setReminderError("");
       const settings = await updateNowInEnglishScheduleMode(nextScheduleMode);
       applyReminderSettings(settings);
       setReminderClockTick(Date.now());
@@ -105,7 +109,7 @@ export function useNowReminderSettings({
           : "지금부터 n시간마다 알림을 맞췄어요."
       );
     } catch (error) {
-      Alert.alert("알림 기준을 바꾸지 못했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
+      setReminderError(`알림 기준을 바꾸지 못했어요. ${error instanceof Error && error.message ? error.message : "잠시 후 다시 시도해 주세요."}`);
     } finally {
       setIsScheduling(false);
     }
@@ -114,6 +118,7 @@ export function useNowReminderSettings({
   async function handleUpdateQuietHours(nextQuietHours: NowInEnglishQuietHours) {
     try {
       setIsScheduling(true);
+      setReminderError("");
       const settings = await updateNowInEnglishQuietHours(nextQuietHours);
       applyReminderSettings(settings);
       setReminderClockTick(Date.now());
@@ -123,7 +128,7 @@ export function useNowReminderSettings({
           : "방해금지 시간을 껐어요."
       );
     } catch (error) {
-      Alert.alert("방해금지 시간을 바꾸지 못했어요", error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
+      setReminderError(`방해금지 시간을 바꾸지 못했어요. ${error instanceof Error && error.message ? error.message : "잠시 후 다시 시도해 주세요."}`);
     } finally {
       setIsScheduling(false);
     }
@@ -157,6 +162,7 @@ export function useNowReminderSettings({
     intervalHours,
     isScheduling,
     quietHours,
+    reminderError,
     reminderLabel,
     remindersEnabled,
     scheduleMode,

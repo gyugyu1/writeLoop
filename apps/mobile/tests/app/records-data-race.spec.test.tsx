@@ -15,6 +15,7 @@ import type { TestInstance } from "test-renderer";
 import RecordsScreen from "@/app/records";
 import { deleteSavedExpression, getAnswerHistory, getSavedExpressions, getTodayWritingStatus } from "@/lib/api";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
+import * as toast from "@/components/toast";
 import * as sessionModule from "@/lib/session";
 import type { AuthUser, HistorySession, SavedExpression, TodayWritingStatus } from "@/lib/types";
 
@@ -248,6 +249,7 @@ const nowB = nowSummary([
 
 const scrollViewScrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } }).prototype.scrollTo;
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 
 function setParams(params: { tab?: string; date?: string }) {
   jest.mocked(useLocalSearchParams).mockReturnValue(params as unknown as ReturnType<typeof useLocalSearchParams>);
@@ -404,15 +406,12 @@ function deletingSpinners() {
   return findHost(screen.container, "ActivityIndicator").filter((item) => item.props.color === DELETING_COLOR);
 }
 
-type AlertButton = { text: string; style?: string; onPress?: () => void };
-
+// 저장한 표현 삭제 확인은 네이티브 Alert 대신 앱 확인 시트다
 async function confirmDelete(expression: string) {
   const { icon } = deleteSlotOf(expression);
   expect(icon).not.toBeNull();
   await press(icon!);
-  const call = alertSpy.mock.calls.at(-1) as [string, string, AlertButton[]];
-  const button = call[2].find((item) => item.text === "삭제")!;
-  await settle(() => button.onPress?.());
+  await press(within(screen.getByTestId("saved-expression-delete-confirm")).getByRole("button", { name: "삭제" }));
 }
 
 // 스크롤 내용 안의 배치를 정해 onLayout이 있는 모든 요소에 알린다(부모 먼저, 문서 순서).
@@ -510,10 +509,12 @@ beforeEach(() => {
   sessionStore.refreshSession.mockReset().mockImplementation(async () => sessionStore.get());
   setParams({});
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   jest.useRealTimers();
 });
 
@@ -929,7 +930,7 @@ describe("[spec] A7 저장 표현 두 개를 잇달아 지울 때", () => {
 
     await settle(() => deleteX.reject(new Error("삭제 서버 오류")));
 
-    expect(alertSpy).toHaveBeenLastCalledWith("삭제에 실패했어요", "삭제 서버 오류");
+    expect(toastSpy).toHaveBeenLastCalledWith("삭제 서버 오류", "error");
     expect(screen.getByText("grab a coffee")).toBeOnTheScreen();
     expect(deleteSlotOf("grab a coffee").spinner).toBeNull();
     expect(deleteSlotOf("grab a coffee").icon).not.toBeNull();

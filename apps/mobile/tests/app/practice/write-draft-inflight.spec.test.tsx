@@ -8,7 +8,7 @@
 // 이어 쓰기 상태 지우기는 실제 모듈(@/lib/incomplete-loop)처럼 같은 질문일 때(단계를 주면 단계도 같을 때)만 지운다.
 // 가짜로 두는 것은 write.spec.test.tsx와 같다: API, 기기 저장소, 로그인 상태, 라우터·내비게이션, expo-crypto.
 // 임시저장 타이머(900ms)가 저절로 돌지 않게 가짜 시계로 돌린다(시각 2026-11-01T06:00:00Z에서 멈춤).
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -400,12 +400,10 @@ async function emitAppState(state: string) {
 // 작문 취소를 누르고, 확인 창에서 "작문 취소"를 확정한다.
 async function confirmCancelWriting() {
   await fireEvent.press(screen.getByRole("button", { name: "작문 취소" }));
-  expect(alertSpy).toHaveBeenCalledTimes(1);
-  const [title, , buttons] = alertSpy.mock.calls[0] as [string, string, { text: string; onPress?: () => void }[]];
-  expect(title).toBe(CANCEL_TITLE);
-  await act(async () => {
-    buttons.find((button) => button.text === "작문 취소")!.onPress!();
-  });
+  // 네이티브 Alert 대신 앱 확인 시트가 열린다
+  expect(alertSpy).not.toHaveBeenCalled();
+  expect(screen.getByRole("header", { name: CANCEL_TITLE })).toBeOnTheScreen();
+  await fireEvent.press(within(screen.getByTestId("write-cancel-confirm")).getByRole("button", { name: "작문 취소" }));
   await flushAsync();
 }
 

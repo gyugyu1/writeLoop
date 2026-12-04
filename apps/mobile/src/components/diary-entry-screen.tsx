@@ -2,12 +2,12 @@ import { playPointsSfx } from "@/lib/audio/sfx";
 import { KeyboardFrame, WRITING_FIELD_FOOTER, useKeepFocusedInputVisible } from "@/components/keyboard-frame";
 import { loopPointsNotice } from "@/lib/loop-points";
 import { LoopCoinFlight } from "@/components/loop-card/loop-coin-flight";
+import ConfirmSheet from "@/components/loop-card/confirm-sheet";
 import { showToast } from "@/components/toast";
 import { router, type Href } from "expo-router";
 import { goToLobby } from "@/lib/lobby-navigation";
 import { type PropsWithChildren, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
   AppState,
   Keyboard,
   Platform,
@@ -70,6 +70,13 @@ let verifiedDiaryOwner: SessionStorageOwner | null = null;
 type DraftWritesDuringSave = {
   saveCount: number;
   latestWriter?: object;
+};
+
+type PendingDiaryDraft = {
+  draftEntryId: string;
+  draft: DiaryDraft;
+  canRewrite: boolean;
+  isCancelled: () => boolean;
 };
 
 // 같은 키를 다시 연 화면에서 쓸 수 있으므로, 서버 요청이 진행 중인 동안의 마지막 기기 저장을 기억한다.
@@ -191,6 +198,9 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
   const [isCompleting, setIsCompleting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCoachOpen, setIsCoachOpen] = useState(false);
+  // 네이티브 Alert 대신 앱 확인 시트: 임시본 이어쓰기와 삭제 확인
+  const [pendingDraft, setPendingDraft] = useState<PendingDiaryDraft | null>(null);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   // 이 화면에서 받은 첫 피드백의 룹 적립 안내(서버 응답 값). 완료 화면에 '받은 룹'으로 넘긴다.
   const [sessionLoopNotice, setSessionLoopNotice] = useState<string | null>(null);
   const { applyReward, rootRef, balanceRef, shownBalance, chipStyle, flight, clearFlight, earned } =
@@ -243,35 +253,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       return;
     }
 
-    Alert.alert(
-      "저장하지 않은 일기가 있어요",
-      "이 기기에 임시 저장된 내용을 이어서 쓸까요?",
-      [
-        {
-          text: "버리기",
-          style: "destructive",
-          onPress: () => {
-            if (isCancelled()) return;
-            void deleteDiaryDraft(draftEntryId, ownerId).catch(() => undefined);
-            isDraftReadyRef.current = true;
-          }
-        },
-        {
-          text: "이어서 쓰기",
-          onPress: () => {
-            if (isCancelled()) return;
-            isDraftReadyRef.current = true;
-            setEntryDate(draft.entryDate);
-            setTitle(draft.title);
-            setSelectedMoodTags(draft.moodTags);
-            setContent(draft.content);
-            setRewriteText(draft.rewriteText);
-            setStep(draft.step === "rewrite" && canRewrite ? "rewrite" : "write");
-          }
-        }
-      ],
-      { cancelable: false }
-    );
+    setPendingDraft({ draftEntryId, draft, canRewrite, isCancelled });
   }, [ownerId]);
 
   useEffect(() => {
@@ -633,7 +615,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       if (!isCurrent()) return;
       const message = caughtError instanceof Error ? caughtError.message : "일기를 완료하지 못했어요.";
       setError(message);
-      Alert.alert("완료 실패", message);
+      showToast(message, "error");
     } finally {
       if (isCurrent()) setIsCompleting(false);
     }
@@ -676,7 +658,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       if (!isCurrent()) return;
       const message = caughtError instanceof Error ? caughtError.message : "일기를 삭제하지 못했어요.";
       setError(message);
-      Alert.alert("삭제 실패", message);
+      showToast(message, "error");
     } finally {
       setIsDeleting(false);
     }
@@ -687,18 +669,60 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       return;
     }
 
-    Alert.alert("이 일기를 삭제할까요?", "삭제하면 피드백 기록도 함께 사라져요.", [
-      {
-        text: "취소",
-        style: "cancel"
-      },
-      {
-        text: "삭제하기",
-        style: "destructive",
-        onPress: () => void performDeleteEntry()
-      }
-    ]);
+    setIsDeleteConfirmOpen(true);
   }
+
+  // 임시본: '버리기'는 지우고 새로 쓰고, '이어서 쓰기'(× 버튼·바깥·뒤로 가기도)는 불러온다. 글을 잃지 않게 닫기는 이어서 쓰기 쪽이다
+  function handleDiscardPendingDraft() {
+    const pending = pendingDraft;
+    setPendingDraft(null);
+    if (!pending || pending.isCancelled()) return;
+    void deleteDiaryDraft(pending.draftEntryId, ownerId).catch(() => undefined);
+    isDraftReadyRef.current = true;
+  }
+
+  function handleResumePendingDraft() {
+    const pending = pendingDraft;
+    setPendingDraft(null);
+    if (!pending || pending.isCancelled()) return;
+    const { draft, canRewrite } = pending;
+    isDraftReadyRef.current = true;
+    setEntryDate(draft.entryDate);
+    setTitle(draft.title);
+    setSelectedMoodTags(draft.moodTags);
+    setContent(draft.content);
+    setRewriteText(draft.rewriteText);
+    setStep(draft.step === "rewrite" && canRewrite ? "rewrite" : "write");
+  }
+
+  const confirmSheets = (
+    <>
+      <ConfirmSheet
+        visible={pendingDraft !== null}
+        title="저장하지 않은 일기가 있어요"
+        message="이 기기에 임시 저장된 내용을 이어서 쓸까요?"
+        cancelLabel="버리기"
+        confirmLabel="이어서 쓰기"
+        onCancel={handleDiscardPendingDraft}
+        onDismiss={handleResumePendingDraft}
+        onConfirm={handleResumePendingDraft}
+        testID="diary-draft-confirm"
+      />
+      <ConfirmSheet
+        visible={isDeleteConfirmOpen}
+        title="이 일기를 삭제할까요?"
+        message="삭제하면 피드백 기록도 함께 사라져요."
+        confirmLabel="삭제하기"
+        destructive
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={() => {
+          setIsDeleteConfirmOpen(false);
+          void performDeleteEntry();
+        }}
+        testID="diary-delete-confirm"
+      />
+    </>
+  );
 
   const hasUnsavedChanges = buildDiaryEditableSignature(currentEditableState()) !== savedSignatureRef.current;
   const pageCard = (
@@ -758,6 +782,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
             />
           ) : null}
         </ScrollView>
+        {confirmSheets}
       </View>
     );
   }
@@ -878,6 +903,7 @@ function OwnedDiaryEntryScreen({ currentUser, owner, initialEntryId }: {
       {flight && earned > 0 ? (
         <LoopCoinFlight from={flight.from} to={flight.to} earned={earned} onDone={clearFlight} />
       ) : null}
+      {confirmSheets}
     </View>
   );
 }

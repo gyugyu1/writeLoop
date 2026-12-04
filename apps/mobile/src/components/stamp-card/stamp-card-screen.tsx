@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   Platform,
   ScrollView,
@@ -14,6 +13,8 @@ import {
   type TextInput
 } from "react-native";
 import BottomBar from "@/components/loop-card/bottom-bar";
+import ConfirmSheet from "@/components/loop-card/confirm-sheet";
+import { showToast } from "@/components/toast";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import type { StampSlot } from "@/components/loop-card/stamp-row";
@@ -233,6 +234,9 @@ function StampCard({ entry, session, accountSession }: {
   const [isTranslationVisible, setIsTranslationVisible] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isCoachOpen, setIsCoachOpen] = useState(false);
+  // 네이티브 Alert 대신 앱 확인 시트: 작문 취소 확인, 체험 한도에 닿았을 때의 로그인 안내('rewrite'는 다시 쓰기 중이라는 뜻)
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [loginPrompt, setLoginPrompt] = useState<null | "write" | "rewrite">(null);
   const [isLoading, setIsLoading] = useState(() => !initialFeedbackState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -799,14 +803,7 @@ function StampCard({ entry, session, accountSession }: {
       return;
     }
 
-    Alert.alert("작문을 취소할까요?", "작성 중인 내용과 임시저장이 삭제되고 질문 목록으로 돌아가요.", [
-      { text: "계속 쓰기", style: "cancel" },
-      {
-        text: "작문 취소",
-        style: "destructive",
-        onPress: () => void cancelCurrentWriting()
-      }
-    ]);
+    setConfirmCancelOpen(true);
   }
 
   // ---------- 제출 ----------
@@ -940,16 +937,7 @@ function StampCard({ entry, session, accountSession }: {
       if (caughtError instanceof ApiError && caughtError.code === "GUEST_LIMIT_REACHED") {
         setError(GUEST_LIMIT_MESSAGE);
         // 로그인하면 이 질문과 쓰던 글을 그대로 이어받는다.
-        Alert.alert(
-          "로그인하고 이어서 써 보세요",
-          isRewrite
-            ? "로그인하면 지금 쓰던 답변을 그대로 이어서 다시 쓸 수 있어요."
-            : "로그인하면 지금 쓰던 답변을 그대로 이어서 쓸 수 있어요.",
-          [
-            { text: "나중에", style: "cancel" },
-            { text: "로그인하기", onPress: () => router.push("/login") }
-          ]
-        );
+        setLoginPrompt(isRewrite ? "rewrite" : "write");
         return;
       }
 
@@ -1039,7 +1027,7 @@ function StampCard({ entry, session, accountSession }: {
       });
       navigatedToComplete = waitsForReturn;
     } catch (caughtError) {
-      Alert.alert("완료하지 못했어요", caughtError instanceof Error ? caughtError.message : "잠시 후 다시 시도해 주세요.");
+      showToast(caughtError instanceof Error && caughtError.message ? caughtError.message : "완료하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     } finally {
       // 완료 화면으로 넘어갔으면 돌아올 때(showCompleted)까지 완료하기 버튼을 누른 모양 그대로 둔다
       if (!navigatedToComplete) {
@@ -1641,6 +1629,38 @@ function StampCard({ entry, session, accountSession }: {
         setCoachHelpError={setCoachHelpError}
         setCoachQuestion={setCoachQuestion}
         setIsCoachOpen={setIsCoachOpen}
+      />
+
+      <ConfirmSheet
+        visible={confirmCancelOpen}
+        title="작문을 취소할까요?"
+        message="작성 중인 내용과 임시저장이 삭제되고 질문 목록으로 돌아가요."
+        cancelLabel="계속 쓰기"
+        confirmLabel="작문 취소"
+        destructive
+        onCancel={() => setConfirmCancelOpen(false)}
+        onConfirm={() => {
+          setConfirmCancelOpen(false);
+          void cancelCurrentWriting();
+        }}
+        testID="write-cancel-confirm"
+      />
+      <ConfirmSheet
+        visible={loginPrompt !== null}
+        title="로그인하고 이어서 써 보세요"
+        message={
+          loginPrompt === "rewrite"
+            ? "로그인하면 지금 쓰던 답변을 그대로 이어서 다시 쓸 수 있어요."
+            : "로그인하면 지금 쓰던 답변을 그대로 이어서 쓸 수 있어요."
+        }
+        cancelLabel="나중에"
+        confirmLabel="로그인하기"
+        onCancel={() => setLoginPrompt(null)}
+        onConfirm={() => {
+          setLoginPrompt(null);
+          router.push("/login");
+        }}
+        testID="write-login-confirm"
       />
     </View>
   );

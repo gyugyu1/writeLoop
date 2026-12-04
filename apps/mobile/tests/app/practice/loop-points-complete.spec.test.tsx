@@ -12,6 +12,7 @@ import { useNavigation } from "@react-navigation/native";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Keyboard } from "react-native";
+import * as toast from "@/components/toast";
 import PracticeCompleteScreen from "@/app/practice/complete";
 import PracticeFeedbackScreen from "@/app/practice/feedback";
 import {
@@ -182,6 +183,7 @@ function readyState(prompt: Prompt, sessionId: string, overrides: Partial<Practi
 const navigation = { canGoBack: jest.fn(), goBack: jest.fn() };
 const refreshSession = jest.fn<Promise<AuthUser | null>, []>();
 let alertSpy: jest.SpyInstance;
+let toastSpy: jest.SpyInstance;
 let keyboardDismissSpy: jest.SpyInstance;
 
 function setParams(params: Record<string, string>) {
@@ -281,11 +283,13 @@ beforeEach(() => {
   refreshSession.mockReset().mockResolvedValue(null);
   setSessionUser(signedInUser);
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  toastSpy = jest.spyOn(toast, "showToast").mockImplementation(() => undefined);
   keyboardDismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
   alertSpy.mockRestore();
+  toastSpy.mockRestore();
   keyboardDismissSpy.mockRestore();
 });
 
@@ -360,7 +364,7 @@ describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시
     expectNoNotice();
   });
 
-  it("[spec] Q10 완료 API가 실패하면 '완료하지 못했어요' 알림을 띄우고 완료 화면으로 가지 않는다", async () => {
+  it("[spec] Q10 완료 API가 실패하면 '완료하지 못했어요' 오류 토스트를 띄우고 완료 화면으로 가지 않는다", async () => {
     jest.mocked(completeFeedbackSession).mockRejectedValueOnce(new Error("세션을 완료하지 못했어요"));
     savePracticeFeedbackState(readyState(promptA, "session-a"));
     setParams({ difficulty: "A", promptId: promptA.id });
@@ -370,7 +374,8 @@ describe("[spec] 086-④ 질문 답하기 완료 화면의 룹 적립 안내(시
     await fireEvent.press(screen.getByRole("button", { name: "완료하기" }));
     await flushAsync();
 
-    expect(alertSpy).toHaveBeenCalledWith("완료하지 못했어요", "세션을 완료하지 못했어요");
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(toastSpy).toHaveBeenCalledWith("세션을 완료하지 못했어요", "error");
     expect(router.push).not.toHaveBeenCalled();
   });
 

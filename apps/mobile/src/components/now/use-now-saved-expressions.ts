@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
+import { showLoginPrompt } from "@/components/login-prompt";
 import { normalizeExpressionKey, buildSavedExpressionIdMap } from "./now-helpers";
 import { notifyExpressionSaved, notifyExpressionSaveFailed } from "@/lib/expression-save-feedback";
 import { deleteSavedExpression, getSavedExpressions, saveExpression } from "@/lib/api";
@@ -56,13 +56,7 @@ export function useNowSavedExpressions({
     }
 
     if (!currentUser) {
-      Alert.alert("로그인이 필요해요", "표현 저장은 로그인 후 사용할 수 있어요.", [
-        { text: "취소", style: "cancel" },
-        {
-          text: "로그인하기",
-          onPress: () => router.push("/login")
-        }
-      ]);
+      showLoginPrompt(() => router.push("/login"));
       return;
     }
 

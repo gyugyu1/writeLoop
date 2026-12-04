@@ -110,6 +110,7 @@ type NowReminderSettingsModalProps = Pick<
   | "isReminderSettingsOpen"
   | "isScheduling"
   | "quietHours"
+  | "reminderError"
   | "reminderLabel"
   | "remindersEnabled"
   | "scheduleMode"
@@ -455,6 +456,7 @@ export function NowReminderSettingsModal({
   isReminderSettingsOpen,
   isScheduling,
   quietHours,
+  reminderError,
   reminderLabel,
   remindersEnabled,
   scheduleMode,
@@ -560,6 +562,12 @@ export function NowReminderSettingsModal({
                 </View>
               ) : null}
             </View>
+
+            {reminderError ? (
+              <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorText}>
+                {reminderError}
+              </Text>
+            ) : null}
 
             <PillButton
               label={remindersEnabled ? "알림 끄기" : "알림 켜기"}

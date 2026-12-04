@@ -52,3 +52,15 @@ it("확인이 도는 동안(loading) 확인 버튼은 눌러도 부르지 않는
   await fireEvent.press(within(screen.getByTestId("sheet")).getByRole("button", { name: "로그아웃" }));
   expect(onConfirm).not.toHaveBeenCalled();
 });
+
+it("onDismiss가 있으면 × 버튼은 그것을 부르고, 취소 버튼은 onCancel을 부른다", async () => {
+  const onDismiss = jest.fn();
+  const { onCancel } = await renderSheet({ onDismiss });
+  const sheet = within(screen.getByTestId("sheet"));
+  await fireEvent.press(sheet.getByRole("button", { name: "닫기" }));
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  expect(onCancel).not.toHaveBeenCalled();
+  await fireEvent.press(sheet.getByRole("button", { name: "취소" }));
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+});

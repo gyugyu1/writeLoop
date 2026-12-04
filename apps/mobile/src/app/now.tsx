@@ -88,6 +88,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
     intervalHours,
     isScheduling,
     quietHours,
+    reminderError,
     reminderLabel,
     remindersEnabled,
     scheduleMode,
@@ -468,6 +469,7 @@ function NowInEnglishScreenContent({ owner }: { owner: SessionStorageOwner }) {
         isReminderSettingsOpen={isReminderSettingsOpen}
         isScheduling={isScheduling}
         quietHours={quietHours}
+        reminderError={reminderError}
         reminderLabel={reminderLabel}
         remindersEnabled={remindersEnabled}
         scheduleMode={scheduleMode}

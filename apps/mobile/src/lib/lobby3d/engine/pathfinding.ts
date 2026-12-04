@@ -7,19 +7,24 @@ const BODY_RADIUS = 0.32;
 const tileKey = (c: number, r: number) => `${c},${r}`;
 /** 바닥 길이를 격자 칸 수로(1칸 격자면 길이 그대로). */
 const gridSize = (length: number, cell: number) => (cell === 1 ? length : Math.round(length / cell));
+/** 바닥이 시작하는 칸 번호(열, 행). 마을 섬처럼 바닥이 음수 좌표에서 시작하면 음수다. */
+const gridOrigin = (room: AreaSize, cell: number): [number, number] => [Math.round((room.originX ?? 0) / cell), Math.round((room.originZ ?? 0) / cell)];
 
 // 아래 길 찾기는 막힌 칸(solid)과 방(room)을 받을 수 있다. 주지 않으면 지금 배치의 막힌 칸과 지금 방이다
 // (편집 모드는 편집 중인 배치의 칸을 주고, 방에 배치 맞추기는 새 방을 준다).
 
 export function isBlocked(x: number, z: number, solid: ReadonlySet<string> = activeSolid(), room: AreaSize = activeSize()): boolean {
-  if (x < 0.25 || x > room.width - 0.25 || z < 0.45 || z > room.depth) return true;
+  const ox = room.originX ?? 0;
+  const oz = room.originZ ?? 0;
+  if (x < ox + 0.25 || x > ox + room.width - 0.25 || z < oz + 0.45 || z > oz + room.depth) return true;
   const cell = room.cell ?? 1;
   const c = Math.floor(x / cell);
   const r = Math.floor(z / cell);
   const cols = gridSize(room.width, cell);
   const rows = gridSize(room.depth, cell);
+  const [oc, or] = gridOrigin(room, cell);
   // 방 안 칸은 막힌 칸 배열(캐시)로 본다(칸마다 글자 키를 만들지 않게). 방 끝(z = 깊이)처럼 배열 밖이면 목록에서 찾는다
-  if (c < cols && r < rows) return blockedGrid(solid, cols, rows)[r * cols + c] === 1;
+  if (c >= oc && r >= or && c - oc < cols && r - or < rows) return blockedGrid(solid, cols, rows, oc, or)[(r - or) * cols + (c - oc)] === 1;
   return solid.has(tileKey(c, r));
 }
 
@@ -43,41 +48,42 @@ export function isClearLine(a: FloorPoint, b: FloorPoint, solid: ReadonlySet<str
   return true;
 }
 
-const blockedGrids = new WeakMap<ReadonlySet<string>, { width: number; depth: number; size: number; version: number; blocked: Uint8Array }>();
+const blockedGrids = new WeakMap<ReadonlySet<string>, { width: number; depth: number; oc: number; or: number; size: number; version: number; blocked: Uint8Array }>();
 
 /**
  * 막힌 칸 목록을 칸 번호(r × 너비 + c)마다 1인 배열로 바꾼다. 길 찾기는 한 번 누를 때 여러 번 불리므로(설 자리 고르기)
  * 같은 목록·같은 크기면 만든 배열을 다시 쓴다. 방의 막힌 칸은 같은 Set을 고쳐 쓰므로 고칠 때 늘리는 번호로 가린다.
  */
-function blockedGrid(solid: ReadonlySet<string>, width: number, depth: number): Uint8Array {
+function blockedGrid(solid: ReadonlySet<string>, width: number, depth: number, oc = 0, or = 0): Uint8Array {
   const version = solid === solidTiles ? currentSolidTilesVersion() : 0;
   const cached = blockedGrids.get(solid);
-  if (cached && cached.width === width && cached.depth === depth && cached.size === solid.size && cached.version === version) return cached.blocked;
+  if (cached && cached.width === width && cached.depth === depth && cached.oc === oc && cached.or === or && cached.size === solid.size && cached.version === version) return cached.blocked;
   const blocked = new Uint8Array(width * depth);
   for (const key of solid) {
     const comma = key.indexOf(",");
-    const c = Number(key.slice(0, comma));
-    const r = Number(key.slice(comma + 1));
+    const c = Number(key.slice(0, comma)) - oc;
+    const r = Number(key.slice(comma + 1)) - or;
     if (Number.isInteger(c) && Number.isInteger(r) && c >= 0 && r >= 0 && c < width && r < depth) blocked[r * width + c] = 1;
   }
-  blockedGrids.set(solid, { width, depth, size: solid.size, version, blocked });
+  blockedGrids.set(solid, { width, depth, oc, or, size: solid.size, version, blocked });
   return blocked;
 }
 
-const standGrids = new WeakMap<ReadonlySet<string>, { width: number; depth: number; cell: number; blocked: Uint8Array }>();
+const standGrids = new WeakMap<ReadonlySet<string>, { width: number; depth: number; cell: number; oc: number; or: number; blocked: Uint8Array }>();
 
 /** 잘게 나눈 격자에서 칸 가운데에 라룹이가 설 수 없는 칸마다 1인 배열(막힌 칸 목록마다 한 번 만든다. 가구점 막힌 칸은 바뀌지 않는다). */
 function standGrid(solid: ReadonlySet<string>, room: AreaSize, width: number, depth: number): Uint8Array {
   const cell = room.cell ?? 1;
+  const [oc, or] = gridOrigin(room, cell);
   const cached = standGrids.get(solid);
-  if (cached && cached.width === width && cached.depth === depth && cached.cell === cell) return cached.blocked;
+  if (cached && cached.width === width && cached.depth === depth && cached.cell === cell && cached.oc === oc && cached.or === or) return cached.blocked;
   const blocked = new Uint8Array(width * depth);
   for (let r = 0; r < depth; r += 1) {
     for (let c = 0; c < width; c += 1) {
-      if (!isFree((c + 0.5) * cell, (r + 0.5) * cell, solid, room)) blocked[r * width + c] = 1;
+      if (!isFree((c + oc + 0.5) * cell, (r + or + 0.5) * cell, solid, room)) blocked[r * width + c] = 1;
     }
   }
-  standGrids.set(solid, { width, depth, cell, blocked });
+  standGrids.set(solid, { width, depth, cell, oc, or, blocked });
   return blocked;
 }
 
@@ -92,6 +98,7 @@ function findPathByKeys(
   const cell = room.cell ?? 1;
   const cols = gridSize(room.width, cell);
   const rows = gridSize(room.depth, cell);
+  const [oc, or] = gridOrigin(room, cell);
   const sc = Math.floor(from.x / cell);
   const sr = Math.floor(from.z / cell);
   const start = tileKey(sc, sr);
@@ -110,7 +117,7 @@ function findPathByKeys(
       const nc = c + dc;
       const nr = r + dr;
       const k = tileKey(nc, nr);
-      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+      if (nc < oc || nr < or || nc >= oc + cols || nr >= or + rows) continue;
       if (solid.has(k) || prev.has(k)) continue;
       if (dc !== 0 && dr !== 0 && (solid.has(tileKey(c + dc, r)) || solid.has(tileKey(c, r + dr)))) continue;
       prev.set(k, tileKey(c, r));
@@ -162,21 +169,24 @@ export function findPath(
   const cell = room.cell ?? 1;
   const width = gridSize(room.width, cell);
   const depth = gridSize(room.depth, cell);
-  const inRoom = (c: number, r: number) => c >= 0 && r >= 0 && c < width && r < depth;
+  // 칸 번호는 바닥 시작 칸(oc, or)에서 잰다. 막힌 칸 열쇠와 좌표는 절대 칸 번호 그대로다
+  const [oc, or] = gridOrigin(room, cell);
+  const inRoom = (c: number, r: number) => c >= oc && r >= or && c < oc + width && r < or + depth;
+  const indexOf = (c: number, r: number) => (r - or) * width + (c - oc);
   // 1칸 격자(방·마을)는 막힌 칸으로 찾는다(칸 가운데는 칸 끝에서 0.5라 몸 둘레가 들어간다).
   // 잘게 나눈 격자(가구점)는 칸 가운데에 라룹이가 설 수 없는 칸을 막힌 것으로 본다(막힌 칸 바로 옆 칸 가운데는 몸 둘레보다 가까울 수 있다)
-  const blocked = cell === 1 ? blockedGrid(solid, width, depth) : standGrid(solid, room, width, depth);
+  const blocked = cell === 1 ? blockedGrid(solid, width, depth, oc, or) : standGrid(solid, room, width, depth);
   // 방 밖 칸은 막힌 칸 목록에 있을 때만 막힌 것으로 본다(대각선 모서리 검사에서 쓴다)
-  const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[r * width + c] === 1 : solid.has(tileKey(c, r)));
+  const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[indexOf(c, r)] === 1 : solid.has(tileKey(c, r)));
   const sc = Math.floor(from.x / cell);
   const sr = Math.floor(from.z / cell);
-  const startIndex = inRoom(sc, sr) ? sr * width + sc : -1;
+  const startIndex = inRoom(sc, sr) ? indexOf(sc, sr) : -1;
   const goalByTile = new Map<number, FloorPoint>();
   reachable.forEach((g) => {
     const c = Math.floor(g.x / cell);
     const r = Math.floor(g.z / cell);
     if (!inRoom(c, r)) return;
-    const k = r * width + c;
+    const k = indexOf(c, r);
     if (!goalByTile.has(k)) goalByTile.set(k, g);
   });
   // 시작 칸이 방 밖이면(보통은 없다) 예전 방식으로 찾는다(결과를 그대로 두려고)
@@ -192,13 +202,13 @@ export function findPath(
   const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   while (end < 0 && head < tail) {
     const at = queue[head++];
-    const c = at % width;
-    const r = (at - c) / width;
+    const c = (at % width) + oc;
+    const r = (at - (at % width)) / width + or;
     for (const [dc, dr] of dirs) {
       const nc = c + dc;
       const nr = r + dr;
       if (!inRoom(nc, nr)) continue;
-      const k = nr * width + nc;
+      const k = indexOf(nc, nr);
       // 설 수 있는 goal의 칸은 막혔어도 들어간다(잘게 나눈 격자에서 goal 칸 가운데가 몸 둘레에 걸릴 때. 1칸 격자에서는 그런 칸이 없다)
       if ((blocked[k] === 1 && !goalByTile.has(k)) || prev[k] !== 0) continue;
       if (dc !== 0 && dr !== 0 && (isSolid(c + dc, r) || isSolid(c, r + dr))) continue;
@@ -215,7 +225,7 @@ export function findPath(
   const tiles: FloorPoint[] = [];
   for (let walk = end; walk !== startIndex; walk = prev[walk] - 1) {
     const c = walk % width;
-    tiles.unshift({ x: (c + 0.5) * cell, z: ((walk - c) / width + 0.5) * cell });
+    tiles.unshift({ x: (c + oc + 0.5) * cell, z: ((walk - c) / width + or + 0.5) * cell });
   }
   tiles.push({ x: goal.x, z: goal.z });
   const points: FloorPoint[] = [];
@@ -259,9 +269,10 @@ export function nearestOpenSpot(from: FloorPoint): FloorPoint | null {
 function firstOpenSpot(from: FloorPoint, accept: (spot: FloorPoint) => boolean): FloorPoint | null {
   const size = activeSize();
   const cell = size.cell ?? 1;
+  const [oc, or] = gridOrigin(size, cell);
   const spots: FloorPoint[] = [];
-  for (let c = 0; c < gridSize(size.width, cell); c += 1) {
-    for (let r = 0; r < gridSize(size.depth, cell); r += 1) {
+  for (let c = oc; c < oc + gridSize(size.width, cell); c += 1) {
+    for (let r = or; r < or + gridSize(size.depth, cell); r += 1) {
       const x = (c + 0.5) * cell;
       const z = (r + 0.5) * cell;
       if (isFree(x, z)) spots.push({ x, z });

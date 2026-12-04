@@ -62,5 +62,12 @@ export interface MarkInfo<I extends PlaceId = MarkId> {
 /**
  * 걸어 다닐 바닥의 크기(칸)와 걸을 수 있는지 보는 격자 한 칸의 크기(cell, 없으면 1칸). 길 찾기가 쓰는 값만 담는다.
  * 막힌 칸 목록의 "열,행"은 이 격자의 번호다(방·마을은 1칸 격자, 가구점 실내는 0.25칸 격자).
+ * originX·originZ(없으면 0)는 바닥이 시작하는 좌표(칸)다. 마을 섬은 마을 좌표 0보다 바깥(음수)까지 걸을 수 있어 바닥이 음수에서 시작한다.
+ * 바닥은 x originX ~ originX + width, z originZ ~ originZ + depth이고, 막힌 칸 열쇠는 그대로 절대 칸 번호다.
  */
-export type AreaSize = Pick<RoomSpec, "width" | "depth"> & { cell?: number; walkableAt?: (x: number, z: number) => boolean };
+export type AreaSize = Pick<RoomSpec, "width" | "depth"> & {
+  cell?: number;
+  walkableAt?: (x: number, z: number) => boolean;
+  originX?: number;
+  originZ?: number;
+};

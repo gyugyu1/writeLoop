@@ -1,0 +1,32 @@
+import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
+import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
+
+// 동물의 숲처럼 화면 아래에 뜨는 NPC 대화창의 이름표(이름·역할)와 이름표 색.
+// 이름표 색은 NPC마다 다르게 두고, 흰 굵은 글자가 작은 글자 대비(4.5:1)를 넘도록 짙게 고른다.
+
+export type DialogueNpcId = NeighborId | ShopNpcId;
+
+export const NPC_DIALOGUE_COLORS: Record<DialogueNpcId, string> = {
+  /** 구름 우체부: 하늘색을 짙게 */
+  oliver: "#2D6AA8",
+  /** 버섯 온실 원예가: 이끼 초록 */
+  hazel: "#3E7432",
+  /** 가구점: 나무 갈색 */
+  arthur: "#8A4A1E",
+  /** 옷집: 장미 분홍 */
+  chloe: "#B23D6C",
+  /** 미용실: 보라 */
+  leo: "#6448AE",
+  /** 메이크업 숍: 산호 빨강 */
+  celine: "#B0384F"
+};
+
+/** 이름표 글: 이름 · 역할. 이웃은 서버 응답(npcName · npcRoleKo)이 오기 전 이 글을 쓴다. */
+export const NPC_DIALOGUE_TITLES: Record<DialogueNpcId, string> = {
+  oliver: "올리버 · 구름 우체부",
+  hazel: "헤이즐 · 버섯 온실 원예가",
+  arthur: "아서 · 가구점 주인",
+  chloe: "클로이 · 옷집 점원",
+  leo: "레오 · 미용사",
+  celine: "셀린 · 메이크업 아티스트"
+};

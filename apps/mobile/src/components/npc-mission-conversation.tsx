@@ -6,6 +6,7 @@ import { TranslationToggle } from "@/components/translation-toggle";
 import { EPISODE_DAYS, npcSessionTotalPoints } from "@/lib/npc-friendship";
 import type { NpcFriendship, NpcMissionSession } from "@/lib/types";
 import { colors, minTouch, radius, space, type } from "@/theme/loop-card";
+import { fontFamilyFor } from "@/theme/fonts";
 
 export function NpcMissionRewardBadge({ session, historical = false }: { session: NpcMissionSession; historical?: boolean }) {
   const completed = historical ? "미션 완료" : "오늘 미션 완료";
@@ -20,8 +21,11 @@ export function NpcMissionRewardBadge({ session, historical = false }: { session
   return <Text style={styles.badge}>{label}</Text>;
 }
 
-/** 우정 레벨·칭호와 다음 레벨까지의 게이지. compact면 게이지 없이 한 줄(기록 화면)로 보여 준다. 우정 정보가 없으면(옛 응답) 그리지 않는다. */
-export function NpcFriendshipGauge({ friendship, compact = false }: { friendship?: NpcFriendship | null; compact?: boolean }) {
+/**
+ * 우정 레벨·칭호와 다음 레벨까지의 게이지. compact면 게이지 없이 한 줄(기록 화면)로, inline이면 레벨·가는 게이지·점수를 한 줄(대화창 머리)로 보여 준다.
+ * 우정 정보가 없으면(옛 응답) 그리지 않는다.
+ */
+export function NpcFriendshipGauge({ friendship, compact = false, inline = false }: { friendship?: NpcFriendship | null; compact?: boolean; inline?: boolean }) {
   if (!friendship) return null;
   const { level, titleKo, points, nextLevelPoints } = friendship;
   const max = nextLevelPoints === null;
@@ -31,6 +35,18 @@ export function NpcFriendshipGauge({ friendship, compact = false }: { friendship
   if (compact) {
     return (
       <Text accessibilityLabel={`우정 Lv.${level} ${titleKo}`} style={styles.friendshipCompact}>우정 Lv.{level} {titleKo}</Text>
+    );
+  }
+  const progressValue = max ? { min: 0, max: 1, now: 1 } : { min: 0, max: nextLevelPoints, now: points };
+  if (inline) {
+    return (
+      <View accessible accessibilityLabel={label} testID="npc-friendship-gauge" style={styles.friendshipInline}>
+        <Text numberOfLines={1} style={styles.friendshipLevelInline}>Lv.{level} {titleKo}</Text>
+        <View accessibilityRole="progressbar" accessibilityValue={progressValue} style={styles.gaugeTrackInline}>
+          <View testID="npc-friendship-gauge-fill" style={[styles.gaugeFill, { width: `${Math.round(ratio * 100)}%` }]} />
+        </View>
+        <Text style={styles.friendshipPointsInline}>{progress}</Text>
+      </View>
     );
   }
   return (
@@ -47,18 +63,36 @@ export function NpcFriendshipGauge({ friendship, compact = false }: { friendship
   );
 }
 
-/** 3일 연작 에피소드의 제목, Day N/3 진행, 다음 이야기 예고, 완주 배지. 에피소드가 아니면 그리지 않는다. */
-export function NpcEpisodeInfo({ session, historical = false }: { session: NpcMissionSession; historical?: boolean }) {
+/** 대화창 머리 한 줄에 두는 에피소드 표시: 📖 제목 · Day N/3. 에피소드가 아니면 그리지 않는다. */
+export function NpcEpisodeChip({ session }: { session: NpcMissionSession }) {
+  const episode = session.episode;
+  if (!episode) return null;
+  return (
+    <View style={styles.episodeChip}>
+      <Text numberOfLines={1} style={styles.episodeChipTitle}>📖 {episode.titleKo}</Text>
+      <Text accessibilityLabel={`${EPISODE_DAYS}일 중 ${episode.day}일째`} style={styles.dayBadge}>Day {episode.day}/{EPISODE_DAYS}</Text>
+    </View>
+  );
+}
+
+/**
+ * 3일 연작 에피소드의 제목, Day N/3 진행, 다음 이야기 예고, 완주 배지. 에피소드가 아니면 그리지 않는다.
+ * details면 제목·Day 줄은 빼고(대화창 머리의 NpcEpisodeChip이 보인다) 완주 배지·예고만 보인다.
+ */
+export function NpcEpisodeInfo({ session, historical = false, details = false }: { session: NpcMissionSession; historical?: boolean; details?: boolean }) {
   const episode = session.episode;
   if (!episode) return null;
   const preview = episode.previewKo?.trim();
   const cleared = session.status === "CLEARED";
+  if (details && !episode.completed && !preview) return null;
   return (
     <View style={styles.episode}>
-      <View style={styles.episodeRow}>
-        <Text accessibilityRole="header" style={styles.episodeTitle}>📖 {episode.titleKo}</Text>
-        <Text accessibilityLabel={`${EPISODE_DAYS}일 중 ${episode.day}일째`} style={styles.dayBadge}>Day {episode.day}/{EPISODE_DAYS}</Text>
-      </View>
+      {details ? null : (
+        <View style={styles.episodeRow}>
+          <Text accessibilityRole="header" style={styles.episodeTitle}>📖 {episode.titleKo}</Text>
+          <Text accessibilityLabel={`${EPISODE_DAYS}일 중 ${episode.day}일째`} style={styles.dayBadge}>Day {episode.day}/{EPISODE_DAYS}</Text>
+        </View>
+      )}
       {episode.completed ? <Text style={styles.completeBadge}>에피소드 완주!</Text> : null}
       {preview && cleared ? (
         <View accessible style={styles.preview}>
@@ -207,6 +241,13 @@ const styles = StyleSheet.create({
   friendshipLevel: { ...type.label, color: colors.ink, flexShrink: 1 },
   friendshipPoints: { ...type.label, color: colors.inkSoft },
   friendshipCompact: { ...type.label, color: colors.inkSoft },
+  friendshipInline: { flexDirection: "row", alignItems: "center", gap: space.sm, flexShrink: 1 },
+  friendshipLevelInline: { ...type.label, fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("700"), color: colors.ink, flexShrink: 1 },
+  gaugeTrackInline: { flex: 1, minWidth: 48, maxWidth: 120, height: 6, borderRadius: 3, backgroundColor: colors.paper, overflow: "hidden",
+    borderWidth: 1, borderColor: colors.stampEmpty },
+  friendshipPointsInline: { ...type.caption, fontSize: 12, lineHeight: 16, color: colors.inkSoft },
+  episodeChip: { flexDirection: "row", alignItems: "center", gap: space.xs, flexShrink: 1 },
+  episodeChipTitle: { ...type.label, fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("700"), color: colors.ink, flexShrink: 1 },
   gaugeTrack: { height: space.sm, borderRadius: space.xs, backgroundColor: colors.paper, overflow: "hidden" },
   gaugeFill: { height: "100%", borderRadius: space.xs, backgroundColor: colors.accent },
   episode: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },

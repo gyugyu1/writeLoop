@@ -9,10 +9,10 @@ import { useKeyboardOpen } from "@/components/loop-card/card-motion";
 import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop-coin-flight";
 import { BalancePill } from "@/components/loop-card/top-pill-bar";
 import PillButton from "@/components/loop-card/pill-button";
-import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
+import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
 import {
-  NpcEpisodeInfo, NpcFriendshipGauge, NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets
+  NpcEpisodeChip, NpcEpisodeInfo, NpcFriendshipGauge, NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets
 } from "@/components/npc-mission-conversation";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
@@ -196,23 +196,39 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     }
   }
 
+  // 대화창 머리 1~2줄: 우정(레벨·가는 게이지)·이번 답장 룹 / 에피소드 Day·오늘 보상. 키보드가 떠 있으면 대화가 보일 자리를 위해 룹 알약만 남긴다
+  const rewardPill = reward && shownBalance !== null ? (
+    <Animated.View style={chipStyle}>
+      <BalancePill balance={shownBalance} title={title} pillRef={balanceRef} />
+    </Animated.View>
+  ) : null;
+  const friendship = userId !== null && session?.friendship && !keyboardOpen ? <NpcFriendshipGauge friendship={session.friendship} inline /> : null;
+  const meta = friendship || rewardPill || (session && !keyboardOpen) ? (
+    <>
+      {friendship || rewardPill ? (
+        <View style={styles.metaRow}>
+          <View style={styles.metaGrow}>{friendship}</View>
+          {rewardPill}
+        </View>
+      ) : null}
+      {session && !keyboardOpen ? (
+        <View style={styles.metaRow}>
+          <NpcEpisodeChip session={session} />
+          <NpcMissionRewardBadge session={session} />
+        </View>
+      ) : null}
+    </>
+  ) : null;
+
   return (
     <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
+      {/* 위쪽은 어둡게 덮지 않는다: 대화 카메라가 비추는 두 사람이 밝게 보인다. 빈 곳을 누르면 닫힌다 */}
       <Pressable accessibilityRole="button" accessibilityLabel="대화 닫기" onPress={onClose} style={styles.backdrop} />
-      <View ref={sheetRef} collapsable={false} accessibilityViewIsModal
+      <NpcDialogueBox ref={sheetRef} testID="npc-mission-dialog" npc={npcId} title={title} onClose={onClose} meta={meta}
+        dockStyle={keyboardOpen ? styles.dockExpanded : styles.dock}
         style={[styles.sheet, keyboardOpen && styles.expanded, { paddingBottom: keyboardOpen ? space.md : insets.bottom + space.md }]}>
-        <View style={sheetHeaderRow}>
-          <SheetCloseButton onPress={onClose} />
-          <Text style={styles.title} accessibilityRole="header">{title}</Text>
-          {reward && shownBalance !== null ? (
-            <Animated.View style={chipStyle}>
-              <BalancePill balance={shownBalance} title={title} pillRef={balanceRef} />
-            </Animated.View>
-          ) : null}
-        </View>
-        {/* 키보드가 떠 있으면 'Lv.1 … 0/3' 진척 묶음은 통째로 숨겨 대화가 보일 자리를 남긴다 */}
-        {userId !== null && session?.friendship && !keyboardOpen ? <NpcFriendshipGauge friendship={session.friendship} /> : null}
-        <ScrollView ref={scroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
+        <ScrollView ref={scroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" style={styles.history}
+          contentContainerStyle={styles.content}
           onLayout={keepLatestInView}
           onContentSizeChange={() => {
             if (scrollAfterTurn.current) {
@@ -233,18 +249,17 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
               {session ? (
                 <>
                   {keyboardOpen ? (
-                    // 키보드가 떠 있으면 대화가 보일 자리를 위해 미션 제목·설명·보상을 한 줄로 접는다(큰 제목은 시트에 하나)
+                    // 키보드가 떠 있으면 대화가 보일 자리를 위해 미션 제목·설명을 한 줄로 접는다
                     <Text numberOfLines={1} accessibilityLabel={`오늘의 미션 ${session.missionTitleKo}`} style={styles.compactMission}>
                       {session.missionTitleKo}
                     </Text>
                   ) : (
-                    <>
-                      <NpcEpisodeInfo session={session} />
+                    <View style={styles.missionCard}>
                       <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
-                      <Text style={styles.body}>{session.missionGuideKo}</Text>
-                      <NpcMissionRewardBadge session={session} />
-                    </>
+                      <Text style={styles.guide}>{session.missionGuideKo}</Text>
+                    </View>
                   )}
+                  {keyboardOpen ? null : <NpcEpisodeInfo session={session} details />}
                   <NpcMissionTargets session={session} disabled={!!pending || loading || atLimit}
                     onPick={(target) => setDraft((current) => appendPhrase(current, target))} />
                   <NpcMissionConversation session={session} saves={saves} pending={pending} />
@@ -283,38 +298,47 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                 {phrases.map(renderPhraseChip)}
               </ScrollView>
             ) : null}
-            {/* 같은 자리의 입력 칸이 다시 만들어지면 키보드가 닫히므로, 키보드가 뜨면 배치만 가로 한 줄로 바꾼다 */}
-            <View style={[styles.reply, keyboardOpen && styles.replyInline]}>
+            {/* 입력 칸 옆에 보내기 버튼을 붙인 한 줄 전송 바. 같은 자리의 입력 칸이 다시 만들어지면 키보드가 닫히므로 키보드와 상관없이 배치는 같다 */}
+            <View style={styles.reply}>
               <AppTextInput accessibilityLabel="영어 답장" placeholder="영어로 답장해 보세요" multiline
                 editable={!atLimit && !pending && !loading} maxLength={MAX_LENGTH} value={pending ? "" : draft}
-                onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={[styles.input, keyboardOpen && styles.inputInline]} />
-              {keyboardOpen ? null : <Text style={styles.count}>{pending ? 0 : draft.length} / {MAX_LENGTH}자</Text>}
+                onChangeText={(value) => setDraft(value.slice(0, MAX_LENGTH))} style={styles.input} />
               <PillButton label={keyboardOpen ? (error ? "다시 보내기" : "보내기") : (error ? "다시 보내기" : "답장 보내기")}
                 accessibilityHint={keyboardOpen ? "영어 답장 보내기" : undefined}
-                variant="primary" size={keyboardOpen ? "medium" : "large"} style={keyboardOpen ? styles.sendInline : undefined}
+                variant="primary" style={styles.send}
                 disabled={!!pending || !draft.trim() || atLimit || loading} onPress={() => void send()} />
             </View>
-            {keyboardOpen && !pending && draft.length >= COUNT_SHOWN_FROM ? (
-              <Text style={styles.count}>{draft.length} / {MAX_LENGTH}자</Text>
+            {/* 글자 수는 키보드가 닫혀 있으면 늘, 떠 있으면 한도에 가까워졌을 때만 보인다 */}
+            {!keyboardOpen || (!pending && draft.length >= COUNT_SHOWN_FROM) ? (
+              <Text style={styles.count}>{pending ? 0 : draft.length} / {MAX_LENGTH}자</Text>
             ) : null}
           </View>
         ) : null}
         {earned > 0 && flight ? <LoopCoinFlight {...flight} earned={earned} onDone={clearFlight} /> : null}
-      </View>
+      </NpcDialogueBox>
     </KeyboardFrame>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
-  sheet: { maxHeight: "80%", backgroundColor: colors.panel, borderColor: colors.line, borderWidth: lineWidth,
-    borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, padding: space.lg, gap: space.md },
-  content: { gap: space.md, paddingBottom: space.sm },
-  // 키보드가 떠 있으면 위 여백·머리 줄 간격을 줄여 대화 칸에 자리를 더 준다
-  expanded: { maxHeight: "100%", paddingTop: space.md, gap: space.sm },
+  // 어둡게 덮지 않는 투명한 누름 판(대화 카메라가 비추는 위쪽 3D가 그대로 보인다)
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "transparent" },
+  // 키보드가 닫혀 있으면 대화창(이름표 포함)은 화면 높이의 47%를 넘지 않는다(위쪽의 두 사람을 가리지 않게)
+  dock: { maxHeight: "47%" },
+  dockExpanded: { maxHeight: "100%" },
+  sheet: { gap: space.sm },
+  // 키보드가 떠 있으면 위 여백·간격을 줄여 대화 칸에 자리를 더 준다
+  expanded: { gap: space.xs },
+  metaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm, flexWrap: "wrap" },
+  metaGrow: { flexGrow: 1, flexShrink: 1 },
+  history: { flexShrink: 1 },
+  content: { gap: space.md, paddingBottom: space.xs },
   title: { ...type.guide, color: colors.ink, flexShrink: 1 },
-  mission: { ...type.mission, color: colors.ink },
+  missionCard: { gap: space.xs },
+  // 대화창 안의 미션 제목은 질문 크기로 줄인다(대화가 보일 자리를 남긴다)
+  mission: { ...type.question, color: colors.ink },
+  guide: { ...type.label, color: colors.inkSoft },
   compactMission: { ...type.title, color: colors.inkSoft },
   body: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },
@@ -326,11 +350,10 @@ const styles = StyleSheet.create({
   chipStrip: { gap: space.sm },
   chipDisabled: { backgroundColor: colors.sunken, borderColor: colors.disabled },
   composer: { gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderColor: colors.sunken },
-  reply: { gap: space.xs },
-  replyInline: { flexDirection: "row", alignItems: "flex-end", gap: space.sm },
-  inputInline: { flex: 1 },
-  sendInline: { paddingHorizontal: space.lg },
-  input: { ...inputFrame, ...type.body, color: colors.ink, padding: space.sm, minHeight: minTouch, maxHeight: 80, textAlignVertical: "top" },
+  reply: { flexDirection: "row", alignItems: "flex-end", gap: space.sm },
+  send: { paddingHorizontal: space.lg },
+  input: { ...inputFrame, ...type.body, color: colors.ink, flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm,
+    minHeight: minTouch, maxHeight: 96, textAlignVertical: "top" },
   count: { ...type.caption, color: colors.inkMute, textAlign: "right" },
   error: { ...type.label, color: colors.removed }
 });

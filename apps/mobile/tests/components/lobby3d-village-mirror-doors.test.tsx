@@ -151,7 +151,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   expect(mission).not.toHaveBeenCalled();
   // 이웃이 인사 완료를 알리기 전에도 걷기가 끝나면 HUD가 돌아온다.
   expect(screen.getByTestId("lobby-env-pill")).toBeTruthy();
-  expect(screen.getByText(house.exit.label)).toBeTruthy();
+  expect(screen.queryByText(house.exit.label)).toBeNull();
   await act(async () => { canvas().onNeighborGreeted?.(house.id); });
   expect(sim().dialogue).toBeNull();
   // 홈이 미션 창을 열면(입력 막기와 함께) 이 이웃과 대화 중이다

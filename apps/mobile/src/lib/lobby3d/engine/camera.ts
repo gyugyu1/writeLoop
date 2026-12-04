@@ -158,30 +158,43 @@ export function fittingCameraPose(focus: FloorPoint, aspect: number, cover: numb
 }
 
 /**
- * NPC와 대화하는 동안의 카메라(동물의 숲처럼 두 사람을 3/4 구도로 가까이 비춘다).
- * - 방향: 두 사람을 잇는 선의 수직 중 앞(+z, 실내가 열린 쪽)을 향한 쪽에서 turnDeg만큼 더 돌려 3/4로 본다. 플레이어 쪽(어깨 너머로 NPC 얼굴이 보이게)으로
- *   돌리되, 그 쪽이 실내 안쪽(-z)이면 NPC 쪽으로 돌린다. 그래도 앞(+z)에서 maxSideDeg보다 옆으로 가지 않게 막아 옆벽 너머에서 보지 않는다.
- * - 거리: 두 사람(발끝 0 ~ 머리 위 bodyHeight, 어깨 bodyHalfWidth)이 화면 위쪽(아래 cover 비율은 대화창이 덮는다)과 가로 안에 다 들어오는 가장 가까운 거리.
+ * NPC와 대화하는 동안의 카메라(동물의 숲처럼 두 사람을 옆에서 나란히 가까이 비춘다).
+ * - 방향: 두 사람을 잇는 선의 수직(측면 2-shot) 중 앞(+z, 실내가 열린 쪽)을 향한 쪽에서 본다. 그래서 어느 방향에서 말을 걸어도
+ *   두 사람이 카메라에서 비슷한 거리에 나란히 선다(한쪽 어깨 너머로 붙지 않는다). 그 수직이 앞에서 maxSideDeg보다 옆으로 가면
+ *   maxSideDeg까지만 돌려 옆벽 너머에서 보지 않는다.
+ * - 거리: 두 사람(발끝 0 ~ 머리 위 bodyHeight, 어깨 bodyHalfWidth)이 화면 위쪽(아래 cover 비율은 대화창이 덮는다)과 가로 안에 다 들어오고,
+ *   두 사람의 머리·몸 구(DIALOGUE_BODY_SPHERES) 가운데에서 clearance 넘게 떨어진 가장 가까운 거리.
  *   두 사람 가운데가 보이는 칸의 세로 가운데에 오게 내려다보는 각도를 더 숙인다(lookAt 세로 오프셋).
- * - near: 가까운 사람 앞 nearAhead까지 잘라 카메라와 두 사람 사이의 벽·계산대·가구가 가리지 않게 한다(피팅 카메라와 같은 방법).
+ * - near: 두 사람의 머리·몸 구 가운데 카메라에 가장 가까운 면 앞 nearMargin까지만 잘라, 카메라와 두 사람 사이의 벽·계산대·가구는 지우고
+ *   두 사람의 머리는 어느 각도에서도 자르지 않는다(발 자리로 재면 내려다볼 때 머리가 더 가까워 뒤통수가 잘렸다).
  */
 export const DIALOGUE_VIEW = {
   fovDeg: 36,
   /** 두 사람 가운데(몸 가운데 높이)에서 카메라를 올려 보는 각도 */
   elevationDeg: 16,
-  /** 두 사람을 잇는 선의 수직에서 더 돌리는 각도(3/4 구도) */
-  turnDeg: 40,
   /** 앞(+z)에서 옆으로 돌 수 있는 최대 각도 */
   maxSideDeg: 50,
   bodyHeight: 2.45 * PLAYER_RATIO,
   bodyHalfWidth: 0.5 * PLAYER_RATIO,
   /** 화면 가장자리·대화창 위 여백(정규 좌표) */
   margin: 0.08,
-  nearAhead: 1.1 * PLAYER_RATIO
+  /** 카메라가 두 사람의 머리·몸 구 가운데에서 떨어져 있어야 하는 최소 거리 */
+  clearance: 2.2,
+  /** near 면을 두 사람의 머리·몸 구에서 더 띄우는 거리 */
+  nearMargin: 0.15
 } as const;
 
-/** 대화창이 덮는 화면 아래 비율(키보드 닫힘 기준 대화창 높이 44~48%의 위 끝). */
-export const DIALOGUE_SHEET_COVER = 0.48;
+/**
+ * 대화 카메라가 피해 가는 사람 몸(발바닥 원점): 몸통과 큰 머리(머리카락·모자 포함)를 감싸는 구. 사람형 키 2.27(PLAYER_SCALE) 기준.
+ * 머리 위 끝(1.6 + 0.8 = 2.4)은 키보다 넉넉하다.
+ */
+export const DIALOGUE_BODY_SPHERES: readonly { y: number; r: number }[] = [
+  { y: 0.7 * PLAYER_RATIO, r: 0.75 * PLAYER_RATIO },
+  { y: 1.6 * PLAYER_RATIO, r: 0.8 * PLAYER_RATIO }
+];
+
+/** 대화창이 덮는 화면 아래 비율(구름 대화창 30~38%와 오른쪽 위 선택지 말풍선이 걸치는 자리까지). */
+export const DIALOGUE_SHEET_COVER = 0.42;
 
 let dialogueView: { key: string; pose: CameraPose & { near: number } } | undefined;
 
@@ -193,7 +206,7 @@ function clampToFront(x: number, z: number, maxSide: number): { x: number; z: nu
   return { x: Math.sin(a), z: Math.cos(a) };
 }
 
-/** 대화 카메라의 바닥 방향(두 사람 가운데에서 카메라 쪽으로 가는 단위 벡터). */
+/** 대화 카메라의 바닥 방향(두 사람 가운데에서 카메라 쪽으로 가는 단위 벡터): 두 사람을 잇는 선의 수직 중 앞(+z) 쪽. */
 export function dialogueCameraDirection(player: FloorPoint, npc: FloorPoint): { x: number; z: number } {
   const v = DIALOGUE_VIEW;
   let dx = npc.x - player.x;
@@ -202,22 +215,73 @@ export function dialogueCameraDirection(player: FloorPoint, npc: FloorPoint): { 
   if (len < 1e-4) return { x: 0, z: 1 };
   dx /= len;
   dz /= len;
-  // 두 사람을 잇는 선의 수직 중 앞(+z)을 향한 쪽. 거의 같으면 x가 큰 쪽
+  // 두 사람을 잇는 선의 수직(±perp) 중 앞(+z)을 향한 쪽. 거의 같으면(선이 z와 나란하면) 두 사람 가운데가 방 가운데에서 먼 쪽을 피해
+  // 방 가운데 쪽(옆벽에서 먼 쪽)에서 본다
   let px = -dz;
   let pz = dx;
-  if (pz < -1e-6 || (Math.abs(pz) <= 1e-6 && px < 0)) {
+  if (pz < -1e-6 || (Math.abs(pz) <= 1e-6 && px * sideToCenter(player, npc) < 0)) {
     px = -px;
     pz = -pz;
   }
-  // 플레이어 쪽(-d)으로 돌린다. 그 쪽이 실내 안쪽으로 많이 가면(-z) NPC 쪽(+d)으로 돌린다
-  const towardPlayer = -dz >= -0.3;
-  const fx = towardPlayer ? -dx : dx;
-  const fz = towardPlayer ? -dz : dz;
-  const turn = (v.turnDeg * Math.PI) / 180;
-  const ux = px * Math.cos(turn) + fx * Math.sin(turn);
-  const uz = pz * Math.cos(turn) + fz * Math.sin(turn);
-  const n = Math.hypot(ux, uz) || 1;
-  return clampToFront(ux / n, uz / n, (v.maxSideDeg * Math.PI) / 180);
+  return clampToFront(px, pz, (v.maxSideDeg * Math.PI) / 180);
+}
+
+/** 두 사람 가운데에서 실내 가로 가운데 쪽 부호(+1 = +x 쪽이 가운데). 가운데면 +1. */
+function sideToCenter(player: FloorPoint, npc: FloorPoint): number {
+  const b = activeBounds();
+  const center = (b.minX + b.maxX) / 2;
+  return center - (player.x + npc.x) / 2 >= 0 ? 1 : -1;
+}
+
+/** 사람 하나(바닥 자리)의 머리·몸 구 가운데. */
+function bodySpheres(p: FloorPoint): { x: number; y: number; z: number; r: number }[] {
+  return DIALOGUE_BODY_SPHERES.map((s) => ({ x: p.x, y: s.y, z: p.z, r: s.r }));
+}
+
+/**
+ * 카메라 자리에서 두 사람의 머리·몸 구를 자르지 않는 가장 먼 near(보는 방향으로 잰 깊이). 구가 카메라 뒤나 바로 앞이면 0.1이다.
+ */
+export function dialogueSafeNear(pose: CameraPose, people: readonly FloorPoint[]): number {
+  const fx = pose.lookAt.x - pose.position.x;
+  const fy = pose.lookAt.y - pose.position.y;
+  const fz = pose.lookAt.z - pose.position.z;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  let nearest = Infinity;
+  for (const p of people) {
+    for (const s of bodySpheres(p)) {
+      const depth = ((s.x - pose.position.x) * fx + (s.y - pose.position.y) * fy + (s.z - pose.position.z) * fz) / fl;
+      nearest = Math.min(nearest, depth - s.r - DIALOGUE_VIEW.nearMargin);
+    }
+  }
+  return Math.max(0.1, nearest);
+}
+
+/**
+ * 대화 카메라로 들어가고 나오는 도중의 섞인 자리를 지킨다(제자리에서 고친다): 카메라가 두 사람의 머리·몸 구 가운데에서 clearance보다
+ * 가까우면 그 구 가운데에서 바깥쪽으로 밀어내고, near는 두 사람의 머리·몸을 자르지 않는 값(dialogueSafeNear)보다 크지 않게 줄인다.
+ */
+export function guardDialogueCamera<T extends CameraPose & { near: number }>(pose: T, people: readonly FloorPoint[]): T {
+  const c = pose.position;
+  for (const p of people) {
+    for (const s of bodySpheres(p)) {
+      let ox = c.x - s.x;
+      let oy = c.y - s.y;
+      let oz = c.z - s.z;
+      const d = Math.hypot(ox, oy, oz);
+      if (d >= DIALOGUE_VIEW.clearance) continue;
+      if (d < 1e-6) {
+        ox = 0;
+        oy = 1;
+        oz = 0;
+      }
+      const k = DIALOGUE_VIEW.clearance / (Math.hypot(ox, oy, oz) || 1);
+      c.x = s.x + ox * k;
+      c.y = s.y + oy * k;
+      c.z = s.z + oz * k;
+    }
+  }
+  pose.near = Math.min(pose.near, dialogueSafeNear(pose, people));
+  return pose;
 }
 
 function solveDialoguePose(player: FloorPoint, npc: FloorPoint, aspect: number, cover: number): CameraPose & { near: number } {
@@ -243,6 +307,7 @@ function solveDialoguePose(player: FloorPoint, npc: FloorPoint, aspect: number, 
     z: right.x * fwd.y - right.y * fwd.x
   };
   const people = [player, npc];
+  const spheres = people.flatMap(bodySpheres);
   const cameraAt = (d: number) => ({
     x: mid.x + u.x * Math.cos(e) * d,
     y: mid.y + Math.sin(e) * d,
@@ -250,6 +315,11 @@ function solveDialoguePose(player: FloorPoint, npc: FloorPoint, aspect: number, 
   });
   const fits = (d: number) => {
     const c = cameraAt(d);
+    // 두 사람의 머리·몸에서 clearance 넘게 떨어지고, 구 전체가 카메라 앞에 있다
+    for (const s of spheres) {
+      if (Math.hypot(s.x - c.x, s.y - c.y, s.z - c.z) < v.clearance) return false;
+      if ((s.x - c.x) * fwd.x + (s.y - c.y) * fwd.y + (s.z - c.z) * fwd.z - s.r <= 0.1 + v.nearMargin) return false;
+    }
     for (const p of people) {
       for (const y of [0, v.bodyHeight]) {
         for (const s of [-1, 1]) {
@@ -275,14 +345,14 @@ function solveDialoguePose(player: FloorPoint, npc: FloorPoint, aspect: number, 
   }
   const d = hi;
   const c = cameraAt(d);
-  // 가까운 사람 발 자리의 깊이에서 nearAhead만큼 앞까지 잘라 낸다
-  const nearest = Math.min(...people.map((p) => (p.x - c.x) * fwd.x + (0 - c.y) * fwd.y + (p.z - c.z) * fwd.z));
-  return {
+  const pose = {
     position: c,
     lookAt: { x: c.x + fwd.x * d, y: c.y + fwd.y * d, z: c.z + fwd.z * d },
     fovDeg: v.fovDeg,
-    near: Math.max(0.1, nearest - v.nearAhead)
+    near: 0
   };
+  pose.near = dialogueSafeNear(pose, people);
+  return pose;
 }
 
 /**

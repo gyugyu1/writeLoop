@@ -1,0 +1,110 @@
+[
+  {
+    "id": "prompt-a-1",
+    "topic": "Routine - After Dinner",
+    "difficulty": "I",
+    "questionEn": "What do you usually do after dinner, and why do you do it?",
+    "questionKo": "저녁 식사 후에 보통 무엇을 하며, 왜 그 일을 하나요?",
+    "tip": "저녁 식사 후에 하는 활동과 그 이유를 함께 말해 보세요.",
+    "displayOrder": 1
+  },
+  {
+    "id": "prompt-a-2",
+    "topic": "Preference - Quick Meal",
+    "difficulty": "I",
+    "questionEn": "When do you usually make a quick meal at home, and what meal do you make?",
+    "questionKo": "집에서 간단한 식사를 주로 언제 만들고, 보통 어떤 식사를 만드나요?",
+    "tip": "간단한 식사를 만드는 때와 음식 이름을 차례로 말해 보세요.",
+    "displayOrder": 2
+  },
+  {
+    "id": "prompt-a-3",
+    "topic": "Routine - Weekend",
+    "difficulty": "I",
+    "questionEn": "What do you usually do on weekends, and where do you usually do it?",
+    "questionKo": "주말에는 보통 무엇을 하며, 주로 어디에서 하나요?",
+    "tip": "주말에 하는 활동과 그 활동을 하는 장소를 함께 말해 보세요.",
+    "displayOrder": 3
+  },
+  {
+    "id": "prompt-b-1",
+    "topic": "Problem Solving - Work or School Challenge",
+    "difficulty": "B",
+    "questionEn": "What is one challenge you often face at work or school, and how do you deal with it?",
+    "questionKo": "직장이나 학교에서 자주 겪는 어려움 한 가지와 그에 어떻게 대응하는지 말해 주세요.",
+    "tip": "문제와 대응 방법, 결과를 함께 설명해 보세요.",
+    "displayOrder": 4
+  },
+  {
+    "id": "prompt-b-2",
+    "topic": "Goal Plan - Travel Destination",
+    "difficulty": "B",
+    "questionEn": "Describe a city you want to visit and explain what you would like to do there.",
+    "questionKo": "가 보고 싶은 도시 하나를 설명하고, 그곳에서 무엇을 하고 싶은지 말해 주세요.",
+    "tip": "가고 싶은 이유와 그곳에서 하고 싶은 활동을 함께 말해 보세요.",
+    "displayOrder": 5
+  },
+  {
+    "id": "prompt-b-3",
+    "topic": "Goal Plan - Habit Building",
+    "difficulty": "B",
+    "questionEn": "What is one habit you want to build this year, and why is it important to you?",
+    "questionKo": "올해 만들고 싶은 습관 한 가지와 그것이 왜 중요한지 설명해 주세요.",
+    "tip": "목표와 이유, 실천 방법을 함께 넣어 보세요.",
+    "displayOrder": 6
+  },
+  {
+    "id": "prompt-c-1",
+    "topic": "Balanced Opinion - Technology and Relationships",
+    "difficulty": "C",
+    "questionEn": "How has technology changed the way people build relationships, and do you think that change is mostly positive?",
+    "questionKo": "기술이 사람들이 관계를 맺는 방식을 어떻게 바꾸었고, 그 변화가 대체로 긍정적인지 말해 주세요.",
+    "tip": "장점과 단점을 모두 언급한 뒤 입장을 말해 보세요.",
+    "displayOrder": 7
+  },
+  {
+    "id": "prompt-c-2",
+    "topic": "Opinion Reason - Corporate Responsibility",
+    "difficulty": "C",
+    "questionEn": "What social responsibilities should successful companies have in modern society?",
+    "questionKo": "현대 사회에서 성공한 기업이 어떤 사회적 책임을 가져야 하는지 말해 주세요.",
+    "tip": "입장과 근거를 함께 전개해 보세요.",
+    "displayOrder": 8
+  },
+  {
+    "id": "prompt-c-3",
+    "topic": "Change Reflection - Personal Belief",
+    "difficulty": "C",
+    "questionEn": "Describe a belief you have changed over time and explain what caused that change.",
+    "questionKo": "시간이 지나며 바뀐 생각이나 신념 한 가지와, 그 변화가 왜 일어났는지 설명해 주세요.",
+    "tip": "과거와 현재의 차이, 변화의 계기를 함께 말해 보세요.",
+    "displayOrder": 9
+  },
+  {
+    "id": "prompt-a-4",
+    "topic": "Routine - After-Work Evenings",
+    "difficulty": "I",
+    "questionEn": "What do you usually do after work, and why do you enjoy it?",
+    "questionKo": "보통 퇴근 후에 무엇을 하고, 왜 그것을 좋아하는지 이야기해 주세요.",
+    "tip": "퇴근 후 하는 일과 그 이유를 함께 말해 보세요.",
+    "displayOrder": 10
+  },
+  {
+    "id": "prompt-b-4",
+    "topic": "Goal Plan - Travel Preparation",
+    "difficulty": "B",
+    "questionEn": "What kind of trip would you like to take next year, and how would you prepare for it?",
+    "questionKo": "내년에 어떤 여행을 해 보고 싶고, 어떻게 준비하고 싶나요?",
+    "tip": "가고 싶은 여행의 종류와 준비 방법을 한두 가지로 연결해 보세요.",
+    "displayOrder": 11
+  },
+  {
+    "id": "prompt-b-5",
+    "topic": "Goal Plan - Skill Growth",
+    "difficulty": "B",
+    "questionEn": "What is one skill you want to improve this year, and how will you practice it?",
+    "questionKo": "올해 키우고 싶은 능력 한 가지와 그것을 어떻게 연습할지 말해 주세요.",
+    "tip": "목표, 연습 루틴, 개인적인 이유를 함께 말해 보세요.",
+    "displayOrder": 12
+  }
+]

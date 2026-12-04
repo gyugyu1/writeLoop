@@ -74,3 +74,8 @@ export function isNpcCelebrationReaction(response: NpcMissionReplyResponse) {
   return earnedOf(bonusReward) > 0 || earnedOf(episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0)
     || Boolean(session.friendship?.leveledUp) || (loopReward != null && session.status === "CLEARED");
 }
+
+/** 이번 답장이 우정 레벨업·에피소드 완주 팡파르를 울릴 때인지(새로 적립한 에피소드 보상이나 우정 단계 보상이 있을 때). */
+export function isNpcFanfareMoment(response: NpcMissionReplyResponse) {
+  return earnedOf(response.episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0);
+}

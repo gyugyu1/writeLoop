@@ -5,6 +5,8 @@ import { isSfxEnabled } from "./sound-settings";
 // - 로비: 문 열기·닫기(방↔마을, 마을↔가게), 옷가게 계단 오르기·내리기, 피팅룸 커튼 닫기·열기.
 // - 구매(옷가게 계산대, 홈쇼핑 주문이 끝났을 때. 새 옷·가구가 생기는 때와 같다), 룹 적립(완료 응답에 적립한 룹이 있을 때).
 // - 엽서 열기, 내 표현함 저장, 영작 피드백 도착, 방 가구 놓기·돌리기·치우기, 미용실·메이크업 저장, 옷 갈아입기, 상점 NPC·이웃 말풍선.
+// - 우정 레벨업·3일 연작 에피소드 완주 축하 팡파르(M4A, 4.6초). 팡파르가 울리는 동안은 룹 적립 소리를 내지 않는다(playFriendshipFanfareSfx).
+// - 라룹이 펫을 톡 눌렀을 때 강아지 반응음(petTap). 말풍선 소리(npcBubble)와 겹치지 않게 펫 소리 직후의 말풍선 소리는 건너뛴다.
 // - 연속으로 날 수 있는 소리(말풍선, 가구 돌리기)는 쿨다운으로 겹침을 막고, 피드백 도착 소리 바로 뒤의 룹 적립 소리는 조금 늦춰 겹치지 않게 한다.
 // - 소리 파일은 assets/audio/sfx(만든 방법은 그 폴더의 SOURCE.md).
 // - 소리마다 플레이어를 처음 낼 때 만들어 두고 다시 쓴다(처음부터 다시 튼다). 로비가 닫히면 모두 놓는다(다음에 낼 때 다시 만든다).
@@ -29,7 +31,9 @@ export type SfxId =
   | "makeoverHair"
   | "makeoverMakeup"
   | "outfitChange"
-  | "npcBubble";
+  | "npcBubble"
+  | "friendshipFanfare"
+  | "petTap";
 
 /** 효과음 볼륨(배경음악은 1, 발소리는 0.48). 파일은 RMS -21~-27dBFS로 맞춰 두었다. */
 export const SFX_VOLUME = 0.7;
@@ -52,14 +56,22 @@ const SOURCES: Record<SfxId, number> = {
   makeoverHair: require("../../../assets/audio/sfx/makeover-hair.wav"),
   makeoverMakeup: require("../../../assets/audio/sfx/makeover-makeup.wav"),
   outfitChange: require("../../../assets/audio/sfx/outfit-change.wav"),
-  npcBubble: require("../../../assets/audio/sfx/npc-bubble.wav")
+  npcBubble: require("../../../assets/audio/sfx/npc-bubble.wav"),
+  friendshipFanfare: require("../../../assets/audio/sfx-friendship-fanfare.m4a"),
+  petTap: require("../../../assets/audio/sfx/pet-tap.wav")
 };
 
 /** 같은 소리를 다시 내기까지 기다릴 시간(밀리초). 여기 없는 소리는 바로 다시 낸다. */
 export const SFX_COOLDOWN_MS: Partial<Record<SfxId, number>> = {
   npcBubble: 1500,
-  furnitureRotate: 80
+  furnitureRotate: 80,
+  petTap: 700
 };
+
+/** 라룹이 펫 소리를 낸 뒤 이 시간(밀리초) 안에는 말풍선 소리(npcBubble)를 내지 않는다. */
+export const NPC_BUBBLE_AFTER_PET_MS = 900;
+/** 우정 팡파르가 울리는 시간(밀리초). 이 안에는 룹 적립 소리를 내지 않는다(파일은 4.6초). */
+export const FANFARE_QUIET_MS = 4600;
 
 /** 피드백 도착 소리가 끝나기를 기다린 뒤 룹 적립 소리를 낸다(밀리초). */
 export const FEEDBACK_POINTS_DELAY_MS = 750;
@@ -86,11 +98,16 @@ function audioModule(): AudioModule | null {
 const players = new Map<SfxId, Player | null>();
 const lastPlayedAt = new Map<SfxId, number>();
 let feedbackReadyAt = Number.NEGATIVE_INFINITY;
+let fanfareAt = Number.NEGATIVE_INFINITY;
 let pendingPoints: ReturnType<typeof setTimeout> | null = null;
 
 /** 효과음 하나를 처음부터 낸다. 쿨다운 안에 다시 부르면 내지 않는다. */
 export function playSfx(id: SfxId): void {
   if (!isSfxEnabled()) return;
+  if (id === "npcBubble") {
+    const petAt = lastPlayedAt.get("petTap");
+    if (petAt !== undefined && Date.now() - petAt < NPC_BUBBLE_AFTER_PET_MS) return;
+  }
   const cooldown = SFX_COOLDOWN_MS[id];
   if (cooldown) {
     const now = Date.now();
@@ -141,6 +158,7 @@ export function releaseSfx(): void {
 export function resetSfxForTest(): void {
   releaseSfx();
   feedbackReadyAt = Number.NEGATIVE_INFINITY;
+  fanfareAt = Number.NEGATIVE_INFINITY;
   audio = undefined;
 }
 
@@ -167,6 +185,7 @@ export function playFeedbackReadySfx(): void {
  */
 export function playPointsSfx(reward: { earned: number } | null | undefined): void {
   if (!reward || reward.earned <= 0) return;
+  if (Date.now() - fanfareAt < FANFARE_QUIET_MS) return;
   const wait = feedbackReadyAt + FEEDBACK_POINTS_DELAY_MS - Date.now();
   if (wait <= 0) {
     playSfx("points");
@@ -177,4 +196,18 @@ export function playPointsSfx(reward: { earned: number } | null | undefined): vo
     pendingPoints = null;
     playSfx("points");
   }, wait);
+}
+
+/**
+ * 우정 레벨업·에피소드 완주 축하 때 팡파르를 낸다. 팡파르가 울리는 동안(FANFARE_QUIET_MS)은 룹 적립 소리를 내지 않고,
+ * 기다리던 룹 적립 소리도 거둔다(팡파르가 보상 소리를 대신한다). 효과음을 껐으면 아무것도 하지 않는다.
+ */
+export function playFriendshipFanfareSfx(): void {
+  if (!isSfxEnabled()) return;
+  if (pendingPoints !== null) {
+    clearTimeout(pendingPoints);
+    pendingPoints = null;
+  }
+  fanfareAt = Date.now();
+  playSfx("friendshipFanfare");
 }

@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse } from "@/lib/types";
-import { cleared, firstClear, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
+import { cleared, episodeDay, firstClear, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -61,6 +61,32 @@ test("키보드가 열리면 미션 제목·설명·보상이 한 줄로 접히�
     await act(() => DeviceEventEmitter.emit("keyboardDidHide"));
   }
   expect(screen.getByText(mission.missionGuideKo)).toBeOnTheScreen();
+});
+
+test("키보드가 열리면 우정 진척 묶음이 한 줄로 접히고 표현 칩은 입력 칸 위 가로 한 줄로 옮겨 간다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
+  await render(sheet());
+  expect(screen.getByTestId("npc-friendship-gauge")).toBeOnTheScreen();
+  expect(within(screen.getByTestId("npc-mission-history")).getByText("써 볼 표현")).toBeOnTheScreen();
+  expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();
+  try {
+    await act(() => DeviceEventEmitter.emit("keyboardDidShow", {
+      duration: 0, endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }
+    }));
+    expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
+    expect(screen.getByLabelText(/^우정 Lv\.\d/)).toBeOnTheScreen();
+    const strip = screen.getByTestId("npc-phrase-strip");
+    expect(strip.props.horizontal).toBe(true);
+    expect(within(strip).getByRole("button", { name: mission.suggestedPhrases[0] })).toBeOnTheScreen();
+    const list = within(screen.getByTestId("npc-mission-history"));
+    expect(list.queryByText("써 볼 표현")).toBeNull();
+    expect(list.queryByRole("button", { name: mission.suggestedPhrases[0] })).toBeNull();
+    expect(list.getByText(mission.openingEn)).toBeOnTheScreen();
+  } finally {
+    await act(() => DeviceEventEmitter.emit("keyboardDidHide"));
+  }
+  expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();
+  expect(screen.getByTestId("npc-friendship-gauge")).toBeOnTheScreen();
 });
 
 test("입력과 전송은 대화 목록 밖에 있고 표현 칩은 초안을 보존한다", async () => {

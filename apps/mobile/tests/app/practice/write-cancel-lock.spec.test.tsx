@@ -166,7 +166,8 @@ const LIST_ROUTE_A = { pathname: "/practice/[difficulty]", params: { difficulty:
 
 // 막힌 알약 버튼의 흐린 모양(제출 중과 같다): 주 버튼은 바탕과 테두리, 보조 버튼은 테두리가 흐려진다
 const PRIMARY_DISABLED_LOOK = { backgroundColor: "#CDBBA3", borderColor: "#8A6A4F" };
-const SECONDARY_DISABLED_LOOK = { borderColor: "#8A6A4F" };
+// 작문 취소는 배경·테두리 없는 글자 링크라 막히면 흐려진다(2026-12-04)
+const CANCEL_LINK_DISABLED_LOOK = { opacity: 0.6 };
 
 function recommendation(prompts: Prompt[] = [prompt]): DailyPromptRecommendation {
   return { recommendedDate: "2026-11-02", difficulty: "A", prompts };
@@ -496,7 +497,7 @@ describe("[spec] 작문 취소를 확정하고 진행 중인 임시저장(서버
     expect(submitButton()).toBeDisabled();
     expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(SECONDARY_DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(CANCEL_LINK_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 
@@ -577,7 +578,7 @@ describe("[spec] 작문 취소를 확정하고 서버 초안 지우기 응답을
     expect(submitButton()).toBeDisabled();
     expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(SECONDARY_DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(CANCEL_LINK_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 
@@ -658,7 +659,7 @@ describe("[spec] 확인 창 없이 바로 도는 작문 취소가 서버 초안 
     expect(submitButton()).toBeDisabled();
     expect(submitButton()).toHaveStyle(PRIMARY_DISABLED_LOOK);
     expect(cancelButton()).toBeDisabled();
-    expect(cancelButton()).toHaveStyle(SECONDARY_DISABLED_LOOK);
+    expect(cancelButton()).toHaveStyle(CANCEL_LINK_DISABLED_LOOK);
     expect(cancelButton().queryAll((instance) => instance.type === "ActivityIndicator")).toHaveLength(1);
     expect(answerInput()).toBeDisabled();
 

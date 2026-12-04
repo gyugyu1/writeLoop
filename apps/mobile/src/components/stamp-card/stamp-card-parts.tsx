@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { SymbolView } from "expo-symbols";
-import { Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import {
   useHighlighterSweep,
   type ArrivalMotion
@@ -21,6 +21,38 @@ export { PinnedQuestionBar, QuestionStampCard, StampProgressCard } from "./stamp
 export { LONG_WAIT_STAGES, LoadingBubble, PROGRESS_STEPS, progressStepFor } from "./stamp-card-loading";
 export { AttemptArrow, MissionBubble, PreviousMissionResultRow, StrengthLine } from "./stamp-card-mission";
 export { AnswerField, KeyboardPhraseStrip, PhraseChips, type ChipPhrase } from "./stamp-card-inputs";
+
+/**
+ * 쓰기 칸 아래의 '작문 취소': 하단 주 버튼과 시선이 겨루지 않게 배경·테두리 없는 글자 링크로 둔다.
+ * 누르는 영역은 48dp를 지킨다(DESIGN.md The 48 Rule)
+ */
+export function TextLinkButton({
+  label,
+  onPress,
+  loading = false,
+  disabled = false
+}: {
+  label: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+}) {
+  const blocked = disabled || loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: blocked, busy: loading }}
+      disabled={blocked}
+      onPress={onPress}
+      style={({ pressed }) => [styles.textLink, blocked ? styles.textLinkBlocked : null, pressed ? styles.pressed : null]}
+      testID="cancel-writing-link"
+    >
+      {loading ? <ActivityIndicator color={colors.inkMute} size="small" /> : null}
+      <Text style={styles.textLinkText}>{label}</Text>
+    </Pressable>
+  );
+}
 
 export function LastAnswerBlock({
   attempts,
@@ -132,7 +164,7 @@ export function LastAnswerBlock({
               accessibilityRole="button"
               accessibilityState={{ expanded: isFixDetailOpen }}
               onPress={toggleFixDetail}
-              style={({ pressed }) => [styles.foldHeader, pressed ? styles.pressed : null]}
+              style={({ pressed }) => [styles.foldHeader, styles.foldHeaderTight, pressed ? styles.pressed : null]}
               testID="fix-detail-toggle"
             >
               <Text style={styles.foldTitle}>{isFixDetailOpen ? "고칠 이유 접기" : "고칠 이유 보기"}</Text>

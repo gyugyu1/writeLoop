@@ -55,10 +55,13 @@ const baseStyles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: lineWidth,
     borderColor: colors.line,
-    backgroundColor: colors.panel
+    backgroundColor: colors.panel,
+    padding: space.xs
   },
+  // 바깥 테두리 안쪽 여백 안에서 탭 줄과 오른쪽 흐림 띠를 함께 자른다(테두리 선에 글자가 걸치지 않게)
+  contentTabClip: { alignSelf: "stretch", overflow: "hidden", borderRadius: radius.pill },
   // 칸이 틀 폭보다 적으면 틀을 채우며 늘고(flexGrow), 많으면 옆으로 민다
-  contentTabScroll: { flexGrow: 1, gap: space.xs, padding: space.xs },
+  contentTabScroll: { flexGrow: 1, gap: space.xs },
   // 칸 폭은 글자를 따르고 줄지 않는다. 한 줄·48dp
   contentTabButton: {
     flexGrow: 1,

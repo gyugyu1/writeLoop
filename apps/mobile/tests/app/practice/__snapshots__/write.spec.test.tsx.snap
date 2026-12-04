@@ -2782,6 +2782,8 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
                   "flexDirection": "row",
                   "gap": 8,
                   "justifyContent": "space-between",
+                  "marginBottom": -13,
+                  "marginTop": -4,
                   "minHeight": 48,
                 }
               }
@@ -3128,29 +3130,22 @@ exports[`[spec] 화면 구조 [spec] 이어 쓰는 다시 쓰기 화면(이 기�
             {
               "alignItems": "center",
               "alignSelf": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
+              "flexDirection": "row",
+              "gap": 8,
               "justifyContent": "center",
               "minHeight": 48,
-              "minWidth": 160,
-              "paddingHorizontal": 24,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-              ],
+              "paddingHorizontal": 16,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 14,
+                "lineHeight": 20,
+                "textDecorationLine": "underline",
               }
             }
           >
@@ -5030,6 +5025,8 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
                   "flexDirection": "row",
                   "gap": 8,
                   "justifyContent": "space-between",
+                  "marginBottom": -13,
+                  "marginTop": -4,
                   "minHeight": 48,
                 }
               }
@@ -5323,29 +5320,22 @@ exports[`[spec] 화면 구조 [spec] 제출한 뒤 그 자리의 다시 쓰기 �
             {
               "alignItems": "center",
               "alignSelf": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
+              "flexDirection": "row",
+              "gap": 8,
               "justifyContent": "center",
               "minHeight": 48,
-              "minWidth": 160,
-              "paddingHorizontal": 24,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-              ],
+              "paddingHorizontal": 16,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 14,
+                "lineHeight": 20,
+                "textDecorationLine": "underline",
               }
             }
           >
@@ -6379,29 +6369,22 @@ exports[`[spec] 화면 구조 [spec] 처음 쓰기 화면(빈 답, 말풍선) 1`
             {
               "alignItems": "center",
               "alignSelf": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
+              "flexDirection": "row",
+              "gap": 8,
               "justifyContent": "center",
               "minHeight": 48,
-              "minWidth": 160,
-              "paddingHorizontal": 24,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-              ],
+              "paddingHorizontal": 16,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 14,
+                "lineHeight": 20,
+                "textDecorationLine": "underline",
               }
             }
           >
@@ -7122,29 +7105,22 @@ exports[`[spec] 화면 구조 [spec] 태그 연습 화면(해석 펼침, 표현�
             {
               "alignItems": "center",
               "alignSelf": "center",
-              "backgroundColor": "#FFF6E6",
-              "borderColor": "#3D1B0F",
-              "borderRadius": 999,
-              "borderWidth": 2,
+              "flexDirection": "row",
+              "gap": 8,
               "justifyContent": "center",
               "minHeight": 48,
-              "minWidth": 160,
-              "paddingHorizontal": 24,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-              ],
+              "paddingHorizontal": 16,
             }
           }
         >
           <Text
             style={
               {
-                "color": "#2B1810",
-                "fontFamily": "WriteLoopSans-Bold",
-                "fontSize": 16,
-                "lineHeight": 22,
+                "color": "#6B4C36",
+                "fontFamily": "WriteLoopSans-Medium",
+                "fontSize": 14,
+                "lineHeight": 20,
+                "textDecorationLine": "underline",
               }
             }
           >

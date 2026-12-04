@@ -16,6 +16,11 @@ export const OLIVER_MAILBOX_OFFSET = 2;
 /** 마을 바닥은 수평이다. 흙길은 풀밭·계절 장식 위에 겹쳐 그린다. */
 export const VILLAGE_GROUND_Y = -0.02;
 export const VILLAGE_PATH_Y = 0.008;
+/**
+ * 마을 풀밭 판이 마을 칸(가로·깊이) 밖으로 더 뻗는 칸(풀밭 섞기 지도도 이만큼 덮는다). 마을 카메라는 화면에 보이는 가장 먼 땅
+ * (둥근 지평선, 보는 점에서 25~35칸 앞)이 이 판 안에 있게 따라가므로 땅 끝이 보이지 않는다.
+ */
+export const VILLAGE_GROUND_MARGIN = 27;
 
 export interface VillagePoint {
   x: number;

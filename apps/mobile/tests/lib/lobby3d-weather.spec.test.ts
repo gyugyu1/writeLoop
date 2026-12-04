@@ -3,6 +3,7 @@
 import { DAY_PHASES, ambienceAt, daylightAt, sunPosition, type Ambience, type DayPhase } from "@/lib/lobby3d/daylight";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import { villagePathIndex } from "@/lib/lobby3d/village-decor";
+import { resolveVillageSurfaceState } from "@/lib/lobby3d/village-surface";
 import {
   FALLBACK_WEATHER,
   LIGHTNING_SECONDS,
@@ -382,19 +383,27 @@ describe("눈 발소리", () => {
   const index = villagePathIndex();
   let grass = { x: 0, z: 0 };
   for (let x = 0; x < 60 && index.inside(grass.x, grass.z); x += 1) grass = { x, z: 1 };
-  const step = (season: "spring" | "summer" | "autumn" | "winter", weather?: WeatherCondition) =>
-    footstepSurfaceAt({ area: "village", x: grass.x, z: grass.z, season, layout: null, weather });
+  // 발소리는 마을 땅과 같은 바닥 상태(resolveVillageSurfaceState)를 따른다
+  const step = (season: "spring" | "summer" | "autumn" | "winter", weather: WeatherCondition = "CLEAR", temperatureC: number | null = null) => {
+    const { hasSnowCover } = resolveVillageSurfaceState({ season, weather, temperatureC, hasLiveTemperature: temperatureC !== null });
+    return footstepSurfaceAt({ area: "village", x: grass.x, z: grass.z, hasSnowCover, layout: null });
+  };
 
-  test("눈이 내리면 계절이 겨울이 아니어도 풀밭에서 눈을 밟는다", () => {
+  test("눈이 내리면 계절이 겨울이 아니어도 풀밭에서 눈을 밟고, 겨울이어도 눈에 덮이지 않으면 풀밭이다", () => {
     expect(index.inside(grass.x, grass.z)).toBe(false);
     expect(step("summer")).toBe("grass");
     expect(step("summer", "SNOW")).toBe("snow");
     expect(step("spring", "SNOW")).toBe("snow");
     expect(step("autumn", "RAIN")).toBe("grass");
-    expect(step("winter", "CLEAR")).toBe("snow");
+    // 겨울 맑음: 실제 영하면 눈, 영상이거나 기온을 모르면(FALLBACK) 풀밭
+    expect(step("winter", "CLEAR", -2)).toBe("snow");
+    expect(step("winter", "PARTLY_CLOUDY", 5.6)).toBe("grass");
+    expect(step("winter", "CLEAR")).toBe("grass");
+    // 겨울 영하라도 비가 오면 눈이 녹는다
+    expect(step("winter", "RAIN", -1)).toBe("grass");
   });
 
-  test("방은 날씨와 관계없이 나무 마루", () => {
-    expect(footstepSurfaceAt({ area: "room", x: 1, z: 1, season: "summer", layout: null, weather: "SNOW" })).toBe("wood");
+  test("방은 눈 덮임과 관계없이 나무 마루", () => {
+    expect(footstepSurfaceAt({ area: "room", x: 1, z: 1, hasSnowCover: true, layout: null })).toBe("wood");
   });
 });

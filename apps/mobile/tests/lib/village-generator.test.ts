@@ -111,7 +111,7 @@ test("마을을 바꾸면 엔진의 문과 충돌 격자, 발소리의 길 색�
         expect(mark.approach).toEqual(data.places[building.id].approach);
         expect(engine.isFree(building.rect[0] + 1, building.rect[1] + 1)).toBe(false);
         expect(engine.findPath(data.start, mark.approach)).not.toBeNull();
-        expect(footstepSurfaceAt({ area: "village", ...mark.approach[0], season: "winter",
+        expect(footstepSurfaceAt({ area: "village", ...mark.approach[0], hasSnowCover: true,
           layout: null, villageData: data })).toBe("dirt");
       }
     }

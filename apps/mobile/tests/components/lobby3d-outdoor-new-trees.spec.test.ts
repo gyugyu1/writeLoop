@@ -30,7 +30,9 @@
 //   (rotation.z 0.035, rotation.x 0.021 → 약 0.041 라디안)를 넘지 않는 0.05 라디안 이하로 보았다.
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { createOutdoor, type Outdoor } from "@/components/lobby3d/lobby3d-outdoor";
+import { SEASON_COLORS, createOutdoor, surfaceColors, type Outdoor } from "@/components/lobby3d/lobby3d-outdoor";
+import { treeTintHex, wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
+import { weatherLookOf } from "@/lib/lobby3d/weather";
 import type { Ambience, Season } from "@/lib/lobby3d/daylight";
 
 jest.mock("three", () => {
@@ -530,5 +532,94 @@ describe("[spec] 창밖 나무는 새 나무 모델 LOD2로 그린다(113 명세
     }
     a.dispose();
     b.dispose();
+  });
+});
+
+// ---------- 마을 바닥 상태(설경·초겨울·젖음)를 따르는 창밖 ----------
+
+describe("창밖은 마을과 같은 바닥 상태를 따른다(village-surface)", () => {
+  const SNOW: VillageSurfaceState = { hasSnowCover: true, isWet: false, groundMood: "snow" };
+  const BARE: VillageSurfaceState = { hasSnowCover: false, isWet: false, groundMood: "bareWinter" };
+  const BARE_WET: VillageSurfaceState = { hasSnowCover: false, isWet: true, groundMood: "bareWinter" };
+  const SUMMER_WET: VillageSurfaceState = { hasSnowCover: false, isWet: true, groundMood: "summer" };
+  const paintSurface = (outdoor: Outdoor, season: Season, surface: VillageSurfaceState) =>
+    outdoor.setDaylight(AMBIENCE_DAY, season, "day", {
+      look: weatherLookOf("CLEAR"),
+      effects: { petals: false, leaves: false, rainbow: false, meteors: false, lightning: false },
+      flash: 0,
+      surface
+    });
+  const lambertColors = (outdoor: Outdoor) => {
+    const colors = new Set<number>();
+    outdoor.scene.traverse((o) => {
+      for (const m of materialsOf(o)) if (m instanceof THREE.MeshLambertMaterial) colors.add(m.color.getHex());
+    });
+    return colors;
+  };
+  const hex = (c: number) => new THREE.Color(c).getHex();
+
+  test("12월 영상(초겨울): 눈 칸이 아니다 — A 잎은 숨기고 Pine 잎은 여름 칸을 차분한 색으로, 줄기는 평소 칸, 땅은 초겨울 색", () => {
+    const outdoor = build(0, 0);
+    paintSurface(outdoor, "winter", BARE);
+    const parts = treeParts(outdoor);
+    const foliage = parts.filter((p) => p.part === "foliage");
+    const wood = parts.filter((p) => p.part === "wood");
+    expect(foliage.filter((p) => p.kind === "A" && p.shown)).toHaveLength(0);
+    const pine = foliage.filter((p) => p.kind === "Pine");
+    expect(pine.filter((p) => p.shown).length).toBeGreaterThan(0);
+    for (const p of pine) {
+      expect(effectiveUvs(p.mesh)).toEqual(shiftedUvs(TREES.foliageUv.Pine, FOLIAGE_OFFSET.summer));
+      expect((p.mesh.material as THREE.MeshLambertMaterial).color.getHex()).toBe(hex(treeTintHex(BARE, "foliage")));
+    }
+    for (const p of wood) expect(effectiveUvs(p.mesh)).toEqual(shiftedUvs(TREES.woodUv[p.kind!], [0, 0]));
+    const colors = lambertColors(outdoor);
+    expect(colors.has(hex(surfaceColors(BARE).ground))).toBe(true);
+    expect(colors.has(hex(SEASON_COLORS.winter.ground))).toBe(false);
+    outdoor.dispose();
+  });
+
+  test("설경 → 초겨울 비 → 설경으로 바로 바뀐다(젖으면 땅·나무가 깊은 톤, 눈 칸은 설경에서만)", () => {
+    const outdoor = build(0, 0);
+    paintSurface(outdoor, "winter", SNOW);
+    let pine = treeParts(outdoor).filter((p) => p.part === "foliage" && p.kind === "Pine");
+    for (const p of pine) expect(effectiveUvs(p.mesh)).toEqual(shiftedUvs(TREES.foliageUv.Pine, FOLIAGE_OFFSET.winter));
+    expect(lambertColors(outdoor).has(hex(SEASON_COLORS.winter.ground))).toBe(true);
+
+    paintSurface(outdoor, "winter", BARE_WET);
+    pine = treeParts(outdoor).filter((p) => p.part === "foliage" && p.kind === "Pine");
+    for (const p of pine) {
+      expect(effectiveUvs(p.mesh)).toEqual(shiftedUvs(TREES.foliageUv.Pine, FOLIAGE_OFFSET.summer));
+      expect((p.mesh.material as THREE.MeshLambertMaterial).color.getHex()).toBe(hex(treeTintHex(BARE_WET, "foliage")));
+    }
+    const wetColors = lambertColors(outdoor);
+    expect(wetColors.has(hex(surfaceColors(BARE_WET).ground))).toBe(true);
+    expect(surfaceColors(BARE_WET).ground).not.toBe(surfaceColors(BARE).ground);
+
+    paintSurface(outdoor, "winter", SNOW);
+    pine = treeParts(outdoor).filter((p) => p.part === "foliage" && p.kind === "Pine");
+    for (const p of pine) {
+      expect(effectiveUvs(p.mesh)).toEqual(shiftedUvs(TREES.foliageUv.Pine, FOLIAGE_OFFSET.winter));
+      expect((p.mesh.material as THREE.MeshLambertMaterial).color.getHex()).toBe(0xffffff);
+    }
+    outdoor.dispose();
+  });
+
+  test("여름 비: 잎은 다 보이고 여름 칸이며, 땅은 여름 색의 젖은 톤", () => {
+    const outdoor = build(0, 0);
+    paintSurface(outdoor, "summer", SUMMER_WET);
+    const parts = treeParts(outdoor);
+    const foliage = parts.filter((p) => p.part === "foliage");
+    expect(foliage.filter((p) => p.shown)).toHaveLength(parts.filter((p) => p.part === "wood").length);
+    expect(lambertColors(outdoor).has(hex(wetHex(SEASON_COLORS.summer.ground, true)))).toBe(true);
+    outdoor.dispose();
+  });
+
+  test("여름에 눈이 내리면(설경) 창밖도 눈 칸이다", () => {
+    const outdoor = build(0, 0);
+    paintSurface(outdoor, "summer", SNOW);
+    const parts = treeParts(outdoor);
+    expect(parts.filter((p) => p.part === "foliage" && p.kind === "A" && p.shown)).toHaveLength(0);
+    for (const p of parts.filter((q) => q.part === "wood")) expect(effectiveUvs(p.mesh)).toEqual(shiftedUvs(TREES.woodUv[p.kind!], woodOffset("winter")));
+    outdoor.dispose();
   });
 });

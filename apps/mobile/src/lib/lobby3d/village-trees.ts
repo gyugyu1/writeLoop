@@ -26,6 +26,8 @@ export interface VillageTreeSpot {
   turn: number;
   /** 잎에 곱하는 밝기(그루마다 조금씩 달라 숲이 한 색으로 보이지 않게). */
   shade: number;
+  /** 지평선까지 이어지는 먼 숲 그루(멀수록 성기고 크다). 그 밖의 그루는 없다(undefined). */
+  distant?: true;
 }
 
 /**
@@ -77,7 +79,33 @@ function computeTreeSpots(data: VillageData): VillageTreeSpot[] {
       if (!skip) spots.push({ species: inAClump(jx, jz) ? "A" : "Pine", lod: 2, x: jx, z: jz, scale, turn, shade });
     }
   }
+  // 거의 평평한 지평선(world-curve)까지 이어지는 먼 숲: 경계 원 뒤 FOREST_REACH_HORIZON칸 너머 FOREST_REACH_DISTANT칸까지.
+  // 멀수록 화면에서 작게 보이므로 줄 간격·그루 간격을 거리에 비례해 넓히고 그루를 그만큼 키워, 화면에서는 앞 숲처럼 빽빽하게 이어져 보인다.
+  // 낮게 내려다보는 카메라는 멀수록 화면 가로에 보이는 땅이 넓어, 먼 숲은 위 숲 상자보다 옆으로 더 뻗는다(지평선 숲 띠 옆도 FOREST_REACH_BACK칸부터 채운다).
+  // 앞의 숲 자리가 바뀌지 않게 씨앗을 따로 둔다
+  const distantRnd = seeded(31);
+  for (let back = FOREST_REACH_BACK; back + distantStep(back) <= FOREST_REACH_DISTANT; back += distantStep(back)) {
+    const step = distantStep(back);
+    const z = bz - radius - back - step / 2;
+    const boxSide = radius + FOREST_REACH_SIDE;
+    const reach = boxSide + FOREST_DISTANT_SIDE + Math.max(0, back - FOREST_REACH_HORIZON) * FOREST_DISTANT_WIDEN;
+    for (let x = bx - reach; x <= bx + reach; x += step) {
+      const jx = x + (distantRnd() - 0.5) * FOREST_JITTER * (step / FOREST_STEP);
+      const jz = z + (distantRnd() - 0.5) * FOREST_JITTER * (step / FOREST_STEP);
+      // 지평선 숲 띠(옆 FOREST_REACH_SIDE·뒤 FOREST_REACH_HORIZON칸 상자) 안은 이미 채웠다
+      const skip = distantRnd() < FOREST_GAP || (back < FOREST_REACH_HORIZON && Math.abs(x - bx) <= boxSide);
+      const scale = (1.6 + distantRnd() * 0.5) * TREE_SIZE * (step / FOREST_STEP);
+      const turn = distantRnd() * Math.PI * 2;
+      const shade = TREE_SHADE_MIN + distantRnd() * TREE_SHADE_SPAN;
+      if (!skip) spots.push({ species: inAClump(jx, jz) ? "A" : "Pine", lod: 2, x: jx, z: jz, scale, turn, shade, distant: true });
+    }
+  }
   return spots;
+}
+
+/** 먼 숲에서 경계 원 뒤 back칸 줄의 격자 간격(칸): FOREST_REACH_HORIZON에서 FOREST_STEP이고 FOREST_DISTANT_GROW칸마다 그만큼 더 넓다. */
+export function distantStep(back: number): number {
+  return FOREST_STEP * (1 + Math.max(0, back - FOREST_REACH_HORIZON) / FOREST_DISTANT_GROW);
 }
 
 /** 숲 가장자리 띠(가장자리에서 바깥으로 FOREST_BAND칸까지): 성긴 격자 간격(칸)과 흔들기 폭, 빈자리로 둘 몫. 띠 그루와 이보다 가까운 뒤쪽 그루는 뺀다. */
@@ -122,10 +150,18 @@ const FOREST_REACH_SIDE = 9;
 const FOREST_REACH_BACK = 12;
 const FOREST_REACH_FRONT = 4;
 /**
- * 둥근 지평선(world-curve)의 마을 카메라는 마을 뒤쪽 끝에서 지평선(보는 점에서 25~35칸 앞)까지 보여 준다. 그 땅(경계 원 뒤
- * FOREST_REACH_BACK칸 너머 FOREST_REACH_HORIZON칸까지)도 숲으로 채워 지평선 위로 숲 끝이 이어져 보이게 한다.
+ * 둥근 지평선(world-curve)의 마을 카메라는 마을 뒤쪽 끝에서 지평선까지 보여 준다. 경계 원 뒤 FOREST_REACH_BACK칸 너머
+ * FOREST_REACH_HORIZON칸까지는 앞 숲과 같은 간격으로 채우고, 그 너머 FOREST_REACH_DISTANT칸(거의 평평한 지평선, 보는 점에서 65~120칸 앞)까지는
+ * 멀수록 성기고 큰 먼 숲으로 채워 지평선 위로 숲 끝이 이어져 보이게 한다.
  */
-const FOREST_REACH_HORIZON = 24;
+export const FOREST_REACH_HORIZON = 24;
+export const FOREST_REACH_DISTANT = 130;
+/** 먼 숲 간격이 FOREST_STEP만큼 더 넓어지는 거리(칸). */
+const FOREST_DISTANT_GROW = 25;
+/** 먼 숲이 지평선 숲 띠 상자보다 옆으로 더 뻗는 칸(낮은 카메라가 마을 옆끝 너머 뒤쪽을 비스듬히 본다). */
+const FOREST_DISTANT_SIDE = 10;
+/** 먼 숲이 한 줄 멀어질 때 옆으로 더 뻗는 비율(멀수록 화면 가로에 보이는 땅이 넓다). */
+const FOREST_DISTANT_WIDEN = 0.35;
 /** 숲 안쪽 가장자리 반지름(각도 a에서): 원 반지름 + 0~2칸. 사인 둘을 섞어 부드럽게 들쭉날쭉하다. */
 function forestEdge(a: number, radius: number): number {
   return radius + 1 + 0.6 * Math.sin(3 * a + 1.3) + 0.4 * Math.sin(7 * a + 0.4);

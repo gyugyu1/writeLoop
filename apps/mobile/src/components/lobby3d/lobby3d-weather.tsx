@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } fr
 import * as THREE from "three";
 import { ROOM } from "@/lib/lobby3d/engine";
 import { combinedFog } from "@/lib/lobby3d/weather";
-import { horizonScreenY } from "@/lib/lobby3d/world-curve";
+import { horizonDepth, horizonScreenY } from "@/lib/lobby3d/world-curve";
 import { excludeFromWorldCurve } from "@/lib/lobby3d/world-curve-shader";
 import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
 import type { DaylightState } from "./lobby3d-daylight";
@@ -38,6 +38,27 @@ export function villageFogRange(fog: number, distance: number): { near: number; 
   const near = (distance * (1.3 - 0.55 * fog)) / push;
   if (near >= FOG_OFF) return { near: FOG_OFF, far: FOG_OFF + 1 };
   return { near, far: Math.min(FOG_OFF + 1, near + (distance * (3.5 - 2.25 * fog)) / push) };
+}
+
+/** 지평선 대기(맑아도 먼 땅에 끼는 옅은 안개)가 시작하는 깊이: 보는 땅까지 거리의 배수와 지평선 깊이의 비율 중 먼 쪽. */
+const HAZE_NEAR_DISTANCE = 2.2;
+const HAZE_NEAR_HORIZON = 0.55;
+
+/**
+ * 지평선 대기: 거의 평평한 지평선까지 보이는 먼 땅이 하늘 지평선 색(안개 색)으로 옅어져, 지평선에서 하늘 바탕과 끊김 없이 이어진다.
+ * 마을 안(라룹이 둘레·건물)은 거의 맑고, 지평선 숲 띠 너머부터 옅어진다. 지평선이 끝없이 멀면(곡률이 꺼짐) 없다.
+ */
+export function horizonHazeRange(distance: number, horizon: number): { near: number; far: number } {
+  if (!Number.isFinite(horizon) || horizon <= 0) return { near: FOG_OFF, far: FOG_OFF + 1 };
+  const far = Math.min(FOG_OFF + 1, horizon);
+  const near = Math.min(far * HAZE_NEAR_HORIZON * 1.5, Math.max(distance * HAZE_NEAR_DISTANCE, far * HAZE_NEAR_HORIZON));
+  return { near, far };
+}
+
+/** 두 안개(날씨 안개·지평선 대기) 중 더 짙은 쪽: 가까운 끝·먼 끝 모두 가까운 값. 먼 끝은 가까운 끝보다 늘 멀다. */
+export function mergeFogRange(a: { near: number; far: number }, b: { near: number; far: number }): { near: number; far: number } {
+  const near = Math.min(a.near, b.near);
+  return { near, far: Math.max(near + 1, Math.min(a.far, b.far)) };
 }
 
 /** 구름 그림자 진하기(0~1): 구름 양 0.3 아래는 없고, 어두운 구름일수록 짙으며 해가 약하면(밤) 옅다. */
@@ -384,9 +405,13 @@ export function createVillageWeather() {
         rainbow.updateMatrix();
       }
 
-      // 안개: 하늘 지평선 색(날씨를 덧씌운 값)으로, 카메라 거리에 맞춰. 여명~이른 아침에는 맑아도 옅은 물안개(ambience.mist)가 더해진다
+      // 안개: 하늘 지평선 색(날씨를 덧씌운 값)으로, 카메라 거리에 맞춰. 여명~이른 아침에는 맑아도 옅은 물안개(ambience.mist)가 더해진다.
+      // 맑아도 먼 땅은 지평선 대기로 옅어져 지평선에서 하늘 바탕(지평선 색)과 이어진다
+      camera.getWorldDirection(forward);
+      lookPoint.copy(camera.position).add(forward);
       if (fog) {
-        const range = villageFogRange(combinedFog(look.fog, a.mist ?? 0), distance);
+        const haze = horizonHazeRange(distance, horizonDepth(camera.position, lookPoint));
+        const range = mergeFogRange(villageFogRange(combinedFog(look.fog, a.mist ?? 0), distance), haze);
         fog.near = range.near;
         fog.far = range.far;
         fog.color.copy(fogColor.setHex(a.skyHorizon));
@@ -437,8 +462,6 @@ export function createVillageWeather() {
       flashLight.intensity = FLASH_INTENSITY * (daylight.flash ?? 0);
 
       // 하늘 바탕: 지금 카메라에서 굽은 땅의 지평선 높이에 맞춰 칠한다(곡률이 꺼진 때는 수평선)
-      camera.getWorldDirection(forward);
-      lookPoint.copy(camera.position).add(forward);
       const horizon = horizonScreenY(camera.position, lookPoint, cam.fov ?? ROOM.fovDeg);
       const flash = daylight.flash ?? 0;
       const flashed = (hex: number) => (flash > 0.001 ? skyFlash.setHex(hex).lerp(flashSky, flash * 0.7).getHex() : hex);

@@ -19,7 +19,7 @@ export interface VillageGroundPlaceMap {
   data: Uint8Array;
 }
 
-/** 풀밭 판이 덮는 땅(lobby3d-village의 풀밭 판: 마을 둘레로 숲 너비 9칸 × 3씩)보다 조금 넓게. */
+/** 마을과 둘레 숲(마을 둘레 27칸)보다 조금 넓게. 그 너머 풀밭 판(지평선까지 뻗는다)은 지도 가장자리 픽셀(맨땅·이끼 없음)을 늘여 쓴다. */
 const MARGIN = 28;
 /** 한 칸에 픽셀 몇 개. */
 const PIXELS_PER_CELL = 2;

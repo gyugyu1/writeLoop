@@ -276,7 +276,8 @@ function leafFall(data: VillageData, x: number, z: number): number {
   let leafTrees = leafCaches.get(data);
   if (!leafTrees) {
     leafTrees = villageTreeSpots(data)
-      .filter((t) => t.species === "A")
+      // 지평선까지 이어지는 먼 숲 그루 밑에는 낙엽을 두지 않는다(보이지 않고 찾을 그루만 늘어난다)
+      .filter((t) => t.species === "A" && !t.distant)
       .map((t) => ({ x: t.x, z: t.z, reach: LEAF_CROWN_HALF * t.scale * LEAF_REACH }));
     leafCaches.set(data, leafTrees);
   }

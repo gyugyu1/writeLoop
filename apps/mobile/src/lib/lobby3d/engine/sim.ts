@@ -239,6 +239,11 @@ export class LobbySim {
     this.npcUntilMs = nowMs + NPC_CHATTER_MS;
   }
 
+  /** NPC 머리 위 말풍선(인사·한마디)을 바로 거둔다. 구역을 떠날 때 부른다. */
+  clearNpcLine(): void {
+    this.npcUntilMs = 0;
+  }
+
   /**
    * 지금 가게의 NPC(아서·클로이)에게 손을 한 번 흔들게 한다(들어올 때·나갈 때·'인사하기'). "동작 줄이기"면 하지 않고 false.
    */

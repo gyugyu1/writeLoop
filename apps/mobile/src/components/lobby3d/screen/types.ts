@@ -6,7 +6,6 @@ import { type VillageData } from "@/lib/lobby3d/village";
 import { type PetButtonKind } from "@/lib/lobby3d/pet";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import type { MirrorShop } from "@/components/appearance/mirror-sheet";
-import { type ShopChatterProgress } from "@/lib/lobby3d/shop-chatter";
 import { type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import type { FurnitureShop } from "@/lib/types";
 import { type LobbyLayout, type StoredItem } from "@/lib/lobby3d/lobby-layout";
@@ -123,8 +122,6 @@ export interface Lobby3dScreenProps {
   onOpenPostcard?: () => void;
   /** 오늘 엽서를 아직 열지 않았는지(우체통 버튼의 새 엽서 점) */
   postcardUnopened?: boolean;
-  /** 상점 NPC(아서·클로이·레오·셀린)가 반응할 오늘 학습 상태. 없으면 그 반응은 건너뛴다. */
-  chatterProgress?: ShopChatterProgress;
   /** 로그인했는지. 손님이면 옷장 말풍선이 로그인 안내만 하고 버튼이 없다. 주지 않으면 로그인한 것으로 본다(개발 화면). */
   signedIn?: boolean;
   /** 홈: 가진 옷(옷장의 아이템 종류). 옷집이 가진 옷을 가린다. 주지 않거나 null이면 가진 옷이 없는 것으로 본다(개발 화면 시험판은 늘 없음). */

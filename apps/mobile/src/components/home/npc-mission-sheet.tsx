@@ -10,7 +10,8 @@ import { LoopCoinFlight, useLoopRewardMotion } from "@/components/loop-card/loop
 import { BalancePill } from "@/components/loop-card/top-pill-bar";
 import PillButton from "@/components/loop-card/pill-button";
 import { DialogueChoiceBubble, type DialogueChoice } from "@/components/dialogue/dialogue-choice-bubble";
-import { TypewriterText, useDialogueReveal } from "@/components/dialogue/typewriter";
+import { TypewriterText } from "@/components/dialogue/typewriter";
+import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { TranslationToggle } from "@/components/translation-toggle";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
@@ -118,8 +119,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   const lastMine = latestIndex > 0 && turns[latestIndex - 1].speaker === "USER" ? turns[latestIndex - 1] : null;
   // 한 글자씩 치는 대사는 NPC의 최신 대사뿐이다. 다른 때(손님·불러오기·오류·답장 기다림)는 바로 선택지를 보인다
   const typing = userId !== null && mode === "talk" && !pending && latestNpc !== null;
-  const reveal = useDialogueReveal(typing ? `npc:${latestNpc.turnNo}` : "static");
-  const revealed = !typing || reveal.done;
+  // 긴 대사는 한 화면에 잘리지 않는 페이지로 나눠 한 페이지씩 친다(다 나오면 누를 때마다 다음 페이지). 선택지는 마지막 페이지가 다 나온 뒤 뜬다
+  const pager = useDialoguePages(typing ? `npc:${latestNpc.turnNo}` : "static", latestNpc?.messageEn ?? "", latestNpc?.translationKo);
+  const revealed = !typing || pager.allDone;
   // NPC의 새 대사가 보일 때(오프닝·답장) 그 NPC의 말소리를 낸다. 같은 대사는 한 번만(대화·답장 쓰기를 오가도 다시 내지 않는다).
   // 대사가 길면 두 구절을 잇고, 답장 쓰기로 넘어가거나 시트를 닫으면 남은 구절을 거둔다. 우정 팡파르가 울리는 턴은 말소리를 건너뛴다.
   const voicedTurn = useRef<number | null>(null);
@@ -318,9 +320,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                   ) : null}
                   {latestNpc ? (
                     <View style={styles.speech} accessibilityLiveRegion="polite">
-                      <TypewriterText key={latestNpc.turnNo} text={latestNpc.messageEn} reduceMotion={reduceMotion}
-                        skip={reveal.skipped} onDone={reveal.markDone} style={styles.english} />
-                      <TranslationToggle key={latestNpc.turnNo} translation={latestNpc.translationKo} />
+                      {/* 두 자식의 key가 같으면 React가 중복 key 경고를 낸다: 글과 번역 칩은 서로 다른 key를 쓴다 */}
+                      <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en} reduceMotion={reduceMotion}
+                        skip={pager.reveal.skipped} onDone={pager.reveal.markDone} style={styles.english} />
+                      <TranslationToggle key={`${latestNpc.turnNo}:ko`} translation={pager.page.ko} />
                     </View>
                   ) : null}
                   {revealed && latestNpc?.suggestedExpression ? (
@@ -427,9 +430,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
         {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
         <NpcDialogueBox ref={sheetRef} testID="npc-mission-dialog" npc={npcId} title={title} meta={meta} modal={false}
           dockStyle={[dockStyle, { paddingBottom: keyboardOpen ? space.sm : insets.bottom + space.sm }]}
-          onPress={typing && !reveal.done ? reveal.skip : undefined}
-          pressLabel={typing && !reveal.done ? "대사 모두 보기" : undefined}
-          indicator={mode === "talk" && typing && reveal.done}
+          onPress={typing ? pager.onPress : undefined}
+          pressLabel={typing ? pager.pressLabel : undefined}
+          indicator={mode === "talk" && typing && pager.hasNext}
           style={[styles.sheet, keyboardOpen && styles.expanded]}>
           {content}
           {earned > 0 && flight ? <LoopCoinFlight {...flight} earned={earned} onDone={clearFlight} /> : null}

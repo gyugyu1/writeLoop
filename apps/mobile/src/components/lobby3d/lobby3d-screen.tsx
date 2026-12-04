@@ -111,7 +111,6 @@ export default function Lobby3dScreen({
   npcReaction,
   onOpenPostcard,
   postcardUnopened = false,
-  chatterProgress,
   signedIn = true,
   ownedItems = null,
   onSaveLook,
@@ -286,7 +285,7 @@ export default function Lobby3dScreen({
     shownHours,
     shownMonth
   } = useLobbyEnvironment({ area });
-  const { sayShopNpc, nextShopLine } = useShopChatter({ sim, clock, devPanel, testLook, lookProp, layout, chatterProgress });
+  const { sayShopNpc, nextShopLine } = useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookProp, layout });
   const {
     shopVacant,
     fittingLook,
@@ -545,6 +544,8 @@ export default function Lobby3dScreen({
     mirrorVisit.current = null;
     nearClerk.current = false;
     setMirrorReaction(undefined);
+    // 이전 구역 NPC의 머리 위 말풍선은 구역을 바꾸는 순간 거둔다(마을·다른 가게에 남지 않게)
+    sim.clearNpcLine();
     applyArea(next);
     areaRef.current = next;
     const nowMs = Date.now();
@@ -616,6 +617,8 @@ export default function Lobby3dScreen({
     travelingRef.current = true;
     setTraveling(true);
     sim.pointerCancel();
+    // 떠나는 구역 NPC의 말풍선은 이동을 시작하는 순간 거둔다
+    sim.clearNpcLine();
     // 문을 열고(어두워질 때) 밝아질 때 닫는다. 옷가게 층 사이는 계단 소리 한 번
     const sfx = travelSfx(areaRef.current, next);
     playSfx(sfx.start);
@@ -1331,6 +1334,7 @@ export default function Lobby3dScreen({
         idleButton={idleButton}
         onPlaceButton={pressPlace}
         npcAnchor={labelPos[npcLabel ?? "shopCounter"]}
+        npcAnchorReady={npcLabel !== null}
         topInset={insets.top}
         petAnchor={petAnchor}
         onPetButton={pressPetButton}

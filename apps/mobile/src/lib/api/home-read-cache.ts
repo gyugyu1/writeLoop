@@ -26,8 +26,10 @@ export async function readForHome<T>(key: string, load: () => Promise<T>): Promi
     const next: Entry = { result: load(), expiresAt: Infinity };
     reads.set(key, next);
     next.result.then(
-      () => {
-        next.expiresAt = Date.now() + TTL_MS;
+      (value) => {
+        // 실패를 null로 돌려주는 조회(getLoopPoints·getWardrobe)는 5초간 재사용하지 않는다. 항목은 그대로 두어
+        // 같이 기다리던 호출이 다시 읽지 않고, 다음 호출부터 새로 읽는다.
+        next.expiresAt = value === null ? 0 : Date.now() + TTL_MS;
       },
       () => {
         if (reads.get(key) === next) reads.delete(key);

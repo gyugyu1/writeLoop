@@ -350,7 +350,7 @@ export function useHomeData({
     featuredRecommendationPrompt,
     handleRefresh,
     homeLoadCount,
-    incompleteLoop: isResolvingIncompleteLoop ? null : incompleteLoop,
+    incompleteLoop,
     isDiaryCalendarLoading,
     isFeaturedRecommendationLoading,
     isFeaturedRecommendationTranslationVisible,

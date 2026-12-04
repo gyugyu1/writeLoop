@@ -669,6 +669,27 @@ describe("들어가기와 숨기기", () => {
     expect(screen.getByRole("button", { name: "이어 쓰기" })).toBeTruthy();
   });
 
+  test("홈에 다시 포커스돼 서버 초안 확인이 끝나기 전이어도 '이어 쓰기' 버튼이 사라지지 않고 유지된다", async () => {
+    jest.mocked(getIncompleteLoop).mockResolvedValue(loop());
+    jest.mocked(getWritingDraft).mockResolvedValue(writingDraft());
+    await renderHome();
+    await frames(3);
+    expect(screen.getByRole("button", { name: "이어 쓰기" })).toBeTruthy();
+
+    const pendingDraft = deferred<WritingDraft | null>();
+    jest.mocked(getWritingDraft).mockReturnValue(pendingDraft.promise);
+    await leaveAndReturnHome();
+    await frames(3);
+    expect(getWritingDraft).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("button", { name: "이어 쓰기" })).toBeTruthy();
+
+    await act(async () => {
+      pendingDraft.resolve(writingDraft());
+    });
+    await flushAsync();
+    expect(screen.getByRole("button", { name: "이어 쓰기" })).toBeTruthy();
+  });
+
   test("[spec] E5 편집 모드 동안 3D 그리기에 편집 상태가 넘어가고, 나오면 없어진다(라이트루프 숨김 자체는 사용자가 본다)", async () => {
     await renderHome();
     expect(canvas().edit ?? null).toBeNull();

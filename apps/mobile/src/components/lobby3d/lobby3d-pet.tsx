@@ -5,7 +5,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { setClipWeight, shareClonedSkeletons } from "@/lib/lobby3d/model-animation";
 import { PET_SCALE, petClipState, type PetSim } from "@/lib/lobby3d/pet";
-import { characterOutlineMaterial, type CharacterOutlineUniforms, type ToonKit } from "./lobby3d-character";
+import type { CharacterOutlineUniforms, ToonKit } from "./lobby3d-character";
 import type * as WearablesModule from "./lobby3d-wearables";
 
 // 라룹이 펫(플레이어를 따라다니는 작은 라룹이)의 3D 모델. 움직임은 PetSim(lib/lobby3d/pet)이 정하고, 여기서는 자세·자리만 맞춘다.
@@ -13,13 +13,13 @@ import type * as WearablesModule from "./lobby3d-wearables";
 // - 쓰는 클립(idle·walk·앉기 셋·동작 넷)만 믹서에 올린다.
 // - 몸 둘레 구(bounding sphere)를 미리 정해 화면 밖이면 그리지 않는다(플레이어는 늘 그린다).
 // - 그림자는 플레이어 그림자와 같은 모양·재질을 작게 한 장 더 쓴다(새 그림·재질을 만들지 않는다).
-// - 외곽선 껍질은 한 장(몸과 같은 뼈대). 두리번(머리 뼈 돌리기)·손에 드는 물건은 없다.
+// - 몸의 윤곽은 카툰 표면에서 함께 그린다. 두리번(머리 뼈 돌리기)·손에 드는 물건은 없다.
 // 라룹이는 늘 고글을 쓴다(벗길 수 없다). 라룹이 몸에 맞춘 고글 모델을 머리 뼈에 붙인다(PetGoggles).
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 export const PET_MODEL_ASSET = require("../../../assets/models/writeloop.glb") as string;
 
-/** 외곽선 두께(모델 키 1 기준). 펫이 작아 플레이어와 같은 비율이면 1픽셀쯤으로 사라져, 화면에서 2픽셀 남짓 보이게 조금 두껍게 둔다. */
+/** 펫 고글 외곽선의 기본 두께(모델 키 1 기준). */
 export const PET_OUTLINE_THICKNESS = 0.026;
 /** 말풍선 꼬리가 닿을 높이(바닥에서): 머리 꼭대기 조금 위. */
 export const PET_BUBBLE_HEIGHT = PET_SCALE * 1.2;
@@ -63,8 +63,18 @@ export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualRead
     group.visible = false;
     group.add(model);
     const uniforms: CharacterOutlineUniforms = { thickness: { value: PET_OUTLINE_THICKNESS }, scale: { value: PET_SCALE } };
+    const outlineScale = { value: 1 };
+    const shadeOutline: THREE.MeshToonMaterial["onBeforeCompile"] = (shader) => {
+      shader.uniforms.petOutlineScale = outlineScale;
+      shader.fragmentShader = "uniform float petOutlineScale;\n" + shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `float facing = abs(dot(normal, geometryViewDir));
+         float rim = smoothstep(0.0, 0.12, 0.22 * petOutlineScale - facing);
+         outgoingLight *= 1.0 - 0.5 * rim;
+         #include <opaque_fragment>`
+      );
+    };
     const materials: THREE.MeshToonMaterial[] = [];
-    const shells: THREE.Material[] = [];
     const skinned: THREE.SkinnedMesh[] = [];
     model.traverse((o) => {
       if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
@@ -74,21 +84,14 @@ export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualRead
     const bounds = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.9);
     for (const mesh of skinned) {
       const source = mesh.material as THREE.MeshStandardMaterial;
-      // 플레이어와 같은 설정(양면)이라 셰이더를 함께 써, 펫이 처음 보일 때 셰이더를 새로 만드느라 멈칫하지 않는다
       const toon = new THREE.MeshToonMaterial({ map: source.map, side: THREE.DoubleSide });
+      toon.onBeforeCompile = shadeOutline;
       mesh.material = toon;
       materials.push(toon);
       mesh.boundingSphere = bounds.clone();
       // 뼈대로 휘는 메시는 누르기 판정에 쓰지 않는다(아래 보이지 않는 통이 맡는다)
       mesh.raycast = () => {};
       if (!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals();
-      const shellMaterial = characterOutlineMaterial(uniforms, mesh.geometry);
-      shells.push(shellMaterial);
-      const shell = new THREE.SkinnedMesh(mesh.geometry, shellMaterial);
-      shell.bind(mesh.skeleton, mesh.bindMatrix);
-      shell.boundingSphere = bounds.clone();
-      shell.raycast = () => {};
-      mesh.parent?.add(shell);
     }
     const hit = new THREE.Mesh(
       new THREE.CapsuleGeometry(PET_HIT.radius, PET_HIT.height - PET_HIT.radius * 2, 3, 10),
@@ -120,7 +123,7 @@ export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualRead
     // 처음 그리는 프레임부터 idle이다(쉬는 자세가 한 번 보이지 않게)
     setClipWeight(actions.get("idle"), 1);
     mixer.update(0);
-    return { group, model, skeletons, body: skinned[0] ?? null, mixer, actions, materials, shells, uniforms, hit };
+    return { group, model, skeletons, body: skinned[0] ?? null, mixer, actions, materials, outlineScale, uniforms, hit };
   }, [gltf, shadowSource]);
   // 고글을 붙일 곳(펫 몸의 뼈대·외곽선·카툰 명암)
   const gogglesHost = useMemo<WearablesModule.WearHost | null>(
@@ -129,6 +132,7 @@ export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualRead
   );
 
   useEffect(() => {
+    built.outlineScale.value = outline;
     built.uniforms.thickness.value = PET_OUTLINE_THICKNESS * outline;
   }, [built, outline]);
   // 카툰 명암 단계를 방 가구·플레이어와 함께 따른다
@@ -196,7 +200,6 @@ export function Pet({ kit, outline, handleRef, shadowSource = null, onVisualRead
       built.mixer.stopAllAction();
       built.skeletons.forEach((s) => s.dispose());
       built.materials.forEach((m) => m.dispose());
-      built.shells.forEach((m) => m.dispose());
       built.hit.geometry.dispose();
       (built.hit.material as THREE.Material).dispose();
     };

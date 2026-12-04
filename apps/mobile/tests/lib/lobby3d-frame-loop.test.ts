@@ -13,6 +13,12 @@ function setupRoot(intervals: number[], workMs = 0) {
   let busyUntil = 0;
   let id = 0;
   const callbacks = new Map<number, FrameRequestCallback>();
+  const timers = new Map<number, { due: number; run: () => void }>();
+  jest.spyOn(global, "setTimeout").mockImplementation(((run: () => void, delay = 0) => {
+    timers.set(++id, { due: now + Math.trunc(delay), run });
+    return id;
+  }) as typeof setTimeout);
+  jest.spyOn(global, "clearTimeout").mockImplementation((key) => { timers.delete(Number(key)); });
   jest.spyOn(performance, "now").mockImplementation(() => now);
   jest.spyOn(global, "requestAnimationFrame").mockImplementation((cb) => {
     callbacks.set(++id, cb);
@@ -43,7 +49,11 @@ function setupRoot(intervals: number[], workMs = 0) {
       }
       now += interval / subSteps;
       if (now >= busyUntil) {
-        for (const [key, cb] of [...callbacks]) {
+        const frame = [...callbacks];
+        for (const [key, timer] of [...timers]) {
+          if (timer.due <= now && timers.delete(key)) timer.run();
+        }
+        for (const [key, cb] of frame) {
           if (callbacks.delete(key)) cb(now);
         }
       }
@@ -56,7 +66,7 @@ function setupRoot(intervals: number[], workMs = 0) {
     refresh(2);
     jest.restoreAllMocks();
   };
-  return { state, store, render, renderTimes, refresh, cleanup };
+  return { state, store, render, renderTimes, refresh, cleanup, timers, callbacks };
 }
 
 /** canvas와 같은 방식: 루프가 vsync마다 R3F `advance`로 직접 그리고 internal.frames를 맡는다 */
@@ -64,6 +74,63 @@ function startLoop(root: ReturnType<typeof setupRoot>, isActive: () => boolean) 
   const holder = { loop: startLobbyFrameLoop(() => advance(0, true, root.store.getState()), isActive, root.state.internal) };
   return { holder, unsubscribe: () => undefined };
 }
+
+it("120Hz 정지 구간에는 30Hz만 깨고, 연속 입력은 대기 타이머를 다음 주사 하나로 교체한다", () => {
+  const root = setupRoot([1000 / 120]);
+  const active = jest.fn(() => false);
+  const { holder: { loop }, unsubscribe } = startLoop(root, active);
+  try {
+    root.refresh(240);
+    active.mockClear();
+    root.refresh(240);
+    expect(active.mock.calls.length).toBeGreaterThanOrEqual(59);
+    expect(active.mock.calls.length).toBeLessThanOrEqual(61);
+    expect(root.callbacks.size).toBe(0);
+    expect(root.timers.size).toBe(1);
+    loop.wake();
+    loop.wake();
+    expect(root.timers.size).toBe(0);
+    expect(root.callbacks.size).toBe(1);
+    active.mockClear();
+    root.refresh(1);
+    expect(active).toHaveBeenCalledTimes(1);
+
+    loop.setMode("idle");
+    root.refresh(8, loop.wake);
+    expect(root.callbacks.size).toBe(0);
+    expect(root.timers.size).toBe(1);
+    loop.setMode("paused");
+    expect(root.timers.size).toBe(0);
+    root.refresh(120);
+    loop.setMode("idle");
+    root.render.mockClear();
+    root.refresh(1);
+    expect(root.render).toHaveBeenCalledTimes(1);
+    loop.stop();
+    loop.wake();
+    expect(root.callbacks.size + root.timers.size).toBe(0);
+  } finally {
+    loop.stop();
+    root.cleanup(unsubscribe);
+  }
+});
+
+it("정지 프레임에서 시뮬레이션이 이동을 시작하면 타이머 대기 없이 rAF를 예약한다", () => {
+  const root = setupRoot([1000 / 120]);
+  let moving = false;
+  const { holder: { loop }, unsubscribe } = startLoop(root, () => moving);
+  try {
+    root.refresh(240);
+    root.render.mockImplementationOnce(() => { moving = true; });
+    for (let i = 0; i < 6 && !moving; i++) root.refresh(1);
+    expect(moving).toBe(true);
+    expect(root.timers.size).toBe(0);
+    expect(root.callbacks.size).toBe(1);
+  } finally {
+    loop.stop();
+    root.cleanup(unsubscribe);
+  }
+});
 
 it("120Hz demand 루트의 실제 render 호출을 정지 중 30회, 활성 중 60회로 줄이고 입력 직후에는 60FPS로 돌아온다", () => {
   const root = setupRoot([1000 / 120]);

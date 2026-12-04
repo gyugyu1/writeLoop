@@ -146,7 +146,7 @@ describe("장소 안내 말풍선", () => {
   test("K2 장소에 도착하면 아래 메뉴 한 칸이 selected로 켜지고, 떠나면 모두 꺼진다", async () => {
     await enter();
     await frames(5);
-    const selectedCount = () => screen.getAllByRole("button").filter((node) => node.props.accessibilityState?.selected === true).length;
+    const selectedCount = () => screen.queryAllByRole("button").filter((node) => node.props.accessibilityState?.selected === true).length;
     const base = selectedCount();
     await arriveAtBoard();
     expect(selectedCount()).toBe(base + 1);

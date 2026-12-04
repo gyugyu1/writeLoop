@@ -166,8 +166,9 @@ export const styles = StyleSheet.create({
   editButtonBusy: { opacity: 0.45 },
   editButtonText: { fontSize: 14, fontFamily: fontFamilyFor("700"), color: "#2B1810", textAlign: "center" },
   editDoneText: { color: "#FFFFFF" },
+  villageGuidePosition: { position: "absolute", left: 16, right: 16 },
   villageGuide: {
-    position: "absolute", left: 16, right: 16, minHeight: minTouch, padding: 12,
+    minHeight: minTouch, padding: 12,
     flexDirection: "row", alignItems: "center", gap: 12,
     borderWidth: 2, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.panel
   },

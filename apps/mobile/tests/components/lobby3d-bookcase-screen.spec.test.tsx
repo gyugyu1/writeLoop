@@ -271,7 +271,7 @@ function shownButton(id: MarkId) {
 
 /** 강조된 아래 메뉴(네 메뉴 중). */
 function selectedMenus() {
-  return MENU_ORDER.filter((label) => screen.getByRole("button", { name: label }).props.accessibilityState?.selected === true);
+  return MENU_ORDER.filter((label) => screen.getByRole("button", { name: label, includeHiddenElements: true }).props.accessibilityState?.selected === true);
 }
 
 function shownPrompts() {

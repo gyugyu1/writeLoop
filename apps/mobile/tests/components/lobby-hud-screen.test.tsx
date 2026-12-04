@@ -11,14 +11,17 @@ import { setLobbyHudIdleMotionAllowed } from "@/components/lobby-hud/use-hud-mot
 import Lobby3dScreen, { type LobbyProfileMenuItem } from "@/components/lobby3d/lobby3d-screen";
 import { resetSoundSettingsForTest, soundSettings } from "@/lib/audio/sound-settings";
 import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
+import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 
 // hold가 참이면 '방이 보였다'(onRoomShown)를 바로 알리지 않고 show에 넣어 둔다(방 준비 로딩 화면을 보려고)
 const mockRoom: { hold: boolean; show: (() => void) | null } = { hold: false, show: null };
+let mockCanvas: Lobby3dCanvasProps;
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
     __esModule: true,
-    default: (props: { onRoomShown?: () => void }) => {
+    default: (props: Lobby3dCanvasProps) => {
+      mockCanvas = props;
       React.useEffect(() => {
         if (mockRoom.hold) mockRoom.show = () => props.onRoomShown?.();
         else props.onRoomShown?.();
@@ -74,6 +77,60 @@ async function renderLobby(props: Partial<Parameters<typeof Lobby3dScreen>[0]> =
 }
 
 const saveLayout = jest.fn(async (layout: LobbyLayout) => layout);
+
+it("방에서 이동하면 열린 HUD 메뉴가 닫히고 가장자리 버튼은 터치와 화면 읽기에서 빠진다", async () => {
+  await renderLobby({ onSaveLayout: saveLayout, onOpenShop: jest.fn(), shopBalance: 120 });
+  await fireEvent.press(screen.getByRole("button", { name: "옵션" }));
+  expect(screen.getByTestId("lobby-hud-menu-backdrop")).toBeTruthy();
+  await act(() => {
+    const hit = { point: { x: 4, z: 8 }, mark: null, onCharacter: false };
+    mockCanvas.onPointer("down", hit, 20, 40);
+    mockCanvas.onPointer("up", hit, 20, 40);
+    mockCanvas.onFrame(0.016, Date.now());
+  });
+  expect(mockCanvas.sim.walking).toBe(true);
+  expect(screen.queryByTestId("lobby-hud-menu-backdrop")).toBeNull();
+  expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "질문에 답하기" })).toBeNull();
+  expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
+});
+
+it("꾸미기 중에는 캐릭터 활동이 있어도 카메라와 편집 도구를 누를 수 있다", async () => {
+  await renderLobby({ onSaveLayout: saveLayout });
+  await fireEvent.press(screen.getByRole("button", { name: "꾸미기" }));
+  await fireEvent.press(screen.getByText("방 꾸미기"));
+  await act(() => {
+    mockCanvas.sim.startAction("wave");
+    mockCanvas.onFrame(0.016, Date.now());
+  });
+  await fireEvent.press(screen.getByRole("button", { name: "카메라 거리 설정" }));
+  expect(screen.getByTestId("lobby3d-zoom-slider")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "완료" })).toBeEnabled();
+});
+
+it("펫을 누른 동안에도 펫의 말은 보이고, 말이 끝나면 HUD가 돌아온다", async () => {
+  jest.useFakeTimers();
+  try {
+    const view = await renderLobby();
+    const frame = () => mockCanvas.onFrame(0.05, Date.now());
+    await act(async () => { frame(); });
+    await act(async () => {
+      const hit = { point: null, mark: null, onCharacter: false, onPet: true };
+      mockCanvas.onPointer("down", hit, 30, 40);
+      mockCanvas.onPointer("up", hit, 30, 40);
+      frame();
+    });
+    const speech = mockCanvas.pet!.bubble(Date.now())!;
+    expect(screen.getByText(speech.line)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(6001); frame(); });
+    await act(async () => { jest.advanceTimersByTime(750); });
+    expect(screen.getByRole("button", { name: "옵션" })).toBeTruthy();
+    await view.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
 
 it("릴리즈에서는 FPS 표시를 요청해도 디버그 글을 그리지 않는다", async () => {
   const previous = __DEV__;

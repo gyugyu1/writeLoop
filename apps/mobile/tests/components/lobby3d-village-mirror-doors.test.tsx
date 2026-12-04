@@ -143,7 +143,8 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   const house = NEIGHBOR_HOUSES[id];
   await walkTo(house.interact, house.id);
   expect(screen.getByText(house.exit.label)).toBeTruthy();
-  expect(screen.getByTestId("lobby-env-pill")).toBeTruthy();
+  expect(screen.queryByTestId("lobby-env-pill")).toBeNull();
+  await act(async () => { canvas().onNeighborGreeted?.(house.id); });
   expect(sim().dialogue).toBeNull();
   // 홈이 미션 창을 열면(입력 막기와 함께) 이 이웃과 대화 중이다
   await view.rerender(<Lobby3dScreen onOpenNpcMission={mission} inputBlocked missionNpc={house.id} />);
@@ -162,7 +163,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 
   await view.rerender(<Lobby3dScreen onOpenNpcMission={mission} inputBlocked missionNpc={id === "oliverHouse" ? "hazel" : "oliver"} />);
   expect(sim().dialogue).toBeNull();
   await view.rerender(<Lobby3dScreen onOpenNpcMission={mission} missionNpc={null} />);
-  await frames(0.2);
+  await frames(0.8);
   expect(sim().dialogue).toBeNull();
   expect(screen.getByText(house.exit.label)).toBeTruthy();
   expect(screen.getByTestId("lobby-env-pill")).toBeTruthy();

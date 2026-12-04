@@ -215,7 +215,7 @@ function bubbleOf(line: string) {
 }
 
 function selectedMenus() {
-  return ALL_MENUS.filter((label) => screen.getByRole("button", { name: label }).props.accessibilityState?.selected === true);
+  return ALL_MENUS.filter((label) => screen.getByRole("button", { name: label, includeHiddenElements: true }).props.accessibilityState?.selected === true);
 }
 
 beforeEach(async () => {

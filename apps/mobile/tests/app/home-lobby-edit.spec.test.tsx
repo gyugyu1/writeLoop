@@ -662,6 +662,8 @@ describe("들어가기와 숨기기", () => {
     await flushAsync();
     expect(screen.getByRole("button", { name: "이어 쓰기" })).toBeTruthy();
 
+    await frames(60);
+    await act(async () => { jest.advanceTimersByTime(750); });
     await enterEdit();
     expect(screen.queryByRole("button", { name: "이어 쓰기" })).toBeNull();
 
@@ -701,7 +703,7 @@ describe("들어가기와 숨기기", () => {
     expect(canvas().edit ?? null).toBeNull();
   });
 
-  test("[spec] E6 책장에서 들어가는 동작 중에 '꾸미기'를 누르면 동작이 없어지고, 1.3초 넘게 지나도 기록 화면으로 가지 않는다", async () => {
+  test("책장을 사용하는 동안에는 꾸미기가 닫히고 기록 화면으로 이동한다", async () => {
     await renderHome();
     await tapAt(null, null, "bookcase");
     for (let index = 0; index < 400 && !(canvas().sim.arrived === "bookcase" && canvas().sim.vx === 0 && canvas().sim.vz === 0); index += 1) {
@@ -713,11 +715,11 @@ describe("들어가기와 숨기기", () => {
     await flushAsync();
     expect(canvas().sim.scene?.phase).toBe("in");
 
-    await enterEdit();
-    expect(canvas().sim.scene).toBeNull();
-
+    await frames(1);
+    expect(screen.queryByRole("button", { name: "꾸미기" })).toBeNull();
+    expect(canvas().edit).toBeFalsy();
     await frames(40);
-    expect(router.push).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/records");
   });
 
   test("[spec] E7 편집 모드에서 빈 바닥을 눌러도 라이트루프가 걷지 않는다", async () => {

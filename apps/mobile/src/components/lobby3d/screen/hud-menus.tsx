@@ -1,4 +1,6 @@
 import { View } from "react-native";
+import { useLayoutEffect } from "react";
+import { HudEdge, useActivityHudHidden } from "./activity-hud";
 import HudRoundButton from "@/components/lobby-hud/hud-round-button";
 import { HudMenuBackdrop, HudMenuPanel, HudMenuRow, HudMenuSeparator, HudMenuSwitchRow } from "@/components/lobby-hud/hud-menu";
 import { formatBalance } from "@/lib/lobby-top-row";
@@ -50,12 +52,16 @@ export function HudMenus({
   cameraDistance,
   sound
 }: HudMenusProps) {
+  const hidden = useActivityHudHidden();
+  useLayoutEffect(() => {
+    if (hidden && openHudMenu) setHudMenu(null);
+  }, [hidden, openHudMenu, setHudMenu]);
   return (
     <>
       {/* 메뉴가 열리면 어두운 막(바깥을 누르면 닫힘) 위에 둥근 버튼 줄과 메뉴 판을 그린다 */}
-      {openHudMenu ? <HudMenuBackdrop onClose={() => setHudMenu(null)} /> : null}
+      {openHudMenu && !hidden ? <HudMenuBackdrop onClose={() => setHudMenu(null)} /> : null}
       {hudColumnShown ? (
-        <View pointerEvents="box-none" style={[styles.hudColumn, { top: hudColumnTop }]}>
+        <HudEdge edge="right" style={[styles.hudColumn, { top: hudColumnTop }]}>
           {profileMenu && profileMenu.length > 0 ? (
             <HudRoundButton label="내정보" icon={HUD_ICONS.profile} active={openHudMenu === "profile"} onPress={() => toggleHudMenu("profile")} />
           ) : null}
@@ -73,9 +79,9 @@ export function HudMenus({
               testID="lobby-postcard-button"
             />
           ) : null}
-        </View>
+        </HudEdge>
       ) : null}
-      {hudVisible && profileMenu && profileMenu.length > 0 && (!openHudMenu || openHudMenu === "profile") ? (
+      {hudVisible && !hidden && profileMenu && profileMenu.length > 0 && (!openHudMenu || openHudMenu === "profile") ? (
         <HudMenuPanel visible={openHudMenu === "profile"} label="내정보 메뉴" top={hudSlotTop("profile")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           {profileMenu.map((item, index) => (
             <View key={item.key}>
@@ -90,7 +96,7 @@ export function HudMenus({
           ))}
         </HudMenuPanel>
       ) : null}
-      {hudVisible && decorateAvailable && (!openHudMenu || openHudMenu === "decorate") ? (
+      {hudVisible && !hidden && decorateAvailable && (!openHudMenu || openHudMenu === "decorate") ? (
         <HudMenuPanel visible={openHudMenu === "decorate"} label="꾸미기 메뉴" top={hudSlotTop("decorate")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           <HudMenuRow
             icon={HUD_ICONS.brush}
@@ -112,7 +118,7 @@ export function HudMenus({
           ) : null}
         </HudMenuPanel>
       ) : null}
-      {hudVisible && (!openHudMenu || openHudMenu === "options") ? (
+      {hudVisible && !hidden && (!openHudMenu || openHudMenu === "options") ? (
         <HudMenuPanel visible={openHudMenu === "options"} label="옵션 메뉴" top={hudSlotTop("options")} right={HUD_MENU_RIGHT} width={HUD_MENU_WIDTH} reduceMotion={reduceMotion}>
           <CameraDistanceControls store={cameraDistance} />
           <HudMenuSeparator />

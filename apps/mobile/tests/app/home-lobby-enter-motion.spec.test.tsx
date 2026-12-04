@@ -757,82 +757,22 @@ describe("[spec] 작업 063 바뀔 동작: 동작하는 약 1초 동안(명세 4
     });
   }, SLOW_TEST_MS);
 
-  /** 메뉴를 누른 뒤 한 프레임 안에 원래 자리에 서 있고(새 클립 없음), 그 뒤 3초 동안도 새 클립 없이 그 자리인지 본다. */
-  async function standsRightAway(spot: FloorPoint) {
-    await frames(0.05);
-    const right = { atSpot: distance(position(), spot) < 1e-6, standing: standing(), newClip: newClip() };
-    const later = new Set<string>();
-    let moved = false;
-    await frames(3, () => {
-      const clip = newClip();
-      if (clip) later.add(clip);
-      if (distance(position(), spot) >= 1e-6) moved = true;
-    });
-    return { right, laterNewClips: [...later], moved };
-  }
-
-  it("U1(03 결정 4): 일기 책상의 동작 중에 아래 '질문에 답하기'를 누르면 동작을 멈추고 질문 판이 바로 열리며, 일어나기 없이 서는 자리에 바로 서고, 그 뒤에도 일기 판은 열리지 않는다", async () => {
+  it.each([
+    ["desk", SHEET.question],
+    ["desk", "내정보"],
+    ["bookcase", SHEET.diary]
+  ] as const)("%s 사용 중에는 숨긴 %s 버튼이 원래 동작을 가로채지 않는다", async (mark, label) => {
     await renderHome();
-    await arriveAt("desk");
-    await pressEnter("desk");
+    await arriveAt(mark);
+    await pressEnter(mark);
     await frames(0.2);
-    expect(openSheets()).toEqual([]);
-
-    await pressMenu(SHEET.question);
-    const sheetsRight = openSheets();
-    const stood = await standsRightAway(DESK_STAND);
-
-    expect({ sheetsRight, ...stood, later: openSheets(), navigated: navigatedTo() }).toEqual({
-      sheetsRight: [SHEET.question],
-      right: { atSpot: true, standing: true, newClip: null },
-      laterNewClips: [],
-      moved: false,
-      later: [SHEET.question],
-      navigated: []
-    });
-  }, SLOW_TEST_MS);
-
-  it("U2(03 결정 4): 일기 책상의 동작 중에 '내정보' 메뉴의 '작문 기록'을 누르면 동작을 멈추고 기록 화면(/records)으로 바로 한 번 가며, 서는 자리에 바로 서고, 그 뒤에도 일기 판은 열리지 않는다", async () => {
-    await renderHome();
-    await arriveAt("desk");
-    await pressEnter("desk");
-    await frames(0.2);
-    expect(openSheets()).toEqual([]);
-
-    await pressRecordsMenu();
-    const navigatedRight = navigatedTo();
-    const stood = await standsRightAway(DESK_STAND);
-
-    expect({ navigatedRight, ...stood, later: navigatedTo(), sheets: openSheets() }).toEqual({
-      navigatedRight: ["/records"],
-      right: { atSpot: true, standing: true, newClip: null },
-      laterNewClips: [],
-      moved: false,
-      later: ["/records"],
-      sheets: []
-    });
-  }, SLOW_TEST_MS);
-
-  it("U3(03 결정 4): 책장의 동작 중에 아래 '영어일기'를 누르면 동작을 멈추고 일기 판이 바로 열리며, 책 꽂기 없이 그 자리에 바로 서고, 그 뒤에도 기록 화면으로 가지 않는다", async () => {
-    await renderHome();
-    await arriveAt("bookcase");
-    const spot = position();
-    await pressEnter("bookcase");
-    await frames(0.2);
-    expect(navigatedTo()).toEqual([]);
-
-    await pressMenu(SHEET.diary);
-    const sheetsRight = openSheets();
-    const stood = await standsRightAway(spot);
-
-    expect({ sheetsRight, ...stood, later: openSheets(), navigated: navigatedTo() }).toEqual({
-      sheetsRight: [SHEET.diary],
-      right: { atSpot: true, standing: true, newClip: null },
-      laterNewClips: [],
-      moved: false,
-      later: [SHEET.diary],
-      navigated: []
-    });
+    expect(screen.queryByRole("button", { name: label })).toBeNull();
+    const hiddenButton = screen.getByRole("button", { name: label, includeHiddenElements: true });
+    await fireEvent.press(hiddenButton);
+    expect(sim().scene?.phase).toBe("in");
+    await frames(1.5);
+    expect(openSheets()).toEqual(mark === "desk" ? [SHEET.diary] : []);
+    expect(navigatedTo()).toEqual(mark === "bookcase" ? ["/records"] : []);
   }, SLOW_TEST_MS);
 });
 

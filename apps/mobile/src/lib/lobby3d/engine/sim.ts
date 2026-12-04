@@ -135,10 +135,19 @@ export class LobbySim {
   /** 대화를 시작하거나 마친 뒤 카메라 전환·몸 돌리기가 끝날 때까지 그리기를 이어 갈 끝 시각(밀리초). */
   private dialogueMotionUntilMs = 0;
 
+  private get movingOrActing(): boolean {
+    return this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 || this.doorway !== null ||
+      this.action !== null || (this.posture !== null && this.posture.kind !== "sitting");
+  }
+
+  /** 가구를 쓰는 동안은 자세를 유지하는 구간도 활동이다. 오래 쉬어 앉은 sit_idle은 휴식이다. */
+  hasPlayerActivity(nowMs: number): boolean {
+    return this.movingOrActing || this.scene !== null || this.dialogue !== null ||
+      (!this.npcChatter && nowMs < this.npcUntilMs);
+  }
+
   hasRenderActivity(nowMs: number): boolean {
-    return this.down !== null || this.dragging || this.walking || this.vx !== 0 || this.vz !== 0 || this.doorway !== null ||
-      this.action !== null || (this.posture !== null && this.posture.kind !== "sitting") ||
-      (this.scene !== null && this.scene.phase !== "hold") ||
+    return this.down !== null || this.movingOrActing || (this.scene !== null && this.scene.phase !== "hold") ||
       (this.posture === null && this.goalHeading !== null && Math.cos(this.goalHeading - this.heading) < 0.999999) ||
       nowMs < Math.max(this.quipUntilMs, this.npcUntilMs, this.npcMotionUntilMs, this.dialogueMotionUntilMs);
   }
@@ -174,7 +183,7 @@ export class LobbySim {
    * 로비에 들어올 때의 인사. 그 자리에서 앞을 보고 말과 동작을 한다(장소 안내는 거두고, "동작 줄이기"면 큰 동작은 하지 않는다).
    * 말은 누르기 전까지 기본 말 대신 남는다.
    */
-  greet(line: string, action: ActionType, nowMs: number): void {
+  greet(line: string, action: ActionType | null, nowMs: number): void {
     this.wake(nowMs);
     this.greeting = line;
     this.quipUntilMs = 0;
@@ -187,7 +196,7 @@ export class LobbySim {
     this.target = null;
     this.arrived = null;
     this.goalHeading = 0;
-    this.startAction(action);
+    if (action) this.startAction(action);
   }
 
   /**

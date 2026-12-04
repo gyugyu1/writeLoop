@@ -63,6 +63,7 @@ import { DevPanel } from "./screen/dev-panel";
 import { StorageTray } from "./screen/storage-tray";
 import { LobbySigns } from "./screen/lobby-signs";
 import { HudMenus } from "./screen/hud-menus";
+import { ActivityHudProvider, HudEdge } from "./screen/activity-hud";
 import { ShopNpcDialogue, type ShopTalk } from "./screen/shop-npc-dialogue";
 import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 
@@ -233,6 +234,7 @@ export default function Lobby3dScreen({
   const fpsListener = useRef<((fps: number) => void) | null>(null);
   // 지금 동작(개발용 표시)도 같은 까닭으로 표시만 바꾼다(화면 상태에 두면 걷기·몸짓이 바뀔 때마다 화면 전체를 다시 그렸다)
   const actionListener = useRef<((type: ActionType | null) => void) | null>(null);
+  const activity = useMemo(() => createStore(false), []);
   const syncView = useCallback((given?: LobbySnapshot) => {
     const snap = given ?? sim.snapshot(Date.now());
     const petSays = pet.bubble(Date.now());
@@ -450,17 +452,16 @@ export default function Lobby3dScreen({
   const greetingKey = greeting?.key;
   useEffect(() => {
     if (!greeting) return;
-    sim.greet(greeting.line, greeting.action, Date.now());
+    // 첫 크림 덮개 뒤에서 도착한 인사는 말풍선으로 남기고, 열린 방에서 받은 인사만 몸짓으로 보여 준다.
+    sim.greet(greeting.line, showRoomCover ? null : greeting.action, Date.now());
     syncView();
     // 같은 인사를 다시 하지 않게 key가 바뀔 때만 돈다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [greetingKey, sim, syncView]);
 
-  // 화면에 들어오면 손을 한 번 흔든다. "동작 줄이기"는 큰 동작만 막는다.
+  // 처음에는 가만히 선다. 홈에서 인사가 오면 그 인사에 맞는 동작을 한다.
   useEffect(() => {
     let alive = true;
-    sim.startAction("wave");
-    syncView();
     void AccessibilityInfo.isReduceMotionEnabled()
       .then((enabled) => {
         if (alive) {
@@ -477,7 +478,7 @@ export default function Lobby3dScreen({
       alive = false;
       subscription?.remove();
     };
-  }, [sim, pet, syncView]);
+  }, [sim, pet]);
 
   useEffect(() => {
     sim.settings = { speed, turn };
@@ -864,8 +865,11 @@ export default function Lobby3dScreen({
       }
       applyOverlay(snap);
       syncView(snap);
+      const active = sim.hasPlayerActivity(nowMs) || visit.current !== null ||
+        fittingRef.current !== null || viewStore.get().petText !== "";
+      if (active !== activity.get()) activity.set(active);
     },
-    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, paused, reactClerk]
+    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, paused, reactClerk, activity, viewStore]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -1346,9 +1350,10 @@ export default function Lobby3dScreen({
         onPetButton={pressPetButton}
       />
 
+      <ActivityHudProvider activity={activity} enabled={hudVisible && !editing} reduceMotion={reduceMotion}>
       {/* 옷집 피팅 중에는 위쪽 버튼·표시를 숨겨 라룹이 머리를 가리지 않게 한다 */}
       {!hudVisible || fittingShown || talking ? null : (
-        <View pointerEvents="box-none" style={[styles.header, { top: headerTop }]}>
+        <HudEdge edge="top" style={[styles.header, { top: headerTop }]}>
         {editing ? (
           // 편집 모드의 위 여백: 왼쪽에 취소·처음 배치로, 오른쪽에 완료·카메라(안내 문구는 이 줄 바로 밑)
           <View style={styles.headerLeft}>
@@ -1409,35 +1414,37 @@ export default function Lobby3dScreen({
             </Pressable>
           </View>
         ) : null}
-        </View>
+        </HudEdge>
       )}
 
       {/* 연속 칩 아래 왼쪽의 일자·시각·날씨 칩. 둥근 버튼 줄과 같이 꾸미기·피팅·이동 중에는 숨고, 같은 높이의 알림(토스트)이 뜨는 동안도 숨긴다. 터치는 막지 않는다 */}
       {envPillShown ? (
-        <View pointerEvents={__DEV__ ? "box-none" : "none"} style={[styles.envPillPosition, { top: heroBottom + 8 }]}>
+        <HudEdge edge="top" pointerEvents={__DEV__ ? "box-none" : "none"} style={[styles.envPillPosition, { top: heroBottom + 8 }]}>
           {/* 개발 기간에만 칩 오른쪽에 날씨 바로 조절 버튼이 붙는다(릴리스 빌드에서는 칩만) */}
           <LobbyDevWeather weatherOverride={weatherOverride} onSelect={setWeatherOverride} paused={paused}>
             <View pointerEvents="none" style={styles.envPillWrap}>
               <LobbyEnvPill condition={weatherOverride ?? liveWeather.condition} fixedDate={clockOverride ? clock : null} paused={paused} />
             </View>
           </LobbyDevWeather>
-        </View>
+        </HudEdge>
       ) : null}
 
       {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다(일자·시각·날씨 칩이 보이면 그 아래) */}
       {hudColumnShown && !talking && (shopCartCount > 0 || inClothingShop) ? (
-        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: heroBottom + 8 + (envPillShown ? ENV_PILL_HEIGHT + 6 : 0) }]}>
-          <CartChip
-            accessibilityRole={inClothingShop ? "button" : undefined}
-            pointerEvents={inClothingShop ? "auto" : "none"}
-            disabled={!interactive || traveling || fittingRef.current?.phase === "walk-in"}
-            onPress={inClothingShop ? openCart : undefined}
-            style={styles.cartChip}
-            accessibilityLabel={`장바구니 ${shopCartCount}`}
-          >
-            <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
-          </CartChip>
-        </ShopBounce>
+        <HudEdge edge="top" style={[styles.cartPosition, { top: heroBottom + 8 + (envPillShown ? ENV_PILL_HEIGHT + 6 : 0) }]}>
+          <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion}>
+            <CartChip
+              accessibilityRole={inClothingShop ? "button" : undefined}
+              pointerEvents={inClothingShop ? "auto" : "none"}
+              disabled={!interactive || traveling || fittingRef.current?.phase === "walk-in"}
+              onPress={inClothingShop ? openCart : undefined}
+              style={styles.cartChip}
+              accessibilityLabel={`장바구니 ${shopCartCount}`}
+            >
+              <Text style={styles.chipText}>장바구니 {shopCartCount}</Text>
+            </CartChip>
+          </ShopBounce>
+        </HudEdge>
       ) : null}
 
       {/* 안내 문구는 같은 높이의 알림(토스트)이나 카메라 거리 판이 떠 있는 동안 숨긴다 */}
@@ -1456,9 +1463,9 @@ export default function Lobby3dScreen({
       ) : null}
 
       {hudVisible && __DEV__ && showFps && !fittingShown ? (
-        <View pointerEvents="none" style={[styles.fps, { top: editing ? insets.top + 60 : hudColumnTop + 36 }]}>
+        <HudEdge edge="right" pointerEvents="none" style={[styles.fps, { top: editing ? insets.top + 60 : hudColumnTop + 36 }]}>
           <FpsText fpsListener={fpsListener} actionListener={actionListener} sim={sim} />
-        </View>
+        </HudEdge>
       ) : null}
 
       <ConfirmSheet
@@ -1541,7 +1548,9 @@ export default function Lobby3dScreen({
           />
         ) : null}
         {!hudVisible || editing || talking || productPanelId !== null ? null : (
-          <LobbySigns viewStore={viewStore} menuLitOpacity={menuLitOpacity} width={screenWidth} swaying={hudPlaying} onPress={pressMenu} />
+          <HudEdge edge="bottom">
+            <LobbySigns viewStore={viewStore} menuLitOpacity={menuLitOpacity} width={screenWidth} swaying={hudPlaying} onPress={pressMenu} />
+          </HudEdge>
         )}
       </View>
       <HudMenus
@@ -1565,17 +1574,20 @@ export default function Lobby3dScreen({
         sound={sound}
       />
       {canShowVillageGuide && villageGuide && !talking ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${VILLAGE_GUIDE} 닫기`}
-          accessibilityLiveRegion="polite"
-          onPress={() => setVillageGuide(false)}
-          style={[styles.villageGuide, { bottom: bottomPad + 16 }]}
-        >
-          <Text style={styles.villageGuideText}>{VILLAGE_GUIDE}</Text>
-          <Text style={styles.villageGuideClose}>닫기</Text>
-        </Pressable>
+        <HudEdge edge="bottom" style={[styles.villageGuidePosition, { bottom: bottomPad + 16 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${VILLAGE_GUIDE} 닫기`}
+            accessibilityLiveRegion="polite"
+            onPress={() => setVillageGuide(false)}
+            style={styles.villageGuide}
+          >
+            <Text style={styles.villageGuideText}>{VILLAGE_GUIDE}</Text>
+            <Text style={styles.villageGuideClose}>닫기</Text>
+          </Pressable>
+        </HudEdge>
       ) : null}
+      </ActivityHudProvider>
 
       {showRoomCover ? (
         <RoomLaunchCover ready={roomShown} reduceMotion={reduceMotion} onDismiss={dismissLaunch} onRetry={sceneStatus === "slow" ? retryScene : undefined} />

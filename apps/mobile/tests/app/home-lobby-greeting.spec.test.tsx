@@ -903,6 +903,7 @@ describe("[spec] 인사 말은 방 안을 누를 때까지 남는다(G1~G5, 결�
   it("M1 c: 아래 메뉴(판을 열고 닫기), 위쪽 연속 칩, 카메라 거리 버튼을 눌러도 '오늘도 해냈어!'가 남는다", async () => {
     jest.mocked(getMobileHomeSnapshot).mockResolvedValue(snapshot(DONE_TODAY));
     await renderHome();
+    await frames(3);
     expectBubble(DONE);
 
     await fireEvent.press(screen.getByRole("button", { name: "질문에 답하기" }));

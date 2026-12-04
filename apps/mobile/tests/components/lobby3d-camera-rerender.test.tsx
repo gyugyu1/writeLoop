@@ -26,6 +26,10 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => ({
   }
 }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+// 날씨 응답이 슬라이더 조작 도중 도착해 로비를 다시 그리는 경우를 분리한다.
+jest.mock("@/lib/api", () => ({
+  getVillageWeather: async () => jest.requireActual("@/lib/lobby3d/weather").FALLBACK_WEATHER
+}));
 
 const button = (name: string) => screen.getByRole("button", { name });
 const slider = () => screen.getByRole("adjustable", { name: "카메라 거리" });

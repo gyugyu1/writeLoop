@@ -1,5 +1,6 @@
 import type { WallSide } from "./lobby-layout";
 import { applyWeatherToAmbience, lampLevelAt, weatherEffectsFor, weatherLookOf, type DaylightWeather, type WeatherInput } from "./weather";
+import { resolveVillageSurfaceState, type VillageSurfaceState } from "./village-surface";
 // 라이트루프 방의 햇빛과 하루의 때(그림을 그리지 않는 계산). 그리기는 lobby3d-canvas·lobby3d-outdoor가 한다.
 // 위치는 묻지 않고 서울(북위 37.5도)로 보고, 해가 가장 높은 때(남중)를 12시 30분으로 본다. 시각은 폰의 지금 시각(그 폰의 시간대)이다.
 // 방 뒷벽 창문은 남쪽을 본다. 앱 좌표로 남쪽은 -z(창 밖), 북쪽은 +z(방 앞), 창을 바라보면 동쪽이 왼쪽(-x)이다.
@@ -670,21 +671,31 @@ export interface Daylight {
   ambience: Ambience;
   /** 날씨와 그 장면 값·특수 연출(weather.ts) */
   weather: DaylightWeather;
+  /** 날씨·기온으로 정한 마을 바닥 상태(설경·초겨울·젖음, village-surface.ts). 땅·나무·창밖·발소리가 함께 따른다. */
+  surface: VillageSurfaceState;
 }
 
 /** 날짜·시각과 날씨로 방·마을의 햇빛 상태를 모두 구한다. 날씨를 주지 않으면 맑음이다. */
 export function daylightAt(date: Date, weatherInput: WeatherInput = { condition: "CLEAR" }): Daylight {
   const sun = sunPosition(date);
   const phase = dayPhaseOf(sun);
-  const season = seasonOf(date.getMonth() + 1);
+  const month = date.getMonth() + 1;
+  const season = seasonOf(month);
   const condition = weatherInput.condition;
   const recentRainEnded = Boolean(weatherInput.recentRainEnded);
   const ceilingLight = ceilingLightOn(phase);
+  const surface = resolveVillageSurfaceState({
+    season,
+    month,
+    weather: condition,
+    temperatureC: weatherInput.temperatureC,
+    hasLiveTemperature: Boolean(weatherInput.hasLiveTemperature)
+  });
   const weather: DaylightWeather = {
     condition,
     recentRainEnded,
     look: weatherLookOf(condition),
-    effects: weatherEffectsFor({ condition, season, phase, recentRainEnded, force: weatherInput.force })
+    effects: weatherEffectsFor({ condition, season, phase, recentRainEnded, force: weatherInput.force, snowCover: surface.hasSnowCover })
   };
   return {
     sun,
@@ -693,6 +704,7 @@ export function daylightAt(date: Date, weatherInput: WeatherInput = { condition:
     ceilingLight,
     ceilingLevel: lampLevelAt(lampCurve(sun), condition),
     ambience: applyWeatherToAmbience(ambienceAt(sun), condition),
-    weather
+    weather,
+    surface
   };
 }

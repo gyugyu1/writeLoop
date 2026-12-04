@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { type LobbyArea } from "@/lib/lobby3d/engine";
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import { type WeatherCondition } from "@/lib/lobby3d/weather";
+import { isLiveTemperature } from "@/lib/lobby3d/village-surface";
 import { useVillageWeather } from "@/lib/lobby3d/use-village-weather";
 import { useLightningFlash } from "@/lib/lobby3d/weather-events";
 import { useLobbyClock, type ClockOverride } from "@/lib/lobby3d/use-lobby-clock";
@@ -19,14 +20,25 @@ export function useLobbyEnvironment({ area }: { area: LobbyArea }) {
   const [forceRainbow, setForceRainbow] = useState(false);
   const [forceMeteors, setForceMeteors] = useState(false);
   const [meteorRequest, setMeteorRequest] = useState(0);
+  // 기온: 서울 실시간 관측값(source KMA)만 실제 기온으로 본다. 시험판에서 기온을 고르면 그 기온을 실제 값처럼 쓴다(설경·초겨울 비교)
+  const [temperatureOverride, setTemperatureOverride] = useState<number | null>(null);
   const weatherCondition = weatherOverride ?? liveWeather.condition;
   const recentRainEnded = liveWeather.recentRainEnded;
+  const liveTemperature = isLiveTemperature(liveWeather.source, liveWeather.temperatureC) ? liveWeather.temperatureC : null;
+  const temperatureC = temperatureOverride ?? liveTemperature;
   const daylight = useMemo(
-    () => daylightAt(new Date(clockMinute * 60_000), { condition: weatherCondition, recentRainEnded, force: { rainbow: forceRainbow, meteors: forceMeteors } }),
-    [clockMinute, weatherCondition, recentRainEnded, forceRainbow, forceMeteors]
+    () =>
+      daylightAt(new Date(clockMinute * 60_000), {
+        condition: weatherCondition,
+        recentRainEnded,
+        force: { rainbow: forceRainbow, meteors: forceMeteors },
+        temperatureC,
+        hasLiveTemperature: temperatureC !== null
+      }),
+    [clockMinute, weatherCondition, recentRainEnded, forceRainbow, forceMeteors, temperatureC]
   );
-  // 개발 화면에서 고른 시각·날씨·연출. 바뀌면 장면이 활성 속도로 넘어간다(1분 정기 갱신은 정지 속도로 넘어간다)
-  const daylightSelection = `${clockOverride ? `${clockOverride.hours}/${clockOverride.month}` : "now"}|${weatherOverride ?? "live"}|${+forceRainbow}${+forceMeteors}`;
+  // 개발 화면에서 고른 시각·날씨·기온·연출. 바뀌면 장면이 활성 속도로 넘어간다(1분 정기 갱신은 정지 속도로 넘어간다)
+  const daylightSelection = `${clockOverride ? `${clockOverride.hours}/${clockOverride.month}` : "now"}|${weatherOverride ?? "live"}|${temperatureOverride ?? "liveT"}|${+forceRainbow}${+forceMeteors}`;
 
   // 배경음악: 구역(마을·방·가구점·옷가게·미용실·메이크업 숍)과 하루의 때를 알린다(같은 값이면 곡은 그대로). 방은 낮·밤 없이 방 곡, 가게 안은 가게 곡이다. 로비가 닫히면 구역이 없다.
   useEffect(() => {
@@ -54,6 +66,8 @@ export function useLobbyEnvironment({ area }: { area: LobbyArea }) {
     liveWeather,
     weatherOverride,
     setWeatherOverride,
+    temperatureOverride,
+    setTemperatureOverride,
     forceRainbow,
     setForceRainbow,
     forceMeteors,

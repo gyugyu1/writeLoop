@@ -1,4 +1,4 @@
-import { buildNpcCelebration, isNpcCelebrationReaction, npcReplyBalance, npcReplyEarned, npcSessionTotalPoints } from "@/lib/npc-friendship";
+import { buildNpcCelebration, isNpcCelebrationReaction, isNpcFanfareMoment, npcReplyBalance, npcReplyEarned, npcSessionTotalPoints } from "@/lib/npc-friendship";
 import { cleared, episodeFinale, firstClear, multiLevelUp, personalizedDoubleReward, rewardOf } from "../__fixtures__/npc-mission";
 
 test("기록별 총 룹은 rewards 네 값의 합이고 옛 응답은 rewardPoints + practiceBonusPoints다", () => {
@@ -35,4 +35,14 @@ test("보너스 문구와 리액션은 고정 10이 아니라 실제 적립(earn
   expect(isNpcCelebrationReaction(bonus(10))).toBe(true);
   expect(isNpcCelebrationReaction(bonus(5))).toBe(true);
   expect(isNpcCelebrationReaction(bonus(0))).toBe(false);
+});
+
+test("팡파르는 우정 단계 보상이나 에피소드 완주 보상을 새로 받았을 때만 울린다", () => {
+  expect(isNpcFanfareMoment(multiLevelUp)).toBe(true);
+  expect(isNpcFanfareMoment(episodeFinale)).toBe(true);
+  expect(isNpcFanfareMoment({ session: cleared, loopReward: null, episodeReward: rewardOf("npcEpisode", 30, 170), milestoneRewards: [] })).toBe(true);
+  expect(isNpcFanfareMoment(firstClear)).toBe(false);
+  expect(isNpcFanfareMoment({ session: cleared, loopReward: null, bonusReward: rewardOf("npcPractice", 5, 120) })).toBe(false);
+  expect(isNpcFanfareMoment({ session: cleared, loopReward: null, episodeReward: rewardOf("npcEpisode", 0, 170), milestoneRewards: [] })).toBe(false);
+  expect(isNpcFanfareMoment({ session: cleared, loopReward: null })).toBe(false);
 });

@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { COIN_LAND_MS, COUNT_UP_MS } from "@/components/loop-card/loop-coin-flight";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
+import { playFriendshipFanfareSfx } from "@/lib/audio/sfx";
 import { getSavedExpressions, getTodayNpcMission, replyNpcMission } from "@/lib/api";
 import type { NpcMissionReplyResponse } from "@/lib/types";
 import { cleared, episodeDay, episodeFinale, firstClear, friendshipOf, mission, multiLevelUp, rewardOf } from "../__fixtures__/npc-mission";
 
+jest.mock("@/lib/audio/sfx", () => ({ playSfx: jest.fn(), playFriendshipFanfareSfx: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
@@ -159,4 +161,19 @@ test("완주 보상만 이번 답장에 있어도(earned>0) 완주 잔액으로 
   await send();
   expect(screen.getByText("에피소드 완주! 총 +30룹")).toBeOnTheScreen();
   expect(props.onBalance).toHaveBeenCalledWith(170);
+});
+
+test("우정 레벨업·에피소드 완주 답장에서만 팡파르를 한 번 울리고, 다음 답장이나 일반 적립에서는 울리지 않는다", async () => {
+  jest.mocked(replyNpcMission).mockResolvedValueOnce(multiLevelUp).mockResolvedValueOnce(firstClear)
+    .mockResolvedValueOnce(episodeFinale);
+  await render(sheet());
+  await typeReply("Hello!");
+  await send();
+  expect(playFriendshipFanfareSfx).toHaveBeenCalledTimes(1);
+  await typeReply("Thanks!");
+  await send();
+  expect(playFriendshipFanfareSfx).toHaveBeenCalledTimes(1);
+  await typeReply("The end.");
+  await send();
+  expect(playFriendshipFanfareSfx).toHaveBeenCalledTimes(2);
 });

@@ -7,7 +7,10 @@ import {
   FEEDBACK_POINTS_DELAY_MS,
   SFX_COOLDOWN_MS,
   SFX_VOLUME,
+  FANFARE_QUIET_MS,
+  NPC_BUBBLE_AFTER_PET_MS,
   playFeedbackReadySfx,
+  playFriendshipFanfareSfx,
   playPointsSfx,
   playSfx,
   releaseSfx,
@@ -19,7 +22,7 @@ import { resetSoundSettingsForTest, setSoundSetting } from "@/lib/audio/sound-se
 const SFX_FILES = [
   "door-open", "door-close", "stairs-up", "stairs-down", "curtain-close", "curtain-open", "purchase", "points",
   "postcard-open", "expression-save", "feedback-ready", "furniture-place", "furniture-rotate", "furniture-remove",
-  "makeover-hair", "makeover-makeup", "outfit-change", "npc-bubble"
+  "makeover-hair", "makeover-makeup", "outfit-change", "npc-bubble", "pet-tap"
 ];
 
 class FakePlayer {
@@ -61,8 +64,8 @@ beforeEach(() => {
 });
 
 describe("효과음", () => {
-  it("소리 파일 열여덟이 모두 규격(PCM 16비트·44.1kHz·모노, 90KB 이하)의 WAV로 있다", () => {
-    expect(SFX_FILES).toHaveLength(18);
+  it("소리 파일 열아홉이 모두 규격(PCM 16비트·44.1kHz·모노, 90KB 이하)의 WAV로 있다", () => {
+    expect(SFX_FILES).toHaveLength(19);
     for (const name of SFX_FILES) {
       const file = fs.readFileSync(path.join(__dirname, "../../../assets/audio/sfx", `${name}.wav`));
       expect(file.subarray(0, 4).toString("latin1")).toBe("RIFF");
@@ -75,12 +78,12 @@ describe("효과음", () => {
     }
   });
 
-  it("sfx.ts가 열여덟 파일을 모두 require로 연결한다(jest는 wav를 모두 같은 값으로 바꾸므로 소스 글로 확인)", () => {
+  it("sfx.ts가 열아홉 파일을 모두 require로 연결한다(jest는 wav를 모두 같은 값으로 바꾸므로 소스 글로 확인)", () => {
     const source = fs.readFileSync(path.join(__dirname, "../../../src/lib/audio/sfx.ts"), "utf8");
     for (const name of SFX_FILES) expect(source).toContain(`require("../../../assets/audio/sfx/${name}.wav")`);
   });
 
-  it("소리 파일 폴더에는 위 열여덟 파일과 출처 문서뿐이다", () => {
+  it("소리 파일 폴더에는 위 열아홉 파일과 출처 문서뿐이다", () => {
     const names = fs.readdirSync(path.join(__dirname, "../../../assets/audio/sfx")).sort();
     expect(names).toEqual([...SFX_FILES.map((n) => `${n}.wav`), "SOURCE.md"].sort());
   });
@@ -179,6 +182,95 @@ describe("효과음", () => {
     for (const id of ["postcardOpen", "npcBubble", "furnitureRotate"] as const) playSfx(id);
     playFeedbackReadySfx();
     expect(players).toHaveLength(0);
+  });
+
+  it("우정 팡파르는 M4A(AAC 64k, 1.5초 초과)이고 sfx.ts가 require로 연결한다", () => {
+    const file = fs.readFileSync(path.join(__dirname, "../../../assets/audio/sfx-friendship-fanfare.m4a"));
+    expect(file.toString("ascii", 4, 8)).toBe("ftyp");
+    expect(file.length).toBeLessThanOrEqual(1_500_000);
+    const source = fs.readFileSync(path.join(__dirname, "../../../src/lib/audio/sfx.ts"), "utf8");
+    expect(source).toContain('require("../../../assets/audio/sfx-friendship-fanfare.m4a")');
+  });
+
+  it("펫 탭 소리는 1초 이하의 짧은 WAV다", () => {
+    const file = fs.readFileSync(path.join(__dirname, "../../../assets/audio/sfx/pet-tap.wav"));
+    const seconds = (file.length - 44) / 2 / 44100;
+    expect(seconds).toBeLessThanOrEqual(1);
+    expect(seconds).toBeGreaterThan(0.3);
+  });
+
+  it("펫 탭 소리는 쿨다운 안에서는 한 번만 나고, 지나면 다시 난다", () => {
+    const now = jest.spyOn(Date, "now");
+    now.mockReturnValue(20_000);
+    playSfx("petTap");
+    now.mockReturnValue(20_000 + SFX_COOLDOWN_MS.petTap! - 1);
+    playSfx("petTap");
+    expect(players).toHaveLength(1);
+    expect(players[0].playCalls).toBe(1);
+    now.mockReturnValue(20_000 + SFX_COOLDOWN_MS.petTap!);
+    playSfx("petTap");
+    expect(players[0].playCalls).toBe(2);
+    now.mockRestore();
+  });
+
+  it("펫 탭 소리 직후의 말풍선 소리는 건너뛰고, 시간이 지나면 다시 난다", () => {
+    const now = jest.spyOn(Date, "now");
+    now.mockReturnValue(30_000);
+    playSfx("petTap");
+    now.mockReturnValue(30_000 + NPC_BUBBLE_AFTER_PET_MS - 1);
+    playSfx("npcBubble");
+    expect(players).toHaveLength(1);
+    now.mockReturnValue(30_000 + NPC_BUBBLE_AFTER_PET_MS);
+    playSfx("npcBubble");
+    expect(players).toHaveLength(2);
+    expect(players[1].playCalls).toBe(1);
+    now.mockRestore();
+  });
+
+  it("펫을 누른 적이 없으면 말풍선 소리는 그대로 난다", () => {
+    playSfx("npcBubble");
+    expect(players).toHaveLength(1);
+    expect(players[0].playCalls).toBe(1);
+  });
+
+  it("효과음을 끄면 팡파르·펫 탭 소리도 나지 않는다", () => {
+    setSoundSetting("sfx", false);
+    playSfx("petTap");
+    playFriendshipFanfareSfx();
+    expect(players).toHaveLength(0);
+  });
+
+  describe("우정 팡파르", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("팡파르를 한 번 내고 다시 부르면 처음부터 다시 튼다", () => {
+      playFriendshipFanfareSfx();
+      expect(players).toHaveLength(1);
+      expect(players[0].playCalls).toBe(1);
+      expect(players[0].volume).toBe(SFX_VOLUME);
+    });
+
+    it("팡파르가 울리는 동안의 룹 적립 소리는 내지 않고, 끝난 뒤에는 다시 난다", () => {
+      playFriendshipFanfareSfx();
+      playPointsSfx({ earned: 20 });
+      expect(players).toHaveLength(1);
+      jest.advanceTimersByTime(FANFARE_QUIET_MS - 1);
+      playPointsSfx({ earned: 20 });
+      expect(players).toHaveLength(1);
+      jest.advanceTimersByTime(1);
+      playPointsSfx({ earned: 20 });
+      expect(players).toHaveLength(2);
+    });
+
+    it("기다리던 룹 적립 소리가 있으면 팡파르가 거둔다", () => {
+      playFeedbackReadySfx();
+      playPointsSfx({ earned: 5 });
+      playFriendshipFanfareSfx();
+      jest.advanceTimersByTime(FEEDBACK_POINTS_DELAY_MS * 2);
+      expect(players).toHaveLength(2);
+      expect(players.map((p) => p.playCalls)).toEqual([1, 1]);
+    });
   });
 
   describe("피드백 도착과 룹 적립", () => {

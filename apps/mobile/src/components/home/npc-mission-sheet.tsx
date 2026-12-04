@@ -18,7 +18,8 @@ import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
-import { buildNpcCelebration, isNpcCelebrationReaction, npcReplyBalance, npcReplyEarned, type NpcCelebration } from "@/lib/npc-friendship";
+import { playFriendshipFanfareSfx } from "@/lib/audio/sfx";
+import { buildNpcCelebration, isNpcCelebrationReaction, isNpcFanfareMoment, npcReplyBalance, npcReplyEarned, type NpcCelebration } from "@/lib/npc-friendship";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
@@ -158,6 +159,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
       if (balance !== null && total > 0) setReward({ earned: total, balance });
       // 축하 배너는 이번 답장에서 새로 적립한 때만 한 번 보인다. 다음 전송 때 비운다.
       setCelebration(buildNpcCelebration(response));
+      if (isNpcFanfareMoment(response)) playFriendshipFanfareSfx();
       onReaction(isNpcCelebrationReaction(response) ? "Surprised" : "Talk");
     } catch (cause) {
       if (id !== request.current) return;

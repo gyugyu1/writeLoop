@@ -5,8 +5,8 @@ import { APP_AUDIO_MODE } from "./audio-mode";
 import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 
 // 마을 배경음악을 관리하는 곳(하나). 홈 화면(초점), 로비 화면(구역·하루의 때), 영작 화면(열림), 앱 상태가 이곳에 알린다.
-// - 구역마다 곡이 다르다: 마을은 하루의 때에 따라 낮 곡·밤 곡, 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡, 미용실·메이크업 숍 안은 각자의 곡, 방은 낮·밤 없이 방 곡 하나.
-//   가구점·옷가게·미용실·메이크업 숍·방 곡은 낮·밤 없이 되풀이한다. 구역이 바뀌면(방↔마을↔가게) 낮↔밤처럼 겹쳐 바꾼다. 옷가게 층을 옮겨도 같은 곡이 이어진다.
+// - 구역마다 곡이 다르다: 마을은 하루의 때에 따라 낮 곡·밤 곡, 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡, 미용실·메이크업 숍 안은 각자의 곡, 올리버 집·헤이즐 집 안도 각자의 곡, 방은 낮·밤 없이 방 곡 하나.
+//   가구점·옷가게·미용실·메이크업 숍·이웃집·방 곡은 낮·밤 없이 되풀이한다. 구역이 바뀌면(방↔마을↔가게) 낮↔밤처럼 겹쳐 바꾼다. 옷가게 층을 옮겨도 같은 곡이 이어진다.
 // - 마을의 낮(morning·day·golden_hour)에는 포근한 곡과 명랑한 곡을 한 곡이 끝날 때마다 번갈아 틀고, 노을(sunset)에는 노을 곡을 되풀이하며, 밤(predawn·dawn·dusk·night)에는 밤 곡을 되풀이한다.
 //   마지막으로 들은 낮 곡을 기기에 저장해, 마을에 다시 들어오면 그 다음 곡부터 튼다(노을 곡·밤 곡은 이 기록을 바꾸지 않는다).
 // - 마을에 머무는 중 낮↔노을↔밤이 바뀌거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
@@ -23,10 +23,10 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
 /** 배경음악이 나오는 로비 구역. 방은 낮·밤 없이 방 곡 하나다. */
-// 이웃집은 마을의 시간대 곡을 이어 듣고, 야외 환경음은 문 밖에서만 들린다.
+// 이웃집(올리버 집·헤이즐 집) 안은 각자의 곡을 낮·밤 없이 되풀이하고, 야외 환경음은 문 밖에서만 들린다.
 export type VillageBgmPlace = "village" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse";
-export type VillageBgmGroup = "day" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop";
-type TrackId = "dayCozy" | "dayCheerful" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop";
+export type VillageBgmGroup = "day" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse";
+type TrackId = "dayCozy" | "dayCheerful" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse";
 
 /** 낮 두 곡의 차례(포근한 곡이 먼저). */
 const DAY_TRACKS: readonly TrackId[] = ["dayCozy", "dayCheerful"];
@@ -104,6 +104,8 @@ function trackSource(id: TrackId): number {
   if (id === "clothing") return require("../../../assets/audio/shop_clothing.m4a") as number;
   if (id === "hairSalon") return require("../../../assets/audio/shop_hair_salon.m4a") as number;
   if (id === "makeupShop") return require("../../../assets/audio/shop_makeup.m4a") as number;
+  if (id === "oliverHouse") return require("../../../assets/audio/house_oliver.m4a") as number;
+  if (id === "hazelHouse") return require("../../../assets/audio/house_hazel.m4a") as number;
   if (id === "dayCozy") return require("../../../assets/audio/village_day.m4a") as number;
   if (id === "dayCheerful") return require("../../../assets/audio/village_day_cheerful.m4a") as number;
   if (id === "sunset") return require("../../../assets/audio/village_sunset.m4a") as number;
@@ -348,6 +350,8 @@ function currentGroup(): VillageBgmGroup {
   if (state.place === "clothing") return "clothing";
   if (state.place === "hairSalon") return "hairSalon";
   if (state.place === "makeupShop") return "makeupShop";
+  if (state.place === "oliverHouse") return "oliverHouse";
+  if (state.place === "hazelHouse") return "hazelHouse";
   return villageBgmGroupOf(state.phase ?? "day");
 }
 
@@ -583,7 +587,7 @@ export function setVillageBgmHomeFocused(focused: boolean): void {
 }
 
 /**
- * 로비 화면의 구역(마을·방·가구점·옷가게·미용실·메이크업 숍, 로비가 닫혔으면 null)과 하루의 때. 같은 값이 다시 와도 곡은 그대로다.
+ * 로비 화면의 구역(마을·방·가구점·옷가게·미용실·메이크업 숍·올리버 집·헤이즐 집, 로비가 닫혔으면 null)과 하루의 때. 같은 값이 다시 와도 곡은 그대로다.
  */
 export function setVillageBgmArea(place: VillageBgmPlace | null, phase: DayPhase): void {
   if (state.place === place && state.phase === phase) return;

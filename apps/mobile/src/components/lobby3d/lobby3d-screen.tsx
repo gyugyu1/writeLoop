@@ -836,6 +836,7 @@ export default function Lobby3dScreen({
         if (result === "pet") {
           const said = petLine(petStatusRef.current, petTaps.current);
           petTaps.current += 1;
+          playSfx("petTap");
           pet.talk({ line: said.line, button: said.button }, said.action, now);
         }
       } else {

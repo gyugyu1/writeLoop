@@ -111,7 +111,6 @@ export default function Lobby3dScreen({
   npcReaction,
   onOpenPostcard,
   postcardUnopened = false,
-  chatterProgress,
   signedIn = true,
   ownedItems = null,
   onSaveLook,
@@ -286,7 +285,7 @@ export default function Lobby3dScreen({
     shownHours,
     shownMonth
   } = useLobbyEnvironment({ area });
-  const { sayShopNpc, nextShopLine } = useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookProp, layout, chatterProgress });
+  const { sayShopNpc, nextShopLine } = useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookProp, layout });
   const {
     shopVacant,
     fittingLook,

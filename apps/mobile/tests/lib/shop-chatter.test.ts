@@ -36,8 +36,7 @@ test("상태를 하나도 모르면 네 명 모두 기본 인사로 시작하고
 
 test("모든 말은 영어와 한국어를 함께 담고 말풍선 글은 두 줄이다", () => {
   const rich = state({
-    hour: 9, wornCount: 2, appearance: DEFAULT_APPEARANCE, furnitureCount: 10,
-    writingDone: true, diaryDone: true, missionDone: true, streakDays: 3
+    hour: 9, wornCount: 2, appearance: DEFAULT_APPEARANCE, furnitureCount: 10
   });
   for (const npc of NPCS) {
     for (let turn = 0; turn < 24; turn += 1) {
@@ -72,36 +71,37 @@ test("레오는 머리, 셀린은 얼굴 모습에 반응한다(바꾸지 않았
 
 test("시간대마다 말이 다르다(레오·셀린)", () => {
   for (const npc of ["leo", "celine"] as const) {
-    const byHour = [7, 14, 19, 23].map((hour) => shopChatterLine(npc, state({ hour }), 3).en);
+    const byHour = [7, 14, 19, 23].map((hour) => shopChatterLine(npc, state({ hour }), 2).en);
     expect(new Set(byHour).size).toBe(4);
   }
 });
 
-test("오늘 작문·일기·이웃 미션과 연속 기록을 응원한다", () => {
-  const turn = 1; // 이 NPC만의 말 다음 칸이 학습 응원이다
-  const text = (s: ShopChatterState) => shopChatterLine("arthur", { ...s, furnitureCount: 10 }, turn).en;
-  expect(text(state({ writingDone: false }))).toMatch(/Have you written today/);
-  expect(text(state({ writingDone: true }))).toMatch(/You wrote today/);
-  expect(text(state({ diaryDone: true }))).toMatch(/diary/);
-  expect(text(state({ missionDone: true }))).toMatch(/neighbor mission/);
-  expect(text(state({ writingDone: true, streakDays: 5 }))).toMatch(/5 days in a row.*wrote today/);
-  expect(text(state({ writingDone: false, streakDays: 3 }))).toMatch(/3 days in a row/);
+test("NPC는 학습 통계·연속 일수·오늘 쓰기 완료 여부를 알지도 말하지도 않는다(상태 필드도 없다)", () => {
+  const meta = /streak|in a row|days? (straight|running)|연속|오늘 (글|일기|공부|쓰)|written today|wrote today|diary today|neighbor mission|공부|미션/i;
+  const rich = state({ hour: 9, wornCount: 2, appearance: DEFAULT_APPEARANCE, furnitureCount: 10 });
+  expect(Object.keys(UNKNOWN_SHOP_CHATTER).sort()).toEqual(["appearance", "furnitureCount", "hour", "wornCount"]);
+  for (const npc of NPCS) {
+    for (let turn = 0; turn < 40; turn += 1) {
+      for (const s of [null, UNKNOWN_SHOP_CHATTER, rich]) {
+        const result = shopChatterLine(npc, s, turn);
+        expect(`${result.en} ${result.ko}`).not.toMatch(meta);
+      }
+    }
+  }
 });
 
-test("이웃 안부는 올리버·헤이즐·다른 가게 이웃을 언급하고, 이웃 미션을 마치면 소식이 늘어난다", () => {
+test("이웃 안부는 올리버·헤이즐·다른 가게 이웃을 언급한다", () => {
   for (const npc of NPCS) {
     const lines = new Set(Array.from({ length: 6 }, (_, i) => shopChatterLine(npc, state({ hour: 10 }), 2 + i * 4).en));
     expect(lines.size).toBeGreaterThan(1);
     expect([...lines].join(" ")).toMatch(/Oliver|Hazel|Arthur|Chloe|Leo|Celine/);
   }
-  const withMission = Array.from({ length: 4 }, (_, i) => shopChatterLine("leo", state({ hour: 10, missionDone: true }), 2 + i * 4).en);
-  expect(withMission.join(" ")).toMatch(/Oliver and Hazel told me/);
 });
 
 test("알 수 없는 상태는 건너뛰고 아는 상태로 말한다(전부 알아도 한 번 돌면 다른 말이 나온다)", () => {
-  // 시각만 아는 아서: 이 NPC만의 말·학습 응원 자리는 건너뛰고 이웃 안부나 시간대 말을 한다
-  expect(shopChatterLine("arthur", state({ hour: 9 }), 0).en).not.toMatch(/room|written/);
-  expect(shopChatterLine("arthur", state({ hour: 9 }), 3).en).toMatch(/Good morning/);
-  const all = state({ hour: 9, furnitureCount: 3, writingDone: false });
-  expect(new Set(said("arthur", all, 4)).size).toBe(4);
+  // 시각만 아는 아서: 이 NPC만의 말 자리는 건너뛰고 이웃 안부나 시간대 말을 한다
+  expect(shopChatterLine("arthur", state({ hour: 9 }), 0).en).not.toMatch(/room/);
+  expect(shopChatterLine("arthur", state({ hour: 9 }), 2).en).toMatch(/Good morning/);
+  const all = state({ hour: 9, furnitureCount: 3 });
+  expect(new Set(said("arthur", all, 3)).size).toBe(3);
 });

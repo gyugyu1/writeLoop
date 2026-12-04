@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber/native";
 import { useEffect, useLayoutEffect, useMemo, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { ROOM } from "@/lib/lobby3d/engine";
+import { combinedFog } from "@/lib/lobby3d/weather";
 import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
 import type { DaylightState } from "./lobby3d-daylight";
 import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRandom, softDotTexture, wrapAround, type ParticleBox } from "./weather-fx";
@@ -17,11 +18,19 @@ import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRan
 /** 맑을 때 안개를 두는 거리(사실상 없음). 카메라 원거리보다 멀되 저사양 GPU mediump 정밀도 안에 둔다. */
 export const FOG_OFF = 1e4;
 
-/** 안개 짙기(0~1)와 카메라에서 보는 땅까지 거리로 안개의 가까운 끝·먼 끝을 정한다. 짙어도 라룹이 둘레는 거의 맑다. */
+/** 이 짙기 아래의 옅은 안개(아침 물안개, 날씨가 바뀌는 사이)는 거리를 멀리 밀어 0에서 끊김 없이 걷힌다. */
+const FOG_FADE = 0.15;
+
+/**
+ * 안개 짙기(0~1)와 카메라에서 보는 땅까지 거리로 안개의 가까운 끝·먼 끝을 정한다. 짙어도 라룹이 둘레는 거의 맑다.
+ * 짙기가 FOG_FADE 아래면 거리를 짙기에 반비례해 밀어내(최대 FOG_OFF) 맑음으로 이어진다. 그래서 물안개가 걷힐 때 안개가 툭 끊기지 않는다.
+ */
 export function villageFogRange(fog: number, distance: number): { near: number; far: number } {
   if (fog < 0.01) return { near: FOG_OFF, far: FOG_OFF + 1 };
-  const near = distance * (1.3 - 0.55 * fog);
-  return { near, far: near + distance * (3.5 - 2.25 * fog) };
+  const push = Math.min(1, fog / FOG_FADE);
+  const near = (distance * (1.3 - 0.55 * fog)) / push;
+  if (near >= FOG_OFF) return { near: FOG_OFF, far: FOG_OFF + 1 };
+  return { near, far: Math.min(FOG_OFF + 1, near + (distance * (3.5 - 2.25 * fog)) / push) };
 }
 
 /** 구름 그림자 진하기(0~1): 구름 양 0.3 아래는 없고, 어두운 구름일수록 짙으며 해가 약하면(밤) 옅다. */
@@ -40,6 +49,8 @@ const FLASH_INTENSITY = 2.2;
 const FLUTTER_RATE = 0.4;
 /** 무지개·밤하늘 띠가 바뀌는 빠르기(초당). */
 const SKY_RATE = 0.35;
+/** 해가 낮을 때 하늘 띠 그라데이션의 가장 진한 불투명도(bandGlow 1일 때). */
+const BAND_GLOW_OPACITY = 0.42;
 
 const approach = (value: number, goal: number, step: number) => (goal > value ? Math.min(goal, value + step) : Math.max(goal, value - step));
 
@@ -113,17 +124,39 @@ export function createVillageWeather() {
     object.raycast = () => {};
     object.onBeforeRender = (_renderer, _scene, camera) => followCamera(camera);
   };
-  // 밤하늘 띠: 화면 위 가장자리가 진하고 아래로 투명해진다(꼭짓점 색의 알파)
+  // 하늘 띠: 화면 위 가장자리가 진하고 아래로 투명해진다(꼭짓점 색의 알파). 색은 위(하늘 위)에서 아래(하늘 가운데)로 꼭짓점 색으로 칠한다.
+  // 밤에는 별과 함께 짙고, 여명·아침·골든아워·석양·어스름에는 은은한 그라데이션(bandGlow)으로만 보인다.
   const bandGeometry = new THREE.PlaneGeometry(2, 0.75, 1, 6);
   bandGeometry.translate(0, 1 - 0.75 / 2 + 0.02, 0);
-  const bandAlpha: number[] = [];
+  const bandColors: number[] = [];
+  const bandMix: number[] = [];
   const bandPos = bandGeometry.attributes.position;
   for (let i = 0; i < bandPos.count; i += 1) {
     const t = Math.max(0, Math.min(1, (bandPos.getY(i) - 0.27) / 0.75));
-    bandAlpha.push(1, 1, 1, Math.pow(t, 1.6));
+    bandColors.push(1, 1, 1, Math.pow(t, 1.6));
+    // 0이면 하늘 위 색, 1이면 하늘 가운데 색
+    bandMix.push(1 - Math.max(0, Math.min(1, (bandPos.getY(i) - 0.27) / 0.75)));
   }
-  bandGeometry.setAttribute("color", new THREE.Float32BufferAttribute(bandAlpha, 4));
+  const bandColor = new THREE.Float32BufferAttribute(bandColors, 4);
+  bandGeometry.setAttribute("color", bandColor);
   const bandMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
+  const bandShown = { top: -1, mid: -1 };
+  const bandTop = new THREE.Color();
+  const bandMid = new THREE.Color();
+  const bandPaint = new THREE.Color();
+  /** 하늘 띠 색을 바꾼다(색이 바뀔 때만 꼭짓점 색 14개를 다시 올린다. 셰이더는 그대로다). */
+  const paintBand = (top: number, mid: number) => {
+    if (bandShown.top === top && bandShown.mid === mid) return;
+    bandShown.top = top;
+    bandShown.mid = mid;
+    bandTop.setHex(top);
+    bandMid.setHex(mid);
+    for (let i = 0; i < bandMix.length; i += 1) {
+      bandPaint.copy(bandTop).lerp(bandMid, bandMix[i]);
+      bandColor.setXYZ(i, bandPaint.r, bandPaint.g, bandPaint.b);
+    }
+    bandColor.needsUpdate = true;
+  };
   const band = new THREE.Mesh(bandGeometry, bandMaterial);
   band.name = "weather-night-band";
   attachToCamera(band);
@@ -166,7 +199,7 @@ export function createVillageWeather() {
   group.add(skyGroup);
   for (const o of [band, stars, rainbow]) o.visible = false;
 
-  const state = { time: 0, petals: 0, leaves: 0, rainbow: 0, night: 0, aspect: -1 };
+  const state = { time: 0, petals: 0, leaves: 0, rainbow: 0, night: 0, glow: 0, aspect: -1 };
   const target = new THREE.Vector3();
   const forward = new THREE.Vector3();
   const fogColor = new THREE.Color();
@@ -217,9 +250,9 @@ export function createVillageWeather() {
         rainbow.updateMatrix();
       }
 
-      // 안개: 하늘 지평선 색(날씨를 덧씌운 값)으로, 카메라 거리에 맞춰
+      // 안개: 하늘 지평선 색(날씨를 덧씌운 값)으로, 카메라 거리에 맞춰. 여명~이른 아침에는 맑아도 옅은 물안개(ambience.mist)가 더해진다
       if (fog) {
-        const range = villageFogRange(look.fog, distance);
+        const range = villageFogRange(combinedFog(look.fog, a.mist ?? 0), distance);
         fog.near = range.near;
         fog.far = range.far;
         fog.color.copy(fogColor.setHex(a.skyHorizon));
@@ -263,13 +296,15 @@ export function createVillageWeather() {
       // 번개 섬광
       flashLight.intensity = FLASH_INTENSITY * (daylight.flash ?? 0);
 
-      // 하늘 띠: 밤하늘(별이 보일 때)·무지개
+      // 하늘 띠: 밤하늘(별이 보일 때)과 해가 낮을 때의 은은한 그라데이션(여명·아침·골든아워·석양·어스름), 무지개
       state.night = approach(state.night, a.stars > 0.05 ? a.stars : 0, dt * SKY_RATE);
-      bandMaterial.color.setHex(a.skyTop);
-      bandMaterial.opacity = 0.8 * state.night;
-      band.visible = state.night > 0.005;
+      state.glow = approach(state.glow, a.bandGlow ?? 0, dt * SKY_RATE);
+      paintBand(a.skyTop, a.skyMid ?? a.skyTop);
+      // 그라데이션만일 때는 땅·화면 글자가 가려지지 않게 옅게(최대 0.42) 둔다
+      bandMaterial.opacity = Math.max(0.8 * state.night, BAND_GLOW_OPACITY * state.glow);
+      band.visible = bandMaterial.opacity > 0.004;
       starMaterial.opacity = state.night * (0.85 + 0.15 * Math.sin(t * 2.3));
-      stars.visible = band.visible;
+      stars.visible = state.night > 0.005;
       state.rainbow = approach(state.rainbow, effects?.rainbow ? 1 : 0, dt * SKY_RATE);
       rainbowMaterial.opacity = 0.38 * state.rainbow;
       rainbow.visible = state.rainbow > 0.005;

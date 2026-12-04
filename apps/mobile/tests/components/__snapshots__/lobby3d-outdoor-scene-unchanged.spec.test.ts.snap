@@ -5,7 +5,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
   "counts": "objects=63 geometries=35 materials=18",
   "fog": "Fog color=(0.6583748172725346,0.8387990117372213,0.9215818562755338) near=9 far=55",
   "geometries": [
-    "0 SphereGeometry params={"radius":90,"widthSegments":24,"heightSegments":12,"phiStart":0,"phiLength":6.283185307179586,"thetaStart":0,"thetaLength":3.141592653589793} index=1584:16dbb6d330a202f610ff2074 attrs=[color:3x325:Float32Array:6bf0d5cd500b557b1dd24365 normal:3x325:Float32Array:a07a0b09d712e1bf1fd1e72c position:3x325:Float32Array:015f725259010ddcdc9ba30e uv:2x325:Float32Array:c69778740bf87b8ef7c92e68] groups=[] draw=0,Infinity morph=[]",
+    "0 SphereGeometry params={"radius":90,"widthSegments":24,"heightSegments":12,"phiStart":0,"phiLength":6.283185307179586,"thetaStart":0,"thetaLength":3.141592653589793} index=1584:16dbb6d330a202f610ff2074 attrs=[color:3x325:Float32Array:b381a5ae9b8e06c2d26e048b normal:3x325:Float32Array:a07a0b09d712e1bf1fd1e72c position:3x325:Float32Array:015f725259010ddcdc9ba30e uv:2x325:Float32Array:c69778740bf87b8ef7c92e68] groups=[] draw=0,Infinity morph=[]",
     "1 PlaneGeometry params={"width":220,"height":220,"widthSegments":1,"heightSegments":1} index=6:752a6e22358c492163d1de31 attrs=[normal:3x4:Float32Array:796f0b940d4268e7d9ccbd67 position:3x4:Float32Array:fa93129c1b16da228532ea45 uv:2x4:Float32Array:f3a0a46301c6859e5b64bead] groups=[] draw=0,Infinity morph=[]",
     "2 IcosahedronGeometry params={"radius":1,"detail":2} index=none attrs=[normal:3x540:Float32Array:94093532d43ef7255bfa5140 position:3x540:Float32Array:94093532d43ef7255bfa5140 uv:2x540:Float32Array:0937ea00d057fa4b4b95649f] groups=[] draw=0,Infinity morph=[]",
     "3 BoxGeometry params={"width":24,"height":0.08,"depth":0.05,"widthSegments":1,"heightSegments":1,"depthSegments":1} index=36:4d3b1ea9826e62e6af0195fc attrs=[normal:3x24:Float32Array:cf38d80691f04d52b9686807 position:3x24:Float32Array:d2d4ceb8eac2fe4c4f3ec950 uv:2x24:Float32Array:9acbda3fe508de1f96b8f061] groups=[{"start":0,"count":6,"materialIndex":0},{"start":6,"count":6,"materialIndex":1},{"start":12,"count":6,"materialIndex":2},{"start":18,"count":6,"materialIndex":3},{"start":24,"count":6,"materialIndex":4},{"start":30,"count":6,"materialIndex":5}] draw=0,Infinity morph=[]",
@@ -135,7 +135,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
   "counts": "objects=63 geometries=35 materials=18",
   "fog": "Fog color=(0.6583748172725346,0.8387990117372213,0.9215818562755338) near=9 far=55",
   "geometries": [
-    "0 SphereGeometry params={"radius":90,"widthSegments":24,"heightSegments":12,"phiStart":0,"phiLength":6.283185307179586,"thetaStart":0,"thetaLength":3.141592653589793} index=1584:16dbb6d330a202f610ff2074 attrs=[color:3x325:Float32Array:6bf0d5cd500b557b1dd24365 normal:3x325:Float32Array:a07a0b09d712e1bf1fd1e72c position:3x325:Float32Array:015f725259010ddcdc9ba30e uv:2x325:Float32Array:c69778740bf87b8ef7c92e68] groups=[] draw=0,Infinity morph=[]",
+    "0 SphereGeometry params={"radius":90,"widthSegments":24,"heightSegments":12,"phiStart":0,"phiLength":6.283185307179586,"thetaStart":0,"thetaLength":3.141592653589793} index=1584:16dbb6d330a202f610ff2074 attrs=[color:3x325:Float32Array:b381a5ae9b8e06c2d26e048b normal:3x325:Float32Array:a07a0b09d712e1bf1fd1e72c position:3x325:Float32Array:015f725259010ddcdc9ba30e uv:2x325:Float32Array:c69778740bf87b8ef7c92e68] groups=[] draw=0,Infinity morph=[]",
     "1 PlaneGeometry params={"width":220,"height":220,"widthSegments":1,"heightSegments":1} index=6:752a6e22358c492163d1de31 attrs=[normal:3x4:Float32Array:796f0b940d4268e7d9ccbd67 position:3x4:Float32Array:fa93129c1b16da228532ea45 uv:2x4:Float32Array:f3a0a46301c6859e5b64bead] groups=[] draw=0,Infinity morph=[]",
     "2 IcosahedronGeometry params={"radius":1,"detail":2} index=none attrs=[normal:3x540:Float32Array:94093532d43ef7255bfa5140 position:3x540:Float32Array:94093532d43ef7255bfa5140 uv:2x540:Float32Array:0937ea00d057fa4b4b95649f] groups=[] draw=0,Infinity morph=[]",
     "3 BoxGeometry params={"width":24,"height":0.08,"depth":0.05,"widthSegments":1,"heightSegments":1,"depthSegments":1} index=36:4d3b1ea9826e62e6af0195fc attrs=[normal:3x24:Float32Array:cf38d80691f04d52b9686807 position:3x24:Float32Array:d2d4ceb8eac2fe4c4f3ec950 uv:2x24:Float32Array:9acbda3fe508de1f96b8f061] groups=[{"start":0,"count":6,"materialIndex":0},{"start":6,"count":6,"materialIndex":1},{"start":12,"count":6,"materialIndex":2},{"start":18,"count":6,"materialIndex":3},{"start":24,"count":6,"materialIndex":4},{"start":30,"count":6,"materialIndex":5}] draw=0,Infinity morph=[]",
@@ -288,7 +288,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:6bf0d5cd500b557b1dd24365 version=5",
+    "sky": "color:3x325:Float32Array:b381a5ae9b8e06c2d26e048b version=5",
     "visible": "111111111111111011011011011011011011011011011011111100111101111",
   },
   "낮 봄": {
@@ -317,7 +317,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:6bf0d5cd500b557b1dd24365 version=5",
+    "sky": "color:3x325:Float32Array:b381a5ae9b8e06c2d26e048b version=5",
     "visible": "111111111111111111111111111111111111111111111111111101111111111",
   },
   "낮 여름": {
@@ -346,7 +346,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:6bf0d5cd500b557b1dd24365 version=1",
+    "sky": "color:3x325:Float32Array:b381a5ae9b8e06c2d26e048b version=1",
     "visible": "111111111111111111111111111111111111111111111111111101111111111",
   },
   "낮 여름(같은 값 다시)": {
@@ -375,7 +375,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:6bf0d5cd500b557b1dd24365 version=1",
+    "sky": "color:3x325:Float32Array:b381a5ae9b8e06c2d26e048b version=1",
     "visible": "111111111111111111111111111111111111111111111111111101111111111",
   },
   "밤 겨울": {
@@ -404,7 +404,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:484a7280a8954bed63080936 version=2",
+    "sky": "color:3x325:Float32Array:21854d1cff0fab65c3ae1633 version=2",
     "visible": "111111111111111011011011011011011011011011011011111110111101111",
   },
   "새벽 봄(별 0.005)": {
@@ -433,7 +433,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:618fa087ab0c67b68eeac60d version=4",
+    "sky": "color:3x325:Float32Array:cf4a84f322be4bdc18e1728a version=4",
     "visible": "111111111111111111111111111111111111111111111111111100111101111",
   },
   "처음(부르기 전)": {
@@ -462,7 +462,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:6bf0d5cd500b557b1dd24365 version=1",
+    "sky": "color:3x325:Float32Array:b381a5ae9b8e06c2d26e048b version=1",
     "visible": "111111111111111111111111111111111111111111111111111101111111111",
   },
   "해 질 녘 가을": {
@@ -491,7 +491,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:5fba104e69dcee70d389a186 version=3",
+    "sky": "color:3x325:Float32Array:9162e679309f46c8d916570d version=3",
     "visible": "111111111111111111111111111111111111111111111111111110111101111",
   },
   "해 질 녘 여름": {
@@ -520,7 +520,7 @@ exports[`[spec] 창밖 풍경 장면은 나무 말고는 고치기 전과 같다
       "16 MeshBasicMaterial name="" color=(1,0.9215818562755338,0.3915724777393922) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
       "17 MeshBasicMaterial name="" color=(1,1,1) emissive=none side=2 fog=true transparent=false opacity=1 depthWrite=true depthTest=true vertexColors=false toneMapped=true visible=true flatShading=undefined wireframe=false map=none size=none sizeAttenuation=undefined",
     ],
-    "sky": "color:3x325:Float32Array:5fba104e69dcee70d389a186 version=6",
+    "sky": "color:3x325:Float32Array:9162e679309f46c8d916570d version=6",
     "visible": "111111111111111111111111111111111111111111111111111110111101111",
   },
 }

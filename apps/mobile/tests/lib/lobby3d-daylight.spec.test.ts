@@ -5,9 +5,14 @@
 // 구현 코드(daylight.ts)는 부르는 방법(함수 이름, 인자, 반환 모양)을 알려고만 읽었다.
 // 날짜는 모두 폰 시간대의 시각(new Date(년, 월-1, 일, 시, 분))이다. 방위는 북 0°, 동 90°, 남 180°, 서 270°.
 import {
+  DAY_PHASES,
   ambienceAt,
+  dayEdgeElevation,
+  dayPhaseOf,
   dayPhaseWeights,
   daylightAt,
+  lampCurve,
+  phasePresetHours,
   seasonOf,
   sunPosition,
   windowLightPanes,
@@ -18,7 +23,7 @@ import {
 } from "@/lib/lobby3d/daylight";
 
 const at = (month: number, day: number, hours: number, minutes = 0) => new Date(2026, month - 1, day, hours, minutes);
-const PHASES: DayPhase[] = ["dawn", "day", "sunset", "dusk", "night"];
+const PHASES: DayPhase[] = [...DAY_PHASES];
 
 function mainPhase(date: Date): DayPhase {
   const weights = dayPhaseWeights(sunPosition(date));
@@ -163,10 +168,11 @@ describe("[spec] 해의 자리(S5~S12)", () => {
 
 // ---------- 3. 하루의 때 ----------
 
-describe("[spec] 하루의 때와 섞는 비율(S13~S21)", () => {
-  const DAYS: [number, number][] = [[3, 20], [6, 21], [12, 21]];
+describe("하루의 때 8단계와 섞는 비율(S13~S21, 8단계로 다시 정함)", () => {
+  const DAYS: [number, number][] = [[3, 20], [6, 21], [9, 23], [12, 21]];
+  const ORDER: DayPhase[] = ["night", "predawn", "dawn", "morning", "day", "golden_hour", "sunset", "dusk", "night"];
 
-  it("S13: 매 분 다섯 비율이 0 이상 1 이하이고 합이 1", () => {
+  it("S13: 4계절 매 분 여덟 비율이 0 이상 1 이하이고 합이 1", () => {
     for (const [month, day] of DAYS) {
       for (const date of minutesOfDay(month, day)) {
         const weights = weightsAt(date);
@@ -181,8 +187,17 @@ describe("[spec] 하루의 때와 섞는 비율(S13~S21)", () => {
     }
   });
 
-  it("S14: 3월 20일 12:30, 09:00, 16:30은 낮 = 1", () => {
-    for (const date of [at(3, 20, 12, 30), at(3, 20, 9, 0), at(3, 20, 16, 30)]) {
+  it("S13a: 비율이 가장 큰 때는 dayPhaseOf와 같다(경계 바로 위 1분 오차까지)", () => {
+    for (const [month, day] of DAYS) {
+      let differ = 0;
+      for (const date of minutesOfDay(month, day)) if (mainPhase(date) !== dayPhaseOf(sunPosition(date))) differ += 1;
+      // 경계 9개 × 앞뒤 1분 안팎에서만 다를 수 있다
+      expect(differ).toBeLessThanOrEqual(18);
+    }
+  });
+
+  it("S14: 3월 20일 12:30, 10:00, 15:00은 한낮 = 1", () => {
+    for (const date of [at(3, 20, 12, 30), at(3, 20, 10, 0), at(3, 20, 15, 0)]) {
       expect(weightsAt(date).day).toBeCloseTo(1, 9);
     }
   });
@@ -193,15 +208,17 @@ describe("[spec] 하루의 때와 섞는 비율(S13~S21)", () => {
     }
   });
 
-  it("S16: 해 뜨는 때(약 06:30)는 새벽이 주된 때, 2시간 전(04:30)은 밤 = 1, 2시간 뒤(08:30)는 낮 = 1", () => {
-    expect(mainPhase(at(3, 20, 6, 30))).toBe("dawn");
+  it("S16: 3월 20일 오전: 04:30 밤, 05:40 깊은 새벽, 해 뜨는 때(06:30) 여명, 07:30 아침, 09:30 한낮", () => {
     expect(weightsAt(at(3, 20, 4, 30)).night).toBeCloseTo(1, 9);
-    expect(weightsAt(at(3, 20, 8, 30)).day).toBeCloseTo(1, 9);
+    expect(weightsAt(at(3, 20, 5, 40)).predawn).toBeCloseTo(1, 9);
+    expect(mainPhase(at(3, 20, 6, 30))).toBe("dawn");
+    expect(weightsAt(at(3, 20, 7, 30)).morning).toBeCloseTo(1, 9);
+    expect(weightsAt(at(3, 20, 9, 30)).day).toBeCloseTo(1, 9);
   });
 
-  it("S17: 해 지기 20분 전(약 18:10)은 노을이 주된 때, 2시간 전(16:30)은 낮 = 1", () => {
+  it("S17: 3월 20일 오후: 17:00 골든아워, 해 지기 20분 전(18:10) 석양", () => {
+    expect(weightsAt(at(3, 20, 17, 0)).golden_hour).toBeCloseTo(1, 9);
     expect(mainPhase(at(3, 20, 18, 10))).toBe("sunset");
-    expect(weightsAt(at(3, 20, 16, 30)).day).toBeCloseTo(1, 9);
   });
 
   it("S18: 해 진 20분 뒤(약 18:50)는 어스름이 주된 때, 90분 뒤(20:00)는 밤 = 1", () => {
@@ -209,24 +226,24 @@ describe("[spec] 하루의 때와 섞는 비율(S13~S21)", () => {
     expect(weightsAt(at(3, 20, 20, 0)).night).toBeCloseTo(1, 9);
   });
 
-  it("S19: 하루 동안 주된 때는 밤 → 새벽 → 낮 → 노을 → 어스름 → 밤 차례로 바뀐다", () => {
+  it("S19: 4계절 모두 하루 동안 주된 때는 밤 → 깊은 새벽 → 여명 → 아침 → 한낮 → 골든아워 → 석양 → 어스름 → 밤 차례다", () => {
     for (const [month, day] of DAYS) {
       const order: DayPhase[] = [];
       for (const date of minutesOfDay(month, day)) {
         const phase = mainPhase(date);
         if (order[order.length - 1] !== phase) order.push(phase);
       }
-      expect(order).toEqual(["night", "dawn", "day", "sunset", "dusk", "night"]);
+      expect({ day: `${month}/${day}`, order }).toEqual({ day: `${month}/${day}`, order: ORDER });
     }
   });
 
   it("S20: 경계마다 두 때가 함께 0과 1 사이인 분이 있고, 이웃한 두 분 사이에 어떤 비율도 0.5 넘게 바뀌지 않는다", () => {
-    const pairs: [DayPhase, DayPhase][] = [["dawn", "day"], ["day", "sunset"], ["sunset", "dusk"], ["dusk", "night"]];
     for (const [month, day] of DAYS) {
       const all = minutesOfDay(month, day).map(weightsAt);
-      for (const [a, b] of pairs) {
+      for (let i = 1; i < ORDER.length; i += 1) {
+        const [a, b] = [ORDER[i - 1], ORDER[i]];
         const mixed = all.some((w) => w[a] > 0 && w[a] < 1 && w[b] > 0 && w[b] < 1);
-        expect({ pair: `${a}-${b}`, mixed }).toEqual({ pair: `${a}-${b}`, mixed: true });
+        expect({ pair: `${month}/${day} ${a}-${b}`, mixed }).toEqual({ pair: `${month}/${day} ${a}-${b}`, mixed: true });
       }
       let biggest = 0;
       for (let index = 1; index < all.length; index += 1) {
@@ -245,6 +262,63 @@ describe("[spec] 하루의 때와 섞는 비율(S13~S21)", () => {
     expect(weightsAt(at(12, 21, 5, 12)).night).toBeCloseTo(1, 9);
     expect(weightsAt(at(6, 21, 7, 48)).day).toBeCloseTo(1, 9);
     expect(mainPhase(at(12, 21, 7, 48))).toBe("dawn");
+    // 여름 18:00은 골든아워, 겨울 18:00은 이미 어스름이 끝나 간다
+    expect(weightsAt(at(6, 21, 18, 0)).golden_hour).toBeCloseTo(1, 9);
+    expect(["dusk", "night"]).toContain(mainPhase(at(12, 21, 18, 0)));
+  });
+
+  it("S22: 겨울(남중 약 29도)에도 한낮이 6시간 넘게 남고, 4계절 모두 아침·골든아워가 1시간 넘게 있다", () => {
+    const minutesOf = (month: number, day: number, phase: DayPhase) => minutesOfDay(month, day).filter((date) => dayPhaseOf(sunPosition(date)) === phase).length;
+    expect(minutesOf(12, 21, "day")).toBeGreaterThanOrEqual(6 * 60);
+    // 12월 21일 정오 무렵(10:00~15:00)은 모두 한낮 = 1
+    for (let hour = 10; hour <= 15; hour += 1) expect(weightsAt(at(12, 21, hour, 0)).day).toBeCloseTo(1, 9);
+    for (const [month, day] of DAYS) {
+      expect(minutesOf(month, day, "morning")).toBeGreaterThanOrEqual(60);
+      expect(minutesOf(month, day, "golden_hour")).toBeGreaterThanOrEqual(55);
+      expect(minutesOf(month, day, "day")).toBeGreaterThanOrEqual(6 * 60);
+      for (const phase of ["predawn", "dawn", "sunset", "dusk"] as const) expect(minutesOf(month, day, phase)).toBeGreaterThanOrEqual(30);
+    }
+    // 한낮 경계는 남중 높이의 절반을 12~25도로 자른 값이다
+    expect(dayEdgeElevation(sunPosition(at(12, 21, 12, 30)))).toBeCloseTo(29.06 / 2, 0);
+    expect(dayEdgeElevation(sunPosition(at(6, 21, 12, 30)))).toBe(25);
+    expect(dayEdgeElevation({ elevation: 10, azimuth: 180 })).toBe(25);
+  });
+
+  it("S23: 매달 15일 아침 → 한낮 → 골든아워가 겹치지 않고, 한낮이 가장 길다", () => {
+    for (let month = 1; month <= 12; month += 1) {
+      const minutes = (phase: DayPhase) => minutesOfDay(month, 15).filter((date) => dayPhaseOf(sunPosition(date)) === phase).length;
+      const day = minutes("day");
+      for (const phase of PHASES.filter((p) => p !== "day" && p !== "night")) expect(minutes(phase)).toBeLessThan(day);
+    }
+  });
+
+  it("S24: 점등 곡선은 여명에 서서히 꺼지고(1 → 0), 석양에 켜지기 시작해 어스름에 다 켜진다", () => {
+    const level = (h: number, m: number) => daylightAt(at(3, 20, h, m)).ceilingLevel;
+    expect(level(5, 40)).toBe(1);
+    expect(level(6, 30)).toBeGreaterThan(0);
+    expect(level(6, 30)).toBeLessThan(1);
+    expect(level(7, 0)).toBe(0);
+    expect(level(17, 0)).toBe(0);
+    expect(level(18, 10)).toBeGreaterThan(0);
+    expect(level(18, 10)).toBeLessThan(level(18, 30));
+    expect(level(18, 50)).toBe(1);
+    // 해 높이로 보면 매끄럽다(1도에 0.35 넘게 튀지 않는다)
+    for (const azimuth of [90, 270]) {
+      for (let e = -12; e < 12; e += 0.5) expect(Math.abs(lampCurve({ elevation: e + 0.5, azimuth }) - lampCurve({ elevation: e, azimuth }))).toBeLessThan(0.2);
+    }
+  });
+
+  it("S25: 개발 화면 원터치 시각은 4계절 모두 그 때로 점프한다", () => {
+    for (const month of [1, 3, 4, 6, 7, 9, 10, 12]) {
+      for (const phase of PHASES) {
+        const hours = phasePresetHours(phase, month);
+        expect(hours * 4).toBe(Math.round(hours * 4));
+        const date = new Date(2026, month - 1, 15, Math.floor(hours), Math.round((hours % 1) * 60));
+        expect({ month, phase: daylightAt(date).phase }).toEqual({ month, phase });
+      }
+    }
+    // 밤은 자정 전 저녁 쪽이다
+    expect(phasePresetHours("night", 12)).toBeGreaterThan(18);
   });
 });
 

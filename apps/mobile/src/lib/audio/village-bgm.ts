@@ -47,9 +47,21 @@ const RAMP_STEP_MS = 50;
 /** 마지막으로 들은 낮 곡을 저장하는 열쇠. */
 export const VILLAGE_BGM_LAST_DAY_KEY = "writeloop.villageBgm.lastDayTrack";
 
-/** 하루의 때를 배경음악 묶음으로: day·sunset은 낮, dusk·night·dawn은 밤. */
+/** 하루의 때 8단계 → 배경음악 묶음. 해가 떠 있는 아침·한낮·골든아워·석양은 낮, 여명·어스름·깊은 새벽·밤은 밤이다. */
+const BGM_GROUP_OF_PHASE: Record<DayPhase, "day" | "night"> = {
+  predawn: "night",
+  dawn: "night",
+  morning: "day",
+  day: "day",
+  golden_hour: "day",
+  sunset: "day",
+  dusk: "night",
+  night: "night"
+};
+
+/** 하루의 때를 배경음악 묶음으로(모르는 값은 낮). */
 export function villageBgmGroupOf(phase: DayPhase): VillageBgmGroup {
-  return phase === "day" || phase === "sunset" ? "day" : "night";
+  return BGM_GROUP_OF_PHASE[phase] ?? "day";
 }
 
 type AudioModule = typeof import("expo-audio");

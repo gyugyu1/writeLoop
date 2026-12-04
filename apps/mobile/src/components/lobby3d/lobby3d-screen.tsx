@@ -5,6 +5,7 @@ import { RoomLaunchCover } from "@/components/launch-loading";
 import MapIrisTransition, { travelLoadingTextOf, useIrisController } from "@/components/lobby3d/map-iris-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero from "@/components/lobby-hud/streak-hero";
+import LobbyEnvPill, { ENV_PILL_HEIGHT } from "@/components/lobby-hud/lobby-env-pill";
 import { useReduceMotion } from "@/components/lobby-hud/use-hud-motion";
 import { useSoundSettings } from "@/lib/audio/sound-settings";
 import ConfirmSheet from "@/components/loop-card/confirm-sheet";
@@ -1019,6 +1020,7 @@ export default function Lobby3dScreen({
     fittingShown,
     setCartAddition
   });
+  const envPillShown = hudColumnShown && !toast;
 
   /**
    * Android 뒤로 키(2026-12-01): 하나씩 닫는다. 이동 중(어두운 화면·가게 NPC 인사 기다림)에는 삼키기만 한다 →
@@ -1276,9 +1278,16 @@ export default function Lobby3dScreen({
         </View>
       )}
 
-      {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다 */}
+      {/* 연속 칩 아래 왼쪽의 일자·시각·날씨 칩. 둥근 버튼 줄과 같이 꾸미기·피팅·이동 중에는 숨고, 같은 높이의 알림(토스트)이 뜨는 동안도 숨긴다. 터치는 막지 않는다 */}
+      {envPillShown ? (
+        <View pointerEvents="none" style={[styles.envPillPosition, { top: heroBottom + 8 }]}>
+          <LobbyEnvPill condition={weatherOverride ?? liveWeather.condition} fixedDate={clockOverride ? clock : null} paused={paused} />
+        </View>
+      ) : null}
+
+      {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다(일자·시각·날씨 칩이 보이면 그 아래) */}
       {hudColumnShown && (shopCartCount > 0 || inClothingShop) ? (
-        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: heroBottom + 8 }]}>
+        <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion} style={[styles.cartPosition, { top: heroBottom + 8 + (envPillShown ? ENV_PILL_HEIGHT + 6 : 0) }]}>
           <CartChip
             accessibilityRole={inClothingShop ? "button" : undefined}
             pointerEvents={inClothingShop ? "auto" : "none"}

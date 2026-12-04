@@ -162,6 +162,55 @@ export function NpcMissionTargets({ session, historical = false, onPick, disable
   );
 }
 
+type NpcTurn = NpcMissionSession["turns"][number];
+
+/** 내 답장 아래 피드백: 표현 팁과 실전 활용 성공 배지. */
+export function NpcTurnFeedback({ turn }: { turn: NpcTurn }) {
+  return (
+    <>
+      {turn.tipKo?.trim() ? <Text style={styles.detail}>표현 팁 · {turn.tipKo}</Text> : null}
+      {turn.practicedExpression ? (
+        <Text accessibilityLabel={`실전 활용 성공, ${turn.practicedExpression}`} style={styles.practiceBadge}>
+          실전 활용 성공 · {turn.practicedExpression}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+/** NPC 답장 아래 추천 표현 카드: 뜻·예문과 원탭 표현 저장. */
+export function NpcSuggestionCard({ suggestion, saves }: {
+  suggestion: NonNullable<NpcTurn["suggestedExpression"]>;
+  saves?: NpcExpressionSaveState;
+}) {
+  const key = normalizeExpressionKey(suggestion.expression);
+  const saved = saves?.savedKeys.has(key) ?? false;
+  const saving = saves?.savingKeys.has(key) ?? false;
+  const error = saves?.errors[key];
+  return (
+    <View style={styles.suggestion}>
+      <Text style={styles.suggestionLabel}>추천 표현</Text>
+      <Text style={styles.suggestionExpression}>{suggestion.expression}</Text>
+      {suggestion.meaningKo ? <Text style={styles.detail}>{suggestion.meaningKo}</Text> : null}
+      {suggestion.exampleEn ? <Text style={styles.example}>{suggestion.exampleEn}</Text> : null}
+      {saves ? (
+        saved ? (
+          <View style={styles.savedBox}>
+            <Text accessibilityRole="text" style={styles.savedLabel}>✓ 저장됨</Text>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${suggestion.expression} 표현 저장`}
+            accessibilityState={{ disabled: saving, busy: saving }} disabled={saving}
+            style={[styles.saveButton, saving && styles.saveButtonBusy]} onPress={() => saves.onSave(suggestion)}>
+            <Text style={styles.saveButtonText}>{saving ? "저장 중…" : "표현 저장"}</Text>
+          </Pressable>
+        )
+      ) : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={styles.saveError}>{error}</Text> : null}
+    </View>
+  );
+}
+
 export function NpcMissionConversation({ session, saves, pending = "" }: {
   session: NpcMissionSession;
   saves?: NpcExpressionSaveState;
@@ -173,43 +222,13 @@ export function NpcMissionConversation({ session, saves, pending = "" }: {
       {session.turns.map((turn) => {
         const mine = turn.speaker === "USER";
         const suggestion = !mine ? turn.suggestedExpression : null;
-        const key = suggestion ? normalizeExpressionKey(suggestion.expression) : "";
-        const saved = saves?.savedKeys.has(key) ?? false;
-        const saving = saves?.savingKeys.has(key) ?? false;
-        const error = saves?.errors[key];
         return (
           <View key={turn.turnNo} style={[styles.bubble, mine && styles.mine]}>
             <Text style={styles.label}>{mine ? "나" : session.npcName}</Text>
             <Text style={styles.english}>{turn.messageEn}</Text>
             {!mine ? <TranslationToggle translation={turn.translationKo} /> : null}
-            {mine && turn.tipKo?.trim() ? <Text style={styles.detail}>표현 팁 · {turn.tipKo}</Text> : null}
-            {mine && turn.practicedExpression ? (
-              <Text accessibilityLabel={`실전 활용 성공, ${turn.practicedExpression}`} style={styles.practiceBadge}>
-                실전 활용 성공 · {turn.practicedExpression}
-              </Text>
-            ) : null}
-            {suggestion ? (
-              <View style={styles.suggestion}>
-                <Text style={styles.suggestionLabel}>추천 표현</Text>
-                <Text style={styles.suggestionExpression}>{suggestion.expression}</Text>
-                {suggestion.meaningKo ? <Text style={styles.detail}>{suggestion.meaningKo}</Text> : null}
-                {suggestion.exampleEn ? <Text style={styles.example}>{suggestion.exampleEn}</Text> : null}
-                {saves ? (
-                  saved ? (
-                    <View style={styles.savedBox}>
-                      <Text accessibilityRole="text" style={styles.savedLabel}>✓ 저장됨</Text>
-                    </View>
-                  ) : (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${suggestion.expression} 표현 저장`}
-                      accessibilityState={{ disabled: saving, busy: saving }} disabled={saving}
-                      style={[styles.saveButton, saving && styles.saveButtonBusy]} onPress={() => saves.onSave(suggestion)}>
-                      <Text style={styles.saveButtonText}>{saving ? "저장 중…" : "표현 저장"}</Text>
-                    </Pressable>
-                  )
-                ) : null}
-                {error ? <Text accessibilityLiveRegion="polite" style={styles.saveError}>{error}</Text> : null}
-              </View>
-            ) : null}
+            {mine ? <NpcTurnFeedback turn={turn} /> : null}
+            {suggestion ? <NpcSuggestionCard suggestion={suggestion} saves={saves} /> : null}
           </View>
         );
       })}

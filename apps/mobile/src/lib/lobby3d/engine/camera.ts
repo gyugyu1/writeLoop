@@ -28,6 +28,18 @@ export interface CameraPose {
   fovDeg: number;
 }
 
+/**
+ * 꾸미기(가구 배치) 시점: 방을 위에서 42도로 내려다본다(2026-12-05 전 실내 값). 실내 평소 시점은 마을과 같은 낮은 각도(ROOM)라
+ * 앞 가구가 뒤 가구를 가려, 가구를 고르고 옮기는 꾸미기만 예전처럼 높이 내려다본다.
+ */
+export const ROOM_EDIT_VIEW = { pitchDeg: 42, fovDeg: 30 } as const;
+
+/** 실내 카메라 각도(평소 = ROOM, 꾸미기 = ROOM_EDIT_VIEW). */
+export interface IndoorView {
+  pitchDeg: number;
+  fovDeg: number;
+}
+
 let indoorView: ReturnType<typeof indoorCameraLimits> | undefined;
 
 /** 방이 바뀌면 방 카메라 한계 캐시를 버린다(applyRoom만 부른다). */
@@ -35,11 +47,11 @@ export function resetIndoorView(): void {
   indoorView = undefined;
 }
 
-function indoorCameraLimits(b: typeof ROOM_BOUNDS, viewWidth: number, aspect: number) {
-  const pitch = (ROOM.pitchDeg * Math.PI) / 180;
+function indoorCameraLimits(b: typeof ROOM_BOUNDS, viewWidth: number, aspect: number, view: IndoorView) {
+  const pitch = (view.pitchDeg * Math.PI) / 180;
   const sin = Math.sin(pitch);
   const cos = Math.cos(pitch);
-  const tanV = Math.tan((ROOM.fovDeg * Math.PI) / 360);
+  const tanV = Math.tan((view.fovDeg * Math.PI) / 360);
   const tanH = tanV * Math.max(aspect, 0.01);
   const dist = viewWidth / (2 * tanH);
   const corners: { y: number; z: number }[] = [];
@@ -69,7 +81,7 @@ function indoorCameraLimits(b: typeof ROOM_BOUNDS, viewWidth: number, aspect: nu
   const minZ = fitsY ? centerZ : solve(maxY, 1);
   const maxZ = fitsY ? centerZ : Math.max(minZ, solve(minY, -1));
   const bottomRowDepth = (dist * sin) / (sin + cos * tanV);
-  return { b, viewWidth, aspect, minZ, maxZ, dist, sin, cos, tanH, bottomRowDepth };
+  return { b, viewWidth, aspect, view, minZ, maxZ, dist, sin, cos, tanH, bottomRowDepth };
 }
 
 /**
@@ -78,11 +90,18 @@ function indoorCameraLimits(b: typeof ROOM_BOUNDS, viewWidth: number, aspect: nu
  * 세로를 먼저 정한다(화면 세로 자리는 x와 상관없다). 방 상자가 세로로 다 들어오면 위·아래 검은 여백이 같게 고정하고,
  * 아니면 follow를 따라가되 화면 위·아래 끝이 방 끝 너머로 나가지 않게 막는다. 가로도 같은 규칙이다.
  */
-export function cameraPose(follow: FloorPoint, viewWidth: number, aspect: number): CameraPose {
+export function cameraPose(follow: FloorPoint, viewWidth: number, aspect: number, view: IndoorView = ROOM): CameraPose {
   if (currentArea() === "village") return villageCameraPose(follow, viewWidth, aspect);
   const b = activeBounds();
-  if (!indoorView || indoorView.b !== b || indoorView.viewWidth !== viewWidth || indoorView.aspect !== aspect) {
-    indoorView = indoorCameraLimits(b, viewWidth, aspect);
+  if (
+    !indoorView ||
+    indoorView.b !== b ||
+    indoorView.viewWidth !== viewWidth ||
+    indoorView.aspect !== aspect ||
+    indoorView.view.pitchDeg !== view.pitchDeg ||
+    indoorView.view.fovDeg !== view.fovDeg
+  ) {
+    indoorView = indoorCameraLimits(b, viewWidth, aspect, view);
   }
   const { minZ, maxZ, dist, sin, cos, tanH, bottomRowDepth } = indoorView;
   const cz = Math.min(maxZ, Math.max(minZ, follow.z - 0.6));
@@ -101,7 +120,7 @@ export function cameraPose(follow: FloorPoint, viewWidth: number, aspect: number
   return {
     position: { x: cx, y: dist * sin, z: cz + dist * cos },
     lookAt: { x: cx, y: 0, z: cz },
-    fovDeg: ROOM.fovDeg
+    fovDeg: view.fovDeg
   };
 }
 
@@ -519,10 +538,10 @@ function villageCameraPose(follow: FloorPoint, viewWidth: number, aspect: number
  * 방이 가로로 다 보이는 가장 가까운 카메라 거리(화면 가로에 보이는 폭). 편집 모드가 이 거리로 물러난다.
  * 따라갈 점이 방 양끝 어디여도 카메라가 옆으로 움직이지 않으면(cameraPose가 가로 가운데에 고정하면) 다 보이는 것이다.
  */
-export function roomFitViewWidth(aspect: number): number {
+export function roomFitViewWidth(aspect: number, view: IndoorView = ROOM_EDIT_VIEW): number {
   const centerX = (ROOM_BOUNDS.minX + ROOM_BOUNDS.maxX) / 2;
   const fits = (v: number) =>
-    [ROOM_BOUNDS.minX, ROOM_BOUNDS.maxX].every((x) => Math.abs(cameraPose({ x, z: ROOM.depth / 2 }, v, aspect).lookAt.x - centerX) < 1e-6);
+    [ROOM_BOUNDS.minX, ROOM_BOUNDS.maxX].every((x) => Math.abs(cameraPose({ x, z: ROOM.depth / 2 }, v, aspect, view).lookAt.x - centerX) < 1e-6);
   let lo = VIEW_WIDTH_MIN;
   let hi = VIEW_WIDTH_MAX * 3;
   if (fits(lo)) return lo;

@@ -54,6 +54,7 @@ export {
   DIALOGUE_VIEW,
   FITTING_VIEW,
   PET_TALK_COVER,
+  ROOM_EDIT_VIEW,
   VIEW_WIDTH_DEFAULT,
   VIEW_WIDTH_MAX,
   VIEW_WIDTH_MIN,
@@ -69,7 +70,8 @@ export {
   roomFitViewWidth,
   stepDialogueBlend,
   type CameraPose,
-  type DialoguePerson
+  type DialoguePerson,
+  type IndoorView
 } from "./engine/camera";
 export { CHAIR, activeLobbyLayout, applyLobbyLayout, applyRoom } from "./engine/layout";
 export {

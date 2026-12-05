@@ -1,30 +1,66 @@
 import { useCallback, useEffect, useRef } from "react";
 import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearance";
-import { shopChatterLine, type ShopChatterState, type ShopLine, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
+import { findFurnitureType } from "@/lib/lobby3d/furniture-catalog";
+import {
+  shopChatterLine, shopItemName,
+  type ShopChatterState, type ShopItemName, type ShopLine, type ShopNpcId, type ShopWeather
+} from "@/lib/lobby3d/shop-chatter";
 import {
   loadShopVisits, recordShopVisit, saveShopVisits, shopFamiliarityTier, shopVisitDay,
   type ShopFamiliarityTier, type ShopVisits
 } from "@/lib/lobby3d/shop-familiarity";
-import { type WearLook } from "@/lib/lobby3d/wear";
+import { WEAR_SLOTS, EXTRA_WEAR_SLOTS, wearableLabel, type WearLook } from "@/lib/lobby3d/wear";
 import { type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import { activeStorageOwnerScopeNow, isGuestStorageOwnerScope } from "@/lib/storage-owner";
 
-export function useShopChatter({ clock, devPanel, testLook, lookProp, layout }: {
+/** 입은 옷의 이름들(부위 순서). 영어 이름을 모르는 옷은 건너뛰고, 하나도 없으면 null. */
+export function wornItemNamesOf(look: WearLook | null): ShopItemName[] | null {
+  if (!look) return null;
+  const names: ShopItemName[] = [];
+  for (const { slot } of [...WEAR_SLOTS, ...EXTRA_WEAR_SLOTS]) {
+    const id = look[slot];
+    const name = id ? shopItemName(id, wearableLabel(id)) : null;
+    if (name) names.push(name);
+  }
+  return names.length > 0 ? names : null;
+}
+
+/** 방에 둔 가구의 이름들(종류마다 한 번). 붙박이·장소가 딸린 가구(치울 수 없는 것)와 영어 이름을 모르는 가구는 건너뛰고, 하나도 없으면 null. */
+export function furnitureNamesOf(layout: LobbyLayout | undefined): ShopItemName[] | null {
+  if (!layout) return null;
+  const names: ShopItemName[] = [];
+  const seen = new Set<string>();
+  for (const item of layout.items) {
+    if (seen.has(item.type)) continue;
+    seen.add(item.type);
+    const type = findFurnitureType(item.type);
+    const name = type && type.removable ? shopItemName(item.type, type.name) : null;
+    if (name) names.push(name);
+  }
+  return names.length > 0 ? names : null;
+}
+
+export function useShopChatter({ clock, devPanel, testLook, lookProp, layout, weather = null }: {
   clock: Date;
   devPanel: boolean;
   testLook: WearLook;
   lookProp: WearLook | null;
   layout: LobbyLayout | undefined;
+  /** 지금 마을 날씨(맑음·흐림·비·눈). 모르면 null */
+  weather?: ShopWeather | null;
 }) {
-  // 상점 NPC 한마디: 눈에 보이는 것(입은 옷·외모·방 가구 수)과 시각만 읽는다. 렌더마다 ref에 담아 두고 대화창을 열 때만 읽는다(다시 그리지 않는다)
+  // 상점 NPC 한마디: 눈에 보이는 것(마을 날씨·입은 옷과 방 가구의 이름·외모·방 가구 수)과 시각만 읽는다. 렌더마다 ref에 담아 두고 대화창을 열 때만 읽는다(다시 그리지 않는다)
   const playerAppearance = usePlayerAppearance();
   const chatterState = useRef<ShopChatterState | null>(null);
   const wornLook = devPanel ? testLook : lookProp;
   chatterState.current = {
     hour: clock.getHours(),
+    weather,
     wornCount: wornLook ? Object.values(wornLook).filter((id) => id !== null).length : null,
+    wornItemNames: wornItemNamesOf(wornLook),
     appearance: playerAppearance ?? DEFAULT_APPEARANCE, // 외모를 정하지 않았으면(null) 기본 외모로 본다
-    furnitureCount: layout ? layout.items.length : null
+    furnitureCount: layout ? layout.items.length : null,
+    furnitureNames: furnitureNamesOf(layout)
   };
   const chatterTurn = useRef(0);
   // 이 폰에서 로그인한 계정이 가게마다 들른 날(손님이 아니면 쌓지 않는다). 화면이 뜰 때 미리 읽어 두고, 아직 읽기 전이거나 읽지 못하면 1단계(첫 만남)로 말한다.

@@ -306,7 +306,9 @@ export default function Lobby3dScreen({
     shownHours,
     shownMonth
   } = useLobbyEnvironment({ area });
-  const { nextShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout });
+  // 지금 마을 날씨 4분류: 개발 화면에서 고른 날씨가 먼저, 아니면 기상청(KMA) 실황만 믿는다(받지 못해 기본값을 쓰는 중이면 모른다)
+  const villageWeather = scanWeather(weatherOverride ?? (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null));
+  const { nextShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout, weather: villageWeather });
   const {
     shopVacant,
     fittingLook,
@@ -808,7 +810,7 @@ export default function Lobby3dScreen({
     today, area, status: petStatus, data: petDialogue, balance: shopBalance,
     postcard: onOpenPostcard && postcardDate === today ? (postcardUnopened ? "unopened" : "opened") : null,
     furniture: layoutReady && layout ? layout.items.length : null,
-    weather: scanWeather(weatherOverride ?? (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null)),
+    weather: villageWeather,
     hour: clock.getHours()
   }, sim, pet, villageData, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
     petQuiet || inputBlocked || editing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||

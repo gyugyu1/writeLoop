@@ -1,8 +1,11 @@
 import { DEFAULT_APPEARANCE } from "@/lib/lobby3d/appearance";
+import { findFurnitureType, FURNITURE_TYPES } from "@/lib/lobby3d/furniture-catalog";
 import {
-  UNKNOWN_SHOP_CHATTER, formatShopLine, shopChatterLine, shopDayTime, shopNpcName, shopNpcOf,
-  type ShopChatterState, type ShopNpcId
+  UNKNOWN_SHOP_CHATTER, formatShopLine, shopChatterLine, shopDayTime, shopItemName, shopNpcName, shopNpcOf,
+  type ShopChatterState, type ShopNpcId, type ShopWeather
 } from "@/lib/lobby3d/shop-chatter";
+import { splitDialoguePages } from "@/lib/dialogue-pages";
+import { WEARABLE_ITEMS } from "@/lib/lobby3d/wear";
 
 const NPCS: ShopNpcId[] = ["arthur", "chloe", "leo", "celine"];
 const state = (patch: Partial<ShopChatterState> = {}): ShopChatterState => ({ ...UNKNOWN_SHOP_CHATTER, ...patch });
@@ -79,7 +82,9 @@ test("시간대마다 말이 다르다(레오·셀린)", () => {
 test("NPC는 학습 통계·연속 일수·오늘 쓰기 완료 여부를 알지도 말하지도 않는다(상태 필드도 없다)", () => {
   const meta = /streak|in a row|days? (straight|running)|연속|오늘 (글|일기|공부|쓰)|written today|wrote today|diary today|neighbor mission|공부|미션/i;
   const rich = state({ hour: 9, wornCount: 2, appearance: DEFAULT_APPEARANCE, furnitureCount: 10 });
-  expect(Object.keys(UNKNOWN_SHOP_CHATTER).sort()).toEqual(["appearance", "furnitureCount", "hour", "wornCount"]);
+  expect(Object.keys(UNKNOWN_SHOP_CHATTER).sort()).toEqual([
+    "appearance", "furnitureCount", "furnitureNames", "hour", "weather", "wornCount", "wornItemNames"
+  ]);
   for (const npc of NPCS) {
     for (let turn = 0; turn < 40; turn += 1) {
       for (const s of [null, UNKNOWN_SHOP_CHATTER, rich]) {
@@ -157,4 +162,165 @@ test("2·3단계에서도 이 NPC만의 말과 이웃 안부는 한 번 돌 때 
   expect(new Set(lines).size).toBe(4);
   expect(lines.some((line) => /room/.test(line))).toBe(true);
   expect(a).toBe(lines[1]);
+});
+
+// ---------- 날씨·실제 착용/배치 아이템 이름 ----------
+const WEATHERS: ShopWeather[] = ["clear", "cloudy", "rain", "snow"];
+const CAP = { en: "orange cap", ko: "주황 야구모자" };
+const SNEAKERS = { en: "red sneakers", ko: "빨강 운동화" };
+const SOFA_BED = { en: "bed", ko: "침대" };
+const META_NUMBERS = /\d|개수|통계|streak|\bcount\b|how many/i;
+
+test("날씨를 알면 네 명 모두 날씨마다 다른 한마디를 하고 모르면 날씨 말이 없다", () => {
+  for (const npc of NPCS) {
+    // 1단계 말 순서: 이 NPC만의 말(0) → 날씨(1) → 이웃(2) → 시간대(3)
+    const byWeather = WEATHERS.map((weather) => shopChatterLine(npc, state({ hour: 9, weather }), 1));
+    expect(new Set(byWeather.map((l) => l.en)).size).toBe(4);
+    for (const l of byWeather) {
+      expect(l.en).toMatch(/[A-Za-z]/);
+      expect(l.ko).toMatch(/[가-힣]/);
+    }
+    // 날씨를 모르면 예전 순서 그대로(0 이 NPC만의 말, 1 이웃, 2 시간대)
+    expect(byWeather.map((l) => l.en)).not.toContain(shopChatterLine(npc, state({ hour: 9 }), 1).en);
+  }
+  expect(shopChatterLine("arthur", state({ hour: 9, weather: "rain" }), 1).en).toMatch(/Rainy/);
+  expect(shopChatterLine("chloe", state({ hour: 9, weather: "snow" }), 1).en).toMatch(/Snow/);
+  expect(shopChatterLine("leo", state({ hour: 9, weather: "cloudy" }), 1).en).toMatch(/Gray sky/);
+  expect(shopChatterLine("celine", state({ hour: 9, weather: "clear" }), 1).en).toMatch(/clear/);
+});
+
+test("날씨 말 자리는 날씨를 알 때만 생기고, 기존 말 순서와 단골 인사 우선순위는 그대로다", () => {
+  for (const npc of NPCS) {
+    for (const weather of WEATHERS) {
+      const withWeather = state({ hour: 9, weather, wornCount: 2, appearance: DEFAULT_APPEARANCE, furnitureCount: 10 });
+      const without = { ...withWeather, weather: null };
+      // 첫 마디: 1단계는 이 NPC만의 말, 2·3단계는 그 단계의 인사 (날씨를 알아도 달라지지 않는다)
+      expect(shopChatterLine(npc, withWeather, 0, 1)).toEqual(shopChatterLine(npc, without, 0, 1));
+      for (const tier of [2, 3] as const) {
+        expect(shopChatterLine(npc, withWeather, 0, tier)).toEqual(shopChatterLine(npc, null, 0, tier));
+        // 인사 다음은 이 NPC만의 말, 그다음이 날씨
+        expect(shopChatterLine(npc, withWeather, 1, tier)).toEqual(shopChatterLine(npc, without, 1, tier));
+        expect(shopChatterLine(npc, withWeather, 2, tier).en).not.toBe(shopChatterLine(npc, without, 2, tier).en);
+      }
+    }
+  }
+});
+
+test("날씨를 아는 대화를 한 바퀴 돌면 날씨·이웃·시간대 말이 모두 한 번씩 나온다", () => {
+  for (const npc of NPCS) {
+    for (const tier of [1, 2, 3] as const) {
+      const rich = state({ hour: 9, weather: "rain", wornCount: 2, appearance: DEFAULT_APPEARANCE, furnitureCount: 10 });
+      const turns = tier === 1 ? 4 : 5;
+      const lines = Array.from({ length: turns }, (_, turn) => shopChatterLine(npc, rich, turn, tier).en);
+      expect(new Set(lines).size).toBe(turns);
+    }
+  }
+});
+
+test("클로이는 실제 입은 옷 이름을 집어 말하고 바퀴마다 다른 옷을 집는다(영어에 한국어 이름을 섞지 않는다)", () => {
+  const s = state({ hour: 9, wornCount: 2, wornItemNames: [CAP, SNEAKERS] });
+  const first = shopChatterLine("chloe", s, 0);
+  expect(first.en).toContain("orange cap");
+  expect(first.ko).toContain("주황 야구모자");
+  expect(first.en).not.toMatch(/[가-힣]/);
+  const second = shopChatterLine("chloe", s, 3); // 한 바퀴(3말) 뒤
+  expect(second.en).toContain("red sneakers");
+  expect(second.ko).toContain("빨강 운동화");
+  // 이름을 한 바퀴씩 돌고 나면 같은 아이템을 다른 말투로 집는다
+  const third = shopChatterLine("chloe", s, 6);
+  expect(third.en).toContain("orange cap");
+  expect(third.en).not.toBe(first.en);
+});
+
+test("이름을 모르면 기존 입은 칸 수 말로 안전하게 되돌아간다", () => {
+  expect(shopChatterLine("chloe", state({ wornCount: 2, wornItemNames: null }), 0).en).toMatch(/suits you/);
+  expect(shopChatterLine("chloe", state({ wornCount: 2, wornItemNames: [] }), 0).en).toMatch(/suits you/);
+  expect(shopChatterLine("arthur", state({ furnitureCount: 10, furnitureNames: null }), 0).en).toMatch(/cozy/);
+  expect(shopChatterLine("arthur", state({ furnitureCount: 10, furnitureNames: [] }), 0).en).toMatch(/cozy/);
+});
+
+test("아서는 방에 둔 가구 이름을 집어 말한다", () => {
+  const s = state({ hour: 9, furnitureCount: 10, furnitureNames: [SOFA_BED] });
+  const first = shopChatterLine("arthur", s, 0);
+  expect(first.en).toContain("bed");
+  expect(first.ko).toContain("침대");
+  expect(first.en).not.toMatch(/[가-힣]/);
+  expect(shopChatterLine("arthur", s, 3).en).not.toBe(first.en); // 같은 가구라도 다음 바퀴엔 다른 말투
+});
+
+test("레오·셀린은 입은 옷 이름을 집는 말과 머리·얼굴 말을 번갈아 한다", () => {
+  for (const npc of ["leo", "celine"] as const) {
+    const st = state({ hour: 9, appearance: DEFAULT_APPEARANCE, wornItemNames: [CAP, SNEAKERS] });
+    const lines = Array.from({ length: 4 }, (_, cycle) => shopChatterLine(npc, st, cycle * 3));
+    // 바퀴 0: 머리·얼굴 말, 바퀴 1: 옷 이름 말, 바퀴 2: 머리·얼굴 말, 바퀴 3: 다른 옷 이름 말
+    expect(lines[0].en).toMatch(/new (style|look)/);
+    expect(lines[1].en).toContain("orange cap");
+    expect(lines[2].en).toBe(lines[0].en);
+    expect(lines[3].en).toContain("red sneakers");
+    for (const l of lines) expect(l.en).not.toMatch(/[가-힣]/);
+  }
+  // 외모를 모르면 이름 말만 한다
+  expect(shopChatterLine("leo", state({ wornItemNames: [CAP] }), 0).en).toContain("orange cap");
+});
+
+test("아이템 이름과 날씨를 아는 말에도 메타(개수·학습 통계·연속 일수)가 없고 영어·한국어가 함께 있다", () => {
+  // "A night visit?"(밤 손님)처럼 방문을 가리킬 뿐인 말은 허용하고, 횟수를 세는 표현만 막는다
+  const meta = /streak|in a row|연속|공부|미션|통계|레벨|단계|횟수|\d+번째|\d+일째|\d+ (times|visits)|(many|several|few) (times|visits)/i;
+  for (const npc of NPCS) {
+    for (const tier of [1, 2, 3] as const) {
+      for (const weather of [null, ...WEATHERS]) {
+        for (let turn = 0; turn < 60; turn += 1) {
+          const result = shopChatterLine(npc, state({
+            hour: 21, weather, wornCount: 2, wornItemNames: [CAP, SNEAKERS], appearance: DEFAULT_APPEARANCE,
+            furnitureCount: 12, furnitureNames: [SOFA_BED, { en: "floor lamp", ko: "바닥 스탠드" }]
+          }), turn, tier);
+          expect(result.en).toMatch(/[A-Za-z]/);
+          expect(result.ko).toMatch(/[가-힣]/);
+          expect(`${result.en} ${result.ko}`).not.toMatch(meta);
+          // 숫자·개수를 말하지 않는다(상태에 가구 12·입은 칸 2를 넣어 두었다)
+          expect(`${result.en} ${result.ko}`).not.toMatch(META_NUMBERS);
+        }
+      }
+    }
+  }
+});
+
+test("shopItemName은 영어 이름을 아는 아이템만 이름으로 만들고 모르는 id·빈 이름은 건너뛴다", () => {
+  expect(shopItemName("capOrange", "주황 야구모자")).toEqual(CAP);
+  expect(shopItemName("capOrange", "  주황 야구모자 ")).toEqual(CAP);
+  expect(shopItemName("mysteryHat", "수상한 모자")).toBeNull();
+  expect(shopItemName("toString", "이상한 이름")).toBeNull(); // 객체 기본 속성을 아이템으로 오해하지 않는다
+  expect(shopItemName("capOrange", "")).toBeNull();
+  expect(shopItemName("capOrange", null)).toBeNull();
+});
+
+test("앱에 든 옷과 치울 수 있는 가구는 모두 영어 이름이 있다(새 아이템을 넣으면 여기서 알린다)", () => {
+  for (const id of Object.keys(WEARABLE_ITEMS)) {
+    expect(shopItemName(id, WEARABLE_ITEMS[id].label)).not.toBeNull();
+  }
+  for (const type of FURNITURE_TYPES.filter((t) => t.removable && !t.fixed)) {
+    expect(findFurnitureType(type.id)).toBeDefined();
+    expect(shopItemName(type.id, type.name)).not.toBeNull();
+  }
+});
+
+test("모든 대사는 영어가 대화창 한 페이지에 들어간다(이름이 가장 긴 아이템이 와도 선택지가 늦게 뜨지 않는다)", () => {
+  const longest = (list: readonly { en: string; ko: string }[]) => [...list].sort((a, b) => b.en.length - a.en.length).slice(0, 3);
+  const worn = longest(Object.keys(WEARABLE_ITEMS).flatMap((id) => shopItemName(id, WEARABLE_ITEMS[id].label) ?? []));
+  const furniture = longest(FURNITURE_TYPES.filter((t) => t.removable).flatMap((t) => shopItemName(t.id, t.name) ?? []));
+  const states = [null, ...WEATHERS].map((weather) => state({
+    hour: 9, weather, wornCount: 2, wornItemNames: worn, appearance: DEFAULT_APPEARANCE, furnitureCount: 10, furnitureNames: furniture
+  }));
+  for (const npc of NPCS) {
+    for (const tier of [1, 2, 3] as const) {
+      for (const hour of [7, 14, 19, 23]) {
+        for (const s of states) {
+          for (let turn = 0; turn < 60; turn += 1) {
+            const { en } = shopChatterLine(npc, { ...s, hour }, turn, tier);
+            expect({ en, pages: splitDialoguePages(en).length }).toEqual({ en, pages: 1 });
+          }
+        }
+      }
+    }
+  }
 });

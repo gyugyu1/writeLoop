@@ -15,6 +15,7 @@ import { setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
 import * as stock from "@/lib/lobby3d/clothing-stock";
 import * as catalogStore from "@/lib/item-catalog-store";
 import { NO_LOOK, type WearLook } from "@/lib/lobby3d/wear";
+import { pressFittingRow } from "../__fixtures__/fitting-tabs";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 
@@ -88,7 +89,7 @@ async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
 }
 
 async function press(name: string) {
-  await fireEvent.press(screen.getAllByRole("button", { name })[0]);
+  await pressFittingRow(name);
 }
 
 /** 상호작용 칸은 창이 아니라 로비를 막지 않아 닫을 것이 없다(09: 상품 창을 없앴다). */
@@ -358,7 +359,7 @@ describe("[spec] 피팅룸 시작·버튼·나온 뒤(명세 3·5·6)", () => {
     await tryOn("capOrange");
     await enterFitting1();
     await press(rowName("capBlue", "60룹"));
-    await press("한국군 밀리터리");
+    await press(rowName("shoesWhite", "90룹"));
     await press("취소");
     await frames(6);
     expect(look()).toEqual({ ...BASE_LOOK, hat: "capOrange" });

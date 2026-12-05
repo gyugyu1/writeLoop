@@ -1,6 +1,6 @@
 // 피팅 창은 머리 줄(× 피팅룸)과 아래 버튼 줄(취소·피팅 마치기)이 늘 보이고, 가운데 옷 목록 하나만 스크롤한다.
 // 전에는 버튼 줄이 판 전체 스크롤 안에 있어 목록이 길면 밀려 사라졌다(2026-12-03 사용자 보고: 장바구니 버튼이 사라짐).
-import { render, screen, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { TestInstance } from "test-renderer";
 import ClothingFittingSheet from "@/components/lobby3d/clothing-fitting-sheet";
 import * as catalogStore from "@/lib/item-catalog-store";
@@ -16,7 +16,7 @@ function wearable(id: string, slot: string) {
   };
 }
 
-async function renderSheet(look = NO_LOOK, equippedLook = NO_LOOK) {
+async function renderSheet(look = NO_LOOK, equippedLook = NO_LOOK, onWear = jest.fn()) {
   catalogStore.setItemCatalog({ version: "fitting-scroll", items: [wearable("capGreen", "hat"), wearable("shortsBrown", "bottom")] as never });
   await render(
     <ClothingFittingSheet
@@ -26,8 +26,7 @@ async function renderSheet(look = NO_LOOK, equippedLook = NO_LOOK) {
       look={look}
       baseLook={NO_LOOK}
       owned={new Set(["capGreen", "shortsBrown"])}
-      onWear={jest.fn()}
-      onOutfit={jest.fn()}
+      onWear={onWear}
       onCancel={jest.fn()}
       onFinish={jest.fn()}
     />
@@ -40,21 +39,54 @@ function scrollsAbove(node: TestInstance): TestInstance[] {
   return scrolls;
 }
 
-it("아래 버튼 줄은 스크롤 밖 고정 칸에 있고, 옷 목록 스크롤 하나만 부위를 담는다", async () => {
+it("아래 버튼 줄은 스크롤 밖 고정 칸에 있고, 옷 목록 스크롤 하나만 옷 칸을 담는다", async () => {
   await renderSheet();
 
-  // '모자' 부위 이름에서 위로 올라가며 만나는 스크롤은 옷 목록 하나뿐이다(판 전체 스크롤이 없다)
-  const scrolls = scrollsAbove(screen.getByText("모자"));
+  // 첫 부위(모자) 옷 칸에서 위로 올라가며 만나는 스크롤은 옷 목록 하나뿐이다(판 전체 스크롤이 없다)
+  const scrolls = scrollsAbove(screen.getByText("capGreen"));
   expect(scrolls).toHaveLength(1);
-  const [list] = scrolls;
-  expect(within(list).getByText("하의")).toBeTruthy();
-  expect(within(list).queryByText("피팅 마치기")).toBeNull();
+  expect(within(scrolls[0]).queryByText("피팅 마치기")).toBeNull();
 
   // 버튼 줄은 스크롤 안이 아니라 고정 칸에 있다
   const confirm = screen.getByText("피팅 마치기");
   expect(scrollsAbove(confirm)).toHaveLength(0);
   expect(within(screen.getByTestId("lobby-sheet-footer")).getByText("피팅 마치기")).toBeTruthy();
   expect(within(screen.getByTestId("lobby-sheet-footer")).getByText("취소")).toBeTruthy();
+  expect(screen.getByText("새로 담을 옷이 없어요")).toBeTruthy();
+});
+
+it("세트 버튼이 없고, 부위 탭만 있다('전체' 탭 없음)", async () => {
+  await renderSheet();
+  expect(screen.queryByText("항구 산책 · 마린")).toBeNull();
+  expect(screen.queryByText("한국군 밀리터리")).toBeNull();
+  expect(screen.queryByText("전체")).toBeNull();
+  // 옷이 있는 부위만 탭이 된다
+  expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["모자", "하의"]);
+});
+
+it("한 번에 한 부위 옷만 보이고, 탭을 누르면 그 부위 옷으로 바뀐다", async () => {
+  await renderSheet();
+  expect(screen.getByRole("tab", { name: "모자", selected: true })).toBeTruthy();
+  expect(screen.getByText("capGreen")).toBeTruthy();
+  expect(screen.queryByText("shortsBrown")).toBeNull();
+
+  await fireEvent.press(screen.getByRole("tab", { name: "하의" }));
+  expect(screen.getByRole("tab", { name: "하의", selected: true })).toBeTruthy();
+  expect(screen.getByText("shortsBrown")).toBeTruthy();
+  expect(screen.queryByText("capGreen")).toBeNull();
+});
+
+it("입고 있는 부위가 있으면 그 탭이 먼저 열린다", async () => {
+  await renderSheet({ ...NO_LOOK, bottom: "shortsBrown" });
+  expect(screen.getByRole("tab", { name: "하의", selected: true })).toBeTruthy();
+  expect(screen.getByText("shortsBrown")).toBeTruthy();
+});
+
+it("옷 칸을 누르면 입고, 입은 칸을 다시 누르면 벗는다", async () => {
+  const onWear = jest.fn();
+  await renderSheet(NO_LOOK, NO_LOOK, onWear);
+  await fireEvent.press(screen.getByRole("button", { name: "capGreen, 가진 옷" }));
+  expect(onWear).toHaveBeenCalledWith("hat", "capGreen");
 });
 
 it("머리 줄 닫기·제목도 스크롤 밖에 있다", async () => {
@@ -63,10 +95,17 @@ it("머리 줄 닫기·제목도 스크롤 밖에 있다", async () => {
   expect(scrollsAbove(screen.getByLabelText("닫기"))).toHaveLength(0);
 });
 
-it("상품 이름은 두 줄까지 보이고, 입은 옷은 '시착 중' 표시가 붙는다", async () => {
+it("상품 이름은 한 줄로 줄이고, 입은 옷은 '시착 중' 표시가 붙는다", async () => {
   await renderSheet({ ...NO_LOOK, hat: "capGreen" });
-  expect(screen.getAllByText("capGreen").every((node) => node.props.numberOfLines === 2)).toBe(true);
+  expect(screen.getAllByText("capGreen").every((node) => node.props.numberOfLines === 1)).toBe(true);
   expect(screen.getAllByText("시착 중")).toHaveLength(1);
+});
+
+it("입은 칸을 다시 누르면 벗는다", async () => {
+  const onWear = jest.fn();
+  await renderSheet({ ...NO_LOOK, hat: "capGreen" }, NO_LOOK, onWear);
+  await fireEvent.press(screen.getByRole("button", { name: "capGreen, 가진 옷" }));
+  expect(onWear).toHaveBeenCalledWith("hat", null);
 });
 
 it("원래 착용한 아이템은 시착과 구분해 읽는다", async () => {

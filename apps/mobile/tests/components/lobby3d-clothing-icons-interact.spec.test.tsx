@@ -14,6 +14,7 @@ import STOCK from "@/lib/lobby3d/clothing-shop-stock.json";
 import { setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
 import * as stock from "@/lib/lobby3d/clothing-stock";
 import * as catalogStore from "@/lib/item-catalog-store";
+import { countFittingRows, pressFittingRow, showFittingRow } from "../__fixtures__/fitting-tabs";
 import { NO_LOOK, type WearLook } from "@/lib/lobby3d/wear";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
@@ -100,7 +101,7 @@ async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
 }
 
 async function press(name: string) {
-  await fireEvent.press(screen.getAllByRole("button", { name })[0]);
+  await pressFittingRow(name);
 }
 
 /** 그 상품 앞(서는 자리)으로 로비를 눌러(상품을 누르지 않고) 걸어가 선다. */
@@ -224,6 +225,7 @@ describe("[spec] 피팅 목록 아이콘 칸(명세 2)", () => {
     await renderShop();
     await enterFitting("clothingFitting1");
     for (const [id, tag] of [["capOrange", "60룹"], ["shoesWhite", "90룹"], ["wear-top-kiln-jacket", "110룹"], ["tshirtOrange", "가진 옷"]] as const) {
+      await showFittingRow(rowName(id, tag));
       expect({ id, uris: imageUris(rowName(id, tag)) }).toEqual({ id, uris: [iconUri(id)] });
     }
   });
@@ -231,15 +233,17 @@ describe("[spec] 피팅 목록 아이콘 칸(명세 2)", () => {
   it("칸 안에 표시 글('가진 옷'·'110룹'·'60룹')이 따로 있다", async () => {
     await renderShop();
     await enterFitting("clothingFitting1");
-    expect(within(cell(rowName("tshirtOrange", "가진 옷"))).queryAllByText("가진 옷")).toHaveLength(1);
-    expect(within(cell(rowName("wear-top-kiln-jacket", "110룹"))).queryAllByText("110룹")).toHaveLength(1);
-    expect(within(cell(rowName("capOrange", "60룹"))).queryAllByText("60룹")).toHaveLength(1);
+    for (const [id, tag] of [["tshirtOrange", "가진 옷"], ["wear-top-kiln-jacket", "110룹"], ["capOrange", "60룹"]] as const) {
+      await showFittingRow(rowName(id, tag));
+      expect(within(cell(rowName(id, tag))).queryAllByText(tag)).toHaveLength(1);
+    }
   });
 
   it("칸 안에 그 옷의 이름이 있다(짧게 줄일 수 있어, 이름을 포함하거나 이름에 들어 있는 글)", async () => {
     await renderShop();
     await enterFitting("clothingFitting1");
     const name = stock.clothingProduct("capOrange")!.name;
+    await showFittingRow(rowName("capOrange", "60룹"));
     const inside = within(cell(rowName("capOrange", "60룹"))).queryAllByText(/./).map((node) => String(node.props.children));
     expect(inside.some((text) => text !== "60룹" && (name.includes(text) || text.includes(name)))).toBe(true);
   });
@@ -247,9 +251,11 @@ describe("[spec] 피팅 목록 아이콘 칸(명세 2)", () => {
   it("그림이 없는 옷은 이름 첫 글자 칸이다(이미지 없음)", async () => {
     await renderShop({ ownedItems: ["tshirtOrange", "shortsBrown", "capGreen"] });
     await enterFitting("clothingFitting1");
+    await showFittingRow(rowName("wear-hat-field-cap", "70룹"));
     const noIcon = cell(rowName("wear-hat-field-cap", "70룹"));
     expect(imageUris(rowName("wear-hat-field-cap", "70룹"))).toHaveLength(0);
     expect(within(noIcon).queryAllByText(stock.clothingProduct("wear-hat-field-cap")!.name[0]).length).toBeGreaterThan(0);
+    await showFittingRow("capGreen, 가진 옷");
     const owned = cell("capGreen, 가진 옷");
     expect(imageUris("capGreen, 가진 옷")).toHaveLength(0);
     expect(within(owned).queryAllByText("c").length).toBeGreaterThan(0);
@@ -259,6 +265,7 @@ describe("[spec] 피팅 목록 아이콘 칸(명세 2)", () => {
     await renderShop();
     await enterFitting("clothingFitting1");
     const name = rowName("capOrange", "60룹");
+    await showFittingRow(name);
     expect(screen.queryAllByRole("button", { name, selected: true })).toHaveLength(0);
     await press(name);
     expect(look().hat).toBe("capOrange");
@@ -268,11 +275,12 @@ describe("[spec] 피팅 목록 아이콘 칸(명세 2)", () => {
     expect(screen.queryAllByRole("button", { name, selected: true })).toHaveLength(0);
   });
 
-  it("부위 묶음 이름은 그대로 보이고 목록 내용은 22종 + 가진 옷(23칸)이다", async () => {
+  it("부위 탭이 일곱이고('전체' 탭 없음) 모든 탭의 목록 내용은 22종 + 가진 옷(23칸)이다", async () => {
     await renderShop();
     await enterFitting("clothingFitting1");
-    for (const label of ["모자", "상의", "하의", "신발", "얼굴장식", "등장식", "액세서리"]) expect({ label, n: texts(label).length > 0 }).toEqual({ label, n: true });
-    expect(screen.queryAllByRole("button", { name: ROW_NAME })).toHaveLength(23);
+    expect(screen.queryAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["모자", "상의", "하의", "신발", "얼굴장식", "등장식", "액세서리"]);
+    expect(texts("전체")).toHaveLength(0);
+    expect(await countFittingRows(ROW_NAME)).toBe(23);
   });
 });
 

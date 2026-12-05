@@ -8,6 +8,7 @@ import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, CLOTHING_MARKS, MARKS, applyArea, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import { CLOTHING_NODES } from "@/lib/lobby3d/clothing-shop";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
+import { pressFittingRow } from "../__fixtures__/fitting-tabs";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 /** 층마다 가짜 3D가 할 일: ready(onClothingReady), pending(부르지 않음), failed(onClothingFailed). */
@@ -85,7 +86,7 @@ async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
 }
 
 async function press(name: string) {
-  await fireEvent.press(screen.getByRole("button", { name }));
+  await pressFittingRow(name);
 }
 
 /** 계산대 말풍선 '계산하기'는 점원 대화창(동물의 숲 대화창)을 열고, 대화창의 주 버튼 '계산하기'가 장바구니 창을 연다 */
@@ -348,10 +349,13 @@ describe("옷집 피팅룸", () => {
     expect(dist(pos(), room.approach)).toBeLessThan(0.1);
   });
 
-  it("2층: 세트를 입고 끝내면 가지지 않은 등록 상품을 모두 장바구니에 담고 들어오기 전 착장으로 돌아온다", async () => {
+  it("2층: 네 부위를 입고 끝내면 가지지 않은 등록 상품을 모두 장바구니에 담고 들어오기 전 착장으로 돌아온다", async () => {
     await enterFitting(2);
     expect(canvas().clothingCurtainClosed).toBe(2);
-    await press("항구 산책 · 마린");
+    await press("마린 버킷햇, 70룹");
+    await press("스트라이프 세일러 니트, 100룹");
+    await press("인디고 데님 쇼츠, 80룹");
+    await press("흰 운동화, 90룹");
     expect(canvas().look).toMatchObject({ hat: "wear-hat-breakwater-bucket", top: "wear-top-tide-sailor", bottom: "wear-bottom-jetty-denim", shoes: "shoesWhite" });
     await press("4벌 담고 나가기");
     expect([...stock.clothingCart()].sort()).toEqual(["shoesWhite", "wear-bottom-jetty-denim", "wear-hat-breakwater-bucket", "wear-top-tide-sailor"]);

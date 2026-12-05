@@ -15,6 +15,7 @@ import { setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
 import * as stock from "@/lib/lobby3d/clothing-stock";
 import * as catalogStore from "@/lib/item-catalog-store";
 import { NO_LOOK, type WearLook } from "@/lib/lobby3d/wear";
+import { pressFittingRow } from "../__fixtures__/fitting-tabs";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 
@@ -91,12 +92,11 @@ async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
 }
 
 async function press(name: string) {
-  await fireEvent.press(screen.getAllByRole("button", { name })[0]);
+  await pressFittingRow(name);
 }
 
 /** 줄 이름: 상품 이름과 표시. */
 const rowName = (id: string, tag: string) => `${stock.clothingProduct(id)!.name}, ${tag}`;
-const rowCount = () => screen.queryAllByRole("button", { name: /, (판매 준비 중|가진 옷|\d+룹)$/ }).length;
 
 const BASE_LOOK: WearLook = { ...NO_LOOK, top: "tshirtOrange", face: "goggles" };
 
@@ -418,7 +418,7 @@ describe("[spec] 그대로여야 할 동작", () => {
     await enterHomeFitting(1, { onSaveLook });
     await drag(width() / 4);
     await press(rowName("capOrange", "60룹"));
-    await press("항구 산책 · 마린");
+    await press(rowName("shoesWhite", "90룹"));
     expect(onSaveLook).not.toHaveBeenCalled();
     const before = pos();
     await walkTo({ x: before.x + 1.5, z: before.z + 1.5 }, null);

@@ -45,6 +45,7 @@ import { createVillageFootstepEffects } from "./village-footstep-effects";
 import { mountFootsteps, type FootstepGait } from "@/lib/audio/footsteps";
 import { PLAYER_RATIO } from "@/lib/lobby3d/player";
 import { DaylightRig, createDaylightActivity, createDaylightState, daylightActivityKey } from "./lobby3d-daylight";
+import { isRainy } from "@/lib/lobby3d/weather";
 import { warmUpStandInsOf } from "./weather-fx";
 import { VillageWeather, useSceneFog } from "./lobby3d-weather";
 import { BakedFurniture, BakedFurnitureErrorBoundary } from "./lobby3d-furniture";
@@ -827,7 +828,7 @@ function Scene({
       ) : null}
       {area === "village" && roaming && roaming.roamers.length > 0 ? (
         <RoamersLayer key={roaming.roamers.map((r) => r.id).join(",")} roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}
-          lookAt={character} motion={sim} reaction={npcReaction} />
+          lookAt={character} motion={sim} reaction={npcReaction} raining={isRainy(daylight.weather.condition)} />
       ) : null}
       {isResidentInterior(area) ? (
         <ResidentLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}

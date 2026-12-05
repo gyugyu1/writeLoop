@@ -174,3 +174,8 @@ export function hobbyPose(id: NeighborId, t: number, reduceMotion = false): NpcP
 }
 
 
+/** 우산을 쥔 오른팔: 펴서 머리 위로 든 자세(open)와, 대화 중 어깨 뒤로 젖혀 멘 자세(shoulder). */
+export const UMBRELLA_ARM: Record<"open" | "shoulder", NpcPose> = {
+  open: { bones: { arm_r: { x: -1.05, z: 0.18 }, forearm_r: { x: -1.0 } } },
+  shoulder: { bones: { arm_r: { x: -0.5, z: 0.12 }, forearm_r: { x: -1.25 } } }
+};

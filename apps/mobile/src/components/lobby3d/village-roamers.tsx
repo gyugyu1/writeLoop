@@ -7,7 +7,8 @@ import type { ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import type { Roamer, VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
-import { BENCH_SEAT, hobbyPose, sitPose, type PoseLayer } from "./lobby3d-npc-pose";
+import { BENCH_SEAT, UMBRELLA_ARM, hobbyPose, sitPose, type PoseLayer } from "./lobby3d-npc-pose";
+import { buildUmbrella, poseUmbrella, type BuiltUmbrella, type UmbrellaMode } from "./lobby3d-npc-umbrella";
 import { warmUpScenes } from "./canvas/warmup";
 
 // 마을을 산책하는 이웃(2~3명)의 3D. 지금 산책 중인 이웃의 모델만 읽어 그린다(모바일 30fps·메모리).
@@ -15,6 +16,8 @@ import { warmUpScenes } from "./canvas/warmup";
 // 머리 위 3D 말풍선은 없다(village-npc-neighbor 규칙). 누르기 판정은 보이지 않는 캡슐(userData.roamer)이 받는다.
 // 벤치에 앉기(sit)와 취미 동작(hobby)은 절차적 본 자세(lobby3d-npc-pose)를 무게로 섞어 얹는다: 앉을 때는 벤치 앞에서 좌석으로 미끄러져 앉고,
 // 일어나거나(대화·인사로) 취미를 풀 때는 같은 시간 동안 자세를 부드럽게 푼다.
+// 비가 오면(raining) 이웃마다 시그니처 색 우산(lobby3d-npc-umbrella)을 오른손에 들고 오른팔을 들어 머리 위로 편다.
+// 대화 중에는 어깨 뒤로 젖혀 얼굴·대화 카메라를 비우고, 벤치에 앉거나 취미 동작을 할 때는 접어 손에 늘어뜨린다. 비가 그치면 줄어들며 숨는다.
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const ROAMER_MODELS: Record<NeighborId, number> = {
@@ -55,6 +58,18 @@ interface BuiltRoamer {
   seat: { x: number; z: number } | null;
   /** 이번 프레임에 얹을 자세(배열을 다시 만들지 않는다). */
   layers: PoseLayer[];
+  /** 시그니처 우산과 비 무게·펴진 정도·어깨 뒤로 젖힌 정도(0~1). */
+  umbrella: BuiltUmbrella;
+  rain: number;
+  open: number;
+  shoulder: number;
+}
+
+/** 우산을 드는 모양: 대화 중(플레이어와 마주 봄)이면 어깨 뒤로 젖히고, 앉거나 취미 동작을 하면 접는다. */
+export function umbrellaModeOf(roamer: Roamer): UmbrellaMode {
+  if (roamer.state === "sit" || roamer.state === "hobby") return "closed";
+  if (roamer.state === "talking") return "shoulder";
+  return "open";
 }
 
 const towards = (value: number, goal: number, step: number) =>
@@ -97,14 +112,22 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     (hit.userData as RoamerPickData).roamer = roamer.id;
     npc.group.add(hit);
     root.add(npc.group);
-    return { id: roamer.id, npc, hit, seenSeq: -1, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [] };
+    const umbrella = buildUmbrella(roamer.id, kit);
+    npc.group.add(umbrella.group);
+    return {
+      id: roamer.id, npc, hit, seenSeq: -1, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [],
+      umbrella, rain: 0, open: 1, shoulder: 0
+    };
   });
   return {
     root,
     list,
     targets: list.map((r) => r.hit),
     dispose() {
-      for (const r of list) r.npc.dispose();
+      for (const r of list) {
+        r.umbrella.dispose();
+        r.npc.dispose();
+      }
       hitGeometry.dispose();
       hitMaterial.dispose();
     }
@@ -117,7 +140,8 @@ export function poseRoamers(
   roaming: VillageRoaming,
   delta: number,
   player: THREE.Vector3 | null,
-  reduceMotion: boolean
+  reduceMotion: boolean,
+  raining = false
 ): void {
   for (const entry of built.list) {
     const roamer = roaming.roamer(entry.id);
@@ -150,6 +174,17 @@ export function poseRoamers(
     layers.length = 0;
     if (sitW > 0) layers.push({ pose: sitPose(npc.rig.hipsHeight, roamer.stateTime, reduceMotion), weight: sitW });
     if (entry.hobby > 0) layers.push({ pose: hobbyPose(entry.id, entry.hobbyTime, reduceMotion), weight: ease(entry.hobby) });
+    // 우산: 비 무게·펴기·젖히기를 섞고, 편 우산을 든 만큼 오른팔을 든다
+    const mode = umbrellaModeOf(roamer);
+    entry.rain = towards(entry.rain, raining ? 1 : 0, blendStep);
+    entry.open = towards(entry.open, mode === "closed" ? 0 : 1, blendStep);
+    entry.shoulder = towards(entry.shoulder, mode === "shoulder" ? 1 : 0, blendStep);
+    const lift = ease(entry.rain) * ease(entry.open);
+    if (lift > 0) {
+      const back = ease(entry.shoulder);
+      if (back < 1) layers.push({ pose: UMBRELLA_ARM.open, weight: lift * (1 - back) });
+      if (back > 0) layers.push({ pose: UMBRELLA_ARM.shoulder, weight: lift * back });
+    }
     npc.setPoses(layers);
     const walking = roamer.state === "walk";
     npc.setWalking(walking, walking ? roamer.speed / WALK_CLIP_SPEED : 1);
@@ -170,9 +205,27 @@ export function poseRoamers(
       if (other) look = socialLook.set(other.x, 1.75, other.z);
     }
     npc.update(delta, look);
+    placeUmbrella(entry, walking);
   }
 }
 const socialLook = new THREE.Vector3();
+const handAt = new THREE.Vector3();
+
+/** 우산을 오른손 자리(이웃 묶음 기준)에 옮기고 펴기·젖히기를 정한다(자세를 얹은 뒤). */
+function placeUmbrella(entry: BuiltRoamer, walking: boolean): void {
+  const { npc, umbrella } = entry;
+  const hand = npc.rig.bones.hand_r;
+  if (entry.rain <= 0 || !hand) {
+    umbrella.group.visible = false;
+    return;
+  }
+  hand.updateWorldMatrix(true, false);
+  hand.getWorldPosition(handAt);
+  npc.group.worldToLocal(handAt);
+  poseUmbrella(umbrella, {
+    hand: handAt, rain: entry.rain, open: ease(entry.open), shoulder: ease(entry.shoulder), top: npc.rig.height, walking
+  });
+}
 
 export interface VillageRoamersProps {
   roaming: VillageRoaming;
@@ -184,9 +237,11 @@ export interface VillageRoamersProps {
   motion: { readonly reduceMotion: boolean };
   /** 대화 중 이웃의 반응(Talk·Surprised). 그 이웃이 산책 중이면 한다. */
   reaction?: ResidentReaction;
+  /** 마을에 비가 오는지(비·천둥 번개). 오면 시그니처 우산을 편다. */
+  raining?: boolean;
 }
 
-export function VillageRoamers({ roaming, kit, outline, pickTargets, lookAt, motion, reaction }: VillageRoamersProps) {
+export function VillageRoamers({ roaming, kit, outline, pickTargets, lookAt, motion, reaction, raining = false }: VillageRoamersProps) {
   const urls = useMemo(() => roaming.roamers.map((r) => ROAMER_MODELS[r.id]), [roaming]);
   const gltfs = useLoader(GLTFLoader, urls as unknown as string[]) as GLTF[];
   const built = useMemo(() => buildRoamers(roaming, gltfs, kit), [roaming, gltfs, kit]);
@@ -216,7 +271,7 @@ export function VillageRoamers({ roaming, kit, outline, pickTargets, lookAt, mot
   }, [built, clip, reactId, sequence]);
   const lookPoint = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
-    poseRoamers(built, roaming, delta, playerLookPoint(lookAt.current?.group, lookPoint), motion.reduceMotion);
+    poseRoamers(built, roaming, delta, playerLookPoint(lookAt.current?.group, lookPoint), motion.reduceMotion, raining);
   });
   // eslint-disable-next-line react/no-unknown-property
   return <primitive object={built.root} />;

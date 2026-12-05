@@ -38,6 +38,7 @@ import { usePetScout } from "./screen/use-pet-scout";
 import ShopBounce from "@/components/lobby3d/shop-bounce";
 import FurnitureCartSheet from "@/components/lobby3d/furniture-cart-sheet";
 import ClothingProductSheet, { ClothingItemImage } from "@/components/lobby3d/clothing-product-sheet";
+import TownHallNoticeCard from "@/components/lobby3d/town-hall-notice-card";
 import ClothingFittingSheet, { fittingItemId, outfitPieces } from "@/components/lobby3d/clothing-fitting-sheet";
 import ClothingCartSheet from "@/components/lobby3d/clothing-cart-sheet";
 import { CLOTHING_PRODUCTS, clothingDisplayed, clothingInteractDistance, clothingProduct } from "@/lib/lobby3d/clothing-stock";
@@ -280,6 +281,8 @@ export default function Lobby3dScreen({
   const [petShown, setPetShown] = useState(true);
   // Android 뒤로 키로 방·마을에서 나가려 할 때 뜨는 종료 확인 시트
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  // 마을 시청(1단계) 준비 중 안내 카드: 시청 현관 앞 '안내 보기'로 열고, 닫기·구역 이동·시청 앞을 떠나면 닫는다
+  const [townHallNotice, setTownHallNotice] = useState(false);
   const {
     clockOverride,
     setClockOverride,
@@ -428,7 +431,17 @@ export default function Lobby3dScreen({
   useEffect(() => {
     setShopTalk(null);
     setTalkHold(null);
+    setTownHallNotice(false);
   }, [area]);
+  // 시청 앞(장소)을 떠나 걷기 시작하면 시청 안내 카드를 거둔다
+  useEffect(() => {
+    if (!townHallNotice) return;
+    const check = () => {
+      if (viewStore.get().place !== "townHall") setTownHallNotice(false);
+    };
+    check();
+    return viewStore.subscribe(check);
+  }, [townHallNotice, viewStore]);
   const missionPartner = missionNpc && isNeighborHouse(area) && NEIGHBOR_HOUSES[area].id === missionNpc ? NEIGHBOR_HOUSES[area].stand : null;
   const shopPartner = shopTalk || talkHold ? shopNpcSpot(area) : null;
   const npcPartner = missionPartner ?? shopPartner;
@@ -1017,6 +1030,12 @@ export default function Lobby3dScreen({
     }
     if (isResidentInterior(id)) {
       travel(id);
+      return;
+    }
+    // 마을 시청(1단계)의 '안내 보기': 아직 들어가지 않고 준비 중 안내 카드를 연다(양개문은 닫힌 채 둔다)
+    if (id === "townHall") {
+      sim.pointerCancel();
+      setTownHallNotice(true);
       return;
     }
     // 마을 올리버 집 앞 우체통의 '엽서 열기': 홈의 오늘의 엽서 창을 연다(로비 우체통 버튼과 같은 창)
@@ -1715,6 +1734,12 @@ export default function Lobby3dScreen({
           setRotateHint(false);
           syncView();
         }}
+      />
+      <TownHallNoticeCard
+        open={townHallNotice && area === "village"}
+        bottom={bottomPad + 12}
+        reduceMotion={reduceMotion}
+        onClose={() => setTownHallNotice(false)}
       />
       <ClothingProductSheet
         reduceMotion={reduceMotion}

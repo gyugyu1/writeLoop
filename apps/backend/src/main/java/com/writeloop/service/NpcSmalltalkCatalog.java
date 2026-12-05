@@ -134,7 +134,7 @@ final class NpcSmalltalkCatalog {
                     new Prompt("luna_record", "What do you like on a quiet evening, jazz or folk?",
                             "조용한 저녁엔 재즈를 즐겨 들어, 포크를 즐겨 들어?",
                             new Choice("jazz", "재즈", "Jazz",
-                                    "Hear those brushes? Like rain on the roof.", "솔로 드럼 치는 소리 들려? 지붕에 내리는 비 같아.",
+                                    "Hear those brushes? Like rain on the roof.", "브러시로 드럼 쓸어내는 소리 들려? 지붕에 내리는 비 같아.",
                                     new Fact("preference", "evening_music", "They enjoy jazz on quiet evenings.")),
                             new Choice("folk", "포크", "Folk",
                                     "I know this tune. Mind if I play along?", "나 이 멜로디 알아. 같이 연주해도 돼?",

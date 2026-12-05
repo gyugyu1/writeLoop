@@ -830,6 +830,81 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void sceneAndMemoryExpireAfterSevenCalendarDays() throws Exception {
+        var user = user();
+        var first = LocalDate.of(2026, 12, 1);
+        visitOn(first);
+        reply(user, HAZEL, "I saw a little bird.", 200);
+        visitOn(first.plusDays(6));
+        reply(user, OLIVER, "Any news?", 200);
+        assertThat(input().required("다른 이웃 최근 소식").asText()).contains("헤이즐", "little bird");
+        visitOn(first.plusDays(7));
+        reply(user, OLIVER, "Any news today?", 200);
+        assertThat(input().has("다른 이웃 최근 소식")).isFalse();
+    }
+
+    @Test
+    void privateFactsKeepTheSameConversationsRawMemoryOutOfNeighborNews() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 3);
+        visitOn(day);
+        reply(user, HAZEL, "I am worried about tomorrow.", 200);
+        facts.recordFact(user.id(), "hazel", "mood", "worry", "They are worried about tomorrow.", day);
+        reply(user, OLIVER, "Hello there!", 200);
+        String news = input().required("다른 이웃 최근 소식").asText();
+        assertThat(news).contains("헤이즐").doesNotContain("worried", "tomorrow");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"preference,They like jazz.", "hobby,They draw flowers.", "pet,Their cat is named Pip."})
+    void onlyEligibleGiftsAndPublicFactsReachThePrompt(String category, String detail) throws Exception {
+        var user = user();
+        var other = user();
+        var day = LocalDate.of(2026, 12, 3);
+        var first = day.minusDays(6);
+        visitOn(day);
+        newsGift(user, "hazel", first, "wear-hat-bramble-beret");
+        newsGift(user, "kyle", day, "retired-hat");
+        newsGift(user, "oliver", day, "wear-hat-bramble-beret");
+        newsGift(other, "milo", day, "wear-hat-bramble-beret");
+        facts.recordFact(user.id(), "luna", category, "detail", detail, first);
+        for (String privateCategory : List.of("mood", "plan", "general", "habit")) {
+            facts.recordFact(user.id(), "luna", privateCategory, privateCategory, "private " + privateCategory, day);
+        }
+        facts.recordFact(user.id(), "oliver", "pet", "own", "own fact", day);
+        facts.recordFact(other.id(), "luna", "pet", "other", "other user", day);
+        facts.recordFact(user.id(), "kyle", "pet", "future", "future fact", day.plusDays(2));
+        newsGift(user, "kyle", day.plusDays(2), "wear-hat-bramble-beret");
+
+        reply(user, OLIVER, "Hello there!", 200);
+        assertThat(input().required("다른 이웃 최근 소식").asText()).contains("헤이즐", "베리 베레모", "고마워했대", "루나", detail)
+                .doesNotContain("private", "own fact", "other user", "future", "올리버", "마일로", "카일");
+        visitOn(day.plusDays(1)); // 어제까지 포함되던 양쪽 소식이 함께 기간 밖으로 나간다.
+        reply(user, OLIVER, "Hello again!", 200);
+        assertThat(input().has("다른 이웃 최근 소식")).isFalse();
+    }
+
+    private void newsGift(User user, String npc, LocalDate date, String item) {
+        jdbc.update("""
+                insert into npc_gifts (user_id, npc_id, gift_date, item_kind, item_type, reaction_tier, friendship_gained)
+                values (?, ?, ?, 'wearable', ?, 'NORMAL', 1)
+                """, user.id(), npc, date, item);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"I saw a star.,CLEARED", "다시 해 볼게,ACTIVE"})
+    void revisitPromptFollowsTheNewTopicAfterAnEarlierReply(String firstReply, String expectedStatus) throws Exception {
+        var user = user();
+        var first = reply(user, OLIVER, firstReply, 200);
+        assertThat(first.at("/session/status").asText()).isEqualTo(expectedStatus);
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).doesNotContain("follow their lead");
+        reply(user, OLIVER, "Have you heard the new jazz record?", 200);
+        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("new topic", "follow their lead",
+                "Do not repeat the earlier conclusion or steer them back to the previous topic");
+        assertThat(input().required("learnerReply").asText()).isEqualTo("Have you heard the new jazz record?");
+    }
+
+    @Test
     void smalltalkRejectsUnknownResidentAndInvalidChoiceBeforeOpeningSession() throws Exception {
         var user = user();
         var body = Map.of("choiceKey", "coffee");

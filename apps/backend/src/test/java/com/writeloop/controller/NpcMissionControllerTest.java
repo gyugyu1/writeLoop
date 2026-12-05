@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import com.writeloop.service.NpcUserFactService;
 import com.writeloop.support.IntegrationTestSupport;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,10 +12,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -36,6 +39,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 class NpcMissionControllerTest extends IntegrationTestSupport {
@@ -52,6 +56,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     private final HttpClient http = HttpClient.newHttpClient();
     @Autowired private PasswordEncoder passwords;
     @MockitoBean private Clock clock;
+    @MockitoSpyBean private NpcUserFactService facts;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     @BeforeEach
@@ -140,6 +145,12 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             if (message.contains("Korean expression")) suggestion.put("expression", "연락하다");
             output.put("usedTarget", "look forward to"); // 백엔드도 현재 사용자 입력을 독립 검증해야 한다.
             if (message.contains("just quoting")) output.putNull("usedTarget");
+            if (message.equals("My dog is called Maple.")) {
+                output.putObject("rememberedFact").put("category", "pet").put("factKey", "dog_name")
+                        .put("factText", "Their dog is called Maple.");
+            } else {
+                output.putNull("rememberedFact");
+            }
             sendOutput(exchange, output);
         }
     }
@@ -302,7 +313,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().path("learnerReply").asText()).isEqualTo("Follow up 9");
         var keys = new ArrayList<String>();
         lastPayload.at("/text/format/schema/properties").fieldNames().forEachRemaining(keys::add);
-        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget");
+        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget", "rememberedFact");
+        var variants = lastPayload.at("/text/format/schema/properties/rememberedFact/anyOf");
+        assertThat(variants.at("/0/additionalProperties").booleanValue()).isFalse();
+        assertThat(variants.at("/0/required")).isEqualTo(JSON.valueToTree(List.of("category", "factKey", "factText")));
+        assertThat(variants.at("/1/type").asText()).isEqualTo("null");
         int before = CALLS.get();
         reply(user, OLIVER, "Eleven", 429);
         assertThat(CALLS.get()).isEqualTo(before);
@@ -406,8 +421,52 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void failedFactWriteStillReturnsTheCommittedReply() throws Exception {
+        var date = LocalDate.of(2026, 12, 5);
+        visitOn(date);
+        var user = user();
+        doThrow(new DataAccessResourceFailureException("fact store unavailable")).when(facts)
+                .recordFact(user.id(), "oliver", "pet", "dog_name", "Their dog is called Maple.", date);
+        var response = reply(user, OLIVER, "My dog is called Maple.", 200);
+        assertThat(response.at("/session/turns").size()).isEqualTo(3);
+        assertThat(get(user, OLIVER).required("turns")).isEqualTo(response.at("/session/turns"));
+        assertThat(jdbc.queryForObject("select count(*) from npc_user_facts where user_id=?", Integer.class, user.id())).isZero();
+    }
+
+    @Test
+    void replyFactTravelsToTheNextOpeningOnlyWhenEligible() throws Exception {
+        var date = LocalDate.of(2026, 12, 5);
+        visitOn(date);
+        var user = user();
+        int calls = CALLS.get();
+        var response = reply(user, OLIVER, "My dog is called Maple.", 200);
+        assertThat(CALLS.get()).isEqualTo(calls + 1);
+        assertThat(response.findValue("rememberedFact")).isNull();
+        facts.recordFact(user.id(), "oliver", "habit", "walk", "They walk before breakfast.", date.minusDays(1));
+        save(user, "look forward to");
+        visitOn(date.plusDays(1));
+        get(user, HAZEL);
+        assertThat(input().required("rememberedFacts").isEmpty()).isTrue();
+        get(user, OLIVER);
+        assertThat(input().required("rememberedFacts")).isEqualTo(JSON.valueToTree(List.of("They walk before breakfast.", "Their dog is called Maple.")));
+        assertThat(jdbc.queryForList("select last_mentioned_date from npc_user_facts where user_id=?", LocalDate.class, user.id()))
+                .containsExactly(date.plusDays(1), date.plusDays(1));
+        visitOn(date.plusDays(2));
+        get(user, OLIVER);
+        assertThat(input().required("rememberedFacts").isEmpty()).isTrue();
+        call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
+        assertThat(jdbc.queryForObject("select count(*) from npc_user_facts where user_id=?", Integer.class, user.id())).isZero();
+    }
+
+    @Test
     void invalidOpeningIsPermanentlyReplacedByTheEpisodeSeed() throws Exception {
         var user = user();
+        var date = LocalDate.of(2026, 12, 5);
+        visitOn(date);
+        jdbc.update("""
+                insert into npc_user_facts (user_id, npc_id, category, fact_key, fact_text, source_date)
+                values (?, 'hazel', 'pet', 'dog_name', 'Their dog is called Maple.', ?)
+                """, user.id(), date.minusDays(2));
         save(user, "invalid opening");
         int calls = CALLS.get();
         var opening = get(user, HAZEL);
@@ -415,6 +474,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(opening.required("targetExpressions").isEmpty()).isTrue();
         assertThat(opening.required("suggestedPhrases").size()).isEqualTo(2);
         assertThat(opening.path("missionKey").asText()).isEqualTo("moon-seed-1");
+        assertThat(input().required("rememberedFacts")).isEqualTo(JSON.valueToTree(List.of("Their dog is called Maple.")));
+        assertThat(jdbc.queryForObject("select last_mentioned_date from npc_user_facts where user_id=?", LocalDate.class, user.id())).isNull();
         assertThat(get(user, HAZEL)).isEqualTo(opening);
         assertThat(CALLS.get()).isEqualTo(calls + 1);
     }

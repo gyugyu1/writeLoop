@@ -137,7 +137,7 @@ public class AccountDataPurgeService {
     @Autowired(required = false)
     private AppearanceLookRepository appearanceLookRepository;
 
-    // 마을 엽서와 라룹이 대사 팩은 JdbcTemplate으로 다룬다.
+    // 마을 엽서, 라룹이 대사 팩, 이웃의 사실 기억은 JdbcTemplate으로 지운다.
     @Autowired(required = false)
     private JdbcTemplate jdbcTemplate;
 
@@ -158,6 +158,7 @@ public class AccountDataPurgeService {
         npcMissionSessionRepository.purgeByUserId(userId);
         if (jdbcTemplate != null) {
             jdbcTemplate.update("delete from village_postcards where user_id = ?", userId);
+            jdbcTemplate.update("delete from npc_user_facts where user_id = ?", userId);
             jdbcTemplate.update("delete from laroop_daily_dialogue_packs where user_id = ?", userId);
         }
         // 룹 기록·잔액(사용자 행을 지울 때 외래 키로도 함께 지워진다)

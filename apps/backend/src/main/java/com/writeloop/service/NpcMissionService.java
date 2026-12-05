@@ -8,6 +8,7 @@ import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NpcMissionTurnEntity;
 import com.writeloop.persistence.NpcMissionTurnRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class NpcMissionService {
@@ -37,6 +39,7 @@ public class NpcMissionService {
     private final TransactionTemplate transaction;
     private final NpcMissionOpeningService openings;
     private final NpcMissionRewards rewards;
+    private final NpcUserFactService facts;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto today(Long userId, String npcId) {
@@ -67,10 +70,21 @@ public class NpcMissionService {
                     || (practiced != null && !reservation.session().practiceSucceeded())) {
                 points.ensureAccount(userId);
             }
-            return transaction.execute(tx -> finish(reservation, input, answer, practiced));
+            var response = transaction.execute(tx -> finish(reservation, input, answer, practiced));
+            recordFact(userId, reservation.session(), answer.rememberedFact());
+            return response;
         } catch (RuntimeException failure) {
             transaction.executeWithoutResult(tx -> sessions.releaseReply(sessionId, reservation.until()));
             throw failure;
+        }
+    }
+
+    private void recordFact(long userId, NpcMissionDto session, NpcUserFactService.Fact fact) {
+        if (fact == null) return;
+        try {
+            facts.recordFact(userId, session.npcId(), fact.category(), fact.factKey(), fact.factText(), session.missionDate());
+        } catch (RuntimeException failure) {
+            log.warn("NPC fact not saved for session {} ({})", session.sessionId(), failure.getClass().getSimpleName());
         }
     }
 

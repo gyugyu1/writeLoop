@@ -1,4 +1,7 @@
-import { buildNpcCelebration, isNpcCelebrationReaction, npcRelationImpression, npcReplyBalance, npcReplyEarned } from "@/lib/npc-friendship";
+import {
+  buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction,
+  isNpcSmalltalkReaction, npcKeepsakeLine, npcRelationImpression, npcReplyBalance, npcReplyEarned, withParticle
+} from "@/lib/npc-friendship";
 import { cleared, episodeFinale, firstClear, multiLevelUp, personalizedDoubleReward, rewardOf } from "../__fixtures__/npc-mission";
 
 /** 화면에 나가는 글에 점수·보상 말투가 섞이지 않았는지 보는 정규식 */
@@ -64,4 +67,62 @@ test("관계 인상은 우정 단계 1~5를 숫자 없는 한 줄로 바꾸고 �
   expect(npcRelationImpression(0)).toBe(lines[0]);
   expect(npcRelationImpression(9)).toBe(lines[4]);
   expect(npcRelationImpression(Number.NaN)).toBe(lines[0]);
+});
+
+describe("선물·애장품 여운", () => {
+  const keepsake = {
+    key: "k", nameKo: "올리버의 구름 나침반", nameEn: "Compass", descriptionKo: "사연", receivedDate: "2026-12-06", futureFurnitureItemId: null
+  };
+  const base = { session: cleared, leveledUp: false, grantedKeepsake: null };
+
+  test("조사는 받침에 맞춰 붙는다", () => {
+    expect(withParticle("올리버", "이", "가")).toBe("올리버가");
+    expect(withParticle("헤이즐", "이", "가")).toBe("헤이즐이");
+    expect(withParticle("침대", "을", "를")).toBe("침대를");
+    expect(withParticle("야구모자", "을", "를")).toBe("야구모자를");
+    expect(withParticle("곰돌이 인형", "을", "를")).toBe("곰돌이 인형을");
+    expect(withParticle("Bear", "을", "를")).toBe("Bear를"); // 한글이 아니면 받침 없음으로 본다
+  });
+
+  test("애장품 한 줄은 따옴표 안 이름의 받침으로 조사를 고르고 숫자·등급이 없다", () => {
+    expect(npcKeepsakeLine("올리버", keepsake)).toBe("올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!");
+    expect(npcKeepsakeLine("헤이즐", { nameKo: "별 책갈피" })).toBe("헤이즐이 소중한 애장품 '별 책갈피'를 건네줬어요!");
+    expect(npcKeepsakeLine("올리버", keepsake)).not.toMatch(META);
+  });
+
+  test("선물 여운: 애장품이면 한 줄(+가까워졌으면 아래 줄), 가까워지기만 하면 관계 한 줄, 그 밖에는 없다", () => {
+    expect(buildNpcGiftCelebration(base)).toBeNull();
+    expect(buildNpcGiftCelebration({ ...base, leveledUp: true })).toEqual({ line: "이야기를 나눌수록 한결 가까워진 느낌이에요.", detail: null });
+    expect(buildNpcGiftCelebration({ ...base, grantedKeepsake: keepsake })).toEqual({
+      line: "올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!", detail: null
+    });
+    const both = buildNpcGiftCelebration({ ...base, leveledUp: true, grantedKeepsake: keepsake });
+    expect(both?.detail).toBe("이야기를 나눌수록 한결 가까워진 느낌이에요.");
+    expect(`${both?.line} ${both?.detail}`).not.toMatch(META);
+  });
+
+  test("선물 리액션은 FAVORITE·가까워짐·애장품일 때만 놀란다", () => {
+    const quiet = { reactionTier: "NORMAL", leveledUp: false, grantedKeepsake: null };
+    expect(isNpcGiftReaction(quiet)).toBe(false);
+    expect(isNpcGiftReaction({ ...quiet, reactionTier: "LIKED" })).toBe(false);
+    expect(isNpcGiftReaction({ ...quiet, reactionTier: undefined })).toBe(false);
+    expect(isNpcGiftReaction({ ...quiet, reactionTier: "FAVORITE" })).toBe(true);
+    expect(isNpcGiftReaction({ ...quiet, leveledUp: true })).toBe(true);
+    expect(isNpcGiftReaction({ ...quiet, grantedKeepsake: keepsake })).toBe(true);
+  });
+
+  test("영작 답장·스몰톡 응답의 session.grantedKeepsake도 같은 한 줄과 놀란 리액션이다", () => {
+    const granted = { ...cleared, grantedKeepsake: keepsake };
+    const reply = buildNpcCelebration({ ...firstClear, session: granted });
+    expect(reply?.line).toBe("올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!");
+    expect(reply?.detail).toBe("이웃이 작은 답례를 건넸어요."); // 원래 답례 여운은 아래 줄로 내려간다
+    expect(isNpcCelebrationReaction({ ...firstClear, session: granted })).toBe(true);
+    expect(buildNpcCelebration({ session: { ...cleared, grantedKeepsake: null }, loopReward: null })).toBeNull();
+
+    const chat = { rewarded: false, leveledUp: false, session: granted };
+    expect(buildNpcSmalltalkCelebration(chat)?.line).toBe("올리버가 소중한 애장품 '올리버의 구름 나침반'을 건네줬어요!");
+    expect(isNpcSmalltalkReaction(chat)).toBe(true);
+    expect(buildNpcSmalltalkCelebration({ rewarded: false, leveledUp: false })).toBeNull();
+    expect(isNpcSmalltalkReaction({ leveledUp: false })).toBe(false);
+  });
 });

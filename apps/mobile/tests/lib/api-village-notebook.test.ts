@@ -134,3 +134,31 @@ test("우표 완성 단계(milestones)는 있으면 count 차례로 읽고 모�
   expect(legacy?.stamps).not.toHaveProperty("milestones");
   expect(legacy?.stamps).toMatchObject({ totalCount: 1, rewardPoints: 50, completed: false });
 });
+
+describe("이웃 수첩의 받은 애장품", () => {
+  const keepsake = {
+    key: "oliver-cloud-compass", nameKo: "올리버의 구름 나침반", nameEn: "Oliver's Cloud Compass",
+    descriptionKo: "길을 잃지 않게 해 줘요.", receivedDate: "2026-12-06", futureFurnitureItemId: "cloudCompass"
+  };
+
+  test("keepsake를 안전하게 읽는다: 있으면 그대로, 없거나 깨졌으면 null이다", () => {
+    const read = readVillageNotebook({
+      stamps: { items: [] },
+      neighbors: [
+        { id: "oliver", nameKo: "올리버", keepsake },
+        { id: "hazel", nameKo: "헤이즐", keepsake: null },
+        { id: "milo", nameKo: "마일로" },
+        { id: "luna", nameKo: "루나", keepsake: { key: "x" } },
+        { id: "kyle", nameKo: "카일", keepsake: "가짜" },
+        { id: "arthur", nameKo: "아서", keepsake: { key: "k", nameKo: "이름만 있음" } }
+      ]
+    });
+    const [oliver, hazel, milo, luna, kyle, arthur] = read?.neighbors ?? [];
+    expect(oliver.keepsake).toEqual(keepsake);
+    expect(hazel.keepsake).toBeNull();
+    expect(milo.keepsake).toBeNull();
+    expect(luna.keepsake).toBeNull();
+    expect(kyle.keepsake).toBeNull();
+    expect(arthur.keepsake).toEqual({ key: "k", nameKo: "이름만 있음", nameEn: "", descriptionKo: "", receivedDate: "", futureFurnitureItemId: null });
+  });
+});

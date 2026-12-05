@@ -548,3 +548,44 @@ describe("9종 단계식 우표북", () => {
     expect(screen.queryByText("연결이 끊겼어요.")).toBeNull();
   });
 });
+
+describe("받은 애장품 기념 카드", () => {
+  const keepsake = {
+    key: "oliver-cloud-compass", nameKo: "올리버의 구름 나침반", nameEn: "Oliver's Cloud Compass",
+    descriptionKo: "구름 위에서도 길을 잃지 않게 해 주는 나침반이에요.", receivedDate: "2026-12-06", futureFurnitureItemId: null
+  };
+  const withKeepsake = (patch: Partial<VillageNotebook["neighbors"][number]>) => {
+    const base = notebook();
+    return { ...base, neighbors: base.neighbors.map((neighbor) => (neighbor.id === "oliver" ? { ...neighbor, ...patch } : neighbor)) };
+  };
+
+  test("애장품을 받은 이웃 카드에는 이름·사연 한 줄·받은 날짜(M월 D일)가 따뜻한 기념 카드로 보인다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(withKeepsake({ keepsake }));
+    await render(sheet());
+    const card = within(await screen.findByTestId("notebook-keepsake-oliver"));
+    expect(card.getByText("올리버의 구름 나침반")).toBeOnTheScreen();
+    expect(card.getByText("구름 위에서도 길을 잃지 않게 해 주는 나침반이에요.")).toBeOnTheScreen();
+    expect(card.getByText("12월 6일에 받았어요")).toBeOnTheScreen();
+    // 카드는 올리버의 이웃 카드 안에만 있고, 점수·레벨 같은 게임 지표는 없다
+    expect(within(screen.getByTestId("notebook-neighbor-oliver")).getByTestId("notebook-keepsake-oliver")).toBeOnTheScreen();
+    expect(card.queryByText(/Lv\.|\d+ \/ \d+|[+＋]\s*\d|점수/)).toBeNull();
+  });
+
+  test("아직 애장품이 없는 이웃(null·필드 없음)에게는 빈 슬롯도 잠금 표시도 없다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(withKeepsake({ keepsake: null }));
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    expect(screen.queryByTestId("notebook-keepsake-oliver")).toBeNull();
+    expect(screen.queryByTestId("notebook-keepsake-hazel")).toBeNull(); // 필드 자체가 없는 이웃(옛 서버 응답)
+    expect(screen.queryByText(/애장품/)).toBeNull();
+    expect(screen.queryByText("🔒")).toBeNull();
+  });
+
+  test("받은 날짜나 사연이 비어 있어도 깨지지 않고 있는 것만 보인다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(withKeepsake({ keepsake: { ...keepsake, descriptionKo: "", receivedDate: "" } }));
+    await render(sheet());
+    const card = within(await screen.findByTestId("notebook-keepsake-oliver"));
+    expect(card.getByText("올리버의 구름 나침반")).toBeOnTheScreen();
+    expect(card.queryByText(/에 받았어요/)).toBeNull();
+  });
+});

@@ -20,11 +20,11 @@ export const TYPE_COMMA_PAUSE_MS = 60;
  */
 export const TYPE_HIDDEN_COLOR = "rgba(255, 255, 255, 0)";
 
-/** 방금 낸 글자(prev) 뒤에 다음 글자까지 기다리는 시간. */
-export function typewriterDelay(prev: string | undefined): number {
-  if (prev === "." || prev === "?" || prev === "!") return TYPE_CHAR_MS + TYPE_SENTENCE_PAUSE_MS;
-  if (prev === ",") return TYPE_CHAR_MS + TYPE_COMMA_PAUSE_MS;
-  return TYPE_CHAR_MS;
+/** 방금 낸 글자(prev) 뒤에 다음 글자까지 기다리는 시간(charMs: 한 글자 간격, 기본 TYPE_CHAR_MS). */
+export function typewriterDelay(prev: string | undefined, charMs: number = TYPE_CHAR_MS): number {
+  if (prev === "." || prev === "?" || prev === "!") return charMs + TYPE_SENTENCE_PAUSE_MS;
+  if (prev === ",") return charMs + TYPE_COMMA_PAUSE_MS;
+  return charMs;
 }
 
 /** 대사 하나(lineKey)를 다 보였는지(타자가 끝났거나 눌러서 넘겼는지). lineKey가 바뀌면 다시 처음부터다. */
@@ -46,6 +46,10 @@ type Props = {
   skip?: boolean;
   /** 다 보였을 때 한 번 부른다(글이 바뀌면 다시) */
   onDone?: () => void;
+  /** 한 글자를 새로 보일 때마다 부른다(char: 그 글자, index: 글에서의 자리(글자 단위), text: 전체 글). 바로 다 보이는 경우(instant·skip)에는 부르지 않는다. NPC 말소리를 글자에 맞추는 데 쓴다 */
+  onChar?: (char: string, index: number, text: string) => void;
+  /** 한 글자 간격(ms). 기본 TYPE_CHAR_MS(40) */
+  charMs?: number;
   style?: StyleProp<TextStyle>;
   testID?: string;
 };
@@ -54,19 +58,24 @@ type Props = {
  * 한 글자씩 나타나는 대사. 아직 안 나온 글자는 투명하게 미리 깔아 두어 줄바꿈·높이가 흔들리지 않고,
  * 화면 읽기는 처음부터 문장 전체를 읽는다.
  */
-export function TypewriterText({ text, instant = false, skip = false, onDone, style, testID }: Props) {
+export function TypewriterText({ text, instant = false, skip = false, onDone, onChar, charMs = TYPE_CHAR_MS, style, testID }: Props) {
   const chars = useMemo(() => Array.from(text), [text]);
   const [progress, setProgress] = useState({ text, count: 0 });
   const count = progress.text === text ? progress.count : 0;
   const done = instant || skip || count >= chars.length;
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const onCharRef = useRef(onChar);
+  onCharRef.current = onChar;
 
   useEffect(() => {
     if (done) return;
-    const timer = setTimeout(() => setProgress({ text, count: count + 1 }), count === 0 ? TYPE_CHAR_MS : typewriterDelay(chars[count - 1]));
+    const timer = setTimeout(() => {
+      onCharRef.current?.(chars[count], count, text);
+      setProgress({ text, count: count + 1 });
+    }, count === 0 ? charMs : typewriterDelay(chars[count - 1], charMs));
     return () => clearTimeout(timer);
-  }, [chars, count, done, text]);
+  }, [chars, charMs, count, done, text]);
 
   useEffect(() => {
     if (done) onDoneRef.current?.();

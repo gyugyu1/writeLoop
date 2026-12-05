@@ -118,10 +118,14 @@ enum NpcMissionCatalog {
     }
 
     static NpcMissionCatalog fromId(String id) {
+        return fromId(id, HttpStatus.NOT_FOUND);
+    }
+
+    static NpcMissionCatalog fromId(String id, HttpStatus unknownNpcStatus) {
         for (NpcMissionCatalog npc : values()) {
             if (npc.id.equals(id)) return npc;
         }
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "이웃을 찾을 수 없어요.");
+        throw new ResponseStatusException(unknownNpcStatus, "이웃을 찾을 수 없어요.");
     }
 
     Mission missionOn(LocalDate date) {

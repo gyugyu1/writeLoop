@@ -40,6 +40,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class NpcMissionControllerTest extends IntegrationTestSupport {
@@ -824,6 +825,107 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         save(otherUser, "look forward to");
         get(otherUser, path);
         assertThat(input().has(newsKey)).isFalse();
+    }
+
+    @Test
+    void smalltalkRejectsUnknownResidentAndInvalidChoiceBeforeOpeningSession() throws Exception {
+        var user = user();
+        var body = Map.of("choiceKey", "coffee");
+        call(null, "POST", OLIVER + "/smalltalk", body, 401);
+        call(user, "POST", BASE + "/unknown/today/smalltalk", body, 400);
+        call(user, "POST", OLIVER + "/smalltalk", null, 400);
+        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "unknown"), 400);
+        assertThat(get(user, BASE + "/records")).isEmpty();
+    }
+
+    @Test
+    void concurrentSmalltalkPersistsOneChoiceFactAndMilestoneAndLeavesWritingAvailable() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 5);
+        visitOn(day);
+        var session = get(user, OLIVER);
+        var prompt = session.required("smalltalk");
+        assertThat(prompt.required("key").asText()).isEqualTo("oliver_morning_drink");
+        assertThat(prompt.required("completed").asBoolean()).isFalse();
+        assertThat(prompt.at("/options/0")).isEqualTo(JSON.valueToTree(
+                Map.of("key", "coffee", "labelKo", "따뜻한 커피", "labelEn", "Warm coffee")));
+        jdbc.update("update npc_mission_sessions set friendship_points=2 where id=?", session.required("sessionId").asLong());
+
+        JsonNode winner;
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var start = new CountDownLatch(1);
+            var pending = new ArrayList<java.util.concurrent.Future<JsonNode>>();
+            for (var key : List.of("coffee", "tea")) {
+                pending.add(pool.submit(() -> {
+                    start.await();
+                    return call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", key), 200);
+                }));
+            }
+            start.countDown();
+            var a = pending.getFirst().get(15, TimeUnit.SECONDS);
+            var b = pending.getLast().get(15, TimeUnit.SECONDS);
+            winner = a.required("rewarded").asBoolean() ? a : b;
+            var retry = a.required("rewarded").asBoolean() ? b : a;
+            assertThat(winner.required("rewarded").asBoolean()).isTrue();
+            assertThat(winner.required("leveledUp").asBoolean()).isTrue();
+            assertThat(winner.at("/session/friendship/gainedPoints").asInt()).isOne();
+            assertThat(winner.at("/session/rewards/milestonePoints").asInt()).isEqualTo(30);
+            assertThat(winner.at("/session/smalltalk/completed").booleanValue()).isTrue();
+            assertThat(retry.required("rewarded").asBoolean()).isFalse();
+            assertThat(retry.required("leveledUp").asBoolean()).isFalse();
+            assertThat(retry.at("/session/friendship/gainedPoints").asInt()).isZero();
+            assertThat(retry.required("replyEn")).isEqualTo(winner.required("replyEn"));
+            assertThat(retry.required("replyKo")).isEqualTo(winner.required("replyKo"));
+            assertThat(retry.required("balance").asInt()).isEqualTo(235);
+            assertThat(winner.required("balance").asInt()).isEqualTo(235);
+        }
+        var chosen = jdbc.queryForObject("""
+                select smalltalk_choice_key from npc_mission_sessions where id=? and smalltalk_done_at is not null
+                and smalltalk_prompt_key='oliver_morning_drink' and smalltalk_reward_points=5
+                """, String.class, session.required("sessionId").asLong());
+        assertThat(chosen).isIn("coffee", "tea");
+        assertThat(winner.required("replyEn").asText()).contains(chosen.equals("coffee") ? "beans" : "satchel");
+        var factText = "They like " + chosen + " in the morning.";
+        verify(facts).recordFact(user.id(), "oliver", "preference", "morning_drink", factText, day);
+        assertThat(jdbc.queryForList("select fact_text from npc_user_facts where user_id=?", String.class, user.id()))
+                .containsExactly(factText);
+        assertThat(jdbc.queryForList("select amount from loop_point_entries where user_id=? and reason in "
+                + "('NPC_SMALLTALK','NPC_FRIENDSHIP')", Integer.class, user.id())).containsExactlyInAnyOrder(5, 30);
+        call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "invalid"), 400);
+        assertThat(get(user, OLIVER).at("/friendship/points").asInt()).isEqualTo(3);
+        var written = reply(user, OLIVER, "See you tomorrow!", 200);
+        assertThat(written.at("/session/smalltalk")).isEqualTo(winner.at("/session/smalltalk"));
+        assertThat(written.at("/loopReward/earned").asInt()).isEqualTo(20);
+        var later = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", chosen), 200);
+        assertThat(later.required("balance").asInt()).isEqualTo(255);
+        assertThat(later.required("session")).isEqualTo(get(user, OLIVER));
+        assertThat(later.required("rewarded").asBoolean()).isFalse();
+        visitOn(day.plusDays(1));
+        var tomorrow = get(user, OLIVER).required("smalltalk");
+        assertThat(tomorrow.required("completed").asBoolean()).isFalse();
+        assertThat(tomorrow.required("key")).isNotEqualTo(prompt.required("key"));
+        var next = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "goose"), 200);
+        assertThat(next.required("balance").asInt()).isEqualTo(260);
+        assertThat(jdbc.queryForList("select fact_text from npc_user_facts where user_id=?", String.class, user.id()))
+                .containsExactly(factText);
+    }
+
+    @Test
+    void factFailureLeavesSmalltalkCommittedAndRetryDoesNotRecordAgain() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 5);
+        visitOn(day);
+        doThrow(new DataAccessResourceFailureException("fact store unavailable")).when(facts)
+                .recordFact(user.id(), "oliver", "preference", "morning_drink", "They like tea in the morning.", day);
+        var first = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
+        var retry = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "coffee"), 200);
+        assertThat(first.required("rewarded").asBoolean()).isTrue();
+        assertThat(first.required("leveledUp").asBoolean()).isFalse();
+        assertThat(retry.required("rewarded").asBoolean()).isFalse();
+        assertThat(retry.required("replyEn")).isEqualTo(first.required("replyEn"));
+        assertThat(retry.required("balance").asInt()).isEqualTo(205);
+        assertThat(retry.at("/session/smalltalk/completed").booleanValue()).isTrue();
+        verify(facts).recordFact(user.id(), "oliver", "preference", "morning_drink", "They like tea in the morning.", day);
     }
 
     private void save(User user, String expression) throws Exception {

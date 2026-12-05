@@ -114,7 +114,7 @@ it("꾸미기 중에는 캐릭터 활동이 있어도 카메라와 편집 도구
   expect(screen.getByRole("button", { name: "완료" })).toBeEnabled();
 });
 
-it("펫을 누른 동안에도 펫의 말은 보이고, 말이 끝나면 HUD가 돌아온다", async () => {
+it("펫을 눌러 건 대화(2인 확대 구도) 동안 펫의 말은 보이고, 6초가 지나도 남으며, 대화를 닫으면 HUD가 돌아온다", async () => {
   jest.useFakeTimers();
   try {
     const view = await renderLobby({ onOpenShop: jest.fn(), shopBalance: 120 });
@@ -132,6 +132,10 @@ it("펫을 누른 동안에도 펫의 말은 보이고, 말이 끝나면 HUD가 
     expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
     expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
     await act(async () => { jest.advanceTimersByTime(6001); frame(); });
+    expect(screen.getByText(speech.line)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "라룹이와 대화 닫기" }));
+    await act(async () => { frame(); });
     await act(async () => { jest.advanceTimersByTime(750); });
     expect(screen.getByRole("button", { name: "옵션" })).toBeTruthy();
     expect(screen.getByTestId("lobby-env-pill")).toBeOnTheScreen();

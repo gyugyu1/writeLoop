@@ -1,5 +1,7 @@
 package com.writeloop.dto;
 
+import com.fasterxml.jackson.annotation.JsonGetter;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -11,6 +13,11 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
                             RewardSummary rewards) {
+
+    @JsonGetter("suggestions")
+    public List<String> suggestions() {
+        return suggestedPhrases;
+    }
 
     public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints,
                              int gainedPoints, boolean leveledUp) {}

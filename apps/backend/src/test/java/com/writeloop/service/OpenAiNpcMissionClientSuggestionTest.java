@@ -3,11 +3,32 @@ package com.writeloop.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OpenAiNpcMissionClientSuggestionTest {
     private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Test
+    void nextSuggestionsKeepBothPhrasesInOrder() throws Exception {
+        var phrases = JSON.readTree("""
+                [" Nice to meet you! ", "My name is..."]
+                """);
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(phrases)).containsExactly("Nice to meet you!", "My name is...");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"nextSuggestions\":null}", "{\"nextSuggestions\":[]}",
+            "{\"nextSuggestions\":\"hello\"}", "{\"nextSuggestions\":[\"Hello!\"]}",
+            "{\"nextSuggestions\":[\"Hello!\",\"How are you?\",\"What's new?\"]}",
+            "{\"nextSuggestions\":[\"Hello!\",false]}", "{\"nextSuggestions\":[\"Hello!\",\"  \"]}",
+            "{\"nextSuggestions\":[\"Hello!\",\"Hi\"]}", "{\"nextSuggestions\":[\"Hello!\",\"반가워요\"]}",
+            "{\"nextSuggestions\":[\"Hello!\",\"This phrase is too long to fit in a chip.\"]}"})
+    void invalidOrMissingNextSuggestionsDropTheEntirePair(String output) throws Exception {
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(JSON.readTree(output).path("nextSuggestions"))).isEmpty();
+    }
 
     private static JsonNode node(String expression, String meaningKo, String exampleEn) throws Exception {
         return JSON.readTree(JSON.writeValueAsString(java.util.Map.of(

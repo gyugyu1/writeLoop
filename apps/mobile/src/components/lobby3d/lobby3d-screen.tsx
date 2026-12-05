@@ -16,7 +16,7 @@ import { type LobbyPointerPhase, type LobbyProjection, type ToonSettings } from 
 import type { VillagePreparation } from "@/components/lobby3d/lobby3d-village";
 import {
   LobbySim, MARKS, applyArea, applyVillageData, clothingFloorOf, isClosetPlaceId, setClosetSignedIn, markInfo, NPC_FAREWELL_MS,
-  type ActionType, type LobbySnapshot, type LobbyArea, type PlaceId, type PointerHit,
+  type ActionType, type DialoguePerson, type FloorPoint, type LobbySnapshot, type LobbyArea, type PlaceId, type PointerHit,
   DOOR_ENTER_SECONDS,
   DOOR_EXIT_CLOSE_SFX_SECONDS,
   DOOR_EXIT_SECONDS,
@@ -153,6 +153,8 @@ export default function Lobby3dScreen({
   const pet = petRef.current;
   // 지금 누르기가 펫에서 시작했는지
   const petDownRef = useRef(false);
+  // 지금 라룹이를 눌러도 2인 확대 구도로 말을 걸지 못하는지(아래 petZoomBlocked를 렌더마다 옮긴다)
+  const petZoomBlockedRef = useRef(false);
   /** 펫이 따라갈 플레이어의 지금 모습. */
   const petLeader = useCallback(
     (): PetLeader => ({ x: sim.x, z: sim.z, heading: sim.heading, moving: sim.walking || sim.dragging || Math.hypot(sim.vx, sim.vz) > 0.3 }),
@@ -237,8 +239,16 @@ export default function Lobby3dScreen({
   // 지금 동작(개발용 표시)도 같은 까닭으로 표시만 바꾼다(화면 상태에 두면 걷기·몸짓이 바뀔 때마다 화면 전체를 다시 그렸다)
   const actionListener = useRef<((type: ActionType | null) => void) | null>(null);
   const activity = useMemo(() => createStore(false), []);
+  // 라룹이를 직접 눌러 건 대화(2인 확대 구도)의 라룹이 자리. 펫 말풍선을 붙든(held) 동안만 있고, 말풍선을 거두면(hush) 다음 syncView에서 null이 된다
+  const [petTalk, setPetTalk] = useState<FloorPoint | null>(null);
+  const petTalkRef = useRef<FloorPoint | null>(null);
   const syncView = useCallback((given?: LobbySnapshot) => {
     const snap = given ?? sim.snapshot(Date.now());
+    const held = pet.heldTalkSpot();
+    if ((held === null) !== (petTalkRef.current === null)) {
+      petTalkRef.current = held;
+      setPetTalk(held);
+    }
     const petSays = pet.bubble(Date.now());
     const next: ViewState = {
       bubbleText: snap.bubbleText,
@@ -417,17 +427,22 @@ export default function Lobby3dScreen({
   }, [area]);
   const missionPartner = missionNpc && isNeighborHouse(area) && NEIGHBOR_HOUSES[area].id === missionNpc ? NEIGHBOR_HOUSES[area].stand : null;
   const shopPartner = shopTalk || talkHold ? shopNpcSpot(area) : null;
-  const talkPartner = missionPartner ?? shopPartner;
-  const talking = talkPartner !== null;
+  const npcPartner = missionPartner ?? shopPartner;
+  // talking은 NPC 대화(아래 대화창)만이다. 라룹이 대화(petTalking)는 로비 누르기를 막지 않는다(라룹이를 다시 누르면 다음 대사, 다른 곳을 누르면 닫힌다)
+  const talking = npcPartner !== null;
   const talkingRef = useRef(talking);
   talkingRef.current = talking;
+  const petTalking = petTalk !== null && !talking;
+  // 대화 카메라·HUD 숨김은 NPC 대화와 라룹이 대화가 같이 쓴다(NPC 대화가 먼저다)
+  const conversing = talking || petTalking;
+  const talkPartner: DialoguePerson | null = npcPartner ?? (petTalking ? { x: petTalk.x, z: petTalk.z, pet: true } : null);
   useLayoutEffect(() => {
     if (talkPartner) sim.startDialogue(talkPartner, Date.now());
     else sim.endDialogue(Date.now());
     syncView();
     // 상대의 자리가 바뀔 때만 다시 시작한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sim, syncView, talkPartner?.x, talkPartner?.z]);
+  }, [sim, syncView, talkPartner?.x, talkPartner?.z, talkPartner?.pet]);
   useEffect(() => () => sim.endDialogue(Date.now()), [sim]);
   /** 가게 NPC와 대화를 시작한다(지금 상태에 맞는 한마디와 주 버튼). */
   const openShopTalk = useCallback((npc: ShopNpcId, actionLabel: string | null) => {
@@ -948,10 +963,13 @@ export default function Lobby3dScreen({
         mirrorDown.current = isMirrorRoom(here) && hit?.mark && MIRROR_ROOMS[here].placeIds.some((id) => id === hit.mark) ? hit.mark : null;
         neighborDown.current = hit?.mark === "oliver" || hit?.mark === "hazel" ? hit.mark : null;
         productDownRef.current = hit?.product ?? null;
-        // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다
+        // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다. 라룹이 대화(확대 구도) 중이면 대화도 바로 끝내 이 누르기로 걸어갈 수 있게 한다
         petDownRef.current = hit?.onPet === true;
         scout.current.dismiss();
-        if (!petDownRef.current) pet.hush();
+        if (!petDownRef.current) {
+          pet.hush();
+          if (petTalkRef.current) sim.endDialogue(now);
+        }
         sim.pointerDown(hit ?? EMPTY_HIT, x, y, now);
       } else if (phase === "move") sim.pointerMove(hit ?? EMPTY_HIT, x, y);
       else if (phase === "up") {
@@ -965,7 +983,8 @@ export default function Lobby3dScreen({
         petDownRef.current = false;
         if (result === "pet") {
           playSfx("petTap");
-          scout.current.tap(now);
+          // 다른 창·활동이 열려 있지 않으면 플레이어와 라룹이가 마주 보는 2인 확대 구도로 말을 건다(이미 대화 중이면 다음 대사)
+          scout.current.tap(now, !petZoomBlockedRef.current);
         }
       } else {
         productDownRef.current = null;
@@ -1103,6 +1122,11 @@ export default function Lobby3dScreen({
     },
     [pet, syncView, onOpenPostcard]
   );
+  /** 라룹이 대화(2인 확대 구도)를 닫는다(말풍선을 거두면 카메라·HUD가 제자리로 돌아온다). */
+  const closePetTalk = useCallback(() => {
+    pet.hush();
+    syncView();
+  }, [pet, syncView]);
   const {
     hudMenu,
     setHudMenu,
@@ -1151,10 +1175,21 @@ export default function Lobby3dScreen({
     setCartAddition
   });
   // 대화 중(동물의 숲 대화창)에는 다른 HUD와 함께 숨긴다
-  const envPillShown = hudColumnShown && !toast && !talking;
+  const envPillShown = hudColumnShown && !toast && !conversing;
   menuQuiet.current = Boolean(hudMenu || villageGuide);
+  // 라룹이 대화(2인 확대 구도)를 걸지 못하는 때: 꾸미기·피팅·가구 활동(들어가기)·NPC 대화·창(계산대·상품·카메라·판·종료 확인·메뉴)·전환 중.
+  // 이때 라룹이를 누르면 예전처럼 확대 없이 잠깐 말한다. 대화 중에 이런 때가 되면(쓰기·엽서·다른 화면으로 감, 구역 전환 등) 대화를 닫는다
+  const petZoomBlocked = paused || !roomShown || showRoomCover || returning || inputBlocked || editing || talking ||
+    Boolean(missionNpc) || cartOpen || fittingShown || productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen ||
+    traveling || Boolean(hudMenu || villageGuide);
+  petZoomBlockedRef.current = petZoomBlocked;
+  useEffect(() => {
+    if (!petZoomBlocked || !pet.heldTalkSpot()) return;
+    pet.hush();
+    syncView();
+  }, [petZoomBlocked, pet, syncView]);
   // 연속 칩 밑 작은 룹 알약이 보이는 때(위 머리 줄이 보이는 조건과 같다). 보이면 장바구니 칩·알림이 그 밑으로 내려선다
-  const balanceShown = hudVisible && !fittingShown && !talking && Boolean(onOpenShop) && shopBalance !== null && balanceText !== null;
+  const balanceShown = hudVisible && !fittingShown && !conversing && Boolean(onOpenShop) && shopBalance !== null && balanceText !== null;
 
   /**
    * Android 뒤로 키(2026-12-01): 하나씩 닫는다. 이동 중(어두운 화면·가게 NPC 인사 기다림)에는 삼키기만 한다 →
@@ -1315,7 +1350,7 @@ export default function Lobby3dScreen({
 
       {/* 옷집에서 선택한 상품의 이름표: 그 진열대의 이름표 자리(textAnchor)를 따라간다. 이름과 가격 글(판매 준비 중·가진 옷).
           아래 상품 창이 떠 있으면 창이 이름·가격을 보이므로 숨긴다(이름이 두 번 나오지 않게) */}
-      {editing || !roomShown || returning || talking || !clothingSelected || !clothingFloorOf(area) || productPanelId !== null ? null : (
+      {editing || !roomShown || returning || conversing || !clothingSelected || !clothingFloorOf(area) || productPanelId !== null ? null : (
         <Animated.View
           pointerEvents="none"
           testID="clothing-product-label"
@@ -1340,6 +1375,7 @@ export default function Lobby3dScreen({
         settleStore={settleStore}
         area={area}
         hidden={editing || !roomShown || returning || talking}
+        petTalking={petTalking}
         sim={sim}
         bubbleLeft={bubbleLeft}
         bubbleTop={bubbleTop}
@@ -1354,11 +1390,12 @@ export default function Lobby3dScreen({
         topInset={insets.top}
         petAnchor={petAnchor}
         onPetButton={pressPetButton}
+        onPetClose={closePetTalk}
       />
 
       <ActivityHudProvider activity={activity} enabled={hudVisible && !editing} reduceMotion={reduceMotion}>
       {/* 옷집 피팅 중에는 위쪽 버튼·표시를 숨겨 라룹이 머리를 가리지 않게 한다 */}
-      {!hudVisible || fittingShown || talking ? null : (
+      {!hudVisible || fittingShown || conversing ? null : (
         <HudEdge edge="top" style={[styles.header, { top: headerTop }]}>
         {editing ? (
           // 편집 모드의 위 여백: 왼쪽에 취소·처음 배치로, 오른쪽에 완료·카메라(안내 문구는 이 줄 바로 밑)
@@ -1441,7 +1478,7 @@ export default function Lobby3dScreen({
       ) : null}
 
       {/* 옷집 안에서는 장바구니 칩이 개수와 상관없이(0 포함) 늘 같은 자리에 보인다. 가구점은 담은 개수가 0이면 숨긴다. 연속 칩 아래 왼쪽에 둔다(작은 룹 알약이 보이면 그 아래) */}
-      {hudColumnShown && !talking && (shopCartCount > 0 || inClothingShop) ? (
+      {hudColumnShown && !conversing && (shopCartCount > 0 || inClothingShop) ? (
         <HudEdge edge="top" style={[styles.cartPosition, { top: balanceShown ? heroBottom + BALANCE_STRIP : heroBottom + 8 }]}>
           <ShopBounce event={cartAddition || null} onComplete={() => setCartAddition(0)} reduceMotion={reduceMotion}>
             <CartChip
@@ -1560,7 +1597,7 @@ export default function Lobby3dScreen({
             takeOutEdit={takeOutEdit}
           />
         ) : null}
-        {!hudVisible || editing || talking || productPanelId !== null ? null : (
+        {!hudVisible || editing || conversing || productPanelId !== null ? null : (
           <HudEdge edge="bottom">
             <LobbySigns viewStore={viewStore} menuLitOpacity={menuLitOpacity} width={screenWidth} swaying={hudPlaying} onPress={pressMenu} />
           </HudEdge>
@@ -1569,9 +1606,9 @@ export default function Lobby3dScreen({
       <HudMenus
         openHudMenu={openHudMenu}
         setHudMenu={setHudMenu}
-        hudColumnShown={hudColumnShown && !talking}
+        hudColumnShown={hudColumnShown && !conversing}
         hudColumnTop={hudColumnTop}
-        hudVisible={hudVisible && !talking}
+        hudVisible={hudVisible && !conversing}
         decorateAvailable={decorateAvailable}
         profileMenu={profileMenu}
         onOpenPostcard={onOpenPostcard}
@@ -1586,7 +1623,7 @@ export default function Lobby3dScreen({
         cameraDistance={cameraDistance}
         sound={sound}
       />
-      {canShowVillageGuide && villageGuide && !talking ? (
+      {canShowVillageGuide && villageGuide && !conversing ? (
         <HudEdge edge="bottom" style={[styles.villageGuidePosition, { bottom: bottomPad + 16 }]}>
           <Pressable
             accessibilityRole="button"

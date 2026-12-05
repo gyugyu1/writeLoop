@@ -197,6 +197,39 @@ export const DIALOGUE_BODY_SPHERES: readonly { y: number; r: number }[] = [
 /** 대화창이 덮는 화면 아래 비율(대화창 30~38%와 오른쪽 위 선택지 말풍선이 걸치는 자리까지). */
 export const DIALOGUE_SHEET_COVER = 0.42;
 
+/**
+ * 라룹이 펫과 마주 보는 대화(라룹이를 직접 눌렀을 때)의 펫 몸. 펫은 PET_SCALE 0.75로 플레이어 키의 약 1/3이다.
+ * 키는 말풍선 꼬리가 닿는 높이(PET_BUBBLE_HEIGHT 0.9)까지, 구는 몸통·머리·고글을 한 번에 감싼다.
+ */
+export const DIALOGUE_PET_BODY = {
+  height: 0.9,
+  halfWidth: 0.35,
+  spheres: [{ y: 0.45, r: 0.5 }] as readonly { y: number; r: number }[]
+} as const;
+
+/**
+ * 라룹이 대화 카메라가 비워 두는 화면 아래 비율. 아래 대화창이 없고 말풍선은 라룹이 머리 위(플레이어 몸 옆)에 뜨므로
+ * 화면 아래 제스처 막대·둥근 모서리 자리만 비운다.
+ */
+export const PET_TALK_COVER = 0.12;
+
+/** 대화 카메라가 비추는 사람의 바닥 자리. pet이면 라룹이 펫 몸(DIALOGUE_PET_BODY)으로 잰다. */
+export interface DialoguePerson extends FloorPoint {
+  pet?: boolean;
+}
+
+interface DialogueBody {
+  height: number;
+  halfWidth: number;
+  spheres: readonly { y: number; r: number }[];
+}
+
+const PERSON_BODY: DialogueBody = { height: DIALOGUE_VIEW.bodyHeight, halfWidth: DIALOGUE_VIEW.bodyHalfWidth, spheres: DIALOGUE_BODY_SPHERES };
+
+function bodyOf(p: DialoguePerson): DialogueBody {
+  return p.pet ? DIALOGUE_PET_BODY : PERSON_BODY;
+}
+
 let dialogueView: { key: string; pose: CameraPose & { near: number } } | undefined;
 
 /** 바닥 방향 (x, z)를 앞(+z)에서 maxSide 라디안 안으로 막는다. */
@@ -234,15 +267,15 @@ function sideToCenter(player: FloorPoint, npc: FloorPoint): number {
   return center - (player.x + npc.x) / 2 >= 0 ? 1 : -1;
 }
 
-/** 사람 하나(바닥 자리)의 머리·몸 구 가운데. */
-function bodySpheres(p: FloorPoint): { x: number; y: number; z: number; r: number }[] {
-  return DIALOGUE_BODY_SPHERES.map((s) => ({ x: p.x, y: s.y, z: p.z, r: s.r }));
+/** 사람 하나(바닥 자리)의 머리·몸 구 가운데. 라룹이 펫이면 펫 몸의 구다. */
+function bodySpheres(p: DialoguePerson): { x: number; y: number; z: number; r: number }[] {
+  return bodyOf(p).spheres.map((s) => ({ x: p.x, y: s.y, z: p.z, r: s.r }));
 }
 
 /**
  * 카메라 자리에서 두 사람의 머리·몸 구를 자르지 않는 가장 먼 near(보는 방향으로 잰 깊이). 구가 카메라 뒤나 바로 앞이면 0.1이다.
  */
-export function dialogueSafeNear(pose: CameraPose, people: readonly FloorPoint[]): number {
+export function dialogueSafeNear(pose: CameraPose, people: readonly DialoguePerson[]): number {
   const fx = pose.lookAt.x - pose.position.x;
   const fy = pose.lookAt.y - pose.position.y;
   const fz = pose.lookAt.z - pose.position.z;
@@ -261,7 +294,7 @@ export function dialogueSafeNear(pose: CameraPose, people: readonly FloorPoint[]
  * 대화 카메라로 들어가고 나오는 도중의 섞인 자리를 지킨다(제자리에서 고친다): 카메라가 두 사람의 머리·몸 구 가운데에서 clearance보다
  * 가까우면 그 구 가운데에서 바깥쪽으로 밀어내고, near는 두 사람의 머리·몸을 자르지 않는 값(dialogueSafeNear)보다 크지 않게 줄인다.
  */
-export function guardDialogueCamera<T extends CameraPose & { near: number }>(pose: T, people: readonly FloorPoint[]): T {
+export function guardDialogueCamera<T extends CameraPose & { near: number }>(pose: T, people: readonly DialoguePerson[]): T {
   const c = pose.position;
   for (const p of people) {
     for (const s of bodySpheres(p)) {
@@ -285,7 +318,7 @@ export function guardDialogueCamera<T extends CameraPose & { near: number }>(pos
   return pose;
 }
 
-function solveDialoguePose(player: FloorPoint, npc: FloorPoint, aspect: number, cover: number): CameraPose & { near: number } {
+function solveDialoguePose(player: DialoguePerson, npc: DialoguePerson, aspect: number, cover: number): CameraPose & { near: number } {
   const v = DIALOGUE_VIEW;
   const tanV = Math.tan((v.fovDeg * Math.PI) / 360);
   const tanH = tanV * Math.max(aspect, 0.01);
@@ -293,7 +326,14 @@ function solveDialoguePose(player: FloorPoint, npc: FloorPoint, aspect: number, 
   const bottom = Math.min(top - 0.3, -1 + 2 * cover + v.margin);
   const side = 1 - v.margin;
   const u = dialogueCameraDirection(player, npc);
-  const mid = { x: (player.x + npc.x) / 2, y: v.bodyHeight / 2, z: (player.z + npc.z) / 2 };
+  // 두 사람 가운데: 두 사람을 잇는 선 위에서 바깥 어깨 끝 사이의 가운데(몸 폭이 다르면(라룹이 펫) 좁은 쪽으로 옮겨 가로 가운데에 균형 있게 둔다)
+  const gap = Math.hypot(npc.x - player.x, npc.z - player.z);
+  const shift = gap > 1e-4 ? (bodyOf(npc).halfWidth - bodyOf(player).halfWidth) / (2 * gap) : 0;
+  const mid = {
+    x: (player.x + npc.x) / 2 + (npc.x - player.x) * shift,
+    y: v.bodyHeight / 2,
+    z: (player.z + npc.z) / 2 + (npc.z - player.z) * shift
+  };
   const e = (v.elevationDeg * Math.PI) / 180;
   // 두 사람 가운데(내려다보는 각 e)가 보이는 칸의 세로 가운데(yc)에 오게 더 숙인다
   const yc = (top + bottom) / 2;
@@ -322,11 +362,12 @@ function solveDialoguePose(player: FloorPoint, npc: FloorPoint, aspect: number, 
       if ((s.x - c.x) * fwd.x + (s.y - c.y) * fwd.y + (s.z - c.z) * fwd.z - s.r <= 0.1 + v.nearMargin) return false;
     }
     for (const p of people) {
-      for (const y of [0, v.bodyHeight]) {
+      const body = bodyOf(p);
+      for (const y of [0, body.height]) {
         for (const s of [-1, 1]) {
-          const px = p.x + right.x * v.bodyHalfWidth * s - c.x;
+          const px = p.x + right.x * body.halfWidth * s - c.x;
           const py = y - c.y;
-          const pz = p.z + right.z * v.bodyHalfWidth * s - c.z;
+          const pz = p.z + right.z * body.halfWidth * s - c.z;
           const depth = px * fwd.x + py * fwd.y + pz * fwd.z;
           if (depth <= 0.1) return false;
           const sx = (px * right.x + pz * right.z) / (depth * tanH);
@@ -358,15 +399,16 @@ function solveDialoguePose(player: FloorPoint, npc: FloorPoint, aspect: number, 
 
 /**
  * NPC와 대화하는 동안의 카메라 자리(DIALOGUE_VIEW). player·npc는 두 사람의 바닥 자리, cover는 화면 아래에서 대화창이 덮는 비율이다.
+ * npc.pet이면 상대는 라룹이 펫이다(작은 펫 몸으로 재므로 두 캐릭터가 함께 담기는 가장 가까운 자리로 더 다가간다).
  * 같은 값이면 지난 결과를 그대로 돌려준다(대화하는 동안 매 프레임 부른다).
  */
 export function dialogueCameraPose(
   player: FloorPoint,
-  npc: FloorPoint,
+  npc: DialoguePerson,
   aspect: number,
   cover: number = DIALOGUE_SHEET_COVER
 ): CameraPose & { near: number } {
-  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${aspect.toFixed(4)},${cover}`;
+  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${aspect.toFixed(4)},${cover}`;
   if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover) };
   return dialogueView.pose;
 }

@@ -49,9 +49,11 @@ export { headingTo, lerpAngle } from "./engine/math";
 export {
   DIALOGUE_BLEND_SECONDS,
   DIALOGUE_BODY_SPHERES,
+  DIALOGUE_PET_BODY,
   DIALOGUE_SHEET_COVER,
   DIALOGUE_VIEW,
   FITTING_VIEW,
+  PET_TALK_COVER,
   VIEW_WIDTH_DEFAULT,
   VIEW_WIDTH_MAX,
   VIEW_WIDTH_MIN,
@@ -66,7 +68,8 @@ export {
   guardDialogueCamera,
   roomFitViewWidth,
   stepDialogueBlend,
-  type CameraPose
+  type CameraPose,
+  type DialoguePerson
 } from "./engine/camera";
 export { CHAIR, activeLobbyLayout, applyLobbyLayout, applyRoom } from "./engine/layout";
 export {

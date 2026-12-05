@@ -34,6 +34,8 @@ export interface LobbyBubblesProps {
   settleStore: Store<number>;
   area: LobbyArea;
   hidden: boolean;
+  /** 라룹이를 직접 눌러 건 대화(2인 확대 구도) 중이면 라룹이 말풍선만 남기고 장소 안내·플레이어·NPC 말풍선을 숨긴다. */
+  petTalking?: boolean;
   reduceMotion: boolean;
   sim: LobbySim;
   bubbleLeft: Animated.Value;
@@ -54,6 +56,8 @@ export interface LobbyBubblesProps {
   petAnchor: { left: Animated.Value; top: Animated.Value; shown: Animated.Value };
   /** 펫 말풍선 버튼을 눌렀을 때. */
   onPetButton: (kind: PetButtonKind) => void;
+  /** 라룹이 대화(petTalking) 중 말풍선의 닫기 칩을 눌렀을 때. */
+  onPetClose?: () => void;
 }
 
 /**
@@ -65,6 +69,7 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   settleStore,
   area,
   hidden,
+  petTalking = false,
   reduceMotion,
   sim,
   bubbleLeft,
@@ -79,7 +84,8 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   npcAnchorReady,
   topInset,
   petAnchor,
-  onPetButton
+  onPetButton,
+  onPetClose
 }: LobbyBubblesProps) {
   const view = useStore(viewStore);
   useStore(settleStore);
@@ -93,7 +99,9 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   );
   // 장소 안내가 아닌 말(인사·짧은 말). 장소 안내는 아래에서 장소마다 미리 만든 말풍선이 보인다.
   const lineText = view.place === null ? view.bubbleText : "";
-  const line = useOverlayTransition(lineText || null, reduceMotion || hidden);
+  // 라룹이 대화 중에는 라룹이 말풍선 말고는 숨긴다
+  const othersHidden = hidden || petTalking;
+  const line = useOverlayTransition(lineText || null, reduceMotion || othersHidden);
   const npc = useOverlayTransition(view.npcText || null, reduceMotion);
   // NPC 말풍선은 영어만 보이고, 번역 버튼을 누르면 그 말만 한국어로 바뀐다(새 말이 뜨거나 말풍선이 사라지면 영어로 돌아간다)
   const [koShownFor, setKoShownFor] = useState<string | null>(null);
@@ -105,11 +113,11 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   const areaRef = useRef(area);
   areaRef.current = area;
   useEffect(() => {
-    if (!view.npcText || hidden) return;
+    if (!view.npcText || othersHidden) return;
     const speaker = npcVoiceOfArea(areaRef.current);
     if (speaker) playNpcBubbleVoice(speaker, view.npcText);
     else playSfx("npcBubble");
-  }, [view.npcText, hidden]);
+  }, [view.npcText, othersHidden]);
   // 로비 말풍선이 사라지면(화면을 떠남) 켜진 말소리를 멈춘다
   useEffect(() => cancelNpcVoice, []);
   const pet = useOverlayTransition(view.petText || null, reduceMotion);
@@ -141,7 +149,7 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   return (
     <>
       {/* 대사도 버튼도 없는 장소는 말풍선이 없다. 대사가 없는 장소(옷장)는 버튼만 있는 말풍선이다 */}
-      {hidden ? null : placesOf(area).filter((id) => hasPlaceBubble(id)).map((id) => {
+      {othersHidden ? null : placesOf(area).filter((id) => hasPlaceBubble(id)).map((id) => {
         const active = view.place === id;
         return (
           <Animated.View
@@ -181,7 +189,7 @@ export const LobbyBubbles = memo(function LobbyBubbles({
         );
       })}
 
-      {line.shown && !hidden ? (
+      {line.shown && !othersHidden ? (
         <Animated.View
           pointerEvents={lineText ? "box-none" : "none"}
           accessibilityElementsHidden={!lineText}
@@ -219,7 +227,7 @@ export const LobbyBubbles = memo(function LobbyBubbles({
       ) : null}
 
       {/* 가구점 아서의 인사 말풍선: 아서 이름표 바로 위(이름표 상자 위 끝에서 꼬리가 닿는다) */}
-      {npc.shown && npcId && !hidden ? (
+      {npc.shown && npcId && !othersHidden ? (
         <Animated.View
           pointerEvents={view.npcText ? "box-none" : "none"}
           accessibilityElementsHidden={!view.npcText}
@@ -300,6 +308,17 @@ export const LobbyBubbles = memo(function LobbyBubbles({
                 <BubbleButton
                   onPress={() => onPetButton(view.petButton!.kind)}
                   label={view.petButton.label} />
+              ) : null}
+              {petTalking && onPetClose ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="라룹이와 대화 닫기"
+                  hitSlop={10}
+                  onPress={onPetClose}
+                  style={({ pressed }) => [styles.petClose, pressed && styles.npcTranslatePressed]}
+                >
+                  <Text style={styles.petCloseText}>✕</Text>
+                </Pressable>
               ) : null}
             </View>
             <View style={[styles.bubbleTail, styles.petBubbleTail]} pointerEvents="none" />

@@ -27,9 +27,10 @@ function fakeBuilding(): THREE.Object3D {
 }
 
 describe("마을에 따로 놓는 건물", () => {
-  it("배치 파일에서 separate인 두 상점과 다섯 이웃집만 고른다", () => {
+  it("배치 파일에서 separate인 두 상점과 다섯 이웃집, 마을 시청(2026-12-05)만 고른다", () => {
     const ids = ["hairSalon", "makeupShop", "oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"];
-    expect(separateVillageBuildings().map((b) => b.id)).toEqual(ids);
+    expect(separateVillageBuildings().map((b) => b.id)).toEqual([...ids, "townHall"]);
+    expect(LAYOUT.townHall.separate).toBe(true);
     const separate = LAYOUT.buildings.filter((b) => (b as { separate?: boolean }).separate === true).map((b) => b.id);
     expect(separate).toEqual(ids);
   });

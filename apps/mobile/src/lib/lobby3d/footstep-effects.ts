@@ -8,7 +8,9 @@ export const footstepFlecks = {
   grass: { color: 0x88aa57, life: 0.46, width: 0.032, height: 0.083, reach: 0.21, rise: 0.16 },
   dirt: { color: 0xc99f78, life: 0.40, width: 0.075, height: 0.043, reach: 0.25, rise: 0.075 },
   snow: { color: 0xe9f2f6, life: 0.55, width: 0.049, height: 0.045, reach: 0.16, rise: 0.14 },
-  sand: { color: 0xe3cc9c, life: 0.42, width: 0.05, height: 0.036, reach: 0.22, rise: 0.09 }
+  sand: { color: 0xe3cc9c, life: 0.42, width: 0.05, height: 0.036, reach: 0.22, rise: 0.09 },
+  // 광장 돌 포장: 고운 돌가루가 낮고 짧게 인다
+  stone: { color: 0xc4ad94, life: 0.3, width: 0.045, height: 0.03, reach: 0.16, rise: 0.05 }
 };
 
 function emptyStep() {

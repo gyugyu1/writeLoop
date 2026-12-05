@@ -40,10 +40,16 @@ import { daylightAt, type Daylight, type Season } from "@/lib/lobby3d/daylight";
 import { LobbySim, ROOM, applyArea, applyLobbyLayout, type LobbyArea, type PointerHit } from "@/lib/lobby3d/engine";
 import { furniturePlacements, placementKey, type FurniturePlacement } from "@/lib/lobby3d/furniture-layout";
 import { DEFAULT_LOBBY_LAYOUT, type LobbyLayout } from "@/lib/lobby3d/lobby-layout";
-import { VILLAGE_PLACES, VILLAGE_START } from "@/lib/lobby3d/village";
+
 import { worldCurveDrop } from "@/lib/lobby3d/world-curve";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { mockUnreadableAssets, sceneFromGlb } from "../__fixtures__/village-scene-101";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_VILLAGE_START as VILLAGE_START, PRE_TOWN_HALL_DATA as PRE_DATA_FOR_ENGINE } from "../__fixtures__/village-pre-town-hall";
+import { applyVillageData as applyVillageDataForSpec } from "@/lib/lobby3d/engine";
+import { DEFAULT_VILLAGE_DATA as LIVE_VILLAGE_DATA } from "@/lib/lobby3d/village";
+beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
+afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
 
 type FrameState = {
   gl: unknown;
@@ -422,6 +428,7 @@ function Harness({ sim, area: firstArea, daylight: firstDaylight }: { sim: Lobby
       daylight={daylight}
       area={area}
       edit={edit}
+      villageData={PRE_DATA_FOR_ENGINE}
     />
   );
 }

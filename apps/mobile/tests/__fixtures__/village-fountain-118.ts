@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import BAKED_LAYOUT from "./village-layout-pre-town-hall.json";
 import { REPO, VILLAGE_GLB_PATH, accessorValues, meshNodesUnder, parseGlb, rootIndex, sceneRoots, worldMatrices, type Glb, type Gltf } from "./village-glb-098";
 
 export const BASE_118 = "0f80ab1";
@@ -106,10 +107,14 @@ export function isFountainMesh118(o: unknown): boolean {
 
 // ---------- 마을 모델에서 옛 Kenney 분수를 뺀 모양 ----------
 
-/** 옛 분수가 있던 곳: 가운데 x·z에서 1.7칸 안(옛 분수 반지름 1.6 + 여유 0.1). 높이는 땅 아래 −0.01부터. 이 안에 다른 소품(가로등·벤치·바위)이 없음은 테스트 F1이 본다. */
-export const OLD_FOUNTAIN_AREA_RADIUS = FOUNTAIN_LAYOUT.radius + 0.1;
+/**
+ * 옛 분수가 있던 곳: 가운데 x·z에서 1.7칸 안(옛 분수 반지름 1.6 + 여유 0.1). 높이는 땅 아래 −0.01부터. 이 안에 다른 소품(가로등·벤치·바위)이 없음은 테스트 F1이 본다.
+ * 마을 모델(lobby-village.glb)은 2026-12-05 시청·광장 개편 전 배치로 구웠으므로 그때의 분수 자리(BAKED_FOUNTAIN)로 본다.
+ */
+export const BAKED_FOUNTAIN = BAKED_LAYOUT.fountain;
+export const OLD_FOUNTAIN_AREA_RADIUS = BAKED_FOUNTAIN.radius + 0.1;
 export function inOldFountainArea([x, y, z]: readonly number[]): boolean {
-  return y >= -0.01 && Math.hypot(x - FOUNTAIN_LAYOUT.x, z - FOUNTAIN_LAYOUT.z) <= OLD_FOUNTAIN_AREA_RADIUS;
+  return y >= -0.01 && Math.hypot(x - BAKED_FOUNTAIN.x, z - BAKED_FOUNTAIN.z) <= OLD_FOUNTAIN_AREA_RADIUS;
 }
 
 type Prim = Gltf["meshes"][number]["primitives"][number];

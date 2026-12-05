@@ -45,8 +45,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { applyArea, isFree } from "@/lib/lobby3d/engine";
-import { VILLAGE_BUILDINGS, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import {
   CREDITS_PATH,
   LAYOUT_PATH,
@@ -72,6 +72,12 @@ import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
 import { BENCH_TILE_RECTS, withoutBenchPrimitives, withoutBenchRot } from "../__fixtures__/village-bench-114";
 import { REMOVED_GROUPS_115, SOLID_OUTSIDE_CHANGED_115, solidOutsideChanged115, withoutBoundary115, withoutBoundaryGlb115 } from "../__fixtures__/village-boundary-115";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES, PRE_VILLAGE_START as VILLAGE_START, preOccludingBuildings as occludingBuildings, PRE_TOWN_HALL_DATA as PRE_DATA_FOR_ENGINE } from "../__fixtures__/village-pre-town-hall";
+import { applyVillageData as applyVillageDataForSpec } from "@/lib/lobby3d/engine";
+import { DEFAULT_VILLAGE_DATA as LIVE_VILLAGE_DATA } from "@/lib/lobby3d/village";
+beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
+afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
 
 /** 지금(기준 커밋) 라룹이 집 땅. */
 const OLD_HOME_RECT = [31, 6, 40, 12] as const;

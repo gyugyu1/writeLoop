@@ -252,3 +252,37 @@ describe("우체통", () => {
     expect(area()).toBe("village");
   });
 });
+
+describe("마을 시청(1단계 준비 중 안내)", () => {
+  it("현관 앞에 서서 '안내 보기'를 누르면 준비 중 안내 카드가 뜨고 들어가지 않으며, '기다릴게요'로 닫힌다", async () => {
+    await renderLobby();
+    await toVillage();
+    const hall = VILLAGE_PLACES.townHall;
+    expect(hall.label).toBe("마을 시청");
+    await goToPlace("townHall", hall.approach[0]);
+    expect(screen.queryByTestId("town-hall-notice")).toBeNull();
+    await press("안내 보기");
+    await frames(0.3);
+    expect(screen.getByTestId("town-hall-notice")).toBeOnTheScreen();
+    expect(screen.getByText("마을 시청 · 준비 중")).toBeOnTheScreen();
+    expect(screen.getByText(/이웃들과 영어로 쓴 기록을 나누고/)).toBeOnTheScreen();
+    // 실내로 들어가지 않고(구역 그대로) 문 드나들기 연출도 없다
+    expect(area()).toBe("village");
+    expect(sim().doorway).toBeNull();
+    await press("기다릴게요");
+    await frames(0.3);
+    expect(screen.queryByTestId("town-hall-notice")).toBeNull();
+  });
+
+  it("안내 카드가 떠 있을 때 시청 앞을 떠나 걸으면 카드를 거둔다", async () => {
+    await renderLobby();
+    await toVillage();
+    await goToPlace("townHall", VILLAGE_PLACES.townHall.approach[0]);
+    await press("안내 보기");
+    await frames(0.3);
+    expect(screen.getByTestId("town-hall-notice")).toBeOnTheScreen();
+    await goToPlace("home", VILLAGE_PLACES.home.approach[0]);
+    await frames(0.3);
+    expect(screen.queryByTestId("town-hall-notice")).toBeNull();
+  });
+});

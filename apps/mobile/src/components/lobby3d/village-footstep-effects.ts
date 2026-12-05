@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { PLAZA_TOP_Y } from "./village-plaza-mesh";
 import { FootstepEffectPool, footstepFlecks, PIECES_PER_STEP, STEP_CAPACITY } from "@/lib/lobby3d/footstep-effects";
 import { VILLAGE_GROUND_Y, VILLAGE_PATH_Y } from "@/lib/lobby3d/village";
 
@@ -35,7 +36,7 @@ export function createVillageFootstepEffects() {
       count = 0;
       for (const step of pool.steps) {
         if (step.age >= step.life) continue;
-        const y = step.surface === "dirt" ? VILLAGE_PATH_Y : VILLAGE_GROUND_Y;
+        const y = step.surface === "stone" ? PLAZA_TOP_Y : step.surface === "dirt" ? VILLAGE_PATH_Y : VILLAGE_GROUND_Y;
         if (step.surface === "snow") {
           const size = (1 - (step.age / step.life) ** 3) * (0.8 + 0.2 * step.strength);
           pose.position.set(step.x, y + 0.008, step.z);

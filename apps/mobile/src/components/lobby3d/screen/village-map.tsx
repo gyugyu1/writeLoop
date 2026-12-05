@@ -76,6 +76,7 @@ const MapDrawing = memo(function MapDrawing({ map, size, sim, frame, onWalk }: {
   return <View style={[styles.water, { width: size, height: size }]}>
     {map.terrain.map(({ surface, ...rect }, i) => <View key={i} style={[styles.shape, rect, styles[surface]]} />)}
     {map.roads.map((rect, i) => <View key={i} style={[styles.road, rect]} />)}
+    <View testID="village-map-plaza" style={[styles.plaza, map.plaza]} />
     <View style={[styles.fountain, map.fountain]} />
     {onWalk && <BuildingLabels map={map} size={size} />}
     {map.buildings.map(({ id, label, left, top, width, height }, i) => {
@@ -180,6 +181,7 @@ const styles = StyleSheet.create({
   grass: { backgroundColor: "#9ABE81" },
   sand: { backgroundColor: "#EFD9A7" },
   road: { position: "absolute", backgroundColor: "#DABB90" },
+  plaza: { position: "absolute", backgroundColor: "#D2AD88", borderWidth: 1, borderColor: "#8D7A6B" },
   fountain: { position: "absolute", borderRadius: 999, backgroundColor: "#78ACBC", borderWidth: 1, borderColor: colors.stampEmpty },
   house: { position: "absolute", borderRadius: 2, backgroundColor: "#85503B" },
   pin: { alignItems: "center", justifyContent: "center", overflow: "visible" },

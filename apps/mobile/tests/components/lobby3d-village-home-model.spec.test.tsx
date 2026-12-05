@@ -36,12 +36,14 @@ import * as THREE from "three";
 import { VillageModel } from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { buildVillageData, DEFAULT_VILLAGE_DATA, VILLAGE_BUILDINGS, VILLAGE_START } from "@/lib/lobby3d/village";
+import { buildVillageData } from "@/lib/lobby3d/village";
 import { OCCLUSION_DITHER, resetOcclusionView, updateOcclusionView } from "@/lib/lobby3d/occlusion-dither";
 import { occlusionFadeOf } from "@/lib/lobby3d/occlusion-dither-shader";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import { accessorValues, nowVillageGlb, sceneRoots, type Glb } from "../__fixtures__/village-glb-098";
 import { GLASS_MATERIAL, clothingId } from "../__fixtures__/village-shops-106";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA as DEFAULT_VILLAGE_DATA, PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_START as VILLAGE_START } from "../__fixtures__/village-pre-town-hall";
 
 type FramePart = (state: unknown, delta: number) => void;
 

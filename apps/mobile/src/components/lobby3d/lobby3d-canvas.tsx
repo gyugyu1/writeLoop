@@ -719,7 +719,8 @@ function Scene({
           return at;
         };
         if (areaNow === "village") {
-          for (const id of VILLAGE_MARK_IDS) labels[id] = toScreen(villageLabels[id]);
+          // 지금 마을 데이터에 없는 장소(예: 시청이 없는 예전 배치)는 건너뛴다
+          for (const id of VILLAGE_MARK_IDS) if (villageLabels[id]) labels[id] = toScreen(villageLabels[id]);
         } else if (areaNow === "shop" || isResidentInterior(areaNow)) {
           const ids = areaNow === "shop" ? SHOP_MARK_IDS : RESIDENT_INTERIORS[areaNow].labelIds;
           for (const id of ids) labels[id] = toScreen(shopLabels[id]);

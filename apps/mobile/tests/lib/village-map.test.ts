@@ -35,3 +35,30 @@ it("같은 축척으로 시드별 건물·흙길·광장 분수와 해안선을 
   expect(maps[0].buildings).not.toEqual(maps[1].buildings);
   expect(maps[0].roads).not.toEqual(maps[1].roads);
 });
+
+it("지도에 가운데 돌 포장 광장(둥근 사각형)과 그 북쪽 마을 시청이 건물 열 채와 함께 잘리지 않고 그려진다", () => {
+  const data = buildVillageData(generateVillageLayout(7, 1));
+  const size = 360;
+  const map = buildVillageMap(data, size, 64);
+  const scale = size / map.view.span;
+  const [x, z, x1, z1] = data.layout.plaza.rect;
+  expect(map.plaza).toMatchObject(projectVillagePoint(map.view, { x, z }, size));
+  expect(map.plaza.width).toBeCloseTo((x1 - x) * scale);
+  expect(map.plaza.height).toBeCloseTo((z1 - z) * scale);
+  expect(map.plaza.borderRadius).toBeCloseTo(data.layout.plaza.corner * scale);
+  // 광장은 지도 한가운데에 있고 지도 안쪽에 온전히 든다
+  expect(map.plaza.left).toBeGreaterThan(0);
+  expect(map.plaza.top + map.plaza.height).toBeLessThan(size);
+  expect(map.plaza.left + map.plaza.width / 2).toBeCloseTo(size / 2);
+  // 시청은 건물 핀 가운데 하나(건물 열 채 다음)이고, 광장 바로 위에 붙는다
+  expect(map.buildings.map((b) => b.id)).toHaveLength(11);
+  const hall = map.buildings.find((b) => b.id === "townHall")!;
+  expect(hall.label).toBe("마을 시청");
+  expect(hall.top + hall.height).toBeCloseTo(map.plaza.top);
+  for (const b of map.buildings) {
+    expect(b.left).toBeGreaterThan(0);
+    expect(b.top).toBeGreaterThan(0);
+    expect(b.left + b.width).toBeLessThan(size);
+    expect(b.top + b.height).toBeLessThan(size);
+  }
+});

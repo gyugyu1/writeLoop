@@ -70,7 +70,7 @@ export const MARKS: Record<MarkId, MarkInfo> = {
 };
 
 /**
- * 마을 장소의 말풍선. 라룹이 집은 '들어가기'로 방에 돌아가고, 가구점은 '들어가기'로 실내에 들어간다.
+ * 마을 장소의 말풍선. 라룹이 집은 '들어가기'로 방에 돌아가고, 가구점은 '들어가기'로 실내에 들어간다. 마을 시청은 '안내 보기'로 준비 중 안내 카드를 연다.
  * 닫힌 건물은 버튼 없이 안내만 한다(버튼 글이 비어 있으면 버튼이 없다).
  */
 const VILLAGE_PROMPTS: Record<VillagePlaceId, { prompt: string; buttonLabel: string }> = {
@@ -84,7 +84,9 @@ const VILLAGE_PROMPTS: Record<VillagePlaceId, { prompt: string; buttonLabel: str
   kyleHouse: { prompt: "카일의 통나무집에 들어갈까?", buttonLabel: "들어가기" },
   clothingShop: { prompt: "옷집에 들어갈까?", buttonLabel: "들어가기" },
   hairSalon: { prompt: "미용실에 들어갈까?", buttonLabel: "들어가기" },
-  makeupShop: { prompt: "메이크업 숍에 들어갈까?", buttonLabel: "들어가기" }
+  makeupShop: { prompt: "메이크업 숍에 들어갈까?", buttonLabel: "들어가기" },
+  // 마을 시청(1단계): 아직 들어가지 않고 '안내 보기'로 준비 중 안내 카드를 연다(로비 화면)
+  townHall: { prompt: "마을 시청이야.\n이웃들과 만날 공간을 준비하고 있대.", buttonLabel: "안내 보기" }
 };
 
 /** 마을의 장소(건물 문 앞). */

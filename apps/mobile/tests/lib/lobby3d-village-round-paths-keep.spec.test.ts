@@ -29,14 +29,16 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { meshNodesUnder, parseGlb, sceneRoots, worldMatrices, worldPoints, type Glb } from "../__fixtures__/village-glb-098";
 import { REMOVED_PATH_RECTS, changedBy106, rectTiles, type Rect } from "../__fixtures__/village-shops-106";
 import { lowpolyBaseObjects12 } from "../__fixtures__/village-lowpoly-12";
 import { REMOVED_GROUPS_115, SOLID_OUTSIDE_CHANGED_115, solidOutsideChanged115, withoutBoundaryGlb115 } from "../__fixtures__/village-boundary-115";
 import { BENCH_TILE_RECTS, withoutBenchPrimitives } from "../__fixtures__/village-bench-114";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES, PRE_VILLAGE_START as VILLAGE_START } from "../__fixtures__/village-pre-town-hall";
 
 const REPO = join(__dirname, "..", "..", "..", "..");
 /** 작업 099의 기준 커밋(명세 첫 줄). */

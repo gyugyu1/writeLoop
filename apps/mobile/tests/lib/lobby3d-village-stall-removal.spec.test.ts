@@ -5,8 +5,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { applyArea, findPath, isFree } from "@/lib/lobby3d/engine";
-import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { isResidentCredit, withoutNewBuildings, withoutSeparateScriptLines } from "../__fixtures__/village-separate-buildings";
 import {
   CREDITS_PATH,
@@ -21,6 +21,8 @@ import {
   worldMatrices,
   type Glb
 } from "../__fixtures__/village-glb-098";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_PLACES as VILLAGE_PLACES } from "../__fixtures__/village-pre-town-hall";
 
 const BASE_127 = "e17b97c";
 const SCRIPT = "scripts/lobby3d/build-village.py";

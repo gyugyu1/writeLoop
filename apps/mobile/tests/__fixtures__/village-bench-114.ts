@@ -10,8 +10,9 @@
 //   높이 0.7 넘는 점(등받이 윗부분)은 모두 z -0.2328 아래(뒤, -z)다. 명세 "등받이가 -z(뒤)에 있어 앉는 쪽이 +z(앞)를 본다".
 // 명세 1의 1.3배: 길이 2.2239, 깊이 0.8954, 높이 1.2802. 높이 0.91(= 0.7 × 1.3) 넘는 점은 원점보다 0.3026 넘게 뒤, 크기 상자 가운데보다 0.26 넘게 뒤다.
 import { createHash } from "node:crypto";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
-import { VILLAGE_SOLID_TILES } from "@/lib/lobby3d/village";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 도우미는 개편 전 배치(village-pre-town-hall)로 본다(마을 모델도 그 배치로 구웠다).
+import LAYOUT from "./village-layout-pre-town-hall.json";
+import { PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES } from "./village-pre-town-hall";
 import { accessorValues, meshNodesUnder, rootIndex, worldMatrices, type Glb, type Gltf } from "./village-glb-098";
 import { gitShow, rectTiles, type Rect } from "./village-shops-106";
 import { inNewBuilding } from "./village-separate-buildings";

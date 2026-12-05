@@ -197,6 +197,7 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     if (areaRef.current === "village") {
       // 이름표(화면 이름표 상자: 가운데에서 가로 ±40, 세로 ±22)는 3D 물체가 아니라 화면 자리로 본다
       for (const id of VILLAGE_MARK_IDS) {
+        if (!villageLabels[id]) continue;
         const p = projectLabel(villageLabels[id], camera);
         const lx = ((p.x + 1) / 2) * size.width;
         const ly = ((1 - p.y) / 2) * size.height;

@@ -36,8 +36,10 @@ export function buildVillageMap(data: VillageData, size: number, rows: number) {
     ...projectVillagePoint(view, { x, z }, size), width: (endX - x) * size / view.span, height: (endZ - z) * size / view.span
   });
   const { x, z, radius } = data.layout.fountain;
+  // 중앙 광장 돌 포장(둥근 사각형). 흙길 위, 분수·건물 아래에 그린다
+  const plaza = { ...rect(data.layout.plaza.rect), borderRadius: data.layout.plaza.corner * size / view.span };
   return {
-    view, terrain, roads: data.layout.paths.map(rect),
+    view, terrain, roads: data.layout.paths.map(rect), plaza,
     fountain: rect([x - radius, z - radius, x + radius, z + radius]),
     buildings: data.buildings.map(({ id, label, rect: footprint }) => ({ id, label, ...rect(footprint) }))
   };

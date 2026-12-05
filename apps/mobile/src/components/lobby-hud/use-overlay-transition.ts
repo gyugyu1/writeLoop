@@ -24,7 +24,12 @@ export function useOverlayTransition<T>(value: T | null, reduceMotion: boolean, 
       useNativeDriver: true, isInteraction: false
     });
     animation.start(({ finished }) => {
-      if (active && finished && !visible) setRetained(null);
+      if (!active || visible) return;
+      // 접히는 도중 뷰가 해제되면(예: 걷기→busy로 미니맵이 내려감) RN이 애니메이션을 멈춰
+      // finished가 false로 온다. 그래도 닫는 중이었으니 남겨 둔 내용을 비워야 한다.
+      // 다시 열려 우리가 멈춘 경우는 cleanup이 active를 꺼 두어 여기 오지 않는다.
+      if (!finished) progress.setValue(0);
+      setRetained(null);
     });
     return () => {
       active = false;

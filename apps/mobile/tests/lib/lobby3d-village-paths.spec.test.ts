@@ -28,7 +28,7 @@
 // 명세가 정하지 않아 보지 않는 것: 대각선으로만 맞닿은 칸(배치 파일의 (42, 28))을 이을지 떼어 둘지, 굽이의 물결 길이, 고리 점의 방향(시계·반시계).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import {
   alongDiagonal,
   cornersOf,
@@ -41,6 +41,7 @@ import {
   type Rect,
   type RoundedPathShapes
 } from "../__fixtures__/village-paths-099";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
 
 const MOBILE = join(__dirname, "..", "..");
 

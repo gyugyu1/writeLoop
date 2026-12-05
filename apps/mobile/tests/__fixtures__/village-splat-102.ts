@@ -54,7 +54,7 @@ export interface VillageGroundPlaceMap {
   height: number;
   data: Uint8Array;
 }
-type SplatModule = { villageGroundPlaceMap: () => VillageGroundPlaceMap };
+type SplatModule = { villageGroundPlaceMap: (data?: unknown) => VillageGroundPlaceMap };
 
 export function splatModule(): SplatModule {
   // eslint-disable-next-line @typescript-eslint/no-require-imports

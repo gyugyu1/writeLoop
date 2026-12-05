@@ -49,6 +49,7 @@ class LaroopDialogueIntegrationTest extends IntegrationTestSupport {
         assertThat(guest.commonPool()).extracting(Line::triggerKey).contains(
                 "postcard_unopened", "mission_oliver", "mission_hazel", "writing_not_started", "loops_plentiful",
                 "near_chloe", "near_arthur", "near_leo", "near_celine", "near_oliver", "near_hazel",
+                "mission_milo", "mission_luna", "mission_kyle", "near_milo", "near_luna", "near_kyle",
                 "room_furnished", "room_sparse", "outfit_changed", "hair_changed", "makeup_changed",
                 "outdoor_clear", "outdoor_cloudy", "outdoor_rain", "outdoor_snow", "outdoor_morning",
                 "outdoor_day", "outdoor_evening", "outdoor_night", "idle_still", "shop_linger", "late_night",

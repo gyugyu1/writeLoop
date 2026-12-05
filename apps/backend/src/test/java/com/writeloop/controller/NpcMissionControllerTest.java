@@ -434,7 +434,8 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @ParameterizedTest
-    @CsvSource({"oliver,lost-letter,cloud-route", "hazel,moon-seed,garden-feast"})
+    @CsvSource({"oliver,lost-letter,cloud-route", "hazel,moon-seed,garden-feast", "milo,picnic-loaf,plum-jam",
+            "luna,window-song,moon-cinema", "kyle,ridge-map,lake-camp"})
     void cumulativeVisitsCompleteBothStoriesAndContinueWithNormalMissions(String npc, String first, String second) throws Exception {
         var user = user();
         String path = BASE + "/" + npc + "/today";
@@ -474,7 +475,9 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             var state = result.at("/session/friendship");
             int gained = finale ? 4 : 2;
             friendship += gained;
-            var profile = get(user, "/api/village/notebook").required("neighbors").get(npc.equals("oliver") ? 0 : 1);
+            var profiles = get(user, "/api/village/notebook").required("neighbors");
+            var profile = java.util.stream.StreamSupport.stream(profiles.spliterator(), false)
+                    .filter(n -> npc.equals(n.required("id").asText())).findFirst().orElseThrow();
             assertThat(profile.at("/friendship/points").intValue()).isEqualTo(friendship);
             assertThat(profile.required("clearedMissionCount").intValue()).isEqualTo(visit + 1);
             assertThat(profile.required("practicedExpressionCount").intValue()).isEqualTo(visit * 2 + 1);
@@ -539,6 +542,23 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
         assertThat(jdbc.queryForObject("select count(*) from npc_mission_sessions where user_id=?", Integer.class, user.id())).isZero();
         assertThat(jdbc.queryForObject("select count(*) from loop_point_entries where user_id=?", Integer.class, user.id())).isZero();
+    }
+
+    @Test
+    void allFiveResidentsPayTheirDailyClearAndPracticeRewards() throws Exception {
+        var user = user();
+        visitOn(LocalDate.of(2026, 12, 5));
+        save(user, "look forward to");
+        for (var id : List.of("oliver", "hazel", "milo", "luna", "kyle")) {
+            var path = BASE + "/" + id + "/today";
+            var result = reply(user, path, "I look forward to our next visit.", 200);
+            assertThat(result.at("/loopReward/earned").asInt()).isEqualTo(20);
+            assertThat(result.at("/bonusReward/earned").asInt()).isEqualTo(10);
+            var repeated = reply(user, path, "I look forward to it too.", 200);
+            assertThat(repeated.required("loopReward").isNull()).isTrue();
+            assertThat(repeated.required("bonusReward").isNull()).isTrue();
+        }
+        assertThat(get(user, "/api/loop-points").path("balance").asInt()).isEqualTo(350);
     }
 
     @Test
@@ -644,14 +664,15 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void postcardRotatesThroughSixNeighborsAndReviewsTheLatestSavedExpression() throws Exception {
+    void postcardRotatesThroughNineNeighborsAndReviewsTheLatestSavedExpression() throws Exception {
         var user = user();
-        var day = LocalDate.now(SEOUL);
+        var day = LocalDate.of(2026, 12, 5);
         visitOn(day);
         var session = get(user, HAZEL);
         jdbc.update("update npc_mission_sessions set friendship_points=3 where id=?", session.required("sessionId").asLong());
-        jdbc.update("insert into diary_entries (id,user_id,entry_text,is_draft) values (?,?,?,0)",
-                UUID.randomUUID().toString(), user.id(), "I wrote in my diary.");
+        jdbc.update("insert into diary_entries (id,user_id,entry_text,is_draft,updated_at) values (?,?,?,0,?)",
+                UUID.randomUUID().toString(), user.id(), "I wrote in my diary.",
+                java.sql.Timestamp.from(day.atTime(12, 0).atZone(SEOUL).toInstant()));
         save(user, "an older phrase");
         var expression = Map.of("expression", "take a break", "meaningKo", "잠시 쉬다", "exampleEn", "Let's take a break.");
         var request = JSON.valueToTree(expression);
@@ -659,21 +680,24 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         call(user, "POST", "/api/saved-expressions", request, 200);
         int calls = CALLS.get();
         var senders = new ArrayList<String>();
-        for (int offset = 0; offset <= 6; offset++) {
+        for (int offset = 0; offset <= 9; offset++) {
             visitOn(day.plusDays(offset));
             var card = get(user, POSTCARD);
             senders.add(card.required("senderId").asText());
-            assertThat(card.required("messageEn").asText()).contains("My friend", "next piece of writing", "take a break");
-            assertThat(card.required("messageKo").asText()).contains("다음 글", "take a break");
+            assertThat(card.required("messageEn").asText()).contains("My friend", "take a break",
+                    offset < 7 ? "next piece of writing" : "what would you say");
+            assertThat(card.required("messageKo").asText()).contains("take a break",
+                    offset < 7 ? "다음 글" : "어떤 말을 하고 싶어요");
             assertThat(card.required("suggestedExpression")).isEqualTo(JSON.valueToTree(expression));
         }
-        assertThat(senders.subList(0, 6)).containsExactlyInAnyOrder("oliver", "hazel", "arthur", "chloe", "leo", "celine");
+        assertThat(senders.subList(0, 9)).containsExactlyInAnyOrder("oliver", "hazel", "arthur", "chloe", "leo", "celine",
+                "milo", "luna", "kyle");
         assertThat(senders.getLast()).isEqualTo(senders.getFirst());
         assertThat(CALLS.get()).isEqualTo(calls);
     }
 
     @ParameterizedTest
-    @CsvSource({"oliver,hazel,헤이즐,달빛을 먹는 씨앗", "hazel,oliver,올리버,달빛 우체통의 편지"})
+    @CsvSource({"oliver,hazel,헤이즐,달빛을 먹는 씨앗", "hazel,oliver,올리버,달빛 우체통의 편지", "milo,luna,루나,창가에서 만든 노래"})
     void bothPromptsGetOneOptionalLineFromTheOtherNeighbor(String npc, String neighbor, String name, String story)
             throws Exception {
         var user = user();

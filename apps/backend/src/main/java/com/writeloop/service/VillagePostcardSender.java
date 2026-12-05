@@ -30,7 +30,19 @@ enum VillagePostcardSender {
     CELINE("셀린", "메이크업 아티스트", "메이크업 숍에서 이웃에게 어울리는 색을 골라 줘요.",
             "Arthur brought me a mirror to go with my rosewood brushes.",
             "아서가 내 장미목 브러시와 어울리는 거울을 가져다줬어.",
-            "go with", "~와 어울리다", "These colors go with your scarf.");
+            "go with", "~와 어울리다", "These colors go with your scarf."),
+    MILO(NpcMissionCatalog.MILO.nameKo, NpcMissionCatalog.MILO.roleKo, "갓 구운 빵을 바구니에 담아 이웃과 나눠 먹어요.",
+            "Kyle showed up just in time to split the last cinnamon roll with me!",
+            "때마침 카일이 와서 마지막 시나몬롤을 나랑 반씩 나눠 먹었어!",
+            "just in time", "때마침", "You're just in time for a warm roll."),
+    LUNA(NpcMissionCatalog.LUNA.nameKo, NpcMissionCatalog.LUNA.roleKo, "창가에서 음반을 듣다가 망원경으로 별을 찾아요.",
+            "Hazel came over to listen to a record and stayed for the stars.",
+            "헤이즐이 음반을 들으러 놀러 왔다가 별까지 보고 갔어.",
+            "come over", "놀러 오다", "Come over and listen to this song."),
+    KYLE(NpcMissionCatalog.KYLE.nameKo, NpcMissionCatalog.KYLE.roleKo, "여행 지도를 모으고 마음에 드는 숲길은 직접 달려 봐요.",
+            "Milo packed us sandwiches so we could take the long way home from the lake.",
+            "마일로가 샌드위치를 싸 준 덕에 호수에서 집까지 먼 길로 돌아올 수 있었어.",
+            "take the long way home", "먼 길로 돌아가다", "Let's take the long way home through the woods.");
 
     final String nameKo;
     final String roleKo;

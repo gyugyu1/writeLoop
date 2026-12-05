@@ -34,7 +34,7 @@ class NpcMissionOpeningServiceNeighborNewsTest {
 
     @Test
     void unexpectedRuntimeErrorFallsBackToEmptyNews() {
-        when(sessions.recentMemories(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
+        when(sessions.recentNeighborIds(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
                 .thenThrow(new IllegalStateException("unexpected"));
 
         assertThat(service.neighborNews(1L, NpcMissionCatalog.OLIVER, DATE)).isEmpty();
@@ -42,9 +42,7 @@ class NpcMissionOpeningServiceNeighborNewsTest {
 
     @Test
     void noNeighborActivityReturnsEmptyNews() {
-        when(sessions.recentMemories(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
-                .thenReturn(List.of());
-        when(sessions.recentEpisodes(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
+        when(sessions.recentNeighborIds(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
                 .thenReturn(List.of());
 
         assertThat(service.neighborNews(1L, NpcMissionCatalog.OLIVER, DATE)).isEmpty();
@@ -52,6 +50,8 @@ class NpcMissionOpeningServiceNeighborNewsTest {
 
     @Test
     void unregisteredEpisodeKeyKeepsMemoryNewsWithoutEpisodePart() {
+        when(sessions.recentNeighborIds(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
+                .thenReturn(List.of("luna"));
         var old = mock(NpcMissionSessionEntity.class);
         when(old.getEpisodeKey()).thenReturn("removed-episode");
         when(old.getEpisodeDay()).thenReturn(2);
@@ -63,11 +63,13 @@ class NpcMissionOpeningServiceNeighborNewsTest {
 
         var news = service.neighborNews(1L, NpcMissionCatalog.OLIVER, DATE);
 
-        assertThat(news).startsWith(NpcMissionCatalog.HAZEL.nameKo).contains("정원 이야기를 나눴어요").doesNotContain("일차");
+        assertThat(news).startsWith(NpcMissionCatalog.LUNA.nameKo).contains("정원 이야기를 나눴어요").doesNotContain("일차");
     }
 
     @Test
     void registeredEpisodeIsIncludedInNews() {
+        when(sessions.recentNeighborIds(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
+                .thenReturn(List.of("hazel"));
         var current = mock(NpcMissionSessionEntity.class);
         when(current.getEpisodeKey()).thenReturn("moon-seed");
         when(current.getEpisodeDay()).thenReturn(2);

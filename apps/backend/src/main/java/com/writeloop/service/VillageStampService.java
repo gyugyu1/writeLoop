@@ -37,23 +37,29 @@ public class VillageStampService {
         return opened;
     }
 
-    private boolean complete(long userId) {
-        var opened = openedBySender(userId);
-        return Arrays.stream(VillagePostcardSender.values()).allMatch(sender -> opened.containsKey(sender.id()));
+    LoopPointsRewardDto awardIfComplete(LoopPointBalanceEntity lockedBalance, LocalDate date) {
+        return awardNext(lockedBalance, date, false);
     }
 
-    LoopPointsRewardDto awardIfComplete(LoopPointBalanceEntity lockedBalance, LocalDate date) {
-        return complete(lockedBalance.getUserId()) ? points.earnStampCollection(lockedBalance, date) : null;
+    private LoopPointsRewardDto awardNext(LoopPointBalanceEntity balance, LocalDate date, boolean manualClaim) {
+        var opened = openedBySender(balance.getUserId());
+        long count = Arrays.stream(VillagePostcardSender.values()).filter(sender -> opened.containsKey(sender.id())).count();
+        for (var tier : VillageStampTier.values()) {
+            if (points.stampCollectionClaimed(balance.getUserId(), tier)) continue;
+            if (count >= tier.count) return points.earnStampCollection(balance, tier, date);
+            if (manualClaim) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "서로 다른 이웃 %d명의 엽서를 개봉해야 해요.".formatted(tier.count));
+            }
+            break;
+        }
+        return null;
     }
 
     public ClaimResponse claim(long userId) {
         points.ensureAccount(userId);
         return transaction.execute(tx -> {
             var balance = points.lockAccount(userId);
-            if (!complete(userId)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "이웃 여섯 명의 엽서를 모두 개봉해야 해요.");
-            }
-            return new ClaimResponse(points.earnStampCollection(balance, points.seoulToday()));
+            return new ClaimResponse(awardNext(balance, points.seoulToday(), true));
         });
     }
 }

@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class NpcMissionCatalogTest {
     @Test
-    void bothNeighborsHaveSevenDistinctPlayableMissionsInAWeeklyRotation() {
+    void allResidentsHaveSevenDistinctPlayableMissionsInAWeeklyRotation() {
         var start = LocalDate.of(2026, 12, 27);
         for (var npc : NpcMissionCatalog.values()) {
             var keys = new HashSet<String>();

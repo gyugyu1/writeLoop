@@ -1,10 +1,11 @@
 // 피팅 창은 머리 줄(× 피팅룸)과 아래 버튼 줄(취소·피팅 마치기)이 늘 보이고, 가운데 옷 목록 하나만 스크롤한다.
 // 전에는 버튼 줄이 판 전체 스크롤 안에 있어 목록이 길면 밀려 사라졌다(2026-12-03 사용자 보고: 장바구니 버튼이 사라짐).
+import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { TestInstance } from "test-renderer";
 import ClothingFittingSheet from "@/components/lobby3d/clothing-fitting-sheet";
 import * as catalogStore from "@/lib/item-catalog-store";
-import { NO_LOOK } from "@/lib/lobby3d/wear";
+import { NO_LOOK, type WearLook } from "@/lib/lobby3d/wear";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
@@ -106,6 +107,57 @@ it("입은 칸을 다시 누르면 벗는다", async () => {
   await renderSheet({ ...NO_LOOK, hat: "capGreen" }, NO_LOOK, onWear);
   await fireEvent.press(screen.getByRole("button", { name: "capGreen, 가진 옷" }));
   expect(onWear).toHaveBeenCalledWith("hat", null);
+});
+
+// 실제 상태로 look을 들고 있는 부모(로비 화면처럼 onWear가 look을 바꾼다)
+function StatefulSheet({ initial, visible = true }: { initial: WearLook; visible?: boolean }) {
+  const [look, setLook] = useState<WearLook>(initial);
+  return (
+    <ClothingFittingSheet
+      visible={visible}
+      reduceMotion
+      equippedLook={NO_LOOK}
+      look={look}
+      baseLook={NO_LOOK}
+      owned={new Set(["capGreen", "shortsBrown", "topRed"])}
+      onWear={(slot, id) => setLook((current) => ({ ...current, [slot]: id }))}
+      onCancel={jest.fn()}
+      onFinish={jest.fn()}
+    />
+  );
+}
+
+function setThreeSlotCatalog() {
+  catalogStore.setItemCatalog({ version: "fitting-tabs", items: [wearable("capGreen", "hat"), wearable("topRed", "top"), wearable("shortsBrown", "bottom")] as never });
+}
+
+it("상의만 입은 채 열면 상의 탭이 열리고, 상의를 벗어 look이 비어도 상의 탭에 머문다", async () => {
+  setThreeSlotCatalog();
+  await render(<StatefulSheet initial={{ ...NO_LOOK, top: "topRed" }} />);
+  expect(screen.getByRole("tab", { name: "상의", selected: true })).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole("button", { name: "topRed, 가진 옷" }));
+
+  // 벗은 뒤: look이 비었지만 첫 탭(모자)이나 다른 부위로 넘어가지 않는다
+  expect(screen.getByRole("tab", { name: "상의", selected: true })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "topRed, 가진 옷", selected: false })).toBeTruthy();
+  expect(screen.queryByText("capGreen")).toBeNull();
+});
+
+it("닫았다가 다른 착용 상태로 다시 열면 새로 입은 부위 탭이 열린다", async () => {
+  setThreeSlotCatalog();
+  const { rerender } = await render(<StatefulSheet initial={{ ...NO_LOOK, top: "topRed" }} />);
+  // 상의를 벗고 하의를 입은 뒤, 다른 탭(상의)을 보다가 닫는다
+  await fireEvent.press(screen.getByRole("button", { name: "topRed, 가진 옷" }));
+  await fireEvent.press(screen.getByRole("tab", { name: "하의" }));
+  await fireEvent.press(screen.getByRole("button", { name: "shortsBrown, 가진 옷" }));
+  await fireEvent.press(screen.getByRole("tab", { name: "상의" }));
+  expect(screen.getByRole("tab", { name: "상의", selected: true })).toBeTruthy();
+
+  await rerender(<StatefulSheet initial={NO_LOOK} visible={false} />);
+  await rerender(<StatefulSheet initial={NO_LOOK} visible />);
+  // 다시 열면 직접 고른 상의 탭이 아니라 입고 있는 하의 탭이 열린다
+  expect(screen.getByRole("tab", { name: "하의", selected: true })).toBeTruthy();
 });
 
 it("원래 착용한 아이템은 시착과 구분해 읽는다", async () => {

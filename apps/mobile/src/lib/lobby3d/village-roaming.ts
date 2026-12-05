@@ -128,7 +128,7 @@ export function nearDoor(data: VillageData, p: FloorPoint, within: number): bool
 }
 
 /**
- * 산책 이웃이 멈춰 쉬는 자리: 길(paths)을 따라 3칸마다, 광장 분수 둘레, 벤치 앞, 각 집 옆(문 앞은 피해 양옆).
+ * 산책 이웃이 멈춰 쉬는 자리: 길(paths)을 따라 3칸마다, 중앙 광장 포장 위, 광장 분수 둘레, 벤치 앞, 각 집 옆(문 앞은 피해 양옆).
  * 장애물 없이 설 수 있고(둘레까지) 문 앞 서는 자리에서 stopClearance 넘게 떨어진 곳만 남긴다. 배치(10채 등)에 따라 자동으로 바뀐다.
  */
 const waypointCache = new WeakMap<VillageData, readonly FloorPoint[]>();
@@ -142,6 +142,12 @@ export function roamingWaypoints(data: VillageData): readonly FloorPoint[] {
     const d = z1 - z0;
     if (w >= d) for (let x = x0 + 1; x < x1; x += 3) candidates.push({ x, z: (z0 + z1) / 2 });
     else for (let z = z0 + 1; z < z1; z += 3) candidates.push({ x: (x0 + x1) / 2, z });
+  }
+  // 중앙 광장 포장(시청 앞): 가장자리 안쪽을 3칸 간격으로(분수 둘레·시청 현관 앞은 아래 거름이 뺀다)
+  const plaza = (layout as { plaza?: { rect: Rect } }).plaza;
+  if (plaza) {
+    const [px0, pz0, px1, pz1] = plaza.rect;
+    for (let x = px0 + 2; x <= px1 - 2; x += 3) for (let z = pz0 + 2; z <= pz1 - 2; z += 3) candidates.push({ x, z });
   }
   const { fountain } = layout;
   for (let i = 0; i < 8; i += 1) {

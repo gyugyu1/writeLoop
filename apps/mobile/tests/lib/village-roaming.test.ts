@@ -39,6 +39,24 @@ describe("웨이포인트와 문 앞 회피", () => {
     expect(points.some((p) => dist(p, fountain) < fountain.radius + 2.5)).toBe(true);
   });
 
+  it("시청·중앙 광장 마을: 광장 포장 위에 쉬는 자리가 있고, 시청 현관 앞과 시청 건물에는 들어가지 않는다", () => {
+    expect(data.places.townHall).toBeDefined();
+    const points = roamingWaypoints(data);
+    const [px0, pz0, px1, pz1] = data.layout.plaza.rect;
+    expect(points.filter((p) => p.x > px0 && p.x < px1 && p.z > pz0 && p.z < pz1).length).toBeGreaterThanOrEqual(4);
+    const hall = data.places.townHall.approach[0];
+    for (const p of points) expect(dist(p, hall)).toBeGreaterThanOrEqual(ROAM.stopClearance);
+    expect(roamerFree(data, hall.x, hall.z)).toBe(false);
+    const [hx0, hz0, hx1, hz1] = data.layout.townHall.rect;
+    const roaming = new VillageRoaming(data, ["oliver", "hazel", "milo"], { random: seededRandom(12) });
+    run(roaming, 120, null, () => {
+      for (const r of roaming.roamers) {
+        expect(r.x > hx0 && r.x < hx1 && r.z > hz0 && r.z < hz1).toBe(false);
+        expect(dist(r, data.layout.fountain)).toBeGreaterThan(data.layout.fountain.radius);
+      }
+    });
+  });
+
   it("모든 건물 문 앞(서는 자리)과 그 둘레는 산책 이웃이 걷지 않는 칸이다(10채 배치 + 우체통)", () => {
     const approaches = doorApproaches(data);
     expect(approaches.length).toBe(Object.keys(data.places).length);
@@ -50,7 +68,8 @@ describe("웨이포인트와 문 앞 회피", () => {
 
   it.each([1, 42, 0xffffffff])("시드 마을 %i(10채)에서도 그 배치로 쉬는 자리를 만들고, 산책하며 문 앞에 들어가지 않는다", (seed) => {
     const seeded = buildVillageData(generateVillageLayout(seed, 1));
-    expect(seeded.buildings.length).toBe(DEFAULT_VILLAGE_LAYOUT.buildings.length);
+    expect(seeded.buildings.length).toBe(data.buildings.length);
+    expect(seeded.buildings.some((b) => b.id === "townHall")).toBe(true);
     const points = roamingWaypoints(seeded);
     expect(points).not.toBe(roamingWaypoints(data));
     expect(points.length).toBeGreaterThanOrEqual(10);

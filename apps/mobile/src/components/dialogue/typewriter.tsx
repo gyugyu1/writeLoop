@@ -6,12 +6,19 @@ import { fontFamilyFor } from "@/theme/fonts";
 // 기기의 '동작 줄이기'(Android에서는 개발자 옵션 '애니메이션 끄기'도 true가 된다)로는 끄지 않는다: 한 글자씩 보이는 것은
 // 화면이 움직이는 연출이 아니라 읽는 속도라서, 끄고 싶으면 탭으로 넘긴다. 즉시 표시는 instant가 명시적으로 true일 때만이다.
 
-/** 한 글자 간격(ms). 실기기에서 또박또박 한 글자씩 느껴지는 35ms */
-export const TYPE_CHAR_MS = 35;
-/** 문장 끝(. ? !) 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 170ms */
-export const TYPE_SENTENCE_PAUSE_MS = 135;
-/** 쉼표 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 85ms */
-export const TYPE_COMMA_PAUSE_MS = 50;
+/** 한 글자 간격(ms). 실기기에서 타닥타닥 한 글자씩 느껴지는 40ms */
+export const TYPE_CHAR_MS = 40;
+/** 문장 끝(. ? !) 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 180ms */
+export const TYPE_SENTENCE_PAUSE_MS = 140;
+/** 쉼표 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 100ms */
+export const TYPE_COMMA_PAUSE_MS = 60;
+
+/**
+ * 아직 안 나온 글자 색. "transparent"를 쓰면 안 된다: processColor("transparent")는 0인데, 안드로이드 Fabric(RN 0.83)은
+ * 색 0을 '지정 안 됨'(HostPlatformColor::UndefinedColor = 0)으로 보고 부모 Text 색을 물려준다. 그러면 숨긴 글자가 진하게 보여
+ * 첫 프레임부터 문장이 다 찍힌다. 알파만 0이고 값은 0이 아닌 색을 쓴다.
+ */
+export const TYPE_HIDDEN_COLOR = "rgba(255, 255, 255, 0)";
 
 /** 방금 낸 글자(prev) 뒤에 다음 글자까지 기다리는 시간. */
 export function typewriterDelay(prev: string | undefined): number {
@@ -78,5 +85,5 @@ export function TypewriterText({ text, instant = false, skip = false, onDone, st
 const styles = StyleSheet.create({
   // 부르는 쪽 style이 글꼴을 주지 않아도 앱 글꼴을 쓴다
   base: { fontFamily: fontFamilyFor("500") },
-  hidden: { color: "transparent" }
+  hidden: { color: TYPE_HIDDEN_COLOR }
 });

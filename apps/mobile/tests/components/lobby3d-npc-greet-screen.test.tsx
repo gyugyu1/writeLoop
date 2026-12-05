@@ -246,7 +246,7 @@ describe("가구점 '인사하기'(손님)", () => {
     await press("인사하기");
     expect(greets()).toBe(before + 1);
     expect(screen.getByTestId("shop-npc-dialogue")).toBeTruthy();
-    expect(screen.getByText("아서 · 가구점 주인")).toBeTruthy();
+    expect(screen.getByText("아서")).toBeTruthy();
   });
 });
 

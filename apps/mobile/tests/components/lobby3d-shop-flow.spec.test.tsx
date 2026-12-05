@@ -328,7 +328,7 @@ describe("[spec] 아서 인사(S37·S38, 로그인하지 않은 손님)", () => 
     await goToPlace("shopCounter");
     await press("인사하기");
     const dialog = screen.getByTestId("shop-npc-dialogue");
-    expect(screen.getByText("아서 · 가구점 주인")).toBeTruthy();
+    expect(screen.getByText("아서")).toBeTruthy();
     expect(screen.getByRole("button", { name: "번역 보기" })).toBeTruthy();
     // 손님은 계산할 수 없으니 주 버튼 없이 닫기만 있다
     expect(screen.queryByTestId("shop-npc-action")).toBeNull();

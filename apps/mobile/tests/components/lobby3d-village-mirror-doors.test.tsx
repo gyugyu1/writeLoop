@@ -225,7 +225,7 @@ it.each([
   const action = shop === "salon" ? "머리 바꾸기" : "메이크업하기";
   expect(open).not.toHaveBeenCalled();
   expect(sim().dialogue).toEqual({ npc: { x: room.stand.x, z: room.stand.z } });
-  expect(screen.getByText(shop === "salon" ? "레오 · 미용사" : "셀린 · 메이크업 아티스트")).toBeTruthy();
+  expect(screen.getByText(shop === "salon" ? "레오" : "셀린")).toBeTruthy();
   await press(action);
   expect(open.mock.calls.map(([mode]) => mode)).toEqual([shop]);
   await frames(0.2);

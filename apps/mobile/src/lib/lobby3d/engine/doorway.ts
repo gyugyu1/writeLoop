@@ -4,16 +4,17 @@ import type { FloorPoint } from "./types";
 // 마을 건물 문 열기·드나들기 연출(동물의 숲처럼). 3D 그리기와 떨어져 있어 테스트에서 바로 부른다.
 // 들어갈 때: 문 앞에서 문(-Z)을 보고 오른팔을 뻗어 문을 밀어 열고(DOOR_PUSH_SECONDS), 팔을 내리며 문턱 안쪽 어두운 곳까지 걸어 들어간다(DOOR_WALK_SECONDS).
 // 나올 때: 조리개가 열리면 문 안쪽에서 문 앞 자리로 한 걸음 걸어 나오고, 열려 있던 문이 뒤에서 닫힌다(DOOR_EXIT_SECONDS).
-// 문 모델(village-building-doors 납품)은 7채 모두 정면 기준 왼쪽 경첩의 단일문이다. rotation.y 0이 닫힘, +DOOR_OPEN_ANGLE이 안쪽 열림이다.
+// 문 모델(village-building-doors 납품, 새 이웃집 셋은 new-neighbors-3-houses 납품)은 10채 모두 정면 기준 왼쪽 경첩의 단일문이다. rotation.y 0이 닫힘, +DOOR_OPEN_ANGLE이 안쪽 열림이다.
 
 /** 문이 있는 마을 건물(문 노드 이름은 door-<id>). */
-export type DoorBuildingId = "home" | "furnitureShop" | "clothingShop" | "oliverHouse" | "hazelHouse" | "hairSalon" | "makeupShop";
+export type DoorBuildingId = "home" | "furnitureShop" | "clothingShop" | "oliverHouse" | "hazelHouse" | "hairSalon" | "makeupShop"
+  | "miloHouse" | "lunaHouse" | "kyleHouse";
 
 export const DOOR_BUILDINGS: readonly DoorBuildingId[] = [
-  "home", "furnitureShop", "clothingShop", "oliverHouse", "hazelHouse", "hairSalon", "makeupShop"
+  "home", "furnitureShop", "clothingShop", "oliverHouse", "hazelHouse", "hairSalon", "makeupShop", "miloHouse", "lunaHouse", "kyleHouse"
 ];
 
-/** 문 노드 이름(마을 모델 lobby-village.glb의 셋, 따로 놓는 건물 모델의 넷). */
+/** 문 노드 이름(마을 모델 lobby-village.glb의 셋, 따로 놓는 건물 모델의 일곱). */
 export function doorNodeName(id: DoorBuildingId): string {
   return `door-${id}`;
 }
@@ -37,6 +38,9 @@ export function doorBuildingOfArea(area: string): DoorBuildingId | null {
       return "clothingShop";
     case "oliverHouse":
     case "hazelHouse":
+    case "miloHouse":
+    case "lunaHouse":
+    case "kyleHouse":
     case "hairSalon":
     case "makeupShop":
       return area;
@@ -56,7 +60,10 @@ export const DOOR_WALK_IN_DEPTH: Readonly<Record<DoorBuildingId, number>> = {
   oliverHouse: 1.09,
   hazelHouse: 1.01,
   hairSalon: 0.85,
-  makeupShop: 0.85
+  makeupShop: 0.85,
+  miloHouse: 1.38,
+  lunaHouse: 1.38,
+  kyleHouse: 1.38
 };
 
 /** 문을 밀어 여는 동안(초). 팔을 뻗고 문이 열린다. */

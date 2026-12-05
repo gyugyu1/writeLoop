@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import VillageNotebookSheet from "@/components/village-notebook/village-notebook-sheet";
 import { claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, saveExpression } from "@/lib/api";
 import type { VillageNotebook } from "@/lib/types";
-import { completedStamps, notebook } from "../__fixtures__/village-notebook";
+import { completedStamps, nineStamps, notebook } from "../__fixtures__/village-notebook";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({
@@ -344,4 +344,91 @@ test("계정이 바뀐 뒤에 도착한 앞 계정의 수첩·수령 응답은 �
   await act(async () => lateClaim.resolve(reward));
   expect(onBalance).not.toHaveBeenCalled();
   expect(screen.queryByTestId("notebook-claim-banner")).toBeNull();
+});
+
+// ---------- 9종 단계식 우표북(2026-12-05: 6종 +50룹은 그대로, 9종 +80룹을 더함) ----------
+describe("9종 단계식 우표북", () => {
+  const milestone = (count: number) => within(screen.getByTestId(`notebook-stamp-milestone-${count}`));
+
+  test("우표 9칸은 마일로·루나·카일이 NO.07~NO.09로 뒤에 붙고, 단계 줄에 6종 받음·9종 진행이 보인다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: nineStamps(7, { six: true, nine: false }) }));
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(screen.getByText("우표 7/9")).toBeOnTheScreen();
+    for (const [id, number] of [["milo", "NO.07"], ["luna", "NO.08"], ["kyle", "NO.09"]]) {
+      expect(within(screen.getByTestId(`notebook-stamp-${id}`)).getByText(number)).toBeOnTheScreen();
+    }
+    expect(milestone(6).getByText("받음")).toBeOnTheScreen();
+    expect(milestone(9).getByText("7/9")).toBeOnTheScreen();
+    expect(screen.getByText("9명 이웃의 엽서를 모두 열면 우표북이 완성되고 +80룹을 받아요.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("notebook-stamp-complete-badge")).toBeNull();
+    expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
+    expect(screen.queryByText("우표북 완성 보상을 받았어요.")).toBeNull();
+  });
+
+  test("6종을 모아 아직 못 받았으면 +50룹 버튼으로 6종 단계를 받고, 9종 단계는 진행 중으로 남는다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: nineStamps(6, { six: false, nine: false }) }));
+    jest.mocked(claimVillageStampReward).mockResolvedValue(reward);
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(milestone(6).getByText("받을 수 있어요")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+    expect(await screen.findByText("+50룹 쌓였어요!")).toBeOnTheScreen();
+    expect(screen.getByText("우표 6종을 모은 보너스예요.")).toBeOnTheScreen();
+    expect(onBalance).toHaveBeenCalledWith(250);
+    expect(milestone(6).getByText("받음")).toBeOnTheScreen();
+    expect(milestone(9).getByText("6/9")).toBeOnTheScreen();
+    expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
+  });
+
+  test("9종을 다 모으면 완성 배지와 +80룹 버튼이 보이고, 받으면 9종 보너스 배너가 뜬다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: nineStamps(9, { six: true, nine: false }) }));
+    jest.mocked(claimVillageStampReward).mockResolvedValue({ ...reward, earned: 80, balance: 330 });
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "+80룹 보상 받기" }));
+    expect(claimVillageStampReward).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("+80룹 쌓였어요!")).toBeOnTheScreen();
+    expect(screen.getByText("우표 9종을 모은 보너스예요.")).toBeOnTheScreen();
+    expect(onBalance).toHaveBeenCalledWith(330);
+    expect(milestone(9).getByText("받음")).toBeOnTheScreen();
+    expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
+  });
+
+  test("두 단계를 모두 받았으면 버튼 없이 완성 배지와 수령 완료 안내만 보인다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: nineStamps(9, { six: true, nine: true }) }));
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
+    expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
+    expect(screen.getByText("우표북 완성 보상을 받았어요.")).toBeOnTheScreen();
+  });
+
+  test("옛 서버(단계 필드 없음)는 단계 줄 없이 예전처럼 6명 완성 안내를 보인다", async () => {
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    expect(screen.queryByTestId("notebook-stamp-milestones")).toBeNull();
+    expect(screen.getByText("6명 이웃의 엽서를 모두 열면 우표북이 완성되고 +50룹을 받아요.")).toBeOnTheScreen();
+  });
+
+  test("수령 응답을 잃었을 때 다시 읽은 수첩에서 그 단계(6종)를 받았으면 잔액을 서버에서 다시 읽는다", async () => {
+    jest.mocked(getVillageNotebook).mockResolvedValueOnce(notebook({ stamps: nineStamps(6, { six: false, nine: false }) }))
+      .mockResolvedValueOnce(notebook({ stamps: nineStamps(6, { six: true, nine: false }) }));
+    jest.mocked(claimVillageStampReward).mockRejectedValue(new Error("연결이 끊겼어요."));
+    jest.mocked(getLoopPoints).mockResolvedValue({ balance: 300 } as never);
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await openTab("우표북");
+    await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+    expect(await within(await screen.findByTestId("notebook-stamp-milestone-6")).findByText("받음")).toBeOnTheScreen();
+    await act(async () => { await Promise.resolve(); });
+    expect(onBalance).toHaveBeenCalledWith(300);
+    expect(screen.queryByText("연결이 끊겼어요.")).toBeNull();
+  });
 });

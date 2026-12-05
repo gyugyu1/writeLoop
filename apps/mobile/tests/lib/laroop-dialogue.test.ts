@@ -47,7 +47,12 @@ test("확인한 엽서·미션·잔액 순으로 스카우트하며 같은 상�
   const done = { missionDate: date, status: "CLEARED" as const };
   const data = { pack: null, recordsDate: date, missions: { oliver: done } };
   expect(d.scout({ ...c, data })?.key).toBe("mission_hazel");
-  const both = { ...data, missions: { oliver: done, hazel: done } };
+  // 주민 다섯(2026-12-05 마일로·루나·카일 추가)이 차례로 안내되고, 모두 끝나야 잔액 안내로 넘어간다
+  const two = { ...data, missions: { oliver: done, hazel: done } };
+  expect(d.scout({ ...c, data: two })?.key).toBe("mission_milo");
+  expect(d.scout({ ...c, data: { ...data, missions: { ...two.missions, milo: done } } })?.key).toBe("mission_luna");
+  expect(d.scout({ ...c, data: { ...data, missions: { ...two.missions, milo: done, luna: done } } })?.key).toBe("mission_kyle");
+  const both = { ...data, missions: { oliver: done, hazel: done, milo: done, luna: done, kyle: done } };
   expect(scoutKey({ ...c, data: both, balance: null })).toBeNull();
   expect(d.scout({ ...c, data: both })?.key).toBe("loops_plentiful");
 });

@@ -79,7 +79,7 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
   const [postcard, setPostcard] = useState<VillagePostcard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  // 이번 응답에서 쌓인 룹: 첫 개봉 +5와 6종 우표 완성 +50은 따로 알리고, 잔액은 둘이 같은 최종 잔액이다(재개봉이면 null)
+  // 이번 응답에서 쌓인 룹: 첫 개봉 +5와 우표 완성 단계 보너스(6종 +50, 9종 +80)는 따로 알리고, 잔액은 둘이 같은 최종 잔액이다(재개봉이면 null)
   const [reward, setReward] = useState<{ postcard: number; stamp: number; balance: number } | null>(null);
   const saves = useNpcSavedExpressions(userId, "VILLAGE_POSTCARD");
   const { shownBalance, flight, clearFlight, chipStyle } = useLoopRewardMotion({
@@ -163,8 +163,8 @@ function PostcardContent({ userId, account, lostResponse, notebookOpen, onNotebo
           ) : null}
           {reward && reward.stamp > 0 ? (
             <View accessibilityLiveRegion="polite" testID="postcard-stamp-banner" style={styles.reward}>
-              <Text style={styles.rewardText}>우표북 완성! +{reward.stamp}룹 쌓였어요!</Text>
-              <Text style={styles.detail}>6명 이웃의 우표를 모두 모은 보너스예요.</Text>
+              <Text style={styles.rewardText}>우표 보너스! +{reward.stamp}룹 쌓였어요!</Text>
+              <Text style={styles.detail}>서로 다른 이웃의 우표를 모은 단계 보너스예요. 다음 단계는 이웃 수첩 우표북에서 볼 수 있어요.</Text>
             </View>
           ) : null}
           {postcard && sender ? (

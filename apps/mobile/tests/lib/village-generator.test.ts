@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import * as engine from "@/lib/lobby3d/engine";
 import { buildVillageData, DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT as base, type VillageLayout } from "@/lib/lobby3d/village";
-import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
+import { generateVillageLayout, generateVillageLayoutV1 } from "@/lib/lobby3d/village-generator";
 import { pathCells } from "@/lib/lobby3d/village-paths";
 import { villagePathIndex } from "@/lib/lobby3d/village-decor";
 
@@ -12,7 +12,10 @@ const distance = (a: Rect, b: Rect) =>
   Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
 const plaza: Rect = [30, 18, 42, 28];
 const offsets = { home: 2.5, furnitureShop: 5, clothingShop: 5.2, hairSalon: 3.65,
-  makeupShop: 3.95, oliverHouse: 6 * 0.4400070671, hazelHouse: 6 * 0.35017348 };
+  makeupShop: 3.95, oliverHouse: 6 * 0.4400070671, hazelHouse: 6 * 0.35017348,
+  miloHouse: 6 * 0.5613049541, lunaHouse: 6 * 0.5251424509, kyleHouse: 6 * 0.5391410375 } as Record<string, number>;
+/** 2026-12-05에 V1 마을 뒤에 덧붙이는 새 이웃집 셋. */
+const ADDED = new Set(["miloHouse", "lunaHouse", "kyleHouse"]);
 
 function connectedRoad(paths: readonly Rect[]) {
   const cells = pathCells(paths);
@@ -32,14 +35,31 @@ function connectedRoad(paths: readonly Rect[]) {
 }
 
 test("버전 1은 반복 생성해도 같고 시드가 바뀌면 건물과 나무 모두 달라진다", () => {
-  const first = generateVillageLayout(0xffffffff, 1);
-  const geometry = [first.buildings.map((b) => [b.rect, b.door]), first.paths, first.trees];
+  // V1 일곱 채 마을은 새 이웃집을 더하기 전(2026-12-05 전)과 같은 해시다
+  const v1 = generateVillageLayoutV1(0xffffffff)!;
+  const geometry = [v1.buildings.map((b) => [b.rect, b.door]), v1.paths, v1.trees];
   expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"adc5d1b2c1072d940dcba61c1715e41672e47369df7e12947d00a705168771d3"`);
+  const first = generateVillageLayout(0xffffffff, 1);
   expect(first).toEqual(generateVillageLayout(0xffffffff, 1));
   const second = generateVillageLayout(1, 1);
   expect(first.buildings).not.toEqual(second.buildings);
   expect(first.trees).not.toEqual(second.trees);
 });
+
+test.each(Array.from({ length: 24 }, (_, i) => Math.imul(i + 7, 2654435761) >>> 0))(
+  "시드 %i: 새 이웃집 셋은 V1 마을(일곱 채·길·나무 차례)을 바꾸지 않고 뒤에 덧붙는다", (seed) => {
+    const v1 = generateVillageLayoutV1(seed)!;
+    const layout = generateVillageLayout(seed, 1);
+    expect(layout.buildings.slice(0, 7)).toEqual(v1.buildings);
+    expect(layout.buildings.slice(7).map((b) => b.id)).toEqual(["miloHouse", "lunaHouse", "kyleHouse"]);
+    expect(layout.paths.slice(0, v1.paths.length)).toEqual(v1.paths);
+    // 옮긴 나무만 자리가 바뀌고(차례·종류는 그대로) 새 집·길에 걸리지 않은 나무는 그대로다
+    expect(layout.trees).toHaveLength(v1.trees.length);
+    expect(layout.treeKinds).toEqual(v1.treeKinds);
+    const moved = layout.trees.filter(([x, z], i) => x !== v1.trees[i][0] || z !== v1.trees[i][1]).length;
+    expect(moved).toBeLessThanOrEqual(10);
+  }
+);
 
 test("지원하지 않는 버전과 경로 검증 재시도 소진은 기본 배치로 복귀한다", () => {
   expect(generateVillageLayout(123, 2)).toBe(base);
@@ -76,7 +96,10 @@ test.each(Array.from({ length: 48 }, (_, i) => Math.imul(i + 1, 2654435761) >>> 
         expect(Math.hypot(cx - 29, cz - 26)).toBeLessThanOrEqual(26);
       }
       expect([plaza, rock].every((r) => distance(r, b.rect) > 0)).toBe(true);
-      expect(lots.every((r) => distance(r, b.rect) >= 6)).toBe(true);
+      // V1 일곱 채끼리는 6칸, 새 이웃집은 다른 모든 건물과 3칸 넘게 떨어진다
+      expect(lots.every((r) => distance(r, b.rect) >= (ADDED.has(b.id) ? 3 - 1e-9 : 6))).toBe(true);
+      // 새 집 땅은 어느 길과도 겹치지 않는다(자기 문 앞 길은 땅 앞 변에 닿기만 한다)
+      if (ADDED.has(b.id)) expect(layout.paths.filter(([x0, z0, x1, z1]) => x < x1 && x0 < right && z < z1 && z0 < front)).toEqual([]);
       lots.push(b.rect);
       expect(road.has(`${Math.floor(approach.x)},${Math.floor(approach.z)}`)).toBe(true);
       expect(outline.inside(approach.x, approach.z)).toBe(true);

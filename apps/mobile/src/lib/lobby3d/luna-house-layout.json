@@ -1,0 +1,121 @@
+{
+  "coordinateSpace": "GLB metres, +Y up, +Z south entrance; rectangle order xMin,zMin,xMax,zMax",
+  "grid": {
+    "width": 7,
+    "depth": 6,
+    "cell": 0.25,
+    "offsetXZ": [
+      3.5,
+      3
+    ]
+  },
+  "floorSizeXZ": [
+    7,
+    5.8
+  ],
+  "boundsModelXYZ": [
+    [
+      -3.665,
+      -0.545,
+      -3.065
+    ],
+    [
+      3.665,
+      3.923,
+      3.495
+    ]
+  ],
+  "nodesXYZ": {
+    "ExitDoor": [
+      0,
+      0,
+      2.82
+    ],
+    "PlayerSpawn": [
+      0,
+      0.022,
+      2.46
+    ],
+    "NpcStand": [
+      0,
+      0.022,
+      -0.1
+    ],
+    "NpcInteract": [
+      0,
+      0.022,
+      1.25
+    ]
+  },
+  "headingRadians": {
+    "ExitDoor": 0,
+    "PlayerSpawn": 3.141592653589793,
+    "NpcStand": 0,
+    "NpcInteract": 3.141592653589793
+  },
+  "walkableBounds": [
+    -3.4,
+    -2.64,
+    3.4,
+    2.89
+  ],
+  "insideXZ": [
+    -3.4,
+    -2.64,
+    3.4,
+    2.89
+  ],
+  "blockedRects": {
+    "Night-sky-bay": [
+      1.6399,
+      -2.8981,
+      3.483,
+      -1.0758
+    ],
+    "Record-console": [
+      -3.255,
+      -2.595,
+      -1.605,
+      -1.805
+    ],
+    "Indigo-sofa": [
+      -1.485,
+      -2.651,
+      1.025,
+      -1.645
+    ],
+    "Brass-telescope": [
+      1.9016,
+      -0.97,
+      3.1926,
+      0.0301
+    ]
+  },
+  "blockedRectsXZ": {
+    "Night-sky-bay": [
+      1.6399,
+      -2.8981,
+      3.483,
+      -1.0758
+    ],
+    "Record-console": [
+      -3.255,
+      -2.595,
+      -1.605,
+      -1.805
+    ],
+    "Indigo-sofa": [
+      -1.485,
+      -2.651,
+      1.025,
+      -1.645
+    ],
+    "Brass-telescope": [
+      1.9016,
+      -0.97,
+      3.1926,
+      0.0301
+    ]
+  },
+  "hiddenFrontNodes": []
+}

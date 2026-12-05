@@ -74,3 +74,25 @@ export function completedStamps(rewardClaimed: boolean): VillageNotebook["stamps
     ]
   };
 }
+
+/**
+ * 9명 우표북(2026-12-05 마일로·루나·카일 추가)과 완성 단계(6종 +50룹, 9종 +80룹). collected명의 우표를 앞에서부터 모았고,
+ * 옛 보상 필드는 서버처럼 아직 받지 않은 가장 낮은 단계(모두 받았으면 9종)를 가리킨다.
+ */
+export function nineStamps(collected: number, claimed: { six: boolean; nine: boolean }): VillageNotebook["stamps"] {
+  const people: [string, string, string][] = [
+    ["oliver", "올리버", "구름 우체부"], ["hazel", "헤이즐", "버섯 온실 원예가"], ["arthur", "아서", "가구점 주인"],
+    ["chloe", "클로이", "옷집 점원"], ["leo", "레오", "미용실 헤어 디자이너"], ["celine", "셀린", "메이크업 아티스트"],
+    ["milo", "마일로", "빵 굽는 먹보 이웃"], ["luna", "루나", "별과 음악을 좋아하는 이웃"], ["kyle", "카일", "캠핑과 여행을 즐기는 이웃"]
+  ];
+  const milestones = [
+    { count: 6, rewardPoints: 50, reached: collected >= 6, claimed: claimed.six },
+    { count: 9, rewardPoints: 80, reached: collected >= 9, claimed: claimed.nine }
+  ];
+  const current = milestones.find((m) => !m.claimed) ?? milestones[1];
+  return {
+    collectedCount: collected, totalCount: 9, completed: current.reached, rewardPoints: current.rewardPoints, rewardClaimed: current.claimed,
+    items: people.map(([id, name, role], index) => stamp(id, name, role, index < collected ? 1 : 0, index < collected ? "2026-12-05" : null)),
+    milestones
+  };
+}

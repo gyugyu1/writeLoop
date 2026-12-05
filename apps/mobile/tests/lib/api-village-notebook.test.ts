@@ -82,3 +82,25 @@ test("우표 완성 보상은 villageStampCollection이고 적립이 있을 때�
   expect(stampCollectionRewardOf({ ...reward, activity: "villagePostcard" })).toBeNull();
   expect(stampCollectionRewardOf(null)).toBeNull();
 });
+
+test("우표 완성 단계(milestones)는 있으면 count 차례로 읽고 모양이 다른 단계는 버리며, 옛 서버 응답(필드 없음)에는 두지 않는다", () => {
+  const items = [{ senderId: "milo", nameKo: "마일로", collected: true }];
+  const read = readVillageNotebook({
+    neighbors: [],
+    stamps: {
+      items, collectedCount: 7, totalCount: 9, completed: true, rewardPoints: 80, rewardClaimed: false,
+      milestones: [
+        { count: 9, rewardPoints: 80, reached: false, claimed: false },
+        { count: 6, rewardPoints: 50, reached: true, claimed: true },
+        { count: "x", rewardPoints: 10 }, null
+      ]
+    }
+  });
+  expect(read?.stamps.milestones).toEqual([
+    { count: 6, rewardPoints: 50, reached: true, claimed: true },
+    { count: 9, rewardPoints: 80, reached: false, claimed: false }
+  ]);
+  const legacy = readVillageNotebook({ neighbors: [], stamps: { items } });
+  expect(legacy?.stamps).not.toHaveProperty("milestones");
+  expect(legacy?.stamps).toMatchObject({ totalCount: 1, rewardPoints: 50, completed: false });
+});

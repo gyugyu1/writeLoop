@@ -55,6 +55,12 @@ jest.mock("../../assets/models/neighbors/oliver.glb", () => "oliver.glb");
 jest.mock("../../assets/models/neighbors/hazel.glb", () => "hazel.glb");
 jest.mock("../../assets/models/neighbors/oliver-house-interior.glb", () => "oliver-house-interior.glb");
 jest.mock("../../assets/models/neighbors/hazel-house-interior.glb", () => "hazel-house-interior.glb");
+jest.mock("../../assets/models/neighbors/milo.glb", () => "milo.glb");
+jest.mock("../../assets/models/neighbors/luna.glb", () => "luna.glb");
+jest.mock("../../assets/models/neighbors/kyle.glb", () => "kyle.glb");
+jest.mock("../../assets/models/neighbors/milo-house-interior.glb", () => "milo-house-interior.glb");
+jest.mock("../../assets/models/neighbors/luna-house-interior.glb", () => "luna-house-interior.glb");
+jest.mock("../../assets/models/neighbors/kyle-house-interior.glb", () => "kyle-house-interior.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-1f.glb", () => "f1.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-shop-interior-2f.glb", () => "f2.glb");
 jest.mock("../../assets/models/clothing-shop/clothing-display-samples.glb", () => "samples.glb");
@@ -86,7 +92,11 @@ it.each([
   ["oliverHouse", "neighbors/oliver-house-interior", "neighbors/oliver", ["glow-bankers-lamp", "glow-porthole", "glow-letter-slot"]],
   ["hazelHouse", "neighbors/hazel-house-interior", "neighbors/hazel", ["glow-lanterns", "glow-specimens"]],
   ["hairSalon", "neighbors/hair-salon-interior", "neighbors/leo", ["glow-salon-mirror-01", "glow-salon-mirror-02", "glow-sconce-west", "glow-sconce-east"]],
-  ["makeupShop", "neighbors/makeup-shop-interior", "neighbors/celine", ["glow-vanity-bulbs-01", "glow-vanity-bulbs-02", "glow-sconce-west", "glow-sconce-east"]]
+  ["makeupShop", "neighbors/makeup-shop-interior", "neighbors/celine", ["glow-vanity-bulbs-01", "glow-vanity-bulbs-02", "glow-sconce-west", "glow-sconce-east"]],
+  // 새 이웃 셋(2026-12-05): 마일로 화덕 불씨만 밤에 빛난다(루나·카일 실내 납품에는 발광 재질이 없다)
+  ["miloHouse", "neighbors/milo-house-interior", "neighbors/milo", ["glow-hearth-embers"]],
+  ["lunaHouse", "neighbors/luna-house-interior", "neighbors/luna", []],
+  ["kyleHouse", "neighbors/kyle-house-interior", "neighbors/kyle", []]
 ] as const)("%s 실제 모델의 야간 발광과 대화 동작", async (area, interiorFile, npcFile, lights) => {
   const { buildResidentInterior } = require("@/components/lobby3d/lobby3d-resident-interior") as typeof import("@/components/lobby3d/lobby3d-resident-interior");
   const room = await load(`${interiorFile}.glb`);

@@ -38,7 +38,7 @@ import { usePetScout } from "./screen/use-pet-scout";
 import ShopBounce from "@/components/lobby3d/shop-bounce";
 import FurnitureCartSheet from "@/components/lobby3d/furniture-cart-sheet";
 import ClothingProductSheet, { ClothingItemImage } from "@/components/lobby3d/clothing-product-sheet";
-import ClothingFittingSheet, { fittingItemId, outfitPieces } from "@/components/lobby3d/clothing-fitting-sheet";
+import ClothingFittingSheet, { fittingItemId } from "@/components/lobby3d/clothing-fitting-sheet";
 import ClothingCartSheet from "@/components/lobby3d/clothing-cart-sheet";
 import { CLOTHING_PRODUCTS, clothingDisplayed, clothingInteractDistance, clothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
@@ -1731,7 +1731,6 @@ export default function Lobby3dScreen({
         baseLook={fittingRef.current?.base ?? NO_LOOK}
         owned={ownedSet}
         onWear={(slot, id) => setFittingLook((current) => (current ? { ...current, [slot]: id } : current))}
-        onOutfit={(outfitId) => setFittingLook((current) => (current ? { ...current, ...outfitPieces(outfitId, clothingDisplayed()) } : current))}
         onCancel={() => leaveFitting(null)}
         onFinish={(ids) => leaveFitting(fittingLook, ids)}
         showRotateHint={rotateHint}

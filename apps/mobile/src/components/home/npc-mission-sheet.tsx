@@ -14,13 +14,19 @@ import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { TranslationToggle } from "@/components/translation-toggle";
 import { NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints } from "@/components/npc-mission-conversation";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
-import { ApiError, getTodayNpcMission, replyNpcMission, submitNpcSmalltalk } from "@/lib/api";
+import { ApiError, getNpcGiftCandidates, getTodayNpcMission, replyNpcMission, submitNpcGift, submitNpcSmalltalk } from "@/lib/api";
+import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
 import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
-import { buildNpcCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcSmalltalkReaction, npcReplyBalance, type NpcCelebration } from "@/lib/npc-friendship";
-import type { NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse } from "@/lib/types";
+import {
+  buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction, isNpcSmalltalkReaction,
+  npcReplyBalance, withParticle, type NpcCelebration
+} from "@/lib/npc-friendship";
+import type {
+  NpcGiftCandidate, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse, Wardrobe
+} from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 type Props = {
@@ -32,6 +38,10 @@ type Props = {
   /** 오늘의 이웃 미션이 클리어 상태로 확인됐다(불러오기·답장 응답). 가게 이웃의 응원 말에 쓴다 */
   onCleared?: () => void;
   onSession?: (session: NpcMissionSession) => void;
+  /** 옷을 선물했을 때 갱신된 옷장(가진 옷·입은 옷). 홈이 로비 옷장 상태를 바로 맞춘다 */
+  onWardrobeChange?: (wardrobe: Wardrobe) => void;
+  /** 가구를 선물했을 때 갱신된 방 배치(보관함). 홈이 방 배치와 가구점 진열을 바로 맞춘다 */
+  onLayoutChange?: (layout: LobbyLayout) => void;
 };
 
 const MAX_LENGTH = 400;
@@ -44,6 +54,9 @@ const COUNT_SHOWN_FROM = 300;
 export const TALL_DOCK_RATIO = 0.65;
 /** 답장 쓰기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리·입력 바·글자 수·간격)의 높이 */
 const COMPOSE_CHROME = 210;
+/** 선물 고르기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리)의 높이 */
+const GIFT_CHROME = 130;
+
 /** 답장 쓰기 가운데 스크롤 칸 최소 높이(대사 한 줄과 번역 보기 칩) */
 const COMPOSE_SCROLL_MIN = 96;
 
@@ -65,7 +78,7 @@ function appendPhrase(draft: string, phrase: string) {
   return merged.length <= MAX_LENGTH ? merged : draft;
 }
 
-export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction, onCleared, onSession }: Props) {
+export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onReaction, onCleared, onSession, onWardrobeChange, onLayoutChange }: Props) {
   // 시트를 닫아도 이미 보낸 답장은 적립될 수 있다. 같은 계정의 홈에만 그 잔액을 전달한다.
   const account = useRef(0);
   useLayoutEffect(() => () => { account.current += 1; }, [userId]);
@@ -94,10 +107,23 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
     return response;
   }
 
+  // 선물은 서버에서 보관함의 옷·가구를 이미 소모했다. 같은 계정의 홈에만 잔액·옷장·방 배치를 조용히 맞춘다(시트를 닫은 뒤에 끝나도 마찬가지).
+  async function gift(id: NeighborId, item: NpcGiftCandidate): Promise<NpcGiftReplyResponse> {
+    const generation = account.current;
+    const response = await submitNpcGift(id, { kind: item.kind, itemId: item.itemId });
+    if (generation === account.current) {
+      onSession?.(response.session);
+      if (typeof response.balance === "number") onBalance(response.balance);
+      if (response.wardrobe) onWardrobeChange?.(response.wardrobe);
+      if (response.layout) onLayoutChange?.(response.layout);
+    }
+    return response;
+  }
+
   return (
     <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <MissionSheetContent key={`${userId}:${npcId}`} npcId={npcId} userId={userId}
-        onClose={onClose} reply={reply} smalltalk={smalltalk} onReaction={onReaction} onCleared={onCleared} onSession={onSession} />
+        onClose={onClose} reply={reply} smalltalk={smalltalk} gift={gift} onReaction={onReaction} onCleared={onCleared} onSession={onSession} />
     </SheetModal>
   );
 }
@@ -106,12 +132,24 @@ type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared
   npcId: NeighborId;
   reply: (id: NeighborId, message: string) => Promise<NpcMissionReplyResponse>;
   smalltalk: (id: NeighborId, choiceKey: string) => Promise<NpcSmalltalkReplyResponse>;
+  gift: (id: NeighborId, item: NpcGiftCandidate) => Promise<NpcGiftReplyResponse>;
 };
 
-/** 대화(최신 대사와 선택지) · 답장 쓰기 · 대화 내역 · 가벼운 수다(스몰톡 질문과 이웃의 반응) */
-type Mode = "talk" | "compose" | "history" | "smalltalk";
+/** 대화(최신 대사와 선택지) · 답장 쓰기 · 대화 내역 · 가벼운 수다(스몰톡 질문과 이웃의 반응) · 선물 건네기(보관 중인 옷·가구 고르기) */
+type Mode = "talk" | "compose" | "history" | "smalltalk" | "gift";
 
-function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReaction, onCleared, onSession }: ContentProps) {
+/** 선물 고르기 단계: 불러오는 중 · 불러오지 못함 · 건넬 것이 없음 · 오늘 이미 건넴 · 목록에서 고르기 · 건넬지 한 번 더 확인 */
+type GiftStep =
+  | { step: "loading" }
+  | { step: "error" }
+  | { step: "empty" }
+  | { step: "given" }
+  | { step: "list"; candidates: NpcGiftCandidate[] }
+  | { step: "confirm"; candidates: NpcGiftCandidate[]; pick: NpcGiftCandidate };
+
+const GIFT_KIND_LABEL: Record<NpcGiftCandidate["kind"], string> = { wearable: "옷", furniture: "가구" };
+
+function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, onReaction, onCleared, onSession }: ContentProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const keyboardOpen = useKeyboardOpen();
@@ -122,6 +160,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
   const request = useRef(0);
   const sending = useRef(false);
   const chatSending = useRef(false);
+  const giftSending = useRef(false);
+  const giftLoad = useRef(0);
+  const giftSeq = useRef(0);
   const [mode, setMode] = useState<Mode>("talk");
   const [session, setSession] = useState<NpcMissionSession | null>(null);
   const [draft, setDraft] = useState("");
@@ -134,6 +175,11 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
   const [chatReply, setChatReply] = useState<{ en: string; ko: string } | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatError, setChatError] = useState("");
+  // 선물: 고르는 단계, 건네는 중, 오류 안내, 건넨 뒤 이웃이 돌려준 감사 대사(대화로 돌아와 그 대사를 말한다)
+  const [giftStep, setGiftStep] = useState<GiftStep>({ step: "loading" });
+  const [giftBusy, setGiftBusy] = useState(false);
+  const [giftError, setGiftError] = useState("");
+  const [giftReply, setGiftReply] = useState<{ en: string; ko: string; seq: number } | null>(null);
   // 이번 답장에서 받은 답례·가까워진 여운 한 줄(숫자 없음). 다음 전송 때 비운다.
   const [celebration, setCelebration] = useState<NpcCelebration | null>(null);
   // '표현 힌트' 열림 상태: 답장 쓰기 가운데 칸과 키보드 위 줄이 한 칸을 함께 쓴다. 기본은 접힘
@@ -150,9 +196,13 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
   const chat = session?.smalltalk ?? null;
   const chatting = mode === "smalltalk" && (chatReply !== null || chat !== null);
   const talking = mode === "talk" || mode === "smalltalk";
+  // 선물을 건넨 직후에는 평소 대화로 돌아와 이웃의 감사 대사를 말한다(스몰톡 반응처럼 다른 화면으로 가면 사라진다)
+  const gifted = mode === "talk" && giftReply !== null;
+  const special = chatting || gifted;
   const spoken: { key: string; en: string; ko: string | null } | null = chatting
     ? (chatReply ? { key: `smalltalk-reply:${chat?.key ?? "x"}`, en: chatReply.en, ko: chatReply.ko }
       : chat ? { key: `smalltalk:${chat.key}`, en: chat.promptEn, ko: chat.promptKo } : null)
+    : gifted && giftReply ? { key: `gift-reply:${giftReply.seq}`, en: giftReply.en, ko: giftReply.ko }
     : latestNpc ? { key: `npc:${latestNpc.turnNo}`, en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
   const typing = userId !== null && talking && !pending && spoken !== null;
   // 긴 대사는 한 화면에 잘리지 않는 페이지로 나눠 한 페이지씩 친다(다 나오면 누를 때마다 다음 페이지). 선택지는 마지막 페이지가 다 나온 뒤 뜬다
@@ -194,6 +244,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
       setMode("talk");
       setChatReply(null);
       setChatError("");
+      setGiftReply(null);
       setError("대화를 불러오지 못했어요.");
     } finally {
       if (id === request.current) setLoading(false);
@@ -208,7 +259,78 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
   function changeMode(next: Mode) {
     if (next !== "compose") Keyboard.dismiss();
     if (next === "history") historyAtEnd.current = false;
+    // 선물 고르기를 떠나면 늦게 오는 후보 응답은 버리고, 건넨 뒤의 감사 대사는 평소 대화 밖으로 나가면 내려놓는다
+    if (next !== "gift") giftLoad.current += 1;
+    if (next !== "talk") setGiftReply(null);
     setMode(next);
+  }
+
+  // '선물 건네기': 보관 중인 옷·가구 후보를 불러와 하나 고르고, 한 번 더 확인한 뒤 건넨다
+  async function loadGift(keepError = false) {
+    const id = request.current;
+    const loadId = ++giftLoad.current;
+    setGiftStep({ step: "loading" });
+    if (!keepError) setGiftError("");
+    try {
+      const result = await getNpcGiftCandidates(npcId);
+      if (id !== request.current || loadId !== giftLoad.current) return;
+      if (result.giftGivenToday) {
+        setSession((current) => (current ? { ...current, giftGivenToday: true } : current));
+        setGiftStep({ step: "given" });
+      } else {
+        setGiftStep(result.candidates.length > 0 ? { step: "list", candidates: result.candidates } : { step: "empty" });
+      }
+    } catch {
+      if (id !== request.current || loadId !== giftLoad.current) return;
+      setGiftStep({ step: "error" });
+    }
+  }
+
+  function startGift() {
+    if (giftSending.current) return;
+    setCelebration(null);
+    setGiftReply(null);
+    changeMode("gift");
+    void loadGift();
+  }
+
+  async function confirmGift() {
+    if (giftStep.step !== "confirm" || giftSending.current) return;
+    const item = giftStep.pick;
+    const id = request.current;
+    giftSending.current = true;
+    setGiftBusy(true);
+    setGiftError("");
+    try {
+      const response = await gift(npcId, item);
+      if (id !== request.current) return;
+      // 오늘은 이미 건넸다: 평소 대화로 돌아와 이웃의 감사 대사와 은은한 여운을 비춘다
+      setSession({ ...response.session, giftGivenToday: true });
+      if (response.session.status === "CLEARED") onCleared?.();
+      giftSeq.current += 1;
+      setGiftReply({ en: response.replyEn, ko: response.replyKo, seq: giftSeq.current });
+      setCelebration(buildNpcGiftCelebration(response));
+      setNotice("");
+      setMode("talk");
+      onReaction(isNpcGiftReaction(response) ? "Surprised" : "Talk");
+    } catch (cause) {
+      if (id !== request.current) return;
+      if (cause instanceof ApiError && cause.status === 409 && cause.code !== "ACCOUNT_CHANGED") {
+        // 다른 기기에서 이미 건넸다
+        setSession((current) => (current ? { ...current, giftGivenToday: true } : current));
+        setGiftStep({ step: "given" });
+      } else if (cause instanceof ApiError && cause.status === 400) {
+        // 그사이 입었거나 방에 놓은 것: 목록을 다시 받아 고르게 한다
+        setGiftError("이제 건넬 수 없는 것이에요. 다시 골라 주세요.");
+        void loadGift(true);
+      } else {
+        // 고른 것은 그대로 두고 다시 건넬 수 있게 한다(같은 선물을 두 번 소모하지 않는다: 서버가 오늘 한 번만 받는다)
+        setGiftError("선물을 건네지 못했어요. 다시 해 주세요.");
+      }
+    } finally {
+      giftSending.current = false;
+      setGiftBusy(false);
+    }
   }
 
   // '가볍게 수다 떨기': 영작 없이 이웃의 일상 질문을 듣고 두 선택지 중 하나를 고른다
@@ -307,9 +429,11 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
       // 오늘 스몰톡을 아직 안 했으면 (하루 답장 한도와 상관없이) 가볍게 수다 떨기를 함께 건넨다
       const chatChoice: DialogueChoice[] = chat && !chat.completed && chat.options.length > 0
         ? [{ label: "가볍게 수다 떨기", onPress: startChat }] : [];
+      // 오늘 이미 선물을 건넸으면 권하지 않는다(옛 서버 응답처럼 필드가 없으면 건넬 수 있는 것으로 본다)
+      const giftChoice: DialogueChoice[] = session.giftGivenToday === true ? [] : [{ label: "선물 건네기", onPress: startGift }];
       choices = atLimit
-        ? [{ label: "대화 내역", onPress: () => changeMode("history"), primary: true }, ...chatChoice, stop]
-        : [write, ...chatChoice, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
+        ? [{ label: "대화 내역", onPress: () => changeMode("history"), primary: true }, ...chatChoice, ...giftChoice, stop]
+        : [write, ...chatChoice, ...giftChoice, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
     } else if (error) {
       choices = [{ label: "다시 불러오기", onPress: () => void load(), primary: true }, { label: "닫기", onPress: onClose }];
     }
@@ -318,7 +442,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
 
   const tallDock = { maxHeight: tallDockMaxHeight(windowHeight) };
   const dockStyle = mode === "compose" ? (keyboardOpen ? styles.dockExpanded : tallDock)
-    : mode === "history" ? tallDock : styles.dock;
+    : mode === "history" || mode === "gift" ? tallDock : styles.dock;
 
   const talkContent = (
     <View testID="npc-mission-talk" style={styles.content}>
@@ -352,7 +476,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
                 </>
               ) : (
                 <>
-                  {!chatting && lastMine ? (
+                  {!special && lastMine ? (
                     <View style={styles.mine}>
                       <Text style={styles.detail}>나</Text>
                       <Text style={styles.body}>{lastMine.messageEn}</Text>
@@ -374,10 +498,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
                     </View>
                   ) : null}
                   {chatting && chatError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{chatError}</Text> : null}
-                  {!chatting && revealed && latestNpc?.suggestedExpression ? (
+                  {!special && revealed && latestNpc?.suggestedExpression ? (
                     <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                   ) : null}
-                  {!chatting && atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
+                  {!special && atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
                 </>
               )}
             </>
@@ -447,7 +571,65 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReact
     </>
   ) : null;
 
-  const content = mode === "compose" ? composeContent ?? talkContent : mode === "history" ? historyContent ?? talkContent : talkContent;
+  const giftContent = mode === "gift" ? (
+    <>
+      <View style={styles.composeHead}>
+        <PillButton label="돌아가기" onPress={() => changeMode("talk")} disabled={giftBusy} style={styles.back} />
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.composeTitle}>선물 건네기</Text>
+      </View>
+      <ScrollView testID="npc-mission-gift" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
+        style={[styles.scroll, { maxHeight: Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - GIFT_CHROME - insets.bottom) }]}
+        contentContainerStyle={styles.content}>
+        {giftStep.step === "loading" ? <ActivityIndicator accessibilityLabel="건넬 수 있는 것 불러오는 중" color={colors.ink} /> : null}
+        {giftStep.step === "error" ? (
+          <>
+            <Text accessibilityLiveRegion="polite" style={styles.error}>건넬 수 있는 것을 불러오지 못했어요.</Text>
+            <PillButton label="다시 불러오기" onPress={() => void loadGift()} />
+          </>
+        ) : null}
+        {giftStep.step === "empty" ? (
+          <Text accessibilityLiveRegion="polite" style={styles.body}>지금 건넬 수 있는 보관 중인 옷이나 가구가 없어요.</Text>
+        ) : null}
+        {giftStep.step === "given" ? (
+          <Text accessibilityLiveRegion="polite" style={styles.body}>오늘은 이미 선물을 건넸어요. 내일 또 건네 보세요.</Text>
+        ) : null}
+        {giftStep.step === "list" ? (
+          <>
+            <Text style={styles.body}>{session?.npcName ?? title}에게 건넬 보관 중인 옷이나 가구를 골라 보세요.</Text>
+            {giftError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{giftError}</Text> : null}
+            {giftStep.candidates.map((item) => (
+              <Pressable key={`${item.kind}:${item.itemId}`} accessibilityRole="button" accessibilityLabel={item.nameKo}
+                accessibilityHint={`${GIFT_KIND_LABEL[item.kind]}, 누르면 건넬지 한 번 더 물어봐요`}
+                onPress={() => setGiftStep({ step: "confirm", candidates: giftStep.candidates, pick: item })}
+                style={({ pressed }) => [styles.giftRow, pressed && styles.giftRowPressed]}>
+                <Text style={styles.giftName} numberOfLines={2}>{item.nameKo}</Text>
+                <Text style={styles.giftKind}>{GIFT_KIND_LABEL[item.kind]}</Text>
+              </Pressable>
+            ))}
+          </>
+        ) : null}
+        {giftStep.step === "confirm" ? (
+          <View style={styles.group}>
+            <Text style={styles.title}>{withParticle(giftStep.pick.nameKo, "을", "를")} 건넬까요?</Text>
+            <Text style={styles.detail}>건네면 보관함에서 사라지고, 다시 돌려받을 수 없어요.</Text>
+            {giftBusy ? (
+              <View accessible accessibilityLabel={`${session?.npcName ?? title}에게 건네는 중`} accessibilityLiveRegion="polite" style={styles.waiting}>
+                <Text style={styles.english}>…</Text>
+              </View>
+            ) : null}
+            {giftError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{giftError}</Text> : null}
+            <View style={styles.giftActions}>
+              <PillButton label="건네기" variant="primary" disabled={giftBusy} onPress={() => void confirmGift()} style={styles.giftAction} />
+              <PillButton label="다시 고르기" disabled={giftBusy} style={styles.giftAction}
+                onPress={() => { setGiftError(""); setGiftStep({ step: "list", candidates: giftStep.candidates }); }} />
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+    </>
+  ) : null;
+
+  const content = mode === "gift" ? giftContent ?? talkContent : mode === "compose" ? composeContent ?? talkContent : mode === "history" ? historyContent ?? talkContent : talkContent;
   return (
     <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
       {/* 위쪽은 어둡게 덮지 않는다: 대화 카메라가 비추는 두 사람이 밝게 보인다. 빈 곳을 누르면 닫힌다 */}
@@ -502,5 +684,13 @@ const styles = StyleSheet.create({
   input: { ...inputFrame, ...type.body, color: colors.ink, flex: 1, paddingHorizontal: space.md, paddingVertical: space.sm,
     minHeight: minTouch, maxHeight: 96, textAlignVertical: "top" },
   count: { ...type.caption, color: colors.inkMute, textAlign: "right" },
-  error: { ...type.label, color: colors.removed }
+  error: { ...type.label, color: colors.removed },
+  giftRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm, minHeight: minTouch,
+    backgroundColor: colors.paper, borderColor: colors.line, borderWidth: lineWidth, borderRadius: radius.field,
+    paddingHorizontal: space.md, paddingVertical: space.sm },
+  giftRowPressed: { backgroundColor: colors.sunken },
+  giftName: { ...type.body, color: colors.ink, flexShrink: 1 },
+  giftKind: { ...type.label, color: colors.inkSoft },
+  giftActions: { flexDirection: "row", gap: space.sm },
+  giftAction: { flex: 1 }
 });

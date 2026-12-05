@@ -598,7 +598,7 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
-  test("대화창에는 우정·에피소드·보상·미션 제목을 두지 않고(오직 대화), 선택지 말풍선은 대화창 밖(위)에 답장 쓰기·대화 내역·그만 말하기를 세로로 쌓는다", async () => {
+  test("대화창에는 우정·에피소드·보상·미션 제목을 두지 않고(오직 대화), 선택지 말풍선은 대화창 밖(위)에 답장 쓰기·선물 건네기·대화 내역·그만 말하기를 세로로 쌓는다", async () => {
     jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
     await render(sheet());
     await skipTyping();
@@ -611,7 +611,7 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
     const bubble = screen.getByTestId("dialogue-choice-bubble");
     expect(within(screen.getByTestId("npc-mission-dialog")).queryByTestId("dialogue-choice-bubble")).toBeNull();
     const names = within(bubble).getAllByRole("button").map((button) => button.props.accessibilityLabel);
-    expect(names).toEqual(["답장 쓰기", "대화 내역", "그만 말하기"]);
+    expect(names).toEqual(["답장 쓰기", "선물 건네기", "대화 내역", "그만 말하기"]);
     // 주 선택지(답장 쓰기)에만 하이라이트가 있고 화살표 포인터는 없다
     expect(within(bubble).queryByTestId("dialogue-choice-pointer")).toBeNull();
     // 답장 쓰기는 입력 칸 옆에 보내기 버튼을 붙인 한 줄 전송 바다

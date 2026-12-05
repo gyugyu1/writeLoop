@@ -8,7 +8,7 @@ import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-i
 import { TranslationToggle } from "@/components/translation-toggle";
 import { npcRelationImpression } from "@/lib/npc-friendship";
 import type {
-  VillageNotebook, VillageNotebookEpisode, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp
+  NpcKeepsake, VillageNotebook, VillageNotebookEpisode, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp
 } from "@/lib/types";
 import { episodeDateLabel, episodeDateRangeLabel, episodeStatusLabel, startedEpisodes } from "@/lib/village-notebook-episode";
 import { claimableStampMilestone, postcardDateLabel, postcardSender, stampMilestones } from "@/lib/village-postcard";
@@ -117,12 +117,31 @@ function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
       </View>
       {neighbor.introKo ? <Text style={styles.body}>{neighbor.introKo}</Text> : null}
       {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{npcRelationImpression(friendship.level)}</Text> : null}
+      {neighbor.keepsake ? <KeepsakeCard neighborId={neighbor.id} keepsake={neighbor.keepsake} /> : null}
       {startedEpisodes(neighbor.episodes).map((episode) => (
         <EpisodeMemoryCard key={episode.key} neighborId={neighbor.id} episode={episode} />
       ))}
       <Text style={styles.detail}>
         개봉한 엽서 {neighbor.openedPostcardCount}통{neighbor.stampCollected ? " · 우표 수집 완료" : ""}
       </Text>
+    </View>
+  );
+}
+
+/**
+ * 단짝이 되어 이웃에게서 받은 애장품 기념 카드: 이름·사연 한 줄·받은 날짜(M월 D일).
+ * 아직 받지 못했으면 부르는 쪽이 그리지 않는다(빈 칸·잠금 표시 없음).
+ */
+function KeepsakeCard({ neighborId, keepsake }: { neighborId: string; keepsake: NpcKeepsake }) {
+  const date = keepsake.receivedDate ? episodeDateLabel(keepsake.receivedDate) : "";
+  return (
+    <View accessible testID={`notebook-keepsake-${neighborId}`}
+      accessibilityLabel={`받은 애장품, ${keepsake.nameKo}${keepsake.descriptionKo ? `, ${keepsake.descriptionKo}` : ""}${date ? `, ${date}에 받았어요` : ""}`}
+      style={styles.keepsake}>
+      <Text style={styles.keepsakeLabel}>🎁 받은 애장품</Text>
+      <Text style={styles.keepsakeName}>{keepsake.nameKo}</Text>
+      {keepsake.descriptionKo ? <Text style={styles.body}>{keepsake.descriptionKo}</Text> : null}
+      {date ? <Text style={styles.detail}>{date}에 받았어요</Text> : null}
     </View>
   );
 }
@@ -366,6 +385,10 @@ const styles = StyleSheet.create({
   episodeHeadText: { flex: 1, gap: space.xs },
   episodeChevron: { ...type.caption, color: colors.inkSoft },
   episodeTitle: { ...type.label, color: colors.ink, flexShrink: 1 },
+  keepsake: { backgroundColor: colors.highlight, borderColor: colors.accentInk, borderWidth: lineWidth, borderRadius: radius.field,
+    padding: space.md, gap: space.xs },
+  keepsakeLabel: { ...type.label, color: colors.accentInk },
+  keepsakeName: { ...type.title, color: colors.ink },
   memoList: { gap: space.sm },
   memo: { backgroundColor: colors.paper, borderLeftColor: colors.stampEmpty, borderLeftWidth: 3, borderRadius: radius.field,
     paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },

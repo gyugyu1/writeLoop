@@ -26,7 +26,7 @@ import type { LobbyMenuId, LobbyProfileMenuItem } from "@/components/lobby3d/lob
 import LaunchLoading, { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
 import type { MarkId } from "@/lib/lobby3d/engine";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
-import { setShopOwner } from "@/lib/lobby3d/shop";
+import { invalidateShopLoads, setShopOwner } from "@/lib/lobby3d/shop";
 import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
 import { styles } from "@/components/home/home-styles";
 import {
@@ -261,6 +261,20 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       setLoopBalance(result.balance);
       if (result.layout) applyLobbyLayoutForHome(result.layout);
       return result.shop;
+    },
+    [applyLobbyLayoutForHome]
+  );
+  // 이웃에게 옷을 선물하면 서버가 보관함의 옷을 소모한다: 응답의 옷장으로 가진 옷·입은 옷을 바로 맞춘다(불러오는 중이던 앞 응답은 버린다)
+  const handleNpcGiftWardrobe = useCallback((wardrobe: Wardrobe) => {
+    wardrobeRequest.current += 1;
+    setLobbyEquipped({ value: wardrobe.equipped });
+    setLobbyOwned(wardrobe.items.map((item) => item.type));
+  }, []);
+  // 가구를 선물하면 보관함의 가구가 소모된다: 응답의 배치를 바로 적용하고, 구매 전에 받은 가구점 진열 응답은 버려 다음에 다시 받게 한다
+  const handleNpcGiftLayout = useCallback(
+    (layout: Parameters<typeof applyLobbyLayoutForHome>[0]) => {
+      invalidateShopLoads();
+      applyLobbyLayoutForHome(layout);
     },
     [applyLobbyLayoutForHome]
   );
@@ -622,6 +636,8 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       userId={homeUserId}
       onClose={() => setMissionNpc(null)}
       onBalance={handleShopBalance}
+      onWardrobeChange={handleNpcGiftWardrobe}
+      onLayoutChange={handleNpcGiftLayout}
       onSession={petDialogue.remember}
       onReaction={(clip) => {
         if (missionNpc) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });

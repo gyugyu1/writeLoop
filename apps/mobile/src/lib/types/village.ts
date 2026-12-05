@@ -1,5 +1,7 @@
 import type { NeighborId } from "../lobby3d/neighbor-house";
+import type { LobbyLayout } from "../lobby3d/lobby-layout";
 import type { LoopPointsReward } from "./common";
+import type { Wardrobe } from "./lobby";
 
 /** NPC 답장이 추천하는 표현. 원탭으로 내 표현함에 저장한다. */
 export interface NpcSuggestedExpression {
@@ -26,6 +28,17 @@ export interface VillagePostcardOpenResponse {
   loopReward: LoopPointsReward | null;
   /** 6종 우표를 처음 완성한 개봉에만 오는 평생 1회 +50룹. 옛 서버 응답에는 없다(null로 읽는다). 동시 지급이면 loopReward와 balance가 같은 최종 잔액이다 */
   stampCollectionReward?: LoopPointsReward | null;
+}
+
+/** 이웃이 단짝이 된 사람에게 건넨 애장품. 이웃 수첩에 기념 카드로 간직한다. receivedDate는 서울 YYYY-MM-DD */
+export interface NpcKeepsake {
+  key: string;
+  nameKo: string;
+  nameEn: string;
+  descriptionKo: string;
+  receivedDate: string;
+  /** 나중에 방 가구로 놓을 때 쓸 예약 값. 지금은 쓰지 않는다 */
+  futureFurnitureItemId: string | null;
 }
 
 /** 에피소드에서 겪은 장면 한 줄 기록(추억 노트 한 칸). date는 서울 YYYY-MM-DD */
@@ -57,6 +70,8 @@ export interface VillageNotebookNeighbor {
   clearedMissionCount: number;
   practicedExpressionCount: number;
   episodes: VillageNotebookEpisode[];
+  /** 단짝이 되어 받은 이웃의 애장품. 아직 못 받았거나 옛 서버 응답이면 null/없음(빈 슬롯을 그리지 않는다) */
+  keepsake?: NpcKeepsake | null;
 }
 
 export interface VillageNotebookStamp {
@@ -146,6 +161,10 @@ export interface NpcMissionSession {
   rewards?: NpcSessionRewards | null;
   /** 오늘의 가벼운 스몰톡(영작 없이 2지선다). 옛 서버·미지원·비로그인 응답은 null/없음. */
   smalltalk?: NpcSmalltalkPrompt | null;
+  /** 오늘 이 이웃에게 선물을 이미 건넸는지. 옛 서버 응답에는 없다(없으면 건넬 수 있는 것으로 본다). */
+  giftGivenToday?: boolean;
+  /** 이 응답에서 단짝 애장품을 처음 받았을 때만 있다. 그 밖에는 null/없음. */
+  grantedKeepsake?: NpcKeepsake | null;
 }
 
 export interface NpcSmalltalkOption {
@@ -221,4 +240,34 @@ export interface NpcMissionReplyResponse {
   episodeReward?: LoopPointsReward | null;
   /** 이번 답장에서 지급한 우정 레벨업 마일스톤 보상(레벨 오름차순). 없으면 빈 배열. */
   milestoneRewards?: NpcMilestoneReward[];
+}
+
+/** 이웃에게 건넬 수 있는 보관 중인 옷·가구 한 개. wearable의 itemId는 옷 종류, furniture의 itemId는 보관함 가구 한 개의 id다. */
+export interface NpcGiftCandidate {
+  kind: "wearable" | "furniture";
+  itemType: string;
+  itemId: string;
+  nameKo: string;
+}
+
+/** GET /api/npc-missions/{npc}/gift-candidates */
+export interface NpcGiftCandidatesResponse {
+  giftGivenToday: boolean;
+  candidates: NpcGiftCandidate[];
+}
+
+/**
+ * POST /api/npc-missions/{npc}/today/gift 응답. reactionTier(FAVORITE/LIKED/NORMAL)는 취향 등급이라 화면에 이름을 내지 않고 리액션만 가른다.
+ * 옷을 건넸으면 wardrobe, 가구를 건넸으면 layout이 갱신된 값으로 온다.
+ */
+export interface NpcGiftReplyResponse {
+  replyEn: string;
+  replyKo: string;
+  reactionTier?: "FAVORITE" | "LIKED" | "NORMAL" | string | null;
+  session: NpcMissionSession;
+  balance?: number | null;
+  leveledUp?: boolean;
+  grantedKeepsake?: NpcKeepsake | null;
+  wardrobe?: Wardrobe | null;
+  layout?: LobbyLayout | null;
 }

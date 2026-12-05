@@ -1,6 +1,6 @@
 import { readLoopPoints } from "../loop-points";
 import type {
-  LoopPointsReward, VillageNotebook, VillageNotebookEpisodeEntry, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp,
+  LoopPointsReward, NpcKeepsake, VillageNotebook, VillageNotebookEpisodeEntry, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp,
   VillageNotebookStamps, VillagePostcard, VillagePostcardOpenResponse, VillageStampMilestone
 } from "../types";
 import { apiFetch, LAROOP_DIALOGUE_PATH, parseApiError } from "./http";
@@ -92,6 +92,20 @@ function readEpisodeEntries(values: unknown[]): VillageNotebookEpisodeEntry[] {
   });
 }
 
+/** 애장품 한 개를 읽는다. 이름·날짜가 없거나 모양이 다르면 null(기념 카드를 그리지 않는다). 옛 서버 응답에는 없다. */
+export function readNpcKeepsake(value: unknown): NpcKeepsake | null {
+  const record = asRecord(value);
+  if (!record || !isText(record.key) || !isText(record.nameKo) || !record.nameKo.trim()) return null;
+  return {
+    key: record.key,
+    nameKo: record.nameKo,
+    nameEn: isText(record.nameEn) ? record.nameEn : "",
+    descriptionKo: isText(record.descriptionKo) ? record.descriptionKo : "",
+    receivedDate: isText(record.receivedDate) ? record.receivedDate : "",
+    futureFurnitureItemId: isText(record.futureFurnitureItemId) ? record.futureFurnitureItemId : null
+  };
+}
+
 function readNotebookNeighbor(value: unknown): VillageNotebookNeighbor | null {
   const record = asRecord(value);
   if (!record || !isText(record.id) || !isText(record.nameKo)) return null;
@@ -115,6 +129,7 @@ function readNotebookNeighbor(value: unknown): VillageNotebookNeighbor | null {
       : null,
     clearedMissionCount: isCount(record.clearedMissionCount) ? record.clearedMissionCount : 0,
     practicedExpressionCount: isCount(record.practicedExpressionCount) ? record.practicedExpressionCount : 0,
+    keepsake: readNpcKeepsake(record.keepsake),
     episodes: episodes.flatMap((item) => {
       const episode = asRecord(item);
       if (!episode || !isText(episode.key) || !isText(episode.titleKo)) return [];

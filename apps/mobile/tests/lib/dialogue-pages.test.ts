@@ -115,16 +115,23 @@ describe("영어 페이지와 번역 페이지 1:1 맞추기(문장 수가 달�
 
   test("가게 NPC 4명의 대사(시간대·상태·차례별 전부)가 페이지마다 맞는 번역만 갖는다", () => {
     const states: ShopChatterState[] = [UNKNOWN_SHOP_CHATTER];
+    const named = [{ en: "orange cap", ko: "주황 야구모자" }, { en: "red sneakers", ko: "빨강 운동화" }];
     for (const hour of [7, 13, 19, 23]) {
       for (const wornCount of [0, 3, 7]) {
-        for (const furnitureCount of [0, 5, 30]) states.push({ hour, wornCount, appearance: null, furnitureCount });
+        for (const furnitureCount of [0, 5, 30]) {
+          states.push({ ...UNKNOWN_SHOP_CHATTER, hour, wornCount, furnitureCount });
+        }
+      }
+      // 날씨와 아이템 이름을 아는 상태
+      for (const weather of ["clear", "cloudy", "rain", "snow"] as const) {
+        states.push({ ...UNKNOWN_SHOP_CHATTER, hour, weather, wornCount: 2, wornItemNames: named, furnitureCount: 9, furnitureNames: named });
       }
     }
     const npcs: ShopNpcId[] = ["arthur", "chloe", "leo", "celine"];
     const seen = new Set<string>();
     for (const npc of npcs) {
       for (const state of states) {
-        for (let turn = 0; turn < 24; turn += 1) {
+        for (let turn = 0; turn < 48; turn += 1) {
           const line = shopChatterLine(npc, state, turn);
           if (seen.has(line.en)) continue;
           seen.add(line.en);

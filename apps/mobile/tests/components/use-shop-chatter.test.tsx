@@ -1,10 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook } from "@testing-library/react-native";
-import { useShopChatter } from "@/components/lobby3d/screen/use-shop-chatter";
+import { furnitureNamesOf, useShopChatter, wornItemNamesOf } from "@/components/lobby3d/screen/use-shop-chatter";
 import { DEFAULT_APPEARANCE } from "@/lib/lobby3d/appearance";
-import { shopChatterLine, type ShopChatterState } from "@/lib/lobby3d/shop-chatter";
+import type { LobbyLayout } from "@/lib/lobby3d/lobby-layout";
+import { UNKNOWN_SHOP_CHATTER, shopChatterLine, type ShopChatterState } from "@/lib/lobby3d/shop-chatter";
 import { SHOP_OFTEN_AFTER_DAYS, SHOP_REGULAR_AFTER_DAYS, parseShopVisits } from "@/lib/lobby3d/shop-familiarity";
-import { NO_LOOK } from "@/lib/lobby3d/wear";
+import { NO_LOOK, type WearLook } from "@/lib/lobby3d/wear";
 import { setActiveStorageOwnerScope } from "@/lib/storage-owner";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -17,7 +18,7 @@ const setup = async () => (await renderHook(() => useShopChatter({
   clock: new Date(2026, 11, 5, 9, 0), devPanel: false, testLook: NO_LOOK, lookProp: null, layout: undefined
 }))).result;
 /** 이 훅이 만드는 상태(시각 9시, 입은 옷·가구 수는 모름, 기본 외모) */
-const STATE: ShopChatterState = { hour: 9, wornCount: null, appearance: DEFAULT_APPEARANCE, furnitureCount: null };
+const STATE: ShopChatterState = { ...UNKNOWN_SHOP_CHATTER, hour: 9, appearance: DEFAULT_APPEARANCE };
 const day = (n: number) => new Date(2026, 11, n, 9, 0);
 
 beforeEach(async () => {
@@ -121,4 +122,74 @@ test("저장소에 쌓인 기록을 이어받고, 읽지 못하면 덮어쓰지 
   await flush();
   failing.mockRestore();
   expect(await AsyncStorage.getItem("writeloop.shop-familiarity.v1:user:9") ?? null).toBeNull();
+});
+
+// ---------- 날씨·실제 착용/배치 아이템 이름 전달 ----------
+const lookOf = (patch: Partial<WearLook>): WearLook => ({ ...NO_LOOK, ...patch });
+const layoutOf = (...types: string[]): LobbyLayout => ({ items: types.map((type, i) => ({ id: `${type}-${i}`, type })) });
+
+test("입은 옷 이름: 부위 순서로 영어 이름을 아는 옷만 담고 하나도 없으면 null이다", () => {
+  expect(wornItemNamesOf(null)).toBeNull();
+  expect(wornItemNamesOf(NO_LOOK)).toBeNull();
+  expect(wornItemNamesOf(lookOf({ shoes: "shoesRed", hat: "capOrange", accessory: "mufflerRed" }))).toEqual([
+    { en: "orange cap", ko: "주황 야구모자" },
+    { en: "red sneakers", ko: "빨강 운동화" },
+    { en: "red scarf", ko: "빨강 머플러" }
+  ]);
+  // 매핑이 없는 옷은 안전하게 무시한다
+  expect(wornItemNamesOf(lookOf({ hat: "mysteryHat", top: "tshirtWhite" }))).toEqual([{ en: "white T-shirt", ko: "흰 티셔츠" }]);
+  expect(wornItemNamesOf(lookOf({ hat: "mysteryHat" }))).toBeNull();
+});
+
+test("방 가구 이름: 종류마다 한 번, 치울 수 없는 붙박이·장소 가구와 모르는 종류는 건너뛴다", () => {
+  expect(furnitureNamesOf(undefined)).toBeNull();
+  expect(furnitureNamesOf(layoutOf("desk", "bookcase", "board", "window"))).toBeNull();
+  expect(furnitureNamesOf(layoutOf("desk", "bed", "plant", "plant", "mysteryChair", "lamp"))).toEqual([
+    { en: "bed", ko: "침대" },
+    { en: "plant", ko: "화분" },
+    { en: "desk lamp", ko: "스탠드" }
+  ]);
+});
+
+test("훅은 마을 날씨와 실제 착용·배치 아이템 이름을 대사 상태에 담아 대화창을 열 때 읽는다", async () => {
+  const look = lookOf({ hat: "capOrange" });
+  const layout = layoutOf("desk", "bed");
+  const { result } = await renderHook(() => useShopChatter({
+    clock: new Date(2026, 11, 5, 9, 0), devPanel: false, testLook: NO_LOOK, lookProp: look, layout, weather: "rain"
+  }));
+  const full: ShopChatterState = {
+    ...UNKNOWN_SHOP_CHATTER, hour: 9, weather: "rain", appearance: DEFAULT_APPEARANCE,
+    wornCount: 1, wornItemNames: [{ en: "orange cap", ko: "주황 야구모자" }],
+    furnitureCount: 2, furnitureNames: [{ en: "bed", ko: "침대" }]
+  };
+  // 손님(로그인 전)은 1단계. 클로이는 입은 모자 이름을 집고(첫 마디), 두 번째 말은 비 오는 날씨 말이다
+  setActiveStorageOwnerScope(null);
+  const first = result.current.nextShopLine("chloe");
+  expect(first).toEqual(shopChatterLine("chloe", full, 0, 1));
+  expect(first.en).toContain("orange cap");
+  const second = result.current.nextShopLine("chloe");
+  expect(second).toEqual(shopChatterLine("chloe", full, 1, 1));
+  expect(second.en).toMatch(/Rainy/);
+  // 아서는 방에 둔 침대 이름을 집는다(붙박이 책상은 말하지 않는다)
+  const arthur = (await renderHook(() => useShopChatter({
+    clock: new Date(2026, 11, 5, 9, 0), devPanel: false, testLook: NO_LOOK, lookProp: look, layout, weather: "rain"
+  }))).result;
+  const bed = arthur.current.nextShopLine("arthur");
+  expect(bed.en).toContain("bed");
+  expect(bed.en).not.toMatch(/desk/);
+});
+
+test("날씨를 모르면(prop 없음) 날씨 말 없이 예전처럼 말하고, 개발 화면의 시험 착장은 시험 옷을 읽는다", async () => {
+  const { result } = await renderHook(() => useShopChatter({
+    clock: new Date(2026, 11, 5, 9, 0), devPanel: true, testLook: lookOf({ top: "tshirtWhite" }), lookProp: null,
+    layout: layoutOf("bed")
+  }));
+  setActiveStorageOwnerScope(null);
+  const state: ShopChatterState = {
+    ...UNKNOWN_SHOP_CHATTER, hour: 9, appearance: DEFAULT_APPEARANCE,
+    wornCount: 1, wornItemNames: [{ en: "white T-shirt", ko: "흰 티셔츠" }],
+    furnitureCount: 1, furnitureNames: [{ en: "bed", ko: "침대" }]
+  };
+  expect(result.current.nextShopLine("chloe")).toEqual(shopChatterLine("chloe", state, 0, 1));
+  expect(result.current.nextShopLine("chloe")).toEqual(shopChatterLine("chloe", state, 1, 1)); // 날씨 자리가 없다
 });

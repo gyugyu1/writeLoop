@@ -115,18 +115,22 @@ interface WeatherProfile extends WeatherLook {
   stars: number;
   /** 바닥 창문 빛 배율 */
   window: number;
+  /** 하늘·햇빛을 차분한 회청색으로 누르는 정도(흐림·비가 맑은 날과 한눈에 달라 보이게) */
+  cool: number;
 }
 
 const NO_WEATHER: WeatherLook = { fog: 0, cloudCover: 0.3, cloudShade: 0, rain: 0, storm: 0, snow: 0, lampBoost: 0 };
 
 const PROFILES: Record<WeatherCondition, WeatherProfile> = {
-  CLEAR: { ...NO_WEATHER, sun: 1, hemi: 1, ambient: 1, desat: 0, flatten: 0, sky: 1, stars: 1, window: 1 },
-  PARTLY_CLOUDY: { ...NO_WEATHER, cloudCover: 0.6, cloudShade: 0.15, sun: 0.85, hemi: 0.97, ambient: 1, desat: 0.15, flatten: 0.1, sky: 0.98, stars: 0.5, window: 0.75 },
-  OVERCAST: { ...NO_WEATHER, fog: 0.15, cloudCover: 1, cloudShade: 0.55, lampBoost: 0.35, sun: 0.45, hemi: 0.85, ambient: 0.95, desat: 0.7, flatten: 0.55, sky: 0.85, stars: 0, window: 0.25 },
-  FOG: { ...NO_WEATHER, fog: 1, cloudCover: 0.6, cloudShade: 0.3, lampBoost: 0.5, sun: 0.4, hemi: 0.95, ambient: 0.97, desat: 0.85, flatten: 0.85, sky: 1, stars: 0, window: 0.15 },
-  RAIN: { ...NO_WEATHER, fog: 0.35, cloudCover: 1, cloudShade: 0.75, rain: 0.7, lampBoost: 0.5, sun: 0.35, hemi: 0.78, ambient: 0.88, desat: 0.75, flatten: 0.6, sky: 0.72, stars: 0, window: 0.08 },
-  THUNDERSTORM: { ...NO_WEATHER, fog: 0.5, cloudCover: 1, cloudShade: 1, rain: 1, storm: 1, lampBoost: 0.7, sun: 0.22, hemi: 0.62, ambient: 0.78, desat: 0.82, flatten: 0.65, sky: 0.55, stars: 0, window: 0.03 },
-  SNOW: { ...NO_WEATHER, fog: 0.4, cloudCover: 1, cloudShade: 0.35, snow: 1, sun: 0.55, hemi: 0.95, ambient: 1, desat: 0.65, flatten: 0.5, sky: 0.95, stars: 0, window: 0.3 }
+  CLEAR: { ...NO_WEATHER, sun: 1, hemi: 1, ambient: 1, desat: 0, flatten: 0, sky: 1, stars: 1, window: 1, cool: 0 },
+  PARTLY_CLOUDY: { ...NO_WEATHER, cloudCover: 0.6, cloudShade: 0.15, sun: 0.85, hemi: 0.97, ambient: 1, desat: 0.15, flatten: 0.1, sky: 0.98, stars: 0.5, window: 0.75, cool: 0 },
+  // 흐림: 해는 확 약하고(맑음의 24%, 그림자가 거의 없다) 하늘빛 반사광은 거의 그대로라 어둡게 죽지 않고 평평·차분하다. 하늘은 회청 잿빛.
+  // 안개는 옅게만 둔다(앞을 뿌옇게 덮지 않는다)
+  OVERCAST: { ...NO_WEATHER, fog: 0.1, cloudCover: 1, cloudShade: 0.6, lampBoost: 0.35, sun: 0.24, hemi: 0.92, ambient: 0.92, desat: 0.88, flatten: 0.55, sky: 0.68, stars: 0, window: 0.2, cool: 0.55 },
+  FOG: { ...NO_WEATHER, fog: 1, cloudCover: 0.6, cloudShade: 0.3, lampBoost: 0.5, sun: 0.35, hemi: 0.95, ambient: 0.97, desat: 0.88, flatten: 0.85, sky: 1, stars: 0, window: 0.15, cool: 0.3 },
+  RAIN: { ...NO_WEATHER, fog: 0.35, cloudCover: 1, cloudShade: 0.78, rain: 0.7, lampBoost: 0.5, sun: 0.2, hemi: 0.82, ambient: 0.88, desat: 0.85, flatten: 0.6, sky: 0.6, stars: 0, window: 0.08, cool: 0.6 },
+  THUNDERSTORM: { ...NO_WEATHER, fog: 0.5, cloudCover: 1, cloudShade: 1, rain: 1, storm: 1, lampBoost: 0.7, sun: 0.14, hemi: 0.66, ambient: 0.78, desat: 0.88, flatten: 0.7, sky: 0.5, stars: 0, window: 0.03, cool: 0.65 },
+  SNOW: { ...NO_WEATHER, fog: 0.4, cloudCover: 1, cloudShade: 0.35, snow: 1, sun: 0.4, hemi: 0.97, ambient: 1, desat: 0.75, flatten: 0.55, sky: 0.95, stars: 0, window: 0.3, cool: 0.35 }
 };
 
 /** 날씨 하나의 장면 값. */
@@ -172,6 +176,13 @@ function greyHex(color: number, amount: number, scale = 1) {
   return pack(mix(r, l * 0.97), mix(g, l * 0.99), mix(b, l * 1.04));
 }
 
+/** 흐린 날 하늘(위·가운데)·지평선·햇빛이 다가가는 회청색. */
+const COOL_SKY = 0x8f9cad;
+const COOL_HORIZON = 0xb4bdc8;
+const COOL_SUN = 0xc6cfda;
+const luminance = (c: number) => Math.max(1e-3, 0.299 * channel(c, 16) + 0.587 * channel(c, 8) + 0.114 * channel(c, 0));
+const scaleHex = (c: number, k: number) => pack(channel(c, 16) * k, channel(c, 8) * k, channel(c, 0) * k);
+
 /**
  * 하루의 때 색감에 날씨를 덧씌운다. 맑음은 그대로 돌려준다(같은 객체).
  * 하늘은 회색으로 빠지고(흐림·비), 위아래가 납작해지며(안개), 해·반사광·창문 빛이 약해지고, 구름이 별을 가린다.
@@ -180,9 +191,11 @@ function greyHex(color: number, amount: number, scale = 1) {
 export function applyWeatherToAmbience(a: Ambience, condition: WeatherCondition): Ambience {
   if (condition === "CLEAR") return a;
   const p = PROFILES[condition];
-  const horizon = greyHex(a.skyHorizon, p.desat, p.sky);
-  const top = mixHex(greyHex(a.skyTop, p.desat, p.sky), horizon, p.flatten);
-  const mid = mixHex(greyHex(a.skyMid, p.desat, p.sky), horizon, p.flatten);
+  // 회청 잿빛: 낮은 차분한 회청, 밤은 밝기에 맞춰 같은 빛깔로 어둡게 누른다(cool)
+  const coolOf = (color: number, target: number) => mixHex(color, scaleHex(target, Math.min(1, luminance(color) / luminance(target))), p.cool);
+  const horizon = coolOf(greyHex(a.skyHorizon, p.desat, p.sky), COOL_HORIZON);
+  const top = mixHex(coolOf(greyHex(a.skyTop, p.desat, p.sky), COOL_SKY), horizon, p.flatten);
+  const mid = mixHex(coolOf(greyHex(a.skyMid, p.desat, p.sky), COOL_SKY), horizon, p.flatten);
   const roomSun = 1 - (1 - p.sun) * 0.6;
   return {
     ...a,
@@ -194,7 +207,7 @@ export function applyWeatherToAmbience(a: Ambience, condition: WeatherCondition)
     skyTop: top,
     skyMid: mid,
     skyHorizon: horizon,
-    outdoorSunColor: greyHex(a.outdoorSunColor, p.desat * 0.6),
+    outdoorSunColor: mixHex(greyHex(a.outdoorSunColor, p.desat * 0.8), COOL_SUN, p.cool),
     outdoorSunIntensity: a.outdoorSunIntensity * p.sun,
     outdoorHemiIntensity: a.outdoorHemiIntensity * p.hemi,
     stars: a.stars * p.stars,

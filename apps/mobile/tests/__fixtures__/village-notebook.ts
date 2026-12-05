@@ -15,8 +15,21 @@ export function notebook(overrides: Partial<VillageNotebook> = {}): VillageNoteb
         friendship: { level: 2, titleKo: "단골 손님", points: 30, nextLevelPoints: 60 },
         clearedMissionCount: 4, practicedExpressionCount: 7,
         episodes: [
-          { key: "oliver-lost-letter", titleKo: "사라진 편지", clearedDays: 2, completed: false },
-          { key: "oliver-cloud-route", titleKo: "구름 배달길", clearedDays: 3, completed: true }
+          {
+            key: "oliver-lost-letter", titleKo: "사라진 편지", clearedDays: 2, completed: false,
+            entries: [
+              { date: "2026-12-03", sceneTitleKo: "안개 속 봉투", note: "I found an old envelope near the mailbox." },
+              { date: "2026-12-04", sceneTitleKo: "우체통 옆 발자국", note: "We followed small footprints to the post office." }
+            ]
+          },
+          {
+            key: "oliver-cloud-route", titleKo: "구름 배달길", clearedDays: 3, completed: true,
+            entries: [
+              { date: "2026-11-30", sceneTitleKo: "첫 배달", note: "I carried a letter across the clouds." },
+              { date: "2026-11-30", sceneTitleKo: "바람 길", note: "The wind helped me deliver it faster." },
+              { date: "2026-12-01", sceneTitleKo: "돌아오는 길", note: "We shared tea after the long walk." }
+            ]
+          }
         ]
       },
       {

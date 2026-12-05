@@ -79,7 +79,9 @@ test("이웃 도감은 6명을 정해진 순서로 보이고 대화 이웃은 �
   const hazel = within(screen.getByTestId("notebook-neighbor-hazel"));
   expect(hazel.getByTestId("notebook-neighbor-impression-hazel")).toHaveTextContent(npcRelationImpression(5));
   expect(hazel.queryByText(/Lv\.|MAX/)).toBeNull();
-  expect(hazel.getAllByText("이어지는 이야기")).toHaveLength(2);
+  // 시작하지 않은 '첫 번째 싹'은 보이지 않고, 겪은 '두 번째 싹'만 보인다
+  expect(hazel.getAllByText("이어지는 이야기")).toHaveLength(1);
+  expect(hazel.queryByText("📖 첫 번째 싹")).toBeNull();
   expect(hazel.queryByText(/Day|에피소드 완주/)).toBeNull();
 
   const arthur = within(screen.getByTestId("notebook-neighbor-arthur"));
@@ -89,6 +91,97 @@ test("이웃 도감은 6명을 정해진 순서로 보이고 대화 이웃은 �
   expect(arthur.queryByText(/Day/)).toBeNull();
   expect(arthur.queryByTestId("notebook-neighbor-impression-arthur")).toBeNull();
   expect(within(screen.getByTestId("notebook-neighbor-chloe")).getByText("개봉한 엽서 0통")).toBeOnTheScreen();
+});
+
+describe("에피소드 추억 노트", () => {
+  const oliverCard = () => within(screen.getByTestId("notebook-neighbor-oliver"));
+
+  test("겪은 에피소드는 제목·함께한 날짜·상태만 접힌 카드로 보이고, 장면 기록은 펼치기 전에는 숨는다", async () => {
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    const lost = within(screen.getByTestId("notebook-episode-oliver-oliver-lost-letter"));
+    expect(lost.getByText("📖 사라진 편지")).toBeOnTheScreen();
+    expect(lost.getByText("12월 3일 ~ 12월 4일")).toBeOnTheScreen();
+    expect(lost.getByText("이어지는 이야기")).toBeOnTheScreen();
+    // 여러 날에 걸친 기록은 첫날~마지막 날(같은 날 장면이 둘이어도 날짜는 처음과 끝만 적는다)
+    const route = within(screen.getByTestId("notebook-episode-oliver-oliver-cloud-route"));
+    expect(route.getByText("11월 30일 ~ 12월 1일")).toBeOnTheScreen();
+    expect(route.getByText("함께 나눈 이야기")).toBeOnTheScreen();
+    const toggle = oliverCard().getByRole("button", { name: "사라진 편지 기록 펼치기" });
+    expect(toggle).toBeCollapsed();
+    expect(screen.queryByTestId("notebook-episode-entries-oliver-oliver-lost-letter")).toBeNull();
+    expect(screen.queryByText("12월 3일 · 안개 속 봉투")).toBeNull();
+  });
+
+  test("카드를 누르면 장면별 날짜 · 소제목과 한 줄 기록이 순서대로 펼쳐지고, 다시 누르면 접힌다", async () => {
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    await fireEvent.press(oliverCard().getByRole("button", { name: "사라진 편지 기록 펼치기" }));
+    const entries = within(screen.getByTestId("notebook-episode-entries-oliver-oliver-lost-letter"));
+    expect(entries.getByText("12월 3일 · 안개 속 봉투")).toBeOnTheScreen();
+    expect(entries.getByText("I found an old envelope near the mailbox.")).toBeOnTheScreen();
+    expect(entries.getByText("12월 4일 · 우체통 옆 발자국")).toBeOnTheScreen();
+    expect(entries.getByText("We followed small footprints to the post office.")).toBeOnTheScreen();
+    const heads = screen.getAllByText(/^12월 \d일 · /).map((node) => node.children.join(""));
+    expect(heads).toEqual(["12월 3일 · 안개 속 봉투", "12월 4일 · 우체통 옆 발자국"]);
+    const toggle = oliverCard().getByRole("button", { name: "사라진 편지 기록 접기" });
+    expect(toggle).toBeExpanded();
+    // 다른 에피소드 카드는 그대로 접혀 있다
+    expect(screen.queryByTestId("notebook-episode-entries-oliver-oliver-cloud-route")).toBeNull();
+    await fireEvent.press(toggle);
+    expect(screen.queryByTestId("notebook-episode-entries-oliver-oliver-lost-letter")).toBeNull();
+    expect(screen.queryByText("12월 3일 · 안개 속 봉투")).toBeNull();
+  });
+
+  test("시작하지 않은 에피소드는 보이지 않고, 겪은 에피소드가 없는 이웃은 에피소드 칸이 없다", async () => {
+    const view = await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    expect(screen.queryByText("📖 첫 번째 싹")).toBeNull();
+    expect(screen.queryByTestId("notebook-episode-hazel-hazel-a")).toBeNull();
+    expect(screen.getAllByTestId(/^notebook-episode-[a-z]+-[a-z-]+$/).map((node) => node.props.testID)).toEqual([
+      "notebook-episode-oliver-oliver-lost-letter", "notebook-episode-oliver-oliver-cloud-route", "notebook-episode-hazel-hazel-b"
+    ]);
+    // 서버가 진행 일수 0이어도 기록이 있으면(드문 불일치) 겪은 이야기로 보인다
+    const base = notebook();
+    const hazel = { ...base.neighbors[1], episodes: [{
+      key: "hazel-a", titleKo: "첫 번째 싹", clearedDays: 0, completed: false,
+      entries: [{ date: "2026-12-05", sceneTitleKo: "작은 화분", note: "A tiny sprout appeared." }]
+    }] };
+    jest.mocked(getVillageNotebook).mockResolvedValue({ ...base, neighbors: [base.neighbors[0], hazel, ...base.neighbors.slice(2)] });
+    await view.rerender(sheet(8));
+    expect(await screen.findByText("12월 5일")).toBeOnTheScreen();
+    expect(screen.getByText("📖 첫 번째 싹")).toBeOnTheScreen();
+  });
+
+  test("entries가 없거나 비어 있는 옛 서버 응답은 깨지지 않고 제목·상태만 보이며 펼치기 버튼이 없다", async () => {
+    const view = await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    const legacy = within(screen.getByTestId("notebook-episode-hazel-hazel-b"));
+    expect(legacy.getByText("📖 두 번째 싹")).toBeOnTheScreen();
+    expect(legacy.getByText("이어지는 이야기")).toBeOnTheScreen();
+    expect(legacy.queryByRole("button")).toBeNull();
+    expect(legacy.queryByText(/\d월 \d일/)).toBeNull();
+
+    const base = notebook();
+    const empty = { ...base.neighbors[1], episodes: [{ key: "hazel-b", titleKo: "두 번째 싹", clearedDays: 1, completed: true, entries: [] }] };
+    jest.mocked(getVillageNotebook).mockResolvedValue({ ...base, neighbors: [base.neighbors[0], empty, ...base.neighbors.slice(2)] });
+    await view.rerender(sheet(9));
+    const done = within(screen.getByTestId("notebook-episode-hazel-hazel-b"));
+    expect(await done.findByText("함께 나눈 이야기")).toBeOnTheScreen();
+    expect(done.queryByRole("button")).toBeNull();
+  });
+
+  test("진행 일수·완주·예고·남은 일수 같은 게임 지표는 접어도 펼쳐도 보이지 않는다", async () => {
+    await render(sheet());
+    await screen.findByTestId("notebook-neighbors");
+    const meta = /Day|\d\s*\/\s*3|완주|예고|다음 이야기|남은|클리어|\d+일째|\d+일차/;
+    expect(screen.queryByText(meta)).toBeNull();
+    for (const name of ["사라진 편지 기록 펼치기", "구름 배달길 기록 펼치기"]) {
+      await fireEvent.press(screen.getByRole("button", { name }));
+    }
+    expect(screen.getByTestId("notebook-episode-entries-oliver-oliver-cloud-route")).toBeOnTheScreen();
+    expect(screen.queryByText(meta)).toBeNull();
+  });
 });
 
 test("우표북은 수집한 우표는 소인(개봉 수)·한 줄 첫 수집 날짜로, 못 모은 우표는 잠금·힌트로 보인다", async () => {

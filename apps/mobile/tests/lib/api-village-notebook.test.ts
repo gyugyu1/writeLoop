@@ -32,6 +32,36 @@ test("이웃 수첩을 GET으로 조회하고 이웃·우표·보관함을 읽�
   expect(apiFetch).toHaveBeenLastCalledWith("/api/village/notebook?postcardLimit=30");
 });
 
+test("에피소드의 장면 기록(entries)을 읽고, 깨진 칸은 버리며, 옛 응답(entries 없음)은 필드를 두지 않는다", () => {
+  const read = readVillageNotebook({
+    neighbors: [{
+      id: "oliver", nameKo: "올리버",
+      episodes: [
+        {
+          key: "a", titleKo: "사라진 편지", clearedDays: 2,
+          entries: [
+            { date: "2026-12-03", sceneTitleKo: "안개 속 봉투", note: "An envelope.", extra: 1 },
+            { date: "2026-12-04", sceneTitleKo: "발자국" },
+            { sceneTitleKo: "날짜 없음", note: "x" },
+            "broken"
+          ]
+        },
+        { key: "b", titleKo: "구름 배달길", clearedDays: 3, completed: true, entries: "nope" },
+        { key: "c", titleKo: "옛 응답", clearedDays: 1 }
+      ]
+    }],
+    stamps: { items: [] },
+    postcards: []
+  });
+  const [withEntries, malformed, legacy] = read?.neighbors[0].episodes ?? [];
+  expect(withEntries.entries).toEqual([
+    { date: "2026-12-03", sceneTitleKo: "안개 속 봉투", note: "An envelope." },
+    { date: "2026-12-04", sceneTitleKo: "발자국", note: "" }
+  ]);
+  expect(malformed).not.toHaveProperty("entries");
+  expect(legacy).toEqual({ key: "c", titleKo: "옛 응답", clearedDays: 1, completed: false });
+});
+
 test("수첩 응답의 모르는 필드는 무시하고 빠진 숫자·글은 안전한 값으로 채운다", () => {
   const read = readVillageNotebook({
     neighbors: [{ id: "oliver", nameKo: "올리버", extra: 1 }],

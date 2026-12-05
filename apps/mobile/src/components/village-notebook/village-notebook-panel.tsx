@@ -7,7 +7,10 @@ import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { TranslationToggle } from "@/components/translation-toggle";
 import { npcRelationImpression } from "@/lib/npc-friendship";
-import type { VillageNotebook, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp } from "@/lib/types";
+import type {
+  VillageNotebook, VillageNotebookEpisode, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp
+} from "@/lib/types";
+import { episodeDateLabel, episodeDateRangeLabel, episodeStatusLabel, startedEpisodes } from "@/lib/village-notebook-episode";
 import { claimableStampMilestone, postcardDateLabel, postcardSender, stampMilestones } from "@/lib/village-postcard";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, CONTROL_MAX_FONT_SCALE, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
@@ -114,15 +117,54 @@ function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
       </View>
       {neighbor.introKo ? <Text style={styles.body}>{neighbor.introKo}</Text> : null}
       {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{npcRelationImpression(friendship.level)}</Text> : null}
-      {neighbor.episodes.map((episode) => (
-        <View key={episode.key} style={styles.episode}>
-          <Text style={styles.episodeTitle}>📖 {episode.titleKo}</Text>
-          <Text style={styles.detail}>{episode.completed ? "함께 나눈 이야기" : "이어지는 이야기"}</Text>
-        </View>
+      {startedEpisodes(neighbor.episodes).map((episode) => (
+        <EpisodeMemoryCard key={episode.key} neighborId={neighbor.id} episode={episode} />
       ))}
       <Text style={styles.detail}>
         개봉한 엽서 {neighbor.openedPostcardCount}통{neighbor.stampCollected ? " · 우표 수집 완료" : ""}
       </Text>
+    </View>
+  );
+}
+
+/**
+ * 이웃과 겪은 에피소드 한 편의 추억 노트. 제목·함께한 날짜·상태를 보이고, 기록이 있으면 탭해서 장면별 한 줄 메모를 펼친다(기본 접힘).
+ * 진행 일수·완주·예고 같은 게임 지표는 보이지 않는다. 기록(entries)이 없는 옛 서버 응답은 제목·상태만 보인다.
+ */
+function EpisodeMemoryCard({ neighborId, episode }: { neighborId: string; episode: VillageNotebookEpisode }) {
+  const [open, setOpen] = useState(false);
+  const entries = episode.entries ?? [];
+  const range = episodeDateRangeLabel(episode);
+  const head = (
+    <>
+      <View style={styles.episodeHeadText}>
+        <Text style={styles.episodeTitle}>📖 {episode.titleKo}</Text>
+        {range ? <Text style={styles.detail}>{range}</Text> : null}
+        <Text style={styles.detail}>{episodeStatusLabel(episode)}</Text>
+      </View>
+      {entries.length > 0 ? (
+        <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.episodeChevron}>{open ? "▴" : "▾"}</Text>
+      ) : null}
+    </>
+  );
+  return (
+    <View style={styles.episode} testID={`notebook-episode-${neighborId}-${episode.key}`}>
+      {entries.length > 0 ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${episode.titleKo} 기록 ${open ? "접기" : "펼치기"}`}
+          accessibilityState={{ expanded: open }} style={styles.episodeHead} onPress={() => setOpen(!open)}>
+          {head}
+        </Pressable>
+      ) : <View style={styles.episodeHead}>{head}</View>}
+      {open ? (
+        <View style={styles.memoList} testID={`notebook-episode-entries-${neighborId}-${episode.key}`}>
+          {entries.map((entry, index) => (
+            <View key={`${entry.date}-${index}`} style={styles.memo}>
+              <Text style={styles.memoHead}>{episodeDateLabel(entry.date)} · {entry.sceneTitleKo}</Text>
+              {entry.note ? <Text style={styles.memoNote}>{entry.note}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -320,7 +362,15 @@ const styles = StyleSheet.create({
   error: { ...type.label, color: colors.removed },
   impression: { ...type.body, color: colors.inkSoft },
   episode: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.xs },
+  episodeHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm, minHeight: minTouch },
+  episodeHeadText: { flex: 1, gap: space.xs },
+  episodeChevron: { ...type.caption, color: colors.inkSoft },
   episodeTitle: { ...type.label, color: colors.ink, flexShrink: 1 },
+  memoList: { gap: space.sm },
+  memo: { backgroundColor: colors.paper, borderLeftColor: colors.stampEmpty, borderLeftWidth: 3, borderRadius: radius.field,
+    paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
+  memoHead: { ...type.label, color: colors.inkSoft },
+  memoNote: { ...type.body, color: colors.ink },
   completeBadge: { ...type.label, color: colors.onAccent, alignSelf: "flex-start", backgroundColor: colors.accentInk,
     borderRadius: space.sm, overflow: "hidden", paddingHorizontal: space.sm, paddingVertical: space.xs },
   reward: { backgroundColor: colors.highlight, borderRadius: radius.field, padding: space.md, gap: space.xs },

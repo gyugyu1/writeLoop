@@ -1,6 +1,6 @@
 import { readLoopPoints } from "../loop-points";
 import type {
-  LoopPointsReward, VillageNotebook, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp,
+  LoopPointsReward, VillageNotebook, VillageNotebookEpisodeEntry, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp,
   VillageNotebookStamps, VillagePostcard, VillagePostcardOpenResponse, VillageStampMilestone
 } from "../types";
 import { apiFetch, LAROOP_DIALOGUE_PATH, parseApiError } from "./http";
@@ -84,6 +84,14 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 
+function readEpisodeEntries(values: unknown[]): VillageNotebookEpisodeEntry[] {
+  return values.flatMap((item) => {
+    const entry = asRecord(item);
+    if (!entry || !isText(entry.date) || !isText(entry.sceneTitleKo)) return [];
+    return [{ date: entry.date, sceneTitleKo: entry.sceneTitleKo, note: isText(entry.note) ? entry.note : "" }];
+  });
+}
+
 function readNotebookNeighbor(value: unknown): VillageNotebookNeighbor | null {
   const record = asRecord(value);
   if (!record || !isText(record.id) || !isText(record.nameKo)) return null;
@@ -114,7 +122,9 @@ function readNotebookNeighbor(value: unknown): VillageNotebookNeighbor | null {
         key: episode.key,
         titleKo: episode.titleKo,
         clearedDays: isCount(episode.clearedDays) ? episode.clearedDays : 0,
-        completed: episode.completed === true
+        completed: episode.completed === true,
+        // 옛 서버 응답에는 entries가 없다. 없으면 필드도 두지 않는다
+        ...(Array.isArray(episode.entries) ? { entries: readEpisodeEntries(episode.entries) } : {})
       }];
     })
   };

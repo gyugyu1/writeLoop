@@ -407,7 +407,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(duplicate.path("id")).isEqualTo(saved.path("id"));
         assertThat(duplicate.path("saveCount").asInt()).isEqualTo(2);
         assertThat(saved.path("sourceType").asText()).isEqualTo("NPC_MISSION");
-        assertThat(get(user, BASE + "/records").get(0)).isEqualTo(practice.get("session"));
+        assertThat(practice.at("/session/friendship/gainedPoints").intValue()).isOne();
+        var record = get(user, BASE + "/records").get(0);
+        assertThat(record).isEqualTo(get(user, OLIVER));
+        assertThat(record.at("/friendship/gainedPoints").intValue()).isZero();
+        assertThat(record.required("turns")).isEqualTo(practice.at("/session/turns"));
     }
 
     @Test

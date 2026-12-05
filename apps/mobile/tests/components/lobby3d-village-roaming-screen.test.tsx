@@ -274,14 +274,15 @@ describe("마을 야외 대화", () => {
 });
 
 describe("이웃끼리 수다 엿듣기", () => {
-  /** 플레이어 곁(4~7칸)의 쉬는 자리에 두 이웃을 세워 수다(social)를 시작하게 한다. */
+  /** 플레이어 곁(4~7칸)의 쉬는 자리에 두 이웃을 세워 수다(social)를 시작하게 한다. 둘째 이웃은 쉬는 자리 옆(+x, 막혔으면 -x) 1.4칸에 선다. */
   async function chattingPair(a: NeighborId, b: NeighborId) {
     const data = roaming().data;
-    const p = roamingWaypoints(data).find((w) => dist(w, sim()) >= 4 && dist(w, sim()) <= 7 && roamerFree(data, w.x + 1.4, w.z) &&
-      dist({ x: w.x + 1.4, z: w.z }, sim()) > ROAM.greetEnter + 0.5)!;
+    const pairs = roamingWaypoints(data).flatMap((w) => [1.4, -1.4].map((dx) => ({ w, dx })));
+    const { w: p, dx } = pairs.find(({ w, dx }) => dist(w, sim()) >= 4 && dist(w, sim()) <= 7 && roamerFree(data, w.x + dx, w.z) &&
+      dist({ x: w.x + dx, z: w.z }, sim()) > ROAM.greetEnter + 0.5)!;
     const idle = { state: "idle", stateTime: 0, stateDuration: 30, path: [], socialCooldown: 0, benchCooldown: 99, bench: -1 };
     Object.assign(roaming().roamer(a)!, { x: p.x, z: p.z, ...idle });
-    Object.assign(roaming().roamer(b)!, { x: p.x + 1.4, z: p.z, ...idle });
+    Object.assign(roaming().roamer(b)!, { x: p.x + dx, z: p.z, ...idle });
     await frames(0.1);
     expect([roaming().roamer(a)!.state, roaming().roamer(b)!.state]).toEqual(["social", "social"]);
   }

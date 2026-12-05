@@ -58,7 +58,10 @@ type Position = readonly [number, number];
 export type VillageTreeSpecies = "A" | "Pine";
 type LayoutBuilding = Omit<typeof LAYOUT.buildings[number], "rect" | "id"> & { id: VillageLotId; rect: Rect };
 type LayoutTownHall = Omit<typeof LAYOUT.townHall, "rect" | "id"> & { id: "townHall"; rect: Rect };
-export type VillageLayout = Omit<typeof LAYOUT, "buildings" | "townHall" | "plaza" | "trees" | "paths" | "treeKinds" | "lanterns" | "rocks"> & {
+export type VillageLayout = Omit<typeof LAYOUT, "buildings" | "townHall" | "plaza" | "trees" | "paths" | "treeKinds" | "lanterns" | "rocks" | "originX" | "originZ"> & {
+  /** 시드 마을 칸(예전 경계 격자)이 시작하는 칸. 시드 마을 칸은 originX~originX+width, originZ~originZ+depth다(없으면 0: 마을 1.5배 확장 전 배치). */
+  originX?: number;
+  originZ?: number;
   buildings: readonly LayoutBuilding[];
   townHall: LayoutTownHall;
   plaza: { rect: Rect; corner: number };
@@ -102,14 +105,26 @@ function propTiles(x: number, z: number, w: number, d: number): string[] {
 const BENCH_LENGTH = 2.3;
 const BENCH_DEPTH = 0.9;
 
-/** 칸 (c, r)이 예전 경계(배치 파일 칸 0~width·0~depth 안에서 칸 가운데가 경계 원 밖)인지. 시드 마을 생성기와 꽃·풀 장식이 이 경계를 쓴다. */
-export function isLegacyEdgeTile(layout: VillageLayout, c: number, r: number): boolean {
-  const { x, z, radius } = layout.boundary;
-  return c >= 0 && r >= 0 && c < layout.width && r < layout.depth && Math.hypot(c + 0.5 - x, r + 0.5 - z) > radius;
+/**
+ * 시드 마을 칸(예전 경계 격자): 배치 파일의 originX·originZ(없으면 0)에서 width × depth 칸. 시드 마을 생성기·꽃·풀 장식·땅 무늬 지도가 이 칸을 쓴다.
+ * 마을 1.5배 확장(2026-12-05)으로 경계 원(반지름 45)이 음수 좌표까지 나가 시작 칸을 둔다(시청·광장 좌표는 그대로).
+ */
+export function villageSeedGrid(layout: Pick<VillageLayout, "originX" | "originZ" | "width" | "depth">) {
+  return { originX: layout.originX ?? 0, originZ: layout.originZ ?? 0, width: layout.width, depth: layout.depth };
 }
 
-/** 섬 바깥 풀밭 나무를 심기 시작하는 반지름(칸). 시드 마을 경계(boundary.radius)보다 안쪽부터 심되 시드 마을과 겹치는 자리는 뺀다. */
-export const GROVE_INNER_RADIUS = 26;
+/** 칸 (c, r)이 예전 경계(시드 마을 칸 안에서 칸 가운데가 경계 원 밖)인지. 시드 마을 생성기와 꽃·풀 장식이 이 경계를 쓴다. */
+export function isLegacyEdgeTile(layout: VillageLayout, c: number, r: number): boolean {
+  const { x, z, radius } = layout.boundary;
+  const { originX, originZ, width, depth } = villageSeedGrid(layout);
+  return c >= originX && r >= originZ && c < originX + width && r < originZ + depth && Math.hypot(c + 0.5 - x, r + 0.5 - z) > radius;
+}
+
+/**
+ * 섬 바깥 풀밭 나무를 심기 시작하는 반지름(칸). 시드 마을 경계(boundary.radius)보다 안쪽부터 심되 시드 마을과 겹치는 자리는 뺀다.
+ * 마을 1.5배 확장(2026-12-05)으로 26에서 39로 넓혔다.
+ */
+export const GROVE_INNER_RADIUS = 39;
 /** 바깥 풀밭 나무가 건물·광장에서, 길에서, 마을 안 나무에서 띄울 거리(칸). */
 const GROVE_LOT_CLEAR = 2.2;
 const GROVE_PATH_CLEAR = 1.9;
@@ -163,8 +178,9 @@ function buildSolidTiles(layout: VillageLayout, island: boolean, grove: readonly
     for (const t of grove) add(propTiles(t.x, t.z, 0.8, 0.8));
   } else {
     // 예전 경계: 원 밖(칸 가운데가 원 밖인 칸)은 걸을 수 없다
-    for (let c = 0; c < layout.width; c += 1) {
-      for (let r = 0; r < layout.depth; r += 1) {
+    const seed = villageSeedGrid(layout);
+    for (let c = seed.originX; c < seed.originX + seed.width; c += 1) {
+      for (let r = seed.originZ; r < seed.originZ + seed.depth; r += 1) {
         if (isLegacyEdgeTile(layout, c, r)) add([key(c, r)]);
       }
     }
@@ -235,7 +251,7 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
   // 카메라 끝 상자: 섬이면 앞뒤는 해안선 상자 + 바다 몇 칸, 옆은 걸을 수 있는 가장 바깥 칸 + 1칸(ISLAND_SEA_VIEW). 예전 경계는 원을 감싸는 상자다
   const shore = island ? { ...islandShoreBox(layout.boundary), ...islandWalkSpanX(layout.boundary) } : { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius };
   const sea = island ? ISLAND_SEA_VIEW : { x: 0, z: 0 };
-  const grid = island ? islandWalkGrid(layout.boundary) : { originX: 0, originZ: 0, width: layout.width, depth: layout.depth };
+  const grid = island ? islandWalkGrid(layout.boundary) : villageSeedGrid(layout);
   return {
     layout, buildings, places, island, grove,
     /** 걸을 수 있는 바닥(길 찾기 격자). 섬이면 음수 좌표에서 시작한다. */

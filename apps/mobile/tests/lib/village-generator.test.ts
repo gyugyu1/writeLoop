@@ -3,12 +3,13 @@ import { createHash } from "node:crypto";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import * as engine from "@/lib/lobby3d/engine";
 import { buildVillageData, DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT as base, insidePlaza, type VillageLayout } from "@/lib/lobby3d/village";
-import { generateVillageLayout, generateVillageLayoutV1, VILLAGE_RESERVED } from "@/lib/lobby3d/village-generator";
+import { BUILDING_GAP, generateVillageLayout, VILLAGE_RESERVED } from "@/lib/lobby3d/village-generator";
 import { islandZoneAt } from "@/lib/lobby3d/village-island";
 
 // 2026-12-05 마을 시청·중앙 광장 개편: 마을 가운데 광장(돌 포장)과 그 북쪽 시청은 늘 같은 자리이고,
-// 건물 열 채(V1 일곱 채와 뒤에 덧붙이는 이웃집 셋)는 광장·시청 예약 구역 밖, 시드 마을 경계 원(반지름 30) 안 풀밭에 놓이며,
+// 건물 열 채는 광장·시청 예약 구역(광장·시청 둘레 5칸 여유) 밖, 시드 마을 경계 원 안 풀밭에 놓이며,
 // 문 앞 흙길은 광장 가장자리(또는 먼저 이은 길)에 닿는다.
+// 같은 날 마을 1.5배 확장(경계 원 반지름 30 → 45, 풀밭 34 → 51): 열 채(예전 일곱 채 + 마일로·루나·카일)를 한 번에 고르게 놓고 서로 10칸 넘게 띄운다.
 import { pathCells } from "@/lib/lobby3d/village-paths";
 import { villagePathIndex } from "@/lib/lobby3d/village-decor";
 
@@ -20,8 +21,6 @@ const RADIUS = base.boundary.radius;
 const offsets = { home: 2.5, furnitureShop: 5, clothingShop: 5.2, hairSalon: 3.65,
   makeupShop: 3.95, oliverHouse: 6 * 0.4400070671, hazelHouse: 6 * 0.35017348,
   miloHouse: 6 * 0.5613049541, lunaHouse: 6 * 0.5251424509, kyleHouse: 6 * 0.5391410375 } as Record<string, number>;
-/** 2026-12-05에 V1 마을 뒤에 덧붙이는 새 이웃집 셋. */
-const ADDED = new Set(["miloHouse", "lunaHouse", "kyleHouse"]);
 
 /** 흙길 칸과 광장 포장 칸(칸 가운데가 광장 안)이 하나로 이어졌는지 본다(광장 가운데 칸에서 출발). */
 function connectedRoad(paths: readonly Rect[]) {
@@ -44,35 +43,45 @@ function connectedRoad(paths: readonly Rect[]) {
 }
 
 test("버전 1은 반복 생성해도 같고 시드가 바뀌면 건물과 나무 모두 달라진다", () => {
-  // V1 일곱 채 마을의 해시(시청·광장 개편 기준)
-  const v1 = generateVillageLayoutV1(0xffffffff)!;
-  const geometry = [v1.buildings.map((b) => [b.rect, b.door]), v1.paths, v1.trees];
-  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"059b993d5e54cf096ea3ef72e34101a015d71e55c0221950caef2d9051426d8c"`);
+  // 열 채 마을의 해시(마을 1.5배 확장 기준)
   const first = generateVillageLayout(0xffffffff, 1);
+  const geometry = [first.buildings.map((b) => [b.rect, b.door]), first.paths, first.trees];
+  expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"7dfe5c8a2542e325eb90893f5acc58288ed748097bc00cf105055709269ae8c4"`);
   expect(first).toEqual(generateVillageLayout(0xffffffff, 1));
   const second = generateVillageLayout(1, 1);
   expect(first.buildings).not.toEqual(second.buildings);
   expect(first.trees).not.toEqual(second.trees);
 });
 
-test.each(Array.from({ length: 24 }, (_, i) => Math.imul(i + 7, 2654435761) >>> 0))(
-  "시드 %i: 새 이웃집 셋은 V1 마을(일곱 채·길·나무 차례)을 바꾸지 않고 뒤에 덧붙는다", (seed) => {
-    const v1 = generateVillageLayoutV1(seed)!;
+test("시드 200개 모두 기본 배치로 돌아가지 않고(폴백 0건), 열 채가 서로 10칸 넘게 떨어지며 흙길이 광장에 이어진다", () => {
+  expect(BUILDING_GAP).toBe(10);
+  const fallbacks: number[] = [];
+  let closest = Infinity;
+  for (let i = 0; i < 200; i++) {
+    const seed = Math.imul(i + 1, 2654435761) >>> 0;
     const layout = generateVillageLayout(seed, 1);
-    expect(layout.buildings.slice(0, 7)).toEqual(v1.buildings);
-    expect(layout.buildings.slice(7).map((b) => b.id)).toEqual(["miloHouse", "lunaHouse", "kyleHouse"]);
-    expect(layout.paths.slice(0, v1.paths.length)).toEqual(v1.paths);
-    // 옮긴 나무만 자리가 바뀌고(차례·종류는 그대로) 새 집·길에 걸리지 않은 나무는 그대로다
-    expect(layout.trees).toHaveLength(v1.trees.length);
-    expect(layout.treeKinds).toEqual(v1.treeKinds);
-    const moved = layout.trees.filter(([x, z], i) => x !== v1.trees[i][0] || z !== v1.trees[i][1]).length;
-    expect(moved).toBeLessThanOrEqual(10);
+    if (layout === base) {
+      fallbacks.push(seed);
+      continue;
+    }
+    const lots = layout.buildings.map((b) => b.rect);
+    for (let a = 0; a < lots.length; a++) for (let b = a + 1; b < lots.length; b++) closest = Math.min(closest, distance(lots[a], lots[b]));
+    connectedRoad(layout.paths);
   }
-);
+  expect(fallbacks).toEqual([]);
+  expect(closest).toBeGreaterThanOrEqual(BUILDING_GAP);
+});
+
+test("기본 배치(배치 파일)는 시드 24로 만든 마을과 같다", () => {
+  const layout = generateVillageLayout(24, 1);
+  expect({ buildings: layout.buildings, paths: layout.paths, trees: layout.trees, treeKinds: layout.treeKinds })
+    .toEqual({ buildings: base.buildings, paths: base.paths, trees: base.trees, treeKinds: base.treeKinds });
+});
 
 test("지원하지 않는 버전과 경로 검증 재시도 소진은 기본 배치로 복귀한다", () => {
   expect(generateVillageLayout(123, 2)).toBe(base);
-  const path = jest.spyOn(engine, "findPath").mockReturnValue(null);
+  // 생성기는 장소마다 걸어갈 수 있는지를 reachableGoals(너비 우선 탐색 한 번)로 본다
+  const path = jest.spyOn(engine, "reachableGoals").mockImplementation((_, goals) => goals.map(() => false));
   try {
     expect(generateVillageLayout(123, 1)).toBe(base);
     expect(path.mock.calls.length).toBeGreaterThan(1);
@@ -83,6 +92,7 @@ test("지원하지 않는 버전과 경로 검증 재시도 소진은 기본 배
 
 test.each(Array.from({ length: 48 }, (_, i) => Math.imul(i + 1, 2654435761) >>> 0))(
   "시드 %i의 부지·문·길·나무 불변 조건", (seed) => {
+    expect(RADIUS).toBe(45);
     const layout = generateVillageLayout(seed, 1);
     expect(layout).not.toBe(base);
     for (const prop of ["boundary", "plaza", "townHall", "fountain", "benches", "lanterns", "rocks"] as const) expect(layout[prop]).toEqual(base[prop]);
@@ -115,19 +125,21 @@ test.each(Array.from({ length: 48 }, (_, i) => Math.imul(i + 1, 2654435761) >>> 
       // 광장·시청 예약 구역과 바위를 침범하지 않는다(문 앞 두 칸도)
       const entrance: Rect = [Math.round(b.doorX) - 1, front, Math.round(b.doorX) + 1, front + 2];
       expect([VILLAGE_RESERVED, rock].every((r) => distance(r, b.rect) > 0 && distance(r, entrance) > 0)).toBe(true);
-      // V1 일곱 채끼리는 6칸, 새 이웃집은 다른 모든 건물과 3칸 넘게 떨어진다
-      expect(lots.every((r) => distance(r, b.rect) >= (ADDED.has(b.id) ? 3 - 1e-9 : 6))).toBe(true);
-      // 새 집 땅은 어느 길과도 겹치지 않는다(길 옆에 맞닿기만 한다)
-      if (ADDED.has(b.id)) expect(layout.paths.filter(([x0, z0, x1, z1]) => x < x1 && x0 < right && z < z1 && z0 < front)).toEqual([]);
+      // 열 채 모두 서로 10칸 넘게 떨어지고(새 이웃집 셋도 같다), 광장·시청에서 5칸 넘게 떨어진다
+      expect(lots.every((r) => distance(r, b.rect) >= 10)).toBe(true);
+      expect(Math.min(distance(plaza, b.rect), distance(base.townHall.rect, b.rect))).toBeGreaterThanOrEqual(5);
+      // 건물 땅은 어느 길과도 겹치지 않는다(길 옆에 맞닿기만 한다)
+      expect(layout.paths.filter(([x0, z0, x1, z1]) => x < x1 && x0 < right && z < z1 && z0 < front)).toEqual([]);
       lots.push(b.rect);
       expect(road.has(`${Math.floor(approach.x)},${Math.floor(approach.z)}`)).toBe(true);
       expect(outline.inside(approach.x, approach.z)).toBe(true);
       expect(engine.isFree(approach.x, approach.z, data.solidTiles, data.size)).toBe(true);
       expect(engine.findPath(data.start, place.approach, data.solidTiles, data.size)).not.toBeNull();
     }
-    expect(layout.trees).toHaveLength(28);
+    // 마을 안 나무: 넓어진 마을에 맞춰 28그루에서 44그루로(A 32, Pine 12)
+    expect(layout.trees).toHaveLength(44);
     expect(layout.treeKinds).toEqual(base.treeKinds);
-    expect(layout.treeKinds.filter((k) => k === "A")).toHaveLength(20);
+    expect(layout.treeKinds.filter((k) => k === "A")).toHaveLength(32);
     const protectedRects = [...lots, ...layout.paths, plaza, base.townHall.rect];
     const crowns = layout.treeKinds.map((k) => (k === "A" ? 0.9 : 0.94) * 1.845);
     layout.trees.forEach(([x, z], i) => {
@@ -161,5 +173,18 @@ test("마을을 바꾸면 엔진의 문과 충돌 격자, 발소리의 길 색�
   } finally {
     engine.applyVillageData(DEFAULT_VILLAGE_DATA);
     engine.applyArea("room");
+  }
+});
+
+test("reachableGoals는 장소·물가·바다·막힌 칸마다 findPath(from, [goal])와 같은 답을 준다", () => {
+  const data = buildVillageData(generateVillageLayout(77, 1));
+  const goals = [
+    ...Object.values(data.places).map((p) => p.approach[0]),
+    ...Array.from({ length: 120 }, (_, i) => ({ x: 29 + Math.cos(i * 0.7) * (i % 70), z: 26 + Math.sin(i * 0.7) * (i % 70) }))
+  ];
+  for (const sized of [data, buildVillageData(data.layout, { island: false })]) {
+    const expected = goals.map((g) => engine.findPath(sized.start, [g], sized.solidTiles, sized.size) !== null);
+    expect(engine.reachableGoals(sized.start, goals, sized.solidTiles, sized.size)).toEqual(expected);
+    expect(expected.some((ok) => !ok)).toBe(true);
   }
 });

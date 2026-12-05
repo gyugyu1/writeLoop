@@ -143,8 +143,21 @@ describe("[spec] 115 ② 풀밭 무늬 이끼(명세 3)", () => {
   });
 
   it("[그대로] E6 맨땅 규칙은 그대로다: 지도 범위·픽셀 수가 같고, 맨땅 몫(R) 전체가 기준 커밋 be29bd1과 같다(117: 마을 나무 둘레 이끼 몫(G)은 나무 자리를 따라 바뀐다)", () => {
-    const map = splatModule().villageGroundPlaceMap(PRE_TOWN_HALL_DATA);
-    expect({ x0: map.x0, z0: map.z0, x1: map.x1, z1: map.z1, width: map.width, height: map.height }).toEqual(PLACE_MAP_EXTENT_115_2);
+    const whole = splatModule().villageGroundPlaceMap(PRE_TOWN_HALL_DATA);
+    // 마을 1.5배 확장(2026-12-05): 섬 땅(해안선 47 → 64)이 넓어져 지도가 섬 걷기 격자를 덮도록 넓어졌다. 예전 지도 범위를 모두 덮고
+    // 픽셀 격자(한 칸에 2픽셀, 정수 칸에서 시작)가 같은지 본 뒤, 예전 범위로 잘라 견준다
+    const old = PLACE_MAP_EXTENT_115_2;
+    const ppc = whole.width / (whole.x1 - whole.x0);
+    expect({ covers: whole.x0 <= old.x0 && whole.z0 <= old.z0 && whole.x1 >= old.x1 && whole.z1 >= old.z1, ppc, ppcZ: whole.height / (whole.z1 - whole.z0) })
+      .toEqual({ covers: true, ppc: old.width / (old.x1 - old.x0), ppcZ: old.height / (old.z1 - old.z0) });
+    const di = (old.x0 - whole.x0) * ppc;
+    const dj = (old.z0 - whole.z0) * ppc;
+    const data = new Uint8Array(old.width * old.height * 4);
+    for (let j = 0; j < old.height; j += 1) {
+      const from = ((j + dj) * whole.width + di) * 4;
+      data.set(whole.data.subarray(from, from + old.width * 4), j * old.width * 4);
+    }
+    const map = { ...old, data };
     // 117: 이끼 몫(G)은 마을 나무 둘레에 짙으므로 나무 자리가 바뀌면 지도도 바뀐다(115 전 기대: mossCount 5024와 moss sha256 69e10085…). 맨땅 몫(R) 전체는 그대로 견준다
     const digest = placeMapKeepDigest115b(map);
     expect({ bare: digest.bare, mossCount: digest.mossCount }).toEqual({ bare: PLACE_MAP_KEEP_115_2.bare, mossCount: PLACE_MAP_KEEP_115_2.mossCount });

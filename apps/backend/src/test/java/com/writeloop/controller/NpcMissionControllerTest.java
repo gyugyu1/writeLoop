@@ -937,6 +937,44 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void seasonalDatabasePromptSurvivesDeactivationForRetriesAndRecords() throws Exception {
+        var day = LocalDate.ofEpochDay(22000); // Index zero in both the original four and the expanded five prompts.
+        String key = "seasonal_" + UUID.randomUUID();
+        var user = user();
+        try {
+            jdbc.update("""
+                    INSERT INTO npc_smalltalk_catalog
+                        (prompt_key, npc_id, prompt_en, prompt_ko, options_json, sort_order, starts_at, ends_at)
+                    SELECT ?, npc_id, 'Shall we have tea in the garden?', prompt_ko, options_json, 0, ?, ?
+                    FROM npc_smalltalk_catalog WHERE prompt_key = 'oliver_morning_drink'
+                    """, key, day, day);
+            visitOn(day.minusDays(5));
+            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isEqualTo("oliver_rest");
+            visitOn(day.plusDays(5));
+            assertThat(get(user, OLIVER).at("/smalltalk/key").asText()).isEqualTo("oliver_cloud_shape");
+            visitOn(day);
+            var shown = get(user, OLIVER).required("smalltalk");
+            assertThat(shown.required("key").asText()).isEqualTo(key);
+            var first = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "tea"), 200);
+            assertThat(first.required("rewarded").asBoolean()).isTrue();
+            jdbc.update("UPDATE npc_smalltalk_catalog SET active = 0, starts_at = NULL, ends_at = ? WHERE prompt_key = ?",
+                    day.minusDays(1), key);
+            when(clock.instant()).thenReturn(day.atStartOfDay(SEOUL).plusMinutes(5).toInstant());
+            assertThat(get(user(), OLIVER).at("/smalltalk/key").asText()).isEqualTo("oliver_morning_drink");
+            var retry = call(user, "POST", OLIVER + "/smalltalk", Map.of("choiceKey", "coffee"), 200);
+            assertThat(retry.required("rewarded").asBoolean()).isFalse();
+            assertThat(retry.required("replyEn")).isEqualTo(first.required("replyEn"));
+            assertThat(retry.required("balance")).isEqualTo(first.required("balance"));
+            assertThat(retry.at("/session/smalltalk")).isEqualTo(first.at("/session/smalltalk"));
+            var records = get(user, BASE + "/records");
+            assertThat(records).anySatisfy(record ->
+                    assertThat(record.required("smalltalk")).isEqualTo(first.at("/session/smalltalk")));
+        } finally {
+            jdbc.update("DELETE FROM npc_smalltalk_catalog WHERE prompt_key = ?", key);
+        }
+    }
+
+    @Test
     void concurrentSmalltalkPersistsOneChoiceFactAndMilestoneAndLeavesWritingAvailable() throws Exception {
         var user = user();
         var day = LocalDate.of(2026, 12, 5);

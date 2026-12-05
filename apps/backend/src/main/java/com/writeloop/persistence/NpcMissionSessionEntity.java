@@ -59,6 +59,10 @@ public class NpcMissionSessionEntity {
     @Column(nullable = false)
     private int smalltalkRewardPoints;
 
+    public void assignSmalltalk(String promptKey) {
+        smalltalkPromptKey = promptKey;
+    }
+
     public void completeSmalltalk(String promptKey, String choiceKey, int reward, Instant now) {
         smalltalkDoneAt = now;
         smalltalkPromptKey = promptKey;

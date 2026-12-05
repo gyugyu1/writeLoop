@@ -9,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 final class NpcSmalltalkCatalog {
     record Choice(String key, String labelKo, String labelEn, String replyEn, String replyKo, Fact fact) {
@@ -201,6 +202,10 @@ final class NpcSmalltalkCatalog {
         var prompts = PROMPTS.get(npc);
         if (savedKey == null) return prompts.get(Math.floorMod(date.toEpochDay(), prompts.size()));
         return prompts.stream().filter(prompt -> prompt.key().equals(savedKey)).findFirst().orElseThrow();
+    }
+
+    static Optional<Prompt> findByPromptKey(String key) {
+        return PROMPTS.values().stream().flatMap(List::stream).filter(p -> p.key().equals(key)).findFirst();
     }
 
     private NpcSmalltalkCatalog() {}

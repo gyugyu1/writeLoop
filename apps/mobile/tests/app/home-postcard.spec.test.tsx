@@ -1,4 +1,4 @@
-// 살아있는 마을: 홈 로비의 우체통 버튼(미개봉 점)·엽서 창·+5룹 잔액 교체·계정 전환 초기화.
+// 살아있는 마을: 홈 로비의 우체통 버튼(미개봉 점)·엽서 창·은은한 답례 안내와 조용한 잔액 교체·계정 전환 초기화.
 // 가짜로 두는 것은 home-lobby-records.spec.test.tsx와 같고, 엽서·표현 저장·룹 잔액 API를 더한다.
 // 가짜 시계: 2026-11-12T03:00:00Z = 서울 2026-11-12(목) 12:00.
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -228,7 +228,7 @@ describe("홈 로비 우체통", () => {
     expect(badge()).toBeNull();
   });
 
-  it("누르면 엽서 창이 열려 개봉 API를 한 번 부르고, +5룹 배너와 함께 홈 잔액을 105룹으로 바꾸며 점이 사라진다", async () => {
+  it("누르면 엽서 창이 열려 개봉 API를 한 번 부르고, 숫자 없는 답례 안내와 함께 홈 잔액을 105룹으로 바꾸며 점이 사라진다", async () => {
     await renderHome();
     expect(homeBalance()).toBe("100룹, 홈쇼핑 열기");
     await fireEvent.press(screen.getByRole("button", { name: "우체통, 새 엽서가 도착했어요" }));
@@ -236,7 +236,8 @@ describe("홈 로비 우체통", () => {
     expect(openTodayVillagePostcard).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Good morning from the clouds!")).toBeOnTheScreen();
     expect(screen.getByText("올리버 · 구름 우체부")).toBeOnTheScreen();
-    expect(screen.getByText("+5룹 쌓였어요!")).toBeOnTheScreen();
+    expect(screen.getByText("엽서와 함께 작은 답례가 도착했어요.")).toBeOnTheScreen();
+    expect(screen.queryByText(/\+5룹|쌓였어요/)).toBeNull();
     expect(homeBalance()).toBe("105룹, 홈쇼핑 열기");
     expect(badge()).toBeNull();
   });
@@ -248,7 +249,7 @@ describe("홈 로비 우체통", () => {
     await fireEvent.press(screen.getByRole("button", { name: "우체통" }));
     await flushAsync();
     expect(screen.getByText("Good morning from the clouds!")).toBeOnTheScreen();
-    expect(screen.queryByText("+5룹 쌓였어요!")).toBeNull();
+    expect(screen.queryByText("엽서와 함께 작은 답례가 도착했어요.")).toBeNull();
     expect(homeBalance()).toBe("100룹, 홈쇼핑 열기");
   });
 
@@ -256,6 +257,7 @@ describe("홈 로비 우체통", () => {
     await renderHome();
     await fireEvent.press(screen.getByRole("button", { name: "우체통, 새 엽서가 도착했어요" }));
     await flushAsync();
+    await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 펼치기" }));
     await fireEvent.press(screen.getByRole("button", { name: "from the clouds 표현 저장" }));
     await flushAsync();
     expect(saveExpression).toHaveBeenCalledWith(expect.objectContaining({ expression: "from the clouds", sourceType: "VILLAGE_POSTCARD" }));
@@ -268,6 +270,7 @@ describe("홈 로비 우체통", () => {
     jest.mocked(openTodayVillagePostcard).mockResolvedValue({ postcard: { ...card, opened: true }, loopReward: null });
     await fireEvent.press(screen.getByRole("button", { name: "우체통" }));
     await flushAsync();
+    await fireEvent.press(screen.getByRole("button", { name: "표현 힌트 펼치기" }));
     expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
   });
 

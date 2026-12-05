@@ -1,9 +1,11 @@
 import { DEFAULT_APPEARANCE, type AppearanceValue } from "./appearance";
+import type { ShopFamiliarityTier } from "./shop-familiarity";
 
 // 마을 상점 NPC 넷(가구점 아서, 옷집 클로이, 미용실 레오, 메이크업 숍 셀린)이 가게에 들어오거나 가까이 갈 때 하는 영어+한국어 한마디.
 // 눈에 보이는 것(입은 옷, 외모, 방 가구 수)과 폰 시각만 읽는다. 서버 요청도 LLM 호출도 없고 그리기에도 부담이 없다.
 // NPC는 플레이어와 지내며 서서히 알아 가는 이웃이다: 학습 통계·연속 일수·오늘 쓰기 완료 여부 같은 앱 기록은 알지도 말하지도 않는다(2026-12-05 사용자 결정).
 // 상태를 모르면(null) 그 말은 건너뛰고, 아무것도 모르면 NPC마다 정해 둔 기본 인사로 돌아간다.
+// 같은 가게에 자주 들를수록 호칭·인사·말투가 한결 가까워진다(1 첫 만남 → 2 종종 들르는 손님 → 3 친숙한 단골). 몇 번째인지 같은 숫자는 말하지 않는다.
 
 export type ShopNpcId = "arthur" | "chloe" | "leo" | "celine";
 export type ShopDayTime = "morning" | "afternoon" | "evening" | "night";
@@ -67,6 +69,22 @@ const DEFAULT_LINES: Record<ShopNpcId, ShopLine> = {
   celine: line("Welcome! Let's find a look you love.", "어서 와! 마음에 드는 모습을 찾아보자.")
 };
 
+/** 단골이 된 뒤의 인사(2단계·3단계). 1단계는 DEFAULT_LINES. */
+const FAMILIAR_GREETINGS: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNpcId, ShopLine>> = {
+  2: {
+    arthur: line("Oh, you're back! Come in, make yourself at home.", "어, 또 왔네! 들어와, 편하게 있어."),
+    chloe: line("Back again! I picked out a few things I thought you'd like.", "또 왔네! 네 취향일 만한 걸 몇 개 골라 뒀어."),
+    leo: line("Hey, welcome back! Take a seat, I'll warm up the chair.", "어서 와, 또 왔네! 앉아, 의자 데워 놨어."),
+    celine: line("Welcome back! Come, let me show you a new shade.", "어서 와, 또 왔네! 새로 나온 색 보여 줄게.")
+  },
+  3: {
+    arthur: line("There you are! Your favorite corner's all ready.", "왔구나! 네가 좋아하는 자리 비워 뒀어."),
+    chloe: line("My favorite customer! Your fitting room is free.", "우리 단골 왔다! 네 피팅룸 비어 있어."),
+    leo: line("Look who's here! Your chair's waiting, as always.", "누가 왔나 했더니! 네 의자 늘 그대로 기다리고 있어."),
+    celine: line("Oh, there you are! I was hoping you'd stop by.", "아, 왔구나! 네가 들르길 기다렸어.")
+  }
+};
+
 const TIME_LINES: Record<ShopNpcId, Record<ShopDayTime, ShopLine>> = {
   arthur: {
     morning: line("Good morning! The sofas are extra fluffy today.", "좋은 아침! 오늘은 소파가 유난히 폭신해."),
@@ -93,6 +111,67 @@ const TIME_LINES: Record<ShopNpcId, Record<ShopDayTime, ShopLine>> = {
     night: line("Late night glam? Let's make you sparkle.", "밤의 화려한 변신? 반짝이게 해 줄게.")
   }
 };
+
+/** 단골이 된 뒤의 시간대 인사(2단계·3단계). 1단계는 TIME_LINES. */
+const FAMILIAR_TIME_LINES: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNpcId, Record<ShopDayTime, ShopLine>>> = {
+  2: {
+    arthur: {
+      morning: line("Morning again! Fresh coffee smell, fresh sofa ideas.", "또 아침이네! 커피 향에 새 소파 구상도 상쾌해."),
+      afternoon: line("Afternoon! Good timing, I just rearranged the chairs.", "오후에 왔네! 마침 의자를 새로 놓았어."),
+      evening: line("Evening! Come see the lamp I just set up.", "저녁이네! 방금 놓은 조명 좀 봐."),
+      night: line("Up late again? Sit a while, the beds are cozy.", "오늘도 늦었네? 잠깐 앉아 있어, 침대가 아늑해.")
+    },
+    chloe: {
+      morning: line("Morning! Ready for another outfit? I have ideas.", "아침이네! 오늘도 새 옷 입어 볼까? 아이디어 있어."),
+      afternoon: line("Afternoon! The new colors suit you, I think.", "오후야! 새로 들어온 색이 너한테 어울릴 것 같아."),
+      evening: line("Evening! Dressing up again? I'm curious!", "저녁이네! 오늘도 멋 내려고? 궁금한데!"),
+      night: line("You again, at night! I like how you take your time.", "밤에 또 왔네! 차분히 고르는 모습이 좋아.")
+    },
+    leo: {
+      morning: line("Morning! Your hair looks good in this light.", "아침이야! 이 빛에 머리가 잘 받네."),
+      afternoon: line("Afternoon! Good timing, no one's waiting.", "오후야! 마침 기다리는 손님도 없어."),
+      evening: line("Evening! Heading out? Let's do something fun.", "저녁이네! 나가려고? 재밌게 해 보자."),
+      night: line("Back late! I'm never too tired for good hair.", "늦게 왔네! 멋진 머리라면 안 피곤해.")
+    },
+    celine: {
+      morning: line("Morning! Your face looks fresh today.", "아침이야! 오늘 얼굴이 산뜻하네."),
+      afternoon: line("Afternoon! Soft colors suit you, don't they?", "오후야! 부드러운 색이 잘 어울리지?"),
+      evening: line("Evening! Shall we try something a little bolder?", "저녁이네! 오늘은 조금 대담하게 해 볼까?"),
+      night: line("Back so late! Let's make you sparkle again.", "밤늦게 또 왔네! 다시 반짝이게 해 줄게.")
+    }
+  },
+  3: {
+    arthur: {
+      morning: line("Morning, friend! I saved you the comfy chair.", "좋은 아침, 친구! 편한 의자 남겨 놨어."),
+      afternoon: line("Hey, my favorite regular! The usual look-around?", "어서 와, 우리 단골! 늘 하던 구경이지?"),
+      evening: line("Evening, old friend! The lamp light suits you tonight.", "저녁이네, 오랜 친구! 오늘 밤 조명이 네게 잘 어울려."),
+      night: line("Late again! Sit down, I'll keep the shop warm for you.", "오늘도 늦었네! 앉아, 가게 따뜻하게 해 둘게.")
+    },
+    chloe: {
+      morning: line("Good morning, you! I set aside something just for you.", "좋은 아침! 널 위해 따로 챙겨 둔 게 있어."),
+      afternoon: line("Hey, my favorite! Come on, tell me what you're looking for.", "어머, 우리 단골! 어서, 뭐 찾는지 말해 봐."),
+      evening: line("Evening, dear friend! I already know what suits you tonight.", "저녁이네, 친구야! 오늘 밤 뭐가 어울릴지 벌써 알겠어."),
+      night: line("Late night again? You know you can always drop by.", "밤인데 또 왔어? 언제든 들러도 돼.")
+    },
+    leo: {
+      morning: line("Morning, buddy! Same as always, or something new?", "좋은 아침, 친구! 늘 하던 걸로, 아니면 새로운 걸로?"),
+      afternoon: line("Hey, my regular! I've got a few ideas for your hair.", "어서 와, 우리 단골! 네 머리 아이디어가 몇 개 있어."),
+      evening: line("Evening, friend! You know I'll make you look great.", "저녁이네, 친구! 근사하게 만들어 줄게."),
+      night: line("Late again! Sit down, friend. The shop's yours tonight.", "또 늦었네! 앉아, 친구. 오늘 밤은 네 가게야.")
+    },
+    celine: {
+      morning: line("Morning, dear! I kept your favorite colors on the table.", "좋은 아침! 네가 좋아하는 색은 따로 꺼내 뒀어."),
+      afternoon: line("Hi, my favorite regular! Sit, we have lots to try.", "어서 와, 우리 단골! 앉아, 해 볼 게 많아."),
+      evening: line("Evening, friend! I know exactly what'll glow on you.", "저녁이네, 친구! 네게 뭐가 빛날지 딱 알아."),
+      night: line("Late night, old friend? Come in, we'll sparkle together.", "밤이야, 오랜 친구? 들어와, 같이 반짝여 보자.")
+    }
+  }
+};
+
+/** 시간대 인사: 1단계는 처음 보는 손님에게 하는 말, 2·3단계는 아는 손님에게 하는 말. */
+function timeLine(npc: ShopNpcId, time: ShopDayTime, tier: ShopFamiliarityTier): ShopLine {
+  return tier === 1 ? TIME_LINES[npc][time] : FAMILIAR_TIME_LINES[tier][npc][time];
+}
 
 /** 라룹이 외모가 처음 모습에서 바뀌었는지(고른 것 중 하나라도 기본과 다르면 true). 모르면 null. */
 function changedBetween(appearance: AppearanceValue | null, keys: readonly (keyof typeof DEFAULT_APPEARANCE)[]): boolean | null {
@@ -162,25 +241,28 @@ function neighborLines(npc: ShopNpcId): ShopLine[] {
 
 /**
  * 이번에 할 말. turn은 지금까지 한 말의 수(0부터, 가게에 들어오거나 가까이 갈 때마다 하나씩 는다).
- * 이 NPC만의 말 → 이웃 안부 → 시간대 순서로 돌고, 알 수 없는 말은 건너뛴다. 아무것도 없으면 기본 인사다.
+ * tier는 이 가게를 얼마나 자주 들렀는지(1 첫 만남 · 2 종종 들르는 손님 · 3 친숙한 단골). 모르면 1이다.
+ * 이 NPC만의 말 → 이웃 안부 → 시간대 순서로 돌고(2단계부터는 반가운 인사가 맨 앞에 선다), 알 수 없는 말은 건너뛴다. 아무것도 없으면 기본 인사다.
  */
-export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null | undefined, turn = 0): ShopLine {
+export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null | undefined, turn = 0, tier: ShopFamiliarityTier = 1): ShopLine {
   const known = state ?? UNKNOWN_SHOP_CHATTER;
   const neighbors = neighborLines(npc);
   const neighbor = () => neighbors[Math.floor(Math.max(turn, 0) / 4) % neighbors.length];
-  // 상태를 하나도 모르면 기본 인사와 이웃 안부만 번갈아 한다
+  const greeting = tier === 1 ? DEFAULT_LINES[npc] : FAMILIAR_GREETINGS[tier][npc];
+  // 상태를 하나도 모르면 인사와 이웃 안부만 번갈아 한다
   if (Object.values(known).every((value) => value === null)) {
-    return Math.floor(Math.max(turn, 0)) % 2 === 0 ? DEFAULT_LINES[npc] : neighbor();
+    return Math.floor(Math.max(turn, 0)) % 2 === 0 ? greeting : neighbor();
   }
   const slots: (() => ShopLine | null)[] = [
     () => personalLine(npc, known),
     neighbor,
-    () => (known.hour !== null && Number.isFinite(known.hour) ? TIME_LINES[npc][shopDayTime(known.hour)] : null)
+    () => (known.hour !== null && Number.isFinite(known.hour) ? timeLine(npc, shopDayTime(known.hour), tier) : null)
   ];
+  if (tier > 1) slots.unshift(() => greeting);
   const start = Math.max(Math.floor(turn), 0) % slots.length;
   for (let i = 0; i < slots.length; i += 1) {
     const found = slots[(start + i) % slots.length]();
     if (found) return found;
   }
-  return DEFAULT_LINES[npc];
+  return greeting;
 }

@@ -20,6 +20,7 @@ import {
   getVillageNotebook
 } from "@/lib/api";
 import { cleared, episodeDay, episodeFinale, friendshipOf, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
+import { npcRelationImpression } from "@/lib/npc-friendship";
 import { getNowInEnglishSummary, type NowInEnglishEntry, type NowInEnglishSummary } from "@/lib/now-in-english";
 import { savePracticeFeedbackState } from "@/lib/practice-feedback-state";
 import { useSession } from "@/lib/session";
@@ -2537,10 +2538,13 @@ describe("이웃 대화 기록", () => {
     expect(screen.queryByText("인사만 한 미션")).toBeNull();
     expect(screen.getByText(cleared.missionTitleKo)).toBeOnTheScreen();
     expect(screen.getByText("어제의 편지")).toBeOnTheScreen();
-    for (const text of ["올리버 · 구름 우체부", "미션 완료 · +20룹 적립됨", "It is for my friend.",
-      "I'll deliver it!", "표현 팁 · for 뒤에 받는 사람을 써요."]) {
+    for (const text of ["올리버 · 구름 우체부", "It is for my friend.", "I'll deliver it!"]) {
       expect(screen.getAllByText(text)).toHaveLength(2);
     }
+    // 점수·보상 배지는 없고, 표현 팁은 접힌 '표현 힌트' 안에 있다
+    expect(screen.queryByText(/적립됨|\+\d+룹|클리어 시/)).toBeNull();
+    expect(screen.queryByText(/for 뒤에 받는 사람을 써요/)).toBeNull();
+    expect(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })).toHaveLength(2);
     jest.mocked(getNpcMissionRecords).mockResolvedValue([mission]);
     await refocus();
     expect(screen.getByText("아직 이웃과 나눈 대화가 없어요")).toBeOnTheScreen();
@@ -2813,55 +2817,51 @@ describe("[spec] 화면 구조", () => {
 });
 
 describe("이웃 대화 기록: 맞춤 미션과 실전 활용", () => {
-  it("맞춤 표시·타깃 표현·실전 활용 성공 배지를 보이고 총 적립은 기본+보너스로 합산한다", async () => {
+  it("맞춤 표시·성공 배지·적립 합산 없이 타깃 표현은 접힌 '표현 힌트' 안에 순수 참고용으로 둔다", async () => {
     jest.mocked(getNpcMissionRecords).mockResolvedValue([personalizedDoubleReward.session]);
     await renderScreen();
     await press(screen.getByRole("tab", { name: "이웃 대화" }));
-    expect(screen.getByText(/맞춤 미션/)).toBeOnTheScreen();
-    expect(screen.getByText("타깃 표현")).toBeOnTheScreen();
-    expect(screen.getByLabelText("keep in touch, 실전 활용 성공")).toBeOnTheScreen();
-    expect(screen.getByLabelText("look forward to")).toBeOnTheScreen();
-    expect(screen.getByText("실전 활용 성공")).toBeOnTheScreen();
-    expect(screen.getByText("실전 활용 성공 · keep in touch")).toBeOnTheScreen();
-    expect(screen.getByText("미션 완료 · +30룹 적립됨")).toBeOnTheScreen();
+    expect(screen.queryByText(/맞춤 미션|실전 활용|적립됨|\+\d+룹|타깃 표현/)).toBeNull();
+    expect(screen.queryByLabelText("look forward to")).toBeNull();
+    await press(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })[0]);
+    expect(screen.getByLabelText("keep in touch")).toBeOnTheScreen();
+    expect(screen.queryByText(/✓|실전 활용 성공/)).toBeNull();
     expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /표현 저장/ })).toBeNull();
   });
 
-  it("고정 미션 기록에는 맞춤 표시와 타깃 영역을 그리지 않는다", async () => {
+  it("고정 미션 기록에는 표현 힌트를 그리지 않고 점수 배지도 없다", async () => {
     jest.mocked(getNpcMissionRecords).mockResolvedValue([cleared]);
     await renderScreen();
     await press(screen.getByRole("tab", { name: "이웃 대화" }));
-    expect(screen.queryByText(/맞춤 미션/)).toBeNull();
-    expect(screen.queryByText("타깃 표현")).toBeNull();
-    expect(screen.getByText("미션 완료 · +20룹 적립됨")).toBeOnTheScreen();
+    expect(screen.queryByText(/맞춤 미션|타깃 표현/)).toBeNull();
+    expect(screen.queryByText(/미션 완료|적립됨/)).toBeNull();
+    expect(screen.queryByTestId("npc-expression-hints")).toBeNull();
   });
 });
 
-describe("이웃 대화 기록: 우정 레벨과 3일 연작", () => {
-  it("우정 레벨·칭호, 에피소드 제목·Day 배지, 예고를 보이고 총 룹은 rewards 네 값의 합이다", async () => {
+describe("이웃 대화 기록: 관계 인상과 3일 연작", () => {
+  it("우정 레벨 숫자·Day 배지·완주 배지 없이 관계 인상 한 줄과 이야기 제목·상태를 보인다", async () => {
     const day2 = episodeDay(2, { ...cleared, missionKey: "x", missionDate: "2026-12-02", sessionId: 31, missionTitleKo: "잃어버린 편지 2편",
       friendship: friendshipOf(2, "인사하는 사이", 4, 8), rewards: { missionPoints: 20, practicePoints: 0, episodePoints: 0, milestonePoints: 0 } });
     jest.mocked(getNpcMissionRecords).mockResolvedValue([episodeFinale.session, day2]);
     await renderScreen();
     await press(screen.getByRole("tab", { name: "이웃 대화" }));
-    expect(screen.getByText("우정 Lv.3 단골 말벗")).toBeOnTheScreen();
-    expect(screen.getByText("우정 Lv.2 인사하는 사이")).toBeOnTheScreen();
+    expect(screen.getByText(npcRelationImpression(3))).toBeOnTheScreen();
+    expect(screen.getByText(npcRelationImpression(2))).toBeOnTheScreen();
     expect(screen.getAllByText("📖 잃어버린 편지")).toHaveLength(2);
-    expect(screen.getByText("Day 3/3")).toBeOnTheScreen();
-    expect(screen.getByText("Day 2/3")).toBeOnTheScreen();
-    expect(screen.getByText("에피소드 완주!")).toBeOnTheScreen();
+    expect(screen.getByText("함께 나눈 이야기")).toBeOnTheScreen();
+    expect(screen.getByText("이어지는 이야기")).toBeOnTheScreen();
     expect(screen.getByText("내일은 편지 속 비밀이 밝혀져요.")).toBeOnTheScreen();
-    expect(screen.getByText("미션 완료 · +110룹 적립됨")).toBeOnTheScreen();
-    expect(screen.getByText("미션 완료 · +20룹 적립됨")).toBeOnTheScreen();
+    expect(screen.queryByText(/Lv\.|Day \d\/3|에피소드 완주|다음 이야기 예고|적립됨|\+\d+룹/)).toBeNull();
   });
 
-  it("옛 응답은 우정·에피소드 없이 rewardPoints + practiceBonusPoints로 합산한다", async () => {
+  it("옛 응답은 우정·에피소드 없이도 점수 문구 없이 그려진다", async () => {
     jest.mocked(getNpcMissionRecords).mockResolvedValue([personalizedDoubleReward.session]);
     await renderScreen();
     await press(screen.getByRole("tab", { name: "이웃 대화" }));
-    expect(screen.queryByText(/우정 Lv/)).toBeNull();
+    expect(screen.queryByText(/우정 Lv|Lv\./)).toBeNull();
     expect(screen.queryByText(/Day \d\/3/)).toBeNull();
-    expect(screen.getByText("미션 완료 · +30룹 적립됨")).toBeOnTheScreen();
+    expect(screen.queryByText(/적립됨|\+\d+룹/)).toBeNull();
   });
 });

@@ -1,26 +1,24 @@
-import type { LoopPointsReward, NpcMissionReplyResponse, NpcMissionSession } from "./types";
+import type { LoopPointsReward, NpcMissionReplyResponse } from "./types";
 
-/** 서버 응답에 칭호가 없을 때(다단계 레벨업의 중간 레벨) 쓰는 우정 레벨 칭호. 서버와 같은 값이다. */
-const LEVEL_TITLES: Record<number, string> = {
-  1: "낯선 이웃", 2: "인사하는 사이", 3: "단골 말벗", 4: "속마음 친구", 5: "베스트 프렌드"
+// 점수·게이지·보상 숫자는 화면에 내지 않는다(서버는 그대로 적립한다). 친밀도는 말의 온도와 은은한 답례로만 비친다.
+
+const RELATION_IMPRESSIONS: Record<number, string> = {
+  1: "아직은 서로 낯을 익히는 중이에요.",
+  2: "마주치면 반갑게 인사하는 사이예요.",
+  3: "함께 이야기 나누는 일이 편안해졌어요.",
+  4: "속마음도 슬쩍 꺼내 놓는 사이예요.",
+  5: "말하지 않아도 마음이 통하는 오랜 친구 같아요."
 };
 
-export const EPISODE_DAYS = 3;
-
-export function friendshipLevelTitle(level: number, fallback?: string | null) {
-  return LEVEL_TITLES[level] ?? fallback ?? "";
-}
-
-/** 기록별 총 적립 룹. 새 응답은 rewards 네 값의 합, 옛 응답은 rewardPoints + practiceBonusPoints다. */
-export function npcSessionTotalPoints(session: NpcMissionSession) {
-  const { rewards } = session;
-  if (rewards) return rewards.missionPoints + rewards.practicePoints + rewards.episodePoints + rewards.milestonePoints;
-  return session.rewardPoints + (session.practiceBonusPoints ?? 0);
+/** 우정 단계(1~5)를 숫자 없이 관계 인상 한 줄로 바꾼다. 범위를 벗어난 값은 가까운 단계로 본다. */
+export function npcRelationImpression(level: number): string {
+  const step = Math.min(5, Math.max(1, Math.round(Number.isFinite(level) ? level : 1)));
+  return RELATION_IMPRESSIONS[step];
 }
 
 const earnedOf = (reward: LoopPointsReward | null | undefined) => (reward && reward.earned > 0 ? reward.earned : 0);
 
-/** 이번 답장에서 새로 적립한 룹 전체(기본·실전·완주·마일스톤). */
+/** 이번 답장에서 새로 적립한 룹 전체(기본·실전·완주·마일스톤). 화면에는 쓰지 않고 답례가 있었는지만 가른다. */
 export function npcReplyEarned(response: NpcMissionReplyResponse) {
   return earnedOf(response.loopReward) + earnedOf(response.bonusReward) + earnedOf(response.episodeReward)
     + (response.milestoneRewards ?? []).reduce((sum, item) => sum + earnedOf(item.reward), 0);
@@ -36,36 +34,23 @@ export function npcReplyBalance(response: NpcMissionReplyResponse): number | nul
   return reward ? reward.balance : null;
 }
 
-export type NpcCelebration = { title: string; detail: string | null; lines: string[] };
+/** 답장 뒤에 대화창에 잠깐 비치는 이웃의 답례·관계 여운. 숫자와 보상 이름은 담지 않는다. */
+export type NpcCelebration = { line: string; detail: string | null };
 
-/** 이번 답장에서 새로 적립한 것이 있을 때만 축하 배너 내용을 만든다. 없으면 null. */
+/** 이번 답장에서 새로 받은 답례나 가까워진 변화가 있을 때만 은은한 여운 한 줄을 만든다. 없으면 null. */
 export function buildNpcCelebration(response: NpcMissionReplyResponse): NpcCelebration | null {
-  const { session, loopReward, bonusReward, episodeReward } = response;
+  const { session, loopReward } = response;
   const milestones = (response.milestoneRewards ?? []).filter((item) => earnedOf(item.reward) > 0);
-  const base = earnedOf(loopReward);
-  const bonus = earnedOf(bonusReward);
-  const episode = earnedOf(episodeReward);
-  const total = npcReplyEarned(response);
-  if (total <= 0) return null;
-  const friendship = session.friendship;
-  const gain = friendship && friendship.gainedPoints > 0 ? `우정 +${friendship.gainedPoints}` : null;
-  if (episode === 0 && milestones.length === 0) {
-    // 기본·실전 활용만: 기존 문구를 유지한다.
-    const detail = base > 0 ? session.clearReasonKo : null;
-    const title = bonus > 0 ? (base > 0 ? `+${base}룹 + 실전 활용 보너스 +${bonus}룹!` : `실전 활용 성공! +${bonus}룹 보너스!`) : `+${total}룹 적립!`;
-    return { title, detail, lines: gain ? [gain] : [] };
-  }
-  const lines: string[] = [];
-  if (base > 0) lines.push(`기본 미션 +${base}룹`);
-  if (bonus > 0) lines.push(`실전 활용 +${bonus}룹`);
-  if (episode > 0) lines.push(`에피소드 완주 +${episode}룹`);
-  for (const { level, reward } of milestones) {
-    lines.push(`우정 Lv.${level} ${friendshipLevelTitle(level, level === friendship?.level ? friendship.titleKo : null)} +${reward.earned}룹`);
-  }
-  if (gain) lines.push(gain);
-  const headline = episode > 0 && milestones.length > 0 ? "에피소드 완주 · 우정 레벨업!"
-    : episode > 0 ? "에피소드 완주!" : "우정 레벨업!";
-  return { title: `${headline} 총 +${total}룹`, detail: base > 0 ? session.clearReasonKo : null, lines };
+  const episode = earnedOf(response.episodeReward) > 0;
+  const closer = milestones.length > 0 || Boolean(session.friendship?.leveledUp);
+  const gift = npcReplyEarned(response) > 0;
+  if (!gift && !closer) return null;
+  const closerLine = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
+  const giftLine = "이웃이 작은 답례를 건넸어요.";
+  const line = closer ? (gift ? `${closerLine} ${giftLine}` : closerLine)
+    : episode ? `이어지던 이야기를 함께 마무리했어요. ${giftLine}`
+    : giftLine;
+  return { line, detail: earnedOf(loopReward) > 0 ? session.clearReasonKo : null };
 }
 
 /** 이번 답장에서 놀라는 리액션을 보여 줄지. */
@@ -73,9 +58,4 @@ export function isNpcCelebrationReaction(response: NpcMissionReplyResponse) {
   const { session, loopReward, bonusReward, episodeReward } = response;
   return earnedOf(bonusReward) > 0 || earnedOf(episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0)
     || Boolean(session.friendship?.leveledUp) || (loopReward != null && session.status === "CLEARED");
-}
-
-/** 이번 답장이 우정 레벨업·에피소드 완주 팡파르를 울릴 때인지(새로 적립한 에피소드 보상이나 우정 단계 보상이 있을 때). */
-export function isNpcFanfareMoment(response: NpcMissionReplyResponse) {
-  return earnedOf(response.episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0);
 }

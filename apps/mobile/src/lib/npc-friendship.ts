@@ -1,4 +1,4 @@
-import type { LoopPointsReward, NpcMissionReplyResponse } from "./types";
+import type { LoopPointsReward, NpcMissionReplyResponse, NpcSmalltalkReplyResponse } from "./types";
 
 // 점수·게이지·보상 숫자는 화면에 내지 않는다(서버는 그대로 적립한다). 친밀도는 말의 온도와 은은한 답례로만 비친다.
 
@@ -51,6 +51,24 @@ export function buildNpcCelebration(response: NpcMissionReplyResponse): NpcCeleb
     : episode ? `이어지던 이야기를 함께 마무리했어요. ${giftLine}`
     : giftLine;
   return { line, detail: earnedOf(loopReward) > 0 ? session.clearReasonKo : null };
+}
+
+/**
+ * 스몰톡 반응 뒤에 비치는 은은한 한 줄. 받은 답례·가까워진 변화가 있을 때만 만들고 숫자·보상 이름은 담지 않는다.
+ * (서버가 처음 마친 선택에만 rewarded를 주므로, 같은 날 다시 열어도 한 줄은 다시 뜨지 않는다.)
+ */
+export function buildNpcSmalltalkCelebration(response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp">): NpcCelebration | null {
+  const { rewarded, leveledUp } = response;
+  if (!rewarded && !leveledUp) return null;
+  const closerLine = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
+  const giftLine = "가벼운 수다 끝에 이웃이 작은 답례를 건넸어요.";
+  const line = leveledUp ? (rewarded ? `${closerLine} 이웃이 작은 답례도 건넸어요.` : closerLine) : giftLine;
+  return { line, detail: null };
+}
+
+/** 스몰톡에서 놀라는 리액션을 보여 줄지(가까워진 변화가 있을 때만). 그 밖에는 일반 대화 리액션이다. */
+export function isNpcSmalltalkReaction(response: Pick<NpcSmalltalkReplyResponse, "leveledUp">) {
+  return Boolean(response.leveledUp);
 }
 
 /** 이번 답장에서 놀라는 리액션을 보여 줄지. */

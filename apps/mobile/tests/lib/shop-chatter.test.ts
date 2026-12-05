@@ -4,6 +4,7 @@ import {
   UNKNOWN_SHOP_CHATTER, formatShopLine, shopChatterLine, shopDayTime, shopItemName, shopNpcName, shopNpcOf,
   type ShopChatterState, type ShopNpcId, type ShopWeather
 } from "@/lib/lobby3d/shop-chatter";
+import { splitDialoguePages } from "@/lib/dialogue-pages";
 import { WEARABLE_ITEMS } from "@/lib/lobby3d/wear";
 
 const NPCS: ShopNpcId[] = ["arthur", "chloe", "leo", "celine"];
@@ -300,5 +301,26 @@ test("앱에 든 옷과 치울 수 있는 가구는 모두 영어 이름이 있�
   for (const type of FURNITURE_TYPES.filter((t) => t.removable && !t.fixed)) {
     expect(findFurnitureType(type.id)).toBeDefined();
     expect(shopItemName(type.id, type.name)).not.toBeNull();
+  }
+});
+
+test("모든 대사는 영어가 대화창 한 페이지에 들어간다(이름이 가장 긴 아이템이 와도 선택지가 늦게 뜨지 않는다)", () => {
+  const longest = (list: readonly { en: string; ko: string }[]) => [...list].sort((a, b) => b.en.length - a.en.length).slice(0, 3);
+  const worn = longest(Object.keys(WEARABLE_ITEMS).flatMap((id) => shopItemName(id, WEARABLE_ITEMS[id].label) ?? []));
+  const furniture = longest(FURNITURE_TYPES.filter((t) => t.removable).flatMap((t) => shopItemName(t.id, t.name) ?? []));
+  const states = [null, ...WEATHERS].map((weather) => state({
+    hour: 9, weather, wornCount: 2, wornItemNames: worn, appearance: DEFAULT_APPEARANCE, furnitureCount: 10, furnitureNames: furniture
+  }));
+  for (const npc of NPCS) {
+    for (const tier of [1, 2, 3] as const) {
+      for (const hour of [7, 14, 19, 23]) {
+        for (const s of states) {
+          for (let turn = 0; turn < 60; turn += 1) {
+            const { en } = shopChatterLine(npc, { ...s, hour }, turn, tier);
+            expect({ en, pages: splitDialoguePages(en).length }).toEqual({ en, pages: 1 });
+          }
+        }
+      }
+    }
   }
 });

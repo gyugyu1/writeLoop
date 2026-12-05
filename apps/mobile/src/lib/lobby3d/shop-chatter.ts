@@ -260,13 +260,13 @@ function namedLine(npc: ShopNpcId, state: ShopChatterState, seq: number): ShopLi
   const { en, ko } = item;
   if (npc === "arthur") {
     return variant === 0
-      ? line(`How's the ${en} in your room? I bet it's in a lovely spot.`, `방에 둔 ${ko}, 잘 쓰고 있어? 자리가 참 좋을 것 같아.`)
-      : line(`I love the ${en} you picked for your room! Great taste.`, `방에 놓은 ${ko} 정말 마음에 들어! 취향 좋네.`);
+      ? line(`How's the ${en} in your room? Lovely spot, I bet!`, `방에 둔 ${ko}, 잘 쓰고 있어? 자리가 참 좋을 것 같아!`)
+      : line(`Love the ${en} you chose! Great taste.`, `방에 놓은 ${ko} 정말 마음에 들어! 취향 좋네.`);
   }
   if (npc === "chloe") {
     return variant === 0
       ? line(`I love your ${en}! Such a good pick.`, `${ko} 너무 예쁘다! 정말 잘 골랐어.`)
-      : line(`Nice choice with the ${en}! You have an eye for style.`, `${ko} 센스 있다! 보는 눈이 있네.`);
+      : line(`Nice ${en}! You have an eye for style.`, `${ko} 센스 있다! 보는 눈이 있네.`);
   }
   if (npc === "leo") {
     return variant === 0
@@ -274,8 +274,8 @@ function namedLine(npc: ShopNpcId, state: ShopChatterState, seq: number): ShopLi
       : line(`Your ${en} gives me great styling ideas!`, `${ko} 보니까 머리 손질 아이디어가 막 떠올라!`);
   }
   return variant === 0
-    ? line(`Your ${en} would go so well with a soft makeup look!`, `${ko}에는 부드러운 화장이 잘 어울릴 것 같아!`)
-    : line(`Let's pick makeup colors to match your ${en}!`, `${ko}에 어울리는 화장 색을 골라 보자!`);
+    ? line(`Your ${en} would suit a soft makeup look!`, `${ko}에는 부드러운 화장이 잘 어울릴 것 같아!`)
+    : line(`Let's match your makeup to your ${en}!`, `${ko}에 어울리는 화장 색을 골라 보자!`);
 }
 
 /**

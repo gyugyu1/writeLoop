@@ -3,7 +3,7 @@ import { AccessibilityInfo, DeviceEventEmitter, Dimensions, StyleSheet } from "r
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COIN_LAND_MS, COUNT_UP_MS } from "@/components/loop-card/loop-coin-flight";
 import { router } from "expo-router";
-import NpcMissionSheet, { TALL_DOCK_RATIO, composeScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
+import NpcMissionSheet, { TALL_DOCK_RATIO, composeScrollMaxHeight, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse } from "@/lib/types";
 import { cleared, episodeDay, firstClear, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
@@ -644,4 +644,44 @@ describe("대화창 본문 스크롤(잘림 방지)", () => {
     expect(screen.queryByTestId("npc-dialogue-scroll")).toBeNull();
     expect(screen.getByTestId("npc-mission-compose")).toBeOnTheScreen();
   });
+});
+
+const slowBeat = { expression: "a slow beat", meaningKo: "느린 박자", exampleEn: "The rain has a slow beat." };
+
+test("써 볼 표현: 직전 NPC 턴의 추천 표현이 맨 앞에 오고, 이미 쓴 표현(practicedExpression)은 칩에서 뺀다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({
+    ...mission, suggestedPhrases: ["It is for my friend.", "keep in touch"],
+    turns: [
+      ...mission.turns,
+      { turnNo: 2, speaker: "USER", messageEn: "I keep in touch.", translationKo: null, tipKo: null, suggestedExpression: null, practicedExpression: "keep in touch" },
+      { turnNo: 3, speaker: "NPC", messageEn: "What kind of beat do you hear?", translationKo: null, tipKo: null, suggestedExpression: slowBeat, practicedExpression: null }]
+  });
+  await render(sheet());
+  await openComposer();
+  const strip = within(screen.getByTestId("npc-mission-compose"));
+  const texts = strip.getAllByRole("button").map((button) => within(button).queryByText(/.+/)?.props.children);
+  expect(strip.getByRole("button", { name: "a slow beat" })).toBeOnTheScreen();
+  expect(strip.getByRole("button", { name: "It is for my friend." })).toBeOnTheScreen();
+  expect(strip.queryByRole("button", { name: "keep in touch" })).toBeNull();
+  expect(texts.indexOf("a slow beat")).toBeGreaterThanOrEqual(0);
+  expect(texts.indexOf("a slow beat")).toBeLessThan(texts.indexOf("It is for my friend."));
+});
+
+test("대화 내역 스크롤 칸은 픽셀 maxHeight·flexShrink 0·nestedScrollEnabled이고 바깥 Pressable이 감싸지 않는다", async () => {
+  await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 24, bottom: 48, left: 0, right: 0 }), async () => {
+    await render(sheet());
+    await skipTyping();
+    await fireEvent.press(screen.getByRole("button", { name: "대화 내역" }));
+    const history = screen.getByTestId("npc-mission-history");
+    const style = StyleSheet.flatten(history.props.style);
+    const height = Dimensions.get("window").height;
+    expect(style.maxHeight).toBe(historyScrollMaxHeight(height, 48));
+    expect(style.maxHeight).toBeLessThan(tallDockMaxHeight(height));
+    expect(style).toMatchObject({ flexShrink: 0, flexGrow: 0 });
+    expect(history.props.nestedScrollEnabled).toBe(true);
+    // 대화 내역 본문 칸은 Pressable이 아닌 View다(Pressable이 ScrollView의 끌기를 가로채지 않는다)
+    expect(screen.getByTestId("npc-dialogue-panel").props.onClick).toBeUndefined();
+    expect(screen.getByTestId("npc-dialogue-panel").props.accessibilityRole).toBeUndefined();
+  });
+  expect(historyScrollMaxHeight(300, 0)).toBe(96);
 });

@@ -49,6 +49,8 @@ const EXPRESSION_STRIP_LABEL = "써 볼 표현";
 export const TALL_DOCK_RATIO = 0.65;
 /** 답장 쓰기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리·입력 바·글자 수·간격)의 높이 */
 const COMPOSE_CHROME = 210;
+/** 대화 내역 창에서 스크롤 칸 밖 고정 부분(바깥 칸 위 걸침·이름표 걸침·판 여백·테두리·아래 여백)의 높이 */
+const HISTORY_CHROME = 100;
 /** 답장 쓰기 가운데 스크롤 칸 최소 높이(대사 한 줄과 번역 보기 칩) */
 const COMPOSE_SCROLL_MIN = 96;
 
@@ -60,6 +62,11 @@ export function tallDockMaxHeight(windowHeight: number): number {
 /** 답장 쓰기 가운데(대사 전문·번역·써 볼 표현) 스크롤 칸의 픽셀 높이 한도. 창 한도에서 고정 부분과 아래 안전 영역을 뺀다 */
 export function composeScrollMaxHeight(windowHeight: number, bottomInset: number): number {
   return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - COMPOSE_CHROME - bottomInset);
+}
+
+/** 대화 내역 스크롤 칸의 픽셀 높이 한도. 확정 높이가 없으면 안드로이드에서 내용 높이와 같아져 스크롤이 안 된다 */
+export function historyScrollMaxHeight(windowHeight: number, bottomInset: number): number {
+  return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - HISTORY_CHROME - bottomInset);
 }
 
 function appendPhrase(draft: string, phrase: string) {
@@ -170,8 +177,13 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   }, [npcId]);
   // 타깃 표현은 위쪽 카드에서 보여 주므로 "써 볼 표현" 칩에서는 겹치는 것을 뺀다.
   const targetKeys = new Set((session?.targetExpressions ?? []).map(normalizeExpressionKey));
-  const phrases = [...new Set((session?.suggestedPhrases ?? []).map((phrase) => phrase.trim()).filter(Boolean))]
-    .filter((phrase) => !targetKeys.has(normalizeExpressionKey(phrase)));
+  // 직전 NPC 턴의 추천 표현은 서버가 칩 목록을 새로 안 내려도 맨 앞에 보이고, 내가 이미 쓴 표현(practicedExpression)은 뺀다.
+  // 매 렌더에서 session으로 새로 계산하므로 턴이 바뀌면 칩도 바로 바뀐다
+  const practicedKeys = new Set(turns.map((turn) => turn.practicedExpression?.trim()).filter((value): value is string => Boolean(value))
+    .map(normalizeExpressionKey));
+  const latestSuggested = latestNpc?.suggestedExpression?.expression ?? "";
+  const phrases = [...new Set([latestSuggested, ...(session?.suggestedPhrases ?? [])].map((phrase) => phrase.trim()).filter(Boolean))]
+    .filter((phrase) => !targetKeys.has(normalizeExpressionKey(phrase)) && !practicedKeys.has(normalizeExpressionKey(phrase)));
 
   const showPhrases = !pending && !atLimit && phrases.length > 0;
   const renderPhraseChip = (phrase: string) => {
@@ -294,6 +306,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   }
   const showChoices = choices.length > 0 && revealed && !(mode === "compose");
 
+  const dockBottom = keyboardOpen ? space.sm : insets.bottom + space.sm;
   const tallDock = { maxHeight: tallDockMaxHeight(windowHeight) };
   const dockStyle = mode === "compose" ? (keyboardOpen ? styles.dockExpanded : tallDock)
     : mode === "history" ? tallDock : styles.dock;
@@ -362,7 +375,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   );
 
   const historyContent = session ? (
-    <ScrollView ref={historyScroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" style={styles.scroll}
+    <ScrollView ref={historyScroll} testID="npc-mission-history" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
+      style={[styles.historyScroll, { maxHeight: historyScrollMaxHeight(windowHeight, insets.bottom) }]}
       contentContainerStyle={styles.content}
       onContentSizeChange={() => {
         if (historyAtEnd.current) return;
@@ -437,7 +451,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
       <View accessibilityViewIsModal pointerEvents="box-none" style={styles.stack}>
         {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
         <NpcDialogueBox ref={sheetRef} testID="npc-mission-dialog" npc={npcId} title={title} meta={meta} modal={false}
-          dockStyle={[dockStyle, { paddingBottom: keyboardOpen ? space.sm : insets.bottom + space.sm }]}
+          dockStyle={[dockStyle, { paddingBottom: dockBottom }]} reserveBottom={dockBottom}
           scrollable={mode === "talk"} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
           onPress={typing ? pager.onPress : undefined}
           pressLabel={typing ? pager.pressLabel : undefined}
@@ -464,6 +478,8 @@ const styles = StyleSheet.create({
   // 키보드가 떠 있으면 위 여백·간격을 줄여 쓰는 칸에 자리를 더 준다
   expanded: { gap: space.xs },
   scroll: { flexShrink: 1, flexGrow: 0 },
+  // 대화 내역: 픽셀 maxHeight 안에서 자라고 줄지 않는다(안드로이드 Yoga가 0으로 줄이거나 내용 높이로 늘어 스크롤이 막히는 것을 막는다)
+  historyScroll: { flexShrink: 0, flexGrow: 0 },
   content: { gap: space.sm, paddingBottom: space.xs },
   speech: { gap: space.sm },
   english: { ...type.question, fontSize: 18, lineHeight: 26, color: colors.ink },

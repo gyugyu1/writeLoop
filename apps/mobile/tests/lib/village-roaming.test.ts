@@ -1,4 +1,4 @@
-// 마을 산책 이웃의 행동 상태 머신(2026-12-05): 웨이포인트·문 앞 회피·여섯 상태(walk·idle·fidget·social·greetPlayer·talking)·겹침 회피·막힘 탈출.
+// 마을 산책 이웃의 행동 상태 머신(2026-12-05): 웨이포인트·문 앞 회피·여덟 상태(walk·idle·fidget·hobby·sit·social·greetPlayer·talking)·겹침 회피·막힘 탈출·벤치 앉기.
 import { isFree } from "@/lib/lobby3d/engine";
 import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
 import {
@@ -7,6 +7,7 @@ import {
   VillageRoaming,
   doorApproaches,
   roamerFree,
+  roamingBenches,
   roamingSolidTiles,
   roamingWaypoints,
   type RoamState
@@ -148,7 +149,7 @@ describe("상태 머신", () => {
     const r = roaming.roamers[0];
     const rests: { state: RoamState; duration: number }[] = [];
     let prev = r.motionSeq;
-    run(roaming, 300, null, () => {
+    run(roaming, 600, null, () => {
       if (r.motionSeq !== prev && (r.state === "idle" || r.state === "fidget")) rests.push({ state: r.state, duration: r.stateDuration });
       prev = r.motionSeq;
     });
@@ -158,7 +159,7 @@ describe("상태 머신", () => {
     expect(new Set(rests.map((rest) => rest.state))).toEqual(new Set(["idle", "fidget"]));
   });
 
-  it("social: 산책 이웃 둘이 가까워지면 3.5~5초 서로 마주 보고 인사·수다를 나눈 뒤 쿨다운 동안은 다시 하지 않는다", () => {
+  it("social: 산책 이웃 둘이 가까워지면 8~12초 서로 마주 보고 인사·수다를 나눈 뒤 쿨다운 동안은 다시 하지 않는다", () => {
     const roaming = new VillageRoaming(data, ["oliver", "hazel"], { random: seededRandom(1) });
     const [a, b] = roaming.roamers;
     const p = roamingWaypoints(data)[0];
@@ -222,8 +223,8 @@ describe("상태 머신", () => {
     expect(r.state).toBe("walk");
   });
 
-  it("여섯 상태를 모두 쓴다", () => {
-    expect([...ROAM_STATES].sort()).toEqual(["fidget", "greetPlayer", "idle", "social", "talking", "walk"]);
+  it("여덟 상태를 모두 쓴다", () => {
+    expect([...ROAM_STATES].sort()).toEqual(["fidget", "greetPlayer", "hobby", "idle", "sit", "social", "talking", "walk"]);
   });
 
   it("막히면(앞을 오래 가로막으면) 새 목표를 다시 고른다", () => {
@@ -241,5 +242,159 @@ describe("상태 머신", () => {
       r.z = pinned.z;
     }
     expect(r.goal !== goal || r.path[0]?.x !== firstPath[0]?.x || r.state !== "walk").toBe(true);
+  });
+});
+
+describe("벤치 앉기(sit)", () => {
+  const benches = roamingBenches(data);
+  /** 그 이웃을 벤치 앞에 세우고 그 벤치로 가는 마지막 걸음만 남긴다. */
+  function arriveAtBench(roaming: VillageRoaming, id: string, index: number) {
+    const r = roaming.roamer(id as never)!;
+    const bench = roaming.benchOf(index)!;
+    Object.assign(r, { x: bench.approach.x, z: bench.approach.z + 0.02, state: "walk", stateTime: 0, stateDuration: Infinity,
+      path: [{ ...bench.approach }], bench: index, socialCooldown: 99 });
+    return r;
+  }
+
+  it("배치의 벤치마다 정면(회전) 앞에 앉으러 서는 자리가 있고, 그 자리는 산책 이웃이 설 수 있다", () => {
+    expect(benches.length).toBe(data.layout.benches.length);
+    for (const b of benches) {
+      const layout = data.layout.benches[b.index];
+      expect(b.heading).toBeCloseTo((layout.rot * Math.PI) / 180, 6);
+      expect(dist(b.approach, b)).toBeCloseTo(ROAM.benchApproach, 6);
+      // 정면 쪽(heading 방향)에 선다
+      expect(Math.sin(b.heading) * (b.approach.x - b.x) + Math.cos(b.heading) * (b.approach.z - b.z)).toBeGreaterThan(1);
+      expect(roamerFree(data, b.approach.x, b.approach.z)).toBe(true);
+    }
+  });
+
+  it("빈 벤치 앞에 오면 벤치 정면을 보고 6~12초 앉았다가 일어나 잠깐 선 뒤 산책을 이어 간다", () => {
+    const roaming = new VillageRoaming(data, ["luna"], { random: seededRandom(3) });
+    const r = arriveAtBench(roaming, "luna", benches[0].index);
+    run(roaming, 0.1);
+    expect(r.state).toBe("sit");
+    expect(r.bench).toBe(benches[0].index);
+    expect(r.stateDuration).toBeGreaterThanOrEqual(ROAM.sitMin);
+    expect(r.stateDuration).toBeLessThanOrEqual(ROAM.sitMax);
+    run(roaming, 1.5);
+    expect(Math.cos(r.heading - benches[0].heading)).toBeGreaterThan(0.99);
+    // 플레이어가 곁에 와도 앉은 채로 있다
+    run(roaming, 1, { x: r.x + 1, z: r.z });
+    expect(r.state).toBe("sit");
+    run(roaming, ROAM.sitMax, null);
+    expect(r.state).not.toBe("sit");
+    // 방금 앉았던 벤치는 비고(다른 벤치로 갈 수는 있다), 바로 다시 앉지 않는다
+    expect(r.bench).not.toBe(benches[0].index);
+    expect(roaming.benchFree(benches[0].index)).toBe(true);
+  });
+
+  it("다른 이웃이 앉은(가는 중인) 벤치와 플레이어가 곁에 선 벤치에는 앉지 않는다", () => {
+    const roaming = new VillageRoaming(data, ["luna", "kyle"], { random: seededRandom(4) });
+    const index = benches[0].index;
+    const luna = arriveAtBench(roaming, "luna", index);
+    run(roaming, 0.1);
+    expect(luna.state).toBe("sit");
+    expect(roaming.benchFree(index)).toBe(false);
+    const kyle = arriveAtBench(roaming, "kyle", index);
+    kyle.bench = index;
+    run(roaming, 0.1);
+    expect(kyle.state).not.toBe("sit");
+    // 플레이어가 벤치 곁에 서 있으면 빈 벤치도 차 있다
+    const other = new VillageRoaming(data, ["milo"], { random: seededRandom(5) });
+    const milo = arriveAtBench(other, "milo", index);
+    other.update(0.05, { x: benches[0].x + 0.5, z: benches[0].z + 0.9 });
+    expect(milo.state).not.toBe("sit");
+  });
+
+  it("산책하다 보면 벤치에 앉고, 두 이웃이 같은 벤치에 겹쳐 앉는 일은 없다", () => {
+    const roaming = new VillageRoaming(data, ["oliver", "hazel", "milo"], { random: seededRandom(21) });
+    let sat = 0;
+    run(roaming, 900, null, () => {
+      const sitting = roaming.roamers.filter((r) => r.state === "sit");
+      sat += sitting.length;
+      expect(new Set(sitting.map((r) => r.bench)).size).toBe(sitting.length);
+    });
+    expect(sat).toBeGreaterThan(0);
+  });
+
+  it("앉아 있는 이웃에게 말을 걸면 일어나(talking) 플레이어를 보고, 대화를 마치면 벤치를 비운다", () => {
+    const roaming = new VillageRoaming(data, ["hazel"], { random: seededRandom(8) });
+    const r = arriveAtBench(roaming, "hazel", benches[0].index);
+    run(roaming, 0.1);
+    expect(r.state).toBe("sit");
+    const player = { x: r.x + 3, z: r.z };
+    const spot = roaming.beginTalk("hazel", player, (x, z) => isFree(x, z, data.solidTiles, data.size));
+    expect(spot).not.toBeNull();
+    expect(r.state).toBe("talking");
+    expect(r.bench).toBe(-1);
+    run(roaming, 1, spot);
+    expect(Math.cos(r.heading - Math.atan2(spot!.x - r.x, spot!.z - r.z))).toBeGreaterThan(0.95);
+    roaming.endTalk();
+    expect(roaming.benchFree(benches[0].index)).toBe(true);
+  });
+});
+
+describe("취미 동작(hobby)", () => {
+  it("쉬는 동안 5~9초 취미 동작을 하고, 나무·분수 곁에서는 더 자주 한다", () => {
+    const roaming = new VillageRoaming(data, ["kyle", "milo"], { random: seededRandom(13) });
+    const durations: number[] = [];
+    const seen = new Map<string, number>();
+    run(roaming, 900, null, () => {
+      for (const r of roaming.roamers) {
+        if (r.state === "hobby" && seen.get(r.id) !== r.motionSeq) {
+          seen.set(r.id, r.motionSeq);
+          durations.push(r.stateDuration);
+        }
+      }
+    });
+    expect(durations.length).toBeGreaterThan(3);
+    for (const d of durations) {
+      expect(d).toBeGreaterThanOrEqual(ROAM.hobbyMin);
+      expect(d).toBeLessThanOrEqual(ROAM.hobbyMax);
+    }
+    expect(ROAM.hobbySpotChance).toBeGreaterThan(ROAM.hobbyChance);
+  });
+
+  it("헤이즐은 나무·분수 곁에서 취미를 하면 식물 쪽을 본다", () => {
+    const f = data.layout.fountain;
+    // 분수 둘레 쉬는 자리 하나에서 늘 취미가 걸리게(무작위 0) 쉰다
+    const roaming = new VillageRoaming(data, ["hazel"], { random: () => 0 });
+    const r = roaming.roamers[0];
+    const near = roamingWaypoints(data).find((p) => Math.hypot(p.x - f.x, p.z - f.z) < f.radius + 2)!;
+    Object.assign(r, { x: near.x, z: near.z, state: "walk", path: [{ ...near }], stateDuration: Infinity, socialCooldown: 99, bench: -1 });
+    run(roaming, 0.1);
+    expect(r.state).toBe("hobby");
+    expect(r.hobbyFace).not.toBeNull();
+    run(roaming, 2);
+    const face = r.hobbyFace!;
+    expect(Math.cos(r.heading - Math.atan2(face.x - r.x, face.z - r.z))).toBeGreaterThan(0.95);
+  });
+
+  it("플레이어가 다가오면 취미를 풀고 인사(greetPlayer)하며, 말을 걸면 talking이 된다", () => {
+    const roaming = new VillageRoaming(data, ["oliver"], { random: seededRandom(6) });
+    const r = roaming.roamers[0];
+    Object.assign(r, { state: "hobby", stateTime: 0, stateDuration: 8, path: [], socialCooldown: 99 });
+    roaming.update(0.05, { x: r.x + 1.5, z: r.z });
+    expect(r.state).toBe("greetPlayer");
+    Object.assign(r, { state: "hobby", stateTime: 0, stateDuration: 8 });
+    roaming.beginTalk("oliver", { x: r.x + 4, z: r.z }, (x, z) => isFree(x, z, data.solidTiles, data.size));
+    expect(r.state).toBe("talking");
+  });
+});
+
+describe("이웃끼리 수다 만나기", () => {
+  it("산책하다 보면 이웃끼리 마주 보고 수다(social)를 떠는 때가 자주 온다(10분에 여러 번)", () => {
+    const roaming = new VillageRoaming(data, ["oliver", "hazel", "milo"], { random: seededRandom(31) });
+    let starts = 0;
+    const seen = new Map<string, number>();
+    run(roaming, 600, null, () => {
+      for (const r of roaming.roamers) {
+        if (r.state === "social" && r.socialLead && seen.get(r.id) !== r.motionSeq) {
+          seen.set(r.id, r.motionSeq);
+          starts += 1;
+        }
+      }
+    });
+    expect(starts).toBeGreaterThanOrEqual(4);
   });
 });

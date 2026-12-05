@@ -4,6 +4,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { FloorPoint } from "@/lib/lobby3d/engine";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import { seededRandom, villageWindowGlow } from "@/lib/lobby3d/village-roaming-schedule";
@@ -195,6 +196,8 @@ describe("산책 이웃 그리기(village-roamers)", () => {
     for (let i = 0; i < 400; i += 1) {
       roaming.update(0.05, null);
       poseRoamers(built, roaming, 0.05, null, false);
+      // 벤치에 앉는 동안은 좌석으로 옮겨 앉는다(아래 '벤치 앉기'에서 본다)
+      if (r.state === "sit" || entry.sit > 0) continue;
       expect(entry.npc.group.position.x).toBeCloseTo(r.x);
       expect(entry.npc.group.position.z).toBeCloseTo(r.z);
       expect(entry.npc.group.rotation.y).toBeCloseTo(r.heading);
@@ -252,6 +255,108 @@ describe("산책 이웃 그리기(village-roamers)", () => {
     expect(r.state).toBe("greetPlayer");
     expect(built.list[0].npc.motion()).toBe("idle");
     built.dispose();
+  });
+});
+
+describe("벤치 앉기와 취미 동작(절차적 본 자세)", () => {
+  const { roamingBenches } = jest.requireActual("@/lib/lobby3d/village-roaming") as typeof import("@/lib/lobby3d/village-roaming");
+  const { BENCH_SEAT, HOBBY_KINDS } = jest.requireActual("@/components/lobby3d/lobby3d-npc-pose") as typeof import("@/components/lobby3d/lobby3d-npc-pose");
+  const bench = roamingBenches(DEFAULT_VILLAGE_DATA)[0];
+  const world = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+  function seated(id: NeighborId) {
+    const roaming = new VillageRoaming(DEFAULT_VILLAGE_DATA, [id], { random: seededRandom(2) });
+    const built = buildRoamers(roaming, [models.get(id)!], kit());
+    const r = roaming.roamers[0];
+    Object.assign(r, { x: bench.approach.x, z: bench.approach.z, state: "walk", stateDuration: Infinity, path: [{ ...bench.approach }],
+      bench: bench.index, socialCooldown: 99 });
+    return { roaming, built, r, entry: built.list[0] };
+  }
+  function frames(roaming: VillageRoaming, built: ReturnType<typeof buildRoamers>, seconds: number, player: FloorPoint | null = null) {
+    for (let t = 0; t < seconds - 1e-9; t += 0.05) {
+      roaming.update(0.05, player);
+      poseRoamers(built, roaming, 0.05, null, false);
+    }
+    built.root.updateMatrixWorld(true);
+  }
+
+  it.each(IDS)("%s: 벤치에 앉으면 좌석으로 옮겨 정면을 보고, 엉덩이는 좌석 높이·무릎은 앞 끝 가까이에 온다", (id) => {
+    const { roaming, built, r, entry } = seated(id);
+    frames(roaming, built, 1.5);
+    expect(r.state).toBe("sit");
+    const { bones, hipsHeight, thighLength } = entry.npc.rig;
+    expect(hipsHeight).toBeGreaterThan(0.4);
+    expect(thighLength).toBeGreaterThan(0.15);
+    // 묶음이 좌석(벤치 가운데에서 정면으로 forward) 위로 옮겼다
+    const seatX = bench.x + Math.sin(bench.heading) * BENCH_SEAT.forward;
+    const seatZ = bench.z + Math.cos(bench.heading) * BENCH_SEAT.forward;
+    expect(entry.npc.group.position.x).toBeCloseTo(seatX, 3);
+    expect(entry.npc.group.position.z).toBeCloseTo(seatZ, 3);
+    expect(Math.cos(entry.npc.group.rotation.y - bench.heading)).toBeGreaterThan(0.99);
+    const hips = world(bones.hips!);
+    expect(hips.y).toBeGreaterThan(BENCH_SEAT.height);
+    expect(hips.y).toBeLessThan(BENCH_SEAT.height + 0.25);
+    // 무릎(정강이 뼈)은 엉덩이보다 정면으로 나와 좌석 앞 끝 근처, 엉덩이 높이 근처(허벅지가 거의 수평)
+    for (const side of ["shin_l", "shin_r"] as const) {
+      const knee = world(bones[side]!);
+      const ahead = Math.sin(bench.heading) * (knee.x - bench.x) + Math.cos(bench.heading) * (knee.z - bench.z);
+      expect(ahead).toBeGreaterThan(BENCH_SEAT.frontEdge - 0.2);
+      expect(ahead).toBeLessThan(BENCH_SEAT.frontEdge + 0.2);
+      expect(Math.abs(knee.y - hips.y)).toBeLessThan(0.12);
+    }
+    // 발(foot)은 무릎 아래로 늘어진다
+    let foot: THREE.Object3D | undefined;
+    entry.npc.model.traverse((o) => {
+      if (o.name === "foot_l") foot = o;
+    });
+    expect(world(foot!).y).toBeLessThan(world(bones.shin_l!).y - 0.15);
+    built.dispose();
+  });
+
+  it("말을 걸면 일어나 벤치 앞으로 돌아오고 자세를 푼다(엉덩이가 서 있는 높이로)", () => {
+    const { roaming, built, r, entry } = seated("milo");
+    frames(roaming, built, 1.5);
+    const standing = entry.npc.rig.hipsHeight;
+    roaming.beginTalk("milo", { x: r.x + 4, z: r.z }, () => true);
+    frames(roaming, built, 1);
+    expect(r.state).toBe("talking");
+    expect(entry.sit).toBe(0);
+    expect(entry.npc.group.position.x).toBeCloseTo(r.x, 5);
+    expect(entry.npc.group.position.z).toBeCloseTo(r.z, 5);
+    expect(world(entry.npc.rig.bones.hips!).y).toBeCloseTo(standing, 2);
+    built.dispose();
+  });
+
+  it.each(IDS)("%s: 취미 동작은 이웃마다 다른 뼈 자세를 얹고, 인사로 바뀌면 자세를 부드럽게 푼다", (id) => {
+    const roaming = new VillageRoaming(DEFAULT_VILLAGE_DATA, [id], { random: seededRandom(4) });
+    const built = buildRoamers(roaming, [models.get(id)!], kit());
+    const r = roaming.roamers[0];
+    const entry = built.list[0];
+    const bones = entry.npc.rig.bones;
+    Object.assign(r, { state: "idle", stateTime: 0, stateDuration: 30, path: [], socialCooldown: 99 });
+    frames(roaming, built, 0.5);
+    const rest = new Map(Object.entries(bones).map(([name, bone]) => [name, bone!.quaternion.clone()]));
+    Object.assign(r, { state: "hobby", stateTime: 0, stateDuration: 9 });
+    r.motionSeq += 1;
+    frames(roaming, built, 1.2);
+    expect(entry.hobby).toBe(1);
+    const turned = Object.entries(bones).filter(([name, bone]) => bone!.quaternion.angleTo(rest.get(name)!) > 0.2).map(([name]) => name);
+    expect(turned.length).toBeGreaterThanOrEqual(2);
+    expect(HOBBY_KINDS[id]).toBeTruthy();
+    // 플레이어가 다가오면 인사로 바뀌고, 자세는 ROAMER_POSE_BLEND 안에 다 풀린다
+    const player = { x: r.x + 1.5, z: r.z };
+    roaming.update(0.05, player);
+    expect(r.state).toBe("greetPlayer");
+    for (let t = 0; t < 0.6; t += 0.05) poseRoamers(built, roaming, 0.05, null, false);
+    expect(entry.hobby).toBe(0);
+    built.dispose();
+  });
+
+  it("다섯 취미 동작은 서로 다르다(같은 때의 뼈 자세가 이웃마다 다르다)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { hobbyPose } = require("@/components/lobby3d/lobby3d-npc-pose") as typeof import("@/components/lobby3d/lobby3d-npc-pose");
+    const keys = IDS.map((id) => JSON.stringify(hobbyPose(id, 1.3)));
+    expect(new Set(keys).size).toBe(IDS.length);
+    expect(new Set(Object.values(HOBBY_KINDS)).size).toBe(IDS.length);
   });
 });
 

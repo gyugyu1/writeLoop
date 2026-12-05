@@ -3,6 +3,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { ToonKit } from "./lobby3d-character";
 import { NEIGHBOR_GREET_OPEN_S } from "@/lib/lobby3d/neighbor-house";
+import { POSE_BONES, type PoseBone, type PoseLayer } from "./lobby3d-npc-pose";
 
 // 주민과 가게 NPC는 라룹이와 같은 카툰 명암을 쓰고 모델에 든 Idle을 되풀이한다.
 // 시선: Idle 위에 매 프레임 머리 뼈를 플레이어(라룹이) 쪽으로 돌린다(좌우·위아래 제한, 감쇠. 뒤쪽이거나 멀면 정면으로 천천히 돌아온다).
@@ -104,6 +105,17 @@ export function gazeGoal(dx: number, dy: number, dz: number, out: GazeAngles): G
   return out;
 }
 
+/** 뼈대 치수와 뼈(이름으로). 다섯 이웃 GLB의 18본 계층(hips·spine·head·leg_*·shin_*·arm_*·forearm_*·hand_*). 없는 뼈는 빠진다. */
+export interface NpcRig {
+  bones: Partial<Record<PoseBone, THREE.Bone>>;
+  /** 서 있을 때 엉덩이 관절 높이(m). */
+  hipsHeight: number;
+  /** 허벅지 길이(엉덩이 관절~무릎, m). */
+  thighLength: number;
+  /** 서 있을 때 모델 꼭대기 높이(귀 포함, m). */
+  height: number;
+}
+
 export interface BuiltNpc {
   /** 자리·방향을 맡는 묶음(첫 자식이 배율을 쓴 모델). */
   group: THREE.Group;
@@ -140,6 +152,13 @@ export interface BuiltNpc {
   react(clip: "Talk" | "Surprised"): boolean;
   /** 동작을 delta초만큼 진행하고, 바라볼 곳(세계 좌표, 없으면 null: 정면으로 돌아온다)으로 머리를 돌린다. */
   update(delta: number, lookAt: THREE.Vector3 | null): void;
+  /** 뼈대 치수(세계 m, 묶음 기준): 절차적 자세(앉기·취미·우산 들기)와 소품 붙이기에 쓴다. */
+  readonly rig: NpcRig;
+  /**
+   * 절차적 자세(lobby3d-npc-pose)를 클립 동작 위에 얹는다(update에서 믹서 갱신 뒤, 시선 앞). 빈 배열·null이면 얹지 않는다.
+   * 클립이 움직이지 않는 뼈(다리 등)에도 돌림이 쌓이지 않게, 믹서 갱신 전에 지난 프레임의 동작 자세로 되돌린다.
+   */
+  setPoses(layers: readonly PoseLayer[] | null): void;
   /** 외곽선 굵기(배율). */
   setOutline(outline: number): void;
   /** 믹서를 멈추고 만든 재질을 버린다(모양은 원본과 함께 쓰므로 버리지 않는다). */
@@ -363,6 +382,62 @@ export function buildNpc(
     bone.quaternion.premultiply(parentQ).premultiply(turn).premultiply(parentQ.invert());
   };
 
+  // 절차적 자세: 뼈 이름표와 치수(장면에 붙기 전, 묶음이 원점에 있을 때 잰다)
+  const bones: Partial<Record<PoseBone, THREE.Bone>> = {};
+  model.traverse((o) => {
+    const name = o.name as PoseBone;
+    if ((o as THREE.Bone).isBone && (POSE_BONES as readonly string[]).includes(name) && !bones[name]) bones[name] = o as THREE.Bone;
+  });
+  group.updateMatrixWorld(true);
+  const measure = new THREE.Vector3();
+  const measure2 = new THREE.Vector3();
+  const hipsBone = bones.hips;
+  const hipsHeight = hipsBone ? hipsBone.getWorldPosition(measure).y : 0;
+  const thighLength = bones.leg_l && bones.shin_l
+    ? bones.leg_l.getWorldPosition(measure).distanceTo(bones.shin_l.getWorldPosition(measure2))
+    : 0;
+  const box = new THREE.Box3();
+  for (const mesh of skinned) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    box.union(mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld));
+  }
+  const rig: NpcRig = { bones, hipsHeight, thighLength, height: box.isEmpty() ? 0 : box.max.y };
+  // 엉덩이 내리기(세계 m)를 엉덩이 지역 높이로 바꾸는 배율
+  const hipsScale = new THREE.Vector3(1, 1, 1);
+  hipsBone?.parent?.getWorldScale(hipsScale);
+  const poseBones = POSE_BONES.map((name) => bones[name]).filter((b): b is THREE.Bone => Boolean(b) && b !== head);
+  const savedQ = poseBones.map((b) => b.quaternion.clone());
+  const savedHips = new THREE.Vector3();
+  let poses: readonly PoseLayer[] | null = null;
+  // 지난 프레임에 자세를 얹었는지(얹었으면 믹서 갱신 전에 동작 자세로 되돌린다)
+  let posed = false;
+  const poseEuler = new THREE.Euler(0, 0, 0, "XYZ");
+  const poseTurn = new THREE.Quaternion();
+  const restorePose = () => {
+    if (!posed) return;
+    poseBones.forEach((b, i) => b.quaternion.copy(savedQ[i]));
+    hipsBone?.position.copy(savedHips);
+    posed = false;
+  };
+  const applyPoses = () => {
+    if (!poses || poses.length === 0) return;
+    poseBones.forEach((b, i) => savedQ[i].copy(b.quaternion));
+    if (hipsBone) savedHips.copy(hipsBone.position);
+    posed = true;
+    for (const layer of poses) {
+      const w = layer.weight;
+      if (!(w > 0)) continue;
+      for (const name of POSE_BONES) {
+        const turnBy = layer.pose.bones[name];
+        const bone = bones[name];
+        if (!turnBy || !bone) continue;
+        poseEuler.set((turnBy.x ?? 0) * w, (turnBy.y ?? 0) * w, (turnBy.z ?? 0) * w, "XYZ");
+        bone.quaternion.multiply(poseTurn.setFromEuler(poseEuler));
+      }
+      if (layer.pose.hipsDrop && hipsBone) hipsBone.position.y -= (layer.pose.hipsDrop * w) / (hipsScale.y || 1);
+    }
+  };
+
   // 몸 돌리기: 목표 방향(라디안). null이면 처음 방향
   const baseHeading = options.heading;
   let faceGoal: number | null = null;
@@ -435,10 +510,16 @@ export function buildNpc(
       // 머리는 동작(Idle·인사·딴짓을 섞은 자세) 위에 시선을 얹는다. 믹서 갱신 전에 동작 자세(base)로 되돌려 돌림이 쌓이지 않게 한다
       const bone = head as THREE.Bone | null;
       if (bone) bone.quaternion.copy(base);
+      restorePose();
       mixer.update(delta);
+      if (bone) base.copy(bone.quaternion);
+      applyPoses();
       if (!bone) return;
-      base.copy(bone.quaternion);
       applyGaze(bone, delta, lookAt);
+    },
+    rig,
+    setPoses(layers) {
+      poses = layers;
     },
     setOutline(outline) {
       outlineScale.value = outline;

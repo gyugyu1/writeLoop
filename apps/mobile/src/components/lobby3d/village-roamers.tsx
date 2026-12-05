@@ -7,11 +7,14 @@ import type { ResidentReaction } from "@/lib/lobby3d/resident-interiors";
 import type { Roamer, VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
+import { BENCH_SEAT, hobbyPose, sitPose, type PoseLayer } from "./lobby3d-npc-pose";
 import { warmUpScenes } from "./canvas/warmup";
 
 // 마을을 산책하는 이웃(2~3명)의 3D. 지금 산책 중인 이웃의 모델만 읽어 그린다(모바일 30fps·메모리).
 // 자리·방향·상태는 화면이 진행하는 산책 행동 규칙(VillageRoaming)을 그대로 옮기고, 상태가 바뀔 때 한 번 하는 동작(인사·딴짓·수다)을 시작한다.
 // 머리 위 3D 말풍선은 없다(village-npc-neighbor 규칙). 누르기 판정은 보이지 않는 캡슐(userData.roamer)이 받는다.
+// 벤치에 앉기(sit)와 취미 동작(hobby)은 절차적 본 자세(lobby3d-npc-pose)를 무게로 섞어 얹는다: 앉을 때는 벤치 앞에서 좌석으로 미끄러져 앉고,
+// 일어나거나(대화·인사로) 취미를 풀 때는 같은 시간 동안 자세를 부드럽게 푼다.
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const ROAMER_MODELS: Record<NeighborId, number> = {
@@ -28,6 +31,9 @@ export const ROAMER_SCALE = 2.27;
 /** Walk 클립 한 주기(두 걸음, 약 0.8초)가 이 빠르기(칸/초)로 걸을 때 발이 미끄러지지 않는다. 이보다 빠르면 빨리 돌린다. */
 const WALK_CLIP_SPEED = 1.2;
 
+/** 앉기·취미 자세로 섞어 들어가고 나오는 시간(초). */
+export const ROAMER_POSE_BLEND = 0.45;
+
 /** 누르기 판정 자료: 산책 이웃을 누르면 그 이웃과 대화하러 간다. */
 export interface RoamerPickData {
   roamer?: NeighborId;
@@ -41,7 +47,19 @@ interface BuiltRoamer {
   seenSeq: number;
   /** social에서 인사(Greet)를 마친 뒤 수다(Talk)로 넘어갔는지. */
   talked: boolean;
+  /** 앉기·취미 자세 무게(0~1)와 취미를 시작하고 지난 시간. */
+  sit: number;
+  hobby: number;
+  hobbyTime: number;
+  /** 앉은(앉던) 좌석 자리(세계 바닥 좌표). 일어나는 동안에도 여기서 벤치 앞으로 돌아온다. */
+  seat: { x: number; z: number } | null;
+  /** 이번 프레임에 얹을 자세(배열을 다시 만들지 않는다). */
+  layers: PoseLayer[];
 }
+
+const towards = (value: number, goal: number, step: number) =>
+  goal > value ? Math.min(goal, value + step) : Math.max(goal, value - step);
+const ease = (k: number) => k * k * (3 - 2 * k);
 
 /** 상태가 바뀌었을 때 한 번 하는 동작. */
 export function startRoamerMotion(npc: BuiltNpc, roamer: Roamer): void {
@@ -79,7 +97,7 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     (hit.userData as RoamerPickData).roamer = roamer.id;
     npc.group.add(hit);
     root.add(npc.group);
-    return { id: roamer.id, npc, hit, seenSeq: -1, talked: false };
+    return { id: roamer.id, npc, hit, seenSeq: -1, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [] };
   });
   return {
     root,
@@ -106,8 +124,33 @@ export function poseRoamers(
     if (!roamer) continue;
     const { npc } = entry;
     npc.reduceMotion = reduceMotion;
-    npc.group.position.set(roamer.x, 0, roamer.z);
+    // 앉기: 벤치 앞(행동 규칙의 자리)에서 좌석으로 미끄러져 앉고, 일어날 때는 벤치 앞으로 돌아온다
+    const blendStep = reduceMotion ? 1 : Math.max(0, delta) / ROAMER_POSE_BLEND;
+    const bench = roamer.state === "sit" ? roaming.benchOf(roamer.bench) : undefined;
+    if (bench) {
+      entry.seat = { x: bench.x + Math.sin(bench.heading) * BENCH_SEAT.forward, z: bench.z + Math.cos(bench.heading) * BENCH_SEAT.forward };
+    }
+    entry.sit = towards(entry.sit, bench ? 1 : 0, blendStep);
+    if (entry.sit === 0) entry.seat = null;
+    const sitW = entry.seat ? ease(entry.sit) : 0;
+    const seat = entry.seat;
+    npc.group.position.set(
+      seat ? roamer.x + (seat.x - roamer.x) * sitW : roamer.x,
+      0,
+      seat ? roamer.z + (seat.z - roamer.z) * sitW : roamer.z
+    );
     npc.steer(roamer.heading);
+    // 취미: 상태에 들어오면 처음부터, 풀 때는 무게만 내린다
+    if (roamer.state === "hobby") {
+      if (entry.hobby === 0) entry.hobbyTime = 0;
+      entry.hobbyTime += Math.max(0, delta);
+    }
+    entry.hobby = towards(entry.hobby, roamer.state === "hobby" ? 1 : 0, blendStep);
+    const layers = entry.layers;
+    layers.length = 0;
+    if (sitW > 0) layers.push({ pose: sitPose(npc.rig.hipsHeight, roamer.stateTime, reduceMotion), weight: sitW });
+    if (entry.hobby > 0) layers.push({ pose: hobbyPose(entry.id, entry.hobbyTime, reduceMotion), weight: ease(entry.hobby) });
+    npc.setPoses(layers);
     const walking = roamer.state === "walk";
     npc.setWalking(walking, walking ? roamer.speed / WALK_CLIP_SPEED : 1);
     if (entry.seenSeq !== roamer.motionSeq) {
@@ -119,9 +162,9 @@ export function poseRoamers(
       entry.talked = true;
       npc.react("Talk");
     }
-    // 머리 시선: 플레이어에게 인사하거나 대화하는 동안은 플레이어를, 이웃끼리 수다를 떠는 동안은 상대 머리를 본다
+    // 머리 시선: 플레이어에게 인사하거나 대화하는 동안(벤치에 앉아 있을 때도)은 플레이어를, 이웃끼리 수다를 떠는 동안은 상대 머리를 본다
     let look: THREE.Vector3 | null = null;
-    if ((roamer.state === "greetPlayer" || roamer.state === "talking") && player) look = player;
+    if ((roamer.state === "greetPlayer" || roamer.state === "talking" || roamer.state === "sit") && player) look = player;
     else if (roamer.state === "social" && roamer.partner) {
       const other = roaming.roamer(roamer.partner);
       if (other) look = socialLook.set(other.x, 1.75, other.z);

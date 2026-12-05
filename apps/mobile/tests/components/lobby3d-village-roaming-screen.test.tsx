@@ -9,7 +9,7 @@ import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, isAwayNeighborHouse, markInfo, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { ROAM } from "@/lib/lobby3d/village-roaming";
+import { ROAM, roamingWaypoints } from "@/lib/lobby3d/village-roaming";
 import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -217,6 +217,10 @@ describe("마을 야외 대화", () => {
     const onOpenNpcMission = jest.fn();
     const view = await renderLobby({ roamingNeighbors: ["hazel", "milo"], onOpenNpcMission });
     await toVillage();
+    // 산책 자리는 무작위라, 플레이어 곁(3~6칸)의 쉬는 자리에 마일로를 세워 두고 말을 건다
+    const resting = roaming().roamer("milo")!;
+    const near = roamingWaypoints(roaming().data).find((p) => dist(p, sim()) >= 3 && dist(p, sim()) <= 6)!;
+    Object.assign(resting, { x: near.x, z: near.z, path: [], state: "idle", stateTime: 0, stateDuration: 30 });
     await tapRoamer("milo");
     await frames(30, () => onOpenNpcMission.mock.calls.length > 0);
     expect(onOpenNpcMission).toHaveBeenCalledWith("milo");

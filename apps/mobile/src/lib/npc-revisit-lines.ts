@@ -62,7 +62,7 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
   milo: {
     new: [
       { en: "Oh, hi again! Did you smell the bread?", ko: "어, 또 왔네요! 빵 냄새 맡고 왔어요?" },
-      { en: "Back again? Don't worry, there's plenty to go around.", ko: "또 왔어요? 걱정 마요, 넉넉하니까요." },
+      { en: "Back again? Don't worry, there's plenty of bread.", ko: "또 왔어요? 걱정 마요, 빵은 넉넉하니까요." },
       { en: "Hey there! Did you come back for a snack?", ko: "안녕하세요! 간식 먹으러 다시 왔어요?" }
     ],
     regular: [
@@ -90,8 +90,8 @@ export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readon
     ],
     close: [
       { en: "You came back! My day just got a bit brighter.", ko: "다시 왔구나! 내 하루가 조금 더 환해졌어." },
-      { en: "Hi, you. Sit with me. What's on your mind?", ko: "안녕, 너. 내 옆에 앉아. 무슨 생각 해?" },
-      { en: "I hoped you'd come by. Tell me everything!", ko: "네가 올 줄 알았어. 전부 말해 줘!" }
+      { en: "Oh, you're here. Sit with me. What's on your mind?", ko: "안녕, 왔구나. 내 옆에 앉아. 무슨 생각 해?" },
+      { en: "I hoped you'd come by. Tell me everything!", ko: "네가 와 주길 바랐어. 다 얘기해 줘!" }
     ]
   },
   // 캠핑과 여행을 즐기는 이웃: 시원시원하고 활기찬 말씨, 길과 모닥불 이야기

@@ -1,11 +1,13 @@
 // 마을 배경음악 시나리오(02-qa-scenarios.md)의 [T]를 옮긴 테스트. 기대값은 시나리오에서만 가져온다.
-// expo-audio와 기기 저장소는 가짜로 대신하고, 시간은 가짜 타이머로 흘린다.
+// 마을 곡 규칙 개편(2026-12-06 사용자 요청): 날씨 곡(비·눈·흐림)이 먼저, 맑음·구름 조금은 하루의 때 5단계(새벽·아침·오후·노을·밤) 고정 곡. 낮 곡 번갈아 틀기와 저장은 없앴다.
+// expo-audio는 가짜로 대신하고, 시간은 가짜 타이머로 흘린다.
 import fs from "node:fs";
 import path from "node:path";
 import { AppState } from "react-native";
 
 import { setSoundSetting } from "@/lib/audio/sound-settings";
-import { DAY_PHASES, type DayPhase } from "@/lib/lobby3d/daylight";
+import { DAY_PHASES, dayPhaseOf, phasePresetHours, sunPosition, type DayPhase } from "@/lib/lobby3d/daylight";
+import { WEATHER_CONDITIONS, type WeatherCondition } from "@/lib/lobby3d/weather";
 import {
   VILLAGE_AMBIENCE_VOLUME,
   VILLAGE_THUNDER_INDOOR_RATIO,
@@ -20,7 +22,8 @@ import {
   setVillageBgmWeather,
   setVillageBgmWriting,
   villageBgmGroupOf,
-  villageWeatherAmbienceOf
+  villageWeatherAmbienceOf,
+  villageWeatherBgmOf
 } from "@/lib/audio/village-bgm";
 
 class FakePlayer {
@@ -60,19 +63,15 @@ class FakePlayer {
   }
 }
 
-const mockStore = new Map<string, string>();
-const mockStorage = {
-  getItem: jest.fn(async (key: string) => mockStore.get(key) ?? null),
-  setItem: jest.fn(async (key: string, value: string) => {
-    mockStore.set(key, value);
-  })
-};
-jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true, default: mockStorage }));
-// 세 파일이 테스트 환경에서 같은 번호가 되므로, 곡을 구별하려고 파일마다 다른 값으로 대신한다
+// 파일이 테스트 환경에서 같은 번호가 되므로, 곡을 구별하려고 파일마다 다른 값으로 대신한다
 jest.mock("../../../assets/audio/village_day.m4a", () => "A");
 jest.mock("../../../assets/audio/village_day_cheerful.m4a", () => "B");
 jest.mock("../../../assets/audio/village_sunset.m4a", () => "S");
 jest.mock("../../../assets/audio/village_night.m4a", () => "N");
+jest.mock("../../../assets/audio/village_dawn.m4a", () => "D");
+jest.mock("../../../assets/audio/village_rain.m4a", () => "RN");
+jest.mock("../../../assets/audio/village_snow.m4a", () => "SN");
+jest.mock("../../../assets/audio/village_cloudy.m4a", () => "CL");
 jest.mock("../../../assets/audio/room_bgm.m4a", () => "R");
 jest.mock("../../../assets/audio/shop_furniture.m4a", () => "F");
 jest.mock("../../../assets/audio/shop_clothing.m4a", () => "C");
@@ -93,6 +92,10 @@ const A = require("../../../assets/audio/village_day.m4a");
 const B = require("../../../assets/audio/village_day_cheerful.m4a");
 const S = require("../../../assets/audio/village_sunset.m4a");
 const N = require("../../../assets/audio/village_night.m4a");
+const D = require("../../../assets/audio/village_dawn.m4a");
+const RN = require("../../../assets/audio/village_rain.m4a");
+const SN = require("../../../assets/audio/village_snow.m4a");
+const CL = require("../../../assets/audio/village_cloudy.m4a");
 const R = require("../../../assets/audio/room_bgm.m4a");
 const F = require("../../../assets/audio/shop_furniture.m4a");
 const C = require("../../../assets/audio/shop_clothing.m4a");
@@ -116,7 +119,7 @@ let appListener: ((s: string) => void) | null = null;
 const alive = () => players.filter((p) => !p.removed);
 const playingNow = () => alive().filter((p) => p.playing);
 const tick = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
-const NAMES = new Map<unknown, string>([[A, "A"], [B, "B"], [S, "S"], [N, "N"], [R, "R"], [F, "F"], [C, "C"], [H, "H"], [M, "M"], [OL, "OL"], [HZ, "HZ"]]);
+const NAMES = new Map<unknown, string>([[A, "A"], [B, "B"], [S, "S"], [N, "N"], [D, "D"], [RN, "RN"], [SN, "SN"], [CL, "CL"], [R, "R"], [F, "F"], [C, "C"], [H, "H"], [M, "M"], [OL, "OL"], [HZ, "HZ"]]);
 const nameOf = (p: FakePlayer) => NAMES.get(p.source) ?? "?";
 const aliveNames = () => alive().map(nameOf);
 const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -142,18 +145,11 @@ async function setApp(state: string) {
 
 beforeEach(() => {
   jest.useFakeTimers();
-  mockStore.clear();
   players = [];
   ambPlayers = [];
   thunderPlayers = [];
   appListener = null;
   warn.mockClear();
-  mockStorage.getItem.mockReset();
-  mockStorage.setItem.mockReset();
-  mockStorage.getItem.mockImplementation(async (key: string) => mockStore.get(key) ?? null);
-  mockStorage.setItem.mockImplementation(async (key: string, value: string) => {
-    mockStore.set(key, value);
-  });
   audio.createAudioPlayer.mockReset();
   audio.createAudioPlayer.mockImplementation((source: unknown) => {
     const p = new FakePlayer(source);
@@ -182,19 +178,47 @@ function walk(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }
 
-describe("하루의 때 8단계 → 낮·노을·밤 묶음", () => {
-  it("아침·한낮·골든아워는 낮, 석양(sunset)은 노을, 여명·어스름·깊은 새벽·밤은 밤이다(빠짐없이)", () => {
+describe("하루의 때 8단계 → 곡 5단계, 날씨 곡 우선", () => {
+  it("맑음에서 새벽(여명)·아침·오후(한낮·골든아워)·노을(석양)·밤(깊은 새벽·어스름·밤)으로 가른다(8단계 빠짐없이)", () => {
     const groups = Object.fromEntries(DAY_PHASES.map((phase) => [phase, villageBgmGroupOf(phase)]));
     expect(groups).toEqual({
       predawn: "night",
-      dawn: "night",
-      morning: "day",
-      day: "day",
-      golden_hour: "day",
+      dawn: "dawn",
+      morning: "morning",
+      day: "afternoon",
+      golden_hour: "afternoon",
       sunset: "sunset",
       dusk: "night",
       night: "night"
     });
+    // 날씨를 모를 때(null)와 구름 조금도 맑음과 같다
+    for (const phase of DAY_PHASES) {
+      expect(villageBgmGroupOf(phase, null)).toBe(groups[phase]);
+      expect(villageBgmGroupOf(phase, "PARTLY_CLOUDY")).toBe(groups[phase]);
+      expect(villageBgmGroupOf(phase, "CLEAR")).toBe(groups[phase]);
+    }
+  });
+  it("날씨 곡은 밤·노을 포함 모든 때에서 하루의 때 곡보다 먼저다: 비·폭우·천둥은 비, 눈은 눈, 흐림·안개는 흐림", () => {
+    const expected: Record<WeatherCondition, string | null> = { CLEAR: null, PARTLY_CLOUDY: null, OVERCAST: "cloudy", FOG: "cloudy", RAIN: "rain", THUNDERSTORM: "rain", SNOW: "snow" };
+    for (const condition of WEATHER_CONDITIONS) {
+      expect(villageWeatherBgmOf(condition)).toBe(expected[condition]);
+      for (const phase of DAY_PHASES) {
+        expect(villageBgmGroupOf(phase, condition)).toBe(expected[condition] ?? villageBgmGroupOf(phase));
+      }
+    }
+    expect(villageWeatherBgmOf(null)).toBeNull();
+  });
+  it("개발 화면의 8단계 시간대 단추(phasePresetHours)가 고른 시각은 곧 그 때이고, 곡도 그 때의 곡이다(사계절)", () => {
+    const expectedGroup: Record<DayPhase, string> = { predawn: "night", dawn: "dawn", morning: "morning", day: "afternoon", golden_hour: "afternoon", sunset: "sunset", dusk: "night", night: "night" };
+    for (const month of [3, 6, 9, 12]) {
+      for (const phase of DAY_PHASES) {
+        const hours = phasePresetHours(phase, month);
+        const date = new Date(2026, month - 1, 15, Math.floor(hours), Math.round((hours % 1) * 60));
+        const found = dayPhaseOf(sunPosition(date));
+        expect({ month, phase, found }).toEqual({ month, phase, found: phase });
+        expect(villageBgmGroupOf(found)).toBe(expectedGroup[phase]);
+      }
+    }
   });
 });
 
@@ -204,7 +228,8 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
   // 방 곡(2026-12-04)을 더하며 바꿈: 방 배경음악 하나
   // 미용실·메이크업 숍 곡(2026-12-04)을 더하며 바꿈: 가게 곡 둘 더
   // 이웃집 곡·우정 팡파르(2026-12-04)를 더하며 바꿈: 올리버 집·헤이즐 집 곡 둘, 팡파르 하나 더
-  it("S01 오디오 폴더의 파일은 M4A 열여덟(마을 넷·방 하나·가게 넷·이웃집 둘·마을 환경음 둘·날씨 환경음 셋·천둥 하나·우정 팡파르 하나)와 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
+  // 마을 날씨·새벽 곡(2026-12-06)을 더하며 바꿈: 비·눈·흐림·새벽 곡 넷 더
+  it("S01 오디오 폴더의 파일은 M4A 스물둘(마을 여덟·방 하나·가게 넷·이웃집 둘·마을 환경음 둘·날씨 환경음 셋·천둥 하나·우정 팡파르 하나)와 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
     const entries = fs.readdirSync(assetsDir, { withFileTypes: true });
     expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual([
       "CREDITS.md",
@@ -222,9 +247,13 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
       "shop_makeup.m4a",
       "village_ambience_day.m4a",
       "village_ambience_night.m4a",
+      "village_cloudy.m4a",
+      "village_dawn.m4a",
       "village_day.m4a",
       "village_day_cheerful.m4a",
       "village_night.m4a",
+      "village_rain.m4a",
+      "village_snow.m4a",
       "village_sunset.m4a"
     ]);
     expect(entries.filter((e) => e.isDirectory()).map((e) => e.name).sort()).toEqual(["footsteps", "sfx"]);
@@ -234,6 +263,10 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
     "village_day_cheerful.m4a",
     "village_night.m4a",
     "village_sunset.m4a",
+    "village_dawn.m4a",
+    "village_rain.m4a",
+    "village_snow.m4a",
+    "village_cloudy.m4a",
     "room_bgm.m4a",
     "shop_furniture.m4a",
     "shop_clothing.m4a",
@@ -257,6 +290,22 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
     expect(ftypSize).toBeGreaterThanOrEqual(16);
     expect(ftypSize).toBeLessThan(file.length);
   });
+  it.each(["village_dawn.m4a", "village_rain.m4a", "village_snow.m4a", "village_cloudy.m4a"])(
+    "S02 %s는 BGM 규격이다: AAC(mp4a) 스테레오 44.1kHz, moov가 mdat보다 앞(faststart), 평균 비트레이트 64k 안팎",
+    (name) => {
+      const file = fs.readFileSync(path.join(assetsDir, name));
+      const moov = file.indexOf("moov");
+      const mdat = file.indexOf("mdat");
+      expect(moov).toBeGreaterThan(0);
+      expect(mdat).toBeGreaterThan(moov);
+      const mp4a = file.indexOf("mp4a");
+      expect(mp4a).toBeGreaterThan(0);
+      expect(file.readUInt16BE(mp4a + 4 + 16)).toBe(2);
+      expect(file.readUInt16BE(mp4a + 4 + 24)).toBe(44100);
+      // 2분 안팎의 곡(1.5 MB 이하면 64k는 한참 아래 비트레이트가 아니다)
+      expect(file.length).toBeGreaterThan(800_000);
+    }
+  );
   it("S03 expo-audio는 있고 expo-av는 없다", () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../package.json"), "utf8"));
     expect(pkg.dependencies["expo-audio"]).toBeDefined();
@@ -269,6 +318,10 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
       "village_day_cheerful.m4a",
       "village_night.m4a",
       "village_sunset.m4a",
+      "village_dawn.m4a",
+      "village_rain.m4a",
+      "village_snow.m4a",
+      "village_cloudy.m4a",
       "room_bgm.m4a",
       "shop_furniture.m4a",
       "shop_clothing.m4a",
@@ -323,52 +376,56 @@ describe("[spec] 시작과 곡 고르기 (S07~S14, S52)", () => {
     expect(playingNow()).toHaveLength(0);
   });
   it.each([
-    ["morning", "A"],
+    ["morning", "B"],
     ["day", "A"],
     ["golden_hour", "A"],
     ["sunset", "S"],
     ["dusk", "N"],
     ["night", "N"],
     ["predawn", "N"],
-    ["dawn", "N"]
+    ["dawn", "D"]
   ] as const)("S10 %s 로 들어가면 %s", async (phase, name) => {
     await enter(phase);
     expect(aliveNames()).toEqual([name]);
   });
-  it("S11 저장된 곡이 없으면 포근한 곡 A로 시작한다", async () => {
+  it("S11 마을 오후는 늘 포근한 곡 A, 아침은 늘 명랑한 곡 B로 시작한다(기기 기록이 없다)", async () => {
     await enter("day");
     expect(aliveNames()).toEqual(["A"]);
-  });
-  it("S12 마지막 낮 곡이 A면 B로, B면 A로 시작한다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
-    await enter("day");
-    expect(aliveNames()).toEqual(["B"]);
     await leaveHome();
     resetVillageBgmForTest();
     players = [];
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCheerful");
     await enter("day");
     expect(aliveNames()).toEqual(["A"]);
-  });
-  it("S13 낮 곡을 틀면 기기에 저장되고, 모듈을 다시 불러온 상태에서 다음 곡부터 시작한다", async () => {
-    await enter("day");
-    expect([...mockStore.values()]).toEqual(["dayCozy"]);
     await leaveHome();
     resetVillageBgmForTest();
     players = [];
-    await enter("day");
+    await enter("morning");
     expect(aliveNames()).toEqual(["B"]);
   });
-  it("S14 밤 곡은 마지막으로 들은 낮 곡을 바꾸지 않는다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
-    await enter("night");
-    expect(aliveNames()).toEqual(["N"]);
-    expect([...mockStore.values()]).toEqual(["dayCozy"]);
-    await leaveHome();
-    resetVillageBgmForTest();
-    players = [];
-    await enter("day");
-    expect(aliveNames()).toEqual(["B"]);
+  it("S12 마을에 다시 들어오거나 모듈을 다시 불러와도 같은 때에는 같은 곡이다(저장·번갈아 틀기 없음)", async () => {
+    for (const [phase, name] of [["morning", "B"], ["golden_hour", "A"], ["sunset", "S"], ["night", "N"], ["dawn", "D"]] as const) {
+      for (let round = 0; round < 3; round += 1) {
+        resetVillageBgmForTest();
+        players = [];
+        await enter(phase);
+        expect(aliveNames()).toEqual([name]);
+        await leaveHome();
+      }
+    }
+  });
+  it("S13 곡이 끝나도(재생 상태 알림) 다른 곡으로 넘어가지 않고, 모든 마을 곡은 되풀이한다", async () => {
+    for (const phase of DAY_PHASES) {
+      resetVillageBgmForTest();
+      players = [];
+      await enter(phase);
+      const p = alive()[0];
+      expect(p.loop).toBe(true);
+      expect(p.listeners).toHaveLength(0);
+      p.finish();
+      await tick(0);
+      expect(alive()).toEqual([p]);
+      expect(players).toHaveLength(1);
+    }
   });
   it("S52 구역이 없으면 플레이어를 만들지 않는다", async () => {
     setVillageBgmHomeFocused(true);
@@ -378,20 +435,22 @@ describe("[spec] 시작과 곡 고르기 (S07~S14, S52)", () => {
   });
 });
 
-describe("[spec] 곡 순환 (S15, S16)", () => {
-  it("S15 낮에는 A→B→A→B 순으로 넘어가며 플레이어는 하나다", async () => {
-    await enter("day");
-    const seq: string[] = [];
-    for (let i = 0; i < 4; i += 1) {
-      seq.push(aliveNames()[0]);
-      expect(alive()).toHaveLength(1);
-      alive()[0].finish();
-      await tick(0);
-      expect(alive()).toHaveLength(1);
-      expect(alive()[0].playing).toBe(true);
+describe("[spec] 곡 되풀이 (S15, S16)", () => {
+  it("S15 아침·오후 곡도 되풀이하고 번갈아 넘어가지 않는다(플레이어는 하나)", async () => {
+    for (const [phase, name] of [["morning", "B"], ["day", "A"]] as const) {
+      resetVillageBgmForTest();
+      players = [];
+      await enter(phase);
+      for (let i = 0; i < 4; i += 1) {
+        expect(aliveNames()).toEqual([name]);
+        expect(alive()).toHaveLength(1);
+        expect(alive()[0].loop).toBe(true);
+        alive()[0].finish();
+        await tick(0);
+        expect(alive()[0].playing).toBe(true);
+      }
+      expect(players).toHaveLength(1);
     }
-    expect(seq).toEqual(["A", "B", "A", "B"]);
-    expect(aliveNames()).toEqual(["A"]);
   });
   it("S16 밤 곡은 되풀이하고 다른 곡으로 넘어가지 않는다", async () => {
     await enter("night");
@@ -422,27 +481,32 @@ describe("[spec] 낮·밤 전환 (S17~S20)", () => {
     expect(aliveNames()).toEqual(["N"]);
     expect(night.volume).toBeCloseTo(1, 2);
   });
-  it("S18 밤→낮도 겹쳐 바꾸고 들어오는 낮 곡은 이어듣기 규칙을 따른다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+  it("S18 새벽→아침→오후도 그때마다 겹쳐 바꾼다", async () => {
     await enter("dawn");
-    const night = alive()[0];
-    setVillageBgmArea("village", "day");
+    const dawn = alive()[0];
+    expect(nameOf(dawn)).toBe("D");
+    setVillageBgmArea("village", "morning");
     await tick(750);
     expect(alive()).toHaveLength(2);
-    expect(alive().map(nameOf).sort()).toEqual(["B", "N"]);
+    expect(alive().map(nameOf).sort()).toEqual(["B", "D"]);
     await tick(900);
-    expect(night.removed).toBe(true);
+    expect(dawn.removed).toBe(true);
     expect(aliveNames()).toEqual(["B"]);
+    const morning = alive()[0];
+    setVillageBgmArea("village", "day");
+    await tick(750);
+    expect(alive().map(nameOf).sort()).toEqual(["A", "B"]);
+    await tick(900);
+    expect(morning.removed).toBe(true);
+    expect(aliveNames()).toEqual(["A"]);
   });
-  it("S19 같은 묶음 안의 시간대 변화는 곡을 바꾸지 않는다", async () => {
+  it("S19 같은 곡 안의 시간대 변화(한낮↔골든아워, 어스름·밤·깊은 새벽)는 곡을 바꾸지 않는다", async () => {
     for (const [from, to] of [
-      ["morning", "day"],
       ["day", "golden_hour"],
+      ["golden_hour", "day"],
       ["dusk", "night"],
       ["night", "predawn"],
-      ["predawn", "dawn"],
-      ["night", "dawn"],
-      ["dawn", "dusk"]
+      ["predawn", "dusk"]
     ] as const) {
       resetVillageBgmForTest();
       players = [];
@@ -522,9 +586,9 @@ describe("[spec] 영작 화면 (S22~S27)", () => {
     expect(day.removed).toBe(true);
     expect(aliveNames()).toEqual(["N"]);
     expect(alive()[0].volume).toBeCloseTo(0.4, 2);
-    // 같은 묶음 안 변화는 곡을 바꾸지 않는다
+    // 같은 곡 안 변화는 곡을 바꾸지 않는다
     const n = alive()[0];
-    setVillageBgmArea("village", "dawn");
+    setVillageBgmArea("village", "predawn");
     await tick(3000);
     expect(alive()[0]).toBe(n);
     expect(players).toHaveLength(2);
@@ -598,7 +662,7 @@ describe("[spec] 마을과 이어진 화면 (S29~S33)", () => {
     await leaveHome();
     expect(alive()).toHaveLength(0);
     await enter("day");
-    expect(aliveNames()).toEqual(["B"]);
+    expect(aliveNames()).toEqual(["A"]);
     expect(playingNow()).toHaveLength(1);
   });
   it("S33 영작 화면에서 정리된 뒤 마을에 들어오면 볼륨은 평소다", async () => {
@@ -672,7 +736,7 @@ describe("[spec] 백그라운드 (S34~S38)", () => {
 
 describe("[spec] 겹침 방지·경합 (S40~S44)", () => {
   it("S40 진입·이탈을 빠르게 반복해도 마지막 상태에 맞는 개수만 남는다(이탈로 끝)", async () => {
-    mockStorage.getItem.mockImplementation(() => new Promise((r) => setTimeout(() => r(null), 80)));
+    audio.setAudioModeAsync.mockImplementation(() => new Promise((r) => setTimeout(() => r(undefined), 80)));
     for (let i = 0; i < 4; i += 1) {
       setVillageBgmHomeFocused(true);
       setVillageBgmArea("village", "day");
@@ -684,7 +748,7 @@ describe("[spec] 겹침 방지·경합 (S40~S44)", () => {
     expect(alive()).toHaveLength(0);
   });
   it("S40 진입·이탈을 빠르게 반복해도 마지막 상태에 맞는 개수만 남는다(진입으로 끝)", async () => {
-    mockStorage.getItem.mockImplementation(() => new Promise((r) => setTimeout(() => r(null), 80)));
+    audio.setAudioModeAsync.mockImplementation(() => new Promise((r) => setTimeout(() => r(undefined), 80)));
     for (let i = 0; i < 4; i += 1) {
       setVillageBgmHomeFocused(true);
       setVillageBgmArea("village", "day");
@@ -698,7 +762,7 @@ describe("[spec] 겹침 방지·경합 (S40~S44)", () => {
     expect(playingNow()).toHaveLength(1);
   });
   it("S41 준비가 끝나기 전에 정리가 들어오면 늦게 끝난 시작은 재생하지 않고 남기지 않는다", async () => {
-    mockStorage.getItem.mockImplementation(() => new Promise((r) => setTimeout(() => r(null), 1500)));
+    audio.setAudioModeAsync.mockImplementation(() => new Promise((r) => setTimeout(() => r(undefined), 1500)));
     setVillageBgmHomeFocused(true);
     setVillageBgmArea("village", "day");
     await tick(100);
@@ -804,18 +868,6 @@ describe("[spec] 실패 처리 (S49, S50)", () => {
     await tick(100);
     expect(aliveNames()).toEqual(["A"]);
   });
-  it("S50 저장소 읽기가 실패하면 A로 시작한다", async () => {
-    mockStorage.getItem.mockRejectedValue(new Error("읽기 실패"));
-    await enter("day");
-    expect(aliveNames()).toEqual(["A"]);
-  });
-  it("S50 저장소 쓰기가 실패해도 앱은 정상이다", async () => {
-    mockStorage.setItem.mockRejectedValue(new Error("쓰기 실패"));
-    await enter("day");
-    await tick(100);
-    expect(aliveNames()).toEqual(["A"]);
-    expect(playingNow()).toHaveLength(1);
-  });
 });
 
 // 방 배경음악(2026-12-04 사용자 요청: 방 구역 전용 곡 하나를 낮·밤 없이 되풀이)
@@ -840,8 +892,7 @@ describe("방 배경음악", () => {
     }
   });
 
-  it("방에서 하루의 때가 바뀌어도 곡이 끊기지 않고, 마지막으로 들은 낮 곡을 바꾸지 않는다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+  it("방에서 하루의 때가 바뀌어도 곡이 끊기지 않는다", async () => {
     await enterRoom("day");
     const p = alive()[0];
     setVillageBgmArea("room", "dusk");
@@ -850,7 +901,6 @@ describe("방 배경음악", () => {
     expect(players).toHaveLength(1);
     expect(p.removed).toBe(false);
     expect(p.playing).toBe(true);
-    expect([...mockStore.values()]).toEqual(["dayCozy"]);
   });
 
   it("방에서는 마을 환경음을 틀지 않는다", async () => {
@@ -859,20 +909,19 @@ describe("방 배경음악", () => {
     expect(ambPlayers.filter((p) => !p.removed)).toHaveLength(0);
   });
 
-  it("방→마을은 1.5초 겹쳐 바꾸고 마을 낮 곡은 이어듣기 규칙대로 다음 곡부터, 마을→방도 겹쳐 방 곡으로 바꾼다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+  it("방→마을은 1.5초 겹쳐 마을 오후 곡으로 바꾸고, 마을→방도 겹쳐 방 곡으로 바꾼다", async () => {
     await enterRoom("day");
     const room = alive()[0];
     setVillageBgmArea("village", "day");
     await tick(750);
-    expect(aliveNames().sort()).toEqual(["B", "R"]);
+    expect(aliveNames().sort()).toEqual(["A", "R"]);
     await tick(900);
     expect(room.removed).toBe(true);
-    expect(aliveNames()).toEqual(["B"]);
+    expect(aliveNames()).toEqual(["A"]);
     expect(alive()[0].volume).toBeCloseTo(1, 2);
     setVillageBgmArea("room", "day");
     await tick(750);
-    expect(aliveNames().sort()).toEqual(["B", "R"]);
+    expect(aliveNames().sort()).toEqual(["A", "R"]);
     await tick(900);
     expect(aliveNames()).toEqual(["R"]);
     expect(alive()[0].volume).toBeCloseTo(1, 2);
@@ -941,24 +990,16 @@ describe("가게 배경음악", () => {
     }
   });
 
-  it("가게 곡은 마지막으로 들은 낮 곡을 바꾸지 않는다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
-    await enterPlace("shop");
-    expect([...mockStore.values()]).toEqual(["dayCozy"]);
-  });
-
-  it("미용실·메이크업 숍 곡도 마지막으로 들은 낮 곡을 바꾸지 않고, 마을로 나오면 다음 낮 곡부터 이어 든다", async () => {
+  it("미용실·메이크업 숍에서 마을로 나오면 1.5초 겹쳐 마을 오후 곡으로 바꾼다", async () => {
     for (const [place, name] of [["hairSalon", "H"], ["makeupShop", "M"]] as const) {
       resetVillageBgmForTest();
       players = [];
-      mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
       await enterPlace(place);
-      expect([...mockStore.values()]).toEqual(["dayCozy"]);
       setVillageBgmArea("village", "day");
       await tick(750);
-      expect(aliveNames().sort()).toEqual(["B", name]);
+      expect(aliveNames().sort()).toEqual(["A", name]);
       await tick(900);
-      expect(aliveNames()).toEqual(["B"]);
+      expect(aliveNames()).toEqual(["A"]);
     }
   });
 
@@ -1015,8 +1056,7 @@ describe("가게 배경음악", () => {
     expect(alive()[0].volume).toBeCloseTo(1, 2);
     setVillageBgmArea("village", "day");
     await tick(1600);
-    // 마을 낮 곡은 이어듣기 규칙대로 다음 낮 곡
-    expect(aliveNames()).toEqual(["B"]);
+    expect(aliveNames()).toEqual(["A"]);
   });
 
   it("옷가게 층을 옮겨도(같은 구역 재알림) 곡이 끊기지 않고, 가게 안에서 하루의 때가 바뀌어도 그대로다", async () => {
@@ -1418,11 +1458,10 @@ describe("이웃집 배경음악", () => {
   });
 
   it("마을→마일로 집→마을로 옮길 때 1.5초 겹쳐 바꾼다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
     await enter("day");
     setVillageBgmArea("miloHouse", "day");
     await tick(750);
-    expect(aliveNames().sort()).toEqual(["B", "OL"].sort());
+    expect(aliveNames().sort()).toEqual(["A", "OL"]);
     await tick(900);
     expect(aliveNames()).toEqual(["OL"]);
     setVillageBgmArea("village", "day");
@@ -1430,8 +1469,7 @@ describe("이웃집 배경음악", () => {
     expect(aliveNames()).toEqual(["A"]);
   });
 
-  it("집 안에서 하루의 때가 바뀌어도 곡이 끊기지 않고 마지막으로 들은 낮 곡 기록을 바꾸지 않는다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+  it("집 안에서 하루의 때가 바뀌어도 곡이 끊기지 않는다", async () => {
     await enterHouse("oliverHouse", "sunset");
     const p = alive()[0];
     setVillageBgmArea("oliverHouse", "dusk");
@@ -1439,16 +1477,13 @@ describe("이웃집 배경음악", () => {
     await tick(3000);
     expect(players).toHaveLength(1);
     expect(p.playing).toBe(true);
-    expect([...mockStore.values()]).toEqual(["dayCozy"]);
-    expect(mockStorage.setItem).not.toHaveBeenCalled();
   });
 
-  it("마을→올리버 집→마을→헤이즐 집으로 옮길 때마다 1.5초 겹쳐 바꾸고, 마을로 돌아오면 기록해 둔 다음 낮 곡부터 튼다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+  it("마을→올리버 집→마을→헤이즐 집으로 옮길 때마다 1.5초 겹쳐 바꾸고, 마을로 돌아오면 그때의 마을 곡을 튼다", async () => {
     await enter("day");
-    expect(aliveNames()).toEqual(["B"]);
+    expect(aliveNames()).toEqual(["A"]);
     const hops: [Parameters<typeof setVillageBgmArea>[0], string, string][] = [
-      ["oliverHouse", "B", "OL"],
+      ["oliverHouse", "A", "OL"],
       ["village", "OL", "A"],
       ["hazelHouse", "A", "HZ"]
     ];
@@ -1460,8 +1495,6 @@ describe("이웃집 배경음악", () => {
       expect(aliveNames()).toEqual([to]);
       expect(alive()[0].volume).toBeCloseTo(1, 2);
     }
-    // 집 곡을 거쳐도 마을 낮 곡 기록은 낮 곡만 바꾼다(B → A 로 이어졌다)
-    expect([...mockStore.values()]).toEqual(["dayCozy"]);
   });
 
   it("집 안에서 연 영작 화면은 40%로 낮춰 이어 가고 돌아오면 되돌리며 홈을 벗어나면 정리한다", async () => {
@@ -1519,7 +1552,6 @@ describe("노을 배경음악", () => {
   });
 
   it("낮→노을→밤 순으로 시간대가 바뀌면 그때마다 1.5초 겹쳐 바꾼다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCheerful");
     await enter("golden_hour");
     const day = alive()[0];
     expect(nameOf(day)).toBe("A");
@@ -1543,16 +1575,17 @@ describe("노을 배경음악", () => {
     expect(aliveNames()).toEqual(["N"]);
   });
 
-  it("노을 곡은 마지막으로 들은 낮 곡 기록을 바꾸지 않고, 노을에서 낮으로 돌아오면 그 다음 낮 곡부터 튼다", async () => {
-    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+  it("노을에서 오후로 돌아오면 오후 곡 A, 아침으로 가면 아침 곡 B를 겹쳐 튼다", async () => {
     await enter("sunset");
     expect(aliveNames()).toEqual(["S"]);
-    expect([...mockStore.values()]).toEqual(["dayCozy"]);
-    expect(mockStorage.setItem).not.toHaveBeenCalled();
     setVillageBgmArea("village", "day");
     await tick(1600);
+    expect(aliveNames()).toEqual(["A"]);
+    setVillageBgmArea("village", "sunset");
+    await tick(1600);
+    setVillageBgmArea("village", "morning");
+    await tick(1600);
     expect(aliveNames()).toEqual(["B"]);
-    expect([...mockStore.values()]).toEqual(["dayCheerful"]);
   });
 
   it("가게·방에서 노을 시간대 마을로 나오면 노을 곡을 튼다", async () => {
@@ -1608,5 +1641,292 @@ describe("노을 배경음악", () => {
     await tick(3000);
     expect(ambPlayers.filter((p) => !p.removed)).toEqual(day);
     expect(day[0].source).toBe(AD);
+  });
+});
+
+// 마을 날씨 곡·새벽 곡(2026-12-06 사용자 요청): 날씨 곡 우선(비·폭우·천둥 → 비, 눈 → 눈, 흐림·안개 → 흐림)이고,
+// 맑음·구름 조금은 하루의 때 5단계로 곡을 고정한다(새벽 D·아침 B·오후 A·노을 S·밤 N). 개발 화면에서 날씨·시간대를 바꿔도 곧바로 1.5초 겹쳐 바꾼다.
+describe("마을 날씨 곡 우선과 하루의 때 5단계 곡", () => {
+  const FIVE_STAGES: [DayPhase, string][] = [
+    ["dawn", "D"],
+    ["morning", "B"],
+    ["day", "A"],
+    ["golden_hour", "A"],
+    ["sunset", "S"],
+    ["dusk", "N"],
+    ["night", "N"],
+    ["predawn", "N"]
+  ];
+  const WEATHER_TRACK: [WeatherCondition, string][] = [
+    ["RAIN", "RN"],
+    ["THUNDERSTORM", "RN"],
+    ["SNOW", "SN"],
+    ["OVERCAST", "CL"],
+    ["FOG", "CL"]
+  ];
+  const fresh = () => {
+    resetVillageBgmForTest();
+    players = [];
+    ambPlayers = [];
+  };
+  const ambNames = () => ambPlayers.filter((p) => !p.removed).map((p) => (p.source === AD ? "AD" : p.source === AN ? "AN" : p.source === WR ? "rain" : p.source === WS ? "storm" : p.source === WW ? "wind" : "?"));
+
+  it("맑음·구름 조금은 5단계 곡을 되풀이한다: 새벽·아침·오후(한낮·골든아워)·노을·밤(어스름·깊은 새벽 포함)", async () => {
+    for (const condition of ["CLEAR", "PARTLY_CLOUDY"] as const) {
+      for (const [phase, name] of FIVE_STAGES) {
+        fresh();
+        setVillageBgmWeather(condition);
+        await enter(phase);
+        expect({ condition, phase, tracks: aliveNames() }).toEqual({ condition, phase, tracks: [name] });
+        expect(alive()[0].loop).toBe(true);
+        expect(alive()[0].playing).toBe(true);
+        expect(alive()[0].volume).toBe(1);
+        expect(players).toHaveLength(1);
+      }
+    }
+  });
+
+  it("날씨를 아직 모를 때(null)도 하루의 때 곡을 튼다", async () => {
+    for (const [phase, name] of FIVE_STAGES) {
+      fresh();
+      await enter(phase);
+      expect(aliveNames()).toEqual([name]);
+    }
+  });
+
+  it("비·폭우·천둥은 비 곡, 눈은 눈 곡, 흐림·안개는 흐림 곡이 밤·노을을 포함한 모든 때에서 먼저다(처음 들어가도 하루의 때 곡을 틀지 않는다)", async () => {
+    for (const [condition, name] of WEATHER_TRACK) {
+      for (const phase of DAY_PHASES) {
+        fresh();
+        setVillageBgmWeather(condition);
+        await enter(phase);
+        expect({ condition, phase, tracks: aliveNames() }).toEqual({ condition, phase, tracks: [name] });
+        expect(alive()[0].loop).toBe(true);
+        expect(alive()[0].playing).toBe(true);
+        // 하루의 때 곡 플레이어를 만들었다 놓은 적도 없다
+        expect(players).toHaveLength(1);
+      }
+    }
+  });
+
+  it("날씨는 정해진 뒤에 알려져도 같다(앱을 연 뒤 날씨가 도착): 맑음 곡으로 시작해 날씨 곡으로 1.5초 겹쳐 바뀐다", async () => {
+    await enter("night");
+    expect(aliveNames()).toEqual(["N"]);
+    const night = alive()[0];
+    setVillageBgmWeather("RAIN");
+    await tick(750);
+    expect(alive().map(nameOf).sort()).toEqual(["N", "RN"]);
+    const rain = alive().find((p) => p !== night)!;
+    expect(night.volume).toBeGreaterThan(0);
+    expect(night.volume).toBeLessThan(1);
+    expect(rain.volume).toBeGreaterThan(0);
+    expect(rain.volume).toBeLessThan(1);
+    await tick(900);
+    expect(night.removed).toBe(true);
+    expect(aliveNames()).toEqual(["RN"]);
+    expect(rain.volume).toBeCloseTo(1, 2);
+  });
+
+  it("개발 화면에서 날씨를 차례로 바꾸면 그때마다 곧바로 1.5초 겹쳐 바꾸고, 겹치는 동안에도 플레이어는 둘을 넘지 않는다", async () => {
+    await enter("day");
+    expect(aliveNames()).toEqual(["A"]);
+    const sequence: [WeatherCondition | null, string][] = [
+      ["RAIN", "RN"],
+      ["SNOW", "SN"],
+      ["OVERCAST", "CL"],
+      ["CLEAR", "A"],
+      ["THUNDERSTORM", "RN"],
+      [null, "A"]
+    ];
+    for (const [condition, name] of sequence) {
+      const before = alive()[0];
+      setVillageBgmWeather(condition);
+      await tick(0);
+      expect(alive()).toHaveLength(2);
+      for (let t = 0; t < 1500; t += 50) {
+        await tick(50);
+        expect(alive().length).toBeLessThanOrEqual(2);
+      }
+      await tick(100);
+      expect(before.removed).toBe(true);
+      expect(aliveNames()).toEqual([name]);
+      expect(alive()[0].volume).toBeCloseTo(1, 2);
+      expect(alive()[0].playing).toBe(true);
+    }
+  });
+
+  it("개발 화면에서 시간대를 새벽→아침→한낮→노을→밤으로 바꾸면 그때마다 곧바로 1.5초 겹쳐 곡을 바꾼다", async () => {
+    await enter("dawn");
+    const order: [DayPhase, string][] = [["morning", "B"], ["day", "A"], ["sunset", "S"], ["night", "N"], ["dawn", "D"]];
+    for (const [phase, name] of order) {
+      const before = alive()[0];
+      setVillageBgmArea("village", phase);
+      await tick(0);
+      expect(alive()).toHaveLength(2);
+      await tick(750);
+      expect(alive()).toHaveLength(2);
+      expect(before.volume).toBeLessThan(1);
+      await tick(900);
+      expect(before.removed).toBe(true);
+      expect(aliveNames()).toEqual([name]);
+      expect(alive()[0].volume).toBeCloseTo(1, 2);
+    }
+  });
+
+  it("같은 날씨 곡 안의 변화(비↔폭우·천둥, 흐림↔안개)와 하루의 때 변화(밤 포함)는 곡을 바꾸지 않는다", async () => {
+    for (const pair of [["RAIN", "THUNDERSTORM"], ["THUNDERSTORM", "RAIN"], ["OVERCAST", "FOG"], ["FOG", "OVERCAST"]] as const) {
+      fresh();
+      setVillageBgmWeather(pair[0]);
+      await enter("day");
+      const p = alive()[0];
+      setVillageBgmWeather(pair[1]);
+      await tick(3000);
+      for (const phase of DAY_PHASES) {
+        setVillageBgmArea("village", phase);
+        await tick(100);
+      }
+      await tick(3000);
+      expect(players).toHaveLength(1);
+      expect(alive()).toEqual([p]);
+      expect(p.removed).toBe(false);
+      expect(p.seekCalls).toBe(0);
+      expect(p.pauseCalls).toBe(0);
+      expect(p.playing).toBe(true);
+    }
+  });
+
+  it("날씨 곡이 나오는 중 날씨가 개고 밤이면 밤 곡으로, 노을이면 노을 곡으로 돌아온다", async () => {
+    setVillageBgmWeather("SNOW");
+    await enter("night");
+    expect(aliveNames()).toEqual(["SN"]);
+    setVillageBgmWeather("CLEAR");
+    await tick(2000);
+    expect(aliveNames()).toEqual(["N"]);
+    setVillageBgmWeather("OVERCAST");
+    setVillageBgmArea("village", "sunset");
+    await tick(2000);
+    expect(aliveNames()).toEqual(["CL"]);
+    setVillageBgmWeather("PARTLY_CLOUDY");
+    await tick(2000);
+    expect(aliveNames()).toEqual(["S"]);
+  });
+
+  it("방·가게·이웃집 안에서는 날씨가 바뀌어도 자기 곡이 끊기지 않고, 마을로 나오면 그때의 날씨 곡으로 겹쳐 바꾼다", async () => {
+    for (const [place, name] of [["room", "R"], ["shop", "F"], ["clothing", "C"], ["hairSalon", "H"], ["makeupShop", "M"], ["oliverHouse", "OL"], ["hazelHouse", "HZ"], ["miloHouse", "OL"], ["lunaHouse", "R"], ["kyleHouse", "HZ"]] as const) {
+      fresh();
+      setVillageBgmHomeFocused(true);
+      setVillageBgmArea(place, "day");
+      await tick(0);
+      const inside = alive()[0];
+      expect(nameOf(inside)).toBe(name);
+      for (const condition of ["RAIN", "SNOW", "OVERCAST", "THUNDERSTORM", "CLEAR"] as const) {
+        setVillageBgmWeather(condition);
+        await tick(2000);
+      }
+      setVillageBgmWeather("SNOW");
+      await tick(2000);
+      expect(players).toHaveLength(1);
+      expect(alive()).toEqual([inside]);
+      expect(inside.playing).toBe(true);
+      expect(inside.volume).toBe(1);
+      setVillageBgmArea("village", "day");
+      await tick(750);
+      expect(alive().map(nameOf).sort()).toEqual([name, "SN"].sort());
+      await tick(900);
+      expect(inside.removed).toBe(true);
+      expect(aliveNames()).toEqual(["SN"]);
+    }
+  });
+
+  it("영작 화면 중에는 날씨 곡도 40%로 낮춰 이어 가고, 날씨가 바뀌어도 40%를 넘지 않으며, 홈으로 돌아오면 되돌리고 홈을 벗어나면 정리한다", async () => {
+    setVillageBgmWeather("RAIN");
+    await enter("day");
+    const rain = alive()[0];
+    await openWriting();
+    expect(rain.removed).toBe(false);
+    expect(rain.volume).toBeCloseTo(0.4, 2);
+    setVillageBgmWeather("SNOW");
+    let max = 0;
+    for (let t = 0; t < 1700; t += 50) {
+      await tick(50);
+      for (const p of alive()) max = Math.max(max, p.volume);
+      expect(alive().length).toBeLessThanOrEqual(2);
+    }
+    expect(max).toBeLessThanOrEqual(0.4 + 1e-6);
+    expect(rain.removed).toBe(true);
+    expect(aliveNames()).toEqual(["SN"]);
+    const snow = alive()[0];
+    expect(snow.volume).toBeCloseTo(0.4, 2);
+    setVillageBgmWriting(false);
+    setVillageBgmHomeFocused(true);
+    await tick(1000);
+    expect(snow.volume).toBeCloseTo(1, 2);
+    expect(players).toHaveLength(2);
+    await leaveHome();
+    expect(alive()).toHaveLength(0);
+    expect(snow.removed).toBe(true);
+  });
+
+  it("백그라운드 중 날씨가 바뀌었으면 돌아올 때 겹치지 않고 바로 날씨 곡을 처음부터 튼다", async () => {
+    await enter("day");
+    const day = alive()[0];
+    await setApp("background");
+    setVillageBgmWeather("OVERCAST");
+    await tick(0);
+    await setApp("active");
+    expect(day.removed).toBe(true);
+    expect(aliveNames()).toEqual(["CL"]);
+    expect(alive()[0].playing).toBe(true);
+    expect(alive()[0].volume).toBe(1);
+    await tick(3000);
+    expect(alive()).toHaveLength(1);
+  });
+
+  it("배경음악을 끄면 날씨가 바뀌어도 아무것도 틀지 않고, 켜면 그때의 날씨 곡을 처음부터 튼다", async () => {
+    setSoundSetting("bgm", false);
+    try {
+      setVillageBgmWeather("RAIN");
+      await enter("day");
+      await tick(2000);
+      expect(players).toHaveLength(0);
+      setSoundSetting("bgm", true);
+      await tick(2000);
+      expect(aliveNames()).toEqual(["RN"]);
+    } finally {
+      setSoundSetting("bgm", true);
+    }
+  });
+
+  it("로비를 닫으면 날씨가 바뀌어도 곡이 새로 시작하지 않는다", async () => {
+    await enter("day");
+    setVillageBgmArea(null, "day");
+    await tick(1000);
+    expect(alive()).toHaveLength(0);
+    setVillageBgmWeather("RAIN");
+    await tick(3000);
+    expect(players).toHaveLength(1);
+    expect(alive()).toHaveLength(0);
+  });
+
+  it("환경음은 곡과 따로 하루의 때·날씨를 따른다: 비 곡 밑에 빗소리, 맑은 밤에는 풀벌레, 흐린 노을·새벽 곡 밑에는 각각 낮 소리·밤 소리", async () => {
+    const cases: [WeatherCondition, DayPhase, string, string][] = [
+      ["RAIN", "day", "RN", "rain"],
+      ["RAIN", "night", "RN", "rain"],
+      ["THUNDERSTORM", "sunset", "RN", "storm"],
+      ["SNOW", "dawn", "SN", "wind"],
+      ["FOG", "morning", "CL", "wind"],
+      ["OVERCAST", "sunset", "CL", "AD"],
+      ["OVERCAST", "dawn", "CL", "AN"],
+      ["CLEAR", "night", "N", "AN"],
+      ["CLEAR", "dawn", "D", "AN"],
+      ["CLEAR", "morning", "B", "AD"]
+    ];
+    for (const [condition, phase, track, amb] of cases) {
+      fresh();
+      setVillageBgmWeather(condition);
+      await enter(phase);
+      await tick(2000);
+      expect({ condition, phase, tracks: aliveNames(), ambience: ambNames() }).toEqual({ condition, phase, tracks: [track], ambience: [amb] });
+    }
   });
 });

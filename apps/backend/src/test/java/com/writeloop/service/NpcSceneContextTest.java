@@ -62,6 +62,26 @@ class NpcSceneContextTest {
     }
 
     @Test
+    void skipsBuiltInFixturesAheadOfPurchasedFurniture() {
+        var items = Stream.of("window", "desk", "board", "bookcase", "books", "frame", "smallPlant", "plant")
+                .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
+        when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
+
+        var scene = context("2026-12-05T06:00:00Z").load(1L);
+        assertThat(scene.furnitureNames()).containsExactly("책", "액자", "작은 화분", "화분");
+        assertThat(scene.furnitureNames()).doesNotContain("창문", "일기 책상", "오늘의 질문 게시판", "책장");
+    }
+
+    @Test
+    void roomWithOnlyBuiltInFixturesHasNoFurnitureNames() {
+        var items = Stream.of("window", "desk", "board", "bookcase")
+                .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
+        when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
+
+        assertThat(context("2026-12-05T06:00:00Z").load(1L).furnitureNames()).isEmpty();
+    }
+
+    @Test
     void unavailableWeatherAndUnreadableLayoutKeepTheOutfit() {
         var outfit = new WardrobeOutfitEntity(1L);
         outfit.wear("capGreen", null, null, null, null, null, null, Instant.EPOCH);

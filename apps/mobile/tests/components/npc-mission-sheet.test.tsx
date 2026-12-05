@@ -253,6 +253,8 @@ test.each(["10회", "429"])("%s 한도에 닿으면 오늘 대화를 마치고 �
   }
   await render(sheet());
   if (limit === "429") { await typeReply("Hello"); await send(); }
+  // 10회로 열면 재방문 인사를 다 말한 뒤에야 선택지가 뜬다
+  await skipTyping();
   expect(screen.getByText(/오늘 대화를 마쳤어요/)).toBeOnTheScreen();
   expect(screen.queryByLabelText("영어 답장")).toBeNull();
   expect(screen.queryByRole("button", { name: "답장 쓰기" })).toBeNull();
@@ -397,12 +399,20 @@ test("보너스 earned가 0이면 축하 연출과 잔액 갱신을 하지 않�
   expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
 });
 
+/** 맞춤 미션을 열고 첫 답장을 보내 NPC의 새 답장(추천 표현 카드 포함)을 다 말하게 한다 */
+async function sendFirstPersonalizedReply() {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(personalized);
+  jest.mocked(replyNpcMission).mockResolvedValue(personalizedDoubleReward);
+  await render(sheet());
+  await typeReply("I want to keep in touch with my friend.");
+  await send();
+  await skipTyping();
+}
+
 test("NPC 최신 답장의 추천 표현 카드를 대화창에서 원탭으로 저장하고 중복 탭을 막으며 저장됨으로 바꾼다", async () => {
   let finish!: (value: typeof savedItem) => void;
   jest.mocked(saveExpression).mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
-  jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
-  await render(sheet());
-  await skipTyping();
+  await sendFirstPersonalizedReply();
   expect(screen.getByText("추천 표현")).toBeOnTheScreen();
   expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
   expect(screen.getByText("Let's keep in touch.")).toBeOnTheScreen();
@@ -419,9 +429,7 @@ test("NPC 최신 답장의 추천 표현 카드를 대화창에서 원탭으로 
 
 test("표현 저장이 실패하면 안내를 띄우고 다시 저장할 수 있다", async () => {
   jest.mocked(saveExpression).mockRejectedValueOnce(new Error("네트워크 오류")).mockResolvedValueOnce(savedItem as never);
-  jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
-  await render(sheet());
-  await skipTyping();
+  await sendFirstPersonalizedReply();
   await fireEvent.press(screen.getByRole("button", { name: "keep in touch 표현 저장" }));
   expect(screen.getByText("표현을 저장하지 못했어요. 네트워크 오류")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "keep in touch 표현 저장" }));
@@ -429,11 +437,9 @@ test("표현 저장이 실패하면 안내를 띄우고 다시 저장할 수 있
   expect(screen.queryByText(/저장하지 못했어요/)).toBeNull();
 });
 
-test("다시 들어오면 내 표현함 목록으로 저장됨 상태를 정규화해 복원한다", async () => {
+test("내 표현함에 이미 있는 표현은 새 답장의 추천 표현 카드에서 저장됨으로 정규화해 보인다", async () => {
   jest.mocked(getSavedExpressions).mockResolvedValue([savedItem]);
-  jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
-  await render(sheet());
-  await skipTyping();
+  await sendFirstPersonalizedReply();
   expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "keep in touch 표현 저장" })).toBeNull();
   expect(saveExpression).not.toHaveBeenCalled();
@@ -459,8 +465,11 @@ test("아직 클리어하지 않은 미션은 알리지 않다가 답장으로 �
 });
 
 test("NPC 대사의 한국어 번역은 처음엔 숨기고, 대화창의 최신 대사와 대화 내역의 말풍선마다 번역 보기·숨기기로 토글한다", async () => {
-  jest.mocked(getTodayNpcMission).mockResolvedValue(cleared);
+  // 오늘 처음 연 대화에서 답장을 보내 NPC의 새 답장을 받는다(이미 나눈 대화로 다시 열면 재방문 인사로 시작하므로)
+  jest.mocked(replyNpcMission).mockResolvedValue({ session: cleared, loopReward: null });
   await render(sheet());
+  await typeReply(cleared.turns[1].messageEn);
+  await send();
   await skipTyping();
   const opening = cleared.turns[0].translationKo!;
   const reply = cleared.turns[2].translationKo!;

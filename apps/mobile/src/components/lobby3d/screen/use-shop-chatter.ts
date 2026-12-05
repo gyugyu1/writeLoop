@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { DEFAULT_APPEARANCE, usePlayerAppearance } from "@/lib/lobby3d/appearance";
 import { shopChatterLine, type ShopChatterState, type ShopLine, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 import {
@@ -27,9 +27,30 @@ export function useShopChatter({ clock, devPanel, testLook, lookProp, layout }: 
     furnitureCount: layout ? layout.items.length : null
   };
   const chatterTurn = useRef(0);
-  // 이 폰에서 로그인한 계정이 가게마다 들른 날(손님이 아니면 쌓지 않는다). 아직 읽기 전이거나 읽지 못하면 1단계(첫 만남)로 말한다.
+  // 이 폰에서 로그인한 계정이 가게마다 들른 날(손님이 아니면 쌓지 않는다). 화면이 뜰 때 미리 읽어 두고, 아직 읽기 전이거나 읽지 못하면 1단계(첫 만남)로 말한다.
   const visits = useRef<{ scope: string; visits: ShopVisits } | null>(null);
   const loading = useRef<string | null>(null);
+  // 읽기가 끝나기 전에 들른 가게(날짜 집계가 빠지지 않게 읽은 기록에 이어서 적는다)
+  const pending = useRef<{ scope: string; stops: { npc: ShopNpcId; day: string }[] }>({ scope: "", stops: [] });
+  const preload = useCallback((scope: string) => {
+    if (loading.current === scope) return;
+    loading.current = scope;
+    void loadShopVisits(scope).then((stored) => {
+      // 읽는 사이 계정이 바뀌었거나 먼저 채워졌으면 버린다. 읽지 못했으면(null) 덮어쓰지 않고 이번 방문은 쌓지 않는다.
+      if (!stored || loading.current !== scope || visits.current?.scope === scope) return;
+      const queued = pending.current.scope === scope ? pending.current.stops : [];
+      pending.current = { scope: "", stops: [] };
+      let merged = stored;
+      for (const stop of queued) merged = recordShopVisit(merged, stop.npc, stop.day).visits;
+      visits.current = { scope, visits: merged };
+      if (merged !== stored) void saveShopVisits(scope, merged);
+    });
+  }, []);
+  // 계정(저장소 주인)이 정해지거나 바뀌면 방문 기록을 미리 읽어 둔다. 렌더마다 현재 값을 보므로 로그인 뒤에도 이어진다.
+  const scopeNow = activeStorageOwnerScopeNow();
+  useEffect(() => {
+    if (scopeNow && !isGuestStorageOwnerScope(scopeNow)) preload(scopeNow);
+  }, [scopeNow, preload]);
   const tierFor = useCallback((npc: ShopNpcId): ShopFamiliarityTier => {
     const scope = activeStorageOwnerScopeNow();
     if (!scope || isGuestStorageOwnerScope(scope)) return 1;
@@ -42,18 +63,14 @@ export function useShopChatter({ clock, devPanel, testLook, lookProp, layout }: 
       }
       return shopFamiliarityTier(next.days);
     }
-    if (loading.current !== scope) {
-      loading.current = scope;
-      void loadShopVisits(scope).then((stored) => {
-        // 읽는 사이 계정이 바뀌었거나 먼저 채워졌으면 버린다. 이번 방문은 읽은 기록에 이어서 적는다.
-        if (!stored || loading.current !== scope || visits.current?.scope === scope) return;
-        const next = recordShopVisit(stored, npc, today);
-        visits.current = { scope, visits: next.visits };
-        if (next.visits !== stored) void saveShopVisits(scope, next.visits);
-      });
+    // 아직 읽는 중이면 이번 방문을 대기 목록에 적어 두었다가 읽은 뒤 반영한다.
+    if (pending.current.scope !== scope) pending.current = { scope, stops: [] };
+    if (!pending.current.stops.some((stop) => stop.npc === npc && stop.day === today)) {
+      pending.current.stops.push({ npc, day: today });
     }
+    preload(scope);
     return 1;
-  }, []);
+  }, [preload]);
   /** 대화창에 띄울 이 NPC의 다음 한마디. */
   const nextShopLine = useCallback((npc: ShopNpcId): ShopLine => {
     const said = shopChatterLine(npc, chatterState.current, chatterTurn.current, tierFor(npc));

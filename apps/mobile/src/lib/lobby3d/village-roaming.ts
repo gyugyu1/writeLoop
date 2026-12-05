@@ -248,6 +248,8 @@ export class VillageRoaming {
   private readonly benches: readonly RoamBench[];
   /** 마지막 update의 플레이어 자리(벤치가 차 있는지 볼 때 쓴다). */
   private player: FloorPoint | null = null;
+  /** 비가 오는 중: 젖은 벤치에 앉지 않고, 우산을 접어야 하는 취미 동작도 하지 않는다. */
+  private rainy = false;
 
   constructor(readonly data: VillageData, ids: readonly NeighborId[], options: VillageRoamingOptions = {}) {
     this.random = options.random ?? Math.random;
@@ -268,6 +270,23 @@ export class VillageRoaming {
       };
       this.rest(roamer, 0.5 + this.random() * 2, false);
       this.roamers.push(roamer);
+    }
+  }
+
+  /**
+   * 비(천둥번개 포함)가 오는지 알린다. 오기 시작하면 벤치에 앉아 있거나 취미 중인 이웃은 바로 일어나 서서 쉰다(우산을 편다).
+   * 대화 중인 이웃은 건드리지 않는다(상태가 talking이라 앉음·취미가 아니다).
+   */
+  setRainy(rainy: boolean): void {
+    if (this.rainy === rainy) return;
+    this.rainy = rainy;
+    if (!rainy) return;
+    for (const r of this.roamers) {
+      if (r.state === "sit") this.standUp(r);
+      else if (r.state === "hobby") {
+        r.hobbyFace = null;
+        this.enter(r, "idle", ROAM.standUp + this.random());
+      }
     }
   }
 
@@ -303,7 +322,7 @@ export class VillageRoaming {
     r.bench = -1;
     r.hobbyFace = null;
     r.chatter = null;
-    if (hobby) {
+    if (hobby && !this.rainy) {
       const spot = this.hobbySpot(r);
       if (this.random() < (spot ? ROAM.hobbySpotChance : ROAM.hobbyChance)) {
         // 헤이즐은 식물(나무·분수)을 들여다본다
@@ -355,7 +374,7 @@ export class VillageRoaming {
 
   /** 빈 벤치로 가는 길을 찾아 걷는다. 갈 수 있는 벤치가 없으면 false. */
   private walkToBench(r: Roamer): boolean {
-    if (r.benchCooldown > 0) return false;
+    if (this.rainy || r.benchCooldown > 0) return false;
     const solid = roamingSolidTiles(this.data);
     // 방금 일어난 벤치(바로 앞)는 다시 고르지 않는다
     const free = this.benches.filter((b) => {
@@ -665,7 +684,7 @@ export class VillageRoaming {
     if (!target) {
       // 벤치 앞에 왔으면(아직 비었으면) 앉는다
       const bench = r.bench >= 0 ? this.benchOf(r.bench) : undefined;
-      if (bench && this.benchFree(bench.index, r) && Math.hypot(bench.approach.x - r.x, bench.approach.z - r.z) < 0.3) this.sit(r, bench);
+      if (bench && !this.rainy && this.benchFree(bench.index, r) && Math.hypot(bench.approach.x - r.x, bench.approach.z - r.z) < 0.3) this.sit(r, bench);
       else this.rest(r);
       return;
     }

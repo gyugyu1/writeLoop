@@ -398,3 +398,63 @@ describe("이웃끼리 수다 만나기", () => {
     expect(starts).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe("비 오는 날(rainy): 젖은 벤치에 앉지 않고 우산을 접는 취미도 하지 않는다", () => {
+  const benches = roamingBenches(data);
+
+  it("비가 오는 중에는 오래 산책해도 sit·hobby 상태에 들어가지 않는다", () => {
+    const roaming = new VillageRoaming(data, ["kyle", "milo", "luna"], { random: seededRandom(21) });
+    roaming.setRainy(true);
+    const seen = new Set<RoamState>();
+    run(roaming, 900, null, () => roaming.roamers.forEach((r) => seen.add(r.state)));
+    expect(seen.has("sit")).toBe(false);
+    expect(seen.has("hobby")).toBe(false);
+    expect(seen.has("walk")).toBe(true);
+    expect(seen.has("idle") || seen.has("fidget")).toBe(true);
+  });
+
+  it("벤치로 가던 이웃이 벤치 앞에 도착해도 비가 오면 앉지 않는다", () => {
+    const roaming = new VillageRoaming(data, ["luna"], { random: seededRandom(3) });
+    roaming.setRainy(true);
+    const r = roaming.roamer("luna")!;
+    const bench = roaming.benchOf(benches[0].index)!;
+    Object.assign(r, { x: bench.approach.x, z: bench.approach.z + 0.02, state: "walk", stateTime: 0, stateDuration: Infinity,
+      path: [{ ...bench.approach }], bench: benches[0].index, socialCooldown: 99 });
+    run(roaming, 0.2);
+    expect(r.state).not.toBe("sit");
+  });
+
+  it("맑다가 비로 바뀌면 벤치에 앉아 있던 이웃은 바로 일어나 서고, 취미 중이던 이웃은 바로 서서 쉰다", () => {
+    const roaming = new VillageRoaming(data, ["luna", "kyle"], { random: seededRandom(5) });
+    const [sitter, hobbyist] = roaming.roamers;
+    const bench = roaming.benchOf(benches[0].index)!;
+    Object.assign(sitter, { x: bench.approach.x, z: bench.approach.z, state: "sit", stateTime: 0, stateDuration: 10, bench: benches[0].index });
+    Object.assign(hobbyist, { state: "hobby", stateTime: 0, stateDuration: 8 });
+    roaming.setRainy(true);
+    expect(sitter.state).toBe("idle");
+    expect(sitter.bench).toBe(-1);
+    expect(hobbyist.state).toBe("idle");
+    expect(hobbyist.hobbyFace).toBeNull();
+  });
+
+  it("대화 중인 이웃은 비가 와도 그대로 대화한다", () => {
+    const roaming = new VillageRoaming(data, ["luna"], { random: seededRandom(5) });
+    const r = roaming.roamer("luna")!;
+    roaming.talkTarget = "luna";
+    run(roaming, 0.2, { x: r.x + 1.5, z: r.z });
+    expect(r.state).toBe("talking");
+    roaming.setRainy(true);
+    run(roaming, 0.5, { x: r.x + 1.5, z: r.z });
+    expect(r.state).toBe("talking");
+  });
+
+  it("비가 그치면 다시 벤치·취미를 하러 간다", () => {
+    const roaming = new VillageRoaming(data, ["kyle", "milo", "luna"], { random: seededRandom(21) });
+    roaming.setRainy(true);
+    roaming.setRainy(false);
+    const seen = new Set<RoamState>();
+    run(roaming, 900, null, () => roaming.roamers.forEach((r) => seen.add(r.state)));
+    expect(seen.has("sit")).toBe(true);
+    expect(seen.has("hobby")).toBe(true);
+  });
+});

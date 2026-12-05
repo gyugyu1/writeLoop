@@ -4,6 +4,7 @@ import {
   ROAMING_NEIGHBOR_IDS,
   awayHouses,
   msUntilNextSlot,
+  villageRoamingForWeather,
   villageRoamingKey,
   villageRoamingNeighbors,
   villageTimeSlot
@@ -94,5 +95,32 @@ describe("산책 이웃", () => {
 
   it("산책 중인 이웃의 집", () => {
     expect([...awayHouses(["oliver", "luna"])]).toEqual(["oliverHouse", "lunaHouse"]);
+  });
+});
+
+describe("날씨를 반영한 산책(비 오는 날은 대폭 줄인다)", () => {
+  const dates = Array.from({ length: 40 }, (_, i) => `2026-12-${String((i % 28) + 1).padStart(2, "0")}`);
+  const bases = dates.flatMap((d) => [6, 12, 18, 23].map((h) => villageRoamingNeighbors(seoul(d, h))));
+
+  it("맑음·흐림·눈·안개 등 비가 아닌 날씨는 스케줄 그대로(2~3명)다", () => {
+    for (const condition of ["CLEAR", "CLOUDY", "OVERCAST", "SNOW", "FOG", null] as const) {
+      for (const base of bases) expect(villageRoamingForWeather(base, condition as never)).toBe(base);
+    }
+  });
+
+  it("비는 0~1명이고 그 한 명은 스케줄에서 고르며, 같은 스케줄이면 결과가 늘 같다", () => {
+    const counts = new Set<number>();
+    for (const base of bases) {
+      const rain = villageRoamingForWeather(base, "RAIN");
+      expect(rain.length).toBeLessThanOrEqual(1);
+      for (const id of rain) expect(base).toContain(id);
+      expect(villageRoamingForWeather(base, "RAIN")).toEqual(rain);
+      counts.add(rain.length);
+    }
+    expect([...counts].sort()).toEqual([0, 1]);
+  });
+
+  it("천둥번개는 0명이다(모두 집 안)", () => {
+    for (const base of bases) expect(villageRoamingForWeather(base, "THUNDERSTORM")).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 // 홈 첫 화면이 이 파일을 바로 읽으므로 이웃 집 배치(neighbor-house의 JSON 다섯)를 끌어오지 않게 타입만 가져온다
 import type { NeighborHouseArea, NeighborId } from "./neighbor-house";
+import type { WeatherCondition } from "./weather";
 
 /** 산책 로테이션에 드는 이웃(neighbor-house의 NEIGHBOR_IDS와 같은 차례, 테스트가 확인한다). */
 export const ROAMING_NEIGHBOR_IDS: readonly NeighborId[] = ["oliver", "hazel", "milo", "luna", "kyle"];
@@ -94,6 +95,22 @@ export function villageRoamingNeighbors(now: Date): readonly NeighborId[] {
   }
   return ROAMING_NEIGHBOR_IDS.filter((id) => picked.has(id));
 }
+
+/**
+ * 날씨를 반영한 산책 이웃(2026-12-05): 좁은 섬에서 비를 맞으며 여럿이 돌아다니면 어색하므로 비 오는 날은 대폭 줄인다.
+ * 맑음·흐림·눈 등은 스케줄 그대로(2~3명), 비는 0~1명(스케줄 안에서 시드로 고른다, 같은 스케줄이면 늘 같다), 천둥번개는 0명.
+ */
+export function villageRoamingForWeather(base: readonly NeighborId[], condition: WeatherCondition | null): readonly NeighborId[] {
+  if (condition === "THUNDERSTORM") return NO_ONE;
+  if (condition !== "RAIN" || base.length === 0) return base;
+  const random = seededRandom(hashSeed(`writeloop-village-rain:${base.join(",")}`));
+  if (random() < RAIN_NO_ROAMER_CHANCE) return NO_ONE;
+  return [base[Math.min(base.length - 1, Math.floor(random() * base.length))]];
+}
+
+const NO_ONE: readonly NeighborId[] = [];
+/** 비 오는 날 아무도 산책하지 않는 비율(나머지는 1명이 우산을 쓰고 조용히 산책한다). */
+const RAIN_NO_ROAMER_CHANCE = 0.3;
 
 /** 산책 중인 이웃의 집(마을 건물 id). */
 export function awayHouses(roaming: readonly NeighborId[]): ReadonlySet<NeighborHouseArea> {

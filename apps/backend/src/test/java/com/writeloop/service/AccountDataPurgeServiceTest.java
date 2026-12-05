@@ -174,6 +174,8 @@ class AccountDataPurgeServiceTest {
         verify(nowInEnglishEntryRepository).purgeByUserId(7L);
         verify(npcMissionSessionRepository).purgeByUserId(7L);
         verify(jdbc).update("delete from npc_user_facts where user_id = ?", 7L);
+        verify(jdbc).update("delete from npc_gifts where user_id = ?", 7L);
+        verify(jdbc).update("delete from npc_keepsakes where user_id = ?", 7L);
         verify(nowInEnglishReflectionRepository).purgeByUserId(7L);
         verify(coachInteractionRepository).deleteAllByUserId(7L);
         verify(savedExpressionRepository).deleteAllByUserId(7L);

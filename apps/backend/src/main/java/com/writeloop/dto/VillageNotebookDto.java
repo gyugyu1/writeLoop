@@ -7,7 +7,15 @@ import java.util.List;
 public record VillageNotebookDto(List<Neighbor> neighbors, Stamps stamps, List<Postcard> postcards) {
     public record Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
                            int openedPostcardCount, boolean stampCollected, Friendship friendship,
-                           int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes) {}
+                           int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes,
+                           NpcMissionDto.Keepsake keepsake) {
+        public Neighbor(String id, String nameKo, String roleKo, String introKo, boolean hasDialogue,
+                        int openedPostcardCount, boolean stampCollected, Friendship friendship,
+                        int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes) {
+            this(id, nameKo, roleKo, introKo, hasDialogue, openedPostcardCount, stampCollected, friendship,
+                    clearedMissionCount, practicedExpressionCount, episodes, null);
+        }
+    }
 
     public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints) {}
     public record Episode(String key, String titleKo, int clearedDays, boolean completed, List<EpisodeEntry> entries) {

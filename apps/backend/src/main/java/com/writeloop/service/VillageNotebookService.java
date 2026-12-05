@@ -21,6 +21,7 @@ public class VillageNotebookService {
     private final VillageStampService stamps;
     private final VillagePostcardService postcards;
     private final LoopPointService points;
+    private final NpcKeepsakeService keepsakes;
 
     private record MissionTotals(int points, int cleared, int practiced) {
         static final MissionTotals NONE = new MissionTotals(0, 0, 0);
@@ -33,6 +34,7 @@ public class VillageNotebookService {
         var opened = stamps.openedBySender(userId);
         var totals = missionTotals(userId);
         var journal = episodeSessions(userId);
+        var received = keepsakes.received(userId);
         var neighbors = new ArrayList<Neighbor>();
         var items = new ArrayList<Stamp>();
         int collectedCount = 0;
@@ -54,7 +56,7 @@ public class VillageNotebookService {
             boolean hasDialogue = !episodes.isEmpty();
             var friendship = hasDialogue ? new Friendship(state.level(), state.titleKo(), state.points(), state.nextLevelPoints()) : null;
             neighbors.add(new Neighbor(id, sender.nameKo, sender.roleKo, sender.introKo, hasDialogue,
-                    cards.count(), collected, friendship, missions.cleared(), missions.practiced(), episodes));
+                    cards.count(), collected, friendship, missions.cleared(), missions.practiced(), episodes, received.get(id)));
         }
         var milestones = new ArrayList<StampMilestone>();
         for (var tier : VillageStampTier.values()) {

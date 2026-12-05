@@ -2,6 +2,8 @@ package com.writeloop.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.writeloop.service.NpcUserFactService;
@@ -928,6 +930,148 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         verify(facts).recordFact(user.id(), "oliver", "preference", "morning_drink", "They like tea in the morning.", day);
     }
 
+    @Test
+    void wearingAndProtectedClothesStayInWardrobeAndGiftCanBeRepurchased() throws Exception {
+        var user = user();
+        String candidates = BASE + "/oliver/gift-candidates";
+        call(null, "GET", candidates, null, 401);
+        call(null, "POST", OLIVER + "/gift", null, 401);
+        addWearable(user, "capOrange");
+        addWearable(user, "capBlue");
+        call(user, "PUT", "/api/wardrobe/equipped", Map.of("hat", "capBlue"), 200);
+        var before = get(user, candidates);
+        assertThat(before.required("giftGivenToday").asBoolean()).isFalse();
+        assertThat(before.required("candidates")).isEqualTo(JSON.valueToTree(List.of(Map.of(
+                "kind", "wearable", "itemId", "capOrange", "itemType", "capOrange", "nameKo", "주황 야구모자"))));
+        for (String id : List.of("capBlue", "goggles", "missing")) {
+            gift(user, OLIVER, "wearable", id, 400);
+        }
+        gift(user, OLIVER, "furniture", "capOrange", 400);
+        call(user, "POST", OLIVER + "/gift", null, 400);
+        assertThat(get(user, BASE + "/records")).isEmpty();
+
+        var result = gift(user, OLIVER, "wearable", "capOrange", 200);
+        assertThat(result.required("layout").isNull()).isTrue();
+        assertThat(result.required("wardrobe")).isEqualTo(get(user, "/api/wardrobe"));
+        assertThat(result.at("/wardrobe/items").findValuesAsText("type")).containsExactly("goggles", "capBlue");
+        assertThat(result.at("/session/giftGivenToday").asBoolean()).isTrue();
+        assertThat(get(user, candidates).required("giftGivenToday").asBoolean()).isTrue();
+        gift(user, OLIVER, "wearable", "capOrange", 409);
+        var product = matching(get(user, "/api/home-shopping").required("items"), "type", "capOrange");
+        int price = product.path("salePrice").isNumber() ? product.path("salePrice").asInt() : product.required("price").asInt();
+        call(user, "POST", "/api/home-shopping/orders", Map.of("type", "capOrange", "price", price), 200);
+        assertThat(get(user, candidates).required("candidates")).isEqualTo(before.required("candidates"));
+    }
+
+    @Test
+    void storedPurchasedFurnitureStaysConsumedAndRepurchaseGetsFreshGiftableId() throws Exception {
+        var user = user();
+        var basket = Map.of("items", List.of(Map.of("type", "rainbootPlanter", "price", 60)));
+        var bought = call(user, "POST", "/api/furniture-shop/orders", basket, 200);
+        var layout = bought.required("layout");
+        String id = bought.at("/items/0/itemId").asText();
+        // 화분을 책상 위 스탠드 자리에 놓고, 처음 받은 스탠드는 보관한다.
+        var placed = layout.deepCopy();
+        var stored = (ArrayNode) placed.required("stored");
+        stored.removeAll().addObject().put("id", "lamp").put("type", "lamp");
+        var lamp = (ObjectNode) matching(placed.required("items"), "id", "lamp");
+        lamp.put("id", id).put("type", "rainbootPlanter");
+        call(user, "PUT", "/api/lobby-layout", placed, 200);
+        assertThat(get(user, BASE + "/hazel/gift-candidates").required("candidates")).isEmpty();
+        for (String protectedId : List.of(id, "lamp", "window")) gift(user, HAZEL, "furniture", protectedId, 400);
+        call(user, "PUT", "/api/lobby-layout", layout, 200);
+        var session = get(user, HAZEL);
+        jdbc.update("update npc_mission_sessions set friendship_points=22 where id=?", session.path("sessionId").asLong());
+
+        var result = gift(user, HAZEL, "furniture", id, 200);
+        assertThat(result.required("reactionTier").asText()).isEqualTo("FAVORITE");
+        assertThat(result.required("leveledUp").asBoolean()).isTrue();
+        assertThat(result.required("balance").asInt()).isEqualTo(260);
+        assertThat(result.at("/session/friendship/points").asInt()).isEqualTo(25);
+        assertThat(result.required("wardrobe").isNull()).isTrue();
+        assertThat(result.at("/layout/stored")).isEmpty();
+        assertThat(call(user, "PUT", "/api/lobby-layout", result.required("layout"), 200).required("stored")).isEmpty();
+        call(user, "PUT", "/api/lobby-layout", layout, 400);
+        var keepsake = result.required("grantedKeepsake");
+        assertThat(keepsake.required("key").asText()).isEqualTo("pressed-fern");
+        assertThat(result.at("/session/grantedKeepsake")).isEqualTo(keepsake);
+        var reopened = get(user, HAZEL);
+        assertThat(reopened.at("/friendship/points").asInt()).isEqualTo(25);
+        assertThat(reopened.required("grantedKeepsake").isNull()).isTrue();
+        var neighbors = get(user, "/api/village/notebook").required("neighbors");
+        assertThat(matching(neighbors, "id", "hazel").required("keepsake")).isEqualTo(keepsake);
+
+        var again = call(user, "POST", "/api/furniture-shop/orders", basket, 200);
+        String next = again.at("/items/0/itemId").asText();
+        assertThat(next).isNotEqualTo(id);
+        gift(user, OLIVER, "furniture", id, 400);
+        gift(user, OLIVER, "furniture", next, 200);
+        call(user, "DELETE", "/api/auth/account", Map.of("confirmationText", "탈퇴", "currentPassword", user.password()), 200);
+        assertThat(jdbc.queryForObject("select count(*) from npc_gifts where user_id=?", Integer.class, user.id())).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from npc_keepsakes where user_id=?", Integer.class, user.id())).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,409", "false,400"})
+    void concurrentGiftsConsumeOneItem(boolean sameNpc, int rejectedStatus) throws Exception {
+        var user = user();
+        addWearable(user, "capBlue");
+        if (sameNpc) addWearable(user, "capOrange");
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var start = new CountDownLatch(1);
+            var pending = new ArrayList<java.util.concurrent.Future<Integer>>();
+            var paths = List.of(OLIVER, sameNpc ? OLIVER : HAZEL);
+            var items = List.of("capBlue", sameNpc ? "capOrange" : "capBlue");
+            for (int i = 0; i < paths.size(); i++) {
+                var path = paths.get(i);
+                var body = Map.of("kind", "wearable", "itemId", items.get(i));
+                pending.add(pool.submit(() -> {
+                    start.await();
+                    return send(user, "POST", path + "/gift", body).statusCode();
+                }));
+            }
+            start.countDown();
+            assertThat(List.of(pending.getFirst().get(20, TimeUnit.SECONDS), pending.getLast().get(20, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(200, rejectedStatus);
+        }
+        assertThat(jdbc.queryForObject("select count(*) from npc_gifts where user_id=?", Integer.class, user.id())).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from wardrobe_items where user_id=?", Integer.class, user.id()))
+                .isEqualTo(sameNpc ? 1 : 0);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"today,25", "reply,24", "smalltalk,24"})
+    void conversationGrantsKeepsakeOnlyOnFirstEligibleRequest(String route, int prior) throws Exception {
+        var user = user();
+        var session = get(user, OLIVER);
+        jdbc.update("update npc_mission_sessions set friendship_points=? where id=?", prior, session.path("sessionId").asLong());
+        var updated = switch (route) {
+            case "today" -> get(user, OLIVER);
+            case "reply" -> reply(user, OLIVER, "Shall we take a walk?", 200).required("session");
+            default -> call(user, "POST", OLIVER + "/smalltalk",
+                    Map.of("choiceKey", session.at("/smalltalk/options/0/key").asText()), 200).required("session");
+        };
+        assertThat(updated.at("/grantedKeepsake/key").asText()).isEqualTo("cloud-compass");
+        assertThat(updated.at("/grantedKeepsake/receivedDate").asText()).isEqualTo(session.path("missionDate").asText());
+        assertThat(get(user, OLIVER).required("grantedKeepsake").isNull()).isTrue();
+        assertThat(jdbc.queryForObject("select count(*) from npc_keepsakes where user_id=?", Integer.class, user.id())).isOne();
+    }
+
+    private JsonNode matching(JsonNode rows, String field, String value) {
+        for (var row : rows) {
+            if (value.equals(row.path(field).asText())) return row;
+        }
+        throw new AssertionError("Missing " + field + "=" + value);
+    }
+
+    private void addWearable(User user, String itemType) {
+        jdbc.update("insert into wardrobe_items (user_id, item_type, acquired_at) values (?, ?, now())", user.id(), itemType);
+    }
+
+    private JsonNode gift(User user, String today, String kind, String id, int status) throws Exception {
+        return call(user, "POST", today + "/gift", Map.of("kind", kind, "itemId", id), status);
+    }
+
     private void save(User user, String expression) throws Exception {
         call(user, "POST", "/api/saved-expressions", Map.of("sourceType", "COACH_RECOMMENDATION", "expression", expression), 200);
     }
@@ -954,13 +1098,17 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     private JsonNode call(User user, String method, String path, Object body, int status) throws Exception {
+        var response = send(user, method, path, body);
+        assertThat(response.statusCode()).as("%s %s: %s", method, path, response.body()).isEqualTo(status);
+        return JSON.readTree(response.body());
+    }
+
+    private HttpResponse<String> send(User user, String method, String path, Object body) throws Exception {
         var builder = HttpRequest.newBuilder(URI.create(rest.getRootUri() + path));
         if (user != null) builder.header("Authorization", "Bearer " + user.token());
         var payload = body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body));
-        var response = http.send(builder.header("Content-Type", "application/json").method(method, payload).build(),
+        return http.send(builder.header("Content-Type", "application/json").method(method, payload).build(),
                 HttpResponse.BodyHandlers.ofString());
-        assertThat(response.statusCode()).as("%s %s: %s", method, path, response.body()).isEqualTo(status);
-        return JSON.readTree(response.body());
     }
 }

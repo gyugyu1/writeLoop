@@ -159,6 +159,8 @@ public class AccountDataPurgeService {
         if (jdbcTemplate != null) {
             jdbcTemplate.update("delete from village_postcards where user_id = ?", userId);
             jdbcTemplate.update("delete from npc_user_facts where user_id = ?", userId);
+            jdbcTemplate.update("delete from npc_gifts where user_id = ?", userId);
+            jdbcTemplate.update("delete from npc_keepsakes where user_id = ?", userId);
             jdbcTemplate.update("delete from laroop_daily_dialogue_packs where user_id = ?", userId);
         }
         // 룹 기록·잔액(사용자 행을 지울 때 외래 키로도 함께 지워진다)

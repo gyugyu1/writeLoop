@@ -13,6 +13,10 @@ public interface NpcMissionSessionRepository extends JpaRepository<NpcMissionSes
     Optional<NpcMissionSessionEntity> findByUserIdAndNpcIdAndMissionDate(Long userId, String npcId, LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from NpcMissionSessionEntity s where s.userId = :userId and s.npcId = :npcId and s.missionDate = :date")
+    Optional<NpcMissionSessionEntity> lockForDate(Long userId, String npcId, LocalDate date);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from NpcMissionSessionEntity s where s.id = :id")
     Optional<NpcMissionSessionEntity> lockById(Long id);
 

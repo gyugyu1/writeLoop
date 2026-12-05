@@ -25,8 +25,7 @@ class NpcMissionRewards {
 
     record SmalltalkAward(Friendship friendship, int balance, int earned) {}
 
-    SmalltalkAward awardSmalltalk(NpcMissionSessionEntity session) {
-        var balance = points.lockAccount(session.getUserId());
+    SmalltalkAward awardSmalltalk(NpcMissionSessionEntity session, LoopPointBalanceEntity balance) {
         int before = sessions.friendshipPoints(session.getUserId(), session.getNpcId());
         if (session.getSmalltalkDoneAt() != null) {
             return new SmalltalkAward(NpcFriendship.state(before, 0), balance.getBalance(), 0);
@@ -38,14 +37,21 @@ class NpcMissionRewards {
         return new SmalltalkAward(friendship, balance.getBalance(), reward == null ? 0 : reward.earned());
     }
 
-    // 호출자가 세션을 잠갔다. 적립 대상이면 잔액 잠금을 얻은 후 우정 합계와 장부를 읽는다.
-    Result award(NpcMissionSessionEntity session, boolean firstClear, boolean firstPractice) {
+    Friendship awardGift(NpcMissionSessionEntity session, LoopPointBalanceEntity balance, int gained) {
+        int before = sessions.friendshipPoints(session.getUserId(), session.getNpcId());
+        var friendship = NpcFriendship.state(before + gained, gained);
+        recordFriendship(session, balance, before, friendship, 0);
+        return friendship;
+    }
+
+    // 호출자가 계정, 세션 순서로 잠근 후 우정 합계와 장부를 읽는다.
+    Result award(NpcMissionSessionEntity session, LoopPointBalanceEntity balance, boolean firstClear, boolean firstPractice) {
         long user = session.getUserId();
         String npc = session.getNpcId();
         if (!firstClear && !firstPractice) {
             return new Result(NpcFriendship.state(sessions.friendshipPoints(user, npc), 0), null, null, null, List.of());
         }
-        var balance = points.lockAccount(user);
+
         // 주의: before는 잔액 잠금 뒤에 읽어야 같은 사용자의 동시 적립과 어긋나지 않는다.
         // 잠금 전에 우정 합계를 읽는 일반 조회가 이 앞에 생기면 이 전제가 깨지니 함께 확인한다.
         int before = sessions.friendshipPoints(user, npc);

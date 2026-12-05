@@ -122,8 +122,13 @@ public class LobbyLayoutService {
             loopPointService.ensureAccount(userId);
             loopPointService.lockAccount(userId);
         }
+        Set<String> consumed = consumedIds(userId);
+        if (layout.items().stream().anyMatch(item -> consumed.contains(item.id()))
+                || layout.stored() != null && layout.stored().stream().anyMatch(item -> consumed.contains(item.id()))) {
+            throw invalid("이미 선물한 가구가 있어요. 배치를 다시 불러와 주세요.");
+        }
         requireOwned(userId, layout);
-        layout = withMissingOwnedStored(userId, layout);
+        layout = withMissingOwnedStored(userId, layout, consumed);
         String layoutJson = writeJson(new StoredLayout(layout.items(), layout.stored()));
         lobbyLayoutRepository.upsert(userId, layout.version(), layoutJson, Instant.now());
         return layout;
@@ -151,7 +156,7 @@ public class LobbyLayoutService {
      * 가구를 버리는 기능이 없으므로 빠진 가구는 오래된 배치를 저장한 것이다(다른 기기에서 꾸미기를 연 뒤 이 기기에서 사거나, 보관함을 모르는 옛 앱이 저장함).
      * 되돌리면 MAX_ITEMS개를 넘으면 저장하지 않고 409 LAYOUT_STALE이다(지금 저장된 배치를 둔다). 2026-11-29 사용자 결정 "저장 때 서버가 되돌림".
      */
-    private LobbyLayoutDto withMissingOwnedStored(Long userId, LobbyLayoutDto layout) {
+    private LobbyLayoutDto withMissingOwnedStored(Long userId, LobbyLayoutDto layout, Set<String> consumed) {
         if (furnitureOwnershipService == null) {
             return layout;
         }
@@ -159,7 +164,7 @@ public class LobbyLayoutService {
         Map<String, Integer> owned = furnitureOwnershipService.ownedCounts(userId);
         Map<String, List<String>> bought = furnitureOwnershipService.boughtItemIds(userId);
         List<LobbyLayoutDto.StoredItem> stored = layout.stored() == null ? new ArrayList<>() : new ArrayList<>(layout.stored());
-        Set<String> ids = new HashSet<>();
+        Set<String> ids = new HashSet<>(consumed);
         layout.items().forEach(item -> ids.add(item.id()));
         stored.forEach(item -> ids.add(item.id()));
         List<LobbyLayoutDto.StoredItem> restored = new ArrayList<>();
@@ -248,7 +253,7 @@ public class LobbyLayoutService {
         if (current.items().size() + stored.size() + types.size() > MAX_ITEMS) {
             throw new ApiException(HttpStatus.CONFLICT, "LAYOUT_FULL", "가구는 40개까지 둘 수 있어요.");
         }
-        Set<String> ids = new HashSet<>();
+        Set<String> ids = new HashSet<>(consumedIds(userId));
         current.items().forEach(item -> ids.add(item.id()));
         stored.forEach(item -> ids.add(item.id()));
         List<String> itemIds = new ArrayList<>();
@@ -265,6 +270,17 @@ public class LobbyLayoutService {
         LobbyLayoutDto next = new LobbyLayoutDto(SHAPE_VERSION, current.items(), List.copyOf(stored));
         lobbyLayoutRepository.upsert(userId, SHAPE_VERSION, writeJson(new StoredLayout(next.items(), next.stored())), Instant.now());
         return new AddedAllToStorage(next, List.copyOf(itemIds));
+    }
+
+    private Set<String> consumedIds(Long userId) {
+        return furnitureOwnershipService == null ? Set.of() : furnitureOwnershipService.consumedItemIds(userId);
+    }
+
+    /** 계정 잠금 아래 검증한 보관품을 제거한다. upsert가 관리 중인 엔티티를 비우므로 마지막에 호출한다. */
+    LobbyLayoutDto removeStoredGift(Long userId, LobbyLayoutDto current, String itemId) {
+        var stored = current.stored().stream().filter(item -> !itemId.equals(item.id())).toList();
+        lobbyLayoutRepository.upsert(userId, current.version(), writeJson(new StoredLayout(current.items(), stored)), Instant.now());
+        return new LobbyLayoutDto(current.version(), current.items(), stored);
     }
 
     /** 배치 본문을 그 방(크기·걸 수 있는 벽) 기준으로 검사해 읽는다. 저장은 지금 방으로 검사한다. */

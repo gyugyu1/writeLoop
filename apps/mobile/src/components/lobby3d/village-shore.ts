@@ -15,12 +15,15 @@ import {
   type IslandCenter
 } from "@/lib/lobby3d/village-island";
 
-// 섬 가장자리: 풀밭에서 이어지는 모래사장과 그 너머 바다(코드로 짓는다. 그림 파일·모델을 쓰지 않는다).
-// - 모래사장: 풀밭 가장자리에서 해안선까지 고리 판 둘(풀로 바래는 안쪽 띠는 반투명, 나머지는 불투명). 꼭짓점 색으로 마른 모래 → 젖은 모래를 칠하고,
-//   셰이더에서 작은 얼룩(잡음)을 더한다. 마을 바닥 상태(설경·초겨울·젖음)를 따라 색만 다시 칠한다.
+// 섬 가장자리: 풀밭에서 이어지는 넓은 모래사장(평균 13칸)과 그 너머 바다(코드로 짓는다. 그림 파일·모델을 쓰지 않는다).
+// - 모래사장: 풀밭 가장자리에서 해안선까지 고리 판 둘(풀로 바래는 안쪽 띠는 반투명, 나머지는 불투명). 꼭짓점 색으로 마른 모래 → 축축한 → 젖은 모래를 칠하고,
+//   셰이더가 모래결(넓은 색 얼룩·바람 물결 자국·모래알)과 들쭉날쭉한 풀밭 경계, 파도가 닿는 띠(늘 촉촉한 띠, 물이 막 빠져 반들거리는 자리,
+//   가장 멀리 닿은 자리에 잠깐 남는 거품 자국)를 더한다. 파도 박자는 바다와 같은 식(SHORE_WAVE_GLSL)이다.
+//   마을 바닥 상태(설경·초겨울·젖음)를 따라 꼭짓점 색만 다시 칠한다.
 // - 바다: 해안선 조금 안쪽에서 멀리(SEA_OUTER)까지 고리 판 하나(ShaderMaterial). 해안선 모양은 village-island와 같은 식(islandGlsl)이다.
-//   얕은 물 → 깊은 물 색, 잔물결 법선으로 하늘빛 반사와 해·달빛 반짝임, 물가를 오가는 물결과 하얀 포말, 멀수록 하늘빛으로 옅어진다.
-//   하루의 때(하늘빛·햇빛·하늘빛 반사광 세기)와 날씨(비·폭우·먹구름)를 매 프레임 유니폼으로 따른다. 장면 안개도 받는다.
+//   물가의 맑은 민트 → 연안 청록 → 먼바다의 깊은 색, 얕은 물 바닥의 물빛 그물, 물가로 밀려오는 너울과 부서지는 물결 줄,
+//   물가를 밀려왔다 빠지는 물 끝과 여러 겹의 포말(거품 띠·빠지는 물의 거품 그물), 잔물결 법선의 하늘 반사(프레넬)·해·달빛·반짝이, 비 동그라미.
+//   하루의 때(밤 정도·하늘빛·햇빛·노을빛)와 날씨(먹구름·폭우·비·눈)를 매 프레임 유니폼으로 따른다. 장면 안개(지평선 대기)도 받는다.
 // 둥근 지평선(world-curve): 모래 판은 three 기본 재질이라 곡률 조각을 그대로 받고, 꼭짓점 사이가 처지지 않게 잘게 나눈다.
 // 바다는 직접 쓴 셰이더라 꼭짓점 셰이더에서 같은 식(WORLD_CURVE_DROP, 공유 유니폼 worldCurve)으로 높이를 내린다. 그래서 섬·모래·바다가 함께 휜다.
 // 바다 판은 가까운 곳은 촘촘하고 멀수록 성긴 고리로 짓는다(지평선 너머는 굽어 내려가 보이지 않는다).
@@ -66,16 +69,26 @@ interface Station {
   alpha: number;
 }
 
+/** 풀밭 가장자리와 해안선 사이의 비율 t 자리(0 풀밭 가장자리, 1 해안선). */
+const between = (t: number) => (a: number) => grassEdgeRadiusAt(a) + (shoreRadiusAt(a) - grassEdgeRadiusAt(a)) * t;
+
 const FADE_STATIONS: Station[] = [
   { radius: (a) => grassEdgeRadiusAt(a) - ISLAND_SAND_BLEND, wet: 0, alpha: 0 },
   { radius: (a) => grassEdgeRadiusAt(a) + ISLAND_SAND_BLEND * 0.6, wet: 0, alpha: 1 }
 ];
+/**
+ * 넓은 모래사장(평균 13칸): 풀밭 쪽 마른 모래가 넓게 이어지고, 물가 3~4칸 앞부터 축축해져 해안선 바로 앞은 젖은 모래다.
+ * 해안선 너머(물 아래)도 젖은 모래가 몇 칸 이어져 얕은 물에 비친다. 파도가 닿는 띠의 숨 쉬는 젖음·반들거림은 셰이더가 더한다.
+ */
 const SAND_STATIONS: Station[] = [
   FADE_STATIONS[1],
-  { radius: (a) => (grassEdgeRadiusAt(a) + shoreRadiusAt(a)) / 2, wet: 0.05, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) - 1.3, wet: 0.35, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) - 0.25, wet: 0.85, alpha: 1 },
-  { radius: (a) => shoreRadiusAt(a) + 1.5, wet: 1, alpha: 1 },
+  { radius: between(0.3), wet: 0, alpha: 1 },
+  { radius: between(0.55), wet: 0.03, alpha: 1 },
+  { radius: (a) => shoreRadiusAt(a) - 3.6, wet: 0.12, alpha: 1 },
+  { radius: (a) => shoreRadiusAt(a) - 1.8, wet: 0.36, alpha: 1 },
+  { radius: (a) => shoreRadiusAt(a) - 0.7, wet: 0.75, alpha: 1 },
+  { radius: (a) => shoreRadiusAt(a) + 0.3, wet: 0.95, alpha: 1 },
+  { radius: (a) => shoreRadiusAt(a) + 1.8, wet: 1, alpha: 1 },
   { radius: (a) => shoreRadiusAt(a) + 7, wet: 1, alpha: 1 }
 ];
 
@@ -183,22 +196,104 @@ float shoreNoise(vec2 p) {
   return mix(mix(shoreHash(i), shoreHash(i + vec2(1.0, 0.0)), f.x), mix(shoreHash(i + vec2(0.0, 1.0)), shoreHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }`;
 
-/** 모래 재질: 꼭짓점 색(RGBA)에 작은 얼룩을 곱한다. */
-function sandMaterial(transparent: boolean): THREE.MeshLambertMaterial {
+/** 물가 물결이 한 주기(SEA_PERIOD)에 밀려오는 수(정수라 시간을 되감아도 이어진다). 8초에 한 번이다. */
+export const SHORE_WAVES_PER_PERIOD = 15;
+const WAVE_RATE = SHORE_WAVES_PER_PERIOD / SEA_PERIOD;
+/** 셰이더의 시간 → 각(주기 한 바퀴 = 2π). 이 각에 곱하는 수는 모두 정수다. */
+const TAU_RATE = (Math.PI * 2) / SEA_PERIOD;
+
+/**
+ * 물가 물결(모래·바다가 함께 쓴다. uTime·uChop 유니폼과 shoreHash가 먼저 있어야 한다).
+ * 빠르게 밀려왔다(앞 28%) 천천히 빠진다. 해안선을 따라 때가 조금씩 달라 물가가 한꺼번에 움직이지 않고, 물결마다 크기가 조금씩 다르다.
+ * 모래 셰이더는 같은 식으로 물이 막 빠진 자리를 반들거리게 하고 가장 멀리 닿은 자리에 거품 자국을 남긴다.
+ */
+export const SHORE_WAVE_GLSL = `
+float shoreWaveClock(float a) { return uTime * ${WAVE_RATE} + 0.11 * sin(a * 3.0 + 0.4) + 0.05 * sin(a * 8.0 + 2.2); }
+float shoreWavePhase(float a) { return fract(shoreWaveClock(a)); }
+float shoreWaveSet(float a) { return 0.78 + 0.22 * shoreHash(vec2(mod(floor(shoreWaveClock(a)), ${SHORE_WAVES_PER_PERIOD}.0), 3.7)); }
+float shoreRunupPeak(float a) {
+  return (1.0 + 0.28 * sin(a * 5.0 + 1.1) + 0.14 * sin(a * 11.0 + 0.3)) * (0.8 + 0.2 * min(uChop, 2.0));
+}
+float shoreRunupShape(float ph) {
+  float up = ph / 0.28;
+  return ph < 0.28 ? 1.0 - (1.0 - up) * (1.0 - up) : 1.0 - smoothstep(0.28, 1.0, ph);
+}
+float shoreWaterEdge(float a, float ph) { return shoreRunupPeak(a) * shoreWaveSet(a) * shoreRunupShape(ph) - 0.3; }
+`;
+
+/** 모래 셰이더 조각(color_fragment 뒤): 모래결·색 얼룩·풀밭 경계·파도가 닿는 젖은 띠. sandSheen(반들거림)을 남긴다. */
+export const SAND_FRAGMENT_GLSL = `
+  vec2 sandRel = vSandXZ - uCenter;
+  float sandR = length(sandRel);
+  float sandA = atan(sandRel.y, sandRel.x);
+  float inland = islandShoreRadius(sandA) - sandR;
+  float fromGrass = sandR - islandGrassRadius(sandA);
+  float dryness = 1.0 - smoothstep(0.08, 0.5, vWet);
+  float n1 = shoreNoise(vSandXZ * 0.21);
+  float n2 = shoreNoise(vSandXZ * 0.9 + 3.1);
+  float n3 = shoreNoise(vSandXZ * 4.3);
+  // 넓은 색 얼룩(따뜻한 결 ↔ 조금 서늘한 결)과 작은 얼룩
+  diffuseColor.rgb *= mix(vec3(1.03, 1.0, 0.94), vec3(0.97, 0.985, 1.02), n1);
+  diffuseColor.rgb *= 0.94 + 0.07 * n2 + 0.04 * n3;
+  // 마른 모래: 바람이 남긴 잔물결 자국과 밝고 어두운 모래알
+  float ripple = sin(dot(vSandXZ, vec2(0.6, 0.8)) * 4.2 + n2 * 5.0);
+  float grainCell = shoreHash(floor(vSandXZ * 5.0));
+  diffuseColor.rgb *= 1.0 + dryness * (0.03 * ripple * smoothstep(1.0, 3.0, fromGrass) + 0.07 * step(0.94, grainCell) - 0.06 * step(grainCell, 0.05));
+  // 풀밭 가장자리: 흙·풀빛이 조금 섞인 모래(경계가 들쭉날쭉하다)
+  diffuseColor.rgb *= mix(vec3(0.9, 0.94, 0.8), vec3(1.0), smoothstep(-0.6, 2.2, fromGrass + (n2 - 0.5) * 1.4));
+#ifdef BEACH_FADE
+  // 풀로 바래는 띠: 잡음으로 경계를 흩어 모래가 풀 사이로 자연스럽게 번진다
+  float fadeA = clamp(diffuseColor.a * 1.9 - 0.45 + (shoreNoise(vSandXZ * 0.7) * 0.6 + n3 * 0.4 - 0.5) * 0.9, 0.0, 1.0);
+  diffuseColor.a = fadeA * fadeA * (3.0 - 2.0 * fadeA);
+#endif
+  // 파도가 닿는 띠: 가장 멀리 올라오는 선 안쪽은 늘 촉촉하게 어둡고, 물이 막 빠진 자리는 반들거리며 하늘빛을 비춘다
+  float wavePh = shoreWavePhase(sandA);
+  float waterEdge = shoreWaterEdge(sandA, wavePh);
+  float peak = shoreRunupPeak(sandA);
+  float reach = peak * shoreWaveSet(sandA);
+  float soaked = 1.0 - smoothstep(peak - 0.3, peak + 0.8 + 0.4 * n2, inland);
+  float receding = smoothstep(0.26, 0.36, wavePh) * (1.0 - smoothstep(0.45, 1.0, wavePh));
+  float film = smoothstep(waterEdge, waterEdge + 0.2, inland) * (1.0 - smoothstep(reach - 0.25, reach + 0.15, inland)) * receding;
+  diffuseColor.rgb *= 1.0 - 0.14 * soaked - 0.1 * film;
+  // 물결이 가장 멀리 닿은 자리에 남는 거품 자국(조금 있다 스러진다)
+  float laceLine = 1.0 - smoothstep(0.0, 0.14, abs(inland - reach + 0.05 + (n3 - 0.5) * 0.12));
+  float sandLace = laceLine * smoothstep(0.45, 0.7, n3 * 0.6 + n2 * 0.4 + 0.1) * smoothstep(0.2, 0.3, wavePh) * (1.0 - smoothstep(0.45, 0.85, wavePh));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.98, 0.96), sandLace * 0.55);
+  float sandSheen = film * 0.22;
+`;
+
+/** 모래 셰이더가 바다와 함께 쓰는 유니폼(같은 객체라 바다 update가 모래도 움직인다). */
+type SharedSandUniforms = Pick<Record<string, THREE.IUniform>, "uTime" | "uCenter" | "uChop" | "uSky" | "uLight">;
+
+/** 모래 재질: 꼭짓점 색(RGBA)에 모래결·얼룩·파도 젖음을 더한다. 풀로 바래는 띠(transparent)는 경계를 잡음으로 흩는다. */
+function sandMaterial(transparent: boolean, shared: SharedSandUniforms): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, transparent, depthWrite: !transparent });
   material.name = transparent ? "village-beach-fade" : "village-beach";
+  if (transparent) material.defines = { BEACH_FADE: "" };
   material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, shared);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vSandXZ;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\n  vSandXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
+      .replace("#include <common>", "#include <common>\nattribute float wetness;\nvarying float vWet;\nvarying vec2 vSandXZ;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n  vSandXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n  vWet = wetness;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec2 vSandXZ;${NOISE_GLSL}`)
       .replace(
-        "#include <color_fragment>",
-        "#include <color_fragment>\n  diffuseColor.rgb *= 0.93 + 0.09 * shoreNoise(vSandXZ * 0.9) + 0.05 * shoreNoise(vSandXZ * 4.3);"
-      );
+        "#include <common>",
+        `#include <common>
+uniform float uTime;
+uniform float uChop;
+uniform vec2 uCenter;
+uniform vec3 uSky;
+uniform float uLight;
+varying float vWet;
+varying vec2 vSandXZ;
+${NOISE_GLSL}
+${islandGlsl()}
+${SHORE_WAVE_GLSL}`
+      )
+      .replace("#include <color_fragment>", `#include <color_fragment>\n${SAND_FRAGMENT_GLSL}`)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += uSky * uLight * sandSheen;");
   };
-  material.customProgramCacheKey = () => "village-beach-sand";
+  material.customProgramCacheKey = () => (transparent ? "village-beach-fade-v2" : "village-beach-sand-v2");
   return material;
 }
 
@@ -216,22 +311,29 @@ void main() {
   #include <fog_vertex>
 }`;
 
-const SEA_FRAGMENT = `
+/** 바다 조각 셰이더(반복문 없음, 시간에 곱하는 수는 모두 주기의 정수배). */
+export const SEA_FRAGMENT = `
 uniform float uTime;
 uniform vec2 uCenter;
 uniform vec3 uShallow;
+uniform vec3 uMid;
 uniform vec3 uDeep;
 uniform vec3 uFoam;
 uniform vec3 uSky;
+uniform vec3 uSkyHigh;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform float uLight;
 uniform float uChop;
+uniform float uWarm;
+uniform float uStars;
+uniform float uRain;
 varying vec3 vWorld;
 #include <common>
 #include <fog_pars_fragment>
 ${islandGlsl()}
 ${NOISE_GLSL}
+${SHORE_WAVE_GLSL}
 
 // 잔물결 하나: 방향 d, 공간 주파수 w, 시간 배수 k(주기의 정수배), 진폭 amp. 기울기(높이의 x·z 미분)를 더한다
 void addWave(inout vec2 g, vec2 p, vec2 d, float w, float k, float amp, float tau) {
@@ -243,59 +345,100 @@ void main() {
   float r = length(rel);
   float a = atan(rel.y, rel.x);
   float shore = islandShoreRadius(a);
-  float tau = uTime * ${(Math.PI * 2) / SEA_PERIOD};
-  // 물가를 오가는 물결(해안선을 따라 조금씩 다른 때)
-  float swash = (0.32 * sin(14.0 * tau + a * 6.0) + 0.18 * sin(23.0 * tau + a * 13.0 + 1.7)) * (0.7 + 0.5 * uChop);
-  float edge = r - shore - swash;
-  if (edge < -0.05) discard;
+  float tau = uTime * ${TAU_RATE};
+  vec2 p = vWorld.xz;
+  float wavePh = shoreWavePhase(a);
+  // 물가 끝: 해안선 윤곽을 따라 밀려왔다 빠지고, 작은 잡음으로 끝이 구불구불하다
+  float wobble = shoreNoise(p * 1.4 + 1.8 * vec2(sin(tau * 2.0), cos(tau * 3.0))) - 0.5;
+  float edge = r - shore + shoreWaterEdge(a, wavePh) + wobble * 0.3;
+  if (edge < 0.0) discard;
   float depth = max(r - shore, 0.0);
 
-  vec2 p = vWorld.xz;
+  // 잔물결 법선(물가는 조금 잔잔하다)
   vec2 g = vec2(0.0);
   addWave(g, p, vec2(0.83, 0.56), 0.9, 30.0, 0.05, tau);
   addWave(g, p, vec2(-0.45, 0.89), 1.35, 41.0, 0.035, tau);
   addWave(g, p, vec2(0.21, -0.98), 2.3, 57.0, 0.02, tau);
   addWave(g, p, vec2(-0.92, -0.39), 3.7, 77.0, 0.012, tau);
-  vec3 n = normalize(vec3(-g.x * uChop, 1.0, -g.y * uChop));
+  float chop = uChop * (0.55 + 0.45 * smoothstep(0.0, 3.0, depth));
+  vec3 n = normalize(vec3(-g.x * chop, 1.0, -g.y * chop));
   vec3 viewDir = normalize(cameraPosition - vWorld);
 
-  // 얕은 물(모래가 비친다) → 깊은 물. 해·하늘빛 세기를 곱한다
-  vec3 water = mix(uShallow, uDeep, smoothstep(0.0, 11.0, depth)) * uLight;
-  // 하늘빛 반사: 비스듬히 볼수록(프레넬) 하늘빛이 비친다
-  float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 4.0);
-  water = mix(water, uSky, clamp(0.12 + fresnel * 0.75, 0.0, 0.7));
-  // 해·달빛 반짝임
-  vec3 h = normalize(uSunDir + viewDir);
-  water += uSunColor * pow(max(dot(n, h), 0.0), 120.0) * 1.4;
+  // 물빛: 물가의 맑은 민트·에메랄드 → 연안 청록 → 먼바다의 차분하고 깊은 색
+  float shallowT = smoothstep(0.0, 3.2, depth);
+  float deepT = smoothstep(5.0, 34.0, depth);
+  vec3 water = mix(mix(uShallow, uMid, shallowT), uDeep, deepT);
+  // 연안의 넓은 물빛 얼룩(바닥 모래 둔덕 그림자처럼)
+  water *= 1.0 + (shoreNoise(p * 0.08 + 7.0) - 0.5) * 0.14 * (1.0 - deepT);
+  // 물가로 밀려오는 너울(밝은 띠): 물가 물결과 같은 박자라 해안선에 닿으면 다음 물결이 밀려온다
+  float swell = pow(0.5 + 0.5 * sin(6.2831853 * ((r - shore) / 3.4 + wavePh + 0.25)), 6.0);
+  water += uShallow * swell * 0.16 * smoothstep(0.4, 2.5, depth) * (1.0 - smoothstep(4.0, 16.0, depth));
+  // 얕은 물 바닥에 어른거리는 물빛 그물(모래가 비친다)
+  if (depth < 5.0) {
+    vec2 cp = p * 0.85;
+    float c1 = shoreNoise(cp + 1.6 * vec2(sin(tau * 4.0), cos(tau * 3.0)));
+    float c2 = shoreNoise(cp * 1.3 + 1.6 * vec2(cos(tau * 5.0), sin(tau * 4.0)) + 4.7);
+    water += vec3(0.85, 1.0, 0.95) * pow(1.0 - abs(c1 - c2), 8.0) * 0.2 * (1.0 - smoothstep(0.6, 5.0, depth));
+  }
+  water *= uLight;
 
-  // 포말: 물가 띠와, 바깥에서 물가로 밀려오는 물결 줄(해안선을 따라 때가 조금씩 다르다)
-  // 포말 얼룩은 작은 원을 그리며 흐른다(주기가 같아 되감아도 이어진다)
-  float grain = shoreNoise(p * 1.6 + 2.5 * vec2(sin(tau * 3.0), cos(tau * 2.0)));
-  float edgeFoam = 1.0 - smoothstep(0.0, 0.5, edge);
-  float phase = fract(uTime * ${10 / SEA_PERIOD} + 0.15 * sin(a * 5.0));
-  float lineAt = (1.0 - phase) * 2.8;
-  float line = (1.0 - smoothstep(0.0, 0.22, abs(edge - lineAt))) * smoothstep(0.0, 0.25, phase) * (1.0 - phase);
-  float foam = clamp(edgeFoam * (0.7 + 0.3 * grain) + line * (0.35 + 0.65 * grain) * 0.8, 0.0, 1.0);
+  // 하늘 반사: 비스듬히 볼수록(프레넬) 지평선 하늘빛, 가까이 내려다보면 위쪽 하늘빛이 옅게 비친다
+  float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+  vec3 skyRefl = mix(uSkyHigh, uSky, smoothstep(0.1, 0.6, fresnel));
+  water = mix(water, skyRefl, clamp(0.06 + fresnel * 0.72, 0.0, 0.72) * mix(0.45, 1.0, shallowT));
+  // 노을: 비스듬한 물에 해빛이 금빛·산홋빛으로 번진다
+  water += uSunColor * (uWarm * fresnel * 0.3);
+  // 해·달빛: 은은하게 넓은 빛과 또렷한 반짝임
+  float spec = max(dot(n, normalize(uSunDir + viewDir)), 0.0);
+  water += uSunColor * (pow(spec, 60.0) * 0.45 + smoothstep(0.6, 0.8, pow(spec, 260.0)) * 1.1);
+  // 물결 끝 반짝이: 해 쪽 물결에서 반짝이고, 밤에는 별빛처럼 깜빡인다
+  vec2 sc = p * 1.7;
+  float sparkSeed = shoreHash(floor(sc));
+  float blink = fract(uTime * 0.25 + sparkSeed * 7.0);
+  float spark = step(0.975, sparkSeed) * (1.0 - smoothstep(0.12, 0.3, length(fract(sc) - 0.5))) * smoothstep(0.0, 0.15, blink) * (1.0 - smoothstep(0.15, 0.5, blink));
+  water += spark * (vec3(0.82, 0.88, 1.0) * (uStars * 0.7) + uSunColor * (smoothstep(0.2, 0.7, pow(spec, 12.0)) * 0.8));
+  // 비: 수면에 퍼지는 작은 동그라미
+  if (uRain > 0.01) {
+    vec2 rc = p * 1.1;
+    vec2 ci = floor(rc);
+    float rt = fract(uTime * 0.5 + shoreHash(ci + 11.0));
+    vec2 drop = vec2(shoreHash(ci + 3.1), shoreHash(ci + 7.7)) * 0.3 + 0.35;
+    float ring = (1.0 - smoothstep(0.0, 0.05, abs(length(fract(rc) - drop) - rt * 0.3))) * (1.0 - rt);
+    water += uFoam * (uLight * ring * uRain * 0.3);
+  }
+
+  // 포말: 물가 끝 하얀 줄과 거품 띠(밀려올 때 두껍고, 빠질 때 얇게 부서진다), 빠지는 물 위에 남는 거품 그물, 물가 앞에서 부서지는 물결 줄
+  float lace = shoreNoise(p * 1.9 + 2.5 * vec2(sin(tau * 3.0), cos(tau * 2.0))) * 0.6 + shoreNoise(p * 4.6 - 1.5 * vec2(cos(tau * 4.0), sin(tau * 5.0))) * 0.4;
+  float veins = 1.0 - abs(lace * 2.0 - 1.0);
+  float rushing = 1.0 - smoothstep(0.18, 0.4, wavePh);
+  float edgeLine = 1.0 - smoothstep(0.0, 0.1 + 0.08 * rushing, edge);
+  float edgeBand = (1.0 - smoothstep(0.0, mix(0.35, 0.9, rushing), edge)) * smoothstep(0.5 - 0.25 * rushing, 0.72 - 0.15 * rushing, lace);
+  float backwash = (1.0 - smoothstep(0.3, 1.8, edge)) * (1.0 - rushing) * (1.0 - smoothstep(0.55, 0.95, wavePh)) * smoothstep(0.78 + 0.12 * wavePh, 0.92 + 0.06 * wavePh, veins);
+  float crestAt = 3.4 * (1.0 - wavePh);
+  float breaker = (1.0 - smoothstep(0.0, 0.14 + 0.22 * wavePh, abs(r - shore - crestAt + wobble * 0.5))) * smoothstep(0.45, 0.8, wavePh) * smoothstep(0.62 - 0.35 * wavePh, 0.8 - 0.25 * wavePh, lace + 0.15);
+  float foam = clamp(max(edgeLine * 0.9, edgeBand) + backwash * 0.6 + breaker * 0.8, 0.0, 1.0);
   vec3 col = mix(water, uFoam * uLight, foam);
 
   // 섬에서 멀어질수록 조금 하늘빛을 띤다. 지평선 쪽은 장면 안개(지평선 대기, lobby3d-weather)가 하늘 지평선 색으로 녹인다
-  col = mix(col, uSky, smoothstep(18.0, 95.0, depth) * 0.45);
+  col = mix(col, uSky, smoothstep(22.0, 110.0, depth) * 0.4);
 
   // 물가는 얕아 모래가 비친다. 조금만 나가도 불투명하다
-  float alpha = mix(0.5, 1.0, smoothstep(0.0, 3.5, depth));
-  alpha = max(alpha, foam * 0.95) * smoothstep(-0.05, 0.1, edge);
+  float alpha = mix(0.32, 1.0, smoothstep(0.0, 4.0, depth));
+  alpha = max(alpha, foam * 0.95) * smoothstep(0.0, 0.08, edge);
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;
 
-/** 바다 색(맑은 낮 기준). 하루의 때는 uLight·하늘빛이, 날씨는 아래 먹구름 섞기가 바꾼다. */
-const SEA_SHALLOW = 0x5fd0c6;
-const SEA_DEEP = 0x1f6f9a;
+/** 바다 색 낮(청량한 에메랄드·청록·코발트)과 밤(깊은 남색). 하루의 때는 밤 정도·uLight·하늘빛이, 날씨는 먹구름·눈 섞기가 바꾼다. */
+const SEA_DAY = { shallow: 0x7fe3cf, mid: 0x2fb8c4, deep: 0x1f6aa8 } as const;
+const SEA_NIGHT = { shallow: 0x3a8fa0, mid: 0x2a6496, deep: 0x1d3f7a } as const;
 const SEA_FOAM = 0xf4fbff;
 /** 먹구름·폭우 때 물 색을 섞는 회청색. */
 const SEA_STORM = 0x4a5e6a;
+/** 눈 오는 날 물 색을 섞는 차가운 잿빛 청색. */
+const SEA_SNOW = 0x8aa3b0;
 
 export interface IslandShore {
   group: THREE.Group;
@@ -303,7 +446,7 @@ export interface IslandShore {
   setSurface(surface: VillageSurfaceState, key: string): void;
   /** 매 프레임: 지난 시간(초)과 하루의 때·날씨로 바다를 움직이고 칠한다. */
   update(delta: number, ambience: Ambience, weather?: WeatherLook): void;
-  /** 바다 유니폼(테스트·확인용). */
+  /** 바다 유니폼(테스트·확인용). 모래 재질도 시간·물결·하늘빛 유니폼을 함께 쓴다. */
   readonly seaUniforms: Record<string, THREE.IUniform>;
   dispose(): void;
 }
@@ -311,13 +454,48 @@ export interface IslandShore {
 /** 해·달빛 방향(마을 해 빛과 같은 방향: lobby3d-village의 sun 자리 → 과녁). */
 const SUN_DIR = new THREE.Vector3(-10, 18, 12).normalize();
 
+const paletteColors = (p: { shallow: number; mid: number; deep: number }) => ({
+  shallow: new THREE.Color(p.shallow),
+  mid: new THREE.Color(p.mid),
+  deep: new THREE.Color(p.deep)
+});
+
 export function buildIslandShore(center: IslandCenter): IslandShore {
   const group = new THREE.Group();
   group.name = "village-shore";
+
+  const seaGeometry = seaRingGeometry(ISLAND_MIN_SHORE - 2, SEA_OUTER);
+  const seaUniforms = {
+    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    uTime: { value: 0 },
+    uCenter: { value: new THREE.Vector2(center.x, center.z) },
+    uShallow: { value: new THREE.Color(SEA_DAY.shallow) },
+    uMid: { value: new THREE.Color(SEA_DAY.mid) },
+    uDeep: { value: new THREE.Color(SEA_DAY.deep) },
+    uFoam: { value: new THREE.Color(SEA_FOAM) },
+    uSky: { value: new THREE.Color(0xd2ecf8) },
+    uSkyHigh: { value: new THREE.Color(0x8ec6ee) },
+    uSunDir: { value: SUN_DIR.clone() },
+    uSunColor: { value: new THREE.Color(0xffffff) },
+    uLight: { value: 1 },
+    uChop: { value: 1 },
+    uWarm: { value: 0 },
+    uStars: { value: 0 },
+    uRain: { value: 0 },
+    worldCurve: worldCurveUniform()
+  };
+  const shared: SharedSandUniforms = {
+    uTime: seaUniforms.uTime,
+    uCenter: seaUniforms.uCenter,
+    uChop: seaUniforms.uChop,
+    uSky: seaUniforms.uSky,
+    uLight: seaUniforms.uLight
+  };
+
   const fadeGeometry = sandRingGeometry(center, FADE_STATIONS);
   const sandGeometry = sandRingGeometry(center, SAND_STATIONS);
-  const fadeMaterial = sandMaterial(true);
-  const sandMat = sandMaterial(false);
+  const fadeMaterial = sandMaterial(true, shared);
+  const sandMat = sandMaterial(false, shared);
   const fade = new THREE.Mesh(fadeGeometry, fadeMaterial);
   const sand = new THREE.Mesh(sandGeometry, sandMat);
   fade.name = "village-beach-fade";
@@ -327,21 +505,6 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
   // 투명한 것 가운데 먼저 그린다(바다 → 반투명 건물·날씨 순서)
   fade.renderOrder = -2;
 
-  const seaGeometry = seaRingGeometry(ISLAND_MIN_SHORE - 1, SEA_OUTER);
-  const seaUniforms = {
-    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-    uTime: { value: 0 },
-    uCenter: { value: new THREE.Vector2(center.x, center.z) },
-    uShallow: { value: new THREE.Color(SEA_SHALLOW) },
-    uDeep: { value: new THREE.Color(SEA_DEEP) },
-    uFoam: { value: new THREE.Color(SEA_FOAM) },
-    uSky: { value: new THREE.Color(0xd2ecf8) },
-    uSunDir: { value: SUN_DIR.clone() },
-    uSunColor: { value: new THREE.Color(0xffffff) },
-    uLight: { value: 1 },
-    uChop: { value: 1 },
-    worldCurve: worldCurveUniform()
-  };
   const seaMaterial = new THREE.ShaderMaterial({
     name: "village-sea",
     uniforms: seaUniforms,
@@ -364,9 +527,11 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
   }
 
   let shownKey: string | null = null;
-  const shallow = new THREE.Color(SEA_SHALLOW);
-  const deep = new THREE.Color(SEA_DEEP);
+  const day = paletteColors(SEA_DAY);
+  const night = paletteColors(SEA_NIGHT);
   const storm = new THREE.Color(SEA_STORM);
+  const cold = new THREE.Color(SEA_SNOW);
+  const sun = new THREE.Color();
   return {
     group,
     seaUniforms,
@@ -380,15 +545,28 @@ export function buildIslandShore(center: IslandCenter): IslandShore {
     update(delta, ambience, weather) {
       const u = seaUniforms;
       u.uTime.value = (u.uTime.value + Math.min(Math.max(delta, 0), 0.25)) % SEA_PERIOD;
+      const nightness = THREE.MathUtils.clamp(ambience.night ?? ambience.stars, 0, 1);
       // 밝기: 하늘빛 반사광과 햇빛 세기(맑은 낮 약 1, 밤 약 0.4)
       u.uLight.value = THREE.MathUtils.clamp(0.22 + 0.5 * (ambience.outdoorHemiIntensity / 1.5) + 0.3 * (ambience.outdoorSunIntensity / 1.75), 0.2, 1.1);
       u.uSky.value.setHex(ambience.skyHorizon);
-      u.uSunColor.value.setHex(ambience.outdoorSunColor).multiplyScalar(Math.min(1, ambience.outdoorSunIntensity / 1.75));
+      u.uSkyHigh.value.setHex(ambience.skyMid);
+      // 해·달빛: 낮에는 햇빛 세기를 따르고, 밤에는 달빛이 은은하게 남는다
+      const sunVisible = Math.min(1, ambience.outdoorSunIntensity / 1.75);
+      sun.setHex(ambience.outdoorSunColor);
+      u.uSunColor.value.copy(sun).multiplyScalar(Math.max(sunVisible, nightness * 0.55));
       const gloom = weather ? THREE.MathUtils.clamp(weather.cloudCover * weather.cloudShade * 0.6 + weather.storm * 0.5, 0, 0.75) : 0;
-      u.uShallow.value.copy(shallow).lerp(storm, gloom);
-      u.uDeep.value.copy(deep).lerp(storm, gloom * 0.8);
-      // 비·폭우에는 물결이 거칠다
-      u.uChop.value = 1 + (weather ? weather.rain * 0.6 + weather.storm * 1.2 : 0);
+      const snow = weather ? THREE.MathUtils.clamp(weather.snow, 0, 1) : 0;
+      // 노을빛: 햇빛이 따뜻할수록(붉을수록) 비스듬한 물이 금빛·산홋빛을 띤다. 밤·먹구름에는 없다
+      u.uWarm.value = THREE.MathUtils.clamp((sun.r - sun.b) * 1.6, 0, 1) * (1 - nightness) * (1 - gloom);
+      const tint = (target: THREE.Color, from: THREE.Color, to: THREE.Color, gloomScale: number) =>
+        target.copy(from).lerp(to, nightness).lerp(storm, gloom * gloomScale).lerp(cold, snow * 0.3);
+      tint(u.uShallow.value, day.shallow, night.shallow, 1);
+      tint(u.uMid.value, day.mid, night.mid, 0.9);
+      tint(u.uDeep.value, day.deep, night.deep, 0.8);
+      u.uStars.value = THREE.MathUtils.clamp(ambience.stars, 0, 1);
+      u.uRain.value = weather ? THREE.MathUtils.clamp(weather.rain + weather.storm * 0.5, 0, 1) : 0;
+      // 비·폭우에는 물결이 거칠고, 눈 오는 날은 조금 잔잔하다
+      u.uChop.value = (1 + (weather ? weather.rain * 0.6 + weather.storm * 1.2 : 0)) * (1 - 0.25 * snow);
     },
     dispose() {
       fadeGeometry.dispose();

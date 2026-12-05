@@ -16,6 +16,7 @@ import { setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
 import * as stock from "@/lib/lobby3d/clothing-stock";
 import * as catalogStore from "@/lib/item-catalog-store";
 import { NO_LOOK, type WearLook } from "@/lib/lobby3d/wear";
+import { countAllFittingRows, countFittingRows, pressFittingRow } from "../__fixtures__/fitting-tabs";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
 
@@ -92,12 +93,11 @@ async function walkTo(point: FloorPoint, mark: PointerHit["mark"]) {
 }
 
 async function press(name: string) {
-  await fireEvent.press(screen.getAllByRole("button", { name })[0]);
+  await pressFittingRow(name);
 }
 
 /** 줄 이름: 상품 이름과 표시. */
 const rowName = (id: string, tag: string) => `${stock.clothingProduct(id)!.name}, ${tag}`;
-const rowCount = () => screen.queryAllByRole("button", { name: /, (판매 준비 중|가진 옷|\d+룹)$/ }).length;
 
 const BASE_LOOK: WearLook = { ...NO_LOOK, top: "tshirtOrange", face: "goggles" };
 
@@ -213,52 +213,54 @@ describe("[spec] 피팅 목록(B6~B11)", () => {
   it("B6·B7·B10: 모두 진열이면 어느 방에서 열어도 양 층 22종이 한 줄씩이고(가진 옷은 한 번), 부위 이름과 표시가 명세대로다", async () => {
     await enterHomeFitting(1);
     // 22종 + 가진 옷 중 진열되지 않은 shortsBrown(가진 옷). 가진 tshirtOrange는 진열 상품과 같은 옷이라 한 번만 나온다
-    expect(rowCount()).toBe(23);
-    for (const label of ["모자", "상의", "하의", "신발", "얼굴장식", "등장식", "액세서리"]) expect({ label, n: texts(label).length > 0 }).toEqual({ label, n: true });
+    expect(await countAllFittingRows()).toBe(23);
+    // 부위 탭 일곱('전체' 탭 없음)
+    expect(screen.queryAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["모자", "상의", "하의", "신발", "얼굴장식", "등장식", "액세서리"]);
+    expect(texts("전체")).toHaveLength(0);
     for (const p of stockRows) {
       const id = p.catalogId ?? p.id;
       const tag = id === "tshirtOrange" ? "가진 옷" : `${PRICES[id]}룹`;
-      expect({ id, found: screen.queryAllByRole("button", { name: rowName(p.id, tag) }).length }).toEqual({ id, found: 1 });
+      expect({ id, found: await countFittingRows(rowName(p.id, tag)) }).toEqual({ id, found: 1 });
     }
     // 2층 상품이 1층 방에서도 나온다
-    expect(screen.queryAllByRole("button", { name: rowName("wear-hat-field-cap", "70룹") })).toHaveLength(1);
+    expect(await countFittingRows(rowName("wear-hat-field-cap", "70룹"))).toBe(1);
   });
 
   it("B6: 2층 방에서 열어도 같은 목록이다(1층 상품 포함)", async () => {
     await enterHomeFitting(2);
-    expect(rowCount()).toBe(23);
-    expect(screen.queryAllByRole("button", { name: rowName("wear-hat-breakwater-bucket", "70룹") })).toHaveLength(1);
-    expect(screen.queryAllByRole("button", { name: rowName("necklaceGold", "110룹") })).toHaveLength(1);
+    expect(await countAllFittingRows()).toBe(23);
+    expect(await countFittingRows(rowName("wear-hat-breakwater-bucket", "70룹"))).toBe(1);
+    expect(await countFittingRows(rowName("necklaceGold", "110룹"))).toBe(1);
   });
 
   it("B8: 진열을 끈 상품은 목록에 없고 다른 상품은 그대로다", async () => {
     stock.setClothingDisplayed("capOrange", false);
     stock.setClothingDisplayed("wear-top-kiln-jacket", false);
     await enterHomeFitting(1);
-    expect(screen.queryAllByRole("button", { name: rowName("capOrange", "60룹") })).toHaveLength(0);
-    expect(screen.queryAllByRole("button", { name: rowName("wear-top-kiln-jacket", "110룹") })).toHaveLength(0);
-    expect(screen.queryAllByRole("button", { name: rowName("capBlue", "60룹") })).toHaveLength(1);
-    expect(rowCount()).toBe(21);
+    expect(await countFittingRows(rowName("capOrange", "60룹"))).toBe(0);
+    expect(await countFittingRows(rowName("wear-top-kiln-jacket", "110룹"))).toBe(0);
+    expect(await countFittingRows(rowName("capBlue", "60룹"))).toBe(1);
+    expect(await countAllFittingRows()).toBe(21);
   });
 
   it("B9: 진열되지 않은 가진 옷도 '가진 옷'으로 나온다", async () => {
     await enterHomeFitting(1, { ownedItems: ["capGreen"] });
-    expect(screen.queryAllByRole("button", { name: "capGreen, 가진 옷" })).toHaveLength(1);
+    expect(await countFittingRows("capGreen, 가진 옷")).toBe(1);
   });
 
   it("B10: 진열 상품과 같은 옷을 가졌으면 한 번만 나오고 '가진 옷'이다", async () => {
     await enterHomeFitting(1, { ownedItems: ["capOrange"] });
-    expect(screen.queryAllByRole("button", { name: rowName("capOrange", "가진 옷") })).toHaveLength(1);
-    expect(screen.queryAllByRole("button", { name: rowName("capOrange", "60룹") })).toHaveLength(0);
-    expect(screen.queryAllByRole("button", { name: /capOrange/ })).toHaveLength(0);
+    expect(await countFittingRows(rowName("capOrange", "가진 옷"))).toBe(1);
+    expect(await countFittingRows(rowName("capOrange", "60룹"))).toBe(0);
+    expect(await countFittingRows(/capOrange/)).toBe(0);
   });
 
   it("B11: 서버 목록에 그리기 정보가 없는 옷은 목록에 없다", async () => {
     setCatalog(["wear-top-kiln-jacket", "capBlue"]);
     await enterHomeFitting(1);
-    expect(screen.queryAllByRole("button", { name: rowName("wear-top-kiln-jacket", "110룹") })).toHaveLength(0);
-    expect(screen.queryAllByRole("button", { name: rowName("capBlue", "60룹") })).toHaveLength(0);
-    expect(rowCount()).toBe(21);
+    expect(await countFittingRows(rowName("wear-top-kiln-jacket", "110룹"))).toBe(0);
+    expect(await countFittingRows(rowName("capBlue", "60룹"))).toBe(0);
+    expect(await countAllFittingRows()).toBe(21);
   });
 });
 
@@ -277,21 +279,10 @@ describe("[spec] 입기·벗기·세트(B12~B19, B20)", () => {
     expect(look().top).toBe("tshirtOrange");
   });
 
-  it("B16~B18: 피팅 창 위에 세트 버튼 둘이 있고, 누르면 구성품을 각 부위에 입히되 다른 부위는 그대로다", async () => {
+  it("B16~B18: 피팅 창에 세트 버튼이 없다(세트 버튼을 없앴다)", async () => {
     await enterHomeFitting(1);
-    expect(screen.queryAllByRole("button", { name: "항구 산책 · 마린" })).toHaveLength(1);
-    expect(screen.queryAllByRole("button", { name: "한국군 밀리터리" })).toHaveLength(1);
-    await press("항구 산책 · 마린");
-    expect(look()).toEqual({ ...BASE_LOOK, hat: "wear-hat-breakwater-bucket", top: "wear-top-tide-sailor", bottom: "wear-bottom-jetty-denim", shoes: "shoesWhite" });
-    await press("한국군 밀리터리");
-    expect(look()).toEqual({ ...BASE_LOOK, hat: "wear-hat-field-cap", top: "wear-top-field-blouse", bottom: "wear-bottom-field-trousers", shoes: "wear-shoe-combat-boot" });
-  });
-
-  it("B19: 진열을 끈 구성품은 건너뛰고 그 부위는 바뀌지 않는다", async () => {
-    stock.setClothingDisplayed("wear-top-tide-sailor", false);
-    await enterHomeFitting(2);
-    await press("항구 산책 · 마린");
-    expect(look()).toEqual({ ...BASE_LOOK, hat: "wear-hat-breakwater-bucket", bottom: "wear-bottom-jetty-denim", shoes: "shoesWhite" });
+    expect(screen.queryAllByRole("button", { name: "항구 산책 · 마린" })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: "한국군 밀리터리" })).toHaveLength(0);
   });
 
   it("B20: 피팅 중 착장을 바꿔도 저장 호출이 없고 기기 저장소 키도 늘지 않는다", async () => {
@@ -300,7 +291,7 @@ describe("[spec] 입기·벗기·세트(B12~B19, B20)", () => {
     const keysBefore = await AsyncStorage.getAllKeys();
     await enterFitting(1);
     await press(rowName("capOrange", "60룹"));
-    await press("항구 산책 · 마린");
+    await press(rowName("shoesWhite", "90룹"));
     expect(onSaveLook).not.toHaveBeenCalled();
     expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual([...keysBefore].sort());
   });
@@ -311,7 +302,7 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
     const onSaveLook = jest.fn().mockResolvedValue(undefined);
     await enterHomeFitting(1, { onSaveLook });
     await press(rowName("capOrange", "60룹"));
-    await press("항구 산책 · 마린");
+    await press(rowName("shoesWhite", "90룹"));
     await press("취소");
     expect(canvas().look).toEqual(BASE_LOOK);
     expect(canvas().clothingCurtainClosed ?? null).toBeNull();
@@ -326,7 +317,7 @@ describe("[spec] 취소·끝내기(B21~B29, B32)", () => {
 
   it("B21: 2층에서 취소하면 2층 방 앞(F2_FittingApproach1)으로 나온다", async () => {
     await enterHomeFitting(2);
-    await press("한국군 밀리터리");
+    await press(rowName("wear-hat-field-cap", "70룹"));
     await press("취소");
     await frames(6);
     expect(canvas().look).toEqual(BASE_LOOK);

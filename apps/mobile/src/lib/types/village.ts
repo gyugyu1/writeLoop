@@ -28,6 +28,22 @@ export interface VillagePostcardOpenResponse {
   stampCollectionReward?: LoopPointsReward | null;
 }
 
+/** 에피소드에서 겪은 장면 한 줄 기록(추억 노트 한 칸). date는 서울 YYYY-MM-DD */
+export interface VillageNotebookEpisodeEntry {
+  date: string;
+  sceneTitleKo: string;
+  note: string;
+}
+
+/** 이웃과 겪은 에피소드. entries는 옛 서버 응답에는 없다(없으면 제목·상태만 보인다) */
+export interface VillageNotebookEpisode {
+  key: string;
+  titleKo: string;
+  clearedDays: number;
+  completed: boolean;
+  entries?: VillageNotebookEpisodeEntry[];
+}
+
 /** 이웃 수첩의 이웃 한 명(올리버·헤이즐·아서·클로이·레오·셀린 순). 상점 이웃은 friendship null·두 카운트 0·episodes 빈 배열이다 */
 export interface VillageNotebookNeighbor {
   id: string;
@@ -40,7 +56,7 @@ export interface VillageNotebookNeighbor {
   friendship: { level: number; titleKo: string; points: number; nextLevelPoints: number | null } | null;
   clearedMissionCount: number;
   practicedExpressionCount: number;
-  episodes: { key: string; titleKo: string; clearedDays: number; completed: boolean }[];
+  episodes: VillageNotebookEpisode[];
 }
 
 export interface VillageNotebookStamp {

@@ -1,8 +1,10 @@
 // 먼 하늘 껍질(sky-dome): 실제 마을 카메라(18도 내려다봄, 시야각 38도) 투영으로 별·해·달이 지평선 위 하늘 띠 안에 보이는지,
-// 걷거나(시차) 카메라가 돌거나 거리가 바뀌면 화면 자리가 물리적으로 맞게 움직이는지, 하늘이 빼곡한지, 시간대·날씨로 해·달이 갈리는지 본다.
+// 걷거나(시차) 카메라가 돌거나 거리가 바뀌면 화면 자리가 물리적으로 맞게 움직이는지, 하늘이 빼곡한지, 시간대·날씨로 해·달이 갈리는지,
+// 셰이더 구름층이 하늘 띠를 덮고 구름 양에 따라 드문 뭉게구름 → 연속 구름층으로 자연스럽게 이어지는지(셰이더와 같은 식으로) 본다.
 import * as THREE from "three";
 import {
   SKY_BODY,
+  SKY_CLOUD_LAYER,
   SKY_LAYERS,
   SKY_ORIGIN,
   SKY_STARS,
@@ -11,10 +13,16 @@ import {
   skyAnchor,
   skyBodyPlace,
   skyClarity,
-  skyCloudAzimuth,
-  skyCloudDensity,
-  skyCloudPresence,
-  skyClouds,
+  skyCloudAlpha,
+  skyCloudAtmosphere,
+  skyCloudCoverage,
+  skyCloudDeck,
+  skyCloudEdgeFade,
+  skyCloudField,
+  skyCloudLight,
+  skyCloudPlane,
+  skyCloudScale,
+  skyCloudWindOffset,
   skyStars,
   skyWorldPoint,
   sunTint,
@@ -205,14 +213,14 @@ describe("시차: 하늘은 화면에 붙지 않고 먼 풍경처럼 상대 이�
       dt: 0.016,
       horizon: 0.5,
       stars: 1,
-      cloudDensity: 0.5,
-      cloudScale: 1,
+      cloudCoverage: 0.6,
       cloudOpacity: 0.96,
       cloudLit: new THREE.Color(0xffffff),
       cloudShade: new THREE.Color(0xb8c6da),
       cloudRim: new THREE.Color(0xffffff),
+      cloudHaze: new THREE.Color(0xd2ecf8),
+      cloudSunLight: 1,
       wind: 1,
-      stretch: 0,
       sun,
       sunStrength: 1,
       sunDisc: 0xffffff,
@@ -235,6 +243,14 @@ describe("시차: 하늘은 화면에 붙지 않고 먼 풍경처럼 상대 이�
     draw(dome.stars, walked);
     const after = new THREE.Vector3().setFromMatrixPosition(dome.stars.matrixWorld);
     expect(after.x - before.x).toBeCloseTo(10 * SKY_LAYERS.stars.follow, 6);
+    // 구름층 껍질도 걸으면 구름 층 비율만큼만 따라간다(별보다 조금 더 따라와 별과 다른 깊이의 시차)
+    expect(dome.clouds.visible).toBe(true);
+    draw(dome.clouds, camera);
+    const cloudsBefore = new THREE.Vector3().setFromMatrixPosition(dome.clouds.matrixWorld);
+    draw(dome.clouds, walked);
+    const cloudsAfter = new THREE.Vector3().setFromMatrixPosition(dome.clouds.matrixWorld);
+    expect(cloudsAfter.x - cloudsBefore.x).toBeCloseTo(10 * SKY_LAYERS.clouds.follow, 6);
+    expect(SKY_LAYERS.clouds.follow).toBeGreaterThan(SKY_LAYERS.stars.follow);
     expect((dome.stars.material as THREE.ShaderMaterial).uniforms.uHalfHeight.value).toBe(844);
     // 모든 하늘 물체는 카메라 원거리(200) 안쪽에 있다(잘리지 않는다)
     for (const [x, z] of SPOTS) {
@@ -274,24 +290,223 @@ describe("빼곡한 밤하늘", () => {
   });
 });
 
-describe("하늘 구름", () => {
-  it("흐릴수록 보이는 구름이 늘어(맑음 몇 조각 → 흐림 전부) 하늘을 겹겹이 채우고, 바람에 흐르며 범위 안을 돈다", () => {
-    const clouds = skyClouds();
-    const shown = (d: number) => clouds.filter((c) => skyCloudPresence(c.rank, d) > 0.5).length;
-    const clear = shown(skyCloudDensity(weatherLookOf("CLEAR").cloudCover, 0));
-    const partly = shown(skyCloudDensity(weatherLookOf("PARTLY_CLOUDY").cloudCover, 0));
-    const overcast = shown(skyCloudDensity(weatherLookOf("OVERCAST").cloudCover, 0));
-    expect(clear).toBeGreaterThan(2);
-    expect(clear).toBeLessThanOrEqual(12);
-    expect(partly).toBeGreaterThanOrEqual(clear * 2);
-    expect(overcast).toBe(clouds.length);
-    // 멀리 있는 구름부터(그리는 순서)
-    for (let i = 1; i < clouds.length; i += 1) expect(clouds[i].radius).toBeLessThanOrEqual(clouds[i - 1].radius);
-    for (const t of [0, 100, 1000, 10000]) {
-      const az = skyCloudAzimuth(180, 0.1, t);
-      expect(az).toBeGreaterThanOrEqual(136);
-      expect(az).toBeLessThan(224);
+/** 화면 정규 좌표 (x, y)를 지나는 시선이 구름층 껍질(카메라를 구름 비율만큼 따라간 가운데)에 닿는 방향(껍질 가운데에서). */
+function cloudDirAt(camera: THREE.PerspectiveCamera, x: number, y: number) {
+  const anchor = skyAnchor(camera.position, SKY_LAYERS.clouds.follow, { x: 0, y: 0, z: 0 });
+  const ray = new THREE.Vector3(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
+  const o = new THREE.Vector3(camera.position.x - anchor.x, camera.position.y - anchor.y, camera.position.z - anchor.z);
+  const b = o.dot(ray);
+  const t = -b + Math.sqrt(b * b - (o.lengthSq() - SKY_CLOUD_LAYER.radius ** 2));
+  const hit = o.add(ray.multiplyScalar(t)).normalize();
+  return { x: hit.x, y: hit.y, z: hit.z };
+}
+
+const toDeg = (r: number) => (r * 180) / Math.PI;
+const elevationOf = (d: { y: number }) => toDeg(Math.asin(d.y));
+/** 남쪽에서 잰 방위(셰이더 atan(dir.x, -dir.z)와 같다) */
+const relAzimuthOf = (d: { x: number; z: number }) => toDeg(Math.atan2(d.x, -d.z));
+
+/** 셰이더와 같은 식의 구름 불투명도(지평선·가장자리 포함) */
+function cloudAlphaAt(camera: THREE.PerspectiveCamera, x: number, y: number, horizon: number, coverage: number, t = 0) {
+  const dir = cloudDirAt(camera, x, y);
+  const plane = skyCloudPlane(dir);
+  const wind = skyCloudWindOffset(t, 1);
+  const scale = skyCloudScale(coverage);
+  const field = skyCloudField(plane.x * scale + wind.x, plane.y * scale + wind.y);
+  const atmosphere = skyCloudAtmosphere(y, horizon, coverage);
+  return { n: field.n, alpha: skyCloudAlpha(field.n, coverage) * atmosphere.alpha * skyCloudEdgeFade(relAzimuthOf(dir), elevationOf(dir)) };
+}
+
+/** 화면 지평선 위 하늘 띠의 격자 표본(x 가로 개수 nx, 세로 개수 ny) */
+function skySamples(horizon: number, nx = 24, ny = 16) {
+  const out: [number, number][] = [];
+  for (let i = 0; i < nx; i += 1) for (let j = 0; j < ny; j += 1) out.push([-1 + (2 * (i + 0.5)) / nx, horizon + 0.03 + ((1 - horizon - 0.03) * (j + 0.5)) / ny]);
+  return out;
+}
+
+describe("하늘 구름층(셰이더)", () => {
+  it("구름층 껍질이 마을 어디서나·모든 줌에서 화면의 지평선 위 하늘 띠를 가장자리 페이드 없이 다 덮고, 원근 평면이 지평선 위에서 끊기지 않는다", () => {
+    for (const [x, z] of SPOTS) {
+      for (const width of [4, 9.4, 12.8]) {
+        for (const aspect of [ASPECT, 0.75]) {
+          const camera = villageCamera(x, z, width, aspect);
+          const horizon = horizonOf(camera, x, z);
+          for (const [sx, sy] of [[-1, horizon], [1, horizon], [-1, 1], [1, 1], [0, horizon], [0, 1]]) {
+            const dir = cloudDirAt(camera, sx, sy);
+            const e = elevationOf(dir);
+            const rel = relAzimuthOf(dir);
+            expect({ x, z, width, aspect, sx, sy, inside: e > SKY_CLOUD_LAYER.elevationMin && e < SKY_CLOUD_LAYER.elevationMax - SKY_CLOUD_LAYER.elevationFade }).toEqual({ x, z, width, aspect, sx, sy, inside: true });
+            expect({ x, z, width, aspect, sx, sy, sides: Math.abs(rel) < SKY_CLOUD_LAYER.azimuthSpan - SKY_CLOUD_LAYER.azimuthFade }).toEqual({ x, z, width, aspect, sx, sy, sides: true });
+            expect(skyCloudEdgeFade(rel, e)).toBe(1);
+            // 보이는 하늘은 평면 각을 자르는(최소 각) 곳보다 위다: 지평선 쪽까지 원근이 이어진다
+            expect(e - SKY_CLOUD_LAYER.planeHorizon).toBeGreaterThan(SKY_CLOUD_LAYER.minAngle);
+          }
+        }
+      }
     }
-    expect(skyCloudAzimuth(180, 0.1, 10)).not.toBe(skyCloudAzimuth(180, 0.1, 0));
+    // 실제 껍질 도형(SphereGeometry)의 꼭짓점 방향이 정한 방위·높이 범위와 같다(방향을 거꾸로 두지 않았다)
+    const dome = createSkyDome();
+    const pos = dome.clouds.geometry.attributes.position as THREE.BufferAttribute;
+    let relMin = Infinity;
+    let relMax = -Infinity;
+    let eMin = Infinity;
+    let eMax = -Infinity;
+    for (let i = 0; i < pos.count; i += 1) {
+      const d = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i));
+      expect(d.length()).toBeCloseTo(SKY_CLOUD_LAYER.radius, 3);
+      d.normalize();
+      relMin = Math.min(relMin, relAzimuthOf(d));
+      relMax = Math.max(relMax, relAzimuthOf(d));
+      eMin = Math.min(eMin, elevationOf(d));
+      eMax = Math.max(eMax, elevationOf(d));
+    }
+    expect(relMin).toBeCloseTo(-SKY_CLOUD_LAYER.azimuthSpan, 3);
+    expect(relMax).toBeCloseTo(SKY_CLOUD_LAYER.azimuthSpan, 3);
+    expect(eMin).toBeCloseTo(SKY_CLOUD_LAYER.elevationMin, 3);
+    expect(eMax).toBeCloseTo(SKY_CLOUD_LAYER.elevationMax, 3);
+    // 껍질은 카메라 원거리(200) 안쪽이다
+    for (const [x, z] of SPOTS) {
+      const cam = villageCamera(x, z, 12.8);
+      const anchor = skyAnchor(cam.position, SKY_LAYERS.clouds.follow, { x: 0, y: 0, z: 0 });
+      expect(Math.hypot(anchor.x - cam.position.x, anchor.z - cam.position.z) + SKY_CLOUD_LAYER.radius).toBeLessThan(cam.far);
+    }
+    dome.dispose();
+  });
+
+  it("구름 양으로 맑음(드문 뭉게구름) → 구름 조금(절반쯤) → 흐림·비·눈(하늘을 덮은 연속 구름층)이 이어진다", () => {
+    const camera = villageCamera(29, 26);
+    const horizon = horizonOf(camera, 29, 26);
+    const samples = skySamples(horizon);
+    const share = (coverage: number) => samples.filter(([x, y]) => cloudAlphaAt(camera, x, y, horizon, coverage).alpha > 0.5).length / samples.length;
+    const clear = skyCloudCoverage(weatherLookOf("CLEAR").cloudCover, 0);
+    const partly = skyCloudCoverage(weatherLookOf("PARTLY_CLOUDY").cloudCover, 0);
+    const overcast = skyCloudCoverage(weatherLookOf("OVERCAST").cloudCover, 0);
+    expect(skyCloudCoverage(weatherLookOf("RAIN").cloudCover, 0.7)).toBe(1);
+    expect(skyCloudCoverage(weatherLookOf("SNOW").cloudCover, 1)).toBe(1);
+    expect(skyCloudCoverage(5, 5)).toBe(1);
+    expect(skyCloudCoverage(0, 0)).toBe(0);
+    const c = share(clear);
+    const p = share(partly);
+    const o = share(overcast);
+    expect(c).toBeGreaterThan(0.05);
+    expect(c).toBeLessThan(0.38);
+    expect(p).toBeGreaterThan(c * 1.6);
+    expect(p).toBeLessThan(0.8);
+    expect(o).toBeGreaterThan(0.97);
+    // 흐린 하늘은 구멍 없는 연속 구름층이다(지평선에서 떨어진 하늘은 어디나 짙다)
+    const upper = samples.filter(([, y]) => y > horizon + 0.25);
+    expect(Math.min(...upper.map(([x, y]) => cloudAlphaAt(camera, x, y, horizon, overcast).alpha))).toBeGreaterThan(0.8);
+    expect(skyCloudDeck(overcast)).toBe(1);
+    expect(skyCloudDeck(partly)).toBe(0);
+    // 흐릴수록 구름결이 굵다(층운)
+    expect(skyCloudScale(overcast)).toBeLessThan(skyCloudScale(clear));
+    // 구름 양이 늘면 어느 자리든 구름이 옅어지지 않는다(맑음 → 흐림 연속 전환)
+    for (const n of [0.2, 0.4, 0.5, 0.6, 0.8]) {
+      let last = -1;
+      for (let k = 0; k <= 20; k += 1) {
+        const v = skyCloudAlpha(n, k / 20);
+        expect(v).toBeGreaterThanOrEqual(last - 1e-9);
+        last = v;
+      }
+    }
+  });
+
+  it("구름 가장자리는 칼같이 잘리지 않고 부드럽게 풀리며(페더링), 같은 모양 반복 없이 자리마다 구름결이 다르다", () => {
+    const camera = villageCamera(29, 26);
+    const horizon = horizonOf(camera, 29, 26);
+    const coverage = skyCloudCoverage(weatherLookOf("PARTLY_CLOUDY").cloudCover, 0);
+    // 가로 한 줄을 촘촘히 훑으면 구름 안팎이 중간 불투명도를 거쳐 넘어간다
+    const row: number[] = [];
+    for (let i = 0; i <= 400; i += 1) row.push(cloudAlphaAt(camera, -1 + i / 200, horizon + 0.6, horizon, coverage).alpha);
+    const middle = row.filter((a) => a > 0.08 && a < 0.92).length;
+    const solid = row.filter((a) => a >= 0.92).length;
+    expect(solid).toBeGreaterThan(10);
+    expect(middle).toBeGreaterThan(row.length * 0.08);
+    for (let i = 1; i < row.length; i += 1) expect(Math.abs(row[i] - row[i - 1])).toBeLessThan(0.2);
+    // 남쪽 가운데와 옆 하늘(방위 25도 옆)의 구름결은 서로 닮지 않는다(같은 판을 되풀이하지 않는다)
+    const window = (offset: number) => {
+      const out: number[] = [];
+      for (let i = 0; i < 20; i += 1) for (let j = 0; j < 12; j += 1) {
+        const plane = skyCloudPlane(dirOf(180 + offset + i * 0.6, -4 + j * 0.4));
+        out.push(skyCloudField(plane.x, plane.y).n);
+      }
+      return out;
+    };
+    const a = window(0);
+    for (const offset of [-25, 25, 40]) expect(Math.abs(correlation(a, window(offset)))).toBeLessThan(0.5);
+    // 같은 자리는 늘 같은 모양(씨앗 고정, 깜빡이지 않는다)
+    expect(window(0)).toEqual(a);
+  });
+
+  it("원근: 지평선 쪽으로 갈수록 같은 높이 차이에 구름 평면이 훨씬 멀어져 구름이 작고 납작하게 촘촘해진다", () => {
+    const depth = (e: number) => Math.hypot(skyCloudPlane(dirOf(180, e)).x, skyCloudPlane(dirOf(180, e)).y);
+    const nearHorizon = depth(-7) - depth(-6);
+    const overhead = depth(1) - depth(2);
+    expect(nearHorizon).toBeGreaterThan(overhead * 2.5);
+    for (let e = -9; e < 10; e += 0.5) expect(depth(e)).toBeGreaterThan(depth(e + 0.5));
+    // 가로로는 방위에 따라 평면 위를 돈다(가운데 남쪽은 -z 쪽이다)
+    expect(skyCloudPlane(dirOf(180, 0)).y).toBeLessThan(0);
+    expect(Math.abs(skyCloudPlane(dirOf(180, 0)).x)).toBeLessThan(1e-9);
+  });
+
+  it("지평선 쪽은 하늘 지평선 빛(대기)에 녹아들고 옅어지며, 지평선 아래에는 구름이 없다. 흐린 하늘은 지평선 가까이까지 짙다", () => {
+    const horizon = -0.4;
+    for (const coverage of [0.3, 0.6, 1]) {
+      expect(skyCloudAtmosphere(horizon - 0.05, horizon, coverage).alpha).toBe(0);
+      expect(skyCloudAtmosphere(horizon, horizon, coverage).haze).toBeCloseTo(0.75, 9);
+      const top = skyCloudAtmosphere(horizon + SKY_CLOUD_LAYER.hazeFade + 0.01, horizon, coverage);
+      expect(top.haze).toBe(0);
+      expect(top.alpha).toBe(1);
+      let lastAlpha = -1;
+      let lastHaze = 2;
+      for (let y = horizon - 0.05; y <= 1; y += 0.01) {
+        const at = skyCloudAtmosphere(y, horizon, coverage);
+        expect(at.alpha).toBeGreaterThanOrEqual(lastAlpha - 1e-9);
+        expect(at.haze).toBeLessThanOrEqual(lastHaze + 1e-9);
+        lastAlpha = at.alpha;
+        lastHaze = at.haze;
+      }
+    }
+    expect(skyCloudAtmosphere(horizon + 0.1, horizon, 1).alpha).toBeGreaterThan(skyCloudAtmosphere(horizon + 0.1, horizon, 0.3).alpha + 0.3);
+  });
+
+  it("빛: 빛 쪽(화면 위·해 쪽)이 옅으면 밝은 가장자리, 짙으면 아랫면 그늘이다. 바람에 흐르고 거센 바람일수록 빠르며 좌표가 커지지 않게 감싼다", () => {
+    expect(skyCloudLight(0.6, 0.6)).toBe(0.5);
+    expect(skyCloudLight(0.6, 0.45)).toBeGreaterThan(0.9);
+    expect(skyCloudLight(0.45, 0.6)).toBeLessThan(0.1);
+    const calm = skyCloudWindOffset(100, 0.6);
+    const storm = skyCloudWindOffset(100, 2);
+    expect(Math.hypot(calm.x, calm.y)).toBeGreaterThan(0);
+    expect(Math.hypot(storm.x, storm.y)).toBeGreaterThan(Math.hypot(calm.x, calm.y) * 3);
+    expect(Math.abs(calm.x)).toBeGreaterThan(Math.abs(calm.y));
+    for (const t of [0, 1e3, 1e5, 1e7]) {
+      const at = skyCloudWindOffset(t, 2);
+      expect(Math.hypot(at.x, at.y)).toBeLessThan(SKY_CLOUD_LAYER.driftWrap * 1.05);
+    }
+    // 바람에 흐르면 같은 자리의 구름결이 바뀐다
+    const camera = villageCamera(29, 26);
+    const horizon = horizonOf(camera, 29, 26);
+    expect(cloudAlphaAt(camera, 0, 0.6, horizon, 0.6, 0).n).not.toBe(cloudAlphaAt(camera, 0, 0.6, horizon, 0.6, 60).n);
   });
 });
+
+function dirOf(azimuth: number, elevation: number) {
+  const e = (elevation * Math.PI) / 180;
+  const a = (azimuth * Math.PI) / 180;
+  return { x: -Math.cos(e) * Math.sin(a), y: Math.sin(e), z: Math.cos(e) * Math.cos(a) };
+}
+
+function correlation(a: number[], b: number[]) {
+  const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
+  const ma = mean(a);
+  const mb = mean(b);
+  let num = 0;
+  let da = 0;
+  let db = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    num += (a[i] - ma) * (b[i] - mb);
+    da += (a[i] - ma) ** 2;
+    db += (b[i] - mb) ** 2;
+  }
+  return num / Math.sqrt(da * db);
+}

@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import {
-  CLOUD_PUFFS,
   SKY_BODY,
+  SKY_CLOUD_LAYER,
+  SKY_CLOUD_LIGHT,
   SKY_LAYERS,
   STAR_HORIZON_FADE,
   STAR_HORIZON_GAP,
   STAR_TWINKLE,
   skyAnchor,
   skyBodyPlace,
-  skyCloudAzimuth,
-  skyCloudPresence,
-  skyClouds,
+  skyCloudScale,
+  skyCloudWindOffset,
   skyDirection,
   skyStars,
   type SkyVec3
@@ -18,7 +18,7 @@ import {
 import { excludeFromWorldCurve } from "@/lib/lobby3d/world-curve-shader";
 import { MeteorShower } from "./weather-fx";
 
-// 마을의 먼 하늘 물체(그리기): 별(점 하나 묶음, 그리기 1번)·하늘 구름(봉우리 묶음, 1번)·해·달(판 하나씩)·별똥별.
+// 마을의 먼 하늘 물체(그리기): 별(점 하나 묶음, 그리기 1번)·하늘 구름(구름층 껍질 한 장, 1번)·해·달(판 하나씩)·별똥별.
 // 모두 세계 공간의 하늘 껍질(sky-dome) 위에 있고, 껍질 가운데는 그리기 직전(onBeforeRender, 이번 프레임 카메라)에 층마다 정한 비율만큼만
 // 카메라를 따라간다. 그래서 걸으면 하늘이 먼 풍경처럼 천천히 밀리고(시차), 카메라가 돌거나 거리·시야각이 바뀌면 그대로 투영이 바뀐다.
 // - 셰이더는 직접 쓴 짧은 것(ShaderMaterial)이라 둥근 지평선 곡률·안개 조각이 들어가지 않는다(먼 하늘은 굽히지 않는다. 표시로 WORLD_CURVE_OFF도 단다).
@@ -62,47 +62,120 @@ void main() {
 }
 `;
 
-/** 화면을 보는 판(빌보드): 판 가운데를 카메라 공간으로 옮긴 뒤 판 꼭짓점을 화면에 나란히 편다. */
-const CLOUD_VERTEX = `
-attribute vec4 aCloud;
-varying vec2 vUv;
-varying float vH;
-varying float vAlpha;
+/** 하늘 구름층 껍질: 방향(껍질 가운데에서 꼭짓점)과 화면 세로를 넘긴다(y·w를 따로 넘겨 조각마다 나눈다). */
+export const CLOUD_VERTEX = `
+varying vec3 vDir;
+varying vec2 vClip;
 void main() {
-	vec4 center = instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
-	float sx = length( instanceMatrix[ 0 ].xyz );
-	float sy = length( instanceMatrix[ 1 ].xyz );
-	vec4 mv = modelViewMatrix * center;
-	mv.xy += position.xy * vec2( sx, sy );
-	gl_Position = projectionMatrix * mv;
-	float y = center.y + position.y * sy;
-	vH = ( y - aCloud.x ) / max( aCloud.y - aCloud.x, 0.001 );
-	vUv = position.xy * 2.0;
-	vAlpha = aCloud.z;
+	vDir = position;
+	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+	vClip = gl_Position.yw;
 }
 `;
 
-const CLOUD_FRAGMENT = `
+const glslFloat = (v: number) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
+const C = SKY_CLOUD_LAYER;
+
+/**
+ * 하늘 구름층(프로시저럴): 시선을 머리 위 구름 평면에 원근 투영하고(지평선 쪽은 멀고 납작하다), 도메인 워핑한 FBM 구름결에
+ * 구름 양 문턱(부드러운 가장자리)·흐린 날 연속 구름층·빛 쪽 표본 음영(해 쪽 하이라이트, 아랫면 그늘)·지평선 대기 원근을 입힌다.
+ * 식은 lib/lobby3d/sky-dome의 skyCloud* 함수와 같다. GLSL ES 1.0(상수 반복 횟수)만 쓴다.
+ */
+export const CLOUD_FRAGMENT = `
 uniform vec3 uLit;
 uniform vec3 uShade;
 uniform vec3 uRim;
+uniform vec3 uHaze;
 uniform float uOpacity;
-varying vec2 vUv;
-varying float vH;
-varying float vAlpha;
+uniform float uCoverage;
+uniform float uScale;
+uniform float uHorizon;
+uniform float uSunLight;
+uniform vec2 uWind;
+uniform vec2 uSunDir;
+varying vec3 vDir;
+varying vec2 vClip;
+
+float cloudHash( vec2 p ) {
+	vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
+	p3 += dot( p3, p3.yzx + 33.33 );
+	return fract( ( p3.x + p3.y ) * p3.z );
+}
+
+float cloudNoise( vec2 p ) {
+	vec2 i = floor( p );
+	vec2 f = fract( p );
+	vec2 u = f * f * ( 3.0 - 2.0 * f );
+	float a = cloudHash( i );
+	float b = cloudHash( i + vec2( 1.0, 0.0 ) );
+	float c = cloudHash( i + vec2( 0.0, 1.0 ) );
+	float d = cloudHash( i + vec2( 1.0, 1.0 ) );
+	return mix( mix( a, b, u.x ), mix( c, d, u.x ), u.y );
+}
+
+vec2 cloudOctave( vec2 p ) {
+	return mat2( 0.8, -0.6, 0.6, 0.8 ) * p * 2.03 + 17.1;
+}
+
+float cloudWarp( vec2 p ) {
+	float s = 0.5 * cloudNoise( p );
+	s += 0.25 * cloudNoise( cloudOctave( p ) );
+	return s / 0.75;
+}
+
+float cloudLow( vec2 p ) {
+	float s = 0.5 * cloudNoise( p );
+	p = cloudOctave( p );
+	s += 0.25 * cloudNoise( p );
+	p = cloudOctave( p );
+	s += 0.125 * cloudNoise( p );
+	return s;
+}
+
+float cloudHigh( vec2 p ) {
+	p = cloudOctave( cloudOctave( cloudOctave( p ) ) );
+	float s = 0.0625 * cloudNoise( p );
+	s += 0.03125 * cloudNoise( cloudOctave( p ) );
+	return s;
+}
+
 void main() {
-	float r = length( vUv );
-	float edge = 1.0 - smoothstep( 0.88, 1.0, r );
-	float base = smoothstep( -0.03, 0.05, vH );
-	float a = edge * base * vAlpha * uOpacity;
-	if ( a < 0.01 ) discard;
-	float h = clamp( vH, 0.0, 1.0 );
-	vec3 col = mix( uShade, uLit, smoothstep( 0.04, 0.72, h ) );
-	vec3 n = vec3( vUv, sqrt( max( 0.0, 1.0 - r * r ) ) );
-	float light = clamp( 0.55 + 0.45 * dot( n, vec3( -0.32, 0.78, 0.54 ) ), 0.0, 1.0 );
-	col *= mix( 0.86, 1.04, light );
-	col = mix( col, uRim, smoothstep( 0.72, 0.98, r ) * smoothstep( 0.3, 0.9, h ) * 0.55 );
-	gl_FragColor = vec4( col, a );
+	vec3 dir = normalize( vDir );
+	float e = degrees( asin( clamp( dir.y, -1.0, 1.0 ) ) );
+	float rel = degrees( atan( dir.x, -dir.z ) );
+	float edgeFade = ( 1.0 - smoothstep( ${glslFloat(C.azimuthSpan - C.azimuthFade)}, ${glslFloat(C.azimuthSpan)}, abs( rel ) ) ) * ( 1.0 - smoothstep( ${glslFloat(C.elevationMax - C.elevationFade)}, ${glslFloat(C.elevationMax)}, e ) );
+	float th = radians( max( e - ( ${glslFloat(C.planeHorizon)} ), ${glslFloat(C.minAngle)} ) );
+	vec2 h = dir.xz / max( length( dir.xz ), 0.00001 );
+	vec2 p = h * ( ${glslFloat(C.scale)} / tan( th ) ) * uScale + uWind;
+	vec2 q = vec2( cloudWarp( p * 0.9 + vec2( 3.1, 1.7 ) ), cloudWarp( p * 0.9 + vec2( 8.3, 2.8 ) ) );
+	vec2 w = p + ${glslFloat(C.warp)} * ( q - 0.5 );
+	float low = cloudLow( w );
+	float n = ( low + cloudHigh( w ) ) / 0.96875;
+	low /= 0.875;
+	// 빛 쪽(화면 위 = 가까운 쪽, 해 쪽)으로 구름이 짙어지면 아랫면·해 반대편 그늘, 옅어지면 빛을 받는 가장자리
+	vec2 toLight = normalize( -h + uSunDir * ( ${glslFloat(SKY_CLOUD_LIGHT.sunWeight)} * uSunLight ) + vec2( 0.0001, 0.0 ) );
+	float toward = cloudLow( w + toLight * ${glslFloat(SKY_CLOUD_LIGHT.probe)} ) / 0.875;
+	float lightT = clamp( 0.5 + ( low - toward ) * ${glslFloat(SKY_CLOUD_LIGHT.contrast)}, 0.0, 1.0 );
+	// 구름 양 문턱(부드러운 가장자리)과 흐린 날 연속 구름층
+	float thr = ${glslFloat(C.thresholdClear)} - ${glslFloat(C.thresholdDrop)} * uCoverage;
+	float a = smoothstep( thr - ${glslFloat(C.soft)}, thr + ${glslFloat(C.soft)}, n );
+	float deck = smoothstep( ${glslFloat(C.deckFrom)}, 1.0, uCoverage );
+	float alpha = max( a, deck * ( 0.84 + 0.16 * smoothstep( 0.25, 0.65, n ) ) );
+	// 짙은 속과 빛 반대편은 회청 그늘, 흐린 날은 구름결 따라 은은한 명암 굴곡
+	float core = smoothstep( thr, thr + 0.3, n );
+	float shadeAmt = clamp( core * 0.45 + ( 1.0 - lightT ) * 0.6 * ( 0.45 + 0.55 * uSunLight ), 0.0, 1.0 );
+	shadeAmt = mix( shadeAmt, 0.2 + 0.55 * smoothstep( 0.26, 0.8, n ) * ( 0.7 + 0.3 * ( 1.0 - lightT ) ), deck );
+	vec3 col = mix( uLit, uShade, shadeAmt );
+	// 해를 향한 얇은 가장자리는 은빛 테두리
+	col = mix( col, uRim, a * ( 1.0 - core ) * lightT * uSunLight * 0.55 * ( 1.0 - deck ) );
+	// 지평선 쪽 대기 원근: 지평선 빛에 녹고(맑을수록) 옅어진다. 지평선 아래는 없다
+	float ndcY = vClip.x / max( vClip.y, 0.0001 );
+	float above = smoothstep( uHorizon, uHorizon + ${glslFloat(C.hazeFade)}, ndcY );
+	col = mix( col, uHaze, 0.75 * ( 1.0 - above ) );
+	alpha *= mix( 0.35 + 0.6 * deck, 1.0, above ) * smoothstep( uHorizon - 0.01, uHorizon + 0.05, ndcY );
+	alpha *= edgeFade * uOpacity;
+	if ( alpha < 0.004 ) discard;
+	gl_FragColor = vec4( col, alpha );
 }
 `;
 
@@ -156,15 +229,15 @@ export interface SkyDomeInput {
   horizon: number;
   /** 별 세기(0~1) */
   stars: number;
-  /** 구름: 보이는 비율, 크기 배율, 불투명도, 윗면·아랫면·테두리 색, 흐름 바람 배율, 층운처럼 늘이는 정도(0~1) */
-  cloudDensity: number;
-  cloudScale: number;
+  /** 구름: 구름 양(0 맑음 ~ 1 하늘을 덮음), 불투명도, 빛·그늘·테두리 색, 지평선 대기 빛, 햇빛 세기(0~1), 흐름 바람 배율 */
+  cloudCoverage: number;
   cloudOpacity: number;
   cloudLit: THREE.Color;
   cloudShade: THREE.Color;
   cloudRim: THREE.Color;
+  cloudHaze: THREE.Color;
+  cloudSunLight: number;
   wind: number;
-  stretch: number;
   /** 해: 진짜 방위·높이·남중 높이, 세기, 빛깔 */
   sun: { azimuth: number; elevation: number; noonElevation?: number };
   sunStrength: number;
@@ -235,29 +308,44 @@ export function createSkyDome() {
     starUniforms.uHalfHeight.value = drawSize.y * 0.5;
   });
 
-  // 하늘 구름: 봉우리 판 묶음(멀리 있는 구름부터). 아랫면은 평평하게 자르고, 아랫면 그늘·윗면 빛·밝은 테두리로 입체감을 준다
-  const cloudSeeds = skyClouds();
-  const puffCount = cloudSeeds.length * CLOUD_PUFFS.length;
-  const cloudGeometry = new THREE.PlaneGeometry(1, 1);
-  const cloudAttr = new THREE.InstancedBufferAttribute(new Float32Array(puffCount * 4), 4);
-  cloudAttr.setUsage(THREE.DynamicDrawUsage);
-  cloudGeometry.setAttribute("aCloud", cloudAttr);
-  const cloudUniforms = { uLit: { value: new THREE.Color(0xffffff) }, uShade: { value: new THREE.Color(0xb8c6da) }, uRim: { value: new THREE.Color(0xffffff) }, uOpacity: { value: 0 } };
+  // 하늘 구름: 남쪽 하늘을 두른 껍질 한 장(그리기 1번). 구름결·빛·그늘·지평선 대기는 프래그먼트 셰이더가 그린다
+  // (판을 겹쳐 쌓지 않으므로 같은 모양 반복·판 겹침이 없다). 껍질은 구름 층 비율만큼 카메라를 따라가 걸으면 시차가 생긴다
+  const cloudGeometry = new THREE.SphereGeometry(
+    SKY_CLOUD_LAYER.radius,
+    32,
+    12,
+    (-90 - SKY_CLOUD_LAYER.azimuthSpan) * DEG,
+    SKY_CLOUD_LAYER.azimuthSpan * 2 * DEG,
+    (90 - SKY_CLOUD_LAYER.elevationMax) * DEG,
+    (SKY_CLOUD_LAYER.elevationMax - SKY_CLOUD_LAYER.elevationMin) * DEG
+  );
+  const cloudUniforms = {
+    uLit: { value: new THREE.Color(0xffffff) },
+    uShade: { value: new THREE.Color(0xb8c6da) },
+    uRim: { value: new THREE.Color(0xffffff) },
+    uHaze: { value: new THREE.Color(0xd2ecf8) },
+    uOpacity: { value: 0 },
+    uCoverage: { value: 0 },
+    uScale: { value: 1 },
+    uHorizon: { value: 0 },
+    uSunLight: { value: 0 },
+    uWind: { value: new THREE.Vector2() },
+    uSunDir: { value: new THREE.Vector2(0, -1) }
+  };
   const cloudMaterial = new THREE.ShaderMaterial({
     uniforms: cloudUniforms,
     vertexShader: CLOUD_VERTEX,
     fragmentShader: CLOUD_FRAGMENT,
     transparent: true,
-    depthWrite: false
+    depthWrite: false,
+    side: THREE.DoubleSide
   });
   excludeFromWorldCurve(cloudMaterial);
-  const clouds = new THREE.InstancedMesh(cloudGeometry, cloudMaterial, puffCount);
+  const clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
   clouds.name = "weather-sky-clouds";
-  clouds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   clouds.renderOrder = SKY_RENDER_ORDER.clouds;
   clouds.visible = false;
   anchorToSky(clouds, SKY_LAYERS.clouds.follow);
-  const cloudPresence = new Float32Array(cloudSeeds.length);
 
   // 해·달
   const bodyGeometry = new THREE.PlaneGeometry(1, 1);
@@ -326,52 +414,8 @@ export function createSkyDome() {
 
   group.add(stars, meteorPlane, sun.mesh, moon.mesh, clouds);
 
-  const matrix = new THREE.Matrix4();
-  const quat = new THREE.Quaternion();
-  const scale = new THREE.Vector3();
-  const pos = new THREE.Vector3();
-  const cloudDir: SkyVec3 = { x: 0, y: 0, z: 0 };
   const bodyPlace = { azimuth: 0, elevation: 0 };
-
-  const placeClouds = (input: SkyDomeInput) => {
-    const arr = cloudAttr.array as Float32Array;
-    let k = 0;
-    let any = false;
-    for (let i = 0; i < cloudSeeds.length; i += 1) {
-      const seed = cloudSeeds[i];
-      const presence = skyCloudPresence(seed.rank, input.cloudDensity);
-      cloudPresence[i] = presence;
-      if (presence > 0) any = true;
-      const size = seed.size * input.cloudScale * DEG * seed.radius;
-      const stretch = 1 + 0.6 * seed.stretch * input.stretch;
-      const az = skyCloudAzimuth(seed.azimuth, seed.speed * input.wind, input.t);
-      skyDirection(az, seed.elevation, cloudDir);
-      const cx = cloudDir.x * seed.radius;
-      const cy = cloudDir.y * seed.radius;
-      const cz = cloudDir.z * seed.radius;
-      // 껍질을 따라 화면 오른쪽(방위가 줄어드는 쪽) 가로 방향. 봉우리 판은 셰이더가 화면에 나란히 펴므로 가운데 자리만 정한다
-      const rad = az * DEG;
-      const tx = -Math.cos(rad);
-      const tz = -Math.sin(rad);
-      const base = cy - size * 0.18;
-      const top = cy + size * 0.9;
-      for (const [px, py, d] of CLOUD_PUFFS) {
-        const o = k * 4;
-        arr[o] = base;
-        arr[o + 1] = top;
-        arr[o + 2] = presence;
-        arr[o + 3] = 0;
-        pos.set(cx + tx * px * size * stretch, cy + py * size, cz + tz * px * size * stretch);
-        scale.set(d * size * stretch * (presence > 0 ? 1 : 0.0001), d * size, 1);
-        matrix.compose(pos, quat, scale);
-        clouds.setMatrixAt(k, matrix);
-        k += 1;
-      }
-    }
-    cloudAttr.needsUpdate = true;
-    clouds.instanceMatrix.needsUpdate = true;
-    return any;
-  };
+  const sunFlat: SkyVec3 = { x: 0, y: 0, z: 0 };
 
   return {
     group,
@@ -390,12 +434,20 @@ export function createSkyDome() {
       starUniforms.uOpacity.value = input.stars;
       starUniforms.uHorizon.value = input.horizon;
       stars.visible = input.stars > 0.01 && input.horizon + STAR_HORIZON_GAP < 1.05;
-      // 구름
+      // 구름층: 구름 양·빛깔·지평선 높이·햇빛 방향(평면 좌표의 해 쪽)·바람 흐름
       cloudUniforms.uOpacity.value = input.cloudOpacity;
+      cloudUniforms.uCoverage.value = input.cloudCoverage;
+      cloudUniforms.uScale.value = skyCloudScale(input.cloudCoverage);
+      cloudUniforms.uHorizon.value = input.horizon;
+      cloudUniforms.uSunLight.value = input.cloudSunLight;
       cloudUniforms.uLit.value.copy(input.cloudLit);
       cloudUniforms.uShade.value.copy(input.cloudShade);
       cloudUniforms.uRim.value.copy(input.cloudRim);
-      clouds.visible = input.cloudOpacity > 0.005 && placeClouds(input);
+      cloudUniforms.uHaze.value.copy(input.cloudHaze);
+      skyCloudWindOffset(input.t, input.wind, cloudUniforms.uWind.value);
+      skyDirection(input.sun.azimuth, 0, sunFlat);
+      cloudUniforms.uSunDir.value.set(sunFlat.x, sunFlat.z).normalize();
+      clouds.visible = input.cloudOpacity > 0.005 && input.horizon < 0.95;
       // 해: 진짜 자리를 하늘 띠 안으로 옮긴다
       skyBodyPlace(input.sun.azimuth, input.sun.elevation, input.sun.noonElevation, bodyPlace);
       sun.place.azimuth = bodyPlace.azimuth;
@@ -422,16 +474,11 @@ export function createSkyDome() {
       for (const o of [stars, clouds, sun.mesh, moon.mesh]) o.visible = false;
       meteors.reset();
     },
-    /** 지금 구름 하나하나가 보이는 정도(테스트용) */
-    cloudPresence(): Float32Array {
-      return cloudPresence;
-    },
     dispose() {
       starGeometry.dispose();
       starMaterial.dispose();
       cloudGeometry.dispose();
       cloudMaterial.dispose();
-      clouds.dispose();
       bodyGeometry.dispose();
       sun.material.dispose();
       moon.material.dispose();

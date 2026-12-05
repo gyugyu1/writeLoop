@@ -335,6 +335,23 @@ ${islandGlsl()}
 ${NOISE_GLSL}
 ${SHORE_WAVE_GLSL}
 
+// 빗방울 고리 한 겹: 칸(scale)마다 주기에 정수 번 도는 제 박자로 떨어지고, 회차마다 자리·크기·밝기를 새로 뽑으며 일부 회차는 건너뛴다
+float seaRainRing(vec2 p, float scale, float salt) {
+  vec2 rc = p * scale;
+  vec2 ci = floor(rc);
+  float turns = 40.0 + floor(shoreHash(ci + salt) * 36.0);
+  float clock = uTime * ${1 / SEA_PERIOD} * turns + shoreHash(ci + salt + 5.3);
+  float cycle = floor(clock);
+  float rt = clock - cycle;
+  vec2 cs = ci + salt + mod(cycle, turns) * vec2(1.37, 2.91);
+  float on = step(shoreHash(cs + 0.7), 0.35 + 0.5 * uRain);
+  float size = 0.14 + 0.14 * shoreHash(cs + 4.1);
+  vec2 drop = vec2(shoreHash(cs + 3.1), shoreHash(cs + 7.7)) * (0.9 - 2.0 * size) + size + 0.05;
+  float ring = 1.0 - smoothstep(0.0, 0.035 + 0.035 * rt, abs(length(rc - ci - drop) - rt * size));
+  float fade = 1.0 - rt;
+  return ring * fade * fade * on * (0.6 + 0.4 * shoreHash(cs + 9.2));
+}
+
 // 잔물결 하나: 방향 d, 공간 주파수 w, 시간 배수 k(주기의 정수배), 진폭 amp. 기울기(높이의 x·z 미분)를 더한다
 void addWave(inout vec2 g, vec2 p, vec2 d, float w, float k, float amp, float tau) {
   g += d * (amp * w * cos(dot(d, p) * w + k * tau));
@@ -397,13 +414,9 @@ void main() {
   float blink = fract(uTime * 0.25 + sparkSeed * 7.0);
   float spark = step(0.975, sparkSeed) * (1.0 - smoothstep(0.12, 0.3, length(fract(sc) - 0.5))) * smoothstep(0.0, 0.15, blink) * (1.0 - smoothstep(0.15, 0.5, blink));
   water += spark * (vec3(0.82, 0.88, 1.0) * (uStars * 0.7) + uSunColor * (smoothstep(0.2, 0.7, pow(spec, 12.0)) * 0.8));
-  // 비: 수면에 퍼지는 작은 동그라미
+  // 비: 수면에 퍼지는 작은 동그라미(크기가 다른 두 겹, 칸마다 박자·자리·크기가 다르다)
   if (uRain > 0.01) {
-    vec2 rc = p * 1.1;
-    vec2 ci = floor(rc);
-    float rt = fract(uTime * 0.5 + shoreHash(ci + 11.0));
-    vec2 drop = vec2(shoreHash(ci + 3.1), shoreHash(ci + 7.7)) * 0.3 + 0.35;
-    float ring = (1.0 - smoothstep(0.0, 0.05, abs(length(fract(rc) - drop) - rt * 0.3))) * (1.0 - rt);
+    float ring = seaRainRing(p, 1.1, 11.0) + 0.7 * seaRainRing(p + 0.5, 1.9, 37.0);
     water += uFoam * (uLight * ring * uRain * 0.3);
   }
 

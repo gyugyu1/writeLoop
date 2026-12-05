@@ -31,6 +31,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
@@ -108,6 +110,9 @@ class AccountDataPurgeServiceTest {
     @Mock
     private DraftService draftService;
 
+    @Mock
+    private JdbcTemplate jdbc;
+
     private AccountDataPurgeService accountDataPurgeService;
 
     @BeforeEach
@@ -152,6 +157,7 @@ class AccountDataPurgeServiceTest {
 
     @Test
     void purgeUserData_deletesEveryUserLinkedStore() {
+        ReflectionTestUtils.setField(accountDataPurgeService, "jdbcTemplate", jdbc);
         accountDataPurgeService.purgeUserData(7L);
 
         InOrder childBeforeParent = inOrder(
@@ -167,6 +173,7 @@ class AccountDataPurgeServiceTest {
 
         verify(nowInEnglishEntryRepository).purgeByUserId(7L);
         verify(npcMissionSessionRepository).purgeByUserId(7L);
+        verify(jdbc).update("delete from npc_user_facts where user_id = ?", 7L);
         verify(nowInEnglishReflectionRepository).purgeByUserId(7L);
         verify(coachInteractionRepository).deleteAllByUserId(7L);
         verify(savedExpressionRepository).deleteAllByUserId(7L);

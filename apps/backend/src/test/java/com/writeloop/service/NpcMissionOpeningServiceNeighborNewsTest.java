@@ -29,7 +29,7 @@ class NpcMissionOpeningServiceNeighborNewsTest {
         sessions = mock(NpcMissionSessionRepository.class);
         service = new NpcMissionOpeningService(sessions, mock(NpcMissionTurnRepository.class),
                 mock(NpcLearningContext.class), mock(NpcSceneContext.class), mock(OpenAiNpcMissionClient.class),
-                mock(TransactionTemplate.class));
+                mock(TransactionTemplate.class), mock(NpcUserFactService.class));
     }
 
     @Test

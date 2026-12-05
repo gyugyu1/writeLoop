@@ -29,6 +29,7 @@ class NpcMissionOpeningService {
     private final NpcSceneContext scene;
     private final OpenAiNpcMissionClient client;
     private final TransactionTemplate transaction;
+    private final NpcUserFactService facts;
 
     private record Claim(NpcMissionSessionEntity session, NpcLearningContext.Material material) {}
 
@@ -46,18 +47,20 @@ class NpcMissionOpeningService {
         if (claim.material() != null) {
             var material = claim.material();
             var memories = memories(userId, npc.id, date);
+            var candidates = callbackFacts(userId, npc.id, date);
             var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
             var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
             OpenAiNpcMissionClient.Opening opening = null;
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
-                        () -> client.opening(npc, material, memories, neighborNews(userId, npc, date),
+                        () -> client.opening(npc, material, memories,
+                                candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(), neighborNews(userId, npc, date),
                                 scene.load(userId), friendship, episode, session.getMissionGuideKo(),
                                 session.getOpeningEn()));
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
             }
-            finish(session.getId(), opening);
+            finish(session.getId(), opening, candidates);
         } else {
             awaitOpening(session);
         }
@@ -94,7 +97,7 @@ class NpcMissionOpeningService {
         while (session.getOpeningReservedUntil() != null) {
             if (!session.getOpeningReservedUntil().isAfter(Instant.now())) {
                 // 생성 서버가 중단됐더라도 다음 요청이 고정 오프닝을 한 번만 확정한다.
-                finish(id, null);
+                finish(id, null, List.of());
                 return;
             }
             try {
@@ -107,15 +110,26 @@ class NpcMissionOpeningService {
         }
     }
 
-    private void finish(long id, OpenAiNpcMissionClient.Opening opening) {
+    private void finish(long id, OpenAiNpcMissionClient.Opening opening, List<NpcUserFactService.CallbackFact> candidates) {
         transaction.executeWithoutResult(tx -> {
             var session = sessions.lockById(id).orElseThrow();
             if (session.getOpeningReservedUntil() == null) return;
-            if (opening != null) session.personalize(opening.titleKo(), opening.guideKo(),
-                    opening.openingEn(), opening.openingKo(), opening.targets());
+            if (opening != null) {
+                session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(), opening.targets());
+                facts.markMentioned(candidates.stream().map(NpcUserFactService.CallbackFact::id).toList(), session.getMissionDate());
+            }
             session.reserveOpening(null);
             addOpening(session);
         });
+    }
+
+    private List<NpcUserFactService.CallbackFact> callbackFacts(long userId, String npcId, LocalDate date) {
+        try {
+            return facts.pickCallbackFacts(userId, npcId, date, 2);
+        } catch (DataAccessException failure) {
+            log.warn("NPC callback facts unavailable ({})", failure.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     private void addOpening(NpcMissionSessionEntity session) {

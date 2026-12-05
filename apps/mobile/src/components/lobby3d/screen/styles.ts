@@ -197,6 +197,7 @@ export const styles = StyleSheet.create({
   cartPosition: { position: "absolute", left: 12 },
   // 연속 칩 오른쪽 옆. top·left·width는 화면이 칩 폭에 맞춰 준다
   envPillPosition: { position: "absolute", zIndex: 5 },
+  devTimePosition: { position: "absolute", left: 12, zIndex: 5 },
   envPillWrap: { flexShrink: 1 },
   cartChip: {
     minHeight: minTouch,

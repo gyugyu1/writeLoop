@@ -5,6 +5,7 @@ import { RoomLaunchCover } from "@/components/launch-loading";
 import MapIrisTransition, { travelLoadingTextOf, useIrisController } from "@/components/lobby3d/map-iris-transition";
 import BalancePill from "@/components/lobby-hud/balance-pill";
 import StreakHero from "@/components/lobby-hud/streak-hero";
+import LobbyDevTimePanel from "@/components/lobby-hud/lobby-dev-time";
 import LobbyDevWeather from "@/components/lobby-hud/lobby-dev-weather";
 import LobbyEnvPill from "@/components/lobby-hud/lobby-env-pill";
 import { formatTemperature } from "@/components/lobby-hud/lobby-env-format";
@@ -186,6 +187,8 @@ export default function Lobby3dScreen({
     });
   // 전환 중(조리개가 닫히는 동안·마을을 읽는 동안·열리는 동안)에는 로비를 누르지 못한다
   const iris = useIrisController();
+  // 개발용 날씨 바로 조절의 열림(시각 조절 패널이 같은 열림을 따른다)
+  const [devWeatherOpen, setDevWeatherOpen] = useState(false);
   const [traveling, setTraveling] = useState(false);
   const travelingRef = useRef(false);
   // 마을·가구점 모델을 기다리는 동안 어두운 화면에 보이는 글("마을로 나가는 중…" 등). 없으면 null
@@ -1426,7 +1429,13 @@ export default function Lobby3dScreen({
       {envPillShown ? (
         <HudEdge edge="top" pointerEvents={__DEV__ ? "box-none" : "none"} style={[styles.envPillPosition, { top: envPillTop, left: envPillLeft, width: topRow.envWidth }]}>
           {/* 개발 기간에만 HUD 바로 밑에 날씨 바로 조절 버튼이 붙는다(릴리스 빌드에서는 HUD만) */}
-          <LobbyDevWeather weatherOverride={weatherOverride} onSelect={setWeatherOverride} paused={paused}>
+          <LobbyDevWeather
+            weatherOverride={weatherOverride}
+            onSelect={setWeatherOverride}
+            paused={paused}
+            open={devWeatherOpen}
+            onOpenChange={setDevWeatherOpen}
+          >
             <View pointerEvents="none" style={styles.envPillWrap}>
               <LobbyEnvPill
                 condition={weatherOverride ?? liveWeather.condition}
@@ -1437,6 +1446,21 @@ export default function Lobby3dScreen({
               />
             </View>
           </LobbyDevWeather>
+        </HudEdge>
+      ) : null}
+
+      {/* 개발 기간에만: 날씨 목록이 열려 있으면 연속 칩 밑 왼쪽에 시각 조절 패널이 함께 펼쳐진다(상단 시각 표시·하늘·조명·BGM이 바로 따라간다). 릴리스 빌드에서는 그리지 않는다 */}
+      {__DEV__ && envPillShown && devWeatherOpen ? (
+        <HudEdge edge="top" pointerEvents="box-none" style={[styles.devTimePosition, { top: heroBottom + 8 }]}>
+          <LobbyDevTimePanel
+            clockOverride={clockOverride}
+            shownHours={shownHours}
+            shownMonth={shownMonth}
+            phase={daylight.phase}
+            year={clock.getFullYear()}
+            onChange={setClockOverride}
+            width={topRow.heroWidth}
+          />
         </HudEdge>
       ) : null}
 

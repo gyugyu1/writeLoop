@@ -1,4 +1,5 @@
 import { isClosetPlaceId, type ClosetPlaceId } from "../lobby-layout";
+import type { NeighborHouseArea } from "../neighbor-house";
 import { RESIDENT_MARKS, type ResidentPlace } from "../resident-interiors";
 import { currentRoom, outsidePlace } from "../room";
 import { DEFAULT_VILLAGE_DATA, VILLAGE_PLACES, type VillageData, type VillagePlaceId } from "../village";
@@ -113,6 +114,36 @@ export function activeVillage(): VillageData {
 /** 지금 마을 데이터의 장소들. */
 export function activeVillageMarks(): Record<VillagePlaceId, MarkInfo<VillagePlaceId>> {
   return villageMarks;
+}
+
+/** 산책 중이라 비어 있는 이웃 집에 다가가면 띄우는 안내(들어가기 버튼 없이). */
+export const AWAY_HOUSE_PROMPT = "지금 마을을 산책하고 있어!";
+const NEIGHBOR_NAMES: Record<NeighborHouseArea, string> = {
+  oliverHouse: "올리버", hazelHouse: "헤이즐", miloHouse: "마일로", lunaHouse: "루나", kyleHouse: "카일"
+};
+let awayHouseIds: ReadonlySet<NeighborHouseArea> = new Set();
+const awayMarks = new Map<string, MarkInfo<VillagePlaceId>>();
+
+/**
+ * 마을을 산책하느라 집을 비운 이웃(홈의 산책 스케줄). 그 집 문 앞 말풍선은 동물의 숲처럼 "○○는 지금 마을을 산책하고 있어!"만 띄우고
+ * 들어가기 버튼을 숨겨 입장을 막는다. 집에 있는 이웃의 집은 그대로다.
+ */
+export function setAwayNeighborHouses(ids: ReadonlySet<NeighborHouseArea>): void {
+  awayHouseIds = ids;
+}
+
+/** 이 마을 장소가 산책으로 비어 있는 이웃 집인지. */
+export function isAwayNeighborHouse(id: string): id is NeighborHouseArea {
+  return awayHouseIds.has(id as NeighborHouseArea);
+}
+
+function awayMarkOf(base: MarkInfo<VillagePlaceId>): MarkInfo<VillagePlaceId> {
+  const cached = awayMarks.get(base.id);
+  if (cached && cached.faceTo === base.faceTo && cached.approach === base.approach) return cached;
+  const name = NEIGHBOR_NAMES[base.id as NeighborHouseArea];
+  const mark = { ...base, prompt: `${name}${endsWithBatchim(name) ? "은" : "는"} ${AWAY_HOUSE_PROMPT}`, buttonLabel: "" };
+  awayMarks.set(base.id, mark);
+  return mark;
 }
 
 /** 낱말 끝 글자에 받침이 있는지(한글이 아니면 없다고 본다). 이야/야를 고른다. */
@@ -288,7 +319,11 @@ export function markInfo(id: PlaceId): MarkInfo<PlaceId> {
   if (residentMark) return residentMark;
   if (id in SHOP_MARKS) return SHOP_MARKS[id as ShopPlaceId];
   if (id in CLOTHING_MARKS) return CLOTHING_MARKS[id as ClothingPlaceId];
-  return id in villageMarks ? villageMarks[id as VillagePlaceId] : MARKS[id as MarkId];
+  if (id in villageMarks) {
+    const mark = villageMarks[id as VillagePlaceId];
+    return isAwayNeighborHouse(id) ? awayMarkOf(mark) : mark;
+  }
+  return MARKS[id as MarkId];
 }
 
 /** 방의 장소(옷장은 뺀 고정 장소). */

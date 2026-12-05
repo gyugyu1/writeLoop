@@ -18,6 +18,7 @@ export type {
 export { isClosetPlaceId } from "./engine/types";
 export { ROOM, ROOM_BOUNDS, VILLAGE_BOUNDS } from "./engine/room-state";
 export {
+  AWAY_HOUSE_PROMPT,
   CLOSET_GUEST_PROMPT,
   CLOSET_PROMPT,
   CLOTHING_CHECKOUT_GUEST_PROMPT,
@@ -34,8 +35,10 @@ export {
   VILLAGE_MARK_IDS,
   applyVillageData,
   hasPlaceBubble,
+  isAwayNeighborHouse,
   markInfo,
   roomPlaceIds,
+  setAwayNeighborHouses,
   setClosetSignedIn,
   shopSlotPrompt
 } from "./engine/marks";

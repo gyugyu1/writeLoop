@@ -21,7 +21,7 @@ import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { playFriendshipFanfareSfx } from "@/lib/audio/sfx";
-import { cancelNpcVoice, playNpcDialogueVoice } from "@/lib/audio/npc-voice";
+import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip } from "@/lib/audio/npc-voice";
 import { buildNpcCelebration, isNpcCelebrationReaction, isNpcFanfareMoment, npcReplyBalance, npcReplyEarned, type NpcCelebration } from "@/lib/npc-friendship";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
@@ -123,22 +123,27 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   // 긴 대사는 한 화면에 잘리지 않는 페이지로 나눠 한 페이지씩 친다(다 나오면 누를 때마다 다음 페이지). 선택지는 마지막 페이지가 다 나온 뒤 뜬다
   const pager = useDialoguePages(typing ? `npc:${latestNpc.turnNo}` : "static", latestNpc?.messageEn ?? "", latestNpc?.translationKo);
   const revealed = !typing || pager.allDone;
-  // NPC의 새 대사가 보일 때(오프닝·답장) 그 NPC의 말소리를 낸다. 같은 대사는 한 번만(대화·답장 쓰기를 오가도 다시 내지 않는다).
-  // 대사가 길면 두 구절을 잇고, 답장 쓰기로 넘어가거나 시트를 닫으면 남은 구절을 거둔다. 우정 팡파르가 울리는 턴은 말소리를 건너뛴다.
+  // 타자기가 NPC 대사를 한 글자씩 칠 때마다 그 NPC의 '다다다다' 블립을 낸다(공백·문장부호는 소리 없음, ? ! 앞은 강조 블립).
+  // 이미 다 친 대사를 대화·답장 쓰기를 오가며 다시 칠 때(reveal.done)는 소리를 내지 않는다. 우정 팡파르가 울리는 턴의 대사는 블립을 건너뛴다.
+  // 눌러서 한 번에 보이거나(다 보임) 페이지·화면(대화↔답장 쓰기·내역)이 바뀌거나 시트를 닫으면 켜진 소리를 바로 멈춘다.
   const voicedTurn = useRef<number | null>(null);
   const skipVoice = useRef(false);
+  const mutedTurn = useRef<number | null>(null);
   const voiceTurn = typing && latestNpc ? latestNpc.turnNo : null;
-  const voiceText = latestNpc?.messageEn ?? "";
   useEffect(() => {
     if (voiceTurn === null || voicedTurn.current === voiceTurn) return;
     voicedTurn.current = voiceTurn;
-    if (skipVoice.current) {
-      skipVoice.current = false;
-      return;
-    }
-    return playNpcDialogueVoice(npcId, voiceText);
-  }, [voiceTurn, voiceText, npcId]);
-  useEffect(() => () => cancelNpcVoice(), []);
+    mutedTurn.current = skipVoice.current ? voiceTurn : null;
+    skipVoice.current = false;
+  }, [voiceTurn]);
+  const onTypedChar = useCallback((char: string, index: number, text: string) => {
+    if (mutedTurn.current !== null && mutedTurn.current === voiceTurn) return;
+    playNpcCharBlip(npcId, char, isEmphasizedChar(text, index));
+  }, [npcId, voiceTurn]);
+  useEffect(() => {
+    if (pager.reveal.done) cancelNpcVoice();
+  }, [pager.reveal.done]);
+  useEffect(() => cancelNpcVoice, [pager.pageKey, mode]);
   // 타깃 표현은 위쪽 카드에서 보여 주므로 "써 볼 표현" 칩에서는 겹치는 것을 뺀다.
   const targetKeys = new Set((session?.targetExpressions ?? []).map(normalizeExpressionKey));
   const phrases = [...new Set((session?.suggestedPhrases ?? []).map((phrase) => phrase.trim()).filter(Boolean))]
@@ -312,7 +317,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                     <View style={styles.speech} accessibilityLiveRegion="polite">
                       {/* 두 자식의 key가 같으면 React가 중복 key 경고를 낸다: 글과 번역 칩은 서로 다른 key를 쓴다 */}
                       <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en}
-                        skip={pager.reveal.skipped} onDone={pager.reveal.markDone} style={styles.english} />
+                        skip={pager.reveal.skipped} onDone={pager.reveal.markDone}
+                        onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english} />
                       <TranslationToggle key={`${pager.pageKey}:${latestNpc.turnNo}:ko`}translation={pager.page.ko} />
                     </View>
                   ) : null}

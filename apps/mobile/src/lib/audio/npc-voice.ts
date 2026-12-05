@@ -1,62 +1,56 @@
 import { isFanfareQuiet, msSinceSfx, registerSfxHooks, sfxAudioModule, SFX_VOLUME, NPC_BUBBLE_AFTER_PET_MS } from "./sfx";
 import { isSfxEnabled, subscribeSoundSettings } from "./sound-settings";
 
-// NPC 여섯(올리버·헤이즐·아서·클로이·레오·셀린)의 어쿠스틱 마림바·칼림바 '톡톡' 대화음(펜타토닉 3~4음, 0.33~0.46초).
-// - 말소리 파일 18개(캐릭터 6 × 억양 3: 인사 greet·평서 talk·질문 ask)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md).
-// - 억양은 말풍선 영어 글의 끝 부호로 고른다: 물음표는 ask(끝이 올라감), 느낌표는 greet(통통 튀는 인사·감탄), 그 밖은 talk.
-// - 로비 말풍선(playNpcBubbleVoice): 한 번 내고, 1.5초 안에 다시 뜬 말풍선에는 내지 않는다(npcBubble과 같은 쿨다운). 라룹이 펫 소리 직후나 우정 팡파르가 울리는 동안도 건너뛴다.
-// - 이웃 대화창(playNpcDialogueVoice): 짧은 대사는 한 구절, 긴 대사는 짧은 간격으로 두 구절을 잇는다. 돌려준 취소 함수(또는 cancelNpcVoice)로 예약한 구절을 거둔다.
-// - 플레이어는 처음 낼 때 만들어 다시 쓰고, 동시에 VOICE_MAX_PLAYERS개까지만 둔다(오래 안 쓴 것부터 놓는다). 말소리끼리는 겹치지 않고 새 소리가 앞 소리를 끊는다.
-// - 효과음을 끄면(sound-settings) 내지 않고, 켜진 소리도 멈춘다. 로비가 닫히면(releaseSfx) 모두 놓는다. 불러오거나 틀지 못하면 소리만 없다.
+// NPC 여섯(올리버·헤이즐·아서·클로이·레오·셀린)의 '다다다다' 한 글자 블립(35~55ms 건조한 타격음).
+// - 블립 파일 24개(캐릭터 6 × 1·2·3·hi)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md). 1·2·3은 말투 피치 변주, hi는 ?·! 앞에서 올라가는 강조 블립이다.
+// - 말풍선·대화창 글이 한 글자씩 찍힐 때마다 playNpcCharBlip를 부른다. 공백·줄바꿈·문장부호(. , ; :)는 소리를 내지 않고, 글자마다 BLIP_MIN_INTERVAL_MS 이상 간격을 둔다.
+//   소리 나는 글자는 1→2→3 순서로 돈다(? ! 앞 글자와 ? ! 자리는 hi).
+// - 플레이어는 지금 말하는 NPC의 네 블립만(최대 VOICE_MAX_PLAYERS개) 처음 낼 때 만들어 돌려 쓴다. 다른 NPC가 말하면 앞 NPC의 것은 놓는다.
+// - 효과음을 끄면(sound-settings) 내지 않고 켜진 소리도 멈춘다. 우정 팡파르가 울리는 동안과 라룹이 펫 소리 직후는 내지 않는다.
+//   로비가 닫히면(releaseSfx) 모두 놓고, 화면을 떠나거나 대화창을 닫으면 cancelNpcVoice로 멈춘다. 불러오거나 틀지 못하면 소리만 없다.
 
 export type NpcVoiceId = "oliver" | "hazel" | "arthur" | "chloe" | "leo" | "celine";
-export type VoiceVariant = "greet" | "talk" | "ask";
-export type VoiceKey = `${NpcVoiceId}-${VoiceVariant}`;
+export type BlipVariant = "1" | "2" | "3" | "hi";
+export type BlipKey = `${NpcVoiceId}-${BlipVariant}`;
 
 export const NPC_VOICE_IDS: readonly NpcVoiceId[] = ["oliver", "hazel", "arthur", "chloe", "leo", "celine"];
-export const VOICE_VARIANTS: readonly VoiceVariant[] = ["greet", "talk", "ask"];
+export const BLIP_VARIANTS: readonly BlipVariant[] = ["1", "2", "3", "hi"];
 
-const SOURCES: Record<VoiceKey, number> = {
-  "oliver-greet": require("../../../assets/audio/sfx/voice/voice-oliver-greet.wav"),
-  "oliver-talk": require("../../../assets/audio/sfx/voice/voice-oliver-talk.wav"),
-  "oliver-ask": require("../../../assets/audio/sfx/voice/voice-oliver-ask.wav"),
-  "hazel-greet": require("../../../assets/audio/sfx/voice/voice-hazel-greet.wav"),
-  "hazel-talk": require("../../../assets/audio/sfx/voice/voice-hazel-talk.wav"),
-  "hazel-ask": require("../../../assets/audio/sfx/voice/voice-hazel-ask.wav"),
-  "arthur-greet": require("../../../assets/audio/sfx/voice/voice-arthur-greet.wav"),
-  "arthur-talk": require("../../../assets/audio/sfx/voice/voice-arthur-talk.wav"),
-  "arthur-ask": require("../../../assets/audio/sfx/voice/voice-arthur-ask.wav"),
-  "chloe-greet": require("../../../assets/audio/sfx/voice/voice-chloe-greet.wav"),
-  "chloe-talk": require("../../../assets/audio/sfx/voice/voice-chloe-talk.wav"),
-  "chloe-ask": require("../../../assets/audio/sfx/voice/voice-chloe-ask.wav"),
-  "leo-greet": require("../../../assets/audio/sfx/voice/voice-leo-greet.wav"),
-  "leo-talk": require("../../../assets/audio/sfx/voice/voice-leo-talk.wav"),
-  "leo-ask": require("../../../assets/audio/sfx/voice/voice-leo-ask.wav"),
-  "celine-greet": require("../../../assets/audio/sfx/voice/voice-celine-greet.wav"),
-  "celine-talk": require("../../../assets/audio/sfx/voice/voice-celine-talk.wav"),
-  "celine-ask": require("../../../assets/audio/sfx/voice/voice-celine-ask.wav")
+const SOURCES: Record<BlipKey, number> = {
+  "oliver-1": require("../../../assets/audio/sfx/voice/blip-oliver-1.wav"),
+  "oliver-2": require("../../../assets/audio/sfx/voice/blip-oliver-2.wav"),
+  "oliver-3": require("../../../assets/audio/sfx/voice/blip-oliver-3.wav"),
+  "oliver-hi": require("../../../assets/audio/sfx/voice/blip-oliver-hi.wav"),
+  "hazel-1": require("../../../assets/audio/sfx/voice/blip-hazel-1.wav"),
+  "hazel-2": require("../../../assets/audio/sfx/voice/blip-hazel-2.wav"),
+  "hazel-3": require("../../../assets/audio/sfx/voice/blip-hazel-3.wav"),
+  "hazel-hi": require("../../../assets/audio/sfx/voice/blip-hazel-hi.wav"),
+  "arthur-1": require("../../../assets/audio/sfx/voice/blip-arthur-1.wav"),
+  "arthur-2": require("../../../assets/audio/sfx/voice/blip-arthur-2.wav"),
+  "arthur-3": require("../../../assets/audio/sfx/voice/blip-arthur-3.wav"),
+  "arthur-hi": require("../../../assets/audio/sfx/voice/blip-arthur-hi.wav"),
+  "chloe-1": require("../../../assets/audio/sfx/voice/blip-chloe-1.wav"),
+  "chloe-2": require("../../../assets/audio/sfx/voice/blip-chloe-2.wav"),
+  "chloe-3": require("../../../assets/audio/sfx/voice/blip-chloe-3.wav"),
+  "chloe-hi": require("../../../assets/audio/sfx/voice/blip-chloe-hi.wav"),
+  "leo-1": require("../../../assets/audio/sfx/voice/blip-leo-1.wav"),
+  "leo-2": require("../../../assets/audio/sfx/voice/blip-leo-2.wav"),
+  "leo-3": require("../../../assets/audio/sfx/voice/blip-leo-3.wav"),
+  "leo-hi": require("../../../assets/audio/sfx/voice/blip-leo-hi.wav"),
+  "celine-1": require("../../../assets/audio/sfx/voice/blip-celine-1.wav"),
+  "celine-2": require("../../../assets/audio/sfx/voice/blip-celine-2.wav"),
+  "celine-3": require("../../../assets/audio/sfx/voice/blip-celine-3.wav"),
+  "celine-hi": require("../../../assets/audio/sfx/voice/blip-celine-hi.wav")
 };
 
-/** 말소리 볼륨(효과음과 같다). 파일은 소리가 나는 부분의 RMS -23.5dBFS로 맞춰 두었다. */
+/** 블립 볼륨(효과음과 같다). 파일은 소리가 나는 부분의 RMS -23.5dBFS로 맞춰 두었다. */
 export const VOICE_VOLUME = SFX_VOLUME;
-/** 같은 말풍선 말소리를 다시 내기까지 기다릴 시간(밀리초). 말풍선 '뽁'(npcBubble)과 같다. */
-export const VOICE_BUBBLE_COOLDOWN_MS = 1500;
-/** 동시에 들고 있을 말소리 플레이어 수의 상한. */
+/** 글자 블립 사이 최소 간격(밀리초). 이보다 빨리 찍히는 글자는 소리를 건너뛴다(타자가 빨라도 '다다다다'가 뭉개지지 않게). */
+export const BLIP_MIN_INTERVAL_MS = 50;
+/** 동시에 들고 있을 블립 플레이어 수의 상한(말하는 NPC의 1·2·3·hi). */
 export const VOICE_MAX_PLAYERS = 4;
-/** 대화창에서 두 구절을 이을 때 앞 구절이 끝난 뒤 쉬는 시간(밀리초). */
-export const VOICE_PHRASE_GAP_MS = 110;
-/** 이 글자 수 이상인 대사는 두 구절로 잇는다. */
-export const VOICE_LONG_TEXT_CHARS = 50;
-
-/** 말소리 파일 길이(밀리초). 두 구절을 이을 때 앞 구절이 끝나는 때를 맞추는 데 쓴다(테스트가 실제 파일 길이와 맞는지 본다). */
-export const VOICE_DURATION_MS: Record<VoiceKey, number> = {
-  "oliver-greet": 428, "oliver-talk": 443, "oliver-ask": 382,
-  "hazel-greet": 409, "hazel-talk": 427, "hazel-ask": 380,
-  "arthur-greet": 435, "arthur-talk": 443, "arthur-ask": 419,
-  "chloe-greet": 353, "chloe-talk": 368, "chloe-ask": 328,
-  "leo-greet": 441, "leo-talk": 460, "leo-ask": 408,
-  "celine-greet": 434, "celine-talk": 442, "celine-ask": 449
-};
+/** 순환하는 일반 블립 순서. */
+export const BLIP_CYCLE: readonly BlipVariant[] = ["1", "2", "3"];
 
 type Player = import("expo-audio").AudioPlayer;
 
@@ -71,85 +65,64 @@ export function npcVoiceOfArea(area: string): NpcVoiceId | null {
   return null;
 }
 
-/** 글에서 영어 줄(없으면 전체)을 고른다. 말풍선은 "영어\n한국어" 모양이다. */
-function voiceLineOf(text: string): string {
-  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  return lines.find((line) => /[A-Za-z]/.test(line)) ?? lines[0] ?? "";
+/** 소리를 내지 않는 글자: 공백·줄바꿈, 문장부호(. , ; :), 따옴표·괄호·줄임표·줄표. */
+const SILENT_CHAR = /^[\s.,;:…"'“”‘’()[\]{}\-–—]$/u;
+const CLOSERS = /["'”’)\]]/u;
+
+/** 이 글자는 블립을 내지 않는다. */
+export function isSilentChar(char: string): boolean {
+  return char === "" || SILENT_CHAR.test(char);
 }
 
-const SENTENCE_PATTERN = /[^.!?…。！？]+[.!?…。！？]+["'”’)\]]*|[^.!?…。！？]+$/g;
-
-/** 글의 문장들(끝 부호 포함, 영어 줄 기준). */
-function sentencesOf(text: string): string[] {
-  return (voiceLineOf(text).match(SENTENCE_PATTERN) ?? []).map((sentence) => sentence.trim()).filter(Boolean);
+/**
+ * 글(text)의 index번째 글자(글자 단위)가 강조 블립(hi) 자리인지: ? ! 자신이거나, 바로 뒤(닫는 따옴표·괄호 건너뜀)에 ? ! 가 오는 글자.
+ * 예: "Really?"의 y와 ?, "Hi!"의 i와 !.
+ */
+export function isEmphasizedChar(text: string, index: number): boolean {
+  const chars = Array.from(text);
+  const ch = chars[index];
+  if (!ch) return false;
+  if (ch === "?" || ch === "!" || ch === "？" || ch === "！") return true;
+  if (isSilentChar(ch)) return false;
+  let next = index + 1;
+  while (next < chars.length && CLOSERS.test(chars[next])) next += 1;
+  const after = chars[next];
+  return after === "?" || after === "!" || after === "？" || after === "！";
 }
 
-/** 글(또는 문장)의 끝 부호로 억양을 고른다: ?는 ask, !는 greet, 그 밖은 talk. */
-export function voiceVariantOf(text: string): VoiceVariant {
-  const end = voiceLineOf(text).replace(/["'”’)\]\s]+$/, "").slice(-1);
-  if (end === "?" || end === "？") return "ask";
-  if (end === "!" || end === "！") return "greet";
-  return "talk";
+/** 지금 들고 있는 플레이어의 블립 이름들(사용 순서). 테스트·확인용. */
+export function heldBlipKeys(): BlipKey[] {
+  return [...players.keys()];
 }
 
-/** 이 NPC가 이 글을 말할 때 쓰는 파일 이름(예: "oliver-ask"). 말풍선 한 번에 내는 소리다. */
-export function voiceKeyOf(npc: NpcVoiceId, text: string): VoiceKey {
-  return `${npc}-${voiceVariantOf(text)}`;
-}
-
-/** 지금 켜져 있는 말소리의 파일 이름(없으면 null). 테스트·확인용. */
-export function activeNpcVoice(): VoiceKey | null {
-  return active?.key ?? null;
-}
-
-/** 대사를 말소리 구절 하나 또는 둘로 나눈다(구절마다 억양). 짧은 대사는 하나, 긴 대사는 둘이다. */
-export function voicePhrasePlan(text: string): VoiceVariant[] {
-  const line = voiceLineOf(text);
-  if (!line) return [];
-  const sentences = sentencesOf(text);
-  const last = voiceVariantOf(sentences[sentences.length - 1] ?? line);
-  if (line.length < VOICE_LONG_TEXT_CHARS) return [last];
-  // 문장이 둘 이상이면 첫 문장과 끝 문장의 억양으로, 긴 한 문장이면 평서로 이어 끝 억양으로 맺는다
-  const first = sentences.length >= 2 ? voiceVariantOf(sentences[0]) : "talk";
-  return [first, last];
-}
-
-const players = new Map<VoiceKey, Player>();
-let active: { key: VoiceKey; player: Player } | null = null;
-let lastBubbleAt = Number.NEGATIVE_INFINITY;
-let pending: ReturnType<typeof setTimeout> | null = null;
-let token = 0;
+const players = new Map<BlipKey, Player>();
+let poolNpc: NpcVoiceId | null = null;
+let lastPlayer: Player | null = null;
+let lastBlipAt = Number.NEGATIVE_INFINITY;
+let cycle = 0;
 let unsubscribe: (() => void) | null = null;
 
-/** 켜진 말소리를 멈춘다(플레이어는 남겨 다시 쓴다). */
-function stopActive(): void {
-  const current = active;
-  active = null;
+/** 켜진 블립을 멈춘다(플레이어는 남겨 다시 쓴다). */
+function stopLast(): void {
+  const current = lastPlayer;
+  lastPlayer = null;
   if (!current) return;
   try {
-    current.player.pause();
+    current.pause();
   } catch (error) {
-    console.warn("[voice] 말소리를 멈추지 못했습니다", error);
+    console.warn("[voice] 블립을 멈추지 못했습니다", error);
   }
 }
 
-function clearPending(): void {
-  token += 1;
-  if (pending !== null) {
-    clearTimeout(pending);
-    pending = null;
-  }
-}
-
-/** 예약한 구절을 거두고 켜진 말소리를 멈춘다(화면을 떠나거나 대화창을 닫거나 팡파르가 울 때). */
+/** 켜진 소리를 멈추고 블립 순서·간격 기억을 처음으로 되돌린다(화면을 떠나거나 대화창을 닫거나 글이 바뀌거나 팡파르가 울 때). */
 export function cancelNpcVoice(): void {
-  clearPending();
-  stopActive();
+  stopLast();
+  lastBlipAt = Number.NEGATIVE_INFINITY;
+  cycle = 0;
 }
 
-function releaseVoices(): void {
-  cancelNpcVoice();
-  lastBubbleAt = Number.NEGATIVE_INFINITY;
+function releasePool(): void {
+  stopLast();
   for (const player of players.values()) {
     try {
       player.remove();
@@ -158,6 +131,12 @@ function releaseVoices(): void {
     }
   }
   players.clear();
+  poolNpc = null;
+}
+
+function releaseVoices(): void {
+  cancelNpcVoice();
+  releasePool();
   unsubscribe?.();
   unsubscribe = null;
 }
@@ -165,30 +144,16 @@ function releaseVoices(): void {
 // 효과음의 정리(로비가 닫힘)·팡파르 시점에 맞춘다
 registerSfxHooks({ release: releaseVoices, fanfare: cancelNpcVoice });
 
-/** 말소리 구절 하나를 처음부터 낸다. 낼 수 없으면 false(효과음 꺼짐·모듈 없음·플레이어 실패). */
-function startPhrase(key: VoiceKey): boolean {
-  if (!isSfxEnabled()) return false;
-  const module = sfxAudioModule();
-  if (!module) return false;
-  // 효과음을 끄면 켜진 말소리도 멈춘다(처음 낼 때 한 번 구독한다)
-  unsubscribe ??= subscribeSoundSettings(() => {
-    if (!isSfxEnabled()) cancelNpcVoice();
-  });
-  stopActive();
-  let player = players.get(key);
-  if (player) {
-    // 가장 최근에 쓴 것으로 옮긴다
-    players.delete(key);
+/** 플레이어를 돌려준다(없으면 만든다). 이 NPC가 아닌 앞 NPC의 플레이어는 먼저 놓는다. 만들지 못하면 null. */
+function playerFor(npc: NpcVoiceId, key: BlipKey, module: NonNullable<ReturnType<typeof sfxAudioModule>>): Player | null {
+  if (poolNpc !== null && poolNpc !== npc) releasePool();
+  poolNpc = npc;
+  const held = players.get(key);
+  if (held) return held;
+  try {
+    const player = module.createAudioPlayer(SOURCES[key]);
     players.set(key, player);
-  } else {
-    try {
-      player = module.createAudioPlayer(SOURCES[key]);
-    } catch (error) {
-      console.warn("[voice] 플레이어를 만들지 못했습니다", error);
-      return false;
-    }
-    players.set(key, player);
-    // 상한을 넘으면 오래 안 쓴 것부터 놓는다
+    // 상한을 넘으면(방어) 오래 안 쓴 것부터 놓는다
     for (const [oldKey, old] of players) {
       if (players.size <= VOICE_MAX_PLAYERS) break;
       if (oldKey === key) continue;
@@ -199,62 +164,50 @@ function startPhrase(key: VoiceKey): boolean {
         console.warn("[voice] 플레이어를 놓지 못했습니다", error);
       }
     }
-  }
-  try {
-    player.volume = VOICE_VOLUME;
-    Promise.resolve(player.seekTo(0)).catch(() => undefined);
-    player.play();
-    active = { key, player };
-    return true;
+    return player;
   } catch (error) {
-    console.warn("[voice] 말소리를 틀지 못했습니다", error);
-    return false;
+    console.warn("[voice] 플레이어를 만들지 못했습니다", error);
+    return null;
   }
 }
 
 /**
- * 로비 말풍선이 뜰 때 그 NPC의 말소리를 낸다(억양은 글 끝 부호로). 낸 말소리가 있으면 true.
- * 1.5초 안의 다시 뜬 말풍선, 라룹이 펫 소리 직후, 우정 팡파르가 울리는 동안은 내지 않는다(false).
+ * 글자 하나가 찍힐 때 그 NPC의 블립을 낸다. 낸 블립이 있으면 true.
+ * 공백·줄바꿈·문장부호(. , ; :)는 내지 않는다. 직전 블립과 BLIP_MIN_INTERVAL_MS 안이면 건너뛴다.
+ * 일반 글자는 1→2→3 순서로 돌고, isEmphasized(? ! 앞 글자·? ! 자리)는 hi를 낸다(순환은 그대로 이어진다).
+ * 효과음이 꺼져 있거나 우정 팡파르가 울리는 동안·라룹이 펫 소리 직후에도 내지 않는다.
  */
-export function playNpcBubbleVoice(npc: NpcVoiceId, text: string): boolean {
+export function playNpcCharBlip(npc: NpcVoiceId, char: string, isEmphasized = false): boolean {
+  if (isSilentChar(char)) return false;
   if (!isSfxEnabled()) return false;
   if (msSinceSfx("petTap") < NPC_BUBBLE_AFTER_PET_MS) return false;
   if (isFanfareQuiet()) return false;
   const now = Date.now();
-  if (now - lastBubbleAt < VOICE_BUBBLE_COOLDOWN_MS) return false;
-  clearPending();
-  const played = startPhrase(voiceKeyOf(npc, text));
-  if (played) lastBubbleAt = now;
-  return played;
+  if (now - lastBlipAt < BLIP_MIN_INTERVAL_MS) return false;
+  const module = sfxAudioModule();
+  if (!module) return false;
+  // 효과음을 끄면 켜진 소리도 멈춘다(처음 낼 때 한 번 구독한다)
+  unsubscribe ??= subscribeSoundSettings(() => {
+    if (!isSfxEnabled()) cancelNpcVoice();
+  });
+  const variant: BlipVariant = isEmphasized ? "hi" : BLIP_CYCLE[cycle % BLIP_CYCLE.length];
+  const player = playerFor(npc, `${npc}-${variant}`, module);
+  if (!player) return false;
+  try {
+    player.volume = VOICE_VOLUME;
+    Promise.resolve(player.seekTo(0)).catch(() => undefined);
+    player.play();
+  } catch (error) {
+    console.warn("[voice] 블립을 틀지 못했습니다", error);
+    return false;
+  }
+  lastPlayer = player;
+  lastBlipAt = now;
+  if (!isEmphasized) cycle += 1;
+  return true;
 }
 
-/**
- * 이웃 대화창에 새 대사가 보일 때 그 NPC의 말소리를 낸다. 짧은 대사는 한 구절, 긴 대사는 앞 구절이 끝난 뒤 짧은 간격(VOICE_PHRASE_GAP_MS)으로 두 구절을 잇는다.
- * 앞서 예약한 구절은 먼저 거둔다. 우정 팡파르가 울리는 동안은 내지 않는다. 돌려준 함수를 부르면 남은 구절을 거두고 켜진 말소리를 멈춘다.
- */
-export function playNpcDialogueVoice(npc: NpcVoiceId, text: string): () => void {
-  cancelNpcVoice();
-  const plan = voicePhrasePlan(text);
-  if (plan.length === 0 || isFanfareQuiet() || !isSfxEnabled()) return cancelNpcVoice;
-  const mine = token;
-  const step = (index: number) => {
-    if (mine !== token) return;
-    const key: VoiceKey = `${npc}-${plan[index]}`;
-    if (isFanfareQuiet() || !startPhrase(key)) return;
-    if (index + 1 >= plan.length) return;
-    pending = setTimeout(() => {
-      pending = null;
-      step(index + 1);
-    }, VOICE_DURATION_MS[key] + VOICE_PHRASE_GAP_MS);
-  };
-  step(0);
-  return () => {
-    // 내가 시작한 소리일 때만 거둔다(그 뒤 다른 말소리가 시작했다면 건드리지 않는다)
-    if (mine === token) cancelNpcVoice();
-  };
-}
-
-/** 테스트용: 플레이어·예약·쿨다운을 처음으로 되돌린다. */
+/** 테스트용: 플레이어·순환·간격을 처음으로 되돌린다. */
 export function resetNpcVoiceForTest(): void {
   releaseVoices();
 }

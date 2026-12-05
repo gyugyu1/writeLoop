@@ -7,7 +7,8 @@ import { type PetButtonKind } from "@/lib/lobby3d/pet";
 import { shopNpcName, shopNpcOf } from "@/lib/lobby3d/shop-chatter";
 import { NPC_DIALOGUE_COLORS } from "@/lib/npc-dialogue";
 import { playSfx } from "@/lib/audio/sfx";
-import { cancelNpcVoice, npcVoiceOfArea, playNpcBubbleVoice } from "@/lib/audio/npc-voice";
+import { cancelNpcVoice, isEmphasizedChar, npcVoiceOfArea, playNpcCharBlip } from "@/lib/audio/npc-voice";
+import { TypewriterText } from "@/components/dialogue/typewriter";
 import { type Store, type ViewState } from "./types";
 import { useStore } from "./store";
 import { ALL_PLACE_IDS, BUBBLE_WIDTH } from "./constants";
@@ -27,6 +28,9 @@ export function BubbleButton({ label, onPress }: { label: string; onPress: () =>
     </Pressable>
   );
 }
+
+/** NPC 말풍선 영어 줄이 한 글자씩 나타나는 간격(ms). 글자마다 그 NPC의 '다다다다' 블립이 따라온다(블립 최소 간격 50ms라 두 글자에 한 번꼴). */
+export const NPC_BUBBLE_CHAR_MS = 32;
 
 export interface LobbyBubblesProps {
   viewStore: Store<ViewState>;
@@ -105,21 +109,29 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   const npc = useOverlayTransition(view.npcText || null, reduceMotion);
   // NPC 말풍선은 영어만 보이고, 번역 버튼을 누르면 그 말만 한국어로 바뀐다(새 말이 뜨거나 말풍선이 사라지면 영어로 돌아간다)
   const [koShownFor, setKoShownFor] = useState<string | null>(null);
+  // 영어 줄을 다 쳐서 보인 말풍선 글(번역을 눌렀다 돌아와도 다시 치지 않는다)
+  const [typedFor, setTypedFor] = useState<string | null>(null);
   useEffect(() => {
-    if (!view.npcText) setKoShownFor(null);
+    if (!view.npcText) {
+      setKoShownFor(null);
+      setTypedFor(null);
+    }
   }, [view.npcText]);
-  // 상점 NPC·이웃의 말풍선이 새로 뜨면 그 NPC의 말소리(억양은 글 끝 ?·!로)를 낸다. 누구의 말풍선인지 모르면(NPC가 없는 구역) 작은 '뽁' 소리를 낸다.
-  // 연달아 뜨는 말은 쿨다운(npc-voice·sfx)이 겹침을 막는다. 라룹이 펫 말풍선은 이 소리를 내지 않는다(펫 소리는 펫을 눌렀을 때 playSfx("petTap")이 맡는다)
+  // 상점 NPC·이웃의 말풍선 영어 줄은 한 글자씩 나타나고, 글자마다 그 NPC의 '다다다다' 블립이 난다(? ! 앞은 강조 블립, 공백·문장부호는 소리 없음).
+  // 누구의 말풍선인지 모르면(NPC가 없는 구역) 작은 '뽁' 소리를 말풍선이 뜰 때 한 번 낸다(기존 동작).
+  // 라룹이 펫 말풍선은 이 소리를 내지 않는다(펫 소리는 펫을 눌렀을 때 playSfx("petTap")이 맡는다).
   const areaRef = useRef(area);
   areaRef.current = area;
   useEffect(() => {
     if (!view.npcText || othersHidden) return;
-    const speaker = npcVoiceOfArea(areaRef.current);
-    if (speaker) playNpcBubbleVoice(speaker, view.npcText);
-    else playSfx("npcBubble");
+    if (!npcVoiceOfArea(areaRef.current)) playSfx("npcBubble");
   }, [view.npcText, othersHidden]);
-  // 로비 말풍선이 사라지면(화면을 떠남) 켜진 말소리를 멈춘다
-  useEffect(() => cancelNpcVoice, []);
+  // 말풍선이 사라지거나 다른 말로 바뀌거나 숨으면(화면을 떠남 포함) 켜진 블립을 멈춘다
+  useEffect(() => cancelNpcVoice, [view.npcText, othersHidden]);
+  const onNpcChar = (char: string, index: number, text: string) => {
+    const speaker = npcVoiceOfArea(areaRef.current);
+    if (speaker) playNpcCharBlip(speaker, char, isEmphasizedChar(text, index));
+  };
   const pet = useOverlayTransition(view.petText || null, reduceMotion);
   const showIdleButton = Boolean(idleButton) && view.idleBubble;
   // 계산대·점원 앞에서 장소 말풍선("계산하기" 등)이 함께 보이면 NPC 말풍선을 그 높이 + 여백만큼 올려 겹치지 않게 한다.
@@ -248,7 +260,20 @@ export const LobbyBubbles = memo(function LobbyBubbles({
             <View style={styles.npcBubbleHolder} pointerEvents="box-none">
               <View style={styles.bubble} pointerEvents="box-none">
                 <View pointerEvents="none">
-                  <Text style={styles.bubbleText}>{npcLine}</Text>
+                  {showNpcKo ? (
+                    <Text style={styles.bubbleText}>{npcLine}</Text>
+                  ) : (
+                    <TypewriterText
+                      key={npc.shown}
+                      testID="npc-bubble-line"
+                      text={npcLine}
+                      charMs={NPC_BUBBLE_CHAR_MS}
+                      instant={!view.npcText || typedFor === npc.shown}
+                      onChar={onNpcChar}
+                      onDone={() => setTypedFor(npc.shown)}
+                      style={styles.bubbleText}
+                    />
+                  )}
                 </View>
                 {npcKo ? (
                   <Pressable

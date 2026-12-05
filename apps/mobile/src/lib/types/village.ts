@@ -144,6 +144,35 @@ export interface NpcMissionSession {
   episode?: NpcEpisode | null;
   /** 이 세션에서 적립한 종류별 룹 합계. 옛 서버 응답에는 없다(rewardPoints + practiceBonusPoints로 대신한다). */
   rewards?: NpcSessionRewards | null;
+  /** 오늘의 가벼운 스몰톡(영작 없이 2지선다). 옛 서버·미지원·비로그인 응답은 null/없음. */
+  smalltalk?: NpcSmalltalkPrompt | null;
+}
+
+export interface NpcSmalltalkOption {
+  key: string;
+  labelKo: string;
+  labelEn: string;
+}
+
+export interface NpcSmalltalkPrompt {
+  key: string;
+  promptEn: string;
+  promptKo: string;
+  /** 오늘 이 스몰톡을 이미 마쳤는지. */
+  completed: boolean;
+  options: NpcSmalltalkOption[];
+}
+
+/** 스몰톡 선택에 대한 이웃의 반응. rewarded·leveledUp은 이번 선택에서 새로 받은 답례·가까워진 변화가 있을 때만 true다. */
+export interface NpcSmalltalkReplyResponse {
+  replyEn: string;
+  replyKo: string;
+  /** smalltalk.completed가 true로 바뀐 갱신된 세션. */
+  session: NpcMissionSession;
+  /** 이번 선택 뒤 룹 잔액. 지급이 없었으면 null일 수 있다. */
+  balance?: number | null;
+  rewarded: boolean;
+  leveledUp: boolean;
 }
 
 export interface NpcFriendship {

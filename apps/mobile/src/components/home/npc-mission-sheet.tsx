@@ -14,13 +14,13 @@ import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { TranslationToggle } from "@/components/translation-toggle";
 import { NpcExpressionHints, NpcMissionConversation, NpcSuggestionCard, NpcTurnFeedback, npcExpressionHints } from "@/components/npc-mission-conversation";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
-import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
+import { ApiError, getTodayNpcMission, replyNpcMission, submitNpcSmalltalk } from "@/lib/api";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
 import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
-import { buildNpcCelebration, isNpcCelebrationReaction, npcReplyBalance, type NpcCelebration } from "@/lib/npc-friendship";
-import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
+import { buildNpcCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcSmalltalkReaction, npcReplyBalance, type NpcCelebration } from "@/lib/npc-friendship";
+import type { NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
 type Props = {
@@ -83,10 +83,21 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
     return response;
   }
 
+  // 스몰톡 반응도 같은 계정의 홈에만 잔액을 조용히 전달한다(시트를 닫은 뒤에 끝나도 적립은 서버에서 이미 됐다).
+  async function smalltalk(id: NeighborId, choiceKey: string) {
+    const generation = account.current;
+    const response = await submitNpcSmalltalk(id, choiceKey);
+    if (generation === account.current) {
+      onSession?.(response.session);
+      if (typeof response.balance === "number") onBalance(response.balance);
+    }
+    return response;
+  }
+
   return (
     <SheetModal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <MissionSheetContent key={`${userId}:${npcId}`} npcId={npcId} userId={userId}
-        onClose={onClose} reply={reply} onReaction={onReaction} onCleared={onCleared} onSession={onSession} />
+        onClose={onClose} reply={reply} smalltalk={smalltalk} onReaction={onReaction} onCleared={onCleared} onSession={onSession} />
     </SheetModal>
   );
 }
@@ -94,11 +105,13 @@ export default function NpcMissionSheet({ npcId, userId, onClose, onBalance, onR
 type ContentProps = Pick<Props, "userId" | "onClose" | "onReaction" | "onCleared" | "onSession"> & {
   npcId: NeighborId;
   reply: (id: NeighborId, message: string) => Promise<NpcMissionReplyResponse>;
+  smalltalk: (id: NeighborId, choiceKey: string) => Promise<NpcSmalltalkReplyResponse>;
 };
 
-type Mode = "talk" | "compose" | "history";
+/** 대화(최신 대사와 선택지) · 답장 쓰기 · 대화 내역 · 가벼운 수다(스몰톡 질문과 이웃의 반응) */
+type Mode = "talk" | "compose" | "history" | "smalltalk";
 
-function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onCleared, onSession }: ContentProps) {
+function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, onReaction, onCleared, onSession }: ContentProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const keyboardOpen = useKeyboardOpen();
@@ -108,7 +121,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   const historyAtEnd = useRef(false);
   const request = useRef(0);
   const sending = useRef(false);
-  // 대화(최신 대사와 선택지) · 답장 쓰기 · 대화 내역
+  const chatSending = useRef(false);
   const [mode, setMode] = useState<Mode>("talk");
   const [session, setSession] = useState<NpcMissionSession | null>(null);
   const [draft, setDraft] = useState("");
@@ -117,6 +130,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [limited, setLimited] = useState(false);
+  // 스몰톡: 고른 뒤 이웃이 돌려준 반응 대사(없으면 질문을 말하는 중), 전송 중, 오류 안내
+  const [chatReply, setChatReply] = useState<{ en: string; ko: string } | null>(null);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatError, setChatError] = useState("");
   // 이번 답장에서 받은 답례·가까워진 여운 한 줄(숫자 없음). 다음 전송 때 비운다.
   const [celebration, setCelebration] = useState<NpcCelebration | null>(null);
   // '표현 힌트' 열림 상태: 답장 쓰기 가운데 칸과 키보드 위 줄이 한 칸을 함께 쓴다. 기본은 접힘
@@ -129,9 +146,17 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   const latestNpc = latestIndex >= 0 ? turns[latestIndex] : null;
   const lastMine = latestIndex > 0 && turns[latestIndex - 1].speaker === "USER" ? turns[latestIndex - 1] : null;
   // 한 글자씩 치는 대사는 NPC의 최신 대사뿐이다. 다른 때(손님·불러오기·오류·답장 기다림)는 바로 선택지를 보인다
-  const typing = userId !== null && mode === "talk" && !pending && latestNpc !== null;
+  // 가벼운 수다 중이면 이웃의 스몰톡 질문(또는 고른 뒤의 반응)을, 아니면 NPC의 최신 대사를 한 글자씩 친다(둘 다 같은 대화창·타자기·번역 칩)
+  const chat = session?.smalltalk ?? null;
+  const chatting = mode === "smalltalk" && (chatReply !== null || chat !== null);
+  const talking = mode === "talk" || mode === "smalltalk";
+  const spoken: { key: string; en: string; ko: string | null } | null = chatting
+    ? (chatReply ? { key: `smalltalk-reply:${chat?.key ?? "x"}`, en: chatReply.en, ko: chatReply.ko }
+      : chat ? { key: `smalltalk:${chat.key}`, en: chat.promptEn, ko: chat.promptKo } : null)
+    : latestNpc ? { key: `npc:${latestNpc.turnNo}`, en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
+  const typing = userId !== null && talking && !pending && spoken !== null;
   // 긴 대사는 한 화면에 잘리지 않는 페이지로 나눠 한 페이지씩 친다(다 나오면 누를 때마다 다음 페이지). 선택지는 마지막 페이지가 다 나온 뒤 뜬다
-  const pager = useDialoguePages(typing ? `npc:${latestNpc.turnNo}` : "static", latestNpc?.messageEn ?? "", latestNpc?.translationKo);
+  const pager = useDialoguePages(typing ? spoken.key : "static", spoken?.en ?? "", spoken?.ko);
   const revealed = !typing || pager.allDone;
   // 타자기가 NPC 대사를 한 글자씩 칠 때마다 그 NPC의 '다다다다' 블립을 낸다(공백·문장부호는 소리 없음, ? ! 앞은 강조 블립).
   // 이미 다 친 대사를 대화·답장 쓰기를 오가며 다시 칠 때(reveal.done)는 소리를 내지 않는다.
@@ -167,6 +192,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
       if (id !== request.current) return;
       setSession(null);
       setMode("talk");
+      setChatReply(null);
+      setChatError("");
       setError("대화를 불러오지 못했어요.");
     } finally {
       if (id === request.current) setLoading(false);
@@ -182,6 +209,39 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     if (next !== "compose") Keyboard.dismiss();
     if (next === "history") historyAtEnd.current = false;
     setMode(next);
+  }
+
+  // '가볍게 수다 떨기': 영작 없이 이웃의 일상 질문을 듣고 두 선택지 중 하나를 고른다
+  function startChat() {
+    if (chatSending.current) return;
+    setChatReply(null);
+    setChatError("");
+    setCelebration(null);
+    changeMode("smalltalk");
+  }
+
+  async function pickChat(choiceKey: string) {
+    if (!session?.smalltalk || session.smalltalk.completed || chatSending.current) return;
+    const id = request.current;
+    chatSending.current = true;
+    setChatBusy(true);
+    setChatError("");
+    try {
+      const response = await smalltalk(npcId, choiceKey);
+      if (id !== request.current) return;
+      setSession(response.session);
+      setChatReply({ en: response.replyEn, ko: response.replyKo });
+      // 답례·가까워진 여운은 이번 선택에서 새로 있었을 때만 숫자 없이 한 줄로 비춘다
+      setCelebration(buildNpcSmalltalkCelebration(response));
+      onReaction(isNpcSmalltalkReaction(response) ? "Surprised" : "Talk");
+    } catch {
+      if (id !== request.current) return;
+      // 질문은 그대로 두고 다시 고르게 한다(같은 날 다시 보내도 서버가 안전하게 받는다)
+      setChatError("이야기를 전하지 못했어요. 다시 골라 주세요.");
+    } finally {
+      chatSending.current = false;
+      setChatBusy(false);
+    }
   }
 
   async function send() {
@@ -234,11 +294,22 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   } else if (mode === "history") {
     choices = atLimit || !session ? [{ label: "돌아가기", onPress: () => changeMode("talk"), primary: true }]
       : [write, { label: "돌아가기", onPress: () => changeMode("talk") }];
-  } else if (mode === "talk" && !pending) {
+  } else if (chatting && chat && chatReply === null) {
+    // 스몰톡 질문에 두 선택지로 답한다(보내는 동안 중복해서 누를 수 없다)
+    choices = [
+      ...chat.options.map((option, index): DialogueChoice => ({
+        label: option.labelKo, onPress: () => void pickChat(option.key), primary: index === 0, disabled: chatBusy
+      })),
+      { label: "돌아가기", onPress: () => changeMode("talk"), disabled: chatBusy }
+    ];
+  } else if (talking && !pending) {
     if (session) {
+      // 오늘 스몰톡을 아직 안 했으면 (하루 답장 한도와 상관없이) 가볍게 수다 떨기를 함께 건넨다
+      const chatChoice: DialogueChoice[] = chat && !chat.completed && chat.options.length > 0
+        ? [{ label: "가볍게 수다 떨기", onPress: startChat }] : [];
       choices = atLimit
-        ? [{ label: "대화 내역", onPress: () => changeMode("history"), primary: true }, stop]
-        : [write, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
+        ? [{ label: "대화 내역", onPress: () => changeMode("history"), primary: true }, ...chatChoice, stop]
+        : [write, ...chatChoice, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
     } else if (error) {
       choices = [{ label: "다시 불러오기", onPress: () => void load(), primary: true }, { label: "닫기", onPress: onClose }];
     }
@@ -281,26 +352,32 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                 </>
               ) : (
                 <>
-                  {lastMine ? (
+                  {!chatting && lastMine ? (
                     <View style={styles.mine}>
                       <Text style={styles.detail}>나</Text>
                       <Text style={styles.body}>{lastMine.messageEn}</Text>
                       <NpcTurnFeedback turn={lastMine} />
                     </View>
                   ) : null}
-                  {latestNpc ? (
+                  {spoken ? (
                     <View style={styles.speech} accessibilityLiveRegion="polite">
                       {/* 두 자식의 key가 같으면 React가 중복 key 경고를 낸다: 글과 번역 칩은 서로 다른 key를 쓴다 */}
                       <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en}
                         skip={pager.reveal.skipped} onDone={pager.reveal.markDone}
                         onChar={pager.reveal.done ? undefined : onTypedChar} style={styles.english} />
-                      <TranslationToggle key={`${pager.pageKey}:${latestNpc.turnNo}:ko`}translation={pager.page.ko} />
+                      <TranslationToggle key={`${pager.pageKey}:${spoken.key}:ko`} translation={pager.page.ko} />
                     </View>
                   ) : null}
-                  {revealed && latestNpc?.suggestedExpression ? (
+                  {chatting && chatBusy ? (
+                    <View accessible accessibilityLabel={`${session.npcName} 이야기 듣는 중`} accessibilityLiveRegion="polite" style={styles.waiting}>
+                      <Text style={styles.english}>…</Text>
+                    </View>
+                  ) : null}
+                  {chatting && chatError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{chatError}</Text> : null}
+                  {!chatting && revealed && latestNpc?.suggestedExpression ? (
                     <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                   ) : null}
-                  {atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
+                  {!chatting && atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
                 </>
               )}
             </>
@@ -380,10 +457,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
         {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
         <NpcDialogueBox testID="npc-mission-dialog" npc={npcId} title={title} modal={false}
           dockStyle={[dockStyle, { paddingBottom: keyboardOpen ? space.sm : insets.bottom + space.sm }]}
-          scrollable={mode === "talk"} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
+          scrollable={talking} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
           onPress={typing ? pager.onPress : undefined}
           pressLabel={typing ? pager.pressLabel : undefined}
-          indicator={mode === "talk" && typing && pager.hasNext}
+          indicator={talking && typing && pager.hasNext}
           style={[styles.sheet, keyboardOpen && styles.expanded]}>
           {content}
         </NpcDialogueBox>

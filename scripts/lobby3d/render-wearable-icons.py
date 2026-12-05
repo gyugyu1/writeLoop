@@ -2,6 +2,9 @@
 Optional arguments: --blender PATH, --repo PATH, --out DIR, or --sheets-only to verify existing PNGs in DIR/icons.
 Renders go to DIR/icons (default DIR: <system temp>/wearable-item-icons). Afterwards copy the PNGs into
 apps/backend/src/main/resources/catalog/files and goggles.png into apps/mobile/assets/icons/wearables.
+Note: before-after.png compares the repo's current icons (left, "before") with the DIR/icons renders (right).
+Once the new PNGs are copied into the repo, running --sheets-only makes both columns identical, so build the
+comparison sheet before copying.
 """
 import argparse
 import json
@@ -211,8 +214,11 @@ def sheets(repo):
             stats.append((item["slot"], old.name, path.stat().st_size, fill))
     cream, ink = "#FFF6E6", "#332D27"
     def font(size, bold=False):
-        return ImageFont.truetype(str(Path(os.environ["WINDIR"]) / "Fonts" /
-                                      ("malgunbd.ttf" if bold else "malgun.ttf")), size)
+        name = "malgunbd.ttf" if bold else "malgun.ttf"
+        windir = os.environ.get("WINDIR")
+        if not windir:
+            raise SystemExit(f"Cannot find the {name} Korean font: WINDIR is not set (the sheets need Windows' Malgun Gothic).")
+        return ImageFont.truetype(str(Path(windir) / "Fonts" / name), size)
     def thumb(canvas, path, left, top, size):
         with Image.open(path) as raw:
             scaled = raw.convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
@@ -280,7 +286,10 @@ def main():
     ROOT.mkdir(parents=True, exist_ok=True)
     if not args.sheets_only:
         exe = args.blender or shutil.which("blender") or next(
-            Path(os.environ.get("ProgramFiles", r"C:\Program Files")).joinpath("Blender Foundation").glob("Blender 5.2/blender.exe"))
+            Path(os.environ.get("ProgramFiles", r"C:\Program Files")).joinpath("Blender Foundation").glob("Blender 5.2/blender.exe"), None)
+        if not exe:
+            raise SystemExit("Blender executable not found: pass --blender PATH, add blender to PATH, "
+                             "or install Blender 5.2 under Program Files\\Blender Foundation.")
         with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             env = dict(os.environ, TEMP=tmp, TMP=tmp, TMPDIR=tmp, PYTHONDONTWRITEBYTECODE="1",
                        BLENDER_USER_RESOURCES=tmp, XDG_CACHE_HOME=tmp)

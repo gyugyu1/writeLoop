@@ -118,15 +118,6 @@ export function clothingProductsOnFloor(floor: ClothingFloor): readonly Clothing
   return CLOTHING_PRODUCTS.filter((p) => p.floor === floor);
 }
 
-/** 세트(outfits): 구성품 상품 ID. 세트 자체는 팔지 않는다. */
-export interface ClothingOutfit {
-  id: string;
-  name: string;
-  itemIds: readonly string[];
-}
-
-export const CLOTHING_OUTFITS: readonly ClothingOutfit[] = STOCK.outfits.map((o) => ({ id: o.id, name: o.nameKO, itemIds: o.itemIds }));
-
 /** 진열 상품 모델의 뿌리 노드 이름. */
 export const CLOTHING_STOCK_ROOT: string = STOCK.displayRules.stockRoot;
 

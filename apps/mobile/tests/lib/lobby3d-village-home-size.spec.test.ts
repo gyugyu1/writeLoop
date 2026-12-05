@@ -23,8 +23,8 @@
 // - K4: 장면 뿌리 이름에서 빠지는 묶음(생울타리·울타리·풍차·풍차 날개)을 빼고, 소품 묶음에서 빠지는 바위 다섯의 삼각형을 뺀 뒤 견준다(withoutBoundaryGlb115).
 import { withoutNewBuildings } from "../__fixtures__/village-separate-buildings";
 import { applyArea, isFree, markInfo } from "@/lib/lobby3d/engine";
-import { VILLAGE_BUILDINGS, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { nowVillageGlb, triangleCount, meshNodesUnder, rootIndex, type Glb } from "../__fixtures__/village-glb-098";
 import { describeGroups, rectTiles, sha256 } from "../__fixtures__/village-shops-106";
 import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
@@ -54,6 +54,12 @@ import {
   unmatchedPoints
 } from "../__fixtures__/village-home-size-107";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES, PRE_VILLAGE_START as VILLAGE_START, preOccludingBuildings as occludingBuildings, PRE_TOWN_HALL_DATA as PRE_DATA_FOR_ENGINE } from "../__fixtures__/village-pre-town-hall";
+import { applyVillageData as applyVillageDataForSpec } from "@/lib/lobby3d/engine";
+import { DEFAULT_VILLAGE_DATA as LIVE_VILLAGE_DATA } from "@/lib/lobby3d/village";
+beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
+afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
 
 /** 막힌 칸 가운데 새 집 땅이 막는 칸(x 33~37, z 7~11) 밖의 칸: 개수와 정렬한 "열,행" 목록(줄바꿈으로 이음)의 sha256. 기준 커밋 c4b7693에서 이 테스트의 계산으로 잰 값. */
 // { count: 624, sha256: "dbe5207c552fb6ccd93b85f2c40dbfb155f3852f6e1eaa72f5b16f1ea34fb4ea" }. 114에서 벤치가 바꿀 수 있는 곳도 빼서 SOLID_OUTSIDE_HOME_107_114(village-bench-114.ts)로 견준다.

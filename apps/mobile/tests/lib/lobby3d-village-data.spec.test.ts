@@ -17,9 +17,15 @@
 // 115는 풍차를 배치 파일·마을 모델·앱 코드에서 뺀다(명세 3). 그래서 W1 "풍차는 마을 끝 바깥 뒤쪽에 있다"를 "배치 파일에 풍차가 없다"로 바꿨다.
 // A9(마을 칸 바로 바깥은 걸어갈 수 없다)·A10(모든 칸에서 장소까지 길이 있다) 등 나머지는 원 경계에서도 맞아 그대로 둔다.
 import { applyArea, findPath, isClearLine, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
-import { VILLAGE, VILLAGE_BUILDINGS, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import { type VillageBuildingId } from "@/lib/lobby3d/village";
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { clothingId } from "../__fixtures__/village-shops-106";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE as VILLAGE, PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES, PRE_VILLAGE_START as VILLAGE_START, preOccludingBuildings as occludingBuildings, PRE_TOWN_HALL_DATA as PRE_DATA_FOR_ENGINE } from "../__fixtures__/village-pre-town-hall";
+import { applyVillageData as applyVillageDataForSpec } from "@/lib/lobby3d/engine";
+import { DEFAULT_VILLAGE_DATA as LIVE_VILLAGE_DATA } from "@/lib/lobby3d/village";
+beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
+afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
 
 const CLOTHING = clothingId();
 const PLACE_IDS: readonly string[] = ["home", "furnitureShop", CLOTHING, "hairSalon", "makeupShop", "oliverHouse", "hazelHouse"];

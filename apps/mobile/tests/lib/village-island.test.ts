@@ -4,11 +4,13 @@
 import * as THREE from "three";
 import { applyArea, cameraPose, findPath, isFree, VIEW_WIDTH_DEFAULT, VILLAGE_BOUNDS, VILLAGE_MARKS } from "@/lib/lobby3d/engine";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
-import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, VILLAGE, VILLAGE_SOLID_TILES, buildVillageData } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, GROVE_INNER_RADIUS, VILLAGE, VILLAGE_SOLID_TILES, buildVillageData } from "@/lib/lobby3d/village";
 import { villageDecorSpots, villagePathIndex, villageSeasonScatter } from "@/lib/lobby3d/village-decor";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import {
   ISLAND_GRASS_RADIUS,
+  ISLAND_MIN_GRASS,
+  ISLAND_SAND_BLEND,
   ISLAND_SHORE_RADIUS,
   ISLAND_WALK_INSET,
   grassEdgeRadiusAt,
@@ -36,9 +38,11 @@ beforeAll(() => applyArea("village"));
 afterAll(() => applyArea("room"));
 
 describe("섬 모양", () => {
-  test("시드 마을 경계 원(반지름 26)보다 풀밭이 체감되게 넓고, 모래사장은 넉넉히 넓다(평균 13칸, 곳마다 9~17칸. 해변 확장 2026-12-05)", () => {
-    expect(CENTER).toEqual({ x: 29, z: 26, radius: 26 });
-    expect(ISLAND_GRASS_RADIUS - CENTER.radius).toBeGreaterThanOrEqual(6);
+  test("시드 마을 경계 원(반지름 30: 시청·광장 개편 2026-12-05)이 풀밭 안에 들고, 모래사장은 넉넉히 넓다(평균 13칸, 곳마다 9~17칸. 해변 확장 2026-12-05)", () => {
+    expect(CENTER).toEqual({ x: 29, z: 26, radius: 30 });
+    // 시드 마을 경계 원은 모래가 풀로 바래기 시작하는 가장 안쪽(풀밭 가장자리 최소 − 바래는 폭)보다 안쪽이다(건물·길이 모래사장을 침범하지 않는다)
+    expect(ISLAND_MIN_GRASS - ISLAND_SAND_BLEND).toBeGreaterThan(CENTER.radius);
+    expect(ISLAND_GRASS_RADIUS - CENTER.radius).toBeGreaterThanOrEqual(4);
     // 풀밭(34)은 그대로, 모래사장 평균 폭은 예전(6칸)의 두 배가 넘는다
     expect(ISLAND_GRASS_RADIUS).toBe(34);
     expect(ISLAND_SHORE_RADIUS - ISLAND_GRASS_RADIUS).toBeGreaterThanOrEqual(12);
@@ -46,7 +50,8 @@ describe("섬 모양", () => {
       const sand = shoreRadiusAt(a) - grassEdgeRadiusAt(a);
       expect(sand).toBeGreaterThanOrEqual(9);
       expect(sand).toBeLessThanOrEqual(17);
-      expect(grassEdgeRadiusAt(a)).toBeGreaterThan(CENTER.radius + 4);
+      // 2026-12-05: 시드 마을 원(30) 밖에서 모래가 바래기 시작한다(예전 원 26일 때는 4칸 넘게 띄웠다)
+      expect(grassEdgeRadiusAt(a)).toBeGreaterThan(CENTER.radius + ISLAND_SAND_BLEND);
     }
     // 걸을 수 있는 넓이(칸)가 시드 마을 원의 두 배 가까이 된다
     let walk = 0;
@@ -124,13 +129,17 @@ describe("걷기: 모래사장까지 걷고 물가에서 멈춘다", () => {
     expect(path![path!.length - 1]).toEqual(backBeach);
   });
 
-  test("시드 마을(배치 파일·시드 생성 배치)의 건물·장소는 그대로 예전 경계 원 안이고 섬 데이터에서도 모든 문 앞에 걸어갈 수 있다", () => {
+  test("시드 마을(배치 파일·시드 생성 배치)의 건물·장소는 시드 마을 경계 원 안 풀밭에 있고(모래사장 침범 없음) 섬 데이터에서도 모든 문 앞에 걸어갈 수 있다", () => {
     for (const seed of [1, 99, 123456, 0xffffffff]) {
       const layout = generateVillageLayout(seed, 1);
       const data = buildVillageData(layout);
       for (const b of data.buildings) {
-        for (const [x, z] of [[b.rect[0], b.rect[1]], [b.rect[2], b.rect[3]]]) expect(Math.hypot(x - 29, z - 26)).toBeLessThanOrEqual(26);
+        for (const [x, z] of [[b.rect[0], b.rect[1]], [b.rect[2], b.rect[1]], [b.rect[0], b.rect[3]], [b.rect[2], b.rect[3]]]) {
+          expect(Math.hypot(x - 29, z - 26)).toBeLessThanOrEqual(CENTER.radius);
+          expect(islandZoneAt(x, z, CENTER)).toBe("grass");
+        }
       }
+      for (const [x0, z0, x1, z1] of layout.paths) for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) expect(islandZoneAt(x, z, CENTER)).toBe("grass");
       for (const place of Object.values(data.places)) {
         const goal = place.approach[0];
         expect({ seed, id: place.id, free: isFree(goal.x, goal.z, data.solidTiles, data.size), path: findPath(data.start, [goal], data.solidTiles, data.size) !== null })
@@ -143,12 +152,25 @@ describe("걷기: 모래사장까지 걷고 물가에서 멈춘다", () => {
 describe("바깥 풀밭 나무·장식", () => {
   const grove = DEFAULT_VILLAGE_DATA.grove;
 
-  test("바깥 풀밭 나무는 시드와 관계없이 같고, 예전 경계 원 밖 · 풀밭 가장자리 안쪽에 성기게 서며 걷기를 막는다", () => {
+  test("바깥 풀밭 나무는 같은 배치면 늘 같고, 시드 마을(건물·문 앞·길·광장·마을 나무)을 비켜 바깥쪽 풀밭 가장자리 안쪽에 성기게 서며 걷기를 막는다", () => {
     expect(grove.length).toBeGreaterThanOrEqual(24);
-    expect(buildVillageData(generateVillageLayout(7, 1)).grove).toEqual(grove);
+    expect(buildVillageData(DEFAULT_VILLAGE_LAYOUT).grove).toEqual(grove);
+    // 2026-12-05 시청·광장 개편: 시드 마을이 넓어져 바깥 나무는 시드 마을과 겹치는 자리를 건너뛴다(시드마다 조금 다를 수 있다)
+    for (const seed of [7, 99]) {
+      const layout = generateVillageLayout(seed, 1);
+      const other = buildVillageData(layout).grove;
+      expect(other.length).toBeGreaterThanOrEqual(24);
+      const gap = ([x0, z0, x1, z1]: readonly number[], x: number, z: number) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0));
+      for (const t of other) {
+        expect([...layout.buildings, layout.townHall].every((b) => gap(b.rect, t.x, t.z) >= 2.2)).toBe(true);
+        expect(gap(layout.plaza.rect, t.x, t.z)).toBeGreaterThanOrEqual(2.2);
+        expect(layout.paths.every((r) => gap(r, t.x, t.z) >= 1.9)).toBe(true);
+        expect(layout.trees.every(([x, z]) => Math.hypot(x - t.x, z - t.z) >= 3.4)).toBe(true);
+      }
+    }
     for (const t of grove) {
       const d = Math.hypot(t.x - CENTER.x, t.z - CENTER.z);
-      expect(d).toBeGreaterThan(CENTER.radius + 1.5);
+      expect(d).toBeGreaterThan(GROVE_INNER_RADIUS + 1.5);
       expect(d).toBeLessThan(grassEdgeRadiusAt(Math.atan2(t.z - CENTER.z, t.x - CENTER.x)) - 2);
       expect(VILLAGE_SOLID_TILES.has(`${Math.floor(t.x)},${Math.floor(t.z)}`)).toBe(true);
       expect(grove.filter((o) => o !== t).every((o) => Math.hypot(o.x - t.x, o.z - t.z) >= 4.2)).toBe(true);

@@ -1,6 +1,6 @@
 // 바깥 마을 섬의 모양(그림을 그리지 않는 계산): 마을 경계 원과 같은 가운데에서 풀밭 → 모래사장 → 바다로 이어진다.
-// 시드 마을(건물·길·마을 안 나무)은 예전 경계 원(village-layout.json boundary, 반지름 26) 안에 그대로 두고,
-// 그 바깥을 풀밭(GRASS_RADIUS까지)과 모래사장(SHORE_RADIUS 해안선까지)으로 넓힌다. 해안선 너머는 바다라 걸을 수 없다.
+// 시드 마을(건물·길·마을 안 나무)은 시드 마을 경계 원(village-layout.json boundary, 반지름 30: 2026-12-05 시청·중앙 광장 자리를 내며 26에서 넓힘) 안에 두고,
+// 섬은 풀밭(GRASS_RADIUS까지)과 모래사장(SHORE_RADIUS 해안선까지)으로 이어진다. 해안선 너머는 바다라 걸을 수 없다.
 // 가장자리는 사인 몇 개를 섞어 부드럽게 들쭉날쭉하다. 걷기(village.ts 막힌 칸), 땅·모래·바다 그리기(lobby3d-village·village-sea),
 // 발소리(footstep-surface)가 모두 이 파일의 같은 식을 쓴다. 셰이더는 islandGlsl()이 같은 상수로 만든 GLSL을 쓴다.
 
@@ -167,10 +167,10 @@ function seeded(seed: number) {
 }
 
 /**
- * 예전 경계 원(innerRadius) 밖 풀밭에 성기게 심는 나무 자리. 시드·배치와 관계없이 늘 같다(가운데만 따른다).
- * 시드 마을의 건물·길은 모두 예전 경계 원 안이라 겹치지 않는다. 모래사장 쪽(바깥)은 Pine을 조금 더 많이 둔다.
+ * 안쪽 반지름(innerRadius) 밖 풀밭에 성기게 심는 나무 자리. 후보 순서는 늘 같고(가운데만 따른다), blocked가 막는 자리(시드 마을의 건물·길·광장 등)는 건너뛰고 다음 후보를 본다.
+ * 모래사장 쪽(바깥)은 Pine을 조금 더 많이 둔다.
  */
-export function islandGroveTrees(center: IslandCenter, innerRadius: number): IslandGroveTree[] {
+export function islandGroveTrees(center: IslandCenter, innerRadius: number, blocked: (x: number, z: number) => boolean = () => false): IslandGroveTree[] {
   const rnd = seeded(4049);
   const trees: IslandGroveTree[] = [];
   for (let tries = 0; tries < 3000 && trees.length < GROVE_COUNT; tries += 1) {
@@ -182,7 +182,7 @@ export function islandGroveTrees(center: IslandCenter, innerRadius: number): Isl
     const species = rnd() < 0.35 + 0.4 * t ? "Pine" : "A";
     const x = Math.round((center.x + Math.cos(a) * r) * 10) / 10;
     const z = Math.round((center.z + Math.sin(a) * r) * 10) / 10;
-    if (trees.some((o) => Math.hypot(o.x - x, o.z - z) < GROVE_GAP)) continue;
+    if (trees.some((o) => Math.hypot(o.x - x, o.z - z) < GROVE_GAP) || blocked(x, z)) continue;
     trees.push({ x, z, species });
   }
   return trees;

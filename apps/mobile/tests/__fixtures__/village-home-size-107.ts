@@ -8,8 +8,9 @@
 // 집 전체가 1.25배(5/4)가 된다. 기준 커밋의 마을 모델 안 집(벽 가로 4칸)에서 잰 값(tests/__fixtures__/village-glb-098.ts 도우미로 잼):
 //   크기 상자 x 33.3505~37.6526(가로 4.3020), 높이 3.2712, z 8.5232~12.1083. 벽 둘레(높이 1/4 아래 점) x 33.5~37.5, z 8.6758~12(깊이 3.3242).
 //   1.25배면 크기 상자 가로 5.3775, 높이 4.0890, 벽 깊이 4.1553, 벽 뒷면 z 7.8447, 처마 앞 끝 z 12.1353이다.
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
-import { VILLAGE_BUILDINGS } from "@/lib/lobby3d/village";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 도우미는 개편 전 배치(village-pre-town-hall)로 본다(마을 모델도 그 배치로 구웠다).
+import LAYOUT from "./village-layout-pre-town-hall.json";
+import { PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS } from "./village-pre-town-hall";
 import { boxOf, meshNodesUnder, parseGlb, rootIndex, worldMatrices, worldPoints, type Glb } from "./village-glb-098";
 import { gitShow, type Rect } from "./village-shops-106";
 

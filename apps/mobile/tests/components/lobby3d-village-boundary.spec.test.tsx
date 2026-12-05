@@ -23,12 +23,15 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, drawnVisible, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb } from "../__fixtures__/village-scene-101";
 import { allTreeFilesPresent, resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
 import { CIRCLE_115, OLD_MILL_CLEAR_115, OLD_WINDMILL_115, REMOVED_GROUPS_115, TREES_KEPT_115, inOldMillClear115 } from "../__fixtures__/village-boundary-115";
 import { NEW_TREES_117 } from "../__fixtures__/village-trees-117";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_VILLAGE_START as VILLAGE_START } from "../__fixtures__/village-pre-town-hall";
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -125,8 +128,8 @@ async function draw(reduceMotion = true): Promise<Drawn> {
   const light = { ambience: d.ambience, ceiling: 0, target: d };
   const view = await render(
     <>
-      <village.VillageNature daylight={light as unknown as DaylightState} />
-      <village.VillageModel sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
+      <village.VillageNature villageData={PRE_TOWN_HALL_DATA} daylight={light as unknown as DaylightState} />
+      <village.VillageModel villageData={PRE_TOWN_HALL_DATA} sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
     </>
   );
   mounted.push(() => view.unmount());

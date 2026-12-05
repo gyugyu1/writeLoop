@@ -7,10 +7,16 @@ import { ISLAND_SEA_OUTER, ISLAND_SEA_VIEW, insideIslandWalk, islandGroveTrees, 
 // 좌표는 방과 같은 칸 단위(x 왼쪽→오른쪽, z 뒤→앞, 앞이 카메라 쪽). 3D 그리기와 떨어져 있어 테스트에서 바로 부를 수 있다.
 // 마을은 섬이다(village-island): 시드 마을은 배치 파일의 경계 원 안에 있고, 그 밖으로 풀밭·모래사장이 해안선까지 이어진다.
 // 걸을 수 있는 바닥(size)은 해안선 안쪽을 덮어 음수 좌표에서 시작한다(originX·originZ). 시드 마을 생성기는 예전 경계(island: false)로 계산한다.
+// 마을 가운데에는 늘 같은 자리의 중앙 광장(plaza: 돌 포장)과, 그 바로 북쪽(-z)에서 광장(+z)을 보는 마을 시청(townHall)이 있다.
+// 시청은 시드와 관계없는 랜드마크라 배치 파일의 buildings(시드가 옮기는 7채)와 따로 두고, 마을 데이터(buildings·places)에서는 건물 하나로 함께 다룬다.
 
-export type VillageBuildingId = "home" | "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop" | NeighborHouseArea;
+/** 시드가 자리를 정하는 건물 7채. */
+export type VillageLotId = "home" | "furnitureShop" | "clothingShop" | "hairSalon" | "makeupShop" | NeighborHouseArea;
 
-/** 마을의 장소: 건물 문 앞과, 올리버 집 앞 우체통(오늘의 엽서). */
+/** 마을 건물: 7채와 마을 시청. */
+export type VillageBuildingId = VillageLotId | "townHall";
+
+/** 마을의 장소: 건물 문 앞(시청은 현관 계단 앞)과, 올리버 집 앞 우체통(오늘의 엽서). */
 export type VillagePlaceId = VillageBuildingId | "oliverMailbox";
 
 /** 올리버 집 우체통 자리: 올리버 집 문 가운데에서 오른쪽(+x)으로 이만큼(칸) 떨어진 집 앞. */
@@ -50,9 +56,12 @@ const ROOF_HEIGHT = 2;
 type Rect = readonly [number, number, number, number];
 type Position = readonly [number, number];
 export type VillageTreeSpecies = "A" | "Pine";
-type LayoutBuilding = Omit<typeof LAYOUT.buildings[number], "rect" | "id"> & { id: VillageBuildingId; rect: Rect };
-export type VillageLayout = Omit<typeof LAYOUT, "buildings" | "trees" | "paths" | "treeKinds" | "lanterns" | "rocks"> & {
+type LayoutBuilding = Omit<typeof LAYOUT.buildings[number], "rect" | "id"> & { id: VillageLotId; rect: Rect };
+type LayoutTownHall = Omit<typeof LAYOUT.townHall, "rect" | "id"> & { id: "townHall"; rect: Rect };
+export type VillageLayout = Omit<typeof LAYOUT, "buildings" | "townHall" | "plaza" | "trees" | "paths" | "treeKinds" | "lanterns" | "rocks"> & {
   buildings: readonly LayoutBuilding[];
+  townHall: LayoutTownHall;
+  plaza: { rect: Rect; corner: number };
   trees: readonly Position[];
   treeKinds: readonly VillageTreeSpecies[];
   paths: readonly Rect[];
@@ -99,6 +108,47 @@ export function isLegacyEdgeTile(layout: VillageLayout, c: number, r: number): b
   return c >= 0 && r >= 0 && c < layout.width && r < layout.depth && Math.hypot(c + 0.5 - x, r + 0.5 - z) > radius;
 }
 
+/** 섬 바깥 풀밭 나무를 심기 시작하는 반지름(칸). 시드 마을 경계(boundary.radius)보다 안쪽부터 심되 시드 마을과 겹치는 자리는 뺀다. */
+export const GROVE_INNER_RADIUS = 26;
+/** 바깥 풀밭 나무가 건물·광장에서, 길에서, 마을 안 나무에서 띄울 거리(칸). */
+const GROVE_LOT_CLEAR = 2.2;
+const GROVE_PATH_CLEAR = 1.9;
+const GROVE_TREE_CLEAR = 3.4;
+
+function rectGap([x0, z0, x1, z1]: Rect, x: number, z: number): number {
+  return Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0));
+}
+
+/** 바깥 풀밭 나무 자리 (x, z)가 시드 마을(건물·문 앞·길·광장·시청·마을 안 나무·바위)과 겹치는지. */
+function groveBlocked(layout: VillageLayout, x: number, z: number): boolean {
+  for (const b of [...layout.buildings, layout.townHall]) {
+    if (rectGap(b.rect, x, z) < GROVE_LOT_CLEAR) return true;
+    // 문 앞 두 칸(드나드는 자리)
+    if (rectGap([b.door - 1, b.rect[3], b.door + 1, b.rect[3] + 2], x, z) < GROVE_LOT_CLEAR) return true;
+  }
+  if (rectGap(layout.plaza.rect, x, z) < GROVE_LOT_CLEAR) return true;
+  if (layout.paths.some((r) => rectGap(r, x, z) < GROVE_PATH_CLEAR)) return true;
+  if (layout.trees.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < GROVE_TREE_CLEAR)) return true;
+  return layout.rocks.some(([rx, rz]) => Math.hypot(rx - x, rz - z) < GROVE_LOT_CLEAR);
+}
+
+/**
+ * 점 (x, z)이 중앙 광장 포장(배치 파일 plaza: 사각형 rect, 모서리 반지름 corner) 안인지. 발소리(돌 포장)와 광장 그리기가 같은 모양을 쓴다.
+ * margin만큼 넓힌 광장으로 볼 수 있다(꽃·풀 장식이 광장 가장자리에서 띄울 때).
+ */
+export function insidePlaza(layout: Pick<VillageLayout, "plaza">, x: number, z: number, margin = 0): boolean {
+  const [px0, pz0, px1, pz1] = layout.plaza.rect;
+  const x0 = px0 - margin;
+  const z0 = pz0 - margin;
+  const x1 = px1 + margin;
+  const z1 = pz1 + margin;
+  if (x < x0 || x > x1 || z < z0 || z > z1) return false;
+  const r = layout.plaza.corner + margin;
+  const cx = Math.min(Math.max(x, x0 + r), x1 - r);
+  const cz = Math.min(Math.max(z, z0 + r), z1 - r);
+  return Math.hypot(x - cx, z - cz) <= r;
+}
+
 function buildSolidTiles(layout: VillageLayout, island: boolean, grove: readonly IslandGroveTree[]): Set<string> {
   const solid = new Set<string>();
   const add = (tiles: string[]) => tiles.forEach((t) => solid.add(t));
@@ -120,6 +170,7 @@ function buildSolidTiles(layout: VillageLayout, island: boolean, grove: readonly
     }
   }
   for (const b of layout.buildings) add(rectTiles(...b.rect));
+  add(rectTiles(...layout.townHall.rect));
   add(circleTiles(layout.fountain.x, layout.fountain.z, layout.fountain.radius));
   for (const [x, z] of layout.lanterns) add(propTiles(x, z, 0.6, 0.6));
   // 벤치(WriteLoop 벤치 1.3배: 길이 약 2.3 × 깊이 약 0.9칸. rot 0이면 가로로 길고, ±90이면 세로로 길다)
@@ -146,7 +197,7 @@ export interface VillageDataOptions {
 }
 
 export function buildVillageData(layout: VillageLayout, { island = true }: VillageDataOptions = {}) {
-  const buildings: readonly VillageBuilding[] = layout.buildings.map((b) => ({
+  const buildings: readonly VillageBuilding[] = [...layout.buildings, layout.townHall].map((b) => ({
     id: b.id, label: b.label, rect: b.rect, floors: b.floors, doorX: b.door,
     height: b.floors * STORY + ROOF_HEIGHT
   }));
@@ -179,8 +230,8 @@ export function buildVillageData(layout: VillageLayout, { island = true }: Villa
     };
   }
   const { x, z, radius } = layout.boundary;
-  // 섬 바깥 풀밭의 나무(시드와 관계없이 늘 같은 자리. 예전 경계 원 밖이라 시드 마을과 겹치지 않는다)
-  const grove = island ? islandGroveTrees(layout.boundary, layout.boundary.radius) : [];
+  // 섬 바깥 풀밭의 나무: 늘 같은 순서로 고르되, 시드 마을(건물·문 앞·길·광장·마을 안 나무)과 겹치는 자리는 건너뛴다
+  const grove = island ? islandGroveTrees(layout.boundary, GROVE_INNER_RADIUS, (gx, gz) => groveBlocked(layout, gx, gz)) : [];
   // 카메라 끝 상자: 섬이면 앞뒤는 해안선 상자 + 바다 몇 칸, 옆은 걸을 수 있는 가장 바깥 칸 + 1칸(ISLAND_SEA_VIEW). 예전 경계는 원을 감싸는 상자다
   const shore = island ? { ...islandShoreBox(layout.boundary), ...islandWalkSpanX(layout.boundary) } : { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius };
   const sea = island ? ISLAND_SEA_VIEW : { x: 0, z: 0 };

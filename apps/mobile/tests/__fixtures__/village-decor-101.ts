@@ -30,7 +30,7 @@ export interface VillageGrassMark {
   size: number;
   shade: number;
 }
-type DecorModule = { villageDecorSpots: () => VillageDecorSpot[]; villageGrassMarks: () => VillageGrassMark[] };
+type DecorModule = { villageDecorSpots: (data?: unknown) => VillageDecorSpot[]; villageGrassMarks: () => VillageGrassMark[] };
 
 export function decorModule(): DecorModule {
   // eslint-disable-next-line @typescript-eslint/no-require-imports

@@ -53,8 +53,8 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { VILLAGE_BUILDINGS, VILLAGE_SOLID_TILES } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import {
   CREDITS_PATH,
   LAYOUT_PATH,
@@ -74,6 +74,8 @@ import { DOOR_HINGE_HOME, DOORWAY_INTERIOR_MATERIAL } from "../__fixtures__/vill
 import { HOME_DEPTH_107, HOME_NEAR_107, HOME_WIDTH_107 } from "../__fixtures__/village-home-size-107";
 import { BENCH_TILE_RECTS, withoutBenchRot } from "../__fixtures__/village-bench-114";
 import { SOLID_OUTSIDE_CHANGED_115, solidOutsideChanged115, withoutBoundary115 } from "../__fixtures__/village-boundary-115";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES } from "../__fixtures__/village-pre-town-hall";
 
 /** 작업 100의 기준 커밋(명세 첫 줄). */
 const BASE = "fcd7e6d";

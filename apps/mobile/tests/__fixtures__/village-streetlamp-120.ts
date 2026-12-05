@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import BAKED_LAYOUT from "./village-layout-pre-town-hall.json";
 import { REPO, VILLAGE_GLB_PATH, accessorValues, meshNodesUnder, parseGlb, rootIndex, sceneRoots, worldMatrices, type Glb, type Gltf } from "./village-glb-098";
 import { withoutFountainGlb118 } from "./village-fountain-118";
 
@@ -31,6 +32,8 @@ export const LAMP_SCALE = 1.3;
 export const LAMP_BLOCK = 0.6;
 /** 배치 파일의 가로등 자리(명세 3: 그리기 코드가 이 값을 읽는다). */
 export const LANTERNS = LAYOUT.lanterns as readonly (readonly number[])[];
+/** 마을 모델(lobby-village.glb)을 구울 때(2026-12-05 시청·광장 개편 전)의 가로등 자리. 마을 모델의 옛 가로등 조각은 이 자리에 있다. */
+export const BAKED_LANTERNS = BAKED_LAYOUT.lanterns as readonly (readonly number[])[];
 
 export const sha256Hex = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 
@@ -69,7 +72,7 @@ export function isLampMesh120(o: unknown): boolean {
 /** 옛 가로등이 있던 곳: 자리마다 x·z에서 이 거리 안(옛 가로등 모양은 배율 1.6의 Kenney 가로등). 높이는 땅 아래 −0.01부터. 이 안에 다른 소품(분수·벤치·바위)이 없음은 테스트 F1이 본다. */
 export const OLD_LAMP_AREA_RADIUS = 0.9;
 export function inOldLampArea([x, y, z]: readonly number[]): boolean {
-  return y >= -0.01 && LANTERNS.some(([lx, lz]) => Math.hypot(x - lx, z - lz) <= OLD_LAMP_AREA_RADIUS);
+  return y >= -0.01 && BAKED_LANTERNS.some(([lx, lz]) => Math.hypot(x - lx, z - lz) <= OLD_LAMP_AREA_RADIUS);
 }
 
 type Prim = Gltf["meshes"][number]["primitives"][number];

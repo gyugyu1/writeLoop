@@ -9,8 +9,14 @@
 // 섬 확장(2026-12-05)으로 고쳤다: 마을 칸 모서리 (0.5, 0.5)는 이제 모래사장이라 걸을 수 있고, (69.5, 59.5)는 바다다.
 // 갈 수 없는 목표는 바다 한가운데 점으로 바꾸고, 바다 점에서 고른 칸은 "걸을 수 있는 칸 가운데 가장 가까운 칸"인지 모든 칸을 견줘 본다.
 // 마을 안 점들의 결과는 그대로다.
-import { applyArea, findPath, isFree, MARKS, nearestOpenSpot, nearestReachableSpot, VILLAGE_MARKS } from "@/lib/lobby3d/engine";
-import { VILLAGE } from "@/lib/lobby3d/village";
+import { applyArea, findPath, isFree, MARKS, nearestOpenSpot, nearestReachableSpot } from "@/lib/lobby3d/engine";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_PLACES as PRE_VILLAGE_MARKS, PRE_VILLAGE as VILLAGE, PRE_TOWN_HALL_DATA as PRE_DATA_FOR_ENGINE } from "../__fixtures__/village-pre-town-hall";
+import { applyVillageData as applyVillageDataForSpec } from "@/lib/lobby3d/engine";
+import { DEFAULT_VILLAGE_DATA as LIVE_VILLAGE_DATA } from "@/lib/lobby3d/village";
+beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
+afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
+
 
 /** 바다 한가운데(어느 해안선보다 먼 점). */
 // 해변 확장(2026-12-05, 해안선 평균 반지름 47·가장 먼 곳 약 49.2) 뒤에도 바다다
@@ -37,14 +43,14 @@ describe("마을", () => {
   afterAll(() => applyArea("room"));
 
   test("P1 집에서 세 건물(집·가구점·옷집) 문 앞까지 길의 꺾이는 점들", () => {
-    expect(findPath(HOME, VILLAGE_MARKS.home.approach)).toEqual([{ x: 35.5, z: 12.9 }]);
+    expect(findPath(HOME, PRE_VILLAGE_MARKS.home.approach)).toEqual([{ x: 35.5, z: 12.9 }]);
     // 서쪽 상점 두 채가 옮겨져 가구점까지 광장 서쪽 잔디를 가로지를 수 있다.
-    expect(findPath(HOME, VILLAGE_MARKS.furnitureShop.approach)).toEqual([
+    expect(findPath(HOME, PRE_VILLAGE_MARKS.furnitureShop.approach)).toEqual([
       { x: 24.5, z: 24.5 },
       { x: 14.5, z: 31.5 },
       { x: 13, z: 31.9 }
     ]);
-    expect(findPath(HOME, VILLAGE_MARKS.clothingShop.approach)).toEqual([
+    expect(findPath(HOME, PRE_VILLAGE_MARKS.clothingShop.approach)).toEqual([
       { x: 40.5, z: 17.5 },
       { x: 43.5, z: 22.5 },
       { x: 49.2, z: 22.9 }
@@ -52,7 +58,7 @@ describe("마을", () => {
   });
 
   test("P2 가구점에서 옷집까지, 여러 목표 중 가장 가까운 곳, 제자리, 갈 수 없는 목표", () => {
-    expect(findPath(FURNITURE_DOOR, VILLAGE_MARKS.clothingShop.approach)).toEqual([
+    expect(findPath(FURNITURE_DOOR, PRE_VILLAGE_MARKS.clothingShop.approach)).toEqual([
       { x: 48.5, z: 23.5 },
       { x: 49.2, z: 22.9 }
     ]);

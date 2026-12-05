@@ -9,7 +9,7 @@
 // (T9는 옛 자리도 규칙을 지키고 있어, F3·F5·F6은 숲 밀도·크기·결정성이 그대로라서 지금도 통과한다.)
 // 가정(02-qa-tests.md "가정"):
 // - 마을 안 나무의 종류는 village-layout.json의 treeKinds(결정 파일: trees와 같은 순서의 "A"·"Pine" 28개)에서 읽는다. VILLAGE_TREES는 [x, z] 쌍 목록이다.
-//   village.ts가 종류를 내보내는 이름은 명세가 정하지 않아, 종류는 배치 파일과 villageTreeSpots()(village-trees.ts, 종류 species)로만 본다.
+//   village.ts가 종류를 내보내는 이름은 명세가 정하지 않아, 종류는 배치 파일과 villageTreeSpots(PRE_TOWN_HALL_DATA)(village-trees.ts, 종류 species)로만 본다.
 // - 수관 반폭: 새 나무 모델 LOD1 잎(Tree_Foliage)의 가로 반폭. A 0.9, Pine 0.94(모델 파일에서 잰 값: A x -0.877~0.963·z -0.898~0.872, Pine x -0.942~0.941·z -0.936~0.936). 배율은 최대 1.845.
 // - "약"의 폭: 줄기 간격 가운데값 약 3.8은 3.6~4.0, 숲 띠 가운데값 약 3.1은 2.8~3.4, 숲 그루 수 약 490은 440~540, 숲의 A 약 20%는 14~26%.
 // - 숲 띠: 경계 원 가운데에서 반지름(26) + 5 이하의 그루는 모두 띠 그루다(안쪽 가장자리가 반지름~반지름+2이고 띠는 거기서 5칸).
@@ -24,8 +24,8 @@
 // - K1의 마을 크기는 배치 파일 칸(70×60)이다(VILLAGE는 이제 섬의 걷기 바닥이다).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { VILLAGE_BOUNDARY, VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_SOLID_TILES, VILLAGE_TREES } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { villageTreeSpots, type VillageTreeSpot } from "@/lib/lobby3d/village-trees";
 import { REPO } from "../__fixtures__/village-glb-098";
 import { rectTiles } from "../__fixtures__/village-shops-106";
@@ -40,6 +40,9 @@ import {
   TREE_SCALE_MIN_117,
   trunkRect117
 } from "../__fixtures__/village-trees-117";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_VILLAGE_BOUNDARY as VILLAGE_BOUNDARY, PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_PATH_RECTS as VILLAGE_PATH_RECTS, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES, PRE_VILLAGE_TREES as VILLAGE_TREES } from "../__fixtures__/village-pre-town-hall";
 
 type Layout117 = typeof LAYOUT & { treeKinds: string[] };
 const layout = LAYOUT as unknown as Layout117;
@@ -51,8 +54,8 @@ const median = (values: number[]) => {
 };
 const CROWN_HALF_WIDTH: Record<string, number> = { A: 0.9, Pine: 0.94 };
 const centerDistance = (p: { x: number; z: number }) => Math.hypot(p.x - VILLAGE_BOUNDARY.x, p.z - VILLAGE_BOUNDARY.z);
-const interiorSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 1 && centerDistance(s) <= VILLAGE_BOUNDARY.radius);
-const forestSpots = (): VillageTreeSpot[] => villageTreeSpots().filter((s) => s.lod === 2);
+const interiorSpots = (): VillageTreeSpot[] => villageTreeSpots(PRE_TOWN_HALL_DATA).filter((s) => s.lod === 1 && centerDistance(s) <= VILLAGE_BOUNDARY.radius);
+const forestSpots = (): VillageTreeSpot[] => villageTreeSpots(PRE_TOWN_HALL_DATA).filter((s) => s.lod === 2);
 const nearest = (spots: { x: number; z: number }[], p: { x: number; z: number }, skip?: object) =>
   Math.min(...spots.filter((s) => s !== skip && !(s.x === p.x && s.z === p.z)).map((s) => Math.hypot(s.x - p.x, s.z - p.z)));
 /** 점에서 사각형 [x0, z0, x1, z1]까지의 거리(안이면 0). */
@@ -111,7 +114,7 @@ describe("[spec] 117 바뀔 동작: 마을 안 28그루(명세 1·3, 결정 03)"
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const fresh = require("@/lib/lobby3d/village-trees") as typeof import("@/lib/lobby3d/village-trees");
       second = fresh
-        .villageTreeSpots()
+        .villageTreeSpots(PRE_TOWN_HALL_DATA)
         .filter((s) => s.lod === 1 && centerDistance(s) <= VILLAGE_BOUNDARY.radius)
         .map((s) => ({ ...s }));
     });
@@ -162,18 +165,18 @@ describe("[spec] 117 바뀔 동작: 마을 안 28그루(명세 1·3, 결정 03)"
 describe("[spec] 섬 확장: 둘레 숲이 없다(117 둘레 숲 규칙을 대신한다)", () => {
   it("F1 둘레 숲 그루(LOD2)가 하나도 없다. 경계 원 밖 그루는 모두 LOD1(바깥 풀밭 나무)이다", () => {
     expect(forestSpots()).toEqual([]);
-    const outside = villageTreeSpots().filter((s) => centerDistance(s) > VILLAGE_BOUNDARY.radius);
+    const outside = villageTreeSpots(PRE_TOWN_HALL_DATA).filter((s) => centerDistance(s) > VILLAGE_BOUNDARY.radius);
     expect(outside.length).toBeGreaterThan(0);
     expect(outside.every((s) => s.lod === 1)).toBe(true);
   });
 
   it("F6 늘 같은 결과: 모듈을 새로 읽어도 모든 그루의 종류·자리가 같다", () => {
-    const first = villageTreeSpots().map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
+    const first = villageTreeSpots(PRE_TOWN_HALL_DATA).map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
     let second: string[] = [];
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const fresh = require("@/lib/lobby3d/village-trees") as typeof import("@/lib/lobby3d/village-trees");
-      second = fresh.villageTreeSpots().map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
+      second = fresh.villageTreeSpots(PRE_TOWN_HALL_DATA).map((s) => `${s.species} ${s.x.toFixed(4)},${s.z.toFixed(4)}`);
     });
     expect(second).toEqual(first);
   });
@@ -181,9 +184,9 @@ describe("[spec] 섬 확장: 둘레 숲이 없다(117 둘레 숲 규칙을 대�
   // 2026-12-05 지평선 곡률 1/10 커밋이 더한 먼 숲(지평선까지 이어지는 성긴 숲)도 섬에서는 심지 않는다: 지평선까지 바다가 이어진다
   it("F7 먼 숲이 없다: 경계 원 밖 그루는 모두 바깥 풀밭 나무(LOD1, 모래사장보다 안쪽)이고 지평선 쪽(경계 원 뒤 12칸 너머)에는 그루가 없다", () => {
     const { z: bz, radius } = VILLAGE_BOUNDARY;
-    const far = villageTreeSpots().filter((s) => bz - radius - s.z > 12);
+    const far = villageTreeSpots(PRE_TOWN_HALL_DATA).filter((s) => bz - radius - s.z > 12);
     expect(far.map((s) => key(s.x, s.z))).toEqual([]);
-    expect(villageTreeSpots().every((s) => s.lod === 1 && centerDistance(s) < 36)).toBe(true);
+    expect(villageTreeSpots(PRE_TOWN_HALL_DATA).every((s) => s.lod === 1 && centerDistance(s) < 36)).toBe(true);
   });
 });
 

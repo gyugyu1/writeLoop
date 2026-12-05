@@ -29,6 +29,8 @@ import { accelerateRaycast, applyBoxRaycast } from "./raycast-acceleration";
 import { buildVillageStreetlamps, villageStreetlampAsset } from "./village-streetlamp";
 import { buildVillageNightLights, villageNightLightSpots } from "./village-night-lights";
 import { ISLAND_GROUND_RADIUS, buildIslandShore, type IslandShore } from "./village-shore";
+import { buildVillagePlaza, type VillagePlazaMesh } from "./village-plaza-mesh";
+import { BAKED_VILLAGE_LOTS, relocateBakedBenches } from "./village-baked";
 
 // 바깥 마을 그리기. 풀밭·하늘·길(코드로 짓고 풀밭은 계절·하루의 때를 따른다. 길은 칸 모양의 경계를 둥글게 다듬어 짓는다)과, Kenney 키트로 조립한 마을 모델(lobby-village.glb: 건물·소품·나무 틀)을 그린다.
 // 풀밭 바탕은 여러 무늬(짧은 풀·무성한 풀·클로버·이끼·맨땅)를 잡음과 자리 지도로 섞어 그리고(셰이더), 그 위에 계절 흩뿌림(가을 낙엽·봄 꽃잎·여름 잎)을 흩고, 3D 꽃·풀 장식(village-flowers.glb)을 무리 지어 심으며, 길에 흙 무늬를 입힌다(VillageGround. 그림·모델을 못 불러오면 빼고 그린다).
@@ -69,6 +71,8 @@ function seeded(seed: number) {
 interface Nature {
   group: THREE.Group;
   paths: Paths;
+  /** 중앙 광장 돌 포장. */
+  plaza: VillagePlazaMesh;
   /** 모래사장과 바다(섬이 아니면 없다). */
   shore: IslandShore | null;
   /** 풀밭 바탕 재질(땅 무늬 섞기를 더한다). */
@@ -193,12 +197,15 @@ function buildNature(data: VillageData): Nature {
   group.add(ground);
   const paths = buildPaths(data);
   group.add(paths.group);
+  const plaza = buildVillagePlaza(data.layout);
+  group.add(plaza.mesh);
   const shore = data.island ? buildIslandShore(data.layout.boundary) : null;
   if (shore) group.add(shore.group);
   let shownSurface: string | null = null;
   return {
     group,
     paths,
+    plaza,
     shore,
     groundMaterial: groundMat,
     setSurface(surface) {
@@ -207,12 +214,14 @@ function buildNature(data: VillageData): Nature {
       shownSurface = key;
       // 색 값(16진)은 화면 색이고, set이 알아서 선형 색으로 바꾼다. 셰이더는 이 색을 계절 색으로 곱하므로 다시 짓지 않는다
       groundMat.color.set(surfaceColors(surface).ground);
+      plaza.setSurface(surface);
       shore?.setSurface(surface, key);
     },
     dispose() {
       ground.geometry.dispose();
       groundMat.dispose();
       paths.dispose();
+      plaza.dispose();
       shore?.dispose();
     }
   };
@@ -777,12 +786,12 @@ function buildingIdOf(o: THREE.Object3D): VillageBuildingId | null {
   return null;
 }
 
-/** The baked vertices use the default lots as their world-space origin. */
+/** 마을 모델에 구운 건물(집·가구점·옷집)은 모델을 구울 때의 땅(BAKED_VILLAGE_LOTS)을 세계 좌표 원점으로 쓴다. 지금 배치의 땅으로 옮긴다. */
 function translateBakedBuildings(root: THREE.Object3D, data: VillageData) {
   for (const id of ["home", "furnitureShop", "clothingShop"] as const) {
     const node = root.getObjectByName(`bld-${id}`);
     if (!node) continue;
-    const origin = DEFAULT_VILLAGE_DATA.buildings.find((b) => b.id === id)!.rect;
+    const origin = BAKED_VILLAGE_LOTS[id];
     const rect = data.buildings.find((b) => b.id === id)!.rect;
     node.position.x += rect[0] - origin[0];
     node.position.z += rect[1] - origin[1];
@@ -813,6 +822,11 @@ function* prepareGeometry(villageData: VillageData, gltf: GLTF, separateGltfs: r
   // useLoader가 준 장면은 앱 전체에서 함께 쓰므로 복제해서 재질을 바꾼다
   const root = gltf.scene.clone(true);
   translateBakedBuildings(root, villageData);
+  // 소품 묶음에 구운 벤치를 지금 배치의 광장 벤치 자리로 옮긴다(바위는 그대로)
+  root.updateWorldMatrix(true, true);
+  root.traverse((o) => {
+    if (o instanceof THREE.Mesh && groupOf(o).startsWith("props")) o.geometry = relocateBakedBenches(o.geometry, o.matrixWorld, villageData.layout.benches);
+  });
   for (const building of buildSeparateBuildings(separateGltfs, villageData)) root.add(building);
   const geometries: THREE.BufferGeometry[] = [];
   // 마을 모델 안의 옛 나무 틀은 그리지 않는다(나무는 VillageTrees가 새 나무 모델로 심는다)

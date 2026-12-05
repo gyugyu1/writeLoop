@@ -29,8 +29,8 @@
 // - K3: 빠진 나무 자리에서 115가 빼는 나무(원 가운데까지 24.5 넘게 먼 것)는 뺀다.
 import { inNewBuilding, inNewPath, NEW_BUILDING_LABELS } from "../__fixtures__/village-separate-buildings";
 import { LobbySim, VILLAGE_MARK_IDS, applyArea, findPath, hasPlaceBubble, isFree, markInfo, type FloorPoint, type PlaceId } from "@/lib/lobby3d/engine";
-import { VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_START, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import { type VillageBuildingId } from "@/lib/lobby3d/village";
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import {
   CLOTHING_DOOR_X,
   CLOTHING_LABEL,
@@ -56,6 +56,12 @@ import { HOME_DEPTH_107, HOME_NEAR_107, HOME_WIDTH_107 } from "../__fixtures__/v
 import { BENCH_TILE_RECTS, withoutBenchRot } from "../__fixtures__/village-bench-114";
 import { KEPT_TREES_117 } from "../__fixtures__/village-trees-117";
 import { SOLID_OUTSIDE_CHANGED_115, TREES_KEPT_115, solidOutsideChanged115, tileOutside115, withoutBoundary115 } from "../__fixtures__/village-boundary-115";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_PATH_RECTS as VILLAGE_PATH_RECTS, PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES, PRE_VILLAGE_START as VILLAGE_START, preOccludingBuildings as occludingBuildings, PRE_TOWN_HALL_DATA as PRE_DATA_FOR_ENGINE } from "../__fixtures__/village-pre-town-hall";
+import { applyVillageData as applyVillageDataForSpec } from "@/lib/lobby3d/engine";
+import { DEFAULT_VILLAGE_DATA as LIVE_VILLAGE_DATA } from "@/lib/lobby3d/village";
+beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
+afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
 
 /** 막힌 칸 가운데 이번 작업이 바꾸는 곳(옛 라룹이 집·카페·도서관·옷집 땅, 옮긴 나무) 밖의 칸. 기준 커밋 c728f00에서 이 테스트의 계산으로 잰 값. */
 // { count: 587, sha256: "a261d8ba50c1bf7ef47178706c1f74c5d952842b04c545454301b92038299651" }. 114에서 벤치가 바꿀 수 있는 곳도 빼서 SOLID_OUTSIDE_CHANGED_114(village-bench-114.ts)로 견준다.
@@ -99,7 +105,8 @@ describe("[spec] 106 바뀔 동작: 건물·장소(명세 1·2·3)", () => {
   it("V2 장소(문 앞 누르기·말풍선)도 셋이다: 마을 장소 목록(VILLAGE_MARK_IDS)과 장소 자리(VILLAGE_PLACES)의 이름이 라룹이 집·가구점·옷집", () => {
     // 2026-12-01: 미용실·메이크업 숍 장소가 더해졌다. 2026-12-04: 올리버 집 앞 우체통 장소가 더해졌다
     const labels = [...LABELS, ...NEW_BUILDING_LABELS, "우체통"].sort();
-    expect(VILLAGE_MARK_IDS.map((id) => markInfo(id).label).sort()).toEqual(labels);
+    // 2026-12-05: 마을 시청 장소가 더해졌다(개편 전 배치 데이터에는 없어 목록에서 뺀다. 시청 장소는 village-town-hall-plaza 테스트가 본다)
+    expect(VILLAGE_MARK_IDS.filter((id) => id !== "townHall").map((id) => markInfo(id).label).sort()).toEqual(labels);
     expect(Object.values(VILLAGE_PLACES).map((p) => p.label).sort()).toEqual(labels);
   });
 

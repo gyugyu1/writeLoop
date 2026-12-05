@@ -18,10 +18,13 @@
 // - G6: "생울타리 안쪽 띠(마을 끝에서 1~2칸)" 대신 "원 경계 안쪽 1칸 띠(원 가운데에서 25~26칸)". 숲 가장자리는 원에서 바깥으로 0~2칸이라,
 //   원 경계로 재든 숲 가장자리로 재든 이끼가 닿는 원 바로 안쪽 띠를 골랐다. 나무에서 2칸·길에서 1칸 넘게, 건물 밖인 것은 그대로다.
 // - G7: "생울타리에서 4칸 넘게" 대신 "원 경계에서 4칸 넘게 안쪽(원 가운데에서 22칸 안)". 나무에서 4칸·길 칸에서 3.5칸 넘게는 그대로다.
-import { DEFAULT_VILLAGE_LAYOUT, VILLAGE, VILLAGE_BUILDINGS, VILLAGE_PATH_RECTS, VILLAGE_PLACES, VILLAGE_TREES, buildVillageData } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import { buildVillageData } from "@/lib/lobby3d/village";
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { freshSplatModule, rectsDistance, sampleMap, splatModule, type VillageGroundPlaceMap } from "../__fixtures__/village-splat-102";
 import { boundaryDistance, shapeIndex, type PathShape, type Rect, type RoundedPathShapes } from "../__fixtures__/village-paths-099";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_TOWN_HALL_LAYOUT as DEFAULT_VILLAGE_LAYOUT, PRE_VILLAGE as VILLAGE, PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_PATH_RECTS as VILLAGE_PATH_RECTS, PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_VILLAGE_TREES as VILLAGE_TREES, preTownHallData } from "../__fixtures__/village-pre-town-hall";
 
 function pathShapes(): PathShape[] {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -54,15 +57,15 @@ function gridAround(c: { x: number; z: number }, r: number, step: number): { x: 
 let map: VillageGroundPlaceMap;
 
 beforeAll(() => {
-  map = splatModule().villageGroundPlaceMap();
+  map = splatModule().villageGroundPlaceMap(PRE_TOWN_HALL_DATA);
 });
 
 jest.setTimeout(120000);
 
 describe("[spec] 102 바뀔 동작: 맨땅·이끼를 섞을 자리 지도(명세 1)", () => {
   it("G1 같은 마을이면 늘 같다: 두 번 불러도, 모듈을 새로 읽어 불러도 같은 지도다. 모양이 맞고(data 길이 = width × height × 4) 픽셀 한 변이 1칸 이하다", () => {
-    const again = splatModule().villageGroundPlaceMap();
-    const fresh = freshSplatModule().villageGroundPlaceMap();
+    const again = splatModule().villageGroundPlaceMap(PRE_TOWN_HALL_DATA);
+    const fresh = freshSplatModule().villageGroundPlaceMap(PRE_TOWN_HALL_DATA);
     const shape = (m: VillageGroundPlaceMap) => ({
       area: [m.x0, m.z0, m.x1, m.z1],
       size: [m.width, m.height],
@@ -170,7 +173,7 @@ describe("[spec] 102 바뀔 동작: 맨땅·이끼를 섞을 자리 지도(명�
   // 원 경계 띠의 이끼는 예전 경계로 지은 데이터(island: false)에서만 본다. 나무 둘레 이끼는 그대로다.
   it("G6 나무·생울타리 가까이는 이끼(115 ②: 생울타리 대신 원 경계, 섬 확장 뒤에는 예전 경계에서만): 마을 나무 가운데에서 0.6~1.4칸(길에서 1칸 넘게)과, 원 경계 안쪽 1칸 띠(원 가운데에서 25~26칸, 나무에서 2칸·길에서 1칸 넘게)의 이끼 몫 평균이 각각 0.25 이상이다", () => {
     const islandMap = map;
-    const legacyMap = (splatModule().villageGroundPlaceMap as (data?: unknown) => VillageGroundPlaceMap)(buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false }));
+    const legacyMap = (splatModule().villageGroundPlaceMap as (data?: unknown) => VillageGroundPlaceMap)(preTownHallData({ island: false }));
     const index = shapeIndex(pathShapes());
     const awayFromPath = (p: { x: number; z: number }) => !index.inside(p) && index.distance(p) === Infinity;
     const nearTree = villageGrid().filter((p) => {

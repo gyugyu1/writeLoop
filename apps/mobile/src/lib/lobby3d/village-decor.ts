@@ -5,7 +5,7 @@
 //   떨어뜨린다(밑동에 가까울수록 빽빽하다). 길과 건물 땅 위, 경계 원 밖에는 두지 않는다. 겨울에는 없다(눈).
 import { villageWork } from "./village-work";
 import type { Season } from "./daylight";
-import { DEFAULT_VILLAGE_DATA, isLegacyEdgeTile, type VillageData } from "./village";
+import { DEFAULT_VILLAGE_DATA, insidePlaza, isLegacyEdgeTile, type VillageData } from "./village";
 import { grassEdgeRadiusAt } from "./village-island";
 import { pointInLoop, roundedPathShapes, type PathPoint } from "./village-paths";
 import { villageTreeSpots } from "./village-trees";
@@ -211,6 +211,8 @@ function solidDistance(data: VillageData, x: number, z: number, ring = false): n
 const DECOR_CLEAR = 0.6;
 function decorFits(data: VillageData, x: number, z: number): boolean {
   if (!(x > 1 && x < data.layout.width - 1 && z > 1 && z < data.layout.depth - 1)) return false;
+  // 중앙 광장 돌 포장 위와 그 가장자리에는 심지 않는다
+  if (insidePlaza(data.layout, x, z, DECOR_CLEAR)) return false;
   if (decorSolid(data, Math.floor(x), Math.floor(z), false)) return false;
   if (solidDistance(data, x, z) <= DECOR_CLEAR) return false;
   const paths = villagePathIndex(data);
@@ -394,6 +396,8 @@ function* buildScatter(season: Season, data: VillageData): Generator<void, Villa
         const half = size / 2;
         if (data.buildings.some((b) => x > b.rect[0] - half && x < b.rect[2] + half && z > b.rect[1] - half && z < b.rect[3] + half)) continue;
         if (paths.inside(x, z) || paths.distance(x, z) < half) continue;
+        // 광장 돌 포장 위에는 흩뿌리지 않는다(포장이 덮지만 가장자리에 걸치지 않게)
+        if (insidePlaza(data.layout, x, z, half)) continue;
         if (season === "autumn" && leafFall(data, x, z) <= 0) continue;
         pieces.push({ kind: conf.kinds[Math.floor(rnd() * conf.kinds.length)], x, z, turn: rnd() * Math.PI * 2, size, shade: 0.85 + rnd() * 0.3 });
       }

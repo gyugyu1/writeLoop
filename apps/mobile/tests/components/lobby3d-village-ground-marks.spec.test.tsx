@@ -21,7 +21,7 @@
 //
 // 작업 103(마을 흩뿌림·흙길) 명세의 "그 때문에 고칠 기존 테스트"(사용자 2026-11-18 "진행해": 101 qa 테스트 중 풀 자국을 보는 것)로 qa가 고쳤다.
 // 103은 풀 자국(계절 색을 곱한 회색 그림 판) 대신 계절마다 다른 색칠된 흩뿌림 조각(가을 낙엽, 봄 꽃잎, 여름 초록 잎, 겨울 없음)을 흩고, 계절 색을 곱하지 않는다.
-// - "자국 자리 함수"는 계절마다 villageSeasonScatter(season)이다(모양은 tests/__fixtures__/village-ground-103.ts 머리말). 자국 메시 찾기는 그대로다.
+// - "자국 자리 함수"는 계절마다 villageSeasonScatter(season, PRE_TOWN_HALL_DATA)이다(모양은 tests/__fixtures__/village-ground-103.ts 머리말). 자국 메시 찾기는 그대로다.
 // - S3: 가을·봄·여름마다 그 계절의 조각 자리를 본다(단언은 그대로). S4: "자국 색이 계절 색을 따른다" 대신 "조각 재질 색은 회색이고 계절이 바뀌어도 같으며,
 //   인스턴스 색도 회색이다. 겨울에는 조각이 그려지지 않는다". S5·S6: 풀 자국 대신 가을 조각으로 본다(단언은 그대로).
 // - 계절을 바꾸면 조각 메시를 새로 만들어도 되지만, 그린 장면의 뿌리(<primitive object>)와 장식 메시는 그대로여야 한다(S2가 같은 메시의 보임을 본다).
@@ -44,7 +44,7 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { decorModule, type VillageDecorSpot } from "../__fixtures__/village-decor-101";
 import { SCATTER_SEASONS, scatterModule, type VillageScatterPiece } from "../__fixtures__/village-ground-103";
@@ -61,6 +61,9 @@ import {
   sourceGeometries
 } from "../__fixtures__/village-scene-101";
 import { allTreeFilesPresent, resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_VILLAGE_START as VILLAGE_START } from "../__fixtures__/village-pre-town-hall";
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -141,8 +144,8 @@ async function draw(season: Season = "summer"): Promise<Drawn> {
   const source = (loaderState.village as { scene: THREE.Object3D }).scene;
   const view = await render(
     <>
-      <village.VillageNature daylight={light as unknown as DaylightState} />
-      <village.VillageModel sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
+      <village.VillageNature villageData={PRE_TOWN_HALL_DATA} daylight={light as unknown as DaylightState} />
+      <village.VillageModel villageData={PRE_TOWN_HALL_DATA} sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
     </>
   );
   const roots = view.container
@@ -215,7 +218,7 @@ function findDecorAndMarks(drawn: Drawn, decor: VillageDecorSpot[], marks: Villa
 
 /** 장식 자리와, 계절을 주면 그 계절의 흩뿌림 조각 자리(103: 풀 자국 대신). 장식만 보는 S1·S2는 계절을 주지 않는다(조각 자리 없음). */
 function spots(season?: Season) {
-  return { decor: decorModule().villageDecorSpots(), marks: season ? scatterModule().villageSeasonScatter(season) : [] };
+  return { decor: decorModule().villageDecorSpots(PRE_TOWN_HALL_DATA), marks: season ? scatterModule().villageSeasonScatter(season, PRE_TOWN_HALL_DATA) : [] };
 }
 
 const materialsOf = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material : [m.material]);

@@ -89,9 +89,9 @@ describe("길 색인 정수 격자", () => {
     const map = villageGroundPlaceMap(DEFAULT_VILLAGE_DATA);
     const now = villagePathIndex(DEFAULT_VILLAGE_DATA);
     let checked = 0;
-    // 픽셀 가운데 점에서 잰다(지도를 만들 때와 같은 점). 간격을 띄워 훑는다
-    for (let j = 0; j < map.height; j += 3) {
-      for (let i = 0; i < map.width; i += 3) {
+    // 픽셀 가운데 점에서 잰다(지도를 만들 때와 같은 점). 간격을 띄워 훑는다(2026-12-05: 광장이 흙길에서 돌 포장으로 바뀌어 길이 짧아져 두 픽셀마다 본다)
+    for (let j = 0; j < map.height; j += 2) {
+      for (let i = 0; i < map.width; i += 2) {
         const x = map.x0 + (i + 0.5) / 2;
         const z = map.z0 + (j + 0.5) / 2;
         if (!now.inside(x, z)) continue;

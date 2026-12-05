@@ -22,8 +22,8 @@
 //   모두 명세 5가 든 옛 경계 설명이다).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { VILLAGE, VILLAGE_BUILDINGS, VILLAGE_SOLID_TILES, VILLAGE_TREES } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { grassEdgeRadiusAt } from "@/lib/lobby3d/village-island";
 
 /** 섬 풀밭(모래사장이 시작하는 풀밭 가장자리 안쪽)인지. */
@@ -46,6 +46,9 @@ import { sampleMap, splatModule } from "../__fixtures__/village-splat-102";
 import { scatterModule } from "../__fixtures__/village-ground-103";
 import { decorModule } from "../__fixtures__/village-decor-101";
 import { shapeIndex, type PathShape, type Rect, type RoundedPathShapes } from "../__fixtures__/village-paths-099";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_VILLAGE as VILLAGE, PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES, PRE_VILLAGE_TREES as VILLAGE_TREES } from "../__fixtures__/village-pre-town-hall";
 
 const SEASONS = ["autumn", "spring", "summer"] as const;
 
@@ -80,7 +83,7 @@ describe("[spec] 115 ② 흩뿌림·장식(명세 2)", () => {
   it("[바뀔] E1 낙엽·꽃잎·잎 흩뿌림은 원 안과 섬 풀밭에만 둔다: 원 밖 조각은 모래사장(풀밭 가장자리)보다 안쪽이고, 원 안 조각은 그대로 원 안 규칙을 따른다", () => {
     const mod = scatterModule();
     for (const season of SEASONS) {
-      const all = mod.villageSeasonScatter(season);
+      const all = mod.villageSeasonScatter(season, PRE_TOWN_HALL_DATA);
       expect(all.filter((p) => !insideCircle115b(p.x, p.z) && !inIslandGrass(p.x, p.z))).toEqual([]);
       const pieces = all.filter((p) => insideCircle115b(p.x, p.z));
       expect({ season, some: pieces.length > 0, outside: pieces.filter((p) => !insideCircle115b(p.x, p.z)).length, first: outsideList(pieces) }).toEqual({
@@ -90,13 +93,13 @@ describe("[spec] 115 ② 흩뿌림·장식(명세 2)", () => {
         first: []
       });
     }
-    expect(mod.villageSeasonScatter("winter")).toEqual([]);
+    expect(mod.villageSeasonScatter("winter", PRE_TOWN_HALL_DATA)).toEqual([]);
   });
 
   it("[그대로] E2 원 안의 흩뿌림 조각은 지금 자리 그대로다: 계절마다 원 안 조각 모음(종류·자리·방향·크기·밝기)의 개수와 sha256이 기준 커밋 be29bd1의 원 안 조각과 같다", () => {
     const mod = scatterModule();
     for (const season of SEASONS) {
-      const inside = mod.villageSeasonScatter(season).filter((p) => insideCircle115b(p.x, p.z));
+      const inside = mod.villageSeasonScatter(season, PRE_TOWN_HALL_DATA).filter((p) => insideCircle115b(p.x, p.z));
       // 116 04 결정 3: 가을 낙엽은 A 그루 둘레에만 놓이므로 자리 모음은 바뀐다. 가을은 조각 크기(0.3~0.55)·밝기(0.85~1.15)·종류(0~7)가 그대로인지만 본다(봄·여름은 그대로 견준다)
       if (season === "autumn") {
         const bad = inside.filter((p) => p.size < 0.3 - 1e-6 || p.size > 0.55 + 1e-6 || p.shade < 0.85 - 1e-6 || p.shade > 1.15 + 1e-6 || !Number.isInteger(p.kind) || p.kind < 0 || p.kind > 7);
@@ -108,7 +111,7 @@ describe("[spec] 115 ② 흩뿌림·장식(명세 2)", () => {
   });
 
   it("[그대로] E4 꽃·풀 장식은 원 안에만 있다: 장식이 모두 원 안이다(117: 막힌 칸을 피하는 규칙·종류·배율 범위는 그대로이고 자리 모음은 나무 자리를 따라 바뀐다. 117 전: 개수 127과 sha256이 기준 커밋 be29bd1과 같다)", () => {
-    const all = decorModule().villageDecorSpots();
+    const all = decorModule().villageDecorSpots(PRE_TOWN_HALL_DATA);
     expect(all.filter((p) => !insideCircle115b(p.x, p.z) && !inIslandGrass(p.x, p.z))).toEqual([]);
     const spots = all.filter((p) => insideCircle115b(p.x, p.z));
     expect({ outside: spots.filter((p) => !insideCircle115b(p.x, p.z)).length, first: outsideList(spots) }).toEqual({ outside: 0, first: [] });
@@ -122,7 +125,7 @@ describe("[spec] 115 ② 흩뿌림·장식(명세 2)", () => {
 
 describe("[spec] 115 ② 풀밭 무늬 이끼(명세 3)", () => {
   it("[바뀔] E5 옛 사각형 가장자리에는 이끼가 짙지 않다: 옛 사각형 끝 1칸 띠 가운데 원 가운데에서 32칸 넘게 먼 곳의 이끼 몫 평균이, 마을 나무 둘레(0.6~1.4칸) 평균의 절반 이하다", () => {
-    const map = splatModule().villageGroundPlaceMap();
+    const map = splatModule().villageGroundPlaceMap(PRE_TOWN_HALL_DATA);
     const index = shapeIndex(pathShapes());
     const nearTree = villageGrid().filter((p) => {
       const d = treeDistance(p);
@@ -140,7 +143,7 @@ describe("[spec] 115 ② 풀밭 무늬 이끼(명세 3)", () => {
   });
 
   it("[그대로] E6 맨땅 규칙은 그대로다: 지도 범위·픽셀 수가 같고, 맨땅 몫(R) 전체가 기준 커밋 be29bd1과 같다(117: 마을 나무 둘레 이끼 몫(G)은 나무 자리를 따라 바뀐다)", () => {
-    const map = splatModule().villageGroundPlaceMap();
+    const map = splatModule().villageGroundPlaceMap(PRE_TOWN_HALL_DATA);
     expect({ x0: map.x0, z0: map.z0, x1: map.x1, z1: map.z1, width: map.width, height: map.height }).toEqual(PLACE_MAP_EXTENT_115_2);
     // 117: 이끼 몫(G)은 마을 나무 둘레에 짙으므로 나무 자리가 바뀌면 지도도 바뀐다(115 전 기대: mossCount 5024와 moss sha256 69e10085…). 맨땅 몫(R) 전체는 그대로 견준다
     const digest = placeMapKeepDigest115b(map);

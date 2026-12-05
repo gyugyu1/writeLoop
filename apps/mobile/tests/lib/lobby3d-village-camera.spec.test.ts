@@ -15,7 +15,7 @@
 // 2026-12-04(사용자 요청: 모여봐요 동물의 숲처럼 마을 일반 시점에도 하늘이 담기게)로 C1을 고쳤다. 마을 카메라는 방과 같은 값(42도·30도) 대신
 // 덜 숙인 VILLAGE_VIEW(내려다보는 각 30도, 시야각 36도)로 보고, 옆으로 돌지 않는 것은 그대로다. 다른 단언은 그대로다.
 import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_BOUNDS, VILLAGE_VIEW, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
-import { VILLAGE, VILLAGE_PLACES } from "@/lib/lobby3d/village";
+
 
 // 섬 확장(2026-12-05)으로 고쳤다: 걷기 바닥은 섬 전체(음수 좌표에서 시작, X0~X1·Z0~Z1)이고, 카메라 끝 상자(VILLAGE_BOUNDS)는
 // 해안선 너머 바다를 몇 칸 더 덮는다. 그래서 C3은 "화면 아래 끝에 보이는 바닥이 카메라 끝 상자 안", 네 모퉁이 자리는 섬 바닥 모퉁이에서 고른다.
@@ -23,7 +23,13 @@ const X0 = VILLAGE.originX;
 const X1 = VILLAGE.originX + VILLAGE.width;
 const Z0 = VILLAGE.originZ;
 const Z1 = VILLAGE.originZ + VILLAGE.depth;
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE as VILLAGE, PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_TOWN_HALL_DATA as PRE_DATA_FOR_ENGINE } from "../__fixtures__/village-pre-town-hall";
+import { applyVillageData as applyVillageDataForSpec } from "@/lib/lobby3d/engine";
+import { DEFAULT_VILLAGE_DATA as LIVE_VILLAGE_DATA } from "@/lib/lobby3d/village";
+beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
+afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
 
 type Vec3 = { x: number; y: number; z: number };
 type Pose = { position: Vec3; lookAt: Vec3; fovDeg: number };

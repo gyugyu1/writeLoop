@@ -43,7 +43,7 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { buildVillageData, DEFAULT_VILLAGE_LAYOUT, VILLAGE_START } from "@/lib/lobby3d/village";
+import { buildVillageData } from "@/lib/lobby3d/village";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { newImageFiles103, scatterModule, type VillageScatterPiece } from "../__fixtures__/village-ground-103";
 import {
@@ -68,6 +68,9 @@ import { mockImagesAsPaths, splatLoader } from "../__fixtures__/village-splat-10
 import { TREE_KINDS, TREE_LODS, TREE_PARTS, resetTreeLoader, treePartOf } from "../__fixtures__/village-trees-113";
 import { isFountainMesh118 } from "../__fixtures__/village-fountain-118";
 import { isLampMesh120 } from "../__fixtures__/village-streetlamp-120";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_TOWN_HALL_LAYOUT as DEFAULT_VILLAGE_LAYOUT, PRE_VILLAGE_START as VILLAGE_START, preTownHallData } from "../__fixtures__/village-pre-town-hall";
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -152,8 +155,8 @@ async function draw(scene: THREE.Object3D, season: Season = "summer", reduceMoti
   const light = lightAt(season);
   const view = await render(
     <>
-      <village.VillageNature daylight={light as unknown as DaylightState} />
-      <village.VillageModel sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
+      <village.VillageNature villageData={PRE_TOWN_HALL_DATA} daylight={light as unknown as DaylightState} />
+      <village.VillageModel villageData={PRE_TOWN_HALL_DATA} sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
     </>
   );
   const roots = view.container
@@ -261,7 +264,7 @@ beforeEach(() => {
 });
 
 it.each(["early", "complete"])("방 프리워밍 중 입력을 양보하고 %s 진입에서 같은 메시·BVH 작업을 이어받는다", async (entry) => {
-  const data = buildVillageData(DEFAULT_VILLAGE_LAYOUT);
+  const data = preTownHallData();
   const preparation: VillageModule.VillagePreparation = {};
   const source = syntheticVillage112().scene;
   loaderState.village = { scene: source };
@@ -305,7 +308,7 @@ describe("[spec] 112 ③ 바뀔 동작: 계절 흩뿌림은 계절마다 인스�
         expect({ season, meshes: meshes.map((m) => `${m.name || "이름 없음"} ${m.count}개`) }).toEqual({ season, meshes: [] });
         continue;
       }
-      const pieces = scatterModule().villageSeasonScatter(season);
+      const pieces = scatterModule().villageSeasonScatter(season, PRE_TOWN_HALL_DATA);
       expect({ season, meshes: meshes.length, counts: meshes.map((m) => m.count) }).toEqual({ season, meshes: 1, counts: [pieces.length] });
       seen.set(season, meshes[0]);
     }
@@ -578,7 +581,7 @@ describe("[spec] 112 ③ 그대로 둘 동작: 계절 흩뿌림 조각의 자리
     const up = new THREE.Vector3(0, 1, 0);
     for (const season of SCATTERED) {
       await setSeason(drawn, season);
-      const pieces = scatterModule().villageSeasonScatter(season);
+      const pieces = scatterModule().villageSeasonScatter(season, PRE_TOWN_HALL_DATA);
       const meshes = scatterMeshes(drawn);
       expect({ season, meshes: meshes.length > 0 }).toEqual({ season, meshes: true });
       const cells = new Map<string, number[]>();

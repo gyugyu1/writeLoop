@@ -113,6 +113,9 @@ export class LobbySim {
   get walking(): boolean {
     return this.path.length > 0;
   }
+  get walkDestination(): Readonly<FloorPoint> | null {
+    return this.dragging ? this.dragPoint : this.path.at(-1) ?? null;
+  }
   private target: PlaceId | null = null;
   private goalHeading: number | null = null;
   private dragPoint: FloorPoint | null = null;

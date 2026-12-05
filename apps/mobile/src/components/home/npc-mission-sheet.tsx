@@ -313,7 +313,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                       {/* 두 자식의 key가 같으면 React가 중복 key 경고를 낸다: 글과 번역 칩은 서로 다른 key를 쓴다 */}
                       <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en}
                         skip={pager.reveal.skipped} onDone={pager.reveal.markDone} style={styles.english} />
-                      <TranslationToggle key={`${latestNpc.turnNo}:ko`} translation={pager.page.ko} />
+                      <TranslationToggle key={`${pager.pageKey}:${latestNpc.turnNo}:ko`}translation={pager.page.ko} />
                     </View>
                   ) : null}
                   {revealed && latestNpc?.suggestedExpression ? (

@@ -10,7 +10,7 @@ import type { ShopLine, ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
 import { colors, space, type } from "@/theme/loop-card";
 
-/** 가게 NPC와의 대화: 누구와, 무슨 말을, 주 버튼(없으면 닫기만). key가 바뀌면 번역을 다시 숨기고 대사를 처음부터 친다. */
+/** 가게 NPC와의 대화: 누구와, 무슨 말을, 주 버튼(없으면 닫기만). key가 바뀌거나 페이지가 넘어가면 번역을 다시 숨기고 대사를 처음부터 친다. */
 export interface ShopTalk {
   npc: ShopNpcId;
   line: ShopLine;
@@ -64,7 +64,7 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
           {/* 두 자식의 key가 같으면 React가 중복 key 경고를 낸다: 글과 번역 칩은 서로 다른 key를 쓴다 */}
           <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en} skip={pager.reveal.skipped}
             onDone={pager.reveal.markDone} style={styles.english} />
-          <TranslationToggle key={`${shown.npc}:${shown.key}:ko`} translation={pager.page.ko} />
+          <TranslationToggle key={`${pager.pageKey}:ko`}translation={pager.page.ko} />
         </View>
       </NpcDialogueBox>
     </Animated.View>

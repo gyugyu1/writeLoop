@@ -475,17 +475,28 @@ describe("긴 대사 페이지 넘기기(동물의 숲)", () => {
     }
   });
 
-  it("번역은 페이지에 맞춰 나뉘어 잘리지 않고, 펼쳐 둔 채 다음 페이지로 넘겨도 펼침이 이어진다", async () => {
-    await render(dialogue(true));
-    await skipTyping();
-    const koPages = paginateDialogue(LONG_EN, LONG_KO).map((page) => page.ko!);
-    expect(koPages.join(" ")).toBe(LONG_KO);
-    await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
-    expect(screen.getByText(koPages[0])).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
-    await skipTyping();
-    expect(screen.getByText(koPages[1])).toBeTruthy();
-    expect(screen.queryByText(koPages[0])).toBeNull();
+  it("번역은 페이지에 맞춰 나뉘어 잘리지 않고, 다음 페이지로 넘기면 다시 닫혀 버튼을 눌러야 보인다", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await render(dialogue(true));
+      await skipTyping();
+      const koPages = paginateDialogue(LONG_EN, LONG_KO).map((page) => page.ko!);
+      expect(koPages.join(" ")).toBe(LONG_KO);
+      await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+      expect(screen.getByText(koPages[0])).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+      await skipTyping();
+      // 다음 페이지에서는 번역이 닫혀 있다
+      expect(screen.getByRole("button", { name: "번역 보기" })).toBeCollapsed();
+      expect(screen.queryByText(koPages[0])).toBeNull();
+      expect(screen.queryByText(koPages[1])).toBeNull();
+      // 다시 누르면 이 페이지의 번역이 보인다
+      await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+      expect(screen.getByText(koPages[1])).toBeTruthy();
+      expect(errors.mock.calls.filter((call) => String(call[0]).includes("same key"))).toHaveLength(0);
+    } finally {
+      errors.mockRestore();
+    }
   });
 
   it("글과 번역 칩 key가 같아서 나는 'two children with the same key' 경고가 없다(짧은 대사도 마찬가지)", async () => {

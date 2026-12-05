@@ -34,10 +34,10 @@ describe("[spec] 101 바뀔 동작: 꽃·풀 장식 자리(01의 3, 03 결정 3)
     expect(c).toEqual(a);
   });
 
-  it("D2 마을 안에 대략 100~150개다(섬 확장 뒤: 경계 원 안. 원 밖 섬 풀밭 장식은 village-island 테스트가 본다)", () => {
+  it("D2 마을 안에 대략 230~300개다(섬 확장 뒤: 경계 원 안. 원 밖 섬 풀밭 장식은 village-island 테스트가 본다. 마을 1.5배 확장 전 70×60 칸에서는 100~150개)", () => {
     const n = decorModule().villageDecorSpots().filter((s) => Math.hypot(s.x - LAYOUT.boundary.x, s.z - LAYOUT.boundary.z) <= LAYOUT.boundary.radius).length;
-    expect(n).toBeGreaterThanOrEqual(100);
-    expect(n).toBeLessThanOrEqual(150);
+    expect(n).toBeGreaterThanOrEqual(230);
+    expect(n).toBeLessThanOrEqual(300);
   });
 
   it("D3 종류는 꽃 무리(흰·노랑·분홍·빨강), 클로버, 풀 포기 여섯 가지이고 모두 쓰인다", () => {

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { Season } from "@/lib/lobby3d/daylight";
-import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, type VillageData, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, villageSeedGrid, type VillageData, type VillageBuildingId } from "@/lib/lobby3d/village";
 import { villageWindowGlow } from "@/lib/lobby3d/village-roaming-schedule";
 import { subdivideForCurve } from "@/lib/lobby3d/curve-subdivide";
 import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
@@ -184,16 +184,17 @@ function buildNature(data: VillageData): Nature {
   const groundMat = new THREE.MeshLambertMaterial({ color: 0x8cc76a });
   const { x: cx, z: cz } = data.layout.boundary;
   // 섬이면 풀밭은 섬 가운데의 원판이다(가장자리는 모래가 덮는다). 예전 마을은 마을 칸 밖으로 VILLAGE_GROUND_MARGIN씩 뻗는 판이다.
-  // 둥근 지평선 곡률이 꼭짓점마다 들어가도록 잘게 나눈다(원판은 고리 여러 겹, 둘레 128칸 = 약 2칸 변)
-  const legacyWidth = data.layout.width + VILLAGE_GROUND_MARGIN * 2;
-  const legacyDepth = data.layout.depth + VILLAGE_GROUND_MARGIN * 2;
+  // 둥근 지평선 곡률이 꼭짓점마다 들어가도록 잘게 나눈다(원판은 고리 여러 겹, 둘레 160칸 = 가장자리 약 2.6칸 변)
+  const seedGrid = villageSeedGrid(data.layout);
+  const legacyWidth = seedGrid.width + VILLAGE_GROUND_MARGIN * 2;
+  const legacyDepth = seedGrid.depth + VILLAGE_GROUND_MARGIN * 2;
   const groundGeometry = data.island
-    ? new THREE.RingGeometry(0, ISLAND_GROUND_RADIUS, 128, Math.ceil(ISLAND_GROUND_RADIUS / GROUND_CURVE_EDGE))
+    ? new THREE.RingGeometry(0, ISLAND_GROUND_RADIUS, 160, Math.ceil(ISLAND_GROUND_RADIUS / GROUND_CURVE_EDGE))
     : new THREE.PlaneGeometry(legacyWidth, legacyDepth, Math.ceil(legacyWidth / GROUND_CURVE_EDGE), Math.ceil(legacyDepth / GROUND_CURVE_EDGE));
   const ground = new THREE.Mesh(groundGeometry, groundMat);
   ground.rotation.x = -Math.PI / 2;
   if (data.island) ground.position.set(cx, VILLAGE_GROUND_Y, cz);
-  else ground.position.set(data.layout.width / 2, VILLAGE_GROUND_Y, data.layout.depth / 2);
+  else ground.position.set(seedGrid.originX + seedGrid.width / 2, VILLAGE_GROUND_Y, seedGrid.originZ + seedGrid.depth / 2);
   ground.raycast = () => {};
   group.add(ground);
   const paths = buildPaths(data);
@@ -240,8 +241,12 @@ export function VillageNature({ daylight, preparation, villageData = DEFAULT_VIL
   const hemi = useMemo(() => new THREE.HemisphereLight(0xe4f4ff, 0x6f9f55, 1.5), []);
   const sun = useMemo(() => {
     const light = new THREE.DirectionalLight(0xfff0d8, 1.7);
-    light.position.set(villageData.layout.width / 2 - 10, 18, villageData.layout.depth / 2 + 12);
-    light.target.position.set(villageData.layout.width / 2, 0, villageData.layout.depth / 2);
+    // 시드 마을 칸 가운데를 비춘다(방향만 쓰므로 마을 넓이와 관계없이 같은 빛이다)
+    const grid = villageSeedGrid(villageData.layout);
+    const cx = grid.originX + grid.width / 2;
+    const cz = grid.originZ + grid.depth / 2;
+    light.position.set(cx - 10, 18, cz + 12);
+    light.target.position.set(cx, 0, cz);
     return light;
   }, [villageData]);
   const { scene } = useThree();

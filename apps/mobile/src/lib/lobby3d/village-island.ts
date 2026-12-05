@@ -1,5 +1,5 @@
 // 바깥 마을 섬의 모양(그림을 그리지 않는 계산): 마을 경계 원과 같은 가운데에서 풀밭 → 모래사장 → 바다로 이어진다.
-// 시드 마을(건물·길·마을 안 나무)은 시드 마을 경계 원(village-layout.json boundary, 반지름 30: 2026-12-05 시청·중앙 광장 자리를 내며 26에서 넓힘) 안에 두고,
+// 시드 마을(건물·길·마을 안 나무)은 시드 마을 경계 원(village-layout.json boundary, 반지름 45: 2026-12-05 시청·중앙 광장 자리를 내며 26에서 30으로, 같은 날 새 이웃 셋이 오며 마을을 1.5배로 넓혀 45로) 안에 두고,
 // 섬은 풀밭(GRASS_RADIUS까지)과 모래사장(SHORE_RADIUS 해안선까지)으로 이어진다. 해안선 너머는 바다라 걸을 수 없다.
 // 가장자리는 사인 몇 개를 섞어 부드럽게 들쭉날쭉하다. 걷기(village.ts 막힌 칸), 땅·모래·바다 그리기(lobby3d-village·village-sea),
 // 발소리(footstep-surface)가 모두 이 파일의 같은 식을 쓴다. 셰이더는 islandGlsl()이 같은 상수로 만든 GLSL을 쓴다.
@@ -9,18 +9,19 @@ export interface IslandCenter {
   z: number;
 }
 
-/** 풀밭 가장자리(모래가 시작하는 곳) 평균 반지름(칸). 예전 경계 원(26)보다 8칸 넓다. */
-export const ISLAND_GRASS_RADIUS = 34;
+/** 풀밭 가장자리(모래가 시작하는 곳) 평균 반지름(칸). 2026-12-05 마을 1.5배 확장으로 34에서 51로 넓혔다(시드 마을 경계 45보다 6칸 넓다). */
+export const ISLAND_GRASS_RADIUS = 51;
 /**
  * 해안선(바닷물이 시작하는 곳) 평균 반지름(칸). 모래사장은 평균 13칸 폭이다(2026-12-05 해변 확장: 예전 6칸의 두 배 남짓).
- * 풀밭(34)·시드 마을(26)은 그대로 두고 모래사장만 넓혀, 잔디 끝에서 물가까지 여유 있게 거닐 수 있다.
+ * 마을 1.5배 확장(풀밭 34 → 51)에서도 모래사장 폭은 그대로 두고 해안선을 함께 밀었다(47 → 64).
  */
-export const ISLAND_SHORE_RADIUS = 47;
+export const ISLAND_SHORE_RADIUS = 64;
 /**
  * 바다 판이 섬 가운데에서 덮는 반지름(칸). 거의 평평한 지평선(보는 점에서 65~120칸 앞)을 섬 끝에 서서 보아도, 화면 옆 끝까지 지평선 너머가 바다 판 안이다.
  * 지평선 너머는 지평선 대기(장면 안개)로 하늘 지평선 색이고, 카메라 far(200) 밖은 같은 색의 하늘 바탕이 보인다.
+ * 해안선 너머로 225칸을 덮는다(해안선 47일 때 272였고, 마을 1.5배 확장으로 해안선이 17칸 밀려 289).
  */
-export const ISLAND_SEA_OUTER = 272;
+export const ISLAND_SEA_OUTER = 289;
 /** 걸을 수 있는 끝: 해안선에서 이만큼(칸) 안쪽. 물가의 젖은 모래까지 걸어가고 물에는 들어가지 않는다. */
 export const ISLAND_WALK_INSET = 1;
 /** 모래가 풀로 바래는 폭(풀밭 가장자리 안팎으로, 칸). */
@@ -152,8 +153,8 @@ export interface IslandGroveTree {
   species: "A" | "Pine";
 }
 
-/** 바깥 풀밭 나무 수와 서로 띄울 거리(칸), 예전 경계 원과 풀밭 가장자리에서 띄울 거리(칸). */
-const GROVE_COUNT = 30;
+/** 바깥 풀밭 나무 수와 서로 띄울 거리(칸), 안쪽 반지름과 풀밭 가장자리에서 띄울 거리(칸). 마을 1.5배 확장으로 고리가 넓어져 30에서 60그루로 늘렸다. */
+const GROVE_COUNT = 60;
 const GROVE_GAP = 4.2;
 const GROVE_INNER_CLEAR = 1.6;
 const GROVE_EDGE_CLEAR = 2.2;
@@ -173,7 +174,7 @@ function seeded(seed: number) {
 export function islandGroveTrees(center: IslandCenter, innerRadius: number, blocked: (x: number, z: number) => boolean = () => false): IslandGroveTree[] {
   const rnd = seeded(4049);
   const trees: IslandGroveTree[] = [];
-  for (let tries = 0; tries < 3000 && trees.length < GROVE_COUNT; tries += 1) {
+  for (let tries = 0; tries < 6000 && trees.length < GROVE_COUNT; tries += 1) {
     const a = rnd() * Math.PI * 2;
     const t = rnd();
     const lo = innerRadius + GROVE_INNER_CLEAR;

@@ -18,20 +18,25 @@ beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
 afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
 
 /** 바다 한가운데(어느 해안선보다 먼 점). */
-// 해변 확장(2026-12-05, 해안선 평균 반지름 47·가장 먼 곳 약 49.2) 뒤에도 바다다
-const SEA = { x: -21.5, z: 26 };
-const SEA_CORNER = { x: 69.5, z: 59.5 };
+// 마을 1.5배 확장(2026-12-05, 해안선 평균 반지름 64·가장 먼 곳 약 66.2) 뒤에도 바다이고 걷기 격자 안이다
+// (예전 점 (-21.5, 26)·(69.5, 59.5)은 넓어진 섬의 풀밭·모래사장이 되어 해안선 너머로 옮겼다)
+const SEA = { x: -36.5, z: 26 };
+const SEA_CORNER = { x: 83.5, z: 63.5 };
 
-/** 걸을 수 있는 칸 가운데 point에서 가장 가까운 거리. */
+/**
+ * 걸을 수 있는 칸 가운데 point에서 가장 가까운 거리. 가까운 차례로 보다가 처음 받아들인 칸의 거리를 준다(모든 칸에 accept를 부르면
+ * 마을 1.5배 확장으로 넓어진 격자에서 길 찾기를 수만 번 하게 된다. 가장 가까운 거리는 같다).
+ */
 function nearestFreeDistance(point: { x: number; z: number }, accept: (p: { x: number; z: number }) => boolean = () => true): number {
-  let best = Infinity;
+  const cells: { x: number; z: number; d: number }[] = [];
   for (let c = VILLAGE.originX; c < VILLAGE.originX + VILLAGE.width; c += 1) {
     for (let r = VILLAGE.originZ; r < VILLAGE.originZ + VILLAGE.depth; r += 1) {
       const p = { x: c + 0.5, z: r + 0.5 };
-      if (isFree(p.x, p.z) && accept(p)) best = Math.min(best, Math.hypot(p.x - point.x, p.z - point.z));
+      if (isFree(p.x, p.z)) cells.push({ ...p, d: Math.hypot(p.x - point.x, p.z - point.z) });
     }
   }
-  return best;
+  cells.sort((a, b) => a.d - b.d);
+  return cells.find((p) => accept(p))?.d ?? Infinity;
 }
 
 const HOME = { x: 35.5, z: 12.9 };

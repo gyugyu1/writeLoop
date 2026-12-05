@@ -6,7 +6,7 @@ import { PRECIPITATION_TOP, createVillageWeather, precipitationBox } from "@/com
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import { startLobbyFrameLoop } from "@/lib/lobby3d/frame-loop";
 import { VILLAGE_BUILDINGS } from "@/lib/lobby3d/village";
-import { PRECIPITATION_PERIOD, createVillagePrecipitation, precipitationCenter, type PrecipitationKind, type PrecipitationUniformValues } from "@/lib/lobby3d/weather-fx";
+import { PRECIPITATION_PERIOD, RAIN_SPEED_RANGE, createVillagePrecipitation, precipitationCenter, type PrecipitationKind, type PrecipitationUniformValues } from "@/lib/lobby3d/weather-fx";
 import type { WeatherCondition } from "@/lib/lobby3d/weather";
 
 jest.mock("three", () => {
@@ -182,7 +182,8 @@ describe("마을 강수: 멈추지 않고 내린다", () => {
     layer.update(10 + 1 / 30, box, 1, { tilt: 0.1, speed: 26, length: 1, width: 1 });
     centers("rain", mesh, 40).forEach((p, i) => {
       if (p.y > before[i].y) return; // 바닥에서 위로 감싼 것
-      expect(p.distanceTo(before[i])).toBeLessThan((26 * 1.2) / 30);
+      // 한 틱에 가장 빠른 방울이 새 빠르기로 떨어지는 만큼(바람 결 기울기 몫 조금 더)까지만 움직인다
+      expect(p.distanceTo(before[i])).toBeLessThan((26 * (RAIN_SPEED_RANGE.max + 0.08)) / 30);
     });
     layer.dispose();
   });

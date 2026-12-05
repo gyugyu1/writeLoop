@@ -575,6 +575,8 @@ export function createOutdoor(centerX: number, groundY: number, trees?: GLTF[]):
           const extra = Math.round(EXTRA_CLOUDS * Math.max(0, Math.min(1, (look.cloudCover - 0.3) / 0.7)));
           const extraClouds = weatherLayer.extraClouds;
           for (let i = 0; i < extraClouds.length; i += 1) extraClouds[i].visible = i < extra;
+          // 창밖 빗줄기 색도 하늘빛·밤·번개에 맞춘다
+          if (look.rain > 0.001) weatherLayer.rain.setLight(ambience.skyHorizon, ambience.night ?? 0, flash);
         }
       } else {
         weatherShown = null;

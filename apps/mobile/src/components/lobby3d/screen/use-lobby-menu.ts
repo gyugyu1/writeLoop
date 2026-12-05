@@ -100,7 +100,7 @@ export function useLobbyMenu({
     }).catch(() => undefined);
     return () => { active = false; };
   }, [canShowVillageGuide]);
-  const heroHeight = streakHeroHeight(hero.flame);
+  const heroHeight = streakHeroHeight(hero.flame, topRow.heroWidth);
   const heroBottom = headerTop + heroHeight;
   // 칩 몸체(불꽃 여백 아래) 윗선. 옆 시각·날짜·날씨 HUD는 카드 윗선에 맞추고, 연속 칩 오른쪽 TOP_ROW_GAP 떨어져 선다
   const envPillTop = heroBottom - STREAK_HERO_HEIGHT + STREAK_HERO_CARD_TOP;

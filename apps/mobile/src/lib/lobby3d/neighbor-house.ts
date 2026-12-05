@@ -11,6 +11,13 @@ export type NeighborHouseArea = `${NeighborId}House`;
 export type NeighborPlaceId = NeighborId | `${NeighborId}Exit`;
 export type NeighborReaction = { npcId: NeighborId; clip: "Talk" | "Surprised"; sequence: number };
 
+/**
+ * 이웃(올리버·헤이즐)에게 말을 걸면 인사(Greet 2.4초)를 시작하고 이만큼(초) 지나면 대화창이 열린다.
+ * 인사가 끝나길 다 기다리면 답답해서(2026-12-03 사용자 피드백) 손 흔들기가 한 번 보일 만큼만 기다린다. 인사는 대화창 뒤에서 계속된다.
+ * 마을을 산책하는 이웃에게 말을 걸 때도 같다.
+ */
+export const NEIGHBOR_GREET_OPEN_S = 0.8;
+
 export function isNeighborHouse(area: string): area is NeighborHouseArea {
   return NEIGHBOR_IDS.some((id) => area === `${id}House`);
 }

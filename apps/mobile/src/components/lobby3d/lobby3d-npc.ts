@@ -2,10 +2,12 @@ import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { ToonKit } from "./lobby3d-character";
+import { NEIGHBOR_GREET_OPEN_S } from "@/lib/lobby3d/neighbor-house";
 
 // 주민과 가게 NPC는 라룹이와 같은 카툰 명암을 쓰고 모델에 든 Idle을 되풀이한다.
 // 시선: Idle 위에 매 프레임 머리 뼈를 플레이어(라룹이) 쪽으로 돌린다(좌우·위아래 제한, 감쇠. 뒤쪽이거나 멀면 정면으로 천천히 돌아온다).
 // 한 번 하는 동작: 인사(Greet, 부르는 쪽이 정한 때)와 딴짓(Fidget, 모델에 있으면 Idle 중 무작위 간격). Idle에서 섞어 들어가고 끝나면 Idle로 섞어 돌아간다.
+// 걷기(Walk, 마을 산책 이웃): Idle과 함께 늘 돌고 무게만 섞는다(setWalking). 몸 방향은 산책 행동 규칙이 정한 값을 그대로 쓴다(steer).
 
 const DEG = Math.PI / 180;
 
@@ -37,7 +39,9 @@ export const NPC_MOTION = {
   fidgetOut: 0.3,
   /** 딴짓 간격: Idle로 서 있는 시간이 이 사이의 무작위 값만큼 지나면 한 번 한다. */
   fidgetMinGap: 8,
-  fidgetMaxGap: 15
+  fidgetMaxGap: 15,
+  /** 걷기(Walk)와 서 있기(Idle) 사이를 섞는 시간(초). 마을 산책 이웃이 멈추고 걷기 시작할 때 미끄러지듯 넘어간다. */
+  walkBlend: 0.25
 } as const;
 
 /**
@@ -58,11 +62,8 @@ export function turnToward(current: number, goal: number, delta: number, rate: n
   return current + diff * (1 - Math.exp(-rate * Math.max(0, delta)));
 }
 
-/**
- * 이웃(올리버·헤이즐)에게 말을 걸면 인사(Greet 2.4초)를 시작하고 이만큼(초) 지나면 대화창이 열린다.
- * 인사가 끝나길 다 기다리면 답답해서(2026-12-03 사용자 피드백) 손 흔들기가 한 번 보일 만큼만 기다린다. 인사는 대화창 뒤에서 계속된다.
- */
-export const NEIGHBOR_GREET_OPEN_S = 0.8;
+// 이웃 인사 뒤 대화창을 여는 때(초). three를 읽지 않는 화면(마을 산책 대화)도 쓰므로 neighbor-house에 둔다
+export { NEIGHBOR_GREET_OPEN_S };
 
 /** 이웃 인사 중 대화창을 열 때인지. opened는 이번 인사에서 이미 열었는지, wasGreeting은 앞 프레임에 인사 중이었는지. */
 export function neighborGreetOpenNow(motion: NpcMotion, motionTime: number, wasGreeting: boolean, opened: boolean): boolean {
@@ -72,8 +73,8 @@ export function neighborGreetOpenNow(motion: NpcMotion, motionTime: number, wasG
   return wasGreeting;
 }
 
-/** 지금 하는 동작: 서 있기(Idle), 인사, 딴짓. */
-export type NpcMotion = "idle" | "greet" | "fidget" | "Talk" | "Surprised";
+/** 지금 하는 동작: 서 있기(Idle), 걷기(Walk, 마을 산책), 인사, 딴짓, 대화 반응. */
+export type NpcMotion = "idle" | "walk" | "greet" | "fidget" | "Talk" | "Surprised";
 
 /** 시선 목표(라디안). yaw는 몸 왼쪽(+X)이 양수, pitch는 위가 양수. */
 export interface GazeAngles {
@@ -120,6 +121,16 @@ export interface BuiltNpc {
   faceToward(target: { x: number; z: number } | null): void;
   /** 몸이 아직 돌고 있는지(목표 방향과 다르면 true). */
   turning(): boolean;
+  /**
+   * 몸 방향을 바로 정한다(마을 산책: 행동 규칙이 이미 부드럽게 돌린 방향). 이 방향이 다음 목표가 되어 update가 되돌리지 않는다.
+   */
+  steer(heading: number): void;
+  /** 모델에 걷기(Walk) 클립이 있는지. */
+  readonly canWalk: boolean;
+  /** 걷기를 켜고 끈다(Idle과 walkBlend초 동안 섞는다). timeScale은 걷는 빠르기에 맞춘 재생 빠르기. 걷는 동안에는 딴짓을 저절로 하지 않는다. */
+  setWalking(walking: boolean, timeScale?: number): void;
+  /** 딴짓(Fidget)을 한 번 한다(마을 산책 행동 규칙이 정한 때). 클립이 없거나 이미 하는 중이거나 동작 줄이기면 false. */
+  fidget(): boolean;
   /** 지금 하는 동작. */
   motion(): NpcMotion;
   /** 지금 동작을 시작하고 지난 시간(초). 서 있을 때는 0. */
@@ -142,7 +153,7 @@ export interface BuiltNpc {
 export function buildNpc(
   gltf: GLTF,
   kit: ToonKit,
-  options: { name: string; scale: number; heading: number; random?: () => number }
+  options: { name: string; scale: number; heading: number; random?: () => number; autoFidget?: boolean }
 ): BuiltNpc {
   const group = new THREE.Group();
   group.name = options.name;
@@ -191,6 +202,12 @@ export function buildNpc(
   const idleClip = clipNamed("Idle");
   const idle = idleClip ? mixer.clipAction(idleClip) : null;
   idle?.play();
+  // 걷기: 처음 걸을 때 믹서에 붙이고(걷지 않는 집 안·가게 NPC에는 붙지 않는다), 그 뒤로는 Idle과 함께 켜 둔 채 무게만 섞는다(다시 걸을 때 처음부터 돌아 튀지 않게)
+  const walkClip = clipNamed("Walk");
+  let walkAction: THREE.AnimationAction | null = null;
+  let walkWeight = 0;
+  let walkGoal = 0;
+  const autoFidget = options.autoFidget ?? true;
   mixer.update(0);
 
   // 한 번 하는 동작(인사·딴짓). 무게는 프레임마다 직접 정한다: 지금 동작 w, 인사로 끊겨 섞어 내리는 딴짓 p, Idle은 나머지(1 - w - p).
@@ -254,9 +271,14 @@ export function buildNpc(
     shot.action.setEffectiveWeight(0);
     shot.action.play();
   };
+  // 서 있기 몫(base)을 Idle과 Walk가 걷기 무게대로 나눈다
+  const setBase = (base: number) => {
+    idle?.setEffectiveWeight(base * (1 - walkWeight));
+    walkAction?.setEffectiveWeight(base * walkWeight);
+  };
   const setWeights = () => {
     if (!current) {
-      idle?.setEffectiveWeight(1);
+      setBase(1);
       return;
     }
     const w = weightOf(current, t);
@@ -267,11 +289,15 @@ export function buildNpc(
       if (p > 0) prev.action?.setEffectiveWeight(p);
       else stopPrev();
     }
-    idle?.setEffectiveWeight(Math.max(0, 1 - w - p));
+    setBase(Math.max(0, 1 - w - p));
   };
   /** 한 번 동작의 시간을 delta만큼 진행하고 딴짓 때를 본 뒤, 이번 프레임의 무게를 정한다(믹서 갱신 전에 부른다). */
   const advance = (delta: number) => {
     const dt = Math.max(0, delta);
+    if (walkWeight !== walkGoal) {
+      const k = npc.reduceMotion ? 1 : Math.min(1, dt / NPC_MOTION.walkBlend);
+      walkWeight += Math.sign(walkGoal - walkWeight) * Math.min(Math.abs(walkGoal - walkWeight), k);
+    }
     if (current) {
       t += dt;
       if (t >= current.duration) {
@@ -282,7 +308,7 @@ export function buildNpc(
         t = 0;
         fidgetAfter = fidgetShot ? nextGap() : Infinity;
       }
-    } else if (fidgetShot && !npc.reduceMotion) {
+    } else if (fidgetShot && autoFidget && walkGoal === 0 && !npc.reduceMotion) {
       fidgetAfter -= dt;
       if (fidgetAfter <= 0) start("fidget", fidgetShot);
     }
@@ -363,7 +389,27 @@ export function buildNpc(
     turning() {
       return group.rotation.y !== (faceGoal ?? baseHeading);
     },
-    motion: () => state,
+    steer(heading) {
+      faceGoal = heading;
+      group.rotation.y = heading;
+    },
+    canWalk: walkClip !== null,
+    setWalking(walking, timeScale = 1) {
+      if (walking && walkClip && !walkAction) {
+        walkAction = mixer.clipAction(walkClip);
+        walkAction.setEffectiveWeight(0);
+        walkAction.play();
+      }
+      walkGoal = walking && walkAction ? 1 : 0;
+      if (walkAction) walkAction.timeScale = timeScale;
+    },
+    fidget() {
+      if (!fidgetShot || npc.reduceMotion || current) return false;
+      start("fidget", fidgetShot);
+      setWeights();
+      return true;
+    },
+    motion: () => (state === "idle" && walkGoal === 1 ? "walk" : state),
     motionTime: () => (current ? t : 0),
     greet() {
       if (!greetShot || npc.reduceMotion || state === "greet") return false;

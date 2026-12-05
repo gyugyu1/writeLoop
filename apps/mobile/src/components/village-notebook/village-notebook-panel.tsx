@@ -150,7 +150,7 @@ function EpisodeMemoryCard({ neighborId, episode }: { neighborId: string; episod
   return (
     <View style={styles.episode} testID={`notebook-episode-${neighborId}-${episode.key}`}>
       {entries.length > 0 ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${episode.titleKo} 기록 ${open ? "접기" : "펼치기"}`}
+        <Pressable accessibilityRole="button" accessibilityLabel={`${episode.titleKo}, ${range ? `${range}, ` : ""}${episodeStatusLabel(episode)}, 기록 ${open ? "접기" : "펼치기"}`}
           accessibilityState={{ expanded: open }} style={styles.episodeHead} onPress={() => setOpen(!open)}>
           {head}
         </Pressable>

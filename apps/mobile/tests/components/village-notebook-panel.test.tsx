@@ -107,8 +107,10 @@ describe("에피소드 추억 노트", () => {
     const route = within(screen.getByTestId("notebook-episode-oliver-oliver-cloud-route"));
     expect(route.getByText("11월 30일 ~ 12월 1일")).toBeOnTheScreen();
     expect(route.getByText("함께 나눈 이야기")).toBeOnTheScreen();
-    const toggle = oliverCard().getByRole("button", { name: "사라진 편지 기록 펼치기" });
+    // 버튼 이름에 날짜 범위와 상태가 함께 담겨 화면 낭독기가 카드 내용을 읽는다
+    const toggle = oliverCard().getByRole("button", { name: "사라진 편지, 12월 3일 ~ 12월 4일, 이어지는 이야기, 기록 펼치기" });
     expect(toggle).toBeCollapsed();
+    expect(oliverCard().getByRole("button", { name: "구름 배달길, 11월 30일 ~ 12월 1일, 함께 나눈 이야기, 기록 펼치기" })).toBeCollapsed();
     expect(screen.queryByTestId("notebook-episode-entries-oliver-oliver-lost-letter")).toBeNull();
     expect(screen.queryByText("12월 3일 · 안개 속 봉투")).toBeNull();
   });
@@ -116,7 +118,7 @@ describe("에피소드 추억 노트", () => {
   test("카드를 누르면 장면별 날짜 · 소제목과 한 줄 기록이 순서대로 펼쳐지고, 다시 누르면 접힌다", async () => {
     await render(sheet());
     await screen.findByTestId("notebook-neighbors");
-    await fireEvent.press(oliverCard().getByRole("button", { name: "사라진 편지 기록 펼치기" }));
+    await fireEvent.press(oliverCard().getByRole("button", { name: "사라진 편지, 12월 3일 ~ 12월 4일, 이어지는 이야기, 기록 펼치기" }));
     const entries = within(screen.getByTestId("notebook-episode-entries-oliver-oliver-lost-letter"));
     expect(entries.getByText("12월 3일 · 안개 속 봉투")).toBeOnTheScreen();
     expect(entries.getByText("I found an old envelope near the mailbox.")).toBeOnTheScreen();
@@ -124,7 +126,7 @@ describe("에피소드 추억 노트", () => {
     expect(entries.getByText("We followed small footprints to the post office.")).toBeOnTheScreen();
     const heads = screen.getAllByText(/^12월 \d일 · /).map((node) => node.children.join(""));
     expect(heads).toEqual(["12월 3일 · 안개 속 봉투", "12월 4일 · 우체통 옆 발자국"]);
-    const toggle = oliverCard().getByRole("button", { name: "사라진 편지 기록 접기" });
+    const toggle = oliverCard().getByRole("button", { name: "사라진 편지, 12월 3일 ~ 12월 4일, 이어지는 이야기, 기록 접기" });
     expect(toggle).toBeExpanded();
     // 다른 에피소드 카드는 그대로 접혀 있다
     expect(screen.queryByTestId("notebook-episode-entries-oliver-oliver-cloud-route")).toBeNull();
@@ -176,7 +178,10 @@ describe("에피소드 추억 노트", () => {
     await screen.findByTestId("notebook-neighbors");
     const meta = /Day|\d\s*\/\s*3|완주|예고|다음 이야기|남은|클리어|\d+일째|\d+일차/;
     expect(screen.queryByText(meta)).toBeNull();
-    for (const name of ["사라진 편지 기록 펼치기", "구름 배달길 기록 펼치기"]) {
+    for (const name of [
+      "사라진 편지, 12월 3일 ~ 12월 4일, 이어지는 이야기, 기록 펼치기",
+      "구름 배달길, 11월 30일 ~ 12월 1일, 함께 나눈 이야기, 기록 펼치기"
+    ]) {
       await fireEvent.press(screen.getByRole("button", { name }));
     }
     expect(screen.getByTestId("notebook-episode-entries-oliver-oliver-cloud-route")).toBeOnTheScreen();

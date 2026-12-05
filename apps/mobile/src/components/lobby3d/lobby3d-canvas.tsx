@@ -62,7 +62,7 @@ import { WorldCurveCulling } from "./world-curve-culling";
 import { disposeEditGrid, disposeWorld } from "./canvas/dispose";
 import { buildEditGrid, drawEditMarks } from "./canvas/edit-overlay";
 import { liftObjects, poseFurniture, type LiftedObject } from "./canvas/furniture-pose";
-import { ClothingLayer, ResidentLayer, RoomVillagePrewarm, Settled, ShopLayer, VillageLayer } from "./canvas/layers";
+import { ClothingLayer, ResidentLayer, RoamersLayer, RoomVillagePrewarm, Settled, ShopLayer, VillageLayer } from "./canvas/layers";
 import { createPicker } from "./canvas/picking";
 import type { Lobby3dCanvasProps, LobbyPointerPhase } from "./canvas/types";
 import { ROOM_SETTLE_LIMIT_S, ROOM_SMOOTH_FRAMES, ROOM_SMOOTH_FRAME_S, framesSettled, warmUpScenes, warmUpStandIns } from "./canvas/warmup";
@@ -159,6 +159,8 @@ function Scene({
   onShopReady,
   npcReaction,
   onNeighborGreeted,
+  roaming = null,
+  awayHouses,
   onShopFailed,
   onClothingReady,
   onClothingFailed,
@@ -344,6 +346,8 @@ function Scene({
   const shopPick = useRef<THREE.Object3D[]>([]);
   // 옷집 지금 층의 누르기 대상과 장소 이름표 자리
   const clothingPick = useRef<THREE.Object3D[]>([]);
+  // 마을을 산책하는 이웃의 누르기 판정(산책 이웃 그리기가 채운다)
+  const roamerPick = useRef<THREE.Object3D[]>([]);
   const clothingBuilt = useRef<ClothingModule.BuiltClothingFloor | null>(null);
   const clothingSelectedRef = useRef<string | null>(clothingSelected);
   const fittingFocusRef = useRef(clothingFittingFocus);
@@ -402,7 +406,7 @@ function Scene({
 
   // 누르기 판정. 장면 부분이 다시 만들어질 때 새 것이 먼저 넣고 옛 것의 정리가 뒤에 돌 수 있어, 정리는 자기가 넣은 판정일 때만 지운다
   useEffect(() => {
-    const pick = createPicker({ size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, currentEdit });
+    const pick = createPicker({ size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, currentEdit });
     pickRef.current = pick;
     return () => {
       if (pickRef.current === pick) pickRef.current = null;
@@ -818,7 +822,11 @@ function Scene({
       {/* 날씨 묶음은 한 번 짓고 계속 둔다(마을에서만 장면에 붙인다). 마을에 다시 들어올 때 셰이더·그림을 다시 만들지 않는다 */}
       <VillageWeather daylight={daylightState} active={area === "village"} activity={weatherActivity} standIns={weatherStandIns} meteorRequest={meteorRequest} />
       {area === "village" ? (
-        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} onReady={finishVisit} onFailed={failVisit} />
+        <VillageLayer key={villageLayoutKey} preparation={villagePreparation} villageData={villageData} sim={sim} daylight={daylightState} pickTargets={villagePick} weatherStandIns={weatherStandIns} awayHouses={awayHouses} onReady={finishVisit} onFailed={failVisit} />
+      ) : null}
+      {area === "village" && roaming && roaming.roamers.length > 0 ? (
+        <RoamersLayer key={roaming.roamers.map((r) => r.id).join(",")} roaming={roaming} kit={world.kit} outline={toon.outline} pickTargets={roamerPick}
+          lookAt={character} motion={sim} reaction={npcReaction} />
       ) : null}
       {isResidentInterior(area) ? (
         <ResidentLayer key={area} area={area} daylight={daylightState} kit={world.kit} outline={toon.outline} pickTargets={shopPick}

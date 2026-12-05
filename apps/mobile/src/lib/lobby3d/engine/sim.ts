@@ -461,6 +461,12 @@ export class LobbySim {
     this.goalHeading = this.heading;
   }
 
+  /** 서 있는 자리에서 그 바닥 점 쪽으로 부드럽게 돈다(마을 산책 이웃에게 말을 걸 때). 걷는 중이면 도착한 뒤 다시 정한다. */
+  face(point: FloorPoint): void {
+    if (Math.hypot(point.x - this.x, point.z - this.z) < 1e-3) return;
+    this.goalHeading = headingTo({ x: this.x, z: this.z }, point);
+  }
+
   /** 들어가기 동작 중에 왔던 인사를 한다(앞을 보고 동작한다). */
   private greetAfterSceneEnds(): void {
     const action = this.greetAfterScene;

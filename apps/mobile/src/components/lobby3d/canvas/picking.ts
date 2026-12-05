@@ -17,6 +17,7 @@ import type { CharacterHandle } from "../lobby3d-character";
 import type { PetHandle } from "../lobby3d-pet";
 import type * as ShopModule from "../lobby3d-shop";
 import type * as ClothingModule from "../lobby3d-clothing-shop";
+import type { RoamerPickData } from "../village-roamers";
 import { curvedGroundHit, sceneCurve, worldCurveActive, worldCurveDrop } from "@/lib/lobby3d/world-curve";
 import { wallUnderRay } from "./edit-overlay";
 import type { LobbyCanvasEdit, LobbyPointerPhase } from "./types";
@@ -106,13 +107,15 @@ export interface PickerDeps {
   villagePick: MutableRefObject<THREE.Object3D[]>;
   shopPick: MutableRefObject<THREE.Object3D[]>;
   clothingPick: MutableRefObject<THREE.Object3D[]>;
+  /** 마을을 산책하는 이웃의 누르기 판정(보이지 않는 캡슐). 없으면 빈 목록. */
+  roamerPick?: MutableRefObject<THREE.Object3D[]>;
   /** 지금 편집 모습(매 프레임 직접 읽는 곳이 있으면 그것). */
   currentEdit: () => LobbyCanvasEdit | null;
 }
 
 /** 화면을 누른 곳을 구역별로 판정하는 함수를 만든다(장면 부분이 다시 만들어질 때마다 새로 만든다). */
 export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: LobbyPointerPhase) => PointerHit | null {
-  const { size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, currentEdit } = deps;
+  const { size, camera, raycaster, world, villageData, villageLabels, shopLabels, clothingLabels, areaRef, character, petHandle, villagePick, shopPick, clothingPick, roamerPick, currentEdit } = deps;
   // 누를 수 있는 인물: 플레이어와 (보이는) 라룹이 펫. 모델을 다 불러오기 전에는 누를 수 없다(그 자리는 바닥으로 본다)
   const actorTargets = (): THREE.Object3D[] => {
     const list: THREE.Object3D[] = [];
@@ -199,10 +202,13 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
         const ly = ((1 - p.y) / 2) * size.height;
         if (p.z < 1 && Math.abs(x - lx) <= LABEL_HALF_WIDTH && Math.abs(y - ly) <= LABEL_HALF_HEIGHT) return { point: floorPoint(), mark: id, onCharacter: false };
       }
-      const targets: THREE.Object3D[] = [...actorTargets(), ...villagePick.current];
+      const targets: THREE.Object3D[] = [...actorTargets(), ...(roamerPick?.current ?? []), ...villagePick.current];
       const hit = intersectCurved(raycaster, targets)[0];
       if (onPet(hit)) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
       if (hit && (hit.object.userData as { isCharacter?: boolean }).isCharacter) return { point: floorPoint(), mark: null, onCharacter: true };
+      // 산책 이웃: 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다(톡하면 화면이 그 이웃 곁으로 걸어가 대화한다)
+      const roamer = (hit?.object.userData as RoamerPickData | undefined)?.roamer;
+      if (roamer) return { point: floorPoint(), mark: null, onCharacter: false, onScenery: true, building: null, roamer };
       // 건물·소품: 장소가 있는 건물(bld-<id>)이면 그 장소(문 앞으로 간다), 아니면 맞은 자리
       if (hit) return { point: { x: hit.point.x, z: hit.point.z }, mark: null, onCharacter: false, onScenery: true, building: villageBuildingMark(hit.object) };
       // 분수 물은 누르기 대상이 아니고(모양이 움직임) 돌 수조에는 안쪽 바닥이 없어, 물을 누르면 광선이 땅에 닿는다. 그 점이 분수 둘레 안이면 분수를 누른 것이다

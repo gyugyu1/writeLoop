@@ -1,0 +1,269 @@
+// 마을 산책 이웃(2026-12-05): 산책 중인 이웃의 집은 문 앞 안내만 띄우고 들어가지 못하며, 집에 있는 이웃의 집은 그대로 들어간다.
+// 마을에서 산책 이웃을 누르면 대화 거리로 걸어가 마주 보고, 이웃이 손을 흔든 뒤 집 안과 같은 이웃 대화창(홈의 NpcMissionSheet)을 열고,
+// 대화하는 동안은 대화 카메라(sim.dialogue)로 두 사람을 비추며, 창을 닫으면 이웃은 다시 산책한다.
+// 3D 그리기는 가짜로 바꾼다(마을이면 onVillageReady를 부른다). 산책 행동 규칙(VillageRoaming)은 진짜다.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Animated } from "react-native";
+import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
+import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
+import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, isAwayNeighborHouse, markInfo, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { ROAM } from "@/lib/lobby3d/village-roaming";
+import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
+import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
+
+const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
+
+jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"), playSfx: jest.fn() }));
+jest.mock("@/lib/audio/npc-voice", () => ({
+  ...jest.requireActual<typeof import("@/lib/audio/npc-voice")>("@/lib/audio/npc-voice"),
+  playNpcCharBlip: jest.fn(),
+  cancelNpcVoice: jest.fn(),
+  preloadNpcVoice: jest.fn()
+}));
+jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
+jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
+  const React = jest.requireActual<typeof import("react")>("react");
+  function MockLobby3dCanvas(props: Lobby3dCanvasProps) {
+    mockCanvas.props = props;
+    const onRoomShown = props.onRoomShown;
+    const sent = React.useRef(false);
+    React.useEffect(() => {
+      if (sent.current || !onRoomShown) return;
+      sent.current = true;
+      onRoomShown();
+    }, [onRoomShown]);
+    const area = props.area ?? "room";
+    React.useEffect(() => {
+      if (area === "village") mockCanvas.props?.onVillageReady?.();
+      if (area.endsWith("House")) mockCanvas.props?.onShopReady?.();
+    }, [area]);
+    return React.createElement("Lobby3dCanvasMock");
+  }
+  return { __esModule: true, default: MockLobby3dCanvas };
+});
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
+);
+
+const canvas = () => mockCanvas.props!;
+const sim = () => canvas().sim;
+const roaming = () => canvas().roaming!;
+const area = () => canvas().area ?? "room";
+const dist = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.z - b.z);
+
+async function flushAsync() {
+  for (let i = 0; i < 8; i += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
+async function frames(seconds: number, until?: () => boolean) {
+  const count = Math.round(seconds / 0.05);
+  for (let i = 0; i < count; i += 1) {
+    await act(async () => {
+      jest.advanceTimersByTime(50);
+      canvas().onFrame(0.05, Date.now());
+    });
+    if (until?.()) return;
+  }
+}
+
+async function goToPlace(id: NonNullable<PointerHit["mark"]>, point: FloorPoint | null = null) {
+  await act(async () => {
+    canvas().onPointer("down", { point, mark: id, onCharacter: false }, 100, 100);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(30);
+    canvas().onPointer("up", null, 100, 100);
+  });
+  await frames(25, () => sim().snapshot(Date.now()).arrived === id);
+  // 도착한 뒤 장소 말풍선이 뜰 때까지
+  await frames(1);
+  expect(sim().snapshot(Date.now()).arrived).toBe(id);
+}
+
+async function settle() {
+  await frames(1.2 + DOOR_ENTER_SECONDS + DOOR_EXIT_SECONDS);
+}
+
+async function toVillage() {
+  await goToPlace("door", MARKS.door.approach[0]);
+  await fireEvent.press(screen.getByRole("button", { name: "나가기" }));
+  await settle();
+  expect(area()).toBe("village");
+}
+
+/** 산책 이웃을 톡 누른다(3D 판정이 그 이웃의 보이지 않는 캡슐에 맞은 것처럼). */
+async function tapRoamer(id: NeighborId) {
+  const r = roaming().roamer(id)!;
+  const hit: PointerHit = { point: { x: r.x, z: r.z + 0.3 }, mark: null, onCharacter: false, onScenery: true, building: null, roamer: id };
+  await act(async () => {
+    canvas().onPointer("down", hit, 120, 120);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(30);
+    canvas().onPointer("up", null, 120, 120);
+  });
+}
+
+type ScreenProps = React.ComponentProps<typeof Lobby3dScreen>;
+async function renderLobby(extra: Partial<ScreenProps> = {}) {
+  const view = await render(<Lobby3dScreen devPanel={false} {...extra} />);
+  await flushAsync();
+  return view;
+}
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: new Date(2026, 5, 21, 12, 30) });
+  await AsyncStorage.clear();
+  mockCanvas.props = null;
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockImplementation(async () => false);
+  // 산책 이웃의 처음 자리·빠르기·쉬는 시간을 고정한다
+  jest.spyOn(Math, "random").mockImplementation(seededRandom(20261205));
+  const realTiming = Animated.timing;
+  jest.spyOn(Animated, "timing").mockImplementation((value, config) => realTiming(value, { ...config, useNativeDriver: false }));
+});
+
+afterEach(() => {
+  applyArea("room");
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+describe("외출 중인 집", () => {
+  it("산책 이웃을 주지 않으면(기본) 모두 집에 있어 어느 이웃 집이든 들어간다", async () => {
+    await renderLobby();
+    expect(canvas().roaming?.roamers ?? []).toEqual([]);
+    expect(canvas().awayHouses?.size ?? 0).toBe(0);
+    await toVillage();
+    await goToPlace("oliverHouse", VILLAGE_PLACES.oliverHouse.approach[0]);
+    await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
+    await settle();
+    expect(area()).toBe("oliverHouse");
+  });
+
+  it("산책 중인 이웃의 집 문 앞은 '지금 마을을 산책하고 있어!' 안내만 띄우고 들어가기 버튼이 없어 들어가지 못한다", async () => {
+    await renderLobby({ roamingNeighbors: ["oliver", "luna"] });
+    expect(roaming().roamers.map((r) => r.id)).toEqual(["oliver", "luna"]);
+    expect([...canvas().awayHouses!]).toEqual(["oliverHouse", "lunaHouse"]);
+    expect(isAwayNeighborHouse("oliverHouse")).toBe(true);
+    expect(isAwayNeighborHouse("miloHouse")).toBe(false);
+    await toVillage();
+    await goToPlace("oliverHouse", VILLAGE_PLACES.oliverHouse.approach[0]);
+    expect(markInfo("oliverHouse").prompt).toBe("올리버는 지금 마을을 산책하고 있어!");
+    expect(markInfo("oliverHouse").buttonLabel).toBe("");
+    await frames(2);
+    expect(screen.getByText(/지금 마을을 산책하고 있어!/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "들어가기" })).toBeNull();
+    // 버튼 없이 장소 안내만(이름표를 다시 누르거나 오래 서 있어도) 들어가지 않는다
+    await frames(3);
+    expect(area()).toBe("village");
+    await goToPlace("lunaHouse", VILLAGE_PLACES.lunaHouse.approach[0]);
+    expect(markInfo("lunaHouse").prompt).toBe("루나는 지금 마을을 산책하고 있어!");
+    expect(screen.queryByRole("button", { name: "들어가기" })).toBeNull();
+  });
+
+  it("집에 있는 이웃의 집은 그대로 문을 열고 들어간다", async () => {
+    await renderLobby({ roamingNeighbors: ["oliver", "luna"] });
+    await toVillage();
+    await goToPlace("miloHouse", VILLAGE_PLACES.miloHouse.approach[0]);
+    expect(markInfo("miloHouse").buttonLabel).toBe("들어가기");
+    await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
+    await settle();
+    expect(area()).toBe("miloHouse");
+  });
+
+  it("화면을 떠나면 외출 표시를 거둔다(다음 화면·테스트에 남지 않게)", async () => {
+    const view = await renderLobby({ roamingNeighbors: ["kyle", "hazel"] });
+    expect(isAwayNeighborHouse("kyleHouse")).toBe(true);
+    await act(async () => {
+      view.unmount();
+    });
+    expect(isAwayNeighborHouse("kyleHouse")).toBe(false);
+  });
+});
+
+describe("마을 야외 대화", () => {
+  it("산책 이웃을 누르면 대화 거리로 걸어가 마주 보고, 이웃이 손을 흔든 뒤 그 이웃의 대화창을 연다", async () => {
+    const onOpenNpcMission = jest.fn();
+    await renderLobby({ roamingNeighbors: ["hazel", "kyle"], onOpenNpcMission });
+    await toVillage();
+    await frames(2);
+    await tapRoamer("kyle");
+    const kyle = roaming().roamer("kyle")!;
+    expect(roaming().talkTarget).toBe("kyle");
+    expect(kyle.state).toBe("talking");
+    const at = { x: kyle.x, z: kyle.z };
+    await frames(30, () => onOpenNpcMission.mock.calls.length > 0);
+    expect(onOpenNpcMission).toHaveBeenCalledWith("kyle");
+    expect(onOpenNpcMission).toHaveBeenCalledTimes(1);
+    // 이웃은 기다리는 동안 제자리이고, 플레이어는 대화 거리(약 1.45칸)에 서서 이웃을 본다
+    expect(dist(at, kyle)).toBe(0);
+    const gap = dist({ x: sim().x, z: sim().z }, kyle);
+    expect(gap).toBeGreaterThan(ROAM.talkDistance - 0.35);
+    expect(gap).toBeLessThan(ROAM.talkDistance + 0.35);
+    const toward = Math.atan2(kyle.x - sim().x, kyle.z - sim().z);
+    expect(Math.cos(sim().heading - toward)).toBeGreaterThan(0.99);
+    // 이웃이 손을 흔들었다(그리기가 talkGreet로 Greet를 한다)
+    expect(kyle.talkGreet).toBe(true);
+  });
+
+  it("대화창이 열린 동안은 대화 카메라로 두 사람을 비추고, 창을 닫으면 카메라가 돌아오며 이웃은 다시 산책한다", async () => {
+    const onOpenNpcMission = jest.fn();
+    const view = await renderLobby({ roamingNeighbors: ["hazel", "milo"], onOpenNpcMission });
+    await toVillage();
+    await tapRoamer("milo");
+    await frames(30, () => onOpenNpcMission.mock.calls.length > 0);
+    expect(onOpenNpcMission).toHaveBeenCalledWith("milo");
+    const milo = roaming().roamer("milo")!;
+    await view.rerender(<Lobby3dScreen devPanel={false} roamingNeighbors={["hazel", "milo"]} onOpenNpcMission={onOpenNpcMission} missionNpc="milo" inputBlocked />);
+    await frames(2);
+    expect(sim().dialogue?.npc).toEqual({ x: milo.x, z: milo.z });
+    expect(milo.state).toBe("talking");
+    // 대화창이 열린 동안(입력이 막혀도) 이웃은 계속 제자리에서 플레이어와 마주 본다
+    await frames(5);
+    expect(milo.state).toBe("talking");
+    await view.rerender(<Lobby3dScreen devPanel={false} roamingNeighbors={["hazel", "milo"]} onOpenNpcMission={onOpenNpcMission} missionNpc={null} />);
+    await frames(0.2);
+    expect(sim().dialogue).toBeNull();
+    expect(roaming().talkTarget).toBeNull();
+    expect(["idle", "fidget", "greetPlayer"]).toContain(milo.state);
+  });
+
+  it("다른 곳을 누르면 말을 걸러 가던 것을 거두고 이웃은 산책을 이어 간다", async () => {
+    const onOpenNpcMission = jest.fn();
+    await renderLobby({ roamingNeighbors: ["oliver", "luna"], onOpenNpcMission });
+    await toVillage();
+    await tapRoamer("luna");
+    expect(roaming().talkTarget).toBe("luna");
+    await act(async () => {
+      canvas().onPointer("down", { point: VILLAGE_PLACES.home.approach[0], mark: null, onCharacter: false }, 50, 50);
+    });
+    expect(roaming().talkTarget).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(30);
+      canvas().onPointer("up", null, 50, 50);
+    });
+    await frames(5);
+    expect(onOpenNpcMission).not.toHaveBeenCalled();
+    expect(roaming().roamer("luna")!.state).not.toBe("talking");
+  });
+
+  it("집에 들어가면(구역이 바뀌면) 말 걸기를 거둔다", async () => {
+    const onOpenNpcMission = jest.fn();
+    await renderLobby({ roamingNeighbors: ["oliver", "luna"], onOpenNpcMission });
+    await toVillage();
+    await goToPlace("miloHouse", VILLAGE_PLACES.miloHouse.approach[0]);
+    roaming().beginTalk("luna", { x: sim().x, z: sim().z }, () => true);
+    await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
+    await settle();
+    expect(area()).toBe("miloHouse");
+    expect(roaming().talkTarget).toBeNull();
+    expect(onOpenNpcMission).not.toHaveBeenCalled();
+  });
+});

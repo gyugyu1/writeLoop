@@ -25,8 +25,13 @@ import {
   doorBuildingOfArea,
   doorInsidePoint,
   headingTo,
+  isAwayNeighborHouse,
+  isFree,
+  setAwayNeighborHouses,
   type DoorBuildingId
 } from "@/lib/lobby3d/engine";
+import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
+import { awayHouses as awayHousesOf } from "@/lib/lobby3d/village-roaming-schedule";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, clothingFittingFloorOf, setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
 import { SHOP_NODES, SHOP_SPAWN_HEADING, addSlotToFurnitureCart, shopSlotIndex } from "@/lib/lobby3d/shop";
@@ -45,7 +50,7 @@ import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wea
 import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, travelSfx } from "@/lib/audio/sfx";
 import { RESIDENT_INTERIORS, MIRROR_ROOMS, isResidentInterior, isMirrorRoom, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
-import { NEIGHBOR_HOUSES, NEIGHBOR_IDS, isNeighborHouse, isNeighborId, type NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, NEIGHBOR_IDS, isNeighborHouse, isNeighborId, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
@@ -82,6 +87,9 @@ export type { LobbyMenuId, LobbyProfileMenuItem, Lobby3dScreenProps } from "./sc
 // 홈은 시험판 없이 쓰고(devPanel=false), 개발 진입 화면(/dev/lobby-3d)은 시험판을 켠 기본값 그대로 쓴다.
 // 상수·타입·하위 컴포넌트·영역별 훅은 screen/ 아래로 나눴다(canvas/는 3D 그리기 쪽).
 
+/** 산책 이웃을 주지 않았을 때(모두 집에 있다). */
+const NO_ROAMERS: readonly NeighborId[] = [];
+
 export default function Lobby3dScreen({
   villageData = DEFAULT_VILLAGE_DATA,
   villageLayoutKey,
@@ -117,6 +125,7 @@ export default function Lobby3dScreen({
   onOpenNpcMission,
   missionNpc = null,
   npcReaction,
+  roamingNeighbors = NO_ROAMERS,
   onOpenPostcard,
   postcardUnopened = false,
   signedIn = true,
@@ -176,6 +185,27 @@ export default function Lobby3dScreen({
   const nearClerk = useRef(false);
   const neighborDown = useRef<NeighborId | null>(null);
   const visit = useRef<{ id: NeighborId; greeting: boolean } | null>(null);
+  // 마을을 산책하는 이웃(동물의 숲 주민처럼). 홈이 정한 산책 이웃만 마을에 나오고, 그 집은 비어 있다(문 앞 안내만, 밤 창 불빛 꺼짐)
+  const roamingKey = roamingNeighbors.join(",");
+  const awayHouses = useMemo(() => awayHousesOf(roamingNeighbors), [roamingKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    setAwayNeighborHouses(awayHouses);
+    return () => setAwayNeighborHouses(new Set());
+  }, [awayHouses]);
+  const roaming = useMemo(
+    () => new VillageRoaming(villageData, roamingNeighbors, { avoid: villageData.start }),
+    [villageData, roamingKey] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
+  const roamerDown = useRef<NeighborId | null>(null);
+  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number } | null>(null);
+  const missionNpcRef = useRef(missionNpc);
+  missionNpcRef.current = missionNpc;
+  /** 산책 이웃에게 말을 걸던 것을 거둔다(이웃은 잠깐 쉬었다 산책을 이어 간다). */
+  const cancelRoamTalk = useCallback(() => {
+    roamVisit.current = null;
+    if (roaming.talkTarget && missionNpcRef.current !== roaming.talkTarget) roaming.endTalk();
+  }, [roaming]);
   // 라룹이가 입은 것: 개발 화면 시험판은 '착용 시험' 버튼으로(서버와 상관없이), 홈은 받은 값(wear)으로
   // 시험판은 부위 일곱마다 아이템을 고른다(①의 넷 버튼은 켜면 그 부위의 첫 아이템, ⑤의 '바꾸기'는 그 부위 아이템을 차례로)
   const [testLook, setTestLook] = useState<WearLook>(DEFAULT_LOOK);
@@ -432,7 +462,11 @@ export default function Lobby3dScreen({
     setShopTalk(null);
     setTalkHold(null);
   }, [area]);
-  const missionPartner = missionNpc && isNeighborHouse(area) && NEIGHBOR_HOUSES[area].id === missionNpc ? NEIGHBOR_HOUSES[area].stand : null;
+  // 마을 야외: 산책 이웃과의 대화도 집 안과 같은 대화 카메라·대화창을 쓴다(이웃은 대화하는 동안 제자리에 서 있다)
+  const roamPartner = missionNpc && area === "village" && roaming.talkTarget === missionNpc ? roaming.roamer(missionNpc) : undefined;
+  const missionPartner = missionNpc && isNeighborHouse(area) && NEIGHBOR_HOUSES[area].id === missionNpc
+    ? NEIGHBOR_HOUSES[area].stand
+    : roamPartner ? { x: roamPartner.x, z: roamPartner.z } : null;
   const shopPartner = shopTalk || talkHold ? shopNpcSpot(area) : null;
   const npcPartner = missionPartner ?? shopPartner;
   // talking은 NPC 대화(아래 대화창)만이다. 라룹이 대화(petTalking)는 로비 누르기를 막지 않는다(라룹이를 다시 누르면 다음 대사, 다른 곳을 누르면 닫힌다)
@@ -563,6 +597,9 @@ export default function Lobby3dScreen({
     neighborDown.current = null;
     mirrorDown.current = null;
     mirrorVisit.current = null;
+    roamerDown.current = null;
+    roamVisit.current = null;
+    roaming.endTalk();
     nearClerk.current = false;
     setMirrorReaction(undefined);
     // 이전 구역 NPC의 머리 위 말풍선은 구역을 바꾸는 순간 거둔다(마을·다른 가게에 남지 않게)
@@ -781,6 +818,58 @@ export default function Lobby3dScreen({
     if (areaRef.current === "village") placeInAreaRef.current("village", "room");
   }, [villagePreparation, villageLayoutKey]);
 
+  /** 산책 이웃과 인사를 마쳤다: 집 안과 같은 이웃 대화창(홈의 NpcMissionSheet)을 연다. 열 수 없는 때면 거둔다. */
+  const openRoamTalkRef = useRef<(id: NeighborId, nowMs: number) => void>(() => {});
+  openRoamTalkRef.current = (id, nowMs) => {
+    if (travelingRef.current || inputBlockedRef.current || paused) {
+      cancelRoamTalk();
+      return;
+    }
+    if (onOpenNpcMission) {
+      roamVisit.current = { id, phase: "opened", at: nowMs };
+      onOpenNpcMission(id);
+    } else {
+      cancelRoamTalk();
+      showToast("이웃과의 대화는 준비 중이에요");
+    }
+  };
+  /** 마을 산책 이웃: 행동 규칙을 진행하고, 말을 걸러 가는 중이면 도착 → 마주 보기 → 인사 → 대화창 열기를 이어 간다. */
+  const stepRoaming = (dt: number, nowMs: number, snap: LobbySnapshot) => {
+    roaming.update(dt, { x: sim.x, z: sim.z });
+    const rv = roamVisit.current;
+    const target = rv ? roaming.roamer(rv.id) : undefined;
+    if (rv && (!target || roaming.talkTarget !== rv.id)) roamVisit.current = null;
+    else if (rv && target) {
+      if (rv.phase === "walk" && !sim.walking && !snap.moving) {
+        // 막혀 곁에 가지 못했으면 거둔다
+        if (Math.hypot(sim.x - target.x, sim.z - target.z) > ROAM.talkDistance + 0.6) cancelRoamTalk();
+        else {
+          sim.face(target);
+          rv.phase = "face";
+          rv.at = nowMs;
+        }
+      } else if (rv.phase === "face") {
+        const facing = Math.cos(snap.heading - headingTo({ x: sim.x, z: sim.z }, target)) > 0.995;
+        if (facing || nowMs - rv.at > 1000) {
+          // 서로 마주 보면 이웃이 손을 흔들고(동작 줄이기면 하지 않는다), 손 흔들기가 보일 만큼 지나면 대화창을 연다(집 안과 같다)
+          if (!sim.reduceMotion) roaming.cueTalkGreet();
+          rv.phase = "greet";
+          rv.at = nowMs;
+        }
+      } else if (rv.phase === "greet") {
+        if (nowMs - rv.at >= (sim.reduceMotion ? 0 : NEIGHBOR_GREET_OPEN_S * 1000)) openRoamTalkRef.current(rv.id, nowMs);
+      } else if (rv.phase === "opened") {
+        // 홈이 대화창을 열어 missionNpc가 오면 대화는 그쪽이 맡는다. 오지 않으면(열지 못함) 거둔다
+        if (missionNpcRef.current === rv.id) roamVisit.current = null;
+        else if (nowMs - rv.at > 1500) cancelRoamTalk();
+      }
+    }
+    // 말을 걸러 가는 중도, 대화창이 열린 중도 아니면 이웃은 산책으로 돌아간다(대화창을 닫으면 여기서 끝난다)
+    if (roaming.talkTarget && !roamVisit.current && missionNpcRef.current !== roaming.talkTarget) roaming.endTalk();
+  };
+  const stepRoamingRef = useRef(stepRoaming);
+  stepRoamingRef.current = stepRoaming;
+
   const onNeighborGreeted = useCallback((id: NeighborId) => {
     if (visit.current?.id !== id || !visit.current.greeting) return;
     visit.current = null;
@@ -838,6 +927,7 @@ export default function Lobby3dScreen({
           if (!cueNpcGreet()) onNeighborGreeted(pendingVisit.id);
         }
       }
+      if (here === "village") stepRoamingRef.current(dt, nowMs, snap);
       // 옷집 피팅룸: 방 안까지 걸어 들어가 멈추면 그 방향으로 서고 커튼을 닫고(입구를 막음) 피팅 창을 연다. 나오는 길이 끝나면 피팅을 마친다
       const fitting = fittingRef.current;
       if (fitting && !sim.walking && !snap.moving) {
@@ -911,9 +1001,12 @@ export default function Lobby3dScreen({
       mirrorDown.current = null;
       visit.current = null;
       neighborDown.current = null;
+      roamerDown.current = null;
+      // 대화창을 연 뒤(opened)라면 그대로 둔다(창이 열려 입력이 막힌 것이다)
+      if (roamVisit.current?.phase !== "opened") cancelRoamTalk();
     }
     if (interactive && sim.scene?.phase === "hold") sim.endScene();
-  }, [interactive, sim]);
+  }, [interactive, sim, cancelRoamTalk]);
   // 들어가는 동작 중에 다른 화면으로 가면 들어가기를 거두고 원래 자리에 선다(돌아와 남은 동작이 끝나며 판이 열리지 않게)
   useEffect(() => {
     if (paused && sim.scene?.phase === "in") sim.cancelScene();
@@ -959,6 +1052,9 @@ export default function Lobby3dScreen({
         const here = areaRef.current;
         mirrorDown.current = isMirrorRoom(here) && hit?.mark && MIRROR_ROOMS[here].placeIds.some((id) => id === hit.mark) ? hit.mark : null;
         neighborDown.current = isNeighborId(hit?.mark) ? hit.mark : null;
+        // 새로 누르면 산책 이웃에게 가던 것은 거둔다. 산책 이웃을 눌렀으면 톡으로 끝날 때 그 이웃 곁으로 간다
+        cancelRoamTalk();
+        roamerDown.current = here === "village" && hit?.roamer && roaming.roamer(hit.roamer) ? hit.roamer : null;
         productDownRef.current = hit?.product ?? null;
         // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다. 라룹이 대화(확대 구도) 중이면 대화도 바로 끝내 이 누르기로 걸어갈 수 있게 한다
         petDownRef.current = hit?.onPet === true;
@@ -975,6 +1071,15 @@ export default function Lobby3dScreen({
         mirrorDown.current = null;
         if (result === "walk" && neighborDown.current) visit.current = { id: neighborDown.current, greeting: false };
         neighborDown.current = null;
+        // 산책 이웃을 톡: 이웃은 제자리에 멈춰 기다리고, 플레이어는 대화 거리(이웃에게서 약 1.45칸, 오는 쪽)로 걸어간다
+        const tapped = roamerDown.current;
+        roamerDown.current = null;
+        if (tapped && result !== "drag-end" && result !== "poke" && result !== "pet") {
+          const spot = roaming.beginTalk(tapped, { x: sim.x, z: sim.z }, (x, z) => isFree(x, z));
+          if (spot && sim.goTo(spot, null)) roamVisit.current = { id: tapped, phase: "walk", at: now };
+          else if (spot && Math.hypot(spot.x - sim.x, spot.z - sim.z) < 0.15) roamVisit.current = { id: tapped, phase: "walk", at: now };
+          else roaming.endTalk();
+        }
         pendingProductRef.current = result === "walk" ? productDownRef.current : null;
         productDownRef.current = null;
         petDownRef.current = false;
@@ -1022,6 +1127,8 @@ export default function Lobby3dScreen({
       return;
     }
     if (isResidentInterior(id)) {
+      // 산책으로 비어 있는 이웃 집에는 들어가지 않는다(문 앞 말풍선에 버튼도 없다)
+      if (isAwayNeighborHouse(id)) return;
       travel(id);
       return;
     }
@@ -1335,6 +1442,8 @@ export default function Lobby3dScreen({
         onShopFailed={onShopFailed}
         npcReaction={isMirrorRoom(area) ? mirrorReaction : npcReaction}
         onNeighborGreeted={onNeighborGreeted}
+        roaming={roaming}
+        awayHouses={awayHouses}
         onClothingReady={onInteriorReady}
         onClothingFailed={onClothingFailed}
         clothingSelected={clothingSelected}

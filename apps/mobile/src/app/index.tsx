@@ -55,6 +55,7 @@ import { playSfx } from "@/lib/audio/sfx";
 import { refreshItemCatalog } from "@/lib/item-catalog";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { retryFailedItemFiles } from "@/lib/item-files";
+import { useVillageRoamingNeighbors } from "@/lib/lobby3d/village-roaming-schedule";
 import { NO_WEAR, lookFromEquipped, wearFromEquipped, type WearLook, type WearState } from "@/lib/lobby3d/wear";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { useAppOverlayStatus } from "@/lib/app-overlay-status";
@@ -147,6 +148,8 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const homeUserId = currentUser?.id ?? null;
   const petDialogue = usePetDialogue(homeUserId, Boolean(lobbyReady) && !isHydrating);
   const village = useVillageLayout(homeUserId);
+  // 마을 산책 이웃(서울 날짜·시간대 스케줄, 늘 2~3명). 그 이웃들은 마을을 돌아다니고 집은 비어 있다
+  const roamingNeighbors = useVillageRoamingNeighbors();
   // 오늘의 엽서: 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다
   const postcard = useVillagePostcard(homeUserId);
   const openPostcard = postcard.open;
@@ -718,6 +721,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           onOpenPostcard={openPostcard}
           postcardUnopened={postcardUnopened(postcard.postcard)}
           npcReaction={missionNpc === npcReaction?.npcId ? npcReaction : undefined}
+          roamingNeighbors={roamingNeighbors}
           signedIn={currentUser !== null}
           ownedItems={lobbyOwned}
           onSaveLook={handleSaveLook}

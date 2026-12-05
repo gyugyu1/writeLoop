@@ -121,6 +121,11 @@ export interface Lobby3dScreenProps {
   /** 홈이 열어 둔 이웃 미션 창의 이웃(없으면 null). 그 이웃 집 안이면 대화 카메라로 두 사람을 비추고 위 줄·아이콘·팻말·말풍선을 숨긴다. */
   missionNpc?: NeighborId | null;
   npcReaction?: NeighborReaction;
+  /**
+   * 지금 마을을 산책하는 이웃(홈이 서울 날짜·시간대 스케줄로 정한다, village-roaming-schedule). 그 이웃들은 마을을 돌아다니고 집은 비어 있다
+   * (문 앞에서 "지금 마을을 산책하고 있어!"만 띄우고 들어가지 못한다). 주지 않으면 아무도 산책하지 않는다(모두 집에 있다).
+   */
+  roamingNeighbors?: readonly NeighborId[];
   /** 오늘의 엽서 창 열기(홈의 우체통 버튼과 마을 올리버 집 앞 우체통이 함께 쓴다). 없으면(개발 화면·손님) 버튼도 우체통도 동작하지 않는다. */
   onOpenPostcard?: () => void;
   /** 오늘 엽서를 아직 열지 않았는지(우체통 버튼의 새 엽서 점) */

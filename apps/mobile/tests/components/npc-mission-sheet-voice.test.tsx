@@ -176,3 +176,10 @@ test("우정 팡파르가 울리는 턴(에피소드 완주·우정 레벨업)�
   expect(typed()).toBe("Sure, see you soon!");
   expect(playFriendshipFanfareSfx).toHaveBeenCalledTimes(1);
 });
+
+test.each(["milo", "luna", "kyle"] as const)("마을 야외에서 산책 중인 %s에게 말을 걸어 연 대화창도 그 이웃의 블립을 요청한다(npcId로 고른다)", async (npcId) => {
+  await render(sheet(npcId));
+  expect(preloadNpcVoice).toHaveBeenCalledWith(npcId);
+  await typeFor(TYPE_CHAR_MS);
+  expect(blip.mock.calls).toEqual([[npcId, "W", false]]);
+});

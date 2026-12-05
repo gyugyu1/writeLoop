@@ -1,7 +1,7 @@
 // 동물의 숲 스타일 NPC 대화창(공용 판), 오른쪽 위 선택지 말풍선, 타자기 대사, 가게 NPC 대화창, 번역 보기 칩, 말풍선 주 버튼 모양.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Text, View, processColor } from "react-native";
 import { NpcDialogueBox, dialogueScrollMaxHeight } from "@/components/npc-dialogue-box";
 import {
   CHOICE_BUBBLE_COLOR, CHOICE_BUBBLE_OVERLAP, CHOICE_HIGHLIGHT_COLOR, DialogueChoiceBubble
@@ -230,10 +230,10 @@ describe("타자기 대사(TypewriterText)", () => {
   };
 
   it("쉼표·문장 끝에서 더 쉰다", () => {
-    // 실기기에서 또박또박 한 글자씩 느껴지는 속도: 글자 35ms, 쉼표 85ms, 문장 끝 170ms
-    expect(TYPE_CHAR_MS).toBe(35);
-    expect(typewriterDelay(",")).toBe(85);
-    expect(typewriterDelay(".")).toBe(170);
+    // 실기기에서 타닥타닥 한 글자씩 느껴지는 속도: 글자 40ms, 쉼표 100ms, 문장 끝 180ms
+    expect(TYPE_CHAR_MS).toBe(40);
+    expect(typewriterDelay(",")).toBe(100);
+    expect(typewriterDelay(".")).toBe(180);
     expect(typewriterDelay("a")).toBe(TYPE_CHAR_MS);
     expect(typewriterDelay(",")).toBe(TYPE_CHAR_MS + TYPE_COMMA_PAUSE_MS);
     for (const end of [".", "?", "!"]) expect(typewriterDelay(end)).toBe(TYPE_CHAR_MS + TYPE_SENTENCE_PAUSE_MS);
@@ -268,7 +268,27 @@ describe("타자기 대사(TypewriterText)", () => {
     }
   });
 
-  it("처음엔 한 글자도 없이 시작해 35ms마다 한 글자씩 늘고, skip이면 바로 다 보이며, instant가 명시적으로 true일 때만 기다리지 않는다", async () => {
+  it("아직 안 나온 글자는 안드로이드 Fabric에서도 정말 투명하다(색 0=transparent는 '색 지정 없음'으로 처리돼 부모 글자색을 물려받는다)", async () => {
+    // 실기기 원인: RN 0.83 안드로이드 Fabric은 HostPlatformColor::UndefinedColor가 0이고, processColor("transparent")도 0이다.
+    // 그래서 TextAttributes::apply가 숨긴 글자의 색을 '지정 안 됨'으로 보고 부모 색(진갈색)을 물려받아 첫 프레임부터 문장이 다 보였다
+    jest.useFakeTimers();
+    try {
+      await render(<TypewriterText testID="line" text="Hello there." style={{ color: colors.ink }} />);
+      const children = screen.getByTestId("line").props.children as (string | ReactElement<{ style: unknown }> | null)[];
+      const hidden = children[1] as ReactElement<{ style: unknown; children: string }>;
+      expect(hidden.props.children).toBe("Hello there.");
+      const color = StyleSheet.flatten(hidden.props.style as never as object) as { color?: string };
+      const native = processColor(color.color) as number;
+      expect(native).not.toBe(0);
+      expect(native).not.toBeNull();
+      // 알파(ARGB의 맨 위 바이트)는 0이라 보이지 않는다
+      expect((native >>> 24) & 0xff).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("처음엔 한 글자도 없이 시작해 40ms마다 한 글자씩 늘고, skip이면 바로 다 보이며, instant가 명시적으로 true일 때만 기다리지 않는다", async () => {
     jest.useFakeTimers();
     try {
       const onDone = jest.fn();

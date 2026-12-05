@@ -415,6 +415,37 @@ describe("서버 대사 팩", () => {
     expect(said("leo", state({ hour: 9, weather: "snow" }), 8)).toContain("Snowy day! A warm chair and a fresh cut, come on in.");
   });
 
+  test("시간대 슬롯은 단계마다 따로라, 1단계 손님에게 단골 문구가 나오지 않고 2·3단계는 자기 단계 서버 대사를 쓴다", () => {
+    pack({
+      arthur: {
+        time_morning: server("Server t1 morning"),
+        familiar_2_time_morning: server("Server t2 morning"),
+        familiar_3_time_morning: server("Server t3 morning")
+      }
+    });
+    const sayTier = (tier: 1 | 2 | 3) =>
+      Array.from({ length: 40 }, (_, turn) => shopChatterLine("arthur", state({ hour: 9 }), turn, tier).en);
+    const tier1 = sayTier(1);
+    expect(tier1).toContain("Server t1 morning");
+    expect(tier1).not.toContain("Server t2 morning");
+    expect(tier1).not.toContain("Server t3 morning");
+    const tier2 = sayTier(2);
+    expect(tier2).toContain("Server t2 morning");
+    expect(tier2).not.toContain("Server t1 morning");
+    expect(tier2).not.toContain("Server t3 morning");
+    const tier3 = sayTier(3);
+    expect(tier3).toContain("Server t3 morning");
+    expect(tier3).not.toContain("Server t1 morning");
+    expect(tier3).not.toContain("Server t2 morning");
+
+    // 단골 시간대 슬롯이 비면 내장 FAMILIAR_TIME_LINES로 돌아간다
+    resetVillageDialoguePackForTest();
+    pack({ arthur: { time_morning: server("Server t1 morning"), familiar_2_time_morning: [], familiar_3_time_morning: [] } });
+    expect(sayTier(2)).toContain("Morning again! Fresh coffee smell, fresh sofa ideas.");
+    expect(sayTier(3)).toContain("Morning, friend! I saved you the comfy chair.");
+    expect(sayTier(2)).not.toContain("Server t1 morning");
+  });
+
   test("빈 슬롯이거나 리셋하면 내장 대사로 즉시 돌아간다", () => {
     const builtIn = said("arthur", state({ hour: 9, weather: "rain" }), 12);
     pack({ arthur: { default: [], time_morning: [], weather_rain: [] } });

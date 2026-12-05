@@ -220,8 +220,9 @@ const FAMILIAR_TIME_LINES: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNp
 
 /** 시간대 인사: 1단계는 처음 보는 손님에게 하는 말, 2·3단계는 아는 손님에게 하는 말. */
 function timeLine(npc: ShopNpcId, time: ShopDayTime, tier: ShopFamiliarityTier, cycle = 0): ShopLine {
+  // 서버 슬롯은 단계마다 따로다: time_*(1단계), familiar_2_time_*, familiar_3_time_*
   if (tier === 1) return packedLine(npc, `time_${time}`, TIME_LINES[npc][time], cycle);
-  return FAMILIAR_TIME_LINES[tier][npc][time];
+  return packedLine(npc, `familiar_${tier}_time_${time}`, FAMILIAR_TIME_LINES[tier][npc][time], cycle);
 }
 
 /** 라룹이 외모가 처음 모습에서 바뀌었는지(고른 것 중 하나라도 기본과 다르면 true). 모르면 null. */

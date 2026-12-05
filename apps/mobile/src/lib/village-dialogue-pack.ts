@@ -12,7 +12,7 @@ type SlotMap = Readonly<Record<string, readonly DialoguePackLine[]>>;
 
 export interface VillageDialoguePack {
   version: string | null;
-  /** 상점 NPC(arthur·chloe·leo·celine) → 슬롯(default·familiar_2·time_morning·weather_rain·neighbor…) → 대사 */
+  /** 상점 NPC(arthur·chloe·leo·celine) → 슬롯(default·familiar_2·time_morning·familiar_2_time_morning·familiar_3_time_morning·weather_rain·neighbor…) → 대사 */
   shopChatter: Readonly<Record<string, SlotMap>>;
   /** 이웃(oliver·hazel·milo·luna·kyle) → 단계(tier_1·tier_2·tier_3) → 대사 */
   revisitLines: Readonly<Record<string, SlotMap>>;

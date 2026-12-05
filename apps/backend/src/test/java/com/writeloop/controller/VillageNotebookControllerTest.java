@@ -1,10 +1,12 @@
 package com.writeloop.controller;
 
 import com.writeloop.dto.LoopPointsRewardDto;
+import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.dto.VillageNotebookDto;
 import com.writeloop.dto.VillageNotebookDto.*;
 import com.writeloop.dto.VillagePostcardDto;
 import com.writeloop.service.AccessTokenService;
+import com.writeloop.service.AccountDataPurgeService;
 import com.writeloop.support.IntegrationTestSupport;
 import java.time.LocalDate;
 import java.util.List;
@@ -21,13 +23,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class VillageNotebookControllerTest extends IntegrationTestSupport {
-    private static final List<String> SENDERS = List.of("oliver", "hazel", "arthur", "chloe", "leo", "celine");
+    private static final List<String> SENDERS = List.of("oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle");
     private static final String NOTEBOOK = "/api/village/notebook";
     private static final String CLAIM = "/api/village/stamps/claim";
     private static final String TODAY = "/api/village/postcards/today";
     private static final LocalDate START = LocalDate.of(2020, 1, 1);
     @Autowired private AccessTokenService tokens;
     @Autowired private PasswordEncoder passwords;
+    @Autowired private AccountDataPurgeService purge;
 
     @Test
     void readsOnlyOpenedMailAndAppliesLimitAfterAggregatingTheWholeAccount() {
@@ -69,8 +72,9 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         var owner = user();
         var other = user();
         var today = request(owner, TODAY, HttpMethod.GET, VillagePostcardDto.class);
-        for (int i = 0; i < SENDERS.size(); i++) {
-            if (!SENDERS.get(i).equals(today.senderId())) card(owner, START.plusDays(i), SENDERS.get(i), true);
+        var firstFive = SENDERS.reversed().stream().filter(id -> !id.equals(today.senderId())).limit(5).toList();
+        for (int i = 0; i < firstFive.size(); i++) {
+            card(owner, START.plusDays(i), firstFive.get(i), true);
         }
         card(other, START, today.senderId(), true);
         assertThat(notebook(owner, "").stamps().collectedCount()).isEqualTo(5);
@@ -87,10 +91,12 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
             assertThat(results).filteredOn(r -> r.loopReward() == null).singleElement().satisfies(r ->
                     assertThat(r.stampCollectionReward()).isNull());
         }
-        assertThat(claim(owner).reward()).isNull();
+        assertThat(rest.exchange(CLAIM, HttpMethod.POST, owner.request(), String.class).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         var stamps = notebook(owner, "").stamps();
-        assertThat(stamps.completed()).isTrue();
-        assertThat(stamps.rewardClaimed()).isTrue();
+        assertThat(stamps.completed()).isFalse();
+        assertThat(stamps.rewardClaimed()).isFalse();
+        assertThat(stamps.rewardPoints()).isEqualTo(80);
+        assertThat(stamps.milestones()).containsExactly(new StampMilestone(6, 50, true, true), new StampMilestone(9, 80, false, false));
         assertThat(jdbc.queryForList("select amount from loop_point_entries where user_id=? order by amount",
                 Integer.class, owner.id())).containsExactly(5, 50, 200);
         for (var account : List.of(owner, other)) {
@@ -105,7 +111,7 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
     }
 
     @Test
-    void legacyCompletionSharesOneLifetimeAwardAcrossConcurrentManualClaimsAndOpen() throws Exception {
+    void nineOpenedSendersShareBothLifetimeAwardsAcrossConcurrentManualClaimsAndOpen() throws Exception {
         var owner = user();
         for (int i = 0; i < SENDERS.size(); i++) card(owner, START.plusDays(i), SENDERS.get(i), true);
         var before = notebook(owner, "").stamps();
@@ -119,28 +125,60 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
                     () -> { start.await(5, TimeUnit.SECONDS); return claim(owner).reward(); },
                     () -> { start.await(5, TimeUnit.SECONDS); return claim(owner).reward(); },
                     () -> { start.await(5, TimeUnit.SECONDS); return open(owner).stampCollectionReward(); }), 30, TimeUnit.SECONDS);
-            int awards = 0;
+            var awards = new java.util.ArrayList<Integer>();
             for (var call : calls) {
                 var reward = call.get();
-                if (reward != null) {
-                    assertThat(reward.earned()).isEqualTo(50);
-                    awards++;
-                }
+                if (reward != null) awards.add(reward.earned());
             }
-            assertThat(awards).isOne();
+            assertThat(awards).containsExactlyInAnyOrder(50, 80);
         }
         assertThat(claim(owner).reward()).isNull();
-        assertThat(notebook(owner, "").stamps().rewardClaimed()).isTrue();
-        assertThat(jdbc.queryForObject("select balance from loop_point_balances where user_id=?", Integer.class, owner.id())).isEqualTo(255);
+        var after = notebook(owner, "").stamps();
+        assertThat(after.rewardClaimed()).isTrue();
+        assertThat(after.completed()).isTrue();
+        assertThat(after.rewardPoints()).isEqualTo(80);
+        assertThat(after.milestones()).containsExactly(new StampMilestone(6, 50, true, true), new StampMilestone(9, 80, true, true));
+        assertThat(jdbc.queryForList("select source_key from loop_point_entries where user_id=? and reason='VILLAGE_STAMP_COLLECTION' order by id",
+                String.class, owner.id())).containsExactly("six-neighbors", "nine-neighbors");
+        assertThat(jdbc.queryForObject("select balance from loop_point_balances where user_id=?", Integer.class, owner.id())).isEqualTo(335);
     }
 
     @Test
     void legacyAccountCanClaimBeforeOpeningTodaysCard() {
         var owner = user();
-        for (int i = 0; i < SENDERS.size(); i++) card(owner, START.plusDays(i), SENDERS.get(i), true);
+        for (int i = 0; i < 6; i++) card(owner, START.plusDays(i), SENDERS.get(i), true);
         assertThat(claim(owner).reward()).isEqualTo(new LoopPointsRewardDto("villageStampCollection", 50, 250, false));
-        assertThat(claim(owner).reward()).isNull();
         assertThat(rows(owner, "village_postcards")).isEqualTo(6);
+        for (int i = 6; i < 9; i++) card(owner, START.plusDays(i), SENDERS.get(i), true);
+        var pending = notebook(owner, "").stamps();
+        assertThat(pending.completed()).isTrue();
+        assertThat(pending.rewardPoints()).isEqualTo(80);
+        assertThat(pending.rewardClaimed()).isFalse();
+        assertThat(open(owner).stampCollectionReward()).isEqualTo(new LoopPointsRewardDto("villageStampCollection", 80, 335, false));
+        assertThat(claim(owner).reward()).isNull();
+    }
+
+    @Test
+    void purgeRemovesNewResidentSessionsTurnsAndPostcardsOnlyForTheirOwner() {
+        var owner = user();
+        var other = user();
+        var ownerSessions = new java.util.ArrayList<Long>();
+        for (var account : List.of(owner, other)) {
+            for (int i = 6; i < SENDERS.size(); i++) {
+                var id = SENDERS.get(i);
+                card(account, START.plusDays(i), id, true);
+                var session = request(account, "/api/npc-missions/" + id + "/today", HttpMethod.GET, NpcMissionDto.class);
+                if (account.id() == owner.id()) ownerSessions.add(session.sessionId());
+            }
+        }
+        purge.purgeUserData(owner.id());
+        for (var table : List.of("npc_mission_sessions", "village_postcards")) {
+            assertThat(rows(owner, table)).isZero();
+            assertThat(rows(other, table)).isEqualTo(3);
+        }
+        for (var sessionId : ownerSessions) {
+            assertThat(jdbc.queryForObject("select count(*) from npc_mission_turns where session_id=?", Integer.class, sessionId)).isZero();
+        }
     }
 
     private record User(long id, String password, HttpEntity<Void> request) {}

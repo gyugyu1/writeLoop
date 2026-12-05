@@ -12,7 +12,8 @@ public record VillageNotebookDto(List<Neighbor> neighbors, Stamps stamps, List<P
     public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints) {}
     public record Episode(String key, String titleKo, int clearedDays, boolean completed) {}
     public record Stamps(int collectedCount, int totalCount, boolean completed, int rewardPoints,
-                         boolean rewardClaimed, List<Stamp> items) {}
+                         boolean rewardClaimed, List<Stamp> items, List<StampMilestone> milestones) {}
+    public record StampMilestone(int count, int rewardPoints, boolean reached, boolean claimed) {}
     public record Stamp(String senderId, String nameKo, String roleKo, boolean collected,
                         int openedCount, LocalDate firstOpenedDate) {}
     public record ClaimResponse(LoopPointsRewardDto reward) {}

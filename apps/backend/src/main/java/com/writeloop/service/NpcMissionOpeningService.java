@@ -131,9 +131,11 @@ class NpcMissionOpeningService {
     }
 
     String neighborNews(long userId, NpcMissionCatalog npc, LocalDate date) {
-        var neighbor = npc == NpcMissionCatalog.OLIVER ? NpcMissionCatalog.HAZEL : NpcMissionCatalog.OLIVER;
         var latest = PageRequest.of(0, 1);
         try {
+            var ids = sessions.recentNeighborIds(userId, npc.id, date, latest);
+            if (ids.isEmpty()) return "";
+            var neighbor = NpcMissionCatalog.fromId(ids.getFirst());
             // 상대 이웃과 오늘 먼저 나눈 대화도 소식에 포함한다.
             var memories = sessions.recentMemories(userId, neighbor.id, date.plusDays(1), latest);
             var episodes = sessions.recentEpisodes(userId, neighbor.id, date, latest);

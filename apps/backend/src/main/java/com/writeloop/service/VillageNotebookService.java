@@ -51,8 +51,14 @@ public class VillageNotebookService {
             neighbors.add(new Neighbor(id, sender.nameKo, sender.roleKo, sender.introKo, hasDialogue,
                     cards.count(), collected, friendship, missions.cleared(), missions.practiced(), episodes));
         }
-        var book = new Stamps(collectedCount, items.size(), collectedCount == items.size(),
-                LoopPointService.STAMP_COLLECTION_POINTS, points.stampCollectionClaimed(userId), items);
+        var milestones = new ArrayList<StampMilestone>();
+        for (var tier : VillageStampTier.values()) {
+            milestones.add(new StampMilestone(tier.count, tier.points, collectedCount >= tier.count,
+                    points.stampCollectionClaimed(userId, tier)));
+        }
+        var current = milestones.stream().filter(m -> !m.claimed()).findFirst().orElse(milestones.getLast());
+        var book = new Stamps(collectedCount, items.size(), current.reached(), current.rewardPoints(),
+                current.claimed(), items, milestones);
         return new VillageNotebookDto(neighbors, book, postcards.archive(userId, Math.clamp(postcardLimit, 0, 100)));
     }
 

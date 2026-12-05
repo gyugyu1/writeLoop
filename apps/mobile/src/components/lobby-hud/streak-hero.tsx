@@ -2,7 +2,7 @@ import { memo } from "react";
 import { HUD_MAX_FONT_SCALE } from "./hud-text";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { STREAK_HERO_WIDTH_FULL } from "@/lib/lobby-top-row";
-import type { StreakHero as StreakHeroState, WeekStamp } from "@/lib/streak-hero";
+import type { FlameLevel, StreakHero as StreakHeroState, WeekStamp } from "@/lib/streak-hero";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, type } from "@/theme/loop-card";
 import FlipBook, { StillFrame } from "./flip-book";
@@ -25,13 +25,25 @@ const CARD_LEFT = 30;
 export const STREAK_HERO_CARD_TOP = 8;
 const CARD_TOP = STREAK_HERO_CARD_TOP;
 const CARD_HEIGHT = 70;
-// 260:70 그림을 36dp 높이 안에 가운데 맞추고 아래 6dp는 카드 뒤에 둔다.
-const FLAME_HEIGHT = 36;
-const FLAME_HEADROOM = FLAME_HEIGHT - 6 - CARD_TOP;
+// 불꽃 그림은 260:70(520×140px)이고 윗부분이 투명하다. 단계마다 가장 높은 불투명 줄이 140줄 중 small 78, medium 29, large 1줄이다(2026-12-05 실측, 18장씩 모두).
+// 그림을 크게(가로 칸에 꽉 차게, 높이 FLAME_HEIGHT까지) 그리고, 투명한 윗부분은 칩 위 여백으로 잡지 않고 위로 걸치게 둔다(음수 top).
+// 그래서 단계마다 칩 위로 불꽃이 보이는 높이가 달라도 카드가 안전 영역에서 필요한 만큼만 내려온다.
+const FLAME_HEIGHT = 60;
+const FLAME_OVERLAP = 6; // 그림 아래 6dp는 카드 뒤에 둔다(맨 아랫줄이 불투명해서 끊겨 보이지 않게)
+const FLAME_IMAGE_ROWS = 140;
+const FLAME_FIRST_OPAQUE_ROW = { small: 78, medium: 29, large: 1 } as const;
 const FLAME_INSET = 7;
 
-export function streakHeroHeight(flame: StreakHeroState["flame"]) {
-  return STREAK_HERO_HEIGHT + (flame ? FLAME_HEADROOM : 0);
+/** 불꽃 그림 칸(width×height)과 칸의 top(투명한 윗부분만큼 음수), 칩 위로 더해지는 높이(headroom). 폭은 칩 폭에서 정한다 */
+export function streakFlameMetrics(flame: FlameLevel, heroWidth: number = STREAK_HERO_WIDTH_FULL) {
+  const width = heroWidth - CARD_LEFT - FLAME_INSET * 2;
+  const height = Math.floor(Math.min(FLAME_HEIGHT, (width * 70) / 260));
+  const transparentTop = Math.floor((height * FLAME_FIRST_OPAQUE_ROW[flame]) / FLAME_IMAGE_ROWS);
+  return { width, height, top: -transparentTop, headroom: height - FLAME_OVERLAP - CARD_TOP - transparentTop };
+}
+
+export function streakHeroHeight(flame: StreakHeroState["flame"], heroWidth: number = STREAK_HERO_WIDTH_FULL) {
+  return STREAK_HERO_HEIGHT + (flame ? streakFlameMetrics(flame, heroWidth).headroom : 0);
 }
 /** 제목·요일 줄의 왼쪽(숫자 도장 오른쪽)과 칩 오른쪽 안쪽 여백 */
 const TEXT_LEFT = 121;
@@ -68,12 +80,12 @@ function TodayStamp({ stamp, pulseScale }: { stamp: WeekStamp; pulseScale: Anima
 function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, showWeek = true }: StreakHeroProps) {
   const cardWidth = width - CARD_LEFT;
   const shineWidth = Math.round(cardWidth * 0.35);
-  const flameWidth = cardWidth - FLAME_INSET * 2;
   const progress = useHudEntryProgress(playing && (hero.shine || showWeek || !!hero.nudge), 1200);
   const shineX = progress.interpolate({ inputRange: [0, 1], outputRange: [-shineWidth * 1.4, cardWidth + shineWidth] });
   const floatY = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -3, 0] });
   const pulseScale = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.18, 1] });
   const flameFrames = hero.flame ? FLAME_FRAMES[hero.flame] : null;
+  const flameBox = hero.flame ? streakFlameMetrics(hero.flame, width) : null;
   const off = hero.days === 0;
 
   return (
@@ -83,25 +95,25 @@ function StreakHero({ hero, playing, onPress, width = STREAK_HERO_WIDTH_FULL, sh
       accessibilityHint="작문 기록을 열어요"
       disabled={!onPress}
       onPress={onPress}
-      style={{ width, height: streakHeroHeight(hero.flame) }}
+      style={{ width, height: streakHeroHeight(hero.flame, width) }}
       testID="streak-hero"
     >
       {({ pressed }) => (
         <>
-          {flameFrames ? (
+          {flameFrames && flameBox ? (
             <FlipBook
               key={hero.flame}
               testID={`streak-flame-${hero.flame}`}
               frames={flameFrames}
-              width={flameWidth}
-              height={FLAME_HEIGHT}
+              width={flameBox.width}
+              height={flameBox.height}
               playing={playing}
               loop
               resizeMode="contain"
-              style={[styles.flame, { left: CARD_LEFT + FLAME_INSET }]}
+              style={[styles.flame, { left: CARD_LEFT + FLAME_INSET, top: flameBox.top }]}
             />
           ) : null}
-          <View pointerEvents="none" style={{ top: flameFrames ? FLAME_HEADROOM : 0, height: STREAK_HERO_HEIGHT }}>
+          <View pointerEvents="none" style={{ top: flameBox ? flameBox.headroom : 0, height: STREAK_HERO_HEIGHT }}>
             <View testID="streak-card" style={[styles.card, { width: cardWidth }, hero.gold && styles.cardGold, pressed && styles.pressed]}>
               <View pointerEvents="none" style={[styles.cardFoot, hero.gold && styles.cardFootGold]} />
               {hero.shine ? <Animated.View pointerEvents="none" style={[styles.shine, { width: shineWidth, transform: [{ translateX: shineX }, { skewX: "-20deg" }] }]} /> : null}

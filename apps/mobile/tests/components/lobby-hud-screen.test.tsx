@@ -159,15 +159,20 @@ it("릴리즈에서는 FPS 표시를 요청해도 디버그 글을 그리지 않
   }
 });
 
-it.each([
-  { days: 0, level: null },
-  { days: 1, level: "small" },
-  { days: 7, level: "medium" },
-  { days: 30, level: "large" }
-])("360dp 화면에서 연속 $days일의 불꽃 비율·상단 여백과 카드 윗선·칩 밑 작은 잔액 알약·칩 옆 HUD 자리를 지킨다", async ({ days, level }) => {
+// 칩 폭 238(좁은 칩, 360dp)과 269(넓은 칩, 389dp 이상)에서 단계마다 불꽃 가시 높이 비율(칩 위로 보이는 불투명 부분 ÷ 그림 높이)의 아래 한계
+const FLAME_VISIBLE_RATIO = { small: 0.3, medium: 0.6, large: 0.85 } as const;
+const FLAME_FIRST_OPAQUE_ROW = { small: 78, medium: 29, large: 1 } as const;
+it.each(
+  [360, 390, 430].flatMap((width) => [
+    { width, days: 0, level: null },
+    { width, days: 1, level: "small" as const },
+    { width, days: 7, level: "medium" as const },
+    { width, days: 30, level: "large" as const }
+  ])
+)("$width dp 화면에서 연속 $days일의 불꽃 비율·상단 여백과 카드 윗선·칩 밑 작은 잔액 알약·칩 옆 HUD 자리를 지킨다", async ({ width, days, level }) => {
   const window = Dimensions.get("window");
   const notch = 32;
-  Dimensions.set({ window: { ...window, width: 360 } });
+  Dimensions.set({ window: { ...window, width } });
   try {
     await render(
       <SafeAreaInsetsContext.Provider value={{ top: notch, bottom: 0, left: 0, right: 0 }}>
@@ -188,8 +193,11 @@ it.each([
     const cardStyle = StyleSheet.flatten(card.props.style);
     const cardTop = rowTop + bodyTop + cardStyle.top;
     expect(rowTop).toBeGreaterThanOrEqual(notch);
-    expect(cardTop - notch).toBeLessThanOrEqual(36);
-    expect(rowTop + bodyTop + StyleSheet.flatten(screen.getByTestId("streak-seal").props.style).top - notch).toBeLessThanOrEqual(48);
+    // 숫자 도장은 카드 윗선에서 12dp 아래(불꽃 여백이 있어도 카드와 함께 움직인다)
+    expect(rowTop + bodyTop + StyleSheet.flatten(screen.getByTestId("streak-seal").props.style).top - cardTop).toBe(12);
+    const heroStyle = StyleSheet.flatten(hero.props.style);
+    const heroWidth = width >= 389 ? 269 : 238;
+    expect(heroStyle.width).toBe(heroWidth);
 
     if (level) {
       const flame = screen.getByTestId(`streak-flame-${level}`);
@@ -200,20 +208,28 @@ it.each([
         expect(frame.props.resizeMode).toBe("contain");
         expect(StyleSheet.flatten(frame.props.style)).toMatchObject({ width: box.width, height: box.height });
       }
-      // contain으로 맞춘 260:70 원본의 위·아래가 카드 경계에 걸친다.
-      const imageHeight = Math.min(box.height, box.width * 70 / 260);
+      // 그림은 칩 폭에 맞춰 크게(최대 높이 60dp), 260:70 비율은 contain이 지킨다.
+      expect(box.width).toBe(heroWidth - 44);
+      expect(box.height).toBe(Math.floor(Math.min(60, (box.width * 70) / 260)));
+      expect(box.height).toBeGreaterThanOrEqual(52);
+      const imageHeight = Math.min(box.height, (box.width * 70) / 260);
       const imageTop = rowTop + box.top + (box.height - imageHeight) / 2;
-      expect(imageTop).toBeGreaterThanOrEqual(rowTop);
-      expect(imageTop - notch).toBeLessThanOrEqual(8);
-      // 54장 중 투명한 윗부분이 가장 긴 프레임도 140px 중 89px부터 불꽃이 있다.
-      expect(imageTop + imageHeight * 89 / 140).toBeLessThan(cardTop);
-      expect(imageTop + imageHeight).toBeGreaterThan(cardTop);
+      // 투명한 윗부분은 위로 걸치고(top 음수), 불투명 첫 줄은 안전 영역 아래에 둔다.
+      expect(box.top).toBeLessThanOrEqual(0);
+      const opaqueTop = imageTop + (imageHeight * FLAME_FIRST_OPAQUE_ROW[level]) / 140;
+      expect(opaqueTop).toBeGreaterThanOrEqual(notch);
+      expect(opaqueTop).toBeLessThan(cardTop);
+      // 카드 윗선은 안전 영역에서 4dp(머리 줄 여백) + 보이는 불꽃 높이만큼만 내려온다.
+      expect(cardTop - rowTop).toBe(box.height - 6 + box.top);
+      expect(cardTop - opaqueTop).toBeGreaterThanOrEqual(box.height * FLAME_VISIBLE_RATIO[level]);
+      // 그림 아래 6dp는 카드 뒤에 숨는다.
+      expect(imageTop + imageHeight).toBeCloseTo(cardTop + 6, 0);
     } else {
       expect(screen.queryByTestId(/^streak-flame-/)).toBeNull();
+      expect(cardTop - notch).toBeLessThanOrEqual(36);
     }
 
     // 잔액 알약은 칩 바로 밑 왼쪽에 칩과 겹치지 않게 붙는다(칩 높이 + 2pt 아래)
-    const heroStyle = StyleSheet.flatten(hero.props.style);
     const rowBottom = rowTop + heroStyle.height;
     const pill = screen.getByTestId("lobby-balance-pill");
     const slot = pill.parent!;
@@ -227,7 +243,7 @@ it.each([
     const env = StyleSheet.flatten(screen.getByTestId("lobby-dev-weather").parent!.props.style);
     expect(env.top).toBe(cardTop);
     expect(env.left).toBe(12 + heroStyle.width + 6);
-    expect(env.left + env.width).toBeLessThanOrEqual(360 - 12);
+    expect(env.left + env.width).toBeLessThanOrEqual(width - 12);
     expect(env.width).toBe(90);
   } finally {
     await screen.unmount();

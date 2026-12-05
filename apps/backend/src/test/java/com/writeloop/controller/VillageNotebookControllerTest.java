@@ -1,5 +1,6 @@
 package com.writeloop.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.writeloop.dto.LoopPointsRewardDto;
 import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.dto.VillageNotebookDto;
@@ -65,6 +66,39 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
         assertThat(rows(owner, "loop_point_balances")).isZero();
         assertThat(rows(owner, "loop_point_entries")).isZero();
         assertThat(rest.exchange(CLAIM, HttpMethod.POST, owner.request(), String.class).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void notebookReturnsOnlyFirstClearedVisitsInSceneOrderAndPreservesLegacyProgress() {
+        var owner = user();
+        var other = user();
+        episodeVisit(owner, 0, 3, true, null);
+        episodeVisit(owner, 4, 1, true, "다시 온 날");
+        episodeVisit(owner, 2, 1, true, "번진 주소 — I saw that star.");
+        episodeVisit(owner, 1, 2, false, "미완료");
+        episodeVisit(owner, 3, 4, true, "알 수 없는 장면");
+        episodeVisit(other, 1, 2, true, "다른 이웃 수첩의 기억");
+
+        var book = request(owner, NOTEBOOK, HttpMethod.GET, JsonNode.class);
+        var story = book.at("/neighbors/0/episodes/0");
+        assertThat(story.path("key").textValue()).isEqualTo("lost-letter");
+        assertThat(story.path("titleKo").textValue()).isEqualTo("달빛 우체통의 편지");
+        assertThat(story.path("clearedDays").isIntegralNumber()).isTrue();
+        assertThat(story.path("clearedDays").intValue()).isEqualTo(3);
+        assertThat(story.path("completed").isBoolean()).isTrue();
+        assertThat(story.path("completed").booleanValue()).isTrue();
+        var entries = story.path("entries");
+        assertThat(entries.isArray()).isTrue();
+        assertThat(entries.size()).isEqualTo(2);
+        assertThat(entries.at("/0/date").textValue()).isEqualTo("2020-01-03");
+        assertThat(entries.at("/0/sceneTitleKo").textValue()).isEqualTo("번진 주소");
+        assertThat(entries.at("/0/note").textValue()).isEqualTo("I saw that star.");
+        assertThat(entries.at("/1/date").textValue()).isEqualTo("2020-01-01");
+        assertThat(entries.at("/1/sceneTitleKo").textValue()).isEqualTo("달맞이 초대장");
+        assertThat(entries.at("/1/note").textValue()).isEqualTo("편지를 열어 보니 달맞이 초대장이 들어 있었대.");
+        var unstarted = book.at("/neighbors/0/episodes/1/entries");
+        assertThat(unstarted.isArray()).isTrue();
+        assertThat(unstarted.size()).isZero();
     }
 
     @Test
@@ -200,6 +234,16 @@ class VillageNotebookControllerTest extends IntegrationTestSupport {
                 insert into village_postcards (user_id,postcard_date,sender_id,message_en,message_ko,expression,
                   meaning_ko,example_en,opened) values (?,?,?,'Hello','안녕','take a break','잠시 쉬다',?,?)
                 """, user.id(), date, sender, "Let's take a break.", opened);
+    }
+
+    private void episodeVisit(User user, int dateOffset, int day, boolean cleared, String memory) {
+        jdbc.update("""
+                insert into npc_mission_sessions (user_id, npc_id, mission_date, mission_key, mission_title_ko,
+                  mission_guide_ko, opening_en, opening_ko, suggested_phrases_json, status, cleared_at, created_at,
+                  updated_at, episode_key, episode_day, memory_summary)
+                values (?, 'oliver', ?, 'letter', '번진 주소', '', '', '', '[]', ?, if(?, now(), null),
+                  now(), now(), 'lost-letter', ?, ?)
+                """, user.id(), START.plusDays(dateOffset), cleared ? "CLEARED" : "ACTIVE", cleared, day, memory);
     }
 
     private int rows(User user, String table) {

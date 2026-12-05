@@ -7,9 +7,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -24,12 +26,13 @@ public class VillageNotebookService {
         static final MissionTotals NONE = new MissionTotals(0, 0, 0);
     }
     private record Story(String npcId, String key) {}
+    private record SceneSession(int day, String date, String memory) {}
 
     @Transactional(readOnly = true)
     public VillageNotebookDto notebook(long userId, int postcardLimit) {
         var opened = stamps.openedBySender(userId);
         var totals = missionTotals(userId);
-        var progress = episodeProgress(userId);
+        var journal = episodeSessions(userId);
         var neighbors = new ArrayList<Neighbor>();
         var items = new ArrayList<Stamp>();
         int collectedCount = 0;
@@ -41,8 +44,10 @@ public class VillageNotebookService {
             items.add(new Stamp(id, sender.nameKo, sender.roleKo, collected, cards.count(), cards.firstDate()));
 
             var episodes = Arrays.stream(NpcEpisode.values()).filter(e -> e.npc.id.equals(id)).map(e -> {
-                int days = progress.getOrDefault(new Story(id, e.key), 0);
-                return new Episode(e.key, e.titleKo, days, days == 3);
+                var scenes = journal.getOrDefault(new Story(id, e.key), List.of());
+                int days = scenes.isEmpty() ? 0 : scenes.getLast().day();
+                var entries = scenes.stream().map(s -> e.journalEntry(s.day(), s.date(), s.memory())).toList();
+                return new Episode(e.key, e.titleKo, days, days == 3, entries);
             }).toList();
             var missions = totals.getOrDefault(id, MissionTotals.NONE);
             var state = NpcFriendship.state(missions.points(), 0);
@@ -75,15 +80,31 @@ public class VillageNotebookService {
         return totals;
     }
 
-    private Map<Story, Integer> episodeProgress(long userId) {
-        var progress = new HashMap<Story, Integer>();
+    private Map<Story, List<SceneSession>> episodeSessions(long userId) {
+        var sessions = new HashMap<Story, List<SceneSession>>();
         jdbc.query("""
-                select npc_id, episode_key, max(episode_day) as days from npc_mission_sessions
-                where user_id = ? and cleared_at is not null and episode_key is not null and episode_day between 1 and 3
-                group by npc_id, episode_key
+                select npc_id, episode_key, episode_day, mission_date, mission_title_ko, memory_summary
+                from (
+                    select npc_id, episode_key, episode_day, mission_date, mission_title_ko, memory_summary,
+                           row_number() over (partition by npc_id, episode_key, episode_day order by mission_date, id) as visit
+                    from npc_mission_sessions
+                    where user_id = ? and cleared_at is not null and episode_key is not null and episode_day between 1 and 3
+                ) visits
+                where visit = 1 order by npc_id, episode_key, episode_day
                 """, rs -> {
-            progress.put(new Story(rs.getString("npc_id"), rs.getString("episode_key")), rs.getInt("days"));
+            var story = new Story(rs.getString("npc_id"), rs.getString("episode_key"));
+            var scene = new SceneSession(rs.getInt("episode_day"), rs.getObject("mission_date", LocalDate.class).toString(),
+                    memoryLine(rs.getString("mission_title_ko"), rs.getString("memory_summary")));
+            sessions.computeIfAbsent(story, ignored -> new ArrayList<>()).add(scene);
         }, userId);
-        return progress;
+        return sessions;
+    }
+
+    static String memoryLine(String title, String summary) {
+        if (summary == null) return "";
+        String line = summary.replaceAll("(?U)\\s+", " ").strip();
+        String prefix = title.replaceAll("(?U)\\s+", " ").strip() + " —";
+        if (line.equals(prefix)) return "";
+        return line.startsWith(prefix + " ") ? line.substring(prefix.length() + 1) : line;
     }
 }

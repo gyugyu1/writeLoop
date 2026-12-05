@@ -1,6 +1,7 @@
 package com.writeloop.service;
 
 import com.writeloop.dto.NpcMissionDto.Episode;
+import com.writeloop.dto.VillageNotebookDto.EpisodeEntry;
 import com.writeloop.service.NpcMissionCatalog.Mission;
 
 import java.util.List;
@@ -130,6 +131,11 @@ enum NpcEpisode {
 
     Episode metadata(int day, boolean completed) {
         return new Episode(key, titleKo, day, days.get(day - 1).preview(), completed);
+    }
+
+    EpisodeEntry journalEntry(int day, String date, String memory) {
+        Day scene = days.get(day - 1);
+        return new EpisodeEntry(date, scene.title(), memory.isEmpty() ? scene.newsKo() : memory);
     }
 
     // 키가 없거나 더는 없는 에피소드면 null이다. 에피소드가 바뀌거나 지워져도 과거 기록 조회는 깨지지 않는다.

@@ -10,7 +10,12 @@ public record VillageNotebookDto(List<Neighbor> neighbors, Stamps stamps, List<P
                            int clearedMissionCount, int practicedExpressionCount, List<Episode> episodes) {}
 
     public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints) {}
-    public record Episode(String key, String titleKo, int clearedDays, boolean completed) {}
+    public record Episode(String key, String titleKo, int clearedDays, boolean completed, List<EpisodeEntry> entries) {
+        public Episode(String key, String titleKo, int clearedDays, boolean completed) {
+            this(key, titleKo, clearedDays, completed, List.of());
+        }
+    }
+    public record EpisodeEntry(String date, String sceneTitleKo, String note) {}
     public record Stamps(int collectedCount, int totalCount, boolean completed, int rewardPoints,
                          boolean rewardClaimed, List<Stamp> items, List<StampMilestone> milestones) {}
     public record StampMilestone(int count, int rewardPoints, boolean reached, boolean claimed) {}

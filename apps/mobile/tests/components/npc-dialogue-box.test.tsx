@@ -1,7 +1,7 @@
 // 동물의 숲 스타일 NPC 대화창(공용 판), 오른쪽 위 선택지 말풍선, 타자기 대사, 가게 NPC 대화창, 번역 보기 칩, 말풍선 주 버튼 모양.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Text, View, processColor } from "react-native";
+import { AccessibilityInfo, Animated, Dimensions, ScrollView, StyleSheet, Text, View, processColor } from "react-native";
 import { NpcDialogueBox, dialogueScrollMaxHeight } from "@/components/npc-dialogue-box";
 import {
   CHOICE_BUBBLE_COLOR, CHOICE_BUBBLE_OVERLAP, CHOICE_HIGHLIGHT_COLOR, DialogueChoiceBubble
@@ -201,6 +201,28 @@ describe("대화창 본문 스크롤 칸이 납작하게 찌부러지지 않는�
     expect(mid).toBeGreaterThan(160);
     expect(mid).toBeLessThan(260);
     expect(dialogueScrollMaxHeight(780, true)).toBeLessThan(mid);
+  });
+
+  it("아래 여백(reserveBottom)만큼 스크롤 칸 한도를 줄이고, 판은 안쪽을 잘라 본문이 테두리 밖으로 새지 않는다", async () => {
+    expect(dialogueScrollMaxHeight(844, false, 40)).toBeLessThan(dialogueScrollMaxHeight(844, false, 0));
+    await render(
+      <NpcDialogueBox npc="leo" title="레오" scrollKey="k" reserveBottom={40}>
+        <Text>Nice hair!</Text>
+      </NpcDialogueBox>
+    );
+    expect(StyleSheet.flatten(screen.getByTestId("npc-dialogue-frame").props.style).overflow).toBe("hidden");
+    expect(StyleSheet.flatten(screen.getByTestId("npc-dialogue-scroll").props.style).maxHeight)
+      .toBe(dialogueScrollMaxHeight(Dimensions.get("window").height, false, 40));
+  });
+
+  it("scrollable=false면 본문을 Pressable이 아닌 View로 둬 안쪽 ScrollView 끌기를 가로채지 않는다", async () => {
+    await render(
+      <NpcDialogueBox npc="leo" title="레오" scrollable={false} onPress={jest.fn()} pressLabel="누르기">
+        <Text>내용</Text>
+      </NpcDialogueBox>
+    );
+    expect(screen.queryByRole("button", { name: "누르기" })).toBeNull();
+    expect(screen.getByText("내용")).toBeOnTheScreen();
   });
 
   it.each(["leo", "celine", "arthur", "chloe", "oliver", "hazel"] as DialogueNpcId[])("%s 대화창: 짧은 대사도 대사와 번역 보기 칩이 스크롤 칸 안에 그대로 있다", async (npc) => {

@@ -2,6 +2,7 @@ import type { NeighborId } from "../lobby3d/neighbor-house";
 import type {
   NpcGiftCandidate, NpcGiftCandidatesResponse, NpcGiftReplyResponse, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse
 } from "../types";
+import { parseLobbyLayoutPayload } from "../lobby3d/lobby-layout-payload";
 import { apiFetch, parseApiError } from "./http";
 
 export async function getTodayNpcMission(npcId: NeighborId): Promise<NpcMissionSession> {
@@ -56,7 +57,10 @@ export async function submitNpcGift(npcId: NeighborId, gift: { kind: "wearable" 
     body: JSON.stringify({ kind: gift.kind, itemId: gift.itemId })
   });
   if (!response.ok) throw await parseApiError(response, "선물을 건네지 못했어요. 잠시 후 다시 해 주세요.");
-  return response.json();
+  const payload = await response.json();
+  // 서버 배치(version·빈 stored·앱이 모르는 새 가구 종류)는 로비가 쓰는 모양으로 정규화한다.
+  // 선물은 이미 서버에서 소모됐으므로 배치 모양이 깨져 있어도 오류로 만들지 않고 null(로비는 다음에 서버에서 다시 받는다)로 넘긴다.
+  return { ...payload, layout: payload?.layout == null ? null : parseLobbyLayoutPayload(payload.layout) };
 }
 
 export async function getNpcMissionRecords(limit = 30): Promise<NpcMissionSession[]> {

@@ -1,5 +1,7 @@
 import { getNpcMissionRecords, getTodayNpcMission, replyNpcMission, submitNpcSmalltalk, getNpcGiftCandidates, submitNpcGift } from "@/lib/api";
 import { readLoopPoints } from "@/lib/loop-points";
+import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
+import { toLobbyLayoutPayload } from "@/lib/lobby3d/lobby-layout-payload";
 import { firstClear, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 jest.mock("expo-secure-store", () => ({ getItemAsync: jest.fn(async () => "token") }));
@@ -114,6 +116,25 @@ describe("선물 API", () => {
     await expect(submitNpcGift("hazel", { kind: "furniture", itemId: "walnutBed-2" })).resolves.toEqual(body);
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/npc-missions\/hazel\/today\/gift$/),
       expect.objectContaining({ method: "POST", body: JSON.stringify({ kind: "furniture", itemId: "walnutBed-2" }) }));
+  });
+
+  test("서버 배치(version·빈 stored·모르는 새 가구)는 로비 모양으로 정규화해 돌려준다", async () => {
+    const base = toLobbyLayoutPayload(DEFAULT_LOBBY_LAYOUT);
+    const future = { id: "future-1", type: "futureHologram", floor: { x: 1.5, z: 1.5, facing: 0 } };
+    const wire = { version: base.version, items: [...base.items, future], stored: [] };
+    fetchMock.mockResolvedValue(respond(200, { replyEn: "Thanks!", replyKo: "고마워!", session: mission, layout: wire }));
+    const result = await submitNpcGift("hazel", { kind: "furniture", itemId: "walnutBed-2" });
+    const layout = result.layout!;
+    expect(layout).not.toBeNull();
+    expect(layout).not.toHaveProperty("version");
+    expect(layout).not.toHaveProperty("stored");
+    expect(layout.items.map((item) => item.id)).toEqual(base.items.map((item) => item.id));
+    expect(layout.kept?.items).toEqual([future]);
+  });
+
+  test("배치 모양이 깨져 있어도 이미 건넨 선물이라 오류 없이 layout null로 돌려준다", async () => {
+    fetchMock.mockResolvedValue(respond(200, { replyEn: "Thanks!", replyKo: "고마워!", session: mission, layout: { version: 99, items: "oops" } }));
+    await expect(submitNpcGift("hazel", { kind: "furniture", itemId: "walnutBed-2" })).resolves.toMatchObject({ replyEn: "Thanks!", layout: null });
   });
 
   test("409(오늘 이미 건넴)·400(건넬 수 없음)은 상태와 서버 안내를 보존하고 POST를 반복하지 않는다", async () => {

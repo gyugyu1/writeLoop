@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useMemo, type RefObject } from "react";
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import SheetModal from "@/components/sheet-modal";
 import RoundIconButton, { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
 import { fadeSlide, useOverlayTransition } from "@/components/lobby-hud/use-overlay-transition";
 import type { LobbySim } from "@/lib/lobby3d/engine";
@@ -77,11 +77,14 @@ const MapDrawing = memo(function MapDrawing({ map, size, sim, frame, onWalk }: {
     {map.terrain.map(({ surface, ...rect }, i) => <View key={i} style={[styles.shape, rect, styles[surface]]} />)}
     {map.roads.map((rect, i) => <View key={i} style={[styles.road, rect]} />)}
     <View style={[styles.fountain, map.fountain]} />
-    {onWalk && <BuildingLabels map={map} size={size} onWalk={onWalk} />}
+    {onWalk && <BuildingLabels map={map} size={size} />}
     {map.buildings.map(({ id, label, left, top, width, height }, i) => {
       const footprint = { left, top, width, height };
       if (!onWalk) return <View key={id} style={[styles.house, footprint]} />;
+      const horizontal = Math.max(0, Math.ceil((minTouch - width) / 2));
+      const vertical = Math.max(0, Math.ceil((minTouch - height) / 2));
       return <Pressable key={id} accessible={false} onPress={() => onWalk(id)} testID={`map-pin-${id}`}
+        hitSlop={{ left: horizontal, right: horizontal, top: vertical, bottom: vertical }}
         style={[styles.house, footprint, styles.pin]} accessibilityLabel={label}>
         <View style={styles.roof} />
         <Text allowFontScaling={false} style={styles.number}>{i + 1}</Text>
@@ -93,7 +96,7 @@ const MapDrawing = memo(function MapDrawing({ map, size, sim, frame, onWalk }: {
 
 // Put names in the sea on either side. Sort each column north-to-south so nearby
 // buildings keep separate labels even in the smallest viewport.
-function BuildingLabels({ map, size, onWalk }: { map: MapData; size: number; onWalk: Props["onWalk"] }) {
+function BuildingLabels({ map, size }: { map: MapData; size: number }) {
   const ordered = [...map.buildings].sort((a, b) => a.left + a.width / 2 - (b.left + b.width / 2));
   const split = Math.ceil(ordered.length / 2);
   const labelWidth = size * 0.22;
@@ -105,13 +108,12 @@ function BuildingLabels({ map, size, onWalk }: { map: MapData; size: number; onW
       const dx = building.left + building.width / 2 - startX;
       const dy = building.top + building.height / 2 - y;
       const length = Math.hypot(dx, dy);
-      return <View key={building.id} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-        <View pointerEvents="none" style={[styles.leader, { width: length, left: startX + (dx - length) / 2,
+      return <View key={building.id} testID={`map-label-${building.id}`} pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View style={[styles.leader, { width: length, left: startX + (dx - length) / 2,
           top: y + dy / 2, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }]} />
-        <Pressable accessible={false} onPress={() => onWalk(building.id)}
-          style={[styles.mapLabel, { left, top: y - 18, width: labelWidth }]}>
+        <View style={[styles.mapLabel, { left, top: y - 18, width: labelWidth }]}>
           <Text maxFontSizeMultiplier={1.15} style={styles.mapLabelText}>{building.label}</Text>
-        </Pressable>
+        </View>
       </View>;
     })
   );
@@ -123,10 +125,7 @@ export function VillageMapHud({ data, sim, frame, iconTop, open, reduceMotion, o
   const walking = useHudWalking();
   const hidden = useActivityHudHidden();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const size = Math.min(width - 2 * (space.lg + lineWidth), 480);
   const mini = useMemo(() => buildVillageMap(data, MINI_SIZE, 48), [data]);
-  const large = useMemo(() => open ? buildVillageMap(data, size, 128) : null, [data, open, size]);
   // Keep the fade in both accessibility modes. Only the slide is optional.
   const motion = useOverlayTransition(walking ? true : null, false);
   return <>
@@ -139,26 +138,33 @@ export function VillageMapHud({ data, sim, frame, iconTop, open, reduceMotion, o
         reduceMotion ? { opacity: motion.progress } : fadeSlide(motion.progress, -12)]}>
       <MapDrawing map={mini} size={MINI_SIZE} sim={sim} frame={frame} />
     </Animated.View>}
-    {open && large && <Modal transparent statusBarTranslucent animationType="fade" visible onRequestClose={onClose}>
-      <View style={[styles.scrim, { paddingTop: insets.top + space.lg }]}>
-        <StatusBar style="light" />
-        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - insets.top - space.lg, paddingBottom: insets.bottom + space.md }]}>
-          <View style={styles.header}><SheetCloseButton onPress={onClose} /><Text style={styles.title}>마을 지도</Text></View>
-          <ScrollView contentContainerStyle={styles.content}>
-            <MapDrawing map={large} size={size} sim={sim} frame={frame} onWalk={onWalk} />
-            <View style={styles.key}><View style={styles.keyDot} /><Text style={styles.hint}>내 위치 · 건물을 누르면 문 앞으로 걸어가요</Text></View>
-            <View style={styles.destinations}>
-              {large.buildings.map(({ id, label }, i) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={label}
-                onPress={() => onWalk(id)} style={({ pressed }) => [styles.destination, pressed && styles.pressed]}>
-                <Text style={styles.index}>{i + 1}</Text><Text style={styles.label}>{label}</Text>
-              </Pressable>)}
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>}
+    {open && <SheetModal testID="village-map-modal" transparent statusBarTranslucent navigationBarTranslucent animationType="fade" visible onRequestClose={onClose}>
+      <MapSheetBody data={data} sim={sim} frame={frame} onWalk={onWalk} onClose={onClose} />
+    </SheetModal>}
   </>;
+}
+
+function MapSheetBody({ data, sim, frame, onWalk, onClose }: Pick<Props, "data" | "sim" | "frame" | "onWalk" | "onClose">) {
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const size = Math.min(width - 2 * (space.lg + lineWidth), 480);
+  const map = useMemo(() => buildVillageMap(data, size, 128), [data, size]);
+  return <View style={[styles.scrim, { paddingTop: insets.top + space.lg }]}>
+    <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
+    <View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - insets.top - space.lg, paddingBottom: insets.bottom + space.md }]}>
+      <View style={styles.header}><SheetCloseButton onPress={onClose} /><Text style={styles.title}>마을 지도</Text></View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <MapDrawing map={map} size={size} sim={sim} frame={frame} onWalk={onWalk} />
+        <View style={styles.key}><View style={styles.keyDot} /><Text style={styles.hint}>내 위치 · 건물을 누르면 문 앞으로 걸어가요</Text></View>
+        <View style={styles.destinations}>
+          {map.buildings.map(({ id, label }, i) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={label}
+            onPress={() => onWalk(id)} style={({ pressed }) => [styles.destination, pressed && styles.pressed]}>
+            <Text style={styles.index}>{i + 1}</Text><Text style={styles.label}>{label}</Text>
+          </Pressable>)}
+        </View>
+      </ScrollView>
+    </View>
+  </View>;
 }
 
 const styles = StyleSheet.create({

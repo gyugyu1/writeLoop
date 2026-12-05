@@ -18,12 +18,19 @@ import type { VillagePreparation } from "@/components/lobby3d/lobby3d-village";
 import {
   LobbySim, MARKS, applyArea, applyVillageData, clothingFloorOf, isClosetPlaceId, setClosetSignedIn, markInfo, NPC_FAREWELL_MS,
   type ActionType, type DialoguePerson, type FloorPoint, type LobbySnapshot, type LobbyArea, type PlaceId, type PointerHit,
-  DOOR_ENTER_SECONDS,
   DOOR_EXIT_CLOSE_SFX_SECONDS,
   DOOR_EXIT_SECONDS,
+  DOOR_KNOCK_AWAY_SECONDS,
+  DOOR_KNOCK_AWAY_TAPS,
+  DOOR_KNOCK_SECONDS,
+  DOOR_KNOCK_TAPS,
   DOOR_WALK_IN_DEPTH,
+  awayHouseMonologue,
   doorBuildingOfArea,
+  doorEnterSeconds,
   doorInsidePoint,
+  doorKnockTapTimes,
+  monologueFacePoint,
   headingTo,
   isAwayNeighborHouse,
   isFree,
@@ -53,7 +60,7 @@ import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wea
 import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, travelSfx } from "@/lib/audio/sfx";
 import { RESIDENT_INTERIORS, MIRROR_ROOMS, isResidentInterior, isMirrorRoom, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
-import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, NEIGHBOR_IDS, isNeighborHouse, isNeighborId, type NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, NEIGHBOR_IDS, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
@@ -81,6 +88,7 @@ import { VillageMapHud } from "./screen/village-map";
 import { ShopNpcDialogue, type ShopTalk } from "./screen/shop-npc-dialogue";
 import { VillageChatterDialogue, type ChatterTalk } from "./screen/village-chatter-dialogue";
 import { PetDialogue } from "./screen/pet-dialogue";
+import { AwayHouseMonologue } from "./screen/away-house-monologue";
 import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 
 export { ACTION_LABELS } from "./screen/constants";
@@ -95,6 +103,8 @@ export type { LobbyMenuId, LobbyProfileMenuItem, Lobby3dScreenProps } from "./sc
 const NO_ROAMERS: readonly NeighborId[] = [];
 /** 대화 카메라가 함께 담을 사람이 없을 때(매번 새 배열을 만들지 않는다). */
 const NO_OTHERS: readonly DialoguePerson[] = [];
+/** 외출 집 문을 다 두드린 뒤 대답을 기다리는 잠깐(밀리초). 그 뒤 플레이어가 돌아보며 혼잣말을 한다. */
+export const AWAY_KNOCK_SILENCE_MS = 350;
 
 export default function Lobby3dScreen({
   villageData = DEFAULT_VILLAGE_DATA,
@@ -337,6 +347,10 @@ export default function Lobby3dScreen({
   const [mapOpen, setMapOpen] = useState(false);
   // 라룹이를 직접 눌러 건 대화(2인 확대 구도)의 라룹이 자리. 펫 말풍선을 붙든(held) 동안만 있고, 말풍선을 거두면(hush) 다음 syncView에서 null이 된다
   const [petTalk, setPetTalk] = useState<FloorPoint | null>(null);
+  // 외출 중인 이웃 집 문을 두드려도 대답이 없을 때의 혼잣말(플레이어 클로즈업 + 아래 대화창). faceTo는 플레이어가 돌아보는 카메라 쪽 바닥 점
+  const [awayKnock, setAwayKnock] = useState<{ house: NeighborHouseArea; faceTo: FloorPoint } | null>(null);
+  const awayKnockRef = useRef(awayKnock);
+  awayKnockRef.current = awayKnock;
   const petTalkRef = useRef<FloorPoint | null>(null);
   const syncView = useCallback((given?: LobbySnapshot) => {
     const snap = given ?? sim.snapshot(Date.now());
@@ -503,6 +517,7 @@ export default function Lobby3dScreen({
     setShopTalk(null);
     setTalkHold(null);
     setTownHallNotice(false);
+    setAwayKnock(null);
   }, [area]);
   // 시청 앞(장소)을 떠나 걷기 시작하면 시청 안내 카드를 거둔다
   useEffect(() => {
@@ -535,15 +550,18 @@ export default function Lobby3dScreen({
   talkingRef.current = talking;
   const petTalking = petTalk !== null && !talking;
   // 대화 카메라·HUD 숨김은 NPC 대화와 라룹이 대화가 같이 쓴다(NPC 대화가 먼저다)
-  const conversing = talking || petTalking;
+  // 외출 집 혼잣말(플레이어 클로즈업)도 대화처럼 HUD를 숨기고 대화 카메라(혼잣말 클로즈업)를 쓴다
+  const monologue = awayKnock && area === "village" && !talking ? awayKnock : null;
+  const conversing = talking || petTalking || monologue !== null;
   const talkPartner: DialoguePerson | null = npcPartner ?? (petTalking ? { x: petTalk.x, z: petTalk.z, pet: true } : null);
   useLayoutEffect(() => {
     if (talkPartner) sim.startDialogue(talkPartner, Date.now(), talkPartner.pet ? NO_OTHERS : talkOthers);
+    else if (monologue) sim.startMonologue(monologue.faceTo, Date.now());
     else sim.endDialogue(Date.now());
     syncView();
     // 상대의 자리가 바뀔 때만 다시 시작한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sim, syncView, talkPartner?.x, talkPartner?.z, talkPartner?.pet, talkOthers]);
+  }, [sim, syncView, talkPartner?.x, talkPartner?.z, talkPartner?.pet, talkOthers, monologue?.faceTo.x, monologue?.faceTo.z]);
   useEffect(() => () => sim.endDialogue(Date.now()), [sim]);
   /** 가게 NPC와 대화를 시작한다(지금 상태에 맞는 한마디와 주 버튼). */
   const openShopTalk = useCallback((npc: ShopNpcId, actionLabel: string | null) => {
@@ -718,12 +736,19 @@ export default function Lobby3dScreen({
     const place = villageData.places[building];
     return { place, frame: sim.doorFrames[building] ?? { front: place.faceTo.z, depth: DOOR_WALK_IN_DEPTH[building] } };
   };
-  /** 마을에서 그 건물 문을 밀어 열고 문턱 안쪽으로 걸어 들어가기 시작한다(서 있던 자리에서, 문 안쪽을 보고). */
-  const startDoorEnter = (building: DoorBuildingId) => {
+  /**
+   * 마을에서 그 건물 문을 밀어 열고 문턱 안쪽으로 걸어 들어가기 시작한다(서 있던 자리에서, 문 안쪽을 보고).
+   * knockTaps가 있으면(이웃 집) 먼저 그만큼 문을 두드린 뒤 연다.
+   */
+  const startDoorEnter = (building: DoorBuildingId, knockTaps = 0) => {
     const { place, frame } = doorFrameOf(building);
     const from = { x: sim.x, z: sim.z };
     const to = doorInsidePoint(place.approach[0], frame.front, frame.depth);
-    sim.startDoorway({ kind: "enter", building, startMs: Date.now(), from, to, heading: headingTo(from, to) });
+    sim.startDoorway({ kind: "enter", building, startMs: Date.now(), from, to, heading: headingTo(from, to), knockTaps });
+  };
+  /** 노크마다 손이 문에 닿는 때에 맞춰 가벼운 노크 소리(문 닫힘 소리의 첫 '탁')를 낸다. */
+  const playKnockSfx = (taps: number) => {
+    for (const at of doorKnockTapTimes(taps)) doorLater(at * 1000, () => playSfx("doorClose"));
   };
   /** 마을로 나와 조리개가 열릴 때: 그 건물 문 안쪽에서 문 앞 자리로 걸어 나오고, 열려 있던 문이 뒤에서 닫힌다. */
   const startDoorExit = (building: DoorBuildingId) => {
@@ -751,6 +776,8 @@ export default function Lobby3dScreen({
     const greetOnArrive = (next === "shop" || next === "clothing1" || isMirrorRoom(next)) && !clothingFloorOf(areaRef.current);
     // 마을 건물 문 드나들기(동작 줄이기면 하지 않는다)
     const enterDoor = !reduceTravelMotion && areaRef.current === "village" ? doorBuildingOfArea(next) : null;
+    // 이웃 집(5채)은 남의 집이라 문을 열기 전에 똑·똑 두드린다(내 집·가게는 바로 민다)
+    const knockTaps = enterDoor && isNeighborHouse(next) ? DOOR_KNOCK_TAPS : 0;
     const exitDoor = !reduceTravelMotion && next === "village" ? doorBuildingOfArea(areaRef.current) : null;
     travelingRef.current = true;
     setTraveling(true);
@@ -759,7 +786,11 @@ export default function Lobby3dScreen({
     sim.clearNpcLine();
     // 문을 열고(어두워질 때) 밝아질 때 닫는다. 옷가게 층 사이는 계단 소리 한 번
     const sfx = travelSfx(areaRef.current, next);
-    playSfx(sfx.start);
+    if (knockTaps > 0) {
+      // 노크 소리 뒤 문을 밀어 열 때 문 열리는 소리를 낸다
+      playKnockSfx(knockTaps);
+      doorLater(DOOR_KNOCK_SECONDS * 1000, () => playSfx(sfx.start));
+    } else playSfx(sfx.start);
     const finish = () => {
       if (!sceneActive.current) return;
       // 걸어 나오며 문이 닫히는 동안은 전환 중으로 두고, 끝나면 문 앞 자리에 선다
@@ -804,9 +835,9 @@ export default function Lobby3dScreen({
       placeInAreaRef.current(next);
     };
     if (enterDoor) {
-      // 문을 밀어 열고 문턱 안쪽으로 걸어 들어간 뒤 조리개를 닫는다
-      startDoorEnter(enterDoor);
-      doorLater(DOOR_ENTER_SECONDS * 1000, () => {
+      // (이웃 집이면 노크하고) 문을 밀어 열고 문턱 안쪽으로 걸어 들어간 뒤 조리개를 닫는다
+      startDoorEnter(enterDoor, knockTaps);
+      doorLater(doorEnterSeconds({ knockTaps }) * 1000, () => {
         if (sceneActive.current) iris.close(reduceTravelMotion, swap);
       });
       return;
@@ -814,6 +845,38 @@ export default function Lobby3dScreen({
     iris.close(reduceTravelMotion, swap);
   };
   travelRef.current = travel;
+  /**
+   * 외출 중인 이웃 집 문 앞 '들어가기': 문은 열리지 않는다. 입력을 막고 말풍선·HUD를 숨긴 채 똑·똑·똑 두드리고(DOOR_KNOCK_AWAY_SECONDS),
+   * 대답이 없으면(AWAY_KNOCK_SILENCE_MS) 플레이어가 카메라 쪽을 돌아보고 클로즈업 카메라와 혼잣말 대화창("지금은 ○○가 집에 없나 봐...")이 뜬다.
+   * 동작 줄이기면 노크와 기다림 없이 바로 혼잣말로 간다. 혼잣말을 닫으면 카메라가 마을 시점으로 돌아오고 HUD가 다시 보인다.
+   */
+  const knockAwayHouse = (house: NeighborHouseArea) => {
+    if (travelingRef.current || editorRef.current || awayKnockRef.current || areaRef.current !== "village") return;
+    travelingRef.current = true;
+    setTraveling(true);
+    sim.pointerCancel();
+    sim.clearNpcLine();
+    const { place, frame } = doorFrameOf(house);
+    const from = { x: sim.x, z: sim.z };
+    const door = doorInsidePoint(place.approach[0], frame.front, frame.depth);
+    const showMonologue = () => {
+      if (!sceneActive.current) return;
+      sim.endDoorway();
+      travelingRef.current = false;
+      setTraveling(false);
+      if (areaRef.current === "village") setAwayKnock({ house, faceTo: monologueFacePoint(from, door) });
+    };
+    if (sim.reduceMotion) {
+      showMonologue();
+      return;
+    }
+    sim.startDoorway({ kind: "knock", building: house, startMs: Date.now(), from, to: from, heading: headingTo(from, door), knockTaps: DOOR_KNOCK_AWAY_TAPS });
+    // 문 앞 말풍선을 바로 거둔다(노크하는 동안 말풍선·HUD를 숨긴다)
+    syncView();
+    playKnockSfx(DOOR_KNOCK_AWAY_TAPS);
+    doorLater(DOOR_KNOCK_AWAY_SECONDS * 1000 + AWAY_KNOCK_SILENCE_MS, showMonologue);
+  };
+  const closeAwayKnock = useCallback(() => setAwayKnock(null), []);
   /**
    * 가게(가구점, 옷집 1층) 출입문 '나가기': 그 가게 NPC가 손을 흔들기 시작하고 NPC_FAREWELL_MS 뒤 마을로 어두워지기 시작한다.
    * 기다리는 동안도 전환 중으로 보아 다시 누르거나 다른 전환·꾸미기가 끼지 않는다. "동작 줄이기"면 기다리지 않고 바로 나간다.
@@ -1254,8 +1317,11 @@ export default function Lobby3dScreen({
       return;
     }
     if (isResidentInterior(id)) {
-      // 산책으로 비어 있는 이웃 집에는 들어가지 않는다(문 앞 말풍선에 버튼도 없다)
-      if (isAwayNeighborHouse(id)) return;
+      // 산책으로 비어 있는 이웃 집: 문을 두드려도 대답이 없어 들어가지 못하고 혼잣말로 이어진다
+      if (isAwayNeighborHouse(id)) {
+        knockAwayHouse(id);
+        return;
+      }
       travel(id);
       return;
     }
@@ -1422,7 +1488,7 @@ export default function Lobby3dScreen({
   menuQuiet.current = Boolean(hudMenu || villageGuide);
   // 라룹이 대화(2인 확대 구도)를 걸지 못하는 때: 꾸미기·피팅·가구 활동(들어가기)·NPC 대화·창(계산대·상품·카메라·판·종료 확인·메뉴)·전환 중.
   // 이때 라룹이를 누르면 예전처럼 확대 없이 잠깐 말한다. 대화 중에 이런 때가 되면(쓰기·엽서·다른 화면으로 감, 구역 전환 등) 대화를 닫는다
-  const petZoomBlocked = paused || !roomShown || showRoomCover || returning || inputBlocked || editing || talking ||
+  const petZoomBlocked = paused || !roomShown || showRoomCover || returning || inputBlocked || editing || talking || monologue !== null ||
     Boolean(missionNpc) || cartOpen || fittingShown || productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen ||
     traveling || Boolean(hudMenu || villageGuide);
   petZoomBlockedRef.current = petZoomBlocked;
@@ -1447,6 +1513,10 @@ export default function Lobby3dScreen({
       return true;
     }
     if (travelingRef.current || farewellTimer.current || (!roomShown && areaRef.current !== "room")) return true;
+    if (awayKnockRef.current) {
+      closeAwayKnock();
+      return true;
+    }
     if (shopTalkRef.current) {
       closeShopTalk();
       return true;
@@ -1624,7 +1694,7 @@ export default function Lobby3dScreen({
         viewStore={viewStore}
         settleStore={settleStore}
         area={area}
-        hidden={editing || !roomShown || returning || talking}
+        hidden={editing || !roomShown || returning || talking || monologue !== null}
         petTalking={petTalking}
         sim={sim}
         bubbleLeft={bubbleLeft}
@@ -1938,6 +2008,14 @@ export default function Lobby3dScreen({
         reduceMotion={reduceMotion}
         onButton={pressPetButton}
         onClose={closePetTalk}
+      />
+
+      {/* 외출 중인 이웃 집 문을 두드려도 대답이 없을 때: 플레이어 클로즈업 아래 혼잣말 대화창과 '알았어' */}
+      <AwayHouseMonologue
+        line={monologue && !editing && roomShown && !returning ? awayHouseMonologue(monologue.house) : null}
+        bottomInset={bottomPad}
+        reduceMotion={reduceMotion}
+        onClose={closeAwayKnock}
       />
 
       <VillageChatterDialogue

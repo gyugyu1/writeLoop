@@ -139,7 +139,8 @@ export class LobbySim {
    * 대화하는 동안 플레이어는 그 자리에 서서 NPC 쪽을 보고, 앉지 않는다. 가게 그리기도 이 값을 보고 NPC 몸을 플레이어 쪽으로 돌린다.
    * npc.pet이면 상대는 라룹이 펫이다(라룹이를 직접 눌러 말을 건 동안. 대화 카메라가 작은 펫 몸으로 잰다).
    */
-  dialogue: { npc: DialoguePerson; others?: readonly DialoguePerson[] } | null = null;
+  /** 대화 카메라 상대. solo면 플레이어 혼잣말(외출 집 노크 뒤 클로즈업)이라 npc는 플레이어가 돌아보는 바닥 점이다. */
+  dialogue: { npc: DialoguePerson; others?: readonly DialoguePerson[]; solo?: boolean } | null = null;
   /** 대화를 시작하거나 마친 뒤 카메라 전환·몸 돌리기가 끝날 때까지 그리기를 이어 갈 끝 시각(밀리초). */
   private dialogueMotionUntilMs = 0;
 
@@ -291,6 +292,15 @@ export class LobbySim {
       : npc;
     this.goalHeading = headingTo({ x: this.x, z: this.z }, faceTo);
     this.dialogueMotionUntilMs = nowMs + DIALOGUE_MOTION_MS;
+  }
+
+  /**
+   * 플레이어 혼잣말 클로즈업을 시작한다(외출 중인 이웃 집 문을 두드려도 대답이 없을 때). 대화처럼 멈춰 서서 faceTo(카메라 쪽) 쪽으로 돌아보고,
+   * 대화 카메라 대신 플레이어 한 사람을 비추는 클로즈업 카메라(monologueCameraPose)를 쓴다. 끝내기는 endDialogue다.
+   */
+  startMonologue(faceTo: FloorPoint, nowMs: number): void {
+    this.startDialogue({ x: faceTo.x, z: faceTo.z }, nowMs);
+    if (this.dialogue) this.dialogue.solo = true;
   }
 
   /** 대화를 마친다. 카메라가 제자리로 돌아가는 동안 그리기를 이어 가고, 앉기까지의 시간은 지금부터 다시 잰다. */

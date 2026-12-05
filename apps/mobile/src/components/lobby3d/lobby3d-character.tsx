@@ -400,7 +400,11 @@ export function Character({ kit, outline, handleRef, wear = NO_WEAR, look = null
 
         built.group.position.set(sim.x, 0, sim.z);
         built.group.rotation.y = sim.heading + state.spinAngle;
-        if (sim.doorway) armPush.apply(doorwayPose(sim.doorway, nowSec * 1000).reach);
+        if (sim.doorway) {
+          // 문 밀기(팔 뻗기)와 이웃 집 노크(아래팔을 접고 똑똑)를 같은 팔 회전으로 그린다
+          const door = doorwayPose(sim.doorway, nowSec * 1000);
+          armPush.apply(door.reach, door.knock);
+        }
         // 의자에 올라앉으면 몸 전체를 의자 높이로 올린다
         built.lift.position.y = state.spinLift + sim.sceneLift();
         const foot = plantedFoot(prevPhase, stepPhase);

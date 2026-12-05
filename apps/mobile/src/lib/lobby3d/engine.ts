@@ -18,7 +18,7 @@ export type {
 export { isClosetPlaceId } from "./engine/types";
 export { ROOM, ROOM_BOUNDS, VILLAGE_BOUNDS } from "./engine/room-state";
 export {
-  AWAY_HOUSE_PROMPT,
+  awayHouseMonologue,
   CLOSET_GUEST_PROMPT,
   CLOSET_PROMPT,
   CLOTHING_CHECKOUT_GUEST_PROMPT,
@@ -72,6 +72,9 @@ export {
   dialogueSafeNear,
   fittingCameraPose,
   guardDialogueCamera,
+  monologueCameraPose,
+  monologueFacePoint,
+  MONOLOGUE_SIDE_ANGLE,
   roomFitViewWidth,
   stepDialogueBlend,
   type CameraPose,
@@ -106,6 +109,10 @@ export { DIALOGUE_MOTION_MS, LobbySim, type LobbySettings, type LobbySnapshot } 
 export {
   DOOR_BUILDINGS,
   DOOR_ENTER_SECONDS,
+  DOOR_KNOCK_AWAY_SECONDS,
+  DOOR_KNOCK_AWAY_TAPS,
+  DOOR_KNOCK_SECONDS,
+  DOOR_KNOCK_TAPS,
   DOOR_EXIT_CLOSE_SFX_SECONDS,
   DOOR_EXIT_SECONDS,
   DOOR_OPEN_ANGLE,
@@ -117,8 +124,12 @@ export {
   doorBuildingOfNode,
   doorInsidePoint,
   doorNodeName,
+  doorEnterSeconds,
+  doorKnockSeconds,
+  doorKnockTapTimes,
   doorOpenCurve,
   doorwayPose,
+  knockArmPose,
   type DoorBuildingId,
   type DoorwayMotion,
   type DoorwayPose

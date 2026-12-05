@@ -1,4 +1,5 @@
-// 마을 산책 이웃(2026-12-05): 산책 중인 이웃의 집은 문 앞 안내만 띄우고 들어가지 못하며, 집에 있는 이웃의 집은 그대로 들어간다.
+// 마을 산책 이웃(2026-12-05): 산책 중인 이웃의 집도 문 앞에 '들어가기'가 뜨지만, 누르면 똑·똑·똑 두드려도 대답이 없어(문은 닫힌 채)
+// 플레이어 클로즈업과 혼잣말("지금은 ○○가 집에 없나 봐...")로 이어진다(2026-12-06). 집에 있는 이웃의 집은 똑·똑 두드린 뒤 문을 열고 들어간다.
 // 마을에서 산책 이웃을 누르면 대화 거리로 걸어가 마주 보고, 이웃이 손을 흔든 뒤 집 안과 같은 이웃 대화창(홈의 NpcMissionSheet)을 열고,
 // 대화하는 동안은 대화 카메라(sim.dialogue)로 두 사람을 비추며, 창을 닫으면 이웃은 다시 산책한다.
 // 3D 그리기는 가짜로 바꾼다(마을이면 onVillageReady를 부른다). 산책 행동 규칙(VillageRoaming)은 진짜다.
@@ -7,7 +8,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
-import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, isAwayNeighborHouse, markInfo, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import {
+  DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, DOOR_KNOCK_AWAY_SECONDS, DOOR_KNOCK_SECONDS, MARKS, applyArea, awayHouseMonologue, doorwayPose,
+  isAwayNeighborHouse, markInfo, type FloorPoint, type PointerHit
+} from "@/lib/lobby3d/engine";
+import { AWAY_KNOCK_SILENCE_MS } from "@/components/lobby3d/lobby3d-screen";
+import { playSfx } from "@/lib/audio/sfx";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { ROAM, roamerFree, roamingWaypoints } from "@/lib/lobby3d/village-roaming";
 import { chatterEpisodes, resetChatterRotationForTest } from "@/lib/lobby3d/village-npc-chatter";
@@ -96,7 +102,7 @@ async function goToPlace(id: NonNullable<PointerHit["mark"]>, point: FloorPoint 
 }
 
 async function settle() {
-  await frames(1.2 + DOOR_ENTER_SECONDS + DOOR_EXIT_SECONDS);
+  await frames(1.2 + DOOR_KNOCK_SECONDS + DOOR_ENTER_SECONDS + DOOR_EXIT_SECONDS);
 }
 
 async function toVillage() {
@@ -156,7 +162,12 @@ describe("외출 중인 집", () => {
     expect(area()).toBe("oliverHouse");
   });
 
-  it("산책 중인 이웃의 집 문 앞은 '지금 마을을 산책하고 있어!' 안내만 띄우고 들어가기 버튼이 없어 들어가지 못한다", async () => {
+  /** 외출 집 '들어가기' → 노크 → 대답 없음 → 혼잣말 대화창이 뜰 때까지 */
+  async function knockUntilMonologue() {
+    await frames(DOOR_KNOCK_AWAY_SECONDS + AWAY_KNOCK_SILENCE_MS / 1000 + 0.3, () => screen.queryByTestId("away-house-monologue") !== null);
+  }
+
+  it("산책 중인 이웃의 집 문 앞에도 '들어가기'가 뜨고, 누르면 문은 열리지 않은 채 똑·똑·똑 두드린 뒤 클로즈업 혼잣말이 뜨며 '알았어'로 닫으면 카메라·HUD가 돌아온다", async () => {
     await renderLobby({ roamingNeighbors: ["oliver", "luna"] });
     expect(roaming().roamers.map((r) => r.id)).toEqual(["oliver", "luna"]);
     expect([...canvas().awayHouses!]).toEqual(["oliverHouse", "lunaHouse"]);
@@ -164,25 +175,86 @@ describe("외출 중인 집", () => {
     expect(isAwayNeighborHouse("miloHouse")).toBe(false);
     await toVillage();
     await goToPlace("oliverHouse", VILLAGE_PLACES.oliverHouse.approach[0]);
-    expect(markInfo("oliverHouse").prompt).toBe("올리버는 지금 마을을 산책하고 있어!");
-    expect(markInfo("oliverHouse").buttonLabel).toBe("");
-    await frames(2);
-    expect(screen.getByText(/지금 마을을 산책하고 있어!/)).toBeTruthy();
+    // 노크할 때까지는 집에 있는지 모른다: 집에 있는 이웃과 같은 말풍선이다
+    expect(markInfo("oliverHouse").buttonLabel).toBe("들어가기");
+    expect(markInfo("oliverHouse").prompt).not.toMatch(/산책/);
+    expect(screen.queryByText(/산책하고 있어!/)).toBeNull();
+    jest.mocked(playSfx).mockClear();
+    await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
+    // 노크하는 동안: 입력 잠금(전환 중)·말풍선 숨김, 문 앞 제자리, 문은 닫힌 채
+    const door = sim().doorway!;
+    expect(door).toMatchObject({ kind: "knock", building: "oliverHouse", knockTaps: 3 });
     expect(screen.queryByRole("button", { name: "들어가기" })).toBeNull();
-    // 버튼 없이 장소 안내만(이름표를 다시 누르거나 오래 서 있어도) 들어가지 않는다
-    await frames(3);
+    await frames(DOOR_KNOCK_AWAY_SECONDS / 2);
+    expect(doorwayPose(door, Date.now()).doorAngle).toBe(0);
+    expect(sim().snapshot(Date.now()).bubbleText).toBe("");
+    await knockUntilMonologue();
+    // 노크 소리 셋(문 여는 소리는 없다), 문은 끝내 열리지 않았고 들어가지 않았다
+    expect(jest.mocked(playSfx).mock.calls.map(([id]) => id)).toEqual(["doorClose", "doorClose", "doorClose"]);
     expect(area()).toBe("village");
-    await goToPlace("lunaHouse", VILLAGE_PLACES.lunaHouse.approach[0]);
-    expect(markInfo("lunaHouse").prompt).toBe("루나는 지금 마을을 산책하고 있어!");
-    expect(screen.queryByRole("button", { name: "들어가기" })).toBeNull();
+    expect(sim().doorway).toBeNull();
+    // 플레이어 한 사람 클로즈업(혼잣말 카메라)과 이름표 없는 아래 대화창
+    expect(sim().dialogue?.solo).toBe(true);
+    const monologue = screen.getByTestId("away-house-monologue");
+    expect(screen.queryByTestId("npc-dialogue-name-tag")).toBeNull();
+    expect(monologue).toBeTruthy();
+    const line = awayHouseMonologue("oliverHouse");
+    expect(line).toBe("지금은 올리버가 집에 없나 봐... 마을을 산책하고 있을지도 몰라!");
+    expect(screen.getByLabelText(line)).toBeTruthy();
+    // 혼잣말이 다 나오기 전에는 선택지가 없고, 다 나오면 '알았어'가 뜬다
+    expect(screen.queryByTestId("away-monologue-choices")).toBeNull();
+    await frames(4, () => screen.queryByTestId("away-monologue-choices") !== null);
+    expect(screen.getByText(line)).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "알았어" }));
+    expect(sim().dialogue).toBeNull();
+    await frames(1);
+    expect(screen.queryByTestId("away-house-monologue")).toBeNull();
+    expect(area()).toBe("village");
+    // 문 앞에 그대로 서 있어 다시 '들어가기'가 보인다(HUD·말풍선이 돌아왔다)
+    expect(screen.getByRole("button", { name: "들어가기" })).toBeTruthy();
   });
 
-  it("집에 있는 이웃의 집은 그대로 문을 열고 들어간다", async () => {
+  it("외출 집 혼잣말은 빈 곳(위쪽 3D)을 눌러도 닫히고, 받침 있는 이름은 '이'를 붙인다", async () => {
+    await renderLobby({ roamingNeighbors: ["hazel", "kyle"] });
+    await toVillage();
+    await goToPlace("hazelHouse", VILLAGE_PLACES.hazelHouse.approach[0]);
+    await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
+    await knockUntilMonologue();
+    expect(screen.getByLabelText("지금은 헤이즐이 집에 없나 봐... 마을을 산책하고 있을지도 몰라!")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "혼잣말 닫기" }));
+    expect(sim().dialogue).toBeNull();
+    await frames(1);
+    expect(screen.queryByTestId("away-house-monologue")).toBeNull();
+    expect(area()).toBe("village");
+  });
+
+  it("동작 줄이기면 노크와 기다림 없이 바로 혼잣말로 간다", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockImplementation(async () => true);
+    await renderLobby({ roamingNeighbors: ["luna", "milo"] });
+    await toVillage();
+    await goToPlace("lunaHouse", VILLAGE_PLACES.lunaHouse.approach[0]);
+    jest.mocked(playSfx).mockClear();
+    await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
+    expect(sim().doorway).toBeNull();
+    expect(screen.getByTestId("away-house-monologue")).toBeTruthy();
+    expect(screen.getByLabelText("지금은 루나가 집에 없나 봐... 마을을 산책하고 있을지도 몰라!")).toBeTruthy();
+    expect(jest.mocked(playSfx)).not.toHaveBeenCalledWith("doorClose");
+    expect(area()).toBe("village");
+  });
+
+  it("집에 있는 이웃의 집은 짧게 똑·똑 두드린 뒤 문을 밀어 열고 들어간다", async () => {
     await renderLobby({ roamingNeighbors: ["oliver", "luna"] });
     await toVillage();
     await goToPlace("miloHouse", VILLAGE_PLACES.miloHouse.approach[0]);
     expect(markInfo("miloHouse").buttonLabel).toBe("들어가기");
+    jest.mocked(playSfx).mockClear();
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
+    const door = sim().doorway!;
+    expect(door).toMatchObject({ kind: "enter", building: "miloHouse", knockTaps: 2 });
+    // 노크하는 동안 문은 닫혀 있고, 노크 소리 둘 뒤에 문 여는 소리가 난다
+    expect(doorwayPose(door, Date.now() + 100).phase).toBe("knock");
+    await frames(DOOR_KNOCK_SECONDS + 0.1);
+    expect(jest.mocked(playSfx).mock.calls.map(([id]) => id)).toEqual(["doorClose", "doorClose", "doorOpen"]);
     await settle();
     expect(area()).toBe("miloHouse");
   });

@@ -22,7 +22,8 @@ import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house"
 import { buildLoginHref } from "@/lib/login-redirect";
 import { playFriendshipFanfareSfx } from "@/lib/audio/sfx";
 import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip } from "@/lib/audio/npc-voice";
-import { buildNpcCelebration, isNpcCelebrationReaction, isNpcFanfareMoment, npcReplyBalance, npcReplyEarned, type NpcCelebration } from "@/lib/npc-friendship";
+import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
+import { buildNpcCelebration,isNpcCelebrationReaction, isNpcFanfareMoment, npcReplyBalance, npcReplyEarned, type NpcCelebration } from "@/lib/npc-friendship";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { colors, inputFrame, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 
@@ -60,8 +61,6 @@ export function tallDockMaxHeight(windowHeight: number): number {
 export function composeScrollMaxHeight(windowHeight: number, bottomInset: number): number {
   return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - COMPOSE_CHROME - bottomInset);
 }
-
-const neighborTitles = { oliver: "올리버 · 구름 우체부", hazel: "헤이즐 · 버섯 온실 원예가" };
 
 function appendPhrase(draft: string, phrase: string) {
   const text = draft.trimEnd();
@@ -134,7 +133,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     balance: reward?.balance ?? null, earned, toRef: balanceRef, rootRef: sheetRef
   });
   const atLimit = limited || (session?.turns.filter((turn) => turn.speaker === "USER").length ?? 0) >= 10;
-  const title = session ? `${session.npcName} · ${session.npcRoleKo}` : neighborTitles[npcId];
+  const title = session ? session.npcName : NPC_DIALOGUE_TITLES[npcId];
   const turns = session?.turns ?? [];
   const latestIndex = turns.map((turn) => turn.speaker).lastIndexOf("NPC");
   const latestNpc = latestIndex >= 0 ? turns[latestIndex] : null;

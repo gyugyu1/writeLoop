@@ -57,6 +57,8 @@ describe("NPC 대화창(NpcDialogueBox)", () => {
     );
     expect(screen.getByTestId("npc-dialogue-name-tag")).toHaveStyle({ backgroundColor: NPC_DIALOGUE_COLORS[npc], borderRadius: 999 });
     expect(screen.getByRole("header", { name: NPC_DIALOGUE_TITLES[npc] })).toBeTruthy();
+    // 이름표 글은 캐릭터 이름만이다(직업·가운뎃점 없음)
+    expect(NPC_DIALOGUE_TITLES[npc]).not.toContain("·");
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -72,7 +74,7 @@ describe("NPC 대화창(NpcDialogueBox)", () => {
   });
 
   it("판은 크림 바탕에 진갈색 2px 테두리의 둥근 사각형이다", async () => {
-    await render(<NpcDialogueBox npc="oliver" title="올리버 · 구름 우체부" testID="box"><View testID="child" /></NpcDialogueBox>);
+    await render(<NpcDialogueBox npc="oliver" title="올리버" testID="box"><View testID="child" /></NpcDialogueBox>);
     expect(screen.getByTestId("npc-dialogue-frame")).toHaveStyle({ backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 2 });
     const radius = StyleSheet.flatten(screen.getByTestId("npc-dialogue-frame").props.style).borderRadius as number;
     expect(radius).toBeGreaterThanOrEqual(16);
@@ -331,7 +333,8 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
     const onAction = jest.fn();
     const onClose = jest.fn();
     await renderTalk(talk(), onAction, onClose);
-    expect(screen.getByText("아서 · 가구점 주인")).toBeTruthy();
+    expect(screen.getByText("아서")).toBeTruthy();
+    expect(screen.queryByText(/가구점 주인/)).toBeNull();
     // 기기의 동작 줄이기가 켜져 있어도(renderTalk 기본) 한 글자씩 치는 중이라 선택지는 아직 없다. 탭하면 바로 다 나온다
     expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
     await skipTyping();
@@ -364,7 +367,8 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
     await view.rerender(<ShopNpcDialogue talk={talk({ npc: "leo", actionLabel: "머리 바꾸기", key: 2, line: { en: "Take a seat.", ko: "앉아 봐." } })}
       bottomInset={20} reduceMotion onAction={() => {}} onClose={() => {}} />);
     await skipTyping();
-    expect(screen.getByText("레오 · 미용사")).toBeTruthy();
+    expect(screen.getByText("레오")).toBeTruthy();
+    expect(screen.queryByText(/미용사/)).toBeNull();
     expect(screen.queryByText("앉아 봐.")).toBeNull();
     expect(screen.getByRole("button", { name: "머리 바꾸기" })).toBeTruthy();
   });

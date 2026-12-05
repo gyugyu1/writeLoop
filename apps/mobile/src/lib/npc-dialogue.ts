@@ -36,12 +36,12 @@ export const NPC_DIALOGUE_COLORS: Record<DialogueNpcId, string> = {
   celine: "#B0384F"
 };
 
-/** 이름표 글: 이름 · 역할. 이웃은 서버 응답(npcName · npcRoleKo)이 오기 전 이 글을 쓴다. */
+/** 이름표 글: 캐릭터 이름만(직업은 적지 않는다). 이웃은 서버 응답(npcName)이 오기 전 이 글을 쓴다. */
 export const NPC_DIALOGUE_TITLES: Record<DialogueNpcId, string> = {
-  oliver: "올리버 · 구름 우체부",
-  hazel: "헤이즐 · 버섯 온실 원예가",
-  arthur: "아서 · 가구점 주인",
-  chloe: "클로이 · 옷집 점원",
-  leo: "레오 · 미용사",
-  celine: "셀린 · 메이크업 아티스트"
+  oliver: "올리버",
+  hazel: "헤이즐",
+  arthur: "아서",
+  chloe: "클로이",
+  leo: "레오",
+  celine: "셀린"
 };

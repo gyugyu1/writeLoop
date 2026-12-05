@@ -155,7 +155,7 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   jest.mocked(replyNpcMission).mockResolvedValueOnce(firstClear).mockResolvedValueOnce({ session: cleared, loopReward: null });
   await render(sheet());
   expect(getTodayNpcMission).toHaveBeenCalledWith("oliver");
-  expect(screen.getByText("올리버 · 구름 우체부")).toBeOnTheScreen();
+  expect(screen.getByText("올리버")).toBeOnTheScreen();
   expect(screen.queryByText(mission.missionTitleKo)).toBeNull();
   expect(screen.queryByText(mission.openingKo)).toBeNull();
   await openComposer();
@@ -586,7 +586,9 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
     await render(sheet());
     await skipTyping();
     expect(screen.getByTestId("npc-dialogue-name-tag")).toHaveStyle({ backgroundColor: NPC_DIALOGUE_COLORS.oliver });
-    expect(screen.getByRole("header", { name: "올리버 · 구름 우체부" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "올리버" })).toBeOnTheScreen();
+    // 이름표에는 직업을 적지 않고 이름만 띄운다
+    expect(screen.queryByText(/구름 우체부|·/)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "그만 말하기" }));
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });

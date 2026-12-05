@@ -254,12 +254,13 @@ export default function Lobby3dScreen({
     setAwayNeighborHouses(awayHouses);
     return () => setAwayNeighborHouses(new Set());
   }, [awayHouses]);
+  // 비가 오면 산책 이웃은 벤치에 앉거나 취미·낚시·조깅·물주기를 하지 않고, 하던 이웃은 바로 일어나 소품을 치우고 우산을 쓴다
+  const rainyNow = isRainy(daylight.weather.condition);
+  // 마을에 들어서면 이웃 가운데 최소 1명은 이미 벤치 책 읽기·낚시·조깅·물주기 중인 모습으로 나타난다(비가 오면 아무도)
   const roaming = useMemo(
-    () => new VillageRoaming(villageData, activeRoaming, { avoid: villageData.start }),
+    () => new VillageRoaming(villageData, activeRoaming, { avoid: villageData.start, rainy: rainyNow, initialActivities: true }),
     [villageData, roamingKey] // eslint-disable-line react-hooks/exhaustive-deps
   );
-  // 비가 오면 산책 이웃은 벤치에 앉거나 취미를 하지 않고, 앉아 있던 이웃은 일어나 우산을 쓴다
-  const rainyNow = isRainy(daylight.weather.condition);
   roaming.setRainy(rainyNow);
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
   const roamerDown = useRef<NeighborId | null>(null);

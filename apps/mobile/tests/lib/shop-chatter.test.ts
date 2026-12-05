@@ -304,6 +304,60 @@ test("앱에 든 옷과 치울 수 있는 가구는 모두 영어 이름이 있�
   }
 });
 
+test("복수 이름(goggles·shorts·sneakers·books)이 와도 이름 뒤에 수에 따라 달라지는 동사가 붙지 않는다", () => {
+  const all = [
+    ...Object.keys(WEARABLE_ITEMS).flatMap((id) => shopItemName(id, WEARABLE_ITEMS[id].label) ?? []),
+    ...FURNITURE_TYPES.filter((t) => t.removable).flatMap((t) => shopItemName(t.id, t.name) ?? []),
+    { en: "goggles", ko: "고글" }, { en: "navy shorts", ko: "남색 반바지" }, { en: "books", ko: "책" }
+  ];
+  const agreement = /\b(is|are|was|were|has|have|gives|give|looks|look|suits|suit|fits|fit|goes|go|matches|match)\b/i;
+  for (const item of all) {
+    const s = state({ hour: 9, wornCount: 2, wornItemNames: [item], appearance: DEFAULT_APPEARANCE, furnitureCount: 10, furnitureNames: [item] });
+    for (const npc of NPCS) {
+      for (let turn = 0; turn < 60; turn += 1) {
+        const { en } = shopChatterLine(npc, s, turn);
+        const at = en.indexOf(item.en);
+        if (at < 0) continue;
+        const after = en.slice(at + item.en.length);
+        // 이름 바로 뒤에 동사가 오지 않는다(예: "Your goggles gives", "How's the books").
+        // "Seeing your {name} gives…"는 주어가 동명사구(Seeing…)라 이름의 수와 상관없이 gives가 맞다
+        if (!en.startsWith(`Seeing your ${item.en} gives `)) {
+          expect(after.match(/^\s+(\w+)/)?.[1] ?? "").not.toMatch(agreement);
+        }
+        expect(en).not.toMatch(/\bHow's the\b/);
+      }
+    }
+  }
+});
+
+test("저녁·밤의 맑음에는 해·햇살 말이 나오지 않고 낮의 맑음에는 햇살 말이 그대로 나온다", () => {
+  const sunWords = /\bsun(ny|shine|light)?\b/i;
+  const sunKo = /햇살|햇빛|햇볕|해가|맑은 날|화창/;
+  for (const npc of NPCS) {
+    for (const hour of [17, 19, 20, 21, 23, 0, 3, 4]) {
+      expect(["evening", "night"]).toContain(shopDayTime(hour));
+      const lines = Array.from({ length: 12 }, (_, turn) => shopChatterLine(npc, state({ hour, weather: "clear" }), turn));
+      // 날씨 자리(1단계 turn 1)는 밤하늘 말이다
+      const weather = shopChatterLine(npc, state({ hour, weather: "clear" }), 1);
+      expect(weather.en).toMatch(/clear/i);
+      expect(weather.en).not.toMatch(sunWords);
+      expect(weather.ko).not.toMatch(sunKo);
+      expect(weather.en.length).toBeLessThanOrEqual(60);
+      expect(weather.ko).toMatch(/[가-힣]/);
+      for (const l of lines) {
+        if (/clear/i.test(l.en)) {
+          expect(l.en).not.toMatch(sunWords);
+          expect(l.ko).not.toMatch(sunKo);
+        }
+      }
+    }
+    // 낮에는 맑은 날 말(해·햇살)을 그대로 쓴다
+    for (const hour of [5, 9, 12, 16]) {
+      expect(shopChatterLine(npc, state({ hour, weather: "clear" }), 1).en).toMatch(/sun|Bright and clear/i);
+    }
+  }
+});
+
 test("모든 대사는 영어가 대화창 한 페이지에 들어간다(이름이 가장 긴 아이템이 와도 선택지가 늦게 뜨지 않는다)", () => {
   const longest = (list: readonly { en: string; ko: string }[]) => [...list].sort((a, b) => b.en.length - a.en.length).slice(0, 3);
   const worn = longest(Object.keys(WEARABLE_ITEMS).flatMap((id) => shopItemName(id, WEARABLE_ITEMS[id].label) ?? []));

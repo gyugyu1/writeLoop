@@ -49,7 +49,8 @@ export const UNKNOWN_SHOP_CHATTER: ShopChatterState = {
 
 /**
  * 앱이 아는 옷·가구의 영어 이름(id → 영어 말에 넣는 이름). 영어 이름을 모르는 아이템(서버 목록에만 새로 든 것 등)은 말에서 집지 않고 건너뛴다.
- * 말에서는 관사 없이 이름만 쓰므로(I love your {name}!) 단수·복수 어느 쪽이든 어색하지 않게 적는다.
+ * 이름에는 단수(bed)도 복수(goggles, navy shorts, brown sneakers, books)도 있다. 그래서 말 틀은 이름 뒤에 is/are/has/gives처럼
+ * 수에 따라 달라지는 동사를 붙이지 않는 것만 쓴다(I love your {name}!, Seeing your {name} gives me…).
  */
 const ITEM_NAMES_EN: Readonly<Record<string, string>> = {
   capOrange: "orange cap", capBlue: "blue cap", capGreen: "green cap",
@@ -248,6 +249,26 @@ const WEATHER_LINES: Record<ShopNpcId, Record<ShopWeather, ShopLine>> = {
 };
 
 /**
+ * 해가 진 뒤(저녁·밤)의 맑은 날씨 한마디. 기상청 맑음(CLEAR)은 저녁·밤에도 내려오므로 낮 햇살 말(WEATHER_LINES.clear)을 쓰지 않는다.
+ * 저녁 17시부터 새벽까지 두루 어울리게 "오늘 밤"으로 말하고 해·햇살은 말하지 않는다.
+ */
+const CLEAR_NIGHT_LINES: Record<ShopNpcId, ShopLine> = {
+  arthur: line("Clear sky tonight! A soft lamp makes your room so cozy.", "오늘 밤 하늘이 맑아! 은은한 조명이 방을 아늑하게 해 줘."),
+  chloe: line("Clear sky tonight! Deep colors look lovely after dark.", "오늘 밤 하늘이 맑네! 어두워진 뒤엔 깊은 색이 예뻐."),
+  leo: line("Clear sky tonight! A fresh style will turn heads.", "오늘 밤 하늘이 맑네! 새 스타일이면 눈에 띌 거야."),
+  celine: line("A calm, clear night! Soft, glowy makeup is perfect.", "고요하고 맑은 밤이야! 은은하게 빛나는 화장이 딱이야.")
+};
+
+/** 지금 날씨에 맞는 한마디. 맑음은 저녁·밤이면 밤하늘 말을 쓴다(시각을 모르면 낮 말). */
+function weatherLine(npc: ShopNpcId, weather: ShopWeather, hour: number | null): ShopLine {
+  if (weather === "clear" && hour !== null && Number.isFinite(hour)) {
+    const time = shopDayTime(hour);
+    if (time === "evening" || time === "night") return CLEAR_NIGHT_LINES[npc];
+  }
+  return WEATHER_LINES[npc][weather];
+}
+
+/**
  * 실제 입은 옷(클로이·레오·셀린)과 방에 둔 가구(아서)의 이름을 집는 말. 이름이 없으면 null.
  * 한국어에는 조사가 붙는 자리에 이름을 놓지 않아(받침에 따라 달라진다) 어떤 이름이 와도 자연스럽다.
  * seq가 하나 늘 때마다 다른 아이템을 집고, 아이템을 한 바퀴 돌면 다른 말투를 쓴다.
@@ -260,7 +281,7 @@ function namedLine(npc: ShopNpcId, state: ShopChatterState, seq: number): ShopLi
   const { en, ko } = item;
   if (npc === "arthur") {
     return variant === 0
-      ? line(`How's the ${en} in your room? Lovely spot, I bet!`, `방에 둔 ${ko}, 잘 쓰고 있어? 자리가 참 좋을 것 같아!`)
+      ? line(`Enjoying the ${en} in your room? Lovely spot, I bet!`, `방에 둔 ${ko}, 잘 쓰고 있어? 자리가 참 좋을 것 같아!`)
       : line(`Love the ${en} you chose! Great taste.`, `방에 놓은 ${ko} 정말 마음에 들어! 취향 좋네.`);
   }
   if (npc === "chloe") {
@@ -271,7 +292,7 @@ function namedLine(npc: ShopNpcId, state: ShopChatterState, seq: number): ShopLi
   if (npc === "leo") {
     return variant === 0
       ? line(`Want a new hairstyle to match your ${en}?`, `${ko}에 맞춰 머리를 새로 해 볼까?`)
-      : line(`Your ${en} gives me great styling ideas!`, `${ko} 보니까 머리 손질 아이디어가 막 떠올라!`);
+      : line(`Seeing your ${en} gives me great styling ideas!`, `${ko} 보니까 머리 손질 아이디어가 막 떠올라!`);
   }
   return variant === 0
     ? line(`Your ${en} would suit a soft makeup look!`, `${ko}에는 부드러운 화장이 잘 어울릴 것 같아!`)
@@ -370,7 +391,7 @@ export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null |
   const slots: (() => ShopLine | null)[] = [];
   if (tier > 1) slots.push(() => greeting);
   slots.push(() => personalLine(npc, known, cycle));
-  if (weather !== null) slots.push(() => WEATHER_LINES[npc][weather] ?? null);
+  if (weather !== null) slots.push(() => weatherLine(npc, weather, known.hour));
   slots.push(
     neighbor,
     () => (known.hour !== null && Number.isFinite(known.hour) ? timeLine(npc, shopDayTime(known.hour), tier) : null)

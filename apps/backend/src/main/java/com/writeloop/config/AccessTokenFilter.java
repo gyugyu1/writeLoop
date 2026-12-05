@@ -27,7 +27,7 @@ public class AccessTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return WeatherSecurityConfig.PUBLIC_WEATHER.matches(request);
+        return PublicReadSecurityConfig.PUBLIC_GET.matches(request);
     }
 
     @Override

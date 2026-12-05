@@ -33,6 +33,7 @@ class NpcMissionOpeningService {
     private final TransactionTemplate transaction;
     private final NpcUserFactService facts;
     private final NpcNeighborActivity neighborActivity;
+    private final NpcSmalltalkCatalogService smalltalkCatalog;
 
     private record Claim(NpcMissionSessionEntity session, NpcLearningContext.Material material) {}
 
@@ -77,6 +78,7 @@ class NpcMissionOpeningService {
         var session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
                 mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
         if (episode != null) session.assignEpisode(episode.story().key, episode.day());
+        session.assignSmalltalk(smalltalkCatalog.forDate(npc, date).key());
         var material = learning.load(userId);
         if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
         sessions.saveAndFlush(session);

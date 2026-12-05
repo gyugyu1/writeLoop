@@ -46,6 +46,7 @@ public class NpcMissionService {
     private final NpcUserFactService facts;
     private final NpcGiftService gifts;
     private final NpcKeepsakeService keepsakes;
+    private final NpcSmalltalkCatalogService smalltalkCatalog;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto today(Long userId, String npcId) {
@@ -102,7 +103,7 @@ public class NpcMissionService {
         var date = points.seoulToday();
         var existing = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date);
         // 잘못된 요청으로 오프닝을 생성하거나 시작 선물을 지급하지 않는다.
-        NpcSmalltalkCatalog.resolve(npc, date, existing.map(NpcMissionSessionEntity::getSmalltalkPromptKey).orElse(null))
+        smalltalkCatalog.resolve(npc, date, existing.map(NpcMissionSessionEntity::getSmalltalkPromptKey).orElse(null))
                 .choice(choiceKey);
         long id = existing.filter(s -> s.getOpeningReservedUntil() == null).map(NpcMissionSessionEntity::getId)
                 .orElseGet(() -> openings.open(userId, npc, date));
@@ -117,7 +118,7 @@ public class NpcMissionService {
 
     private SmalltalkResult finishSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, String choiceKey,
                                            LoopPointBalanceEntity balance) {
-        var prompt = NpcSmalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey());
+        var prompt = smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey());
         boolean first = session.getSmalltalkDoneAt() == null;
         var choice = prompt.choice(first ? choiceKey : session.getSmalltalkChoiceKey());
         var award = rewards.awardSmalltalk(session, balance);
@@ -253,9 +254,9 @@ public class NpcMissionService {
                 gifts.givenOn(user, date).contains(npc.id), keepsake);
     }
 
-    private static NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history,
-                                      NpcMissionDto.Friendship friendship, boolean giftGivenToday,
-                                      NpcMissionDto.Keepsake grantedKeepsake) {
+    private NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history,
+                               NpcMissionDto.Friendship friendship, boolean giftGivenToday,
+                               NpcMissionDto.Keepsake grantedKeepsake) {
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
         var conversation = history.stream().map(t -> new Turn(t.getTurnNo(), t.getSpeaker(), t.getMessageEn(),
                 t.getTranslationKo(), t.getTipKo(), t.getSuggestedExpression(), t.getPracticedExpression())).toList();
@@ -268,7 +269,7 @@ public class NpcMissionService {
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),
                         session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()),
-                NpcSmalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
+                smalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
                         .view(session.getSmalltalkDoneAt() != null), giftGivenToday, grantedKeepsake);
     }
 }

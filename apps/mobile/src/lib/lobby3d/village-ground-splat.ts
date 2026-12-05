@@ -55,7 +55,7 @@ export function villageGroundPlaceMap(data = DEFAULT_VILLAGE_DATA): VillageGroun
 function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
   const x0 = -MARGIN;
   const z0 = -MARGIN;
-  // 배치 파일 칸(70×60) 둘레로 MARGIN칸: 섬 해안선(경계 원 가운데에서 약 42칸)까지 덮는다
+  // 배치 파일 칸(70×60) 둘레로 MARGIN칸: 섬 땅 원판(경계 원 가운데에서 해안선 가장 먼 곳 약 49칸)과 걷기 격자를 모두 덮는다
   const x1 = village.layout.width + MARGIN;
   const z1 = village.layout.depth + MARGIN;
   const width = (x1 - x0) * PIXELS_PER_CELL;

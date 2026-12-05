@@ -19,7 +19,7 @@ import {
   walkRadiusAt
 } from "@/lib/lobby3d/village-island";
 import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
-import { sandPalette, sandRingGeometry } from "@/components/lobby3d/village-shore";
+import { SAND_FRAGMENT_GLSL, SEA_FRAGMENT, SEA_PERIOD, SHORE_WAVE_GLSL, SHORE_WAVES_PER_PERIOD, sandPalette, sandRingGeometry } from "@/components/lobby3d/village-shore";
 
 jest.mock("three", () => {
   const nodeModule = (process as unknown as { getBuiltinModule: (id: string) => typeof import("module") }).getBuiltinModule("module");
@@ -36,13 +36,16 @@ beforeAll(() => applyArea("village"));
 afterAll(() => applyArea("room"));
 
 describe("섬 모양", () => {
-  test("시드 마을 경계 원(반지름 26)보다 풀밭이 체감되게 넓고, 모래사장 폭은 곳마다 3~9칸이다", () => {
+  test("시드 마을 경계 원(반지름 26)보다 풀밭이 체감되게 넓고, 모래사장은 넉넉히 넓다(평균 13칸, 곳마다 9~17칸. 해변 확장 2026-12-05)", () => {
     expect(CENTER).toEqual({ x: 29, z: 26, radius: 26 });
     expect(ISLAND_GRASS_RADIUS - CENTER.radius).toBeGreaterThanOrEqual(6);
+    // 풀밭(34)은 그대로, 모래사장 평균 폭은 예전(6칸)의 두 배가 넘는다
+    expect(ISLAND_GRASS_RADIUS).toBe(34);
+    expect(ISLAND_SHORE_RADIUS - ISLAND_GRASS_RADIUS).toBeGreaterThanOrEqual(12);
     for (const a of ANGLES) {
       const sand = shoreRadiusAt(a) - grassEdgeRadiusAt(a);
-      expect(sand).toBeGreaterThanOrEqual(3);
-      expect(sand).toBeLessThanOrEqual(9);
+      expect(sand).toBeGreaterThanOrEqual(9);
+      expect(sand).toBeLessThanOrEqual(17);
       expect(grassEdgeRadiusAt(a)).toBeGreaterThan(CENTER.radius + 4);
     }
     // 걸을 수 있는 넓이(칸)가 시드 마을 원의 두 배 가까이 된다
@@ -223,5 +226,37 @@ describe("모래 판", () => {
     expect(lum(snow.dry)).toBeGreaterThan(lum(summer.dry));
     expect(lum(wet.dry)).toBeLessThan(lum(summer.dry));
     expect(lum(summer.wet)).toBeLessThan(lum(summer.dry));
+  });
+});
+
+describe("바다·모래 셰이더(모바일 호환과 이어지는 시간)", () => {
+  const sources = [SEA_FRAGMENT, SAND_FRAGMENT_GLSL, SHORE_WAVE_GLSL];
+
+  test("반복문·GLSL 예약어 변수 없이 짓는다(expo-gl WebGL1에서도 컴파일된다)", () => {
+    for (const src of sources) {
+      expect(src).not.toMatch(/(for|while)\s*\(/);
+      expect(src).not.toMatch(/(float|vec2|vec3|vec4)\s+(patch|sample|half|input|output|filter|active|common|smooth)/);
+    }
+  });
+
+  test("시간에 곱하는 수는 모두 바다 주기의 정수배라, 시간을 주기로 되감아도 물결·포말·반짝이가 끊기지 않는다", () => {
+    expect(Number.isInteger(SHORE_WAVES_PER_PERIOD)).toBe(true);
+    const all = sources.join("\n");
+    // tau 정의(uTime × 2π/주기)는 따로 보고, 나머지 uTime 배수는 주기에 정수 번 돈다
+    const tauRate = /float tau = uTime \* ([0-9.e-]+);/.exec(SEA_FRAGMENT)![1];
+    expect(Number(tauRate) * SEA_PERIOD).toBeCloseTo(Math.PI * 2, 12);
+    const rates = [...all.replace(`float tau = uTime * ${tauRate};`, "").matchAll(/uTime \* ([0-9.e-]+)/g)].map((m) => Number(m[1]) * SEA_PERIOD);
+    expect(rates.length).toBeGreaterThanOrEqual(4);
+    for (const k of rates) expect(Math.abs(k - Math.round(k))).toBeLessThan(1e-9);
+    // tau(= uTime × 2π/주기)에 곱하는 수도 정수다
+    const tauMultipliers = [...all.matchAll(/(?:tau \* ([0-9.]+))|(?:([0-9.]+) \* tau)/g)].map((m) => Number(m[1] ?? m[2]));
+    expect(tauMultipliers.length).toBeGreaterThanOrEqual(8);
+    for (const k of tauMultipliers) expect(Number.isInteger(k)).toBe(true);
+  });
+
+  test("모래와 바다가 같은 물가 물결 식을 쓴다(물이 빠진 자리가 반들거리는 박자가 바다와 맞다)", () => {
+    expect(SEA_FRAGMENT).toContain(SHORE_WAVE_GLSL);
+    expect(SAND_FRAGMENT_GLSL).toContain("shoreWaterEdge(sandA, wavePh)");
+    expect(SEA_FRAGMENT).toContain("shoreWaterEdge(a, wavePh)");
   });
 });

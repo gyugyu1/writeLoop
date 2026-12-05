@@ -79,8 +79,10 @@ describe("[spec] 102 바뀔 동작: 맨땅·이끼를 섞을 자리 지도(명�
     expect({ cellX: cell.x <= 1, cellZ: cell.z <= 1 }).toEqual({ cellX: true, cellZ: true });
   });
 
-  it("G2 지도는 마을 전체와 둘레를 덮는다(x0 ≤ 0, x1 ≥ 마을 폭, z0 ≤ 0, z1 ≥ 마을 깊이). 픽셀마다 맨땅 몫 + 이끼 몫이 1을 넘지 않는다(R + G ≤ 256)", () => {
-    expect({ x0: map.x0 <= 0, z0: map.z0 <= 0, x1: map.x1 >= VILLAGE.width, z1: map.z1 >= VILLAGE.depth }).toEqual({ x0: true, z0: true, x1: true, z1: true });
+  it("G2 지도는 마을 전체와 둘레를 덮는다(걷기 격자 끝까지: x0 ≤ 격자 시작, x1 ≥ 격자 끝, z도 같다). 픽셀마다 맨땅 몫 + 이끼 몫이 1을 넘지 않는다(R + G ≤ 256)", () => {
+    // 섬 걷기 격자는 음수 좌표에서 시작한다(해변 확장 2026-12-05 뒤 폭이 배치 파일 폭보다 커져, 격자 시작·끝 좌표로 견준다)
+    const grid = { x0: Math.min(0, VILLAGE.originX), z0: Math.min(0, VILLAGE.originZ), x1: VILLAGE.originX + VILLAGE.width, z1: VILLAGE.originZ + VILLAGE.depth };
+    expect({ x0: map.x0 <= grid.x0, z0: map.z0 <= grid.z0, x1: map.x1 >= grid.x1, z1: map.z1 >= grid.z1 }).toEqual({ x0: true, z0: true, x1: true, z1: true });
     const over: string[] = [];
     for (let k = 0; k < map.width * map.height; k += 1) {
       const r = map.data[k * 4];

@@ -13,7 +13,8 @@ import { applyArea, findPath, isFree, MARKS, nearestOpenSpot, nearestReachableSp
 import { VILLAGE } from "@/lib/lobby3d/village";
 
 /** 바다 한가운데(어느 해안선보다 먼 점). */
-const SEA = { x: -12.5, z: 26 };
+// 해변 확장(2026-12-05, 해안선 평균 반지름 47·가장 먼 곳 약 49.2) 뒤에도 바다다
+const SEA = { x: -21.5, z: 26 };
 const SEA_CORNER = { x: 69.5, z: 59.5 };
 
 /** 걸을 수 있는 칸 가운데 point에서 가장 가까운 거리. */

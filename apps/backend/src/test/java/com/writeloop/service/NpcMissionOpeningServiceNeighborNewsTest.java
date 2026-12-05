@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -55,7 +54,6 @@ class NpcMissionOpeningServiceNeighborNewsTest {
         var old = mock(NpcMissionSessionEntity.class);
         when(old.getEpisodeKey()).thenReturn("removed-episode");
         when(old.getEpisodeDay()).thenReturn(2);
-        when(old.getClearedAt()).thenReturn(Instant.now());
         when(sessions.recentMemories(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
                 .thenReturn(List.of("정원  이야기를\n나눴어요"));
         when(sessions.recentEpisodes(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
@@ -73,13 +71,12 @@ class NpcMissionOpeningServiceNeighborNewsTest {
         var current = mock(NpcMissionSessionEntity.class);
         when(current.getEpisodeKey()).thenReturn("moon-seed");
         when(current.getEpisodeDay()).thenReturn(2);
-        when(current.getClearedAt()).thenReturn(null);
         when(sessions.recentMemories(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
                 .thenReturn(List.of());
         when(sessions.recentEpisodes(anyLong(), anyString(), any(LocalDate.class), any(Pageable.class)))
                 .thenReturn(List.of(current));
 
         assertThat(service.neighborNews(1L, NpcMissionCatalog.OLIVER, DATE))
-                .contains("달빛을 먹는 씨앗").contains("2/3일차").contains("진행 중");
+                .isEqualTo("헤이즐 소식이야. 작은 새싹이 고개를 숙여서 걱정이래.");
     }
 }

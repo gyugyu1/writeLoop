@@ -1,4 +1,5 @@
 import { NEIGHBOR_IDS } from "@/lib/lobby3d/neighbor-house";
+import { resetVillageDialoguePackForTest, setVillageDialoguePackForTest } from "@/lib/village-dialogue-pack";
 import { NPC_REVISIT_LINES, NPC_REVISIT_TIERS, npcRevisitTier, pickNpcRevisitLine, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
 
 // 연속 일수·레벨·점수·미션·보상 같은 앱 메타 표현은 NPC가 알고 말하지 않는다
@@ -69,4 +70,33 @@ test("순번을 직접 주면 카운터를 올리지 않고, 음수·범위 밖 
   expect(pickNpcRevisitLine("oliver", 1, 4)).toBe(NPC_REVISIT_LINES.oliver.new[1]);
   expect(pickNpcRevisitLine("oliver", 1, -1)).toBe(NPC_REVISIT_LINES.oliver.new[2]);
   expect(pickNpcRevisitLine("oliver", 1)).toBe(NPC_REVISIT_LINES.oliver.new[0]);
+});
+
+describe("서버 대사 팩", () => {
+  afterEach(() => resetVillageDialoguePackForTest());
+
+  test("팩에 이웃·단계의 유효 대사가 있으면 서버 대사를 우선 쓰고 순번대로 돈다", () => {
+    setVillageDialoguePackForTest({
+      revisitLines: {
+        oliver: {
+          tier_1: [{ en: "Server one", ko: "서버 하나" }, { en: "Server two", ko: "서버 둘" }],
+          tier_2: [{ en: "Server regular", ko: "서버 단골" }],
+          tier_3: [{ en: "Server close", ko: "서버 친한" }]
+        }
+      }
+    });
+    expect(pickNpcRevisitLine("oliver", 1, 0).en).toBe("Server one");
+    expect(pickNpcRevisitLine("oliver", 2, 3).en).toBe("Server two");
+    expect(pickNpcRevisitLine("oliver", 3, 0).en).toBe("Server regular");
+    expect(pickNpcRevisitLine("oliver", 4, 0).en).toBe("Server close");
+    expect(pickNpcRevisitLine("oliver", 5, 0).en).toBe("Server close");
+  });
+
+  test("팩에 없는 이웃·단계와 빈 슬롯은 내장 풀로 돌아가고, 리셋하면 전부 내장 풀이다", () => {
+    setVillageDialoguePackForTest({ revisitLines: { oliver: { tier_1: [{ en: "Server one", ko: "서버 하나" }], tier_2: [] } } });
+    expect(pickNpcRevisitLine("oliver", 3, 0)).toBe(NPC_REVISIT_LINES.oliver.regular[0]);
+    expect(pickNpcRevisitLine("hazel", 1, 0)).toBe(NPC_REVISIT_LINES.hazel.new[0]);
+    resetVillageDialoguePackForTest();
+    expect(pickNpcRevisitLine("oliver", 1, 0)).toBe(NPC_REVISIT_LINES.oliver.new[0]);
+  });
 });

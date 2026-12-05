@@ -1,4 +1,5 @@
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { villageRevisitPool } from "@/lib/village-dialogue-pack";
 
 /**
  * 오늘 이미 이야기를 나눈 이웃에게 대화창을 다시 열었을 때 첫 인사.
@@ -20,6 +21,9 @@ export function npcRevisitTier(level: number | null | undefined): NpcRevisitTier
   if (level >= 3) return "regular";
   return "new";
 }
+
+/** 서버 대사 팩의 단계 이름: 낯선 Lv.1~2 · 단골 Lv.3 · 친한 Lv.4~5 */
+const REVISIT_PACK_TIER: Record<NpcRevisitTier, string> = { new: "tier_1", regular: "tier_2", close: "tier_3" };
 
 export const NPC_REVISIT_LINES: Record<NeighborId, Record<NpcRevisitTier, readonly NpcRevisitLine[]>> = {
   // 구름 우체부: 차분하고 정중한 말씨, 편지와 구름 이야기
@@ -127,7 +131,10 @@ export function resetNpcRevisitCounters(): void {
  * visit(0부터)를 주면 그 순번의 변주를, 없으면 이 이웃에게 한 인사 횟수를 하나 늘려 다음 변주를 돌려준다.
  */
 export function pickNpcRevisitLine(npc: NeighborId, level: number | null | undefined, visit?: number): NpcRevisitLine {
-  const pool = NPC_REVISIT_LINES[npc][npcRevisitTier(level)];
+  const tier = npcRevisitTier(level);
+  // 서버 대사 팩에 이 이웃·단계의 유효 대사가 있으면 그 풀을, 없으면 내장 풀로 바로 돌아간다
+  const packed = villageRevisitPool(npc, REVISIT_PACK_TIER[tier]);
+  const pool = packed.length > 0 ? packed : NPC_REVISIT_LINES[npc][tier];
   let index = visit;
   if (index === undefined) {
     index = visitCounts.get(npc) ?? 0;

@@ -1,5 +1,6 @@
 import { DEFAULT_APPEARANCE, type AppearanceValue } from "./appearance";
 import type { ShopFamiliarityTier } from "./shop-familiarity";
+import { villageShopChatterPool } from "../village-dialogue-pack";
 
 // 마을 상점 NPC 넷(가구점 아서, 옷집 클로이, 미용실 레오, 메이크업 숍 셀린)이 가게에 들어오거나 가까이 갈 때 하는 영어+한국어 한마디.
 // 눈에 보이는 것(마을 날씨, 입은 옷과 방 가구의 이름, 외모, 입은 칸 수·가구 수)과 폰 시각만 읽는다. 서버 요청도 LLM 호출도 없고 그리기에도 부담이 없다.
@@ -98,6 +99,17 @@ export function shopDayTime(hour: number): ShopDayTime {
 }
 
 const line = (en: string, ko: string): ShopLine => ({ en, ko });
+
+/**
+ * 서버 대사 팩(앱을 열 때 받아 둔 것)에 이 NPC·슬롯의 유효 대사가 있으면 그 풀에서 index번째를, 없으면 내장 대사(fallback)를 바로 돌려준다.
+ * 풀이 비면 네트워크를 기다리지 않고 즉시 내장 대사로 돌아간다. 아이템 이름을 끼우는 대사(namedLine)는 풀에 두지 않는다.
+ */
+function packedLine(npc: ShopNpcId, slot: string, fallback: ShopLine, index = 0): ShopLine {
+  const pool = villageShopChatterPool(npc, slot);
+  if (pool.length === 0) return fallback;
+  const picked = pool[((Math.trunc(index) % pool.length) + pool.length) % pool.length];
+  return line(picked.en, picked.ko);
+}
 
 /** 아무것도 모를 때의 기본 인사. */
 const DEFAULT_LINES: Record<ShopNpcId, ShopLine> = {
@@ -207,8 +219,9 @@ const FAMILIAR_TIME_LINES: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNp
 };
 
 /** 시간대 인사: 1단계는 처음 보는 손님에게 하는 말, 2·3단계는 아는 손님에게 하는 말. */
-function timeLine(npc: ShopNpcId, time: ShopDayTime, tier: ShopFamiliarityTier): ShopLine {
-  return tier === 1 ? TIME_LINES[npc][time] : FAMILIAR_TIME_LINES[tier][npc][time];
+function timeLine(npc: ShopNpcId, time: ShopDayTime, tier: ShopFamiliarityTier, cycle = 0): ShopLine {
+  if (tier === 1) return packedLine(npc, `time_${time}`, TIME_LINES[npc][time], cycle);
+  return FAMILIAR_TIME_LINES[tier][npc][time];
 }
 
 /** 라룹이 외모가 처음 모습에서 바뀌었는지(고른 것 중 하나라도 기본과 다르면 true). 모르면 null. */
@@ -260,12 +273,12 @@ const CLEAR_NIGHT_LINES: Record<ShopNpcId, ShopLine> = {
 };
 
 /** 지금 날씨에 맞는 한마디. 맑음은 저녁·밤이면 밤하늘 말을 쓴다(시각을 모르면 낮 말). */
-function weatherLine(npc: ShopNpcId, weather: ShopWeather, hour: number | null): ShopLine {
+function weatherLine(npc: ShopNpcId, weather: ShopWeather, hour: number | null, cycle = 0): ShopLine {
   if (weather === "clear" && hour !== null && Number.isFinite(hour)) {
     const time = shopDayTime(hour);
-    if (time === "evening" || time === "night") return CLEAR_NIGHT_LINES[npc];
+    if (time === "evening" || time === "night") return packedLine(npc, "weather_clear_night", CLEAR_NIGHT_LINES[npc], cycle);
   }
-  return WEATHER_LINES[npc][weather];
+  return packedLine(npc, `weather_${weather}`, WEATHER_LINES[npc][weather], cycle);
 }
 
 /**
@@ -366,7 +379,8 @@ function neighborLines(npc: ShopNpcId): ShopLine[] {
       line("Arthur says my shop smells like spring.", "아서가 내 가게에서 봄 냄새가 난대.")
     ]
   };
-  return pool[npc];
+  const packed = villageShopChatterPool(npc, "neighbor");
+  return packed.length > 0 ? packed.map((item) => line(item.en, item.ko)) : pool[npc];
 }
 
 /**
@@ -379,27 +393,31 @@ export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null |
   const known = state ?? UNKNOWN_SHOP_CHATTER;
   const neighbors = neighborLines(npc);
   const neighbor = () => neighbors[Math.floor(Math.max(turn, 0) / 4) % neighbors.length];
-  const greeting = tier === 1 ? DEFAULT_LINES[npc] : FAMILIAR_GREETINGS[tier][npc];
+  const greetingAt = (index: number) =>
+    tier === 1
+      ? packedLine(npc, "default", DEFAULT_LINES[npc], index)
+      : packedLine(npc, `familiar_${tier}`, FAMILIAR_GREETINGS[tier][npc], index);
   // 상태를 하나도 모르면 인사와 이웃 안부만 번갈아 한다
   if (Object.values(known).every((value) => value === null)) {
-    return Math.floor(Math.max(turn, 0)) % 2 === 0 ? greeting : neighbor();
+    const safeTurn = Math.floor(Math.max(turn, 0));
+    return safeTurn % 2 === 0 ? greetingAt(Math.floor(safeTurn / 2)) : neighbor();
   }
   const weather = known.weather;
   // 말 자리: (2단계부터 인사) · 이 NPC만의 말 · (날씨를 알면 날씨) · 이웃 안부 · 시간대
   const slotCount = 3 + (tier > 1 ? 1 : 0) + (weather !== null ? 1 : 0);
   const cycle = Math.floor(Math.max(Math.floor(turn), 0) / slotCount); // 말 순서를 몇 바퀴 돌았는지
   const slots: (() => ShopLine | null)[] = [];
-  if (tier > 1) slots.push(() => greeting);
+  if (tier > 1) slots.push(() => greetingAt(cycle));
   slots.push(() => personalLine(npc, known, cycle));
-  if (weather !== null) slots.push(() => weatherLine(npc, weather, known.hour));
+  if (weather !== null) slots.push(() => weatherLine(npc, weather, known.hour, cycle));
   slots.push(
     neighbor,
-    () => (known.hour !== null && Number.isFinite(known.hour) ? timeLine(npc, shopDayTime(known.hour), tier) : null)
+    () => (known.hour !== null && Number.isFinite(known.hour) ? timeLine(npc, shopDayTime(known.hour), tier, cycle) : null)
   );
   const start = Math.max(Math.floor(turn), 0) % slots.length;
   for (let i = 0; i < slots.length; i += 1) {
     const found = slots[(start + i) % slots.length]();
     if (found) return found;
   }
-  return greeting;
+  return greetingAt(cycle);
 }

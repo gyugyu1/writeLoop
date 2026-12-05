@@ -6,6 +6,7 @@ import {
 } from "@/lib/lobby3d/shop-chatter";
 import { splitDialoguePages } from "@/lib/dialogue-pages";
 import { WEARABLE_ITEMS } from "@/lib/lobby3d/wear";
+import { resetVillageDialoguePackForTest, setVillageDialoguePackForTest } from "@/lib/village-dialogue-pack";
 
 const NPCS: ShopNpcId[] = ["arthur", "chloe", "leo", "celine"];
 const state = (patch: Partial<ShopChatterState> = {}): ShopChatterState => ({ ...UNKNOWN_SHOP_CHATTER, ...patch });
@@ -377,4 +378,55 @@ test("모든 대사는 영어가 대화창 한 페이지에 들어간다(이름�
       }
     }
   }
+});
+
+describe("서버 대사 팩", () => {
+  afterEach(() => resetVillageDialoguePackForTest());
+  const pack = (shopChatter: Record<string, Record<string, { en: string; ko: string }[]>>) => setVillageDialoguePackForTest({ shopChatter });
+  const server = (en: string) => [{ en, ko: `${en} 번역` }];
+
+  test("기본 인사·단골 인사는 팩에 있으면 서버 대사를 쓰고, 풀을 순서대로 돈다", () => {
+    pack({ arthur: { default: [...server("Server hello"), ...server("Server hello 2")], familiar_2: server("Server familiar") } });
+    expect(shopChatterLine("arthur", null, 0).en).toBe("Server hello");
+    expect(shopChatterLine("arthur", null, 2).en).toBe("Server hello 2");
+    expect(shopChatterLine("arthur", null, 0, 2).en).toBe("Server familiar");
+    // 팩에 없는 화자·단계는 내장 인사
+    resetVillageDialoguePackForTest();
+    pack({ arthur: { default: server("Server hello") } });
+    expect(shopChatterLine("chloe", null, 0).en).toBe("Welcome! Feel free to try anything on.");
+    expect(shopChatterLine("arthur", null, 0, 3).en).toBe("There you are! Your favorite corner's all ready.");
+  });
+
+  test("시간대·날씨·밤 맑음·이웃 안부 슬롯을 서버 대사로 바꾼다", () => {
+    pack({
+      leo: {
+        time_morning: server("Server morning"),
+        weather_rain: server("Server rain"),
+        weather_clear_night: server("Server clear night"),
+        neighbor: server("Server neighbor")
+      }
+    });
+    const morning = said("leo", state({ hour: 9 }), 4);
+    expect(morning).toContain("Server morning");
+    expect(morning).toContain("Server neighbor");
+    expect(said("leo", state({ hour: 9, weather: "rain" }), 8)).toContain("Server rain");
+    expect(said("leo", state({ hour: 22, weather: "clear" }), 8)).toContain("Server clear night");
+    // 팩에 없는 날씨는 내장 말
+    expect(said("leo", state({ hour: 9, weather: "snow" }), 8)).toContain("Snowy day! A warm chair and a fresh cut, come on in.");
+  });
+
+  test("빈 슬롯이거나 리셋하면 내장 대사로 즉시 돌아간다", () => {
+    const builtIn = said("arthur", state({ hour: 9, weather: "rain" }), 12);
+    pack({ arthur: { default: [], time_morning: [], weather_rain: [] } });
+    expect(said("arthur", state({ hour: 9, weather: "rain" }), 12)).toEqual(builtIn);
+    pack({ arthur: { time_morning: server("Server morning") } });
+    resetVillageDialoguePackForTest();
+    expect(said("arthur", state({ hour: 9, weather: "rain" }), 12)).toEqual(builtIn);
+  });
+
+  test("아이템 이름을 끼우는 대사는 팩이 있어도 그대로다", () => {
+    pack({ chloe: { default: server("Server hello"), time_morning: server("Server morning") } });
+    const named = state({ wornItemNames: [{ en: "red hat", ko: "빨간 모자" }], wornCount: 1 });
+    expect(shopChatterLine("chloe", named, 0).en).toBe("I love your red hat! Such a good pick.");
+  });
 });

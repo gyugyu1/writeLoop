@@ -53,6 +53,7 @@ import { readForHome } from "@/lib/api/home-read-cache";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { playSfx } from "@/lib/audio/sfx";
 import { refreshItemCatalog } from "@/lib/item-catalog";
+import { preloadVillageDialoguePack } from "@/lib/village-dialogue-pack";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { retryFailedItemFiles } from "@/lib/item-files";
 import { NO_WEAR, lookFromEquipped, wearFromEquipped, type WearLook, type WearState } from "@/lib/lobby3d/wear";
@@ -151,6 +152,10 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const postcard = useVillagePostcard(homeUserId);
   const openPostcard = postcard.open;
   useEffect(() => setNpcReaction(undefined), [homeUserId]);
+  // 상점 한마디·이웃 재방문 인사 대사 팩을 한 번 받아 둔다(로그인 여부와 무관, 기다리지 않는다). 실패하면 앱에 내장한 대사를 쓴다
+  useEffect(() => {
+    void preloadVillageDialoguePack();
+  }, []);
   // 홈이 보일 때 아이템 목록(이름·설명·분류)을 서울 날짜로 하루 한 번 받는다. 로그인했으면 기기에 저장한다(손님은 기기에 적지 않는다)
   useFocusEffect(
     useCallback(() => {

@@ -36,13 +36,26 @@ class VillageDialogueCatalogIntegrationTest extends IntegrationTestSupport {
         assertThat(shops.size()).isEqualTo(4);
         for (String npc : List.of("arthur", "chloe", "leo", "celine")) {
             var slots = shops.required(npc);
-            assertThat(slots.size()).isEqualTo(13);
+            assertThat(slots.size()).isEqualTo(21);
             for (String key : List.of("default", "familiar_2", "familiar_3", "weather_clear", "weather_clear_night",
                     "weather_cloudy", "weather_rain", "weather_snow")) checkLines(slots.required(key), 1);
-            for (String key : List.of("time_morning", "time_afternoon", "time_evening", "time_night", "neighbor")) {
-                checkLines(slots.required(key), 3);
+            for (String period : List.of("morning", "afternoon", "evening", "night")) {
+                for (String prefix : List.of("", "familiar_2_", "familiar_3_")) {
+                    checkLines(slots.required(prefix + "time_" + period), 1);
+                }
             }
+            checkLines(slots.required("neighbor"), 3);
         }
+        // Greetings for familiarity tiers 2 and 3 must never be mixed into the first-visit time slots.
+        assertThat(jdbc.queryForList(
+                "SELECT line_key FROM village_dialogue_lines WHERE slot LIKE 'time\\_%'", String.class))
+                .hasSize(16).allMatch(key -> key.endsWith("_1"));
+        assertThat(jdbc.queryForList(
+                "SELECT line_key FROM village_dialogue_lines WHERE slot LIKE 'familiar\\_2\\_time\\_%'", String.class))
+                .hasSize(16).allMatch(key -> key.endsWith("_2"));
+        assertThat(jdbc.queryForList(
+                "SELECT line_key FROM village_dialogue_lines WHERE slot LIKE 'familiar\\_3\\_time\\_%'", String.class))
+                .hasSize(16).allMatch(key -> key.endsWith("_3"));
         var residents = pack.required("revisitLines");
         assertThat(residents.size()).isEqualTo(5);
         for (String npc : List.of("oliver", "hazel", "milo", "luna", "kyle")) {

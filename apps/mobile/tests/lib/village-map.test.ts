@@ -11,7 +11,7 @@ it("같은 축척으로 시드별 건물·흙길·광장 분수와 해안선을 
     const map = buildVillageMap(data, size, 64);
     const scale = size / map.view.span;
     expect(projectVillagePoint(map.view, data.layout.boundary, size)).toEqual({ left: size / 2, top: size / 2 });
-    expect(map.buildings).toHaveLength(7);
+    expect(map.buildings).toHaveLength(data.buildings.length);
     for (const [i, building] of data.buildings.entries()) {
       const [x, z, x1, z1] = building.rect;
       expect(map.buildings[i]).toMatchObject({ id: building.id, label: building.label, ...projectVillagePoint(map.view, { x, z }, size) });

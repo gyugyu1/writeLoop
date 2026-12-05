@@ -1,7 +1,6 @@
 import { StyleSheet } from "react-native";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, minTouch, type } from "@/theme/loop-card";
-import { NPC_NAME_CHIP_OVERHANG } from "@/lib/lobby3d/npc-bubble-layout";
 import { PRODUCT_LABEL_WIDTH, LINE, BUBBLE_WIDTH, ACCENT, TRAY_ACTION_SIZE, HUD_COLUMN_RIGHT, HUD_COLUMN_GAP, BALANCE_LEFT } from "./constants";
 
 export const styles = StyleSheet.create({
@@ -54,38 +53,6 @@ export const styles = StyleSheet.create({
   },
   bubbleText: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilyFor("500"), color: "#2B1810", textAlign: "center" },
   bubbleSub: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("500"), color: "#6B4C36", textAlign: "center" },
-  // NPC 말풍선: 이름 칩이 위 테두리에 걸치도록 위쪽을 비워 둔다(이 높이도 재어서 화면 위 안전 영역 계산에 들어간다)
-  npcBubbleMotion: { paddingTop: NPC_NAME_CHIP_OVERHANG },
-  npcBubbleHolder: { maxWidth: BUBBLE_WIDTH, alignItems: "center" },
-  npcChip: {
-    position: "absolute",
-    top: -NPC_NAME_CHIP_OVERHANG,
-    left: 8,
-    maxWidth: "80%",
-    minHeight: 22,
-    justifyContent: "center",
-    paddingHorizontal: 9,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: LINE,
-    transform: [{ rotate: "-3deg" }]
-  },
-  npcChipText: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
-  // 번역 버튼: 말풍선 오른쪽 아래의 작은 둥근 칩(가 ↔ A)
-  npcTranslate: {
-    alignSelf: "flex-end",
-    marginTop: 3,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: LINE,
-    backgroundColor: "#FFF1DC",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  npcTranslatePressed: { opacity: 0.6, transform: [{ scale: 0.92 }] },
-  npcTranslateText: { fontSize: 12, lineHeight: 15, fontFamily: fontFamilyFor("800"), color: "#2B1810" },
   npcName: { fontSize: 12, lineHeight: 16, fontFamily: fontFamilyFor("800"), color: ACCENT, textAlign: "center" },
   // 라룹이 말풍선(MascotBubble)처럼 모서리를 조금 더 둥글게 둔다
   petBubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },

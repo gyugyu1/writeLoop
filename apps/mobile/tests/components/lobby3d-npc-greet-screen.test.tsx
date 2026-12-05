@@ -250,89 +250,40 @@ describe("가구점 '인사하기'(손님)", () => {
   });
 });
 
-describe("말풍선 소리", () => {
+describe("NPC 머리 위 말풍선 없음(말풍선 소리도 없다)", () => {
   const bubbleClicks = () => jest.mocked(playSfx).mock.calls.filter(([id]) => id === "npcBubble");
-  // 말풍선 글은 "영어\n한국어"다
-  const WELCOME = ["Welcome!", "어서 와!"].join("\n");
-  const TRY_ON = ["Try this on?", "입어 볼래?"].join("\n");
-  const HELLO = ["Hello!", "안녕!"].join("\n");
-
+  const WELCOME = ["Welcome!", "어서 와!"].join(String.fromCharCode(10));
   const blips = () => jest.mocked(playNpcCharBlip).mock.calls;
 
-  it("아서의 말풍선 영어 줄은 한 글자씩 나타나며 글자마다 아서의 블립을 내고(일반 말풍선 소리는 내지 않고), 말풍선이 없을 때는 내지 않는다", async () => {
+  it.each([
+    ["가구점 아서", "shop"],
+    ["옷집 클로이", "clothing1"],
+    ["마을(NPC 없는 구역)", "village"]
+  ] as const)("%s: 인사·한마디 상태여도 머리 위 말풍선·이름 칩·블립·말풍선 소리가 없다", async (_name, where) => {
+    await renderLobby({ signedIn: false });
+    if (where === "shop") await enterShop();
+    else if (where === "clothing1") await enterClothing();
+    else await toVillage();
+    await frames(8);
+    jest.mocked(playSfx).mockClear();
+    jest.mocked(playNpcCharBlip).mockClear();
+    await act(async () => sim().sayNpc(WELCOME, Date.now()));
+    await frames(1.5);
+    expect(screen.queryByTestId("npc-bubble-line", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId("npc-bubble-translate", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryAllByText(/Welcome!/, { includeHiddenElements: true })).toHaveLength(0);
+    expect(blips()).toHaveLength(0);
+    expect(bubbleClicks()).toHaveLength(0);
+  });
+
+  it("가구점에 들어오고 계산대에 다가서도 NPC 머리 위 말이 뜨지 않는다(손 흔들기만 한다)", async () => {
     await renderLobby({ signedIn: false });
     await enterShop();
     await goToPlace("shopCounter");
-    // 인사 말풍선이 사라질 때까지 기다린 뒤 센다
-    await frames(8);
     expect(sim().snapshot(Date.now()).npcText).toBe("");
-    jest.mocked(playSfx).mockClear();
-    jest.mocked(playNpcCharBlip).mockClear();
-    await frames(1);
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
     expect(blips()).toHaveLength(0);
-    expect(bubbleClicks()).toHaveLength(0);
-    // 아서의 머리 위 한마디(가까이 갈 때·들어올 때 하는 말)
-    await act(async () => sim().sayNpc(WELCOME, Date.now()));
-    await frames(0.1);
-    expect(sim().snapshot(Date.now()).npcText).not.toBe("");
-    // 처음엔 아직 한두 글자만 나왔다(영어 줄 "Welcome!"이 글자마다 나온다)
-    expect(blips().length).toBeGreaterThan(0);
-    expect(blips().length).toBeLessThan("Welcome!".length);
-    await frames(1);
-    // 영어 줄의 글자만, 순서대로 아서의 블립으로 부른다(한국어 줄은 치지 않는다). ! 앞 글자와 !는 강조 블립이다
-    expect(blips()).toEqual([
-      ["arthur", "W", false], ["arthur", "e", false], ["arthur", "l", false], ["arthur", "c", false],
-      ["arthur", "o", false], ["arthur", "m", false], ["arthur", "e", true], ["arthur", "!", true]
-    ]);
-    expect(bubbleClicks()).toHaveLength(0);
-  });
-
-  it("옷집 말풍선은 클로이의 블립을 낸다", async () => {
-    await renderLobby({ signedIn: false });
-    await enterClothing();
-    await frames(8);
-    jest.mocked(playSfx).mockClear();
-    jest.mocked(playNpcCharBlip).mockClear();
-    await act(async () => sim().sayNpc(TRY_ON, Date.now()));
-    await frames(1.5);
-    expect(blips().map(([npc]) => npc)).toEqual(Array.from("Try this on?").map(() => "chloe"));
-    expect(blips().map(([, ch]) => ch).join("")).toBe("Try this on?");
-    // ? 앞 글자(n)와 ?는 강조, 나머지는 일반
-    expect(blips().filter(([, , emphasized]) => emphasized).map(([, ch]) => ch)).toEqual(["n", "?"]);
-    expect(bubbleClicks()).toHaveLength(0);
-  });
-
-  it("말풍선이 다른 말로 바뀌면 앞 말의 남은 글자는 치지 않고 켜진 블립을 멈춘다", async () => {
-    await renderLobby({ signedIn: false });
-    await enterClothing();
-    await frames(8);
-    jest.mocked(playNpcCharBlip).mockClear();
-    jest.mocked(cancelNpcVoice).mockClear();
-    await act(async () => sim().sayNpc(TRY_ON, Date.now()));
-    await frames(0.2);
-    const typedBefore = blips().length;
-    expect(typedBefore).toBeGreaterThan(0);
-    expect(typedBefore).toBeLessThan("Try this on?".length);
-    jest.mocked(cancelNpcVoice).mockClear();
-    await act(async () => sim().sayNpc(HELLO, Date.now()));
-    await frames(0.1);
-    expect(jest.mocked(cancelNpcVoice)).toHaveBeenCalled();
-    jest.mocked(playNpcCharBlip).mockClear();
-    await frames(1.5);
-    // 그 뒤에 나온 블립은 새 말 "Hello!"의 글자뿐이다
-    expect(blips().map(([, ch]) => ch).join("")).not.toContain("this");
-  });
-
-  it("NPC가 없는 구역(마을)의 말풍선은 NPC 블립이 아니라 기존 말풍선 소리를 낸다", async () => {
-    await renderLobby({ signedIn: false });
-    await toVillage();
-    await frames(8);
-    jest.mocked(playSfx).mockClear();
-    jest.mocked(playNpcCharBlip).mockClear();
-    await act(async () => sim().sayNpc(HELLO, Date.now()));
-    await frames(0.1);
-    expect(blips()).toHaveLength(0);
-    expect(bubbleClicks()).toHaveLength(1);
   });
 });
 

@@ -277,8 +277,8 @@ describe("[spec] 실내 장소와 화면(S24·S25·S27·S28)", () => {
     expect(bubble()).toBe("마을로 나갈까?");
     expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
     expect(textCount("마을로")).toBe(0);
-    // '아서'는 화면 위 이름표가 아니라 NPC 말풍선의 이름이라 남는다
-    expect(textCount("아서")).toBeGreaterThan(0);
+    // NPC 머리 위 말풍선(이름 칩 포함)은 뜨지 않는다
+    expect(textCount("아서")).toBe(0);
     expect(textCount("진열대")).toBe(0);
   });
 
@@ -431,7 +431,8 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     ]);
     expect([...furnitureCart()]).toEqual([]);
     expect(textCount("가구 2개를 샀어요. 방 보관함에 넣었어요")).toBe(1);
-    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
+    // 아서의 고맙다는 말은 머리 위 말풍선으로 뜨지 않는다(손 흔드는 동작만 남는다)
+    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(0);
     expect([...shopDisplay()]).toEqual([null, "catPostDesk", null, "walnutBed", "grandmasFloorBedding", null]);
     expect(screen.queryAllByLabelText(/^장바구니 \d/)).toHaveLength(0);
   });
@@ -538,7 +539,7 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     expect(shopSlotPrice(0)).toBeNull();
   });
 
-  it("구매 뒤 보관함만 바뀐 배치를 받아도 아서의 고맙다는 말이 남는다", async () => {
+  it("구매 뒤 보관함만 바뀐 배치를 받아도 구매 뒤에도 아서의 고맙다는 말은 머리 위 말풍선으로 뜨지 않는다", async () => {
     const props = {
       onFurnitureShopLoad: async () => SERVER_SHOP,
       onFurnitureOrder: async () => SERVER_SHOP,
@@ -555,11 +556,11 @@ describe("가구 사기(진열대 '담기', 아서 계산대 '계산하기')", (
     await checkout();
     await press("구매");
     await flushAsync();
-    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
+    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(0);
     await view.rerender(<Lobby3dScreen devPanel={false} {...props} layout={{ ...DEFAULT_LOBBY_LAYOUT, stored: [{ id: "rainbootPlanter-1", type: "rainbootPlanter" }] }} />);
     await flushAsync();
     await frames(0.5);
-    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(1);
+    expect(textCount("고마워! 예쁘게 꾸며 보렴.")).toBe(0);
   });
 
   it("로비 화면이 빠진 뒤(탭을 오감) 앞 화면의 진열 조회가 늦게 실패해도 장바구니·진열이 그대로다", async () => {
@@ -685,7 +686,7 @@ describe("[spec] 퇴장(S29·S30·S32)", () => {
       expect(dist(pos(), SPAWN)).toBeLessThan(0.01);
       expect(angleGap(sim().heading, Math.PI)).toBeLessThan(1e-3);
       expect(shopDisplay()).toHaveLength(6);
-      expect(textCount("아서")).toBeGreaterThan(0);
+      expect(textCount("아서")).toBe(0);
     }
   });
 });

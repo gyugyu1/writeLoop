@@ -131,186 +131,33 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("상점 NPC 반응 말풍선", () => {
-  it("아서: 가구점에 들어오면 방 가구 수에 반응하는 영어+한국어 말풍선이 아서 이름과 함께 뜬다", async () => {
+describe("상점 NPC 머리 위 말풍선은 뜨지 않는다", () => {
+  it.each([
+    ["furnitureShop", "shop", "아서"],
+    ["clothingShop", "clothing1", "클로이"],
+    ["hairSalon", "hairSalon", "레오"],
+    ["makeupShop", "makeupShop", "셀린"]
+  ] as const)("%s에 들어와도 머리 위 말풍선(이름 칩·번역 버튼 포함)이 없다", async (id, inside, name) => {
     await renderLobby({ layout: { ...DEFAULT_LOBBY_LAYOUT, items: DEFAULT_LOBBY_LAYOUT.items.slice(0, 3) } });
-    await enter("furnitureShop", "shop");
-    expect(npcText().split("\n")).toEqual([
-      "Your room is neat and simple. Maybe one more chair?", "방이 깔끔하고 단출하네. 의자 하나 더 어때?"
-    ]);
-    expect(bubbleHas("Your room is neat and simple. Maybe one more chair?")).toBe(true);
-    // 기본은 영어만 보이고, 한국어는 번역 버튼을 눌러야 보인다
-    expect(bubbleHas("방이 깔끔하고 단출하네. 의자 하나 더 어때?")).toBe(false);
-    expect(bubbleHas("아서")).toBe(true);
-    expect(screen.getByTestId("npc-bubble-name-chip")).toHaveStyle({ backgroundColor: NPC_DIALOGUE_COLORS.arthur, borderWidth: 2 });
-  });
-
-  it("번역 버튼: 누르면 한국어 ↔ 영어 원문으로 바뀌고, 새 말이 뜨면 영어로 돌아간다", async () => {
-    await renderLobby({ layout: { ...DEFAULT_LOBBY_LAYOUT, items: DEFAULT_LOBBY_LAYOUT.items.slice(0, 3) } });
-    await enter("furnitureShop", "shop");
-    const en = "Your room is neat and simple. Maybe one more chair?";
-    const ko = "방이 깔끔하고 단출하네. 의자 하나 더 어때?";
-    const button = () => screen.getByRole("button", { name: /한국어 번역 보기|영어 원문 보기/ });
-    expect(button().props.accessibilityLabel).toBe("한국어 번역 보기");
-    expect(button().props.hitSlop).toBeGreaterThanOrEqual(10);
-    await fireEvent.press(button());
-    expect(bubbleHas(ko)).toBe(true);
-    expect(bubbleHas(en)).toBe(false);
-    expect(button().props.accessibilityLabel).toBe("영어 원문 보기");
-    await fireEvent.press(button());
-    expect(bubbleHas(en)).toBe(true);
-    expect(bubbleHas(ko)).toBe(false);
-    // 한국어로 바꿔 둔 채 새 말이 뜨면 다시 영어로 시작한다
-    await fireEvent.press(button());
-    await act(async () => {
-      sim().sayNpc("Hello there!" + String.fromCharCode(10) + "안녕하세요!", Date.now());
-      jest.advanceTimersByTime(100);
-    });
-    await frames(0.2);
-    expect(bubbleHas("Hello there!")).toBe(true);
-    expect(bubbleHas("안녕하세요!")).toBe(false);
-  });
-
-  it("번역문이 없는 한 줄 말이면 번역 버튼을 숨기고 그대로 보인다", async () => {
-    await renderLobby();
-    await enter("furnitureShop", "shop");
-    await act(async () => {
-      sim().sayNpc("Only English here.", Date.now());
-      jest.advanceTimersByTime(100);
-    });
-    await frames(0.2);
-    expect(bubbleHas("Only English here.")).toBe(true);
-    expect(screen.queryByTestId("npc-bubble-translate")).toBeNull();
-  });
-
-  it.each(["furnitureShop", "makeupShop"] as const)("실내(%s)에서 NPC 말풍선이 떠 있는 채 마을로 나가면 말풍선이 마을에 남지 않는다", async (id) => {
-    const inside = id === "furnitureShop" ? "shop" : id;
-    await renderLobby();
     await enter(id, inside);
-    expect(npcText()).not.toBe("");
-    // 나가기 직전에 말을 새로 띄워 둔다(말풍선이 시간이 다 돼 저절로 사라진 것과 구분한다)
-    await act(async () => {
-      sim().sayNpc("Come again soon!" + String.fromCharCode(10) + "또 와!", Date.now());
-    });
-    expect(npcText()).not.toBe("");
-    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).not.toBeNull();
-    // 말풍선이 닫히는 연출(사라지는 동안 마지막 글을 남겨 두는 전환)이 끝나지 않아도 마을에는 그리지 않아야 한다
-    const animated = Animated as unknown as { timing: typeof Animated.timing };
-    const realTiming = animated.timing;
-    animated.timing = ((value, config) =>
-      config.isInteraction === false && config.duration === 180
-        ? ({ start: () => undefined, stop: () => undefined, reset: () => undefined } as unknown as Animated.CompositeAnimation)
-        : realTiming(value, config)) as typeof Animated.timing;
-    afterEachRestore.push(() => { animated.timing = realTiming; });
-    await press("나가기");
-    await frames(1.2);
-    expect(area()).toBe("village");
-    expect(npcText()).toBe("");
-    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
     await frames(1);
-    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
-  });
-
-  it("나가는 중에 늦게 불린 NPC 한마디(이미 구역이 바뀐 가게)는 무시한다", async () => {
-    await renderLobby();
-    await enter("furnitureShop", "shop");
-    await press("나가기");
-    await frames(1.2);
-    expect(area()).toBe("village");
     expect(npcText()).toBe("");
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId("npc-bubble-line", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId("npc-bubble-translate", { includeHiddenElements: true })).toBeNull();
+    expect(bubbleHas(name)).toBe(false);
   });
 
-  it.each(["hazelHouse", "oliverHouse"] as const)(
-    "주민 집(%s) 안에서는 가게 NPC 말풍선도 가게 NPC 이름(아서 등)도 뜨지 않는다(늦게 불린 가게 한마디가 있어도 마찬가지)", async (house) => {
-      await renderLobby({ layout: DEFAULT_LOBBY_LAYOUT });
-      await toVillage();
-      // 주민 집 문 앞까지 걸어 들어간다(이웃 집 테스트와 같은 방식)
-      const door = VILLAGE_PLACES[house].approach[0];
-      await act(async () => {
-        canvas().onPointer("down", { point: door, mark: house, onCharacter: false }, 100, 100);
-      });
-      await act(async () => {
-        jest.advanceTimersByTime(30);
-        canvas().onPointer("up", null, 100, 100);
-      });
-      await frames(20);
-      expect(Math.hypot(sim().x - door.x, sim().z - door.z)).toBeLessThanOrEqual(0.06);
-      await press("들어가기");
-      await frames(1.2 + DOOR_ENTER_SECONDS);
-      expect(area()).toBe(house);
-      // 주민 집에는 말하는 가게 NPC가 없다
-      expect(npcText()).toBe("");
-      // 늦게 불린 가게 NPC 한마디(예전엔 가구점 아서 이름으로 뜨던 말)가 있어도 말풍선도 이름 칩도 그리지 않는다
-      await act(async () => {
-        sim().sayNpc("5 days in a row! Keep the streak going today!" + String.fromCharCode(10) + "5일 연속이야! 오늘도 이어 가자!", Date.now());
-        jest.advanceTimersByTime(100);
-      });
-      await frames(0.3);
-      expect(npcText()).not.toBe("");
-      for (const name of ["아서", "클로이", "레오", "셀린"]) expect(bubbleHas(name)).toBe(false);
-      expect(bubbleHas(/days in a row/)).toBe(false);
-      expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
-    }
-  );
-
-  it("클로이: 옷집에 들어오면 입은 옷에 반응하고 이름은 클로이다", async () => {
-    const look = lookOf({ hat: "beanie", top: "tee", bottom: "jeans" });
-    await renderLobby({ look, wear: wearOfLook(look) });
-    await enter("clothingShop", "clothing1");
-    expect(npcText()).toBe("Ooh, a full outfit! You look like a model.\n우와, 풀 착장이네! 모델 같아.");
-    expect(bubbleHas("클로이")).toBe(true);
-    expect(bubbleHas("아서")).toBe(false);
-  });
-
-  it("레오: 미용실에 들어오면 바꾼 머리에 반응하고, 기본 머리면 새 스타일을 권한다", async () => {
-    setPlayerAppearance({ ...DEFAULT_APPEARANCE, hair: "bob", hairColor: "mint" });
-    await renderLobby();
-    await enter("hairSalon", "hairSalon");
-    expect(npcText().split("\n")[0]).toBe("Nice hair! That style really suits you.");
-    expect(bubbleHas("레오")).toBe(true);
-  });
-
-  it("레오(기본 머리)와 셀린(기본 얼굴)은 새 모습을 권한다", async () => {
-    setPlayerAppearance(DEFAULT_APPEARANCE);
-    await renderLobby();
-    await enter("hairSalon", "hairSalon");
-    expect(npcText().split("\n")[0]).toBe("Your hair is classic. Want to try a new style?");
-  });
-
-  it("레오: 외모를 정하지 않았으면(null) 기본 외모로 보고 새 스타일을 권한다", async () => {
-    setPlayerAppearance(null);
-    await renderLobby();
-    await enter("hairSalon", "hairSalon");
-    expect(npcText().split("\n")[0]).toBe("Your hair is classic. Want to try a new style?");
-  });
-
-  it("셀린: 메이크업 숍에 들어오면 바꾼 얼굴에 반응한다", async () => {
-    setPlayerAppearance({ ...DEFAULT_APPEARANCE, mouth: "smile", skin: "wheat" });
-    await renderLobby();
-    await enter("makeupShop", "makeupShop");
-    expect(npcText().split("\n")[0]).toBe("Your look is lovely! So unique and fresh.");
-    expect(bubbleHas("셀린")).toBe(true);
-  });
-
-  it("상태를 아무것도 넘기지 않아도(손님·불러오기 전) 안전한 영어+한국어 말이 나온다", async () => {
+  it("장소 말풍선('나가기')은 NPC 말풍선 없이 그대로 뜬다", async () => {
     await renderLobby();
     await enter("furnitureShop", "shop");
-    const [en, ko] = npcText().split("\n");
-    expect(en).toMatch(/[A-Za-z]/);
-    expect(ko).toMatch(/[가-힣]/);
+    expect(screen.getByRole("button", { name: "나가기" })).toBeTruthy();
   });
 
-  it("다음에 계산대에 다가서면(들어올 때와 8초 쉼 뒤) 다른 한마디가 나오고, 학습 통계·연속 일수 말은 하지 않는다", async () => {
+  it("계산대에 다가서도 NPC 한마디가 뜨지 않는다(대화창은 말을 걸었을 때만 열린다)", async () => {
     await renderLobby({ layout: DEFAULT_LOBBY_LAYOUT });
     await enter("furnitureShop", "shop");
-    const entry = npcText();
-    expect(entry).not.toBe("");
-    expect(entry).not.toMatch(/in a row|streak|연속|오늘 (글|일기)/);
-    // 말풍선이 사라진 뒤 계산대에서 멀어졌다 다시 다가서면 다음 말이 나온다
-    await frames(6);
-    expect(npcText()).toBe("");
     await goToPlace("shopExit");
-    // 계산대로 걸어가다 앞에 다가서는 순간 말이 나온다(도착을 기다리지 않는다)
     await act(async () => {
       canvas().onPointer("down", { point: null, mark: "shopCounter", onCharacter: false }, 100, 100);
     });
@@ -318,14 +165,40 @@ describe("상점 NPC 반응 말풍선", () => {
       jest.advanceTimersByTime(30);
       canvas().onPointer("up", null, 100, 100);
     });
-    let next = "";
-    for (let i = 0; i < 60 && next === ""; i += 1) {
-      await frames(0.5);
-      next = npcText();
-    }
-    expect(next).not.toBe("");
-    expect(next).not.toBe(entry);
-    expect(next).not.toMatch(/in a row|streak|연속|오늘 (글|일기)/);
+    await frames(10);
+    expect(npcText()).toBe("");
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("실내에서 마을로 나가도 NPC 말풍선이 마을에 남지 않는다", async () => {
+    await renderLobby();
+    await enter("furnitureShop", "shop");
+    await press("나가기");
+    await frames(1.2);
+    expect(area()).toBe("village");
+    expect(npcText()).toBe("");
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it.each(["hazelHouse", "oliverHouse"] as const)("주민 집(%s) 안에서도 가게 NPC 이름이나 말풍선이 뜨지 않는다", async (house) => {
+    await renderLobby({ layout: DEFAULT_LOBBY_LAYOUT });
+    await toVillage();
+    const door = VILLAGE_PLACES[house].approach[0];
+    await act(async () => {
+      canvas().onPointer("down", { point: door, mark: house, onCharacter: false }, 100, 100);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(30);
+      canvas().onPointer("up", null, 100, 100);
+    });
+    await frames(20);
+    expect(Math.hypot(sim().x - door.x, sim().z - door.z)).toBeLessThanOrEqual(0.06);
+    await press("들어가기");
+    await frames(1.2 + DOOR_ENTER_SECONDS);
+    expect(area()).toBe(house);
+    expect(npcText()).toBe("");
+    for (const name of ["아서", "클로이", "레오", "셀린"]) expect(bubbleHas(name)).toBe(false);
+    expect(screen.queryByTestId("npc-bubble-name-chip", { includeHiddenElements: true })).toBeNull();
   });
 });
 

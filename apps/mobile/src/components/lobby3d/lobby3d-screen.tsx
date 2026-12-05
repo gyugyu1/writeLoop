@@ -68,7 +68,8 @@ import { DevPanel } from "./screen/dev-panel";
 import { StorageTray } from "./screen/storage-tray";
 import { LobbySigns } from "./screen/lobby-signs";
 import { HudMenus } from "./screen/hud-menus";
-import { ActivityHudProvider, HudEdge } from "./screen/activity-hud";
+import { ActivityHudProvider, HideWhileWalking, HudEdge, type HudActivity } from "./screen/activity-hud";
+import { VillageMapHud } from "./screen/village-map";
 import { ShopNpcDialogue, type ShopTalk } from "./screen/shop-npc-dialogue";
 import { PetDialogue } from "./screen/pet-dialogue";
 import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
@@ -242,7 +243,9 @@ export default function Lobby3dScreen({
   const fpsListener = useRef<((fps: number) => void) | null>(null);
   // 지금 동작(개발용 표시)도 같은 까닭으로 표시만 바꾼다(화면 상태에 두면 걷기·몸짓이 바뀔 때마다 화면 전체를 다시 그렸다)
   const actionListener = useRef<((type: ActionType | null) => void) | null>(null);
-  const activity = useMemo(() => createStore(false), []);
+  const activity = useMemo(() => createStore<HudActivity>("idle"), []);
+  const mapFrame = useRef<(() => void) | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
   // 라룹이를 직접 눌러 건 대화(2인 확대 구도)의 라룹이 자리. 펫 말풍선을 붙든(held) 동안만 있고, 말풍선을 거두면(hush) 다음 syncView에서 null이 된다
   const [petTalk, setPetTalk] = useState<FloorPoint | null>(null);
   const petTalkRef = useRef<FloorPoint | null>(null);
@@ -799,7 +802,7 @@ export default function Lobby3dScreen({
     hour: clock.getHours()
   }, sim, pet, villageData, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
     petQuiet || inputBlocked || editing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||
-    productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen || traveling, syncView);
+    productPanelId !== null || cameraOpen || panelOpen || exitConfirmOpen || mapOpen || traveling, syncView);
 
   const onFrame = useCallback(
     (dt: number, nowMs: number) => {
@@ -903,9 +906,12 @@ export default function Lobby3dScreen({
         travelingRef.current || cartOpenRef.current || inputBlockedRef.current), sim.npcSpeaking(nowMs));
       applyOverlay(snap);
       syncView(snap);
-      const active = sim.hasPlayerActivity(nowMs) ||
-        fittingRef.current !== null || pet.tappedBubbleActive;
-      if (active !== activity.get()) activity.set(active);
+      let mode: HudActivity = "idle";
+      if (sim.hasPlayerActivity(nowMs) || fittingRef.current || pet.tappedBubbleActive) mode = "busy";
+      if (here === "village" && !sim.dialogue && !sim.scene && !sim.doorway && !pet.tappedBubbleActive &&
+          (sim.walking || sim.dragging || (snap.moving && !sim.action))) mode = "walking";
+      activity.set(mode);
+      mapFrame.current?.();
     },
     [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout]
   );
@@ -1180,6 +1186,12 @@ export default function Lobby3dScreen({
   });
   // 대화 중(동물의 숲 대화창)에는 다른 HUD와 함께 숨긴다
   const envPillShown = hudColumnShown && !toast && !conversing;
+  const mapAvailable = area === "village" && hudVisible && interactive && villageLayoutReady && !editing &&
+    !conversing && !missionNpc && !hudMenu && !cartOpen && !fittingShown && productPanelId === null &&
+    !exitConfirmOpen && !cameraOpen && !panelOpen && !devWeatherOpen;
+  useLayoutEffect(() => {
+    if (!mapAvailable) setMapOpen(false);
+  }, [mapAvailable]);
   menuQuiet.current = Boolean(hudMenu || villageGuide);
   // 라룹이 대화(2인 확대 구도)를 걸지 못하는 때: 꾸미기·피팅·가구 활동(들어가기)·NPC 대화·창(계산대·상품·카메라·판·종료 확인·메뉴)·전환 중.
   // 이때 라룹이를 누르면 예전처럼 확대 없이 잠깐 말한다. 대화 중에 이런 때가 되면(쓰기·엽서·다른 화면으로 감, 구역 전환 등) 대화를 닫는다
@@ -1203,6 +1215,10 @@ export default function Lobby3dScreen({
    * 계산대·피팅 창은 Modal이라 기기에서는 창이 먼저 받지만, 처리기도 같은 순서로 닫게 둔다.
    */
   const handleBack = (): boolean => {
+    if (mapOpen) {
+      setMapOpen(false);
+      return true;
+    }
     if (travelingRef.current || farewellTimer.current || (!roomShown && areaRef.current !== "room")) return true;
     if (shopTalkRef.current) {
       closeShopTalk();
@@ -1313,7 +1329,7 @@ export default function Lobby3dScreen({
         onOverlayFrame={onOverlayFrame}
         paused={paused}
         // 이웃 대화창은 위쪽 3D가 보이므로(대화 카메라) 평소처럼 그린다
-        idleBehindSheet={(inputBlocked && !talking) || fittingShown || cartOpen}
+        idleBehindSheet={(inputBlocked && !talking) || fittingShown || cartOpen || mapOpen}
         daylight={daylight}
         daylightSelection={daylightSelection}
         meteorRequest={meteorRequest}
@@ -1373,6 +1389,7 @@ export default function Lobby3dScreen({
       )}
 
       {/* 장소 안내 말풍선과 인사·짧은 말 말풍선. 편집 모드, 방이 보이기 전, '완료' 뒤 로딩 표시가 떠 있는 동안에는 숨긴다 */}
+      <ActivityHudProvider activity={activity} enabled={hudVisible && !editing} reduceMotion={reduceMotion}>
       <LobbyBubbles
         reduceMotion={reduceMotion}
         viewStore={viewStore}
@@ -1396,7 +1413,6 @@ export default function Lobby3dScreen({
         onPetButton={pressPetButton}
       />
 
-      <ActivityHudProvider activity={activity} enabled={hudVisible && !editing} reduceMotion={reduceMotion}>
       {/* 옷집 피팅 중에는 위쪽 버튼·표시를 숨겨 라룹이 머리를 가리지 않게 한다 */}
       {!hudVisible || fittingShown || conversing ? null : (
         <HudEdge edge="top" style={[styles.header, { top: headerTop }]}>
@@ -1605,9 +1621,11 @@ export default function Lobby3dScreen({
           />
         ) : null}
         {devPanel ? (
-          <Pressable accessibilityRole="button" style={styles.panelToggle} onPress={() => setPanelOpen((open) => !open)}>
-            <Text style={styles.panelToggleText}>{panelOpen ? "시험판 접기" : "시험판 펴기"}</Text>
-          </Pressable>
+          <HideWhileWalking>
+            <Pressable accessibilityRole="button" style={styles.panelToggle} onPress={() => setPanelOpen((open) => !open)}>
+              <Text style={styles.panelToggleText}>{panelOpen ? "시험판 접기" : "시험판 펴기"}</Text>
+            </Pressable>
+          </HideWhileWalking>
         ) : null}
         {editing ? (
           // 보관함 줄: 꾸미기 동안 화면 맨 아래에 늘 보인다. 가림막이 없어 줄이 보이는 채로 방의 가구를 다룬다
@@ -1661,6 +1679,15 @@ export default function Lobby3dScreen({
           </Pressable>
         </HudEdge>
       ) : null}
+      {mapAvailable && <VillageMapHud data={villageData} sim={sim} frame={mapFrame}
+        iconTop={heroBottom + (balanceShown ? BALANCE_STRIP : 8) + (shopCartCount > 0 ? 56 : 0)}
+        open={mapOpen} reduceMotion={reduceMotion} onOpen={() => setMapOpen(true)} onClose={() => setMapOpen(false)}
+        onWalk={(id) => {
+          setMapOpen(false);
+          if (sim.goTo(null, id)) {
+            if (sim.walking) activity.set("walking");
+          } else showToast("그곳까지 갈 수 없어요");
+        }} />}
       </ActivityHudProvider>
 
       {showRoomCover ? (

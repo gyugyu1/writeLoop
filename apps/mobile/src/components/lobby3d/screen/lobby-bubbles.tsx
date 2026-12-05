@@ -15,6 +15,7 @@ import { ALL_PLACE_IDS, BUBBLE_WIDTH } from "./constants";
 import { placesOf } from "./utils";
 import { styles } from "./styles";
 import { PlaceBubbleMotion } from "./place-bubble-motion";
+import { useHudWalking } from "./activity-hud";
 
 /** 말풍선의 주 버튼(장소·인사·펫 말풍선이 함께 쓴다). 모양은 질문 화면의 주 버튼과 같고, 누르는 동안 살짝 작아지고 짙어진다. */
 export function BubbleButton({ label, onPress }: { label: string; onPress: () => void }) {
@@ -73,7 +74,7 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   viewStore,
   settleStore,
   area,
-  hidden,
+  hidden: hiddenByScene,
   petTalking = false,
   reduceMotion,
   sim,
@@ -91,6 +92,8 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   petAnchor,
   onPetButton
 }: LobbyBubblesProps) {
+  const walking = useHudWalking();
+  const hidden = hiddenByScene || (area === "village" && walking);
   const view = useStore(viewStore);
   useStore(settleStore);
   // 말풍선 높이(재어 본 값). 꼬리 끝이 머리 위 점에 오도록 이만큼 올린다.

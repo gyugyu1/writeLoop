@@ -30,7 +30,8 @@ class VillageNotebookServiceTest {
         var opened = new VillageStampService.Opened(2, date);
         when(stamps.openedBySender(17L)).thenReturn(Map.of("arthur", opened, "unknown", opened));
 
-        var book = new VillageNotebookService(mock(JdbcTemplate.class), stamps, postcards, points).notebook(17L, 0);
+        var book = new VillageNotebookService(mock(JdbcTemplate.class), stamps, postcards, points,
+                mock(NpcKeepsakeService.class)).notebook(17L, 0);
 
         assertThat(book.neighbors()).extracting(Neighbor::id).containsExactly("oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle");
         assertThat(book.neighbors()).extracting(Neighbor::nameKo).containsExactly("올리버", "헤이즐", "아서", "클로이", "레오", "셀린", "마일로", "루나", "카일");

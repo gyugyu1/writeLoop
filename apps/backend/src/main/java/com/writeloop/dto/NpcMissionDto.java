@@ -10,7 +10,29 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
                             Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
-                            RewardSummary rewards, Smalltalk smalltalk) {
+                            RewardSummary rewards, Smalltalk smalltalk, boolean giftGivenToday, Keepsake grantedKeepsake) {
+
+    public NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
+                         LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
+                         String openingEn, String openingKo, List<String> suggestedPhrases,
+                         String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
+                         Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
+                         boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
+                         RewardSummary rewards, Smalltalk smalltalk) {
+        this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
+                openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
+                turns, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode,
+                rewards, smalltalk, false, null);
+    }
+
+    public record Keepsake(String key, String nameKo, String nameEn, String descriptionKo, LocalDate receivedDate,
+                           String futureFurnitureItemId) {}
+    public record GiftCandidate(String kind, String itemType, String itemId, String nameKo) {}
+    public record GiftCandidates(boolean giftGivenToday, List<GiftCandidate> candidates) {}
+    public record GiftRequest(String kind, String itemId) {}
+    public record GiftReplyResponse(String replyEn, String replyKo, String reactionTier, NpcMissionDto session,
+                                    int balance, boolean leveledUp, Keepsake grantedKeepsake,
+                                    WardrobeDto wardrobe, LobbyLayoutDto layout) {}
 
     public NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
                          LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,

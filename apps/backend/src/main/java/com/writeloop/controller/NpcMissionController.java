@@ -2,6 +2,7 @@ package com.writeloop.controller;
 
 import com.writeloop.dto.NpcMissionDto;
 import com.writeloop.service.AuthService;
+import com.writeloop.service.NpcGiftService;
 import com.writeloop.service.NpcMissionService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,18 @@ import java.util.List;
 public class NpcMissionController {
     private final AuthService auth;
     private final NpcMissionService missions;
+    private final NpcGiftService gifts;
+
+    @GetMapping("/{npcId}/gift-candidates")
+    public NpcMissionDto.GiftCandidates candidates(@PathVariable String npcId, HttpServletRequest request) {
+        return gifts.candidates(user(request), npcId);
+    }
+
+    @PostMapping("/{npcId}/today/gift")
+    public NpcMissionDto.GiftReplyResponse gift(@PathVariable String npcId,
+            @RequestBody(required = false) NpcMissionDto.GiftRequest body, HttpServletRequest request) {
+        return missions.gift(user(request), npcId, body);
+    }
 
     @GetMapping("/{npcId}/today")
     public NpcMissionDto today(@PathVariable String npcId, HttpServletRequest request) {

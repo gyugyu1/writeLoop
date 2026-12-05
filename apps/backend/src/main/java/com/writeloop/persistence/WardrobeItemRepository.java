@@ -9,5 +9,7 @@ public interface WardrobeItemRepository extends JpaRepository<WardrobeItemEntity
     /** 계정이 가진 아이템을 얻은 순서로. */
     List<WardrobeItemEntity> findAllByUserIdOrderByAcquiredAtAscIdAsc(Long userId);
 
+    long deleteByUserIdAndItemType(Long userId, String itemType);
+
     void deleteAllByUserId(Long userId);
 }

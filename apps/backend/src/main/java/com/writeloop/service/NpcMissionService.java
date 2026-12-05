@@ -1,8 +1,11 @@
 package com.writeloop.service;
 
+import com.writeloop.dto.LobbyLayoutDto;
 import com.writeloop.dto.NpcMissionDto;
+import com.writeloop.dto.WardrobeDto;
 import com.writeloop.dto.NpcMissionDto.ReplyResponse;
 import com.writeloop.dto.NpcMissionDto.Turn;
+import com.writeloop.persistence.LoopPointBalanceEntity;
 import com.writeloop.persistence.NpcMissionSessionEntity;
 import com.writeloop.persistence.NpcMissionSessionRepository;
 import com.writeloop.persistence.NpcMissionTurnEntity;
@@ -18,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -40,12 +44,52 @@ public class NpcMissionService {
     private final NpcMissionOpeningService openings;
     private final NpcMissionRewards rewards;
     private final NpcUserFactService facts;
+    private final NpcGiftService gifts;
+    private final NpcKeepsakeService keepsakes;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public NpcMissionDto today(Long userId, String npcId) {
         var npc = NpcMissionCatalog.fromId(npcId);
         long id = openings.open(userId, npc, points.seoulToday());
-        return transaction.execute(tx -> view(sessions.findById(id).orElseThrow(), turns.findBySessionIdOrderByTurnNo(id)));
+        return transaction.execute(tx -> {
+            var session = lock(id);
+            return interactionView(session, currentFriendship(userId, npc.id));
+        });
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public NpcMissionDto.GiftReplyResponse gift(long userId, String npcId, NpcMissionDto.GiftRequest request) {
+        var npc = NpcMissionCatalog.fromId(npcId, HttpStatus.BAD_REQUEST);
+        var date = points.seoulToday();
+        var result = transaction.execute(tx -> giveIfSessionReady(userId, npc, date, request));
+        if (result != null) return result;
+        // 오프닝의 외부 호출·대기는 잠금 밖에서 한다. 돌아오면 소유와 일일 횟수를 다시 확인한다.
+        openings.open(userId, npc, date);
+        var opened = transaction.execute(tx -> giveIfSessionReady(userId, npc, date, request));
+        if (opened == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "대화를 다시 열어 주세요.");
+        return opened;
+    }
+
+    private NpcMissionDto.GiftReplyResponse giveIfSessionReady(long userId, NpcMissionCatalog npc,
+                                                               LocalDate date, NpcMissionDto.GiftRequest request) {
+        points.ensureAccount(userId);
+        var balance = points.lockAccount(userId);
+        var gift = gifts.requireGift(userId, npc, date, request);
+        var session = sessions.lockForDate(userId, npc.id, date).orElse(null);
+        if (session == null || session.getOpeningReservedUntil() != null) return null;
+        var reaction = NpcGiftCatalog.valueOf(npc.name()).reaction(gift.itemType());
+        gifts.record(userId, npc, date, gift, reaction.tier());
+        var friendship = rewards.awardGift(session, balance, reaction.tier().points);
+        var updated = interactionView(session, friendship);
+        WardrobeDto wardrobe = null;
+        LobbyLayoutDto layout = null;
+        if (gift.kind().equals("wearable")) {
+            wardrobe = gifts.consumeWearable(userId, gift.itemType());
+        } else {
+            layout = gifts.consumeFurniture(userId, gift.itemId());
+        }
+        return new NpcMissionDto.GiftReplyResponse(reaction.en(), reaction.ko(), reaction.tier().name(), updated,
+                balance.getBalance(), friendship.leveledUp(), updated.grantedKeepsake(), wardrobe, layout);
     }
 
     private record Reservation(NpcMissionDto session, Instant until) {}
@@ -63,18 +107,22 @@ public class NpcMissionService {
         long id = existing.filter(s -> s.getOpeningReservedUntil() == null).map(NpcMissionSessionEntity::getId)
                 .orElseGet(() -> openings.open(userId, npc, date));
         points.ensureAccount(userId);
-        var result = transaction.execute(tx -> finishSmalltalk(lock(id), npc, choiceKey));
+        var result = transaction.execute(tx -> {
+            var balance = points.lockAccount(userId);
+            return finishSmalltalk(lock(id), npc, choiceKey, balance);
+        });
         recordFact(userId, result.response().session(), result.fact());
         return result.response();
     }
 
-    private SmalltalkResult finishSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, String choiceKey) {
+    private SmalltalkResult finishSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, String choiceKey,
+                                           LoopPointBalanceEntity balance) {
         var prompt = NpcSmalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey());
         boolean first = session.getSmalltalkDoneAt() == null;
         var choice = prompt.choice(first ? choiceKey : session.getSmalltalkChoiceKey());
-        var award = rewards.awardSmalltalk(session);
+        var award = rewards.awardSmalltalk(session, balance);
         if (first) session.completeSmalltalk(prompt.key(), choice.key(), award.earned(), Instant.now());
-        var updated = view(session, turns.findBySessionIdOrderByTurnNo(session.getId()), award.friendship());
+        var updated = interactionView(session, award.friendship());
         var response = new NpcMissionDto.SmalltalkReplyResponse(choice.replyEn(), choice.replyKo(), updated,
                 award.balance(), award.earned() > 0, award.friendship().leveledUp());
         return new SmalltalkResult(response, first ? choice.fact() : null);
@@ -96,11 +144,8 @@ public class NpcMissionService {
                     () -> client.reply(npc, reservation.session(), input, memories,
                             openings.neighborNews(userId, npc, reservation.session().missionDate())));
             String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
-            if ((answer.cleared() && reservation.session().clearedAt() == null)
-                    || (practiced != null && !reservation.session().practiceSucceeded())) {
-                points.ensureAccount(userId);
-            }
-            var response = transaction.execute(tx -> finish(reservation, input, answer, practiced));
+            points.ensureAccount(userId);
+            var response = transaction.execute(tx -> finish(userId, reservation, input, answer, practiced));
             recordFact(userId, reservation.session(), answer.rememberedFact());
             return response;
         } catch (RuntimeException failure) {
@@ -137,13 +182,14 @@ public class NpcMissionService {
         return sessions.lockById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "대화를 찾을 수 없어요."));
     }
 
-    private ReplyResponse finish(Reservation reservation, String input, OpenAiNpcMissionClient.Answer answer, String practiced) {
+    private ReplyResponse finish(long userId, Reservation reservation, String input, OpenAiNpcMissionClient.Answer answer, String practiced) {
         var snapshot = reservation.session();
+        var balance = points.lockAccount(userId);
         var session = lock(snapshot.sessionId());
         if (!reservation.until().equals(session.getReplyReservedUntil())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "새 답장이 시작됐어요. 대화를 다시 열어 주세요.");
         }
-        var awarded = rewards.award(session, answer.cleared() && session.getClearedAt() == null,
+        var awarded = rewards.award(session, balance, answer.cleared() && session.getClearedAt() == null,
                 practiced != null && session.getPracticeBonusPoints() == 0);
         var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         session.finishReply(answer.clearReasonKo(), answer.cleared(), awarded.base() == null ? 0 : awarded.base().earned(), now);
@@ -157,7 +203,7 @@ public class NpcMissionService {
         var npcTurn = new NpcMissionTurnEntity(session.getId(), next + 1, "NPC", answer.replyEn(), answer.replyKo(), null, now);
         npcTurn.recordSuggestion(answer.suggestion());
         turns.save(npcTurn);
-        return new ReplyResponse(view(session, turns.findBySessionIdOrderByTurnNo(session.getId()), awarded.friendship()),
+        return new ReplyResponse(interactionView(session, awarded.friendship()),
                 awarded.base(), awarded.practice(), awarded.episode(), awarded.milestones());
     }
 
@@ -182,8 +228,10 @@ public class NpcMissionService {
             var history = turns.findBySessionIdInOrderBySessionIdAscTurnNoAsc(ids).stream()
                     .collect(Collectors.groupingBy(NpcMissionTurnEntity::getSessionId));
             var friendships = new HashMap<String, NpcMissionDto.Friendship>();
+            var given = gifts.givenOn(userId, points.seoulToday());
             return recent.stream().map(s -> view(s, history.getOrDefault(s.getId(), List.of()),
-                    friendships.computeIfAbsent(s.getNpcId(), npc -> currentFriendship(userId, npc)))).toList();
+                    friendships.computeIfAbsent(s.getNpcId(), npc -> currentFriendship(userId, npc)),
+                    given.contains(s.getNpcId()), null)).toList();
         });
     }
 
@@ -192,11 +240,22 @@ public class NpcMissionService {
     }
 
     private NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history) {
-        return view(session, history, currentFriendship(session.getUserId(), session.getNpcId()));
+        return view(session, history, currentFriendship(session.getUserId(), session.getNpcId()),
+                gifts.givenOn(session.getUserId(), session.getMissionDate()).contains(session.getNpcId()), null);
+    }
+
+    private NpcMissionDto interactionView(NpcMissionSessionEntity session, NpcMissionDto.Friendship friendship) {
+        long user = session.getUserId();
+        var date = session.getMissionDate();
+        var npc = NpcMissionCatalog.fromId(session.getNpcId());
+        var keepsake = keepsakes.grant(user, npc, date, friendship.points());
+        return view(session, turns.findBySessionIdOrderByTurnNo(session.getId()), friendship,
+                gifts.givenOn(user, date).contains(npc.id), keepsake);
     }
 
     private static NpcMissionDto view(NpcMissionSessionEntity session, List<NpcMissionTurnEntity> history,
-                                      NpcMissionDto.Friendship friendship) {
+                                      NpcMissionDto.Friendship friendship, boolean giftGivenToday,
+                                      NpcMissionDto.Keepsake grantedKeepsake) {
         var npc = NpcMissionCatalog.fromId(session.getNpcId());
         var conversation = history.stream().map(t -> new Turn(t.getTurnNo(), t.getSpeaker(), t.getMessageEn(),
                 t.getTranslationKo(), t.getTipKo(), t.getSuggestedExpression(), t.getPracticedExpression())).toList();
@@ -210,6 +269,6 @@ public class NpcMissionService {
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),
                         session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()),
                 NpcSmalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
-                        .view(session.getSmalltalkDoneAt() != null));
+                        .view(session.getSmalltalkDoneAt() != null), giftGivenToday, grantedKeepsake);
     }
 }

@@ -10,6 +10,7 @@
 // 마을 이름표: 넷(라룹이 집·가구점·카페·도서관) → 셋(라룹이 집·가구점·옷집). D2는 마을에서 카페·도서관 이름표가 없는 것도 본다. 그 밖의 단언은 그대로다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { BackHandler, StyleSheet } from "react-native";
 import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
@@ -24,7 +25,7 @@ import {
   type FloorPoint,
   type PointerHit
 } from "@/lib/lobby3d/engine";
-import { VILLAGE, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE, VILLAGE_SOLID_TILES, VILLAGE_START } from "@/lib/lobby3d/village";
 import LAYOUT from "@/lib/lobby3d/village-layout.json";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
@@ -166,10 +167,76 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   devGlobal.__DEV__ = originalDev;
   applyArea("room");
   jest.useRealTimers();
 });
+
+it("마을 지도에서 건물을 고르면 문 앞까지 걷고 뒤로 키는 지도만 닫는다", async () => {
+  let back: (() => boolean | undefined | null) | undefined;
+  jest.spyOn(BackHandler, "addEventListener").mockImplementation((_, handler) => {
+    back = handler;
+    return { remove: jest.fn() };
+  });
+  await render(<Lobby3dScreen />);
+  await flushAsync();
+  const icon = () => screen.queryByRole("button", { name: "마을 지도 열기" });
+  const mini = () => screen.queryByTestId("village-minimap", { includeHiddenElements: true });
+  expect(icon()).toBeNull();
+  await openPanel();
+  await pressArea("마을");
+  await fireEvent.press(screen.getByText("시험판 접기"));
+  await fireEvent.press(icon()!);
+  for (const { label } of LAYOUT.buildings) expect(screen.getAllByText(label)).toHaveLength(2);
+  await act(() => { expect(back?.()).toBe(true); });
+  expect(screen.queryByText("마을 지도")).toBeNull();
+  await fireEvent.press(icon()!);
+  await fireEvent.press(screen.getByTestId("map-pin-furnitureShop"));
+  expect(screen.queryByText("마을 지도")).toBeNull();
+  expect(sim().walking).toBe(true);
+  const door = DEFAULT_VILLAGE_DATA.places.furnitureShop.approach[0];
+  expect(sim().walkDestination).toEqual(door);
+  expect(mini()?.props.pointerEvents).toBe("none");
+  expect(icon()).toBeNull();
+  expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
+  await act(() => {
+    for (let i = 0; sim().walking && i < 1000; i++) canvas().onFrame(0.05, Date.now() + 50 * i);
+  });
+  expect(sim().arrived).toBe("furnitureShop");
+  expect(dist(sim(), door)).toBeLessThan(0.1);
+  await frames(0.8);
+  expect(icon()).toBeTruthy();
+  if (mini()) expect(StyleSheet.flatten(mini()!.props.style).opacity).toBe(0);
+  await act(() => canvas().onSceneStart?.());
+  expect(icon()).toBeNull();
+  expect(mini()).toBeNull();
+}, 30000);
+
+it("열린 시트와 NPC 대화 및 가구점·이웃 실내에서는 지도 조작을 숨긴다", async () => {
+  const lobby = await render(<Lobby3dScreen />);
+  await flushAsync();
+  await openPanel();
+  await pressArea("마을");
+  await fireEvent.press(screen.getByText("시험판 접기"));
+  const icon = () => screen.queryByRole("button", { name: "마을 지도 열기" });
+  const expectHidden = () => {
+    expect(icon()).toBeNull();
+    expect(screen.queryByTestId("village-minimap", { includeHiddenElements: true })).toBeNull();
+  };
+  expect(icon()).toBeTruthy();
+  await lobby.rerender(<Lobby3dScreen inputBlocked />);
+  expectHidden();
+  await lobby.rerender(<Lobby3dScreen missionNpc="oliver" />);
+  expectHidden();
+  await lobby.rerender(<Lobby3dScreen />);
+  for (const name of ["가구점 실내", "올리버 집 실내"]) {
+    await openPanel();
+    await fireEvent.press(screen.getByRole("button", { name }));
+    await fireEvent.press(screen.getByText("시험판 접기"));
+    expectHidden();
+  }
+}, 20000);
 
 // ---------- D. 개발 화면에서 열기 ----------
 

@@ -11,10 +11,17 @@ import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, isAwayNeighbor
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { ROAM, roamerFree, roamingWaypoints } from "@/lib/lobby3d/village-roaming";
 import { chatterEpisodes, resetChatterRotationForTest } from "@/lib/lobby3d/village-npc-chatter";
-import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
+import { seededRandom, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
 const mockCanvas: { props: Lobby3dCanvasProps | null } = { props: null };
+// 마을 날씨(서울 실시간)를 시험에서 바꾼다: 바꾼 뒤 화면을 다시 그리면 그 날씨로 본다
+const mockWeather: { condition: string } = { condition: "CLEAR" };
+
+jest.mock("@/lib/lobby3d/use-village-weather", () => ({
+  ...jest.requireActual<typeof import("@/lib/lobby3d/use-village-weather")>("@/lib/lobby3d/use-village-weather"),
+  useVillageWeather: () => ({ ...jest.requireActual<typeof import("@/lib/lobby3d/weather")>("@/lib/lobby3d/weather").FALLBACK_WEATHER, condition: mockWeather.condition })
+}));
 
 jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"), playSfx: jest.fn() }));
 jest.mock("@/lib/audio/npc-voice", () => ({
@@ -123,6 +130,7 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 5, 21, 12, 30) });
   await AsyncStorage.clear();
   mockCanvas.props = null;
+  mockWeather.condition = "CLEAR";
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockImplementation(async () => false);
   // 산책 이웃의 처음 자리·빠르기·쉬는 시간을 고정한다
   jest.spyOn(Math, "random").mockImplementation(seededRandom(20261205));
@@ -369,5 +377,61 @@ describe("이웃끼리 수다 엿듣기", () => {
     await tapRoamer("luna");
     expect(roaming().overhear).toBeNull();
     expect(roaming().talkTarget).toBe("luna");
+  });
+});
+
+describe("비 오는 날씨의 마을 산책", () => {
+  const base: readonly NeighborId[] = ["oliver", "hazel", "milo"];
+  const rerender = (view: Awaited<ReturnType<typeof renderLobby>>, extra: Partial<ScreenProps> = {}) =>
+    view.rerender(<Lobby3dScreen devPanel={false} roamingNeighbors={base} {...extra} />);
+
+  it("맑으면 스케줄 그대로, 비는 0~1명, 천둥번개는 0명이 마을을 걷고 나머지 집은 비어 있지 않게(들어갈 수 있게) 된다", async () => {
+    const view = await renderLobby({ roamingNeighbors: base });
+    await toVillage();
+    expect(roaming().roamers.map((r) => r.id)).toEqual(base);
+    mockWeather.condition = "RAIN";
+    await rerender(view);
+    await frames(0.2);
+    expect(roaming().roamers.map((r) => r.id)).toEqual(villageRoamingForWeather(base, "RAIN"));
+    expect(roaming().roamers.length).toBeLessThanOrEqual(1);
+    for (const id of base) expect(isAwayNeighborHouse(`${id}House` as never)).toBe(roaming().roamer(id) !== undefined);
+    mockWeather.condition = "THUNDERSTORM";
+    await rerender(view);
+    await frames(0.2);
+    expect(roaming().roamers).toHaveLength(0);
+    for (const id of base) expect(isAwayNeighborHouse(`${id}House` as never)).toBe(false);
+    mockWeather.condition = "CLEAR";
+    await rerender(view);
+    await frames(0.2);
+    expect(roaming().roamers.map((r) => r.id)).toEqual(base);
+  });
+
+  it("이웃과 대화하는 중에 날씨가 바뀌어도 대화가 끝날 때까지 이웃은 사라지지 않고, 끝난 뒤 명단이 바뀐다", async () => {
+    const onOpenNpcMission = jest.fn();
+    const view = await renderLobby({ roamingNeighbors: base, onOpenNpcMission });
+    await toVillage();
+    const milo = roaming().roamer("milo")!;
+    Object.assign(milo, { state: "idle", stateTime: 0, stateDuration: 30 });
+    await rerender(view, { missionNpc: "milo", onOpenNpcMission, inputBlocked: true });
+    mockWeather.condition = "THUNDERSTORM";
+    await rerender(view, { missionNpc: "milo", onOpenNpcMission, inputBlocked: true });
+    await frames(2);
+    expect(roaming().roamers.map((r) => r.id)).toEqual(base);
+    await rerender(view, { missionNpc: null, onOpenNpcMission });
+    await frames(1);
+    expect(roaming().roamers).toHaveLength(0);
+  });
+
+  it("맑다가 비가 되면 벤치에 앉았거나 취미 중이던 이웃은 바로 일어나 서서 우산을 쓴다", async () => {
+    const solo = (["oliver", "hazel", "milo", "luna", "kyle"] as const).find((id) => villageRoamingForWeather([id], "RAIN").length === 1)!;
+    const view = await renderLobby({ roamingNeighbors: [solo] });
+    await toVillage();
+    const r = roaming().roamer(solo)!;
+    Object.assign(r, { state: "sit", stateTime: 0, stateDuration: 30, bench: 0, path: [] });
+    mockWeather.condition = "RAIN";
+    await view.rerender(<Lobby3dScreen devPanel={false} roamingNeighbors={[solo]} />);
+    await frames(0.1);
+    expect(roaming().roamer(solo)!.state).not.toBe("sit");
+    expect(roaming().roamers).toHaveLength(1);
   });
 });

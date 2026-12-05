@@ -31,7 +31,8 @@ import {
   type DoorBuildingId
 } from "@/lib/lobby3d/engine";
 import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
-import { awayHouses as awayHousesOf } from "@/lib/lobby3d/village-roaming-schedule";
+import { isRainy } from "@/lib/lobby3d/weather";
+import { awayHouses as awayHousesOf, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
 import { nextChatter } from "@/lib/lobby3d/village-npc-chatter";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
 import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, clothingFittingFloorOf, setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
@@ -180,6 +181,26 @@ export default function Lobby3dScreen({
   // 지금 구역(방·마을·가구점). 방의 '나가기'·마을 집의 '들어가기'·가구점의 '들어가기'·'나가기'(검게 어두워지는 전환)와
   // 개발 화면 시험판(바로 바뀜)에서 바꾼다
   const [area, setArea] = useState<LobbyArea>("room");
+  const {
+    clockOverride,
+    setClockOverride,
+    clock,
+    liveWeather,
+    weatherOverride,
+    setWeatherOverride,
+    temperatureOverride,
+    setTemperatureOverride,
+    forceRainbow,
+    setForceRainbow,
+    forceMeteors,
+    setForceMeteors,
+    meteorRequest,
+    setMeteorRequest,
+    daylight,
+    daylightSelection,
+    shownHours,
+    shownMonth
+  } = useLobbyEnvironment({ area });
   const areaRef = useRef<LobbyArea>("room");
   const [mirrorReaction, setMirrorReaction] = useState<ResidentReaction>();
   const reactClerk = useCallback((npcId: "leo" | "celine", clip: ResidentReaction["clip"]) => {
@@ -190,28 +211,51 @@ export default function Lobby3dScreen({
   const nearClerk = useRef(false);
   const neighborDown = useRef<NeighborId | null>(null);
   const visit = useRef<{ id: NeighborId; greeting: boolean } | null>(null);
-  // 마을을 산책하는 이웃(동물의 숲 주민처럼). 홈이 정한 산책 이웃만 마을에 나오고, 그 집은 비어 있다(문 앞 안내만, 밤 창 불빛 꺼짐)
-  const roamingKey = roamingNeighbors.join(",");
-  const awayHouses = useMemo(() => awayHousesOf(roamingNeighbors), [roamingKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    setAwayNeighborHouses(awayHouses);
-    return () => setAwayNeighborHouses(new Set());
-  }, [awayHouses]);
-  const roaming = useMemo(
-    () => new VillageRoaming(villageData, roamingNeighbors, { avoid: villageData.start }),
-    [villageData, roamingKey] // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
-  const roamerDown = useRef<NeighborId | null>(null);
-  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number } | null>(null);
-  const missionNpcRef = useRef(missionNpc);
-  missionNpcRef.current = missionNpc;
+  // 마을을 산책하는 이웃(동물의 숲 주민처럼). 홈이 정한 산책 이웃 가운데 날씨에 맞는 이웃만 마을에 나오고, 그 집은 비어 있다(문 앞 안내만, 밤 창 불빛 꺼짐)
+  // 비 오는 날은 0~1명, 천둥번개는 0명이다. 플레이어가 이웃과 대화하거나 수다를 엿듣는 중에는 명단을 바꾸지 않고 끝난 뒤 반영한다
   // 수다를 떠는 산책 이웃 둘을 엿듣기: 엿들으러 가는 중(walk → 두 이웃 쪽 보기 → 대화창 열기)과 열린 수다 대화창
   const overhearVisit = useRef<{ phase: "walk" | "face"; at: number } | null>(null);
   const [chatter, setChatter] = useState<ChatterTalk | null>(null);
   const chatterRef = useRef(chatter);
   chatterRef.current = chatter;
   const chatterSequence = useRef(0);
+  const weatherRoaming = useMemo(
+    () => villageRoamingForWeather(roamingNeighbors, daylight.weather.condition),
+    [roamingNeighbors, daylight.weather.condition]
+  );
+  const [activeRoaming, setActiveRoaming] = useState<readonly NeighborId[]>(weatherRoaming);
+  useEffect(() => {
+    if (weatherRoaming === activeRoaming) return;
+    // 대화 창이 열렸거나 이웃에게 다가가는·엿들으러 가는 중이면 끝난 뒤에 바꾼다(0.5초마다 다시 본다)
+    const busy = () => Boolean(missionNpcRef.current) || chatterRef.current !== null || roamVisit.current !== null || overhearVisit.current !== null;
+    if (!busy()) {
+      setActiveRoaming(weatherRoaming);
+      return;
+    }
+    const timer = setInterval(() => {
+      if (busy()) return;
+      setActiveRoaming(weatherRoaming);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [weatherRoaming, activeRoaming]);
+  const roamingKey = activeRoaming.join(",");
+  const awayHouses = useMemo(() => awayHousesOf(activeRoaming), [roamingKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    setAwayNeighborHouses(awayHouses);
+    return () => setAwayNeighborHouses(new Set());
+  }, [awayHouses]);
+  const roaming = useMemo(
+    () => new VillageRoaming(villageData, activeRoaming, { avoid: villageData.start }),
+    [villageData, roamingKey] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // 비가 오면 산책 이웃은 벤치에 앉거나 취미를 하지 않고, 앉아 있던 이웃은 일어나 우산을 쓴다
+  const rainyNow = isRainy(daylight.weather.condition);
+  roaming.setRainy(rainyNow);
+  // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
+  const roamerDown = useRef<NeighborId | null>(null);
+  const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number } | null>(null);
+  const missionNpcRef = useRef(missionNpc);
+  missionNpcRef.current = missionNpc;
   /** 산책 이웃에게 말을 걸던 것(엿들으러 가던 것 포함)을 거둔다(이웃은 잠깐 쉬었다 산책을 이어 간다). */
   const cancelRoamTalk = useCallback(() => {
     roamVisit.current = null;
@@ -330,26 +374,6 @@ export default function Lobby3dScreen({
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   // 마을 시청(1단계) 준비 중 안내 카드: 시청 현관 앞 '안내 보기'로 열고, 닫기·구역 이동·시청 앞을 떠나면 닫는다
   const [townHallNotice, setTownHallNotice] = useState(false);
-  const {
-    clockOverride,
-    setClockOverride,
-    clock,
-    liveWeather,
-    weatherOverride,
-    setWeatherOverride,
-    temperatureOverride,
-    setTemperatureOverride,
-    forceRainbow,
-    setForceRainbow,
-    forceMeteors,
-    setForceMeteors,
-    meteorRequest,
-    setMeteorRequest,
-    daylight,
-    daylightSelection,
-    shownHours,
-    shownMonth
-  } = useLobbyEnvironment({ area });
   const { nextShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout });
   const {
     shopVacant,

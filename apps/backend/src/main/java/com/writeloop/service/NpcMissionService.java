@@ -50,6 +50,36 @@ public class NpcMissionService {
 
     private record Reservation(NpcMissionDto session, Instant until) {}
 
+    private record SmalltalkResult(NpcMissionDto.SmalltalkReplyResponse response, NpcUserFactService.Fact fact) {}
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public NpcMissionDto.SmalltalkReplyResponse smalltalk(Long userId, String npcId, String choiceKey) {
+        var npc = NpcMissionCatalog.fromId(npcId, HttpStatus.BAD_REQUEST);
+        var date = points.seoulToday();
+        var existing = sessions.findByUserIdAndNpcIdAndMissionDate(userId, npc.id, date);
+        // 잘못된 요청으로 오프닝을 생성하거나 시작 선물을 지급하지 않는다.
+        NpcSmalltalkCatalog.resolve(npc, date, existing.map(NpcMissionSessionEntity::getSmalltalkPromptKey).orElse(null))
+                .choice(choiceKey);
+        long id = existing.filter(s -> s.getOpeningReservedUntil() == null).map(NpcMissionSessionEntity::getId)
+                .orElseGet(() -> openings.open(userId, npc, date));
+        points.ensureAccount(userId);
+        var result = transaction.execute(tx -> finishSmalltalk(lock(id), npc, choiceKey));
+        recordFact(userId, result.response().session(), result.fact());
+        return result.response();
+    }
+
+    private SmalltalkResult finishSmalltalk(NpcMissionSessionEntity session, NpcMissionCatalog npc, String choiceKey) {
+        var prompt = NpcSmalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey());
+        boolean first = session.getSmalltalkDoneAt() == null;
+        var choice = prompt.choice(first ? choiceKey : session.getSmalltalkChoiceKey());
+        var award = rewards.awardSmalltalk(session);
+        if (first) session.completeSmalltalk(prompt.key(), choice.key(), award.earned(), Instant.now());
+        var updated = view(session, turns.findBySessionIdOrderByTurnNo(session.getId()), award.friendship());
+        var response = new NpcMissionDto.SmalltalkReplyResponse(choice.replyEn(), choice.replyKo(), updated,
+                award.balance(), award.earned() > 0, award.friendship().leveledUp());
+        return new SmalltalkResult(response, first ? choice.fact() : null);
+    }
+
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ReplyResponse reply(Long userId, String npcId, String message) {
         if (message == null || message.codePointCount(0, message.length()) > 400
@@ -178,6 +208,8 @@ public class NpcMissionService {
                 !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints(),
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),
-                        session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()));
+                        session.getEpisodeRewardPoints(), session.getMilestoneRewardPoints()),
+                NpcSmalltalkCatalog.resolve(npc, session.getMissionDate(), session.getSmalltalkPromptKey())
+                        .view(session.getSmalltalkDoneAt() != null));
     }
 }

@@ -10,7 +10,27 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
                             Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
-                            RewardSummary rewards) {
+                            RewardSummary rewards, Smalltalk smalltalk) {
+
+    public NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
+                         LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
+                         String openingEn, String openingKo, List<String> suggestedPhrases,
+                         String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
+                         Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
+                         boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
+                         RewardSummary rewards) {
+        this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
+                openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
+                turns, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode,
+                rewards, null);
+    }
+
+    public record Smalltalk(String key, String promptEn, String promptKo, boolean completed,
+                            List<SmalltalkOption> options) {}
+    public record SmalltalkOption(String key, String labelKo, String labelEn) {}
+    public record SmalltalkRequest(String choiceKey) {}
+    public record SmalltalkReplyResponse(String replyEn, String replyKo, NpcMissionDto session,
+                                        Integer balance, boolean rewarded, boolean leveledUp) {}
 
     public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints,
                              int gainedPoints, boolean leveledUp) {}

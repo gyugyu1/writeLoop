@@ -1,7 +1,7 @@
 // 동물의 숲 스타일 NPC 대화창(공용 판), 오른쪽 위 선택지 말풍선, 타자기 대사, 가게 NPC 대화창, 번역 보기 칩, 말풍선 주 버튼 모양.
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { AccessibilityInfo, Animated, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Text, View } from "react-native";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import {
   CHOICE_BUBBLE_COLOR, CHOICE_BUBBLE_OVERLAP, CHOICE_HIGHLIGHT_COLOR, DialogueChoiceBubble
@@ -73,8 +73,8 @@ describe("NPC 대화창(NpcDialogueBox)", () => {
 
   it("판은 크림 바탕에 진갈색 2px 테두리의 둥근 사각형이다", async () => {
     await render(<NpcDialogueBox npc="oliver" title="올리버 · 구름 우체부" testID="box"><View testID="child" /></NpcDialogueBox>);
-    expect(screen.getByTestId("npc-dialogue-panel")).toHaveStyle({ backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 2 });
-    const radius = StyleSheet.flatten(screen.getByTestId("npc-dialogue-panel").props.style).borderRadius as number;
+    expect(screen.getByTestId("npc-dialogue-frame")).toHaveStyle({ backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 2 });
+    const radius = StyleSheet.flatten(screen.getByTestId("npc-dialogue-frame").props.style).borderRadius as number;
     expect(radius).toBeGreaterThanOrEqual(16);
     expect(radius).toBeLessThan(999);
   });
@@ -90,6 +90,58 @@ describe("NPC 대화창(NpcDialogueBox)", () => {
     await view.rerender(<NpcDialogueBox npc="leo" title="레오" indicator><Text>Hi</Text></NpcDialogueBox>);
     expect(screen.queryByRole("button", { name: "대사 모두 보기" })).toBeNull();
     expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+  });
+});
+
+describe("NPC 대화창 본문 스크롤(잘림 방지)", () => {
+  it("본문은 세로 스크롤 칸 안에 있어 높이 한도를 넘는 긴 대사·번역·번역 보기 칩도 끝까지 스크롤해 읽는다", async () => {
+    await render(
+      <NpcDialogueBox npc="hazel" title="헤이즐" dockStyle={{ maxHeight: "40%" }}>
+        <Text>{"Very long line. ".repeat(60)}</Text>
+        <TranslationToggle translation="아주 긴 번역" />
+      </NpcDialogueBox>
+    );
+    const scroll = screen.getByTestId("npc-dialogue-scroll");
+    expect(scroll.props.showsVerticalScrollIndicator).toBe(true);
+    expect(scroll.props.nestedScrollEnabled).toBe(true);
+    expect(within(scroll).getByRole("button", { name: "번역 보기" })).toBeTruthy();
+    // 고정 높이로 자르지 않는다: 판·스크롤 칸 모두 height 고정이 없고 높이 한도는 바깥 칸의 maxHeight뿐이다
+    expect(StyleSheet.flatten(screen.getByTestId("npc-dialogue-frame").props.style).height).toBeUndefined();
+    expect(StyleSheet.flatten(scroll.props.style).height).toBeUndefined();
+  });
+
+  it("스크롤 칸 안에서도 탭하면 onPress(타자 즉시 완성·다음 페이지)를 부르고, ▼는 스크롤 칸 밖 고정 줄에 있어 본문을 가리지 않는다", async () => {
+    const onPress = jest.fn();
+    await render(
+      <NpcDialogueBox npc="hazel" title="헤이즐" onPress={onPress} pressLabel="다음 대사" indicator>
+        <Text>Hello</Text>
+        <TranslationToggle translation="안녕" />
+      </NpcDialogueBox>
+    );
+    const scroll = screen.getByTestId("npc-dialogue-scroll");
+    expect(within(scroll).getByRole("button", { name: "다음 대사" })).toBeTruthy();
+    expect(within(scroll).queryByTestId("npc-dialogue-next")).toBeNull();
+    expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("scrollKey(페이지)가 바뀌면 본문 스크롤을 맨 위로 되돌린다", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => undefined);
+    try {
+      const view = await render(<NpcDialogueBox npc="leo" title="레오" scrollKey="a"><Text>Hi</Text></NpcDialogueBox>);
+      scrollTo.mockClear();
+      await view.rerender(<NpcDialogueBox npc="leo" title="레오" scrollKey="b"><Text>Hi</Text></NpcDialogueBox>);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    } finally {
+      scrollTo.mockRestore();
+    }
+  });
+
+  it("scrollable={false}면 본문 스크롤 칸을 두지 않는다(답장 쓰기·내역은 자체 스크롤 칸을 쓴다)", async () => {
+    await render(<NpcDialogueBox npc="leo" title="레오" scrollable={false}><Text>Hi</Text></NpcDialogueBox>);
+    expect(screen.queryByTestId("npc-dialogue-scroll")).toBeNull();
+    expect(screen.getByText("Hi")).toBeTruthy();
   });
 });
 
@@ -131,11 +183,16 @@ describe("타자기 대사(TypewriterText)", () => {
   };
 
   it("쉼표·문장 끝에서 더 쉰다", () => {
+    // 실기기에서 또박또박 한 글자씩 느껴지는 속도: 글자 약 30~35ms, 쉼표 약 80ms, 문장 끝 약 160ms
+    expect(TYPE_CHAR_MS).toBeGreaterThanOrEqual(30);
+    expect(TYPE_CHAR_MS).toBeLessThanOrEqual(35);
+    expect(typewriterDelay(",")).toBe(80);
+    expect(typewriterDelay(".")).toBe(160);
     expect(typewriterDelay("a")).toBe(TYPE_CHAR_MS);
     expect(typewriterDelay(",")).toBe(TYPE_CHAR_MS + TYPE_COMMA_PAUSE_MS);
     for (const end of [".", "?", "!"]) expect(typewriterDelay(end)).toBe(TYPE_CHAR_MS + TYPE_SENTENCE_PAUSE_MS);
-    expect(TYPE_CHAR_MS).toBeGreaterThanOrEqual(22);
-    expect(TYPE_CHAR_MS).toBeLessThanOrEqual(26);
+    expect(TYPE_CHAR_MS).toBeGreaterThanOrEqual(30);
+    expect(TYPE_CHAR_MS).toBeLessThanOrEqual(35);
   });
 
   it("한 글자씩 나오고(안 나온 글자는 투명하게 깔고 화면 읽기는 전체), 다 나오면 onDone을 한 번 부른다", async () => {
@@ -219,7 +276,7 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "대화 닫기" }));
     expect(onClose).toHaveBeenCalledTimes(1);
     // 아래 안전 영역만큼 더 띄운다
-    expect(screen.getByTestId("npc-dialogue-panel").parent).toHaveStyle({ paddingBottom: 28 });
+    expect(screen.getByTestId("npc-dialogue-frame").parent).toHaveStyle({ paddingBottom: 28 });
   });
 
   it("주 버튼이 없으면(손님 인사) '닫기'만 두고, 새 말(key)이면 번역을 다시 숨긴다", async () => {

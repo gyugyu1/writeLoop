@@ -59,7 +59,7 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
       {pager.allDone ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
       <NpcDialogueBox npc={shown.npc} title={NPC_DIALOGUE_TITLES[shown.npc]} modal={false}
         onPress={pager.onPress} pressLabel={pager.pressLabel}
-        indicator={pager.hasNext} dockStyle={{ paddingBottom: bottomInset + space.sm }}>
+        indicator={pager.hasNext} dockStyle={{ paddingBottom: bottomInset + space.sm, maxHeight: "42%" }} scrollKey={pager.pageKey}>
         <View style={styles.speech} accessibilityLiveRegion="polite">
           {/* 두 자식의 key가 같으면 React가 중복 key 경고를 낸다: 글과 번역 칩은 서로 다른 key를 쓴다 */}
           <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en} reduceMotion={reduceMotion} skip={pager.reveal.skipped}

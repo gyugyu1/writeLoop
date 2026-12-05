@@ -66,31 +66,31 @@ test("대화창은 하단 바 위로 8을 더 띄우고 키보드가 열리면 �
   });
 });
 
-test("답장 쓰기에서 키보드가 열리면 미션 제목·설명이 한 줄로 접히고 닫히면 돌아온다", async () => {
+test("답장 쓰기에서는 키보드가 열려도 닫혀도 미션 제목·설명 없이 NPC 말만 보인다", async () => {
   await render(sheet());
   await openComposer();
-  expect(screen.getByText(mission.missionGuideKo)).toBeOnTheScreen();
+  expect(screen.queryByText(mission.missionGuideKo)).toBeNull();
+  expect(screen.queryByText(mission.missionTitleKo)).toBeNull();
   try {
     await keyboard(true);
     expect(screen.queryByText(mission.missionGuideKo)).toBeNull();
-    expect(screen.getByText(mission.missionTitleKo)).toBeOnTheScreen();
+    expect(screen.queryByText(mission.missionTitleKo)).toBeNull();
     expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
   } finally {
     await keyboard(false);
   }
-  expect(screen.getByText(mission.missionGuideKo)).toBeOnTheScreen();
+  expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
 });
 
-test("키보드가 열리면 우정 진척이 숨고 표현 칩은 입력 칸 위 가로 한 줄로 옮겨 가며 보내기는 입력 칸 옆 한 줄이 된다", async () => {
+test("키보드가 열리면 표현 칩은 입력 칸 위 가로 한 줄로 옮겨 가며 보내기는 입력 칸 옆 한 줄이 된다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
   await render(sheet());
   await openComposer();
-  expect(screen.getByTestId("npc-friendship-gauge")).toBeOnTheScreen();
+  expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
   expect(within(screen.getByTestId("npc-mission-compose")).getByText("써 볼 표현")).toBeOnTheScreen();
   expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();
   try {
     await keyboard(true);
-    expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
     expect(screen.queryByLabelText(/^우정 Lv\.\d/)).toBeNull();
     expect(screen.queryByText(/ \/ 400자$/)).toBeNull();
     expect(screen.getByRole("button", { name: "보내기" })).toBeOnTheScreen();
@@ -106,7 +106,7 @@ test("키보드가 열리면 우정 진척이 숨고 표현 칩은 입력 칸 �
     await keyboard(false);
   }
   expect(screen.queryByTestId("npc-phrase-strip")).toBeNull();
-  expect(screen.getByTestId("npc-friendship-gauge")).toBeOnTheScreen();
+  expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
   expect(screen.getByRole("button", { name: "답장 보내기" })).toBeOnTheScreen();
   expect(screen.getByText("0 / 400자")).toBeOnTheScreen();
 });
@@ -156,7 +156,7 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   await render(sheet());
   expect(getTodayNpcMission).toHaveBeenCalledWith("oliver");
   expect(screen.getByText("올리버 · 구름 우체부")).toBeOnTheScreen();
-  expect(screen.getByText(mission.missionTitleKo)).toBeOnTheScreen();
+  expect(screen.queryByText(mission.missionTitleKo)).toBeNull();
   expect(screen.queryByText(mission.openingKo)).toBeNull();
   await openComposer();
   await fireEvent.press(screen.getByRole("button", { name: mission.suggestedPhrases[0] }));
@@ -177,7 +177,7 @@ test("추천 표현으로 첫 미션을 마치면 잔액과 리액션을 전달�
   expect(props.onBalance).toHaveBeenCalledTimes(1);
   expect(props.onReaction).toHaveBeenLastCalledWith("Talk");
   expect(screen.queryByText("+20룹 적립!")).toBeNull();
-  expect(screen.getByText("오늘 미션 완료 · +20룹 적립됨")).toBeOnTheScreen();
+  expect(screen.queryByText("오늘 미션 완료 · +20룹 적립됨")).toBeNull();
 });
 
 test("409는 오늘 대화를 다시 받고 초안을 보존한다", async () => {
@@ -359,7 +359,7 @@ test("기본 20룹과 실전 활용 보너스를 함께 받으면 축하 배너�
   await send();
   expect(screen.getByText("+20룹 + 실전 활용 보너스 +10룹!")).toBeOnTheScreen();
   expect(screen.getByText("실전 활용 성공 · keep in touch")).toBeOnTheScreen();
-  expect(screen.getByText("오늘 미션 완료 · +30룹 적립됨")).toBeOnTheScreen();
+  expect(screen.queryByText("오늘 미션 완료 · +30룹 적립됨")).toBeNull();
   expect(props.onBalance).toHaveBeenCalledTimes(1);
   expect(props.onBalance).toHaveBeenCalledWith(105);
   expect(props.onReaction).toHaveBeenLastCalledWith("Surprised");
@@ -478,8 +478,8 @@ test("NPC 대사의 한국어 번역은 처음엔 숨기고, 대화창의 최신
   expect(screen.getByRole("button", { name: "번역 숨기기" })).toBeExpanded();
   await fireEvent.press(screen.getByRole("button", { name: "번역 숨기기" }));
   expect(screen.queryByText(opening)).toBeNull();
-  // 미션 안내·표현 팁 같은 학습 안내는 숨기지 않는다
-  expect(screen.getByText(cleared.missionGuideKo)).toBeOnTheScreen();
+  // 미션 제목·안내는 대화창에 두지 않지만(오직 대화), 표현 팁 같은 학습 안내는 숨기지 않는다
+  expect(screen.queryByText(cleared.missionGuideKo)).toBeNull();
   expect(screen.getByText(/for 뒤에 받는 사람/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
   expect(screen.queryByTestId("npc-mission-history")).toBeNull();
@@ -509,11 +509,11 @@ test("새 NPC 답장은 이미 번역을 펼친 대사와 상관없이 숨김으
 describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
   const { NPC_DIALOGUE_COLORS } = jest.requireActual<typeof import("@/lib/npc-dialogue")>("@/lib/npc-dialogue");
 
-  test("위쪽을 어둡게 덮지 않고, 대화창은 화면 아래 38%(쓰기 52%, 키보드가 뜨면 늘어나고, 내역 60%)까지만 차지한다", async () => {
+  test("위쪽을 어둡게 덮지 않고, 대화창은 화면 아래 40%(쓰기 52%, 키보드가 뜨면 늘어나고, 내역 60%)까지만 차지한다", async () => {
     await render(sheet());
     expect(screen.getByLabelText("대화 닫기", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: "transparent" });
     const dock = () => screen.getByTestId("npc-mission-dialog");
-    expect(dock()).toHaveStyle({ maxHeight: "38%" });
+    expect(dock()).toHaveStyle({ maxHeight: "40%" });
     await openComposer();
     expect(dock()).toHaveStyle({ maxHeight: "52%" });
     try {
@@ -535,14 +535,15 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
-  test("대화창 머리 줄에 우정·에피소드·보상을 접어 두고, 선택지 말풍선은 대화창 밖(위)에 답장 쓰기·대화 내역·그만 말하기를 세로로 쌓는다", async () => {
+  test("대화창에는 우정·에피소드·보상·미션 제목을 두지 않고(오직 대화), 선택지 말풍선은 대화창 밖(위)에 답장 쓰기·대화 내역·그만 말하기를 세로로 쌓는다", async () => {
     jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
     await render(sheet());
-    const talk = within(screen.getByTestId("npc-mission-talk"));
-    expect(talk.queryByTestId("npc-friendship-gauge")).toBeNull();
-    expect(screen.getByTestId("npc-friendship-gauge")).toBeOnTheScreen();
-    expect(screen.getByLabelText("3일 중 1일째")).toBeOnTheScreen();
-    expect(screen.getByText("클리어 시 +20룹 (일 1회)")).toBeOnTheScreen();
+    expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
+    expect(screen.queryByLabelText("3일 중 1일째")).toBeNull();
+    expect(screen.queryByText("클리어 시 +20룹 (일 1회)")).toBeNull();
+    expect(screen.queryByText(/Lv\.\d|Day \d\/3|📖/)).toBeNull();
+    expect(screen.queryByText(mission.missionTitleKo)).toBeNull();
+    expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
     const bubble = screen.getByTestId("dialogue-choice-bubble");
     expect(within(screen.getByTestId("npc-mission-dialog")).queryByTestId("dialogue-choice-bubble")).toBeNull();
     const names = within(bubble).getAllByRole("button").map((button) => button.props.accessibilityLabel);
@@ -556,5 +557,32 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
     const row = input().parent;
     expect(row).toHaveStyle({ flexDirection: "row" });
     expect(within(row!).getByRole("button", { name: "답장 보내기" })).toBe(send);
+  });
+});
+
+describe("대화창 본문 스크롤(잘림 방지)", () => {
+  test("대화 본문(대사·번역 보기)은 스크롤 칸 안에 있고 ▼는 그 밖의 고정 줄에 있어 서로 겹치지 않는다", async () => {
+    await render(sheet());
+    const scroll = screen.getByTestId("npc-dialogue-scroll");
+    expect(scroll.props.showsVerticalScrollIndicator).toBe(true);
+    expect(scroll.props.nestedScrollEnabled).toBe(true);
+    expect(within(scroll).getByText(mission.openingEn)).toBeOnTheScreen();
+    expect(within(scroll).getByRole("button", { name: "번역 보기" })).toBeOnTheScreen();
+    expect(within(scroll).queryByTestId("npc-dialogue-next")).toBeNull();
+    // 판 높이 한도는 화면 아래 40%
+    expect(screen.getByTestId("npc-mission-dialog")).toHaveStyle({ maxHeight: "40%" });
+  });
+
+  test("펼친 번역도 스크롤 칸 안에 있다", async () => {
+    await render(sheet());
+    await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+    expect(within(screen.getByTestId("npc-dialogue-scroll")).getByText(mission.openingKo)).toBeOnTheScreen();
+  });
+
+  test("대화 내역·답장 쓰기는 자체 스크롤 칸을 쓰고 본문 스크롤 칸을 겹쳐 쓰지 않는다", async () => {
+    await render(sheet());
+    await openComposer();
+    expect(screen.queryByTestId("npc-dialogue-scroll")).toBeNull();
+    expect(screen.getByTestId("npc-mission-compose")).toBeOnTheScreen();
   });
 });

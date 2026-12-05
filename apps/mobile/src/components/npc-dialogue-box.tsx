@@ -1,5 +1,5 @@
-import { forwardRef, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { forwardRef, useEffect, useRef, type ReactNode } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, space } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 import { NPC_DIALOGUE_COLORS, type DialogueNpcId } from "@/lib/npc-dialogue";
@@ -8,10 +8,19 @@ type Props = {
   npc: DialogueNpcId;
   /** 이름표 글(이름 · 역할) */
   title: string;
-  /** 판 맨 위 한두 줄에 둘 짧은 정보(우정·에피소드·보상 등). 이름표 옆에 작게 붙는다 */
+  /** 판 맨 위에 둘 작은 표시(게임 정보가 아니라 코인 날아가기 같은 연출 도착점). 대화창은 기본적으로 대화만 보인다 */
   meta?: ReactNode;
   /** 판(안쪽 칸)에 더할 모양. 높이 한도는 부르는 쪽이 dockStyle로 정한다 */
   style?: StyleProp<ViewStyle>;
+  /** 본문(children)을 담는 칸에 더할 모양(간격 등) */
+  bodyStyle?: StyleProp<ViewStyle>;
+  /**
+   * true(기본)면 본문을 판 안 ScrollView에 담아 높이 한도를 넘는 대사·번역·카드를 끝까지 스크롤해 읽게 한다.
+   * false면 부르는 쪽이 본문 안에서 직접 스크롤 칸과 고정 칸(입력 줄 등)을 나눈다(답장 쓰기·대화 내역)
+   */
+  scrollable?: boolean;
+  /** 이 값이 바뀌면(페이지 넘김·새 대사) 본문 스크롤을 맨 위로 되돌린다 */
+  scrollKey?: string;
   /** 이름표까지 감싼 바깥 칸에 더할 모양(화면 비율 높이 한도·아래 안전 영역 여백은 여기에 둔다) */
   dockStyle?: StyleProp<ViewStyle>;
   testID?: string;
@@ -39,22 +48,38 @@ const PANEL_RADIUS = 26;
  * 선택지는 판 안이 아니라 오른쪽 위에 따로 뜬 말풍선(DialogueChoiceBubble)으로 부르는 쪽이 판 바로 위에 둔다.
  */
 export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
-  { npc, title, meta, style, dockStyle, testID, modal = true, onPress, pressLabel, indicator = false, children },
+  { npc, title, meta, style, bodyStyle, scrollable = true, scrollKey, dockStyle, testID, modal = true, onPress, pressLabel, indicator = false, children },
   ref
 ) {
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollKey]);
+  // 탭(타자 즉시 완성·다음 페이지)은 스크롤 칸 안쪽 본문 전체가 받는다. 끌면 스크롤, 짧게 누르면 탭이라 두 동작이 겹치지 않는다
+  const body = (
+    <Pressable collapsable={false} testID="npc-dialogue-panel" onPress={onPress}
+      accessible={Boolean(pressLabel)} accessibilityRole={pressLabel ? "button" : undefined}
+      accessibilityLabel={pressLabel} style={[scrollable ? styles.bodyScrolled : styles.body, bodyStyle]}>
+      {children}
+    </Pressable>
+  );
   return (
     <View testID={testID} pointerEvents="box-none" accessibilityViewIsModal={modal} style={[styles.dock, dockStyle]}>
-      <Pressable ref={ref} collapsable={false} testID="npc-dialogue-panel" onPress={onPress}
-        accessible={Boolean(pressLabel)} accessibilityRole={pressLabel ? "button" : undefined}
-        accessibilityLabel={pressLabel} style={[styles.panel, style]}>
+      <View ref={ref} collapsable={false} testID="npc-dialogue-frame" style={[styles.panel, style]}>
         {meta ? <View style={styles.meta}>{meta}</View> : null}
-        {children}
+        {scrollable ? (
+          <ScrollView ref={scrollRef} testID="npc-dialogue-scroll" nestedScrollEnabled showsVerticalScrollIndicator
+            keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+            {body}
+          </ScrollView>
+        ) : body}
+        {/* ▼는 스크롤 칸 밖 고정 줄에 둔다: 본문·번역 보기 칩을 덮거나 자르지 않는다 */}
         {indicator ? (
-          <View testID="npc-dialogue-next" pointerEvents="none" style={styles.next}>
+          <Pressable testID="npc-dialogue-next" onPress={onPress} accessible={false} style={styles.next}>
             <View style={styles.nextArrow} />
-          </View>
+          </Pressable>
         ) : null}
-      </Pressable>
+      </View>
       <View testID="npc-dialogue-name-tag" pointerEvents="none" style={[styles.tag, { backgroundColor: NPC_DIALOGUE_COLORS[npc] }]}>
         <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.tagText}>
           {title}
@@ -72,11 +97,16 @@ const styles = StyleSheet.create({
     borderWidth: lineWidth,
     borderRadius: PANEL_RADIUS,
     paddingTop: TAB_OVERHANG + space.sm,
-    paddingBottom: space.lg + space.xs,
+    paddingBottom: space.md,
     paddingHorizontal: space.lg,
     gap: space.sm,
     flexShrink: 1
   },
+  // 스크롤 칸: 판 높이 한도 안에서 줄어들고, 넘치는 본문은 스크롤한다
+  scroll: { flexShrink: 1, flexGrow: 0 },
+  scrollContent: { flexGrow: 1, paddingBottom: space.xs },
+  bodyScrolled: { flexGrow: 1, gap: space.sm },
+  body: { flexShrink: 1, gap: space.sm },
   meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.xs },
   tag: {
     position: "absolute",
@@ -93,7 +123,7 @@ const styles = StyleSheet.create({
     zIndex: 2
   },
   tagText: { fontSize: 15, lineHeight: 20, fontFamily: fontFamilyFor("800"), color: colors.onAccent },
-  next: { position: "absolute", bottom: space.xs, left: 0, right: 0, alignItems: "center" },
+  next: { height: 20, alignItems: "center", justifyContent: "center" },
   nextArrow: {
     width: 0,
     height: 0,

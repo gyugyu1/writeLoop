@@ -12,6 +12,7 @@ import {
   activeBounds,
   applyArea,
   blendCameraPose,
+  bottomGroundDepth,
   cameraPose,
   dialogueCameraPose,
   guardDialogueCamera,
@@ -145,6 +146,29 @@ describe("라룹이 대화 2인 확대 구도", () => {
     const pet = dialogueCameraPose(player, { x: 2.15, z: 3, pet: true }, PHONE_ASPECT, PET_TALK_COVER);
     expect(pet).not.toBe(npc);
     expect(dialogueCameraPose(player, { x: 2.15, z: 3, pet: true }, PHONE_ASPECT, PET_TALK_COVER)).toBe(pet);
+  });
+});
+
+describe("마을 야외 라룹이 대화: near가 화면 아래 땅을 잘라 배경이 뚫리지 않는다", () => {
+  it("openGround면 화면 아래 끝 땅이 near보다 깊어 땅이 끝까지 보이고, 두 캐릭터는 여전히 near 밖에 있다", () => {
+    applyArea("village");
+    for (const aspect of [PHONE_ASPECT, 0.75]) {
+      for (const deg of ANGLES) {
+        const [player, pet] = pairAt(deg);
+        const open = dialogueCameraPose(player, pet, aspect, PET_TALK_COVER, true);
+        expect(open.near).toBeLessThan(bottomGroundDepth(open));
+        for (const p of bodyPoints(open, [player, pet])) expect(project(open, aspect, p).depth).toBeGreaterThan(open.near);
+      }
+    }
+  });
+
+  it("실내(기본)는 앞벽을 자르는 near를 그대로 두고, 마을만 더 줄인다", () => {
+    applyArea("village");
+    const [player, pet] = pairAt(0);
+    const closed = dialogueCameraPose(player, pet, PHONE_ASPECT, PET_TALK_COVER);
+    const open = dialogueCameraPose(player, pet, PHONE_ASPECT, PET_TALK_COVER, true);
+    expect(closed.near).toBeGreaterThan(bottomGroundDepth(closed));
+    expect(open.near).toBeLessThan(closed.near);
   });
 });
 

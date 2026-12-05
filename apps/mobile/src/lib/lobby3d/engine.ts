@@ -63,6 +63,7 @@ export {
   cameraPose,
   clampViewWidth,
   dialogueCameraDirection,
+  bottomGroundDepth,
   dialogueCameraPose,
   dialogueSafeNear,
   fittingCameraPose,

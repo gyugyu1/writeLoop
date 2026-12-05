@@ -300,7 +300,7 @@ export default function Lobby3dScreen({
     shownHours,
     shownMonth
   } = useLobbyEnvironment({ area });
-  const { sayShopNpc, nextShopLine } = useShopChatter({ sim, areaRef, clock, devPanel, testLook, lookProp, layout });
+  const { nextShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout });
   const {
     shopVacant,
     fittingLook,
@@ -457,8 +457,6 @@ export default function Lobby3dScreen({
   const openShopTalkRef = useRef(openShopTalk);
   openShopTalkRef.current = openShopTalk;
   const closeShopTalk = useCallback(() => setShopTalk(null), []);
-  const npcLabel = isResidentInterior(area) ? RESIDENT_INTERIORS[area].id
-    : area === "shop" ? "shopCounter" : area === "clothing1" ? "clothingCheckout" : null;
 
   // 말풍선은 미리 준비하고, 동작은 크림 덮개가 걷힌 뒤 한 번만 재생한다.
   const pendingGreetingAction = useRef<ActionType | "default" | null>("default");
@@ -673,7 +671,6 @@ export default function Lobby3dScreen({
       // 가게에 들어왔으면(못 읽어 되돌아간 때는 빼고) NPC가 인사한다
       if (greetOnArrive && areaRef.current === next) {
         cueNpcGreet();
-        sayShopNpc(next, Date.now(), true);
       }
       iris.open(reduceTravelMotion, finish);
     };
@@ -817,7 +814,6 @@ export default function Lobby3dScreen({
         if (!nearClerk.current && distance <= 1.8) {
           nearClerk.current = true;
           cueNpcGreet();
-          sayShopNpc(here, Date.now());
         } else if (distance > 2.2) nearClerk.current = false;
         const visit = mirrorVisit.current;
         if (visit && !sim.walking && snap.arrived === visit.mark) {
@@ -831,15 +827,6 @@ export default function Lobby3dScreen({
             openShopTalkRef.current(room.id, here === "hairSalon" ? "머리 바꾸기" : "메이크업하기");
           }
         }
-      }
-      // 가구점·옷집 1층: 계산대 앞(점원 앞)에 다가서면 점원이 지금 상태에 맞는 한마디를 한다(떠나면 다음에 다시 다가설 때 또 한다)
-      const counter = here === "shop" ? SHOP_NODES.checkoutInteract : here === "clothing1" ? CLOTHING_NODES.checkoutInteract : null;
-      if (counter && !paused && !inputBlockedRef.current && !travelingRef.current && !fittingRef.current && !talkingRef.current) {
-        const distance = Math.hypot(sim.x - counter.x, sim.z - counter.z);
-        if (!nearClerk.current && distance <= 1.6) {
-          nearClerk.current = true;
-          sayShopNpc(here, Date.now());
-        } else if (distance > 2.4) nearClerk.current = false;
       }
       if (pendingVisit && !pendingVisit.greeting && isNeighborHouse(here) && snap.arrived === pendingVisit.id && !sim.walking) {
         const { heading } = NEIGHBOR_HOUSES[here].interact;
@@ -907,7 +894,7 @@ export default function Lobby3dScreen({
         fittingRef.current !== null || pet.tappedBubbleActive;
       if (active !== activity.get()) activity.set(active);
     },
-    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, sayShopNpc, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout]
+    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -1389,9 +1376,6 @@ export default function Lobby3dScreen({
         applyOverlay={applyOverlay}
         idleButton={idleButton}
         onPlaceButton={pressPlace}
-        npcAnchor={labelPos[npcLabel ?? "shopCounter"]}
-        npcAnchorReady={npcLabel !== null}
-        topInset={insets.top}
         petAnchor={petAnchor}
         onPetButton={pressPetButton}
       />

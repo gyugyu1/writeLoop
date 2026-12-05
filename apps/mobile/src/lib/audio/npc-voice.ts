@@ -1,7 +1,7 @@
 import { isFanfareQuiet, msSinceSfx, registerSfxHooks, sfxAudioModule, SFX_VOLUME, NPC_BUBBLE_AFTER_PET_MS } from "./sfx";
 import { isSfxEnabled, subscribeSoundSettings } from "./sound-settings";
 
-// NPC 여섯(올리버·헤이즐·아서·클로이·레오·셀린)의 '동물의 숲' 풍 옹알이 말소리.
+// NPC 여섯(올리버·헤이즐·아서·클로이·레오·셀린)의 어쿠스틱 마림바·칼림바 '톡톡' 대화음(펜타토닉 3~4음, 0.33~0.46초).
 // - 말소리 파일 18개(캐릭터 6 × 억양 3: 인사 greet·평서 talk·질문 ask)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md).
 // - 억양은 말풍선 영어 글의 끝 부호로 고른다: 물음표는 ask(끝이 올라감), 느낌표는 greet(통통 튀는 인사·감탄), 그 밖은 talk.
 // - 로비 말풍선(playNpcBubbleVoice): 한 번 내고, 1.5초 안에 다시 뜬 말풍선에는 내지 않는다(npcBubble과 같은 쿨다운). 라룹이 펫 소리 직후나 우정 팡파르가 울리는 동안도 건너뛴다.
@@ -37,25 +37,25 @@ const SOURCES: Record<VoiceKey, number> = {
   "celine-ask": require("../../../assets/audio/sfx/voice/voice-celine-ask.wav")
 };
 
-/** 말소리 볼륨(효과음과 같다). 파일은 소리가 나는 부분의 RMS -22.5dBFS로 맞춰 두었다. */
+/** 말소리 볼륨(효과음과 같다). 파일은 소리가 나는 부분의 RMS -23.5dBFS로 맞춰 두었다. */
 export const VOICE_VOLUME = SFX_VOLUME;
 /** 같은 말풍선 말소리를 다시 내기까지 기다릴 시간(밀리초). 말풍선 '뽁'(npcBubble)과 같다. */
 export const VOICE_BUBBLE_COOLDOWN_MS = 1500;
 /** 동시에 들고 있을 말소리 플레이어 수의 상한. */
 export const VOICE_MAX_PLAYERS = 4;
 /** 대화창에서 두 구절을 이을 때 앞 구절이 끝난 뒤 쉬는 시간(밀리초). */
-export const VOICE_PHRASE_GAP_MS = 160;
+export const VOICE_PHRASE_GAP_MS = 110;
 /** 이 글자 수 이상인 대사는 두 구절로 잇는다. */
 export const VOICE_LONG_TEXT_CHARS = 50;
 
 /** 말소리 파일 길이(밀리초). 두 구절을 이을 때 앞 구절이 끝나는 때를 맞추는 데 쓴다(테스트가 실제 파일 길이와 맞는지 본다). */
 export const VOICE_DURATION_MS: Record<VoiceKey, number> = {
-  "oliver-greet": 748, "oliver-talk": 710, "oliver-ask": 763,
-  "hazel-greet": 536, "hazel-talk": 609, "hazel-ask": 591,
-  "arthur-greet": 703, "arthur-talk": 686, "arthur-ask": 731,
-  "chloe-greet": 486, "chloe-talk": 514, "chloe-ask": 490,
-  "leo-greet": 552, "leo-talk": 575, "leo-ask": 595,
-  "celine-greet": 660, "celine-talk": 653, "celine-ask": 678
+  "oliver-greet": 428, "oliver-talk": 443, "oliver-ask": 382,
+  "hazel-greet": 409, "hazel-talk": 427, "hazel-ask": 380,
+  "arthur-greet": 435, "arthur-talk": 443, "arthur-ask": 419,
+  "chloe-greet": 353, "chloe-talk": 368, "chloe-ask": 328,
+  "leo-greet": 441, "leo-talk": 460, "leo-ask": 408,
+  "celine-greet": 434, "celine-talk": 442, "celine-ask": 449
 };
 
 type Player = import("expo-audio").AudioPlayer;

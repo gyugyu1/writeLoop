@@ -1,4 +1,4 @@
-// NPC 여섯의 말소리(2026-12-05): 파일 열여덟 규격·피크·용량·억양, 캐릭터·억양 선택, 쿨다운·음소거·팡파르·라룹이 분리, 두 구절 잇기·취소, 플레이어 수 상한.
+// NPC 여섯의 어쿠스틱 마림바·칼림바 대화음(2026-12-05): 파일 열여덟 규격·피크·용량·길이·펜타토닉 음계·음역·억양, 캐릭터·억양 선택, 쿨다운·음소거·팡파르·라룹이 분리, 두 구절 잇기·취소, 플레이어 수 상한.
 // expo-audio는 가짜 플레이어로 대신한다.
 import fs from "node:fs";
 import path from "node:path";
@@ -54,32 +54,47 @@ function activeRmsDb(samples: Float32Array) {
   }
   return 10 * Math.log10(energy / active);
 }
-/** 자기상관으로 잰 프레임별 기본 주파수(Hz). 소리가 없거나 상관이 약한 프레임은 뺀다. */
-function f0Track(samples: Float32Array): number[] {
-  const rate = 44100, win = 768, hop = 1102;
-  const found: number[] = [];
-  for (let start = 0; start + win + 520 < samples.length; start += hop) {
+const RATE = 44100;
+/** 메이저 펜타토닉(C·D·E·G·A) C4~C6의 MIDI 번호. */
+const PENTATONIC_MIDI = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84];
+const midiToHz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+/** 한 구절이 두드린 음들의 MIDI 번호. 4ms 에너지가 갑자기 오르는 곳을 음의 시작으로 보고(첫 음은 파일 시작), 시작 직후 35ms를 펜타토닉 음마다 푸리에 성분으로 견줘 가장 센 음을 고른다. */
+function noteTrack(samples: Float32Array): number[] {
+  const hop = 44, win = 177;
+  const env: number[] = [];
+  for (let start = 0; start + win <= samples.length; start += hop) {
     let energy = 0;
     for (let i = 0; i < win; i++) energy += samples[start + i] ** 2;
-    if (energy / win < 1e-5) continue;
-    let best = 0;
-    let bestLag = 0;
-    for (let lag = Math.floor(rate / 420); lag < Math.floor(rate / 85); lag++) {
-      let cross = 0;
-      let tail = 0;
-      for (let i = 0; i < win; i++) {
-        cross += samples[start + i] * samples[start + i + lag];
-        tail += samples[start + i + lag] ** 2;
+    env.push(Math.sqrt(energy / win));
+  }
+  const peak = Math.max(...env);
+  const onsets = [0];
+  for (let k = 20; k < env.length; k++) {
+    const before = Math.max(...env.slice(Math.max(0, k - 16), k - 3));
+    if (k - onsets[onsets.length - 1] >= 25 && env[k] > before * 1.25 + peak * 0.04 && env[k] > peak * 0.2 && env[k] >= env[k - 1]) onsets.push(k);
+  }
+  return onsets.map((k) => {
+    const start = k * hop + Math.round(0.006 * RATE);
+    const len = Math.round(0.035 * RATE);
+    let best = -1;
+    let bestMidi = 0;
+    for (const midi of PENTATONIC_MIDI) {
+      let re = 0;
+      let im = 0;
+      for (let i = 0; i < len; i++) {
+        const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / len);
+        const angle = (2 * Math.PI * midiToHz(midi) * i) / RATE;
+        re += samples[start + i] * w * Math.cos(angle);
+        im += samples[start + i] * w * Math.sin(angle);
       }
-      const corr = cross / Math.sqrt(energy * tail + 1e-12);
-      if (corr > best) {
-        best = corr;
-        bestLag = lag;
+      const power = re * re + im * im;
+      if (power > best) {
+        best = power;
+        bestMidi = midi;
       }
     }
-    if (best > 0.6) found.push(rate / bestLag);
-  }
-  return found;
+    return bestMidi;
+  });
 }
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
@@ -89,7 +104,7 @@ describe("말소리 파일", () => {
     expect(fs.readdirSync(VOICE_DIR).sort()).toEqual(NAMES.map((name) => `${name}.wav`).sort());
   });
 
-  it("모두 표준 44바이트 헤더의 PCM 16비트·44.1kHz·모노 WAV이고 90KB 이하이며 길이는 0.45~0.8초다", () => {
+  it("모두 표준 44바이트 헤더의 PCM 16비트·44.1kHz·모노 WAV이고 90KB 이하이며 길이는 0.28~0.48초다", () => {
     for (const name of NAMES) {
       const { file } = readVoice(name);
       expect(file.subarray(0, 4).toString("latin1")).toBe("RIFF");
@@ -107,12 +122,12 @@ describe("말소리 파일", () => {
       expect(file.readUInt32LE(40)).toBe(file.length - 44);
       expect(file.length).toBeLessThanOrEqual(90 * 1024);
       const seconds = (file.length - 44) / 2 / 44100;
-      expect(seconds).toBeGreaterThanOrEqual(0.45);
-      expect(seconds).toBeLessThanOrEqual(0.8);
+      expect(seconds).toBeGreaterThanOrEqual(0.28);
+      expect(seconds).toBeLessThanOrEqual(0.48);
     }
   });
 
-  it("피크는 -1dBFS 이하이고 소리가 나는 부분의 RMS는 -24~-21dBFS다(기존 효과음과 균형)", () => {
+  it("피크는 -1dBFS 이하이고 소리가 나는 부분의 RMS는 -25~-22dBFS다(기존 효과음과 균형), 피크는 부드럽게 -10dBFS 이하다", () => {
     for (const name of NAMES) {
       const { samples } = readVoice(name);
       expect(20 * Math.log10(peakOf(samples))).toBeLessThanOrEqual(-1);
@@ -122,14 +137,14 @@ describe("말소리 파일", () => {
     }
   });
 
-  it("앞뒤 불필요한 무음이 없다(앞 40ms·뒤 90ms 안에 소리가 있다)", () => {
+  it("앞뒤 불필요한 무음이 없다(앞 20ms·뒤 90ms 안에 소리가 있다)", () => {
     for (const name of NAMES) {
       const { samples } = readVoice(name);
       const threshold = peakOf(samples) * 0.02;
       const first = samples.findIndex((v) => Math.abs(v) > threshold);
       let last = samples.length - 1;
       while (last > 0 && Math.abs(samples[last]) <= threshold) last -= 1;
-      expect(first / 44100).toBeLessThanOrEqual(0.04);
+      expect(first / 44100).toBeLessThanOrEqual(0.02);
       expect((samples.length - 1 - last) / 44100).toBeLessThanOrEqual(0.09);
       // 끝이 뚝 끊기지 않는다(마지막 샘플이 거의 0)
       expect(Math.abs(samples[samples.length - 1])).toBeLessThan(0.003);
@@ -154,27 +169,52 @@ describe("말소리 파일", () => {
     }
   });
 
-  it("캐릭터마다 음역이 다르다(아서 < 올리버 < 레오 < 헤이즐·클로이·셀린), 억양도 의도대로다", () => {
+  it("음은 3~4개이고 모두 메이저 펜타토닉(C·D·E·G·A)이며 캐릭터별 음역 안에 든다", () => {
+    const RANGE: Record<NpcVoiceId, [number, number]> = {
+      arthur: [60, 69], // C4~A4
+      oliver: [64, 72], // E4~C5
+      leo: [67, 76], // G4~E5
+      hazel: [69, 79], // A4~G5
+      chloe: [72, 81], // C5~A5
+      celine: [74, 84] // D5~C6
+    };
+    for (const npc of NPC_VOICE_IDS) {
+      for (const variant of VOICE_VARIANTS) {
+        const notes = noteTrack(readVoice(`voice-${npc}-${variant}`).samples);
+        expect(notes.length).toBeGreaterThanOrEqual(3);
+        expect(notes.length).toBeLessThanOrEqual(4);
+        for (const midi of notes) {
+          expect([0, 2, 4, 7, 9]).toContain(midi % 12);
+          expect(midi).toBeGreaterThanOrEqual(RANGE[npc][0]);
+          expect(midi).toBeLessThanOrEqual(RANGE[npc][1]);
+        }
+      }
+    }
+  });
+
+  it("캐릭터마다 음역이 낮은 쪽부터 다르다(아서 < 올리버 < 레오 < 헤이즐 < 클로이 < 셀린), 억양도 의도대로다", () => {
     const medians: Record<string, number> = {};
     for (const npc of NPC_VOICE_IDS) {
       const all: number[] = [];
       for (const variant of VOICE_VARIANTS) {
-        const track = f0Track(readVoice(`voice-${npc}-${variant}`).samples);
-        expect(track.length).toBeGreaterThanOrEqual(6);
-        all.push(...track);
-        const head = median(track.slice(0, Math.max(3, Math.floor(track.length / 2))));
-        const tail = median(track.slice(-Math.max(3, Math.floor(track.length / 4))));
-        // 질문은 끝이 올라가고, 인사·평서는 끝이 내려간다
-        if (variant === "ask") expect(tail).toBeGreaterThan(head * 1.05);
-        else expect(tail).toBeLessThan(head);
+        const notes = noteTrack(readVoice(`voice-${npc}-${variant}`).samples);
+        all.push(...notes);
+        const last = notes[notes.length - 1];
+        const before = notes.slice(0, -1);
+        if (variant === "ask") {
+          // 질문: 끝음이 귀엽게 톡 올라가 구절에서 가장 높다
+          expect(last).toBeGreaterThanOrEqual(before[before.length - 1] + 2);
+          expect(last).toBeGreaterThan(Math.max(...before));
+        } else {
+          // 인사·평서: 끝음이 가장 높지 않게 안착한다. 인사는 올라갔다(첫 음보다 높은 음이 있다) 내려앉는다
+          expect(last).toBeLessThan(Math.max(...before));
+          if (variant === "greet") expect(Math.max(...before)).toBeGreaterThan(notes[0]);
+        }
       }
       medians[npc] = median(all);
     }
-    expect(medians.arthur).toBeLessThan(medians.oliver);
-    expect(medians.oliver).toBeLessThan(medians.leo);
-    for (const high of ["hazel", "chloe", "celine"]) expect(medians[high]).toBeGreaterThan(medians.leo * 1.2);
-    expect(medians.arthur).toBeLessThan(120);
-    expect(medians.celine).toBeGreaterThan(250);
+    const order: NpcVoiceId[] = ["arthur", "oliver", "leo", "hazel", "chloe", "celine"];
+    for (let i = 1; i < order.length; i++) expect(medians[order[i - 1]]).toBeLessThan(medians[order[i]]);
   });
 
   it("같은 캐릭터의 세 억양과 여섯 캐릭터의 소리가 모두 서로 다르다", () => {

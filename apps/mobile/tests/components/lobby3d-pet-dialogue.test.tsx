@@ -6,7 +6,17 @@ import { TYPE_CHAR_MS } from "@/components/dialogue/typewriter";
 import { PetDialogue, petDialogueChoices } from "@/components/lobby3d/screen/pet-dialogue";
 import { createStore } from "@/components/lobby3d/screen/store";
 import type { ViewState } from "@/components/lobby3d/screen/types";
+import { cancelNpcVoice, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
 import { LAROOP_DIALOGUE_COLOR, dialogueTagColor } from "@/lib/npc-dialogue";
+
+jest.mock("@/lib/audio/npc-voice", () => ({
+  ...jest.requireActual<typeof import("@/lib/audio/npc-voice")>("@/lib/audio/npc-voice"),
+  playNpcCharBlip: jest.fn(),
+  cancelNpcVoice: jest.fn(),
+  preloadNpcVoice: jest.fn()
+}));
+const blip = jest.mocked(playNpcCharBlip);
+const typed = () => blip.mock.calls.map(([, char]) => char).join("");
 
 const LINE = "쓰다 만 답이 있어. 마저 써 볼까?";
 const base: ViewState = { bubbleText: "", bubbleButton: null, place: null, idleBubble: false, npcText: "", petText: "", petButton: null };
@@ -21,7 +31,10 @@ function setup(view: Partial<ViewState>, active = true) {
   return { store, onButton, onClose, ui, mount: () => render(ui(active)) };
 }
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+});
 afterEach(() => jest.useRealTimers());
 
 /** 정해진 글자 수만큼 타자를 친다(글자마다 상태가 바뀌어 다음 타이머가 걸린다) */
@@ -132,4 +145,65 @@ test("선택지 묶음과 이름표 색 도우미", () => {
   expect(petDialogueChoices(null, onButton, onClose).map((c) => c.label)).toEqual(["닫기"]);
   expect(dialogueTagColor("laroop")).toBe(LAROOP_DIALOGUE_COLOR);
   expect(dialogueTagColor("oliver")).toBe("#2D6AA8");
+});
+
+describe("라룹이 대사 타이핑 블립(npc-voice)", () => {
+  test("대화창이 열릴 때 라룹이 블립을 미리 만들고, 글자가 찍힐 때마다 라룹이 블립을 요청한다(공백·문장부호 거름은 npc-voice가 한다)", async () => {
+    const { mount } = setup({ petText: "정말? 좋아!", petButton: null });
+    await mount();
+    expect(preloadNpcVoice).toHaveBeenCalledWith("laroop");
+    expect(blip).not.toHaveBeenCalled();
+    await typeChars(1);
+    expect(blip.mock.calls).toEqual([["laroop", "정", false]]);
+    await typeChars(Array.from("정말? 좋아!").length);
+    expect(typed()).toBe("정말? 좋아!");
+    expect(blip.mock.calls.every(([npc]) => npc === "laroop")).toBe(true);
+    // ? ! 앞 글자와 ? ! 자리가 강조
+    expect(blip.mock.calls.filter(([, , emphasized]) => emphasized).map(([, char]) => char)).toEqual(["말", "?", "아", "!"]);
+  });
+
+  test("타자 중 눌러서 한 번에 보이면 켜진 소리를 바로 멈추고 더 내지 않는다", async () => {
+    const { mount } = setup({ petText: LINE, petButton: null });
+    await mount();
+    await typeChars(3);
+    const before = blip.mock.calls.length;
+    jest.mocked(cancelNpcVoice).mockClear();
+    await fireEvent.press(screen.getByRole("button", { name: "대사 모두 보기" }));
+    expect(cancelNpcVoice).toHaveBeenCalled();
+    await typeChars(Array.from(LINE).length);
+    expect(blip.mock.calls).toHaveLength(before);
+  });
+
+  test("새 대사(라룹이를 다시 누름)로 바뀌면 소리를 멈추고 새 대사를 처음부터 블립으로 친다", async () => {
+    const { store, mount } = setup({ petText: LINE, petButton: null });
+    await mount();
+    await typeChars(3);
+    jest.mocked(cancelNpcVoice).mockClear();
+    blip.mockClear();
+    await act(async () => store.set({ ...store.get(), petText: "다음 한마디야." }));
+    expect(cancelNpcVoice).toHaveBeenCalled();
+    await typeChars(2);
+    expect(typed()).toBe("다음");
+  });
+
+  test("대화가 닫히면(active false) 소리를 멈추고 더 내지 않는다", async () => {
+    const { ui, mount } = setup({ petText: LINE, petButton: null });
+    await mount();
+    await typeChars(2);
+    jest.mocked(cancelNpcVoice).mockClear();
+    const before = blip.mock.calls.length;
+    await screen.rerender(ui(false));
+    expect(cancelNpcVoice).toHaveBeenCalled();
+    await typeChars(5);
+    expect(blip.mock.calls).toHaveLength(before);
+  });
+
+  test("대화창이 사라지면(언마운트) 켜진 소리를 멈춘다", async () => {
+    const { mount } = setup({ petText: LINE, petButton: null });
+    const view = await mount();
+    await typeChars(2);
+    jest.mocked(cancelNpcVoice).mockClear();
+    await view.unmount();
+    expect(cancelNpcVoice).toHaveBeenCalled();
+  });
 });

@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import { TYPE_CHAR_MS, TYPE_SENTENCE_PAUSE_MS } from "@/components/dialogue/typewriter";
-import { cancelNpcVoice, playNpcCharBlip } from "@/lib/audio/npc-voice";
+import { cancelNpcVoice, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
 import { playFriendshipFanfareSfx } from "@/lib/audio/sfx";
 import { getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
@@ -19,7 +19,7 @@ jest.mock("@/lib/api", () => ({
 }));
 jest.mock("@/lib/audio/npc-voice", () => ({
   ...jest.requireActual<typeof import("@/lib/audio/npc-voice")>("@/lib/audio/npc-voice"),
-  playNpcCharBlip: jest.fn(), cancelNpcVoice: jest.fn()
+  playNpcCharBlip: jest.fn(), cancelNpcVoice: jest.fn(), preloadNpcVoice: jest.fn()
 }));
 jest.mock("@/lib/audio/sfx", () => ({
   ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"),
@@ -84,6 +84,12 @@ test("오프닝 대사는 한 글자씩 찍히고, 글자마다 그 NPC의 블�
   expect(typed()).toBe(OPENING);
   expect(blip.mock.calls.every(([npc]) => npc === "oliver")).toBe(true);
   expect(blip.mock.calls.filter(([, , emphasized]) => emphasized).map(([, char]) => char)).toEqual(["r", "?"]);
+});
+
+test("대화창이 열릴 때 그 이웃의 블립 플레이어를 미리 만든다(첫 글자부터 바로 울리게)", async () => {
+  await render(sheet("hazel"));
+  expect(preloadNpcVoice).toHaveBeenCalledWith("hazel");
+  expect(blip).not.toHaveBeenCalled();
 });
 
 test("헤이즐 대화는 헤이즐의 블립을 요청한다", async () => {

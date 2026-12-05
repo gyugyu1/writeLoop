@@ -1,19 +1,23 @@
 import { isFanfareQuiet, msSinceSfx, registerSfxHooks, sfxAudioModule, SFX_VOLUME, NPC_BUBBLE_AFTER_PET_MS } from "./sfx";
 import { isSfxEnabled, subscribeSoundSettings } from "./sound-settings";
 
-// NPC 여섯(올리버·헤이즐·아서·클로이·레오·셀린)의 '다다다다' 한 글자 블립(35~55ms 건조한 타격음).
-// - 블립 파일 24개(캐릭터 6 × 1·2·3·hi)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md). 1·2·3은 말투 피치 변주, hi는 ?·! 앞에서 올라가는 강조 블립이다.
+// NPC 여섯(올리버·헤이즐·아서·클로이·레오·셀린)과 라룹이 펫의 '다다다다' 한 글자 블립(소리 40~55ms + 무음 꼬리, 파일 전체 175ms).
+// - 블립 파일 28개(캐릭터 7 × 1·2·3·hi)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md). 1·2·3은 말투 피치 변주, hi는 ?·! 앞에서 올라가는 강조 블립이다.
+//   뒤의 무음 꼬리는 안드로이드 ExoPlayer가 끝 근처의 아주 짧은 소리를 씹지 않게 하는 안전 꼬리다(소리가 끝나도 곧 다시 감아 틀 수 있다).
 // - 말풍선·대화창 글이 한 글자씩 찍힐 때마다 playNpcCharBlip를 부른다. 공백·줄바꿈·문장부호(. , ; :)는 소리를 내지 않고, 글자마다 BLIP_MIN_INTERVAL_MS 이상 간격을 둔다.
 //   소리 나는 글자는 1→2→3 순서로 돈다(? ! 앞 글자와 ? ! 자리는 hi).
-// - 플레이어는 지금 말하는 NPC의 네 블립만(최대 VOICE_MAX_PLAYERS개) 처음 낼 때 만들어 돌려 쓴다. 다른 NPC가 말하면 앞 NPC의 것은 놓는다.
-// - 효과음을 끄면(sound-settings) 내지 않고 켜진 소리도 멈춘다. 우정 팡파르가 울리는 동안과 라룹이 펫 소리 직후는 내지 않는다.
+// - 플레이어는 지금 말하는 NPC의 네 블립만(최대 VOICE_MAX_PLAYERS개) 돌려 쓴다. 대화창이 열리거나 구역에 들어설 때 preloadNpcVoice로 미리 만들어
+//   첫 글자부터 지연 없이 울리게 한다(없으면 처음 낼 때 만든다). 다른 NPC가 말하면 앞 NPC의 것은 놓는다.
+// - 막 만든 플레이어는 이미 맨 앞이라 되감지 않고 바로 play()한다. 한 번 쓴 플레이어는 seekTo(0)으로 되감은 뒤 play()한다
+//   (expo-audio Android: seekTo는 메인 큐 비동기, play는 메인에서 playWhenReady를 켜서 순서가 바뀌어도 되감긴 뒤부터 소리가 난다).
+// - 효과음을 끄면(sound-settings) 내지 않고 켜진 소리도 멈춘다. 우정 팡파르가 울리는 동안과 라룹이 펫을 누른 직후(라룹이 대화 블립은 제외)는 내지 않는다.
 //   로비가 닫히면(releaseSfx) 모두 놓고, 화면을 떠나거나 대화창을 닫으면 cancelNpcVoice로 멈춘다. 불러오거나 틀지 못하면 소리만 없다.
 
-export type NpcVoiceId = "oliver" | "hazel" | "arthur" | "chloe" | "leo" | "celine";
+export type NpcVoiceId = "oliver" | "hazel" | "arthur" | "chloe" | "leo" | "celine" | "laroop";
 export type BlipVariant = "1" | "2" | "3" | "hi";
 export type BlipKey = `${NpcVoiceId}-${BlipVariant}`;
 
-export const NPC_VOICE_IDS: readonly NpcVoiceId[] = ["oliver", "hazel", "arthur", "chloe", "leo", "celine"];
+export const NPC_VOICE_IDS: readonly NpcVoiceId[] = ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "laroop"];
 export const BLIP_VARIANTS: readonly BlipVariant[] = ["1", "2", "3", "hi"];
 
 const SOURCES: Record<BlipKey, number> = {
@@ -40,13 +44,17 @@ const SOURCES: Record<BlipKey, number> = {
   "celine-1": require("../../../assets/audio/sfx/voice/blip-celine-1.wav"),
   "celine-2": require("../../../assets/audio/sfx/voice/blip-celine-2.wav"),
   "celine-3": require("../../../assets/audio/sfx/voice/blip-celine-3.wav"),
-  "celine-hi": require("../../../assets/audio/sfx/voice/blip-celine-hi.wav")
+  "celine-hi": require("../../../assets/audio/sfx/voice/blip-celine-hi.wav"),
+  "laroop-1": require("../../../assets/audio/sfx/voice/blip-laroop-1.wav"),
+  "laroop-2": require("../../../assets/audio/sfx/voice/blip-laroop-2.wav"),
+  "laroop-3": require("../../../assets/audio/sfx/voice/blip-laroop-3.wav"),
+  "laroop-hi": require("../../../assets/audio/sfx/voice/blip-laroop-hi.wav")
 };
 
-/** 블립 볼륨(효과음과 같다). 파일은 소리가 나는 부분의 RMS -23.5dBFS로 맞춰 두었다. */
-export const VOICE_VOLUME = SFX_VOLUME;
-/** 글자 블립 사이 최소 간격(밀리초). 이보다 빨리 찍히는 글자는 소리를 건너뛴다(타자가 빨라도 '다다다다'가 뭉개지지 않게). */
-export const BLIP_MIN_INTERVAL_MS = 50;
+/** 블립 볼륨. 파일이 소리 나는 부분의 RMS -14.5dBFS·피크 -3.5dBFS로 이미 크게 만들어져 있어, BGM(-20 LUFS) 위에서 또렷하게 들리도록 효과음(0.7)보다 높인다. */
+export const VOICE_VOLUME = 0.95;
+/** 글자 블립 사이 최소 간격(밀리초). 말풍선(32ms)·대화창(40ms) 타자 속도에서 거의 모든 글자마다 울리고, 그보다 빠르게 찍히는 글자만 건너뛴다. */
+export const BLIP_MIN_INTERVAL_MS = 32;
 /** 동시에 들고 있을 블립 플레이어 수의 상한(말하는 NPC의 1·2·3·hi). */
 export const VOICE_MAX_PLAYERS = 4;
 /** 순환하는 일반 블립 순서. */
@@ -96,6 +104,8 @@ export function heldBlipKeys(): BlipKey[] {
 }
 
 const players = new Map<BlipKey, Player>();
+/** 만든 뒤 아직 한 번도 틀지 않은 플레이어(맨 앞이라 되감지 않고 바로 튼다). */
+const fresh = new WeakSet<Player>();
 let poolNpc: NpcVoiceId | null = null;
 let lastPlayer: Player | null = null;
 let lastBlipAt = Number.NEGATIVE_INFINITY;
@@ -152,6 +162,7 @@ function playerFor(npc: NpcVoiceId, key: BlipKey, module: NonNullable<ReturnType
   if (held) return held;
   try {
     const player = module.createAudioPlayer(SOURCES[key]);
+    fresh.add(player);
     players.set(key, player);
     // 상한을 넘으면(방어) 오래 안 쓴 것부터 놓는다
     for (const [oldKey, old] of players) {
@@ -172,15 +183,31 @@ function playerFor(npc: NpcVoiceId, key: BlipKey, module: NonNullable<ReturnType
 }
 
 /**
+ * 이 NPC의 블립 플레이어(1·2·3·hi)를 미리 만들어 둔다(대화창이 열리거나 구역에 들어설 때). 첫 글자부터 만들기·준비 지연 없이 울린다.
+ * 효과음이 꺼져 있거나 재생 모듈이 없거나 만들지 못하면 false(소리만 없고, 처음 낼 때 다시 만든다). 네 플레이어가 모두 준비돼 있으면 true.
+ */
+export function preloadNpcVoice(npc: NpcVoiceId): boolean {
+  if (!isSfxEnabled()) return false;
+  const module = sfxAudioModule();
+  if (!module) return false;
+  for (const variant of BLIP_VARIANTS) {
+    const key: BlipKey = `${npc}-${variant}`;
+    if (!playerFor(npc, key, module)) return false;
+  }
+  return true;
+}
+
+/**
  * 글자 하나가 찍힐 때 그 NPC의 블립을 낸다. 낸 블립이 있으면 true.
  * 공백·줄바꿈·문장부호(. , ; :)는 내지 않는다. 직전 블립과 BLIP_MIN_INTERVAL_MS 안이면 건너뛴다.
  * 일반 글자는 1→2→3 순서로 돌고, isEmphasized(? ! 앞 글자·? ! 자리)는 hi를 낸다(순환은 그대로 이어진다).
- * 효과음이 꺼져 있거나 우정 팡파르가 울리는 동안·라룹이 펫 소리 직후에도 내지 않는다.
+ * 효과음이 꺼져 있거나 우정 팡파르가 울리는 동안에는 내지 않고, 라룹이 펫을 누른 직후(NPC_BUBBLE_AFTER_PET_MS)에는 라룹이가 아닌 NPC의 블립을 내지 않는다
+ * (라룹이 대화창이 열린 뒤 라룹이 대사 블립은 펫 소리에 막히지 않는다).
  */
 export function playNpcCharBlip(npc: NpcVoiceId, char: string, isEmphasized = false): boolean {
   if (isSilentChar(char)) return false;
   if (!isSfxEnabled()) return false;
-  if (msSinceSfx("petTap") < NPC_BUBBLE_AFTER_PET_MS) return false;
+  if (npc !== "laroop" && msSinceSfx("petTap") < NPC_BUBBLE_AFTER_PET_MS) return false;
   if (isFanfareQuiet()) return false;
   const now = Date.now();
   if (now - lastBlipAt < BLIP_MIN_INTERVAL_MS) return false;
@@ -195,7 +222,7 @@ export function playNpcCharBlip(npc: NpcVoiceId, char: string, isEmphasized = fa
   if (!player) return false;
   try {
     player.volume = VOICE_VOLUME;
-    Promise.resolve(player.seekTo(0)).catch(() => undefined);
+    if (!fresh.delete(player)) Promise.resolve(player.seekTo(0)).catch(() => undefined);
     player.play();
   } catch (error) {
     console.warn("[voice] 블립을 틀지 못했습니다", error);

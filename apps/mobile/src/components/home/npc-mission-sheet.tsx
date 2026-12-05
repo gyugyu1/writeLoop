@@ -21,7 +21,7 @@ import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
 import { buildLoginHref } from "@/lib/login-redirect";
 import { playFriendshipFanfareSfx } from "@/lib/audio/sfx";
-import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip } from "@/lib/audio/npc-voice";
+import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
 import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
 import { buildNpcCelebration,isNpcCelebrationReaction, isNpcFanfareMoment, npcReplyBalance, npcReplyEarned, type NpcCelebration } from "@/lib/npc-friendship";
 import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
@@ -164,6 +164,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     if (pager.reveal.done) cancelNpcVoice();
   }, [pager.reveal.done]);
   useEffect(() => cancelNpcVoice, [pager.pageKey, mode]);
+  // 대화창이 열릴 때 이 이웃의 블립 플레이어를 미리 만들어 첫 글자부터 바로 울리게 한다
+  useEffect(() => {
+    preloadNpcVoice(npcId);
+  }, [npcId]);
   // 타깃 표현은 위쪽 카드에서 보여 주므로 "써 볼 표현" 칩에서는 겹치는 것을 뺀다.
   const targetKeys = new Set((session?.targetExpressions ?? []).map(normalizeExpressionKey));
   const phrases = [...new Set((session?.suggestedPhrases ?? []).map((phrase) => phrase.trim()).filter(Boolean))]

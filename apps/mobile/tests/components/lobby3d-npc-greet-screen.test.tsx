@@ -21,7 +21,8 @@ jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib
 jest.mock("@/lib/audio/npc-voice", () => ({
   ...jest.requireActual<typeof import("@/lib/audio/npc-voice")>("@/lib/audio/npc-voice"),
   playNpcCharBlip: jest.fn(),
-  cancelNpcVoice: jest.fn()
+  cancelNpcVoice: jest.fn(),
+  preloadNpcVoice: jest.fn()
 }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() } }));
 jest.mock("@/components/lobby3d/lobby3d-canvas", () => {

@@ -1,5 +1,6 @@
-// NPC 여섯의 '다다다다' 한 글자 블립(2026-12-05): 파일 24개 규격·길이(35~55ms)·피크·용량·음역 순서·금속 배음 없음,
-// 글자별 재생(공백·문장부호 침묵, 최소 간격, 1→2→3 순환, ? ! 강조 hi), 캐릭터 풀 교체·플레이어 수 상한, 음소거·팡파르·라룹이 분리, 취소·정리.
+// NPC 여섯 + 라룹이의 '다다다다' 한 글자 블립(2026-12-05): 파일 28개 규격(소리 40~55ms + 무음 꼬리 = 전체 170~180ms, 활성 RMS -15~-14dBFS·피크 -4~-3dBFS,
+// 용량 16KB 이하)·1.0~2.6kHz 타격 어택·음역 순서(7인)·금속 배음 없음, 글자별 재생(공백·문장부호 침묵, 최소 간격 32ms, 1→2→3 순환, ? ! 강조 hi),
+// 미리 만들기(preloadNpcVoice)·처음 재생은 되감지 않고 재사용은 되감아 재생, 캐릭터 풀 교체·플레이어 수 상한, 음소거·팡파르·라룹이 펫 소리 분리, 취소·정리.
 // expo-audio는 가짜 플레이어로 대신한다.
 import fs from "node:fs";
 import path from "node:path";
@@ -16,6 +17,7 @@ import {
   isSilentChar,
   npcVoiceOfArea,
   playNpcCharBlip,
+  preloadNpcVoice,
   resetNpcVoiceForTest,
   type BlipVariant,
   type NpcVoiceId
@@ -38,6 +40,13 @@ function peakOf(samples: Float32Array) {
   let peak = 0;
   for (const v of samples) peak = Math.max(peak, Math.abs(v));
   return peak;
+}
+/** 소리가 나는 길이(ms): 피크의 0.5%를 넘는 마지막 샘플까지. 그 뒤는 무음 꼬리다. */
+function activeMs(samples: Float32Array) {
+  const threshold = peakOf(samples) * 0.005;
+  let last = samples.length - 1;
+  while (last > 0 && Math.abs(samples[last]) <= threshold) last -= 1;
+  return ((last + 1) / RATE) * 1000;
 }
 /** 소리가 나는 부분(피크의 3% 넘는 샘플)의 RMS(dBFS). 기존 효과음 테스트와 같은 정의. */
 function activeRmsDb(samples: Float32Array) {
@@ -75,6 +84,10 @@ function steadyHz(samples: Float32Array) {
 }
 /** 3kHz 위쪽(금속·벨 배음이 있을 자리)의 에너지 비율. 3~12kHz를 250Hz 간격 푸리에 성분으로 잰다. */
 function highBandRatio(samples: Float32Array) {
+  return bandRatio(samples, 3000, Infinity);
+}
+/** 100~12kHz(250Hz 간격 푸리에 성분) 가운데 [from, to) Hz 대역의 에너지 비율. */
+function bandRatio(samples: Float32Array, from: number, to: number) {
   const power = (hz: number) => {
     let re = 0;
     let im = 0;
@@ -89,19 +102,19 @@ function highBandRatio(samples: Float32Array) {
   for (let hz = 100; hz <= 12000; hz += 250) {
     const p = power(hz);
     all += p;
-    if (hz >= 3000) high += p;
+    if (hz >= from && hz < to) high += p;
   }
   return high / all;
 }
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 describe("블립 파일", () => {
-  it("캐릭터 여섯 × 블립 넷(1·2·3·hi) = 스물네 파일이 모두 있고, 폴더에는 그 파일뿐이다", () => {
-    expect(NAMES).toHaveLength(24);
+  it("캐릭터 일곱 × 블립 넷(1·2·3·hi) = 스물여덟 파일이 모두 있고, 폴더에는 그 파일뿐이다", () => {
+    expect(NAMES).toHaveLength(28);
     expect(fs.readdirSync(VOICE_DIR).sort()).toEqual(NAMES.map((name) => `${name}.wav`).sort());
   });
 
-  it("모두 표준 44바이트 헤더의 PCM 16비트·44.1kHz·모노 WAV이고 길이는 35~55ms, 용량은 6KB 이하(상한 90KB)다", () => {
+  it("모두 표준 44바이트 헤더의 PCM 16비트·44.1kHz·모노 WAV이고 전체 길이는 170~180ms, 용량은 16KB 이하(상한 90KB)다", () => {
     for (const name of NAMES) {
       const { file } = readBlip(name);
       expect(file.subarray(0, 4).toString("latin1")).toBe("RIFF");
@@ -117,39 +130,51 @@ describe("블립 파일", () => {
       expect(file.readUInt16LE(34)).toBe(16);
       expect(file.subarray(36, 40).toString("latin1")).toBe("data");
       expect(file.readUInt32LE(40)).toBe(file.length - 44);
-      expect(file.length).toBeLessThanOrEqual(6 * 1024);
+      expect(file.length).toBeLessThanOrEqual(16 * 1024);
       expect(file.length).toBeLessThanOrEqual(90 * 1024);
       const ms = ((file.length - 44) / 2 / RATE) * 1000;
-      expect(ms).toBeGreaterThanOrEqual(35);
-      expect(ms).toBeLessThanOrEqual(55);
+      expect(ms).toBeGreaterThanOrEqual(170);
+      expect(ms).toBeLessThanOrEqual(180);
     }
   });
 
-  it("피크는 -1dBFS 이하(실제 -10dBFS 이하)이고 소리가 나는 부분의 RMS는 -25~-22dBFS다", () => {
+  it("폰 스피커에서도 BGM 위에 들리도록 소리 나는 부분의 RMS는 -15~-14dBFS, 피크는 -4~-3dBFS(-1dBTP 이하, 클리핑 없음)다", () => {
     for (const name of NAMES) {
       const { samples } = readBlip(name);
       const peakDb = 20 * Math.log10(peakOf(samples));
       expect(peakDb).toBeLessThanOrEqual(-1);
-      expect(peakDb).toBeLessThanOrEqual(-10);
+      expect(peakDb).toBeGreaterThanOrEqual(-4);
+      expect(peakDb).toBeLessThanOrEqual(-3);
       const rms = activeRmsDb(samples);
-      expect(rms).toBeGreaterThanOrEqual(-25);
-      expect(rms).toBeLessThanOrEqual(-22);
+      expect(rms).toBeGreaterThanOrEqual(-15);
+      expect(rms).toBeLessThanOrEqual(-14);
     }
   });
 
-  it("앞뒤 불필요한 무음이 없고, 끝이 뚝 끊기지 않고 깔끔하게 멈춘다(여운 없음)", () => {
+  it("소리는 앞에서 바로(3ms 안) 시작해 40~55ms에 톡 끊기고, 뒤에는 120ms 넘는 순수 무음(0) 꼬리가 붙는다", () => {
     for (const name of NAMES) {
       const { samples } = readBlip(name);
       const threshold = peakOf(samples) * 0.02;
       const first = samples.findIndex((v) => Math.abs(v) > threshold);
-      let last = samples.length - 1;
-      while (last > 0 && Math.abs(samples[last]) <= threshold) last -= 1;
       expect(first / RATE).toBeLessThanOrEqual(0.003);
-      expect((samples.length - 1 - last) / RATE).toBeLessThanOrEqual(0.012);
-      expect(Math.abs(samples[samples.length - 1])).toBeLessThan(0.002);
-      // 마지막 12ms는 처음 12ms의 몸통보다 훨씬 작다(길게 울리지 않는다)
-      const tail = samples.slice(samples.length - Math.round(0.012 * RATE));
-      expect(peakOf(tail)).toBeLessThan(peakOf(samples) * 0.25);
+      const active = activeMs(samples);
+      expect(active).toBeGreaterThanOrEqual(40);
+      expect(active).toBeLessThanOrEqual(55);
+      // 파일 뒤쪽 120ms는 정확히 0인 순수 무음 꼬리다(ExoPlayer가 끝 근처의 짧은 소리를 씹지 않게 하는 안전 꼬리)
+      const tail = samples.slice(samples.length - Math.round(0.12 * RATE));
+      expect(peakOf(tail)).toBe(0);
+      expect(samples[Math.round((active / 1000) * RATE) + 1]).toBeDefined();
+      // 소리 끝은 페이드돼 뚝 끊기지 않는다(마지막 소리 구간 12ms는 몸통 피크보다 훨씬 작다)
+      const fade = samples.slice(Math.round((active / 1000) * RATE) - Math.round(0.012 * RATE), Math.round((active / 1000) * RATE));
+      expect(peakOf(fade)).toBeLessThan(peakOf(samples) * 0.25);
+    }
+  });
+
+  it("폰 스피커가 잘 울리는 1.0~2.6kHz 대역의 건조한 타격 어택이 처음 6ms에 실려 있다(에너지의 15% 넘음, 이전 파일은 2%)", () => {
+    for (const name of NAMES) {
+      const { samples } = readBlip(name);
+      const attack = samples.slice(0, Math.round(0.006 * RATE));
+      expect(bandRatio(attack, 1000, 2750)).toBeGreaterThan(0.15);
     }
   });
 
@@ -159,7 +184,7 @@ describe("블립 파일", () => {
     }
   });
 
-  it("npc-voice.ts가 스물네 파일을 모두 키에 맞게 require로 연결한다", () => {
+  it("npc-voice.ts가 스물여덟 파일을 모두 키에 맞게 require로 연결한다", () => {
     const source = fs.readFileSync(path.join(__dirname, "../../../src/lib/audio/npc-voice.ts"), "utf8");
     for (const npc of NPC_VOICE_IDS) {
       for (const variant of BLIP_VARIANTS) {
@@ -168,17 +193,18 @@ describe("블립 파일", () => {
     }
   });
 
-  it("캐릭터마다 음역이 낮은 쪽부터 다르다(아서 < 올리버 < 레오 < 헤이즐 < 클로이 < 셀린)", () => {
+  it("캐릭터마다 음역이 낮은 쪽부터 다르다(아서 < 올리버 < 레오 < 헤이즐 < 클로이 < 라룹이 < 셀린)", () => {
     const RANGE: Record<NpcVoiceId, [number, number]> = {
       arthur: [180, 220],
       oliver: [230, 275],
       leo: [290, 345],
       hazel: [360, 430],
       chloe: [430, 510],
+      laroop: [460, 540],
       celine: [490, 570]
     };
     const medians: number[] = [];
-    for (const npc of ["arthur", "oliver", "leo", "hazel", "chloe", "celine"] as const) {
+    for (const npc of ["arthur", "oliver", "leo", "hazel", "chloe", "laroop", "celine"] as const) {
       const hz = Object.fromEntries(BLIP_VARIANTS.map((variant) => [variant, steadyHz(readBlip(`blip-${npc}-${variant}`).samples)])) as Record<BlipVariant, number>;
       // 1·2·3은 캐릭터 음역 안(측정 오차 3%)이고, 변주는 1 < 2 < 3 순서로 올라간다
       for (const variant of ["1", "2", "3"] as const) {
@@ -194,9 +220,9 @@ describe("블립 파일", () => {
     expect([...medians].sort((a, b) => a - b)).toEqual(medians);
   });
 
-  it("스물네 파일이 모두 서로 다른 소리다", () => {
+  it("스물여덟 파일이 모두 서로 다른 소리다", () => {
     const seen = new Set(NAMES.map((name) => readBlip(name).file.subarray(44).toString("base64")));
-    expect(seen.size).toBe(24);
+    expect(seen.size).toBe(28);
   });
 });
 
@@ -226,8 +252,8 @@ describe("글자 판별", () => {
     expect(npcVoiceOfArea("village")).toBeNull();
   });
 
-  it("NpcVoiceId는 여섯 명이다", () => {
-    const ids: NpcVoiceId[] = ["oliver", "hazel", "arthur", "chloe", "leo", "celine"];
+  it("NpcVoiceId는 NPC 여섯 + 라룹이, 일곱이다", () => {
+    const ids: NpcVoiceId[] = ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "laroop"];
     expect([...NPC_VOICE_IDS]).toEqual(ids);
   });
 });
@@ -292,14 +318,30 @@ function typeText(npc: NpcVoiceId, text: string, gap = STEP) {
 }
 
 describe("글자별 블립 재생", () => {
-  it("플레이어를 만들어 처음부터 틀고, 볼륨은 효과음과 같다", () => {
+  it("플레이어를 만들어 되감지 않고 바로 틀고, 볼륨은 BGM 위에서 또렷하도록 효과음보다 높다(0.95)", () => {
     expect(playNpcCharBlip("arthur", "W")).toBe(true);
     expect(players).toHaveLength(1);
     expect(players[0].playCalls).toBe(1);
-    expect(players[0].seekCalls).toEqual([0]);
+    expect(players[0].seekCalls).toEqual([]);
     expect(players[0].volume).toBe(VOICE_VOLUME);
-    expect(VOICE_VOLUME).toBe(SFX_VOLUME);
+    expect(VOICE_VOLUME).toBe(0.95);
+    expect(VOICE_VOLUME).toBeGreaterThan(SFX_VOLUME);
     expect(heldBlipKeys()).toEqual(["arthur-1"]);
+  });
+
+  it("한 번 튼 플레이어를 다시 틀 때는 처음으로 되감은 뒤 튼다", () => {
+    for (const ch of "abcd") {
+      playNpcCharBlip("hazel", ch);
+      jest.advanceTimersByTime(STEP);
+    }
+    // a(1) b(2) c(3)는 첫 재생이라 되감지 않고, d(1)는 다시 틀므로 되감는다
+    expect(players.map((p) => p.seekCalls)).toEqual([[0], [], []]);
+    expect(players.map((p) => p.playCalls)).toEqual([2, 1, 1]);
+  });
+
+  it("라룹이도 말한다: 일곱 번째 NPC로 1→2→3→hi 블립을 낸다", () => {
+    typeText("laroop", "abcd?");
+    expect(heldBlipKeys()).toEqual(["laroop-1", "laroop-2", "laroop-3", "laroop-hi"]);
   });
 
   it("공백·줄바꿈·문장부호(. , ; :)에서는 소리를 내지 않는다", () => {
@@ -331,22 +373,64 @@ describe("글자별 블립 재생", () => {
     expect(players[1].playCalls).toBe(3);
   });
 
-  it("직전 블립과 최소 간격(50ms) 안의 글자는 건너뛴다", () => {
+  it("직전 블립과 최소 간격(32ms) 안의 글자는 건너뛴다", () => {
     expect(playNpcCharBlip("oliver", "a")).toBe(true);
     jest.advanceTimersByTime(STEP - 1);
     expect(playNpcCharBlip("oliver", "b")).toBe(false);
     jest.advanceTimersByTime(1);
     expect(playNpcCharBlip("oliver", "c")).toBe(true);
-    expect(BLIP_MIN_INTERVAL_MS).toBeGreaterThanOrEqual(50);
-    expect(BLIP_MIN_INTERVAL_MS).toBeLessThanOrEqual(60);
+    expect(BLIP_MIN_INTERVAL_MS).toBe(32);
     // 건너뛴 글자는 순환도 앞으로 가지 않는다
     expect(heldBlipKeys()).toEqual(["oliver-1", "oliver-2"]);
   });
 
-  it("글자가 40ms(대화창)·32ms(말풍선) 간격으로 찍혀도 두 글자에 한 번꼴(50ms 이상 간격)로 낸다", () => {
-    expect(typeText("leo", "abcdefgh", 40).filter(Boolean)).toHaveLength(4);
+  it("글자가 40ms(대화창)·32ms(말풍선) 간격으로 찍히면 거의 모든 글자마다 울리고, 더 빠른 20ms 간격이면 두 글자에 한 번꼴이다", () => {
+    expect(typeText("leo", "abcdefgh", 40).filter(Boolean)).toHaveLength(8);
     jest.advanceTimersByTime(1000);
-    expect(typeText("leo", "abcdefgh", 32).filter(Boolean)).toHaveLength(4);
+    expect(typeText("leo", "abcdefgh", 32).filter(Boolean)).toHaveLength(8);
+    jest.advanceTimersByTime(1000);
+    expect(typeText("leo", "abcdefgh", 20).filter(Boolean)).toHaveLength(4);
+  });
+});
+
+describe("미리 만들기(preloadNpcVoice)", () => {
+  it("이 NPC의 블립 플레이어 넷(1·2·3·hi)을 미리 만들고, 첫 글자는 만들기 지연 없이 되감지 않고 바로 튼다", () => {
+    expect(preloadNpcVoice("laroop")).toBe(true);
+    expect(players).toHaveLength(4);
+    expect(heldBlipKeys()).toEqual(["laroop-1", "laroop-2", "laroop-3", "laroop-hi"]);
+    expect(players.every((p) => p.playCalls === 0 && p.seekCalls.length === 0)).toBe(true);
+    audio.createAudioPlayer.mockClear();
+    expect(playNpcCharBlip("laroop", "a")).toBe(true);
+    expect(audio.createAudioPlayer).not.toHaveBeenCalled();
+    expect(players[0].playCalls).toBe(1);
+    expect(players[0].seekCalls).toEqual([]);
+  });
+
+  it("여러 번 불러도 플레이어를 더 만들지 않는다", () => {
+    preloadNpcVoice("hazel");
+    preloadNpcVoice("hazel");
+    expect(players).toHaveLength(4);
+  });
+
+  it("다른 NPC를 미리 만들면 앞 NPC의 플레이어는 놓는다", () => {
+    preloadNpcVoice("arthur");
+    const arthurPlayers = [...players];
+    preloadNpcVoice("celine");
+    expect(arthurPlayers.every((p) => p.removed)).toBe(true);
+    expect(heldBlipKeys()).toEqual(["celine-1", "celine-2", "celine-3", "celine-hi"]);
+  });
+
+  it("효과음이 꺼져 있거나 재생 모듈·플레이어가 없으면 소리 없이 false다", () => {
+    setSoundSetting("sfx", false);
+    expect(preloadNpcVoice("oliver")).toBe(false);
+    expect(players).toHaveLength(0);
+    setSoundSetting("sfx", true);
+    audio.createAudioPlayer.mockImplementation(() => {
+      throw new Error("no native module");
+    });
+    expect(() => preloadNpcVoice("oliver")).not.toThrow();
+    expect(preloadNpcVoice("oliver")).toBe(false);
+    expect(heldBlipKeys()).toEqual([]);
   });
 });
 
@@ -408,6 +492,15 @@ describe("끄기·억제", () => {
     jest.advanceTimersByTime(NPC_BUBBLE_AFTER_PET_MS);
     expect(playNpcCharBlip("arthur", "a")).toBe(true);
     expect(players).toHaveLength(2);
+  });
+
+  it("펫 소리 직후에도 라룹이 대화창의 라룹이 블립은 막히지 않는다(다른 NPC만 억제)", () => {
+    playSfx("petTap");
+    expect(playNpcCharBlip("laroop", "a")).toBe(true);
+    jest.advanceTimersByTime(STEP);
+    expect(playNpcCharBlip("laroop", "b")).toBe(true);
+    jest.advanceTimersByTime(STEP);
+    expect(playNpcCharBlip("oliver", "a")).toBe(false);
   });
 
   it("우정 팡파르가 울리는 동안은 내지 않고, 켜진 블립은 팡파르가 울 때 멈춘다", () => {

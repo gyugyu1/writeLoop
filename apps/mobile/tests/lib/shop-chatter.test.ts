@@ -105,3 +105,56 @@ test("알 수 없는 상태는 건너뛰고 아는 상태로 말한다(전부 �
   const all = state({ hour: 9, furnitureCount: 3 });
   expect(new Set(said("arthur", all, 3)).size).toBe(3);
 });
+
+// ---------- 단골 단계(1 첫 만남 · 2 종종 들르는 손님 · 3 친숙한 단골) ----------
+const TIERS = [1, 2, 3] as const;
+const rich = (): ShopChatterState => state({ hour: 9, wornCount: 2, appearance: DEFAULT_APPEARANCE, furnitureCount: 10 });
+
+test("단계를 주지 않으면 첫 만남(1단계)이고 기존 인사 그대로다", () => {
+  for (const npc of NPCS) {
+    expect(shopChatterLine(npc, rich(), 0, 1)).toEqual(shopChatterLine(npc, rich(), 0));
+    expect(shopChatterLine(npc, null, 0, 1)).toEqual(shopChatterLine(npc, null, 0));
+  }
+});
+
+test("2단계부터는 첫 마디가 반가운 인사이고 단계마다 인사·시간대 말이 모두 다르다", () => {
+  for (const npc of NPCS) {
+    const greetings = TIERS.map((tier) => shopChatterLine(npc, null, 0, tier).en);
+    expect(new Set(greetings).size).toBe(3);
+    expect(greetings[0]).toMatch(/^Welcome!/);
+    expect(greetings[1]).not.toMatch(/^Welcome!/);
+    expect(greetings[2]).not.toMatch(/^Welcome!/);
+    // 상태를 알아도 2·3단계의 첫 마디는 그 단계의 인사다
+    expect(shopChatterLine(npc, rich(), 0, 2).en).toBe(greetings[1]);
+    expect(shopChatterLine(npc, rich(), 0, 3).en).toBe(greetings[2]);
+    for (const hour of [7, 14, 19, 23]) {
+      const byTier = TIERS.map((tier) => said(npc, state({ hour }), 3).join("|") + tier);
+      expect(new Set(byTier).size).toBe(3);
+    }
+  }
+});
+
+test("모든 단계·모든 말은 영어와 한국어를 함께 담고 방문 횟수·학습 통계 같은 메타를 말하지 않는다", () => {
+  const meta = /\d+(st|nd|rd|th)? (time|visit)|times|visits?\b|streak|in a row|횟수|\d+번째|\d+번|\d+일째|연속|공부|미션|통계|레벨|단계/i;
+  for (const npc of NPCS) {
+    for (const tier of TIERS) {
+      for (let turn = 0; turn < 40; turn += 1) {
+        for (const s of [null, UNKNOWN_SHOP_CHATTER, rich()]) {
+          const result = shopChatterLine(npc, s, turn, tier);
+          expect(result.en).toMatch(/[A-Za-z]/);
+          expect(result.ko).toMatch(/[가-힣]/);
+          expect(`${result.en} ${result.ko}`).not.toMatch(meta);
+        }
+      }
+    }
+  }
+});
+
+test("2·3단계에서도 이 NPC만의 말과 이웃 안부는 한 번 돌 때 섞여 나온다", () => {
+  const a = shopChatterLine("arthur", rich(), 1, 3).en;
+  const lines = said("arthur", rich(), 4).map((_, turn) => shopChatterLine("arthur", rich(), turn, 3).en);
+  expect(lines).toHaveLength(4);
+  expect(new Set(lines).size).toBe(4);
+  expect(lines.some((line) => /room/.test(line))).toBe(true);
+  expect(a).toBe(lines[1]);
+});

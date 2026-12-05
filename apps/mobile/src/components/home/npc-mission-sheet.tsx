@@ -20,6 +20,7 @@ import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house"
 import { buildLoginHref } from "@/lib/login-redirect";
 import { cancelNpcVoice, isEmphasizedChar, playNpcCharBlip, preloadNpcVoice } from "@/lib/audio/npc-voice";
 import { NPC_DIALOGUE_TITLES } from "@/lib/npc-dialogue";
+import { pickNpcRevisitLine } from "@/lib/npc-revisit-lines";
 import {
   buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction, isNpcSmalltalkReaction,
   npcReplyBalance, withParticle, type NpcCelebration
@@ -163,6 +164,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   const giftSending = useRef(false);
   const giftLoad = useRef(0);
   const giftSeq = useRef(0);
+  // 오늘 처음 불러온 대화인지: 이미 나눈 대화가 있는 채로 열었을 때만 재방문 인사를 한다(다시 불러오기·409 새로고침은 해당 없음)
+  const greeted = useRef(false);
   const [mode, setMode] = useState<Mode>("talk");
   const [session, setSession] = useState<NpcMissionSession | null>(null);
   const [draft, setDraft] = useState("");
@@ -180,6 +183,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
   const [giftBusy, setGiftBusy] = useState(false);
   const [giftError, setGiftError] = useState("");
   const [giftReply, setGiftReply] = useState<{ en: string; ko: string; seq: number } | null>(null);
+  // 오늘 이미 대화한 뒤 대화창을 다시 열었을 때의 첫 인사. 새 답장이 오면 거두고 그 답장을 말한다
+  const [revisit, setRevisit] = useState<{ en: string; ko: string } | null>(null);
   // 이번 답장에서 받은 답례·가까워진 여운 한 줄(숫자 없음). 다음 전송 때 비운다.
   const [celebration, setCelebration] = useState<NpcCelebration | null>(null);
   // '표현 힌트' 열림 상태: 답장 쓰기 가운데 칸과 키보드 위 줄이 한 칸을 함께 쓴다. 기본은 접힘
@@ -203,6 +208,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
     ? (chatReply ? { key: `smalltalk-reply:${chat?.key ?? "x"}`, en: chatReply.en, ko: chatReply.ko }
       : chat ? { key: `smalltalk:${chat.key}`, en: chat.promptEn, ko: chat.promptKo } : null)
     : gifted && giftReply ? { key: `gift-reply:${giftReply.seq}`, en: giftReply.en, ko: giftReply.ko }
+    : revisit ? { key: "revisit", en: revisit.en, ko: revisit.ko }
     : latestNpc ? { key: `npc:${latestNpc.turnNo}`, en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
   const typing = userId !== null && talking && !pending && spoken !== null;
   // 긴 대사는 한 화면에 잘리지 않는 페이지로 나눠 한 페이지씩 친다(다 나오면 누를 때마다 다음 페이지). 선택지는 마지막 페이지가 다 나온 뒤 뜬다
@@ -235,6 +241,10 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       const latest = await getTodayNpcMission(npcId);
       if (id === request.current) {
         setSession(latest);
+        // 처음 불러온 대화에 내 답장이 이미 있으면(오늘 한 번 이야기를 마친 뒤 다시 말을 건 것) 마지막 NPC 답장을 되풀이하지 않고 가벼운 재방문 인사로 시작한다
+        const hadTalk = latest.turns.some((turn) => turn.speaker === "USER");
+        setRevisit(!greeted.current && hadTalk ? pickNpcRevisitLine(npcId, latest.friendship?.level) : null);
+        greeted.current = true;
         onSession?.(latest);
         if (latest.status === "CLEARED") onCleared?.();
       }
@@ -383,6 +393,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       if (id !== request.current) return;
       setPending("");
       setSession(response.session);
+      setRevisit(null);
       if (response.session.status === "CLEARED") onCleared?.();
       setDraft("");
       // 답례·가까워진 여운은 이번 답장에서 새로 있었을 때만 한 줄로 비춘다. 다음 전송 때 비운다.
@@ -476,7 +487,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
                 </>
               ) : (
                 <>
-                  {!special && lastMine ? (
+                  {!special && !revisit && lastMine ? (
                     <View style={styles.mine}>
                       <Text style={styles.detail}>나</Text>
                       <Text style={styles.body}>{lastMine.messageEn}</Text>
@@ -498,7 +509,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
                     </View>
                   ) : null}
                   {chatting && chatError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{chatError}</Text> : null}
-                  {!special && revealed && latestNpc?.suggestedExpression ? (
+                  {!special && !revisit && revealed && latestNpc?.suggestedExpression ? (
                     <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                   ) : null}
                   {!special && atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
@@ -525,6 +536,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
     </ScrollView>
   ) : null;
 
+  // 답장 쓰기에서 참고로 보이는 이웃의 말: 재방문 인사를 건넸다면 그 인사, 아니면 가장 최근 NPC 대사
+  const quote = revisit ? { key: "revisit", en: revisit.en, ko: revisit.ko }
+    : latestNpc ? { key: String(latestNpc.turnNo), en: latestNpc.messageEn, ko: latestNpc.translationKo } : null;
   const composeContent = session ? (
     <>
       <View style={styles.composeHead}>
@@ -535,12 +549,12 @@ function MissionSheetContent({ npcId, userId, onClose, reply, smalltalk, gift, o
       <ScrollView testID="npc-mission-compose" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
         style={[styles.scroll, keyboardOpen ? null : { maxHeight: composeScrollMaxHeight(windowHeight, insets.bottom) }]}
         contentContainerStyle={styles.content}>
-        {latestNpc ? (
+        {quote ? (
           <View style={styles.quote}>
             <Text style={styles.detail}>{session.npcName}</Text>
-            <Text style={styles.body}>{latestNpc.messageEn}</Text>
+            <Text style={styles.body}>{quote.en}</Text>
             {/* 대사가 바뀌면 다시 숨김으로 시작한다 */}
-            <TranslationToggle key={`compose:${latestNpc.turnNo}:ko`} translation={latestNpc.translationKo} />
+            <TranslationToggle key={`compose:${quote.key}:ko`} translation={quote.ko} />
           </View>
         ) : null}
         {!keyboardOpen && showHints ? (

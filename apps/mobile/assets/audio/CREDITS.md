@@ -4,6 +4,10 @@
 |---|---|---|
 | `village_day.m4a`, `village_day_cheerful.m4a`, `village_night.m4a` | 마을 배경음악. WriteLoop이 Suno로 만든 곡 | 저장소와 같다 |
 | `village_sunset.m4a` | 마을 노을(sunset 시간대) 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Autumn Goodnight`(ID `a805807c-bf29-4c99-b8ad-a35e81e48ae2`). 앞 0.15초·끝 1초 무음을 잘라 178.8초로 만들고 앞 20ms·끝 0.4초에 페이드를 넣어 되풀이 이음매를 다듬었다. -20 LUFS, AAC 64k 44.1kHz 스테레오로 맞췄다 | 저장소와 같다 |
+| `village_rain.m4a` | 마을 비·폭우·천둥 날씨 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Rainy Cobblestones`(ID `4b2362c8-7d46-46b3-8b6c-d7048b1f9b03`). 앞 0.15초·끝 1.23초 무음을 잘라 118.3초로 만들고 앞 20ms·끝 0.4초에 페이드를 넣어 되풀이 이음매를 다듬었다. -20 LUFS(TP -1.5 dB 이하), AAC 64k 44.1kHz 스테레오로 맞췄다(966 KB) | 저장소와 같다 |
+| `village_snow.m4a` | 마을 눈 날씨 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Snowy Village Waltz`(ID `e80c64d1-a2a0-4657-8b76-859a13d295c5`). 앞 0.10초·끝 1.29초 무음을 잘라 118.5초로 만들고 같은 페이드·규격(-20 LUFS, AAC 64k 44.1kHz 스테레오, 965 KB)으로 맞췄다 | 저장소와 같다 |
+| `village_cloudy.m4a` | 마을 흐림·안개 날씨 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Misty Village Walk`(ID `241862ff-eb47-4e60-a5ce-da37319332ab`). 앞 0.12초·끝 1.40초 무음을 잘라 118.4초로 만들고 같은 페이드·규격(-20 LUFS, AAC 64k 44.1kHz 스테레오, 969 KB)으로 맞췄다 | 저장소와 같다 |
+| `village_dawn.m4a` | 마을 새벽(dawn 시간대) 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Quiet Dawn Dew`(ID `06cc5c1a-cf42-4d22-8279-0105fe317afc`). 앞 0.16초·끝 2.05초 무음을 잘라 117.7초로 만들고 같은 페이드·규격(-20 LUFS, AAC 64k 44.1kHz 스테레오, 960 KB)으로 맞췄다 | 저장소와 같다 |
 | `room_bgm.m4a` | 방 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Cozy Desk Corner`(ID `d9ce570c-d919-4f94-92c7-907c1ceb82d9`). 끝 1.8초 무음을 잘라 127.8초로 만들고 앞 20ms·끝 0.4초에 페이드를 넣어 되풀이 이음매를 다듬었다. -20 LUFS, AAC 64k 44.1kHz 스테레오로 맞췄다 | 저장소와 같다 |
 | `shop_furniture.m4a`, `shop_clothing.m4a` | 가구점(Workbench Pulse)·옷가게(Village Streetwear) 배경음악. 사용자가 준 곡을 -20 LUFS, AAC 128k로 다듬었다 | 출시 전 확인 필요(사용자가 준 곡) |
 | `shop_hair_salon.m4a` | 미용실(레오) 배경음악. WriteLoop이 Suno(v6)로 만든 곡 `Cedar & Scissors`(ID `0a0f7e9f-5764-4f36-bd8b-29034c558144`). 끝 1.65초 무음을 잘라 117.9초로 만들고 앞 20ms·끝 0.4초에 페이드를 넣어 되풀이 이음매를 다듬었다. -20 LUFS, AAC 64k 44.1kHz 스테레오로 맞췄다 | 저장소와 같다 |

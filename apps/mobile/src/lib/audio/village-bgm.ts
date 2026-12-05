@@ -1,15 +1,16 @@
 import { AppState, type AppStateStatus } from "react-native";
-import type { DayPhase } from "@/lib/lobby3d/daylight";
+import { isBrightPhase, type DayPhase } from "@/lib/lobby3d/daylight";
 import type { WeatherCondition } from "@/lib/lobby3d/weather";
 import { APP_AUDIO_MODE } from "./audio-mode";
 import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 
-// 마을 배경음악을 관리하는 곳(하나). 홈 화면(초점), 로비 화면(구역·하루의 때), 영작 화면(열림), 앱 상태가 이곳에 알린다.
-// - 구역마다 곡이 다르다: 마을은 하루의 때에 따라 낮 곡·밤 곡, 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡, 미용실·메이크업 숍 안은 각자의 곡, 올리버 집·헤이즐 집 안도 각자의 곡, 방은 낮·밤 없이 방 곡 하나.
-//   가구점·옷가게·미용실·메이크업 숍·이웃집·방 곡은 낮·밤 없이 되풀이한다. 구역이 바뀌면(방↔마을↔가게) 낮↔밤처럼 겹쳐 바꾼다. 옷가게 층을 옮겨도 같은 곡이 이어진다.
-// - 마을의 낮(morning·day·golden_hour)에는 포근한 곡과 명랑한 곡을 한 곡이 끝날 때마다 번갈아 틀고, 노을(sunset)에는 노을 곡을 되풀이하며, 밤(predawn·dawn·dusk·night)에는 밤 곡을 되풀이한다.
-//   마지막으로 들은 낮 곡을 기기에 저장해, 마을에 다시 들어오면 그 다음 곡부터 튼다(노을 곡·밤 곡은 이 기록을 바꾸지 않는다).
-// - 마을에 머무는 중 낮↔노을↔밤이 바뀌거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다).
+// 마을 배경음악을 관리하는 곳(하나). 홈 화면(초점), 로비 화면(구역·하루의 때·날씨), 영작 화면(열림), 앱 상태가 이곳에 알린다.
+// - 구역마다 곡이 다르다: 가구점 안은 가구점 곡, 옷가게(두 층)는 옷가게 곡, 미용실·메이크업 숍 안은 각자의 곡, 올리버 집·헤이즐 집 안도 각자의 곡, 방은 방 곡 하나.
+//   가게·이웃집·방 곡은 하루의 때·날씨 없이 되풀이한다. 구역이 바뀌면(방↔마을↔가게) 겹쳐 바꾼다. 옷가게 층을 옮겨도 같은 곡이 이어진다.
+// - 마을은 날씨 곡이 먼저다(밤·노을 포함 모든 때): 비·폭우·천둥은 비 곡, 눈은 눈 곡, 흐림·안개는 흐림 곡을 되풀이한다.
+//   맑음·구름 조금에는 하루의 때 5단계로 곡을 고정한다: 새벽(dawn)은 새벽 곡, 아침(morning)은 Crisp Autumn Morning, 오후(day·golden_hour)는 Golden Afternoon Hello,
+//   노을(sunset)은 Autumn Goodnight, 밤(predawn·dusk·night)은 Goodnight, Little Village를 되풀이한다. 곡이 끝나도 다른 곡으로 넘어가지 않는다.
+// - 마을에 머무는 중 날씨·때가 바뀌어 곡이 달라지거나 구역이 바뀌면 약 1.5초 동안 두 곡을 겹쳐 바꾼다(이때만 플레이어가 둘이다). 같은 곡이 이어지는 변화(오후 안의 한낮↔골든아워 등)는 그대로다.
 // - 마을·가게·방에서 연 영작 화면에서는 재생 위치를 지키고 볼륨을 평소의 40%로 낮춘다. 홈으로 돌아오면 되돌린다.
 // - 로비와 이어진 화면(마을·가게·방, 홈 안의 시트, 거기서 연 영작 화면)을 벗어나면 정리하고, 백그라운드에서는 일시정지한다.
 // - 옵션 메뉴에서 배경음악을 끄면(sound-settings) 바로 정리하고 다시 틀지 않는다. 켜면 그때 있는 곳에 맞게 다시 튼다(처음부터).
@@ -22,14 +23,17 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 // - 번개가 치면(scheduleVillageThunder) 0.3~1.2초 뒤 천둥을 한 번 튼다(실내는 작게). 영작 화면·백그라운드·로비를 떠나면 기다리던 천둥도 버린다.
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
-/** 배경음악이 나오는 로비 구역. 방은 낮·밤 없이 방 곡 하나다. */
-// 이웃집(올리버 집·헤이즐 집) 안은 각자의 곡을 낮·밤 없이 되풀이하고, 야외 환경음은 문 밖에서만 들린다.
+/** 배경음악이 나오는 로비 구역. 방은 하루의 때·날씨 없이 방 곡 하나다. */
+// 이웃집(올리버 집·헤이즐 집) 안은 각자의 곡을 되풀이하고, 야외 환경음은 문 밖에서만 들린다.
 // 새 이웃집(마일로·루나·카일, 2026-12-05)은 새 곡 없이 성격에 맞는 실내 곡을 다시 쓴다(NEW_HOUSE_TRACKS).
 export type VillageBgmPlace = "village" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse"
   | "miloHouse" | "lunaHouse" | "kyleHouse";
-export type VillageBgmGroup = "day" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse"
+/** 마을 곡 묶음: 날씨 곡 셋(비·눈·흐림)과 하루의 때 곡 다섯(새벽·아침·오후·노을·밤). 곡 하나가 한 묶음이다. */
+export type VillageBgmTimeGroup = "dawn" | "morning" | "afternoon" | "sunset" | "night";
+export type VillageBgmWeatherGroup = "rain" | "snow" | "cloudy";
+export type VillageBgmGroup = VillageBgmTimeGroup | VillageBgmWeatherGroup | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse"
   | "miloHouse" | "lunaHouse" | "kyleHouse";
-type TrackId = "dayCozy" | "dayCheerful" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse";
+type TrackId = Exclude<VillageBgmGroup, "miloHouse" | "lunaHouse" | "kyleHouse">;
 
 /**
  * 새 이웃집이 다시 쓰는 실내 곡(앱 용량을 아끼려고 새 곡을 넣지 않는다):
@@ -38,9 +42,7 @@ type TrackId = "dayCozy" | "dayCheerful" | "sunset" | "night" | "room" | "shop" 
  */
 export const NEW_HOUSE_TRACKS = { miloHouse: "oliverHouse", lunaHouse: "room", kyleHouse: "hazelHouse" } as const satisfies Record<string, TrackId>;
 
-/** 낮 두 곡의 차례(포근한 곡이 먼저). */
-const DAY_TRACKS: readonly TrackId[] = ["dayCozy", "dayCheerful"];
-/** 낮↔밤을 겹쳐 바꾸는 시간(ms). */
+/** 곡을 겹쳐 바꾸는 시간(ms). */
 export const VILLAGE_BGM_CROSSFADE_MS = 1500;
 /** 영작 화면에서 볼륨을 낮추고 되돌리는 시간(ms). */
 export const VILLAGE_BGM_DUCK_MS = 600;
@@ -54,29 +56,33 @@ const LEAVE_GRACE_MS = 400;
 export const VILLAGE_AMBIENCE_VOLUME = 0.35;
 /** 볼륨을 바꿀 때 한 걸음 간격(ms). */
 const RAMP_STEP_MS = 50;
-/** 마지막으로 들은 낮 곡을 저장하는 열쇠. */
-export const VILLAGE_BGM_LAST_DAY_KEY = "writeloop.villageBgm.lastDayTrack";
 
-/** 하루의 때 8단계 → 배경음악 묶음. 해가 떠 있는 아침·한낮·골든아워는 낮, 석양(sunset)은 노을, 여명·어스름·깊은 새벽·밤은 밤이다. */
-const BGM_GROUP_OF_PHASE: Record<DayPhase, "day" | "sunset" | "night"> = {
+/**
+ * 하루의 때 8단계 → 곡 5단계. 여명(dawn)은 새벽, 아침(morning), 한낮·골든아워는 오후, 석양(sunset)은 노을,
+ * 깊은 새벽(predawn)·어스름(dusk)·밤(night)은 밤이다. 개발 화면의 8단계 단추가 그대로 곡 하나를 가리킨다.
+ */
+const BGM_GROUP_OF_PHASE: Record<DayPhase, VillageBgmTimeGroup> = {
   predawn: "night",
-  dawn: "night",
-  morning: "day",
-  day: "day",
-  golden_hour: "day",
+  dawn: "dawn",
+  morning: "morning",
+  day: "afternoon",
+  golden_hour: "afternoon",
   sunset: "sunset",
   dusk: "night",
   night: "night"
 };
 
-/** 하루의 때를 배경음악 묶음으로(모르는 값은 낮). */
-export function villageBgmGroupOf(phase: DayPhase): VillageBgmGroup {
-  return BGM_GROUP_OF_PHASE[phase] ?? "day";
+/** 날씨 → 마을 날씨 곡(없으면 null: 하루의 때 곡). 비·폭우·천둥은 비, 눈은 눈, 흐림·안개는 흐림 곡이다. 맑음·구름 조금(·모름)은 날씨 곡이 없다. */
+export function villageWeatherBgmOf(condition: WeatherCondition | null): VillageBgmWeatherGroup | null {
+  if (condition === "RAIN" || condition === "THUNDERSTORM") return "rain";
+  if (condition === "SNOW") return "snow";
+  if (condition === "OVERCAST" || condition === "FOG") return "cloudy";
+  return null;
 }
 
-/** 마을 환경음이 낮 소리(초원)인지. 노을도 해가 떠 있는 때라 낮 소리를 쓴다. */
-function isDaylightGroup(group: VillageBgmGroup): boolean {
-  return group === "day" || group === "sunset";
+/** 마을에서 틀 곡 묶음: 날씨 곡이 먼저(밤·노을 포함), 없으면 하루의 때 곡(모르는 값은 오후). */
+export function villageBgmGroupOf(phase: DayPhase, weather: WeatherCondition | null = null): VillageBgmGroup {
+  return villageWeatherBgmOf(weather) ?? BGM_GROUP_OF_PHASE[phase] ?? "afternoon";
 }
 
 type AudioModule = typeof import("expo-audio");
@@ -95,19 +101,6 @@ function audioModule(): AudioModule | null {
   return audio;
 }
 
-type Storage = typeof import("@react-native-async-storage/async-storage").default;
-
-/** 기기 저장소(마지막 낮 곡). 처음 쓸 때 불러오고, 못 불러오면 저장하지 않는다(처음 쓰는 기기처럼 포근한 곡부터). */
-function storage(): Storage | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return (require("@react-native-async-storage/async-storage") as { default: Storage }).default;
-  } catch (error) {
-    console.warn("[bgm] 기기 저장소를 불러오지 못했습니다", error);
-    return null;
-  }
-}
-
 function trackSource(id: TrackId): number {
   if (id === "room") return require("../../../assets/audio/room_bgm.m4a") as number;
   if (id === "shop") return require("../../../assets/audio/shop_furniture.m4a") as number;
@@ -116,9 +109,13 @@ function trackSource(id: TrackId): number {
   if (id === "makeupShop") return require("../../../assets/audio/shop_makeup.m4a") as number;
   if (id === "oliverHouse") return require("../../../assets/audio/house_oliver.m4a") as number;
   if (id === "hazelHouse") return require("../../../assets/audio/house_hazel.m4a") as number;
-  if (id === "dayCozy") return require("../../../assets/audio/village_day.m4a") as number;
-  if (id === "dayCheerful") return require("../../../assets/audio/village_day_cheerful.m4a") as number;
+  if (id === "dawn") return require("../../../assets/audio/village_dawn.m4a") as number;
+  if (id === "morning") return require("../../../assets/audio/village_day_cheerful.m4a") as number;
+  if (id === "afternoon") return require("../../../assets/audio/village_day.m4a") as number;
   if (id === "sunset") return require("../../../assets/audio/village_sunset.m4a") as number;
+  if (id === "rain") return require("../../../assets/audio/village_rain.m4a") as number;
+  if (id === "snow") return require("../../../assets/audio/village_snow.m4a") as number;
+  if (id === "cloudy") return require("../../../assets/audio/village_cloudy.m4a") as number;
   return require("../../../assets/audio/village_night.m4a") as number;
 }
 
@@ -128,12 +125,10 @@ interface Voice {
   /** 지금 볼륨(바꾸는 중이면 바뀌고 있는 값). */
   volume: number;
   ramp: ReturnType<typeof setInterval> | null;
-  finished: { remove(): void } | null;
 }
 
 interface Playing extends Voice {
   group: VillageBgmGroup;
-  track: TrackId;
 }
 
 /** 날씨 환경음 종류: 비, 폭우(천둥 치는 비), 바람(눈 오는 날). */
@@ -203,19 +198,12 @@ let thunderTimer: ReturnType<typeof setTimeout> | null = null;
 let leaveTimer: ReturnType<typeof setTimeout> | null = null;
 /** 시작할 때마다 늘린다. 준비를 기다린 시작이 끝났을 때 번호가 다르면 그 사이 다른 일이 있었던 것이라 버린다. */
 let startToken = 0;
-let lastDay: TrackId | null = null;
 let prepared: Promise<void> | null = null;
 let appStateSubscription: { remove(): void } | null = null;
 let unsubscribeSound: (() => void) | null = null;
 
 function prepare(): Promise<void> {
   prepared ??= (async () => {
-    try {
-      const saved = (await storage()?.getItem(VILLAGE_BGM_LAST_DAY_KEY)) ?? null;
-      if (saved === "dayCozy" || saved === "dayCheerful") lastDay = saved;
-    } catch (error) {
-      console.warn("[bgm] 마지막 낮 곡을 읽지 못했습니다", error);
-    }
     const module = audioModule();
     if (!module) return;
     try {
@@ -287,8 +275,6 @@ function rampTo(item: Voice, to: number, ms: number, done?: () => void) {
 function release(item: Voice | null) {
   if (!item) return;
   stopRamp(item);
-  item.finished?.remove();
-  item.finished = null;
   try {
     item.player.pause();
   } catch {
@@ -301,19 +287,7 @@ function release(item: Voice | null) {
   }
 }
 
-function nextDayTrack(): TrackId {
-  if (lastDay === null) return DAY_TRACKS[0];
-  return DAY_TRACKS[(DAY_TRACKS.indexOf(lastDay) + 1) % DAY_TRACKS.length];
-}
-
-function rememberDay(track: TrackId) {
-  lastDay = track;
-  Promise.resolve()
-    .then(() => storage()?.setItem(VILLAGE_BGM_LAST_DAY_KEY, track))
-    .catch((error: unknown) => console.warn("[bgm] 마지막 낮 곡을 저장하지 못했습니다", error));
-}
-
-/** 곡 하나를 새 플레이어로 처음부터 튼다(볼륨 volume). 낮 곡은 끝나면 다음 낮 곡으로 넘어간다. */
+/** 곡 하나를 새 플레이어로 처음부터 되풀이해 튼다(볼륨 volume). */
 function startTrack(group: VillageBgmGroup, track: TrackId, volume: number): Playing | null {
   const module = audioModule();
   if (!module) return null;
@@ -324,29 +298,15 @@ function startTrack(group: VillageBgmGroup, track: TrackId, volume: number): Pla
     console.warn("[bgm] 플레이어를 만들지 못했습니다", error);
     return null;
   }
-  const item: Playing = { player, group, track, volume, ramp: null, finished: null };
+  const item: Playing = { player, group, volume, ramp: null };
   try {
-    // 낮 곡만 끝나면 다른 곡으로 넘어가고, 노을·밤·방·가게 곡은 되풀이한다
-    player.loop = group !== "day";
+    player.loop = true;
     player.volume = volume;
     player.play();
   } catch (error) {
     console.warn("[bgm] 곡을 틀지 못했습니다", error);
     release(item);
     return null;
-  }
-  if (group === "day") {
-    rememberDay(track);
-    // 재생 상태 알림(곡 끝은 didJustFinish). 이 판의 형 정의에서 SharedObject의 addListener가 보이지 않아 모양만 적어 부른다
-    const events = player as unknown as { addListener(event: "playbackStatusUpdate", listener: (status: { didJustFinish: boolean }) => void): { remove(): void } };
-    item.finished = events.addListener("playbackStatusUpdate", (status) => {
-      if (!status.didJustFinish || current !== item) return;
-      // 낮 곡이 끝나면 다른 낮 곡을 처음부터 튼다(볼륨은 지금 그대로)
-      const next = nextDayTrack();
-      const followed = startTrack("day", next, item.volume);
-      release(item);
-      current = followed;
-    });
   }
   return item;
 }
@@ -356,7 +316,7 @@ function inVillage(): boolean {
   return state.homeFocused && state.place !== null;
 }
 
-/** 지금 틀어야 할 묶음. 방이면 방 곡, 가게 안이면 가게 곡, 마을이면 하루의 때(구역을 모르면 마을 낮). */
+/** 지금 틀어야 할 묶음. 방이면 방 곡, 가게·이웃집 안이면 그 곡, 마을이면 날씨 곡이 먼저고 없으면 하루의 때 곡(구역을 모르면 마을 오후). */
 function currentGroup(): VillageBgmGroup {
   if (state.place === "room") return "room";
   if (state.place === "shop") return "shop";
@@ -366,7 +326,7 @@ function currentGroup(): VillageBgmGroup {
   if (state.place === "oliverHouse") return "oliverHouse";
   if (state.place === "hazelHouse") return "hazelHouse";
   if (state.place === "miloHouse" || state.place === "lunaHouse" || state.place === "kyleHouse") return state.place;
-  return villageBgmGroupOf(state.phase ?? "day");
+  return villageBgmGroupOf(state.phase ?? "day", state.weather);
 }
 
 function targetVolume(): number {
@@ -374,7 +334,6 @@ function targetVolume(): number {
 }
 
 function trackFor(group: VillageBgmGroup): TrackId {
-  if (group === "day") return nextDayTrack();
   return group === "miloHouse" || group === "lunaHouse" || group === "kyleHouse" ? NEW_HOUSE_TRACKS[group] : group;
 }
 
@@ -405,7 +364,7 @@ function wantedAmbience(): { id: AmbienceId; volume: number } | null {
   const hasWeather = weather !== null && Boolean(WEATHER_AUDIO_SOURCES[weather]);
   if (where === "outdoor") {
     if (weather && hasWeather) return { id: weather, volume: VILLAGE_WEATHER_VOLUMES[weather].outdoor };
-    return { id: isDaylightGroup(villageBgmGroupOf(state.phase ?? "day")) ? "day" : "night", volume: VILLAGE_AMBIENCE_VOLUME };
+    return { id: isBrightPhase(state.phase ?? "day") ? "day" : "night", volume: VILLAGE_AMBIENCE_VOLUME };
   }
   if (weather && hasWeather && VILLAGE_WEATHER_VOLUMES[weather].indoor > 0) return { id: weather, volume: VILLAGE_WEATHER_VOLUMES[weather].indoor };
   return null;
@@ -447,7 +406,7 @@ function updateAmbience() {
     console.warn("[bgm] 환경음 플레이어를 만들지 못했습니다", error);
     return;
   }
-  const item: Ambience = { player, id: want, volume: 0, ramp: null, finished: null };
+  const item: Ambience = { player, id: want, volume: 0, ramp: null };
   try {
     player.loop = true;
     player.volume = 0;
@@ -611,11 +570,12 @@ export function setVillageBgmArea(place: VillageBgmPlace | null, phase: DayPhase
   evaluate();
 }
 
-/** 지금 마을 날씨(서울 실시간 또는 개발 화면에서 고른 것). 같은 값이면 아무것도 하지 않는다. 날씨 소리 파일이 없으면 환경음은 그대로다. */
+/** 지금 마을 날씨(서울 실시간 또는 개발 화면에서 고른 것). 같은 값이면 아무것도 하지 않는다. 마을 곡(날씨 곡)과 환경음을 함께 바꾼다. 날씨 소리 파일이 없으면 환경음은 그대로다. */
 export function setVillageBgmWeather(condition: WeatherCondition | null): void {
   if (state.weather === condition) return;
   state.weather = condition;
-  updateAmbience();
+  // 날씨 곡이 바뀔 수 있으니 배경음악도 다시 판단한다(곡이 그대로면 아무 일도 없다)
+  evaluate();
 }
 
 /** 지금 알려 둔 마을 날씨(테스트·디버그용). */
@@ -660,7 +620,7 @@ export function playVillageThunder(strength = 1): boolean {
     console.warn("[bgm] 천둥 플레이어를 만들지 못했습니다", error);
     return false;
   }
-  const item: Voice = { player, volume, ramp: null, finished: null };
+  const item: Voice = { player, volume, ramp: null };
   try {
     player.loop = false;
     player.volume = volume;
@@ -704,7 +664,6 @@ export function resetVillageBgmForTest(): void {
   unsubscribeSound?.();
   unsubscribeSound = null;
   Object.assign(state, { homeFocused: false, place: null, phase: null, weather: null, writing: 0, appActive: AppState.currentState !== "background", linked: false, resumed: false });
-  lastDay = null;
   prepared = null;
   audio = undefined;
 }

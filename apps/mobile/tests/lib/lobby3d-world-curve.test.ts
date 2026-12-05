@@ -232,7 +232,8 @@ describe("마을 야외 카메라(하늘이 담기는 시점)", () => {
 
   it("마을 안(뒤쪽 끝을 뺀 가운데)에서는 앞뒤로 2칸 가면 보는 점도 2칸 가서 라룹이를 따라간다", () => {
     applyArea("village");
-    const a = freeNear({ x: VILLAGE.width / 2, z: VILLAGE.depth / 2 - 4 });
+    // 걷기 격자가 음수 좌표에서 시작하므로(섬) 격자 원점을 더해 가운데를 잡는다
+    const a = freeNear({ x: VILLAGE.originX + VILLAGE.width / 2, z: VILLAGE.originZ + VILLAGE.depth / 2 - 4 });
     let b: FloorPoint | null = null;
     for (let dz = 2; dz <= 2; dz += 1) if (isFree(a.x, a.z + dz)) b = { x: a.x, z: a.z + dz };
     expect(b).not.toBeNull();

@@ -11,13 +11,16 @@ export interface IslandCenter {
 
 /** 풀밭 가장자리(모래가 시작하는 곳) 평균 반지름(칸). 예전 경계 원(26)보다 8칸 넓다. */
 export const ISLAND_GRASS_RADIUS = 34;
-/** 해안선(바닷물이 시작하는 곳) 평균 반지름(칸). 모래사장은 평균 6칸 폭이다. */
-export const ISLAND_SHORE_RADIUS = 40;
+/**
+ * 해안선(바닷물이 시작하는 곳) 평균 반지름(칸). 모래사장은 평균 13칸 폭이다(2026-12-05 해변 확장: 예전 6칸의 두 배 남짓).
+ * 풀밭(34)·시드 마을(26)은 그대로 두고 모래사장만 넓혀, 잔디 끝에서 물가까지 여유 있게 거닐 수 있다.
+ */
+export const ISLAND_SHORE_RADIUS = 47;
 /**
  * 바다 판이 섬 가운데에서 덮는 반지름(칸). 거의 평평한 지평선(보는 점에서 65~120칸 앞)을 섬 끝에 서서 보아도, 화면 옆 끝까지 지평선 너머가 바다 판 안이다.
  * 지평선 너머는 지평선 대기(장면 안개)로 하늘 지평선 색이고, 카메라 far(200) 밖은 같은 색의 하늘 바탕이 보인다.
  */
-export const ISLAND_SEA_OUTER = 260;
+export const ISLAND_SEA_OUTER = 272;
 /** 걸을 수 있는 끝: 해안선에서 이만큼(칸) 안쪽. 물가의 젖은 모래까지 걸어가고 물에는 들어가지 않는다. */
 export const ISLAND_WALK_INSET = 1;
 /** 모래가 풀로 바래는 폭(풀밭 가장자리 안팎으로, 칸). */
@@ -35,7 +38,7 @@ const SHORE_WAVES: readonly (readonly [number, number, number])[] = [
   [0.7, 5, 2.1],
   [0.3, 11, 4.0]
 ];
-/** 풀밭 가장자리(모래 시작). 해안선과 다른 물결이라 모래사장 폭이 곳마다 조금씩 다르다(약 3~9칸). */
+/** 풀밭 가장자리(모래 시작). 해안선과 다른 물결이라 모래사장 폭이 곳마다 조금씩 다르다(약 9~17칸). */
 const GRASS_WAVES: readonly (readonly [number, number, number])[] = [
   [0.9, 4, 1.9],
   [0.5, 7, 0.3],

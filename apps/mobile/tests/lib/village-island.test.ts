@@ -36,13 +36,16 @@ beforeAll(() => applyArea("village"));
 afterAll(() => applyArea("room"));
 
 describe("섬 모양", () => {
-  test("시드 마을 경계 원(반지름 26)보다 풀밭이 체감되게 넓고, 모래사장 폭은 곳마다 3~9칸이다", () => {
+  test("시드 마을 경계 원(반지름 26)보다 풀밭이 체감되게 넓고, 모래사장은 넉넉히 넓다(평균 13칸, 곳마다 9~17칸. 해변 확장 2026-12-05)", () => {
     expect(CENTER).toEqual({ x: 29, z: 26, radius: 26 });
     expect(ISLAND_GRASS_RADIUS - CENTER.radius).toBeGreaterThanOrEqual(6);
+    // 풀밭(34)은 그대로, 모래사장 평균 폭은 예전(6칸)의 두 배가 넘는다
+    expect(ISLAND_GRASS_RADIUS).toBe(34);
+    expect(ISLAND_SHORE_RADIUS - ISLAND_GRASS_RADIUS).toBeGreaterThanOrEqual(12);
     for (const a of ANGLES) {
       const sand = shoreRadiusAt(a) - grassEdgeRadiusAt(a);
-      expect(sand).toBeGreaterThanOrEqual(3);
-      expect(sand).toBeLessThanOrEqual(9);
+      expect(sand).toBeGreaterThanOrEqual(9);
+      expect(sand).toBeLessThanOrEqual(17);
       expect(grassEdgeRadiusAt(a)).toBeGreaterThan(CENTER.radius + 4);
     }
     // 걸을 수 있는 넓이(칸)가 시드 마을 원의 두 배 가까이 된다
@@ -225,3 +228,4 @@ describe("모래 판", () => {
     expect(lum(summer.wet)).toBeLessThan(lum(summer.dry));
   });
 });
+

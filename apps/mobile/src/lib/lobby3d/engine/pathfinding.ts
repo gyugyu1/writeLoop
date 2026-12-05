@@ -152,6 +152,57 @@ function findPathByKeys(
 }
 
 /**
+ * goals 하나하나에 from에서 걸어갈 수 있는지(차례대로). findPath(from, [goal])가 null이 아닌지와 같은 답을 칸 단위 너비 우선 탐색 한 번으로 준다
+ * (길을 펴지 않아 넓은 마을에서 여러 장소를 한꺼번에 볼 때 빠르다). 1칸 격자(방·마을)만 받는다. 시작 칸이 바닥 밖이면 goal마다 findPath로 본다.
+ */
+export function reachableGoals(
+  from: FloorPoint,
+  goals: readonly FloorPoint[],
+  solid: ReadonlySet<string> = activeSolid(),
+  room: AreaSize = activeSize()
+): boolean[] {
+  const width = room.width;
+  const depth = room.depth;
+  const [oc, or] = gridOrigin(room, 1);
+  const inRoom = (c: number, r: number) => c >= oc && r >= or && c < oc + width && r < or + depth;
+  const indexOf = (c: number, r: number) => (r - or) * width + (c - oc);
+  const sc = Math.floor(from.x);
+  const sr = Math.floor(from.z);
+  if ((room.cell ?? 1) !== 1 || !inRoom(sc, sr)) return goals.map((g) => findPath(from, [g], solid, room) !== null);
+  const blocked = blockedGrid(solid, width, depth, oc, or);
+  const isSolid = (c: number, r: number) => (inRoom(c, r) ? blocked[indexOf(c, r)] === 1 : solid.has(tileKey(c, r)));
+  // findPath와 같은 규칙: 막힌 칸에는 들어가지 않고, 대각선은 옆 두 칸이 모두 비었을 때만 간다
+  const seen = new Uint8Array(width * depth);
+  const queue = new Int32Array(width * depth);
+  let head = 0;
+  let tail = 0;
+  seen[indexOf(sc, sr)] = 1;
+  queue[tail++] = indexOf(sc, sr);
+  const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  while (head < tail) {
+    const at = queue[head++];
+    const c = (at % width) + oc;
+    const r = (at - (at % width)) / width + or;
+    for (const [dc, dr] of dirs) {
+      const nc = c + dc;
+      const nr = r + dr;
+      if (!inRoom(nc, nr)) continue;
+      const k = indexOf(nc, nr);
+      if (blocked[k] === 1 || seen[k] === 1) continue;
+      if (dc !== 0 && dr !== 0 && (isSolid(c + dc, r) || isSolid(c, r + dr))) continue;
+      seen[k] = 1;
+      queue[tail++] = k;
+    }
+  }
+  return goals.map((g) => {
+    if (!isFree(g.x, g.z, solid, room)) return false;
+    const c = Math.floor(g.x);
+    const r = Math.floor(g.z);
+    return inRoom(c, r) && seen[indexOf(c, r)] === 1;
+  });
+}
+
+/**
  * from에서 goals 중 가장 가까운 곳까지 가는 길(꺾이는 점들). 마지막 점은 고른 goal 그대로다.
  * 칸 단위(대각선 포함)로 찾은 뒤, 막힘 없이 곧게 갈 수 있는 점은 건너뛰어 자연스럽게 편다.
  * 갈 수 없으면 null.

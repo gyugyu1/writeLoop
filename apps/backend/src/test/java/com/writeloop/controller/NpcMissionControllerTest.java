@@ -855,6 +855,21 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(news).contains("헤이즐").doesNotContain("worried", "tomorrow");
     }
 
+    @Test
+    void privateFactRewrittenOnALaterDayStillBlocksTheEarlierConversationsRawMemory() throws Exception {
+        var user = user();
+        var day = LocalDate.of(2026, 12, 1);
+        visitOn(day);
+        reply(user, HAZEL, "I am worried about tomorrow.", 200);
+        facts.recordFact(user.id(), "hazel", "mood", "worry", "They are worried about tomorrow.", day);
+        // 같은 fact_key가 나중 날짜에 다시 기록되면 source_date가 앞으로 옮겨진다.
+        facts.recordFact(user.id(), "hazel", "mood", "worry", "They are still worried.", day.plusDays(2));
+        visitOn(day.plusDays(3));
+        reply(user, OLIVER, "Hello there!", 200);
+        String news = input().required("다른 이웃 최근 소식").asText();
+        assertThat(news).contains("헤이즐").doesNotContain("worried", "tomorrow");
+    }
+
     @ParameterizedTest
     @CsvSource({"preference,They like jazz.", "hobby,They draw flowers.", "pet,Their cat is named Pip."})
     void onlyEligibleGiftsAndPublicFactsReachThePrompt(String category, String detail) throws Exception {
@@ -892,15 +907,21 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @ParameterizedTest
-    @CsvSource({"I saw a star.,CLEARED", "다시 해 볼게,ACTIVE"})
-    void revisitPromptFollowsTheNewTopicAfterAnEarlierReply(String firstReply, String expectedStatus) throws Exception {
+    @CsvSource({"I saw a star.,CLEARED,true", "다시 해 볼게,ACTIVE,false"})
+    void revisitPromptFollowsTheNewTopicOnlyAfterTheMissionIsCleared(String firstReply, String expectedStatus,
+            boolean followsNewTopic) throws Exception {
         var user = user();
         var first = reply(user, OLIVER, firstReply, 200);
         assertThat(first.at("/session/status").asText()).isEqualTo(expectedStatus);
         assertThat(lastPayload.at("/input/0/content/0/text").asText()).doesNotContain("follow their lead");
         reply(user, OLIVER, "Have you heard the new jazz record?", 200);
-        assertThat(lastPayload.at("/input/0/content/0/text").asText()).contains("new topic", "follow their lead",
-                "Do not repeat the earlier conclusion or steer them back to the previous topic");
+        var instructions = lastPayload.at("/input/0/content/0/text").asText();
+        if (followsNewTopic) {
+            assertThat(instructions).contains("new topic", "follow their lead",
+                    "Do not repeat the earlier conclusion or steer them back to the previous topic");
+        } else {
+            assertThat(instructions).doesNotContain("follow their lead", "steer them back to the previous topic");
+        }
         assertThat(input().required("learnerReply").asText()).isEqualTo("Have you heard the new jazz record?");
     }
 

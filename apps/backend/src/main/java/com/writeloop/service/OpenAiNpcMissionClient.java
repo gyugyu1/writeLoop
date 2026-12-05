@@ -143,7 +143,7 @@ class OpenAiNpcMissionClient {
                 """.formatted(npc.nameEn, npc.persona);
         instructions += "\n" + NpcFriendship.prompt(session.friendship());
         if (session.episode() != null) instructions += "\n" + episodePrompt(session.episode());
-        if (session.clearedAt() != null || turns.stream().anyMatch(t -> "USER".equals(t.speaker()))) {
+        if (session.clearedAt() != null) {
             instructions += "\nIf the learner brings up a new topic, follow their lead naturally in your reply and "
                     + "afterthought. Do not repeat the earlier conclusion or steer them back to the previous topic.";
         }

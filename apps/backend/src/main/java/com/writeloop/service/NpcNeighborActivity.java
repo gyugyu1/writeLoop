@@ -44,7 +44,7 @@ class NpcNeighborActivity {
                 select s.npc_id, s.mission_date, s.created_at, s.updated_at, s.episode_key, s.episode_day,
                        case when not exists (
                            select 1 from npc_user_facts f where f.user_id = s.user_id and f.npc_id = s.npc_id
-                           and f.source_date = s.mission_date and f.category not in %s
+                           and f.source_date >= s.mission_date and f.category not in %s
                        ) then s.memory_summary end as memory_summary
                 from npc_mission_sessions s
                 where s.user_id = ? and s.npc_id <> ? and s.mission_date between ? and ?

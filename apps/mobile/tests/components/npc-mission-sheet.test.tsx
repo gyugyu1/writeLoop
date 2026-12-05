@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { AccessibilityInfo, DeviceEventEmitter } from "react-native";
+import { AccessibilityInfo, DeviceEventEmitter, Dimensions, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COIN_LAND_MS, COUNT_UP_MS } from "@/components/loop-card/loop-coin-flight";
 import { router } from "expo-router";
-import NpcMissionSheet from "@/components/home/npc-mission-sheet";
+import NpcMissionSheet, { TALL_DOCK_RATIO, composeScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
 import type { NpcMissionReplyResponse } from "@/lib/types";
 import { cleared, episodeDay, firstClear, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
@@ -489,6 +489,56 @@ test("NPC 대사의 한국어 번역은 처음엔 숨기고, 대화창의 최신
   expect(screen.queryByTestId("npc-mission-history")).toBeNull();
 });
 
+test("답장 쓰기의 NPC 대사 전문 카드에도 번역 보기 토글이 있고 처음엔 숨김이다", async () => {
+  await render(sheet());
+  await openComposer();
+  const compose = within(screen.getByTestId("npc-mission-compose"));
+  expect(compose.getByText(mission.openingEn)).toBeOnTheScreen();
+  expect(compose.queryByText(mission.openingKo)).toBeNull();
+  const toggle = compose.getByRole("button", { name: "번역 보기" });
+  expect(toggle).toBeCollapsed();
+  await fireEvent.press(toggle);
+  expect(compose.getByText(mission.openingKo)).toBeOnTheScreen();
+  expect(compose.getByRole("button", { name: "번역 숨기기" })).toBeExpanded();
+  await fireEvent.press(compose.getByRole("button", { name: "번역 숨기기" }));
+  expect(compose.queryByText(mission.openingKo)).toBeNull();
+});
+
+test("답장 쓰기 가운데(대사 전문·번역·써 볼 표현)는 픽셀 maxHeight와 flexShrink 1인 세로 스크롤 칸이고, 칩이 그 안에 다 있다", async () => {
+  const phrases = episodeDay(1).suggestedPhrases;
+  jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
+  await jest.mocked(useSafeAreaInsets).withImplementation(() => ({ top: 24, bottom: 48, left: 0, right: 0 }), async () => {
+    await render(sheet());
+    await openComposer();
+    const scroll = screen.getByTestId("npc-mission-compose");
+    const style = StyleSheet.flatten(scroll.props.style);
+    const height = Dimensions.get("window").height;
+    expect(scroll.props.horizontal).toBeFalsy();
+    expect(style.flexShrink).toBe(1);
+    expect(typeof style.maxHeight).toBe("number");
+    expect(style.maxHeight).toBe(composeScrollMaxHeight(height, 48));
+    // 가운데 칸은 창 한도 안에 있고, 대사 한 줄과 번역 칩보다 넉넉하다
+    expect(style.maxHeight).toBeLessThan(tallDockMaxHeight(height));
+    expect(style.maxHeight).toBeGreaterThanOrEqual(96);
+    const list = within(scroll);
+    expect(list.getByText("써 볼 표현")).toBeOnTheScreen();
+    expect(phrases.length).toBeGreaterThan(0);
+    for (const phrase of phrases) {
+      expect(list.getByRole("button", { name: phrase })).toBeOnTheScreen();
+    }
+    // 입력 바(입력 칸·보내기·글자 수)는 스크롤 칸 밖에 고정된다
+    expect(list.queryByLabelText("영어 답장")).toBeNull();
+    expect(list.queryByText(/ \/ 400자$/)).toBeNull();
+  });
+});
+
+test("픽셀 높이 한도: 쓰기·내역 창은 화면의 65%, 가운데 스크롤 칸은 고정 부분과 아래 안전 영역을 뺀 값(최소 96)", () => {
+  expect(tallDockMaxHeight(844)).toBe(Math.round(844 * 0.65));
+  expect(composeScrollMaxHeight(844, 34)).toBeGreaterThan(250);
+  expect(composeScrollMaxHeight(844, 34)).toBeLessThan(tallDockMaxHeight(844));
+  expect(composeScrollMaxHeight(300, 0)).toBe(96);
+});
+
 test("번역이 비어 있는 NPC 대사에는 번역 토글을 그리지 않는다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({
     ...mission, turns: mission.turns.map((turn) => ({ ...turn, translationKo: "  " }))
@@ -513,13 +563,14 @@ test("새 NPC 답장은 이미 번역을 펼친 대사와 상관없이 숨김으
 describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
   const { NPC_DIALOGUE_COLORS } = jest.requireActual<typeof import("@/lib/npc-dialogue")>("@/lib/npc-dialogue");
 
-  test("위쪽을 어둡게 덮지 않고, 대화창은 화면 아래 40%(쓰기 52%, 키보드가 뜨면 늘어나고, 내역 60%)까지만 차지한다", async () => {
+  test("위쪽을 어둡게 덮지 않고, 대화창은 화면 아래 40%(쓰기·내역은 화면 높이 65% 픽셀, 쓰기는 키보드가 뜨면 늘어난다)까지만 차지한다", async () => {
     await render(sheet());
     expect(screen.getByLabelText("대화 닫기", { includeHiddenElements: true })).toHaveStyle({ backgroundColor: "transparent" });
     const dock = () => screen.getByTestId("npc-mission-dialog");
+    const tall = Math.round(Dimensions.get("window").height * TALL_DOCK_RATIO);
     expect(dock()).toHaveStyle({ maxHeight: "40%" });
     await openComposer();
-    expect(dock()).toHaveStyle({ maxHeight: "52%" });
+    expect(dock()).toHaveStyle({ maxHeight: tall });
     try {
       await keyboard(true);
       expect(dock()).toHaveStyle({ maxHeight: "100%" });
@@ -528,7 +579,7 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
     }
     await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
     await fireEvent.press(screen.getByRole("button", { name: "대화 내역" }));
-    expect(dock()).toHaveStyle({ maxHeight: "60%" });
+    expect(dock()).toHaveStyle({ maxHeight: tall });
   });
 
   test("왼쪽 위 이름표는 이웃 색 알약이고, 선택지 말풍선의 '그만 말하기'로 닫는다", async () => {

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import SheetModal from "@/components/sheet-modal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppTextInput from "@/components/app-text-input";
@@ -41,6 +41,26 @@ const MAX_LENGTH = 400;
 /** 키보드가 떠 있을 땐 글자 수 줄을 아끼고, 한도에 가까워졌을 때만 보인다 */
 const COUNT_SHOWN_FROM = 300;
 const EXPRESSION_STRIP_LABEL = "써 볼 표현";
+/**
+ * 답장 쓰기·대화 내역 창의 높이 한도(화면 높이 비율). 대화(40%)보다 넉넉히 늘려 답장 쓰는 칸과 '써 볼 표현' 칩이 한눈에 보이게 한다.
+ * 퍼센트 maxHeight는 안드로이드 Yoga가 안쪽 ScrollView를 납작하게 줄여 칩이 잘리고 스크롤도 안 돼 픽셀로 준다.
+ */
+export const TALL_DOCK_RATIO = 0.65;
+/** 답장 쓰기 창에서 가운데 스크롤 칸 밖 고정 부분(이름표 걸침·판 여백·테두리·[돌아가기] 머리·입력 바·글자 수·간격)의 높이 */
+const COMPOSE_CHROME = 210;
+/** 답장 쓰기 가운데 스크롤 칸 최소 높이(대사 한 줄과 번역 보기 칩) */
+const COMPOSE_SCROLL_MIN = 96;
+
+/** 답장 쓰기·대화 내역 창의 픽셀 높이 한도 */
+export function tallDockMaxHeight(windowHeight: number): number {
+  return Math.round(windowHeight * TALL_DOCK_RATIO);
+}
+
+/** 답장 쓰기 가운데(대사 전문·번역·써 볼 표현) 스크롤 칸의 픽셀 높이 한도. 창 한도에서 고정 부분과 아래 안전 영역을 뺀다 */
+export function composeScrollMaxHeight(windowHeight: number, bottomInset: number): number {
+  return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - COMPOSE_CHROME - bottomInset);
+}
+
 const neighborTitles = { oliver: "올리버 · 구름 우체부", hazel: "헤이즐 · 버섯 온실 원예가" };
 
 function appendPhrase(draft: string, phrase: string) {
@@ -86,6 +106,7 @@ type Mode = "talk" | "compose" | "history";
 
 function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onCleared, onSession }: ContentProps) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const keyboardOpen = useKeyboardOpen();
   const reduceMotion = useReduceMotion();
   const historyScroll = useRef<ScrollView>(null);
@@ -265,8 +286,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   }
   const showChoices = choices.length > 0 && revealed && !(mode === "compose");
 
-  const dockStyle = mode === "compose" ? (keyboardOpen ? styles.dockExpanded : styles.dockCompose)
-    : mode === "history" ? styles.dockHistory : styles.dock;
+  const tallDock = { maxHeight: tallDockMaxHeight(windowHeight) };
+  const dockStyle = mode === "compose" ? (keyboardOpen ? styles.dockExpanded : tallDock)
+    : mode === "history" ? tallDock : styles.dock;
 
   const talkContent = (
     <View testID="npc-mission-talk" style={styles.content}>
@@ -349,11 +371,16 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
         <PillButton label="돌아가기" onPress={() => changeMode("talk")} style={styles.back} />
         <Text accessibilityRole="header" numberOfLines={1} style={styles.composeTitle}>답장 쓰기</Text>
       </View>
-      <ScrollView testID="npc-mission-compose" keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
+      {/* 머리와 입력 바 사이 가운데만 스크롤한다. 키보드가 닫혀 있으면 픽셀 maxHeight로 막아 안드로이드에서도 납작해지지 않는다 */}
+      <ScrollView testID="npc-mission-compose" keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator
+        style={[styles.scroll, keyboardOpen ? null : { maxHeight: composeScrollMaxHeight(windowHeight, insets.bottom) }]}
+        contentContainerStyle={styles.content}>
         {latestNpc ? (
           <View style={styles.quote}>
             <Text style={styles.detail}>{session.npcName}</Text>
             <Text style={styles.body}>{latestNpc.messageEn}</Text>
+            {/* 대사가 바뀌면 다시 숨김으로 시작한다 */}
+            <TranslationToggle key={`compose:${latestNpc.turnNo}:ko`} translation={latestNpc.translationKo} />
           </View>
         ) : null}
         <NpcMissionTargets session={session} disabled={!!pending || loading || atLimit}
@@ -420,22 +447,21 @@ const styles = StyleSheet.create({
   // 어둡게 덮지 않는 투명한 누름 판(대화 카메라가 비추는 위쪽 3D가 그대로 보인다)
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "transparent" },
   stack: { flex: 1, justifyContent: "flex-end" },
-  // 대화(최신 대사)는 화면 아래 40%까지만 차지해 위쪽 두 사람을 넓게 보인다(넘치면 판 안에서 스크롤). 답장 쓰기는 52%, 키보드가 뜨면 늘어나고, 내역은 60%까지
+  // 대화(최신 대사)는 화면 아래 40%까지만 차지해 위쪽 두 사람을 넓게 보인다(넘치면 판 안에서 스크롤).
+  // 답장 쓰기·내역은 화면 높이의 65%(TALL_DOCK_RATIO, 픽셀)까지, 답장 쓰기는 키보드가 뜨면 늘어난다
   dock: { maxHeight: "40%" },
-  dockCompose: { maxHeight: "52%" },
-  dockHistory: { maxHeight: "60%" },
   dockExpanded: { maxHeight: "100%" },
   sheet: { gap: space.sm },
   // 키보드가 떠 있으면 위 여백·간격을 줄여 쓰는 칸에 자리를 더 준다
   expanded: { gap: space.xs },
-  scroll: { flexShrink: 1 },
+  scroll: { flexShrink: 1, flexGrow: 0 },
   content: { gap: space.sm, paddingBottom: space.xs },
   speech: { gap: space.sm },
   english: { ...type.question, fontSize: 18, lineHeight: 26, color: colors.ink },
   mine: { alignSelf: "flex-end", maxWidth: "92%", gap: 2, backgroundColor: colors.sunken, borderRadius: radius.field,
     paddingHorizontal: space.md, paddingVertical: space.sm },
   waiting: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  quote: { gap: 2, backgroundColor: colors.paper, borderRadius: radius.field, padding: space.sm },
+  quote: { gap: space.xs, backgroundColor: colors.paper, borderRadius: radius.field, padding: space.sm },
   composeHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
   back: { paddingHorizontal: space.md },
   composeTitle: { ...type.title, color: colors.ink, flexShrink: 1 },

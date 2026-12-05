@@ -41,7 +41,9 @@ import * as THREE from "three";
 import { VillageModel } from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_BUILDINGS, VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
+import { VILLAGE_BUILDINGS, VILLAGE_START } from "@/lib/lobby3d/village";
+import { OCCLUSION_DITHER, resetOcclusionView, updateOcclusionView } from "@/lib/lobby3d/occlusion-dither";
+import { occlusionFadeOf } from "@/lib/lobby3d/occlusion-dither-shader";
 import { accessorValues, nowVillageGlb, sceneRoots, type Glb } from "../__fixtures__/village-glb-098";
 import { GLASS_MATERIAL, clothingId } from "../__fixtures__/village-shops-106";
 
@@ -211,15 +213,6 @@ async function draw(at: { x: number; z: number }, ceiling = 0): Promise<Drawn> {
   return { root, sim: simState, light };
 }
 
-async function frames(count: number, each?: () => void) {
-  await act(async () => {
-    for (let i = 0; i < count; i += 1) {
-      mockFrame.current!({}, 0.1);
-      each?.();
-    }
-  });
-}
-
 function moveTo(view: Drawn, at: { x: number; z: number }) {
   view.sim.x = at.x;
   view.sim.z = at.z;
@@ -285,164 +278,160 @@ beforeEach(() => {
   mockGltf.value = { scene: sceneFromGlb(nowVillageGlb()) };
 });
 
-describe("[spec] 108 바뀔 동작: 건물은 디더링(alphaHash)으로 옅어진다(명세 1·2)", () => {
-  it("D1 처음부터(109 명세 1, 109에서 고침): 라룹이를 가리지 않는 자리에서 그리면 집·가구점·옷집의 건물 재질은 모두 디더링(alphaHash) 없는 불투명 재질(transparent false)이고 불투명도는 1이다", async () => {
-    expect(occludingBuildings(VILLAGE_START)).toEqual([]);
-    const view = await draw(VILLAGE_START);
-    await frames(1);
-    for (const [name, { building }] of buildingGroups(view.root)) {
-      for (const m of materialsOf(building)) {
-        expect({ name, alphaHash: m.alphaHash, transparent: m.transparent, opacity: m.opacity }).toEqual({ name, alphaHash: false, transparent: false, opacity: 1 });
-      }
+// 2026-12-05 카메라 가림 디더(occlusion-dither)로 바꿈: 건물은 재질을 바꿔 끼우거나 반투명(transparent)으로 그리지 않고, 불투명 패스 그대로
+// 스크린 도어 디더(OCCLUSION_DITHER define + 건물마다 남길 비율 유니폼)로 옅어진다. 가림은 3D 화면이 고친 카메라 시점(occlusionView)으로 판정한다.
+// 그래서 108·109의 D1~D5(반투명 재질 교체·0.35·0.25초)를 아래 새 동작으로 고쳤다. D6(그 밖의 마을 그리기)은 그대로다.
+
+/** 3D 화면처럼 이번 프레임 카메라 시점을 고친다: 라룹이 앞(+z) 위에서 낮게(약 18도) 내려다본다. */
+function aim(at: { x: number; z: number }, active = true) {
+  updateOcclusionView(active, { x: at.x, y: 10, z: at.z + 30 }, { x: at.x, y: 0, z: at.z + 1 }, at, 0.1);
+}
+
+/** 프레임마다 3D 화면처럼 먼저 카메라 시점을 고치고 마을 프레임을 부른다. */
+async function aimedFrames(view: Drawn, count: number, each?: () => void, active = true) {
+  await act(async () => {
+    for (let i = 0; i < count; i += 1) {
+      aim(view.sim, active);
+      mockFrame.current!({}, 0.1);
+      each?.();
     }
   });
+}
 
-  it("D2 두 재질의 transparent·셰이더 값은 바뀌지 않는다(109 명세 2, 109에서 고침): 집·가구점·옷집 뒤를 차례로 오가는 동안 프레임마다 건물 메시의 재질은 첫 프레임의 불투명 재질(transparent false·alphaHash false·version 첫 프레임 그대로)이거나 그 메시의 반투명 재질(transparent true·alphaHash false·version 처음 본 때 그대로) 둘 중 하나이고, 두 재질 모두 그 값이 프레임마다 그대로다. 메시가 가진 재질의 불투명도는 0.35까지 내려갔다가 끝에는 불투명 재질(불투명도 1)로 돌아온다", async () => {
-    expect(occludingBuildings(behindHome())).toEqual(["home"]);
-    expect(occludingBuildings(BEHIND_FURNITURE)).toEqual(["furnitureShop"]);
-    expect(occludingBuildings(BEHIND_CLOTHING)).toEqual([clothingId()]);
+/** 건물 메시 재질의 남길 비율(건물마다 하나). */
+const keepOf = (meshes: THREE.Mesh[]) => [...new Set(materialsOf(meshes).map((m) => round(occlusionFadeOf(m))))];
+const definesOf = (m: THREE.Material) => (m as THREE.Material & { defines?: Record<string, unknown> }).defines ?? {};
+
+afterEach(() => resetOcclusionView());
+
+describe("[spec] 카메라 가림 디더: 건물은 불투명 패스 그대로 스크린 도어 디더로 옅어진다", () => {
+  it("D1 처음부터: 가리지 않는 자리에서 그리면 집·가구점·옷집의 건물 재질은 반투명이 아닌 불투명 재질(transparent·alphaHash false, 불투명도 1)이고, 디더 define을 갖되 남길 비율은 1이다. 한 건물의 재질은 유니폼 하나를 함께 쓰고 건물끼리는 다르다", async () => {
     const view = await draw(VILLAGE_START);
-    await frames(1);
-    const entries = [...buildingGroups(view.root)].flatMap(([name, { building }]) => building.map((mesh) => ({ name, mesh, opaque: mesh.material as THREE.Material })));
-    expect(entries.length).toBeGreaterThan(0);
-    expect(entries.every((e) => !Array.isArray(e.mesh.material))).toBe(true);
-    const opaqueVersion = new Map(entries.map((e) => [e.opaque, e.opaque.version]));
-    const twinOf = new Map<THREE.Mesh, { material: THREE.Material; version: number }>();
-    const broken: { frame: number; name: string; mesh: string; problem: string }[] = [];
-    const lowest = new Map(entries.map((e) => [e.mesh, 1]));
-    let frame = 1;
+    await aimedFrames(view, 1);
+    const uniforms = new Map<string, unknown>();
+    for (const [name, { building }] of buildingGroups(view.root)) {
+      const shared = new Set(materialsOf(building).map((m) => m.userData.occlusionFade));
+      expect({ name, shared: shared.size }).toEqual({ name, shared: 1 });
+      uniforms.set(name, [...shared][0]);
+      for (const m of materialsOf(building)) {
+        expect({ name, alphaHash: m.alphaHash, transparent: m.transparent, opacity: m.opacity, dither: "OCCLUSION_DITHER" in definesOf(m), keep: occlusionFadeOf(m) }).toEqual({
+          name,
+          alphaHash: false,
+          transparent: false,
+          opacity: 1,
+          dither: true,
+          keep: 1
+        });
+      }
+    }
+    expect(new Set(BUILDING_GROUPS().map((n) => uniforms.get(n))).size).toBe(BUILDING_GROUPS().length);
+  });
+
+  it("D2 재질은 바꿔 끼우지 않는다: 집·가구점·옷집 뒤를 차례로 오가는 동안 건물 메시는 첫 프레임 재질 그대로(transparent·alphaHash·version 그대로)이고, 가린 건물의 남길 비율만 0.16까지 내려갔다가 끝에는 1로 돌아온다", async () => {
+    const view = await draw(VILLAGE_START);
+    await aimedFrames(view, 1);
+    const entries = [...buildingGroups(view.root)].flatMap(([name, { building }]) => building.map((mesh) => ({ name, mesh, first: mesh.material as THREE.Material, version: (mesh.material as THREE.Material).version })));
+    const lowest = new Map(BUILDING_GROUPS().map((n) => [n, 1]));
+    const broken: string[] = [];
     const track = () => {
-      frame += 1;
       for (const e of entries) {
         const now = e.mesh.material as THREE.Material;
-        if (now !== e.opaque) {
-          const twin = twinOf.get(e.mesh);
-          if (!twin) twinOf.set(e.mesh, { material: now, version: now.version });
-          else if (twin.material !== now) broken.push({ frame, name: e.name, mesh: e.mesh.name, problem: "세 번째 재질" });
-        }
-        lowest.set(e.mesh, Math.min(lowest.get(e.mesh)!, now.opacity));
-        const o = e.opaque;
-        if (o.transparent !== false || o.alphaHash !== false || o.version !== opaqueVersion.get(o)) broken.push({ frame, name: e.name, mesh: e.mesh.name, problem: `불투명 재질 transparent ${o.transparent} alphaHash ${o.alphaHash} version ${opaqueVersion.get(o)}→${o.version}` });
-        const twin = twinOf.get(e.mesh);
-        if (twin) {
-          const t = twin.material;
-          if (t.transparent !== true || t.alphaHash !== false || t.version !== twin.version) broken.push({ frame, name: e.name, mesh: e.mesh.name, problem: `반투명 재질 transparent ${t.transparent} alphaHash ${t.alphaHash} version ${twin.version}→${t.version}` });
-        }
+        if (now !== e.first || now.transparent || now.alphaHash || now.version !== e.version) broken.push(`${e.name}/${e.mesh.name}`);
+        if (lowest.has(e.name)) lowest.set(e.name, Math.min(lowest.get(e.name)!, occlusionFadeOf(now)));
       }
     };
     for (const at of [behindHome(), VILLAGE_START, BEHIND_FURNITURE, BEHIND_CLOTHING, VILLAGE_START]) {
       moveTo(view, at);
-      await frames(10, track);
+      await aimedFrames(view, 10, track);
     }
     expect(broken.slice(0, 5)).toEqual([]);
-    expect(broken.length).toBe(0);
-    // 셋 다 한 번씩 반투명 재질로 바뀌어 0.35까지 옅어졌고, 끝에는 모두 불투명 재질(불투명도 1)로 돌아왔다
-    for (const e of entries) {
-      if (!BUILDING_GROUPS().includes(e.name)) continue;
-      expect({ name: e.name, mesh: e.mesh.name, swappedOnce: twinOf.has(e.mesh), lowest: round(lowest.get(e.mesh)!), backToOpaque: e.mesh.material === e.opaque, now: (e.mesh.material as THREE.Material).opacity }).toEqual({
-        name: e.name,
-        mesh: e.mesh.name,
-        swappedOnce: true,
-        lowest: 0.35,
-        backToOpaque: true,
-        now: 1
-      });
-    }
+    expect(Object.fromEntries([...lowest].map(([n, v]) => [n, round(v)]))).toEqual(Object.fromEntries(BUILDING_GROUPS().map((n) => [n, OCCLUSION_DITHER.blockedKeep])));
+    for (const name of BUILDING_GROUPS()) expect({ name, keep: keepOf(buildingGroups(view.root).get(name)!.building) }).toEqual({ name, keep: [1] });
   });
 
-  it("D3 옅어지면 반투명 재질로 바꿔 끼우고 돌아오면 불투명 재질로 되돌린다(109 명세 2, 109에서 고침): 집 뒤에 10프레임 서면 집 건물 메시는 첫 프레임 재질이 아닌 반투명 재질(transparent true, 불투명도 0.35, alphaHash false)을 갖고 그 재질은 첫 프레임 재질과 같은 종류·그림(map)·꼭짓점 색(vertexColors)이다. 다른 건물은 첫 프레임 재질(불투명도 1) 그대로다. 벗어나 10프레임 뒤 집 메시는 첫 프레임 재질(transparent false, 불투명도 1)로 돌아와 있다", async () => {
+  it("D3 집 뒤에 서면 집만 옅어지고 다른 건물은 그대로다", async () => {
     const view = await draw(VILLAGE_START);
-    await frames(1);
+    await aimedFrames(view, 1);
     const groups = buildingGroups(view.root);
-    const first = new Map([...groups.values()].flatMap((g) => g.building.map((mesh) => [mesh, mesh.material as THREE.MeshLambertMaterial] as const)));
     moveTo(view, behindHome());
-    await frames(10);
-    for (const mesh of groups.get("bld-home")!.building) {
-      const now = mesh.material as THREE.MeshLambertMaterial;
-      const was = first.get(mesh)!;
-      expect({ mesh: mesh.name, swapped: now !== was, transparent: now.transparent, opacity: round(now.opacity), alphaHash: now.alphaHash, type: now.type, sameMap: now.map === was.map, vertexColors: now.vertexColors }).toEqual({
-        mesh: mesh.name,
-        swapped: true,
-        transparent: true,
-        opacity: 0.35,
-        alphaHash: false,
-        type: was.type,
-        sameMap: true,
-        vertexColors: was.vertexColors
-      });
-    }
-    for (const name of BUILDING_GROUPS().filter((n) => n !== "bld-home")) {
-      for (const mesh of groups.get(name)!.building) {
-        const now = mesh.material as THREE.Material;
-        expect({ name, mesh: mesh.name, same: now === first.get(mesh), transparent: now.transparent, opacity: now.opacity }).toEqual({ name, mesh: mesh.name, same: true, transparent: false, opacity: 1 });
-      }
-    }
-    moveTo(view, VILLAGE_START);
-    await frames(10);
-    for (const mesh of groups.get("bld-home")!.building) {
-      const now = mesh.material as THREE.Material;
-      expect({ mesh: mesh.name, same: now === first.get(mesh), transparent: now.transparent, opacity: now.opacity }).toEqual({ mesh: mesh.name, same: true, transparent: false, opacity: 1 });
-    }
+    await aimedFrames(view, 10);
+    expect(keepOf(groups.get("bld-home")!.building)).toEqual([OCCLUSION_DITHER.blockedKeep]);
+    for (const name of BUILDING_GROUPS().filter((n) => n !== "bld-home")) expect({ name, keep: keepOf(groups.get(name)!.building) }).toEqual({ name, keep: [1] });
   });
-});
 
-describe("[spec] 108 그대로 둘 동작: 옅어지는 조건·빠르기, 가게 유리, 그 밖의 마을 그리기", () => {
-  it("D4 빠르기(0.25초에 걸쳐 0.35까지, 같은 빠르기로 돌아옴. 109에서 고침: 프레임마다 메시가 지금 가진 재질을 본다): 집 뒤에 서면 0.1초 프레임마다 집 건물 메시가 가진 재질의 불투명도가 0.74 → 0.48 → 0.35 → 0.35, 벗어나면 0.61 → 0.87 → 1 → 1이고, 그동안 다른 건물은 1이다", async () => {
+  it("D4 빠르기: 0.1초 프레임마다 남길 비율이 한 번에 뛰지 않고 1에서 0.16 쪽으로 줄곧 내려가 0.6초 안에 0.16에 닿고, 벗어나면 같은 빠르기로 1에 돌아온다", async () => {
+    const view = await draw(VILLAGE_START);
+    await aimedFrames(view, 1);
+    const homeMeshes = buildingGroups(view.root).get("bld-home")!.building;
+    const seen: number[] = [];
+    const record = () => seen.push(keepOf(homeMeshes)[0]);
+    moveTo(view, behindHome());
+    await aimedFrames(view, 6, record);
+    const down = [...seen];
+    seen.length = 0;
+    moveTo(view, VILLAGE_START);
+    await aimedFrames(view, 6, record);
+    const up = [...seen];
+    expect(down[0]).toBeGreaterThan(OCCLUSION_DITHER.blockedKeep);
+    expect(down[0]).toBeLessThan(1);
+    for (let i = 1; i < down.length; i += 1) expect(down[i]).toBeLessThanOrEqual(down[i - 1]);
+    expect(down[down.length - 1]).toBe(OCCLUSION_DITHER.blockedKeep);
+    expect(up[0]).toBeGreaterThan(OCCLUSION_DITHER.blockedKeep);
+    expect(up[0]).toBeLessThan(1);
+    for (let i = 1; i < up.length; i += 1) expect(up[i]).toBeGreaterThanOrEqual(up[i - 1]);
+    expect(up[up.length - 1]).toBe(1);
+  });
+
+  it("D5 실내·피팅·꾸미기·NPC 대화(시점 비활성)에서는 집 뒤에 서 있어도 디더가 꺼져 남길 비율이 1(버리는 점 없음)로 돌아온다", async () => {
     const view = await draw(behindHome());
-    const groups = buildingGroups(view.root);
-    const homeMeshes = groups.get("bld-home")!.building;
-    const otherMeshes = BUILDING_GROUPS()
-      .filter((n) => n !== "bld-home")
-      .flatMap((n) => groups.get(n)!.building);
-    const seen: number[][] = [];
-    const otherSeen: number[] = [];
-    // 재질을 바꿔 끼우므로(109) 프레임마다 그때 메시가 가진 재질을 꺼낸다
-    const record = () => {
-      seen.push(materialsOf(homeMeshes).map((m) => round(m.opacity)));
-      otherSeen.push(...materialsOf(otherMeshes).map((m) => m.opacity));
-    };
-    await frames(4, record);
-    moveTo(view, VILLAGE_START);
-    await frames(4, record);
-    const homeCount = materialsOf(homeMeshes).length;
-    expect(homeCount).toBeGreaterThan(0);
-    expect(seen).toEqual([0.74, 0.48, 0.35, 0.35, 0.61, 0.87, 1, 1].map((v) => Array.from({ length: homeCount }, () => v)));
-    expect(otherSeen.every((v) => v === 1)).toBe(true);
+    await aimedFrames(view, 10);
+    const homeMeshes = buildingGroups(view.root).get("bld-home")!.building;
+    expect(keepOf(homeMeshes)).toEqual([OCCLUSION_DITHER.blockedKeep]);
+    await aimedFrames(view, 10, undefined, false);
+    expect(keepOf(homeMeshes)).toEqual([1]);
   });
 
-  it("D5 가게 유리(106 c4b7693): 유리는 alphaHash 없이 반투명(transparent) 그대로이고, 가구점이 옅어지면 가구점 유리만 같은 비율로 옅어진다(낮 0.3×0.35, 밤 0.8×0.35, 밤 불빛 0.85×0.35). 돌아오면 낮 0.3·밤 0.8, 불빛 0.85다", async () => {
+  it("D6 가게 유리·밤 불빛 판: 유리는 반투명(transparent) 그대로이고 그 건물과 같은 디더 유니폼으로 함께 옅어진다(유리 불투명도는 낮 0.3·밤 0.8, 불빛 0.85 그대로). 건물 안의 밤 불빛 판도 그 건물 유니폼을 쓴다", async () => {
     const view = await draw(BEHIND_FURNITURE, 0);
-    await frames(10);
+    await aimedFrames(view, 10);
+    const groups = buildingGroups(view.root);
     const furniture = glassMaterials(view.root, "bld-furnitureShop") as THREE.MeshLambertMaterial[];
     const clothing = glassMaterials(view.root, `bld-${clothingId()}`) as THREE.MeshLambertMaterial[];
     expect({ furniture: furniture.length > 0, clothing: clothing.length > 0 }).toEqual({ furniture: true, clothing: true });
-    const state = (ms: THREE.MeshLambertMaterial[]) => ms.map((m) => ({ transparent: m.transparent, alphaHash: m.alphaHash, opacity: round(m.opacity), glow: round(m.emissiveIntensity) }));
-    expect(state(furniture)).toEqual(furniture.map(() => ({ transparent: true, alphaHash: false, opacity: round(0.3 * 0.35), glow: 0 })));
-    expect(state(clothing)).toEqual(clothing.map(() => ({ transparent: true, alphaHash: false, opacity: 0.3, glow: 0 })));
+    const buildingUniform = materialsOf(groups.get("bld-furnitureShop")!.building)[0].userData.occlusionFade;
+    expect(furniture.every((m) => m.userData.occlusionFade === buildingUniform)).toBe(true);
+    const state = (ms: THREE.MeshLambertMaterial[]) => ms.map((m) => ({ transparent: m.transparent, alphaHash: m.alphaHash, opacity: round(m.opacity), glow: round(m.emissiveIntensity), keep: round(occlusionFadeOf(m)) }));
+    expect(state(furniture)).toEqual(furniture.map(() => ({ transparent: true, alphaHash: false, opacity: 0.3, glow: 0, keep: OCCLUSION_DITHER.blockedKeep })));
+    expect(state(clothing)).toEqual(clothing.map(() => ({ transparent: true, alphaHash: false, opacity: 0.3, glow: 0, keep: 1 })));
     view.light.ceiling = 1;
-    await frames(1);
-    expect(state(furniture)).toEqual(furniture.map(() => ({ transparent: true, alphaHash: false, opacity: round(0.8 * 0.35), glow: round(0.85 * 0.35) })));
-    expect(state(clothing)).toEqual(clothing.map(() => ({ transparent: true, alphaHash: false, opacity: 0.8, glow: 0.85 })));
+    await aimedFrames(view, 1);
+    expect(state(furniture)).toEqual(furniture.map(() => ({ transparent: true, alphaHash: false, opacity: 0.8, glow: 0.85, keep: OCCLUSION_DITHER.blockedKeep })));
     moveTo(view, VILLAGE_START);
-    await frames(10);
-    expect(state([...furniture, ...clothing])).toEqual([...furniture, ...clothing].map(() => ({ transparent: true, alphaHash: false, opacity: 0.8, glow: 0.85 })));
-    view.light.ceiling = 0;
-    await frames(1);
-    expect(state([...furniture, ...clothing])).toEqual([...furniture, ...clothing].map(() => ({ transparent: true, alphaHash: false, opacity: 0.3, glow: 0 })));
+    await aimedFrames(view, 10);
+    expect(state([...furniture, ...clothing])).toEqual([...furniture, ...clothing].map(() => ({ transparent: true, alphaHash: false, opacity: 0.8, glow: 0.85, keep: 1 })));
+    // 건물 안(bld-* 묶음 아래)의 밤 불빛 판은 그 건물 유니폼을 쓴다
+    view.root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !/^glow-/.test(o.name)) return;
+      let bld: THREE.Object3D | null = o;
+      while (bld && !/^bld-/.test(bld.name)) bld = bld.parent;
+      if (!bld) return;
+      const owner = materialsOf(groups.get(bld.name)?.building ?? [])[0]?.userData.occlusionFade;
+      expect({ glow: o.name, same: (o.material as THREE.Material).userData.occlusionFade === owner }).toEqual({ glow: o.name, same: true });
+    });
   });
 
-  it("D6 그 밖의 마을 그리기: bld-* 묶음 밖의 메시(소품·생울타리·울타리·풍차·나무·불빛 판) 재질은 alphaHash를 켜지 않고, 건물이 옅어졌다 돌아오는 동안 transparent·불투명도·version이 첫 프레임 그대로다", async () => {
+  it("D7 그 밖의 마을 그리기: bld-* 묶음 밖의 메시(소품·생울타리·울타리·풍차·불빛 판) 재질은 디더·alphaHash를 켜지 않고, 건물이 옅어졌다 돌아오는 동안 transparent·불투명도·version이 첫 프레임 그대로다", async () => {
     const view = await draw(VILLAGE_START);
-    await frames(1);
+    await aimedFrames(view, 1);
     const meshes = otherMeshes(view.root);
     expect(meshes.length).toBeGreaterThan(0);
     const mats = [...new Set(materialsOf(meshes))];
-    const snap = () => mats.map((m) => ({ name: m.name, uuid: m.uuid, alphaHash: m.alphaHash, transparent: m.transparent, opacity: m.opacity, version: m.version }));
+    const snap = () => mats.map((m) => ({ name: m.name, uuid: m.uuid, alphaHash: m.alphaHash, transparent: m.transparent, opacity: m.opacity, version: m.version, dither: "OCCLUSION_DITHER" in definesOf(m) }));
     const first = snap();
-    expect(first.filter((s) => s.alphaHash)).toEqual([]);
+    expect(first.filter((x) => x.alphaHash || x.dither)).toEqual([]);
     for (const at of [behindHome(), BEHIND_FURNITURE, BEHIND_CLOTHING, VILLAGE_START]) {
       moveTo(view, at);
-      await frames(10);
+      await aimedFrames(view, 10);
       expect(snap()).toEqual(first);
     }
   });

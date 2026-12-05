@@ -4,6 +4,7 @@ import "@/lib/lobby3d/hermes-polyfills";
 import "@/lib/lobby3d/model-file-loader";
 // 둥근 지평선 셰이더 조각을 첫 셰이더 컴파일 전에 설치한다
 import "@/lib/lobby3d/world-curve-shader";
+import "@/lib/lobby3d/occlusion-dither-shader";
 import { Canvas, useFrame, useThree } from "@react-three/fiber/native";
 import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { StyleSheet, View, type GestureResponderEvent } from "react-native";
@@ -54,6 +55,7 @@ import { startLobbyFrameLoop } from "@/lib/lobby3d/frame-loop";
 import type { BuiltNpc } from "./lobby3d-npc";
 import { ProjectionCache, projectToScreen } from "./lobby3d-overlay-projection";
 import { bindWorldCurve, setWorldCurve, updateSceneCurve } from "@/lib/lobby3d/world-curve";
+import { resetOcclusionView, updateOcclusionView } from "@/lib/lobby3d/occlusion-dither";
 import { WorldCurveCulling } from "./world-curve-culling";
 import { disposeEditGrid, disposeWorld } from "./canvas/dispose";
 import { buildEditGrid, drawEditMarks } from "./canvas/edit-overlay";
@@ -241,6 +243,7 @@ function Scene({
     return () => {
       unbind();
       setWorldCurve(false, 0, 0);
+      resetOcclusionView();
     };
   }, [scene]);
   // JSX 모델은 계속 마운트해 두고, 방 전용 자식은 같은 Three 묶음 아래에 붙인다.
@@ -670,6 +673,16 @@ function Scene({
     // 셰이더는 함께 쓰는 유니폼 값만 바뀌므로 다시 컴파일하지 않는다. 시야 판정 공은 곡률이 바뀐 프레임에만 다시 맞춘다
     const curveChanged = updateSceneCurve(currentArea(), Boolean(focus), pose.lookAt);
     curveCulling.current.update(scene, curveChanged);
+    // 카메라 가림 디더: 마을 야외 일반 탐색(꾸미기·피팅·NPC 대화 카메라가 아님)일 때만 켠다. 건물은 마을 그리기가, 나무는 셰이더 캡슐이 이 시점을 읽는다
+    const villageArea = currentArea() === "village";
+    updateOcclusionView(
+      villageArea && !editing && !focus && talkCamera.blend === 0,
+      pose.position,
+      pose.lookAt,
+      sim,
+      dt,
+      { leftVillage: !villageArea }
+    );
 
     // 말풍선(플레이어·펫)은 움직이므로 매 프레임 투영하되 벡터·결과 객체는 재사용한다.
     // 정적 이름표(장소 라벨·상품 이름표)는 카메라 상태·구역·화면 크기가 바뀔 때만 다시 투영하고, 정지 중에는 지난 결과를 그대로 쓴다.

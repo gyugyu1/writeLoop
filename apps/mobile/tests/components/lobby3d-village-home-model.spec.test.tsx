@@ -36,7 +36,9 @@ import * as THREE from "three";
 import { VillageModel } from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { buildVillageData, DEFAULT_VILLAGE_DATA, VILLAGE_BUILDINGS, VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
+import { buildVillageData, DEFAULT_VILLAGE_DATA, VILLAGE_BUILDINGS, VILLAGE_START } from "@/lib/lobby3d/village";
+import { OCCLUSION_DITHER, resetOcclusionView, updateOcclusionView } from "@/lib/lobby3d/occlusion-dither";
+import { occlusionFadeOf } from "@/lib/lobby3d/occlusion-dither-shader";
 import { generateVillageLayout } from "@/lib/lobby3d/village-generator";
 import { accessorValues, nowVillageGlb, sceneRoots, type Glb } from "../__fixtures__/village-glb-098";
 import { GLASS_MATERIAL, clothingId } from "../__fixtures__/village-shops-106";
@@ -276,24 +278,30 @@ describe("[spec] 098 그대로 둘 동작: 마을 모델 그리기와 라룹이 
     expect(home.every((m) => pick.current.includes(m))).toBe(true);
   });
 
-  it("R4 라룹이를 가리면 집이 반투명 재질로 옅어진다(transparent, 불투명도 0.35까지 옅어지고, 벗어나면 불투명 재질로 돌아온다. 디더링(alphaHash)은 쓰지 않는다). 다른 건물은 불투명도 1 그대로다(109에서 고침)", async () => {
+  // 2026-12-05 카메라 가림 디더로 고침: 집은 반투명 재질로 바꿔 끼우지 않고 불투명 재질 그대로 디더 남길 비율만 내려간다(3D 화면이 고친 카메라 시점으로 판정)
+  it("R4 카메라와 라룹이 사이를 집이 가리면 집은 불투명 재질 그대로(transparent·alphaHash false, 불투명도 1) 디더 남길 비율이 0.16까지 내려가고, 벗어나면 1로 돌아온다. 다른 건물은 1 그대로다", async () => {
     const home = VILLAGE_BUILDINGS.find((b) => b.id === "home")!;
-    // 집 바로 뒤(뒷면에서 0.5칸): 데이터로 가리는 건물이 집인 자리
+    // 집 바로 뒤(뒷면에서 0.5칸)
     const behind = { x: home.doorX, z: home.rect[1] - 0.5 };
-    expect(occludingBuildings(behind)).toEqual(["home"]);
-    expect(occludingBuildings(VILLAGE_START)).toEqual([]);
-    const view = await draw(behind);
-    await frames(10);
-    const homeMaterials = materialsOf(meshesUnder(view.root, "bld-home"));
-    expect(homeMaterials.length).toBeGreaterThan(0);
-    for (const m of homeMaterials) expect({ opacity: m.opacity, transparent: m.transparent, alphaHash: m.alphaHash }).toEqual({ opacity: 0.35, transparent: true, alphaHash: false });
-    for (const name of OTHER_BUILDINGS) for (const m of materialsOf(notGlass(meshesUnder(view.root, name)))) expect({ name, opacity: m.opacity, transparent: m.transparent, alphaHash: m.alphaHash }).toEqual({ name, opacity: 1, transparent: false, alphaHash: false });
-    view.sim.x = VILLAGE_START.x;
-    view.sim.z = VILLAGE_START.z;
-    await frames(10);
-    const homeBack = materialsOf(meshesUnder(view.root, "bld-home"));
-    expect(homeBack.length).toBe(homeMaterials.length);
-    for (const m of homeBack) expect({ opacity: m.opacity, transparent: m.transparent, alphaHash: m.alphaHash }).toEqual({ opacity: 1, transparent: false, alphaHash: false });
+    const aim = (at: { x: number; z: number }) => updateOcclusionView(true, { x: at.x, y: 10, z: at.z + 30 }, { x: at.x, y: 0, z: at.z + 1 }, at, 0.1);
+    try {
+      aim(behind);
+      const view = await draw(behind);
+      await frames(10);
+      const homeMaterials = materialsOf(meshesUnder(view.root, "bld-home"));
+      expect(homeMaterials.length).toBeGreaterThan(0);
+      for (const m of homeMaterials) expect({ opacity: m.opacity, transparent: m.transparent, alphaHash: m.alphaHash, keep: occlusionFadeOf(m) }).toEqual({ opacity: 1, transparent: false, alphaHash: false, keep: OCCLUSION_DITHER.blockedKeep });
+      for (const name of OTHER_BUILDINGS) for (const m of materialsOf(notGlass(meshesUnder(view.root, name)))) expect({ name, opacity: m.opacity, transparent: m.transparent, alphaHash: m.alphaHash, keep: occlusionFadeOf(m) }).toEqual({ name, opacity: 1, transparent: false, alphaHash: false, keep: 1 });
+      view.sim.x = VILLAGE_START.x;
+      view.sim.z = VILLAGE_START.z;
+      aim(VILLAGE_START);
+      await frames(10);
+      const homeBack = materialsOf(meshesUnder(view.root, "bld-home"));
+      expect(homeBack).toEqual(homeMaterials);
+      for (const m of homeBack) expect({ opacity: m.opacity, transparent: m.transparent, alphaHash: m.alphaHash, keep: occlusionFadeOf(m) }).toEqual({ opacity: 1, transparent: false, alphaHash: false, keep: 1 });
+    } finally {
+      resetOcclusionView();
+    }
   });
 
   // 120(명세 "고칠 기존 테스트", 가로등 불빛 판이 마을 모델에서 빠진다): 가로등 불빛 판(glow-lamp-0~3)은 밤(천장 조명 1)에도 낮(0)에도 그려지지 않는다.

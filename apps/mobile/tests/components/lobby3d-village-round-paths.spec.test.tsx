@@ -56,8 +56,8 @@ import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { SEASON_COLORS } from "@/components/lobby3d/lobby3d-outdoor";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE, VILLAGE_START } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { GLASS_MATERIAL } from "../__fixtures__/village-shops-106";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { shapeIndex, tilesOf, type PathShape, type Rect, type RoundedPathShapes } from "../__fixtures__/village-paths-099";
@@ -65,6 +65,9 @@ import { TriBank, compareTriangles, labelOfMesh, sourceTriangles, trianglesOf as
 import { loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb } from "../__fixtures__/village-scene-101";
 import { isFountainMesh118 } from "../__fixtures__/village-fountain-118";
 import { isLampMesh120 } from "../__fixtures__/village-streetlamp-120";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_VILLAGE as VILLAGE, PRE_VILLAGE_START as VILLAGE_START } from "../__fixtures__/village-pre-town-hall";
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -146,8 +149,8 @@ async function draw(season: Season = "summer"): Promise<Drawn> {
   const source = (loaderState.village as { scene: THREE.Object3D }).scene;
   const view = await render(
     <>
-      <village.VillageNature daylight={light as unknown as DaylightState} />
-      <village.VillageModel sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
+      <village.VillageNature villageData={PRE_TOWN_HALL_DATA} daylight={light as unknown as DaylightState} />
+      <village.VillageModel villageData={PRE_TOWN_HALL_DATA} sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
     </>
   );
   const roots = view.container

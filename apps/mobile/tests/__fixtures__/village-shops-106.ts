@@ -17,8 +17,10 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
-import { VILLAGE_BUILDINGS, VILLAGE_SOLID_TILES, type VillageBuilding } from "@/lib/lobby3d/village";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 도우미는 개편 전 배치(village-pre-town-hall)로 본다(마을 모델도 그 배치로 구웠다).
+import LAYOUT from "./village-layout-pre-town-hall.json";
+import { type VillageBuilding } from "@/lib/lobby3d/village";
+import { PRE_VILLAGE_BUILDINGS as VILLAGE_BUILDINGS, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES } from "./village-pre-town-hall";
 import { accessorValues, meshNodesUnder, sceneRoots, type Glb } from "./village-glb-098";
 
 export const REPO_106 = join(__dirname, "..", "..", "..", "..");

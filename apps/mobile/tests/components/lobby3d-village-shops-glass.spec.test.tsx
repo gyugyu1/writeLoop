@@ -43,11 +43,14 @@ import * as THREE from "three";
 import { VillageModel } from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_START } from "@/lib/lobby3d/village";
+
 import { OCCLUSION_DITHER, resetOcclusionView, updateOcclusionView } from "@/lib/lobby3d/occlusion-dither";
 import { occlusionFadeOf } from "@/lib/lobby3d/occlusion-dither-shader";
 import { accessorValues, nowVillageGlb, sceneRoots, type Glb } from "../__fixtures__/village-glb-098";
 import { GLASS_MATERIAL, clothingId } from "../__fixtures__/village-shops-106";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_VILLAGE_START as VILLAGE_START } from "../__fixtures__/village-pre-town-hall";
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -186,7 +189,7 @@ async function draw(at: { x: number; z: number }, ceiling = 0): Promise<Drawn> {
   const pick: MutableRefObject<THREE.Object3D[]> = { current: [] };
   const simState = { x: at.x, z: at.z, reduceMotion: true };
   const light = { ceiling, target: { season: "summer" } };
-  const view = await render(<VillageModel sim={simState as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />);
+  const view = await render(<VillageModel villageData={PRE_TOWN_HALL_DATA} sim={simState as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />);
   const primitives = view.container.queryAll((instance: TestInstance) => instance.type === "primitive").filter(
     // 118: 분수를 따로 그리는 구현이면 분수 모델의 그림 조각도 있다. 마을 모델의 뿌리(건물 bld-home이 든 것)만 본다
     (p) => !!(p.props as { object: THREE.Object3D }).object.getObjectByName("bld-home")

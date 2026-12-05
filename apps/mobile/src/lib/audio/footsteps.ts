@@ -40,6 +40,8 @@ const SOURCES: Record<FootstepSurface, Record<FootstepGait, number[]>> = {
   },
   dirt: DIRT_SOURCES,
   sand: DIRT_SOURCES,
+  // 광장 돌 포장: 따로 녹음한 돌 소리가 없어 흙길 소리(알갱이 낀 단단한 바닥)를 쓴다
+  stone: DIRT_SOURCES,
   snow: {
     walk: [
       require("../../../assets/audio/footsteps/snow-walk-1.wav"),

@@ -60,7 +60,7 @@ import type * as VillageModule from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import { daylightAt, type Season } from "@/lib/lobby3d/daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_BOUNDARY, VILLAGE_START, VILLAGE_TREES } from "@/lib/lobby3d/village";
+
 import { NEW_TREES_117 } from "../__fixtures__/village-trees-117";
 import { nowVillageGlb } from "../__fixtures__/village-glb-098";
 import { allObjects, loaderState, mockUnreadableAssets, resetFakeLoader, sceneFromGlb, sourceGeometries } from "../__fixtures__/village-scene-101";
@@ -80,6 +80,9 @@ import {
   type TreeKind,
   type TreePartInfo
 } from "../__fixtures__/village-trees-113";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_DATA } from "../__fixtures__/village-pre-town-hall";
+import { PRE_VILLAGE_BOUNDARY as VILLAGE_BOUNDARY, PRE_VILLAGE_START as VILLAGE_START, PRE_VILLAGE_TREES as VILLAGE_TREES } from "../__fixtures__/village-pre-town-hall";
 
 type FramePart = (state: unknown, delta: number) => void;
 
@@ -140,7 +143,7 @@ it("나무 로딩이 늦으면 같은 마을 방문의 워밍업도 함께 기�
   }
   const view = await render(
     <Suspense fallback={null}>
-      <village.VillageNature daylight={lightAt("summer") as unknown as DaylightState} />
+      <village.VillageNature villageData={PRE_TOWN_HALL_DATA} daylight={lightAt("summer") as unknown as DaylightState} />
       <WarmUp />
     </Suspense>
   );
@@ -242,10 +245,10 @@ async function draw(season: Season = "summer", opts: { layer?: boolean; onFailed
   const sim = { x: VILLAGE_START.x, z: VILLAGE_START.z, reduceMotion: true };
   const light = lightAt(season);
   const source = (loaderState.village as { scene: THREE.Object3D }).scene;
-  const model = <village.VillageModel sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />;
+  const model = <village.VillageModel villageData={PRE_TOWN_HALL_DATA} sim={sim as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />;
   const view = await render(
     <>
-      <village.VillageNature daylight={light as unknown as DaylightState} />
+      <village.VillageNature villageData={PRE_TOWN_HALL_DATA} daylight={light as unknown as DaylightState} />
       {opts.layer ? (
         <village.VillageModelErrorBoundary onFailed={opts.onFailed}>
           <Suspense fallback={null}>{model}</Suspense>
@@ -780,8 +783,8 @@ describe("[spec] 113 바뀔 동작: 마을 나무를 새 모델로 그린다(명
     const light = lightAt("summer");
     const view = await render(
       <>
-        <village.VillageNature daylight={light as unknown as DaylightState} />
-        <village.VillageModel sim={{ x: VILLAGE_START.x, z: VILLAGE_START.z, reduceMotion: true } as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
+        <village.VillageNature villageData={PRE_TOWN_HALL_DATA} daylight={light as unknown as DaylightState} />
+        <village.VillageModel villageData={PRE_TOWN_HALL_DATA} sim={{ x: VILLAGE_START.x, z: VILLAGE_START.z, reduceMotion: true } as unknown as LobbySim} daylight={light as unknown as DaylightState} pickTargets={pick} />
       </>
     );
     const unmount = track(() => view.unmount());

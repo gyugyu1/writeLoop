@@ -15,8 +15,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isResidentCredit } from "../__fixtures__/village-separate-buildings";
 import { PROPS_TRIANGLES_REDUCED_12 } from "../__fixtures__/village-lowpoly-12";
-import { VILLAGE_SOLID_TILES } from "@/lib/lobby3d/village";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { CREDITS_PATH, REPO, meshNodesUnder, nowVillageGlb, rootIndex, sceneRoots, triangleCount } from "../__fixtures__/village-glb-098";
 import { describeGroups } from "../__fixtures__/village-shops-106";
 import { STALL_TRIANGLES_127 } from "../__fixtures__/village-stalls-127";
@@ -31,7 +31,7 @@ import {
   LAMP_SOURCE_BYTES,
   LAMP_SOURCE_SHA256,
   LAMP_TRIANGLES,
-  LANTERNS,
+  BAKED_LANTERNS as LANTERNS,
   baseVillageGlb120,
   isLampGlowRoot,
   lampAssetExists,
@@ -40,6 +40,8 @@ import {
   rootNames120,
   sha256Hex
 } from "../__fixtures__/village-streetlamp-120";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES } from "../__fixtures__/village-pre-town-hall";
 
 const gitShow = (path: string) => execFileSync("git", ["show", `${BASE_120}:${path}`], { cwd: REPO, maxBuffer: 64 * 1024 * 1024 }).toString("utf8");
 

@@ -65,7 +65,7 @@ export interface VillageScatterPiece {
   size: number;
   shade: number;
 }
-type ScatterModule = { villageSeasonScatter: (season: Season) => VillageScatterPiece[] };
+type ScatterModule = { villageSeasonScatter: (season: Season, data?: unknown) => VillageScatterPiece[] };
 
 export function scatterModule(): ScatterModule {
   // eslint-disable-next-line @typescript-eslint/no-require-imports

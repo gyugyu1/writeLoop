@@ -23,14 +23,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_BOUNDS, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
 import * as villageModule from "@/lib/lobby3d/village";
-import { DEFAULT_VILLAGE_LAYOUT, VILLAGE, VILLAGE_PLACES, VILLAGE_SOLID_TILES, VILLAGE_TREES, buildVillageData } from "@/lib/lobby3d/village";
+import { buildVillageData } from "@/lib/lobby3d/village";
 import { ISLAND_SEA_VIEW, islandShoreBox, islandWalkSpanX } from "@/lib/lobby3d/village-island";
-import LAYOUT from "@/lib/lobby3d/village-layout.json";
+import LAYOUT from "../__fixtures__/village-layout-pre-town-hall.json";
 import { REPO, parseGlb, type Glb } from "../__fixtures__/village-glb-098";
 import { describeGroups, gitShow, rectTiles } from "../__fixtures__/village-shops-106";
 import { lowpolyBase12 } from "../__fixtures__/village-lowpoly-12";
 import { doorHingeBase } from "../__fixtures__/village-door-hinge";
 import { NEW_TREES_117, trunkRect117 } from "../__fixtures__/village-trees-117";
+import { PRE_VILLAGE_BOUNDARY as PRE_VILLAGE_BOUNDARY_115 } from "../__fixtures__/village-pre-town-hall";
 import {
   BASE_115,
   CIRCLE_115,
@@ -56,11 +57,17 @@ import {
 } from "../__fixtures__/village-boundary-115";
 import { stallTiles127 } from "../__fixtures__/village-stalls-127";
 import { withoutFountainAndLanternsGlb120 } from "../__fixtures__/village-streetlamp-120";
+// 2026-12-05 마을 시청·중앙 광장 개편: 이 명세는 개편 전 배치(tests/__fixtures__/village-pre-town-hall)를 테스트 데이터로 본다. 새 배치는 village-generator·village-town-hall-plaza 테스트가 본다.
+import { PRE_TOWN_HALL_LAYOUT as DEFAULT_VILLAGE_LAYOUT, PRE_VILLAGE as VILLAGE, PRE_VILLAGE_PLACES as VILLAGE_PLACES, PRE_VILLAGE_SOLID_TILES as VILLAGE_SOLID_TILES, PRE_VILLAGE_TREES as VILLAGE_TREES, preTownHallData, PRE_TOWN_HALL_DATA as PRE_DATA_FOR_ENGINE } from "../__fixtures__/village-pre-town-hall";
+import { applyVillageData as applyVillageDataForSpec } from "@/lib/lobby3d/engine";
+import { DEFAULT_VILLAGE_DATA as LIVE_VILLAGE_DATA } from "@/lib/lobby3d/village";
+beforeAll(() => applyVillageDataForSpec(PRE_DATA_FOR_ENGINE));
+afterAll(() => applyVillageDataForSpec(LIVE_VILLAGE_DATA));
 
 type Circle = { x: number; z: number; radius: number };
 
 /** 예전 경계(시드 마을 생성기가 쓰는 경계)로 지은 막힌 칸. */
-const LEGACY_SOLID_TILES = buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false }).solidTiles;
+const LEGACY_SOLID_TILES = preTownHallData({ island: false }).solidTiles;
 /** 섬 카메라 범위: 앞뒤는 해안선을 감싸는 상자, 옆은 걸을 수 있는 가장 바깥 칸에서 ISLAND_SEA_VIEW칸 더. */
 const SHORE_BOX = { ...islandShoreBox({ x: 29, z: 26 }), ...islandWalkSpanX({ x: 29, z: 26 }) };
 const ISLAND_BOUNDS = {
@@ -109,7 +116,8 @@ function allTiles(): string[] {
 describe("[spec] 115 ① 바뀔 동작: 경계 원, 막힌 칸, 빠지는 나무·바위·풍차, 카메라 범위, 마을 모델", () => {
   it("B1 배치 파일(명세 1): 윗단계에 경계 원(가운데 (29, 26), 반지름 26)이 하나 있고, village.ts가 같은 원을 내보낸다", () => {
     const inLayout = circleEntries(LAYOUT as unknown as Record<string, unknown>);
-    const exported = circleEntries(villageModule as unknown as Record<string, unknown>);
+    // 2026-12-05: village.ts는 지금 배치(반지름 30)의 원을 내보낸다. 개편 전 배치의 원은 PRE_VILLAGE_BOUNDARY로 본다
+    const exported = circleEntries({ ...(villageModule as unknown as Record<string, unknown>), VILLAGE_BOUNDARY: PRE_VILLAGE_BOUNDARY_115 });
     expect({ inLayout: inLayout.length, exported: exported.length > 0 }).toEqual({ inLayout: 1, exported: true });
   });
 
@@ -173,7 +181,7 @@ describe("[spec] 115 ① 바뀔 동작: 경계 원, 막힌 칸, 빠지는 나무
       }
     }
     expect(Math.max(ISLAND_SEA_VIEW.x, ISLAND_SEA_VIEW.z)).toBeLessThanOrEqual(3);
-    expect({ ...buildVillageData(DEFAULT_VILLAGE_LAYOUT, { island: false }).bounds }).toEqual(VILLAGE_BOUNDS_115);
+    expect({ ...preTownHallData({ island: false }).bounds }).toEqual(VILLAGE_BOUNDS_115);
   });
 
   it("B9 카메라 범위(명세 5, 따라가는 규칙 그대로): 어느 화면·거리에서도, 섬 둘레 끝 자리와 장소 셋에서 화면 아래 모서리 둘과 아래 가운데에 보이는 바닥이 섬 상자 안이다", () => {

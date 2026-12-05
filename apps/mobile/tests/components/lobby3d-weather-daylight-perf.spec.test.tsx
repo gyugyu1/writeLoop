@@ -380,14 +380,15 @@ describe("프레임마다 새 객체를 만들지 않는 도우미", () => {
   test("MeteorShower.reset은 날던 것을 지우고 첫 별똥별까지 처음처럼 기다린다", () => {
     const spawn = () => ({ x: 0, y: 0, angle: 0, distance: 1, length: 0.3 });
     const used = new MeteorShower(2, spawn, () => 0.5);
-    used.update(5, true);
+    // 처음 기다림은 firstMeteorWait(0.5) = 16.25초
+    used.update(16.3, true);
     used.update(0.1, true);
     expect(used.active).toBe(true);
     used.reset();
     expect(used.active).toBe(false);
     expect(used.meshes.every((m) => !m.visible)).toBe(true);
     const fresh = new MeteorShower(2, spawn, () => 0.5);
-    for (const shower of [used, fresh]) shower.update(1.1, true);
+    for (const shower of [used, fresh]) shower.update(16.2, true);
     expect(used.active).toBe(fresh.active);
     for (const shower of [used, fresh]) shower.update(0.2, true);
     expect(used.active).toBe(true);

@@ -313,7 +313,7 @@ describe("특수 연출 켜짐 조건", () => {
     expect(weatherEffectsFor({ ...base, condition: "RAIN", phase: "night", force: { rainbow: true } }).rainbow).toBe(true);
   });
 
-  test("별똥별: 맑음 + 밤(어스름 제외). 강제면 언제나", () => {
+  test("별똥별: 맑음·구름 조금 + 밤(어스름 제외). 강제면 언제나", () => {
     expect(weatherEffectsFor({ ...base, phase: "night" }).meteors).toBe(true);
     expect(weatherEffectsFor({ ...base, phase: "dusk" }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "dawn" }).meteors).toBe(false);
@@ -321,7 +321,8 @@ describe("특수 연출 켜짐 조건", () => {
     for (const c of ["OVERCAST", "FOG", "RAIN", "THUNDERSTORM", "SNOW"] as const) expect(weatherEffectsFor({ ...base, phase: "night", condition: c }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "dusk", force: { meteors: true } }).meteors).toBe(true);
     expect(weatherEffectsFor({ ...base, phase: "day" }).meteors).toBe(false);
-    expect(weatherEffectsFor({ ...base, phase: "night", condition: "PARTLY_CLOUDY" }).meteors).toBe(false);
+    expect(weatherEffectsFor({ ...base, phase: "night", condition: "PARTLY_CLOUDY" }).meteors).toBe(true);
+    expect(weatherEffectsFor({ ...base, phase: "day", condition: "PARTLY_CLOUDY" }).meteors).toBe(false);
     expect(weatherEffectsFor({ ...base, phase: "day", force: { meteors: true } }).meteors).toBe(true);
   });
 
@@ -334,7 +335,7 @@ describe("특수 연출 켜짐 조건", () => {
         expect({ phase, condition, fx }).toEqual({
           phase,
           condition,
-          fx: { petals: dry, leaves: false, rainbow: bright && dry, meteors: condition === "CLEAR" && phase === "night", lightning: condition === "THUNDERSTORM" }
+          fx: { petals: dry, leaves: false, rainbow: bright && dry, meteors: (condition === "CLEAR" || condition === "PARTLY_CLOUDY") && phase === "night", lightning: condition === "THUNDERSTORM" }
         });
       }
     }

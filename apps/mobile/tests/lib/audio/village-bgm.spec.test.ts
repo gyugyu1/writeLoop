@@ -1118,10 +1118,10 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
   const ambNow = () => ambAlive().map((p) => AMB_NAMES.get(p.source) ?? "?");
   const thunderAlive = () => thunderPlayers.filter((p) => !p.removed);
 
-  it("날씨마다 환경음: 맑음·구름 많음은 낮·밤 소리, 흐림·안개·눈은 바람, 비는 비, 폭우·천둥은 거센 비", () => {
+  it("날씨마다 환경음: 맑음·구름 많음·흐림은 낮·밤 소리, 안개·눈은 바람, 비는 비, 폭우·천둥은 거센 비", () => {
     expect(villageWeatherAmbienceOf("CLEAR")).toBeNull();
     expect(villageWeatherAmbienceOf("PARTLY_CLOUDY")).toBeNull();
-    expect(villageWeatherAmbienceOf("OVERCAST")).toBe("wind");
+    expect(villageWeatherAmbienceOf("OVERCAST")).toBeNull();
     expect(villageWeatherAmbienceOf("FOG")).toBe("wind");
     expect(villageWeatherAmbienceOf("SNOW")).toBe("wind");
     expect(villageWeatherAmbienceOf("RAIN")).toBe("rain");
@@ -1131,7 +1131,7 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
   it.each([
     ["CLEAR", "AD", VILLAGE_AMBIENCE_VOLUME],
     ["PARTLY_CLOUDY", "AD", VILLAGE_AMBIENCE_VOLUME],
-    ["OVERCAST", "wind", VILLAGE_WEATHER_VOLUMES.wind.outdoor],
+    ["OVERCAST", "AD", VILLAGE_AMBIENCE_VOLUME],
     ["FOG", "wind", VILLAGE_WEATHER_VOLUMES.wind.outdoor],
     ["SNOW", "wind", VILLAGE_WEATHER_VOLUMES.wind.outdoor],
     ["RAIN", "rain", VILLAGE_WEATHER_VOLUMES.rain.outdoor],
@@ -1160,6 +1160,31 @@ describe("날씨 소리(환경음·실내 빗소리·천둥)", () => {
     await tick(2000);
     expect(ambNow()).toEqual(["rain"]);
     expect(ambPlayers.filter((p) => p.source === WR)).toHaveLength(1);
+  });
+
+  it("흐림은 처음 들어가도, 비에서 넘어와도 빗소리 없이 낮 소리만 낸다. 흐림에서 비로 가면 빗소리가 겹쳐 시작한다", async () => {
+    // 흐림으로 처음 들어간다: 빗소리·바람 플레이어를 만들지 않는다
+    setVillageBgmWeather("OVERCAST");
+    await enter("day");
+    await tick(2000);
+    expect(ambNow()).toEqual(["AD"]);
+    expect(ambPlayers.some((p) => p.source === WR || p.source === WS)).toBe(false);
+    // 흐림 → 비: 1.5초 겹쳐 빗소리로 바뀐다
+    setVillageBgmWeather("RAIN");
+    await tick(700);
+    expect(ambNow().sort()).toEqual(["AD", "rain"]);
+    await tick(1000);
+    expect(ambNow()).toEqual(["rain"]);
+    // 비 → 흐림: 빗소리는 겹쳐 끄고 낮 소리로 돌아온다
+    setVillageBgmWeather("OVERCAST");
+    await tick(2000);
+    expect(ambNow()).toEqual(["AD"]);
+    expect(ambPlayers.filter((p) => p.source === WR).every((p) => p.removed)).toBe(true);
+    // 실내(창밖)에서도 흐림이면 빗소리가 없다
+    setVillageBgmArea("room", "day");
+    await tick(2000);
+    expect(ambNow()).not.toContain("rain");
+    expect(ambNow()).not.toContain("storm");
   });
 
   it("비·폭우는 방·가게에 들어가도 끄지 않고 실내 볼륨으로 부드럽게 낮춘다(같은 플레이어)", async () => {

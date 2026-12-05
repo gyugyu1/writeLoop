@@ -8,7 +8,7 @@ import { projectToScreen } from "@/components/lobby3d/lobby3d-overlay-projection
 import { intersectCurved } from "@/components/lobby3d/canvas/picking";
 import { WorldCurveCulling, curvedSphere } from "@/components/lobby3d/world-curve-culling";
 import { InstanceCulling } from "@/components/lobby3d/instance-culling";
-import { skyCloudDensity, skyCloudScale } from "@/lib/lobby3d/sky-dome";
+import { skyCloudCoverage, skyCloudScale } from "@/lib/lobby3d/sky-dome";
 import { FOG_OFF, createVillageWeather, horizonHazeRange, mergeFogRange, skyBackdropRows, villageFogRange } from "@/components/lobby3d/lobby3d-weather";
 
 // 다른 날씨 테스트와 같이 three를 node 모듈(cjs)로 불러오고, react-three-fiber는 쓰지 않는다
@@ -256,12 +256,12 @@ describe("마을 하늘 판", () => {
     expect(mergeFogRange({ near: 50, far: 60 }, { near: 70, far: 40 }).far).toBeGreaterThan(50);
   });
 
-  it("하늘 구름은 맑아도 몇 조각 있고, 구름이 많을수록·비·눈이 오면 뿌옇게 옅어지지 않고 구름 수·크기가 는다", () => {
-    expect(skyCloudDensity(0, 0)).toBeGreaterThanOrEqual(0.1);
-    expect(skyCloudDensity(1, 0)).toBeGreaterThan(skyCloudDensity(0.2, 0));
-    expect(skyCloudDensity(1, 1)).toBeGreaterThanOrEqual(skyCloudDensity(1, 0));
-    expect(skyCloudDensity(5, 5)).toBeLessThanOrEqual(1);
-    expect(skyCloudScale(1)).toBeGreaterThan(skyCloudScale(0));
+  it("하늘 구름 양은 구름이 많을수록·비·눈이 오면 늘고(0~1), 흐릴수록 구름결이 굵어진다", () => {
+    expect(skyCloudCoverage(0.3, 0)).toBeGreaterThan(0);
+    expect(skyCloudCoverage(1, 0)).toBeGreaterThan(skyCloudCoverage(0.2, 0));
+    expect(skyCloudCoverage(0.6, 1)).toBeGreaterThan(skyCloudCoverage(0.6, 0));
+    expect(skyCloudCoverage(5, 5)).toBeLessThanOrEqual(1);
+    expect(skyCloudScale(1)).toBeLessThan(skyCloudScale(0));
   });
 
   it("하늘 판(바탕·구름·밤하늘 띠·무지개·별·별똥별·해·달)은 곡률에서 빠지고, 깊이를 쓰지 않으며 땅·건물이 깊이 검사로 지평선 아래를 덮는다", () => {

@@ -15,6 +15,7 @@ import {
 import { MeteorShower, ParticleLayer, firstMeteorWait, meteorAt, nextMeteorDelay, rainMotion, wrapAround } from "@/components/lobby3d/weather-fx";
 import { daylightAt } from "@/lib/lobby3d/daylight";
 import { SKY_STARS, STAR_HORIZON_GAP, skyStarBrightness, skyStars } from "@/lib/lobby3d/sky-dome";
+import { CLOUD_FRAGMENT, CLOUD_VERTEX } from "@/components/lobby3d/sky-dome-fx";
 import { weatherLookOf, type WeatherCondition } from "@/lib/lobby3d/weather";
 import { horizonDepth, horizonScreenY, setWorldCurve } from "@/lib/lobby3d/world-curve";
 import { onLightningFlash, requestLightningFlash, resetLightningEventsForTest } from "@/lib/lobby3d/weather-events";
@@ -364,7 +365,7 @@ describe("마을 날씨", () => {
       const fx = createVillageWeather();
       const state = settled(date, condition);
       fx.update(state, skyCamera(), 0.1, null);
-      const clouds = fx.group.getObjectByName("weather-sky-clouds") as THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+      const clouds = fx.group.getObjectByName("weather-sky-clouds") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
       const u = clouds.material.uniforms;
       const out = { visible: clouds.visible, opacity: u.uOpacity.value as number, lit: (u.uLit.value as THREE.Color).clone(), shade: (u.uShade.value as THREE.Color).clone(), sky: new THREE.Color(state.ambience.skyMid) };
       fx.dispose();
@@ -372,6 +373,7 @@ describe("마을 날씨", () => {
     };
     const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
     expect(cloudsAfter(NIGHT, "CLEAR").visible).toBe(false);
+    expect(cloudsAfter(NOON, "CLEAR").visible).toBe(true);
     expect(cloudsAfter(NIGHT, "PARTLY_CLOUDY").visible).toBe(false);
     const dayOvercast = cloudsAfter(NOON, "OVERCAST");
     expect(dayOvercast.visible).toBe(true);
@@ -396,39 +398,86 @@ describe("마을 날씨", () => {
     expect(skyCloudOpacityAt(1, 0)).toBe(SKY_CLOUD_OPACITY);
   });
 
-  test("하늘 구름 모양: 맑은 낮은 흰 뭉게구름 몇 조각(아랫면 회청 그늘), 흐린 낮은 더 많고 큰 회색 구름(아랫면 짙은 먹색)이다", () => {
-    const clouds = (condition: WeatherCondition) => {
+  test("하늘 구름층: 한 장(그리기 1번)의 셰이더 구름이고, 맑은 낮은 드문 흰 뭉게구름(옅은 회청 그늘·햇빛 가장자리), 흐린 낮은 하늘을 덮은 회색 구름층(짙은 회청 그늘)이다", () => {
+    const clouds = (date: Date, condition: WeatherCondition) => {
       const fx = createVillageWeather();
-      fx.update(settled(NOON, condition), skyCamera(), 0.1, null);
-      const mesh = fx.group.getObjectByName("weather-sky-clouds") as THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+      const state = settled(date, condition);
+      fx.update(state, skyCamera(), 0.1, null);
+      const mesh = fx.group.getObjectByName("weather-sky-clouds") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
       const u = mesh.material.uniforms;
-      const m = new THREE.Matrix4();
-      const size = new THREE.Vector3();
-      let shown = 0;
-      let area = 0;
-      const presence = mesh.geometry.attributes.aCloud as THREE.InstancedBufferAttribute;
-      for (let i = 0; i < mesh.count; i += 1) {
-        if (presence.getZ(i) <= 0) continue;
-        shown += 1;
-        mesh.getMatrixAt(i, m);
-        size.setFromMatrixScale(m);
-        area += size.x * size.y * presence.getZ(i);
-      }
-      const out = { shown, area, lit: (u.uLit.value as THREE.Color).clone(), shade: (u.uShade.value as THREE.Color).clone() };
+      const out = {
+        mesh,
+        coverage: u.uCoverage.value as number,
+        scale: u.uScale.value as number,
+        sunLight: u.uSunLight.value as number,
+        wind: (u.uWind.value as THREE.Vector2).clone(),
+        sunDir: (u.uSunDir.value as THREE.Vector2).clone(),
+        horizon: u.uHorizon.value as number,
+        lit: (u.uLit.value as THREE.Color).clone(),
+        shade: (u.uShade.value as THREE.Color).clone(),
+        haze: (u.uHaze.value as THREE.Color).clone(),
+        skyHorizon: new THREE.Color(state.ambience.skyHorizon)
+      };
       fx.dispose();
       return out;
     };
     const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-    const clear = clouds("CLEAR");
-    const partly = clouds("PARTLY_CLOUDY");
-    const overcast = clouds("OVERCAST");
-    expect(clear.shown).toBeGreaterThan(0);
-    expect(partly.area).toBeGreaterThan(clear.area * 2);
-    expect(overcast.area).toBeGreaterThan(partly.area * 1.8);
+    const clear = clouds(NOON, "CLEAR");
+    const partly = clouds(NOON, "PARTLY_CLOUDY");
+    const overcast = clouds(NOON, "OVERCAST");
+    const rain = clouds(NOON, "RAIN");
+    // 판을 수십 장 겹치지 않는 껍질 한 장(인스턴스 없음)
+    expect(clear.mesh).not.toBeInstanceOf(THREE.InstancedMesh);
+    expect(clear.mesh.material.transparent).toBe(true);
+    expect(clear.coverage).toBeLessThan(partly.coverage);
+    expect(partly.coverage).toBeLessThan(overcast.coverage);
+    expect(overcast.coverage).toBe(1);
+    expect(rain.coverage).toBe(1);
+    expect(overcast.scale).toBeLessThan(clear.scale);
+    // 빛깔: 맑은 낮 흰 구름·옅은 회청 그늘, 흐린 낮 회색·짙은 회청 그늘
     expect(lum(clear.lit)).toBeGreaterThan(0.9);
     expect(lum(clear.shade)).toBeLessThan(lum(clear.lit));
     expect(lum(overcast.lit)).toBeLessThan(lum(clear.lit) - 0.15);
     expect(lum(overcast.shade)).toBeLessThan(lum(clear.shade) - 0.2);
+    expect(overcast.shade.b).toBeGreaterThanOrEqual(overcast.shade.r);
+    // 햇빛 하이라이트는 맑은 낮에 또렷하고 흐린 낮에 약하다. 지평선 대기는 하늘 지평선 빛이다
+    expect(clear.sunLight).toBeGreaterThan(0.8);
+    expect(overcast.sunLight).toBeLessThan(clear.sunLight * 0.75);
+    expect(clear.haze.getHex()).toBe(clear.skyHorizon.getHex());
+    expect(Math.hypot(clear.sunDir.x, clear.sunDir.y)).toBeCloseTo(1, 6);
+    expect(Number.isFinite(clear.horizon)).toBe(true);
+    // 밤 하늘을 덮은 구름층은 햇빛 하이라이트가 없다
+    expect(clouds(NIGHT, "OVERCAST").sunLight).toBe(0);
+  });
+
+  test("하늘 구름층 셰이더는 GLSL ES 1.0으로 짝이 맞다: 쓰는 유니폼이 재질에 다 있고, 정점·조각 varying이 같으며, 괄호가 맞고, 정수 리터럴·비어 있는 치환값이 없다", () => {
+    const fx = createVillageWeather();
+    const mesh = fx.group.getObjectByName("weather-sky-clouds") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+    const material = mesh.material;
+    expect(material.vertexShader).toBe(CLOUD_VERTEX);
+    expect(material.fragmentShader).toBe(CLOUD_FRAGMENT);
+    const declared = (src: string, kind: "uniform" | "varying") => [...src.matchAll(new RegExp(`^${kind}\\s+\\w+\\s+(\\w+)\\s*;`, "gm"))].map((m) => m[1]).sort();
+    const uniforms = declared(CLOUD_FRAGMENT, "uniform");
+    expect(uniforms.length).toBeGreaterThan(8);
+    expect(uniforms).toEqual(Object.keys(material.uniforms).sort());
+    expect(declared(CLOUD_VERTEX, "varying")).toEqual(declared(CLOUD_FRAGMENT, "varying"));
+    for (const src of [CLOUD_VERTEX, CLOUD_FRAGMENT]) {
+      expect(src).not.toMatch(/undefined|NaN|Infinity|\$\{/);
+      expect(src.split("{").length).toBe(src.split("}").length);
+      expect(src.split("(").length).toBe(src.split(")").length);
+      expect(src).toMatch(/void main\(\) \{/);
+      // 반복문 없이 옥타브를 펼쳤고(상수 반복 제약), 텍스처를 읽지 않는다
+      expect(src).not.toMatch(/\bfor\s*\(|\bwhile\b|texture/);
+      // GLSL ES 1.0은 정수를 실수로 바꾸지 않는다: 실수 식에 정수 리터럴이 없다
+      const code = src.replace(/\/\/.*$/gm, "");
+      expect(code.match(/(?<![\w.])\d+(?![\w.])/g)).toBeNull();
+    }
+    expect(CLOUD_FRAGMENT).toMatch(/gl_FragColor = vec4\( col, alpha \);/);
+    // 함수는 쓰기 전에 정의된다
+    const defined = [...CLOUD_FRAGMENT.matchAll(/^(?:float|vec2|vec3)\s+(\w+)\s*\(/gm)].map((m) => ({ name: m[1], at: m.index ?? 0 }));
+    expect(defined.map((d) => d.name)).toEqual(["cloudHash", "cloudNoise", "cloudOctave", "cloudWarp", "cloudLow", "cloudHigh"]);
+    for (const { name, at } of defined) expect({ name, usedBefore: CLOUD_FRAGMENT.slice(0, at).includes(`${name}(`) }).toEqual({ name, usedBefore: false });
+    fx.dispose();
   });
 
   test("밤 정도(ambience.night)는 날씨와 상관없고, 별이 보이는 정도(stars)는 흐린 날씨에 0이다", () => {

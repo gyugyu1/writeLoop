@@ -9,7 +9,7 @@ import { cleared, episodeDay, episodeFinale, firstClear, friendshipOf, mission, 
 
 jest.mock("@/lib/audio/sfx", () => ({ playSfx: jest.fn(), playFriendshipFanfareSfx: jest.fn() }));
 // 이 파일은 우정 화면을 본다. NPC 말소리(2026-12-05)는 npc-mission-sheet-voice.test.tsx가 본다
-jest.mock("@/lib/audio/npc-voice", () => ({ playNpcDialogueVoice: jest.fn(), cancelNpcVoice: jest.fn() }));
+jest.mock("@/lib/audio/npc-voice", () => ({ playNpcCharBlip: jest.fn(), cancelNpcVoice: jest.fn() }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/lib/api", () => ({

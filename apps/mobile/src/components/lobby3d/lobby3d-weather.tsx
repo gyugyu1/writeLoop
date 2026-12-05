@@ -7,7 +7,7 @@ import { horizonDepth, horizonScreenY } from "@/lib/lobby3d/world-curve";
 import { excludeFromWorldCurve } from "@/lib/lobby3d/world-curve-shader";
 import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
 import type { DaylightState } from "./lobby3d-daylight";
-import { moonVisibility, skyClarity, skyCloudDensity, skyCloudScale, sunTint, sunVisibility } from "@/lib/lobby3d/sky-dome";
+import { moonVisibility, skyClarity, skyCloudCoverage, skySmoothstep, sunTint, sunVisibility } from "@/lib/lobby3d/sky-dome";
 import { createSkyDome } from "./sky-dome-fx";
 import { ParticleLayer, rainMotion, rainbowArchGeometry, seededRandom, softDotTexture, weatherStandIns, wrapAround, type ParticleBox, type RainMotion } from "./weather-fx";
 
@@ -120,7 +120,7 @@ export function skyCloudNightFade(night: number): number {
 
 /** 하늘을 덮은 날씨(흐림·비·눈)로 보는 구름 양. 이만큼 넘으면 밤에도 어두운 밤구름이 남는다. */
 const NIGHT_CLOUD_COVER = 0.9;
-/** 하늘 구름 불투명도(낮). 흐림은 뿌연 막 대신 구름 개수·크기로 나타내므로 구름 덩어리는 늘 또렷하다. */
+/** 하늘 구름층 불투명도(낮). 구름 양(맑음 드문 뭉게구름 ~ 흐림 연속 구름층)은 셰이더 문턱이 정하고, 구름 자체는 또렷하다. */
 export const SKY_CLOUD_OPACITY = 0.96;
 /** 하늘을 덮은 밤의 구름이 낮 불투명도에서 남는 몫(어두운 밤구름 덩어리가 또렷이 보인다). */
 const NIGHT_CLOUD_KEEP = 0.9;
@@ -134,7 +134,7 @@ export function skyCloudOpacityAt(cloudCover: number, night: number): number {
   return SKY_CLOUD_OPACITY * (1 - skyCloudNightFade(night) * (1 - keep));
 }
 
-/** 구름 빛깔: 맑은 날 흰 뭉게구름(아랫면 옅은 회청), 먹구름일수록(cloudShade) 윗면 회색·아랫면 짙은 회청, 밤에는 밤하늘빛에 잠긴다. */
+/** 구름 빛깔: 맑은 날 흰 뭉게구름(그늘 옅은 회청), 먹구름일수록(cloudShade) 빛 회색·그늘 짙은 회청, 밤에는 밤하늘빛에 잠긴다. */
 const CLOUD_GREY_LIT = 0xb4bac4;
 const CLOUD_GREY_SHADE = 0x535b68;
 const CLOUD_CLEAR_SHADE = 0xc3cfe0;
@@ -315,19 +315,20 @@ export function createVillageWeather() {
   const cloudRim = new THREE.Color();
   const cloudNightLit = new THREE.Color();
   const cloudNightShade = new THREE.Color();
+  const cloudHaze = new THREE.Color();
   const domeInput = {
     t: 0,
     dt: 0,
     horizon: 0,
     stars: 0,
-    cloudDensity: 0,
-    cloudScale: 1,
+    cloudCoverage: 0,
     cloudOpacity: 0,
     cloudLit,
     cloudShade,
     cloudRim,
+    cloudHaze,
+    cloudSunLight: 0,
     wind: 1,
-    stretch: 0,
     sun: { azimuth: 180, elevation: 0, noonElevation: 53 },
     sunStrength: 0,
     sunDisc: 0xffffff,
@@ -497,8 +498,9 @@ export function createVillageWeather() {
       const flashed = (hex: number) => (flash > 0.001 ? skyFlash.setHex(hex).lerp(flashSky, flash * 0.7).getHex() : hex);
       paintBackdrop(horizon, aspect, flashed(a.skyTop), flashed(a.skyMid ?? a.skyTop), flashed(a.skyHorizon));
       backdrop.visible = true;
-      // 하늘 구름(먼 하늘 껍질): 흐릴수록 개수·크기가 늘고 층운처럼 늘어난다. 아침 흰 구름·노을 빛깔(cloudColor), 먹구름은 회색·짙은 회청 아랫면,
-      // 맑은·구름 조금인 밤은 걷히고 하늘을 덮은 밤은 밤하늘빛에 잠긴 어두운 구름 덩어리다
+      // 하늘 구름층(먼 하늘 껍질의 셰이더 구름): 구름 양이 늘수록 드문 뭉게구름 → 하늘을 덮은 연속 구름층(은은한 명암 굴곡)이 된다.
+      // 아침 흰 구름·노을 빛깔(cloudColor), 먹구름은 회색·짙은 회청 그늘, 지평선 쪽은 지평선 빛(대기)에 녹는다.
+      // 맑은·구름 조금인 밤은 걷히고 하늘을 덮은 밤은 밤하늘빛에 잠긴 어두운 구름층이다
       const night = a.night ?? a.stars;
       const nightFade = skyCloudNightFade(night);
       const precipitation = Math.max(look.rain, look.snow);
@@ -516,9 +518,10 @@ export function createVillageWeather() {
         cloudShade.lerp(flashSky, flash * 0.4);
       }
       domeInput.cloudOpacity = horizon < 0.95 ? skyCloudOpacityAt(look.cloudCover, night) : 0;
-      domeInput.cloudDensity = skyCloudDensity(look.cloudCover, precipitation);
-      domeInput.cloudScale = skyCloudScale(look.cloudCover);
-      domeInput.stretch = look.cloudCover;
+      domeInput.cloudCoverage = skyCloudCoverage(look.cloudCover, precipitation);
+      cloudHaze.setHex(flashed(a.skyHorizon));
+      // 햇빛(해 쪽 하이라이트·그늘 대비): 해가 높을수록, 먹구름일수록 약하다. 밤은 0
+      domeInput.cloudSunLight = skySmoothstep(-4, 10, daylight.sun.elevation) * (1 - 0.6 * grey) * (1 - nightMix);
       domeInput.wind = 0.6 + look.storm * 1.4;
 
       // 하늘 띠: 밤하늘(a.stars가 클 때)과 해가 낮을 때의 은은한 그라데이션(여명·아침·골든아워·석양·어스름), 무지개

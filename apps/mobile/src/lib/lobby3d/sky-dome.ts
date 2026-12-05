@@ -198,80 +198,185 @@ export function skyClarity(look: { cloudCover: number; fog: number; rain: number
 }
 
 // ---------- 구름 ----------
+// 하늘 구름은 구름 판을 늘어놓지 않고 하늘 껍질 한 장(그리기 1번) 위에서 프래그먼트 셰이더가 그린다(components/lobby3d/sky-dome-fx).
+// - 시선을 머리 위 구름 평면에 투영한다(원근): 지평선 쪽으로 갈수록 구름이 작고 납작해지며 촘촘해진다.
+// - 구름결은 도메인 워핑한 FBM(값 노이즈)이라 같은 모양이 되풀이되지 않고, 가장자리가 부드럽게 풀린다.
+// - 구름 양(coverage)이 문턱을 내려 맑음(드문 뭉게구름) → 구름 조금 → 흐림(하늘을 덮은 연속 구름층, 은은한 명암 굴곡) → 비·눈으로 이어진다.
+// - 해 쪽·화면 위쪽으로 짙어지는 정도로 빛·그늘을 준다(해를 향한 가장자리 하이라이트, 부드러운 아랫면 그늘).
+// - 지평선 쪽은 하늘 지평선 빛(대기)에 녹아들고, 바람에 흐른다. 이 파일의 식은 셰이더와 같은 식이다(테스트가 쓴다).
 
-/** 하늘 구름 수(가장 흐린 날), 구름 하나를 이루는 둥근 봉우리(가운데에서 x·y 자리, 지름 배율). 아래 줄 셋 위 줄 셋으로 뭉게구름 모양이다. */
-export const SKY_CLOUDS = 40;
-export const CLOUD_PUFFS: readonly (readonly [number, number, number])[] = [
-  [-0.62, 0.0, 0.78],
-  [0.0, -0.02, 0.92],
-  [0.64, 0.0, 0.74],
-  [-0.3, 0.34, 0.74],
-  [0.28, 0.4, 0.82],
-  [0.02, 0.62, 0.56]
-];
+/** 구름 껍질과 구름 평면. 각도는 도다. */
+export const SKY_CLOUD_LAYER = {
+  /** 껍질 반지름(칸): 별(140~168)보다 가깝고 둥근 지평선보다 멀다 */
+  radius: 126,
+  /** 남쪽 가운데 ± 방위. 가장자리 10도는 부드럽게 사라진다 */
+  azimuthSpan: 62,
+  azimuthFade: 12,
+  /** 껍질 높이 범위(아래 끝은 땅에 가려진다). 위 끝 5도는 부드럽게 사라진다 */
+  elevationMin: -12.5,
+  elevationMax: 12,
+  elevationFade: 5,
+  /** 구름 평면의 가상 지평선 높이: 시선 높이에서 이만큼 위를 잰 각으로 평면까지 거리(1/tan)를 정한다 */
+  planeHorizon: -14,
+  /** 평면까지 잴 때 쓰는 가장 작은 각(지평선 바로 위가 끝없이 멀어지지 않게) */
+  minAngle: 2,
+  /** 평면 좌표 배율(노이즈 단위): 클수록 구름이 잘다 */
+  scale: 1.5,
+  /** 구름 문턱: 구름 양 0일 때 값과 구름 양 1까지 내려가는 폭(구름결 평균 약 0.52, 표준편차 약 0.13) */
+  thresholdClear: 0.76,
+  thresholdDrop: 0.42,
+  /** 도메인 워핑 세기(노이즈 단위): 구름결을 비대칭으로 휘게 한다. 너무 크면 대리석 무늬가 된다 */
+  warp: 1.25,
+  /** 가장자리 부드러움(노이즈 값 폭) */
+  soft: 0.085,
+  /** 구름 양이 이 값부터 1까지 하늘을 덮는 연속 구름층이 늘어난다 */
+  deckFrom: 0.75,
+  /** 지평선에서 위로 대기에 녹아드는 폭(화면 세로, 반 = 1) */
+  hazeFade: 0.5,
+  /** 바람 흐름 빠르기(노이즈 단위/초, 바람 배율 1)와 감싸는 주기 */
+  drift: 0.02,
+  driftWrap: 400
+} as const;
 
-export interface SkyCloud {
-  azimuth: number;
-  /** 구름 바닥(평평한 아랫면) 높이(도) */
-  elevation: number;
-  radius: number;
-  /** 구름 폭(도). 봉우리 지름 = size × 배율 */
-  size: number;
-  /** 흐린 날 층운처럼 옆으로 늘이는 정도(0~1에 cover를 곱한다) */
-  stretch: number;
-  /** 바람에 흐르는 빠르기(도/초) */
-  speed: number;
-  /** 흐림 정도가 이 순위(0~1)를 넘으면 나타난다(맑은 날에는 몇 개만) */
-  rank: number;
+/** 셰이더와 같은 바람 흐름 방향(가로가 주, 앞뒤 조금). */
+export const SKY_CLOUD_WIND_DIR = [0.96, 0.28] as const;
+
+const fract = (v: number) => v - Math.floor(v);
+
+/** 2D 해시(Dave Hoskins hash12). 셰이더와 같은 식이다. */
+export function skyCloudHash(x: number, y: number): number {
+  let p3x = fract(x * 0.1031);
+  let p3y = fract(y * 0.1031);
+  let p3z = fract(x * 0.1031);
+  const d = p3x * (p3y + 33.33) + p3y * (p3z + 33.33) + p3z * (p3x + 33.33);
+  p3x += d;
+  p3y += d;
+  p3z += d;
+  return fract((p3x + p3y) * p3z);
 }
 
-/** 하늘 구름 씨앗: 멀리 있는 것부터(그리는 순서). 방위 ±44도, 바닥 높이는 지평선 위 띠. */
-export function skyClouds(count = SKY_CLOUDS, seed = 521): SkyCloud[] {
-  const rnd = seededRandom(seed);
-  const c = SKY_LAYERS.clouds;
-  const clouds = Array.from({ length: count }, (_, i) => ({
-    azimuth: 180 + (rnd() * 2 - 1) * 44,
-    elevation: -5.2 + rnd() * 4.4,
-    radius: c.radiusMin + rnd() * (c.radiusMax - c.radiusMin),
-    size: 3.2 + rnd() * 2.6,
-    stretch: rnd(),
-    speed: 0.05 + rnd() * 0.06,
-    rank: (i + rnd() * 0.5) / count
-  }));
-  // 순위는 방위와 섞어(앞쪽 몇 개만 보이는 일이 없게) 다시 매긴다
-  const order = clouds.map((_, i) => i);
-  for (let i = order.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rnd() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
+/** 값 노이즈(0~1, 부드러운 보간). */
+export function skyCloudNoise(x: number, y: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = skyCloudHash(ix, iy);
+  const b = skyCloudHash(ix + 1, iy);
+  const c = skyCloudHash(ix, iy + 1);
+  const d = skyCloudHash(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+/** 옥타브마다 돌리고 키우는 행렬(셰이더 mat2(0.8, -0.6, 0.6, 0.8) × 2.03 + 17.1)과 같다. */
+function fbm(x: number, y: number, from: number, to: number): number {
+  let sum = 0;
+  let amp = 0.5;
+  let px = x;
+  let py = y;
+  for (let i = 0; i < to; i += 1) {
+    if (i >= from) sum += amp * skyCloudNoise(px, py);
+    const nx = (0.8 * px + 0.6 * py) * 2.03 + 17.1;
+    const ny = (-0.6 * px + 0.8 * py) * 2.03 + 17.1;
+    px = nx;
+    py = ny;
+    amp *= 0.5;
   }
-  order.forEach((index, k) => {
-    clouds[index].rank = k / count;
-  });
-  return clouds.sort((a, b) => b.radius - a.radius);
+  return sum;
 }
+
+/** 시선 방향(단위 벡터)을 구름 평면 좌표(노이즈 단위, 바람 전)로 옮긴다. 지평선 쪽일수록 멀다(원근). */
+export function skyCloudPlane(dir: SkyVec3, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+  const L = SKY_CLOUD_LAYER;
+  const e = Math.asin(clamp(dir.y, -1, 1)) / DEG;
+  const th = Math.max(e - L.planeHorizon, L.minAngle) * DEG;
+  const len = Math.max(Math.hypot(dir.x, dir.z), 1e-5);
+  const dist = L.scale / Math.tan(th);
+  out.x = (dir.x / len) * dist;
+  out.y = (dir.z / len) * dist;
+  return out;
+}
+
+/** 평면 좌표의 구름결(0~1): 두 옥타브 FBM 둘로 워핑한 다섯 옥타브 FBM. low는 앞 세 옥타브(빛 계산용)다. */
+export function skyCloudField(x: number, y: number, out: { n: number; low: number } = { n: 0, low: 0 }): { n: number; low: number } {
+  const qx = fbm(x * 0.9 + 3.1, y * 0.9 + 1.7, 0, 2) / 0.75;
+  const qy = fbm(x * 0.9 + 8.3, y * 0.9 + 2.8, 0, 2) / 0.75;
+  const wx = x + SKY_CLOUD_LAYER.warp * (qx - 0.5);
+  const wy = y + SKY_CLOUD_LAYER.warp * (qy - 0.5);
+  const low = fbm(wx, wy, 0, 3);
+  const high = fbm(wx, wy, 3, 5);
+  out.low = low / 0.875;
+  out.n = (low + high) / 0.96875;
+  return out;
+}
+
+/** 구름 양(0~1): 날씨 cloudCover(맑음 0.3, 구름 조금 0.6, 흐림·비·눈 1)와 비·눈. */
+export function skyCloudCoverage(cloudCover: number, precipitation: number): number {
+  return clamp(clamp(cloudCover, 0, 1) + 0.3 * clamp(precipitation, 0, 1), 0, 1);
+}
+
+/** 구름결이 이 값을 넘으면 구름이다. 구름 양이 클수록 낮다(맑음 드문 뭉게구름 → 흐림 거의 전부). */
+export function skyCloudThreshold(coverage: number): number {
+  const c = clamp(coverage, 0, 1);
+  return SKY_CLOUD_LAYER.thresholdClear - SKY_CLOUD_LAYER.thresholdDrop * c;
+}
+
+/** 흐린 하늘을 덮는 연속 구름층의 몫(0~1): 구름 양 deckFrom(0.75)부터 1까지 늘어난다. */
+export function skyCloudDeck(coverage: number): number {
+  return skySmoothstep(SKY_CLOUD_LAYER.deckFrom, 1, coverage);
+}
+
+/** 구름 불투명도(0~1, 지평선·가장자리 전): 부드러운 가장자리 + 흐린 날 연속 구름층. */
+export function skyCloudAlpha(n: number, coverage: number): number {
+  const thr = skyCloudThreshold(coverage);
+  const soft = SKY_CLOUD_LAYER.soft;
+  const a = skySmoothstep(thr - soft, thr + soft, n);
+  const deck = skyCloudDeck(coverage);
+  return Math.max(a, deck * (0.84 + 0.16 * skySmoothstep(0.25, 0.65, n)));
+}
+
+/** 지평선 쪽 대기 원근(0 지평선 ~ 1 하늘 위): 구름이 지평선 빛에 녹고 옅어지는 정도. 화면 세로 y, 지평선 horizon(반 = 1). */
+export function skyCloudHorizonFade(screenY: number, horizon: number): number {
+  return skySmoothstep(horizon, horizon + SKY_CLOUD_LAYER.hazeFade, screenY);
+}
+
+/** 해·화면 위쪽으로 짙어지는 정도를 볼 때 쓰는 앞 세 옥타브 표본 거리(노이즈 단위)와 빛 대비. */
+export const SKY_CLOUD_LIGHT = { probe: 0.28, contrast: 3.2, sunWeight: 0.6 } as const;
 
 /**
- * 구름 양(0~1, 날씨 cloudCover)과 비·눈으로 보이는 구름 비율(0~1). 맑은 날도 몇 조각(0.1), 구름 조금 약 절반, 흐림·비·눈은 전부다.
- * 뿌연 막 대신 구름 개수와 크기로 흐림을 나타낸다.
+ * 구름 빛 정도(0 그늘 ~ 1 빛): 지금 자리(low)보다 빛 쪽(화면 위·해 쪽) 표본(toward)이 옅으면 빛을 받는 가장자리, 짙으면 아랫면·해 반대편 그늘이다.
  */
-export function skyCloudDensity(cloudCover: number, precipitation: number): number {
-  const cover = clamp(cloudCover, 0, 1);
-  return clamp(0.1 + 0.9 * Math.pow(cover, 1.3) + 0.3 * clamp(precipitation, 0, 1), 0, 1);
+export function skyCloudLight(low: number, toward: number): number {
+  return clamp(0.5 + (low - toward) * SKY_CLOUD_LIGHT.contrast, 0, 1);
 }
 
-/** 구름 크기 배율: 흐릴수록 크고 두툼하다. */
-export function skyCloudScale(cloudCover: number): number {
-  return 1 + 0.75 * clamp(cloudCover, 0, 1);
+/** 지평선 쪽 대기: 구름 빛이 지평선 빛(haze)에 섞이는 몫(지평선 0.75 ~ 위 0)과 불투명도 배율(지평선 아래 0, 맑을수록 지평선 쪽이 옅다). */
+export function skyCloudAtmosphere(screenY: number, horizon: number, coverage: number, out: { haze: number; alpha: number } = { haze: 0, alpha: 0 }): { haze: number; alpha: number } {
+  const above = skyCloudHorizonFade(screenY, horizon);
+  const deck = skyCloudDeck(coverage);
+  out.haze = 0.75 * (1 - above);
+  out.alpha = (0.35 + 0.6 * deck + (1 - 0.35 - 0.6 * deck) * above) * skySmoothstep(horizon - 0.01, horizon + 0.05, screenY);
+  return out;
 }
 
-/** 구름 하나가 보이는 정도(0~1): 순위가 밀도보다 낮으면 보이고, 경계에서 부드럽게 나타난다. */
-export function skyCloudPresence(rank: number, density: number): number {
-  return clamp((density - rank) * SKY_CLOUDS * 0.5, 0, 1);
+/** 껍질 가장자리(방위 ±span, 위 끝)에서 부드럽게 사라지는 배율. rel은 남쪽에서 잰 방위(도), elevation은 높이(도). */
+export function skyCloudEdgeFade(rel: number, elevation: number): number {
+  const L = SKY_CLOUD_LAYER;
+  return (1 - skySmoothstep(L.azimuthSpan - L.azimuthFade, L.azimuthSpan, Math.abs(rel))) * (1 - skySmoothstep(L.elevationMax - L.elevationFade, L.elevationMax, elevation));
 }
 
-/** 바람에 흐르는 방위(도): 남쪽 가운데 ±44도 안을 돌아 감싼다. */
-export function skyCloudAzimuth(base: number, speed: number, t: number): number {
-  const span = 88;
-  const shifted = base - 136 + speed * t;
-  return 136 + (((shifted % span) + span) % span);
+/** 바람에 흐른 평면 좌표 이동(노이즈 단위, 주기마다 감싼다). */
+export function skyCloudWindOffset(t: number, wind: number, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+  const L = SKY_CLOUD_LAYER;
+  const d = (((t * L.drift * wind) % L.driftWrap) + L.driftWrap) % L.driftWrap;
+  out.x = SKY_CLOUD_WIND_DIR[0] * d;
+  out.y = SKY_CLOUD_WIND_DIR[1] * d;
+  return out;
+}
+
+/** 구름결의 크기 배율: 흐릴수록 구름결이 굵고 넓다(층운). */
+export function skyCloudScale(coverage: number): number {
+  return 1 - 0.3 * clamp(coverage, 0, 1);
 }

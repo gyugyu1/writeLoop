@@ -16,7 +16,7 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 // - 마을 밖(가게 안 제외)에 서 있는 동안에는 배경음악 밑에 환경음을 작게 되풀이한다: 낮(노을 포함)은 초원(새·풀벌레·바람), 밤(dusk·night·dawn·predawn)은 숲의 풀벌레.
 //   마을을 벗어나거나(가게·방) 영작 화면을 열면 줄여 끄고, 낮↔밤이 바뀌면 겹쳐 바꾼다. 백그라운드로 가면 바로 끈다.
 //   환경음도 깔리는 소리라 옵션의 배경음악 스위치를 따른다(끄면 같이 끈다).
-// - 날씨(setVillageBgmWeather)가 마을 환경음을 정한다. 맑음·구름 많음은 낮·밤 환경음 그대로, 흐림·안개·눈은 바람, 비는 빗소리,
+// - 날씨(setVillageBgmWeather)가 마을 환경음을 정한다. 맑음·구름 많음·흐림은 낮·밤 환경음 그대로, 안개·눈은 바람, 비는 빗소리,
 //   폭우·천둥은 거센 빗소리다. 빗소리(비·폭우)는 방·가게·이웃집에 들어가도 끄지 않고 작게(실내 볼륨) 낮춰 창밖 빗소리처럼 남긴다.
 //   바람은 마을 밖에서만 들린다. 날씨·하루의 때가 바뀌면 약 1.5초 겹쳐 바꾸고, 영작 화면·백그라운드에서는 끈다.
 // - 번개가 치면(scheduleVillageThunder) 0.3~1.2초 뒤 천둥을 한 번 튼다(실내는 작게). 영작 화면·백그라운드·로비를 떠나면 기다리던 천둥도 버린다.
@@ -153,11 +153,14 @@ export const VILLAGE_THUNDER_INDOOR_RATIO = 0.4;
 /** 번개에서 천둥까지 기다리는 시간(ms, 이 범위에서 무작위). */
 export const VILLAGE_THUNDER_DELAY_MS = { min: 300, max: 1200 };
 
-/** 날씨에 맞는 환경음 종류(없으면 null: 낮·밤 환경음). 비 → 비, 폭우·천둥 → 폭우, 흐림·안개·눈 → 바람. */
+/**
+ * 날씨에 맞는 환경음 종류(없으면 null: 낮·밤 환경음). 비 → 비, 폭우·천둥 → 폭우, 안개·눈 → 바람.
+ * 흐림은 비가 오지 않으므로 낮·밤 환경음이다(숲 바람 루프가 빗소리처럼 들려 흐림에서 바람을 빼 둔다).
+ */
 export function villageWeatherAmbienceOf(condition: WeatherCondition | null): WeatherAmbienceId | null {
   if (condition === "RAIN") return "rain";
   if (condition === "THUNDERSTORM") return "storm";
-  if (condition === "OVERCAST" || condition === "FOG" || condition === "SNOW") return "wind";
+  if (condition === "FOG" || condition === "SNOW") return "wind";
   return null;
 }
 

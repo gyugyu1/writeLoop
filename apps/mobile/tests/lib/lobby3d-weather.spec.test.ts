@@ -243,6 +243,25 @@ describe("7종 × 하루의 때 조명·하늘·안개", () => {
     expect(sky("OVERCAST").windowStrength).toBeLessThan(sky("CLEAR").windowStrength);
   });
 
+  test("맑음과 흐림은 한눈에 다르다: 흐리면 햇빛이 맑음의 1/3 아래(그림자가 옅다)·서늘한 회청색이고, 하늘은 채도·밝기가 확연히 낮은 잿빛이다. 반사광은 남아 어둡게 죽지 않는다", () => {
+    const at = (c: WeatherCondition) => daylightAt(PHASE_TIMES.day, { condition: c }).ambience;
+    const clear = at("CLEAR");
+    const overcast = at("OVERCAST");
+    expect(overcast.outdoorSunIntensity).toBeLessThan(clear.outdoorSunIntensity / 3);
+    expect(overcast.outdoorHemiIntensity).toBeGreaterThan(clear.outdoorHemiIntensity * 0.85);
+    // 햇빛 색: 맑음은 따뜻하고(빨강 ≥ 파랑) 흐림은 서늘하다(파랑 ≥ 빨강)
+    expect(red(clear.outdoorSunColor)).toBeGreaterThanOrEqual(blue(clear.outdoorSunColor));
+    expect(blue(overcast.outdoorSunColor)).toBeGreaterThanOrEqual(red(overcast.outdoorSunColor));
+    // 하늘: 채도는 맑음의 절반 아래, 위 하늘은 더 어둡다
+    expect(saturation(overcast.skyTop)).toBeLessThan(saturation(clear.skyTop) * 0.5);
+    expect(saturation(overcast.skyMid)).toBeLessThan(saturation(clear.skyMid) * 0.5);
+    expect(luminance(overcast.skyTop)).toBeLessThan(luminance(clear.skyTop) - 12);
+    // 회청: 회색이되 파랑이 빨강보다 조금 많다
+    expect(blue(overcast.skyMid)).toBeGreaterThan(red(overcast.skyMid));
+    // 앞을 뿌옇게 덮는 안개는 옅다
+    expect(weatherLookOf("OVERCAST").fog).toBeLessThanOrEqual(0.1);
+  });
+
   test("밤: 맑으면 별이 보이고 구름이 끼면 가려진다", () => {
     const stars = (c: WeatherCondition) => daylightAt(PHASE_TIMES.night, { condition: c }).ambience.stars;
     expect(stars("CLEAR")).toBe(1);

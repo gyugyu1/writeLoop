@@ -44,21 +44,25 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-test("우정 게이지는 레벨·칭호와 다음 레벨까지의 점수를 보여 주고 채움 비율은 points/nextLevelPoints다", async () => {
+// 2026-12-05: NPC 대화창은 오직 대화만 보인다. 우정 게이지·에피소드·보상 표시는 대화창에 없고(마을 이웃 수첩에서 본다),
+// 보상·우정 처리(잔액 갱신·팡파르·축하 배너)는 그대로다.
+test("우정 레벨·게이지는 대화창에 보이지 않고 영어 대사만 보인다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, friendship: friendshipOf(2, "인사하는 사이", 4, 8) });
   await render(sheet());
-  expect(screen.getByText("Lv.2 인사하는 사이")).toBeOnTheScreen();
-  expect(screen.getByText("4 / 8")).toBeOnTheScreen();
-  expect(screen.getByLabelText("우정 Lv.2 인사하는 사이, 다음 레벨까지 4 / 8")).toBeOnTheScreen();
-  expect(screen.getByTestId("npc-friendship-gauge-fill")).toHaveStyle({ width: "50%" });
+  expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
+  expect(screen.queryByText("Lv.2 인사하는 사이")).toBeNull();
+  expect(screen.queryByText("4 / 8")).toBeNull();
+  expect(screen.queryByLabelText(/^우정 Lv\./)).toBeNull();
+  expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
+  expect(screen.queryByTestId("npc-friendship-gauge-fill")).toBeNull();
 });
 
-test("Lv.5는 MAX로 가득 찬 게이지를 보이고 옛 응답(우정 없음)은 게이지를 그리지 않는다", async () => {
+test("Lv.5도 게이지·MAX를 대화창에 그리지 않고 옛 응답(우정 없음)도 같다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, friendship: friendshipOf(5, "베스트 프렌드", 31, null) });
   const view = await render(sheet());
-  expect(screen.getByText("Lv.5 베스트 프렌드")).toBeOnTheScreen();
-  expect(screen.getByText("MAX")).toBeOnTheScreen();
-  expect(screen.getByTestId("npc-friendship-gauge-fill")).toHaveStyle({ width: "100%" });
+  expect(screen.queryByText("Lv.5 베스트 프렌드")).toBeNull();
+  expect(screen.queryByText("MAX")).toBeNull();
+  expect(screen.queryByTestId("npc-friendship-gauge-fill")).toBeNull();
   await view.unmount();
   jest.mocked(getTodayNpcMission).mockResolvedValue(mission);
   await render(sheet());
@@ -67,17 +71,18 @@ test("Lv.5는 MAX로 가득 찬 게이지를 보이고 옛 응답(우정 없음)
   expect(screen.queryByText(/Day \d\/3/)).toBeNull();
 });
 
-test.each([1, 2] as const)("에피소드 Day %i은 제목과 Day 배지를 보이고 클리어 전에는 예고 대신 안내만 둔다", async (day) => {
+test.each([1, 2, 3] as const)("에피소드 Day %i이어도 대화창에 에피소드 제목·Day·예고·안내를 두지 않는다", async (day) => {
   jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(day));
   await render(sheet());
-  expect(screen.getByText("📖 잃어버린 편지")).toBeOnTheScreen();
-  expect(screen.getByText(`Day ${day}/3`)).toBeOnTheScreen();
+  expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
+  expect(screen.queryByText("📖 잃어버린 편지")).toBeNull();
+  expect(screen.queryByText(/Day \d\/3/)).toBeNull();
   expect(screen.queryByText("내일은 편지 속 비밀이 밝혀져요.")).toBeNull();
-  expect(screen.getByText("오늘 미션을 마치면 다음 이야기가 이어져요.")).toBeOnTheScreen();
+  expect(screen.queryByText("오늘 미션을 마치면 다음 이야기가 이어져요.")).toBeNull();
   expect(screen.queryByText("에피소드 완주!")).toBeNull();
 });
 
-test("Day 1·2를 클리어하면 다음 이야기 예고 카드를 보인다", async () => {
+test("Day 1·2를 클리어해도 대화창에 다음 이야기 예고 카드는 없고 축하 배너·잔액 갱신은 그대로다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
   jest.mocked(replyNpcMission).mockResolvedValue({
     session: episodeDay(1, { ...cleared, missionKey: "x", friendship: friendshipOf(2, "인사하는 사이", 5, 8, 1) }),
@@ -86,19 +91,19 @@ test("Day 1·2를 클리어하면 다음 이야기 예고 카드를 보인다", 
   await render(sheet());
   await typeReply("It is for my friend.");
   await send();
-  expect(screen.getByText("내일은 편지 속 비밀이 밝혀져요.")).toBeOnTheScreen();
-  expect(screen.getByText(/다음 이야기 예고/)).toBeOnTheScreen();
+  expect(screen.queryByText("내일은 편지 속 비밀이 밝혀져요.")).toBeNull();
+  expect(screen.queryByText(/다음 이야기 예고/)).toBeNull();
   expect(screen.getByText("+20룹 적립!")).toBeOnTheScreen();
   expect(screen.getByText("우정 +1")).toBeOnTheScreen();
-  expect(screen.getByText("5 / 8")).toBeOnTheScreen();
+  expect(screen.queryByText("5 / 8")).toBeNull();
   expect(props.onBalance).toHaveBeenCalledWith(85);
 });
 
-test("Day 3는 예고 없이 완주 배지만 보이고 today 재진입에서는 축하 배너를 띄우지 않는다", async () => {
+test("Day 3 today 재진입에서는 축하 배너를 띄우지 않고 Day·완주 배지도 두지 않는다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue(episodeFinale.session);
   await render(sheet());
-  expect(screen.getByText("Day 3/3")).toBeOnTheScreen();
-  expect(screen.getByText("에피소드 완주!")).toBeOnTheScreen();
+  expect(screen.queryByText("Day 3/3")).toBeNull();
+  expect(screen.queryByText("에피소드 완주!")).toBeNull();
   expect(screen.queryByText(/다음 이야기 예고/)).toBeNull();
   expect(screen.queryByText(/총 \+/)).toBeNull();
   expect(props.onBalance).not.toHaveBeenCalled();
@@ -116,16 +121,16 @@ test("기본 20·실전 10·완주 30·레벨업 50을 한 답장에서 받으�
     await typeReply("I want to keep in touch.");
     await send();
     await act(async () => finish(episodeFinale));
-    // 축하 배너는 바로 뜨고, 새 답장이 다 나오면(눌러 넘기면) 완주 배지가 보인다
+    // 축하 배너는 바로 뜨고, 대화창에는 배지를 두지 않는다
     expect(screen.getByText("에피소드 완주 · 우정 레벨업! 총 +110룹")).toBeOnTheScreen();
     await skipTyping();
     for (const line of ["기본 미션 +20룹", "실전 활용 +10룹", "에피소드 완주 +30룹", "우정 Lv.3 단골 말벗 +50룹", "우정 +4"]) {
       expect(screen.getAllByText(line)).toHaveLength(1);
     }
     expect(screen.getByLabelText("90룹 있어요")).toBeOnTheScreen();
-    expect(screen.getByText("Lv.3 단골 말벗")).toBeOnTheScreen();
-    expect(screen.getByText("8 / 15")).toBeOnTheScreen();
-    expect(screen.getByText("에피소드 완주!")).toBeOnTheScreen();
+    expect(screen.queryByText("Lv.3 단골 말벗")).toBeNull();
+    expect(screen.queryByText("8 / 15")).toBeNull();
+    expect(screen.queryByText("에피소드 완주!")).toBeNull();
     await act(async () => { jest.advanceTimersByTime(COIN_LAND_MS + COUNT_UP_MS); });
     expect(screen.getByLabelText("200룹 있어요")).toBeOnTheScreen();
     expect(props.onBalance).toHaveBeenCalledTimes(1);

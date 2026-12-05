@@ -15,10 +15,7 @@ import { useDialoguePages } from "@/components/dialogue/use-dialogue-pages";
 import { NpcDialogueBox } from "@/components/npc-dialogue-box";
 import { TranslationToggle } from "@/components/translation-toggle";
 import { normalizeExpressionKey } from "@/components/diary-entry/diary-entry-helpers";
-import {
-  NpcEpisodeChip, NpcEpisodeInfo, NpcFriendshipGauge, NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets,
-  NpcSuggestionCard, NpcTurnFeedback
-} from "@/components/npc-mission-conversation";
+import { NpcMissionConversation, NpcMissionTargets, NpcSuggestionCard, NpcTurnFeedback } from "@/components/npc-mission-conversation";
 import { useNpcSavedExpressions } from "./use-npc-saved-expressions";
 import { ApiError, getTodayNpcMission, replyNpcMission } from "@/lib/api";
 import type { NeighborId, NeighborReaction } from "@/lib/lobby3d/neighbor-house";
@@ -239,23 +236,14 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     }
   }
 
-  // 이름표 아래 머리 줄: 우정(레벨·가는 게이지)·에피소드 Day·오늘 보상·이번 답장 룹. 키보드가 떠 있으면 대화가 보일 자리를 위해 룹 알약만 남긴다
+  // 대화창에는 우정·에피소드·보상·미션 제목 같은 게임 정보를 두지 않는다(NPC와 자연스럽게 이야기하는 느낌).
+  // 보상 처리(잔액 갱신·코인 날아가기)는 그대로라 이번 답장으로 적립했을 때만 코인이 도착할 룹 알약을 머리에 둔다
   const rewardPill = reward && shownBalance !== null ? (
     <Animated.View style={chipStyle}>
       <BalancePill balance={shownBalance} title={title} pillRef={balanceRef} />
     </Animated.View>
   ) : null;
-  const compactMeta = !keyboardOpen;
-  const meta = (userId !== null && session && compactMeta) || rewardPill ? (
-    <>
-      {userId !== null && session?.friendship && compactMeta ? (
-        <View style={styles.metaGrow}><NpcFriendshipGauge friendship={session.friendship} inline /></View>
-      ) : null}
-      {session && compactMeta ? <NpcEpisodeChip session={session} /> : null}
-      {session && compactMeta ? <NpcMissionRewardBadge session={session} /> : null}
-      {rewardPill}
-    </>
-  ) : null;
+  const meta = rewardPill;
 
   const login = () => router.push(buildLoginHref("/"));
   const stop: DialogueChoice = { label: "그만 말하기", onPress: onClose, accessibilityLabel: "그만 말하기" };
@@ -281,7 +269,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     : mode === "history" ? styles.dockHistory : styles.dock;
 
   const talkContent = (
-    <ScrollView testID="npc-mission-talk" keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
+    <View testID="npc-mission-talk" style={styles.content}>
       {userId === null ? (
         <View style={styles.group}>
           <Text style={styles.title}>로그인하고 이웃과 대화해요</Text>
@@ -293,9 +281,6 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
           {loading ? <ActivityIndicator accessibilityLabel="오늘의 미션 불러오는 중" color={colors.ink} /> : null}
           {session ? (
             <>
-              <Text numberOfLines={1} accessibilityLabel={`오늘의 미션 ${session.missionTitleKo}`} style={styles.compactMission}>
-                {session.missionTitleKo}
-              </Text>
               {celebration ? (
                 <View accessibilityLiveRegion="polite" style={styles.group}>
                   <Text style={styles.title}>{celebration.title}</Text>
@@ -335,8 +320,6 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                     <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                   ) : null}
                   {atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
-                  {/* 에피소드 완주 배지·다음 이야기 예고(제목·Day는 이름표 아래 머리 줄에 있다) */}
-                  {revealed ? <NpcEpisodeInfo session={session} details /> : null}
                 </>
               )}
             </>
@@ -344,7 +327,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
           {!session && error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
         </>
       )}
-    </ScrollView>
+    </View>
   );
 
   const historyContent = session ? (
@@ -355,11 +338,6 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
         historyAtEnd.current = true;
         historyScroll.current?.scrollToEnd({ animated: false });
       }}>
-      <View style={styles.missionCard}>
-        <Text accessibilityRole="header" style={styles.mission}>{session.missionTitleKo}</Text>
-        <Text style={styles.guide}>{session.missionGuideKo}</Text>
-      </View>
-      <NpcEpisodeInfo session={session} details />
       <NpcMissionTargets session={session} />
       <NpcMissionConversation session={session} saves={saves} pending={pending} />
     </ScrollView>
@@ -372,17 +350,6 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
         <Text accessibilityRole="header" numberOfLines={1} style={styles.composeTitle}>답장 쓰기</Text>
       </View>
       <ScrollView testID="npc-mission-compose" keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
-        {keyboardOpen ? (
-          // 키보드가 떠 있으면 쓸 자리를 위해 미션 제목·설명을 한 줄로 접는다
-          <Text numberOfLines={1} accessibilityLabel={`오늘의 미션 ${session.missionTitleKo}`} style={styles.compactMission}>
-            {session.missionTitleKo}
-          </Text>
-        ) : (
-          <View style={styles.missionCard}>
-            <Text style={styles.mission}>{session.missionTitleKo}</Text>
-            <Text style={styles.guide}>{session.missionGuideKo}</Text>
-          </View>
-        )}
         {latestNpc ? (
           <View style={styles.quote}>
             <Text style={styles.detail}>{session.npcName}</Text>
@@ -435,6 +402,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
         {showChoices ? <DialogueChoiceBubble choices={choices} reduceMotion={reduceMotion} /> : null}
         <NpcDialogueBox ref={sheetRef} testID="npc-mission-dialog" npc={npcId} title={title} meta={meta} modal={false}
           dockStyle={[dockStyle, { paddingBottom: keyboardOpen ? space.sm : insets.bottom + space.sm }]}
+          scrollable={mode === "talk"} scrollKey={pager.pageKey} bodyStyle={keyboardOpen ? styles.expanded : undefined}
           onPress={typing ? pager.onPress : undefined}
           pressLabel={typing ? pager.pressLabel : undefined}
           indicator={mode === "talk" && typing && pager.hasNext}
@@ -452,15 +420,14 @@ const styles = StyleSheet.create({
   // 어둡게 덮지 않는 투명한 누름 판(대화 카메라가 비추는 위쪽 3D가 그대로 보인다)
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "transparent" },
   stack: { flex: 1, justifyContent: "flex-end" },
-  // 대화(최신 대사)는 화면 아래 38%까지만 차지해 위쪽 두 사람을 넓게 보인다. 답장 쓰기는 52%, 키보드가 뜨면 늘어나고, 내역은 60%까지
-  dock: { maxHeight: "38%" },
+  // 대화(최신 대사)는 화면 아래 40%까지만 차지해 위쪽 두 사람을 넓게 보인다(넘치면 판 안에서 스크롤). 답장 쓰기는 52%, 키보드가 뜨면 늘어나고, 내역은 60%까지
+  dock: { maxHeight: "40%" },
   dockCompose: { maxHeight: "52%" },
   dockHistory: { maxHeight: "60%" },
   dockExpanded: { maxHeight: "100%" },
   sheet: { gap: space.sm },
   // 키보드가 떠 있으면 위 여백·간격을 줄여 쓰는 칸에 자리를 더 준다
   expanded: { gap: space.xs },
-  metaGrow: { flexGrow: 1, flexShrink: 1, minWidth: 120 },
   scroll: { flexShrink: 1 },
   content: { gap: space.sm, paddingBottom: space.xs },
   speech: { gap: space.sm },
@@ -473,11 +440,6 @@ const styles = StyleSheet.create({
   back: { paddingHorizontal: space.md },
   composeTitle: { ...type.title, color: colors.ink, flexShrink: 1 },
   title: { ...type.guide, color: colors.ink, flexShrink: 1 },
-  missionCard: { gap: space.xs },
-  // 대화창 안의 미션 제목은 질문 크기로 줄인다(대화가 보일 자리를 남긴다)
-  mission: { ...type.question, color: colors.ink },
-  guide: { ...type.label, color: colors.inkSoft },
-  compactMission: { ...type.label, color: colors.inkSoft },
   body: { ...type.body, color: colors.ink },
   detail: { ...type.label, color: colors.inkSoft },
   group: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },

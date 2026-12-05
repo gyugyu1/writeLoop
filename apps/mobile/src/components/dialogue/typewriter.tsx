@@ -4,12 +4,12 @@ import { fontFamilyFor } from "@/theme/fonts";
 
 // 동물의 숲처럼 NPC 대사를 한 글자씩 내보내는 타자기. 대화창을 누르면 바로 다 보이고, 동작 줄이기면 기다리지 않는다.
 
-/** 한 글자 간격(ms). 경쾌하게 22~26ms */
-export const TYPE_CHAR_MS = 24;
-/** 문장 끝(. ? !) 뒤에 더 쉬는 시간(ms) */
-export const TYPE_SENTENCE_PAUSE_MS = 200;
-/** 쉼표 뒤에 더 쉬는 시간(ms) */
-export const TYPE_COMMA_PAUSE_MS = 110;
+/** 한 글자 간격(ms). 24ms는 실기기에서 한 번에 뜨는 것처럼 보여, 또박또박 한 글자씩 느껴지는 32ms로 한다 */
+export const TYPE_CHAR_MS = 32;
+/** 문장 끝(. ? !) 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 약 160ms */
+export const TYPE_SENTENCE_PAUSE_MS = 128;
+/** 쉼표 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 약 80ms */
+export const TYPE_COMMA_PAUSE_MS = 48;
 
 /** 방금 낸 글자(prev) 뒤에 다음 글자까지 기다리는 시간. */
 export function typewriterDelay(prev: string | undefined): number {

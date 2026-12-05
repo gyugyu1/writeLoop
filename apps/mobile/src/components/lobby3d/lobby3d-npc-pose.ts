@@ -179,3 +179,143 @@ export const UMBRELLA_ARM: Record<"open" | "shoulder", NpcPose> = {
   open: { bones: { arm_r: { x: -1.05, z: 0.18 }, forearm_r: { x: -1.0 } } },
   shoulder: { bones: { arm_r: { x: -0.5, z: 0.12 }, forearm_r: { x: -1.25 } } }
 };
+
+// ---------- 느긋한 활동(2026-12-06): 벤치 멍 때리기·책 읽기, 낚시, 물주기, 조깅 ----------
+// 벤치 두 자세는 앉은 자세(sitPose) 위에 얹고, 나머지는 서 있는(Idle·Walk) 클립 위에 얹는다. 동작 줄이기면 흔들림 없이 멈춘 자세만 둔다.
+
+/**
+ * 벤치에서 멍 때리기: 느긋한 호흡(4.2초)으로 상체가 오르내리고, 두 손은 좌석 옆을 짚어 몸을 살짝 젖히며,
+ * 가끔(약 14초 주기) 천천히 하늘을 올려다보거나 좌우를 둘러본다.
+ */
+export function daydreamPose(t: number, reduceMotion = false): NpcPose {
+  const m = reduceMotion ? 0 : 1;
+  const breath = m * wave(t, 4.2);
+  // 14초 주기 앞부분은 하늘, 뒷부분은 좌우로 천천히
+  const sky = m * smooth(0.5 + 0.8 * wave(t, 14, Math.PI / 2));
+  const look = m * wave(t, 9.5) * (1 - sky);
+  return {
+    bones: {
+      spine: { x: -0.1 - 0.035 * breath },
+      head: { x: -0.08 - 0.32 * sky + 0.02 * breath, y: 0.45 * look, z: 0.06 * look },
+      // 두 손은 좌석 옆을 짚는다(팔을 살짝 뒤·바깥으로)
+      arm_l: { x: 0.5, z: 0.32 },
+      arm_r: { x: 0.5, z: -0.32 },
+      forearm_l: { x: -0.15 },
+      forearm_r: { x: -0.15 }
+    }
+  };
+}
+
+/** 책장 넘기기 간격(초)과 넘기는 동작 길이(초). */
+export const PAGE_TURN = { every: 7, length: 1.1 } as const;
+
+/** 책장 넘기는 정도(0~1): every초마다 length초 동안 오른손이 오른쪽에서 왼쪽으로 살짝 쓸었다 돌아온다. */
+export function pageTurn(t: number): number {
+  const k = (t % PAGE_TURN.every) - (PAGE_TURN.every - PAGE_TURN.length);
+  if (k <= 0) return 0;
+  return Math.sin((k / PAGE_TURN.length) * Math.PI);
+}
+
+/**
+ * 벤치에서 책 읽기: 두 손을 가슴 앞으로 모아 책을 들고(앉은 자세의 팔 위에 더 든다), 고개를 살짝 숙여 읽는다.
+ * 가끔 책장을 넘기듯 오른손이 안쪽으로 쓸고, 고개도 따라 조금 움직인다.
+ */
+export function readPose(t: number, reduceMotion = false): NpcPose {
+  const m = reduceMotion ? 0 : 1;
+  const turnK = m * pageTurn(t);
+  const nod = m * wave(t, 5.3);
+  return {
+    bones: {
+      spine: { x: 0.1 },
+      head: { x: 0.36 + 0.04 * nod, y: -0.12 * turnK },
+      arm_l: { x: -0.5, z: -0.2 },
+      arm_r: { x: -0.5 - 0.15 * turnK, z: 0.2 + 0.25 * turnK },
+      forearm_l: { x: -1.1 },
+      forearm_r: { x: -1.1 - 0.2 * turnK }
+    }
+  };
+}
+
+/**
+ * 낚시: 오른손으로 낚싯대를 앞으로 내밀어 쥐고 왼손은 손잡이 아래를 받친다. 몸은 바다를 보고 느긋하게 숨 쉰다.
+ * bite(0~1)는 찌가 잠길 때: 살짝 놀라 상체를 젖히고 두 팔로 낚싯대를 들어 올려 당긴다.
+ */
+export function fishPose(t: number, bite: number, reduceMotion = false): NpcPose {
+  const m = reduceMotion ? 0 : 1;
+  const breath = m * wave(t, 4);
+  const b = Math.min(1, Math.max(0, bite));
+  return {
+    bones: {
+      spine: { x: 0.04 - 0.16 * b + 0.02 * breath },
+      head: { x: 0.12 - 0.22 * b },
+      arm_r: { x: -0.75 - 0.6 * b, z: 0.12 },
+      forearm_r: { x: -0.45 - 0.3 * b },
+      arm_l: { x: -0.7 - 0.5 * b, z: -0.32 },
+      forearm_l: { x: -0.9 - 0.2 * b }
+    }
+  };
+}
+
+/**
+ * 물주기: 오른손에 든 물뿌리개를 앞으로 내밀어 기울이고, 상체를 살짝 숙여 나무 밑동을 본다.
+ * 6초 주기로 물줄기를 좌우로 천천히 옮기며(오른팔이 살짝 쓸린다) 왼손은 허리에 둔다.
+ */
+export function waterPose(t: number, reduceMotion = false): NpcPose {
+  const m = reduceMotion ? 0 : 1;
+  const sweep = m * wave(t, 6);
+  return {
+    bones: {
+      spine: { x: 0.18 },
+      head: { x: 0.28, y: 0.1 * sweep },
+      arm_r: { x: -0.85, z: 0.05 + 0.18 * sweep },
+      forearm_r: { x: -0.25 },
+      arm_l: { x: 0.15, z: 0.45 },
+      forearm_l: { x: -1.2, z: -0.3 }
+    }
+  };
+}
+
+/** 조깅 팔 흔들기 주기(초): Walk 클립을 1.55배로 돌릴 때 한 주기(두 걸음)에 맞춘다. */
+export const JOG_SWING_PERIOD = 0.52;
+
+/** 조깅: 상체를 살짝 앞으로 기울이고, 팔꿈치를 굽혀 걷기보다 크게 앞뒤로 흔든다(왼팔·오른팔이 엇갈린다). */
+export function jogPose(t: number, reduceMotion = false): NpcPose {
+  const swing = (reduceMotion ? 0 : 1) * wave(t, JOG_SWING_PERIOD);
+  return {
+    bones: {
+      spine: { x: 0.2 },
+      head: { x: -0.12 },
+      arm_l: { x: 0.55 * swing, z: -0.06 },
+      arm_r: { x: -0.55 * swing, z: 0.06 },
+      forearm_l: { x: -1.15 },
+      forearm_r: { x: -1.15 }
+    }
+  };
+}
+
+/**
+ * 조깅 뒤 숨 고르기·스트레칭(t는 숨 고르기를 시작하고 지난 초): 처음 3초는 무릎에 손을 짚고 숨을 몰아쉬고,
+ * 그 뒤로는 두 팔을 머리 위로 뻗어 좌우로 옆구리를 늘인다.
+ */
+export function jogBreathePose(t: number, reduceMotion = false): NpcPose {
+  const m = reduceMotion ? 0 : 1;
+  const stretch = reduceMotion ? 0 : smooth((t - 2.6) / 0.8);
+  const pant = m * wave(t, 0.7);
+  const side = m * wave(t, 3.2);
+  const knees = 1 - stretch;
+  return {
+    hipsDrop: 0.05 * knees,
+    bones: {
+      spine: { x: (0.55 + 0.05 * pant) * knees - 0.05 * stretch, z: 0.22 * side * stretch },
+      head: { x: -0.35 * knees - 0.1 * stretch },
+      arm_l: { x: -0.65 * knees - 2.7 * stretch, z: -0.2 * knees - 0.25 * stretch },
+      arm_r: { x: -0.65 * knees - 2.7 * stretch, z: 0.2 * knees + 0.25 * stretch },
+      forearm_l: { x: -0.2 * knees - 0.2 * stretch },
+      forearm_r: { x: -0.2 * knees - 0.2 * stretch },
+      leg_l: { x: -0.35 * knees },
+      leg_r: { x: -0.35 * knees },
+      shin_l: { x: 0.6 * knees },
+      shin_r: { x: 0.6 * knees }
+    }
+  };
+}

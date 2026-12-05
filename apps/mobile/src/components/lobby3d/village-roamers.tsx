@@ -4,10 +4,14 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import type { ResidentReaction } from "@/lib/lobby3d/resident-interiors";
-import type { Roamer, VillageRoaming } from "@/lib/lobby3d/village-roaming";
+import { biteIntervals, fishingBite } from "@/lib/lobby3d/village-activities";
+import { ROAM, jogRunning, type Roamer, type VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import { buildNpc, playerLookPoint, type BuiltNpc } from "./lobby3d-npc";
-import { BENCH_SEAT, UMBRELLA_ARM, hobbyPose, sitPose, type PoseLayer } from "./lobby3d-npc-pose";
+import {
+  BENCH_SEAT, UMBRELLA_ARM, daydreamPose, fishPose, hobbyPose, jogBreathePose, jogPose, readPose, sitPose, waterPose, type PoseLayer
+} from "./lobby3d-npc-pose";
+import { buildNpcProps, poseNpcProps, type BuiltNpcProps } from "./lobby3d-npc-props";
 import { buildUmbrella, poseUmbrella, type BuiltUmbrella, type UmbrellaMode } from "./lobby3d-npc-umbrella";
 import { warmUpScenes } from "./canvas/warmup";
 
@@ -18,6 +22,9 @@ import { warmUpScenes } from "./canvas/warmup";
 // 일어나거나(대화·인사로) 취미를 풀 때는 같은 시간 동안 자세를 부드럽게 푼다.
 // 비가 오면(raining) 이웃마다 시그니처 색 우산(lobby3d-npc-umbrella)을 오른손에 들고 오른팔을 들어 머리 위로 편다.
 // 대화 중에는 어깨 뒤로 젖혀 얼굴·대화 카메라를 비우고, 벤치에 앉거나 취미 동작을 할 때는 접어 손에 늘어뜨린다. 비가 그치면 줄어들며 숨는다.
+// 느긋한 활동(2026-12-06): 벤치 멍 때리기·책 읽기(앉은 자세 위에), 낚시·물주기·조깅(서 있는 클립 위에)의 절차적 자세를 같은 방식으로 섞고,
+// 책·낚싯대·물뿌리개 소품(lobby3d-npc-props)을 손 자리에 든다. 소품은 그 활동 상태일 때만 보여, 말을 걸거나 수다·인사로 바뀌면 바로 숨는다.
+// 조깅은 Walk 클립을 JOG_CLIP_SCALE배로 돌린다. 활동 중에는 플레이어가 곁(greetExit 안)에 올 때만 고개를 돌려 본다.
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const ROAMER_MODELS: Record<NeighborId, number> = {
@@ -33,6 +40,8 @@ export const ROAMER_MODELS: Record<NeighborId, number> = {
 export const ROAMER_SCALE = 2.27;
 /** Walk 클립 한 주기(두 걸음, 약 0.8초)가 이 빠르기(칸/초)로 걸을 때 발이 미끄러지지 않는다. 이보다 빠르면 빨리 돌린다. */
 const WALK_CLIP_SPEED = 1.2;
+/** 조깅할 때 Walk 클립 재생 배율. */
+export const JOG_CLIP_SCALE = 1.55;
 
 /** 앉기·취미 자세로 섞어 들어가고 나오는 시간(초). */
 export const ROAMER_POSE_BLEND = 0.45;
@@ -63,11 +72,39 @@ interface BuiltRoamer {
   rain: number;
   open: number;
   shoulder: number;
+  /** 활동 소품(책·낚싯대·물뿌리개). */
+  props: BuiltNpcProps;
+  /** 활동 자세 무게(0~1)와 지금 활동을 시작하고 지난 시간(초). */
+  acts: Record<ActKind, number>;
+  actTime: number;
+  /** 이웃마다 다른 낚시 입질 간격과, 지난 프레임에 입질 중이었는지(입질이 시작될 때 한 번 놀란다). */
+  bites: readonly number[];
+  biting: boolean;
+}
+
+/** 활동 자세 종류. */
+type ActKind = "daydream" | "read" | "fish" | "water" | "jog" | "breathe";
+const ACT_KINDS: readonly ActKind[] = ["daydream", "read", "fish", "water", "jog", "breathe"];
+
+/** 이번 프레임에 할 활동 자세(없으면 null). */
+export function activityOf(roamer: Roamer): ActKind | null {
+  switch (roamer.state) {
+    case "sit":
+      return roamer.sitMode === "read" ? "read" : "daydream";
+    case "fish":
+      return "fish";
+    case "water":
+      return "water";
+    case "jog":
+      return jogRunning(roamer) ? "jog" : "breathe";
+    default:
+      return null;
+  }
 }
 
 /** 우산을 드는 모양: 대화 중(플레이어와 마주 봄)이면 어깨 뒤로 젖히고, 앉거나 취미 동작을 하면 접는다. */
 export function umbrellaModeOf(roamer: Roamer): UmbrellaMode {
-  if (roamer.state === "sit" || roamer.state === "hobby") return "closed";
+  if (roamer.state === "sit" || roamer.state === "hobby" || roamer.state === "fish" || roamer.state === "water" || roamer.state === "jog") return "closed";
   // 플레이어와 대화하거나 플레이어가 수다를 엿듣는 동안은 어깨 뒤로 젖혀 얼굴·대화 카메라를 비운다
   if (roamer.state === "talking" || (roamer.state === "social" && roamer.chatter !== null)) return "shoulder";
   return "open";
@@ -118,9 +155,12 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     root.add(npc.group);
     const umbrella = buildUmbrella(roamer.id, kit);
     npc.group.add(umbrella.group);
+    const props = buildNpcProps(roamer.id, kit);
+    npc.group.add(props.group);
     return {
       id: roamer.id, npc, hit, seenSeq: -1, talked: false, sit: 0, hobby: 0, hobbyTime: 0, seat: null, layers: [],
-      umbrella, rain: 0, open: 1, shoulder: 0
+      umbrella, rain: 0, open: 1, shoulder: 0,
+      props, acts: { daydream: 0, read: 0, fish: 0, water: 0, jog: 0, breathe: 0 }, actTime: 0, bites: biteIntervals(roamer.id), biting: false
     };
   });
   return {
@@ -130,6 +170,7 @@ export function buildRoamers(roaming: VillageRoaming, gltfs: readonly GLTF[], ki
     dispose() {
       for (const r of list) {
         r.umbrella.dispose();
+        r.props.dispose();
         r.npc.dispose();
       }
       hitGeometry.dispose();
@@ -174,10 +215,24 @@ export function poseRoamers(
       entry.hobbyTime += Math.max(0, delta);
     }
     entry.hobby = towards(entry.hobby, roamer.state === "hobby" ? 1 : 0, blendStep);
+    // 활동: 새 상태로 들어올 때 시간을 처음부터 잰다(풀 때는 시간을 이어 가며 무게만 내린다)
+    const act = activityOf(roamer);
+    if (entry.seenSeq !== roamer.motionSeq && act) entry.actTime = 0;
+    entry.actTime += Math.max(0, delta);
+    for (const kind of ACT_KINDS) entry.acts[kind] = towards(entry.acts[kind], act === kind ? 1 : 0, blendStep);
     const layers = entry.layers;
     layers.length = 0;
     if (sitW > 0) layers.push({ pose: sitPose(npc.rig.hipsHeight, roamer.stateTime, reduceMotion), weight: sitW });
     if (entry.hobby > 0) layers.push({ pose: hobbyPose(entry.id, entry.hobbyTime, reduceMotion), weight: ease(entry.hobby) });
+    const bite = act === "fish" ? fishingBite(entry.actTime, entry.bites) : 0;
+    const t = entry.actTime;
+    const a = entry.acts;
+    if (a.daydream > 0) layers.push({ pose: daydreamPose(t, reduceMotion), weight: ease(a.daydream) * sitW });
+    if (a.read > 0) layers.push({ pose: readPose(t, reduceMotion), weight: ease(a.read) * sitW });
+    if (a.fish > 0) layers.push({ pose: fishPose(t, bite, reduceMotion), weight: ease(a.fish) });
+    if (a.water > 0) layers.push({ pose: waterPose(t, reduceMotion), weight: ease(a.water) });
+    if (a.jog > 0) layers.push({ pose: jogPose(t, reduceMotion), weight: ease(a.jog) });
+    if (a.breathe > 0) layers.push({ pose: jogBreathePose(Math.max(0, t - roamer.jogRun), reduceMotion), weight: ease(a.breathe) });
     // 우산: 비 무게·펴기·젖히기를 섞고, 편 우산을 든 만큼 오른팔을 든다
     const mode = umbrellaModeOf(roamer);
     entry.rain = towards(entry.rain, raining ? 1 : 0, blendStep);
@@ -191,7 +246,11 @@ export function poseRoamers(
     }
     npc.setPoses(layers);
     const walking = roamer.state === "walk";
-    npc.setWalking(walking, walking ? roamer.speed / WALK_CLIP_SPEED : 1);
+    const jogging = act === "jog";
+    npc.setWalking(walking || jogging, jogging ? JOG_CLIP_SCALE : walking ? roamer.speed / WALK_CLIP_SPEED : 1);
+    // 찌가 잠기기 시작하면 살짝 놀란다(동작 줄이기면 놀라지 않고 낚싯대만 든다)
+    if (bite > 0 && !entry.biting && !reduceMotion) npc.react("Surprised");
+    entry.biting = bite > 0;
     if (entry.seenSeq !== roamer.motionSeq) {
       entry.seenSeq = roamer.motionSeq;
       entry.talked = false;
@@ -201,19 +260,49 @@ export function poseRoamers(
       entry.talked = true;
       npc.react("Talk");
     }
-    // 머리 시선: 플레이어에게 인사하거나 대화하는 동안(벤치에 앉아 있을 때도)은 플레이어를, 이웃끼리 수다를 떠는 동안은 상대 머리를 본다
+    // 머리 시선: 플레이어에게 인사하거나 대화하는 동안은 플레이어를, 이웃끼리 수다를 떠는 동안은 상대 머리를 본다.
+    // 벤치·낚시·물주기 중에는 플레이어가 곁에 왔을 때만 고개를 돌린다(멀면 하던 일을 본다)
     let look: THREE.Vector3 | null = null;
-    if ((roamer.state === "greetPlayer" || roamer.state === "talking" || roamer.state === "sit") && player) look = player;
+    const near = player !== null && Math.hypot(player.x - roamer.x, player.z - roamer.z) <= ROAM.greetExit;
+    if ((roamer.state === "greetPlayer" || roamer.state === "talking") && player) look = player;
+    else if ((roamer.state === "sit" || roamer.state === "fish" || roamer.state === "water") && near) look = player;
     else if (roamer.state === "social" && roamer.partner) {
       const other = roaming.roamer(roamer.partner);
       if (other) look = socialLook.set(other.x, 1.75, other.z);
     }
     npc.update(delta, look);
     placeUmbrella(entry, walking);
+    placeProps(entry, roamer, bite, reduceMotion);
   }
 }
 const socialLook = new THREE.Vector3();
 const handAt = new THREE.Vector3();
+const handLAt = new THREE.Vector3();
+
+/** 활동 소품을 보이거나 숨기고 손 자리에 옮긴다(자세를 얹은 뒤). 책은 다 앉은 뒤에 펼친다. */
+function placeProps(entry: BuiltRoamer, roamer: Roamer, bite: number, reduceMotion: boolean): void {
+  const { npc, props } = entry;
+  const show = {
+    book: roamer.state === "sit" && roamer.sitMode === "read" && entry.sit >= 0.6,
+    fishing: roamer.state === "fish",
+    can: roamer.state === "water"
+  };
+  const hand = npc.rig.bones.hand_r;
+  if (!hand || (!show.book && !show.fishing && !show.can)) {
+    poseNpcProps(props, { book: false, fishing: false, can: false }, { handR: handAt, handL: null, t: 0, bite: 0, reduceMotion });
+    return;
+  }
+  hand.updateWorldMatrix(true, false);
+  hand.getWorldPosition(handAt);
+  npc.group.worldToLocal(handAt);
+  const left = npc.rig.bones.hand_l;
+  if (left) {
+    left.updateWorldMatrix(true, false);
+    left.getWorldPosition(handLAt);
+    npc.group.worldToLocal(handLAt);
+  }
+  poseNpcProps(props, show, { handR: handAt, handL: left ? handLAt : null, t: entry.actTime, bite, reduceMotion });
+}
 
 /** 우산을 오른손 자리(이웃 묶음 기준)에 옮기고 펴기·젖히기를 정한다(자세를 얹은 뒤). */
 function placeUmbrella(entry: BuiltRoamer, walking: boolean): void {

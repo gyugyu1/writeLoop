@@ -402,6 +402,7 @@ test("NPC 최신 답장의 추천 표현 카드를 대화창에서 원탭으로 
   jest.mocked(saveExpression).mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
   jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
   await render(sheet());
+  await skipTyping();
   expect(screen.getByText("추천 표현")).toBeOnTheScreen();
   expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
   expect(screen.getByText("Let's keep in touch.")).toBeOnTheScreen();
@@ -420,6 +421,7 @@ test("표현 저장이 실패하면 안내를 띄우고 다시 저장할 수 있
   jest.mocked(saveExpression).mockRejectedValueOnce(new Error("네트워크 오류")).mockResolvedValueOnce(savedItem as never);
   jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
   await render(sheet());
+  await skipTyping();
   await fireEvent.press(screen.getByRole("button", { name: "keep in touch 표현 저장" }));
   expect(screen.getByText("표현을 저장하지 못했어요. 네트워크 오류")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "keep in touch 표현 저장" }));
@@ -431,6 +433,7 @@ test("다시 들어오면 내 표현함 목록으로 저장됨 상태를 정규�
   jest.mocked(getSavedExpressions).mockResolvedValue([savedItem]);
   jest.mocked(getTodayNpcMission).mockResolvedValue(personalizedDoubleReward.session);
   await render(sheet());
+  await skipTyping();
   expect(screen.getByText("✓ 저장됨")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "keep in touch 표현 저장" })).toBeNull();
   expect(saveExpression).not.toHaveBeenCalled();
@@ -457,6 +460,7 @@ test("아직 클리어하지 않은 미션은 알리지 않다가 답장으로 �
 test("NPC 대사의 한국어 번역은 처음엔 숨기고, 대화창의 최신 대사와 대화 내역의 말풍선마다 번역 보기·숨기기로 토글한다", async () => {
   jest.mocked(getTodayNpcMission).mockResolvedValue(cleared);
   await render(sheet());
+  await skipTyping();
   const opening = cleared.turns[0].translationKo!;
   const reply = cleared.turns[2].translationKo!;
   // 대화창은 최신 대사(NPC 답장) 하나와 그 번역 칩만 둔다
@@ -529,6 +533,7 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
 
   test("왼쪽 위 이름표는 이웃 색 알약이고, 선택지 말풍선의 '그만 말하기'로 닫는다", async () => {
     await render(sheet());
+    await skipTyping();
     expect(screen.getByTestId("npc-dialogue-name-tag")).toHaveStyle({ backgroundColor: NPC_DIALOGUE_COLORS.oliver });
     expect(screen.getByRole("header", { name: "올리버 · 구름 우체부" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "그만 말하기" }));
@@ -538,6 +543,7 @@ describe("동물의 숲 대화창과 오른쪽 위 선택지 말풍선", () => {
   test("대화창에는 우정·에피소드·보상·미션 제목을 두지 않고(오직 대화), 선택지 말풍선은 대화창 밖(위)에 답장 쓰기·대화 내역·그만 말하기를 세로로 쌓는다", async () => {
     jest.mocked(getTodayNpcMission).mockResolvedValue(episodeDay(1));
     await render(sheet());
+    await skipTyping();
     expect(screen.queryByTestId("npc-friendship-gauge")).toBeNull();
     expect(screen.queryByLabelText("3일 중 1일째")).toBeNull();
     expect(screen.queryByText("클리어 시 +20룹 (일 1회)")).toBeNull();

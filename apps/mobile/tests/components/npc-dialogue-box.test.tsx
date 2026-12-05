@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Text, View } from "react-native";
-import { NpcDialogueBox } from "@/components/npc-dialogue-box";
+import { NpcDialogueBox, dialogueScrollMaxHeight } from "@/components/npc-dialogue-box";
 import {
   CHOICE_BUBBLE_COLOR, CHOICE_BUBBLE_OVERLAP, CHOICE_HIGHLIGHT_COLOR, DialogueChoiceBubble
 } from "@/components/dialogue/dialogue-choice-bubble";
@@ -176,6 +176,53 @@ describe("선택지 말풍선(DialogueChoiceBubble)", () => {
   });
 });
 
+describe("대화창 본문 스크롤 칸이 납작하게 찌부러지지 않는다(안드로이드 Yoga)", () => {
+  it("스크롤 칸은 퍼센트가 아닌 픽셀 maxHeight(160~260)와 flexGrow 0·flexShrink 0, 판은 최소 높이 132를 가진다", async () => {
+    await render(
+      <NpcDialogueBox npc="leo" title={NPC_DIALOGUE_TITLES.leo} dockStyle={{ maxHeight: "42%" }}>
+        <Text>Nice hair!</Text>
+      </NpcDialogueBox>
+    );
+    const scroll = StyleSheet.flatten(screen.getByTestId("npc-dialogue-scroll").props.style);
+    expect(typeof scroll.maxHeight).toBe("number");
+    expect(scroll.maxHeight).toBeGreaterThanOrEqual(160);
+    expect(scroll.maxHeight).toBeLessThanOrEqual(260);
+    expect(scroll).toMatchObject({ flexGrow: 0, flexShrink: 0 });
+    expect(scroll.minHeight).toBeGreaterThanOrEqual(84);
+    expect(StyleSheet.flatten(screen.getByTestId("npc-dialogue-frame").props.style).minHeight).toBeGreaterThanOrEqual(132);
+  });
+
+  it("maxHeight는 화면 높이에 맞춰 160~260 안에서 정한다(▼가 있으면 그 줄만큼 줄인다)", () => {
+    expect(dialogueScrollMaxHeight(400, false)).toBe(160);
+    expect(dialogueScrollMaxHeight(2000, false)).toBe(260);
+    const mid = dialogueScrollMaxHeight(780, false);
+    expect(mid).toBeGreaterThan(160);
+    expect(mid).toBeLessThan(260);
+    expect(dialogueScrollMaxHeight(780, true)).toBeLessThan(mid);
+  });
+
+  it.each(["leo", "celine", "arthur", "chloe", "oliver", "hazel"] as DialogueNpcId[])("%s 대화창: 짧은 대사도 대사와 번역 보기 칩이 스크롤 칸 안에 그대로 있다", async (npc) => {
+    await render(
+      <NpcDialogueBox npc={npc} title={NPC_DIALOGUE_TITLES[npc]} scrollKey="k">
+        <Text>Nice hair!</Text>
+        <TranslationToggle translation="머리 멋지다!" />
+      </NpcDialogueBox>
+    );
+    const scroll = within(screen.getByTestId("npc-dialogue-scroll"));
+    expect(scroll.getByText("Nice hair!")).toBeTruthy();
+    expect(scroll.getByRole("button", { name: "번역 보기" })).toBeTruthy();
+  });
+
+  it("scrollable=false(답장 쓰기·내역)는 부르는 쪽이 칸을 나누므로 스크롤 칸을 두지 않는다", async () => {
+    await render(
+      <NpcDialogueBox npc="leo" title={NPC_DIALOGUE_TITLES.leo} scrollable={false}>
+        <Text>Hi</Text>
+      </NpcDialogueBox>
+    );
+    expect(screen.queryByTestId("npc-dialogue-scroll")).toBeNull();
+  });
+});
+
 describe("타자기 대사(TypewriterText)", () => {
   const typed = () => {
     const children = screen.getByTestId("line").props.children as string | (string | ReactElement | null)[];
@@ -183,16 +230,13 @@ describe("타자기 대사(TypewriterText)", () => {
   };
 
   it("쉼표·문장 끝에서 더 쉰다", () => {
-    // 실기기에서 또박또박 한 글자씩 느껴지는 속도: 글자 약 30~35ms, 쉼표 약 80ms, 문장 끝 약 160ms
-    expect(TYPE_CHAR_MS).toBeGreaterThanOrEqual(30);
-    expect(TYPE_CHAR_MS).toBeLessThanOrEqual(35);
-    expect(typewriterDelay(",")).toBe(80);
-    expect(typewriterDelay(".")).toBe(160);
+    // 실기기에서 또박또박 한 글자씩 느껴지는 속도: 글자 35ms, 쉼표 85ms, 문장 끝 170ms
+    expect(TYPE_CHAR_MS).toBe(35);
+    expect(typewriterDelay(",")).toBe(85);
+    expect(typewriterDelay(".")).toBe(170);
     expect(typewriterDelay("a")).toBe(TYPE_CHAR_MS);
     expect(typewriterDelay(",")).toBe(TYPE_CHAR_MS + TYPE_COMMA_PAUSE_MS);
     for (const end of [".", "?", "!"]) expect(typewriterDelay(end)).toBe(TYPE_CHAR_MS + TYPE_SENTENCE_PAUSE_MS);
-    expect(TYPE_CHAR_MS).toBeGreaterThanOrEqual(30);
-    expect(TYPE_CHAR_MS).toBeLessThanOrEqual(35);
   });
 
   it("한 글자씩 나오고(안 나온 글자는 투명하게 깔고 화면 읽기는 전체), 다 나오면 onDone을 한 번 부른다", async () => {
@@ -200,7 +244,7 @@ describe("타자기 대사(TypewriterText)", () => {
     try {
       const onDone = jest.fn();
       const text = "Hi, you!";
-      await render(<TypewriterText testID="line" text={text} reduceMotion={false} onDone={onDone} />);
+      await render(<TypewriterText testID="line" text={text} onDone={onDone} />);
       const start = typed().length;
       expect(start).toBeLessThan(text.length);
       expect(screen.getByTestId("line").props.accessibilityLabel).toBe(text);
@@ -224,18 +268,22 @@ describe("타자기 대사(TypewriterText)", () => {
     }
   });
 
-  it("skip이면 바로 다 보이고, 동작 줄이기면 기다리지 않으며, 아직 모르면(null) 시작하지 않는다", async () => {
+  it("처음엔 한 글자도 없이 시작해 35ms마다 한 글자씩 늘고, skip이면 바로 다 보이며, instant가 명시적으로 true일 때만 기다리지 않는다", async () => {
     jest.useFakeTimers();
     try {
       const onDone = jest.fn();
-      const view = await render(<TypewriterText testID="line" text="Hello there." reduceMotion={null} onDone={onDone} />);
-      await act(async () => { jest.advanceTimersByTime(1000); });
+      const view = await render(<TypewriterText testID="line" text="Hello there." onDone={onDone} />);
       expect(typed()).toBe("");
       expect(onDone).not.toHaveBeenCalled();
-      await view.rerender(<TypewriterText testID="line" text="Hello there." reduceMotion={false} skip onDone={onDone} />);
+      for (let n = 1; n <= 3; n += 1) {
+        await act(async () => { jest.advanceTimersByTime(TYPE_CHAR_MS); });
+        expect(typed()).toBe("Hello there.".slice(0, n));
+      }
+      expect(onDone).not.toHaveBeenCalled();
+      await view.rerender(<TypewriterText testID="line" text="Hello there." skip onDone={onDone} />);
       expect(typed()).toBe("Hello there.");
       expect(onDone).toHaveBeenCalledTimes(1);
-      await view.rerender(<TypewriterText testID="line" text="New line!" reduceMotion onDone={onDone} />);
+      await view.rerender(<TypewriterText testID="line" text="New line!" instant onDone={onDone} />);
       expect(typed()).toBe("New line!");
       expect(onDone).toHaveBeenCalledTimes(2);
     } finally {
@@ -243,6 +291,9 @@ describe("타자기 대사(TypewriterText)", () => {
     }
   });
 });
+
+/** 타자 중인 대사를 탭해 바로 다 보이게 한다 */
+const skipTyping = () => fireEvent.press(screen.getByRole("button", { name: "대사 모두 보기" }));
 
 describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
   const talk = (over: Partial<ShopTalk> = {}): ShopTalk => ({
@@ -261,6 +312,9 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
     const onClose = jest.fn();
     await renderTalk(talk(), onAction, onClose);
     expect(screen.getByText("아서 · 가구점 주인")).toBeTruthy();
+    // 기기의 동작 줄이기가 켜져 있어도(renderTalk 기본) 한 글자씩 치는 중이라 선택지는 아직 없다. 탭하면 바로 다 나온다
+    expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+    await skipTyping();
     expect(screen.getByText("Welcome! Take your time.")).toBeTruthy();
     expect(screen.queryByText("어서 와! 천천히 둘러봐.")).toBeNull();
     // 선택지는 대화창(판) 안이 아니라 판 위에 따로 뜬다
@@ -281,6 +335,7 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
 
   it("주 버튼이 없으면(손님 인사) '닫기'만 두고, 새 말(key)이면 번역을 다시 숨긴다", async () => {
     const view = await renderTalk(talk({ actionLabel: null }));
+    await skipTyping();
     expect(screen.queryByTestId("shop-npc-action")).toBeNull();
     expect(screen.getByText("닫기")).toBeTruthy();
     expect(screen.getByRole("button", { name: "대화 닫기" })).toBeTruthy();
@@ -288,6 +343,7 @@ describe("가게 NPC 대화창(ShopNpcDialogue)", () => {
     expect(screen.getByText("어서 와! 천천히 둘러봐.")).toBeTruthy();
     await view.rerender(<ShopNpcDialogue talk={talk({ npc: "leo", actionLabel: "머리 바꾸기", key: 2, line: { en: "Take a seat.", ko: "앉아 봐." } })}
       bottomInset={20} reduceMotion onAction={() => {}} onClose={() => {}} />);
+    await skipTyping();
     expect(screen.getByText("레오 · 미용사")).toBeTruthy();
     expect(screen.queryByText("앉아 봐.")).toBeNull();
     expect(screen.getByRole("button", { name: "머리 바꾸기" })).toBeTruthy();
@@ -372,26 +428,42 @@ describe("긴 대사 페이지 넘기기(동물의 숲)", () => {
     }
   });
 
-  it("동작 줄이기: 기다림 없이 페이지가 바로 나오지만, 페이지가 둘 이상이면 탭으로 다음 페이지를 넘겨야 선택지가 뜬다", async () => {
-    await render(dialogue(true));
-    expect(screen.getByText(pages[0])).toBeTruthy();
-    expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
-    expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
-    for (let i = 1; i < pages.length; i += 1) {
-      await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
-      expect(screen.getByText(pages[i])).toBeTruthy();
+  it("기기의 동작 줄이기가 켜져 있어도(안드로이드 애니메이션 끄기 포함) 타자기는 꺼지지 않고 한 글자씩 친다. 탭하면 바로 다 나오고 선택지는 마지막 페이지에서 뜬다", async () => {
+    jest.useFakeTimers();
+    try {
+      const view = await render(dialogue(true));
+      // 치는 중에는 '대사 모두 보기' 탭만 있고 ▼·선택지는 없다(동작 줄이기 true여도 즉시 완성되지 않는다)
+      expect(screen.getByRole("button", { name: "대사 모두 보기" })).toBeTruthy();
+      expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
+      expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(TYPE_CHAR_MS * 3); });
+      expect(screen.getByRole("button", { name: "대사 모두 보기" })).toBeTruthy();
+      expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+      await skipTyping();
+      expect(screen.getByText(pages[0])).toBeTruthy();
+      expect(screen.getByTestId("npc-dialogue-next")).toBeTruthy();
+      for (let i = 1; i < pages.length; i += 1) {
+        await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+        await skipTyping();
+        expect(screen.getByText(pages[i])).toBeTruthy();
+      }
+      expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
+      expect(screen.getByTestId("dialogue-choice-bubble")).toBeTruthy();
+      view.unmount();
+    } finally {
+      jest.useRealTimers();
     }
-    expect(screen.queryByTestId("npc-dialogue-next")).toBeNull();
-    expect(screen.getByTestId("dialogue-choice-bubble")).toBeTruthy();
   });
 
   it("번역은 페이지에 맞춰 나뉘어 잘리지 않고, 펼쳐 둔 채 다음 페이지로 넘겨도 펼침이 이어진다", async () => {
     await render(dialogue(true));
+    await skipTyping();
     const koPages = paginateDialogue(LONG_EN, LONG_KO).map((page) => page.ko!);
     expect(koPages.join(" ")).toBe(LONG_KO);
     await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
     expect(screen.getByText(koPages[0])).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "다음 대사" }));
+    await skipTyping();
     expect(screen.getByText(koPages[1])).toBeTruthy();
     expect(screen.queryByText(koPages[0])).toBeNull();
   });

@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useRef, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, space } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
 import { NPC_DIALOGUE_COLORS, type DialogueNpcId } from "@/lib/npc-dialogue";
@@ -43,6 +43,27 @@ const TAB_OVERHANG = TAG_HEIGHT / 2;
 const PANEL_RADIUS = 26;
 
 /**
+ * 판 최소 높이: 한 줄짜리 대사와 '번역 보기' 칩이 늘 다 보이게 한다.
+ * 판이 고정 height 없이 비율 maxHeight만 가지면 안드로이드 Yoga가 안쪽 ScrollView 높이를 0으로 줄여 판이 납작한 띠가 된다.
+ */
+const PANEL_MIN_HEIGHT = 132;
+/** 본문 스크롤 칸 최소 높이 */
+const SCROLL_MIN_HEIGHT = 84;
+/** 본문 스크롤 칸 높이 한도(화면 높이 비율과 상·하한). 퍼센트 대신 픽셀로 준다 */
+const SCROLL_HEIGHT_RATIO = 0.36;
+const SCROLL_MAX_FLOOR = 160;
+const SCROLL_MAX_CEIL = 260;
+/** ▼ 줄 높이와 판 안 간격 */
+const NEXT_ROW = 20;
+
+/** 판 위·아래 여백과 테두리(스크롤 칸 밖 고정 부분)의 높이 */
+export function dialogueScrollMaxHeight(windowHeight: number, indicator: boolean): number {
+  const chrome = TAB_OVERHANG + space.sm + space.md + lineWidth * 2 + (indicator ? NEXT_ROW + space.sm : 0);
+  const max = Math.round(windowHeight * SCROLL_HEIGHT_RATIO - chrome);
+  return Math.min(SCROLL_MAX_CEIL, Math.max(SCROLL_MAX_FLOOR, max));
+}
+
+/**
  * 동물의 숲처럼 화면 아래에 떠 있는 NPC 대화창. 둥근 사각형 크림 판에 진갈색 2px 테두리, 왼쪽 위에 NPC 색 이름표 알약이
  * 판 위 테두리에 걸쳐 있다. 위쪽(두 사람이 보이는 3D)은 어둡게 덮지 않고, 판 높이는 부르는 쪽이 화면 아래 30~38%(쓰기·내역은 더)로 막는다.
  * 선택지는 판 안이 아니라 오른쪽 위에 따로 뜬 말풍선(DialogueChoiceBubble)으로 부르는 쪽이 판 바로 위에 둔다.
@@ -52,6 +73,7 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   ref
 ) {
   const scrollRef = useRef<ScrollView>(null);
+  const { height: windowHeight } = useWindowDimensions();
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
@@ -65,11 +87,12 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
   );
   return (
     <View testID={testID} pointerEvents="box-none" accessibilityViewIsModal={modal} style={[styles.dock, dockStyle]}>
-      <View ref={ref} collapsable={false} testID="npc-dialogue-frame" style={[styles.panel, style]}>
+      <View ref={ref} collapsable={false} testID="npc-dialogue-frame" style={[scrollable && styles.panelMin, styles.panel, style]}>
         {meta ? <View style={styles.meta}>{meta}</View> : null}
         {scrollable ? (
           <ScrollView ref={scrollRef} testID="npc-dialogue-scroll" nestedScrollEnabled showsVerticalScrollIndicator
-            keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+            keyboardShouldPersistTaps="handled" style={[styles.scroll, { maxHeight: dialogueScrollMaxHeight(windowHeight, indicator) }]}
+            contentContainerStyle={styles.scrollContent}>
             {body}
           </ScrollView>
         ) : body}
@@ -102,8 +125,10 @@ const styles = StyleSheet.create({
     gap: space.sm,
     flexShrink: 1
   },
-  // 스크롤 칸: 판 높이 한도 안에서 줄어들고, 넘치는 본문은 스크롤한다
-  scroll: { flexShrink: 1, flexGrow: 0 },
+  panelMin: { minHeight: PANEL_MIN_HEIGHT },
+  // 스크롤 칸: 본문 높이만큼 자라되 픽셀 maxHeight(부르는 곳에서 화면 높이로 계산)에서 멈추고 넘치는 본문은 스크롤한다.
+  // flexShrink를 0으로 두어 안드로이드 Yoga가 높이를 0으로 줄이지 못하게 한다(flexGrow 0: 남는 자리를 억지로 채우지 않는다)
+  scroll: { flexShrink: 0, flexGrow: 0, minHeight: SCROLL_MIN_HEIGHT },
   scrollContent: { flexGrow: 1, paddingBottom: space.xs },
   bodyScrolled: { flexGrow: 1, gap: space.sm },
   body: { flexShrink: 1, gap: space.sm },

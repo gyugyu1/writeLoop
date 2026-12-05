@@ -308,6 +308,8 @@ describe("동작 줄이기", () => {
     await goToPlace("shopCounter");
     await press("인사하기");
     expect(greets()).toBe(before);
+    // 기기의 동작 줄이기가 켜져 있어도 대사는 한 글자씩 치므로, 탭으로 다 보인 뒤에 선택지(대화 닫기)가 뜬다
+    await press("대사 모두 보기");
     await press("대화 닫기");
     await goToPlace("shopExit");
     await press("나가기");

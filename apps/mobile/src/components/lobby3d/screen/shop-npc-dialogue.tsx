@@ -62,7 +62,7 @@ export const ShopNpcDialogue = memo(function ShopNpcDialogue({
         indicator={pager.hasNext} dockStyle={{ paddingBottom: bottomInset + space.sm, maxHeight: "42%" }} scrollKey={pager.pageKey}>
         <View style={styles.speech} accessibilityLiveRegion="polite">
           {/* 두 자식의 key가 같으면 React가 중복 key 경고를 낸다: 글과 번역 칩은 서로 다른 key를 쓴다 */}
-          <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en} reduceMotion={reduceMotion} skip={pager.reveal.skipped}
+          <TypewriterText key={`${pager.pageKey}:en`} text={pager.page.en} skip={pager.reveal.skipped}
             onDone={pager.reveal.markDone} style={styles.english} />
           <TranslationToggle key={`${shown.npc}:${shown.key}:ko`} translation={pager.page.ko} />
         </View>

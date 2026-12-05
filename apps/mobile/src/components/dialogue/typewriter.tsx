@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, type StyleProp, type TextStyle } from "react-native";
 import { fontFamilyFor } from "@/theme/fonts";
 
-// 동물의 숲처럼 NPC 대사를 한 글자씩 내보내는 타자기. 대화창을 누르면 바로 다 보이고, 동작 줄이기면 기다리지 않는다.
+// 동물의 숲처럼 NPC 대사를 한 글자씩 내보내는 타자기. 대화창을 누르면(skip) 언제든 바로 다 보인다.
+// 기기의 '동작 줄이기'(Android에서는 개발자 옵션 '애니메이션 끄기'도 true가 된다)로는 끄지 않는다: 한 글자씩 보이는 것은
+// 화면이 움직이는 연출이 아니라 읽는 속도라서, 끄고 싶으면 탭으로 넘긴다. 즉시 표시는 instant가 명시적으로 true일 때만이다.
 
-/** 한 글자 간격(ms). 24ms는 실기기에서 한 번에 뜨는 것처럼 보여, 또박또박 한 글자씩 느껴지는 32ms로 한다 */
-export const TYPE_CHAR_MS = 32;
-/** 문장 끝(. ? !) 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 약 160ms */
-export const TYPE_SENTENCE_PAUSE_MS = 128;
-/** 쉼표 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 약 80ms */
-export const TYPE_COMMA_PAUSE_MS = 48;
+/** 한 글자 간격(ms). 실기기에서 또박또박 한 글자씩 느껴지는 35ms */
+export const TYPE_CHAR_MS = 35;
+/** 문장 끝(. ? !) 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 170ms */
+export const TYPE_SENTENCE_PAUSE_MS = 135;
+/** 쉼표 뒤에 더 쉬는 시간(ms). 글자 간격과 합쳐 85ms */
+export const TYPE_COMMA_PAUSE_MS = 50;
 
 /** 방금 낸 글자(prev) 뒤에 다음 글자까지 기다리는 시간. */
 export function typewriterDelay(prev: string | undefined): number {
@@ -31,8 +33,8 @@ export function useDialogueReveal(lineKey: string) {
 
 type Props = {
   text: string;
-  /** 동작 줄이기. true면 바로 다 보이고, null(아직 모름)이면 시작하지 않고 기다린다 */
-  reduceMotion: boolean | null;
+  /** true면 한 글자씩 치지 않고 바로 다 보인다(기기의 동작 줄이기 설정과 무관: 명시적으로 줄 때만) */
+  instant?: boolean;
   /** 눌러서 넘겼다: 바로 다 보인다 */
   skip?: boolean;
   /** 다 보였을 때 한 번 부른다(글이 바뀌면 다시) */
@@ -45,19 +47,19 @@ type Props = {
  * 한 글자씩 나타나는 대사. 아직 안 나온 글자는 투명하게 미리 깔아 두어 줄바꿈·높이가 흔들리지 않고,
  * 화면 읽기는 처음부터 문장 전체를 읽는다.
  */
-export function TypewriterText({ text, reduceMotion, skip = false, onDone, style, testID }: Props) {
+export function TypewriterText({ text, instant = false, skip = false, onDone, style, testID }: Props) {
   const chars = useMemo(() => Array.from(text), [text]);
   const [progress, setProgress] = useState({ text, count: 0 });
   const count = progress.text === text ? progress.count : 0;
-  const done = reduceMotion === true || skip || count >= chars.length;
+  const done = instant || skip || count >= chars.length;
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
   useEffect(() => {
-    if (done || reduceMotion !== false) return;
+    if (done) return;
     const timer = setTimeout(() => setProgress({ text, count: count + 1 }), count === 0 ? TYPE_CHAR_MS : typewriterDelay(chars[count - 1]));
     return () => clearTimeout(timer);
-  }, [chars, count, done, reduceMotion, text]);
+  }, [chars, count, done, text]);
 
   useEffect(() => {
     if (done) onDoneRef.current?.();

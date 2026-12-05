@@ -650,7 +650,7 @@ function Scene({
     const talkCamera = dialogueCamera.current;
     if (talk) {
       // 라룹이 펫과의 대화(라룹이를 직접 눌렀을 때)도 아래 대화창으로 보이므로 NPC 대화와 같은 비율(PET_TALK_COVER)을 비운다
-      talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER);
+      talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER, currentArea() === "village");
       talkCamera.npc = talk.npc;
     }
     talkCamera.blend = stepDialogueBlend(talkCamera.blend, talk ? 1 : 0, dt, sim.reduceMotion);

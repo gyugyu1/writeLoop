@@ -33,6 +33,16 @@ async function typeChars(n: number) {
   }
 }
 
+test("대화창은 3D 화면 위에 배경 없이 화면 아래에 붙은 absolute 오버레이다(3D 화면을 밀어 올리거나 바탕색을 깔지 않는다)", async () => {
+  const { mount } = setup({ petText: LINE, petButton: null });
+  await mount();
+  const root = StyleSheet.flatten(screen.getByTestId("pet-dialogue").props.style);
+  expect(root).toMatchObject({ position: "absolute", left: 0, right: 0, bottom: 0 });
+  expect(root.backgroundColor).toBeUndefined();
+  const dock = StyleSheet.flatten(within(screen.getByTestId("pet-dialogue")).getByTestId("npc-dialogue-frame").parent?.props.style);
+  expect(dock?.backgroundColor).toBeUndefined();
+});
+
 test("아래 대화창에 '라룹이' 이름표(짙은 주황·진갈색 테두리·흰 굵은 글자)와 대사를 두고, 대사는 40ms마다 한 글자씩 나온다", async () => {
   const { mount } = setup({ petText: LINE, petButton: { label: "이어 쓰기", kind: "resume" } });
   await mount();

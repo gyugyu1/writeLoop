@@ -344,7 +344,27 @@ export function guardDialogueCamera<T extends CameraPose & { near: number }>(
   return pose;
 }
 
-function solveDialoguePose(player: DialoguePerson, npc: DialoguePerson, aspect: number, cover: number): CameraPose & { near: number } {
+/** 화면 아래 끝 줄이 땅(y=0)에 닿는 자리까지의 보는 방향 깊이. 땅을 내려다보지 않으면 Infinity. 굽은 땅은 더 멀리 닿으므로 평평한 값이 넉넉하다. */
+export function bottomGroundDepth(pose: CameraPose): number {
+  const fx = pose.lookAt.x - pose.position.x;
+  const fy = pose.lookAt.y - pose.position.y;
+  const fz = pose.lookAt.z - pose.position.z;
+  const half = (pose.fovDeg * Math.PI) / 360;
+  const bottom = Math.asin(fy / (Math.hypot(fx, fy, fz) || 1)) - half;
+  if (bottom >= 0 || pose.position.y <= 0) return Infinity;
+  return (pose.position.y / Math.sin(-bottom)) * Math.cos(half);
+}
+
+/** 땅이 열린 곳(마을 야외)의 near 여유: 화면 아래 끝 땅이 이 비율 깊이보다 앞에서 잘리지 않게 한다. */
+const OPEN_GROUND_NEAR_RATIO = 0.9;
+
+function solveDialoguePose(
+  player: DialoguePerson,
+  npc: DialoguePerson,
+  aspect: number,
+  cover: number,
+  openGround: boolean
+): CameraPose & { near: number } {
   const v = DIALOGUE_VIEW;
   const tanV = Math.tan((v.fovDeg * Math.PI) / 360);
   const tanH = tanV * Math.max(aspect, 0.01);
@@ -420,22 +440,27 @@ function solveDialoguePose(player: DialoguePerson, npc: DialoguePerson, aspect: 
     near: 0
   };
   pose.near = dialogueSafeNear(pose, people);
+  // 마을 야외는 near가 두 사람 앞의 땅까지 잘라 화면 아래쪽이 하늘색(보랏빛 배경)으로 뚫린다. 대화창이 그 자리를 다 덮지 못하는 라룹이 대화에서 두드러진다.
+  // 그래서 화면 아래 끝 땅이 보이는 깊이까지만 자른다(실내는 앞벽을 자르는 것이 목적이라 그대로 둔다).
+  if (openGround) pose.near = Math.max(0.1, Math.min(pose.near, bottomGroundDepth(pose) * OPEN_GROUND_NEAR_RATIO));
   return pose;
 }
 
 /**
  * NPC와 대화하는 동안의 카메라 자리(DIALOGUE_VIEW). player·npc는 두 사람의 바닥 자리, cover는 화면 아래에서 대화창이 덮는 비율이다.
  * npc.pet이면 상대는 라룹이 펫이다(작은 펫 몸으로 재므로 두 캐릭터가 함께 담기는 가장 가까운 자리로 더 다가간다).
+ * openGround면 마을 야외라 near를 화면 아래 끝 땅 앞까지만 자른다(땅이 뚫려 보이지 않게).
  * 같은 값이면 지난 결과를 그대로 돌려준다(대화하는 동안 매 프레임 부른다).
  */
 export function dialogueCameraPose(
   player: FloorPoint,
   npc: DialoguePerson,
   aspect: number,
-  cover: number = DIALOGUE_SHEET_COVER
+  cover: number = DIALOGUE_SHEET_COVER,
+  openGround: boolean = false
 ): CameraPose & { near: number } {
-  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${aspect.toFixed(4)},${cover}`;
-  if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover) };
+  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}`;
+  if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover, openGround) };
   return dialogueView.pose;
 }
 

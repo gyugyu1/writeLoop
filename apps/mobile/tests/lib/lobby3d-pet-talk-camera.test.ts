@@ -1,10 +1,11 @@
 // 라룹이를 직접 눌러 건 대화의 2인 확대 구도(dialogueCameraPose의 펫 상대).
 // 방·마을·가구점·옷집·미용실·메이크업 숍에서 플레이어(키 2.45)와 라룹이(키 0.9, 플레이어의 약 1/3)가 어느 방향으로 서 있어도
-// 둘 다 화면 안에 함께 크게 보이고, 라룹이 말풍선이 뜰 자리가 남으며, 카메라가 두 캐릭터를 뚫거나 near로 자르지 않는지 본다.
+// 둘 다 아래 대화창(NPC와 같은 42%) 위 화면 안에 함께 크게 보이고, 카메라가 두 캐릭터를 뚫거나 near로 자르지 않는지 본다.
 import {
   DIALOGUE_PET_BODY,
   DIALOGUE_VIEW,
   DIALOGUE_BODY_SPHERES,
+  DIALOGUE_SHEET_COVER,
   LobbySim,
   PET_TALK_COVER,
   VIEW_WIDTH_DEFAULT,
@@ -76,7 +77,7 @@ function pairAt(deg: number): [FloorPoint, DialoguePerson] {
 afterEach(() => applyArea("room"));
 
 describe("라룹이 대화 2인 확대 구도", () => {
-  it.each(AREAS)("%s: 24방향 어디에 라룹이가 있어도 두 캐릭터가 화면 안에 함께 크게 담기고 라룹이 말풍선 자리가 남는다", (_name, area) => {
+  it.each(AREAS)("%s: 24방향 어디에 라룹이가 있어도 두 캐릭터가 아래 대화창 위 화면 가운데에 함께 크게 담긴다", (_name, area) => {
     applyArea(area);
     for (const aspect of [PHONE_ASPECT, 0.75]) {
       for (const deg of ANGLES) {
@@ -89,15 +90,18 @@ describe("라룹이 대화 2인 확대 구도", () => {
           expect(s.y).toBeLessThanOrEqual(1 - DIALOGUE_VIEW.margin + 1e-6);
           expect(s.y).toBeGreaterThanOrEqual(-1 + 2 * PET_TALK_COVER - 1e-6);
         }
-        // 두 캐릭터가 가로 가운데에 균형 있게 오고, 화면을 넉넉히 채운다(평소 카메라보다 크게)
+        // 두 캐릭터가 가로 가운데에 균형 있게 오고, 대화창 위 칸을 넉넉히 채운다(평소 카메라보다 크게)
         const xs = shown.map((s) => s.x);
         const ys = shown.map((s) => s.y);
+        const bandHeight = 1 - DIALOGUE_VIEW.margin - (-1 + 2 * DIALOGUE_SHEET_COVER);
         expect(Math.abs((Math.max(...xs) + Math.min(...xs)) / 2)).toBeLessThan(0.15);
-        expect(Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * Math.min(1, aspect / PHONE_ASPECT))).toBeGreaterThan(1.3);
-        // 라룹이 말풍선 꼬리 자리(머리 위 0.9)는 화면 안이고, 그 위로 말풍선(폰 세로 약 100px ≈ 0.24)이 들어갈 자리가 남는다
-        const bubble = project(pose, aspect, { x: pet.x, y: DIALOGUE_PET_BODY.height, z: pet.z });
-        expect(Math.abs(bubble.x)).toBeLessThan(1);
-        expect(bubble.y).toBeLessThan(1 - DIALOGUE_VIEW.margin - 0.3);
+        expect(Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * Math.min(1, aspect / PHONE_ASPECT))).toBeGreaterThan(bandHeight * 0.85);
+        // 아래 대화창(DIALOGUE_SHEET_COVER)이 덮지 않는 위쪽 칸의 세로 가운데 근처에 두 캐릭터가 온다(키 작은 라룹이 발끝도 대화창 위)
+        const band = { top: 1 - DIALOGUE_VIEW.margin, bottom: -1 + 2 * DIALOGUE_SHEET_COVER };
+        expect(Math.min(...ys)).toBeGreaterThanOrEqual(band.bottom - 1e-6);
+        expect(Math.abs((Math.max(...ys) + Math.min(...ys)) / 2 - (band.top + band.bottom) / 2)).toBeLessThan(0.2);
+        const petFeet = project(pose, aspect, { x: pet.x, y: 0, z: pet.z });
+        expect(petFeet.y).toBeGreaterThan(band.bottom);
         // 평소 카메라보다 가까이에서 라룹이를 훨씬 크게 비춘다(확대)
         const base = cameraPose(player, VIEW_WIDTH_DEFAULT, aspect);
         const mid = { x: (player.x + pet.x) / 2, y: DIALOGUE_VIEW.bodyHeight / 2, z: (player.z + pet.z) / 2 };

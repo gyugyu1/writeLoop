@@ -90,21 +90,6 @@ export const styles = StyleSheet.create({
   // 라룹이 말풍선(MascotBubble)처럼 모서리를 조금 더 둥글게 둔다
   petBubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
   petBubbleTail: { marginTop: -6 },
-  // 라룹이 대화(2인 확대 구도) 중 말풍선 오른쪽 위 닫기 칩(번역 칩과 같은 모양). Android는 부모 밖 누르기를 받지 않아 말풍선 안에 둔다
-  petClose: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: LINE,
-    backgroundColor: "#FFF1DC",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  petCloseText: { fontSize: 12, lineHeight: 15, fontFamily: fontFamilyFor("800"), color: "#2B1810" },
   // 말풍선 주 버튼: "질문에 답하기" 화면의 주 버튼(PillButton primary)과 같은 모양(주황 바탕, 진갈색 2px 테두리, 완전 알약, 흰 굵은 글자).
   // 말풍선 폭(196) 안에서 균형이 맞게 높이는 46, 글자는 15로 둔다. 누르면 살짝 작아지고 짙어진다
   bubbleButton: {

@@ -2,10 +2,11 @@ import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { CONTROL_MAX_FONT_SCALE, colors, lineWidth, space } from "@/theme/loop-card";
 import { fontFamilyFor } from "@/theme/fonts";
-import { NPC_DIALOGUE_COLORS, type DialogueNpcId } from "@/lib/npc-dialogue";
+import { dialogueTagColor, type DialogueSpeakerId } from "@/lib/npc-dialogue";
 
 type Props = {
-  npc: DialogueNpcId;
+  /** 말하는 쪽(이름표 색). NPC 여섯 또는 라룹이 펫("laroop") */
+  npc: DialogueSpeakerId;
   /** 이름표 글(이름 · 역할) */
   title: string;
   /** 판 맨 위에 둘 작은 표시(게임 정보가 아니라 코인 날아가기 같은 연출 도착점). 대화창은 기본적으로 대화만 보인다 */
@@ -103,7 +104,7 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
           </Pressable>
         ) : null}
       </View>
-      <View testID="npc-dialogue-name-tag" pointerEvents="none" style={[styles.tag, { backgroundColor: NPC_DIALOGUE_COLORS[npc] }]}>
+      <View testID="npc-dialogue-name-tag" pointerEvents="none" style={[styles.tag, { backgroundColor: dialogueTagColor(npc) }]}>
         <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.tagText}>
           {title}
         </Text>

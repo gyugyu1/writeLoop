@@ -70,6 +70,7 @@ import { LobbySigns } from "./screen/lobby-signs";
 import { HudMenus } from "./screen/hud-menus";
 import { ActivityHudProvider, HudEdge } from "./screen/activity-hud";
 import { ShopNpcDialogue, type ShopTalk } from "./screen/shop-npc-dialogue";
+import { PetDialogue } from "./screen/pet-dialogue";
 import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 
 export { ACTION_LABELS } from "./screen/constants";
@@ -1393,7 +1394,6 @@ export default function Lobby3dScreen({
         topInset={insets.top}
         petAnchor={petAnchor}
         onPetButton={pressPetButton}
-        onPetClose={closePetTalk}
       />
 
       <ActivityHudProvider activity={activity} enabled={hudVisible && !editing} reduceMotion={reduceMotion}>
@@ -1676,6 +1676,16 @@ export default function Lobby3dScreen({
           )}
         </View>
       )}
+
+      {/* 라룹이를 직접 눌러 건 대화: 다른 NPC와 같은 아래 대화창과 오른쪽 위 선택지 말풍선 */}
+      <PetDialogue
+        viewStore={viewStore}
+        active={petTalking && !editing && roomShown && !returning}
+        bottomInset={bottomPad}
+        reduceMotion={reduceMotion}
+        onButton={pressPetButton}
+        onClose={closePetTalk}
+      />
 
       <ShopNpcDialogue
         talk={shopTalk}

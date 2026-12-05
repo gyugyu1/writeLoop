@@ -2,7 +2,7 @@
 // 펫을 톡 누르면 학습 상태에 맞는 말풍선이 펫 머리 위에 뜨며, 말풍선 버튼으로 쓰기(질문 고르기·이어 쓰기)로 간다.
 // 3D 그리기(lobby3d-canvas)는 가짜로 두고, 가짜가 받은 onFrame·onPointer·onOverlayFrame으로 사용자 조작을 흉내 낸다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { BackHandler } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
@@ -87,6 +87,14 @@ async function tap(hit: PointerHit) {
 }
 
 const tapPet = () => tap({ point: null, mark: null, onCharacter: false, onPet: true });
+/** 라룹이 대화창에서 타자 중인 대사를 눌러 바로 다 보이고(다음 페이지가 있으면 넘겨) 오른쪽 위 선택지 말풍선이 뜨게 한다 */
+async function revealPet() {
+  for (let i = 0; i < 10; i += 1) {
+    const panel = screen.queryByRole("button", { name: "대사 모두 보기" }) ?? screen.queryByRole("button", { name: "다음 대사" });
+    if (!panel) return;
+    await fireEvent.press(panel);
+  }
+}
 const tapFloor = (point: FloorPoint) => tap({ point, mark: null, onCharacter: false });
 
 const playerToPet = () => Math.hypot(pet().x - canvas().sim.x, pet().z - canvas().sim.z);
@@ -171,22 +179,35 @@ describe("라룹이 펫 말풍선(화면)", () => {
     expect(onOpenPostcard).toHaveBeenCalledTimes(1);
   });
 
-  it("펫을 톡 누르면 펫 머리 위에 '라룹이' 말풍선이 학습 상태 말과 '쓰러 가기' 버튼으로 뜨고, 누르면 질문 고르기('question')를 연다", async () => {
+  it("펫을 톡 누르면 아래 '라룹이' 대화창에 학습 상태 말이 한 글자씩 나오고, 다 나오면 오른쪽 위 선택지 '쓰러 가기'로 질문 고르기('question')를 연다", async () => {
     const onMenu = jest.fn();
     await enter({ petStatus: STATUS, onMenu });
     await frames(0.7);
+    // 대화를 걸지 않은 평소 자동 안내는 펫 머리 위 말풍선 그대로다
     expect(screen.getByText("저 팻말에 오늘의 질문이 있어. 한 문장 써 볼래?")).toBeTruthy();
-    await tapPet();
     expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
-    expect(screen.getByText("라룹이")).toBeTruthy();
-    expect(screen.getByText(WRITE_LINE)).toBeTruthy();
+    await tapPet();
+    // 직접 말을 걸면 머리 위 말풍선 대신 NPC와 같은 아래 대화창이 뜬다
+    expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
+    const dialog = within(screen.getByTestId("pet-dialogue"));
+    expect(dialog.getByText("라룹이")).toBeTruthy();
+    expect(dialog.getByLabelText(WRITE_LINE)).toBeTruthy();
+    // 타자 중에는 선택지가 없고, 대화창을 누르면 바로 다 보인 뒤 선택지가 뜬다
+    expect(screen.queryByTestId("pet-dialogue-choices")).toBeNull();
+    expect(screen.getByRole("button", { name: "대사 모두 보기" })).toBeTruthy();
     // 플레이어는 걷지 않고(펫을 누른 것은 걸어갈 곳이 아니다) 펫이 말한다
     expect(canvas().sim.walking).toBe(false);
+    await revealPet();
+    const choices = within(screen.getByTestId("pet-dialogue-choices"));
+    expect(choices.getByRole("button", { name: "쓰러 가기" })).toBeTruthy();
+    expect(choices.getByRole("button", { name: "라룹이와 대화 닫기" })).toBeTruthy();
+    expect(choices.getByText("지금은 안 할래")).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole("button", { name: "쓰러 가기" }));
+    await fireEvent.press(choices.getByRole("button", { name: "쓰러 가기" }));
     expect(onMenu).toHaveBeenCalledWith("question");
     expect(onMenu).toHaveBeenCalledTimes(1);
-    await frames(0.1);
+    await frames(0.3);
+    expect(screen.queryByTestId("pet-dialogue")).toBeNull();
     expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
   });
 
@@ -196,8 +217,9 @@ describe("라룹이 펫 말풍선(화면)", () => {
     await enter({ petStatus: { ...STATUS, hasIncomplete: true }, onMenu, idleButton: { label: "이어 쓰기", onPress: onResume } });
     // 들어올 때 인사가 없으므로 이어 쓰기 버튼은 펫 말풍선의 것 하나뿐이다
     await tapPet();
-    expect(screen.getByText("쓰다 만 답이 있어. 마저 써 볼까?")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "이어 쓰기" }));
+    expect(screen.getByLabelText("쓰다 만 답이 있어. 마저 써 볼까?")).toBeTruthy();
+    await revealPet();
+    await fireEvent.press(within(screen.getByTestId("pet-dialogue-choices")).getByRole("button", { name: "이어 쓰기" }));
     expect(onResume).toHaveBeenCalledTimes(1);
     expect(onMenu).not.toHaveBeenCalled();
   });
@@ -216,13 +238,17 @@ describe("라룹이 펫 말풍선(화면)", () => {
   it("바닥을 누르면 말풍선을 거두고, 다른 창(시험판)이 열려 있을 때 누른 말풍선은 확대 없이 6초 뒤에 사라진다", async () => {
     await enter({ petStatus: STATUS, devPanel: true });
     await tapPet();
-    expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
+    expect(screen.getByTestId("pet-dialogue")).toBeTruthy();
     await tapFloor({ x: 4.5, z: 6.5 });
+    await frames(0.3);
+    expect(screen.queryByTestId("pet-dialogue")).toBeNull();
     expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
 
     await fireEvent.press(screen.getByText("시험판 펴기"));
     await tapPet();
+    // 확대 대화가 아니면 예전처럼 머리 위 말풍선이다(아래 대화창은 뜨지 않는다)
     expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
+    expect(screen.queryByTestId("pet-dialogue")).toBeNull();
     expect(canvas().sim.dialogue).toBeNull();
     await frames(6.2);
     expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
@@ -231,14 +257,17 @@ describe("라룹이 펫 말풍선(화면)", () => {
   it("학습 상태를 받지 않은 화면(개발 화면)에서도 쓰기를 권하고, 홈 메뉴가 없으면 안내만 띄운다", async () => {
     await enter();
     await tapPet();
-    expect(screen.getByText(WRITE_LINE)).toBeTruthy();
+    expect(screen.getByLabelText(WRITE_LINE)).toBeTruthy();
+    await revealPet();
     await fireEvent.press(screen.getByRole("button", { name: "쓰러 가기" }));
     await frames(0.1);
     expect(screen.getByText("질문에 답하기 화면으로 가요")).toBeTruthy();
   });
 
   it("3D가 알려 주는 펫 머리 위 화면 자리로 말풍선을 옮기고(자리가 멈추면 다시 그려 버튼 자리를 맞춘다), 펫이 숨으면 투명하다", async () => {
-    await enter({ petStatus: STATUS });
+    // 머리 위 말풍선은 확대 대화가 아닐 때(다른 창이 열려 있을 때)의 누른 말풍선이다
+    await enter({ petStatus: STATUS, devPanel: true });
+    await fireEvent.press(screen.getByText("시험판 펴기"));
     await tapPet();
     const flatStyle = () => {
       const style = screen.getByTestId("lobby-pet-bubble").props.style;
@@ -276,7 +305,8 @@ describe("라룹이 터치 대화 2인 확대 구도(화면)", () => {
     expect(Math.hypot(talk!.npc.x - pet().x, talk!.npc.z - pet().z)).toBeLessThan(1e-6);
     expect(signShown()).toBe(false);
     await frames(7);
-    expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
+    expect(screen.getByTestId("pet-dialogue")).toBeTruthy();
+    expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
     expect(canvas().sim.dialogue?.npc.pet).toBe(true);
     expect(facing(canvas().sim, pet())).toBeGreaterThan(0.99);
     expect(facing(pet(), canvas().sim)).toBeGreaterThan(0.99);
@@ -288,11 +318,13 @@ describe("라룹이 터치 대화 2인 확대 구도(화면)", () => {
     const onMenu = jest.fn();
     await enter({ petStatus: STATUS, onMenu });
     await tapPet();
-    expect(screen.getByText(WRITE_LINE)).toBeTruthy();
+    expect(screen.getByLabelText(WRITE_LINE)).toBeTruthy();
     await tapPet();
-    expect(screen.getByText(PET_TIPS[0])).toBeTruthy();
+    expect(screen.getByLabelText(PET_TIPS[0])).toBeTruthy();
+    expect(screen.queryByLabelText(WRITE_LINE)).toBeNull();
     expect(canvas().sim.dialogue?.npc.pet).toBe(true);
     await tapPet();
+    await revealPet();
     await fireEvent.press(screen.getByRole("button", { name: "쓰러 가기" }));
     expect(onMenu).toHaveBeenCalledWith("question");
     await frames(0.6);
@@ -300,12 +332,14 @@ describe("라룹이 터치 대화 2인 확대 구도(화면)", () => {
     expect(signShown()).toBe(true);
   });
 
-  it("닫기 칩을 누르면 대화 카메라와 HUD가 돌아온다", async () => {
+  it("선택지 '지금은 안 할래'를 누르면 대화창이 닫히고 대화 카메라와 HUD가 돌아온다", async () => {
     await enter({ petStatus: STATUS });
     await tapPet();
+    await revealPet();
     await fireEvent.press(screen.getByRole("button", { name: "라룹이와 대화 닫기" }));
     await frames(0.6);
     expect(canvas().sim.dialogue).toBeNull();
+    expect(screen.queryByTestId("pet-dialogue")).toBeNull();
     expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
     expect(signShown()).toBe(true);
   });

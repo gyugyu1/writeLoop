@@ -127,13 +127,15 @@ it("펫을 눌러 건 대화(2인 확대 구도) 동안 펫의 말은 보이고,
       frame();
     });
     const speech = mockCanvas.pet!.bubble(Date.now())!;
-    expect(screen.getByText(speech.line)).toBeTruthy();
+    expect(screen.getByLabelText(speech.line)).toBeTruthy();
     expect(screen.queryByTestId("lobby-env-pill")).toBeNull();
     expect(screen.queryByTestId("lobby-balance-pill")).toBeNull();
     expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
     await act(async () => { jest.advanceTimersByTime(6001); frame(); });
-    expect(screen.getByText(speech.line)).toBeTruthy();
+    expect(screen.getByLabelText(speech.line)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "옵션" })).toBeNull();
+    // 아래 대화창을 눌러 대사를 다 보이면 오른쪽 위 선택지 말풍선의 닫기로 대화를 닫는다
+    await fireEvent.press(screen.getByRole("button", { name: "대사 모두 보기" }));
     await fireEvent.press(screen.getByRole("button", { name: "라룹이와 대화 닫기" }));
     await act(async () => { frame(); });
     await act(async () => { jest.advanceTimersByTime(750); });

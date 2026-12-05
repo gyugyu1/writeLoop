@@ -227,10 +227,10 @@ export const DIALOGUE_PET_BODY = {
 } as const;
 
 /**
- * 라룹이 대화 카메라가 비워 두는 화면 아래 비율. 아래 대화창이 없고 말풍선은 라룹이 머리 위(플레이어 몸 옆)에 뜨므로
- * 화면 아래 제스처 막대·둥근 모서리 자리만 비운다.
+ * 라룹이 대화 카메라가 비워 두는 화면 아래 비율. 라룹이 대사도 다른 NPC처럼 아래 대화창(높이 42% 한도)과 오른쪽 위 선택지 말풍선으로
+ * 보이므로 NPC 대화와 같은 비율을 비워, 키가 작은 라룹이와 플레이어가 대화창 위 화면에 가리지 않고 함께 담기게 한다.
  */
-export const PET_TALK_COVER = 0.12;
+export const PET_TALK_COVER = DIALOGUE_SHEET_COVER;
 
 /** 대화 카메라가 비추는 사람의 바닥 자리. pet이면 라룹이 펫 몸(DIALOGUE_PET_BODY)으로 잰다. */
 export interface DialoguePerson extends FloorPoint {

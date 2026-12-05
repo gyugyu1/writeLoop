@@ -34,7 +34,10 @@ export interface LobbyBubblesProps {
   settleStore: Store<number>;
   area: LobbyArea;
   hidden: boolean;
-  /** 라룹이를 직접 눌러 건 대화(2인 확대 구도) 중이면 라룹이 말풍선만 남기고 장소 안내·플레이어·NPC 말풍선을 숨긴다. */
+  /**
+   * 라룹이를 직접 눌러 건 대화(2인 확대 구도) 중이면 머리 위 말풍선을 모두 숨긴다(라룹이 대사는 아래 대화창 PetDialogue가 보인다).
+   * 장소 안내·플레이어·NPC 말풍선도 숨긴다.
+   */
   petTalking?: boolean;
   reduceMotion: boolean;
   sim: LobbySim;
@@ -56,8 +59,6 @@ export interface LobbyBubblesProps {
   petAnchor: { left: Animated.Value; top: Animated.Value; shown: Animated.Value };
   /** 펫 말풍선 버튼을 눌렀을 때. */
   onPetButton: (kind: PetButtonKind) => void;
-  /** 라룹이 대화(petTalking) 중 말풍선의 닫기 칩을 눌렀을 때. */
-  onPetClose?: () => void;
 }
 
 /**
@@ -84,8 +85,7 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   npcAnchorReady,
   topInset,
   petAnchor,
-  onPetButton,
-  onPetClose
+  onPetButton
 }: LobbyBubblesProps) {
   const view = useStore(viewStore);
   useStore(settleStore);
@@ -120,7 +120,8 @@ export const LobbyBubbles = memo(function LobbyBubbles({
   }, [view.npcText, othersHidden]);
   // 로비 말풍선이 사라지면(화면을 떠남) 켜진 말소리를 멈춘다
   useEffect(() => cancelNpcVoice, []);
-  const pet = useOverlayTransition(view.petText || null, reduceMotion);
+  // 라룹이 대화 중의 대사는 아래 대화창이 맡으므로 머리 위 말풍선은 평소 한마디(자동 안내·잠깐 누른 말)만 보인다
+  const pet = useOverlayTransition(petTalking ? null : view.petText || null, reduceMotion || petTalking);
   const showIdleButton = Boolean(idleButton) && view.idleBubble;
   // 계산대·점원 앞에서 장소 말풍선("계산하기" 등)이 함께 보이면 NPC 말풍선을 그 높이 + 여백만큼 올려 겹치지 않게 한다.
   // 올린 자리는 화면 위 안전 영역 밑으로 막는다(npcBubbleTop과 같은 계산을 네이티브 값 위에서 한다).
@@ -273,8 +274,8 @@ export const LobbyBubbles = memo(function LobbyBubbles({
         </Animated.View>
       ) : null}
 
-      {/* 라룹이 펫 말풍선: 펫 머리 위. 모양은 라룹이 말풍선(loop-card의 MascotBubble)과 같은 흰 바탕·진갈색 테두리다 */}
-      {pet.shown && !hidden ? (
+      {/* 라룹이 펫 말풍선: 펫 머리 위(라룹이 대화 중이 아닐 때만). 모양은 라룹이 말풍선(loop-card의 MascotBubble)과 같은 흰 바탕·진갈색 테두리다 */}
+      {pet.shown && !hidden && !petTalking ? (
         <Animated.View
           testID="lobby-pet-bubble"
           pointerEvents={view.petText ? "box-none" : "none"}
@@ -308,17 +309,6 @@ export const LobbyBubbles = memo(function LobbyBubbles({
                 <BubbleButton
                   onPress={() => onPetButton(view.petButton!.kind)}
                   label={view.petButton.label} />
-              ) : null}
-              {petTalking && onPetClose ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="라룹이와 대화 닫기"
-                  hitSlop={10}
-                  onPress={onPetClose}
-                  style={({ pressed }) => [styles.petClose, pressed && styles.npcTranslatePressed]}
-                >
-                  <Text style={styles.petCloseText}>✕</Text>
-                </Pressable>
               ) : null}
             </View>
             <View style={[styles.bubbleTail, styles.petBubbleTail]} pointerEvents="none" />

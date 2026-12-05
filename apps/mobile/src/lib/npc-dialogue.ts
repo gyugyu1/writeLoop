@@ -6,6 +6,21 @@ import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 
 export type DialogueNpcId = NeighborId | ShopNpcId;
 
+/** 아래 대화창에서 말하는 쪽: NPC 여섯과 라룹이 펫(라룹이를 직접 눌러 건 대화). */
+export type DialogueSpeakerId = DialogueNpcId | "laroop";
+
+/**
+ * 라룹이 이름표 색: 라룹이 주황(accent #E36A00)을 짙게 눌러 흰 굵은 글자(15px)가 작은 글자 대비 4.5:1을 넘게 한다
+ * (#E36A00·#D97706 위 흰 글자는 약 3.2~3.3:1이라 모자란다. 이 색은 약 4.9:1).
+ */
+export const LAROOP_DIALOGUE_COLOR = "#B85200";
+export const LAROOP_DIALOGUE_TITLE = "라룹이";
+
+/** 말하는 쪽의 이름표 색 */
+export function dialogueTagColor(speaker: DialogueSpeakerId): string {
+  return speaker === "laroop" ? LAROOP_DIALOGUE_COLOR : NPC_DIALOGUE_COLORS[speaker];
+}
+
 export const NPC_DIALOGUE_COLORS: Record<DialogueNpcId, string> = {
   /** 구름 우체부: 하늘색을 짙게 */
   oliver: "#2D6AA8",

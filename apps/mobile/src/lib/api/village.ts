@@ -1,7 +1,7 @@
 import { readLoopPoints } from "../loop-points";
 import type {
   LoopPointsReward, VillageNotebook, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp,
-  VillageNotebookStamps, VillagePostcard, VillagePostcardOpenResponse
+  VillageNotebookStamps, VillagePostcard, VillagePostcardOpenResponse, VillageStampMilestone
 } from "../types";
 import { apiFetch, LAROOP_DIALOGUE_PATH, parseApiError } from "./http";
 import { readDialoguePack } from "../laroop-dialogue";
@@ -141,8 +141,20 @@ function readNotebookStamps(value: unknown): VillageNotebookStamps | null {
     completed: record.completed === true,
     rewardPoints: isCount(record.rewardPoints) ? record.rewardPoints : 50,
     rewardClaimed: record.rewardClaimed === true,
-    items
+    items,
+    ...readStampMilestones(record.milestones)
   };
+}
+
+/** 우표북 완성 단계(옛 서버 응답에는 없다). 모양이 다른 단계는 버리고 count 오름차순으로 둔다. 배열이 아니면 필드를 두지 않는다. */
+function readStampMilestones(value: unknown): { milestones?: VillageStampMilestone[] } {
+  if (!Array.isArray(value)) return {};
+  const milestones = value.flatMap((item): VillageStampMilestone[] => {
+    const milestone = asRecord(item);
+    if (!milestone || !isCount(milestone.count) || milestone.count < 1 || !isCount(milestone.rewardPoints)) return [];
+    return [{ count: milestone.count, rewardPoints: milestone.rewardPoints, reached: milestone.reached === true, claimed: milestone.claimed === true }];
+  });
+  return { milestones: milestones.sort((a, b) => a.count - b.count) };
 }
 
 /** 이웃 수첩 응답을 읽는다. 우표북이나 이웃 목록의 모양이 다르면 null(화면은 불러오지 못한 것으로 둔다). */
@@ -174,7 +186,7 @@ export async function getVillageNotebook(postcardLimit?: number): Promise<Villag
   return notebook;
 }
 
-/** 6종 우표 완성 보상(+50룹)을 수령한다. 이미 받았으면 reward가 null, 아직 완성 전이면 오류(409)다. */
+/** 우표 완성 보상을 수령한다(달성했지만 받지 않은 가장 낮은 단계 하나: 6종 +50룹, 9종 +80룹). 이미 받았으면 reward가 null, 아직 완성 전이면 오류(409)다. */
 export async function claimVillageStampReward(): Promise<LoopPointsReward | null> {
   const response = await apiFetch("/api/village/stamps/claim", { method: "POST" });
   if (!response.ok) throw await parseApiError(response, "우표 보상을 받지 못했어요.");

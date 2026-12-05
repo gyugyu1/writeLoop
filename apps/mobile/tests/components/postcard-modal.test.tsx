@@ -224,7 +224,7 @@ test("첫 개봉과 6종 완성이 함께 오면 +5룹·+50룹 배너를 보이�
   await render(modal());
   expect(screen.getByText("+5룹 쌓였어요!")).toBeOnTheScreen();
   expect(screen.getByTestId("postcard-stamp-banner")).toBeOnTheScreen();
-  expect(screen.getByText("우표북 완성! +50룹 쌓였어요!")).toBeOnTheScreen();
+  expect(screen.getByText("우표 보너스! +50룹 쌓였어요!")).toBeOnTheScreen();
   expect(props.onBalance).toHaveBeenCalledTimes(1);
   expect(props.onBalance).toHaveBeenCalledWith(155);
   expect(getLoopPoints).not.toHaveBeenCalled();

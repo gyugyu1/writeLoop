@@ -234,7 +234,8 @@ export function createVillageWeather() {
   group.add(shadows);
 
   // 알갱이
-  const rain = createVillagePrecipitation("rain", 1000, seededRandom(401));
+  // 비는 땅(상자 바닥 y=0)에 닿은 자리에 튐 고리를 함께 그린다(같은 그리기 1번)
+  const rain = createVillagePrecipitation("rain", 1000, seededRandom(401), { splash: true });
   const snow = createVillagePrecipitation("snow", 900, seededRandom(402));
   const petals = new ParticleLayer("petal", 42, 403);
   const leaves = new ParticleLayer("leaf", 38, 404);
@@ -567,6 +568,8 @@ export function createVillageWeather() {
       // 비·눈: 세계에 붙은 강수 상자(보는 땅 둘레, 땅부터 지붕 위 하늘까지)
       precipitationBox(target.x, target.z, distance, box);
       rain.update(t, box, look.rain, look.rain > 0 ? rainMotion(look.storm, motion) : undefined);
+      // 빗줄기 색: 하늘(지평선) 색을 조금 섞고 밤에는 어둡게, 번개 때는 번쩍인다
+      if (look.rain > 0) rain.setLight(a.skyHorizon, a.night ?? a.stars, daylight.flash ?? 0);
       snow.update(t, box, look.snow);
       // 꽃잎·낙엽: 계절 연출. 천천히 늘고 준다(화면 위쪽인 먼 쪽으로 더 넓게, 가까운 쪽은 좁게)
       state.petals = approach(state.petals, effects?.petals ? 1 : 0, dt * FLUTTER_RATE);

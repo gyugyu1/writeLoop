@@ -73,6 +73,18 @@ class NpcSceneContextTest {
     }
 
     @Test
+    void keepsFurnitureShopItemsWithoutPriceAndStillSkipsBuiltInFixtures() {
+        var items = Stream.of("window", "desk", "board", "bookcase", "walnutBed", "rainbootPlanter", "catPostDesk",
+                        "stargazerBed", "cloudDesk")
+                .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();
+        when(layouts.getLayout(1L)).thenReturn(new LobbyLayoutDto(2, items, List.of()));
+
+        var scene = context("2026-12-05T06:00:00Z").load(1L);
+        assertThat(scene.furnitureNames()).containsExactly("호두 침대", "장화 화분", "고양이 편지 책상", "별지기 침대");
+        assertThat(scene.furnitureNames()).doesNotContain("창문", "일기 책상", "오늘의 질문 게시판", "책장");
+    }
+
+    @Test
     void roomWithOnlyBuiltInFixturesHasNoFurnitureNames() {
         var items = Stream.of("window", "desk", "board", "bookcase")
                 .map(id -> new LobbyLayoutDto.Item(id, id, null, null)).toList();

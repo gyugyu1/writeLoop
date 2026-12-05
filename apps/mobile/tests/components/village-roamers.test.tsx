@@ -246,6 +246,28 @@ describe("산책 이웃 그리기(village-roamers)", () => {
     built.dispose();
   });
 
+  it("플레이어가 수다를 엿들으면 턴마다 말하는 쪽만 수다(Talk)를 하고 듣는 쪽은 서서 화자를 본다", () => {
+    const { roaming, built } = setup(["hazel", "luna"], 1);
+    const [a, b] = roaming.roamers;
+    Object.assign(a, { socialCooldown: 0, state: "idle", stateDuration: 9, path: [] });
+    Object.assign(b, { x: a.x + 1.2, z: a.z, socialCooldown: 0, state: "idle", stateDuration: 9, path: [] });
+    roaming.update(0.05, null);
+    // 인사·수다가 끝나 Idle로 돌아온 뒤 엿듣기를 시작한다
+    for (let i = 0; i < 120; i += 1) poseRoamers(built, roaming, 0.05, null, false);
+    expect(roaming.beginOverhear("luna")).toBe("hazel");
+    const hazel = built.list.find((e) => e.id === "hazel")!;
+    const luna = built.list.find((e) => e.id === "luna")!;
+    roaming.setChatterSpeaker("hazel");
+    poseRoamers(built, roaming, 0.05, null, false);
+    expect(hazel.npc.motion()).toBe("Talk");
+    expect(luna.npc.motion()).toBe("idle");
+    for (let i = 0; i < 120; i += 1) poseRoamers(built, roaming, 0.05, null, false);
+    roaming.setChatterSpeaker("luna");
+    poseRoamers(built, roaming, 0.05, null, false);
+    expect(luna.npc.motion()).toBe("Talk");
+    built.dispose();
+  });
+
   it("동작 줄이기면 걷기·인사를 섞지 않고 바로 바꾸며 손을 흔들지 않는다", () => {
     const { roaming, built } = setup(["kyle"], 4);
     const r = roaming.roamers[0];

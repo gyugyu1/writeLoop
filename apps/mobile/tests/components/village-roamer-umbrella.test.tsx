@@ -224,11 +224,14 @@ describe("산책 이웃이 우산을 든다", () => {
     built.dispose();
   });
 
-  it("걷기·쉬기·인사·이웃 수다 중에는 우산을 머리 위로 편다", () => {
+  it("걷기·쉬기·인사·이웃 수다 중에는 우산을 머리 위로 펴고, 플레이어가 수다를 엿들으면 어깨 뒤로 젖힌다", () => {
     const { r } = setup("kyle");
     for (const state of ["walk", "idle", "fidget", "greetPlayer", "social"] as const) {
       r.state = state;
       expect(umbrellaModeOf(r)).toBe("open");
     }
+    r.state = "social";
+    r.chatter = "listen";
+    expect(umbrellaModeOf(r)).toBe("shoulder");
   });
 });

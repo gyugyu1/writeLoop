@@ -9,7 +9,8 @@ import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import { DOOR_EXIT_SECONDS, DOOR_ENTER_SECONDS, MARKS, applyArea, isAwayNeighborHouse, markInfo, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
-import { ROAM, roamingWaypoints } from "@/lib/lobby3d/village-roaming";
+import { ROAM, roamerFree, roamingWaypoints } from "@/lib/lobby3d/village-roaming";
+import { chatterEpisodes, resetChatterRotationForTest } from "@/lib/lobby3d/village-npc-chatter";
 import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
 import { VILLAGE_PLACES } from "@/lib/lobby3d/village";
 
@@ -269,5 +270,104 @@ describe("마을 야외 대화", () => {
     expect(area()).toBe("miloHouse");
     expect(roaming().talkTarget).toBeNull();
     expect(onOpenNpcMission).not.toHaveBeenCalled();
+  });
+});
+
+describe("이웃끼리 수다 엿듣기", () => {
+  /** 플레이어 곁(4~7칸)의 쉬는 자리에 두 이웃을 세워 수다(social)를 시작하게 한다. */
+  async function chattingPair(a: NeighborId, b: NeighborId) {
+    const data = roaming().data;
+    const p = roamingWaypoints(data).find((w) => dist(w, sim()) >= 4 && dist(w, sim()) <= 7 && roamerFree(data, w.x + 1.4, w.z) &&
+      dist({ x: w.x + 1.4, z: w.z }, sim()) > ROAM.greetEnter + 0.5)!;
+    const idle = { state: "idle", stateTime: 0, stateDuration: 30, path: [], socialCooldown: 0, benchCooldown: 99, bench: -1 };
+    Object.assign(roaming().roamer(a)!, { x: p.x, z: p.z, ...idle });
+    Object.assign(roaming().roamer(b)!, { x: p.x + 1.4, z: p.z, ...idle });
+    await frames(0.1);
+    expect([roaming().roamer(a)!.state, roaming().roamer(b)!.state]).toEqual(["social", "social"]);
+  }
+  const nameTag = () => screen.getByTestId("npc-dialogue-name-tag");
+  const panel = () => screen.getByTestId("npc-dialogue-panel");
+
+  it("수다 중인 이웃을 누르면 둘 옆에 서서 엿듣고, 셋을 담는 대화 카메라에 HUD를 숨기며 턴마다 이름표·화자·번역이 바뀐다", async () => {
+    resetChatterRotationForTest();
+    await renderLobby({ roamingNeighbors: ["oliver", "hazel"], onOpenNpcMission: jest.fn() });
+    await toVillage();
+    await chattingPair("oliver", "hazel");
+    await tapRoamer("hazel");
+    expect(roaming().overhear).toEqual({ tapped: "hazel", partner: "oliver" });
+    await frames(15, () => screen.queryByTestId("village-chatter-dialogue") !== null);
+    expect(screen.getByTestId("village-chatter-dialogue")).toBeTruthy();
+    const oliver = roaming().roamer("oliver")!;
+    const hazel = roaming().roamer("hazel")!;
+    // 플레이어는 두 이웃 옆에 서고, 대화 카메라는 누른 이웃(헤이즐)과 상대(올리버)를 함께 담는다
+    expect(dist(sim(), { x: (oliver.x + hazel.x) / 2, z: (oliver.z + hazel.z) / 2 })).toBeLessThan(ROAM.overhearDistance + 0.6);
+    await frames(0.3);
+    expect(sim().dialogue).toEqual({ npc: { x: hazel.x, z: hazel.z }, others: [{ x: oliver.x, z: oliver.z }] });
+    // 수다 중에는 위 HUD(지도 등)를 숨기고 머리 위 말풍선은 없다
+    expect(screen.queryByRole("button", { name: /지도/ })).toBeNull();
+    const episode = chatterEpisodes("hazel", "oliver")[0];
+    const names: Record<string, string> = { oliver: "올리버", hazel: "헤이즐" };
+    for (let i = 0; i < episode.turns.length; i += 1) {
+      const turn = episode.turns[i];
+      // 이름표는 이름만(직업 없음), 화자는 speak·상대는 listen
+      expect(nameTag()).toHaveTextContent(names[turn.speaker], { exact: true });
+      expect(roaming().roamer(turn.speaker)!.chatter).toBe("speak");
+      expect(roaming().roamer(turn.speaker === "oliver" ? "hazel" : "oliver")!.chatter).toBe("listen");
+      // 번역은 처음 숨겨져 있고, 펼치면 보이며, 다음 턴(화자)으로 넘어가면 다시 닫힌다
+      expect(screen.queryByRole("button", { name: "번역 숨기기" })).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+      expect(screen.getByRole("button", { name: "번역 숨기기" })).toBeTruthy();
+      if (i === episode.turns.length - 1) {
+        for (let k = 0; k < 6 && !screen.queryByTestId("chatter-talk-to"); k += 1) await fireEvent.press(panel());
+        break;
+      }
+      expect(screen.queryByTestId("chatter-talk-to")).toBeNull();
+      // 이 턴의 페이지를 다 넘겨 다음 화자로 간다
+      const next = names[episode.turns[i + 1].speaker];
+      for (let k = 0; k < 8 && !screen.queryByText(next); k += 1) {
+        await fireEvent.press(panel());
+        await frames(0.05);
+      }
+      expect(screen.getByText(next)).toBeTruthy();
+    }
+    // 마지막 턴이 끝나면 오른쪽 위 선택지
+    expect(screen.getByRole("button", { name: "헤이즐에게 말 걸기" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "수다 그만 듣기" }));
+    await frames(0.5);
+    expect(screen.queryByTestId("village-chatter-dialogue")).toBeNull();
+    expect(sim().dialogue).toBeNull();
+    expect(roaming().overhear).toBeNull();
+    expect(["idle", "fidget", "greetPlayer", "walk"]).toContain(hazel.state);
+  });
+
+  it("'<이웃>에게 말 걸기'를 고르면 수다를 끝내고 누른 이웃과 1:1 이웃 대화창(NpcMissionSheet)으로 이어 간다", async () => {
+    resetChatterRotationForTest();
+    const onOpenNpcMission = jest.fn();
+    await renderLobby({ roamingNeighbors: ["milo", "kyle"], onOpenNpcMission });
+    await toVillage();
+    await chattingPair("milo", "kyle");
+    await tapRoamer("kyle");
+    await frames(15, () => screen.queryByTestId("village-chatter-dialogue") !== null);
+    const turns = chatterEpisodes("milo", "kyle")[0].turns.length;
+    for (let i = 0; i < turns * 2; i += 1) {
+      if (screen.queryByTestId("chatter-talk-to")) break;
+      await fireEvent.press(panel());
+      await frames(0.05);
+    }
+    await fireEvent.press(screen.getByRole("button", { name: "카일에게 말 걸기" }));
+    expect(roaming().overhear).toBeNull();
+    expect(roaming().talkTarget).toBe("kyle");
+    await frames(15, () => onOpenNpcMission.mock.calls.length > 0);
+    expect(onOpenNpcMission).toHaveBeenCalledWith("kyle");
+    expect(roaming().roamer("kyle")!.state).toBe("talking");
+    expect(roaming().roamer("milo")!.state).not.toBe("social");
+  });
+
+  it("수다 중이 아닌 이웃을 누르면 엿듣기가 아니라 1:1 대화로 간다", async () => {
+    await renderLobby({ roamingNeighbors: ["luna"], onOpenNpcMission: jest.fn() });
+    await toVillage();
+    await tapRoamer("luna");
+    expect(roaming().overhear).toBeNull();
+    expect(roaming().talkTarget).toBe("luna");
   });
 });

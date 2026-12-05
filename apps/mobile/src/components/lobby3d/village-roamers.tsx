@@ -68,7 +68,8 @@ interface BuiltRoamer {
 /** 우산을 드는 모양: 대화 중(플레이어와 마주 봄)이면 어깨 뒤로 젖히고, 앉거나 취미 동작을 하면 접는다. */
 export function umbrellaModeOf(roamer: Roamer): UmbrellaMode {
   if (roamer.state === "sit" || roamer.state === "hobby") return "closed";
-  if (roamer.state === "talking") return "shoulder";
+  // 플레이어와 대화하거나 플레이어가 수다를 엿듣는 동안은 어깨 뒤로 젖혀 얼굴·대화 카메라를 비운다
+  if (roamer.state === "talking" || (roamer.state === "social" && roamer.chatter !== null)) return "shoulder";
   return "open";
 }
 
@@ -83,7 +84,10 @@ export function startRoamerMotion(npc: BuiltNpc, roamer: Roamer): void {
       npc.fidget();
       return;
     case "social":
-      if (roamer.socialLead) npc.greet();
+      // 플레이어가 엿듣는 수다: 이번 턴에 말하는 쪽만 수다(Talk)를 하고, 듣는 쪽은 서서 화자를 본다
+      if (roamer.chatter === "speak") npc.react("Talk");
+      else if (roamer.chatter === "listen") return;
+      else if (roamer.socialLead) npc.greet();
       else npc.react("Talk");
       return;
     case "greetPlayer":
@@ -192,7 +196,7 @@ export function poseRoamers(
       entry.seenSeq = roamer.motionSeq;
       entry.talked = false;
       startRoamerMotion(npc, roamer);
-    } else if (roamer.state === "social" && roamer.socialLead && !entry.talked && npc.motion() === "idle") {
+    } else if (roamer.state === "social" && roamer.socialLead && roamer.chatter === null && !entry.talked && npc.motion() === "idle") {
       // 먼저 인사한 쪽도 인사를 마치면 수다를 이어 간다
       entry.talked = true;
       npc.react("Talk");

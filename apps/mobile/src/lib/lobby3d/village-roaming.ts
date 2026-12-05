@@ -10,7 +10,8 @@ import type { VillageData } from "./village";
 //   idle/fidget  도착해 3~8초 쉬거나(Idle) 두리번거린다(Fidget)
 //   hobby        쉬는 대신 5~9초 이웃마다 다른 취미 동작(나무·분수·광장 곁이면 더 자주. 헤이즐은 식물 쪽을 본다)
 //   sit          빈 벤치 앞에 오면 벤치 정면을 보고 6~12초 앉아 쉰다(다른 이웃이 가는 중·앉은 벤치, 플레이어가 곁에 선 벤치는 고르지 않는다)
-//   social       산책 이웃 둘이 가까워지면(쿨다운) 8~12초 서로 보며 인사(Greet)·수다(Talk). 쉬는 이웃 곁으로 일부러 다가가 만나기도 한다
+//   social       산책 이웃 둘이 가까워지면(쿨다운) 8~12초 서로 보며 인사(Greet)·수다(Talk). 쉬는 이웃 곁으로 일부러 다가가 만나기도 한다.
+//                플레이어가 둘 중 하나를 누르면 엿듣기(beginOverhear): 수다가 끝나지 않게 붙들고, 화면이 턴마다 말하는 쪽(chatter)을 정한다
 //   greetPlayer  플레이어가 가까워지면 멈춰 플레이어 쪽으로 돌아 손을 흔든다(멀어지면 산책을 이어 간다)
 //   talking      플레이어와 대화 중(또는 대화하러 다가오는 중)이면 제자리에서 플레이어와 마주 본다
 // 머리 위 3D 말풍선은 띄우지 않는다(village-npc-neighbor 규칙). 대화는 아래 대화창(NpcMissionSheet)으로만 한다.
@@ -32,6 +33,8 @@ export const ROAM = {
   socialMin: 8,
   socialMax: 12,
   socialCooldown: 20,
+  /** 엿들을 때 플레이어가 서는 거리(두 이웃 가운데에서, 둘을 잇는 선의 옆). */
+  overhearDistance: 1.75,
   /** 다음 목표를 고를 때 쉬고 있는 다른 이웃 곁으로 수다를 떨러 갈 비율과, 다가가 설 거리. */
   meetChance: 0.4,
   meetDistance: 1.6,
@@ -98,6 +101,8 @@ export interface Roamer {
   benchCooldown: number;
   /** hobby에서 바라볼 곳(헤이즐의 나무·분수). 없으면 null. */
   hobbyFace: FloorPoint | null;
+  /** 플레이어가 엿듣는 수다에서 지금 말하는 쪽(speak)·듣는 쪽(listen). 엿듣는 중이 아니면 null. */
+  chatter: "speak" | "listen" | null;
   readonly speed: number;
   /** 남은 길(다음 점부터). */
   path: FloorPoint[];
@@ -236,6 +241,8 @@ export class VillageRoaming {
   readonly roamers: Roamer[] = [];
   /** 플레이어와 대화 중이거나 대화하러 다가오는 이웃(제자리에서 플레이어와 마주 본다). */
   talkTarget: NeighborId | null = null;
+  /** 플레이어가 수다를 엿듣는 두 이웃(누른 이웃 tapped와 그 상대 partner). 엿듣는 중이 아니면 null. */
+  overhear: { tapped: NeighborId; partner: NeighborId } | null = null;
   private readonly random: () => number;
   private readonly waypoints: readonly FloorPoint[];
   private readonly benches: readonly RoamBench[];
@@ -254,7 +261,7 @@ export class VillageRoaming {
       const roamer: Roamer = {
         id, x: start.x, z: start.z, heading: this.random() * twoPi - Math.PI,
         state: "idle", stateTime: 0, stateDuration: 0, motionSeq: 0, socialLead: false, talkGreet: false, partner: null,
-        bench: -1, benchCooldown: 0, hobbyFace: null,
+        bench: -1, benchCooldown: 0, hobbyFace: null, chatter: null,
         speed: ROAM.speedMin + (ROAM.speedMax - ROAM.speedMin) * this.random(),
         path: [], goal: this.waypoints.indexOf(start), socialCooldown: ROAM.socialCooldown * this.random(),
         stuckFrom: { x: start.x, z: start.z }, stuckTime: 0
@@ -295,6 +302,7 @@ export class VillageRoaming {
     r.partner = null;
     r.bench = -1;
     r.hobbyFace = null;
+    r.chatter = null;
     if (hobby) {
       const spot = this.hobbySpot(r);
       if (this.random() < (spot ? ROAM.hobbySpotChance : ROAM.hobbyChance)) {
@@ -438,6 +446,7 @@ export class VillageRoaming {
     const spot = talkSpot(r, player, standable);
     if (!spot) return null;
     if (this.talkTarget && this.talkTarget !== id) this.endTalk();
+    if (this.overhear) this.endOverhear(id);
     this.talkTarget = id;
     const partner = r.partner ? this.roamer(r.partner) : undefined;
     if (partner && partner.state === "social") this.rest(partner, 1 + this.random());
@@ -448,6 +457,83 @@ export class VillageRoaming {
     r.talkGreet = false;
     this.enter(r, "talking", Infinity);
     return spot;
+  }
+
+  /**
+   * 수다를 떠는 이웃(social)을 눌렀다: 두 이웃의 수다를 붙들어(끝나지 않게) 플레이어가 엿듣는다. 상대 이웃을 돌려준다.
+   * 그 이웃이 지금 수다 중이 아니면 null(부르는 쪽은 1:1 대화로 간다).
+   */
+  beginOverhear(id: NeighborId): NeighborId | null {
+    const r = this.roamer(id);
+    const other = r?.partner ? this.roamer(r.partner) : undefined;
+    if (!r || !other || r.state !== "social" || other.state !== "social" || other.partner !== id) return null;
+    if (this.talkTarget) this.endTalk();
+    this.overhear = { tapped: id, partner: other.id };
+    for (const x of [r, other]) {
+      x.stateDuration = Infinity;
+      x.chatter = "listen";
+    }
+    return other.id;
+  }
+
+  /**
+   * 엿들으러 플레이어가 설 자리: 두 이웃 가운데에서 둘을 잇는 선의 옆(플레이어가 오는 쪽)으로 overhearDistance.
+   * 막혔으면 좌우로 20°씩 돌려 본다. 셋이 삼각형으로 서서 대화 카메라에 함께 담긴다.
+   */
+  overhearSpot(player: FloorPoint, standable: (x: number, z: number) => boolean): FloorPoint | null {
+    const pair = this.overhear;
+    const a = pair ? this.roamer(pair.tapped) : undefined;
+    const b = pair ? this.roamer(pair.partner) : undefined;
+    if (!a || !b) return null;
+    const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+    let nx = -(b.z - a.z);
+    let nz = b.x - a.x;
+    const len = Math.hypot(nx, nz) || 1;
+    nx /= len;
+    nz /= len;
+    if (nx * (player.x - mid.x) + nz * (player.z - mid.z) < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const base = Math.atan2(nx, nz);
+    for (const offset of [0, 1, -1, 2, -2, 3, -3]) {
+      const ang = base + (offset * Math.PI) / 9;
+      const spot = { x: mid.x + Math.sin(ang) * ROAM.overhearDistance, z: mid.z + Math.cos(ang) * ROAM.overhearDistance };
+      if (Math.hypot(spot.x - a.x, spot.z - a.z) < 1 || Math.hypot(spot.x - b.x, spot.z - b.z) < 1) continue;
+      if (standable(spot.x, spot.z)) return spot;
+    }
+    return null;
+  }
+
+  /** 엿듣는 수다의 이번 턴 화자: 말하는 쪽은 수다 동작(Talk)을 새로 시작하고(motionSeq), 듣는 쪽은 화자를 본다. */
+  setChatterSpeaker(id: NeighborId): void {
+    const pair = this.overhear;
+    if (!pair || (id !== pair.tapped && id !== pair.partner)) return;
+    for (const other of [pair.tapped, pair.partner]) {
+      const r = this.roamer(other);
+      if (!r || r.state !== "social") continue;
+      r.chatter = other === id ? "speak" : "listen";
+      if (other === id) r.motionSeq += 1;
+    }
+  }
+
+  /** 엿듣기를 마친다: 두 이웃은 수다를 마치고(쿨다운) 잠깐 쉬었다 산책을 이어 간다. keep은 곧바로 1:1 대화로 넘어갈 이웃이다. */
+  endOverhear(keep?: NeighborId): void {
+    const pair = this.overhear;
+    this.overhear = null;
+    if (!pair) return;
+    for (const id of [pair.tapped, pair.partner]) {
+      const r = this.roamer(id);
+      if (!r) continue;
+      r.chatter = null;
+      if (r.state !== "social") continue;
+      r.socialCooldown = ROAM.socialCooldown;
+      if (id === keep) {
+        r.partner = null;
+        continue;
+      }
+      this.rest(r, 1 + this.random());
+    }
   }
 
   /** 대화하러 온 플레이어가 곁에 섰다: 대화 상대가 손을 한 번 흔든다(그리기가 motionSeq로 안다). 대화 상대가 없으면 false. */
@@ -500,6 +586,7 @@ export class VillageRoaming {
 
   private canSocial(r: Roamer, player: FloorPoint | null): boolean {
     if (r.socialCooldown > 0 || r.id === this.talkTarget) return false;
+    if (this.overhear && (r.id === this.overhear.tapped || r.id === this.overhear.partner)) return false;
     if (r.state !== "walk" && r.state !== "idle" && r.state !== "fidget" && r.state !== "hobby") return false;
     // 플레이어가 곁에 있으면 플레이어에게 인사하는 쪽이 먼저다
     return !player || Math.hypot(player.x - r.x, player.z - r.z) > ROAM.greetEnter;
@@ -539,6 +626,8 @@ export class VillageRoaming {
       case "social": {
         const other = r.partner ? this.roamer(r.partner) : undefined;
         if (!other || other.state !== "social" || other.partner !== r.id) {
+          r.chatter = null;
+          if (this.overhear && (this.overhear.tapped === r.id || this.overhear.partner === r.id)) this.overhear = null;
           this.rest(r, 1 + this.random());
           return;
         }

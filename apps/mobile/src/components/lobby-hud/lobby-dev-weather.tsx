@@ -8,6 +8,7 @@ import { WEATHER_LABEL } from "./lobby-env-format";
 // 개발 기간 전용 날씨 바로 조절. 시각·날짜·날씨 표시(LobbyEnvPill) 바로 밑의 '날씨 ▾' 버튼을 누르면 아래로 칩 목록이 펼쳐진다(칩 옆 자리가 좁아 아래에 둔다)
 // ('실시간' + 지원하는 모든 날씨). 하나를 고르면 날씨 오버라이드(weatherOverride)가 바뀌고 바로 닫힌다.
 // 릴리스 빌드(__DEV__=false)에서는 아무것도 더하지 않고 칩(children)만 그대로 그린다.
+// 시각 조절은 따로 LobbyDevTimePanel이 맡는다(같은 열림을 따라 칩 목록 옆 왼쪽에 펼쳐진다).
 // 상태는 열림 여부 하나뿐이고 타이머·애니메이션은 없다. 칩 자리가 사라지면(HUD 숨김) 이 컴포넌트도 사라져 열림이 풀린다.
 
 const LINE = "#3D1B0F";
@@ -22,17 +23,33 @@ interface LobbyDevWeatherProps {
   onSelect: (condition: WeatherCondition | null) => void;
   /** 로비가 멈춘 동안(시트·다른 화면 위)은 열려 있던 목록을 닫는다 */
   paused?: boolean;
+  /** 열림을 바깥(로비 화면)이 쥘 때만 넘긴다. 시각 조절 패널(LobbyDevTimePanel)이 같은 열림을 따른다. 안 넘기면 안에서 스스로 쥔다 */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** 시각·날짜·날씨 표시. 늘 그대로 그린다 */
   children: ReactNode;
 }
 
 const CHOICES = [null, ...WEATHER_CONDITIONS] as const;
 
-function LobbyDevWeather({ weatherOverride, onSelect, paused = false, children }: LobbyDevWeatherProps) {
-  const [open, setOpen] = useState(false);
+function LobbyDevWeather({ weatherOverride, onSelect, paused = false, open: openProp, onOpenChange, children }: LobbyDevWeatherProps) {
+  const [openState, setOpenState] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (next: boolean) => {
+    if (!controlled) setOpenState(next);
+    onOpenChange?.(next);
+  };
   useEffect(() => {
     if (paused) setOpen(false);
-  }, [paused]);
+  }, [paused]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 칩 자리가 사라지면(HUD 숨김) 바깥이 쥔 열림도 같이 풀어, 돌아왔을 때 닫혀 있게 한다
+  useEffect(
+    () => () => {
+      onOpenChange?.(false);
+    },
+    [] // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   if (!__DEV__) return <>{children}</>;
 
@@ -46,7 +63,7 @@ function LobbyDevWeather({ weatherOverride, onSelect, paused = false, children }
           accessibilityState={{ expanded: open }}
           hitSlop={6}
           style={[styles.toggle, open && styles.toggleOpen]}
-          onPress={() => setOpen((value) => !value)}
+          onPress={() => setOpen(!open)}
           testID="lobby-dev-weather-toggle"
         >
           <Text maxFontSizeMultiplier={HUD_MAX_FONT_SCALE} style={styles.toggleText} numberOfLines={1}>

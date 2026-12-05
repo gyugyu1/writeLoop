@@ -29,7 +29,12 @@ const AREAS = [
   ["가구점", "shop"],
   ["옷집 1층", "clothing1"],
   ["미용실", "hairSalon"],
-  ["메이크업 숍", "makeupShop"]
+  ["메이크업 숍", "makeupShop"],
+  ["올리버 집", "oliverHouse"],
+  ["헤이즐 집", "hazelHouse"],
+  ["마일로 집", "miloHouse"],
+  ["루나 집", "lunaHouse"],
+  ["카일 집", "kyleHouse"]
 ] as const;
 const ANGLES = Array.from({ length: 24 }, (_, i) => i * 15);
 

@@ -48,8 +48,12 @@ describe.each([
     for (const [name, mark] of Object.entries(marks)) {
       const node = json.nodes.find((n) => n.name === name)!;
       const [x, y, z] = node.translation;
-      // 배치 JSON은 납품 값을 소수 둘째 자리로 적어 GLB(float32)와 1e-7쯤 다를 수 있다
-      [mark.x, mark.y, mark.z].forEach((v, i) => expect(v).toBeCloseTo([x + dx, y, z + dz][i], 6));
+      if (area === "oliverHouse" || area === "hazelHouse") {
+        expect([mark.x, mark.y, mark.z]).toEqual([x + dx, y, z + dz]);
+      } else {
+        // 새 이웃 셋의 배치 JSON은 납품 값을 소수 둘째 자리로 적어 GLB(float32)와 1e-7쯤 다를 수 있다
+        [mark.x, mark.y, mark.z].forEach((v, i) => expect(v).toBeCloseTo([x + dx, y, z + dz][i], 6));
+      }
       const [, qy, , qw] = node.rotation ?? [0, 0, 0, 1];
       expect(Math.cos(mark.heading - 2 * Math.atan2(qy, qw))).toBeCloseTo(1, 8);
     }

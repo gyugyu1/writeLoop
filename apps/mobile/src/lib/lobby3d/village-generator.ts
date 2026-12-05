@@ -253,7 +253,7 @@ function moveTrees(layout: VillageLayout, added: readonly Rect[]): Pick<VillageL
 /**
  * V1 마을에 새 이웃집 셋(배치 파일 뒤의 건물)을 더한다. V1의 난수와 따로 시드에서 만든 난수로, 다른 건물과 ADDED_HOUSE_GAP칸 넘게
  * 떨어지고 길·광장·바위에 닿지 않으며 마을 경계 안인 빈자리를 고른다(나무가 가장 적게 걸리는 자리들 가운데 하나). 문 앞에서 가까운 길까지
- * 새 길을 잇고, 걸린 나무는 옮긴다. 놓을 수 없으면 null(V1 마을 그대로 쓴다).
+ * 새 길을 잇고, 걸린 나무는 옮긴다. 놓을 수 없으면 null(호출하는 쪽이 기본 배치로 돌아간다).
  */
 function addNeighborHouses(layout: VillageLayout, seed: number): VillageLayout | null {
   const random = mulberry32((seed ^ 0x5bd1e995) >>> 0);
@@ -326,7 +326,7 @@ export function generateVillageLayoutV1(seed: number): VillageLayout | null {
 
 /**
  * 시드 마을. V1 일곱 채를 예전과 같게 놓고(generateVillageLayoutV1) 새 이웃집 셋을 빈자리에 더한다.
- * V1을 만들지 못하거나 새 집을 놓지 못하면 기본 배치(배치 파일, 열 채)를 쓴다.
+ * V1을 만들지 못하거나 새 집을 놓지 못하면 기본 배치(배치 파일, 열 채)를 쓴다(V1 일곱 채만 쓰지 않는다).
  */
 export function generateVillageLayout(seed: number, layoutVersion: number): VillageLayout {
   if (layoutVersion !== 1) return base;

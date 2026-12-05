@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import VillageNotebookSheet from "@/components/village-notebook/village-notebook-sheet";
 import { claimVillageStampReward, getLoopPoints, getSavedExpressions, getVillageNotebook, saveExpression } from "@/lib/api";
+import { npcRelationImpression } from "@/lib/npc-friendship";
 import type { VillageNotebook } from "@/lib/types";
 import { completedStamps, nineStamps, notebook } from "../__fixtures__/village-notebook";
 
@@ -45,7 +46,14 @@ test("열면 수첩을 한 번 조회하고 이웃 도감·우표북·받은 엽
   expect(screen.getByRole("tab", { name: "이웃 도감" })).toBeSelected();
 });
 
-test("이웃 도감은 6명을 정해진 순서로 보이고 대화 이웃은 우정·횟수·연작을, 상점 이웃은 소개·엽서 수를 보인다", async () => {
+/** 엽서함 카드마다 접어 둔 '표현 힌트'를 모두 연다(위에서부터) */
+async function openAllHints() {
+  for (let i = 0; i < 4 && screen.queryAllByRole("button", { name: "표현 힌트 펼치기" }).length > 0; i += 1) {
+    await fireEvent.press(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })[0]);
+  }
+}
+
+test("이웃 도감은 6명을 정해진 순서로 보이고 대화 이웃은 관계 인상·연작 이야기를, 상점 이웃은 소개·엽서 수를 숫자 지표 없이 보인다", async () => {
   // 서버 순서가 뒤섞여도 올리버·헤이즐·아서·클로이·레오·셀린 순이다
   const shuffled = notebook();
   jest.mocked(getVillageNotebook).mockResolvedValue({ ...shuffled, neighbors: [...shuffled.neighbors].reverse() });
@@ -58,28 +66,28 @@ test("이웃 도감은 6명을 정해진 순서로 보이고 대화 이웃은 �
 
   const oliver = within(screen.getByTestId("notebook-neighbor-oliver"));
   expect(oliver.getByText("구름 위에서 편지를 배달해요.")).toBeOnTheScreen();
-  expect(oliver.getByText("Lv.2 단골 손님")).toBeOnTheScreen();
-  expect(oliver.getByText("30 / 60")).toBeOnTheScreen();
-  expect(oliver.getByText("미션 클리어 4회 · 실전 활용 7회")).toBeOnTheScreen();
+  expect(oliver.getByTestId("notebook-neighbor-impression-oliver")).toHaveTextContent(npcRelationImpression(2));
+  expect(oliver.queryByText(/Lv\.|\d+ \/ \d+|MAX/)).toBeNull();
+  expect(oliver.queryByText(/미션 클리어|실전 활용/)).toBeNull();
   expect(oliver.getByText("📖 사라진 편지")).toBeOnTheScreen();
-  expect(oliver.getByText("Day 2/3")).toBeOnTheScreen();
+  expect(oliver.getByText("이어지는 이야기")).toBeOnTheScreen();
   expect(oliver.getByText("📖 구름 배달길")).toBeOnTheScreen();
-  expect(oliver.getByText("Day 3/3")).toBeOnTheScreen();
-  expect(oliver.getAllByText("에피소드 완주!")).toHaveLength(1);
+  expect(oliver.getAllByText("함께 나눈 이야기")).toHaveLength(1);
+  expect(oliver.queryByText(/Day|에피소드 완주/)).toBeNull();
   expect(oliver.getByText("개봉한 엽서 3통 · 우표 수집 완료")).toBeOnTheScreen();
 
   const hazel = within(screen.getByTestId("notebook-neighbor-hazel"));
-  expect(hazel.getByText("Lv.5 마을 단짝")).toBeOnTheScreen();
-  expect(hazel.getByText("MAX")).toBeOnTheScreen();
-  expect(hazel.getByText("Day 0/3")).toBeOnTheScreen();
-  expect(hazel.getByText("Day 1/3")).toBeOnTheScreen();
-  expect(hazel.queryByText("에피소드 완주!")).toBeNull();
+  expect(hazel.getByTestId("notebook-neighbor-impression-hazel")).toHaveTextContent(npcRelationImpression(5));
+  expect(hazel.queryByText(/Lv\.|MAX/)).toBeNull();
+  expect(hazel.getAllByText("이어지는 이야기")).toHaveLength(2);
+  expect(hazel.queryByText(/Day|에피소드 완주/)).toBeNull();
 
   const arthur = within(screen.getByTestId("notebook-neighbor-arthur"));
   expect(arthur.getByText("아서의 가게 소개")).toBeOnTheScreen();
   expect(arthur.getByText("개봉한 엽서 1통 · 우표 수집 완료")).toBeOnTheScreen();
   expect(arthur.queryByText(/미션 클리어/)).toBeNull();
   expect(arthur.queryByText(/Day/)).toBeNull();
+  expect(arthur.queryByTestId("notebook-neighbor-impression-arthur")).toBeNull();
   expect(within(screen.getByTestId("notebook-neighbor-chloe")).getByText("개봉한 엽서 0통")).toBeOnTheScreen();
 });
 
@@ -89,7 +97,8 @@ test("우표북은 수집한 우표는 소인(개봉 수)·한 줄 첫 수집 �
   await openTab("우표북");
   expect(screen.getByRole("tab", { name: "우표북" })).toBeSelected();
   expect(screen.getByText("우표 2/6")).toBeOnTheScreen();
-  expect(screen.getByText("6명 이웃의 엽서를 모두 열면 우표북이 완성되고 +50룹을 받아요.")).toBeOnTheScreen();
+  expect(screen.getByText("모든 이웃의 엽서를 열면 우표북이 완성되고, 마을이 작은 답례를 준비해 둬요.")).toBeOnTheScreen();
+  expect(screen.queryByText(/\+\d+룹/)).toBeNull();
   expect(screen.queryByTestId("notebook-stamp-complete-badge")).toBeNull();
   expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
   const oliver = within(screen.getByTestId("notebook-stamp-oliver"));
@@ -134,20 +143,21 @@ test("이웃 도감 카드 머리에 우표와 같은 일러스트의 미니 초
   expect(within(screen.getByTestId("notebook-neighbor-leo")).getByTestId("notebook-neighbor-portrait-leo")).toBeOnTheScreen();
 });
 
-test("6종을 모았지만 보상을 못 받았으면 완성 배지와 보상 버튼이 보이고, 눌러 받으면 +50룹 배너·잔액 교체가 한 번 일어난다", async () => {
+test("6종을 모았지만 보상을 못 받았으면 완성 배지와 보상 버튼이 보이고, 눌러 받으면 마을 답례 배너·잔액 교체가 한 번 일어난다", async () => {
   jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ stamps: completedStamps(false) }));
   jest.mocked(claimVillageStampReward).mockResolvedValue(reward);
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("우표북");
   expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
   expect(claimVillageStampReward).toHaveBeenCalledTimes(1);
   expect(await screen.findByTestId("notebook-claim-banner")).toBeOnTheScreen();
-  expect(screen.getByText("+50룹 쌓였어요!")).toBeOnTheScreen();
+  expect(screen.getByText("우표가 모여 마을 답례가 도착했어요.")).toBeOnTheScreen();
+  expect(screen.queryByText(/\+\d+룹|쌓였어요/)).toBeNull();
   expect(onBalance).toHaveBeenCalledTimes(1);
   expect(onBalance).toHaveBeenCalledWith(250);
-  expect(screen.queryByRole("button", { name: "+50룹 보상 받기" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "답례 받기" })).toBeNull();
   expect(getLoopPoints).not.toHaveBeenCalled();
 });
 
@@ -158,7 +168,7 @@ test("보상 버튼을 연달아 눌러도 수령 요청은 한 번이다", asyn
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("우표북");
-  const button = screen.getByRole("button", { name: "+50룹 보상 받기" });
+  const button = screen.getByRole("button", { name: "답례 받기" });
   await fireEvent.press(button);
   await fireEvent.press(button);
   expect(claimVillageStampReward).toHaveBeenCalledTimes(1);
@@ -172,8 +182,8 @@ test("이미 받은 계정이면 버튼이 없고 수령 완료 안내만 보인
   await screen.findByTestId("notebook-neighbors");
   await openTab("우표북");
   expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
-  expect(screen.queryByRole("button", { name: "+50룹 보상 받기" })).toBeNull();
-  expect(screen.getByText("우표북 완성 보상을 받았어요.")).toBeOnTheScreen();
+  expect(screen.queryByRole("button", { name: "답례 받기" })).toBeNull();
+  expect(screen.getByText("우표북 완성 답례를 받았어요.")).toBeOnTheScreen();
 });
 
 test("수령 응답이 reward null(다른 기기에서 이미 받음)이면 배너·잔액 없이 버튼만 사라진다", async () => {
@@ -182,8 +192,8 @@ test("수령 응답이 reward null(다른 기기에서 이미 받음)이면 배�
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("우표북");
-  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
-  expect(await screen.findByText("우표북 완성 보상을 받았어요.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
+  expect(await screen.findByText("우표북 완성 답례를 받았어요.")).toBeOnTheScreen();
   expect(screen.queryByTestId("notebook-claim-banner")).toBeNull();
   expect(onBalance).not.toHaveBeenCalled();
 });
@@ -196,8 +206,8 @@ test("수령 요청이 실패하면 안내하고 수첩을 다시 읽어 받은 
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("우표북");
-  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
-  expect(await screen.findByText("우표북 완성 보상을 받았어요.")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
+  expect(await screen.findByText("우표북 완성 답례를 받았어요.")).toBeOnTheScreen();
   expect(onBalance).toHaveBeenCalledWith(300);
   expect(screen.queryByText("연결이 끊겼어요.")).toBeNull();
 });
@@ -208,10 +218,10 @@ test("수령이 실패하고 아직 못 받았으면 오류 안내를 남기고 
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("우표북");
-  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
   expect(await screen.findByText("서버가 바빠요.")).toBeOnTheScreen();
   expect(onBalance).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
   expect(await screen.findByTestId("notebook-claim-banner")).toBeOnTheScreen();
   expect(onBalance).toHaveBeenCalledTimes(1);
 });
@@ -223,6 +233,10 @@ test("받은 엽서함은 최신순으로 영어 본문을 보이고 번역은 �
   const list = screen.getByTestId("notebook-postcards");
   expect(within(list).getAllByRole("header").map((header) => header.children.join(""))).toEqual(["아서 · 가구점 주인", "올리버 · 구름 우체부"]);
   expect(screen.getByText("The new sofa is in. Come and see!")).toBeOnTheScreen();
+  // 추천 표현은 카드마다 접힌 '표현 힌트' 안에 있다('오늘의 표현' 머리글 없음)
+  expect(screen.getAllByRole("button", { name: "표현 힌트 펼치기" })).toHaveLength(2);
+  expect(screen.queryByText("Come and see")).toBeNull();
+  expect(screen.queryByText("오늘의 표현")).toBeNull();
   expect(screen.getByText("2026년 12월 4일")).toBeOnTheScreen();
   expect(screen.queryByText("새 소파가 들어왔어. 와서 봐!")).toBeNull();
   const toggles = screen.getAllByRole("button", { name: "번역 보기" });
@@ -241,6 +255,7 @@ test("추천 표현은 한 번 누르면 VILLAGE_POSTCARD 출처로 저장되고
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("받은 엽서함");
+  await openAllHints();
   const button = screen.getByRole("button", { name: "Come and see 표현 저장" });
   await fireEvent.press(button);
   await fireEvent.press(button);
@@ -258,6 +273,7 @@ test("이미 내 표현함에 있는 표현은 정규화해 대조해 저장됨�
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("받은 엽서함");
+  await openAllHints();
   expect(await screen.findByText("✓ 저장됨")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Good morning 표현 저장" })).toBeNull();
   expect(screen.getByRole("button", { name: "Come and see 표현 저장" })).toBeOnTheScreen();
@@ -268,6 +284,7 @@ test("저장에 실패하면 그 카드 안에 안내하고 다시 누를 수 �
   await render(sheet());
   await screen.findByTestId("notebook-neighbors");
   await openTab("받은 엽서함");
+  await openAllHints();
   await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
   expect(await screen.findByText("표현을 저장하지 못했어요. 서버가 바빠요.")).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
@@ -310,6 +327,7 @@ test("계정이 바뀌면 앞 계정의 수첩·저장 상태를 지우고 새 �
   const view = await render(sheet(7));
   await screen.findByTestId("notebook-neighbors");
   await openTab("받은 엽서함");
+  await openAllHints();
   await fireEvent.press(screen.getByRole("button", { name: "Come and see 표현 저장" }));
   await screen.findByText("✓ 저장됨");
   const other: VillageNotebook = notebook({ postcards: [], neighbors: [{ ...notebook().neighbors[0], introKo: "다른 계정의 올리버" }] });
@@ -338,7 +356,7 @@ test("계정이 바뀐 뒤에 도착한 앞 계정의 수첩·수령 응답은 �
   await view.rerender(sheet(9));
   await screen.findByTestId("notebook-neighbors");
   await openTab("우표북");
-  await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
   jest.mocked(getVillageNotebook).mockResolvedValue(notebook({ postcards: [] }));
   await view.rerender(sheet(10));
   await act(async () => lateClaim.resolve(reward));
@@ -361,10 +379,10 @@ describe("9종 단계식 우표북", () => {
     }
     expect(milestone(6).getByText("받음")).toBeOnTheScreen();
     expect(milestone(9).getByText("7/9")).toBeOnTheScreen();
-    expect(screen.getByText("9명 이웃의 엽서를 모두 열면 우표북이 완성되고 +80룹을 받아요.")).toBeOnTheScreen();
+    expect(screen.getByText("모든 이웃의 엽서를 열면 우표북이 완성되고, 마을이 작은 답례를 준비해 둬요.")).toBeOnTheScreen();
     expect(screen.queryByTestId("notebook-stamp-complete-badge")).toBeNull();
     expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
-    expect(screen.queryByText("우표북 완성 보상을 받았어요.")).toBeNull();
+    expect(screen.queryByText("우표북 완성 답례를 받았어요.")).toBeNull();
   });
 
   test("6종을 모아 아직 못 받았으면 +50룹 버튼으로 6종 단계를 받고, 9종 단계는 진행 중으로 남는다", async () => {
@@ -374,9 +392,9 @@ describe("9종 단계식 우표북", () => {
     await screen.findByTestId("notebook-neighbors");
     await openTab("우표북");
     expect(milestone(6).getByText("받을 수 있어요")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
-    expect(await screen.findByText("+50룹 쌓였어요!")).toBeOnTheScreen();
-    expect(screen.getByText("우표 6종을 모은 보너스예요.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
+    expect(await screen.findByText("우표가 모여 마을 답례가 도착했어요.")).toBeOnTheScreen();
+    expect(screen.getByText("우표 6종을 모았어요.")).toBeOnTheScreen();
     expect(onBalance).toHaveBeenCalledWith(250);
     expect(milestone(6).getByText("받음")).toBeOnTheScreen();
     expect(milestone(9).getByText("6/9")).toBeOnTheScreen();
@@ -390,10 +408,10 @@ describe("9종 단계식 우표북", () => {
     await screen.findByTestId("notebook-neighbors");
     await openTab("우표북");
     expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "+80룹 보상 받기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
     expect(claimVillageStampReward).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("+80룹 쌓였어요!")).toBeOnTheScreen();
-    expect(screen.getByText("우표 9종을 모은 보너스예요.")).toBeOnTheScreen();
+    expect(await screen.findByText("우표가 모여 마을 답례가 도착했어요.")).toBeOnTheScreen();
+    expect(screen.getByText("우표 9종을 모았어요.")).toBeOnTheScreen();
     expect(onBalance).toHaveBeenCalledWith(330);
     expect(milestone(9).getByText("받음")).toBeOnTheScreen();
     expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
@@ -406,15 +424,15 @@ describe("9종 단계식 우표북", () => {
     await openTab("우표북");
     expect(screen.getByTestId("notebook-stamp-complete-badge")).toBeOnTheScreen();
     expect(screen.queryByTestId("notebook-claim-button")).toBeNull();
-    expect(screen.getByText("우표북 완성 보상을 받았어요.")).toBeOnTheScreen();
+    expect(screen.getByText("우표북 완성 답례를 받았어요.")).toBeOnTheScreen();
   });
 
-  test("옛 서버(단계 필드 없음)는 단계 줄 없이 예전처럼 6명 완성 안내를 보인다", async () => {
+  test("옛 서버(단계 필드 없음)는 단계 줄 없이 예전처럼 전체 완성 안내를 보인다", async () => {
     await render(sheet());
     await screen.findByTestId("notebook-neighbors");
     await openTab("우표북");
     expect(screen.queryByTestId("notebook-stamp-milestones")).toBeNull();
-    expect(screen.getByText("6명 이웃의 엽서를 모두 열면 우표북이 완성되고 +50룹을 받아요.")).toBeOnTheScreen();
+    expect(screen.getByText("모든 이웃의 엽서를 열면 우표북이 완성되고, 마을이 작은 답례를 준비해 둬요.")).toBeOnTheScreen();
   });
 
   test("수령 응답을 잃었을 때 다시 읽은 수첩에서 그 단계(6종)를 받았으면 잔액을 서버에서 다시 읽는다", async () => {
@@ -425,7 +443,7 @@ describe("9종 단계식 우표북", () => {
     await render(sheet());
     await screen.findByTestId("notebook-neighbors");
     await openTab("우표북");
-    await fireEvent.press(screen.getByRole("button", { name: "+50룹 보상 받기" }));
+    await fireEvent.press(screen.getByRole("button", { name: "답례 받기" }));
     expect(await within(await screen.findByTestId("notebook-stamp-milestone-6")).findByText("받음")).toBeOnTheScreen();
     await act(async () => { await Promise.resolve(); });
     expect(onBalance).toHaveBeenCalledWith(300);

@@ -5,9 +5,8 @@ import { PostcardExpression } from "@/components/home/postcard-expression";
 import { useNpcSavedExpressions } from "@/components/home/use-npc-saved-expressions";
 import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
-import { NpcFriendshipGauge } from "@/components/npc-mission-conversation";
 import { TranslationToggle } from "@/components/translation-toggle";
-import { EPISODE_DAYS } from "@/lib/npc-friendship";
+import { npcRelationImpression } from "@/lib/npc-friendship";
 import type { VillageNotebook, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp } from "@/lib/types";
 import { claimableStampMilestone, postcardDateLabel, postcardSender, stampMilestones } from "@/lib/village-postcard";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -114,24 +113,13 @@ function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
         <Text accessibilityRole="header" style={[styles.cardTitle, styles.neighborTitle]}>{neighbor.nameKo} · {neighbor.roleKo}</Text>
       </View>
       {neighbor.introKo ? <Text style={styles.body}>{neighbor.introKo}</Text> : null}
-      {friendship ? <NpcFriendshipGauge friendship={{ ...friendship, gainedPoints: 0, leveledUp: false }} /> : null}
-      {neighbor.hasDialogue ? (
-        <Text style={styles.detail}>
-          미션 클리어 {neighbor.clearedMissionCount}회 · 실전 활용 {neighbor.practicedExpressionCount}회
-        </Text>
-      ) : null}
-      {neighbor.episodes.map((episode) => {
-        const days = Math.min(EPISODE_DAYS, Math.max(0, episode.clearedDays));
-        return (
-          <View key={episode.key} style={styles.episode}>
-            <View style={styles.episodeRow}>
-              <Text style={styles.episodeTitle}>📖 {episode.titleKo}</Text>
-              <Text accessibilityLabel={`${EPISODE_DAYS}일 중 ${days}일째`} style={styles.dayBadge}>Day {days}/{EPISODE_DAYS}</Text>
-            </View>
-            {episode.completed ? <Text style={styles.completeBadge}>에피소드 완주!</Text> : null}
-          </View>
-        );
-      })}
+      {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{npcRelationImpression(friendship.level)}</Text> : null}
+      {neighbor.episodes.map((episode) => (
+        <View key={episode.key} style={styles.episode}>
+          <Text style={styles.episodeTitle}>📖 {episode.titleKo}</Text>
+          <Text style={styles.detail}>{episode.completed ? "함께 나눈 이야기" : "이어지는 이야기"}</Text>
+        </View>
+      ))}
       <Text style={styles.detail}>
         개봉한 엽서 {neighbor.openedPostcardCount}통{neighbor.stampCollected ? " · 우표 수집 완료" : ""}
       </Text>
@@ -165,8 +153,8 @@ function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: Stamp
         ) : next ? (
           <Text style={styles.detail}>
             {next.count >= stamps.totalCount
-              ? `${next.count}명 이웃의 엽서를 모두 열면 우표북이 완성되고 +${next.rewardPoints}룹을 받아요.`
-              : `서로 다른 이웃 ${next.count}명의 엽서를 열면 +${next.rewardPoints}룹을 받아요.`}
+              ? "모든 이웃의 엽서를 열면 우표북이 완성되고, 마을이 작은 답례를 준비해 둬요."
+              : "이웃의 엽서를 더 열어 우표를 모으면, 마을이 작은 답례를 건네요."}
           </Text>
         ) : null}
         {milestones.length > 1 ? (
@@ -176,9 +164,9 @@ function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: Stamp
                 : `${Math.min(stamps.collectedCount, milestone.count)}/${milestone.count}`;
               return (
                 <View key={milestone.count} accessible testID={`notebook-stamp-milestone-${milestone.count}`}
-                  accessibilityLabel={`우표 ${milestone.count}종 모으기, +${milestone.rewardPoints}룹, ${status}`}
+                  accessibilityLabel={`우표 ${milestone.count}종 마을 답례, ${status}`}
                   style={styles.milestoneRow}>
-                  <Text style={styles.milestoneTitle}>{milestone.claimed ? "✅" : milestone.reached ? "🎁" : "▫️"} {milestone.count}종 모으기 · +{milestone.rewardPoints}룹</Text>
+                  <Text style={styles.milestoneTitle}>{milestone.claimed ? "✅" : milestone.reached ? "🎁" : "▫️"} 우표 {milestone.count}종 · 마을 답례</Text>
                   <Text style={[styles.milestoneStatus, milestone.reached && !milestone.claimed && styles.milestoneReady]}>{status}</Text>
                 </View>
               );
@@ -187,16 +175,16 @@ function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: Stamp
         ) : null}
         {claimed ? (
           <View accessibilityLiveRegion="polite" testID="notebook-claim-banner" style={styles.reward}>
-            <Text style={styles.rewardText}>+{claimed.earned}룹 쌓였어요!</Text>
-            <Text style={styles.detail}>우표 {claimed.count || stamps.totalCount}종을 모은 보너스예요.</Text>
+            <Text style={styles.rewardText}>우표가 모여 마을 답례가 도착했어요.</Text>
+            <Text style={styles.detail}>우표 {claimed.count || stamps.totalCount}종을 모았어요.</Text>
           </View>
         ) : null}
         {claimable ? (
-          <PillButton variant="primary" label={`+${claimable.rewardPoints}룹 보상 받기`} loading={claiming}
+          <PillButton variant="primary" label="답례 받기" loading={claiming}
             disabled={claiming} onPress={onClaim} testID="notebook-claim-button" />
         ) : null}
         {allClaimed && !claimed ? (
-          <Text style={styles.detail}>우표북 완성 보상을 받았어요.</Text>
+          <Text style={styles.detail}>우표북 완성 답례를 받았어요.</Text>
         ) : null}
         {claimError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{claimError}</Text> : null}
       </View>
@@ -330,11 +318,9 @@ const styles = StyleSheet.create({
   detail: { ...type.label, color: colors.inkSoft },
   caption: { ...type.caption, color: colors.inkSoft, textAlign: "center" },
   error: { ...type.label, color: colors.removed },
-  episode: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },
-  episodeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  impression: { ...type.body, color: colors.inkSoft },
+  episode: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.xs },
   episodeTitle: { ...type.label, color: colors.ink, flexShrink: 1 },
-  dayBadge: { ...type.label, color: colors.ink, backgroundColor: colors.panel, borderColor: colors.ink, borderWidth: 1,
-    borderRadius: space.sm, overflow: "hidden", paddingHorizontal: space.sm, paddingVertical: space.xs },
   completeBadge: { ...type.label, color: colors.onAccent, alignSelf: "flex-start", backgroundColor: colors.accentInk,
     borderRadius: space.sm, overflow: "hidden", paddingHorizontal: space.sm, paddingVertical: space.xs },
   reward: { backgroundColor: colors.highlight, borderRadius: radius.field, padding: space.md, gap: space.xs },

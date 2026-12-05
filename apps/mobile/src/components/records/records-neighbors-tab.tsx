@@ -2,8 +2,9 @@ import { ActivityIndicator, Text, View } from "react-native";
 import Panel from "@/components/loop-card/panel";
 import PillButton from "@/components/loop-card/pill-button";
 import {
-  NpcEpisodeInfo, NpcFriendshipGauge, NpcMissionConversation, NpcMissionRewardBadge, NpcMissionTargets
+  NpcEpisodeNote, NpcExpressionHints, NpcMissionConversation, npcExpressionHints
 } from "@/components/npc-mission-conversation";
+import { npcRelationImpression } from "@/lib/npc-friendship";
 import { formatNowInEnglishDateLabel } from "@/lib/now-in-english";
 import { colors } from "@/theme/loop-card";
 import { styles } from "./records-styles";
@@ -45,11 +46,10 @@ function NeighborsBody({ groups, loading, error, refresh }: ReturnType<typeof us
           {sessions.map((session) => (
             <Panel key={session.sessionId} tone="flat">
               <Text style={styles.dateMeta}>{session.npcName} · {session.npcRoleKo}</Text>
-              <NpcFriendshipGauge friendship={session.friendship} compact />
-              <NpcEpisodeInfo session={session} historical />
+              {session.friendship ? <Text style={styles.dateMeta}>{npcRelationImpression(session.friendship.level)}</Text> : null}
+              <NpcEpisodeNote session={session} />
               <Text accessibilityRole="header" style={styles.diaryRecordTitle}>{session.missionTitleKo}</Text>
-              <NpcMissionRewardBadge session={session} historical />
-              <NpcMissionTargets session={session} historical />
+              <NpcExpressionHints hints={npcExpressionHints(session)} />
               <NpcMissionConversation session={session} />
             </Panel>
           ))}

@@ -666,12 +666,13 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     @Test
     void postcardRotatesThroughNineNeighborsAndReviewsTheLatestSavedExpression() throws Exception {
         var user = user();
-        var day = LocalDate.now(SEOUL);
+        var day = LocalDate.of(2026, 12, 5);
         visitOn(day);
         var session = get(user, HAZEL);
         jdbc.update("update npc_mission_sessions set friendship_points=3 where id=?", session.required("sessionId").asLong());
-        jdbc.update("insert into diary_entries (id,user_id,entry_text,is_draft) values (?,?,?,0)",
-                UUID.randomUUID().toString(), user.id(), "I wrote in my diary.");
+        jdbc.update("insert into diary_entries (id,user_id,entry_text,is_draft,updated_at) values (?,?,?,0,?)",
+                UUID.randomUUID().toString(), user.id(), "I wrote in my diary.",
+                java.sql.Timestamp.from(day.atTime(12, 0).atZone(SEOUL).toInstant()));
         save(user, "an older phrase");
         var expression = Map.of("expression", "take a break", "meaningKo", "잠시 쉬다", "exampleEn", "Let's take a break.");
         var request = JSON.valueToTree(expression);
@@ -683,8 +684,10 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             visitOn(day.plusDays(offset));
             var card = get(user, POSTCARD);
             senders.add(card.required("senderId").asText());
-            assertThat(card.required("messageEn").asText()).contains("My friend", "next piece of writing", "take a break");
-            assertThat(card.required("messageKo").asText()).contains("다음 글", "take a break");
+            assertThat(card.required("messageEn").asText()).contains("My friend", "take a break",
+                    offset < 7 ? "next piece of writing" : "what would you say");
+            assertThat(card.required("messageKo").asText()).contains("take a break",
+                    offset < 7 ? "다음 글" : "어떤 말을 하고 싶어요");
             assertThat(card.required("suggestedExpression")).isEqualTo(JSON.valueToTree(expression));
         }
         assertThat(senders.subList(0, 9)).containsExactlyInAnyOrder("oliver", "hazel", "arthur", "chloe", "leo", "celine",

@@ -1,0 +1,109 @@
+{
+  "coordinateSpace": "GLB metres, +Y up, +Z south entrance; rectangle order xMin,zMin,xMax,zMax",
+  "grid": {
+    "width": 7,
+    "depth": 6,
+    "cell": 0.25,
+    "offsetXZ": [
+      3.5,
+      3
+    ]
+  },
+  "floorSizeXZ": [
+    7,
+    5.8
+  ],
+  "boundsModelXYZ": [
+    [
+      -3.665,
+      -0.545,
+      -3.065
+    ],
+    [
+      3.665,
+      3.923,
+      3.495
+    ]
+  ],
+  "nodesXYZ": {
+    "ExitDoor": [
+      0,
+      0,
+      2.82
+    ],
+    "PlayerSpawn": [
+      0,
+      0.022,
+      2.46
+    ],
+    "NpcStand": [
+      0.4,
+      0.022,
+      0.35
+    ],
+    "NpcInteract": [
+      0.4,
+      0.022,
+      1.7
+    ]
+  },
+  "headingRadians": {
+    "ExitDoor": 0,
+    "PlayerSpawn": 3.141592653589793,
+    "NpcStand": 0,
+    "NpcInteract": 3.141592653589793
+  },
+  "walkableBounds": [
+    -3.4,
+    -2.64,
+    3.4,
+    2.89
+  ],
+  "insideXZ": [
+    -3.4,
+    -2.64,
+    3.4,
+    2.89
+  ],
+  "blockedRects": {
+    "Folding-camp-chair": [
+      -3.1828,
+      -2.0275,
+      -1.9063,
+      -0.5837
+    ],
+    "Folding-camp-table": [
+      -3.04,
+      0.085,
+      -1.96,
+      0.815
+    ],
+    "Backpack-and-lantern-shelf": [
+      2.255,
+      -1.76,
+      3.285,
+      0.22
+    ]
+  },
+  "blockedRectsXZ": {
+    "Folding-camp-chair": [
+      -3.1828,
+      -2.0275,
+      -1.9063,
+      -0.5837
+    ],
+    "Folding-camp-table": [
+      -3.04,
+      0.085,
+      -1.96,
+      0.815
+    ],
+    "Backpack-and-lantern-shelf": [
+      2.255,
+      -1.76,
+      3.285,
+      0.22
+    ]
+  },
+  "hiddenFrontNodes": []
+}

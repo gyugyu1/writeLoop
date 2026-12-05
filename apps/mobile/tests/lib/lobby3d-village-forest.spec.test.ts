@@ -181,7 +181,9 @@ describe("[spec] 115 ② 자산 출처(명세 4)", () => {
     expect(residentRows.map((line) => line.split("`")[1]).sort()).toEqual([
       "neighbors/celine.glb", "neighbors/hair-salon-interior.glb",
       "neighbors/hazel-house-interior.glb", "neighbors/hazel.glb",
-      "neighbors/leo.glb", "neighbors/makeup-shop-interior.glb",
+      "neighbors/kyle-house-interior.glb", "neighbors/kyle.glb",
+      "neighbors/leo.glb", "neighbors/luna-house-interior.glb", "neighbors/luna.glb", "neighbors/makeup-shop-interior.glb",
+      "neighbors/milo-house-interior.glb", "neighbors/milo.glb",
       "neighbors/oliver-house-interior.glb", "neighbors/oliver.glb"
     ]);
     expect(others(now).filter((line) => !residentRows.includes(line))).toEqual(others(base));

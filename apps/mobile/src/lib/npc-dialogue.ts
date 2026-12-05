@@ -6,7 +6,7 @@ import type { ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 
 export type DialogueNpcId = NeighborId | ShopNpcId;
 
-/** 아래 대화창에서 말하는 쪽: NPC 여섯과 라룹이 펫(라룹이를 직접 눌러 건 대화). */
+/** 아래 대화창에서 말하는 쪽: NPC 아홉과 라룹이 펫(라룹이를 직접 눌러 건 대화). */
 export type DialogueSpeakerId = DialogueNpcId | "laroop";
 
 /**
@@ -26,6 +26,12 @@ export const NPC_DIALOGUE_COLORS: Record<DialogueNpcId, string> = {
   oliver: "#2D6AA8",
   /** 버섯 온실 원예가: 이끼 초록 */
   hazel: "#3E7432",
+  /** 빵 굽는 먹보 이웃: 구운 테라코타(흰 글자 대비 약 6.0:1) */
+  milo: "#A84324",
+  /** 별과 음악을 좋아하는 이웃: 한밤 남색(약 8.1:1) */
+  luna: "#3B4C8A",
+  /** 캠핑과 여행을 즐기는 이웃: 숲 청록(약 6.3:1) */
+  kyle: "#1F6B5C",
   /** 가구점: 나무 갈색 */
   arthur: "#8A4A1E",
   /** 옷집: 장미 분홍 */
@@ -40,6 +46,9 @@ export const NPC_DIALOGUE_COLORS: Record<DialogueNpcId, string> = {
 export const NPC_DIALOGUE_TITLES: Record<DialogueNpcId, string> = {
   oliver: "올리버",
   hazel: "헤이즐",
+  milo: "마일로",
+  luna: "루나",
+  kyle: "카일",
   arthur: "아서",
   chloe: "클로이",
   leo: "레오",

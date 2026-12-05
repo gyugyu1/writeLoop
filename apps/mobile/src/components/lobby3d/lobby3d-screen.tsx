@@ -45,7 +45,7 @@ import { DEFAULT_LOOK, NO_LOOK, NO_WEAR, itemsInSlot, shownLook, wearOfLook, wea
 import type { WardrobeSlot } from "@/lib/types";
 import { playSfx, travelSfx } from "@/lib/audio/sfx";
 import { RESIDENT_INTERIORS, MIRROR_ROOMS, isResidentInterior, isMirrorRoom, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
-import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { NEIGHBOR_HOUSES, NEIGHBOR_IDS, isNeighborHouse, isNeighborId, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
@@ -952,7 +952,7 @@ export default function Lobby3dScreen({
         mirrorVisit.current = null;
         const here = areaRef.current;
         mirrorDown.current = isMirrorRoom(here) && hit?.mark && MIRROR_ROOMS[here].placeIds.some((id) => id === hit.mark) ? hit.mark : null;
-        neighborDown.current = hit?.mark === "oliver" || hit?.mark === "hazel" ? hit.mark : null;
+        neighborDown.current = isNeighborId(hit?.mark) ? hit.mark : null;
         productDownRef.current = hit?.product ?? null;
         // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다. 라룹이 대화(확대 구도) 중이면 대화도 바로 끝내 이 누르기로 걸어갈 수 있게 한다
         petDownRef.current = hit?.onPet === true;
@@ -1026,7 +1026,7 @@ export default function Lobby3dScreen({
       else showToast("오늘의 엽서는 홈에서 열 수 있어요");
       return;
     }
-    if (id === "shopExit" || id === "oliverExit" || id === "hazelExit" || id === "leoExit" || id === "celineExit") {
+    if (id === "shopExit" || id === "leoExit" || id === "celineExit" || NEIGHBOR_IDS.some((n) => id === `${n}Exit`)) {
       leaveShop();
       return;
     }

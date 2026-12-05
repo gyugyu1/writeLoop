@@ -29,7 +29,7 @@ jest.mock("@/components/lobby3d/lobby3d-canvas", () => {
     const area = props.area ?? "room";
     React.useEffect(() => {
       if (area === "village") mockCanvas.props?.onVillageReady?.();
-      if (area === "hairSalon" || area === "makeupShop" || area === "oliverHouse" || area === "hazelHouse") mockCanvas.props?.onShopReady?.();
+      if (area === "hairSalon" || area === "makeupShop" || /^(oliver|hazel|milo|luna|kyle)House$/.test(area)) mockCanvas.props?.onShopReady?.();
       if (area !== "clothing1" && area !== "clothing2") return;
       const mode = mockClothing.mode[area === "clothing1" ? 1 : 2];
       if (mode === "ready") mockCanvas.props?.onClothingReady?.();
@@ -101,7 +101,7 @@ async function toVillageDoor(id: "hairSalon" | "makeupShop" | NeighborHouseArea,
   await walkTo(places[id].approach[0], id);
 }
 
-it.each(["oliverHouse", "hazelHouse"] as const)("%s 문에서 들어가 주민에게 다가가 인사를 마친 뒤 대화를 열고 같은 문으로 나온다", async (id) => {
+it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as const)("%s 문에서 들어가 주민에게 다가가 인사를 마친 뒤 대화를 열고 같은 문으로 나온다", async (id) => {
   const mission = jest.fn();
   await render(<Lobby3dScreen onOpenNpcMission={mission} />);
   await flushAsync();
@@ -133,7 +133,7 @@ it.each(["oliverHouse", "hazelHouse"] as const)("%s 문에서 들어가 주민�
   expect(pos()).toEqual(VILLAGE_PLACES[id].approach[0]);
 });
 
-it.each(["oliverHouse", "hazelHouse"] as const)("%s 이웃 미션 창이 열려 있는 동안 대화 카메라로 마주 보고 위 HUD·이름표·말풍선을 숨기며, 닫으면 돌아온다", async (id) => {
+it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as const)("%s 이웃 미션 창이 열려 있는 동안 대화 카메라로 마주 보고 위 HUD·이름표·말풍선을 숨기며, 닫으면 돌아온다", async (id) => {
   const mission = jest.fn();
   const view = await render(<Lobby3dScreen onOpenNpcMission={mission} />);
   await flushAsync();

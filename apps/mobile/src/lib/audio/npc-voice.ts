@@ -1,19 +1,20 @@
 import { isFanfareQuiet, msSinceSfx, registerSfxHooks, sfxAudioModule, SFX_VOLUME, NPC_BUBBLE_AFTER_PET_MS } from "./sfx";
 import { isSfxEnabled, subscribeSoundSettings } from "./sound-settings";
+import { NEIGHBOR_HOUSES, isNeighborHouse } from "../lobby3d/neighbor-house";
 
-// NPC 여섯(올리버·헤이즐·아서·클로이·레오·셀린)의 '다다다다' 한 글자 블립(35~55ms 건조한 타격음).
-// - 블립 파일 24개(캐릭터 6 × 1·2·3·hi)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md). 1·2·3은 말투 피치 변주, hi는 ?·! 앞에서 올라가는 강조 블립이다.
+// NPC 아홉(올리버·헤이즐·마일로·루나·카일·아서·클로이·레오·셀린)의 '다다다다' 한 글자 블립(35~55ms 건조한 타격음).
+// - 블립 파일 36개(캐릭터 9 × 1·2·3·hi)는 assets/audio/sfx/voice(만든 방법은 sfx/SOURCE.md). 1·2·3은 말투 피치 변주, hi는 ?·! 앞에서 올라가는 강조 블립이다.
 // - 말풍선·대화창 글이 한 글자씩 찍힐 때마다 playNpcCharBlip를 부른다. 공백·줄바꿈·문장부호(. , ; :)는 소리를 내지 않고, 글자마다 BLIP_MIN_INTERVAL_MS 이상 간격을 둔다.
 //   소리 나는 글자는 1→2→3 순서로 돈다(? ! 앞 글자와 ? ! 자리는 hi).
 // - 플레이어는 지금 말하는 NPC의 네 블립만(최대 VOICE_MAX_PLAYERS개) 처음 낼 때 만들어 돌려 쓴다. 다른 NPC가 말하면 앞 NPC의 것은 놓는다.
 // - 효과음을 끄면(sound-settings) 내지 않고 켜진 소리도 멈춘다. 우정 팡파르가 울리는 동안과 라룹이 펫 소리 직후는 내지 않는다.
 //   로비가 닫히면(releaseSfx) 모두 놓고, 화면을 떠나거나 대화창을 닫으면 cancelNpcVoice로 멈춘다. 불러오거나 틀지 못하면 소리만 없다.
 
-export type NpcVoiceId = "oliver" | "hazel" | "arthur" | "chloe" | "leo" | "celine";
+export type NpcVoiceId = "oliver" | "hazel" | "milo" | "luna" | "kyle" | "arthur" | "chloe" | "leo" | "celine";
 export type BlipVariant = "1" | "2" | "3" | "hi";
 export type BlipKey = `${NpcVoiceId}-${BlipVariant}`;
 
-export const NPC_VOICE_IDS: readonly NpcVoiceId[] = ["oliver", "hazel", "arthur", "chloe", "leo", "celine"];
+export const NPC_VOICE_IDS: readonly NpcVoiceId[] = ["oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine"];
 export const BLIP_VARIANTS: readonly BlipVariant[] = ["1", "2", "3", "hi"];
 
 const SOURCES: Record<BlipKey, number> = {
@@ -25,6 +26,18 @@ const SOURCES: Record<BlipKey, number> = {
   "hazel-2": require("../../../assets/audio/sfx/voice/blip-hazel-2.wav"),
   "hazel-3": require("../../../assets/audio/sfx/voice/blip-hazel-3.wav"),
   "hazel-hi": require("../../../assets/audio/sfx/voice/blip-hazel-hi.wav"),
+  "milo-1": require("../../../assets/audio/sfx/voice/blip-milo-1.wav"),
+  "milo-2": require("../../../assets/audio/sfx/voice/blip-milo-2.wav"),
+  "milo-3": require("../../../assets/audio/sfx/voice/blip-milo-3.wav"),
+  "milo-hi": require("../../../assets/audio/sfx/voice/blip-milo-hi.wav"),
+  "luna-1": require("../../../assets/audio/sfx/voice/blip-luna-1.wav"),
+  "luna-2": require("../../../assets/audio/sfx/voice/blip-luna-2.wav"),
+  "luna-3": require("../../../assets/audio/sfx/voice/blip-luna-3.wav"),
+  "luna-hi": require("../../../assets/audio/sfx/voice/blip-luna-hi.wav"),
+  "kyle-1": require("../../../assets/audio/sfx/voice/blip-kyle-1.wav"),
+  "kyle-2": require("../../../assets/audio/sfx/voice/blip-kyle-2.wav"),
+  "kyle-3": require("../../../assets/audio/sfx/voice/blip-kyle-3.wav"),
+  "kyle-hi": require("../../../assets/audio/sfx/voice/blip-kyle-hi.wav"),
   "arthur-1": require("../../../assets/audio/sfx/voice/blip-arthur-1.wav"),
   "arthur-2": require("../../../assets/audio/sfx/voice/blip-arthur-2.wav"),
   "arthur-3": require("../../../assets/audio/sfx/voice/blip-arthur-3.wav"),
@@ -54,14 +67,13 @@ export const BLIP_CYCLE: readonly BlipVariant[] = ["1", "2", "3"];
 
 type Player = import("expo-audio").AudioPlayer;
 
-/** 구역(로비 영역 이름)의 말소리 주인. 가게 NPC 넷과 올리버·헤이즐 집 안이고, 그 밖(방·마을)은 null이다. */
+/** 구역(로비 영역 이름)의 말소리 주인. 가게 NPC 넷과 이웃 주민 다섯의 집 안이고, 그 밖(방·마을)은 null이다. */
 export function npcVoiceOfArea(area: string): NpcVoiceId | null {
   if (area === "shop") return "arthur";
   if (area === "clothing1" || area === "clothing2") return "chloe";
   if (area === "hairSalon") return "leo";
   if (area === "makeupShop") return "celine";
-  if (area === "oliverHouse") return "oliver";
-  if (area === "hazelHouse") return "hazel";
+  if (isNeighborHouse(area)) return NEIGHBOR_HOUSES[area].id;
   return null;
 }
 

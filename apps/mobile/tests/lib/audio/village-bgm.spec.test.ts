@@ -1401,6 +1401,35 @@ describe("이웃집 배경음악", () => {
     }
   });
 
+  // 새 이웃집 셋(2026-12-05)은 새 곡 없이 실내 곡을 다시 쓴다: 마일로 → 올리버 집 곡, 루나 → 방 곡, 카일 → 헤이즐 온실 곡
+  it("마일로·루나·카일 집 안에서는 다시 쓰는 실내 곡을 낮·밤 없이 되풀이해 튼다", async () => {
+    for (const [place, name] of [["miloHouse", "OL"], ["lunaHouse", "R"], ["kyleHouse", "HZ"]] as const) {
+      for (const phase of ["day", "night"] as const) {
+        resetVillageBgmForTest();
+        players = [];
+        setVillageBgmHomeFocused(true);
+        setVillageBgmArea(place, phase);
+        await tick(0);
+        expect(aliveNames()).toEqual([name]);
+        expect(alive()[0].loop).toBe(true);
+        expect(alive()[0].playing).toBe(true);
+      }
+    }
+  });
+
+  it("마을→마일로 집→마을로 옮길 때 1.5초 겹쳐 바꾼다", async () => {
+    mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
+    await enter("day");
+    setVillageBgmArea("miloHouse", "day");
+    await tick(750);
+    expect(aliveNames().sort()).toEqual(["B", "OL"].sort());
+    await tick(900);
+    expect(aliveNames()).toEqual(["OL"]);
+    setVillageBgmArea("village", "day");
+    await tick(1650);
+    expect(aliveNames()).toEqual(["A"]);
+  });
+
   it("집 안에서 하루의 때가 바뀌어도 곡이 끊기지 않고 마지막으로 들은 낮 곡 기록을 바꾸지 않는다", async () => {
     mockStore.set("writeloop.villageBgm.lastDayTrack", "dayCozy");
     await enterHouse("oliverHouse", "sunset");

@@ -12,7 +12,7 @@ export interface NpcSuggestedExpression {
 export interface VillagePostcard {
   /** 서울 날짜 YYYY-MM-DD */
   postcardDate: string;
-  /** oliver / hazel / arthur / chloe / leo / celine. 모르는 값이면 화면은 이웃 일반 이름으로 보인다 */
+  /** oliver / hazel / milo / luna / kyle / arthur / chloe / leo / celine. 모르는 값이면 화면은 이웃 일반 이름으로 보인다 */
   senderId: string;
   messageEn: string;
   messageKo: string;
@@ -53,13 +53,25 @@ export interface VillageNotebookStamp {
   firstOpenedDate: string | null;
 }
 
+/** 우표북 완성 단계 하나(6종 +50룹, 9종 +80룹 …). 평생 한 번 받는다. */
+export interface VillageStampMilestone {
+  /** 이 단계에 필요한 서로 다른 발신자 우표 수 */
+  count: number;
+  rewardPoints: number;
+  reached: boolean;
+  claimed: boolean;
+}
+
 export interface VillageNotebookStamps {
   collectedCount: number;
   totalCount: number;
+  /** 아래 보상 세 필드는 아직 받지 않은 가장 낮은 단계(모두 받았으면 마지막 단계)를 가리킨다 */
   completed: boolean;
   rewardPoints: number;
   rewardClaimed: boolean;
   items: VillageNotebookStamp[];
+  /** 완성 단계(count 오름차순). 옛 서버 응답에는 없다 */
+  milestones?: VillageStampMilestone[];
 }
 
 /** 개봉한 엽서만 날짜 내림차순으로 온다 */

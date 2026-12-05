@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { MARKS, type FloorPoint, type LobbySim } from "@/lib/lobby3d/engine";
 import { PetDialogue, PetReactions, type PetContext } from "@/lib/lobby3d/pet-dialogue";
 import type { PetSim } from "@/lib/lobby3d/pet";
-import { NEIGHBOR_HOUSES, isNeighborHouse, type NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, type NeighborHouseArea, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { shopNpcOf, type ShopNpcId } from "@/lib/lobby3d/shop-chatter";
 import type { VillageBuildingId, VillageData } from "@/lib/lobby3d/village";
 import type { WearLook } from "@/lib/lobby3d/wear";
@@ -10,8 +10,14 @@ import { shopNpcSpot } from "./utils";
 
 const residents = {
   furnitureShop: "arthur", clothingShop: "chloe", hairSalon: "leo", makeupShop: "celine",
-  oliverHouse: "oliver", hazelHouse: "hazel"
+  oliverHouse: "oliver", hazelHouse: "hazel", miloHouse: "milo", lunaHouse: "luna", kyleHouse: "kyle"
 } as const satisfies Partial<Record<VillageBuildingId, NeighborId | ShopNpcId>>;
+
+/** 라룹이 안내 mission_<주민>의 주민 집(주민 안내가 아니면 null). */
+function missionHouse(key: string): NeighborHouseArea | null {
+  const id = key.startsWith("mission_") ? key.slice("mission_".length) : null;
+  return isNeighborId(id) ? `${id}House` : null;
+}
 
 function nearby(area: PetContext["area"], player: FloorPoint, village: VillageData) {
   const distance = (point: FloorPoint) => Math.hypot(point.x - player.x, point.z - player.z);
@@ -86,8 +92,7 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
     const scout = available ? session.dialogue.scout(context) : null;
     if (scout) {
       const target = scout.key === "writing_not_started" ? MARKS.board :
-        village.places[scout.key === "postcard_unopened" ? "oliverMailbox" : scout.key === "mission_oliver" ? "oliverHouse" :
-          scout.key === "mission_hazel" ? "hazelHouse" : "furnitureShop"];
+        village.places[scout.key === "postcard_unopened" ? "oliverMailbox" : missionHouse(scout.key) ?? "furnitureShop"];
       const action = scout.key === "postcard_unopened" ? "hop" : scout.key.startsWith("mission_") ? "wave" : "point";
       pet.talk({ line: scout.line, button: scout.button, faceTo: target?.faceTo, automatic: true }, action, now);
     }

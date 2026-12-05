@@ -3,7 +3,7 @@ import type { FloorPoint, LobbyArea } from "./engine";
 import type { LearningStatus } from "./lobby-greeting";
 import { petLine, petStatusLine } from "./pet-lines";
 import type { PetSpeech } from "./pet";
-import type { NeighborId } from "./neighbor-house";
+import { NEIGHBOR_IDS, isNeighborId, type NeighborId } from "./neighbor-house";
 import { shopDayTime, type ShopNpcId } from "./shop-chatter";
 import type { WeatherCondition } from "./weather";
 
@@ -41,11 +41,11 @@ export function scoutKey(c: PetContext): ScoutKey | null {
   }
   if (c.area !== "village" || !c.postcard) return null;
   if (c.postcard === "unopened") return "postcard_unopened";
-  for (const npc of ["oliver", "hazel"] as const) {
+  for (const npc of NEIGHBOR_IDS) {
     const mission = todayMission(c, npc);
     if (mission?.status === "ACTIVE" || (!mission && c.data?.recordsDate === c.today)) return `mission_${npc}`;
   }
-  if (todayMission(c, "oliver")?.status === "CLEARED" && todayMission(c, "hazel")?.status === "CLEARED" &&
+  if (NEIGHBOR_IDS.every((npc) => todayMission(c, npc)?.status === "CLEARED") &&
       (c.balance ?? 0) >= 100) return "loops_plentiful";
   return null;
 }
@@ -54,6 +54,9 @@ const scoutFallback: Record<ScoutKey, string> = {
   postcard_unopened: "저기 우체통 봐. 네 이름이 적힌 엽서야!",
   mission_oliver: "올리버네 불 켜졌다. 오늘은 무슨 부탁일까?",
   mission_hazel: "온실 쪽 좀 봐. 헤이즐이 널 기다리나 봐!",
+  mission_milo: "어디서 빵 냄새가 나! 마일로가 널 부르나 봐.",
+  mission_luna: "루나네 창가에 불이 켜졌어. 한번 들러 볼까?",
+  mission_kyle: "카일이 배낭을 메고 서성여. 널 기다리나 봐!",
   writing_not_started: "저 팻말에 오늘의 질문이 있어. 한 문장 써 볼래?",
   loops_plentiful: "오늘 할 일 끝! 주머니도 묵직한데 가게 한 바퀴 돌까?"
 };
@@ -73,7 +76,10 @@ const npcLines: Record<NpcId, string> = {
   leo: "레오한테 살짝만 잘라 달라고 해 봐. “Just a trim.”",
   celine: "셀린의 거울 보이지? 새 모습을 보곤 “That's so me!”",
   oliver: "올리버가 저기 있어. 반갑게 “What's up?” 해 볼까?",
-  hazel: "헤이즐의 온실이야. 식물을 잘 키우는 사람은 “a green thumb”가 있대."
+  hazel: "헤이즐의 온실이야. 식물을 잘 키우는 사람은 “a green thumb”가 있대.",
+  milo: "마일로네 빵 냄새 좋다! 맛있으면 “This is so good!” 해 봐.",
+  luna: "루나는 음악 얘기를 좋아해. 취향을 물을 땐 “What are you into?”",
+  kyle: "카일은 늘 새 도전 중이래. 응원할 땐 “You got this!”"
 };
 
 export class PetDialogue {
@@ -111,7 +117,7 @@ export class PetDialogue {
       const time = shopDayTime(c.hour);
       keys.push(time === "afternoon" ? "outdoor_day" : `outdoor_${time}`);
     }
-    const target = npc === "oliver" || npc === "hazel" ? todayMission(c, npc)?.targetExpressions?.[0] : null;
+    const target = isNeighborId(npc) ? todayMission(c, npc)?.targetExpressions?.[0] : null;
     const line = this.line(c, keys.length ? keys : ["scan_anywhere"]) ?? (npc ? npcLines[npc] : fallback.line);
     return { ...fallback, line: target ? `${line}\n쉿, 오늘은 “${target}” 써 봐.` : line };
   }

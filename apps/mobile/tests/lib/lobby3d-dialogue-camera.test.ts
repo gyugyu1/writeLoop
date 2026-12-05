@@ -145,8 +145,18 @@ const INTERIORS: [string, Parameters<typeof applyArea>[0], FloorPoint, FloorPoin
   ["가구점 아서", "shop", SHOP_NODES.checkoutInteract, SHOP_NODES.checkoutNpc],
   ["옷집 1층 클로이", "clothing1", CLOTHING_NODES.checkoutInteract, CLOTHING_NODES.checkoutNpc],
   ["미용실 레오", "hairSalon", MIRROR_ROOMS.hairSalon.interact, MIRROR_ROOMS.hairSalon.stand],
-  ["메이크업 숍 셀린", "makeupShop", MIRROR_ROOMS.makeupShop.interact, MIRROR_ROOMS.makeupShop.stand]
+  ["메이크업 숍 셀린", "makeupShop", MIRROR_ROOMS.makeupShop.interact, MIRROR_ROOMS.makeupShop.stand],
+  // 새 이웃 셋(2026-12-05)
+  ["마일로 빵 오두막", "miloHouse", NEIGHBOR_HOUSES.miloHouse.interact, NEIGHBOR_HOUSES.miloHouse.stand],
+  ["루나 초승달 오두막", "lunaHouse", NEIGHBOR_HOUSES.lunaHouse.interact, NEIGHBOR_HOUSES.lunaHouse.stand],
+  ["카일 통나무집", "kyleHouse", NEIGHBOR_HOUSES.kyleHouse.interact, NEIGHBOR_HOUSES.kyleHouse.stand]
 ];
+
+it("대화 카메라 스윕은 아홉 실내(이웃집 다섯·가게 넷)를 모두 본다", () => {
+  expect(INTERIORS.map(([, area]) => area)).toEqual([
+    "oliverHouse", "hazelHouse", "shop", "clothing1", "hairSalon", "makeupShop", "miloHouse", "lunaHouse", "kyleHouse"
+  ]);
+});
 const SAFE = DIALOGUE_VIEW.clearance;
 const ANGLES = Array.from({ length: 24 }, (_, i) => i * 15);
 

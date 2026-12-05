@@ -1,13 +1,22 @@
 import oliverLayout from "./oliver-house-layout.json";
 import hazelLayout from "./hazel-house-layout.json";
+import kyleLayout from "./kyle-house-layout.json";
+import lunaLayout from "./luna-house-layout.json";
+import miloLayout from "./milo-house-layout.json";
 
-export type NeighborId = "oliver" | "hazel";
+export type NeighborId = "oliver" | "hazel" | "milo" | "luna" | "kyle";
+/** 마을 이웃 주민(직업 없이 성격·취미로 사는 이웃) 차례. */
+export const NEIGHBOR_IDS: readonly NeighborId[] = ["oliver", "hazel", "milo", "luna", "kyle"];
 export type NeighborHouseArea = `${NeighborId}House`;
 export type NeighborPlaceId = NeighborId | `${NeighborId}Exit`;
 export type NeighborReaction = { npcId: NeighborId; clip: "Talk" | "Surprised"; sequence: number };
 
 export function isNeighborHouse(area: string): area is NeighborHouseArea {
-  return area === "oliverHouse" || area === "hazelHouse";
+  return NEIGHBOR_IDS.some((id) => area === `${id}House`);
+}
+
+export function isNeighborId(id: unknown): id is NeighborId {
+  return typeof id === "string" && (NEIGHBOR_IDS as readonly string[]).includes(id);
 }
 
 type ResidentLayout = Pick<typeof oliverLayout, "grid" | "nodesXYZ" | "headingRadians" | "boundsModelXYZ" | "walkableBounds"> & {
@@ -53,5 +62,8 @@ export function residentRoom<Id extends string>(id: Id, name: string, layout: Re
 
 export const NEIGHBOR_HOUSES = {
   oliverHouse: residentRoom("oliver", "올리버", oliverLayout),
-  hazelHouse: residentRoom("hazel", "헤이즐", hazelLayout)
+  hazelHouse: residentRoom("hazel", "헤이즐", hazelLayout),
+  miloHouse: residentRoom("milo", "마일로", miloLayout),
+  lunaHouse: residentRoom("luna", "루나", lunaLayout),
+  kyleHouse: residentRoom("kyle", "카일", kyleLayout)
 };

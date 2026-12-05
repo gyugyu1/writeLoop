@@ -4,11 +4,12 @@ import type { NpcMissionSession } from "./types";
 // 같은 키라도 역할과 카테고리가 계약과 다르면 그 줄은 사용할 수 없다.
 const triggers = {
   scout: {
-    postcard: ["postcard_unopened"], mission: ["mission_oliver", "mission_hazel"],
+    postcard: ["postcard_unopened"], mission: ["mission_oliver", "mission_hazel", "mission_milo", "mission_luna", "mission_kyle"],
     writing: ["writing_not_started"], balance: ["loops_plentiful"]
   },
   scanner: {
-    neighbor: ["near_chloe", "near_arthur", "near_leo", "near_celine", "near_oliver", "near_hazel"],
+    neighbor: ["near_chloe", "near_arthur", "near_leo", "near_celine", "near_oliver", "near_hazel",
+      "near_milo", "near_luna", "near_kyle"],
     room: ["room_furnished", "room_sparse"], appearance: ["outfit_changed", "hair_changed", "makeup_changed"],
     outdoor_weather: ["outdoor_clear", "outdoor_cloudy", "outdoor_rain", "outdoor_snow"],
     outdoor_time: ["outdoor_morning", "outdoor_day", "outdoor_evening", "outdoor_night"], general: ["scan_anywhere"]

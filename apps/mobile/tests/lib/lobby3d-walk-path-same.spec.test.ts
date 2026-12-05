@@ -39,8 +39,11 @@ describe("마을", () => {
   test("P1 집에서 세 건물(집·가구점·옷집) 문 앞까지 길의 꺾이는 점들", () => {
     expect(findPath(HOME, VILLAGE_MARKS.home.approach)).toEqual([{ x: 35.5, z: 12.9 }]);
     // 서쪽 상점 두 채가 옮겨져 가구점까지 광장 서쪽 잔디를 가로지를 수 있다.
+    // 2026-12-05: 마일로 집(땅 [18, 25, 24, 31])이 그 잔디에 들어서 집 위쪽으로 돌아간다(그 전 [24.5, 24.5] → [14.5, 31.5])
     expect(findPath(HOME, VILLAGE_MARKS.furnitureShop.approach)).toEqual([
-      { x: 24.5, z: 24.5 },
+      { x: 26.5, z: 21.5 },
+      { x: 20.5, z: 21.5 },
+      { x: 17.5, z: 24.5 },
       { x: 14.5, z: 31.5 },
       { x: 13, z: 31.9 }
     ]);
@@ -52,8 +55,9 @@ describe("마을", () => {
   });
 
   test("P2 가구점에서 옷집까지, 여러 목표 중 가장 가까운 곳, 제자리, 갈 수 없는 목표", () => {
+    // 2026-12-05: 마일로 집이 들어서 가구점에서 옷집까지 꺾이는 점이 바뀌었다(그 전 [48.5, 23.5])
     expect(findPath(FURNITURE_DOOR, VILLAGE_MARKS.clothingShop.approach)).toEqual([
-      { x: 48.5, z: 23.5 },
+      { x: 41.5, z: 30.5 },
       { x: 49.2, z: 22.9 }
     ]);
     expect(findPath(HOME, [{ x: 1.5, z: 1.5 }, { x: 23.5, z: 35.5 }, { x: 60.5, z: 50.5 }])).toEqual([

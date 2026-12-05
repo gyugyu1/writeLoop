@@ -24,6 +24,15 @@
 | `village-buildings/hazel-house.glb` | 헤이즐의 버섯 온실 외관. WriteLoop 제작 | 저장소와 같다 |
 | `neighbors/hazel-house-interior.glb` | 헤이즐의 버섯 온실 실내. WriteLoop 제작 | 저장소와 같다 |
 | `neighbors/hazel.glb` | 헤이즐 캐릭터와 Idle·Fidget·Greet·Talk·Surprised 동작. WriteLoop 제작 | 저장소와 같다 |
+| `village-buildings/milo-house.glb` | 마일로의 빵 굽는 오두막 외관. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/milo-house-interior.glb` | 마일로의 빵 굽는 오두막 실내. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/milo.glb` | 마일로 캐릭터와 Idle·Fidget·Greet·Talk·Surprised 동작. WriteLoop 제작 | 저장소와 같다 |
+| `village-buildings/luna-house.glb` | 루나의 초승달 오두막 외관. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/luna-house-interior.glb` | 루나의 초승달 오두막 실내. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/luna.glb` | 루나 캐릭터와 Idle·Fidget·Greet·Talk·Surprised 동작. WriteLoop 제작 | 저장소와 같다 |
+| `village-buildings/kyle-house.glb` | 카일의 숲길 통나무집 외관. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/kyle-house-interior.glb` | 카일의 숲길 통나무집 실내. WriteLoop 제작 | 저장소와 같다 |
+| `neighbors/kyle.glb` | 카일 캐릭터와 Idle·Fidget·Greet·Talk·Surprised 동작. WriteLoop 제작 | 저장소와 같다 |
 | `shop/beodeul.glb` | 가구점 주인 아서(사람형 목공 장인, 플레이어 새 몸 스타일. 18개 본, 표정·손 모양 변형 8개, 동작 Idle·Walk·Talk·Greet·Surprised·Fidget, 내장 그림 1장). WriteLoop 제작 | 저장소와 같다 |
 | `clothing-shop/clothing-shop-interior-1f.glb` | 마을 옷집 실내 1층(16.9 × 14.7m: 오른쪽 출입문, 오른쪽 벽을 따라 2층으로 오르는 계단과 그 왼편 계산대, 계산대 입구 쪽 끝의 선글라스 진열대, 피팅룸과 커튼·옆 행거, 진열대·마네킹(사람형 플레이어 몸, 팔을 내린 서 있는 자세, 2026-12-01)·뒷벽 옷걸이와 빈 예비 자리, 자리 노드 `F1_EntranceSpawn`·`F1_ExitApproach`·`F1_ExitTrigger`·`F1_StairsUp`·`F1_FromUpper` 등). 배치 값은 함께 나온 `src/lib/lobby3d/clothing-shop-layout.json`에 있다. WriteLoop이 Blender로 만들었다 | 저장소와 같다 |
 | `clothing-shop/clothing-shop-interior-2f.glb` | 마을 옷집 실내 2층(1층과 같은 크기: 계단 개구부, 창가 진열대 둘과 행거, 마네킹(사람형 플레이어 몸)·모자 받침·소품 진열대·뒷벽 옷걸이와 빈 예비 자리, 피팅룸과 커튼, 자리 노드 `F2_StairsDown`·`F2_FromLower` 등). 배치 값은 1층과 같은 JSON에 있다. WriteLoop이 Blender로 만들었다 | 저장소와 같다 |

@@ -1,7 +1,7 @@
 import type { ImageSourcePropType } from "react-native";
 
 /**
- * 이웃 6명의 우표 일러스트(512×640, 4:5). 상단 65%에 얼굴과 소품이 있고 하단 25%는 이름표를 얹도록 비워 그렸다.
+ * 이웃 9명의 우표 일러스트(512×640, 4:5). 상단 65%에 얼굴과 소품이 있고 하단 25%는 이름표를 얹도록 비워 그렸다.
  * 정적 require만 쓴다(Metro가 번들에 넣는다).
  */
 export type VillageStampArt = {
@@ -18,7 +18,10 @@ export const VILLAGE_STAMP_ART: Record<string, VillageStampArt> = {
   arthur: { number: "NO.03", image: require("../../../assets/images/stamps/stamp-arthur.png"), color: "#B98A45" },
   chloe: { number: "NO.04", image: require("../../../assets/images/stamps/stamp-chloe.png"), color: "#D9786F" },
   leo: { number: "NO.05", image: require("../../../assets/images/stamps/stamp-leo.png"), color: "#3E9C91" },
-  celine: { number: "NO.06", image: require("../../../assets/images/stamps/stamp-celine.png"), color: "#8E7BBE" }
+  celine: { number: "NO.06", image: require("../../../assets/images/stamps/stamp-celine.png"), color: "#8E7BBE" },
+  milo: { number: "NO.07", image: require("../../../assets/images/stamps/stamp-milo.png"), color: "#A84324" },
+  luna: { number: "NO.08", image: require("../../../assets/images/stamps/stamp-luna.png"), color: "#3B4C8A" },
+  kyle: { number: "NO.09", image: require("../../../assets/images/stamps/stamp-kyle.png"), color: "#1F6B5C" }
 };
 
 /** 모르는 이웃이면 undefined. 그림 없이 기본 모양으로 보인다 */

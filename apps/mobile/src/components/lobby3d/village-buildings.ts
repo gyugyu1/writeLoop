@@ -5,7 +5,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { villageWork } from "@/lib/lobby3d/village-work";
 import { DEFAULT_VILLAGE_DATA, type VillageBuilding, type VillageBuildingId } from "@/lib/lobby3d/village";
 
-// 마을 모델 파일(lobby-village.glb)에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍, 2026-12-01).
+// 마을 모델 파일(lobby-village.glb)에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍, 2026-12-01. 이웃집 다섯 채 포함).
 // 나중에 사람마다 마을 배치를 다르게 하려고 건물을 따로 둔다. 배치 파일(village-layout.json)의 땅(rect)에 맞춰 앱이 놓고,
 // 묶음 이름을 마을 모델과 같은 bld-<id>로 두어 마을 그리기가 같은 방식(라룹이를 가리면 반투명, 유리, 밤 창 불빛, 누르기)으로 다룬다.
 // 모델은 glTF 방향(+Y 위, 문이 +Z)이고, 안의 메시는 밤 불빛 판(이름 glow-…), 유리(재질 glass), 몸체다.
@@ -19,7 +19,13 @@ const SEPARATE_MODELS: Partial<Record<VillageBuildingId, () => string>> = {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   oliverHouse: () => require("../../../assets/models/village-buildings/oliver-house.glb") as string,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  hazelHouse: () => require("../../../assets/models/village-buildings/hazel-house.glb") as string
+  hazelHouse: () => require("../../../assets/models/village-buildings/hazel-house.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  miloHouse: () => require("../../../assets/models/village-buildings/milo-house.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  lunaHouse: () => require("../../../assets/models/village-buildings/luna-house.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  kyleHouse: () => require("../../../assets/models/village-buildings/kyle-house.glb") as string
 };
 
 /** 따로 놓는 건물(배치 파일 차례). */

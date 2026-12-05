@@ -1,5 +1,5 @@
-// NPC 여섯 + 라룹이의 '다다다다' 한 글자 블립(2026-12-05): 파일 28개 규격(소리 40~55ms + 무음 꼬리 = 전체 170~180ms, 활성 RMS -15~-14dBFS·피크 -4~-3dBFS,
-// 용량 16KB 이하)·1.0~2.6kHz 타격 어택·음역 순서(7인)·금속 배음 없음, 글자별 재생(공백·문장부호 침묵, 최소 간격 32ms, 1→2→3 순환, ? ! 강조 hi),
+// NPC 아홉(마일로·루나·카일 포함) + 라룹이의 '다다다다' 한 글자 블립(2026-12-05): 파일 40개 규격(소리 40~55ms + 무음 꼬리 = 전체 170~180ms, 활성 RMS -15~-14dBFS·피크 -4~-3dBFS,
+// 용량 16KB 이하)·1.0~2.6kHz 타격 어택·음역 순서(10인)·금속 배음 없음, 글자별 재생(공백·문장부호 침묵, 최소 간격 32ms, 1→2→3 순환, ? ! 강조 hi),
 // 미리 만들기(preloadNpcVoice)·처음 재생은 되감지 않고 재사용은 되감아 재생, 캐릭터 풀 교체·플레이어 수 상한, 음소거·팡파르·라룹이 펫 소리 분리, 취소·정리.
 // expo-audio는 가짜 플레이어로 대신한다.
 import fs from "node:fs";
@@ -109,8 +109,8 @@ function bandRatio(samples: Float32Array, from: number, to: number) {
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 describe("블립 파일", () => {
-  it("캐릭터 일곱 × 블립 넷(1·2·3·hi) = 스물여덟 파일이 모두 있고, 폴더에는 그 파일뿐이다", () => {
-    expect(NAMES).toHaveLength(28);
+  it("캐릭터 열 × 블립 넷(1·2·3·hi) = 마흔 파일이 모두 있고, 폴더에는 그 파일뿐이다", () => {
+    expect(NAMES).toHaveLength(40);
     expect(fs.readdirSync(VOICE_DIR).sort()).toEqual(NAMES.map((name) => `${name}.wav`).sort());
   });
 
@@ -184,7 +184,7 @@ describe("블립 파일", () => {
     }
   });
 
-  it("npc-voice.ts가 스물여덟 파일을 모두 키에 맞게 require로 연결한다", () => {
+  it("npc-voice.ts가 마흔 파일을 모두 키에 맞게 require로 연결한다", () => {
     const source = fs.readFileSync(path.join(__dirname, "../../../src/lib/audio/npc-voice.ts"), "utf8");
     for (const npc of NPC_VOICE_IDS) {
       for (const variant of BLIP_VARIANTS) {
@@ -193,18 +193,21 @@ describe("블립 파일", () => {
     }
   });
 
-  it("캐릭터마다 음역이 낮은 쪽부터 다르다(아서 < 올리버 < 레오 < 헤이즐 < 클로이 < 라룹이 < 셀린)", () => {
+  it("캐릭터마다 음역이 낮은 쪽부터 다르다(아서 < 올리버 < 마일로 < 레오 < 루나 < 헤이즐 < 카일 < 클로이 < 라룹이 < 셀린)", () => {
     const RANGE: Record<NpcVoiceId, [number, number]> = {
       arthur: [180, 220],
       oliver: [230, 275],
+      milo: [262, 310],
       leo: [290, 345],
+      luna: [325, 385],
       hazel: [360, 430],
+      kyle: [400, 475],
       chloe: [430, 510],
       laroop: [460, 540],
       celine: [490, 570]
     };
     const medians: number[] = [];
-    for (const npc of ["arthur", "oliver", "leo", "hazel", "chloe", "laroop", "celine"] as const) {
+    for (const npc of ["arthur", "oliver", "milo", "leo", "luna", "hazel", "kyle", "chloe", "laroop", "celine"] as const) {
       const hz = Object.fromEntries(BLIP_VARIANTS.map((variant) => [variant, steadyHz(readBlip(`blip-${npc}-${variant}`).samples)])) as Record<BlipVariant, number>;
       // 1·2·3은 캐릭터 음역 안(측정 오차 3%)이고, 변주는 1 < 2 < 3 순서로 올라간다
       for (const variant of ["1", "2", "3"] as const) {
@@ -220,9 +223,9 @@ describe("블립 파일", () => {
     expect([...medians].sort((a, b) => a - b)).toEqual(medians);
   });
 
-  it("스물여덟 파일이 모두 서로 다른 소리다", () => {
+  it("마흔 파일이 모두 서로 다른 소리다", () => {
     const seen = new Set(NAMES.map((name) => readBlip(name).file.subarray(44).toString("base64")));
-    expect(seen.size).toBe(28);
+    expect(seen.size).toBe(40);
   });
 });
 
@@ -240,7 +243,7 @@ describe("글자 판별", () => {
     expect(isEmphasizedChar("Hi!", 9)).toBe(false);
   });
 
-  it("구역으로 말하는 NPC를 정한다(가게 넷과 올리버·헤이즐 집, 방·마을은 없다)", () => {
+  it("구역으로 말하는 NPC를 정한다(가게 넷과 이웃 주민 다섯의 집, 방·마을은 없다)", () => {
     expect(npcVoiceOfArea("shop")).toBe("arthur");
     expect(npcVoiceOfArea("clothing1")).toBe("chloe");
     expect(npcVoiceOfArea("clothing2")).toBe("chloe");
@@ -248,12 +251,15 @@ describe("글자 판별", () => {
     expect(npcVoiceOfArea("makeupShop")).toBe("celine");
     expect(npcVoiceOfArea("oliverHouse")).toBe("oliver");
     expect(npcVoiceOfArea("hazelHouse")).toBe("hazel");
+    expect(npcVoiceOfArea("miloHouse")).toBe("milo");
+    expect(npcVoiceOfArea("lunaHouse")).toBe("luna");
+    expect(npcVoiceOfArea("kyleHouse")).toBe("kyle");
     expect(npcVoiceOfArea("room")).toBeNull();
     expect(npcVoiceOfArea("village")).toBeNull();
   });
 
-  it("NpcVoiceId는 NPC 여섯 + 라룹이, 일곱이다", () => {
-    const ids: NpcVoiceId[] = ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "laroop"];
+  it("NpcVoiceId는 NPC 아홉 + 라룹이, 열 명이다", () => {
+    const ids: NpcVoiceId[] = ["oliver", "hazel", "milo", "luna", "kyle", "arthur", "chloe", "leo", "celine", "laroop"];
     expect([...NPC_VOICE_IDS]).toEqual(ids);
   });
 });

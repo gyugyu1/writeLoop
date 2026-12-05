@@ -9,7 +9,7 @@ import { NpcFriendshipGauge } from "@/components/npc-mission-conversation";
 import { TranslationToggle } from "@/components/translation-toggle";
 import { EPISODE_DAYS } from "@/lib/npc-friendship";
 import type { VillageNotebook, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp } from "@/lib/types";
-import { postcardDateLabel, postcardSender } from "@/lib/village-postcard";
+import { claimableStampMilestone, postcardDateLabel, postcardSender, stampMilestones } from "@/lib/village-postcard";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, CONTROL_MAX_FONT_SCALE, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
 import { useVillageNotebook } from "./use-village-notebook";
@@ -23,7 +23,7 @@ const TABS: { key: NotebookTab; label: string }[] = [
 ];
 
 /** 도감·우표북이 늘 같은 순서로 보이게 하는 이웃 순서(서버 순서와 같다). 모르는 이웃은 뒤에 둔다 */
-const NEIGHBOR_ORDER = ["oliver", "hazel", "arthur", "chloe", "leo", "celine"];
+const NEIGHBOR_ORDER = ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle"];
 const orderOf = (id: string) => {
   const index = NEIGHBOR_ORDER.indexOf(id);
   return index < 0 ? NEIGHBOR_ORDER.length : index;
@@ -143,36 +143,59 @@ type StampsProps = {
   stamps: VillageNotebook["stamps"];
   claiming: boolean;
   claimError: string;
-  claimed: { earned: number } | null;
+  claimed: { earned: number; count: number } | null;
   onClaim: () => void;
 };
 
 function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: StampsProps) {
-  const canClaim = stamps.completed && !stamps.rewardClaimed;
+  const milestones = stampMilestones(stamps);
+  const last = milestones[milestones.length - 1];
+  const next = milestones.find((milestone) => !milestone.reached);
+  const claimable = claimableStampMilestone(stamps);
+  // 모든 단계를 다 받은 뒤에만 '모두 받았어요'를 적는다(이번에 받은 배너가 떠 있으면 배너가 대신한다)
+  const allClaimed = milestones.every((milestone) => milestone.claimed);
   return (
     <View style={styles.list} testID="notebook-stamps">
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.cardTitle}>
           우표 {stamps.collectedCount}/{stamps.totalCount}
         </Text>
-        {stamps.completed ? (
+        {last.reached ? (
           <Text testID="notebook-stamp-complete-badge" style={styles.completeBadge}>🎖 우표북 완성</Text>
-        ) : (
+        ) : next ? (
           <Text style={styles.detail}>
-            6명 이웃의 엽서를 모두 열면 우표북이 완성되고 +{stamps.rewardPoints}룹을 받아요.
+            {next.count >= stamps.totalCount
+              ? `${next.count}명 이웃의 엽서를 모두 열면 우표북이 완성되고 +${next.rewardPoints}룹을 받아요.`
+              : `서로 다른 이웃 ${next.count}명의 엽서를 열면 +${next.rewardPoints}룹을 받아요.`}
           </Text>
-        )}
+        ) : null}
+        {milestones.length > 1 ? (
+          <View style={styles.milestones} testID="notebook-stamp-milestones">
+            {milestones.map((milestone) => {
+              const status = milestone.claimed ? "받음" : milestone.reached ? "받을 수 있어요"
+                : `${Math.min(stamps.collectedCount, milestone.count)}/${milestone.count}`;
+              return (
+                <View key={milestone.count} accessible testID={`notebook-stamp-milestone-${milestone.count}`}
+                  accessibilityLabel={`우표 ${milestone.count}종 모으기, +${milestone.rewardPoints}룹, ${status}`}
+                  style={styles.milestoneRow}>
+                  <Text style={styles.milestoneTitle}>{milestone.claimed ? "✅" : milestone.reached ? "🎁" : "▫️"} {milestone.count}종 모으기 · +{milestone.rewardPoints}룹</Text>
+                  <Text style={[styles.milestoneStatus, milestone.reached && !milestone.claimed && styles.milestoneReady]}>{status}</Text>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
         {claimed ? (
           <View accessibilityLiveRegion="polite" testID="notebook-claim-banner" style={styles.reward}>
             <Text style={styles.rewardText}>+{claimed.earned}룹 쌓였어요!</Text>
-            <Text style={styles.detail}>우표 6종을 모두 모은 보너스예요.</Text>
+            <Text style={styles.detail}>우표 {claimed.count || stamps.totalCount}종을 모은 보너스예요.</Text>
           </View>
         ) : null}
-        {canClaim ? (
-          <PillButton variant="primary" label={`+${stamps.rewardPoints}룹 보상 받기`} loading={claiming}
+        {claimable ? (
+          <PillButton variant="primary" label={`+${claimable.rewardPoints}룹 보상 받기`} loading={claiming}
             disabled={claiming} onPress={onClaim} testID="notebook-claim-button" />
         ) : null}
-        {stamps.completed && stamps.rewardClaimed && !claimed ? (
+        {allClaimed && !claimed ? (
           <Text style={styles.detail}>우표북 완성 보상을 받았어요.</Text>
         ) : null}
         {claimError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{claimError}</Text> : null}
@@ -315,6 +338,12 @@ const styles = StyleSheet.create({
   completeBadge: { ...type.label, color: colors.onAccent, alignSelf: "flex-start", backgroundColor: colors.accentInk,
     borderRadius: space.sm, overflow: "hidden", paddingHorizontal: space.sm, paddingVertical: space.xs },
   reward: { backgroundColor: colors.highlight, borderRadius: radius.field, padding: space.md, gap: space.xs },
+  milestones: { gap: space.xs },
+  milestoneRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm,
+    backgroundColor: colors.sunken, borderRadius: radius.field, paddingHorizontal: space.md, paddingVertical: space.sm },
+  milestoneTitle: { ...type.label, color: colors.ink, flexShrink: 1 },
+  milestoneStatus: { ...type.label, color: colors.inkSoft },
+  milestoneReady: { color: colors.accentInk, fontFamily: fontFamilyFor("700") },
   rewardText: { ...type.guide, color: colors.accentInk },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
   stampCell: { width: "47%", flexGrow: 1, borderRadius: 6, backgroundColor: STAMP_PAPER, borderColor: colors.sunken, borderWidth: 1,

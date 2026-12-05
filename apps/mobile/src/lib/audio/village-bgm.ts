@@ -24,9 +24,19 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 
 /** 배경음악이 나오는 로비 구역. 방은 낮·밤 없이 방 곡 하나다. */
 // 이웃집(올리버 집·헤이즐 집) 안은 각자의 곡을 낮·밤 없이 되풀이하고, 야외 환경음은 문 밖에서만 들린다.
-export type VillageBgmPlace = "village" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse";
-export type VillageBgmGroup = "day" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse";
+// 새 이웃집(마일로·루나·카일, 2026-12-05)은 새 곡 없이 성격에 맞는 실내 곡을 다시 쓴다(NEW_HOUSE_TRACKS).
+export type VillageBgmPlace = "village" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse"
+  | "miloHouse" | "lunaHouse" | "kyleHouse";
+export type VillageBgmGroup = "day" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse"
+  | "miloHouse" | "lunaHouse" | "kyleHouse";
 type TrackId = "dayCozy" | "dayCheerful" | "sunset" | "night" | "room" | "shop" | "clothing" | "hairSalon" | "makeupShop" | "oliverHouse" | "hazelHouse";
+
+/**
+ * 새 이웃집이 다시 쓰는 실내 곡(앱 용량을 아끼려고 새 곡을 넣지 않는다):
+ * 마일로의 빵 오두막은 포근한 올리버 집 곡(Cloud Post Office), 루나의 초승달 오두막은 차분한 방 곡(Cozy Desk Corner),
+ * 카일의 숲길 통나무집은 풀숲 느낌의 헤이즐 온실 곡(Spotted Mushroom Greenhouse).
+ */
+export const NEW_HOUSE_TRACKS = { miloHouse: "oliverHouse", lunaHouse: "room", kyleHouse: "hazelHouse" } as const satisfies Record<string, TrackId>;
 
 /** 낮 두 곡의 차례(포근한 곡이 먼저). */
 const DAY_TRACKS: readonly TrackId[] = ["dayCozy", "dayCheerful"];
@@ -355,6 +365,7 @@ function currentGroup(): VillageBgmGroup {
   if (state.place === "makeupShop") return "makeupShop";
   if (state.place === "oliverHouse") return "oliverHouse";
   if (state.place === "hazelHouse") return "hazelHouse";
+  if (state.place === "miloHouse" || state.place === "lunaHouse" || state.place === "kyleHouse") return state.place;
   return villageBgmGroupOf(state.phase ?? "day");
 }
 
@@ -363,7 +374,8 @@ function targetVolume(): number {
 }
 
 function trackFor(group: VillageBgmGroup): TrackId {
-  return group === "day" ? nextDayTrack() : group;
+  if (group === "day") return nextDayTrack();
+  return group === "miloHouse" || group === "lunaHouse" || group === "kyleHouse" ? NEW_HOUSE_TRACKS[group] : group;
 }
 
 function stopAmbience() {

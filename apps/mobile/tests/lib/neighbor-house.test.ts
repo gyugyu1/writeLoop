@@ -4,13 +4,20 @@ import { activePlaceIds, applyArea, findPath, isClearLine, isFree } from "@/lib/
 import { NEIGHBOR_HOUSES } from "@/lib/lobby3d/neighbor-house";
 import oliver from "@/lib/lobby3d/oliver-house-layout.json";
 import hazel from "@/lib/lobby3d/hazel-house-layout.json";
+import milo from "@/lib/lobby3d/milo-house-layout.json";
+import luna from "@/lib/lobby3d/luna-house-layout.json";
+import kyle from "@/lib/lobby3d/kyle-house-layout.json";
 import village from "@/lib/lobby3d/village-layout.json";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import { PetSim } from "@/lib/lobby3d/pet";
 
 afterEach(() => applyArea("room"));
 
-describe.each([["oliverHouse", oliver, 0.4400070671], ["hazelHouse", hazel, 0.35017348]] as const)("%s", (area, layout, doorRatio) => {
+describe.each([
+  ["oliverHouse", oliver, 0.4400070671], ["hazelHouse", hazel, 0.35017348],
+  // 새 이웃 셋(2026-12-05): 문 가운데(door-manifest.json의 doorCenterX)를 벽 둘레 가로(-2.91~3.45)에 견준 비율
+  ["miloHouse", milo, 0.5613049541], ["lunaHouse", luna, 0.5251424509], ["kyleHouse", kyle, 0.5391410375]
+] as const)("%s", (area, layout, doorRatio) => {
   const house = NEIGHBOR_HOUSES[area];
   const [dx, dz] = layout.grid.offsetXZ;
 
@@ -41,7 +48,12 @@ describe.each([["oliverHouse", oliver, 0.4400070671], ["hazelHouse", hazel, 0.35
     for (const [name, mark] of Object.entries(marks)) {
       const node = json.nodes.find((n) => n.name === name)!;
       const [x, y, z] = node.translation;
-      expect([mark.x, mark.y, mark.z]).toEqual([x + dx, y, z + dz]);
+      if (area === "oliverHouse" || area === "hazelHouse") {
+        expect([mark.x, mark.y, mark.z]).toEqual([x + dx, y, z + dz]);
+      } else {
+        // 새 이웃 셋의 배치 JSON은 납품 값을 소수 둘째 자리로 적어 GLB(float32)와 1e-7쯤 다를 수 있다
+        [mark.x, mark.y, mark.z].forEach((v, i) => expect(v).toBeCloseTo([x + dx, y, z + dz][i], 6));
+      }
       const [, qy, , qw] = node.rotation ?? [0, 0, 0, 1];
       expect(Math.cos(mark.heading - 2 * Math.atan2(qy, qw))).toBeCloseTo(1, 8);
     }

@@ -3,7 +3,7 @@ import { Component, useEffect, useMemo, useRef, type MutableRefObject, type Reac
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RESIDENT_INTERIORS, type ResidentArea, type ResidentReaction } from "@/lib/lobby3d/resident-interiors";
-import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
+import { isNeighborId, type NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { buildNpc, followNpcCue, neighborGreetOpenNow, playerLookPoint, type BuiltNpc, type NpcCue } from "./lobby3d-npc";
 import type { CharacterHandle, ToonKit } from "./lobby3d-character";
 import type { DaylightState } from "./lobby3d-daylight";
@@ -14,7 +14,10 @@ const assets = {
   hairSalon: [require("../../../assets/models/neighbors/hair-salon-interior.glb"), require("../../../assets/models/neighbors/leo.glb")],
   makeupShop: [require("../../../assets/models/neighbors/makeup-shop-interior.glb"), require("../../../assets/models/neighbors/celine.glb")],
   oliverHouse: [require("../../../assets/models/neighbors/oliver-house-interior.glb"), require("../../../assets/models/neighbors/oliver.glb")],
-  hazelHouse: [require("../../../assets/models/neighbors/hazel-house-interior.glb"), require("../../../assets/models/neighbors/hazel.glb")]
+  hazelHouse: [require("../../../assets/models/neighbors/hazel-house-interior.glb"), require("../../../assets/models/neighbors/hazel.glb")],
+  miloHouse: [require("../../../assets/models/neighbors/milo-house-interior.glb"), require("../../../assets/models/neighbors/milo.glb")],
+  lunaHouse: [require("../../../assets/models/neighbors/luna-house-interior.glb"), require("../../../assets/models/neighbors/luna.glb")],
+  kyleHouse: [require("../../../assets/models/neighbors/kyle-house-interior.glb"), require("../../../assets/models/neighbors/kyle.glb")]
 } satisfies Record<ResidentArea, string[]>;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -116,7 +119,7 @@ export function ResidentInteriorModel({ area, daylight, kit, outline, pickTarget
     seenGreets.current = followNpcCue(built.keeper, npcCue, seenGreets.current);
     built.keeper.update(delta, playerLookPoint(lookAt.current?.group, lookPoint));
     built.light(daylight);
-    if (id !== "oliver" && id !== "hazel") return;
+    if (!isNeighborId(id)) return;
     // 인사를 끝까지 기다리지 않고 손 흔들기가 보일 만큼만 기다렸다 대화창을 연다
     const greeting = built.keeper.motion() === "greet";
     if (neighborGreetOpenNow(built.keeper.motion(), built.keeper.motionTime(), wasGreeting.current, greetOpened.current)) {

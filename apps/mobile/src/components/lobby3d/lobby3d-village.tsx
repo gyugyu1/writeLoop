@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { Season } from "@/lib/lobby3d/daylight";
-import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, type VillageData, occludingBuildings, type VillageBuildingId } from "@/lib/lobby3d/village";
+import { DEFAULT_VILLAGE_DATA, VILLAGE_GROUND_MARGIN, VILLAGE_GROUND_Y, VILLAGE_PATH_Y, type VillageData, type VillageBuildingId } from "@/lib/lobby3d/village";
 import { subdivideForCurve } from "@/lib/lobby3d/curve-subdivide";
 import { villageTreeSpots } from "@/lib/lobby3d/village-trees";
 import { villageDecorSpots, villageSeasonScatter, villageDecorWork, villageScatterWork, type VillageDecorKind } from "@/lib/lobby3d/village-decor";
@@ -17,7 +17,9 @@ import type { DaylightState } from "./lobby3d-daylight";
 import { surfaceColors } from "./lobby3d-outdoor";
 import { daylightSurface, leavesFallen, surfaceKey, wetHex, type VillageSurfaceState } from "@/lib/lobby3d/village-surface";
 import { nightPoolLevel } from "@/lib/lobby3d/village-night-light";
-import { sameCamera, InstanceCulling } from "./instance-culling";
+import { InstanceCulling } from "./instance-culling";
+import { buildingOcclusionGoal, occlusionView, stepOcclusionFade, type BoxLike } from "@/lib/lobby3d/occlusion-dither";
+import { enableOcclusionCapsule, enableOcclusionDither, occlusionFadeUniform, type OcclusionFadeUniform } from "@/lib/lobby3d/occlusion-dither-shader";
 import { freezeMatrices } from "./static-matrices";
 import { closeVillageDoors, collectVillageDoors, measureDoorFrames, poseVillageDoors } from "./village-doors";
 import { buildTreeKit, dropsLeavesInWinter, treeModelAssets } from "./tree-models";
@@ -33,12 +35,9 @@ import { ISLAND_GROUND_RADIUS, buildIslandShore, type IslandShore } from "./vill
 // 나무는 모델의 나무 틀을 마을 나무 자리와 섬 바깥 풀밭에 여러 그루 찍고(인스턴스), 잎을 계절 색으로 칠한다.
 // 마을은 섬이다: 풀밭 둘레로 모래사장이 이어지고 그 너머는 바다다(village-shore. 둘레 숲은 없다).
 // 모델을 불러오지 못하면 풀밭·길·하늘만 보인다(길은 배치 파일에서 코드로 짓는다. 걸어갈 수 없는 곳은 village.ts 데이터대로 막는다).
-// 라룹이를 가리는 건물은 반투명하게 하고, 새벽·어스름·밤에는 창과 가로등에 불을 켠다.
+// 카메라와 라룹이 사이를 가리거나 렌즈 바로 앞을 덮는 건물·큰 나무는 스크린 도어 디더로 옅게 하고(occlusion-dither), 새벽·어스름·밤에는 창과 가로등에 불을 켠다.
 
 
-/** 라룹이를 가리는 건물의 불투명도와, 바뀌는 데 걸리는 시간(초). */
-const FADED_OPACITY = 0.35;
-const FADE_SECONDS = 0.25;
 /** 가게 통유리(모델 재질 이름 glass…): 낮 불투명도, 밤 불투명도, 밤 안쪽 불빛 세기(하루의 때 천장 조명을 따른다). */
 const GLASS_DAY_OPACITY = 0.3;
 const GLASS_NIGHT_OPACITY = 0.8;
@@ -759,11 +758,23 @@ class VillageGroundErrorBoundary extends Component<{ children: ReactNode }, { fa
   }
 }
 
-/** 건물 메시 하나와 그 평소(불투명) 재질, 라룹이를 가릴 때 바꿔 끼우는 반투명 재질. */
-interface BuildingPart {
-  mesh: THREE.Mesh;
-  opaque: THREE.MeshLambertMaterial;
-  fade: THREE.MeshLambertMaterial;
+/**
+ * 건물 하나의 가림 디더 상태. 벽·지붕·유리·밤 불빛 판 재질이 남길 비율 유니폼 하나를 함께 쓴다(재질을 바꿔 끼우지 않고 값만 바뀐다).
+ * box는 건물 메시들을 감싸는 평평한 세계 상자(처마 포함)다.
+ */
+interface BuildingOcclusion {
+  meshes: THREE.Mesh[];
+  uniform: OcclusionFadeUniform;
+  box: BoxLike;
+}
+
+/** 건물 id(bld-<id> 묶음 안이면 그 id, 아니면 null). */
+function buildingIdOf(o: THREE.Object3D): VillageBuildingId | null {
+  for (let n: THREE.Object3D | null = o; n; n = n.parent) {
+    const id = /^bld-([A-Za-z]+)/.exec(n.name)?.[1];
+    if (id) return id as VillageBuildingId;
+  }
+  return null;
 }
 
 /** The baked vertices use the default lots as their world-space origin. */
@@ -977,12 +988,35 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
   const built = useMemo(() => measureVillageWork(preparation, "buildMs", () => {
     const template = villageGeometry(preparation, villageData, gltf, separateGltfs).finish();
     const root = template.root.clone(true);
-    // 건물마다: 메시와 그 평소(불투명) 재질·옅어질 때 바꿔 끼울 반투명 재질, 지금 불투명도
-    const buildings = new Map<VillageBuildingId, { parts: BuildingPart[]; opacity: number; goal: number }>();
+    // 건물마다: 메시들과 함께 쓰는 디더 남길 비율 유니폼, 감싸는 상자(아래에서 잰다)
+    const buildings = new Map<VillageBuildingId, BuildingOcclusion>();
+    const occlusionOf = (id: VillageBuildingId): BuildingOcclusion => {
+      let entry = buildings.get(id);
+      if (!entry) {
+        entry = { meshes: [], uniform: occlusionFadeUniform(), box: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } } };
+        buildings.set(id, entry);
+      }
+      return entry;
+    };
     const glows: THREE.Mesh[] = [];
     const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+    // 건물 안의 밤 불빛 판은 건물마다 재질을 하나씩 두어 그 건물과 함께 디더로 옅어진다
+    const glowMats: THREE.MeshBasicMaterial[] = [glowMat];
+    const glowByBuilding = new Map<VillageBuildingId, THREE.MeshBasicMaterial>();
+    const glowOf = (o: THREE.Object3D): THREE.MeshBasicMaterial => {
+      const id = buildingIdOf(o);
+      if (!id) return glowMat;
+      let material = glowByBuilding.get(id);
+      if (!material) {
+        material = enableOcclusionDither(glowMat.clone(), occlusionOf(id).uniform);
+        owned.push(material);
+        glowMats.push(material);
+        glowByBuilding.set(id, material);
+      }
+      return material;
+    };
     // 가게 통유리: 낮에는 옅은 하늘색으로 안이 비치고, 밤에는 따뜻한 안쪽 불빛 색으로 밝아진다.
-    // 건물마다 하나씩 두어, 라룹이를 가려 그 건물이 옅어질 때 유리도 같이 옅어지게 한다(아래 glassOf)
+    // 건물마다 하나씩 두어, 그 건물이 디더로 옅어질 때 유리도 같은 유니폼으로 옅어지게 한다(아래 glassOf)
     const glassBase = new THREE.MeshLambertMaterial({
       color: 0xdcefff,
       emissive: 0xffc878,
@@ -1000,6 +1034,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       let material = glassByBuilding.get(id);
       if (!material) {
         material = glassBase.clone();
+        if (id) enableOcclusionDither(material, occlusionOf(id as VillageBuildingId).uniform);
         owned.push(material);
         glassByBuilding.set(id, material);
         glasses.push({ material, building: id ? (id as VillageBuildingId) : null });
@@ -1013,7 +1048,8 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       if (!(o instanceof THREE.Mesh)) return;
       const name = groupOf(o);
       if (name.startsWith("glow")) {
-        o.material = glowMat;
+        o.material = glowOf(o);
+        if (buildingIdOf(o)) occlusionOf(buildingIdOf(o)!).meshes.push(o);
         o.raycast = () => {};
         glows.push(o);
         return;
@@ -1029,6 +1065,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
         // 유리는 건물 재질과 따로 그리고(라룹이를 가릴 때 옅어지는 건물 재질에 넣지 않는다) 누르기 대상에서 뺀다(건물 메시가 받는다)
         o.material = glassOf(name);
         o.raycast = () => {};
+        if (/^bld-/.test(name)) occlusionOf(buildingIdOf(o)!).meshes.push(o);
         return;
       }
       const map = source.map;
@@ -1039,14 +1076,11 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
       if (name.startsWith("bld-")) {
         // 묶음 이름 bld-<id>(합친 메시는 bld-<id>-mesh)
         const id = /^bld-([A-Za-z]+)/.exec(name)![1] as VillageBuildingId;
-        // 라룹이를 가리면 같은 그림의 반투명 재질로 바꿔 끼워 옅게 한다. 재질의 transparent를 켜고 끄면 셰이더가 바뀌어
-        // 쓰지 않게 된 셰이더가 지워지고 다시 컴파일될 수 있어, 평소 재질(늘 불투명)과 반투명 재질(늘 반투명)을 따로 둔다
-        const fade = material.clone();
-        fade.transparent = true;
-        owned.push(fade);
-        const entry = buildings.get(id) ?? { parts: [], opacity: 1, goal: 1 };
-        entry.parts.push({ mesh: o, opaque: material, fade });
-        buildings.set(id, entry);
+        // 가리면 재질을 바꿔 끼우지 않고, 불투명 패스 그대로 스크린 도어 디더로 점을 버려 옅게 한다(건물 하나가 유니폼 하나를 함께 쓴다.
+        // 셰이더는 처음부터 디더가 든 것 하나라 옅어질 때 다시 컴파일하지 않는다)
+        const entry = occlusionOf(id);
+        enableOcclusionDither(material, entry.uniform);
+        entry.meshes.push(o);
         pick.push(o);
         if (separateIds.has(id)) boxed.add(o);
       } else if (name.startsWith("props")) {
@@ -1066,28 +1100,24 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     // 건물 7채의 문(경첩 묶음). 들어가고 나올 때 돌린다. 처음에는 닫혀 있다
     const doors = collectVillageDoors(root);
     closeVillageDoors(doors);
-    return { root, buildings, glows, glowMat, glasses, owned, pick, doors };
+    // 건물마다 가림 상자(평평한 세계 좌표): 가로·앞뒤는 벽이 든 땅(rect), 높이는 메시 꼭대기(지붕)까지다.
+    // 처마 밑 빈 곳까지 넣으면 문 앞에 선 라룹이도 가린 것으로 보므로 처마는 넣지 않는다. 마을 모델은 원점에 그대로 놓인다
+    root.updateWorldMatrix(true, true);
+    const measure = new THREE.Box3();
+    for (const [id, entry] of buildings) {
+      measure.makeEmpty();
+      for (const mesh of entry.meshes) measure.expandByObject(mesh);
+      const lot = villageData.buildings.find((b) => b.id === id);
+      const [x0, z0, x1, z1] = lot ? lot.rect : [measure.min.x, measure.min.z, measure.max.x, measure.max.z];
+      entry.box.min.x = x0;
+      entry.box.min.z = z0;
+      entry.box.max.x = x1;
+      entry.box.max.z = z1;
+      entry.box.min.y = 0;
+      entry.box.max.y = measure.isEmpty() ? (lot?.height ?? 0) : Math.max(measure.max.y, 0);
+    }
+    return { root, buildings, glows, glowMats, glasses, owned, pick, doors };
   }), [gltf, separateGltfs, villageData, preparation]);
-
-  // 반투명 재질은 마을을 처음 그릴 때 미리 컴파일한다(처음 옅어질 때 컴파일로 끊기지 않게). 장면의 빛으로 컴파일해야 같은 셰이더가 된다.
-  // 첫 프레임에 한다: 3D 화면의 프레임 처리가 먼저 돌아 그때는 방(방 조명 포함)이 이미 숨겨져 있다(마을에 다시 들어올 때도)
-  const warmed = useRef<unknown>(null);
-  const warmUp = (state: { gl?: THREE.WebGLRenderer; camera?: THREE.Camera; scene?: THREE.Scene }) => {
-    if (warmed.current === built) return;
-    warmed.current = built;
-    const { gl, camera, scene } = state;
-    // 테스트의 가짜 3D 환경처럼 그리개가 없거나 미리 컴파일을 못 하면 건너뛴다(처음 옅어질 때 컴파일된다)
-    if (!gl || !camera || !scene || typeof gl.compile !== "function") return;
-    const warm = new THREE.Scene();
-    for (const entry of built.buildings.values()) {
-      for (const part of entry.parts) warm.add(new THREE.Mesh(part.mesh.geometry, part.fade));
-    }
-    try {
-      measureVillageWork(preparation, "warmUpMs", () => gl.compile(warm, camera, scene));
-    } catch (error) {
-      console.warn("[lobby3d] 건물 반투명 재질을 미리 컴파일하지 못했습니다", error);
-    }
-  };
 
   // 마을 모델은 움직이지 않는다: 위치 행렬을 한 번 계산해 두고 다시 계산하지 않는다(드나들 때 도는 문은 돌릴 때만 다시 계산한다, village-doors)
   useEffect(() => freezeMatrices(built.root), [built]);
@@ -1111,63 +1141,31 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
   useEffect(() => () => built.owned.forEach((m) => m.dispose()), [built]);
   // 누르기 판정 가속 구조는 마을을 나가도 버리지 않는다(모양에 붙은 채 남아, 다시 들어오거나 마을 배치가 바뀌어도 다시 만들지 않는다. raycast-acceleration 머리말)
 
-  const occlusion = useMemo(() => ({
-    x: NaN, z: NaN, camera: new Float32Array(32), hiding: [] as VillageBuildingId[], fading: false, door: null as VillageBuildingId | null
-  }), [built]);
-  useFrame((state, delta) => {
-    warmUp(state);
+  useFrame((_state, delta) => {
     fountainFlow.current?.update(delta);
     // 문 드나들기: 그 건물 문을 연출대로 돌리고(나머지 문은 닫는다), 라룹이가 문 안쪽에 있어도 그 건물은 옅게 하지 않는다(어두운 문틀 안으로 사라진다)
     poseVillageDoors(built.doors, sim.doorway, Date.now());
     const door = sim.doorway?.building ?? null;
-    // 가리는 건물: 0.25초에 걸쳐 0.35까지 옅어지고, 벗어나면 같은 빠르기로 돌아온다
-    const camera = state.camera;
-    if (sim.x !== occlusion.x || sim.z !== occlusion.z || door !== occlusion.door || (camera && !sameCamera(occlusion.camera, camera))) {
-      occlusion.x = sim.x;
-      occlusion.z = sim.z;
-      occlusion.door = door;
-      if (camera) {
-        occlusion.camera.set(camera.matrixWorld.elements);
-        occlusion.camera.set(camera.projectionMatrix.elements, 16);
-      }
-      occludingBuildings(sim, undefined, villageData, occlusion.hiding);
-      for (const [id, entry] of built.buildings) {
-        entry.goal = occlusion.hiding.includes(id) && id !== door ? FADED_OPACITY : 1;
-      }
-      occlusion.fading = true;
-    }
-    if (occlusion.fading) {
-      occlusion.fading = false;
-      const step = Math.min(1, delta / FADE_SECONDS) * (1 - FADED_OPACITY);
-      for (const entry of built.buildings.values()) {
-        const goal = entry.goal;
-        const next = entry.opacity < goal ? Math.min(goal, entry.opacity + step) : Math.max(goal, entry.opacity - step);
-        if (next !== goal) occlusion.fading = true;
-        if (next === entry.opacity) continue;
-        entry.opacity = next;
-        // 옅어지는 동안은 반투명 재질, 다 돌아오면(1) 평소 재질
-        const faded = next < 1;
-        for (const part of entry.parts) {
-          part.fade.opacity = next;
-          const want = faded ? part.fade : part.opaque;
-          if (part.mesh.material !== want) part.mesh.material = want;
-        }
-      }
+    // 가림 디더: 3D 화면이 이번 프레임 카메라로 고친 시점(occlusionView)에서, 카메라→라룹이 시선을 가리거나 렌즈 바로 앞을 덮는 건물을
+    // 부드럽게(지수 보간) 옅게 하고 벗어나면 돌아온다. 마을 야외 일반 탐색이 아니면(대화·피팅·꾸미기) 모두 불투명으로 돌아온다
+    for (const [id, entry] of built.buildings) {
+      const now = entry.uniform.value;
+      const goal = id === door ? 1 : buildingOcclusionGoal(occlusionView, entry.box, now < 0.99);
+      entry.uniform.value = stepOcclusionFade(now, goal, delta);
     }
     // 밤 불빛: 천장 조명과 같은 때(새벽·어스름·밤) 켜진다. 켜고 끌 때는 천장 조명처럼 부드럽게
-    built.glowMat.opacity = 0.9 * daylight.ceiling;
+    for (const m of built.glowMats) m.opacity = 0.9 * daylight.ceiling;
     // 가로등 유리창: 낮에는 빛나지 않아 유리 색 그대로, 해가 지면 발광 그림의 호박색이 서서히 드러난다
     lamps?.setGlow(daylight.ceiling);
     // 바닥 빛: 점등을 따르고, 낮에 날씨로 은은히 켜졌을 때는 은은하게. 눈·젖은 바닥에 맞춰 밝기를 고친다
     // (하늘빛·바닥 상태를 모르면 밤으로 보고 바닥은 그대로 둔다)
     if (daylight.target) nightLights.setSurface(daylightSurface(daylight.target));
     nightLights.setLevel(nightPoolLevel(daylight.ceiling, daylight.ambience?.stars ?? 1));
-    // 유리: 하루의 때를 따르고, 그 건물이 라룹이를 가려 옅어지면 같은 비율로 옅어진다
+    // 유리: 하루의 때를 따른다(건물이 옅어질 때는 건물과 같은 디더 유니폼으로 함께 옅어진다)
     const glassOpacity = GLASS_DAY_OPACITY + (GLASS_NIGHT_OPACITY - GLASS_DAY_OPACITY) * daylight.ceiling;
-    for (const { material, building } of built.glasses) {
-      const fade = building ? (built.buildings.get(building)?.opacity ?? 1) : 1;
-      material.opacity = glassOpacity * fade;
-      material.emissiveIntensity = GLASS_NIGHT_GLOW * daylight.ceiling * fade;
+    for (const { material } of built.glasses) {
+      material.opacity = glassOpacity;
+      material.emissiveIntensity = GLASS_NIGHT_GLOW * daylight.ceiling;
     }
     for (const g of built.glows) g.visible = daylight.ceiling > 0.01;
   });
@@ -1247,6 +1245,12 @@ function VillageTrees({ daylight, villageData, preparation }: VillageNatureProps
   const gltfs = useLoader(GLTFLoader, treeModelAssets()) as GLTF[];
   const built = useMemo(() => measureVillageWork(preparation, "buildMs", () => {
     const kit = buildTreeKit(gltfs);
+    // 카메라→라룹이 시선 캡슐에 든 잎·줄기 점은 디더로 옅게 한다(마을 나무 재질만. 창밖 나무는 따로 지은 재질이라 그대로다).
+    // 인스턴스 메시 그대로 조각 셰이더가 정하므로 그리는 횟수가 늘지 않는다
+    for (const part of kit.parts) {
+      enableOcclusionCapsule(part.foliage.material);
+      enableOcclusionCapsule(part.wood.material);
+    }
     const root = new THREE.Group();
     root.name = "village-trees";
     const spots = villageTreeSpots(villageData);

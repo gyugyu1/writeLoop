@@ -43,7 +43,9 @@ import * as THREE from "three";
 import { VillageModel } from "@/components/lobby3d/lobby3d-village";
 import type { DaylightState } from "@/components/lobby3d/lobby3d-daylight";
 import type { LobbySim } from "@/lib/lobby3d/engine";
-import { VILLAGE_START, occludingBuildings } from "@/lib/lobby3d/village";
+import { VILLAGE_START } from "@/lib/lobby3d/village";
+import { OCCLUSION_DITHER, resetOcclusionView, updateOcclusionView } from "@/lib/lobby3d/occlusion-dither";
+import { occlusionFadeOf } from "@/lib/lobby3d/occlusion-dither-shader";
 import { accessorValues, nowVillageGlb, sceneRoots, type Glb } from "../__fixtures__/village-glb-098";
 import { GLASS_MATERIAL, clothingId } from "../__fixtures__/village-shops-106";
 
@@ -300,34 +302,42 @@ describe("[spec] 106 바뀔 동작: 두 가게의 통유리와 건물(명세 5·
     }
   });
 
-  it("G3 가리기(명세 6, 109에서 고침): 옷집 바로 뒤에 서면 옷집 건물 메시가 반투명 재질(transparent)로 0.35까지 옅어지고(가구점은 불투명 재질로 불투명도 1 그대로, 디더링(alphaHash)은 둘 다 쓰지 않는다), 가구점 바로 뒤에 서면 가구점이 옅어지며, 벗어나면 둘 다 불투명 재질로 돌아온다. 그 뒤에도 유리는 반투명이다(명세 5)", async () => {
+  // 2026-12-05 카메라 가림 디더로 고침: 가린 가게는 재질을 바꿔 끼우지 않고 불투명 재질 그대로 디더 남길 비율만 내려간다(3D 화면이 고친 카메라 시점으로 판정)
+  it("G3 가리기: 옷집 바로 뒤에 서면 옷집 건물 메시의 디더 남길 비율이 0.16까지 내려가고(가구점은 1 그대로), 가구점 바로 뒤에 서면 가구점이 옅어지며, 벗어나면 둘 다 1로 돌아온다. 그동안 건물 재질은 불투명(transparent·alphaHash false, 불투명도 1)이고, 유리는 반투명이다(명세 5)", async () => {
     const id = clothingId();
     const behindClothing = { x: 47, z: 15.5 };
     const behindFurniture = { x: 11, z: 24.5 };
-    expect(occludingBuildings(behindClothing)).toEqual([id]);
-    expect(occludingBuildings(behindFurniture)).toEqual(["furnitureShop"]);
-    const view = await draw(behindClothing);
-    await frames(10);
-    // 재질을 바꿔 끼우므로 단계마다 그때 메시가 가진 재질을 다시 꺼낸다(109)
-    const clothing = () => materialsOf(shopMeshes(view.root, `bld-${id}`).building);
-    const furniture = () => materialsOf(shopMeshes(view.root, "bld-furnitureShop").building);
-    const state = (ms: THREE.Material[]) => ms.map((m) => ({ opacity: m.opacity, transparent: m.transparent, alphaHash: m.alphaHash }));
-    expect(state(clothing())).toEqual(clothing().map(() => ({ opacity: 0.35, transparent: true, alphaHash: false })));
-    expect(state(furniture())).toEqual(furniture().map(() => ({ opacity: 1, transparent: false, alphaHash: false })));
-    view.sim.x = behindFurniture.x;
-    view.sim.z = behindFurniture.z;
-    await frames(10);
-    expect(state(furniture())).toEqual(furniture().map(() => ({ opacity: 0.35, transparent: true, alphaHash: false })));
-    expect(state(clothing())).toEqual(clothing().map(() => ({ opacity: 1, transparent: false, alphaHash: false })));
-    view.sim.x = VILLAGE_START.x;
-    view.sim.z = VILLAGE_START.z;
-    await frames(10);
-    expect(state([...clothing(), ...furniture()])).toEqual([...clothing(), ...furniture()].map(() => ({ opacity: 1, transparent: false, alphaHash: false })));
-    // 옅어졌다 돌아온 뒤에도 유리는 반투명 그대로다(명세 5)
-    for (const name of SHOPS()) {
-      for (const m of materialsOf(shopMeshes(view.root, name).glass)) {
-        expect({ name, transparent: m.transparent, translucent: m.opacity > 0 && m.opacity < 1 }).toEqual({ name, transparent: true, translucent: true });
+    const aim = (at: { x: number; z: number }) => updateOcclusionView(true, { x: at.x, y: 10, z: at.z + 30 }, { x: at.x, y: 0, z: at.z + 1 }, at, 0.1);
+    try {
+      aim(behindClothing);
+      const view = await draw(behindClothing);
+      await frames(10);
+      const clothing = () => materialsOf(shopMeshes(view.root, `bld-${id}`).building);
+      const furniture = () => materialsOf(shopMeshes(view.root, "bld-furnitureShop").building);
+      const state = (ms: THREE.Material[]) => ms.map((m) => ({ opacity: m.opacity, transparent: m.transparent, alphaHash: m.alphaHash, keep: occlusionFadeOf(m) }));
+      const faded = { opacity: 1, transparent: false, alphaHash: false, keep: OCCLUSION_DITHER.blockedKeep };
+      const solid = { opacity: 1, transparent: false, alphaHash: false, keep: 1 };
+      expect(state(clothing())).toEqual(clothing().map(() => faded));
+      expect(state(furniture())).toEqual(furniture().map(() => solid));
+      view.sim.x = behindFurniture.x;
+      view.sim.z = behindFurniture.z;
+      aim(behindFurniture);
+      await frames(10);
+      expect(state(furniture())).toEqual(furniture().map(() => faded));
+      expect(state(clothing())).toEqual(clothing().map(() => solid));
+      view.sim.x = VILLAGE_START.x;
+      view.sim.z = VILLAGE_START.z;
+      aim(VILLAGE_START);
+      await frames(10);
+      expect(state([...clothing(), ...furniture()])).toEqual([...clothing(), ...furniture()].map(() => solid));
+      // 옅어졌다 돌아온 뒤에도 유리는 반투명 그대로다(명세 5)
+      for (const name of SHOPS()) {
+        for (const m of materialsOf(shopMeshes(view.root, name).glass)) {
+          expect({ name, transparent: m.transparent, translucent: m.opacity > 0 && m.opacity < 1 }).toEqual({ name, transparent: true, translucent: true });
+        }
       }
+    } finally {
+      resetOcclusionView();
     }
   });
 

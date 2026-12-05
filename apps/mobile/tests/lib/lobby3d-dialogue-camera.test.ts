@@ -5,6 +5,7 @@ import {
   DIALOGUE_BLEND_SECONDS,
   DIALOGUE_BODY_SPHERES,
   DIALOGUE_MOTION_MS,
+  DIALOGUE_PET_BODY,
   DIALOGUE_SHEET_COVER,
   DIALOGUE_VIEW,
   LobbySim,
@@ -212,6 +213,52 @@ describe("대화 카메라가 두 사람의 머리를 뚫거나 자르지 않는
     }
     expect(pose.near).toBeLessThan(5);
     expect(pose.near).toBe(dialogueSafeNear(pose, [player, npc]));
+  });
+});
+
+describe("대화 카메라 near가 따라다니는 라룹이 펫을 자르지 않는다(사진 1 버그: 펫 머리·몸·꼬리가 잘려 떠 보임)", () => {
+  const petSpheres = (p: FloorPoint) => DIALOGUE_PET_BODY.spheres.map((s) => ({ x: p.x, y: s.y, z: p.z, r: s.r }));
+
+  it.each(INTERIORS)("%s: 펫이 두 사람보다 카메라 앞쪽(플레이어에서 카메라 쪽 0.6~1.6m)에 있어도 near 면 너머에 온전히 있다", (_name, area, interact, npc) => {
+    applyArea(area);
+    const reach = Math.hypot(interact.x - npc.x, interact.z - npc.z);
+    let clippedWithoutPet = 0;
+    for (const deg of ANGLES) {
+      const t = (deg * Math.PI) / 180;
+      const player = { x: npc.x + Math.sin(t) * reach, z: npc.z + Math.cos(t) * reach };
+      const u = dialogueCameraDirection(player, npc);
+      const base = { ...cameraPose(player, VIEW_WIDTH_DEFAULT, PHONE_ASPECT), near: 1 };
+      const talk = dialogueCameraPose(player, npc, PHONE_ASPECT);
+      for (const ahead of [0.6, 1.0, 1.6]) {
+        const pet = { x: player.x + u.x * ahead, z: player.z + u.z * ahead, pet: true };
+        for (const k of [10, 15, 20]) {
+          const pose = guardDialogueCamera(blendCameraPose(base, talk, k / 20), [player, npc], [pet]);
+          for (const s of petSpheres(pet)) {
+            expect(depthOf(pose, s) - s.r).toBeGreaterThan(pose.near);
+          }
+          // 펫을 넣어도 두 사람은 여전히 자르지 않는다
+          for (const s of [...spheresOf(player), ...spheresOf(npc)]) {
+            expect(depthOf(pose, s) - s.r).toBeGreaterThan(pose.near);
+          }
+          const without = guardDialogueCamera(blendCameraPose(base, talk, k / 20), [player, npc]);
+          if (petSpheres(pet).some((s) => depthOf(without, s) - s.r <= without.near)) clippedWithoutPet += 1;
+        }
+      }
+    }
+    // 고치기 전(두 사람만 재는 near)에는 펫이 near에 잘리는 자리가 있었다
+    expect(clippedWithoutPet).toBeGreaterThan(0);
+  });
+
+  it("guardDialogueCamera는 구경꾼(펫) 때문에 카메라를 밀어내지 않고 near만 줄인다", () => {
+    const npc = { x: 0, z: 0 };
+    const player = { x: 1.4, z: 0 };
+    const start = { position: { x: 0.7, y: 3.2, z: 4.5 }, lookAt: { x: 0.7, y: 1, z: 0 }, fovDeg: 36, near: 5 };
+    const onlyPeople = guardDialogueCamera({ ...start, position: { ...start.position } }, [player, npc]);
+    const pet = { x: 0.9, z: 2.6, pet: true };
+    const withPet = guardDialogueCamera({ ...start, position: { ...start.position } }, [player, npc], [pet]);
+    expect(withPet.position).toEqual(onlyPeople.position);
+    expect(withPet.near).toBeLessThan(onlyPeople.near);
+    expect(withPet.near).toBe(Math.min(onlyPeople.near, dialogueSafeNear(withPet, [pet])));
   });
 });
 

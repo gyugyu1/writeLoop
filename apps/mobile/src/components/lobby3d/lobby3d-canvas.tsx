@@ -655,9 +655,13 @@ function Scene({
     }
     talkCamera.blend = stepDialogueBlend(talkCamera.blend, talk ? 1 : 0, dt, sim.reduceMotion);
     const eased = talkCamera.blend * talkCamera.blend * (3 - 2 * talkCamera.blend);
-    // 섞는 도중의 자리도 두 사람의 머리·몸 구 밖에 두고, near가 두 사람을 자르지 않게 줄인다
+    // 섞는 도중의 자리도 두 사람의 머리·몸 구 밖에 두고, near가 두 사람과 따라다니는 라룹이 펫을 자르지 않게 줄인다
     const pose = talkCamera.pose && talkCamera.npc && talkCamera.blend > 0
-      ? guardDialogueCamera(blendCameraPose(basePose, talkCamera.pose, eased, talkCamera.out), [{ x: sim.x, z: sim.z }, talkCamera.npc])
+      ? guardDialogueCamera(
+          blendCameraPose(basePose, talkCamera.pose, eased, talkCamera.out),
+          [{ x: sim.x, z: sim.z }, talkCamera.npc],
+          pet && petVisible ? [{ x: pet.x, z: pet.z, pet: true }] : NO_BYSTANDERS
+        )
       : basePose;
     if (talkCamera.blend === 0) {
       talkCamera.pose = null;
@@ -859,6 +863,8 @@ function Scene({
 const FITTING_SHEET_COVER = 0.53;
 /** 평소 카메라의 가까운 자르는 면(Canvas camera near와 같다). */
 const CAMERA_NEAR = 1;
+/** 대화 카메라 near가 지킬 구경꾼(라룹이 펫)이 없을 때. 매 프레임 새 배열을 만들지 않는다. */
+const NO_BYSTANDERS: readonly DialoguePerson[] = [];
 
 const styles = StyleSheet.create({
   fill: {

@@ -312,8 +312,14 @@ export function dialogueSafeNear(pose: CameraPose, people: readonly DialoguePers
 /**
  * 대화 카메라로 들어가고 나오는 도중의 섞인 자리를 지킨다(제자리에서 고친다): 카메라가 두 사람의 머리·몸 구 가운데에서 clearance보다
  * 가까우면 그 구 가운데에서 바깥쪽으로 밀어내고, near는 두 사람의 머리·몸을 자르지 않는 값(dialogueSafeNear)보다 크지 않게 줄인다.
+ * bystanders(플레이어를 따라다니는 라룹이 펫처럼 구도에는 넣지 않지만 화면에 보이는 몸)는 카메라를 밀어내지 않고 near만 지킨다.
+ * 펫이 두 사람보다 카메라 앞쪽에 앉아 있으면 두 사람만 재는 near가 펫 머리·몸·꼬리를 잘라 펫이 속이 빈 채 떠 보였다.
  */
-export function guardDialogueCamera<T extends CameraPose & { near: number }>(pose: T, people: readonly DialoguePerson[]): T {
+export function guardDialogueCamera<T extends CameraPose & { near: number }>(
+  pose: T,
+  people: readonly DialoguePerson[],
+  bystanders: readonly DialoguePerson[] = []
+): T {
   const c = pose.position;
   for (const p of people) {
     for (const s of bodySpheres(p)) {
@@ -334,6 +340,7 @@ export function guardDialogueCamera<T extends CameraPose & { near: number }>(pos
     }
   }
   pose.near = Math.min(pose.near, dialogueSafeNear(pose, people));
+  if (bystanders.length > 0) pose.near = Math.min(pose.near, dialogueSafeNear(pose, bystanders));
   return pose;
 }
 

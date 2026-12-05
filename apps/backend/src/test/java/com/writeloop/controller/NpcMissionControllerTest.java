@@ -138,6 +138,11 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
             if (message.contains("Empty example")) suggestion.put("exampleEn", "");
             if (message.contains("Long example")) suggestion.put("exampleEn", "a".repeat(1001));
             if (message.contains("Korean expression")) suggestion.put("expression", "연락하다");
+            if ("I heard the rhythm.".equals(message)) {
+                output.put("replyEn", "Yeah, like a soft drumbeat. I'm Luna, by the way.");
+                output.putArray("nextSuggestions").add("Nice to meet you!").add("My name is...");
+            }
+            if ("I look forward to our duet.".equals(message)) output.putArray("nextSuggestions").add(" ");
             output.put("usedTarget", "look forward to"); // 백엔드도 현재 사용자 입력을 독립 검증해야 한다.
             if (message.contains("just quoting")) output.putNull("usedTarget");
             sendOutput(exchange, output);
@@ -302,7 +307,7 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(input().path("learnerReply").asText()).isEqualTo("Follow up 9");
         var keys = new ArrayList<String>();
         lastPayload.at("/text/format/schema/properties").fieldNames().forEachRemaining(keys::add);
-        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget");
+        assertThat(keys).containsExactly("replyEn", "replyKo", "tipKo", "cleared", "clearReasonKo", "suggestedExpression", "usedTarget", "nextSuggestions");
         int before = CALLS.get();
         reply(user, OLIVER, "Eleven", 429);
         assertThat(CALLS.get()).isEqualTo(before);
@@ -310,6 +315,34 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
         assertThat(history.size()).isEqualTo(21);
         for (int i = 0; i < history.size(); i++) assertThat(history.get(i).path("turnNo").intValue()).isEqualTo(i + 1);
         assertThat(get(user, "/api/loop-points").path("balance").intValue()).isEqualTo(220);
+    }
+
+    @Test
+    void replyRefreshesPhrasesForBothClientsAndPreservesOriginalPracticeTarget() throws Exception {
+        var user = user();
+        save(user, "look forward to");
+        String today = BASE + "/luna/today";
+        var opening = get(user, today);
+        var targets = JSON.valueToTree(List.of("look forward to"));
+        assertThat(opening.required("suggestedPhrases")).isEqualTo(targets);
+        int calls = CALLS.get();
+
+        var first = reply(user, today, "I heard the rhythm.", 200);
+        var next = JSON.valueToTree(List.of("Nice to meet you!", "My name is..."));
+        assertThat(first.at("/session/suggestedPhrases")).isEqualTo(next);
+        assertThat(first.at("/session/suggestions")).isEqualTo(next);
+        assertThat(first.at("/loopReward/earned").asInt()).isEqualTo(20);
+        var reopened = get(user, today);
+        assertThat(reopened.required("suggestions")).isEqualTo(next);
+        assertThat(reopened.required("suggestedPhrases")).isEqualTo(next);
+        assertThat(reopened.required("targetExpressions")).isEqualTo(targets);
+
+        var second = reply(user, today, "I look forward to our duet.", 200);
+        assertThat(input().required("targetExpressions")).isEqualTo(targets);
+        assertThat(second.at("/bonusReward/earned").asInt()).isEqualTo(10);
+        assertThat(second.at("/session/suggestions")).isEqualTo(next);
+        assertThat(get(user, today).required("suggestedPhrases")).isEqualTo(next);
+        assertThat(CALLS.get()).isEqualTo(calls + 2);
     }
 
     @Test

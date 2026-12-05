@@ -102,7 +102,8 @@ public class NpcMissionService {
         var awarded = rewards.award(session, answer.cleared() && session.getClearedAt() == null,
                 practiced != null && session.getPracticeBonusPoints() == 0);
         var now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        session.finishReply(answer.clearReasonKo(), answer.cleared(), awarded.base() == null ? 0 : awarded.base().earned(), now);
+        session.finishReply(answer.clearReasonKo(), answer.cleared(), awarded.base() == null ? 0 : awarded.base().earned(),
+                answer.nextSuggestions(), now);
         if (answer.cleared() || practiced != null) {
             remember(session, input);
         }

@@ -118,9 +118,12 @@ public class NpcMissionSessionEntity {
         memorySummary = summary;
     }
 
-    public void finishReply(String reason, boolean cleared, int points, Instant now) {
+    public void finishReply(String reason, boolean cleared, int points, List<String> nextSuggestions, Instant now) {
         replyReservedUntil = null;
         updatedAt = now;
+        if (!nextSuggestions.isEmpty()) {
+            suggestedPhrases = nextSuggestions;
+        }
         if (clearedAt == null) {
             clearReasonKo = reason;
             if (cleared) {

@@ -2,22 +2,35 @@ import { findPath, isFree } from "./engine/pathfinding";
 import type { FloorPoint } from "./engine/types";
 import type { NeighborId } from "./neighbor-house";
 import type { VillageData } from "./village";
+import {
+  ACTIVITY, ACTIVITY_WEIGHTS, READ_CHANCE, fishingSpots, jogPoint, joggingSpots, wateringSpots,
+  type ActivitySpot, type RoamActivity, type SitMode
+} from "./village-activities";
 
 // 마을을 산책하는 이웃(동물의 숲 주민처럼)의 행동 규칙. 3D 그리기와 떨어져 있어 테스트에서 바로 부른다.
 // 화면(lobby3d-screen)이 매 프레임 update로 진행하고, 마을 그리기(village-roamers)는 그 상태를 모델의 자리·방향·동작으로 옮긴다.
-// 상태 여덟:
+// 상태 열하나:
 //   walk         웨이포인트로 걷는다(Walk 클립, 방향은 부드럽게 돈다)
 //   idle/fidget  도착해 3~8초 쉬거나(Idle) 두리번거린다(Fidget)
 //   hobby        쉬는 대신 5~9초 이웃마다 다른 취미 동작(나무·분수·광장 곁이면 더 자주. 헤이즐은 식물 쪽을 본다)
-//   sit          빈 벤치 앞에 오면 벤치 정면을 보고 6~12초 앉아 쉰다(다른 이웃이 가는 중·앉은 벤치, 플레이어가 곁에 선 벤치는 고르지 않는다)
+//   sit          빈 벤치 앞에 오면 벤치 정면을 보고 45~120초 느긋하게 앉아 멍을 때리거나 책을 읽는다(sitMode)
+//                (다른 이웃이 가는 중·앉은 벤치, 플레이어가 곁에 선 벤치는 고르지 않는다)
+//   fish         해변 물가에서 바다를 보고 35~90초 낚시한다(village-activities의 낚시 자리)
+//   jog          해변 모래사장 호를 2.2~2.5칸/초로 30~60초 달린 뒤 그 자리에서 5~9초 숨 고르기·스트레칭을 한다
+//   water        나무 앞에서 나무를 보고 35~50초 물뿌리개로 물을 준다
+//                활동(sit·fish·jog·water)은 쉬고 나서 다음 목표를 고를 때 이웃별 가중치(ACTIVITY_WEIGHTS)로 고르고, 마친 뒤 쿨다운 동안은 다시 하지 않는다.
+//                마을에 들어설 때(initialActivities) 이웃 가운데 최소 1명은 이미 활동 중인 모습으로 나타난다. 비가 오면 활동하지 않는다.
 //   social       산책 이웃 둘이 가까워지면(쿨다운) 8~12초 서로 보며 인사(Greet)·수다(Talk). 쉬는 이웃 곁으로 일부러 다가가 만나기도 한다.
+//                벤치·낚시·물주기를 socialAfter초 넘게 즐긴 이웃에게도 다가가 수다를 건다(받는 쪽은 소품을 치우고 일어난다. 둘 다 활동 중이면 걸지 않는다).
 //                플레이어가 둘 중 하나를 누르면 엿듣기(beginOverhear): 수다가 끝나지 않게 붙들고, 화면이 턴마다 말하는 쪽(chatter)을 정한다
 //   greetPlayer  플레이어가 가까워지면 멈춰 플레이어 쪽으로 돌아 손을 흔든다(멀어지면 산책을 이어 간다)
 //   talking      플레이어와 대화 중(또는 대화하러 다가오는 중)이면 제자리에서 플레이어와 마주 본다
 // 머리 위 3D 말풍선은 띄우지 않는다(village-npc-neighbor 규칙). 대화는 아래 대화창(NpcMissionSheet)으로만 한다.
 
-export type RoamState = "walk" | "idle" | "fidget" | "hobby" | "sit" | "social" | "greetPlayer" | "talking";
-export const ROAM_STATES: readonly RoamState[] = ["walk", "idle", "fidget", "hobby", "sit", "social", "greetPlayer", "talking"];
+export type RoamState = "walk" | "idle" | "fidget" | "hobby" | "sit" | "fish" | "jog" | "water" | "social" | "greetPlayer" | "talking";
+export const ROAM_STATES: readonly RoamState[] = ["walk", "idle", "fidget", "hobby", "sit", "fish", "jog", "water", "social", "greetPlayer", "talking"];
+/** 활동 상태(소품·활동 자세를 쓴다). */
+export const ACTIVITY_STATES: readonly RoamState[] = ["sit", "fish", "jog", "water"];
 
 /** 산책 수치(거리는 마을 칸, 시간은 초). */
 export const ROAM = {
@@ -35,21 +48,21 @@ export const ROAM = {
   socialCooldown: 20,
   /** 엿들을 때 플레이어가 서는 거리(두 이웃 가운데에서, 둘을 잇는 선의 옆). */
   overhearDistance: 1.75,
-  /** 다음 목표를 고를 때 쉬고 있는 다른 이웃 곁으로 수다를 떨러 갈 비율과, 다가가 설 거리. */
+  /** 다음 목표를 고를 때 쉬고 있는(활동 중인) 다른 이웃 곁으로 수다를 떨러 갈 비율, 다가가 설 거리, 찾아갈 수 있는 거리. */
   meetChance: 0.4,
   meetDistance: 1.6,
+  meetRange: 60,
   /** 취미 동작: 쉴 때 이 비율로(나무·분수 곁이나 광장 안이면 spot 비율로) 이만큼 한다. spot은 이 반지름 안의 나무·분수. */
   hobbyChance: 0.3,
   hobbySpotChance: 0.6,
   hobbySpotRadius: 3.5,
   hobbyMin: 5,
   hobbyMax: 9,
-  /** 벤치: 다음 목표를 고를 때 빈 벤치로 갈 비율, 앉아 쉬는 시간, 일어난 뒤 잠깐 서 있는 시간. */
-  benchChance: 0.3,
+  /** 벤치: 앉아 쉬는 시간(느긋하게 멍 때리기·책 읽기), 일어난 뒤 잠깐 서 있는 시간. 벤치로 갈지는 활동 가중치(village-activities)가 정한다. */
   /** 벤치에서 일어난 뒤 이만큼은 다시 앉으러 가지 않는다(벤치만 오가지 않게). */
-  benchCooldown: 45,
-  sitMin: 6,
-  sitMax: 12,
+  benchCooldown: 90,
+  sitMin: 45,
+  sitMax: 120,
   standUp: 0.8,
   /** 벤치 앞(앉으러 서는 자리)은 벤치 가운데에서 정면으로 이만큼. 플레이어가 벤치 가운데에서 이 거리 안이면 그 벤치는 차 있다. */
   benchApproach: 1.3,
@@ -99,6 +112,18 @@ export interface Roamer {
   bench: number;
   /** 다시 벤치에 앉으러 갈 수 있을 때까지 남은 초. */
   benchCooldown: number;
+  /** 벤치에서 하는 일(sit일 때 뜻이 있다): 멍 때리기·책 읽기. */
+  sitMode: SitMode;
+  /** 가는 중이거나 하고 있는 활동(낚시·조깅·물주기)과 그 자리. 없으면 null(벤치는 bench로 둔다). */
+  activity: Exclude<RoamActivity, "bench"> | null;
+  activitySpot: ActivitySpot | null;
+  /** 다른 활동을 하러 갈 수 있을 때까지 남은 초. */
+  activityCooldown: number;
+  /** 조깅: 해변 호 위 각도(섬 가운데 기준 atan2(dz, dx)), 도는 방향, 달리는 시간(이 뒤로는 숨 고르기), 빠르기(칸/초). */
+  jogAngle: number;
+  jogDir: 1 | -1;
+  jogRun: number;
+  readonly jogSpeed: number;
   /** hobby에서 바라볼 곳(헤이즐의 나무·분수). 없으면 null. */
   hobbyFace: FloorPoint | null;
   /** 플레이어가 엿듣는 수다에서 지금 말하는 쪽(speak)·듣는 쪽(listen). 엿듣는 중이 아니면 null. */
@@ -234,6 +259,13 @@ export interface VillageRoamingOptions {
   random?: () => number;
   /** 처음 자리를 고를 때 피할 곳(플레이어가 나타나는 라룹이 집 문 앞 등). */
   avoid?: FloorPoint;
+  /** 처음부터 비가 오는지(setRainy와 같다). 오면 활동 중인 모습으로 나타나지 않는다. */
+  rainy?: boolean;
+  /**
+   * 마을에 들어설 때 이웃이 이미 활동 중인 모습(벤치 책 읽기·멍, 낚시, 조깅, 물주기)으로 나타나게 한다(최소 1명, 비가 오면 아무도).
+   * 주지 않으면 모두 쉬는 자리에서 잠깐 쉬다 걷기 시작한다(테스트가 걷기부터 본다).
+   */
+  initialActivities?: boolean;
 }
 
 /** 산책하는 이웃들(2~3명)의 상태 머신. */
@@ -246,6 +278,8 @@ export class VillageRoaming {
   private readonly random: () => number;
   private readonly waypoints: readonly FloorPoint[];
   private readonly benches: readonly RoamBench[];
+  /** 활동 자리(낚시·조깅 시작·물주기). */
+  readonly spots: Readonly<Record<Exclude<RoamActivity, "bench">, readonly ActivitySpot[]>>;
   /** 마지막 update의 플레이어 자리(벤치가 차 있는지 볼 때 쓴다). */
   private player: FloorPoint | null = null;
   /** 비가 오는 중: 젖은 벤치에 앉지 않고, 우산을 접어야 하는 취미 동작도 하지 않는다. */
@@ -253,8 +287,10 @@ export class VillageRoaming {
 
   constructor(readonly data: VillageData, ids: readonly NeighborId[], options: VillageRoamingOptions = {}) {
     this.random = options.random ?? Math.random;
+    this.rainy = options.rainy ?? false;
     this.waypoints = roamingWaypoints(data);
     this.benches = roamingBenches(data);
+    this.spots = roamingActivitySpots(data);
     const taken: FloorPoint[] = options.avoid ? [options.avoid] : [];
     for (const id of ids) {
       const start = this.spawnPoint(taken);
@@ -263,13 +299,180 @@ export class VillageRoaming {
       const roamer: Roamer = {
         id, x: start.x, z: start.z, heading: this.random() * twoPi - Math.PI,
         state: "idle", stateTime: 0, stateDuration: 0, motionSeq: 0, socialLead: false, talkGreet: false, partner: null,
-        bench: -1, benchCooldown: 0, hobbyFace: null, chatter: null,
+        bench: -1, benchCooldown: 0, sitMode: "daydream", activity: null, activitySpot: null, activityCooldown: 0,
+        jogAngle: 0, jogDir: 1, jogRun: 0, hobbyFace: null, chatter: null,
         speed: ROAM.speedMin + (ROAM.speedMax - ROAM.speedMin) * this.random(),
+        jogSpeed: ACTIVITY.jogSpeedMin + (ACTIVITY.jogSpeedMax - ACTIVITY.jogSpeedMin) * this.random(),
         path: [], goal: this.waypoints.indexOf(start), socialCooldown: ROAM.socialCooldown * this.random(),
         stuckFrom: { x: start.x, z: start.z }, stuckTime: 0
       };
       this.rest(roamer, 0.5 + this.random() * 2, false);
       this.roamers.push(roamer);
+    }
+    if (options.initialActivities && !this.rainy) this.seedActivities(options.avoid);
+  }
+
+  /**
+   * 마을에 들어설 때 이웃마다 initialChance로 이미 활동 중인 모습으로 둔다(가중치로 활동을 고르고 그 자리에 바로 선다).
+   * 아무도 활동 중이 아니면 한 명은 꼭 활동 중이게 한다. 활동 자리는 서로·플레이어 나타나는 곳에서 떨어진다.
+   */
+  private seedActivities(avoid?: FloorPoint): void {
+    const tryStart = (r: Roamer) => {
+      const kinds = this.activityKinds(r);
+      while (kinds.length > 0) {
+        const kind = this.pickWeighted(r, kinds);
+        kinds.splice(kinds.indexOf(kind), 1);
+        const spot = this.pickSpot(r, kind, avoid, true);
+        if (!spot) continue;
+        r.x = spot.x;
+        r.z = spot.z;
+        r.heading = spot.heading;
+        r.goal = -1;
+        if (kind === "bench") {
+          this.sit(r, this.benchOf(spot.index!)!);
+        } else {
+          r.activity = kind;
+          r.activitySpot = spot;
+          this.startActivity(r);
+        }
+        // 다 같이 막 시작한 것처럼 보이지 않게 조금 지난 때로 둔다
+        r.stateTime = Math.min(r.stateDuration * 0.4, this.random() * 12);
+        return true;
+      }
+      return false;
+    };
+    let any = false;
+    for (const r of this.roamers) if (this.random() < ACTIVITY.initialChance && tryStart(r)) any = true;
+    for (const r of this.roamers) {
+      if (any) break;
+      any = tryStart(r);
+    }
+  }
+
+  /** 지금 할 수 있는 활동(가중치가 있고 자리가 있다). 벤치는 쿨다운이 끝났을 때만. */
+  private activityKinds(r: Roamer): RoamActivity[] {
+    const weights = ACTIVITY_WEIGHTS[r.id];
+    return (["bench", "fish", "jog", "water"] as const).filter((k) => {
+      if (weights[k] <= 0) return false;
+      if (k === "bench") return r.benchCooldown <= 0 && this.benches.length > 0;
+      return this.spots[k].length > 0;
+    });
+  }
+
+  private pickWeighted(r: Roamer, kinds: readonly RoamActivity[]): RoamActivity {
+    const weights = ACTIVITY_WEIGHTS[r.id];
+    const total = kinds.reduce((sum, k) => sum + weights[k], 0);
+    let roll = this.random() * total;
+    for (const k of kinds) {
+      roll -= weights[k];
+      if (roll <= 0) return k;
+    }
+    return kinds[kinds.length - 1];
+  }
+
+  /** 다른 이웃이 하고 있거나 가는 활동 자리(벤치 포함)인지. */
+  private spotTaken(r: Roamer, p: FloorPoint): boolean {
+    return this.roamers.some((o) => {
+      if (o === r) return false;
+      if (o.activitySpot && Math.hypot(o.activitySpot.x - p.x, o.activitySpot.z - p.z) < ACTIVITY.spotGap) return true;
+      if (o.state === "fish" || o.state === "water" || o.state === "sit") return Math.hypot(o.x - p.x, o.z - p.z) < ACTIVITY.spotGap;
+      return false;
+    });
+  }
+
+  /**
+   * 활동하러 갈 자리: 빈 자리 가운데 가까운 몇 곳(nearestPool)에서 하나. spawn이면 거리와 관계없이 고르고, 피할 곳(avoid)과 다른 이웃에게서 떨어진다.
+   * 벤치는 index를 단 자리(서는 자리·정면)로 돌려준다.
+   */
+  private pickSpot(r: Roamer, kind: RoamActivity, avoid: FloorPoint | undefined, spawn = false): (ActivitySpot & { index?: number }) | null {
+    const list: (ActivitySpot & { index?: number })[] = kind === "bench"
+      ? this.benches.filter((b) => this.benchFree(b.index, r)).map((b) => ({ x: b.approach.x, z: b.approach.z, heading: b.heading, index: b.index }))
+      : [...this.spots[kind]];
+    const free = list.filter((p) => !this.spotTaken(r, p) && (!avoid || Math.hypot(avoid.x - p.x, avoid.z - p.z) >= 5) &&
+      (!spawn || this.roamers.every((o) => o === r || Math.hypot(o.x - p.x, o.z - p.z) >= 5)) &&
+      (spawn || Math.hypot(p.x - r.x, p.z - r.z) >= ROAM.nextMin));
+    if (free.length === 0) return null;
+    if (spawn) return free[Math.min(free.length - 1, Math.floor(this.random() * free.length))];
+    free.sort((a, b) => Math.hypot(a.x - r.x, a.z - r.z) - Math.hypot(b.x - r.x, b.z - r.z));
+    const pool = free.slice(0, ACTIVITY.nearestPool);
+    return pool[Math.min(pool.length - 1, Math.floor(this.random() * pool.length))];
+  }
+
+  /** 활동 자리에 섰다: 그 활동을 시작한다(시간은 활동마다). */
+  private startActivity(r: Roamer): void {
+    const spot = r.activitySpot;
+    if (!spot || !r.activity) return;
+    r.path = [];
+    r.x = spot.x;
+    r.z = spot.z;
+    const span = (min: number, max: number) => min + (max - min) * this.random();
+    switch (r.activity) {
+      case "fish":
+        this.enter(r, "fish", span(ACTIVITY.fishMin, ACTIVITY.fishMax));
+        return;
+      case "water":
+        this.enter(r, "water", span(ACTIVITY.waterMin, ACTIVITY.waterMax));
+        return;
+      case "jog":
+        r.jogAngle = spot.angle ?? 0;
+        r.jogDir = this.random() < 0.5 ? 1 : -1;
+        r.jogRun = span(ACTIVITY.jogRunMin, ACTIVITY.jogRunMax);
+        this.enter(r, "jog", r.jogRun + span(ACTIVITY.jogBreatheMin, ACTIVITY.jogBreatheMax));
+        return;
+    }
+  }
+
+  /** 활동을 마치거나 멈췄다: 소품을 치우고 잠깐 서 있다가 산책을 이어 간다(쿨다운). */
+  private endActivity(r: Roamer, pause: number = ROAM.standUp + this.random()): void {
+    r.activity = null;
+    r.activitySpot = null;
+    r.activityCooldown = ACTIVITY.activityCooldown;
+    this.enter(r, "idle", pause);
+  }
+
+  /** 활동(낚시·조깅·물주기)하러 가거나 빈 벤치로 간다. 갈 곳이 없으면 false. */
+  private walkToActivity(r: Roamer): boolean {
+    if (this.rainy || r.activityCooldown > 0) return false;
+    const kinds = this.activityKinds(r);
+    const solid = roamingSolidTiles(this.data);
+    while (kinds.length > 0) {
+      const kind = this.pickWeighted(r, kinds);
+      kinds.splice(kinds.indexOf(kind), 1);
+      if (kind === "bench") {
+        if (this.walkToBench(r)) return true;
+        continue;
+      }
+      const spot = this.pickSpot(r, kind, undefined);
+      if (!spot) continue;
+      const path = findPath({ x: r.x, z: r.z }, [{ x: spot.x, z: spot.z }], solid, this.data.size);
+      if (!path || path.length === 0) continue;
+      this.walkPath(r, path, -1);
+      r.activity = kind;
+      r.activitySpot = spot;
+      return true;
+    }
+    return false;
+  }
+
+  /** 조깅 한 걸음: 해변 호를 따라 돈다. 앞이 막혔으면 돌아서 반대로 달린다. 숨 고르기 동안은 그 자리에 선다. */
+  private jog(r: Roamer, dt: number): void {
+    if (r.stateTime >= r.jogRun) return;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const radius = Math.max(1, Math.hypot(r.x - this.data.layout.boundary.x, r.z - this.data.layout.boundary.z));
+      const angle = r.jogAngle + (r.jogDir * r.jogSpeed * dt) / radius;
+      const next = jogPoint(this.data, angle);
+      const blocked = !roamerFree(this.data, next.x, next.z) ||
+        this.roamers.some((o) => o !== r && Math.hypot(o.x - next.x, o.z - next.z) < ROAM.separation) ||
+        (this.player !== null && Math.hypot(this.player.x - next.x, this.player.z - next.z) < ROAM.separation);
+      if (!blocked) {
+        const heading = Math.atan2(next.x - r.x, next.z - r.z);
+        r.x = next.x;
+        r.z = next.z;
+        r.jogAngle = angle;
+        r.heading = turn(r.heading, heading, dt, ROAM.turnRate * 1.4);
+        return;
+      }
+      r.jogDir = r.jogDir === 1 ? -1 : 1;
     }
   }
 
@@ -286,6 +489,11 @@ export class VillageRoaming {
       else if (r.state === "hobby") {
         r.hobbyFace = null;
         this.enter(r, "idle", ROAM.standUp + this.random());
+      } else if (r.state === "fish" || r.state === "jog" || r.state === "water") this.endActivity(r);
+      else if (r.state === "walk") {
+        // 활동하러 가던 길이면 그 활동은 하지 않는다(도착하면 우산을 쓰고 쉰다)
+        r.activity = null;
+        r.activitySpot = null;
       }
     }
   }
@@ -320,6 +528,8 @@ export class VillageRoaming {
     r.path = [];
     r.partner = null;
     r.bench = -1;
+    r.activity = null;
+    r.activitySpot = null;
     r.hobbyFace = null;
     r.chatter = null;
     if (hobby && !this.rainy) {
@@ -395,7 +605,7 @@ export class VillageRoaming {
     if (r.socialCooldown > 2) return false;
     const solid = roamingSolidTiles(this.data);
     const resting = this.roamers.filter((o) => o !== r && o.socialCooldown <= 2 && o.id !== this.talkTarget &&
-      (o.state === "idle" || o.state === "fidget" || o.state === "hobby") && Math.hypot(o.x - r.x, o.z - r.z) <= ROAM.nextMax);
+      (o.state === "idle" || o.state === "fidget" || o.state === "hobby" || this.chattyActivity(o, 10)) && Math.hypot(o.x - r.x, o.z - r.z) <= ROAM.meetRange);
     for (const o of resting) {
       const d = Math.hypot(r.x - o.x, r.z - o.z) || 1;
       const spot = { x: o.x + ((r.x - o.x) / d) * ROAM.meetDistance, z: o.z + ((r.z - o.z) / d) * ROAM.meetDistance };
@@ -413,16 +623,19 @@ export class VillageRoaming {
     r.goal = goal;
     r.partner = null;
     r.bench = -1;
+    r.activity = null;
+    r.activitySpot = null;
     r.hobbyFace = null;
     this.enter(r, "walk", Infinity);
   }
 
-  /** 벤치 앞에 왔다: 벤치 정면을 보고 앉는다(그리기가 좌석으로 옮겨 앉는 자세를 얹는다). */
+  /** 벤치 앞에 왔다: 벤치 정면을 보고 앉아 멍을 때리거나 책을 읽는다(그리기가 좌석으로 옮겨 앉는 자세·책을 얹는다). */
   private sit(r: Roamer, bench: RoamBench): void {
     r.path = [];
     r.x = bench.approach.x;
     r.z = bench.approach.z;
     r.bench = bench.index;
+    r.sitMode = this.random() < READ_CHANCE[r.id] ? "read" : "daydream";
     this.enter(r, "sit", ROAM.sitMin + (ROAM.sitMax - ROAM.sitMin) * this.random());
   }
 
@@ -430,13 +643,15 @@ export class VillageRoaming {
   private standUp(r: Roamer): void {
     r.bench = -1;
     r.benchCooldown = ROAM.benchCooldown;
+    r.activityCooldown = ACTIVITY.activityCooldown;
     this.enter(r, "idle", ROAM.standUp);
   }
 
-  /** 다음 웨이포인트를 골라 걷는다(가끔 빈 벤치로, 가끔 쉬는 이웃 곁으로). 길을 찾지 못하면 조금 더 쉰다. */
+  /** 다음 웨이포인트를 골라 걷는다(가끔 활동·빈 벤치로, 가끔 쉬는 이웃 곁으로). 길을 찾지 못하면 조금 더 쉰다. */
   private walkOn(r: Roamer): void {
-    if (this.random() < ROAM.benchChance && this.walkToBench(r)) return;
+    // 수다 쿨다운이 끝났으면 쉬거나 활동 중인 이웃을 먼저 찾아가 본다(섬이 넓어 활동 자리끼리 멀어도 수다가 자주 있게)
     if (this.random() < ROAM.meetChance && this.walkToMeet(r)) return;
+    if (this.random() < ACTIVITY.activityChance && this.walkToActivity(r)) return;
     const others = this.roamers.filter((o) => o !== r);
     const near = this.waypoints
       .map((p, i) => ({ p, i, d: Math.hypot(p.x - r.x, p.z - r.z) }))
@@ -472,6 +687,8 @@ export class VillageRoaming {
     r.path = [];
     r.partner = null;
     r.bench = -1;
+    r.activity = null;
+    r.activitySpot = null;
     r.hobbyFace = null;
     r.talkGreet = false;
     this.enter(r, "talking", Infinity);
@@ -583,6 +800,7 @@ export class VillageRoaming {
       r.stateTime += step;
       r.socialCooldown = Math.max(0, r.socialCooldown - step);
       r.benchCooldown = Math.max(0, r.benchCooldown - step);
+      r.activityCooldown = Math.max(0, r.activityCooldown - step);
     }
     // 이웃끼리 인사(둘 다 걷거나 쉬는 중이고 쿨다운이 끝났으면)
     for (let i = 0; i < this.roamers.length; i += 1) {
@@ -592,8 +810,16 @@ export class VillageRoaming {
         if (!this.canSocial(a, player) || !this.canSocial(b, player)) continue;
         if (Math.hypot(a.x - b.x, a.z - b.z) > ROAM.socialRadius) continue;
         const duration = ROAM.socialMin + (ROAM.socialMax - ROAM.socialMin) * this.random();
+        // 둘 다 활동 중이면(벤치·낚시·물주기) 각자 하던 일을 한다
+        if (this.chattyActivity(a) && this.chattyActivity(b)) continue;
         for (const [me, other, lead] of [[a, b, true], [b, a, false]] as const) {
+          // 활동하던 쪽은 소품을 치우고(그리기가 상태로 안다) 일어나며, 한동안 다시 앉거나 활동하지 않는다
+          if (me.state === "sit") me.benchCooldown = ROAM.benchCooldown;
+          if (this.chattyActivity(me)) me.activityCooldown = ACTIVITY.activityCooldown;
           me.path = [];
+          me.bench = -1;
+          me.activity = null;
+          me.activitySpot = null;
           me.partner = other.id;
           me.socialLead = lead;
           this.enter(me, "social", duration);
@@ -603,10 +829,16 @@ export class VillageRoaming {
     for (const r of this.roamers) this.step(r, step, player);
   }
 
+  /** 수다를 받아 줄 만큼 활동(벤치·낚시·물주기)을 즐겼는지. left를 주면 활동이 그만큼은 남아 있어야 한다. */
+  private chattyActivity(r: Roamer, left = 0): boolean {
+    return (r.state === "sit" || r.state === "fish" || r.state === "water") && r.stateTime >= ACTIVITY.socialAfter &&
+      r.stateDuration - r.stateTime >= left;
+  }
+
   private canSocial(r: Roamer, player: FloorPoint | null): boolean {
     if (r.socialCooldown > 0 || r.id === this.talkTarget) return false;
     if (this.overhear && (r.id === this.overhear.tapped || r.id === this.overhear.partner)) return false;
-    if (r.state !== "walk" && r.state !== "idle" && r.state !== "fidget" && r.state !== "hobby") return false;
+    if (r.state !== "walk" && r.state !== "idle" && r.state !== "fidget" && r.state !== "hobby" && !this.chattyActivity(r)) return false;
     // 플레이어가 곁에 있으면 플레이어에게 인사하는 쪽이 먼저다
     return !player || Math.hypot(player.x - r.x, player.z - r.z) > ROAM.greetEnter;
   }
@@ -640,6 +872,26 @@ export class VillageRoaming {
         const bench = this.benchOf(r.bench);
         if (bench) r.heading = turn(r.heading, bench.heading, dt, ROAM.turnRate);
         if (!bench || r.stateTime >= r.stateDuration) this.standUp(r);
+        return;
+      }
+      case "fish":
+      case "water": {
+        // 바다(낚시)·나무(물주기)를 본 채로 느긋하게 한다(플레이어가 곁에 와도 하던 일을 하고, 그리기가 고개만 돌린다)
+        if (r.activitySpot) r.heading = turn(r.heading, r.activitySpot.heading, dt, ROAM.turnRate);
+        if (!r.activitySpot || r.stateTime >= r.stateDuration) this.endActivity(r);
+        return;
+      }
+      case "jog": {
+        // 달리는 중에 플레이어가 다가오면 멈춰 인사한다(숨 고르기 중이면 하던 대로 쉰다)
+        if (player && toPlayer <= ROAM.greetEnter && r.stateTime < r.jogRun) {
+          r.activity = null;
+          r.activitySpot = null;
+          r.activityCooldown = ACTIVITY.activityCooldown;
+          this.enter(r, "greetPlayer", Infinity);
+          break;
+        }
+        this.jog(r, dt);
+        if (r.stateTime >= r.stateDuration) this.endActivity(r);
         return;
       }
       case "social": {
@@ -682,9 +934,11 @@ export class VillageRoaming {
       target = r.path[0];
     }
     if (!target) {
-      // 벤치 앞에 왔으면(아직 비었으면) 앉는다
+      // 벤치 앞에 왔으면(아직 비었으면) 앉고, 활동 자리에 왔으면(다른 이웃이 차지하지 않았으면) 활동을 시작한다
       const bench = r.bench >= 0 ? this.benchOf(r.bench) : undefined;
+      const spot = r.activitySpot;
       if (bench && !this.rainy && this.benchFree(bench.index, r) && Math.hypot(bench.approach.x - r.x, bench.approach.z - r.z) < 0.3) this.sit(r, bench);
+      else if (spot && r.activity && !this.rainy && !this.spotTaken(r, spot) && Math.hypot(spot.x - r.x, spot.z - r.z) < 0.3) this.startActivity(r);
       else this.rest(r);
       return;
     }
@@ -745,6 +999,26 @@ export class VillageRoaming {
       if (moved < ROAM.stuckDistance) this.walkOn(r);
     }
   }
+}
+
+/** 조깅 중 달리는 때인지(숨 고르기 전). */
+export function jogRunning(r: Pick<Roamer, "state" | "stateTime" | "jogRun">): boolean {
+  return r.state === "jog" && r.stateTime < r.jogRun;
+}
+
+/** 산책 이웃의 활동 자리(낚시·조깅 시작·물주기). 같은 데이터면 같은 자료다. */
+const spotCache = new WeakMap<VillageData, Readonly<Record<Exclude<RoamActivity, "bench">, readonly ActivitySpot[]>>>();
+export function roamingActivitySpots(data: VillageData): Readonly<Record<Exclude<RoamActivity, "bench">, readonly ActivitySpot[]>> {
+  const cached = spotCache.get(data);
+  if (cached) return cached;
+  const free = (x: number, z: number) => roamerFree(data, x, z);
+  const spots = {
+    fish: fishingSpots(data, free),
+    jog: joggingSpots(data, free),
+    water: wateringSpots(data, free, (p) => nearDoor(data, p, ROAM.stopClearance))
+  };
+  spotCache.set(data, spots);
+  return spots;
 }
 
 /**

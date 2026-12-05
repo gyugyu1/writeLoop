@@ -1,4 +1,5 @@
-// 마을 산책 이웃의 행동 상태 머신(2026-12-05): 웨이포인트·문 앞 회피·여덟 상태(walk·idle·fidget·hobby·sit·social·greetPlayer·talking)·겹침 회피·막힘 탈출·벤치 앉기.
+// 마을 산책 이웃의 행동 상태 머신(2026-12-05): 웨이포인트·문 앞 회피·상태(walk·idle·fidget·hobby·sit·social·greetPlayer·talking, 2026-12-06 fish·jog·water는
+// village-activities.test)·겹침 회피·막힘 탈출·벤치 앉기.
 import { isFree } from "@/lib/lobby3d/engine";
 import { seededRandom } from "@/lib/lobby3d/village-roaming-schedule";
 import {
@@ -149,7 +150,8 @@ describe("상태 머신", () => {
     const r = roaming.roamers[0];
     const rests: { state: RoamState; duration: number }[] = [];
     let prev = r.motionSeq;
-    run(roaming, 600, null, () => {
+    // 카일은 조깅을 즐겨(2026-12-06) 쉬는 때가 드물어 20분을 본다
+    run(roaming, 1200, null, () => {
       if (r.motionSeq !== prev && (r.state === "idle" || r.state === "fidget")) rests.push({ state: r.state, duration: r.stateDuration });
       prev = r.motionSeq;
     });
@@ -223,8 +225,8 @@ describe("상태 머신", () => {
     expect(r.state).toBe("walk");
   });
 
-  it("여덟 상태를 모두 쓴다", () => {
-    expect([...ROAM_STATES].sort()).toEqual(["fidget", "greetPlayer", "hobby", "idle", "sit", "social", "talking", "walk"]);
+  it("열한 상태를 모두 쓴다(2026-12-06 낚시·조깅·물주기 추가)", () => {
+    expect([...ROAM_STATES].sort()).toEqual(["fidget", "fish", "greetPlayer", "hobby", "idle", "jog", "sit", "social", "talking", "walk", "water"]);
   });
 
   it("막히면(앞을 오래 가로막으면) 새 목표를 다시 고른다", () => {
@@ -268,7 +270,7 @@ describe("벤치 앉기(sit)", () => {
     }
   });
 
-  it("빈 벤치 앞에 오면 벤치 정면을 보고 6~12초 앉았다가 일어나 잠깐 선 뒤 산책을 이어 간다", () => {
+  it("빈 벤치 앞에 오면 벤치 정면을 보고 45~120초 느긋하게 앉았다가 일어나 잠깐 선 뒤 산책을 이어 간다", () => {
     const roaming = new VillageRoaming(data, ["luna"], { random: seededRandom(3) });
     const r = arriveAtBench(roaming, "luna", benches[0].index);
     run(roaming, 0.1);

@@ -38,7 +38,7 @@ const keepsake: NpcKeepsake = {
   key: "oliver-cloud-compass", nameKo: "올리버의 구름 나침반", nameEn: "Oliver's Cloud Compass",
   descriptionKo: "구름 위에서도 길을 잃지 않게 해 주는 나침반이에요.", receivedDate: "2026-12-06", futureFurnitureItemId: null
 };
-const wardrobe: Wardrobe = { items: [{ type: "capBlue", slot: "head", acquiredAt: "2026-12-01T00:00:00Z" }], equipped: {} as Wardrobe["equipped"] };
+const wardrobe: Wardrobe = { items: [{ type: "capBlue", slot: "hat", acquiredAt: "2026-12-01T00:00:00Z" }], equipped: {} as Wardrobe["equipped"] };
 const layout = { items: [], stored: [] } as unknown as LobbyLayout;
 const giftSession = (patch: Partial<NpcMissionSession> = {}): NpcMissionSession => ({ ...mission, giftGivenToday: true, ...patch });
 const reply = (patch: Partial<NpcGiftReplyResponse> = {}): NpcGiftReplyResponse => ({

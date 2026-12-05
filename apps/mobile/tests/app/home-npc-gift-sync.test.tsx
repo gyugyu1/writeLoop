@@ -203,8 +203,8 @@ function sheet() {
 }
 
 const wardrobe: Wardrobe = {
-  items: [{ type: "capBlue", slot: "head", acquiredAt: "2026-12-01T00:00:00Z" }],
-  equipped: { head: "capBlue" } as unknown as Wardrobe["equipped"]
+  items: [{ type: "capBlue", slot: "hat", acquiredAt: "2026-12-01T00:00:00Z" }],
+  equipped: { hat: "capBlue" } as unknown as Wardrobe["equipped"]
 };
 
 describe("이웃 선물 콜백 연결", () => {

@@ -69,6 +69,19 @@ export function historyScrollMaxHeight(windowHeight: number, bottomInset: number
   return Math.max(COMPOSE_SCROLL_MIN, tallDockMaxHeight(windowHeight) - HISTORY_CHROME - bottomInset);
 }
 
+/** 하루에 한 이웃과 나누는 내 답장 수(서버가 maxUserTurns를 주지 않는 옛 응답의 기본값) */
+export const DEFAULT_MAX_USER_TURNS = 3;
+
+/**
+ * 오늘 이 이웃과의 대화를 다 나눴는지. 3번째 답장 뒤 NPC가 작별 인사로 마무리하면 더 답장하지 않는다.
+ * 서버가 준 userTurnCount·maxUserTurns를 먼저 쓰고, 옛 응답에서는 USER 턴 수와 기본 3턴으로 판단한다.
+ */
+export function isNpcConversationFinished(session: NpcMissionSession | null): boolean {
+  if (!session) return false;
+  const used = session.userTurnCount ?? session.turns.filter((turn) => turn.speaker === "USER").length;
+  return used >= (session.maxUserTurns ?? DEFAULT_MAX_USER_TURNS);
+}
+
 function appendPhrase(draft: string, phrase: string) {
   const text = draft.trimEnd();
   const words = text.toLowerCase().replace(/\s+/g, " ");
@@ -139,7 +152,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   const { shownBalance, flight, clearFlight, chipStyle } = useLoopRewardMotion({
     balance: reward?.balance ?? null, earned, toRef: balanceRef, rootRef: sheetRef
   });
-  const atLimit = limited || (session?.turns.filter((turn) => turn.speaker === "USER").length ?? 0) >= 10;
+  // 오늘 이 이웃과 3턴을 다 나눴다(또는 서버가 429로 알렸다). 한도 안내 문구 없이 NPC의 작별 대사로 자연스럽게 마무리한다
+  const atLimit = limited || isNpcConversationFinished(session);
   const title = session ? session.npcName : NPC_DIALOGUE_TITLES[npcId];
   const turns = session?.turns ?? [];
   const latestIndex = turns.map((turn) => turn.speaker).lastIndexOf("NPC");
@@ -223,6 +237,14 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     return () => { request.current += 1; };
   }, [load, userId]);
 
+  // 대화를 다 나눈 뒤 답장 쓰기에 머물러 있었다면(다시 불러오기 등) 대화로 돌아가 작별 선택지를 보인다
+  useEffect(() => {
+    if (atLimit && mode === "compose") {
+      Keyboard.dismiss();
+      setMode("talk");
+    }
+  }, [atLimit, mode]);
+
   function changeMode(next: Mode) {
     if (next !== "compose") Keyboard.dismiss();
     if (next === "history") historyAtEnd.current = false;
@@ -266,7 +288,9 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
         setNotice("이미 처리 중인 답장이 있어요. 최신 대화를 확인해 주세요.");
         await load();
       } else if (cause instanceof ApiError && cause.status === 429) {
+        // 서버가 오늘 대화를 다 나눴다고 알리면 오류 대신 대화 마무리(대화 내역 · 잘 가!)로 부드럽게 넘어간다
         setLimited(true);
+        setDraft("");
       } else {
         // 같은 초안으로 다시 보낼 수 있게 답장 쓰기로 돌아간다
         setMode("compose");
@@ -289,6 +313,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   const login = () => router.push(buildLoginHref("/"));
   const stop: DialogueChoice = { label: "그만 말하기", onPress: onClose, accessibilityLabel: "그만 말하기" };
   const write: DialogueChoice = { label: "답장 쓰기", onPress: () => changeMode("compose"), primary: true };
+  // 오늘 대화를 다 나눈 뒤의 작별 선택지(답장 쓰기 없이 대화 내역과 인사로 닫기만)
+  const farewell: DialogueChoice = { label: "잘 가!", onPress: onClose, primary: true, accessibilityHint: "대화를 닫아요" };
   let choices: DialogueChoice[] = [];
   if (userId === null) {
     choices = [{ label: "로그인하기", onPress: login, primary: true }, { label: "닫기", onPress: onClose }];
@@ -298,7 +324,7 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
   } else if (mode === "talk" && !pending) {
     if (session) {
       choices = atLimit
-        ? [{ label: "대화 내역", onPress: () => changeMode("history"), primary: true }, stop]
+        ? [{ label: "대화 내역", onPress: () => changeMode("history") }, farewell]
         : [write, { label: "대화 내역", onPress: () => changeMode("history") }, stop];
     } else if (error) {
       choices = [{ label: "다시 불러오기", onPress: () => void load(), primary: true }, { label: "닫기", onPress: onClose }];
@@ -363,7 +389,6 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
                   {revealed && latestNpc?.suggestedExpression ? (
                     <NpcSuggestionCard suggestion={latestNpc.suggestedExpression} saves={saves} />
                   ) : null}
-                  {atLimit ? <Text style={styles.title}>오늘 대화를 마쳤어요. 내일 다시 만나요!</Text> : null}
                 </>
               )}
             </>
@@ -442,7 +467,8 @@ function MissionSheetContent({ npcId, userId, onClose, reply, onReaction, onClea
     </>
   ) : null;
 
-  const content = mode === "compose" ? composeContent ?? talkContent : mode === "history" ? historyContent ?? talkContent : talkContent;
+  // 대화를 다 나눈 뒤에는 답장 쓰기로 들어가지 않는다(429로 막힌 때도 대화로 돌아온다)
+  const content = mode === "compose" && !atLimit ? composeContent ?? talkContent : mode === "history" ? historyContent ?? talkContent : talkContent;
   return (
     <KeyboardFrame style={[styles.root, { paddingTop: insets.top }]}>
       {/* 위쪽은 어둡게 덮지 않는다: 대화 카메라가 비추는 두 사람이 밝게 보인다. 빈 곳을 누르면 닫힌다 */}

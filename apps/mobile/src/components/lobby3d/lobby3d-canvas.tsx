@@ -25,6 +25,7 @@ import {
   dialogueCameraPose,
   guardDialogueCamera,
   fittingCameraPose,
+  monologueCameraPose,
   stepDialogueBlend,
   type CameraPose,
   type DialoguePerson,
@@ -280,12 +281,15 @@ function Scene({
     npc: DialoguePerson | null;
     /** 함께 담는 사람(마을 수다 엿듣기의 두 번째 이웃). */
     others: readonly DialoguePerson[];
+    /** 플레이어 혼잣말 클로즈업(npc는 돌아보는 바닥 점이라 몸으로 지키지 않는다). */
+    solo: boolean;
     out: CameraPose & { near: number };
   }>({
     blend: 0,
     pose: null,
     npc: null,
     others: NO_BYSTANDERS,
+    solo: false,
     out: { position: { x: 0, y: 0, z: 0 }, lookAt: { x: 0, y: 0, z: 0 }, fovDeg: ROOM.fovDeg, near: CAMERA_NEAR }
   });
   const character = useRef<CharacterHandle | null>(null);
@@ -662,9 +666,13 @@ function Scene({
     const talkCamera = dialogueCamera.current;
     if (talk) {
       // 라룹이 펫과의 대화(라룹이를 직접 눌렀을 때)도 아래 대화창으로 보이므로 NPC 대화와 같은 비율(PET_TALK_COVER)을 비운다
-      talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER, currentArea() === "village", talk.others ?? NO_BYSTANDERS);
+      // 혼잣말(외출 집 노크 뒤)은 플레이어 한 사람을 대화창 위 화면 가운데에 담는 클로즈업이다(마을 야외 땅 잘림 방지는 같다)
+      talkCamera.pose = talk.solo
+        ? monologueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, DIALOGUE_SHEET_COVER, currentArea() === "village")
+        : dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER, currentArea() === "village", talk.others ?? NO_BYSTANDERS);
       talkCamera.npc = talk.npc;
       talkCamera.others = talk.others ?? NO_BYSTANDERS;
+      talkCamera.solo = Boolean(talk.solo);
     }
     talkCamera.blend = stepDialogueBlend(talkCamera.blend, talk ? 1 : 0, dt, sim.reduceMotion);
     const eased = talkCamera.blend * talkCamera.blend * (3 - 2 * talkCamera.blend);
@@ -672,7 +680,7 @@ function Scene({
     const pose = talkCamera.pose && talkCamera.npc && talkCamera.blend > 0
       ? guardDialogueCamera(
           blendCameraPose(basePose, talkCamera.pose, eased, talkCamera.out),
-          [{ x: sim.x, z: sim.z }, talkCamera.npc, ...talkCamera.others],
+          talkCamera.solo ? [{ x: sim.x, z: sim.z }] : [{ x: sim.x, z: sim.z }, talkCamera.npc, ...talkCamera.others],
           pet && petVisible ? [{ x: pet.x, z: pet.z, pet: true }] : NO_BYSTANDERS
         )
       : basePose;
@@ -680,6 +688,7 @@ function Scene({
       talkCamera.pose = null;
       talkCamera.npc = null;
       talkCamera.others = NO_BYSTANDERS;
+      talkCamera.solo = false;
     }
     if (Math.abs(persp.fov - pose.fovDeg) > 0.01 || Math.abs(persp.aspect - aspect) > 0.001 || Math.abs(persp.near - pose.near) > 0.001) {
       persp.fov = pose.fovDeg;

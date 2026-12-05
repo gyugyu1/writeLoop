@@ -118,17 +118,14 @@ export function activeVillageMarks(): Record<VillagePlaceId, MarkInfo<VillagePla
   return villageMarks;
 }
 
-/** 산책 중이라 비어 있는 이웃 집에 다가가면 띄우는 안내(들어가기 버튼 없이). */
-export const AWAY_HOUSE_PROMPT = "지금 마을을 산책하고 있어!";
 const NEIGHBOR_NAMES: Record<NeighborHouseArea, string> = {
   oliverHouse: "올리버", hazelHouse: "헤이즐", miloHouse: "마일로", lunaHouse: "루나", kyleHouse: "카일"
 };
 let awayHouseIds: ReadonlySet<NeighborHouseArea> = new Set();
-const awayMarks = new Map<string, MarkInfo<VillagePlaceId>>();
 
 /**
- * 마을을 산책하느라 집을 비운 이웃(홈의 산책 스케줄). 그 집 문 앞 말풍선은 동물의 숲처럼 "○○는 지금 마을을 산책하고 있어!"만 띄우고
- * 들어가기 버튼을 숨겨 입장을 막는다. 집에 있는 이웃의 집은 그대로다.
+ * 마을을 산책하느라 집을 비운 이웃(홈의 산책 스케줄). 그 집 문 앞 말풍선도 집에 있을 때와 같은 '들어가기'다(노크할 때까지는 있는지 모른다).
+ * 들어가기를 누르면 문을 두드려도 대답이 없고, 플레이어 클로즈업과 혼잣말(awayHouseMonologue)로 이어진다. 밤에는 창 불빛을 켜지 않는다.
  */
 export function setAwayNeighborHouses(ids: ReadonlySet<NeighborHouseArea>): void {
   awayHouseIds = ids;
@@ -139,16 +136,13 @@ export function isAwayNeighborHouse(id: string): id is NeighborHouseArea {
   return awayHouseIds.has(id as NeighborHouseArea);
 }
 
-function awayMarkOf(base: MarkInfo<VillagePlaceId>): MarkInfo<VillagePlaceId> {
-  const cached = awayMarks.get(base.id);
-  if (cached && cached.faceTo === base.faceTo && cached.approach === base.approach) return cached;
-  const name = NEIGHBOR_NAMES[base.id as NeighborHouseArea];
-  const mark = { ...base, prompt: `${name}${endsWithBatchim(name) ? "은" : "는"} ${AWAY_HOUSE_PROMPT}`, buttonLabel: "" };
-  awayMarks.set(base.id, mark);
-  return mark;
+/** 외출 중인 이웃 집 문을 두드려도 대답이 없을 때 플레이어가 하는 혼잣말(이름 받침에 따라 '이/가'). */
+export function awayHouseMonologue(id: NeighborHouseArea): string {
+  const name = NEIGHBOR_NAMES[id];
+  return `지금은 ${name}${endsWithBatchim(name) ? "이" : "가"} 집에 없나 봐... 마을을 산책하고 있을지도 몰라!`;
 }
 
-/** 낱말 끝 글자에 받침이 있는지(한글이 아니면 없다고 본다). 이야/야를 고른다. */
+/** 낱말 끝 글자에 받침이 있는지(한글이 아니면 없다고 본다). 이야/야, 이/가를 고른다. */
 function endsWithBatchim(word: string): boolean {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   return code >= 0 && code <= 11171 && code % 28 !== 0;
@@ -322,8 +316,7 @@ export function markInfo(id: PlaceId): MarkInfo<PlaceId> {
   if (id in SHOP_MARKS) return SHOP_MARKS[id as ShopPlaceId];
   if (id in CLOTHING_MARKS) return CLOTHING_MARKS[id as ClothingPlaceId];
   if (id in villageMarks) {
-    const mark = villageMarks[id as VillagePlaceId];
-    return isAwayNeighborHouse(id) ? awayMarkOf(mark) : mark;
+    return villageMarks[id as VillagePlaceId];
   }
   return MARKS[id as MarkId];
 }

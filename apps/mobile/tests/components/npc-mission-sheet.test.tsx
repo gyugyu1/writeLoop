@@ -3,9 +3,9 @@ import { AccessibilityInfo, DeviceEventEmitter, Dimensions, StyleSheet } from "r
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COIN_LAND_MS, COUNT_UP_MS } from "@/components/loop-card/loop-coin-flight";
 import { router } from "expo-router";
-import NpcMissionSheet, { TALL_DOCK_RATIO, composeScrollMaxHeight, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
+import NpcMissionSheet, { DEFAULT_MAX_USER_TURNS, TALL_DOCK_RATIO, isNpcConversationFinished, composeScrollMaxHeight, historyScrollMaxHeight, tallDockMaxHeight } from "@/components/home/npc-mission-sheet";
 import { ApiError, getSavedExpressions, getTodayNpcMission, replyNpcMission, saveExpression } from "@/lib/api";
-import type { NpcMissionReplyResponse } from "@/lib/types";
+import type { NpcMissionReplyResponse, NpcMissionSession } from "@/lib/types";
 import { cleared, episodeDay, firstClear, keepInTouch, mission, personalized, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
@@ -247,22 +247,85 @@ test("기본과 보너스를 함께 적립하면 대기 말풍선을 바꾸고 �
   }
 });
 
-test.each(["10회", "429"])("%s 한도에 닿으면 오늘 대화를 마치고 답장 쓰기 선택지를 거둔다", async (limit) => {
-  if (limit === "10회") {
-    jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission,
-      turns: Array.from({ length: 10 }, (_, i) => ({ ...cleared.turns[1], turnNo: i + 1 })) });
-  } else {
-    jest.mocked(replyNpcMission).mockRejectedValue(new ApiError("내일 다시", 429));
+/** 오늘 3턴을 다 나누고 NPC가 작별 인사로 마무리한 대화(서버 필드는 patch로 덧붙인다) */
+const FAREWELL_EN = "It was so nice talking with you. See you tomorrow!";
+function talkedTurns(userTurns: number, farewell = true) {
+  const turns: NpcMissionSession["turns"] = [mission.turns[0]];
+  for (let i = 0; i < userTurns; i += 1) {
+    turns.push({ turnNo: turns.length + 1, speaker: "USER", messageEn: `Reply ${i + 1}`, translationKo: null, tipKo: null,
+      suggestedExpression: null, practicedExpression: null });
+    const last = i === userTurns - 1;
+    turns.push({ turnNo: turns.length + 1, speaker: "NPC", messageEn: last && farewell ? FAREWELL_EN : `Tell me more ${i + 1}?`,
+      translationKo: last && farewell ? "이야기 즐거웠어. 내일 또 보자!" : "더 말해 줘?", tipKo: null,
+      suggestedExpression: null, practicedExpression: null });
   }
+  return turns;
+}
+const choiceNames = () => within(screen.getByTestId("dialogue-choice-bubble")).getAllByRole("button")
+  .map((button) => button.props.accessibilityLabel);
+
+test("하루 3턴 기본값: 서버 필드가 없어도 USER 3턴이면 마치고, 2턴이면 답장을 더 쓸 수 있다", () => {
+  expect(DEFAULT_MAX_USER_TURNS).toBe(3);
+  expect(isNpcConversationFinished(null)).toBe(false);
+  expect(isNpcConversationFinished({ ...mission, turns: talkedTurns(2, false) })).toBe(false);
+  expect(isNpcConversationFinished({ ...mission, turns: talkedTurns(3) })).toBe(true);
+  // 서버가 준 값이 먼저다
+  expect(isNpcConversationFinished({ ...mission, turns: talkedTurns(3), maxUserTurns: 5 })).toBe(false);
+  expect(isNpcConversationFinished({ ...mission, turns: talkedTurns(1, false), userTurnCount: 3, maxUserTurns: 3 })).toBe(true);
+});
+
+test.each([
+  ["USER 3턴(옛 응답)", {}],
+  ["서버 필드 userTurnCount·maxUserTurns", { userTurnCount: 3, maxUserTurns: 3 }]
+])("그날 3턴을 마친 뒤 다시 말을 걸면(%s) 한도 문구 없이 마지막 작별 대사와 대화 내역 · 잘 가!만 보인다", async (_name, patch) => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, turns: talkedTurns(3), ...patch });
   await render(sheet());
-  if (limit === "429") { await typeReply("Hello"); await send(); }
-  expect(screen.getByText(/오늘 대화를 마쳤어요/)).toBeOnTheScreen();
-  expect(screen.queryByLabelText("영어 답장")).toBeNull();
+  await skipTyping();
+  expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
+  expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
   expect(screen.queryByRole("button", { name: "답장 쓰기" })).toBeNull();
+  expect(screen.queryByLabelText("영어 답장")).toBeNull();
   // 대화 내역은 볼 수 있고, 내역에서도 답장 쓰기는 없다
   await fireEvent.press(screen.getByRole("button", { name: "대화 내역" }));
   expect(screen.getByTestId("npc-mission-history")).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "답장 쓰기" })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
+  await fireEvent.press(screen.getByRole("button", { name: "잘 가!" }));
+  expect(props.onClose).toHaveBeenCalledTimes(1);
+});
+
+test("3번째 답장을 보내면 NPC 작별 인사가 타자기로 나온 뒤 선택지가 대화 내역 · 잘 가!로 바뀐다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, turns: talkedTurns(2, false) });
+  jest.mocked(replyNpcMission).mockResolvedValue({ session: { ...cleared, turns: talkedTurns(3) }, loopReward: null, bonusReward: null });
+  await render(sheet());
+  await typeReply("Bye for now!");
+  await send();
+  // 작별 대사가 한 글자씩 나오는 동안에는 선택지가 없다
+  expect(screen.queryByTestId("dialogue-choice-bubble")).toBeNull();
+  await skipTyping();
+  expect(screen.getByText(FAREWELL_EN)).toBeOnTheScreen();
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
+  expect(screen.queryByText(/한도|오늘 대화를 마쳤어요/)).toBeNull();
+});
+
+test("서버가 maxUserTurns를 더 크게 주면 3턴 뒤에도 답장 쓰기가 남는다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...mission, turns: talkedTurns(3, false), userTurnCount: 3, maxUserTurns: 5 });
+  await render(sheet());
+  await skipTyping();
+  expect(choiceNames()).toEqual(["답장 쓰기", "대화 내역", "그만 말하기"]);
+});
+
+test("429가 와도 오류 문구 없이 대화 마무리(대화 내역 · 잘 가!)로 부드럽게 넘어간다", async () => {
+  jest.mocked(replyNpcMission).mockRejectedValue(new ApiError("오늘 이 이웃과 나눌 수 있는 대화를 모두 마쳤어요.", 429));
+  await render(sheet());
+  await typeReply("Hello");
+  await send();
+  await skipTyping();
+  expect(screen.queryByLabelText("영어 답장")).toBeNull();
+  expect(screen.queryByText(/한도|마쳤어요|받지 못했어요/)).toBeNull();
+  expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
+  expect(choiceNames()).toEqual(["대화 내역", "잘 가!"]);
 });
 
 test("409 재조회까지 실패하면 답장을 다시 보내기 전에 최신 대화를 복구한다", async () => {

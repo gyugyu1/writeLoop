@@ -128,6 +128,10 @@ export interface NpcMissionSession {
   episode?: NpcEpisode | null;
   /** 이 세션에서 적립한 종류별 룹 합계. 옛 서버 응답에는 없다(rewardPoints + practiceBonusPoints로 대신한다). */
   rewards?: NpcSessionRewards | null;
+  /** 오늘 이 이웃에게 보낸 내 답장 수. 옛 서버 응답에는 없다(USER 턴 수로 대신한다). */
+  userTurnCount?: number;
+  /** 하루에 이 이웃과 나눌 수 있는 내 답장 수(하루 3턴). 옛 서버 응답에는 없다(3으로 대신한다). */
+  maxUserTurns?: number;
 }
 
 export interface NpcFriendship {

@@ -7,7 +7,7 @@ import { dialogueTagColor, type DialogueSpeakerId } from "@/lib/npc-dialogue";
 type Props = {
   /** 말하는 쪽(이름표 색). NPC 여섯 또는 라룹이 펫("laroop") */
   npc: DialogueSpeakerId;
-  /** 이름표 글(이름 · 역할) */
+  /** 이름표 글(이름 · 역할). 빈 글이면 이름표 없이 판만 보인다(플레이어 혼잣말) */
   title: string;
   /** 판 맨 위에 둘 작은 표시(게임 정보가 아니라 코인 날아가기 같은 연출 도착점). 대화창은 기본적으로 대화만 보인다 */
   meta?: ReactNode;
@@ -118,11 +118,14 @@ export const NpcDialogueBox = forwardRef<View, Props>(function NpcDialogueBox(
         ) : null}
         </View>
       </View>
-      <View testID="npc-dialogue-name-tag" pointerEvents="none" style={[styles.tag, { backgroundColor: dialogueTagColor(npc) }]}>
-        <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.tagText}>
-          {title}
-        </Text>
-      </View>
+      {/* 이름표가 빈 글이면(플레이어 혼잣말) 이름표를 두지 않는다 */}
+      {title ? (
+        <View testID="npc-dialogue-name-tag" pointerEvents="none" style={[styles.tag, { backgroundColor: dialogueTagColor(npc) }]}>
+          <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={CONTROL_MAX_FONT_SCALE} style={styles.tagText}>
+            {title}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 });

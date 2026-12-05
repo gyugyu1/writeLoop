@@ -899,6 +899,8 @@ describe("마을 건물 문 열기·입장 연출", () => {
     await arriveAtHome();
     await pressBubble("들어가기");
     expect(sim().doorway).toMatchObject({ kind: "enter", building: "home" });
+    // 내 집은 노크하지 않고 바로 문을 민다(노크는 이웃 집만)
+    expect(sim().doorway?.knockTaps ?? 0).toBe(0);
     await steps(0.1);
     expect(sim().snapshot(Date.now()).bubbleText).toBe("");
     // 걸어 들어가는 동안 다시 누르거나 걸을 수 없다

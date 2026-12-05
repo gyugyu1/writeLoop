@@ -543,7 +543,7 @@ export interface NpcCue {
   readonly npcGreets: number;
   readonly reduceMotion: boolean;
   /** 대화 중이면 대화 상대 NPC의 바닥 자리. 이 NPC가 그 자리(가까이)에 서 있으면 플레이어 쪽으로 몸을 돌린다. */
-  readonly dialogue?: { npc: { x: number; z: number; pet?: boolean } } | null;
+  readonly dialogue?: { npc: { x: number; z: number; pet?: boolean }; solo?: boolean } | null;
   /** 플레이어 바닥 자리(대화 중 마주 볼 곳). */
   readonly x?: number;
   readonly z?: number;
@@ -565,7 +565,7 @@ export function followNpcCue(npc: BuiltNpc | null | undefined, cue: NpcCue | nul
     // 대화 중이고 이 NPC가 대화 상대면 플레이어 쪽으로 몸을 돌리고, 아니면 처음 방향으로 돌아온다(라룹이 펫과의 대화에는 NPC가 끼지 않는다)
     const talk = cue.dialogue?.npc;
     let partner = false;
-    if (talk && !talk.pet && cue.x !== undefined && cue.z !== undefined) {
+    if (talk && !talk.pet && !cue.dialogue?.solo && cue.x !== undefined && cue.z !== undefined) {
       npc.group.getWorldPosition(cuePoint);
       partner = Math.hypot(cuePoint.x - talk.x, cuePoint.z - talk.z) <= DIALOGUE_NPC_RADIUS;
     }

@@ -8,7 +8,7 @@
 import PRE_JSON from "./village-layout-pre-town-hall.json";
 import { buildVillageData, occludingBuildings, type VillageData, type VillageDataOptions, type VillageLayout } from "@/lib/lobby3d/village";
 
-/** 개편 전 기본 배치 파일 내용(017933c8의 village-layout.json). */
+/** 개편 전 기본 배치 파일 내용(feat/3d-game 219e3bbb의 village-layout.json: 이웃집 다섯 채를 포함한 열 채). */
 export const PRE_TOWN_HALL_JSON = PRE_JSON;
 
 const FAR = [-500, -500, -499, -499] as const;

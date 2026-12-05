@@ -27,11 +27,12 @@ function fakeBuilding(): THREE.Object3D {
 }
 
 describe("마을에 따로 놓는 건물", () => {
-  it("배치 파일에서 separate인 두 상점과 두 이웃집, 마을 시청(2026-12-05)만 고른다", () => {
-    expect(separateVillageBuildings().map((b) => b.id)).toEqual(["hairSalon", "makeupShop", "oliverHouse", "hazelHouse", "townHall"]);
+  it("배치 파일에서 separate인 두 상점과 다섯 이웃집, 마을 시청(2026-12-05)만 고른다", () => {
+    const ids = ["hairSalon", "makeupShop", "oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"];
+    expect(separateVillageBuildings().map((b) => b.id)).toEqual([...ids, "townHall"]);
     expect(LAYOUT.townHall.separate).toBe(true);
     const separate = LAYOUT.buildings.filter((b) => (b as { separate?: boolean }).separate === true).map((b) => b.id);
-    expect(separate).toEqual(["hairSalon", "makeupShop", "oliverHouse", "hazelHouse"]);
+    expect(separate).toEqual(ids);
   });
 
   it("벽 둘레 가로를 땅 가로에 맞춰 키우고, 벽 가운데를 땅 가운데에, 벽 앞면을 땅 앞에 두어 bld-<id> 묶음으로 놓는다", () => {

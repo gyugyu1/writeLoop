@@ -4,6 +4,7 @@ import { AppState } from "react-native";
 import { getNpcMissionRecords, getTodayLaroopDialogue } from "@/lib/api";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import type { PetDialogueData } from "@/lib/laroop-dialogue";
+import { NEIGHBOR_IDS, isNeighborId } from "@/lib/lobby3d/neighbor-house";
 import { toDateKey } from "@/lib/now-in-english/time";
 import type { NpcMissionSession } from "@/lib/types";
 
@@ -14,7 +15,7 @@ export function usePetDialogue(userId: number | null, ready: boolean) {
   const request = useRef(0);
   const remember = useCallback((session: NpcMissionSession) => {
     const { npcId, missionDate, status, targetExpressions } = session;
-    if ((npcId === "oliver" || npcId === "hazel") && missionDate === toDateKey(new Date()) &&
+    if (isNeighborId(npcId) && missionDate === toDateKey(new Date()) &&
         (status === "ACTIVE" || status === "CLEARED")) {
       data.missions[npcId] = { missionDate, status, targetExpressions: Array.isArray(targetExpressions)
         ? targetExpressions.filter(x => typeof x === "string" && x.trim()) : [] };
@@ -31,8 +32,8 @@ export function usePetDialogue(userId: number | null, ready: boolean) {
       void Promise.resolve().then(() => getTodayLaroopDialogue()).then(pack => {
         if (current()) data.pack = pack?.date === toDateKey(new Date()) ? pack : null;
       }).catch(() => { if (current()) data.pack = null; });
-      // 오늘의 세션은 이웃별 최대 하나. records는 세션 생성 없이 최근 갱신 순으로 조회한다.
-      void Promise.resolve().then(() => getNpcMissionRecords(4)).then(records => {
+      // 오늘의 세션은 이웃별 최대 하나. records는 세션 생성 없이 최근 갱신 순으로 조회한다(주민 수의 두 배).
+      void Promise.resolve().then(() => getNpcMissionRecords(NEIGHBOR_IDS.length * 2)).then(records => {
         if (!current() || !Array.isArray(records) || today !== toDateKey(new Date())) return;
         for (const session of records) {
           if (session && before[session.npcId] === data.missions[session.npcId]) remember(session);

@@ -5,7 +5,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { villageWork } from "@/lib/lobby3d/village-work";
 import { DEFAULT_VILLAGE_DATA, type VillageBuilding, type VillageBuildingId } from "@/lib/lobby3d/village";
 
-// 마을 모델 파일(lobby-village.glb)에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍 2026-12-01, 마을 시청 2026-12-05).
+// 마을 모델 파일(lobby-village.glb)에 굽지 않고 따로 놓는 건물(미용실·메이크업 숍, 2026-12-01. 이웃집 다섯 채 포함, 마을 시청 2026-12-05).
 // 마을 시청(town-hall.glb)은 바닥 둘레(벽·처마 1/4 높이 아래) 가로 10.55칸이 땅 가로와 같아 원래 크기 그대로 놓이고, 정면 계단 끝이 땅 앞(z1)에 온다.
 // 시청의 양개문(door-townHall-left·right, 경첩 묶음)은 2단계 실내 입장 때 열 수 있게 원본 그대로 둔다(문 노드 규칙 door-<id>와 달라 드나들기 연출이 돌리지 않는다).
 // 나중에 사람마다 마을 배치를 다르게 하려고 건물을 따로 둔다. 배치 파일(village-layout.json)의 땅(rect)에 맞춰 앱이 놓고,
@@ -22,6 +22,12 @@ const SEPARATE_MODELS: Partial<Record<VillageBuildingId, () => string>> = {
   oliverHouse: () => require("../../../assets/models/village-buildings/oliver-house.glb") as string,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   hazelHouse: () => require("../../../assets/models/village-buildings/hazel-house.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  miloHouse: () => require("../../../assets/models/village-buildings/milo-house.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  lunaHouse: () => require("../../../assets/models/village-buildings/luna-house.glb") as string,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  kyleHouse: () => require("../../../assets/models/village-buildings/kyle-house.glb") as string,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   townHall: () => require("../../../assets/models/village-buildings/town-hall.glb") as string
 };

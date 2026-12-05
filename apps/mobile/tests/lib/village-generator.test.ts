@@ -3,11 +3,12 @@ import { createHash } from "node:crypto";
 import { footstepSurfaceAt } from "@/lib/lobby3d/footstep-surface";
 import * as engine from "@/lib/lobby3d/engine";
 import { buildVillageData, DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT as base, insidePlaza, type VillageLayout } from "@/lib/lobby3d/village";
-import { generateVillageLayout, VILLAGE_RESERVED } from "@/lib/lobby3d/village-generator";
+import { generateVillageLayout, generateVillageLayoutV1, VILLAGE_RESERVED } from "@/lib/lobby3d/village-generator";
 import { islandZoneAt } from "@/lib/lobby3d/village-island";
 
 // 2026-12-05 마을 시청·중앙 광장 개편: 마을 가운데 광장(돌 포장)과 그 북쪽 시청은 늘 같은 자리이고,
-// 건물 7채는 광장·시청 예약 구역 밖, 시드 마을 경계 원(반지름 30) 안 풀밭에 놓이며, 문 앞 흙길은 광장 가장자리(또는 먼저 이은 길)에 닿는다.
+// 건물 열 채(V1 일곱 채와 뒤에 덧붙이는 이웃집 셋)는 광장·시청 예약 구역 밖, 시드 마을 경계 원(반지름 30) 안 풀밭에 놓이며,
+// 문 앞 흙길은 광장 가장자리(또는 먼저 이은 길)에 닿는다.
 import { pathCells } from "@/lib/lobby3d/village-paths";
 import { villagePathIndex } from "@/lib/lobby3d/village-decor";
 
@@ -17,7 +18,10 @@ const distance = (a: Rect, b: Rect) =>
 const plaza: Rect = base.plaza.rect;
 const RADIUS = base.boundary.radius;
 const offsets = { home: 2.5, furnitureShop: 5, clothingShop: 5.2, hairSalon: 3.65,
-  makeupShop: 3.95, oliverHouse: 6 * 0.4400070671, hazelHouse: 6 * 0.35017348 };
+  makeupShop: 3.95, oliverHouse: 6 * 0.4400070671, hazelHouse: 6 * 0.35017348,
+  miloHouse: 6 * 0.5613049541, lunaHouse: 6 * 0.5251424509, kyleHouse: 6 * 0.5391410375 } as Record<string, number>;
+/** 2026-12-05에 V1 마을 뒤에 덧붙이는 새 이웃집 셋. */
+const ADDED = new Set(["miloHouse", "lunaHouse", "kyleHouse"]);
 
 /** 흙길 칸과 광장 포장 칸(칸 가운데가 광장 안)이 하나로 이어졌는지 본다(광장 가운데 칸에서 출발). */
 function connectedRoad(paths: readonly Rect[]) {
@@ -40,14 +44,31 @@ function connectedRoad(paths: readonly Rect[]) {
 }
 
 test("버전 1은 반복 생성해도 같고 시드가 바뀌면 건물과 나무 모두 달라진다", () => {
-  const first = generateVillageLayout(0xffffffff, 1);
-  const geometry = [first.buildings.map((b) => [b.rect, b.door]), first.paths, first.trees];
+  // V1 일곱 채 마을의 해시(시청·광장 개편 기준)
+  const v1 = generateVillageLayoutV1(0xffffffff)!;
+  const geometry = [v1.buildings.map((b) => [b.rect, b.door]), v1.paths, v1.trees];
   expect(createHash("sha256").update(JSON.stringify(geometry)).digest("hex")).toMatchInlineSnapshot(`"059b993d5e54cf096ea3ef72e34101a015d71e55c0221950caef2d9051426d8c"`);
+  const first = generateVillageLayout(0xffffffff, 1);
   expect(first).toEqual(generateVillageLayout(0xffffffff, 1));
   const second = generateVillageLayout(1, 1);
   expect(first.buildings).not.toEqual(second.buildings);
   expect(first.trees).not.toEqual(second.trees);
 });
+
+test.each(Array.from({ length: 24 }, (_, i) => Math.imul(i + 7, 2654435761) >>> 0))(
+  "시드 %i: 새 이웃집 셋은 V1 마을(일곱 채·길·나무 차례)을 바꾸지 않고 뒤에 덧붙는다", (seed) => {
+    const v1 = generateVillageLayoutV1(seed)!;
+    const layout = generateVillageLayout(seed, 1);
+    expect(layout.buildings.slice(0, 7)).toEqual(v1.buildings);
+    expect(layout.buildings.slice(7).map((b) => b.id)).toEqual(["miloHouse", "lunaHouse", "kyleHouse"]);
+    expect(layout.paths.slice(0, v1.paths.length)).toEqual(v1.paths);
+    // 옮긴 나무만 자리가 바뀌고(차례·종류는 그대로) 새 집·길에 걸리지 않은 나무는 그대로다
+    expect(layout.trees).toHaveLength(v1.trees.length);
+    expect(layout.treeKinds).toEqual(v1.treeKinds);
+    const moved = layout.trees.filter(([x, z], i) => x !== v1.trees[i][0] || z !== v1.trees[i][1]).length;
+    expect(moved).toBeLessThanOrEqual(10);
+  }
+);
 
 test("지원하지 않는 버전과 경로 검증 재시도 소진은 기본 배치로 복귀한다", () => {
   expect(generateVillageLayout(123, 2)).toBe(base);
@@ -94,7 +115,10 @@ test.each(Array.from({ length: 48 }, (_, i) => Math.imul(i + 1, 2654435761) >>> 
       // 광장·시청 예약 구역과 바위를 침범하지 않는다(문 앞 두 칸도)
       const entrance: Rect = [Math.round(b.doorX) - 1, front, Math.round(b.doorX) + 1, front + 2];
       expect([VILLAGE_RESERVED, rock].every((r) => distance(r, b.rect) > 0 && distance(r, entrance) > 0)).toBe(true);
-      expect(lots.every((r) => distance(r, b.rect) >= 6)).toBe(true);
+      // V1 일곱 채끼리는 6칸, 새 이웃집은 다른 모든 건물과 3칸 넘게 떨어진다
+      expect(lots.every((r) => distance(r, b.rect) >= (ADDED.has(b.id) ? 3 - 1e-9 : 6))).toBe(true);
+      // 새 집 땅은 어느 길과도 겹치지 않는다(길 옆에 맞닿기만 한다)
+      if (ADDED.has(b.id)) expect(layout.paths.filter(([x0, z0, x1, z1]) => x < x1 && x0 < right && z < z1 && z0 < front)).toEqual([]);
       lots.push(b.rect);
       expect(road.has(`${Math.floor(approach.x)},${Math.floor(approach.z)}`)).toBe(true);
       expect(outline.inside(approach.x, approach.z)).toBe(true);

@@ -89,7 +89,7 @@ describe("[spec] 117 바뀔 동작: 마을 안 28그루(명세 1·3, 결정 03)"
 
   it("T4 자리(명세 1 표): 그대로 두는 11자리는 있고, 빠지는 옛 17자리에는 나무가 없다", () => {
     const now = new Set(LAYOUT.trees.map(([x, z]) => key(x, z)));
-    expect({ kept: KEPT_TREES_117.length, missing: KEPT_TREES_117.filter(([x, z]) => !now.has(key(x, z))).map(([x, z]) => key(x, z)) }).toEqual({ kept: 11, missing: [] });
+    expect({ kept: KEPT_TREES_117.length, missing: KEPT_TREES_117.filter(([x, z]) => !now.has(key(x, z))).map(([x, z]) => key(x, z)) }).toEqual({ kept: 9, missing: [] }); // 새 이웃집(2026-12-05) 때 11자리 가운데 둘을 옮겼다
     expect({ removed: REMOVED_TREES_117.length, stillThere: REMOVED_TREES_117.filter(([x, z]) => now.has(key(x, z))).map(([x, z]) => key(x, z)) }).toEqual({ removed: 17, stillThere: [] });
   });
 

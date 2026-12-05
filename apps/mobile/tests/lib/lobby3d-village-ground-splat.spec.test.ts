@@ -208,7 +208,8 @@ describe("[spec] 102 바뀔 동작: 맨땅·이끼를 섞을 자리 지도(명�
     });
     // 115 ②: 생울타리에서 4칸 넘게 대신 원 경계에서 4칸 넘게 안쪽
     const far = villageGrid().filter((p) => inVillage(p) && treeDistance(p) > 4 && circleInsideDistance(p) > 4 && rectsDistance(VILLAGE_PATH_RECTS, p) > 3.5 && !inBuilding(p));
-    expect({ tree: nearTree.length > 200, far: far.length > 1000 }).toEqual({ tree: true, far: true });
+    // 2026-12-05: 마일로·루나·카일 집 땅과 문 앞 길이 풀밭을 차지해 먼 풀밭 표본이 약 750칸으로 줄었다(그 전 기준 1000칸)
+    expect({ tree: nearTree.length > 200, far: far.length > 600 }).toEqual({ tree: true, far: true });
     const treeMoss = mean(nearTree.map((p) => sampleMap(map, 1, p.x, p.z)));
     const farMoss = mean(far.map((p) => sampleMap(map, 1, p.x, p.z)));
     expect({ tree: Number(treeMoss.toFixed(3)), far: Number(farMoss.toFixed(3)), placed: farMoss <= treeMoss / 2 }).toEqual({

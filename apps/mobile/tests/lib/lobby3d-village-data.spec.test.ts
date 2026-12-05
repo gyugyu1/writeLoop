@@ -74,11 +74,12 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     expect({ x0: X0 < 0, z0: Z0 < 0, x1: X1 >= LAYOUT.width, z1: Z1 >= LAYOUT.depth }).toEqual({ x0: true, z0: true, x1: true, z1: true });
   });
 
-  it("A2: 라룹이 집과 상점 네 곳, 이웃집 두 채, 올리버 집 앞 우체통의 이름표가 있다", () => {
-    // 2026-12-04: 올리버 집 앞 우체통(오늘의 엽서) 장소가 더해졌다
+  it("A2: 라룹이 집과 상점 네 곳, 이웃집 다섯 채, 올리버 집 앞 우체통의 이름표가 있다", () => {
+    // 2026-12-04: 올리버 집 앞 우체통(오늘의 엽서) 장소가 더해졌다. 2026-12-05: 마일로·루나·카일 집이 더해졌다
     const labels = Object.values(VILLAGE_PLACES).map((p) => p.label);
-    expect(labels).toHaveLength(8);
-    expect([...labels].sort()).toEqual(["가구점", "라룹이 집", "옷집", "미용실", "메이크업 숍", "올리버의 우체통 집", "헤이즐의 버섯 온실", "우체통"].sort());
+    expect(labels).toHaveLength(11);
+    expect([...labels].sort()).toEqual(["가구점", "라룹이 집", "옷집", "미용실", "메이크업 숍", "올리버의 우체통 집", "헤이즐의 버섯 온실",
+      "마일로의 빵 오두막", "루나의 초승달 오두막", "카일의 숲길 통나무집", "우체통"].sort());
   });
 
   it("A3: 일곱 장소의 문 앞에 모두 걸어서 설 수 있다", () => {
@@ -128,22 +129,23 @@ describe("[spec] 마을 모양과 데이터(A1~A12)", () => {
     expect(LAYOUT.lanterns).toHaveLength(4);
   });
 
-  it("A8: 건물 일곱의 가운데 자리는 걸어갈 수 없다", () => {
-    expect(VILLAGE_BUILDINGS).toHaveLength(7);
+  it("A8: 건물 열의 가운데 자리는 걸어갈 수 없다", () => {
+    expect(VILLAGE_BUILDINGS).toHaveLength(10);
     for (const b of VILLAGE_BUILDINGS) {
       const [x0, z0, x1, z1] = b.rect;
       expect({ id: b.id, free: isFree((x0 + x1) / 2, (z0 + z1) / 2) }).toEqual({ id: b.id, free: false });
     }
   });
 
-  it("모든 건물 부지는 서로 6칸 이상 떨어지고 길과 광장을 침범하지 않는다", () => {
+  it("모든 건물 부지는 서로 6칸 이상(2026-12-05에 더한 이웃집 셋은 다른 건물과 3칸 이상) 떨어지고 길과 광장을 침범하지 않는다", () => {
+    const added = new Set(["miloHouse", "lunaHouse", "kyleHouse"]);
     const plazaAndPaths = [[30, 18, 42, 28], ...LAYOUT.paths];
-    for (const [index, { rect }] of VILLAGE_BUILDINGS.entries()) {
+    for (const [index, { id, rect }] of VILLAGE_BUILDINGS.entries()) {
       const [left, back, right, front] = rect;
       expect(plazaAndPaths.filter(([x0, z0, x1, z1]) => left < x1 && x0 < right && back < z1 && z0 < front)).toEqual([]);
-      for (const { rect: [x0, z0, x1, z1] } of VILLAGE_BUILDINGS.slice(index + 1)) {
+      for (const { id: other, rect: [x0, z0, x1, z1] } of VILLAGE_BUILDINGS.slice(index + 1)) {
         const gap = Math.hypot(Math.max(0, left - x1, x0 - right), Math.max(0, back - z1, z0 - front));
-        expect(gap).toBeGreaterThanOrEqual(6);
+        expect(gap).toBeGreaterThanOrEqual(added.has(id) || added.has(other) ? 3 : 6);
       }
     }
   });

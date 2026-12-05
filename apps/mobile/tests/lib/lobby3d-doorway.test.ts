@@ -54,10 +54,10 @@ describe("문 열기 곡선", () => {
   });
 });
 
-describe("7채의 구역·문 노드 짝", () => {
+describe("10채의 구역·문 노드 짝", () => {
   it("들어갈 구역마다 그 건물이고(옷집은 두 층 모두), 마을은 없다", () => {
     expect(
-      ["room", "shop", "clothing1", "clothing2", "oliverHouse", "hazelHouse", "hairSalon", "makeupShop", "village"].map((a) => [a, doorBuildingOfArea(a)])
+      ["room", "shop", "clothing1", "clothing2", "oliverHouse", "hazelHouse", "hairSalon", "makeupShop", "miloHouse", "lunaHouse", "kyleHouse", "village"].map((a) => [a, doorBuildingOfArea(a)])
     ).toEqual([
       ["room", "home"],
       ["shop", "furnitureShop"],
@@ -67,30 +67,65 @@ describe("7채의 구역·문 노드 짝", () => {
       ["hazelHouse", "hazelHouse"],
       ["hairSalon", "hairSalon"],
       ["makeupShop", "makeupShop"],
+      ["miloHouse", "miloHouse"],
+      ["lunaHouse", "lunaHouse"],
+      ["kyleHouse", "kyleHouse"],
       ["village", null]
     ]);
   });
 
   it("문 노드 이름은 door-<건물>이고, 이름에서 건물을 되찾는다(문짝·유리·불빛 메시는 문 노드가 아니다)", () => {
     expect(DOOR_BUILDINGS.map(doorNodeName)).toEqual([
-      "door-home", "door-furnitureShop", "door-clothingShop", "door-oliverHouse", "door-hazelHouse", "door-hairSalon", "door-makeupShop"
+      "door-home", "door-furnitureShop", "door-clothingShop", "door-oliverHouse", "door-hazelHouse", "door-hairSalon", "door-makeupShop",
+      "door-miloHouse", "door-lunaHouse", "door-kyleHouse"
     ]);
     for (const id of DOOR_BUILDINGS) expect(doorBuildingOfNode(doorNodeName(id))).toBe(id);
-    for (const name of ["door-home-leaf", "glow-door-oliverHouse-window", "door-cafe", "bld-home", "door-"]) expect(doorBuildingOfNode(name)).toBeNull();
+    for (const name of ["door-home-leaf", "glow-door-oliverHouse-window", "door-cafe", "bld-home", "door-", "door-miloHouse-leaf", "glass-door-kyleHouse",
+      "glow-door-miloHouse-pane"]) expect(doorBuildingOfNode(name)).toBeNull();
   });
 
-  it("앱이 읽는 모델 파일 다섯에 7채의 문 노드가 하나씩 있다", () => {
+  it("앱이 읽는 모델 파일 여덟에 10채의 문 노드가 하나씩 있다", () => {
     const files: Record<string, string[]> = {
       "lobby-village.glb": ["door-home", "door-furnitureShop", "door-clothingShop"],
       "village-buildings/oliver-house.glb": ["door-oliverHouse"],
       "village-buildings/hazel-house.glb": ["door-hazelHouse"],
       "village-buildings/hair-salon.glb": ["door-hairSalon"],
-      "village-buildings/makeup-shop.glb": ["door-makeupShop"]
+      "village-buildings/makeup-shop.glb": ["door-makeupShop"],
+      "village-buildings/milo-house.glb": ["door-miloHouse"],
+      "village-buildings/luna-house.glb": ["door-lunaHouse"],
+      "village-buildings/kyle-house.glb": ["door-kyleHouse"]
     };
     for (const [file, doors] of Object.entries(files)) {
       const found = glbNodeNames(file).filter((n) => doorBuildingOfNode(n) !== null);
       expect({ file, found }).toEqual({ file, found: doors });
     }
+  });
+});
+
+describe("새 이웃집 셋(2026-12-05)의 문 노드", () => {
+  /** GLB의 노드(이름·자리·회전·배율). */
+  function glbNodes(file: string) {
+    const bytes = readFileSync(join(__dirname, "../../assets/models", file));
+    const length = bytes.readUInt32LE(12);
+    return (JSON.parse(bytes.subarray(20, 20 + length).toString("utf8")) as {
+      nodes: { name?: string; translation?: number[]; rotation?: number[]; scale?: number[]; children?: number[] }[];
+    }).nodes;
+  }
+
+  // 납품 door-manifest.json(new-neighbors-3-houses 납품)의 왼쪽 경첩 자리와 걸어 들어갈 깊이
+  it.each([
+    ["miloHouse", "milo-house.glb", [0.01, 0.208, 2.417]],
+    ["lunaHouse", "luna-house.glb", [-0.22, 0.208, 2.417]],
+    ["kyleHouse", "kyle-house.glb", [-0.13, 0.208, 2.417]]
+  ] as const)("%s: 문 노드는 왼쪽 경첩 자리에 닫힌 채(회전 0·배율 1) 있고, 문짝은 그 아래에 있으며, 걸어 들어갈 깊이는 1.38이다", (id, file, hinge) => {
+    const nodes = glbNodes(`village-buildings/${file}`);
+    const door = nodes.find((n) => n.name === doorNodeName(id))!;
+    door.translation!.forEach((v, i) => expect(v).toBeCloseTo(hinge[i], 4));
+    expect(door.rotation ?? [0, 0, 0, 1]).toEqual([0, 0, 0, 1]);
+    expect(door.scale ?? [1, 1, 1]).toEqual([1, 1, 1]);
+    expect((door.children ?? []).map((i) => nodes[i].name)).toContain(`${doorNodeName(id)}-leaf`);
+    expect(DOOR_WALK_IN_DEPTH[id]).toBe(1.38);
+    expect(doorBuildingOfArea(id)).toBe(id);
   });
 });
 
@@ -126,7 +161,8 @@ describe("연출의 단계·문 각·자리", () => {
   it("문 안쪽 자리는 경첩 면에서 안쪽(-Z)으로 걸어 들어갈 깊이만큼이다(문 가운데 x)", () => {
     expect(INSIDE).toEqual({ x: APPROACH.x, z: 12 - DOOR_WALK_IN_DEPTH.home });
     expect(DOOR_WALK_IN_DEPTH).toEqual({
-      home: 0.85, furnitureShop: 0.85, clothingShop: 0.85, oliverHouse: 1.09, hazelHouse: 1.01, hairSalon: 0.85, makeupShop: 0.85
+      home: 0.85, furnitureShop: 0.85, clothingShop: 0.85, oliverHouse: 1.09, hazelHouse: 1.01, hairSalon: 0.85, makeupShop: 0.85,
+      miloHouse: 1.38, lunaHouse: 1.38, kyleHouse: 1.38
     });
   });
 

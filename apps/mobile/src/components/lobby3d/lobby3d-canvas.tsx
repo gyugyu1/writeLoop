@@ -74,7 +74,11 @@ import type { EditMark, EditWallMark, EditZone } from "@/lib/lobby3d/lobby-edit"
 // 책임별 부분은 canvas/ 아래에 있다: types(속성·타입), textures(절차 그림), world-kit·world(방 짓기), furniture-pose(가구 자리·띄우기),
 // edit-overlay(꾸미기 격자·칸 칠), picking(누르기 판정), warmup(셰이더·그림 미리 준비), layers(마을·가구점·옷집 층), dispose(자원 해제).
 
+/** 모델 키가 1.0 이상인 주민(이름표 자리를 더 높게 둔다). 헤이즐·셀린은 0.9대라 낮은 자리를 쓴다. */
+const TALL_RESIDENTS: ReadonlySet<string> = new Set(["oliver", "leo", "milo", "luna", "kyle"]);
+
 // 밖으로 내보내는 타입은 예전 자리(이 파일)에서 그대로 가져가게 다시 내보낸다.
+
 export type { LobbyCanvasEdit, Lobby3dCanvasProps, LobbyPointerPhase, LobbyProjection, ToonSettings } from "./canvas/types";
 
 export default function Lobby3dCanvas({ viewWidth, ...props }: Lobby3dCanvasProps) {
@@ -362,7 +366,7 @@ function Scene({
           ...(Object.keys(SHOP_LABEL_POINTS) as ShopPlaceId[]).map((id) => [id, new THREE.Vector3(SHOP_LABEL_POINTS[id].x, SHOP_LABEL_POINTS[id].y, SHOP_LABEL_POINTS[id].z)]),
           ...Object.values(RESIDENT_INTERIORS).flatMap((h) => [
             [h.exit.id, new THREE.Vector3(h.door.x, 0.55, h.door.z)],
-            [h.id, new THREE.Vector3(h.stand.x, h.id === "oliver" || h.id === "leo" ? 2.7 : 2.3, h.stand.z)]
+            [h.id, new THREE.Vector3(h.stand.x, TALL_RESIDENTS.has(h.id) ? 2.7 : 2.3, h.stand.z)]
           ])
         ]
       ) as Record<PlaceId, THREE.Vector3>,

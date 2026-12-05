@@ -175,8 +175,9 @@ describe("[spec] 107 그대로 둘 동작: 배치 파일, 막힌 칸, 장소, �
     expect({ ...VILLAGE_START }).toEqual({ x: 35.5, z: 12.9, heading: 0 });
     const info = markInfo("home");
     expect({ prompt: info.prompt, buttonLabel: info.buttonLabel }).toEqual({ prompt: "집으로 들어갈까?", buttonLabel: "들어가기" });
-    // 2026-12-01: 미용실·메이크업 숍이 뒤에 더해졌다(앞 셋의 차례는 그대로)
-    expect(VILLAGE_BUILDINGS.map((b) => b.id)).toEqual(["home", "furnitureShop", "clothingShop", "hairSalon", "makeupShop", "oliverHouse", "hazelHouse"]);
+    // 2026-12-01: 미용실·메이크업 숍이 뒤에 더해졌다(앞 셋의 차례는 그대로). 2026-12-05: 마일로·루나·카일 집이 맨 뒤에 더해졌다
+    expect(VILLAGE_BUILDINGS.map((b) => b.id)).toEqual(["home", "furnitureShop", "clothingShop", "hairSalon", "makeupShop", "oliverHouse", "hazelHouse",
+      "miloHouse", "lunaHouse", "kyleHouse"]);
   });
 
   it("K4 마을 모델(lobby-village.glb)에서 장면 뿌리 묶음 이름이 기준 커밋과 같고, bld-home 밖 묶음(가구점·옷집, 길, 소품, 생울타리, 울타리, 풍차, 나무 틀, 불빛 판)의 메시(삼각형 수·점 자리)가 기준 커밋과 같다", () => {

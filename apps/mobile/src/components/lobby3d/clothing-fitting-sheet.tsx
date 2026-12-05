@@ -1,11 +1,11 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Image, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import ShopBounce from "./shop-bounce";
 import LobbySheet from "@/components/home/lobby-sheet";
 import { catalogItem, useItemCatalog } from "@/lib/item-catalog-store";
 import { useItemFiles } from "@/lib/item-files";
 import { wearableIcon } from "@/lib/lobby3d/wearable-icons";
-import { CLOTHING_OUTFITS, CLOTHING_PRODUCTS, clothingCart, clothingCartBlock, clothingDisplayed, subscribeClothingCart, subscribeClothingDisplay, type ClothingProduct } from "@/lib/lobby3d/clothing-stock";
+import { CLOTHING_PRODUCTS, clothingCart, clothingCartBlock, clothingDisplayed, subscribeClothingCart, subscribeClothingDisplay, type ClothingProduct } from "@/lib/lobby3d/clothing-stock";
 import { BODY_WEARABLES, isWearableDrawable, wearableLabel, wearableSlotOf, type WearLook } from "@/lib/lobby3d/wear";
 import type { WardrobeSlot } from "@/lib/types";
 import { fontFamilyFor } from "@/theme/fonts";
@@ -95,20 +95,6 @@ export function fittingItems(displayed: Readonly<Record<string, boolean>>, owned
   return items;
 }
 
-/** 세트의 구성품 착장(부위 → 아이템 ID). 진열 해제된 구성품은 뺀다. 피팅룸에는 세트 버튼이 없지만 로비 화면이 아직 가져다 쓴다. */
-export function outfitPieces(outfitId: string, displayed: Readonly<Record<string, boolean>>): Partial<WearLook> {
-  const outfit = CLOTHING_OUTFITS.find((o) => o.id === outfitId);
-  const pieces: Partial<WearLook> = {};
-  if (!outfit) return pieces;
-  for (const itemId of outfit.itemIds) {
-    const product = CLOTHING_PRODUCTS.find((p) => p.id === itemId);
-    if (!product || !displayed[product.id]) continue;
-    const id = fittingItemId(product);
-    pieces[wearableSlotOf(id) ?? product.slot] = id;
-  }
-  return pieces;
-}
-
 interface ClothingFittingSheetProps {
   visible: boolean;
   /** 지금 임시 착장. */
@@ -119,8 +105,6 @@ interface ClothingFittingSheetProps {
   owned: ReadonlySet<string>;
   /** 그 부위에 입는다(null이면 벗는다). */
   onWear: (slot: WardrobeSlot, id: string | null) => void;
-  /** 옛 세트 버튼용(피팅룸에서 세트 버튼을 없애 더는 부르지 않는다). */
-  onOutfit?: (outfitId: string) => void;
   onCancel: () => void;
   onFinish: (productIds: string[]) => void;
   /** 바깥 화면(라룹이)을 옆으로 끌 때: 돌릴 각도(라디안). 화면 폭만큼 끌면 한 바퀴. */
@@ -134,6 +118,10 @@ export default function ClothingFittingSheet({ visible, look, baseLook, equipped
   const { width } = useWindowDimensions();
   const [tried, setTried] = useState<Partial<WearLook> | null>(null);
   const [chosenSlot, setChosenSlot] = useState<WardrobeSlot | null>(null);
+  // 창은 늘 마운트돼 있어 직접 고른 탭이 남는다: 열고 닫을 때마다 지워 다음에 입은 부위 탭부터 열리게 한다
+  useEffect(() => {
+    setChosenSlot(null);
+  }, [visible]);
   const rotateRef = useRef(onRotate);
   rotateRef.current = onRotate;
   const widthRef = useRef(width);
@@ -236,6 +224,8 @@ export default function ClothingFittingSheet({ visible, look, baseLook, equipped
                 accessibilityState={{ selected: worn }}
                 style={[styles.tile, { width: tileWidth }, worn && styles.tileWorn]}
                 onPress={() => {
+                  // 벗어서 look이 비어도 지금 보던 부위 탭에 머문다
+                  setChosenSlot(slot);
                   setTried(worn ? null : { [slot]: item.id });
                   onWear(slot, worn ? null : item.id);
                 }}

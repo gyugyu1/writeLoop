@@ -1,5 +1,5 @@
 {
-  "_comment": "바깥 마을 배치. 앱(village.ts: 막힌 칸·장소)이 읽는다(모델 스크립트 scripts/lobby3d/build-village.py는 예전 배치로 lobby-village.glb를 구웠다: 구운 집·가구점·옷집·벤치의 원래 자리는 앱의 BAKED_* 상수가 기억하고 지금 배치 자리로 옮긴다). 좌표는 로비와 같은 칸 단위(x 왼쪽→오른쪽, z 뒤→앞, 앞이 카메라 쪽). 건물 땅 크기는 부품으로 조립하는 건물이면 3칸(Kenney 한 칸) 단위이고, 모델(model)을 쓰는 건물은 모델 벽 가로를 땅 가로에 맞춘다(문 x는 모델의 문 자리). 길(paths)은 [x0, z0, x1, z1] 칸 사각형이다(x1·z1은 들지 않음). 시드 마을 경계는 원(boundary: 가운데 x·z, 반지름 30)이고, 섬(village-island)에서는 그 밖으로 풀밭·모래사장이 이어진다. 마을 가운데에는 늘 같은 자리의 중앙 광장(plaza: 돌 포장 사각형 rect, 모서리 반지름 corner)과 그 바로 북쪽(-z)에서 광장을 보는 마을 시청(townHall: 시드가 옮기지 않는 랜드마크, 정면 계단 끝이 땅 앞 z1)이 있고, 분수·가로등·벤치는 광장 안에 시청 정면과 출입 동선을 비우고 놓는다. 벤치 rot 90은 +x(오른쪽), -90은 -x(왼쪽)를 본다. 나무(trees)는 마을 안 나무 자리 [x, z]이고 그 종류는 같은 순서의 treeKinds(A 활엽수·Pine 소나무)다. 나무는 건물·길·광장·소품과 겹치지 않게 둔다. buildings·paths·trees는 시드 마을 생성기(village-generator.ts)가 고른 기본 배치다. 건물의 separate가 true면 마을 모델에 굽지 않고 앱이 따로 놓는 모델이다(components/lobby3d/village-buildings.ts).",
+  "_comment": "바깥 마을 배치. 앱(village.ts: 막힌 칸·장소)이 읽는다(모델 스크립트 scripts/lobby3d/build-village.py는 예전 배치로 lobby-village.glb를 구웠다: 구운 집·가구점·옷집·벤치의 원래 자리는 앱의 BAKED_* 상수가 기억하고 지금 배치 자리로 옮긴다). 좌표는 로비와 같은 칸 단위(x 왼쪽→오른쪽, z 뒤→앞, 앞이 카메라 쪽). 건물 땅 크기는 부품으로 조립하는 건물이면 3칸(Kenney 한 칸) 단위이고, 모델(model)을 쓰는 건물은 모델 벽 가로를 땅 가로에 맞춘다(문 x는 모델의 문 자리). 길(paths)은 [x0, z0, x1, z1] 칸 사각형이다(x1·z1은 들지 않음). 시드 마을 경계는 원(boundary: 가운데 x·z, 반지름 30)이고, 섬(village-island)에서는 그 밖으로 풀밭·모래사장이 이어진다. 마을 가운데에는 늘 같은 자리의 중앙 광장(plaza: 돌 포장 사각형 rect, 모서리 반지름 corner)과 그 바로 북쪽(-z)에서 광장을 보는 마을 시청(townHall: 시드가 옮기지 않는 랜드마크, 정면 계단 끝이 땅 앞 z1)이 있고, 분수·가로등·벤치는 광장 안에 시청 정면과 출입 동선을 비우고 놓는다. 벤치 rot 90은 +x(오른쪽), -90은 -x(왼쪽)를 본다. 나무(trees)는 마을 안 나무 자리 [x, z]이고 그 종류는 같은 순서의 treeKinds(A 활엽수·Pine 소나무)다. 나무는 건물·길·광장·소품과 겹치지 않게 둔다. buildings(열 채: 일곱 채와 2026-12-05 이웃집 셋)·paths·trees는 시드 마을 생성기(village-generator.ts)가 고른 기본 배치다. 건물의 separate가 true면 마을 모델에 굽지 않고 앱이 따로 놓는 모델이다(components/lobby3d/village-buildings.ts).",
   "width": 70,
   "depth": 60,
   "boundary": {
@@ -125,6 +125,48 @@
       "model": "hazel-house",
       "door": 6.101040879999999,
       "separate": true
+    },
+    {
+      "id": "miloHouse",
+      "label": "마일로의 빵 오두막",
+      "rect": [
+        2,
+        13,
+        8,
+        19
+      ],
+      "floors": 1,
+      "model": "milo-house",
+      "door": 5.3678297246,
+      "separate": true
+    },
+    {
+      "id": "lunaHouse",
+      "label": "루나의 초승달 오두막",
+      "rect": [
+        23,
+        1,
+        29,
+        7
+      ],
+      "floors": 1,
+      "model": "luna-house",
+      "door": 26.1508547054,
+      "separate": true
+    },
+    {
+      "id": "kyleHouse",
+      "label": "카일의 숲길 통나무집",
+      "rect": [
+        48,
+        13,
+        54,
+        19
+      ],
+      "floors": 1,
+      "model": "kyle-house",
+      "door": 51.234846225,
+      "separate": true
     }
   ],
   "fountain": {
@@ -164,7 +206,7 @@
   ],
   "trees": [
     [
-      52.5,
+      55.75,
       17.6
     ],
     [
@@ -177,15 +219,15 @@
     ],
     [
       11.2,
-      18.6
+      17.1
     ],
     [
-      3.3,
+      3.05,
       22.4
     ],
     [
       16.4,
-      18.9
+      17.15
     ],
     [
       55.2,
@@ -264,7 +306,7 @@
       32.9
     ],
     [
-      27.3,
+      30.8,
       5.3
     ],
     [
@@ -390,6 +432,30 @@
       30,
       17,
       32
+    ],
+    [
+      4,
+      19,
+      20,
+      21
+    ],
+    [
+      20,
+      7,
+      22,
+      12
+    ],
+    [
+      20,
+      7,
+      27,
+      9
+    ],
+    [
+      44,
+      19,
+      52,
+      21
     ]
   ]
 }

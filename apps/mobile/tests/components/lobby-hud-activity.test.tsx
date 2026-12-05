@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
-import { ActivityHudProvider, HudEdge } from "@/components/lobby3d/screen/activity-hud";
+import { ActivityHudProvider, HudEdge, type HudActivity } from "@/components/lobby3d/screen/activity-hud";
 import { createStore } from "@/components/lobby3d/screen/store";
 import { LobbySim } from "@/lib/lobby3d/engine";
 
@@ -31,7 +31,7 @@ it("앉아서 가구를 사용하는 구간과 바닥에 앉아 쉬는 자세를
 });
 
 it.each([false, true])("활동 때 한 번 숨고, 다시 움직이면 복귀를 취소한다 (동작 줄이기 %s)", async (reduceMotion) => {
-  const activity = createStore(false);
+  const activity = createStore<HudActivity>("idle");
   // Jest에는 네이티브 프레임이 없으므로 드라이버가 목표값을 적용하는 부분만 대신한다.
   const timing = jest.spyOn(Animated, "timing").mockImplementation((value, config) => ({
     start: () => (value as Animated.Value).setValue(Number(config.toValue)),
@@ -44,7 +44,7 @@ it.each([false, true])("활동 때 한 번 숨고, 다시 움직이면 복귀를
   );
   expect(timing).not.toHaveBeenCalled();
   expect(edge("top").props.pointerEvents).toBe("box-none");
-  await act(() => { activity.set(true); activity.set(true); });
+  await act(() => { activity.set("busy"); activity.set("busy"); });
   expect(timing).toHaveBeenCalledTimes(1);
   expect(timing.mock.calls[0][1]).toMatchObject({ toValue: 0, duration: 200, useNativeDriver: true });
   await act(() => jest.advanceTimersByTime(220));
@@ -57,10 +57,10 @@ it.each([false, true])("활동 때 한 번 숨고, 다시 움직이면 복귀를
     if (reduceMotion) expect(style.transform).toBeUndefined();
     else expect(style.transform).toEqual(side === "right" ? [{ translateX: 20 }] : [{ translateY: side === "top" ? -20 : 20 }]);
   }
-  await act(() => { activity.set(false); jest.advanceTimersByTime(399); activity.set(true); jest.advanceTimersByTime(500); });
+  await act(() => { activity.set("idle"); jest.advanceTimersByTime(399); activity.set("busy"); jest.advanceTimersByTime(500); });
   expect(edge("right").props.pointerEvents).toBe("none");
   expect(timing.mock.calls.some(([, config]) => config.toValue === 1)).toBe(false);
-  await act(() => { activity.set(false); jest.advanceTimersByTime(399); });
+  await act(() => { activity.set("idle"); jest.advanceTimersByTime(399); });
   expect(edge("bottom").props.pointerEvents).toBe("none");
   await act(() => jest.advanceTimersByTime(1));
   expect(timing.mock.calls.at(-1)?.[1]).toMatchObject({ toValue: 1, duration: 300, useNativeDriver: true });
@@ -69,7 +69,7 @@ it.each([false, true])("활동 때 한 번 숨고, 다시 움직이면 복귀를
     expect(edge(side).props.pointerEvents).toBe("box-none");
     expect(StyleSheet.flatten(edge(side).props.style).opacity).toBe(1);
   }
-  await act(() => { activity.set(true); activity.set(false); });
+  await act(() => { activity.set("busy"); activity.set("idle"); });
   await view.unmount();
   const callsAtUnmount = timing.mock.calls.length;
   // 렌더러가 예약한 정리 작업까지 진행해도 복귀 애니메이션은 시작하지 않는다.

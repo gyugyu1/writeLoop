@@ -1,16 +1,18 @@
 // 카메라 가림 디더(occlusion-dither): 시선·상자 교차, 렌즈 바로 앞 가림, 부드러운 보간·복귀, 실내·특수 시점 비활성,
-// 나무 캡슐, 4x4 Bayer 문턱, 둥근 지평선 셰이더 패치와의 공존을 본다.
+// 좁은 시선 원뿔(나무·건물 국소 디더), 4x4 Bayer 문턱, 둥근 지평선 셰이더 패치와의 공존을 본다.
 import * as THREE from "three";
 import {
   OCCLUSION_DITHER,
   bayer4,
   boxDistance,
+  buildingDitherKeep,
   buildingOcclusionGoal,
   capsuleKeep,
   curvedBox,
   ditherKeeps,
   resetOcclusionView,
   segmentHitsBox,
+  sightConeMask,
   stepOcclusionFade,
   updateOcclusionView,
   type BoxLike,
@@ -18,6 +20,7 @@ import {
 } from "@/lib/lobby3d/occlusion-dither";
 import {
   OCCLUSION_COMMON_GLSL,
+  OCCLUSION_FRAGMENT_GLSL,
   enableOcclusionCapsule,
   enableOcclusionDither,
   installOcclusionDither,
@@ -84,9 +87,14 @@ describe("건물 가림 판정", () => {
 
   it("카메라가 지붕에 바짝 붙어 렌즈 바로 앞을 덮으면 더 옅게(nearKeep) 하고, 카메라 뒤에 있는 가까운 건물은 옅게 하지 않는다", () => {
     expect(OCCLUSION_DITHER.nearKeep).toBeLessThan(OCCLUSION_DITHER.blockedKeep);
-    const v = view(true, { x: 20, z: 0 }, { x: 3, y: 7, z: 18 });
+    expect(OCCLUSION_DITHER.nearDistance).toBeLessThanOrEqual(1.5);
+    const v = view(true, { x: 20, z: 0 }, { x: 3, y: 6.8, z: 17 });
     v.lookAt = { x: 3, y: 0, z: 5 };
     expect(buildingOcclusionGoal(v, HOUSE, false, OFF)).toBe(OCCLUSION_DITHER.nearKeep);
+    // 예전 4칸 안이던 거리(2.2칸)에서 시선이 지붕을 비껴가면 옅게 하지 않는다
+    const off = view(true, { x: 30, z: 0 }, { x: 3, y: 8, z: 18 });
+    off.lookAt = { x: 30, y: 0, z: 1 };
+    expect(buildingOcclusionGoal(off, HOUSE, false, OFF)).toBe(1);
     // 카메라가 집 반대쪽(+z 멀리)의 라룹이를 보며 집에 등을 진다
     v.player = { x: 3, y: 0, z: 40 };
     v.lookAt = { x: 3, y: 0, z: 40 };
@@ -98,9 +106,19 @@ describe("건물 가림 판정", () => {
 
   it("옅어진 동안(holding)은 넓은 여유로 붙잡아 경계에서 켜졌다 꺼졌다 하지 않는다", () => {
     // 몸통·머리 시선이 집 옆 모서리를 살짝 비껴가는 자리
-    const edge = view(true, { x: 6.6, z: 8 }, { x: 6.6, y: 10, z: 38 });
+    const edge = view(true, { x: 6.2, z: 8 }, { x: 6.2, y: 10, z: 38 });
     expect(buildingOcclusionGoal(edge, HOUSE, false, OFF)).toBe(1);
     expect(buildingOcclusionGoal(edge, HOUSE, true, OFF)).toBe(OCCLUSION_DITHER.blockedKeep);
+  });
+
+  it("여유가 좁아 건물 옆을 지나가면(벽에서 0.5칸) 가리지 않는다(예전 여유 0.25·붙잡기 0.85면 켜졌다)", () => {
+    expect(OCCLUSION_DITHER.margin).toBeLessThanOrEqual(0.05);
+    expect(OCCLUSION_DITHER.margin + OCCLUSION_DITHER.holdMargin).toBeLessThanOrEqual(0.3);
+    const side = view(true, { x: 6.5, z: 8 }, { x: 6.5, y: 10, z: 38 });
+    expect(buildingOcclusionGoal(side, HOUSE, false, OFF)).toBe(1);
+    expect(buildingOcclusionGoal(side, HOUSE, true, OFF)).toBe(1);
+    // 집 앞을 지나가도(집은 라룹이 뒤) 그대로다
+    expect(buildingOcclusionGoal(view(true, { x: 3, z: 16.5 }), HOUSE, true, OFF)).toBe(1);
   });
 
   it("라룹이가 건물 뒷면 바로 뒤(지붕 처마 밑)에 붙어 서도 가린다", () => {
@@ -197,9 +215,51 @@ describe("시점 갱신과 나무 캡슐", () => {
     expect(capsuleKeep(mid, { ...camA, w: 0 }, body)).toBe(1);
     // 세기가 반이면 반만 옅다
     expect(capsuleKeep(mid, { ...camA, w: 0.5 }, body)).toBeCloseTo(1 + (OCCLUSION_DITHER.treeKeep - 1) * 0.5, 9);
-    // 가장자리로 갈수록 부드럽게 1에 가까워진다
-    const ks = [0, 1, 1.5, 2, 2.5].map((dx) => capsuleKeep({ x: dx, y: 5.5, z: 15 }, camA, body));
+    // 가장자리로 갈수록 부드럽게 1에 가까워진다(시선 가운데 자리의 반지름은 coneRadius의 반)
+    const ks = [0, 0.3, 0.45, 0.6, 0.7].map((dx) => capsuleKeep({ x: dx, y: 5.5, z: 15 }, camA, body));
     for (let i = 1; i < ks.length; i += 1) expect(ks[i]).toBeGreaterThanOrEqual(ks[i - 1]);
+    expect(ks[0]).toBeLessThan(ks[3]);
+    expect(ks[4]).toBe(1);
+  });
+
+  it("원뿔은 좁다: 라룹이 옆 나무(1.6칸)·카메라 가까운 옆 나무(1칸)는 그대로고, 반지름은 카메라 쪽으로 거리에 비례해 줄어 화면에서 같은 크기다", () => {
+    const camA = { x: 0, y: 10, z: 30, w: 1 };
+    const body = { x: 0, y: 1.1, z: 0 };
+    expect(OCCLUSION_DITHER.coneRadius).toBeLessThanOrEqual(1.4);
+    // 라룹이 바로 앞 옆(예전 반지름 1.7 안)
+    expect(capsuleKeep({ x: 1.6, y: 1.4, z: 1 }, camA, body)).toBe(1);
+    // 카메라 앞 3칸쯤 옆으로 1칸(예전 반지름 2.5 안)
+    expect(capsuleKeep({ x: 1, y: 9, z: 27 }, camA, body)).toBe(1);
+    // 화면에서 같은 크기: 시선 거리 비율이 같으면 반지름 비율도 같아 남길 비율이 같다
+    const at = (k: number, side: number) => ({ x: side * k, y: 10 - 8.9 * k, z: 30 - 30 * k });
+    expect(capsuleKeep(at(0.25, 0.25 * 0.3), camA, body)).toBeCloseTo(capsuleKeep(at(0.5, 0.5 * 0.3), camA, body), 6);
+  });
+
+  it("라룹이를 바로 가리는 앞쪽 시선만 뚫고, 라룹이 옆·뒤(몸통 앞 coneEndGap 너머)는 뚫지 않는다", () => {
+    const a = { x: 0, y: 10, z: 30 };
+    const b = { x: 0, y: 1.1, z: 0 };
+    const len = Math.hypot(8.9, 30);
+    const along = (s: number) => ({ x: 0, y: 10 - (8.9 * s) / len, z: 30 - (30 * s) / len });
+    expect(sightConeMask(along(len - 1.5), a, b)).toBe(1);
+    expect(sightConeMask(along(len - 0.4), a, b)).toBeGreaterThan(0);
+    expect(sightConeMask(along(len - 0.4), a, b)).toBeLessThan(1);
+    expect(sightConeMask(along(len - 0.05), a, b)).toBe(0);
+    expect(sightConeMask(along(len + 1), a, b)).toBe(0);
+    // 카메라 뒤
+    expect(sightConeMask({ x: 0, y: 11, z: 33 }, a, b)).toBe(0);
+  });
+
+  it("건물은 시선 원뿔 안에서만 유니폼 값만큼 옅고, 원뿔 밖 벽·지붕과 유니폼 1이면 그대로다", () => {
+    const a = { x: 0, y: 10, z: 30 };
+    const b = { x: 0, y: 1.1, z: 0 };
+    const onLine = { x: 0, y: 5.5, z: 15 };
+    expect(buildingDitherKeep(onLine, OCCLUSION_DITHER.blockedKeep, a, b)).toBeCloseTo(OCCLUSION_DITHER.blockedKeep, 9);
+    expect(buildingDitherKeep({ x: 2, y: 5.5, z: 15 }, OCCLUSION_DITHER.blockedKeep, a, b)).toBe(1);
+    expect(buildingDitherKeep(onLine, 1, a, b)).toBe(1);
+    // 건물 앞면(6칸 폭)을 시선 높이에서 0.1칸 간격으로 훑으면 옅어지는 폭은 원뿔 지름(2·반지름) 안이다
+    let cut = 0;
+    for (let x = -3; x <= 3; x += 0.1) if (buildingDitherKeep({ x, y: 5.5, z: 15 }, OCCLUSION_DITHER.blockedKeep, a, b) < 1) cut += 0.1;
+    expect(cut).toBeLessThanOrEqual(OCCLUSION_DITHER.coneRadius + 0.1);
   });
 });
 
@@ -241,6 +301,14 @@ describe("셰이더 패치: 둥근 지평선과 공존", () => {
     expect(chunks.worldpos_vertex).toContain("occlusionWorld.y -= WORLD_CURVE_DROP( occlusionWorld );");
     expect(chunks.clipping_planes_fragment).toContain("occlusionBayer4( gl_FragCoord.xy )");
     expect(chunks.clipping_planes_fragment).toContain("discard");
+  });
+
+  it("건물 디더도 시선 원뿔(occlusionConeMask)로 국소만 버리고, 셰이더 수치는 계산 모듈과 같다", () => {
+    expect(OCCLUSION_FRAGMENT_GLSL).toContain("mix( 1.0, occlusionFade, occlusionConeMask( vOcclusionWorld ) )");
+    expect(OCCLUSION_COMMON_GLSL).toContain(`float r = ${OCCLUSION_DITHER.coneRadius} * s / len;`);
+    expect(OCCLUSION_COMMON_GLSL).toContain(`smoothstep( r * ${OCCLUSION_DITHER.coneInner}, r, d )`);
+    expect(OCCLUSION_COMMON_GLSL).toContain(`len - ${OCCLUSION_DITHER.coneEndGap}`);
+    expect(OCCLUSION_COMMON_GLSL).toContain(`len - ${OCCLUSION_DITHER.coneEndStart}`);
   });
 
   it("디더 글은 OCCLUSION_DITHER·OCCLUSION_CAPSULE define이 있을 때만 들어간다(다른 재질의 셰이더는 그대로다)", () => {
@@ -285,6 +353,7 @@ describe("셰이더 패치: 둥근 지평선과 공존", () => {
     wall.onBeforeCompile(shader as never, null as never);
     expect(calls).toEqual(["wall"]);
     expect(shader.uniforms.occlusionFade).toBe(uniform);
+    expect(shader.uniforms.occlusionCapsuleA.value).toBe(THREE.ShaderLib.lambert.uniforms.occlusionCapsuleA.value);
     expect(wall.customProgramCacheKey()).toBe(`${originalKey}|occlusion-dither`);
     expect(wall.customProgramCacheKey()).not.toBe(roof.customProgramCacheKey());
     uniform.value = 0.3;

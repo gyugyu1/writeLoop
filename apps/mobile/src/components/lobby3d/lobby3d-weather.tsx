@@ -7,19 +7,23 @@ import { horizonDepth, horizonScreenY } from "@/lib/lobby3d/world-curve";
 import { excludeFromWorldCurve } from "@/lib/lobby3d/world-curve-shader";
 import { createVillagePrecipitation } from "@/lib/lobby3d/weather-fx";
 import type { DaylightState } from "./lobby3d-daylight";
-import { MeteorShower, ParticleLayer, rainMotion, rainbowArchGeometry, seededRandom, softDotTexture, weatherStandIns, wrapAround, type ParticleBox, type RainMotion } from "./weather-fx";
+import { moonVisibility, skyClarity, skyCloudDensity, skyCloudScale, sunTint, sunVisibility } from "@/lib/lobby3d/sky-dome";
+import { createSkyDome } from "./sky-dome-fx";
+import { ParticleLayer, rainMotion, rainbowArchGeometry, seededRandom, softDotTexture, weatherStandIns, wrapAround, type ParticleBox, type RainMotion } from "./weather-fx";
 
 // 마을의 날씨(그리기). 마을 카메라는 낮게 내려다봐 둥근 지평선(world-curve) 위 화면 위쪽에 하늘이 보인다.
-// - 하늘: 카메라에 붙은 하늘 바탕(지평선 색 → 하늘 가운데 → 위 색)과 그 위를 흐르는 뭉게구름. 땅·건물이 깊이 검사로 지평선 아래를 덮는다.
+// - 하늘: 카메라에 붙은 하늘 바탕(지평선 색 → 하늘 가운데 → 위 색). 땅·건물이 깊이 검사로 지평선 아래를 덮는다.
+// - 먼 하늘 물체(sky-dome-fx): 뭉게구름·별·해·달·별똥별은 화면에 붙이지 않고 세계 공간의 먼 하늘 껍질에 두어, 걷거나 시점이 바뀌면
+//   먼 풍경처럼 상대 이동한다(시차). 구름은 흐릴수록 개수·크기가 늘고(뿌연 막을 씌우지 않는다), 아랫면 그늘·윗면 빛이 또렷하다.
 // - 구름: 땅 위를 흘러가는 구름 그림자(InstancedMesh 하나). 구름이 많고 어두울수록 짙다. 맑은 날은 없다.
-// - 밤하늘: 밤에는 하늘 구름이 걷히고(흐린 밤에도 하늘빛에 녹아 아주 옅다), 지평선 위 하늘에만 별(크기·밝기가 다르고 은은히 반짝인다)이 뜬다.
-//   별은 맑을수록 또렷하고 흐림·비·눈·안개에는 없다(ambience.stars). 낮·실내(마을 밖)에는 그리지 않는다.
+// - 밤하늘: 맑은·구름 조금인 밤은 구름이 걷히고 지평선 위 하늘에 빼곡한 별(잔별·중간 별·밝은 별, 은은히 반짝인다)과 달이 뜬다.
+//   별은 맑을수록 또렷하고 흐림·비·눈·안개에는 없다(ambience.stars). 하늘을 덮은 밤은 어두운 밤구름 덩어리가 보인다. 낮·실내(마을 밖)에는 그리지 않는다.
 // - 안개: 장면 안개(scene.fog, 선형). 장면은 늘 안개를 달고 있고(셰이더를 다시 짓지 않게), 맑아도 먼 땅에는 지평선 대기가 낀다.
 // - 비·폭우·눈: 마을 세계 좌표에 붙은 강수 상자(땅 y=0부터 지붕·나무 위 하늘까지) 안을 GPU가 움직이는 알갱이(종류마다 그리기 1번).
 //   상자는 카메라가 보는 땅 둘레를 고르지만 알갱이 자리는 세계 격자에 붙어 있어, 걸으면 눈송이 사이를 지나간다. 건물·나무 뒤는 깊이 검사로 가린다.
 // - 벚꽃잎·낙엽: 카메라가 보는 땅 둘레 상자 안을 도는 알갱이(InstancedMesh 하나).
 // - 번개: 짧은 환경광 섬광(lobby3d-daylight가 일으킨 state.flash). 천둥 소리는 weather-events 구독자가 붙인다.
-// - 무지개·별똥별·밤하늘 띠: 하늘 바탕과 같은 깊이(카메라 원거리 가까이)의 판이라 지평선 위 하늘에만 보인다. 카메라는 돌지 않고 옮기기만 하므로 먼 하늘처럼 화면에 머문다.
+// - 무지개·밤하늘 띠: 하늘 바탕과 같은 깊이(카메라 원거리 가까이)의 판이라 지평선 위 하늘에만 보인다(색 그라데이션이라 화면에 붙어도 어색하지 않다).
 // 그림자 없음, 이 묶음의 물체는 직접 행렬을 정하고(matrixAutoUpdate 끔) 고르기(raycast)에서 빠진다.
 // 묶음은 장면(GL 화면)마다 한 번 짓고 마을을 오가도 다시 쓴다(마을 밖에서는 장면에서 떼고 갱신을 멈춘다). 다시 지으면 셰이더·그림도 다시 만들어 끊긴다.
 // 매 프레임 객체를 새로 만들지 않는다(상자·빗줄기 움직임 값은 만들어 둔 것에 쓴다).
@@ -94,13 +98,6 @@ export function precipitationBox(targetX: number, targetZ: number, distance: num
 const SKY_DEPTH_RATIO = 0.9;
 /** 하늘 바탕이 화면 끝 너머로 더 뻗는 비율(화면 세로 반 = 1). */
 const SKY_EDGE = 1.05;
-/** 하늘 구름 수와 구름 하나를 이루는 점(가운데에서 x·y 자리, 크기 배율). */
-const SKY_CLOUDS = 5;
-const CLOUD_PUFFS: readonly [number, number, number][] = [
-  [-0.34, -0.04, 0.72],
-  [0, 0.05, 1],
-  [0.32, -0.02, 0.78]
-];
 
 /**
  * 하늘 바탕의 네 줄 높이(화면 세로, 아래에서 위로): 화면 아래 끝, 지평선, 하늘 가운데 색, 화면 위 끝.
@@ -109,12 +106,6 @@ const CLOUD_PUFFS: readonly [number, number, number][] = [
 export function skyBackdropRows(horizon: number): [number, number, number, number] {
   const h = Math.min(SKY_EDGE, Math.max(-SKY_EDGE, horizon));
   return [-SKY_EDGE, h, h + (SKY_EDGE - h) * 0.45, SKY_EDGE];
-}
-
-/** 하늘 구름 진하기(0~1): 맑아도 옅게 몇 조각 있고, 구름이 많을수록 짙다. 비·눈이 오면 하늘 전체가 흐려 구름 조각은 옅어진다. */
-export function skyCloudOpacity(cloudCover: number, precipitation: number): number {
-  const cover = Math.max(0, Math.min(1, cloudCover));
-  return (0.42 + 0.48 * cover) * (1 - 0.6 * Math.max(0, Math.min(1, precipitation)));
 }
 
 const smoothstep = (lo: number, hi: number, v: number) => {
@@ -127,67 +118,27 @@ export function skyCloudNightFade(night: number): number {
   return smoothstep(0.1, 0.65, night);
 }
 
-/** 하늘을 덮은 날씨(흐림·비·눈)로 보는 구름 양. 이만큼 넘으면 밤에도 아주 옅게 남는다. */
+/** 하늘을 덮은 날씨(흐림·비·눈)로 보는 구름 양. 이만큼 넘으면 밤에도 어두운 밤구름이 남는다. */
 const NIGHT_CLOUD_COVER = 0.9;
-/** 하늘을 덮은 밤의 구름이 낮 진하기에서 남는 몫. 하늘빛에 녹아 연기처럼 튀지 않는다. */
-const NIGHT_CLOUD_KEEP = 0.15;
+/** 하늘 구름 불투명도(낮). 흐림은 뿌연 막 대신 구름 개수·크기로 나타내므로 구름 덩어리는 늘 또렷하다. */
+export const SKY_CLOUD_OPACITY = 0.96;
+/** 하늘을 덮은 밤의 구름이 낮 불투명도에서 남는 몫(어두운 밤구름 덩어리가 또렷이 보인다). */
+const NIGHT_CLOUD_KEEP = 0.9;
 
 /**
- * 하루의 때까지 본 하늘 구름 진하기(0~1). 맑거나 구름 조금인 밤은 구름이 없고(별이 보인다), 하늘을 덮은 밤(흐림·비·눈)은 낮 진하기의 15%만 남는다.
- * night는 날씨와 상관없는 밤 정도(ambience.night)다.
+ * 하루의 때까지 본 하늘 구름 불투명도(0~1). 맑거나 구름 조금인 밤은 구름이 걷히고(별·달이 주인공), 하늘을 덮은 밤(흐림·비·눈)은
+ * 어두운 밤구름 덩어리로 남는다. night는 날씨와 상관없는 밤 정도(ambience.night)다.
  */
-export function skyCloudOpacityAt(cloudCover: number, precipitation: number, night: number): number {
+export function skyCloudOpacityAt(cloudCover: number, night: number): number {
   const keep = cloudCover >= NIGHT_CLOUD_COVER ? NIGHT_CLOUD_KEEP : 0;
-  return skyCloudOpacity(cloudCover, precipitation) * (1 - skyCloudNightFade(night) * (1 - keep));
+  return SKY_CLOUD_OPACITY * (1 - skyCloudNightFade(night) * (1 - keep));
 }
 
-/** 밤하늘 별 수. */
-export const NIGHT_STARS = 150;
-/** 별이 지평선에서 떨어져 뜨기 시작하는 화면 높이(화면 세로 반 = 1)와, 지평선 쪽에서 흐려지는 폭. */
-export const STAR_HORIZON_GAP = 0.05;
-const STAR_HORIZON_FADE = 0.3;
-/** 별 크기(화면 세로 반 = 1): 가장 작은 별과, 밝을수록 더하는 크기. */
-const STAR_SIZE_MIN = 0.007;
-const STAR_SIZE_SPAN = 0.022;
-/** 반짝임 세기(밝기에서 빠지는 가장 큰 몫). */
-const STAR_TWINKLE = 0.45;
+/** 구름 빛깔: 맑은 날 흰 뭉게구름(아랫면 옅은 회청), 먹구름일수록(cloudShade) 윗면 회색·아랫면 짙은 회청, 밤에는 밤하늘빛에 잠긴다. */
+const CLOUD_GREY_LIT = 0xb4bac4;
+const CLOUD_GREY_SHADE = 0x535b68;
+const CLOUD_CLEAR_SHADE = 0xc3cfe0;
 
-/** 별 하나(씨앗으로 늘 같다): 화면 가로·세로 자리(0~1), 밝기(0.3~1), 반짝임 빠르기·위상, 빛깔. */
-export interface NightStar {
-  x: number;
-  y: number;
-  bright: number;
-  speed: number;
-  phase: number;
-  tint: number;
-}
-
-/** 밤하늘 별(씨앗으로 늘 같다). 대부분 작고 흐리며 몇은 크고 밝다. 빛깔은 흰색·푸른 흰색·따뜻한 흰색이다. */
-export function nightStars(count = NIGHT_STARS, seed = 611): NightStar[] {
-  const rnd = seededRandom(seed);
-  const tints = [0xffffff, 0xdfe8ff, 0xfff1d8, 0xffffff, 0xcfdcff];
-  return Array.from({ length: count }, () => ({
-    x: rnd(),
-    y: rnd(),
-    bright: 0.3 + 0.7 * Math.pow(rnd(), 3),
-    speed: 0.6 + rnd() * 1.8,
-    phase: rnd() * Math.PI * 2,
-    tint: tints[Math.floor(rnd() * tints.length)]
-  }));
-}
-
-/** 별의 화면 세로 자리: 지평선 위 STAR_HORIZON_GAP에서 화면 위 끝 너머(하늘 끝)까지, 위로 갈수록 조금 더 많다. */
-export function starScreenY(seedY: number, horizon: number): number {
-  const low = Math.max(-SKY_EDGE, horizon + STAR_HORIZON_GAP);
-  return low + Math.pow(seedY, 0.8) * Math.max(0, SKY_EDGE - low);
-}
-
-/** 별 밝기(0~1): 씨앗 밝기에 반짝임(시간 t초)과 지평선 쪽 흐려짐을 곱한다. 지평선 아래는 0이다. */
-export function starBrightness(star: NightStar, y: number, horizon: number, t: number): number {
-  if (y < horizon + STAR_HORIZON_GAP) return 0;
-  const twinkle = 1 - STAR_TWINKLE * 0.5 * (1 + Math.sin(t * star.speed + star.phase)) * (1 - 0.5 * star.bright);
-  return star.bright * twinkle * smoothstep(horizon + STAR_HORIZON_GAP, horizon + STAR_HORIZON_FADE, y);
-}
 const FLASH_COLOR = 0xdde6ff;
 const FLASH_INTENSITY = 2.2;
 
@@ -356,21 +307,34 @@ export function createVillageWeather() {
       backdropColor.needsUpdate = true;
     }
   };
-  // 하늘 구름: 지평선 위 하늘을 천천히 흘러가는 뭉게구름(구름 하나 = 부드러운 점 셋, 그리기 1번). 맑은 날에도 몇 조각 있고 구름이 많을수록 짙다
-  const cloudDot = softDotTexture(64, 0.3);
-  const cloudGeometry = new THREE.PlaneGeometry(1, 1);
-  const skyCloudMaterial = new THREE.MeshBasicMaterial({ map: cloudDot, transparent: true, opacity: 0, depthWrite: false, fog: false });
-  const skyClouds = new THREE.InstancedMesh(cloudGeometry, skyCloudMaterial, SKY_CLOUDS * CLOUD_PUFFS.length);
-  skyClouds.name = "weather-sky-clouds";
-  skyClouds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  attachToCamera(skyClouds);
-  skyClouds.renderOrder = -999;
-  skyClouds.visible = false;
-  const cloudRnd = seededRandom(521);
-  const cloudSeeds = Array.from({ length: SKY_CLOUDS }, () => ({ x: cloudRnd(), y: cloudRnd(), size: 0.3 + cloudRnd() * 0.18, speed: 0.008 + cloudRnd() * 0.008 }));
-  const cloudTint = new THREE.Color();
-  const cloudNight = new THREE.Color();
-  const cloudGrey = new THREE.Color(0x8a919c);
+  // 먼 하늘 껍질: 구름·별·해·달·별똥별(세계 공간, 걸으면 시차가 생긴다)
+  const dome = createSkyDome();
+  group.add(dome.group);
+  const cloudLit = new THREE.Color();
+  const cloudShade = new THREE.Color();
+  const cloudRim = new THREE.Color();
+  const cloudNightLit = new THREE.Color();
+  const cloudNightShade = new THREE.Color();
+  const domeInput = {
+    t: 0,
+    dt: 0,
+    horizon: 0,
+    stars: 0,
+    cloudDensity: 0,
+    cloudScale: 1,
+    cloudOpacity: 0,
+    cloudLit,
+    cloudShade,
+    cloudRim,
+    wind: 1,
+    stretch: 0,
+    sun: { azimuth: 180, elevation: 0, noonElevation: 53 },
+    sunStrength: 0,
+    sunDisc: 0xffffff,
+    sunGlow: 0xffffff,
+    moonStrength: 0,
+    meteors: false
+  };
   // 무지개: 화면 위쪽을 가로지르는 아치
   const rainbowMaterial = new THREE.MeshBasicMaterial({
     vertexColors: true,
@@ -384,66 +348,11 @@ export function createVillageWeather() {
   const rainbow = new THREE.Mesh(rainbowArchGeometry(0.12), rainbowMaterial);
   rainbow.name = "weather-rainbow";
   attachToCamera(rainbow);
-  // 별똥별: 화면 위쪽을 비스듬히 가로지른다
   let aspect = 0.5;
-  /** 별똥별이 뜨기 시작하는 가장 낮은 화면 높이(지평선 조금 위, 매번 지평선을 따른다). */
-  let meteorLow = 0.62;
-  const meteors = new MeteorShower(2, (random) => ({
-    x: aspect * (-0.2 + random() * 0.9),
-    y: meteorLow + random() * Math.max(0, 0.92 - meteorLow),
-    angle: Math.PI + 0.3 + random() * 0.35,
-    distance: 0.55 + random() * 0.3,
-    length: 0.32
-  }));
-  for (const m of meteors.meshes) attachToCamera(m);
-  // 밤하늘 별: 지평선 위 하늘에만 뜨는 작은 빛점(그리기 1번). 하늘 띠 뒤에 그려 띠에 가려 흐려지지 않게 하고, 더해 그려 밤하늘에서 빛난다.
-  // 자리는 화면에 붙어(카메라는 돌지 않는다) 먼 하늘처럼 머물고, 지평선 높이가 바뀔 때만 다시 놓는다. 땅·숲·건물 뒤는 깊이 검사로 가린다
-  const starSeeds = nightStars();
-  const starDot = softDotTexture(32, 0.12);
-  const starGeometry = new THREE.PlaneGeometry(1, 1);
-  const starMaterial = new THREE.MeshBasicMaterial({ map: starDot, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-  const stars = new THREE.InstancedMesh(starGeometry, starMaterial, starSeeds.length);
-  stars.name = "weather-night-stars";
-  stars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  attachToCamera(stars);
-  stars.renderOrder = 1001;
-  const starColor = new THREE.Color();
-  for (let i = 0; i < starSeeds.length; i += 1) stars.setColorAt(i, starColor.setRGB(0, 0, 0));
-  stars.instanceColor!.setUsage(THREE.DynamicDrawUsage);
-  const starY = new Float32Array(starSeeds.length);
-  const starsShown = { horizon: NaN, aspect: NaN };
-  /** 별 자리(지평선 높이·화면 비율이 바뀔 때만)와 밝기(반짝임, 매번)를 정한다. */
-  const placeStars = (horizon: number, aspectNow: number, t: number) => {
-    if (Math.abs(horizon - starsShown.horizon) > 0.002 || aspectNow !== starsShown.aspect) {
-      starsShown.horizon = horizon;
-      starsShown.aspect = aspectNow;
-      const m = stars.instanceMatrix.array as Float32Array;
-      const span = Math.max(0.1, aspectNow) * SKY_EDGE;
-      starSeeds.forEach((seed, i) => {
-        const y = starScreenY(seed.y, horizon);
-        starY[i] = y;
-        const size = STAR_SIZE_MIN + STAR_SIZE_SPAN * Math.pow(seed.bright, 2);
-        const o = i * 16;
-        m.fill(0, o, o + 16);
-        m[o] = size;
-        m[o + 5] = size;
-        m[o + 10] = 1;
-        m[o + 12] = (seed.x * 2 - 1) * span;
-        m[o + 13] = y;
-        m[o + 15] = 1;
-      });
-      stars.instanceMatrix.needsUpdate = true;
-    }
-    starSeeds.forEach((seed, i) => {
-      const b = starBrightness(seed, starY[i], horizon, t);
-      stars.setColorAt(i, starColor.setHex(seed.tint).multiplyScalar(b));
-    });
-    stars.instanceColor!.needsUpdate = true;
-  };
-  const sky = [backdrop, skyClouds, band, rainbow, stars, ...meteors.meshes];
+  const sky = [backdrop, band, rainbow];
   for (const o of sky) skyGroup.add(o);
   group.add(skyGroup);
-  for (const o of [band, rainbow, stars]) o.visible = false;
+  for (const o of [band, rainbow]) o.visible = false;
 
   const state = { time: 0, petals: 0, leaves: 0, rainbow: 0, night: 0, glow: 0, stars: 0, aspect: -1 };
   const box: ParticleBox = { cx: 0, cz: 0, y: 0, w: 0, h: 0, d: 0 };
@@ -473,11 +382,11 @@ export function createVillageWeather() {
     group,
     /** 짧은 섬광·별똥별 동안만 활성 속도로 그린다. 지속 날씨는 정지 프레임에서도 진행된다. */
     animating(): boolean {
-      return meteors.active || flashLight.intensity > 0;
+      return dome.meteors.active || flashLight.intensity > 0;
     },
     /** 개발 화면: 별똥별을 바로 하나 띄운다. */
     launchMeteor() {
-      meteors.launch();
+      dome.meteors.launch();
     },
     /**
      * 처음 지은 때의 모습으로 되돌린다(마을에 다시 들어올 때). 시간·꽃잎·낙엽·무지개·밤하늘 띠를 0부터 다시 늘려 새로 지은 것과 같이 나타나고,
@@ -485,11 +394,9 @@ export function createVillageWeather() {
      */
     reset() {
       Object.assign(state, { time: 0, petals: 0, leaves: 0, rainbow: 0, night: 0, glow: 0, stars: 0, aspect: -1 });
-      skyCloudMaterial.opacity = 0;
-      skyClouds.visible = false;
+      dome.reset();
       backdrop.visible = false;
       aspect = 0.5;
-      meteors.reset();
       flashLight.intensity = 0;
       shadowMaterial.opacity = 0;
       shadows.visible = false;
@@ -499,13 +406,11 @@ export function createVillageWeather() {
       leaves.update(0, flutterBox, 0);
       bandMaterial.opacity = 0;
       rainbowMaterial.opacity = 0;
-      starMaterial.opacity = 0;
-      starsShown.horizon = NaN;
-      for (const o of [band, rainbow, stars]) o.visible = false;
+      for (const o of [band, rainbow]) o.visible = false;
     },
     /** 셰이더를 미리 컴파일할 대역(숨긴 비·눈·꽃잎·낙엽·구름 그림자·하늘 띠·무지개·별똥별). 장면에 붙이지 않고 버린다. */
     warmUpStandIns(): THREE.Object3D[] {
-      return weatherStandIns([shadows, rain.mesh, snow.mesh, petals.mesh, leaves.mesh, backdrop, skyClouds, band, rainbow, stars, ...meteors.meshes]);
+      return weatherStandIns([shadows, rain.mesh, snow.mesh, petals.mesh, leaves.mesh, backdrop, band, rainbow, ...dome.objects()]);
     },
     update(daylight: DaylightState, camera: THREE.Camera, delta: number, fog: THREE.Fog | null) {
       const dt = Math.min(Math.max(delta, 0), 0.1);
@@ -592,39 +497,29 @@ export function createVillageWeather() {
       const flashed = (hex: number) => (flash > 0.001 ? skyFlash.setHex(hex).lerp(flashSky, flash * 0.7).getHex() : hex);
       paintBackdrop(horizon, aspect, flashed(a.skyTop), flashed(a.skyMid ?? a.skyTop), flashed(a.skyHorizon));
       backdrop.visible = true;
-      // 하늘 구름: 지평선 위 하늘을 천천히 흐른다. 아침 흰 구름·노을 빛깔(cloudColor), 밤에는 하늘빛에 잠기고, 먹구름은 회색이다
-      // 밤에는 구름이 걷히고(맑은 밤은 없다), 하늘을 덮은 밤에는 아주 옅게 남아 하늘빛에 녹는다(연기처럼 튀지 않게)
+      // 하늘 구름(먼 하늘 껍질): 흐릴수록 개수·크기가 늘고 층운처럼 늘어난다. 아침 흰 구름·노을 빛깔(cloudColor), 먹구름은 회색·짙은 회청 아랫면,
+      // 맑은·구름 조금인 밤은 걷히고 하늘을 덮은 밤은 밤하늘빛에 잠긴 어두운 구름 덩어리다
       const night = a.night ?? a.stars;
       const nightFade = skyCloudNightFade(night);
-      skyCloudMaterial.opacity = skyCloudOpacityAt(look.cloudCover, Math.max(look.rain, look.snow), night);
-      skyClouds.visible = skyCloudMaterial.opacity > 0.005 && horizon < 0.95;
-      if (skyClouds.visible) {
-        cloudTint.setHex(a.cloudColor ?? 0xffffff);
-        cloudNight.setHex(a.skyMid ?? a.skyTop);
-        skyCloudMaterial.color.copy(cloudTint).lerp(cloudGrey, 0.8 * look.cloudShade).lerp(cloudNight, Math.max(0.75 * a.stars, 0.92 * nightFade));
-        const span = 2 * aspect + 1.2;
-        const yLow = Math.min(0.9, Math.max(-1, horizon + 0.1));
-        const yHigh = Math.max(yLow, 0.9);
-        const m = skyClouds.instanceMatrix.array as Float32Array;
-        let k = 0;
-        for (const seed of cloudSeeds) {
-          const cx = wrapAround(seed.x * span + t * seed.speed, 0, span);
-          const cy = yLow + seed.y * (yHigh - yLow);
-          for (const [px, py, scale] of CLOUD_PUFFS) {
-            const o = k * 16;
-            const size = seed.size * scale;
-            m.fill(0, o, o + 16);
-            m[o] = size * 1.5;
-            m[o + 5] = size * 0.85;
-            m[o + 10] = 1;
-            m[o + 12] = cx + px * seed.size * 1.5;
-            m[o + 13] = cy + py * seed.size;
-            m[o + 15] = 1;
-            k += 1;
-          }
-        }
-        skyClouds.instanceMatrix.needsUpdate = true;
+      const precipitation = Math.max(look.rain, look.snow);
+      const grey = Math.min(1, look.cloudShade * 1.25);
+      cloudLit.setHex(a.cloudColor ?? 0xffffff).lerp(skyFlash.setHex(CLOUD_GREY_LIT), grey);
+      cloudShade.setHex(a.cloudColor ?? 0xffffff).multiply(skyFlash.setHex(CLOUD_CLEAR_SHADE)).lerp(skyFlash.setHex(CLOUD_GREY_SHADE), grey);
+      cloudNightLit.setHex(a.skyMid ?? a.skyTop).lerp(skyFlash.setHex(0x6a7590), 0.35);
+      cloudNightShade.setHex(a.skyMid ?? a.skyTop).multiplyScalar(0.55);
+      const nightMix = Math.max(0.75 * a.stars, 0.92 * nightFade);
+      cloudLit.lerp(cloudNightLit, nightMix);
+      cloudShade.lerp(cloudNightShade, nightMix);
+      cloudRim.copy(cloudLit).lerp(skyFlash.setHex(0xffffff), (0.55 - 0.4 * grey) * (1 - nightMix));
+      if (flash > 0.001) {
+        cloudLit.lerp(flashSky, flash * 0.6);
+        cloudShade.lerp(flashSky, flash * 0.4);
       }
+      domeInput.cloudOpacity = horizon < 0.95 ? skyCloudOpacityAt(look.cloudCover, night) : 0;
+      domeInput.cloudDensity = skyCloudDensity(look.cloudCover, precipitation);
+      domeInput.cloudScale = skyCloudScale(look.cloudCover);
+      domeInput.stretch = look.cloudCover;
+      domeInput.wind = 0.6 + look.storm * 1.4;
 
       // 하늘 띠: 밤하늘(a.stars가 클 때)과 해가 낮을 때의 은은한 그라데이션(여명·아침·골든아워·석양·어스름), 무지개
       state.night = approach(state.night, a.stars > 0.05 ? a.stars : 0, dt * SKY_RATE);
@@ -635,14 +530,26 @@ export function createVillageWeather() {
       band.visible = bandMaterial.opacity > 0.004;
       // 별: 별이 보이는 정도(맑은 밤 1, 구름 조금 0.5, 흐림·비·눈·안개 0)를 천천히 따르고, 지평선 위 하늘에만 뜬다
       state.stars = approach(state.stars, a.stars > 0.05 ? a.stars : 0, dt * SKY_RATE);
-      starMaterial.opacity = state.stars;
-      stars.visible = state.stars > 0.01 && horizon + STAR_HORIZON_GAP < SKY_EDGE;
-      if (stars.visible) placeStars(horizon, aspect, t);
-      meteorLow = Math.min(0.85, Math.max(0.62, horizon + 0.12));
+      // 해·달: 하늘이 트인 정도(clarity)로 흐림·비·눈·안개에 가린다. 해는 해가 떠 있을 때, 달은 밤에만
+      const clarity = skyClarity(look);
+      const sunNow = daylight.sun;
+      const tintNow = sunTint(sunNow.elevation, sunNow.azimuth > 180);
+      domeInput.t = t;
+      domeInput.dt = dt;
+      domeInput.horizon = horizon;
+      domeInput.stars = state.stars;
+      domeInput.sun.azimuth = sunNow.azimuth;
+      domeInput.sun.elevation = sunNow.elevation;
+      domeInput.sun.noonElevation = sunNow.noonElevation ?? 53;
+      domeInput.sunStrength = sunVisibility(sunNow.elevation, clarity);
+      domeInput.sunDisc = tintNow.disc;
+      domeInput.sunGlow = tintNow.glow;
+      domeInput.moonStrength = moonVisibility(night, clarity);
+      domeInput.meteors = Boolean(effects?.meteors);
+      dome.update(domeInput);
       state.rainbow = approach(state.rainbow, effects?.rainbow ? 1 : 0, dt * SKY_RATE);
       rainbowMaterial.opacity = 0.38 * state.rainbow;
       rainbow.visible = state.rainbow > 0.005;
-      meteors.update(dt, Boolean(effects?.meteors));
     },
     /** 마을을 떠날 때 안개를 걷는다. */
     clearFog(fog: THREE.Fog | null) {
@@ -660,17 +567,9 @@ export function createVillageWeather() {
       bandMaterial.dispose();
       backdropGeometry.dispose();
       backdropMaterial.dispose();
-      cloudGeometry.dispose();
-      skyCloudMaterial.dispose();
-      cloudDot.dispose();
-      skyClouds.dispose();
       rainbow.geometry.dispose();
       rainbowMaterial.dispose();
-      starGeometry.dispose();
-      starMaterial.dispose();
-      starDot.dispose();
-      stars.dispose();
-      meteors.dispose();
+      dome.dispose();
     }
   };
 }

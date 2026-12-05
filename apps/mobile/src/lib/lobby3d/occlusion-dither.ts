@@ -2,38 +2,43 @@
 // 마을 야외의 낮은 카메라(18도)에서 라룹이가 건물·큰 나무 뒤로 가면 앞 건물 지붕·나무가 화면을 덮는다.
 // 반투명(transparent)은 안쪽 면이 겹쳐 보이고 정렬이 깨지므로, 불투명으로 그리되 화면 점 4x4 Bayer 문턱보다 남길 비율(keep)이
 // 작은 점을 버린다(discard). 남길 비율은 유니폼 값이라 셰이더를 다시 컴파일하지 않고 바뀐다.
-// - 건물: 카메라에서 라룹이 몸통·머리로 가는 시선이 건물 상자(곡률로 내린 자리)를 지나거나, 카메라 렌즈 바로 앞에 건물이 있으면
-//   그 건물 전체(벽·지붕·유리·밤 불빛 판)의 남길 비율을 시간에 따라 부드럽게 낮춘다(buildingOcclusionGoal, stepOcclusionFade).
-// - 큰 나무(인스턴스 메시): 그루마다 따로 정하지 않고, 조각 셰이더가 카메라→라룹이 몸통 시선 둘레의 캡슐(원뿔)에 든 점만 옅게 한다
-//   (capsuleKeep. 그리는 횟수가 늘지 않는다). 캡슐 세기는 시간에 따라 0~1로 오간다.
+// 건물·나무 모두 옅게 하는 곳은 카메라→라룹이 몸통 시선 둘레의 좁은 원뿔(sightConeMask) 안뿐이다. 원뿔 반지름은 카메라에서 멀어질수록
+// 커져(라룹이 자리에서 coneRadius) 화면에서는 라룹이 둘레의 같은 크기 동그라미로 뚫린다. 라룹이 바로 앞(coneEndGap)부터 뒤쪽은 뚫지 않는다.
+// - 건물: 카메라에서 라룹이 몸통·머리로 가는 시선이 건물 상자(곡률로 내린 자리, 여유 margin)를 지나거나 카메라가 지붕에 바짝 붙으면
+//   그 건물의 원뿔 안 남길 비율(유니폼)을 시간에 따라 부드럽게 낮춘다(buildingOcclusionGoal, stepOcclusionFade). 원뿔 밖 건물은 그대로다.
+// - 큰 나무(인스턴스 메시): 그루마다 따로 정하지 않고 원뿔 안 점만 옅게 한다(capsuleKeep. 그리는 횟수가 늘지 않는다). 세기는 시간에 따라 0~1로 오간다.
 // - 마을 야외 일반 탐색이 아니면(실내·피팅·꾸미기·NPC 대화) 꺼서 모두 불투명(discard 없음)이다.
 import { PLAYER_SCALE } from "./player";
 import { sceneCurve, worldCurveDrop, type WorldCurveValue } from "./world-curve";
 
 export const OCCLUSION_DITHER = {
-  /** 시선을 가리는 건물이 남기는 비율(4x4 중 3점, 약 0.19). 윤곽이 어렴풋이 남는다. */
+  /** 시선을 가리는 건물이 원뿔 가운데에서 남기는 비율(4x4 중 3점, 약 0.19). 윤곽이 어렴풋이 남는다. */
   blockedKeep: 0.16,
-  /** 카메라 렌즈 바로 앞을 덮는 건물이 남기는 비율(4x4 중 2점, 0.125). */
+  /** 카메라가 건물 상자에 바짝 붙어(렌즈 바로 앞) 덮을 때 원뿔 가운데에서 남기는 비율(4x4 중 2점, 0.125). */
   nearKeep: 0.1,
-  /** 렌즈 바로 앞으로 보는 거리(카메라에서 건물 상자까지, 칸). */
-  nearDistance: 4,
+  /** 렌즈 바로 앞으로 보는 거리(카메라에서 건물 상자까지, 칸). 지붕에 거의 닿은 때만이다. */
+  nearDistance: 1.5,
   /** 남길 비율이 목표로 가는 빠르기(초당, 지수 보간). 10이면 약 0.3초에 95% 간다. */
   rate: 10,
   /** 목표에 이만큼 가까우면 목표에 붙인다(끝없이 다가가며 셰이더 분기가 켜진 채 남지 않게). */
   snap: 0.004,
   /** 건물 상자를 넓히는 여유(칸). 옅어진 동안은 holdMargin을 더 넓혀 경계에서 켜졌다 꺼졌다 하지 않는다. */
-  margin: 0.25,
-  holdMargin: 0.6,
+  margin: 0.05,
+  holdMargin: 0.25,
   /** 시선 끝을 라룹이에서 카메라 쪽으로 당기는 길이(칸). 라룹이 바로 뒤 건물은 가리지 않는다. */
-  endBack: 0.6,
+  endBack: 0.35,
   /** 시선이 닿는 라룹이 몸통·머리 높이(키에 대한 비율). */
   bodyRatio: 0.5,
-  headRatio: 0.95,
-  /** 나무 캡슐: 카메라 쪽 반지름, 라룹이 쪽 반지름(칸), 라룹이 쪽 끝에서 옅게 하기를 줄이기 시작·끝내는 시선 비율, 남기는 비율. */
-  treeRadiusCamera: 2.6,
-  treeRadiusPlayer: 1.7,
-  treeEndStart: 0.82,
-  treeEnd: 0.97,
+  headRatio: 0.85,
+  /**
+   * 시선 원뿔: 라룹이 몸통 자리에서의 반지름(칸, 카메라 쪽으로 거리에 비례해 줄어 화면에서는 같은 크기 동그라미),
+   * 다 옅은 안쪽 비율, 라룹이 몸통 앞 coneEndStart~coneEndGap(칸) 사이에서 옅게 하기를 줄이고 그 너머(라룹이 옆·뒤)는 뚫지 않는다.
+   */
+  coneRadius: 1.35,
+  coneInner: 0.6,
+  coneEndStart: 0.7,
+  coneEndGap: 0.1,
+  /** 나무가 원뿔 가운데에서 남기는 비율. */
   treeKeep: 0.16
 } as const;
 
@@ -71,7 +76,7 @@ export const occlusionView: OcclusionView = {
 };
 
 /**
- * 나무 캡슐 셰이더 유니폼(vec4 둘). A = 카메라 자리·세기(w), B = 라룹이 몸통 자리(곡률로 내린 자리).
+ * 시선 원뿔 셰이더 유니폼(vec4 둘). A = 카메라 자리·나무 세기(w), B = 라룹이 몸통 자리(곡률로 내린 자리). 건물·나무가 함께 쓴다.
  * three Vector4가 아닌 보통 객체라 재질마다 유니폼을 복제해도 같은 객체를 가리킨다(world-curve와 같은 방식).
  */
 export const occlusionCapsuleA = { x: 0, y: 0, z: 0, w: 0 };
@@ -166,7 +171,8 @@ const scratchBox: BoxLike = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0
 const scratchEnd: Vec3 = { x: 0, y: 0, z: 0 };
 
 /**
- * 건물 하나의 목표 남길 비율. 가리지 않으면 1, 시선을 가리면 blockedKeep, 카메라 렌즈 바로 앞이면 nearKeep.
+ * 건물 하나의 목표 남길 비율(시선 원뿔 가운데 값, 원뿔 밖은 언제나 그대로다). 가리지 않으면 1, 시선을 가리면 blockedKeep,
+ * 카메라가 지붕에 바짝 붙어 렌즈 바로 앞을 덮으면 nearKeep.
  * box는 건물의 평평한 세계 상자(벽이 든 땅 × 지붕 꼭대기), holding은 지금 옅어져 있는지(넓은 여유로 붙잡아 깜빡이지 않게).
  * 문 안으로 걸어 들어가는 건물은 부르는 쪽이 빼고 1로 둔다.
  */
@@ -237,26 +243,40 @@ export function resetOcclusionView(view: OcclusionView = occlusionView, a: typeo
   a.w = 0;
 }
 
+type Vec4 = { x: number; y: number; z: number; w: number };
+
 /**
- * 나무 캡슐에서 점 p(곡률로 내린 세계 자리)가 남기는 비율. 조각 셰이더(OCCLUSION_CAPSULE_GLSL)와 같은 식이다.
- * 카메라→라룹이 몸통 선분에 가까울수록(반지름은 카메라 쪽 treeRadiusCamera에서 라룹이 쪽 treeRadiusPlayer로) 옅고,
- * 라룹이 쪽 끝(treeEndStart~treeEnd)과 그 너머(라룹이 뒤)는 옅게 하지 않는다.
+ * 점 p(곡률로 내린 세계 자리)가 카메라 a→라룹이 몸통 b 시선 원뿔 안에 든 정도(0~1). 조각 셰이더(occlusionConeMask)와 같은 식이다.
+ * 반지름은 카메라에서 시선 방향 거리 s에 비례(라룹이 자리에서 coneRadius)라 화면에서 같은 크기 동그라미이고, 안쪽 coneInner까지 1,
+ * 가장자리로 부드럽게 0이 된다. 카메라 뒤(s ≤ 0)와 라룹이 몸통 앞 coneEndGap 너머(라룹이 옆·뒤)는 0, 그 앞 coneEndStart부터 줄어든다.
  */
-export function capsuleKeep(p: Vec3, a: { x: number; y: number; z: number; w: number }, b: Vec3): number {
-  const strength = a.w;
-  if (strength <= 0) return 1;
+export function sightConeMask(p: Vec3, a: Vec3, b: Vec3): number {
   const abx = b.x - a.x;
   const aby = b.y - a.y;
   const abz = b.z - a.z;
-  const len2 = Math.max(abx * abx + aby * aby + abz * abz, 1e-4);
-  const t = ((p.x - a.x) * abx + (p.y - a.y) * aby + (p.z - a.z) * abz) / len2;
-  if (t >= OCCLUSION_DITHER.treeEnd) return 1;
-  const tc = clamp01(t);
-  const d = Math.hypot(p.x - (a.x + abx * tc), p.y - (a.y + aby * tc), p.z - (a.z + abz * tc));
-  const r = OCCLUSION_DITHER.treeRadiusCamera + (OCCLUSION_DITHER.treeRadiusPlayer - OCCLUSION_DITHER.treeRadiusCamera) * tc;
-  let inside = 1 - smoothstep(r * 0.6, r, d);
-  inside *= 1 - smoothstep(OCCLUSION_DITHER.treeEndStart, OCCLUSION_DITHER.treeEnd, t);
-  return 1 + (OCCLUSION_DITHER.treeKeep - 1) * inside * strength;
+  const len = Math.max(Math.hypot(abx, aby, abz), 0.01);
+  const dx = abx / len;
+  const dy = aby / len;
+  const dz = abz / len;
+  const s = (p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz;
+  if (s <= 0 || s >= len - OCCLUSION_DITHER.coneEndGap) return 0;
+  const d = Math.hypot(p.x - (a.x + dx * s), p.y - (a.y + dy * s), p.z - (a.z + dz * s));
+  const r = (OCCLUSION_DITHER.coneRadius * s) / len;
+  const inside = 1 - smoothstep(r * OCCLUSION_DITHER.coneInner, r, d);
+  return inside * (1 - smoothstep(len - OCCLUSION_DITHER.coneEndStart, len - OCCLUSION_DITHER.coneEndGap, s));
+}
+
+/** 나무 점 p가 남기는 비율(셰이더 occlusionCapsuleKeep과 같다). 원뿔 안일수록, 세기(a.w)가 클수록 treeKeep에 가깝다. */
+export function capsuleKeep(p: Vec3, a: Vec4, b: Vec3): number {
+  const strength = a.w;
+  if (strength <= 0) return 1;
+  return 1 + (OCCLUSION_DITHER.treeKeep - 1) * sightConeMask(p, a, b) * strength;
+}
+
+/** 건물 점 p가 남기는 비율(셰이더와 같다). 건물 유니폼 fade(원뿔 가운데 남길 비율)를 원뿔 안에서만 쓰고 원뿔 밖은 1이다. */
+export function buildingDitherKeep(p: Vec3, fade: number, a: Vec3, b: Vec3): number {
+  if (fade >= 0.999) return 1;
+  return 1 + (fade - 1) * sightConeMask(p, a, b);
 }
 
 /** 화면 점(픽셀 좌표)의 4x4 Bayer 문턱(0, 1/16, …, 15/16). 셰이더의 occlusionBayer4와 같은 식이다. */

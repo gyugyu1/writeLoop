@@ -8,7 +8,8 @@ import { projectToScreen } from "@/components/lobby3d/lobby3d-overlay-projection
 import { intersectCurved } from "@/components/lobby3d/canvas/picking";
 import { WorldCurveCulling, curvedSphere } from "@/components/lobby3d/world-curve-culling";
 import { InstanceCulling } from "@/components/lobby3d/instance-culling";
-import { FOG_OFF, createVillageWeather, horizonHazeRange, mergeFogRange, skyBackdropRows, skyCloudOpacity, villageFogRange } from "@/components/lobby3d/lobby3d-weather";
+import { skyCloudDensity, skyCloudScale } from "@/lib/lobby3d/sky-dome";
+import { FOG_OFF, createVillageWeather, horizonHazeRange, mergeFogRange, skyBackdropRows, villageFogRange } from "@/components/lobby3d/lobby3d-weather";
 
 // 다른 날씨 테스트와 같이 three를 node 모듈(cjs)로 불러오고, react-three-fiber는 쓰지 않는다
 jest.mock("three", () => {
@@ -255,16 +256,17 @@ describe("마을 하늘 판", () => {
     expect(mergeFogRange({ near: 50, far: 60 }, { near: 70, far: 40 }).far).toBeGreaterThan(50);
   });
 
-  it("하늘 구름은 맑아도 옅게 있고 구름이 많을수록 짙으며, 비·눈이 오면 옅어진다", () => {
-    expect(skyCloudOpacity(0, 0)).toBeGreaterThan(0.3);
-    expect(skyCloudOpacity(1, 0)).toBeGreaterThan(skyCloudOpacity(0.2, 0));
-    expect(skyCloudOpacity(1, 1)).toBeLessThan(skyCloudOpacity(1, 0));
-    expect(skyCloudOpacity(5, 0)).toBeLessThanOrEqual(1);
+  it("하늘 구름은 맑아도 몇 조각 있고, 구름이 많을수록·비·눈이 오면 뿌옇게 옅어지지 않고 구름 수·크기가 는다", () => {
+    expect(skyCloudDensity(0, 0)).toBeGreaterThanOrEqual(0.1);
+    expect(skyCloudDensity(1, 0)).toBeGreaterThan(skyCloudDensity(0.2, 0));
+    expect(skyCloudDensity(1, 1)).toBeGreaterThanOrEqual(skyCloudDensity(1, 0));
+    expect(skyCloudDensity(5, 5)).toBeLessThanOrEqual(1);
+    expect(skyCloudScale(1)).toBeGreaterThan(skyCloudScale(0));
   });
 
-  it("카메라에 붙은 하늘 판(바탕·구름·밤하늘 띠·무지개·별·별똥별)은 곡률에서 빠지고, 카메라 원거리 가까이에 둬 땅·건물이 깊이 검사로 지평선 아래를 덮는다", () => {
+  it("하늘 판(바탕·구름·밤하늘 띠·무지개·별·별똥별·해·달)은 곡률에서 빠지고, 깊이를 쓰지 않으며 땅·건물이 깊이 검사로 지평선 아래를 덮는다", () => {
     const fx = createVillageWeather();
-    const names = ["weather-sky-backdrop", "weather-sky-clouds", "weather-night-band", "weather-rainbow", "weather-night-stars", "weather-meteor-0"];
+    const names = ["weather-sky-backdrop", "weather-sky-clouds", "weather-night-band", "weather-rainbow", "weather-night-stars", "weather-meteor-0", "weather-sun", "weather-moon"];
     const camera = villageCamera();
     for (const name of names) {
       const mesh = fx.group.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;

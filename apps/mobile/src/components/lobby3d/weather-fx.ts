@@ -316,13 +316,30 @@ export function rainbowArchGeometry(thickness = 0.12, segments = 48): THREE.Buff
   return geometry;
 }
 
-/** 별똥별 꼬리(길이 1, 굵기 thickness). +x 끝이 머리(밝음), -x 끝이 꼬리(투명)다. */
+/**
+ * 별똥별 꼬리(길이 1, 굵기 thickness). +x 끝이 머리(밝고 굵다), -x 끝이 꼬리(투명하고 가늘다).
+ * 머리 쪽으로 갈수록 밝기가 곡선(u²)으로 늘어 부드러운 꼬리가 되고, 머리 끝은 조금 둥글게 굵다.
+ */
 export function meteorGeometry(thickness = 0.012): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   const h = thickness / 2;
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -h * 0.2, 0, 0.5, -h, 0, 0.5, h, 0, -0.5, h * 0.2, 0], 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute([1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], 4));
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const columns = [0, 0.35, 0.65, 0.88, 0.96, 1];
+  const positions: number[] = [];
+  const colors: number[] = [];
+  for (const u of columns) {
+    const width = h * (0.15 + 0.85 * Math.pow(u, 1.5)) * (u > 0.97 ? 0.75 : 1);
+    const alpha = Math.pow(u, 2);
+    positions.push(u - 0.5, -width, 0, u - 0.5, width, 0);
+    colors.push(1, 1, 1, alpha, 1, 1, 1, alpha);
+  }
+  const indices: number[] = [];
+  for (let i = 0; i < columns.length - 1; i += 1) {
+    const a = i * 2;
+    indices.push(a, a + 2, a + 3, a, a + 3, a + 1);
+  }
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4));
+  geometry.setIndex(indices);
   return geometry;
 }
 
@@ -333,13 +350,15 @@ export interface MeteorPath {
   angle: number;
   distance: number;
   length: number;
+  /** 이 별똥별이 나는 시간(초). 없으면 METEOR_SECONDS */
+  seconds?: number;
 }
 
 /** 별똥별 시간(초). */
 export const METEOR_SECONDS = 0.8;
-/** 다음 별똥별까지 기다리는 시간(초): 4~11초. random은 0~1. */
+/** 다음 별똥별까지 기다리는 시간(초): 20~45초(정말 가끔, 우연히 보는 느낌). random은 0~1. */
 export function nextMeteorDelay(random: number): number {
-  return 4 + Math.max(0, Math.min(1, random)) * 7;
+  return 20 + Math.max(0, Math.min(1, random)) * 25;
 }
 
 /** 진행 p(0~1)에서 머리 자리와 밝기. out을 주면 새 객체를 만들지 않고 거기에 써서 돌려준다. */
@@ -352,8 +371,10 @@ export function meteorAt(path: MeteorPath, p: number, out?: { x: number; y: numb
   return head;
 }
 
-/** 별똥별 묶음이 처음 기다리는 시간(초). */
-const FIRST_METEOR_WAIT = 1.2;
+/** 별똥별 묶음이 처음 기다리는 시간(초): 다음 기다림(20~45초)의 절반쯤이라 밤이 되자마자 쏟아지지 않는다. */
+export function firstMeteorWait(random: number): number {
+  return nextMeteorDelay(random) * 0.5;
+}
 
 /** 별똥별 하나(여러 개를 번갈아 쓴다): 기다렸다가 진행하고 끝나면 다음을 기다린다. */
 export class MeteorShower {
@@ -390,7 +411,7 @@ export class MeteorShower {
     });
     this.material.dispose();
     this.slots = this.meshes.map(() => ({ path: null, age: 0 }));
-    this.wait = FIRST_METEOR_WAIT;
+    this.wait = firstMeteorWait(this.random());
   }
 
   /** 처음 만든 때로 되돌린다(날던 것을 지우고 첫 별똥별까지 다시 기다린다). 다시 짓지 않고 다시 쓸 때 부른다. */
@@ -400,7 +421,7 @@ export class MeteorShower {
       this.slots[i].age = 0;
       this.meshes[i].visible = false;
     }
-    this.wait = FIRST_METEOR_WAIT;
+    this.wait = firstMeteorWait(this.random());
   }
 
   /** 하나라도 날고 있는지 */
@@ -428,7 +449,7 @@ export class MeteorShower {
         continue;
       }
       slot.age += dt;
-      const p = slot.age / METEOR_SECONDS;
+      const p = slot.age / (slot.path.seconds ?? METEOR_SECONDS);
       if (p >= 1) {
         slot.path = null;
         mesh.visible = false;

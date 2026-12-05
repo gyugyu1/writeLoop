@@ -19,6 +19,7 @@ import {
   activeLobbyLayout,
   DIALOGUE_SHEET_COVER,
   PET_TALK_COVER,
+  ROOM_EDIT_VIEW,
   blendCameraPose,
   cameraPose,
   dialogueCameraPose,
@@ -643,7 +644,7 @@ function Scene({
     target.current.z += (follow.z - target.current.z) * k;
     // 피팅 중에는 라룹이 앞(매장 앞쪽)에서 전신을 크게 비춘다(피팅 창이 화면 아래쪽을 덮어 라룹이가 화면 위쪽에 오게 아래를 본다)
     const focus = fittingFocusRef.current;
-    const basePose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidthRef.current, aspect), near: CAMERA_NEAR };
+    const basePose = focus ? fittingCameraPose(focus, aspect, FITTING_SHEET_COVER) : { ...cameraPose(target.current, viewWidthRef.current, aspect, editing ? ROOM_EDIT_VIEW : ROOM), near: CAMERA_NEAR };
     // NPC와 대화하는 동안: 두 사람이 화면 위쪽(아래는 대화창)에 함께 보이는 3/4 구도로 부드럽게 다가가고, 끝나면 평소 자리로 부드럽게 돌아온다
     const talk = editing || focus ? null : sim.dialogue;
     const talkCamera = dialogueCamera.current;
@@ -675,7 +676,7 @@ function Scene({
     // 셰이더는 함께 쓰는 유니폼 값만 바뀌므로 다시 컴파일하지 않는다. 시야 판정 공은 곡률이 바뀐 프레임에만 다시 맞춘다
     const curveChanged = updateSceneCurve(currentArea(), Boolean(focus), pose.lookAt);
     curveCulling.current.update(scene, curveChanged);
-    // 카메라 가림 디더: 마을 야외 일반 탐색(꾸미기·피팅·NPC 대화 카메라가 아님)일 때만 켠다. 건물은 마을 그리기가, 나무는 셰이더 캡슐이 이 시점을 읽는다
+    // 카메라 가림 디더: 마을 야외 일반 탐색(꾸미기·피팅·NPC 대화 카메라가 아님)일 때만 켠다. 건물은 마을 그리기가(원뿔 안 세기), 건물·나무 셰이더는 시선 원뿔 유니폼을 읽는다
     const villageArea = currentArea() === "village";
     updateOcclusionView(
       villageArea && !editing && !focus && talkCamera.blend === 0,

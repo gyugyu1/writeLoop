@@ -6,10 +6,10 @@ export const ROOM = {
   width: currentRoom().width,
   depth: currentRoom().depth,
   wallHeight: currentRoom().wallHeight,
-  /** 카메라가 바닥을 내려다보는 기울기(도). */
-  pitchDeg: 42,
-  /** 카메라 세로 시야각(도). 원근감의 세기. */
-  fovDeg: 30,
+  /** 카메라가 바닥을 내려다보는 기울기(도). 실내도 마을 야외와 같은 각도다(camera.ts VILLAGE_VIEW, 2026-12-05 사용자 요청). 예전 42 */
+  pitchDeg: 18,
+  /** 카메라 세로 시야각(도). 원근감의 세기. 마을 야외와 같다. 예전 30 */
+  fovDeg: 38,
   /** 벽 두께. 벽 바깥면까지가 방이다(그 밖은 검정). */
   wallThickness: currentRoom().wallThickness,
   /** 앞쪽 입구 발판이 방 앞끝에서 나온 길이. */

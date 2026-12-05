@@ -267,7 +267,7 @@ describe("[spec] 장소와 걷기(명세 2-4, 2-7)", () => {
 });
 
 describe("[spec] 카메라(명세 2-5)", () => {
-  it("L22: 기울기 42°·시야각 30°이고, 보는 점이 새 끝 상자를 넘지 않으며, 기본 화면 폭 9.4에서 라룹이를 따라간다", () => {
+  it("L22: 기울기 18°·시야각 38°(마을과 같은 실내 각도, 2026-12-05)이고, 보는 점이 새 끝 상자를 넘지 않으며, 기본 화면 폭 9.4에서 라룹이를 따라간다", () => {
     applyArea("room");
     const room = cameraPose({ x: 4, z: 6 }, 9.4, 0.5);
     applyArea("shop");
@@ -275,10 +275,10 @@ describe("[spec] 카메라(명세 2-5)", () => {
     const follows: FloorPoint[] = [at(-7.5, -6.5), at(7.5, -6.5), at(-7.5, 6.5), at(7.5, 6.5), at(0, 0)];
     for (const follow of follows) {
       const pose = cameraPose(follow, 9.4, 0.5);
-      expect(pose.fovDeg).toBe(30);
+      expect(pose.fovDeg).toBe(38);
       expect(pose.position.y).toBeCloseTo(room.position.y, 6);
       const pitch = Math.atan2(pose.position.y - pose.lookAt.y, pose.position.z - pose.lookAt.z);
-      expect((pitch * 180) / Math.PI).toBeCloseTo(42, 3);
+      expect((pitch * 180) / Math.PI).toBeCloseTo(18, 3);
       expect(pose.lookAt.x).toBeGreaterThanOrEqual(b.minX - 1e-6);
       expect(pose.lookAt.x).toBeLessThanOrEqual(b.maxX + 1e-6);
       expect(pose.lookAt.z).toBeGreaterThanOrEqual(b.minZ - 1e-6);

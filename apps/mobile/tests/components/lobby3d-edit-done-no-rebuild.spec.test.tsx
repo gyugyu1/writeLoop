@@ -1002,9 +1002,19 @@ describe("[spec] 085 바뀌는 동작 1: '완료'로 저장에 성공해 나올 
       await frameAfter(FAST_MS, 100);
       const placed = placementOf(sent, "bed-1");
       expect(isBlocked(placed.x, placed.z)).toBe(true);
-      // 침대는 라룹이가 서 있던 칸(4.2, 6.2)을 덮어 라룹이가 침대 앞으로 옮겨지므로, 라룹이에 가리지 않는 침대 머리 쪽 윗면을 누른다
-      const tapped = await tapAt(toScreen(placed.x, furnitureType("bed").model.box.height - 0.1, placed.z - 1.1));
-      expect({ point: tapped?.point ?? null, onCharacter: tapped?.onCharacter ?? false }).toEqual({ point: null, onCharacter: false });
+      // 침대는 라룹이가 서 있던 칸(4.2, 6.2)을 덮어 라룹이가 침대 앞으로 옮겨지므로, 라룹이에 가리지 않는 침대 윗면을 누른다.
+      // 실내 카메라가 낮아(18도) 침대 앞 라룹이가 화면에서 침대 머리 쪽을 가릴 수 있어 침대 윗면 몇 곳을 눌러 본다:
+      // 라룹이에 닿지 않은 누르기는 모두 막혀(걸어갈 바닥 점이 없다) 있어야 하고, 그런 누르기가 적어도 하나 있다
+      const bedTop = furnitureType("bed").model.box.height - 0.1;
+      const results: { point: unknown; onCharacter: boolean }[] = [];
+      for (const dz of [-1.1, -1.3, -0.6]) {
+        for (const dx of [0, 0.55, -0.55]) {
+          const tapped = await tapAt(toScreen(placed.x + dx, bedTop, placed.z + dz));
+          results.push({ point: tapped?.point ?? null, onCharacter: tapped?.onCharacter ?? false });
+        }
+      }
+      expect(results.filter((r) => !r.onCharacter).length).toBeGreaterThan(0);
+      expect(results.filter((r) => !r.onCharacter && r.point != null)).toEqual([]);
     },
     SLOW_TEST_MS
   );

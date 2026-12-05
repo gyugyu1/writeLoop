@@ -313,6 +313,32 @@ class NpcMissionControllerTest extends IntegrationTestSupport {
     }
 
     @Test
+    void openingSendsOnlyThisPlayersVisibleSceneToOpenAi() throws Exception {
+        visitOn(LocalDate.of(2026, 12, 5));
+        var user = user();
+        save(user, "look forward to");
+        jdbc.update("insert into wardrobe_outfits (user_id,hat_item,updated_at) values (?, 'capBlue', now())", user.id());
+        jdbc.update("insert into lobby_layouts (user_id,shape_version,layout_json,created_at,updated_at) values (?,2,?,now(),now())",
+                user.id(), """
+                {"items":[{"id":"my-rug","type":"rug","floor":{"x":2,"z":4,"facing":0}}],
+                 "stored":[{"id":"stored-plant","type":"plant"}]}
+                """);
+
+        assertThat(get(user, OLIVER).required("personalized").asBoolean()).isTrue();
+        var scene = input().required("scene");
+        assertThat(scene.required("timeOfDay").asText()).isEqualTo("밤");
+        assertThat(scene.required("wornItemNames")).isEqualTo(JSON.valueToTree(List.of("파랑 야구모자")));
+        assertThat(scene.required("furnitureNames")).isEqualTo(JSON.valueToTree(List.of("깔개")));
+        assertThat(lastPayload.at("/input/0/content/0/text").asText())
+                .contains("today's topic and your personality", "at most one detail", "item counts, system terms, or learning statistics");
+
+        var other = user();
+        save(other, "look forward to");
+        assertThat(get(other, OLIVER).required("personalized").asBoolean()).isTrue();
+        assertThat(input().required("scene")).isEqualTo(JSON.createObjectNode().put("timeOfDay", "밤"));
+    }
+
+    @Test
     void concurrentOpeningUsesSavedLearningOnceAndLaterPracticePaysOnlyOnce() throws Exception {
         var user = user();
         save(user, "look forward to");

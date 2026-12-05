@@ -14,7 +14,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 
 @Service
-class SeoulWeatherService {
+public class SeoulWeatherService {
     private static final Logger log = LoggerFactory.getLogger(SeoulWeatherService.class);
     private static final Duration STALE_AFTER = Duration.ofMinutes(15);
     private static final Duration RAIN_WINDOW = Duration.ofHours(1);
@@ -81,7 +81,7 @@ class SeoulWeatherService {
         return remote != null && remote.fetchedAt().isAfter(local.fetchedAt()) ? remote : local;
     }
 
-    WeatherResponse current() {
+    public WeatherResponse current() {
         Instant now = clock.instant();
         Published state = published;
         Snapshot snapshot = state.snapshot();

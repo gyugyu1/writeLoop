@@ -26,6 +26,7 @@ class NpcMissionOpeningService {
     private final NpcMissionSessionRepository sessions;
     private final NpcMissionTurnRepository turns;
     private final NpcLearningContext learning;
+    private final NpcSceneContext scene;
     private final OpenAiNpcMissionClient client;
     private final TransactionTemplate transaction;
 
@@ -51,7 +52,7 @@ class NpcMissionOpeningService {
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
                         () -> client.opening(npc, material, memories, neighborNews(userId, npc, date),
-                                friendship, episode, session.getMissionGuideKo(),
+                                scene.load(userId), friendship, episode, session.getMissionGuideKo(),
                                 session.getOpeningEn()));
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());

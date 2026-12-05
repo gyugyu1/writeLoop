@@ -143,6 +143,10 @@ class OpenAiNpcMissionClient {
                 """.formatted(npc.nameEn, npc.persona);
         instructions += "\n" + NpcFriendship.prompt(session.friendship());
         if (session.episode() != null) instructions += "\n" + episodePrompt(session.episode());
+        if (session.clearedAt() != null || turns.stream().anyMatch(t -> "USER".equals(t.speaker()))) {
+            instructions += "\nIf the learner brings up a new topic, follow their lead naturally in your reply and "
+                    + "afterthought. Do not repeat the earlier conclusion or steer them back to the previous topic.";
+        }
         var result = request("npc_mission_reply", model, effort, instructions,
                 OrderedMaps.of("mission", session.missionTitleKo(), "guide", session.missionGuideKo(),
                         "opening", session.openingEn(), "targetExpressions", session.targetExpressions(),

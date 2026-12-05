@@ -12,7 +12,7 @@ export function ActivityHudProvider({ activity, enabled, reduceMotion, children 
 }) {
   const [mode, setMode] = useState<HudActivity>("idle");
   // 로딩·편집 경계에서 이전 HUD의 네이티브 노드와 새 HUD를 분리한다.
-  const opacity = useMemo(() => new Animated.Value(enabled && activity.get() !== "idle" ? 0 : 1, { useNativeDriver: true }), [activity, enabled]);
+  const opacity = useMemo(() => new Animated.Value(enabled && activity.get() !== "idle" ? 0 : 1), [activity, enabled]);
   useLayoutEffect(() => {
     const initial = enabled ? activity.get() : "idle";
     const initiallyHidden = initial !== "idle";

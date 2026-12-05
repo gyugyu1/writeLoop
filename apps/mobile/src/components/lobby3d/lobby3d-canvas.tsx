@@ -18,6 +18,7 @@ import {
   VILLAGE_MARK_IDS,
   activeLobbyLayout,
   DIALOGUE_SHEET_COVER,
+  PET_TALK_COVER,
   blendCameraPose,
   cameraPose,
   dialogueCameraPose,
@@ -25,7 +26,7 @@ import {
   fittingCameraPose,
   stepDialogueBlend,
   type CameraPose,
-  type FloorPoint,
+  type DialoguePerson,
   roomPlaceIds,
   type PlaceId,
   type PointerHit
@@ -268,7 +269,7 @@ function Scene({
   const dialogueCamera = useRef<{
     blend: number;
     pose: (CameraPose & { near: number }) | null;
-    npc: FloorPoint | null;
+    npc: DialoguePerson | null;
     out: CameraPose & { near: number };
   }>({
     blend: 0,
@@ -647,7 +648,8 @@ function Scene({
     const talk = editing || focus ? null : sim.dialogue;
     const talkCamera = dialogueCamera.current;
     if (talk) {
-      talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, DIALOGUE_SHEET_COVER);
+      // 라룹이 펫과의 대화(라룹이를 직접 눌렀을 때)는 아래 대화창이 없어(말풍선은 라룹이 머리 위) 아래를 조금만 비운다
+      talkCamera.pose = dialogueCameraPose({ x: sim.x, z: sim.z }, talk.npc, aspect, talk.npc.pet ? PET_TALK_COVER : DIALOGUE_SHEET_COVER);
       talkCamera.npc = talk.npc;
     }
     talkCamera.blend = stepDialogueBlend(talkCamera.blend, talk ? 1 : 0, dt, sim.reduceMotion);

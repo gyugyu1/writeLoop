@@ -66,9 +66,14 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
   function mirrorApplied(shop: "hairSalon" | "makeupShop") {
     session.dialogue.changed.add(shop === "hairSalon" ? "hair_changed" : "makeup_changed");
   }
-  function tap(now: number) {
+  /**
+   * 라룹이를 눌렀을 때 고글 스캐너 한마디. zoom이면 2인 확대 구도의 대화로 건다: 라룹이가 플레이어를 마주 보고,
+   * 닫을 때까지 말풍선을 붙든다(held). 아니면(다른 창·활동이 열려 있음) 예전처럼 화면 쪽을 보고 잠시 말한다.
+   */
+  function tap(now: number, zoom = false) {
     const said = session.dialogue.scan(context, nearby(context.area, sim, village));
-    pet.talk({ line: said.line, button: said.button }, said.action, now);
+    pet.talk(zoom ? { line: said.line, button: said.button, faceTo: { x: sim.x, z: sim.z }, held: true } :
+      { line: said.line, button: said.button }, said.action, now);
   }
   function tick(now: number, blocked: boolean, npcSpeaking: boolean) {
     if (now < session.nextSample) return;

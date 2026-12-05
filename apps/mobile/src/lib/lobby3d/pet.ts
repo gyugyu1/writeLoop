@@ -70,6 +70,11 @@ export interface PetSpeech {
   button: { label: string; kind: PetButtonKind } | null;
   faceTo?: FloorPoint;
   automatic?: boolean;
+  /**
+   * 라룹이를 직접 눌러 건 대화(2인 확대 구도)면 true: 시간이 지나도 말풍선을 거두지 않고 닫을 때(hush)까지 둔다.
+   * 붙든 동안은 그리기를 이어 가지 않는다(말풍선은 그대로 서 있다).
+   */
+  held?: boolean;
 }
 
 /** 옮겨 놓을 때 플레이어를 기준으로 볼 자리(오른쪽 뒤 → 왼쪽 뒤 → 옆 → 뒤 → 앞). x는 플레이어 오른쪽, z는 플레이어 앞. */
@@ -140,7 +145,7 @@ export class PetSim {
    * "동작 줄이기"면 큰 동작(hop 등)은 손 흔들기로 바꾼다.
    */
   talk(speech: PetSpeech, action: ActionType | "sit_idle", nowMs: number): void {
-    this.speech = { ...speech, untilMs: nowMs + PET_BUBBLE_MS };
+    this.speech = { ...speech, untilMs: speech.held ? Infinity : nowMs + PET_BUBBLE_MS };
     this.following = false;
     this.path = [];
     this.vx = 0;
@@ -165,10 +170,15 @@ export class PetSim {
     return this.speech !== null && !this.speech.automatic;
   }
 
+  /** 라룹이를 직접 눌러 건 대화(held)가 이어지는 동안 라룹이 바닥 자리. 아니면 null. */
+  heldTalkSpot(): FloorPoint | null {
+    return this.speech?.held ? { x: this.x, z: this.z } : null;
+  }
+
   hasRenderActivity(nowMs: number): boolean {
     return this.following || this.vx !== 0 || this.vz !== 0 || this.action !== null ||
       (this.posture !== null && this.posture.kind !== "sitting") ||
-      (this.speech !== null && nowMs < this.speech.untilMs);
+      (this.speech !== null && !this.speech.held && nowMs < this.speech.untilMs);
   }
 
   /** 지금 보일 말풍선. 움직이는 동안과 시간이 지난 뒤는 없다. */

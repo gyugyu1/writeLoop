@@ -3,9 +3,10 @@
 // 3D 그리기(lobby3d-canvas)는 가짜로 두고, 가짜가 받은 onFrame·onPointer·onOverlayFrame으로 사용자 조작을 흉내 낸다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { BackHandler } from "react-native";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
-import { isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
+import { headingTo, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
 import { PET_TIPS } from "@/lib/lobby3d/pet-lines";
 import { VILLAGE_START } from "@/lib/lobby3d/village";
@@ -212,15 +213,17 @@ describe("라룹이 펫 말풍선(화면)", () => {
     expect(screen.getByText(WRITE_LINE)).toBeTruthy();
   });
 
-  it("바닥을 누르면 말풍선을 거두고, 누르지 않아도 6초 뒤에는 사라진다", async () => {
-    await enter({ petStatus: STATUS });
+  it("바닥을 누르면 말풍선을 거두고, 다른 창(시험판)이 열려 있을 때 누른 말풍선은 확대 없이 6초 뒤에 사라진다", async () => {
+    await enter({ petStatus: STATUS, devPanel: true });
     await tapPet();
     expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
     await tapFloor({ x: 4.5, z: 6.5 });
     expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
 
+    await fireEvent.press(screen.getByText("시험판 펴기"));
     await tapPet();
     expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
+    expect(canvas().sim.dialogue).toBeNull();
     await frames(6.2);
     expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
   });
@@ -256,5 +259,104 @@ describe("라룹이 펫 말풍선(화면)", () => {
     // 다시 눌러 말이 바뀌면(다시 그림) 그때의 보임 값이 그대로 보인다
     await tapPet();
     expect(flatStyle().opacity).toBe(0);
+  });
+});
+
+describe("라룹이 터치 대화 2인 확대 구도(화면)", () => {
+  // HUD는 활동이 끝나고 0.4초 뒤에 돌아온다(ActivityHudProvider)
+  const signShown = () => screen.queryByText("질문에 답하기") !== null;
+  const facing = (from: { x: number; z: number; heading: number }, to: FloorPoint) => Math.cos(from.heading - headingTo(from, to));
+
+  it("라룹이를 누르면 라룹이가 상대인 대화가 되어 둘이 마주 보고, HUD를 숨기며 6초가 지나도 닫히지 않는다", async () => {
+    await enter({ petStatus: STATUS });
+    expect(signShown()).toBe(true);
+    await tapPet();
+    const talk = canvas().sim.dialogue;
+    expect(talk?.npc.pet).toBe(true);
+    expect(Math.hypot(talk!.npc.x - pet().x, talk!.npc.z - pet().z)).toBeLessThan(1e-6);
+    expect(signShown()).toBe(false);
+    await frames(7);
+    expect(screen.getByTestId("lobby-pet-bubble")).toBeTruthy();
+    expect(canvas().sim.dialogue?.npc.pet).toBe(true);
+    expect(facing(canvas().sim, pet())).toBeGreaterThan(0.99);
+    expect(facing(pet(), canvas().sim)).toBeGreaterThan(0.99);
+    // 붙든 말풍선만으로는 그리기를 이어 가지 않는다(로비 FPS·배터리)
+    expect(pet().hasRenderActivity(Date.now())).toBe(false);
+  });
+
+  it("확대 중 라룹이를 다시 누르면 확대를 유지한 채 다음 대사로 바뀌고, 쓰러 가기를 누르면 대화가 닫힌다", async () => {
+    const onMenu = jest.fn();
+    await enter({ petStatus: STATUS, onMenu });
+    await tapPet();
+    expect(screen.getByText(WRITE_LINE)).toBeTruthy();
+    await tapPet();
+    expect(screen.getByText(PET_TIPS[0])).toBeTruthy();
+    expect(canvas().sim.dialogue?.npc.pet).toBe(true);
+    await tapPet();
+    await fireEvent.press(screen.getByRole("button", { name: "쓰러 가기" }));
+    expect(onMenu).toHaveBeenCalledWith("question");
+    await frames(0.6);
+    expect(canvas().sim.dialogue).toBeNull();
+    expect(signShown()).toBe(true);
+  });
+
+  it("닫기 칩을 누르면 대화 카메라와 HUD가 돌아온다", async () => {
+    await enter({ petStatus: STATUS });
+    await tapPet();
+    await fireEvent.press(screen.getByRole("button", { name: "라룹이와 대화 닫기" }));
+    await frames(0.6);
+    expect(canvas().sim.dialogue).toBeNull();
+    expect(screen.queryByTestId("lobby-pet-bubble")).toBeNull();
+    expect(signShown()).toBe(true);
+  });
+
+  it("바닥을 누르면 대화를 닫고 그 자리로 바로 걸어간다", async () => {
+    await enter({ petStatus: STATUS });
+    await tapPet();
+    await tapFloor({ x: 6.5, z: 3.5 });
+    expect(canvas().sim.dialogue).toBeNull();
+    expect(canvas().sim.walking).toBe(true);
+  });
+
+  it("Android 뒤로 키는 라룹이 대화를 먼저 닫는다", async () => {
+    const handlers: (() => boolean | null | undefined)[] = [];
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation((eventName, handler) => {
+      if (eventName === "hardwareBackPress") handlers.push(handler);
+      return { remove: () => handlers.splice(handlers.indexOf(handler), 1) };
+    });
+    await enter({ petStatus: STATUS });
+    await tapPet();
+    let handled: boolean | null | undefined = false;
+    await act(async () => {
+      handled = handlers[handlers.length - 1]?.();
+    });
+    await frames(0.6);
+    expect(handled).toBe(true);
+    expect(canvas().sim.dialogue).toBeNull();
+    expect(signShown()).toBe(true);
+    jest.restoreAllMocks();
+  });
+
+  it("다른 화면이 위에 올라오면(쓰기·엽서·다른 화면) 대화를 닫는다", async () => {
+    await enter({ petStatus: STATUS });
+    await tapPet();
+    expect(canvas().sim.dialogue?.npc.pet).toBe(true);
+    await screen.rerender(<Lobby3dScreen devPanel={false} petStatus={STATUS} paused />);
+    await frames(0.1);
+    expect(canvas().sim.dialogue).toBeNull();
+    expect(pet().bubble(Date.now())).toBeNull();
+  });
+
+  it("시험판에서 구역을 바꾸면 대화를 닫고 플레이어와 라룹이가 새 구역에서 평소대로 선다", async () => {
+    await enter({ petStatus: STATUS, devPanel: true });
+    await tapPet();
+    expect(canvas().sim.dialogue?.npc.pet).toBe(true);
+    await fireEvent.press(screen.getByText("시험판 펴기"));
+    await frames(0.1);
+    expect(canvas().sim.dialogue).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "마을" }));
+    await frames(0.5);
+    expect(canvas().sim.dialogue).toBeNull();
+    expect(pet().heldTalkSpot()).toBeNull();
   });
 });

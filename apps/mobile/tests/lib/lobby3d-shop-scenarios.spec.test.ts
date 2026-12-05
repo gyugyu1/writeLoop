@@ -288,16 +288,16 @@ describe("[spec] 길 찾기와 누르기(S09, S17)", () => {
 });
 
 describe("[spec] 카메라(S18)", () => {
-  it("S18: 기울기 42°·시야각 30°·거리가 방과 같고, 보는 점이 실내 끝 상자(중심 (9, 8) ± (8.645, 7.545))를 넘지 않는다", () => {
+  it("S18: 기울기 18°·시야각 38°(마을과 같은 실내 각도, 2026-12-05)·거리가 방과 같고, 보는 점이 실내 끝 상자(중심 (9, 8) ± (8.645, 7.545))를 넘지 않는다", () => {
     applyArea("room");
     const room = cameraPose({ x: 4, z: 6 }, 9, 0.5);
     applyArea("shop");
     for (const follow of [app(0, 0), app(-7.9, -6.9), app(7.9, 6.9), app(7.9, -6.9), app(-7.9, 6.9)]) {
       const pose = cameraPose(follow, 9, 0.5);
-      expect(pose.fovDeg).toBe(30);
+      expect(pose.fovDeg).toBe(38);
       expect(pose.position.y).toBeCloseTo(room.position.y, 6);
       const pitch = Math.atan2(pose.position.y - pose.lookAt.y, pose.position.z - pose.lookAt.z);
-      expect((pitch * 180) / Math.PI).toBeCloseTo(42, 3);
+      expect((pitch * 180) / Math.PI).toBeCloseTo(18, 3);
       expect(pose.lookAt.x).toBeGreaterThanOrEqual(9 - 8.645 - 1e-6);
       expect(pose.lookAt.x).toBeLessThanOrEqual(9 + 8.645 + 1e-6);
       expect(pose.lookAt.z).toBeGreaterThanOrEqual(8 - 7.545 - 1e-6);

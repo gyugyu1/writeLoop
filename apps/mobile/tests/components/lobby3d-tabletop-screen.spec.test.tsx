@@ -598,7 +598,8 @@ describe("[spec] 066-④ 명세 5·6: 스탠드 누르기 판정", () => {
     "B10·K5 꾸미기 밖 로비에서 스탠드 모델·넓힌 판정 자리와 책상 자리 2 위를 누르면 책상 장소(desk)를 누른 것이다",
     async () => {
       await renderLobby(N0);
-      for (const p of [LAMP_PRESS, { x: 0.8, y: TOP + 0.3, z: 5.5 }, { x: 0.5, y: TOP + 0.3, z: 5.8 }, { x: 2.5, y: 1.3, z: 5.5 }]) {
+      // 꾸미기 밖 실내 카메라는 낮아(18도) 책상 윗면 위 허공을 누르면 광선이 책상을 넘어 뒤 책장에 닿는다. 그래서 넓힌 판정 자리는 책상 윗면 바로 위를 누른다
+      for (const p of [LAMP_PRESS, { x: 0.8, y: TOP + 0.08, z: 5.5 }, { x: 0.5, y: TOP + 0.08, z: 5.8 }, { x: 2.5, y: 1.3, z: 5.5 }]) {
         const hit = await probeAt(toScreen(p.x, p.y, p.z));
         expect({ at: p, mark: hit?.mark ?? null, hasPoint: hit?.point != null }).toEqual({ at: p, mark: "desk", hasPoint: true });
       }
@@ -611,7 +612,8 @@ describe("[spec] 066-④ 명세 5·6: 스탠드 누르기 판정", () => {
     async () => {
       await renderLobby(P0_LAMP_STORED);
       expect(visibleFakeModels(LAMP_PIECE)).toHaveLength(0);
-      const outside = await probeAt(toScreen(LAMP_PRESS.x, LAMP_PRESS.y, LAMP_PRESS.z));
+      // 꾸미기 밖은 낮은 카메라(18도)라 보이지 않는 스탠드 자리 허공 너머는 뒤 책장이다. 스탠드 자리의 책상 윗면 바로 위를 누른다
+      const outside = await probeAt(toScreen(LAMP_PRESS.x, TOP + 0.08, LAMP_PRESS.z));
       expect(outside?.mark).toBe("desk");
 
       await enterEdit();

@@ -1,6 +1,6 @@
 // 둥근 지평선(world-curve)의 계산과 마을 야외 카메라(하늘이 담기는 낮은 시점)를 본다.
 import * as THREE from "three";
-import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_VIEW, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
+import { VIEW_WIDTH_DEFAULT, VIEW_WIDTH_MAX, VIEW_WIDTH_MIN, VILLAGE_VIEW, ROOM_EDIT_VIEW, applyArea, cameraPose, isFree, type FloorPoint } from "@/lib/lobby3d/engine";
 import { DEFAULT_VILLAGE_DATA, DEFAULT_VILLAGE_LAYOUT, VILLAGE, VILLAGE_GROUND_MARGIN, VILLAGE_PLACES, buildVillageData } from "@/lib/lobby3d/village";
 import {
   WORLD_CURVE,
@@ -242,11 +242,17 @@ describe("마을 야외 카메라(하늘이 담기는 시점)", () => {
     expect(pb.lookAt.z - pa.lookAt.z).toBeCloseTo(2, 9);
   });
 
-  it("실내 카메라는 그대로 방 값(내려다보는 각 42도, 시야각 30도)이다", () => {
+  it("실내 평소 카메라는 마을 야외와 같은 각도(내려다보는 각 18도, 시야각 38도)이고, 꾸미기만 예전처럼 42도·30도로 높이 내려다본다", () => {
     applyArea("room");
+    const angle = (pose: ReturnType<typeof cameraPose>) => {
+      const d = { x: pose.lookAt.x - pose.position.x, y: pose.lookAt.y - pose.position.y, z: pose.lookAt.z - pose.position.z };
+      return (Math.atan2(-d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI;
+    };
     const pose = cameraPose({ x: 3, z: 3 }, VIEW_WIDTH_DEFAULT, 390 / 844);
-    const d = { x: pose.lookAt.x - pose.position.x, y: pose.lookAt.y - pose.position.y, z: pose.lookAt.z - pose.position.z };
-    expect(pose.fovDeg).toBe(30);
-    expect((Math.atan2(-d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI).toBeCloseTo(42, 9);
+    expect(pose.fovDeg).toBe(VILLAGE_VIEW.fovDeg);
+    expect(angle(pose)).toBeCloseTo(VILLAGE_VIEW.pitchDeg, 9);
+    const edit = cameraPose({ x: 3, z: 3 }, VIEW_WIDTH_DEFAULT, 390 / 844, ROOM_EDIT_VIEW);
+    expect(edit.fovDeg).toBe(30);
+    expect(angle(edit)).toBeCloseTo(42, 9);
   });
 });

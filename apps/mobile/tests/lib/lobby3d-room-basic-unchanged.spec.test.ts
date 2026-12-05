@@ -31,7 +31,7 @@ function round6<T>(value: T): T {
 
 describe("[spec] 기본 방의 방 값(B1~B6)", () => {
   it("B1: ROOM", () => {
-    expect({ ...ROOM }).toEqual({ width: 8, depth: 11, wallHeight: 3.2, pitchDeg: 42, fovDeg: 30, wallThickness: 0.4, stepDepth: 0.7 });
+    expect({ ...ROOM }).toEqual({ width: 8, depth: 11, wallHeight: 3.2, pitchDeg: 18, fovDeg: 38, wallThickness: 0.4, stepDepth: 0.7 });
   });
 
   it("B2: ROOM_BOUNDS", () => {
@@ -90,26 +90,26 @@ describe("[spec] 기본 방의 걷기·카메라(B7~B10)", () => {
     expect(r6(roomFitViewWidth(0.75))).toBe(11.668304);
   });
 
-  it("B10: cameraPose", () => {
+  it("B10: cameraPose(실내 평소 각도는 2026-12-05부터 마을과 같은 18도·38도)", () => {
     expect(round6(cameraPose({ x: 4, z: 5.5 }, 9.4, 0.46))).toEqual({
-      position: { x: 4, y: 25.51517, z: 33.079229 },
-      lookAt: { x: 4, y: 0, z: 4.741762 },
-      fovDeg: 30
+      position: { x: 4, y: 9.169603, z: 31.528797 },
+      lookAt: { x: 4, y: 0, z: 3.30766 },
+      fovDeg: 38
     });
     expect(round6(cameraPose({ x: 0.5, z: 0.5 }, 6, 0.46))).toEqual({
-      position: { x: 2.001819, y: 16.286279, z: 23.257212 },
-      lookAt: { x: 2.001819, y: 0, z: 5.169467 },
-      fovDeg: 30
+      position: { x: 1.517997, y: 5.852938, z: 22.530713 },
+      lookAt: { x: 1.517997, y: 0, z: 4.517222 },
+      fovDeg: 38
     });
     expect(round6(cameraPose({ x: 7.5, z: 10.5 }, 6, 0.46))).toEqual({
-      position: { x: 5.998181, y: 16.286279, z: 23.257212 },
-      lookAt: { x: 5.998181, y: 0, z: 5.169467 },
-      fovDeg: 30
+      position: { x: 6.482003, y: 5.852938, z: 22.530713 },
+      lookAt: { x: 6.482003, y: 0, z: 4.517222 },
+      fovDeg: 38
     });
     expect(round6(cameraPose({ x: 4, z: 5.5 }, 12.8, 0.75))).toEqual({
-      position: { x: 4, y: 21.309691, z: 28.557334 },
-      lookAt: { x: 4, y: 0, z: 4.890524 },
-      fovDeg: 30
+      position: { x: 4, y: 7.658244, z: 27.314084 },
+      lookAt: { x: 4, y: 0, z: 3.744432 },
+      fovDeg: 38
     });
   });
 });

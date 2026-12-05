@@ -1147,7 +1147,7 @@ export function VillageModel({ sim, daylight, pickTargets, preparation, villageD
     poseVillageDoors(built.doors, sim.doorway, Date.now());
     const door = sim.doorway?.building ?? null;
     // 가림 디더: 3D 화면이 이번 프레임 카메라로 고친 시점(occlusionView)에서, 카메라→라룹이 시선을 가리거나 렌즈 바로 앞을 덮는 건물을
-    // 부드럽게(지수 보간) 옅게 하고 벗어나면 돌아온다. 마을 야외 일반 탐색이 아니면(대화·피팅·꾸미기) 모두 불투명으로 돌아온다
+    // 부드럽게(지수 보간) 옅게 하고 벗어나면 돌아온다(옅어지는 곳은 셰이더가 라룹이 둘레 시선 원뿔 안으로 줄인다). 마을 야외 일반 탐색이 아니면(대화·피팅·꾸미기) 모두 불투명으로 돌아온다
     for (const [id, entry] of built.buildings) {
       const now = entry.uniform.value;
       const goal = id === door ? 1 : buildingOcclusionGoal(occlusionView, entry.box, now < 0.99);
@@ -1245,7 +1245,7 @@ function VillageTrees({ daylight, villageData, preparation }: VillageNatureProps
   const gltfs = useLoader(GLTFLoader, treeModelAssets()) as GLTF[];
   const built = useMemo(() => measureVillageWork(preparation, "buildMs", () => {
     const kit = buildTreeKit(gltfs);
-    // 카메라→라룹이 시선 캡슐에 든 잎·줄기 점은 디더로 옅게 한다(마을 나무 재질만. 창밖 나무는 따로 지은 재질이라 그대로다).
+    // 카메라→라룹이 좁은 시선 원뿔에 든 잎·줄기 점만 디더로 옅게 한다(마을 나무 재질만. 창밖 나무는 따로 지은 재질이라 그대로다).
     // 인스턴스 메시 그대로 조각 셰이더가 정하므로 그리는 횟수가 늘지 않는다
     for (const part of kit.parts) {
       enableOcclusionCapsule(part.foliage.material);

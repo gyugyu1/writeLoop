@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class NpcMissionService {
-    private static final int MAX_USER_TURNS = 10;
+    private static final int MAX_USER_TURNS = 3;
     private static final Pattern BLANK_MESSAGE = Pattern.compile("[\\p{IsWhite_Space}\\p{javaWhitespace}]*");
     private final NpcMissionSessionRepository sessions;
     private final NpcMissionTurnRepository turns;
@@ -45,7 +45,7 @@ public class NpcMissionService {
         return transaction.execute(tx -> view(sessions.findById(id).orElseThrow(), turns.findBySessionIdOrderByTurnNo(id)));
     }
 
-    private record Reservation(NpcMissionDto session, Instant until) {}
+    private record Reservation(NpcMissionDto session, Instant until, boolean finalTurn) {}
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ReplyResponse reply(Long userId, String npcId, String message) {
@@ -61,7 +61,7 @@ public class NpcMissionService {
             var memories = openings.memories(userId, npc.id, reservation.session().missionDate());
             var answer = LlmRequestDeadline.within(OpenAiNpcMissionClient.DEADLINE,
                     () -> client.reply(npc, reservation.session(), input, memories,
-                            openings.neighborNews(userId, npc, reservation.session().missionDate())));
+                            openings.neighborNews(userId, npc, reservation.session().missionDate()), reservation.finalTurn()));
             String practiced = NpcPracticeMatch.verified(reservation.session().targetExpressions(), answer.usedTarget(), input);
             if ((answer.cleared() && reservation.session().clearedAt() == null)
                     || (practiced != null && !reservation.session().practiceSucceeded())) {
@@ -81,12 +81,13 @@ public class NpcMissionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이전 답장을 기다려 주세요.");
         }
         var history = turns.findBySessionIdOrderByTurnNo(id);
-        if (history.stream().filter(t -> "USER".equals(t.getSpeaker())).count() >= MAX_USER_TURNS) {
+        long nextUserTurnCount = 1 + history.stream().filter(t -> "USER".equals(t.getSpeaker())).count();
+        if (nextUserTurnCount > MAX_USER_TURNS) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 이 이웃과 나눌 수 있는 대화를 모두 마쳤어요.");
         }
         var until = now.plus(OpenAiNpcMissionClient.DEADLINE).plusSeconds(20);
         session.reserveReplyUntil(until);
-        return new Reservation(view(session, history), until);
+        return new Reservation(view(session, history), until, nextUserTurnCount >= MAX_USER_TURNS);
     }
 
     private NpcMissionSessionEntity lock(long id) {
@@ -161,7 +162,7 @@ public class NpcMissionService {
         return new NpcMissionDto(session.getId(), npc.id, npc.nameKo, npc.nameEn, npc.roleKo, session.getMissionDate(),
                 session.getMissionKey(), session.getMissionTitleKo(), session.getMissionGuideKo(), session.getOpeningEn(),
                 session.getOpeningKo(), session.getSuggestedPhrases(), session.getStatus(), session.getClearReasonKo(),
-                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation,
+                session.getRewardPoints(), session.getRewardPoints() > 0, session.getClearedAt(), conversation, MAX_USER_TURNS,
                 !targets.isEmpty(), targets, session.getPracticeBonusPoints() > 0, session.getPracticeBonusPoints(),
                 friendship, NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), session.getEpisodeRewardPoints() > 0),
                 new NpcMissionDto.RewardSummary(session.getRewardPoints(), session.getPracticeBonusPoints(),

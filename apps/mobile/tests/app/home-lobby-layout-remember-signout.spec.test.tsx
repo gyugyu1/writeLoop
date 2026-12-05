@@ -169,6 +169,8 @@ jest.mock("@/lib/now-in-english", () => ({
 }));
 jest.mock("@/lib/practice-feedback-state", () => ({ hydratePracticeFeedbackState: jest.fn(), clearPracticeFeedbackState: jest.fn() }));
 jest.mock("@/lib/writing-drafts", () => ({ getLocalWritingDraft: jest.fn() }));
+// 홈이 열릴 때 받는 마을 대사 팩 요청이 로그아웃 요청만 센 fetch 단언에 섞이지 않게 한다
+jest.mock("@/lib/village-dialogue-pack", () => ({ preloadVillageDialoguePack: jest.fn(async () => undefined) }));
 
 // ---------- 배치(home-lobby-layout-load.spec.test.tsx의 값과 같다) ----------
 

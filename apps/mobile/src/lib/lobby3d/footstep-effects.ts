@@ -1,6 +1,9 @@
 import type { Season } from "./daylight";
 import type { VillageFootstepSurface } from "./footstep-surface";
 
+/** 풀잎·가루가 튀는 마을 바닥(나무 다리·부두는 튀지 않는다). */
+export type FleckSurface = Exclude<VillageFootstepSurface, "wood">;
+
 // 한 디딤마다 풀잎/가루 2~3개. 눈에만 조금 더 오래 남는 밑창 자국을 더한다.
 export const STEP_CAPACITY = 8;
 export const PIECES_PER_STEP = 4;
@@ -15,7 +18,7 @@ export const footstepFlecks = {
 
 function emptyStep() {
   return {
-    surface: "grass" as VillageFootstepSurface,
+    surface: "grass" as FleckSurface,
     x: 0, z: 0, heading: 0, spreadAngle: 0,
     strength: 0, flecks: 0, age: 0, life: 0, color: 0
   };
@@ -26,7 +29,7 @@ export class FootstepEffectPool {
   private next = 0;
   active = false;
 
-  spawn(surface: VillageFootstepSurface, season: Season, x: number, z: number, heading: number,
+  spawn(surface: FleckSurface, season: Season, x: number, z: number, heading: number,
     gait: "walk" | "run", weight: number, variation: number) {
     const step = this.steps[this.next];
     this.next = (this.next + 1) % this.steps.length;

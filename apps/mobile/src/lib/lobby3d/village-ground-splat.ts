@@ -5,6 +5,7 @@
 import { DEFAULT_VILLAGE_DATA, NON_DOOR_PLACE_IDS, villageSeedGrid, type VillageData } from "./village";
 import { villageWork } from "./village-work";
 import { villagePathIndex } from "./village-decor";
+import { grassEdgeRadiusAt, islandGrassDistance } from "./village-island";
 
 export interface VillageGroundPlaceMap {
   /** 지도가 덮는 땅(마을 칸 좌표). 풀밭 판 전체(마을 밖 둘레 포함)를 덮는다. */
@@ -36,6 +37,9 @@ const MOSS_TREE_RADIUS = 2.2;
 const MOSS_TREE_FADE = 2;
 const MOSS_EDGE_RADIUS = 3;
 const MOSS_EDGE_FADE = 2;
+/** 강·연못 둑: 물가에서 맨땅(젖은 흙)이 바래는 폭과 그 밖 이끼 띠 폭(칸). */
+const BANK_BARE = 1.6;
+const BANK_MOSS = 1.5;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -56,9 +60,31 @@ export function villageGroundPlaceMap(data = DEFAULT_VILLAGE_DATA): VillageGroun
   return { ...map, data: new Uint8Array(map.data) };
 }
 
+/** 시드 섬 풀밭 판(풀밭 가장자리 + 2.2칸)을 덮는 정수 칸 상자(각도마다 풀밭 가장자리를 재서 감싼다). */
+function grassGrid(village: VillageData) {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < 1440; i += 1) {
+    const a = (i / 1440) * Math.PI * 2;
+    const r = grassEdgeRadiusAt(a, village.shape) + 3;
+    const x = village.shape.x + Math.cos(a) * r;
+    const z = village.shape.z + Math.sin(a) * r;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+  }
+  const originX = Math.floor(minX);
+  const originZ = Math.floor(minZ);
+  return { originX, originZ, width: Math.ceil(maxX) - originX, depth: Math.ceil(maxZ) - originZ };
+}
+
 function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
   // 섬: 걷기 격자(섬 땅 원판, 경계 원 가운데에서 해안선 가장 먼 곳 약 66칸까지) 둘레로 조금 더. 마을 1.5배 확장 뒤에도 넓이만큼만 픽셀을 쓴다
-  const grid = village.island ? village.size : villageSeedGrid(village.layout);
+  // 시드 섬(둥근 사각형·반도·부두)은 풀밭 판이 덮는 곳(풀밭 가장자리 + 조금)만 덮는다(부두·모래사장 위는 풀밭 판이 없다)
+  const grid = village.island ? (village.terrain ? grassGrid(village) : village.size) : villageSeedGrid(village.layout);
   const margin = village.island ? ISLAND_MARGIN : MARGIN;
   const x0 = grid.originX - margin;
   const z0 = grid.originZ - margin;
@@ -79,12 +105,36 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
     }
   }
   // 건물 문 앞만 맨땅이 된다(올리버 집 앞 우체통·시청 건의 게시판·이웃 집 앞 표지판 장소는 땅 무늬를 바꾸지 않는다)
+  const terrain = village.terrain;
+  // 시드 섬: 풀밭 판이 덮는 칸(풀밭 가장자리에서 바깥으로 3칸 안)만 칠한다
+  const grassTiles = terrain ? new Uint8Array(cols * (z1 - z0)) : null;
+  if (grassTiles) {
+    for (let r = z0; r < z1; r += 1) {
+      for (let c = x0; c < x1; c += 1) if (islandGrassDistance(c + 0.5, r + 0.5, village.shape) > -3.5) grassTiles[(r - z0) * cols + (c - x0)] = 1;
+    }
+  }
+  // 물가 둑을 칠할 칸: 칸 가운데가 물가에서 둑 폭 + 1칸 안인 칸만 픽셀마다 물 깊이를 잰다
+  const bankTiles = new Uint8Array(cols * (z1 - z0));
+  if (terrain) {
+    for (let r = z0; r < z1; r += 1) {
+      for (let c = x0; c < x1; c += 1) {
+        const k = (r - z0) * cols + (c - x0);
+        // 둑은 풀밭 위만 칠한다(하구의 모래사장 쪽은 모래 판이 덮는다)
+        if (grassTiles?.[k] && islandGrassDistance(c + 0.5, r + 0.5, village.shape) > 0.5 && terrain.waterDepth(c + 0.5, r + 0.5) > -BANK_BARE - BANK_MOSS - 1) bankTiles[k] = 1;
+      }
+    }
+  }
   const doors = Object.values(village.places).filter((p) => !NON_DOOR_PLACE_IDS.includes(p.id)).map((p) => p.faceTo);
   for (let j = 0; j < height; j += 1) {
     if (j > 0 && j % 2 === 0) yield;
     const z = z0 + (j + 0.5) / PIXELS_PER_CELL;
     for (let i = 0; i < width; i += 1) {
       const x = x0 + (i + 0.5) / PIXELS_PER_CELL;
+      // 시드 섬: 풀밭 판 밖(모래사장·바다) 칸은 칠하지 않는다(맨땅·이끼 없음)
+      if (grassTiles && !grassTiles[(Math.floor(z) - z0) * cols + (Math.floor(x) - x0)]) {
+        data[(j * width + i) * 4 + 3] = 255;
+        continue;
+      }
       // 맨땅: 길 경계까지의 부호 있는 거리(길 안은 음수)로 정한다. 경계에서 BARE_AT_PATH_EDGE, 밖으로 멀어질수록 바래고 안으로는 1까지 는다. 문 앞 둘레도 더한다
       const inPath = paths.inside(x, z);
       const edgeDist = paths.distance(x, z);
@@ -104,6 +154,14 @@ function* build(village: VillageData): Generator<void, VillageGroundPlaceMap> {
       if (!village.island) {
         const edge = Math.abs(village.layout.boundary.radius - Math.hypot(x - village.layout.boundary.x, z - village.layout.boundary.z));
         moss = Math.max(moss, clamp01((MOSS_EDGE_RADIUS - edge) / MOSS_EDGE_FADE));
+      }
+      // 강·연못 둑: 물가 1.6칸 안은 젖은 흙(맨땅), 그 밖 1.5칸은 이끼 낀 풀(시드 지형만)
+      if (terrain && bankTiles[(Math.floor(z) - z0) * cols + (Math.floor(x) - x0)]) {
+        const wet = terrain.waterDepth(x, z);
+        if (wet > -BANK_BARE - BANK_MOSS) {
+          bare = Math.max(bare, clamp01((wet + BANK_BARE) / BANK_BARE) * 0.85);
+          moss = Math.max(moss, clamp01((wet + BANK_BARE + BANK_MOSS) / BANK_MOSS) * 0.7);
+        }
       }
       // 두 몫의 합이 1을 넘지 않게 이끼를 줄인다(맨땅이 먼저)
       moss = Math.min(moss, 1 - bare);

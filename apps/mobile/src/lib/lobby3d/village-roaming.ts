@@ -478,8 +478,15 @@ export class VillageRoaming {
     if (r.stateTime >= r.jogRun) return;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const radius = Math.max(1, Math.hypot(r.x - this.data.layout.boundary.x, r.z - this.data.layout.boundary.z));
-      const angle = r.jogAngle + (r.jogDir * r.jogSpeed * dt) / radius;
-      const next = jogPoint(this.data, angle);
+      let angle = r.jogAngle + (r.jogDir * r.jogSpeed * dt) / radius;
+      let next = jogPoint(this.data, angle);
+      // 둥근 사각형 섬·반도에서는 각도 한 칸에 가는 길이가 곳마다 달라, 실제로 간 거리가 조깅 빠르기에 맞게 각도 걸음을 고친다
+      for (let fix = 0; fix < 2; fix += 1) {
+        const moved = Math.hypot(next.x - r.x, next.z - r.z);
+        if (!(moved > 1e-6 && moved < 4)) break;
+        angle = r.jogAngle + (angle - r.jogAngle) * ((r.jogSpeed * dt) / moved);
+        next = jogPoint(this.data, angle);
+      }
       const blocked = !roamerFree(this.data, next.x, next.z) ||
         this.roamers.some((o) => o !== r && Math.hypot(o.x - next.x, o.z - next.z) < ROAM.separation) ||
         (this.player !== null && Math.hypot(this.player.x - next.x, this.player.z - next.z) < ROAM.separation);

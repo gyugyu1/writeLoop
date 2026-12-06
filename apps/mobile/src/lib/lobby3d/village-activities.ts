@@ -1,7 +1,7 @@
 import type { FloorPoint } from "./engine/types";
 import type { NeighborId } from "./neighbor-house";
 import type { VillageData } from "./village";
-import { islandZoneAt, shoreRadiusAt } from "./village-island";
+import { islandShoreDistance, islandZoneAt, shoreFrameAt } from "./village-island";
 
 // 마을 이웃의 느긋한 활동(2026-12-06): 벤치(멍 때리기·책 읽기), 해변 낚시, 해변가 조깅, 나무 물주기.
 // 활동 자리(낚시·조깅·물주기)는 배치·섬 모양에서 계산한다(3D 그리기와 떨어져 있어 테스트에서 바로 부른다).
@@ -83,16 +83,16 @@ export interface ActivitySpot extends FloorPoint {
 const round = (v: number) => Math.round(v * 1000) / 1000;
 const twoPi = Math.PI * 2;
 
-/** 섬 가운데 각도 a의 해안선에서 inset 안쪽 점. */
+/** 섬 가운데 각도 a의 해안선 점에서 물가에 수직으로(해안선 법선을 따라) inset 안쪽 점. 반도 옆·하구 홈에서도 물가에서 inset 떨어진다. */
 export function shorePoint(data: VillageData, angle: number, inset: number): FloorPoint {
-  const c = data.layout.boundary;
-  const r = shoreRadiusAt(angle) - inset;
-  return { x: c.x + Math.cos(angle) * r, z: c.z + Math.sin(angle) * r };
+  const f = shoreFrameAt(angle, data.shape);
+  return { x: f.x - f.nx * inset, z: f.z - f.nz * inset };
 }
 
-/** 바다 바깥(섬 가운데에서 먼 쪽)을 보는 heading. */
-export function seaHeading(angle: number): number {
-  return Math.atan2(Math.cos(angle), Math.sin(angle));
+/** 각도 a 해안선에서 바다 쪽(물가에 수직)을 보는 heading. */
+export function seaHeading(data: VillageData, angle: number): number {
+  const f = shoreFrameAt(angle, data.shape);
+  return Math.atan2(f.nx, f.nz);
 }
 
 type Free = (x: number, z: number) => boolean;
@@ -106,16 +106,22 @@ const clearAround = (free: Free, p: FloorPoint) =>
  */
 export function fishingSpots(data: VillageData, free: Free): ActivitySpot[] {
   if (!data.island) return [];
-  const c = data.layout.boundary;
+  const c = data.shape;
   const out: ActivitySpot[] = [];
   for (let i = 0; i < ACTIVITY.shoreSamples; i += 1) {
     const angle = (i / ACTIVITY.shoreSamples) * twoPi - Math.PI;
     const p = shorePoint(data, angle, ACTIVITY.fishShoreInset);
     if (islandZoneAt(p.x, p.z, c) !== "sand" || !clearAround(free, p)) continue;
-    const bobber = { x: p.x + Math.cos(angle) * ACTIVITY.bobberDistance, z: p.z + Math.sin(angle) * ACTIVITY.bobberDistance };
+    // 물가 바로 안쪽이어야 한다(만·반도 목처럼 해안선이 휜 곳은 법선을 따라 들어가도 물가에서 멀어질 수 있다)
+    const fromShore = islandShoreDistance(p.x, p.z, c);
+    if (fromShore < 1.1 || fromShore > 2.4) continue;
+    const f = shoreFrameAt(angle, c);
+    const bobber = { x: p.x + f.nx * ACTIVITY.bobberDistance, z: p.z + f.nz * ACTIVITY.bobberDistance };
     if (islandZoneAt(bobber.x, bobber.z, c) !== "sea") continue;
+    // 찌와 낚싯줄 사이(앞 1~3칸)도 바다·모래여야 한다(반도 끝·하구 홈 너머 땅에 걸리지 않게)
+    if ([0.35, 0.65].some((k) => islandZoneAt(p.x + f.nx * ACTIVITY.bobberDistance * k, p.z + f.nz * ACTIVITY.bobberDistance * k, c) === "grass")) continue;
     if (out.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < ACTIVITY.fishSpacing)) continue;
-    out.push({ x: round(p.x), z: round(p.z), heading: seaHeading(angle), angle });
+    out.push({ x: round(p.x), z: round(p.z), heading: Math.atan2(f.nx, f.nz), angle });
   }
   return out;
 }
@@ -128,15 +134,16 @@ export function jogPoint(data: VillageData, angle: number): FloorPoint {
 /** 조깅을 시작하는 자리(조깅 호 위, 설 수 있는 모래). 자리끼리 jogSpacing 넘게 띄운다. 섬이 아니면 없다. */
 export function joggingSpots(data: VillageData, free: Free): ActivitySpot[] {
   if (!data.island) return [];
-  const c = data.layout.boundary;
+  const c = data.shape;
   const out: ActivitySpot[] = [];
   for (let i = 0; i < ACTIVITY.shoreSamples; i += 1) {
     const angle = (i / ACTIVITY.shoreSamples) * twoPi - Math.PI;
     const p = jogPoint(data, angle);
     if (islandZoneAt(p.x, p.z, c) !== "sand" || !clearAround(free, p)) continue;
     if (out.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < ACTIVITY.jogSpacing)) continue;
-    // 호를 따라 도는 쪽(각도가 느는 쪽)을 처음 방향으로 둔다
-    out.push({ x: round(p.x), z: round(p.z), heading: Math.atan2(-Math.sin(angle), Math.cos(angle)), angle });
+    // 호를 따라 도는 쪽(각도가 느는 쪽, 물가 법선에 수직)을 처음 방향으로 둔다
+    const f = shoreFrameAt(angle, c);
+    out.push({ x: round(p.x), z: round(p.z), heading: Math.atan2(-f.nz, f.nx), angle });
   }
   return out;
 }

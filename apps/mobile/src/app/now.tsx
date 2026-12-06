@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
-import MobileNavBar from "@/components/mobile-nav-bar";
+import MobileNavBar, { useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import {
   NowCalendarModal,
   NowCoachModal,
@@ -45,6 +45,7 @@ export default function NowInEnglishScreen() {
 function NowInEnglishScreenContent() {
   const params = useLocalSearchParams<{ reminder?: string }>();
   const { currentUser } = useSession();
+  const navBottomSpacing = useMobileNavBottomSpacing(28);
   const shouldOpenReminderSettings = params.reminder === "open";
   const scrollViewRef = useRef<ScrollView | null>(null);
   const writeSectionYRef = useRef(0);
@@ -318,7 +319,7 @@ function NowInEnglishScreenContent() {
         <ScrollView
           ref={scrollViewRef}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: navBottomSpacing }]}
           showsVerticalScrollIndicator={false}
         >
           <NowHeaderRow />

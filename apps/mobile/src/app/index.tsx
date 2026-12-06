@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 import HomeFeatureTutorial from "@/components/home-feature-tutorial";
 import { HomeGuideModal } from "@/components/home/home-guide-modal";
-import MobileNavBar from "@/components/mobile-nav-bar";
+import MobileNavBar, { useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import {
   DifficultySectionContent,
   FeaturedRecommendationContent,
@@ -42,10 +42,14 @@ import { useSession } from "@/lib/session";
 import { getStreakMascotStage } from "@/lib/streak-mascot";
 import type { DailyDifficulty, DiaryCalendarSummary } from "@/lib/types";
 
+// 맨 아래 카드와 탭 사이 간격
+const HOME_NAV_GAP = 28;
+
 export default function HomeScreen() {
   const { currentUser, isHydrating, refreshSession } = useSession();
   const { appUpdateNoticePhase } = useAppOverlayStatus();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const navBottomSpacing = useMobileNavBottomSpacing(HOME_NAV_GAP);
   const {
     diaryCalendarError,
     diaryCalendarSummary,
@@ -341,7 +345,7 @@ export default function HomeScreen() {
         <View ref={homeScrollViewportRef} collapsable={false} style={styles.homeScrollViewport}>
           <ScrollView
             ref={homeScrollRef}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingBottom: navBottomSpacing }]}
             onScroll={(event) => {
               homeScrollOffsetRef.current = event.nativeEvent.contentOffset.y;
             }}

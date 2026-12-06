@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MobileNavBar from "@/components/mobile-nav-bar";
+import MobileNavBar, { useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import {
   RecordsContentTabRow,
@@ -48,6 +48,7 @@ export default function RecordsScreen() {
   const requestedTab = normalizeRecordsContentTab(params.tab);
   const highlightedDateKey = /^\d{4}-\d{2}-\d{2}$/.test(requestedDateKey) ? requestedDateKey : "";
   const { currentUser, isHydrating, refreshSession } = useSession();
+  const navBottomSpacing = useMobileNavBottomSpacing(28);
   const [activeTab, setActiveTab] = useState<RecordsContentTab>(requestedTab);
   const [deletingSavedExpressionIds, setDeletingSavedExpressionIds] = useState<Record<number, boolean>>({});
   const [savedExpressionSearchQuery, setSavedExpressionSearchQuery] = useState("");
@@ -449,7 +450,7 @@ export default function RecordsScreen() {
         <View style={styles.screen}>
           <ScrollView
             ref={scrollViewRef}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingBottom: navBottomSpacing }]}
             refreshControl={
               <RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />
             }

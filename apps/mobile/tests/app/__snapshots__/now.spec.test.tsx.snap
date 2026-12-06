@@ -1774,7 +1774,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 기록 �
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }
@@ -2717,7 +2717,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 다른 �
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }
@@ -4540,7 +4540,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 돌아보
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }
@@ -6261,7 +6261,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }
@@ -8401,7 +8401,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }
@@ -10252,7 +10252,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 바로 �
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }
@@ -12387,7 +12387,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러오
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }
@@ -13334,7 +13334,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 불러온
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }
@@ -21132,7 +21132,7 @@ exports[`[spec] 화면 구조(문구·구조·접근성 속성) [spec] 전체 �
           {
             "flexGrow": 1,
             "gap": 18,
-            "paddingBottom": 96,
+            "paddingBottom": 100,
             "paddingHorizontal": 20,
             "paddingTop": 8,
           }

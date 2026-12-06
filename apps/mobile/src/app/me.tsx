@@ -17,7 +17,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardFrame } from "@/components/keyboard-frame";
-import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
+import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING, useMobileNavBottomSpacing } from "@/components/mobile-nav-bar";
 import MobileScreenHeader from "@/components/mobile-screen-header";
 import { HomeGuideModal } from "@/components/home/home-guide-modal";
 import { deleteAccount, updateProfile } from "@/lib/api";
@@ -45,6 +45,7 @@ function getLoginMethodLabel(user: AuthUser) {
 export default function MeScreen() {
   const { currentUser, isHydrating, refreshSession, setSessionUser, signOut } = useSession();
   const insets = useSafeAreaInsets();
+  const navBottomSpacing = useMobileNavBottomSpacing(28);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -250,7 +251,7 @@ export default function MeScreen() {
       <View style={styles.screen}>
         <KeyboardFrame style={styles.keyboardFrame} androidOffset={insets.top}>
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingBottom: navBottomSpacing }]}
             keyboardShouldPersistTaps="handled"
             refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} />}
           >

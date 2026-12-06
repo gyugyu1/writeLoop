@@ -6,7 +6,21 @@ import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// 맨 아래 칸이 탭에 가리지 않게 스크롤 내용 아래에 두는 여백의 바탕값. 시스템 내비게이션 바(안드로이드 3버튼·제스처 바, iOS 홈 표시 막대)만큼은
+// useMobileNavBottomSpacing이 더한다.
 export const MOBILE_NAV_BOTTOM_SPACING = 72;
+
+// 탭 아래 칸이 시스템 바 높이(insets.bottom)가 아니라 최소한 이만큼은 있다(안 겹치게 늘린 높이가 아니라 바탕값에 이미 들어 있는 몫)
+const NAV_MIN_BOTTOM_PADDING = 6;
+
+/**
+ * 스크롤 내용 맨 아래 여백. 탭은 시스템 바 높이만큼 더 높아지므로 그만큼을 더해야 맨 아래 카드가 탭 위에 여유 있게 놓인다.
+ * extra는 카드와 탭 사이에 둘 화면별 간격
+ */
+export function useMobileNavBottomSpacing(extra = 0) {
+  const insets = useSafeAreaInsets();
+  return MOBILE_NAV_BOTTOM_SPACING + extra + Math.max(insets.bottom - NAV_MIN_BOTTOM_PADDING, 0);
+}
 
 export type MobileNavTab = "home" | "records" | "me";
 
@@ -58,7 +72,9 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function MobileNavBar({ activeTab }: MobileNavBarProps) {
   const insets = useSafeAreaInsets();
-  const bottomPadding = insets.bottom > 0 ? Math.max(insets.bottom - 24, 6) : 6;
+  // 탭 안쪽 아래에 시스템 바 높이를 그대로 둔다: 아이콘·라벨이 안드로이드 3버튼 바나 iOS 홈 표시 막대 위로 올라오고, 시스템 바 뒤는 탭의 크림 면이 이어진다.
+  // 화면은 아래 가장자리에 안전 영역을 따로 주지 않으므로(edges에서 bottom 제외) 여기서만 한 번 더한다.
+  const bottomPadding = Math.max(insets.bottom, NAV_MIN_BOTTOM_PADDING);
 
   return (
     <View style={styles.shell}>

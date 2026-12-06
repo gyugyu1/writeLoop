@@ -46,7 +46,9 @@ function nearby(area: PetContext["area"], player: FloorPoint, village: VillageDa
 export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, village: VillageData, look: WearLook | null,
   quiet: boolean, syncView: () => void) {
   const session = useMemo(() => ({
-    dialogue: new PetDialogue(), reactions: new PetReactions(), nextSample: 0
+    dialogue: new PetDialogue(), reactions: new PetReactions(), nextSample: 0,
+    /** 문 앞·사물 앞 안내 때문에 자동 한마디를 미루는 중인지. 이때 로비를 눌러도 미룬 입장 안내는 거두지 않는다(문 앞을 벗어나면 말한다). */
+    placeHeld: false
   }), [context.data, context.today]);
   useLayoutEffect(() => {
     pet.hush();
@@ -67,6 +69,8 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
   const handlers = useRef({ tick, tap, dismiss, mirrorApplied });
   function dismiss() {
     // 사용자가 먼저 로비를 눌러 인사를 거두면 대기 중이던 같은 상태의 입장 안내도 거둔다.
+    // 문 앞 안내 때문에 미룬 입장 안내(엽서 등)는 문 앞을 벗어나려고 누른 것이므로 거두지 않는다.
+    if (session.placeHeld) return;
     session.dialogue.dismissScout(context);
   }
   function mirrorApplied(shop: "hairSalon" | "makeupShop") {
@@ -81,10 +85,16 @@ export function usePetScout(context: PetContext, sim: LobbySim, pet: PetSim, vil
     pet.talk(zoom ? { line: said.line, button: said.button, faceTo: { x: sim.x, z: sim.z }, held: true } :
       { line: said.line, button: said.button }, said.action, now);
   }
-  function tick(now: number, blocked: boolean, npcSpeaking: boolean) {
+  /** placePrompt: 문 앞·사물 앞 안내 말풍선이 떠 있는지. 떠 있는 동안은 자동 한마디를 미룬다(한 번에 한 말풍선, 안내가 먼저). */
+  function tick(now: number, blocked: boolean, npcSpeaking: boolean, placePrompt = false) {
     if (now < session.nextSample) return;
     session.nextSample = now + 500;
     if (quiet || blocked || sim.scene || sim.dialogue || sim.doorway) {
+      session.reactions.suspend();
+      return;
+    }
+    session.placeHeld = placePrompt;
+    if (placePrompt) {
       session.reactions.suspend();
       return;
     }

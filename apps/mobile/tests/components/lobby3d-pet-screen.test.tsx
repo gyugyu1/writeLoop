@@ -174,6 +174,12 @@ describe("라룹이 펫 말풍선(화면)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "마을" }));
     await fireEvent.press(screen.getByText("시험판 접기"));
     await frames(1);
+    // 집 문 앞 '들어가기' 안내가 떠 있는 동안은 라룹이 안내를 미룬다(안내 버튼을 덮지 않게: 실기기 QA B1)
+    expect(screen.getByText("집으로 들어갈까?")).toBeTruthy();
+    expect(screen.queryByText("저기 우체통 봐. 네 이름이 적힌 엽서야!")).toBeNull();
+    // 문 앞을 벗어나면 미뤄 둔 엽서 안내를 한다
+    await tapFloor({ x: VILLAGE_START.x, z: VILLAGE_START.z + 3 });
+    await frames(3);
     expect(screen.getByText("저기 우체통 봐. 네 이름이 적힌 엽서야!")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "엽서 열기" }));
     expect(onOpenPostcard).toHaveBeenCalledTimes(1);

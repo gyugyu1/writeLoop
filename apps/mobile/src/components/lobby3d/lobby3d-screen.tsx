@@ -73,7 +73,7 @@ import { NEIGHBOR_GREET_OPEN_S, NEIGHBOR_HOUSES, isNeighborHouse, isNeighborId, 
 import { DEV_STREAK, HOME_TOON, VILLAGE_LOADING_DELAY_MS, VILLAGE_LOADING, VILLAGE_FAILED, SHOP_FAILED, CLOTHING_FLOOR_FAILED, CLOTHING_FAILED, INTERACT_RADIUS, EMPTY_HIT, EDIT_RED_FIRST, EDIT_CANNOT_PLACE, EDIT_CANNOT_MOVE_HERE, EDIT_FIXED, MENU, PRODUCT_LABEL_WIDTH, EDIT_GUIDE, EXIT_CONFIRM_TITLE, EXIT_CONFIRM_MESSAGE, VILLAGE_GUIDE, BALANCE_BELOW_HERO, BALANCE_STRIP } from "./screen/constants";
 import { type Lobby3dScreenProps, type ViewState } from "./screen/types";
 import { createStore } from "./screen/store";
-import { sameView, isRoomMark, reportVillageLoad, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
+import { sameView, placePromptShown, visiblePetSpeech, isRoomMark, reportVillageLoad, productLabelText, preparingTextOf, shopNpcSpot } from "./screen/utils";
 import { useLobbyToast } from "./screen/use-lobby-toast";
 import { useLobbyCamera } from "./screen/use-lobby-camera";
 import { useLobbyEnvironment } from "./screen/use-lobby-environment";
@@ -391,7 +391,8 @@ export default function Lobby3dScreen({
       petTalkRef.current = held;
       setPetTalk(held);
     }
-    const petSays = pet.bubble(Date.now());
+    // 문 앞·사물 앞 안내가 떠 있으면 라룹이 한마디는 숨긴다(안내 버튼을 덮지 않게)
+    const petSays = visiblePetSpeech(pet.bubble(Date.now()), snap.place);
     const next: ViewState = {
       bubbleText: snap.bubbleText,
       bubbleButton: snap.bubbleButton,
@@ -1292,8 +1293,9 @@ export default function Lobby3dScreen({
         clothingSelectedRef.current = interact;
         setClothingSelected(interact);
       }
+      // 문 앞·사물 앞 안내가 떠 있는 동안은 라룹이 자동 한마디를 미룬다(안내를 덮지 않게, 벗어나면 그때 말한다)
       scout.current.tick(nowMs, menuQuiet.current || Boolean(fittingRef.current || editorRef.current || visit.current?.greeting ||
-        travelingRef.current || cartOpenRef.current || inputBlockedRef.current), sim.npcSpeaking(nowMs));
+        travelingRef.current || cartOpenRef.current || inputBlockedRef.current), sim.npcSpeaking(nowMs), placePromptShown(snap.place));
       applyOverlay(snap);
       syncView(snap);
       let mode: HudActivity = "idle";

@@ -2,6 +2,7 @@ package com.writeloop.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.writeloop.dto.NpcMissionDto.SuggestedPhraseHint;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -16,7 +17,30 @@ class OpenAiNpcMissionClientSuggestionTest {
         var phrases = JSON.readTree("""
                 [" Nice to meet you! ", "My name is..."]
                 """);
-        assertThat(OpenAiNpcMissionClient.nextSuggestions(phrases)).containsExactly("Nice to meet you!", "My name is...");
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(phrases, 2)).containsExactly(
+                new SuggestedPhraseHint("Nice to meet you!", null), new SuggestedPhraseHint("My name is...", null));
+    }
+
+    @Test
+    void bilingualSuggestionsKeepPhrasesAndMeaningsInOrder() throws Exception {
+        var suggestions = JSON.readTree("""
+                [{"phraseEn":" Nice to meet you! ", "meaningKo":" 만나서 반가워! "},
+                 {"phraseEn":"My name is...", "meaningKo":"내 이름은 …이야."}]
+                """);
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(suggestions, 2)).containsExactly(
+                new SuggestedPhraseHint("Nice to meet you!", "만나서 반가워!"),
+                new SuggestedPhraseHint("My name is...", "내 이름은 …이야."));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"meaningKo\":false}", "{\"meaningKo\":\"\"}", "{\"meaningKo\":\"hello\"}"})
+    void badMeaningOnlyDropsThatTranslation(String fields) throws Exception {
+        var suggestions = JSON.createArrayNode();
+        var first = (com.fasterxml.jackson.databind.node.ObjectNode) JSON.readTree(fields);
+        suggestions.add(first.put("phraseEn", "Hello!"));
+        suggestions.addObject().put("phraseEn", "Goodbye!").put("meaningKo", "잘 가!");
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(suggestions, 2)).containsExactly(
+                new SuggestedPhraseHint("Hello!", null), new SuggestedPhraseHint("Goodbye!", "잘 가!"));
     }
 
     @ParameterizedTest
@@ -27,7 +51,7 @@ class OpenAiNpcMissionClientSuggestionTest {
             "{\"nextSuggestions\":[\"Hello!\",\"Hi\"]}", "{\"nextSuggestions\":[\"Hello!\",\"반가워요\"]}",
             "{\"nextSuggestions\":[\"Hello!\",\"This phrase is too long to fit in a chip.\"]}"})
     void invalidOrMissingNextSuggestionsDropTheEntirePair(String output) throws Exception {
-        assertThat(OpenAiNpcMissionClient.nextSuggestions(JSON.readTree(output).path("nextSuggestions"))).isEmpty();
+        assertThat(OpenAiNpcMissionClient.nextSuggestions(JSON.readTree(output).path("nextSuggestions"), 2)).isEmpty();
     }
 
     private static JsonNode node(String expression, String meaningKo, String exampleEn) throws Exception {
@@ -43,6 +67,15 @@ class OpenAiNpcMissionClientSuggestionTest {
         assertThat(suggestion.expression()).isEqualTo("keep in touch");
         assertThat(suggestion.meaningKo()).isEqualTo("연락하다");
         assertThat(suggestion.exampleEn()).isEqualTo("Let's keep in touch.");
+        assertThat(suggestion.exampleKo()).isNull();
+    }
+
+    @Test
+    void exampleTranslationIsOptionalIndependentlyOfTheCard() throws Exception {
+        var suggestion = (com.fasterxml.jackson.databind.node.ObjectNode) node("hello", "안녕", "Hello there.");
+        assertThat(OpenAiNpcMissionClient.suggestedExpression(suggestion.put("exampleKo", " 안녕하세요. ")).exampleKo())
+                .isEqualTo("안녕하세요.");
+        assertThat(OpenAiNpcMissionClient.suggestedExpression(suggestion.put("exampleKo", false)).exampleKo()).isNull();
     }
 
     @Test

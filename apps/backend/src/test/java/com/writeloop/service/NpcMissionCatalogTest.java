@@ -17,9 +17,22 @@ class NpcMissionCatalogTest {
                 assertThat(mission.openingEn()).isNotBlank();
                 assertThat(mission.openingKo()).isNotBlank();
                 assertThat(mission.guideKo()).isNotBlank();
-                assertThat(mission.phrases()).hasSizeGreaterThanOrEqualTo(2);
+                assertTranslated(mission);
                 assertThat(npc.missionOn(start.plusDays(day + 7))).isEqualTo(mission);
             }
         }
+    }
+    @Test
+    void everyEpisodeDayHasTranslatedChips() {
+        for (var episode : NpcEpisode.values()) {
+            for (int day = 1; day <= 3; day++) assertTranslated(episode.seed(day));
+        }
+    }
+
+    private static void assertTranslated(NpcMissionCatalog.Mission mission) {
+        assertThat(mission.phrases()).as(mission.key()).hasSizeGreaterThanOrEqualTo(2).allSatisfy(phrase -> {
+            assertThat(phrase.phraseEn()).containsPattern("[a-zA-Z]");
+            assertThat(phrase.meaningKo()).containsPattern("[가-힣]");
+        });
     }
 }

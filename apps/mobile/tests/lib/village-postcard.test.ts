@@ -10,8 +10,8 @@ const card: VillagePostcard = {
   suggestedExpression: { expression: "hi", meaningKo: "안녕", exampleEn: "Hi!" }, opened: false
 };
 
-test("발신자 아홉 명의 이름·역할을 알고, 모르는 발신자는 이웃으로 보인다", () => {
-  for (const id of ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle"]) {
+test("발신자 열 명의 이름·역할을 알고, 모르는 발신자는 이웃으로 보인다", () => {
+  for (const id of ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle", "bruno"]) {
     expect(postcardSender(id).name).not.toBe("이웃");
   }
   expect(postcardSender("arthur")).toEqual({ name: "아서", role: "가구점 주인" });
@@ -20,6 +20,7 @@ test("발신자 아홉 명의 이름·역할을 알고, 모르는 발신자는 �
     { name: "루나", role: "별과 음악을 좋아하는 이웃" },
     { name: "카일", role: "캠핑과 여행을 즐기는 이웃" }
   ]);
+  expect(postcardSender("bruno")).toEqual({ name: "브루노", role: "인테리어 공방 목수" });
   expect(postcardSender("newcomer")).toEqual({ name: "이웃", role: "마을 이웃" });
 });
 

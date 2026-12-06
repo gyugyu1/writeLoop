@@ -25,7 +25,7 @@ const TABS: { key: NotebookTab; label: string }[] = [
 ];
 
 /** 도감·우표북이 늘 같은 순서로 보이게 하는 이웃 순서(서버 순서와 같다). 모르는 이웃은 뒤에 둔다 */
-const NEIGHBOR_ORDER = ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle"];
+const NEIGHBOR_ORDER = ["oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle", "bruno"];
 const orderOf = (id: string) => {
   const index = NEIGHBOR_ORDER.indexOf(id);
   return index < 0 ? NEIGHBOR_ORDER.length : index;
@@ -108,7 +108,7 @@ function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
   return (
     <View style={styles.card} testID={`notebook-neighbor-${neighbor.id}`}>
       <View style={styles.neighborHeader}>
-        {art ? (
+        {art?.image ? (
           <View testID={`notebook-neighbor-portrait-${neighbor.id}`} style={[styles.portrait, { borderColor: art.color }]}>
             <Image source={art.image} resizeMode="cover" accessibilityIgnoresInvertColors style={styles.portraitImage} />
           </View>
@@ -217,7 +217,7 @@ function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: Stamp
         <Text accessibilityRole="header" style={styles.cardTitle}>
           우표 {stamps.collectedCount}/{stamps.totalCount}
         </Text>
-        {last.reached ? (
+        {stamps.collectedCount >= stamps.totalCount && last.reached ? (
           <Text testID="notebook-stamp-complete-badge" style={styles.completeBadge}>🎖 우표북 완성</Text>
         ) : next ? (
           <Text style={styles.detail}>
@@ -294,7 +294,7 @@ function StampCell({ stamp }: { stamp: VillageNotebookStamp }) {
     <View accessible accessibilityLabel={label} testID={`notebook-stamp-${stamp.senderId}`} style={styles.stampCell}>
       <View style={styles.stampPaper}>
         <View style={[styles.stampFrame, { borderColor: stamp.collected ? color : colors.stampEmpty }]}>
-          {art ? (
+          {art?.image ? (
             <Image source={art.image} resizeMode="cover" accessibilityIgnoresInvertColors
               style={[StyleSheet.absoluteFill, !stamp.collected && styles.stampArtFaded]} />
           ) : (

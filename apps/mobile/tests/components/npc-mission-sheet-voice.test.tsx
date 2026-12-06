@@ -1,5 +1,5 @@
 // 이웃 미션 대화창(NpcMissionSheet)의 NPC 글자별 '다다다다' 블립(2026-12-05): NPC 대사가 한 글자씩 찍힐 때마다 그 NPC의 블립을 요청하고,
-// 눌러서 한 번에 보이면 소리를 멈추며, 이미 다 친 대사를 다시 칠 때는 내지 않고, 우정 팡파르가 울리는 턴은 건너뛰고, 화면 전환·시트 닫기에 거둔다.
+// 눌러서 한 번에 보이면 소리를 멈추며, 이미 다 친 대사를 다시 칠 때는 내지 않고, 화면 전환·시트 닫기에 거둔다.
 // 소리 재생 모듈(npc-voice)은 가짜로 두고 어떤 NPC·글자·강조로 부르는지, 언제 거두는지만 본다.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
@@ -150,31 +150,18 @@ test("답장을 보내 새 NPC 대사가 오면 그 대사도 글자마다 블�
   expect(playFriendshipFanfareSfx).not.toHaveBeenCalled();
 });
 
-test("우정 팡파르가 울리는 턴(에피소드 완주·우정 레벨업)은 블립을 건너뛰고, 그다음 턴은 다시 낸다", async () => {
-  const lastTurns = episodeFinale.session.turns;
-  const nextSession = {
-    ...episodeFinale.session,
-    turns: [...lastTurns,
-      { ...lastTurns[1], turnNo: 4, messageEn: "See you tomorrow, then.", practicedExpression: null },
-      { ...lastTurns[2], turnNo: 5, messageEn: "Sure, see you soon!" }]
-  };
-  jest.mocked(replyNpcMission).mockResolvedValueOnce(episodeFinale).mockResolvedValueOnce({ session: nextSession, loopReward: null });
+test("에피소드 완주·우정 레벨업 턴도 팡파르 없이 평소처럼 블립을 요청한다", async () => {
+  jest.mocked(replyNpcMission).mockResolvedValueOnce(episodeFinale);
   await render(sheet());
   await typeAll();
   blip.mockClear();
   await sendReply("I want to keep in touch.");
-  expect(playFriendshipFanfareSfx).toHaveBeenCalledTimes(1);
-  // 팡파르 턴: 새 대사가 찍히지만 블립은 요청하지 않는다(눌러서 넘겨도 마찬가지)
-  await typeFor(TYPE_CHAR_MS * 6);
-  expect(blip).not.toHaveBeenCalled();
+  expect(playFriendshipFanfareSfx).not.toHaveBeenCalled();
   await typeAll();
-  expect(screen.getByText(episodeFinale.session.turns[2].messageEn)).toBeOnTheScreen();
-  expect(blip).not.toHaveBeenCalled();
-  // 다음 답장(팡파르 없음)의 NPC 대사는 다시 블립을 요청한다
-  await sendReply("Thanks!");
-  await typeAll();
-  expect(typed()).toBe("Sure, see you soon!");
-  expect(playFriendshipFanfareSfx).toHaveBeenCalledTimes(1);
+  expect(typed()).toBe(episodeFinale.session.turns[2].messageEn);
+  expect(blip).toHaveBeenCalled();
+  expect(blip.mock.calls.filter(([, , emphasized]) => emphasized).map(([, char]) => char)).toContain("!");
+  expect(playFriendshipFanfareSfx).not.toHaveBeenCalled();
 });
 
 test.each(["milo", "luna", "kyle"] as const)("마을 야외에서 산책 중인 %s에게 말을 걸어 연 대화창도 그 이웃의 블립을 요청한다(npcId로 고른다)", async (npcId) => {

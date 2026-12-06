@@ -1,5 +1,8 @@
 package com.writeloop.dto;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -10,7 +13,53 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
                             String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
                             Instant clearedAt, List<Turn> turns, int maxUserTurns, boolean personalized, List<String> targetExpressions,
                             boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
-                            RewardSummary rewards) {
+                            RewardSummary rewards, Smalltalk smalltalk, boolean giftGivenToday, Keepsake grantedKeepsake,
+                            List<SuggestedPhraseHint> suggestedPhraseHints) {
+
+    /** 하루에 한 이웃과 나누는 내 답장 수. maxUserTurns 없이 만드는 옛 생성자의 기본값이다. */
+    public static final int DEFAULT_MAX_USER_TURNS = 3;
+
+    public NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
+                         LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
+                         String openingEn, String openingKo, List<String> suggestedPhrases,
+                         String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
+                         Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
+                         boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
+                         RewardSummary rewards, Smalltalk smalltalk) {
+        this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
+                openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
+                turns, DEFAULT_MAX_USER_TURNS, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints,
+                friendship, episode, rewards, smalltalk, false, null, List.of());
+    }
+
+    public record Keepsake(String key, String nameKo, String nameEn, String descriptionKo, LocalDate receivedDate,
+                           String futureFurnitureItemId) {}
+    public record GiftCandidate(String kind, String itemType, String itemId, String nameKo) {}
+    public record GiftCandidates(boolean giftGivenToday, List<GiftCandidate> candidates) {}
+    public record GiftRequest(String kind, String itemId) {}
+    public record GiftReplyResponse(String replyEn, String replyKo, String reactionTier, NpcMissionDto session,
+                                    int balance, boolean leveledUp, Keepsake grantedKeepsake,
+                                    WardrobeDto wardrobe, LobbyLayoutDto layout) {}
+
+    public NpcMissionDto(Long sessionId, String npcId, String npcName, String npcNameEn, String npcRoleKo,
+                         LocalDate missionDate, String missionKey, String missionTitleKo, String missionGuideKo,
+                         String openingEn, String openingKo, List<String> suggestedPhrases,
+                         String status, String clearReasonKo, int rewardPoints, boolean rewardEarned,
+                         Instant clearedAt, List<Turn> turns, boolean personalized, List<String> targetExpressions,
+                         boolean practiceSucceeded, int practiceBonusPoints, Friendship friendship, Episode episode,
+                         RewardSummary rewards) {
+        this(sessionId, npcId, npcName, npcNameEn, npcRoleKo, missionDate, missionKey, missionTitleKo, missionGuideKo,
+                openingEn, openingKo, suggestedPhrases, status, clearReasonKo, rewardPoints, rewardEarned, clearedAt,
+                turns, personalized, targetExpressions, practiceSucceeded, practiceBonusPoints, friendship, episode,
+                rewards, null);
+    }
+
+    public record Smalltalk(String key, String promptEn, String promptKo, boolean completed,
+                            List<SmalltalkOption> options) {}
+    public record SmalltalkOption(String key, String labelKo, String labelEn) {}
+    public record SmalltalkRequest(String choiceKey) {}
+    public record SmalltalkReplyResponse(String replyEn, String replyKo, NpcMissionDto session,
+                                        Integer balance, boolean rewarded, boolean leveledUp) {}
 
     public record Friendship(int level, String titleKo, int points, Integer nextLevelPoints,
                              int gainedPoints, boolean leveledUp) {}
@@ -18,7 +67,23 @@ public record NpcMissionDto(Long sessionId, String npcId, String npcName, String
     public record MilestoneReward(int level, LoopPointsRewardDto reward) {}
     public record RewardSummary(int missionPoints, int practicePoints, int episodePoints, int milestonePoints) {}
 
-    public record SuggestedExpression(String expression, String meaningKo, String exampleEn) {}
+    public record SuggestedPhraseHint(String phraseEn, String meaningKo) {
+        // 이전 세션의 suggested_phrases_json에는 객체 대신 영어 문자열이 들어 있다.
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public SuggestedPhraseHint(String phraseEn) {
+            this(phraseEn, null);
+        }
+
+        @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+        public SuggestedPhraseHint {}
+    }
+
+    public record SuggestedExpression(String expression, String meaningKo, String exampleEn,
+                                      @JsonInclude(JsonInclude.Include.NON_NULL) String exampleKo) {
+        public SuggestedExpression(String expression, String meaningKo, String exampleEn) {
+            this(expression, meaningKo, exampleEn, null);
+        }
+    }
     public record Turn(int turnNo, String speaker, String messageEn, String translationKo, String tipKo,
                        SuggestedExpression suggestedExpression, String practicedExpression) {}
     public record ReplyRequest(String message) {}

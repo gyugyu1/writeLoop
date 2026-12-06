@@ -1,0 +1,120 @@
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import NpcMissionSheet from "@/components/home/npc-mission-sheet";
+import { getSavedExpressions, getTodayNpcMission, replyNpcMission } from "@/lib/api";
+import { NPC_REVISIT_LINES, resetNpcRevisitCounters } from "@/lib/npc-revisit-lines";
+import type { NpcMissionSession } from "@/lib/types";
+import { cleared, mission } from "../__fixtures__/npc-mission";
+
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("@/lib/api", () => ({
+  ApiError: jest.requireActual("@/lib/api/http").ApiError, getTodayNpcMission: jest.fn(), replyNpcMission: jest.fn(),
+  getSavedExpressions: jest.fn(), saveExpression: jest.fn()
+}));
+
+const props = { npcId: "oliver" as const, onBalance: jest.fn(), onReaction: jest.fn(), onClose: jest.fn() };
+const sheet = () => <NpcMissionSheet {...props} userId={7} />;
+const friend = (level: number) => ({ level, titleKo: "이웃", points: 0, nextLevelPoints: null, gainedPoints: 0, leveledUp: false });
+const oliver = NPC_REVISIT_LINES.oliver;
+/** 대사가 한 글자씩 나오는 중이면 눌러 다 보이게 하고, 다음 페이지가 있으면 끝까지 넘긴다 */
+async function skipTyping() {
+  for (let i = 0; i < 20; i += 1) {
+    const panel = screen.queryByRole("button", { name: "대사 모두 보기" }) ?? screen.queryByRole("button", { name: "다음 대사" });
+    if (!panel) return;
+    await fireEvent.press(panel);
+  }
+}
+const input = () => screen.getByLabelText("영어 답장");
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetNpcRevisitCounters();
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+  jest.mocked(getTodayNpcMission).mockReset().mockResolvedValue(mission);
+  jest.mocked(replyNpcMission).mockReset();
+  jest.mocked(getSavedExpressions).mockReset().mockResolvedValue([]);
+});
+afterEach(() => jest.restoreAllMocks());
+
+test("오늘 처음 말을 걸면 기존처럼 오늘의 오프닝 대사로 시작하고 재방문 인사는 하지 않는다", async () => {
+  await render(sheet());
+  await skipTyping();
+  expect(screen.getByText(mission.openingEn)).toBeOnTheScreen();
+  for (const tier of Object.values(oliver)) for (const line of tier) expect(screen.queryByText(line.en)).toBeNull();
+  expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual(expect.arrayContaining(["답장 쓰기", "선물 건네기", "대화 내역", "그만 말하기"]));
+});
+
+test("오늘 이미 대화한 뒤 다시 열면 마지막 NPC 답장 대신 재방문 인사를 말하고, 번역은 처음엔 숨긴다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, friendship: friend(4) });
+  await render(sheet());
+  await skipTyping();
+  const line = oliver.close[0];
+  expect(screen.getByText(line.en)).toBeOnTheScreen();
+  expect(screen.queryByText(cleared.turns[2].messageEn)).toBeNull();
+  expect(screen.queryByText(cleared.turns[0].messageEn)).toBeNull();
+  // 아까 내가 보낸 답장 말풍선과 지난 답장의 추천 표현도 끌어오지 않는다
+  expect(screen.queryByText("나")).toBeNull();
+  expect(screen.queryByText(line.ko)).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "번역 보기" }));
+  expect(screen.getByText(line.ko)).toBeOnTheScreen();
+  // 선택지는 그대로다
+  const labels = screen.getAllByRole("button").map((b) => b.props.accessibilityLabel);
+  expect(labels).toEqual(expect.arrayContaining(["답장 쓰기", "선물 건네기", "대화 내역", "그만 말하기"]));
+});
+
+test("재방문 인사는 우정 단계에 맞는 말투이고, 다시 열 때마다 다른 변주가 나온다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue({ ...cleared, friendship: friend(3) });
+  const first = await render(sheet());
+  await skipTyping();
+  expect(screen.getByText(oliver.regular[0].en)).toBeOnTheScreen();
+  await first.unmount();
+  await render(sheet());
+  await skipTyping();
+  expect(screen.getByText(oliver.regular[1].en)).toBeOnTheScreen();
+  expect(screen.queryByText(oliver.regular[0].en)).toBeNull();
+});
+
+test("답장 쓰기에서 참고로 보이는 이웃의 말도 방금 한 재방문 인사다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(cleared);
+  await render(sheet());
+  await skipTyping();
+  await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+  const compose = within(screen.getByTestId("npc-mission-compose"));
+  expect(compose.getByText(oliver.new[0].en)).toBeOnTheScreen();
+  expect(compose.queryByText(cleared.turns[2].messageEn)).toBeNull();
+  await fireEvent.press(compose.getByRole("button", { name: "번역 보기" }));
+  expect(compose.getByText(oliver.new[0].ko)).toBeOnTheScreen();
+});
+
+test("재방문 인사 뒤 새 영작 답장을 보내면 그 새 NPC 답장을 말하고 인사는 거둔다", async () => {
+  const next: NpcMissionSession = { ...cleared, turns: [...cleared.turns,
+    { turnNo: 4, speaker: "USER", messageEn: "I wrote another letter.", translationKo: null, tipKo: null, suggestedExpression: null, practicedExpression: null },
+    { turnNo: 5, speaker: "NPC", messageEn: "Wow, another one? Lovely!", translationKo: "우와, 또 썼어요? 멋져요!", tipKo: null, suggestedExpression: null, practicedExpression: null }] };
+  jest.mocked(getTodayNpcMission).mockResolvedValue(cleared);
+  jest.mocked(replyNpcMission).mockResolvedValue({ session: next, loopReward: null });
+  await render(sheet());
+  await skipTyping();
+  await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+  await fireEvent.changeText(input(), "I wrote another letter.");
+  await fireEvent.press(screen.getByRole("button", { name: "답장 보내기" }));
+  await skipTyping();
+  expect(replyNpcMission).toHaveBeenCalledWith("oliver", "I wrote another letter.");
+  expect(screen.getByText("Wow, another one? Lovely!")).toBeOnTheScreen();
+  expect(screen.queryByText(oliver.new[0].en)).toBeNull();
+  // 답장 쓰기에서도 이제 새 답장이 참고 대사다
+  await fireEvent.press(screen.getByRole("button", { name: "답장 쓰기" }));
+  expect(within(screen.getByTestId("npc-mission-compose")).getByText("Wow, another one? Lovely!")).toBeOnTheScreen();
+});
+
+test("재방문 인사 뒤에도 대화 내역에서는 지난 대화 전체를 그대로 볼 수 있다", async () => {
+  jest.mocked(getTodayNpcMission).mockResolvedValue(cleared);
+  await render(sheet());
+  await skipTyping();
+  await fireEvent.press(screen.getByRole("button", { name: "대화 내역" }));
+  const history = within(screen.getByTestId("npc-mission-history"));
+  for (const turn of cleared.turns) expect(history.getByText(turn.messageEn)).toBeOnTheScreen();
+  expect(history.queryByText(oliver.new[0].en)).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "돌아가기" }));
+  expect(screen.getByText(oliver.new[0].en)).toBeOnTheScreen();
+});

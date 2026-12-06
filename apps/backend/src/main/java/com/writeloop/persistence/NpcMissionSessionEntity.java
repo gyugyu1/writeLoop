@@ -1,5 +1,6 @@
 package com.writeloop.persistence;
 
+import com.writeloop.dto.NpcMissionDto.SuggestedPhraseHint;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -36,7 +37,7 @@ public class NpcMissionSessionEntity {
     private String openingKo;
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "suggested_phrases_json", nullable = false)
-    private List<String> suggestedPhrases;
+    private List<SuggestedPhraseHint> suggestedPhrases;
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "target_expressions_json")
     private List<String> targetExpressions;
@@ -51,6 +52,25 @@ public class NpcMissionSessionEntity {
     private int friendshipPoints;
     private int episodeRewardPoints;
     private int milestoneRewardPoints;
+    private Instant smalltalkDoneAt;
+    @Column(length = 64)
+    private String smalltalkPromptKey;
+    @Column(length = 64)
+    private String smalltalkChoiceKey;
+    @Column(nullable = false)
+    private int smalltalkRewardPoints;
+
+    public void assignSmalltalk(String promptKey) {
+        smalltalkPromptKey = promptKey;
+    }
+
+    public void completeSmalltalk(String promptKey, String choiceKey, int reward, Instant now) {
+        smalltalkDoneAt = now;
+        smalltalkPromptKey = promptKey;
+        smalltalkChoiceKey = choiceKey;
+        smalltalkRewardPoints = reward;
+        updatedAt = now;
+    }
 
     public void assignEpisode(String key, int day) {
         episodeKey = key;
@@ -78,7 +98,7 @@ public class NpcMissionSessionEntity {
 
     public NpcMissionSessionEntity(Long userId, String npcId, LocalDate date, String missionKey,
                                    String title, String guide, String openingEn, String openingKo,
-                                   List<String> phrases, Instant now) {
+                                   List<SuggestedPhraseHint> phrases, Instant now) {
         this.userId = userId;
         this.npcId = npcId;
         this.missionDate = date;
@@ -100,13 +120,14 @@ public class NpcMissionSessionEntity {
         openingReservedUntil = until;
     }
 
-    public void personalize(String title, String guide, String english, String korean, List<String> targets) {
+    public void personalize(String title, String guide, String english, String korean, List<String> targets,
+                            List<SuggestedPhraseHint> suggestions) {
         missionKey = "personalized";
         missionTitleKo = title;
         missionGuideKo = guide;
         openingEn = english;
         openingKo = korean;
-        suggestedPhrases = targets;
+        suggestedPhrases = suggestions.isEmpty() ? targets.stream().map(SuggestedPhraseHint::new).toList() : suggestions;
         targetExpressions = targets;
     }
 
@@ -118,7 +139,7 @@ public class NpcMissionSessionEntity {
         memorySummary = summary;
     }
 
-    public void finishReply(String reason, boolean cleared, int points, List<String> nextSuggestions, Instant now) {
+    public void finishReply(String reason, boolean cleared, int points, List<SuggestedPhraseHint> nextSuggestions, Instant now) {
         replyReservedUntil = null;
         updatedAt = now;
         if (!nextSuggestions.isEmpty()) {

@@ -84,6 +84,7 @@ jest.mock("../../../assets/audio/village_ambience_night.m4a", () => "AN");
 jest.mock("../../../assets/audio/ambience-rain.m4a", () => "WR");
 jest.mock("../../../assets/audio/ambience-heavy-rain.m4a", () => "WS");
 jest.mock("../../../assets/audio/ambience-wind.m4a", () => "WW");
+jest.mock("../../../assets/audio/ambience-ocean.m4a", () => "OC");
 jest.mock("../../../assets/audio/sfx-thunder.m4a", () => "TH");
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 
@@ -108,6 +109,7 @@ const AN = require("../../../assets/audio/village_ambience_night.m4a");
 const WR = require("../../../assets/audio/ambience-rain.m4a");
 const WS = require("../../../assets/audio/ambience-heavy-rain.m4a");
 const WW = require("../../../assets/audio/ambience-wind.m4a");
+const OC = require("../../../assets/audio/ambience-ocean.m4a");
 const TH = require("../../../assets/audio/sfx-thunder.m4a");
 const AMBIENCE_SOURCES = new Set<unknown>([AD, AN, WR, WS, WW]);
 
@@ -115,6 +117,7 @@ const AMBIENCE_SOURCES = new Set<unknown>([AD, AN, WR, WS, WW]);
 let players: FakePlayer[] = [];
 let ambPlayers: FakePlayer[] = [];
 let thunderPlayers: FakePlayer[] = [];
+let oceanPlayers: FakePlayer[] = [];
 let appListener: ((s: string) => void) | null = null;
 const alive = () => players.filter((p) => !p.removed);
 const playingNow = () => alive().filter((p) => p.playing);
@@ -148,12 +151,13 @@ beforeEach(() => {
   players = [];
   ambPlayers = [];
   thunderPlayers = [];
+  oceanPlayers = [];
   appListener = null;
   warn.mockClear();
   audio.createAudioPlayer.mockReset();
   audio.createAudioPlayer.mockImplementation((source: unknown) => {
     const p = new FakePlayer(source);
-    (AMBIENCE_SOURCES.has(source) ? ambPlayers : source === TH ? thunderPlayers : players).push(p);
+    (AMBIENCE_SOURCES.has(source) ? ambPlayers : source === TH ? thunderPlayers : source === OC ? oceanPlayers : players).push(p);
     return p;
   });
   audio.setAudioModeAsync.mockReset();
@@ -229,11 +233,13 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
   // 미용실·메이크업 숍 곡(2026-12-04)을 더하며 바꿈: 가게 곡 둘 더
   // 이웃집 곡·우정 팡파르(2026-12-04)를 더하며 바꿈: 올리버 집·헤이즐 집 곡 둘, 팡파르 하나 더
   // 마을 날씨·새벽 곡(2026-12-06)을 더하며 바꿈: 비·눈·흐림·새벽 곡 넷 더
-  it("S01 오디오 폴더의 파일은 M4A 스물둘(마을 여덟·방 하나·가게 넷·이웃집 둘·마을 환경음 둘·날씨 환경음 셋·천둥 하나·우정 팡파르 하나)와 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
+  // 바다 파도소리(2026-12-06)를 더하며 바꿈: 해안 환경음 하나 더
+  it("S01 오디오 폴더의 파일은 M4A 스물셋(마을 여덟·방 하나·가게 넷·이웃집 둘·마을 환경음 둘·날씨 환경음 셋·바다 파도소리 하나·천둥 하나·우정 팡파르 하나)와 출처 문서이고, 하위 폴더는 발소리(footsteps)·로비 효과음(sfx) 둘이다", () => {
     const entries = fs.readdirSync(assetsDir, { withFileTypes: true });
     expect(entries.filter((e) => e.isFile()).map((e) => e.name).sort()).toEqual([
       "CREDITS.md",
       "ambience-heavy-rain.m4a",
+      "ambience-ocean.m4a",
       "ambience-rain.m4a",
       "ambience-wind.m4a",
       "house_hazel.m4a",
@@ -279,6 +285,7 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
     "ambience-rain.m4a",
     "ambience-heavy-rain.m4a",
     "ambience-wind.m4a",
+    "ambience-ocean.m4a",
     "sfx-thunder.m4a",
     "sfx-friendship-fanfare.m4a"
   ])("S02 %s는 유효한 ftyp 헤더가 있는 1.5 MB 이하의 파일이다", (name) => {
@@ -306,6 +313,20 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
       expect(file.length).toBeGreaterThan(800_000);
     }
   );
+  it("S02 ambience-ocean.m4a는 환경음 규격이다: AAC(mp4a) 모노 44.1kHz, moov가 mdat보다 앞(faststart), 600 KB 이하, 약 47초 루프(48k 안팎)", () => {
+    const file = fs.readFileSync(path.join(assetsDir, "ambience-ocean.m4a"));
+    expect(file.length).toBeLessThanOrEqual(600_000);
+    const moov = file.indexOf("moov");
+    const mdat = file.indexOf("mdat");
+    expect(moov).toBeGreaterThan(0);
+    expect(mdat).toBeGreaterThan(moov);
+    const mp4a = file.indexOf("mp4a");
+    expect(mp4a).toBeGreaterThan(0);
+    expect(file.readUInt16BE(mp4a + 4 + 16)).toBe(1);
+    expect(file.readUInt16BE(mp4a + 4 + 24)).toBe(44100);
+    // 약 47초 × 48 kbps ≈ 280 KB: 너무 작으면 루프가 짧거나 비트레이트가 규격 밖이다
+    expect(file.length).toBeGreaterThan(150_000);
+  });
   it("S03 expo-audio는 있고 expo-av는 없다", () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../package.json"), "utf8"));
     expect(pkg.dependencies["expo-audio"]).toBeDefined();
@@ -332,6 +353,7 @@ describe("[spec] 자산·의존성 (S01~S06)", () => {
       "ambience-rain.m4a",
       "ambience-heavy-rain.m4a",
       "ambience-wind.m4a",
+      "ambience-ocean.m4a",
       "sfx-thunder.m4a",
       "sfx-friendship-fanfare.m4a"
     ]) {

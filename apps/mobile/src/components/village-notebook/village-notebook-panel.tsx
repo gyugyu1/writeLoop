@@ -5,10 +5,12 @@ import { PostcardExpression } from "@/components/home/postcard-expression";
 import { useNpcSavedExpressions } from "@/components/home/use-npc-saved-expressions";
 import PillButton from "@/components/loop-card/pill-button";
 import { SheetCloseButton, sheetHeaderRow } from "@/components/loop-card/round-icon-button";
-import { NpcFriendshipGauge } from "@/components/npc-mission-conversation";
 import { TranslationToggle } from "@/components/translation-toggle";
-import { EPISODE_DAYS } from "@/lib/npc-friendship";
-import type { VillageNotebook, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp } from "@/lib/types";
+import { npcRelationImpression } from "@/lib/npc-friendship";
+import type {
+  NpcKeepsake, VillageNotebook, VillageNotebookEpisode, VillageNotebookNeighbor, VillageNotebookPostcard, VillageNotebookStamp
+} from "@/lib/types";
+import { episodeDateLabel, episodeDateRangeLabel, episodeStatusLabel, startedEpisodes } from "@/lib/village-notebook-episode";
 import { claimableStampMilestone, postcardDateLabel, postcardSender, stampMilestones } from "@/lib/village-postcard";
 import { fontFamilyFor } from "@/theme/fonts";
 import { colors, CONTROL_MAX_FONT_SCALE, lineWidth, minTouch, radius, space, type } from "@/theme/loop-card";
@@ -114,27 +116,74 @@ function NeighborCard({ neighbor }: { neighbor: VillageNotebookNeighbor }) {
         <Text accessibilityRole="header" style={[styles.cardTitle, styles.neighborTitle]}>{neighbor.nameKo} · {neighbor.roleKo}</Text>
       </View>
       {neighbor.introKo ? <Text style={styles.body}>{neighbor.introKo}</Text> : null}
-      {friendship ? <NpcFriendshipGauge friendship={{ ...friendship, gainedPoints: 0, leveledUp: false }} /> : null}
-      {neighbor.hasDialogue ? (
-        <Text style={styles.detail}>
-          미션 클리어 {neighbor.clearedMissionCount}회 · 실전 활용 {neighbor.practicedExpressionCount}회
-        </Text>
-      ) : null}
-      {neighbor.episodes.map((episode) => {
-        const days = Math.min(EPISODE_DAYS, Math.max(0, episode.clearedDays));
-        return (
-          <View key={episode.key} style={styles.episode}>
-            <View style={styles.episodeRow}>
-              <Text style={styles.episodeTitle}>📖 {episode.titleKo}</Text>
-              <Text accessibilityLabel={`${EPISODE_DAYS}일 중 ${days}일째`} style={styles.dayBadge}>Day {days}/{EPISODE_DAYS}</Text>
-            </View>
-            {episode.completed ? <Text style={styles.completeBadge}>에피소드 완주!</Text> : null}
-          </View>
-        );
-      })}
+      {friendship ? <Text testID={`notebook-neighbor-impression-${neighbor.id}`} style={styles.impression}>{npcRelationImpression(friendship.level)}</Text> : null}
+      {neighbor.keepsake ? <KeepsakeCard neighborId={neighbor.id} keepsake={neighbor.keepsake} /> : null}
+      {startedEpisodes(neighbor.episodes).map((episode) => (
+        <EpisodeMemoryCard key={episode.key} neighborId={neighbor.id} episode={episode} />
+      ))}
       <Text style={styles.detail}>
         개봉한 엽서 {neighbor.openedPostcardCount}통{neighbor.stampCollected ? " · 우표 수집 완료" : ""}
       </Text>
+    </View>
+  );
+}
+
+/**
+ * 단짝이 되어 이웃에게서 받은 애장품 기념 카드: 이름·사연 한 줄·받은 날짜(M월 D일).
+ * 아직 받지 못했으면 부르는 쪽이 그리지 않는다(빈 칸·잠금 표시 없음).
+ */
+function KeepsakeCard({ neighborId, keepsake }: { neighborId: string; keepsake: NpcKeepsake }) {
+  const date = keepsake.receivedDate ? episodeDateLabel(keepsake.receivedDate) : "";
+  return (
+    <View accessible testID={`notebook-keepsake-${neighborId}`}
+      accessibilityLabel={`받은 애장품, ${keepsake.nameKo}${keepsake.descriptionKo ? `, ${keepsake.descriptionKo}` : ""}${date ? `, ${date}에 받았어요` : ""}`}
+      style={styles.keepsake}>
+      <Text style={styles.keepsakeLabel}>🎁 받은 애장품</Text>
+      <Text style={styles.keepsakeName}>{keepsake.nameKo}</Text>
+      {keepsake.descriptionKo ? <Text style={styles.body}>{keepsake.descriptionKo}</Text> : null}
+      {date ? <Text style={styles.detail}>{date}에 받았어요</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * 이웃과 겪은 에피소드 한 편의 추억 노트. 제목·함께한 날짜·상태를 보이고, 기록이 있으면 탭해서 장면별 한 줄 메모를 펼친다(기본 접힘).
+ * 진행 일수·완주·예고 같은 게임 지표는 보이지 않는다. 기록(entries)이 없는 옛 서버 응답은 제목·상태만 보인다.
+ */
+function EpisodeMemoryCard({ neighborId, episode }: { neighborId: string; episode: VillageNotebookEpisode }) {
+  const [open, setOpen] = useState(false);
+  const entries = episode.entries ?? [];
+  const range = episodeDateRangeLabel(episode);
+  const head = (
+    <>
+      <View style={styles.episodeHeadText}>
+        <Text style={styles.episodeTitle}>📖 {episode.titleKo}</Text>
+        {range ? <Text style={styles.detail}>{range}</Text> : null}
+        <Text style={styles.detail}>{episodeStatusLabel(episode)}</Text>
+      </View>
+      {entries.length > 0 ? (
+        <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.episodeChevron}>{open ? "▴" : "▾"}</Text>
+      ) : null}
+    </>
+  );
+  return (
+    <View style={styles.episode} testID={`notebook-episode-${neighborId}-${episode.key}`}>
+      {entries.length > 0 ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${episode.titleKo}, ${range ? `${range}, ` : ""}${episodeStatusLabel(episode)}, 기록 ${open ? "접기" : "펼치기"}`}
+          accessibilityState={{ expanded: open }} style={styles.episodeHead} onPress={() => setOpen(!open)}>
+          {head}
+        </Pressable>
+      ) : <View style={styles.episodeHead}>{head}</View>}
+      {open ? (
+        <View style={styles.memoList} testID={`notebook-episode-entries-${neighborId}-${episode.key}`}>
+          {entries.map((entry, index) => (
+            <View key={`${entry.date}-${index}`} style={styles.memo}>
+              <Text style={styles.memoHead}>{episodeDateLabel(entry.date)} · {entry.sceneTitleKo}</Text>
+              {entry.note ? <Text style={styles.memoNote}>{entry.note}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -165,8 +214,8 @@ function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: Stamp
         ) : next ? (
           <Text style={styles.detail}>
             {next.count >= stamps.totalCount
-              ? `${next.count}명 이웃의 엽서를 모두 열면 우표북이 완성되고 +${next.rewardPoints}룹을 받아요.`
-              : `서로 다른 이웃 ${next.count}명의 엽서를 열면 +${next.rewardPoints}룹을 받아요.`}
+              ? "모든 이웃의 엽서를 열면 우표북이 완성되고, 마을이 작은 답례를 준비해 둬요."
+              : "이웃의 엽서를 더 열어 우표를 모으면, 마을이 작은 답례를 건네요."}
           </Text>
         ) : null}
         {milestones.length > 1 ? (
@@ -176,9 +225,9 @@ function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: Stamp
                 : `${Math.min(stamps.collectedCount, milestone.count)}/${milestone.count}`;
               return (
                 <View key={milestone.count} accessible testID={`notebook-stamp-milestone-${milestone.count}`}
-                  accessibilityLabel={`우표 ${milestone.count}종 모으기, +${milestone.rewardPoints}룹, ${status}`}
+                  accessibilityLabel={`우표 ${milestone.count}종 마을 답례, ${status}`}
                   style={styles.milestoneRow}>
-                  <Text style={styles.milestoneTitle}>{milestone.claimed ? "✅" : milestone.reached ? "🎁" : "▫️"} {milestone.count}종 모으기 · +{milestone.rewardPoints}룹</Text>
+                  <Text style={styles.milestoneTitle}>{milestone.claimed ? "✅" : milestone.reached ? "🎁" : "▫️"} 우표 {milestone.count}종 · 마을 답례</Text>
                   <Text style={[styles.milestoneStatus, milestone.reached && !milestone.claimed && styles.milestoneReady]}>{status}</Text>
                 </View>
               );
@@ -187,16 +236,16 @@ function StampsSection({ stamps, claiming, claimError, claimed, onClaim }: Stamp
         ) : null}
         {claimed ? (
           <View accessibilityLiveRegion="polite" testID="notebook-claim-banner" style={styles.reward}>
-            <Text style={styles.rewardText}>+{claimed.earned}룹 쌓였어요!</Text>
-            <Text style={styles.detail}>우표 {claimed.count || stamps.totalCount}종을 모은 보너스예요.</Text>
+            <Text style={styles.rewardText}>우표가 모여 마을 답례가 도착했어요.</Text>
+            <Text style={styles.detail}>우표 {claimed.count || stamps.totalCount}종을 모았어요.</Text>
           </View>
         ) : null}
         {claimable ? (
-          <PillButton variant="primary" label={`+${claimable.rewardPoints}룹 보상 받기`} loading={claiming}
+          <PillButton variant="primary" label="답례 받기" loading={claiming}
             disabled={claiming} onPress={onClaim} testID="notebook-claim-button" />
         ) : null}
         {allClaimed && !claimed ? (
-          <Text style={styles.detail}>우표북 완성 보상을 받았어요.</Text>
+          <Text style={styles.detail}>우표북 완성 답례를 받았어요.</Text>
         ) : null}
         {claimError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{claimError}</Text> : null}
       </View>
@@ -330,11 +379,21 @@ const styles = StyleSheet.create({
   detail: { ...type.label, color: colors.inkSoft },
   caption: { ...type.caption, color: colors.inkSoft, textAlign: "center" },
   error: { ...type.label, color: colors.removed },
-  episode: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.sm },
-  episodeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  impression: { ...type.body, color: colors.inkSoft },
+  episode: { backgroundColor: colors.sunken, borderRadius: radius.field, padding: space.md, gap: space.xs },
+  episodeHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm, minHeight: minTouch },
+  episodeHeadText: { flex: 1, gap: space.xs },
+  episodeChevron: { ...type.caption, color: colors.inkSoft },
   episodeTitle: { ...type.label, color: colors.ink, flexShrink: 1 },
-  dayBadge: { ...type.label, color: colors.ink, backgroundColor: colors.panel, borderColor: colors.ink, borderWidth: 1,
-    borderRadius: space.sm, overflow: "hidden", paddingHorizontal: space.sm, paddingVertical: space.xs },
+  keepsake: { backgroundColor: colors.highlight, borderColor: colors.accentInk, borderWidth: lineWidth, borderRadius: radius.field,
+    padding: space.md, gap: space.xs },
+  keepsakeLabel: { ...type.label, color: colors.accentInk },
+  keepsakeName: { ...type.title, color: colors.ink },
+  memoList: { gap: space.sm },
+  memo: { backgroundColor: colors.paper, borderLeftColor: colors.stampEmpty, borderLeftWidth: 3, borderRadius: radius.field,
+    paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.xs },
+  memoHead: { ...type.label, color: colors.inkSoft },
+  memoNote: { ...type.body, color: colors.ink },
   completeBadge: { ...type.label, color: colors.onAccent, alignSelf: "flex-start", backgroundColor: colors.accentInk,
     borderRadius: space.sm, overflow: "hidden", paddingHorizontal: space.sm, paddingVertical: space.xs },
   reward: { backgroundColor: colors.highlight, borderRadius: radius.field, padding: space.md, gap: space.xs },

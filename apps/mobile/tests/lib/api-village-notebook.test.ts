@@ -32,6 +32,36 @@ test("이웃 수첩을 GET으로 조회하고 이웃·우표·보관함을 읽�
   expect(apiFetch).toHaveBeenLastCalledWith("/api/village/notebook?postcardLimit=30");
 });
 
+test("에피소드의 장면 기록(entries)을 읽고, 깨진 칸은 버리며, 옛 응답(entries 없음)은 필드를 두지 않는다", () => {
+  const read = readVillageNotebook({
+    neighbors: [{
+      id: "oliver", nameKo: "올리버",
+      episodes: [
+        {
+          key: "a", titleKo: "사라진 편지", clearedDays: 2,
+          entries: [
+            { date: "2026-12-03", sceneTitleKo: "안개 속 봉투", note: "An envelope.", extra: 1 },
+            { date: "2026-12-04", sceneTitleKo: "발자국" },
+            { sceneTitleKo: "날짜 없음", note: "x" },
+            "broken"
+          ]
+        },
+        { key: "b", titleKo: "구름 배달길", clearedDays: 3, completed: true, entries: "nope" },
+        { key: "c", titleKo: "옛 응답", clearedDays: 1 }
+      ]
+    }],
+    stamps: { items: [] },
+    postcards: []
+  });
+  const [withEntries, malformed, legacy] = read?.neighbors[0].episodes ?? [];
+  expect(withEntries.entries).toEqual([
+    { date: "2026-12-03", sceneTitleKo: "안개 속 봉투", note: "An envelope." },
+    { date: "2026-12-04", sceneTitleKo: "발자국", note: "" }
+  ]);
+  expect(malformed).not.toHaveProperty("entries");
+  expect(legacy).toEqual({ key: "c", titleKo: "옛 응답", clearedDays: 1, completed: false });
+});
+
 test("수첩 응답의 모르는 필드는 무시하고 빠진 숫자·글은 안전한 값으로 채운다", () => {
   const read = readVillageNotebook({
     neighbors: [{ id: "oliver", nameKo: "올리버", extra: 1 }],
@@ -103,4 +133,32 @@ test("우표 완성 단계(milestones)는 있으면 count 차례로 읽고 모�
   const legacy = readVillageNotebook({ neighbors: [], stamps: { items } });
   expect(legacy?.stamps).not.toHaveProperty("milestones");
   expect(legacy?.stamps).toMatchObject({ totalCount: 1, rewardPoints: 50, completed: false });
+});
+
+describe("이웃 수첩의 받은 애장품", () => {
+  const keepsake = {
+    key: "oliver-cloud-compass", nameKo: "올리버의 구름 나침반", nameEn: "Oliver's Cloud Compass",
+    descriptionKo: "길을 잃지 않게 해 줘요.", receivedDate: "2026-12-06", futureFurnitureItemId: "cloudCompass"
+  };
+
+  test("keepsake를 안전하게 읽는다: 있으면 그대로, 없거나 깨졌으면 null이다", () => {
+    const read = readVillageNotebook({
+      stamps: { items: [] },
+      neighbors: [
+        { id: "oliver", nameKo: "올리버", keepsake },
+        { id: "hazel", nameKo: "헤이즐", keepsake: null },
+        { id: "milo", nameKo: "마일로" },
+        { id: "luna", nameKo: "루나", keepsake: { key: "x" } },
+        { id: "kyle", nameKo: "카일", keepsake: "가짜" },
+        { id: "arthur", nameKo: "아서", keepsake: { key: "k", nameKo: "이름만 있음" } }
+      ]
+    });
+    const [oliver, hazel, milo, luna, kyle, arthur] = read?.neighbors ?? [];
+    expect(oliver.keepsake).toEqual(keepsake);
+    expect(hazel.keepsake).toBeNull();
+    expect(milo.keepsake).toBeNull();
+    expect(luna.keepsake).toBeNull();
+    expect(kyle.keepsake).toBeNull();
+    expect(arthur.keepsake).toEqual({ key: "k", nameKo: "이름만 있음", nameEn: "", descriptionKo: "", receivedDate: "", futureFurnitureItemId: null });
+  });
 });

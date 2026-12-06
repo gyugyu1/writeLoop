@@ -1,5 +1,7 @@
-import { getNpcMissionRecords, getTodayNpcMission, replyNpcMission } from "@/lib/api";
+import { getNpcMissionRecords, getTodayNpcMission, replyNpcMission, submitNpcSmalltalk, getNpcGiftCandidates, submitNpcGift } from "@/lib/api";
 import { readLoopPoints } from "@/lib/loop-points";
+import { DEFAULT_LOBBY_LAYOUT } from "@/lib/lobby3d/lobby-layout";
+import { toLobbyLayoutPayload } from "@/lib/lobby3d/lobby-layout-payload";
 import { firstClear, mission, personalizedDoubleReward } from "../__fixtures__/npc-mission";
 
 jest.mock("expo-secure-store", () => ({ getItemAsync: jest.fn(async () => "token") }));
@@ -54,9 +56,92 @@ test("새 필드가 없는 옛 응답도 읽는다", async () => {
   expect(result.session.targetExpressions ?? []).toEqual([]);
 });
 
+const smalltalk = {
+  key: "oliver_morning_drink", promptEn: "Coffee or tea to start the day?", promptKo: "하루를 시작할 땐 커피야, 차야?", completed: false,
+  options: [{ key: "coffee", labelKo: "따뜻한 커피", labelEn: "Warm coffee" }, { key: "tea", labelKo: "향긋한 차", labelEn: "Fragrant tea" }]
+};
+
+test("오늘 미션 응답의 smalltalk 필드를 그대로 읽고, 없거나 null인 옛·미지원 응답도 안전하다", async () => {
+  fetchMock.mockResolvedValueOnce(respond(200, { ...mission, smalltalk }))
+    .mockResolvedValueOnce(respond(200, { ...mission, smalltalk: null })).mockResolvedValueOnce(respond(200, mission));
+  await expect(getTodayNpcMission("oliver")).resolves.toMatchObject({ smalltalk });
+  await expect(getTodayNpcMission("oliver")).resolves.toMatchObject({ smalltalk: null });
+  const legacy = await getTodayNpcMission("oliver");
+  expect(legacy.smalltalk ?? null).toBeNull();
+});
+
+test("스몰톡 선택을 JSON choiceKey로 POST하고 반응·갱신된 세션·잔액을 읽는다", async () => {
+  const body = {
+    replyEn: "Coffee it is!", replyKo: "커피구나!", session: { ...mission, smalltalk: { ...smalltalk, completed: true } },
+    balance: 125, rewarded: true, leveledUp: false
+  };
+  fetchMock.mockResolvedValue(respond(200, body));
+  await expect(submitNpcSmalltalk("oliver", "coffee")).resolves.toEqual(body);
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/npc-missions\/oliver\/today\/smalltalk$/),
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ choiceKey: "coffee" }) }));
+});
+
+test("스몰톡 선택이 잘못되면(400) 상태와 서버 안내를 보존하고 반복하지 않는다", async () => {
+  fetchMock.mockResolvedValue(respond(400, { message: "알 수 없는 선택이에요." }));
+  await expect(submitNpcSmalltalk("oliver", "nope")).rejects.toMatchObject({ status: 400, message: "알 수 없는 선택이에요." });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 test("loopPoints 읽기는 실전 활용(npcPractice) 활동도 받아들이고 모르는 활동은 버린다", () => {
   const base = { earned: 10, balance: 5, dailyLimitReached: false };
   expect(readLoopPoints({ ...base, activity: "npcPractice" })).toEqual({ ...base, activity: "npcPractice" });
   expect(readLoopPoints({ ...base, activity: "toString" })).toBeNull();
   expect(readLoopPoints({ ...base, activity: "unknown" })).toBeNull();
+});
+
+describe("선물 API", () => {
+  test("후보를 GET으로 조회하고 모양이 다른 후보는 버린다(오늘 이미 건넸는지도 읽는다)", async () => {
+    const good = { kind: "wearable", itemType: "capOrange", itemId: "capOrange", nameKo: "주황 야구모자" };
+    fetchMock.mockResolvedValue(respond(200, {
+      giftGivenToday: false,
+      candidates: [good, { kind: "pet", itemId: "x", nameKo: "이상한 것" }, { kind: "furniture", itemId: "", nameKo: "빈 id" }, null, "문자열"]
+    }));
+    await expect(getNpcGiftCandidates("oliver")).resolves.toEqual({ giftGivenToday: false, candidates: [good] });
+    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe("/api/npc-missions/oliver/gift-candidates");
+    fetchMock.mockResolvedValue(respond(200, {}));
+    await expect(getNpcGiftCandidates("oliver")).resolves.toEqual({ giftGivenToday: false, candidates: [] });
+    fetchMock.mockResolvedValue(respond(200, { giftGivenToday: true, candidates: [] }));
+    await expect(getNpcGiftCandidates("oliver")).resolves.toEqual({ giftGivenToday: true, candidates: [] });
+  });
+
+  test("선물은 종류와 id만 POST로 보내고 응답을 그대로 읽는다", async () => {
+    const body = { replyEn: "Thanks!", replyKo: "고마워!", reactionTier: "LIKED", session: mission, balance: 100, leveledUp: false,
+      grantedKeepsake: null, wardrobe: null, layout: null };
+    fetchMock.mockResolvedValue(respond(200, body));
+    await expect(submitNpcGift("hazel", { kind: "furniture", itemId: "walnutBed-2" })).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/api\/npc-missions\/hazel\/today\/gift$/),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ kind: "furniture", itemId: "walnutBed-2" }) }));
+  });
+
+  test("서버 배치(version·빈 stored·모르는 새 가구)는 로비 모양으로 정규화해 돌려준다", async () => {
+    const base = toLobbyLayoutPayload(DEFAULT_LOBBY_LAYOUT);
+    const future = { id: "future-1", type: "futureHologram", floor: { x: 1.5, z: 1.5, facing: 0 } };
+    const wire = { version: base.version, items: [...base.items, future], stored: [] };
+    fetchMock.mockResolvedValue(respond(200, { replyEn: "Thanks!", replyKo: "고마워!", session: mission, layout: wire }));
+    const result = await submitNpcGift("hazel", { kind: "furniture", itemId: "walnutBed-2" });
+    const layout = result.layout!;
+    expect(layout).not.toBeNull();
+    expect(layout).not.toHaveProperty("version");
+    expect(layout).not.toHaveProperty("stored");
+    expect(layout.items.map((item) => item.id)).toEqual(base.items.map((item) => item.id));
+    expect(layout.kept?.items).toEqual([future]);
+  });
+
+  test("배치 모양이 깨져 있어도 이미 건넨 선물이라 오류 없이 layout null로 돌려준다", async () => {
+    fetchMock.mockResolvedValue(respond(200, { replyEn: "Thanks!", replyKo: "고마워!", session: mission, layout: { version: 99, items: "oops" } }));
+    await expect(submitNpcGift("hazel", { kind: "furniture", itemId: "walnutBed-2" })).resolves.toMatchObject({ replyEn: "Thanks!", layout: null });
+  });
+
+  test("409(오늘 이미 건넴)·400(건넬 수 없음)은 상태와 서버 안내를 보존하고 POST를 반복하지 않는다", async () => {
+    fetchMock.mockResolvedValue(respond(409, { message: "오늘은 이미 선물했어요." }));
+    await expect(submitNpcGift("oliver", { kind: "wearable", itemId: "capOrange" })).rejects.toMatchObject({ status: 409, message: "오늘은 이미 선물했어요." });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockResolvedValue(respond(400, { message: "착용 중인 옷이에요." }));
+    await expect(submitNpcGift("oliver", { kind: "wearable", itemId: "capOrange" })).rejects.toMatchObject({ status: 400 });
+  });
 });

@@ -33,6 +33,11 @@ export function villageBuildingMark(object: THREE.Object3D): PlaceId | null {
   return null;
 }
 
+/** 건의 게시판 누르기 상자(village-suggestion-board)인지. */
+export function isSuggestionBoardObject(object: THREE.Object3D): boolean {
+  return (object.userData as { suggestionBoard?: boolean }).suggestionBoard === true;
+}
+
 /**
  * 둥근 지평선(world-curve)이 켜져 있을 때 광선이 굽어 그려진 물체에 맞는지 본다. 물체는 그 자리의 곡률만큼 내려 그려지므로,
  * 광선을 그만큼 올려 평평한 물체에 쏘면 같다. 처음에는 굽은 땅에 닿는 점의 높이로 올려 쏘고, 맞은 자리의 높이로 다시 쏜다(두세 번이면 맞는다).
@@ -197,9 +202,10 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
     // 마을: 이름표를 누르면 그 장소, 라룹이 아니면 맞은 건물·소품의 그 자리(없으면 바닥)를 누른 곳으로 본다. 걸어갈 수 없는 곳이면 sim이 가장 가까운 곳으로 간다
     if (areaRef.current === "village") {
       const targets: THREE.Object3D[] = [...actorTargets(), ...(roamerPick?.current ?? []), ...villagePick.current];
-      let hits: THREE.Intersection[] | null = null;
-      const firstHit = () => (hits ??= intersectCurved(raycaster, targets))[0];
-      // 산책 이웃: 누르기 캡슐이 맨 앞에 맞으면 장소 이름표보다 먼저다. 이름표 자리는 화면에 그리지 않아, 집 앞·문 근처를 지나는 이웃을 누르면
+      let hitList: THREE.Intersection[] | null = null;
+      const allHits = () => (hitList ??= intersectCurved(raycaster, targets));
+      const firstHit = () => allHits()[0];
+      // 산책 이웃: 누르기 캡슐이 맨 앞에 맞으면 장소 이름표·건의 게시판보다 먼저다. 이름표 자리는 화면에 그리지 않아, 집 앞·문 근처를 지나는 이웃을 누르면
       // 이름표가 먼저 잡혀 그 집 문 앞으로만 걸어가고 대화가 시작되지 않았다(2026-12-06 사용자 제보).
       // 누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다(톡하면 화면이 그 이웃 곁으로 걸어가 대화한다)
       if (roamerPick?.current.length) {
@@ -215,12 +221,15 @@ export function createPicker(deps: PickerDeps): (x: number, y: number, phase?: L
         const ly = ((1 - p.y) / 2) * size.height;
         if (p.z < 1 && Math.abs(x - lx) <= LABEL_HALF_WIDTH && Math.abs(y - ly) <= LABEL_HALF_HEIGHT) return { point: floorPoint(), mark: id, onCharacter: false };
       }
-      const hit = firstHit();
+      const hits = allHits();
+      const hit = hits[0];
       if (onPet(hit)) return { point: floorPoint(), mark: null, onCharacter: false, onPet: true };
       if (hit && (hit.object.userData as { isCharacter?: boolean }).isCharacter) return { point: floorPoint(), mark: null, onCharacter: true };
       // 이웃 집 앞 표지판: 그 표지판 앞으로 걸어가 바라보고 누구네 집인지 말풍선을 띄운다(누르고 있어도 끌기가 되지 않게 물체를 누른 것으로 본다)
       const sign = (hit?.object.userData as SignpostPickData | undefined)?.villageSign;
       if (sign) return { point: floorPoint(), mark: sign, onCharacter: false, onScenery: true, building: null };
+      // 시청 건의 게시판: 광선이 게시판 누르기 상자를 지나면 시청 건물(정문)보다 먼저 게시판으로 본다(서는 자리로 걸어가 연다)
+      if (hits.some((h) => isSuggestionBoardObject(h.object))) return { point: floorPoint(), mark: null, onCharacter: false, onScenery: true, building: "suggestionBoard" };
       // 건물·소품: 장소가 있는 건물(bld-<id>)이면 그 장소(문 앞으로 간다), 아니면 맞은 자리
       if (hit) return { point: { x: hit.point.x, z: hit.point.z }, mark: null, onCharacter: false, onScenery: true, building: villageBuildingMark(hit.object) };
       // 분수 물은 누르기 대상이 아니고(모양이 움직임) 돌 수조에는 안쪽 바닥이 없어, 물을 누르면 광선이 땅에 닿는다. 그 점이 분수 둘레 안이면 분수를 누른 것이다

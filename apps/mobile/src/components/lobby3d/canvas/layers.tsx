@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber/native";
 import * as THREE from "three";
 import type { LobbySim } from "@/lib/lobby3d/engine";
 import type { VillageBuildingId, VillageData } from "@/lib/lobby3d/village";
+import type { SuggestionBoardCue } from "@/lib/lobby3d/suggestion-board";
 import type { Daylight } from "@/lib/lobby3d/daylight";
 import type { ClothingFloor } from "@/lib/lobby3d/clothing-shop";
 import { shopDisplay, subscribeShopDisplay } from "@/lib/lobby3d/shop";
@@ -60,12 +61,15 @@ export function VillageLayer({
   pickTargets,
   weatherStandIns,
   awayHouses,
+  suggestionBoard,
   onReady,
   onFailed
 }: {
   villageData: VillageData;
   /** 산책으로 비어 있는 이웃 집(밤에도 창 불빛을 켜지 않는다). */
   awayHouses?: ReadonlySet<VillageBuildingId>;
+  /** 시청 건의 게시판 3D 단서 상태. */
+  suggestionBoard?: SuggestionBoardCue;
   preparation?: VillageModule.VillagePreparation;
   sim: LobbySim;
   daylight: DaylightState;
@@ -83,7 +87,7 @@ export function VillageLayer({
       <Suspense fallback={null}>
         <village.VillageNature preparation={preparation} villageData={villageData} daylight={daylight} />
         <village.VillageModelErrorBoundary onFailed={onFailed}>
-          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} awayHouses={awayHouses} />
+          <village.VillageModel preparation={preparation} villageData={villageData} sim={sim} daylight={daylight} pickTargets={pickTargets} awayHouses={awayHouses} suggestionBoard={suggestionBoard} />
           <VillageWarmUp root={root} preparation={preparation} standIns={weatherStandIns} onReady={onReady ?? noop} />
         </village.VillageModelErrorBoundary>
       </Suspense>

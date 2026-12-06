@@ -2,6 +2,7 @@ import type { MutableRefObject } from "react";
 import type { LobbySim, FloorPoint, LobbyArea, PlaceId, PointerHit } from "@/lib/lobby3d/engine";
 import type { PetSim } from "@/lib/lobby3d/pet";
 import type { VillageBuildingId, VillageData } from "@/lib/lobby3d/village";
+import type { SuggestionBoardCue } from "@/lib/lobby3d/suggestion-board";
 import type { VillageRoaming } from "@/lib/lobby3d/village-roaming";
 import type { ClothingFloor } from "@/lib/lobby3d/clothing-shop";
 import type { WearLook, WearState } from "@/lib/lobby3d/wear";
@@ -130,6 +131,8 @@ export interface Lobby3dCanvasProps {
   roaming?: VillageRoaming | null;
   /** 산책으로 비어 있는 이웃 집. 밤에도 창 불빛을 켜지 않는다. */
   awayHouses?: ReadonlySet<VillageBuildingId>;
+  /** 시청 건의 게시판 3D 단서 상태(새 쪽지·누른 시각). 화면이 값만 바꾸고 마을 그리기가 매 프레임 읽는다. */
+  suggestionBoard?: SuggestionBoardCue;
   /** 가구점 모델을 불러오지 못했을 때. */
   onShopFailed?: () => void;
   /** 옷집 지금 층의 실내 모델이 장면에 들어왔을 때(옷집에 들어올 때·층을 옮길 때마다). */

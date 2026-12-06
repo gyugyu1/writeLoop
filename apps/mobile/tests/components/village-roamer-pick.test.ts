@@ -30,7 +30,7 @@ function roamerCapsule(x: number, z: number, id = "kyle"): THREE.Mesh {
   return hit;
 }
 
-function setup(place: PlaceId) {
+function setup(place: PlaceId, scenery: THREE.Object3D[] = []) {
   const label = VILLAGE_PLACES[place as keyof typeof VILLAGE_PLACES]!.labelPoint;
   const labelPoint = new THREE.Vector3(label.x, label.y, label.z);
   const camera = new THREE.PerspectiveCamera(30, size.width / size.height, 0.5, 200);
@@ -57,13 +57,13 @@ function setup(place: PlaceId) {
     areaRef: ref("village" as const) as never,
     character: ref(null),
     petHandle: ref(null),
-    villagePick: ref([]),
+    villagePick: ref(scenery),
     shopPick: ref([]),
     clothingPick: ref([]),
     roamerPick: ref([roamer]),
     currentEdit: () => null
   });
-  return { pick, tap, roamer };
+  return { pick, tap, roamer, camera };
 }
 
 test("집 문 앞을 지나는 산책 이웃을 누르면(문 이름표 자리와 겹쳐도) 그 집 장소가 아니라 이웃을 누른 것이다", () => {
@@ -79,4 +79,36 @@ test("이웃이 없는 곳의 이름표 자리를 누르면 전처럼 그 장소
   roamer.parent!.position.x += 30;
   roamer.parent!.updateMatrixWorld(true);
   expect(pick(tap.x, tap.y)?.mark).toBe("kyleHouse");
+});
+
+/** 시청 건의 게시판 누르기 상자(마을 그리기와 같은 표시 userData.suggestionBoard): 게시판 이름표 점 아래. */
+function boardHitbox(): THREE.Mesh {
+  const label = VILLAGE_PLACES.suggestionBoard!.labelPoint;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.6, 0.6), new THREE.MeshBasicMaterial());
+  box.position.set(label.x, label.y / 2, label.z - 0.2);
+  box.visible = false;
+  box.userData.suggestionBoard = true;
+  box.updateMatrixWorld(true);
+  return box;
+}
+
+test("시청 건의 게시판(이름표 자리·누르기 상자) 바로 앞에 선 산책 이웃을 누르면 게시판이 아니라 이웃을 누른 것이다", () => {
+  const { pick, roamer, camera } = setup("suggestionBoard", [boardHitbox()]);
+  // 이웃을 게시판 앞(카메라 쪽 1칸)에 세우고 이웃 가슴을 누른다: 광선은 이웃을 지나 뒤의 게시판 상자·이름표 자리에도 닿는다
+  const label = VILLAGE_PLACES.suggestionBoard!.labelPoint;
+  roamer.parent!.position.set(label.x, 0, label.z + 1);
+  roamer.parent!.updateMatrixWorld(true);
+  const p = new THREE.Vector3(label.x, 1.6, label.z + 1).project(camera);
+  const tap = { x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height };
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(p.x, p.y), camera);
+  expect(ray.intersectObjects([boardHitbox()]).length).toBeGreaterThan(0);
+  const hit = pick(tap.x, tap.y);
+  expect({ mark: hit?.mark ?? null, building: hit?.building ?? null, roamer: hit?.roamer ?? null }).toEqual({ mark: null, building: null, roamer: "kyle" });
+  // 이웃이 비키면 같은 자리는 전처럼 게시판이다
+  roamer.parent!.position.x += 30;
+  roamer.parent!.updateMatrixWorld(true);
+  const after = pick(tap.x, tap.y);
+  expect(after?.mark === "suggestionBoard" || after?.building === "suggestionBoard").toBe(true);
+  expect(after?.roamer ?? null).toBeNull();
 });

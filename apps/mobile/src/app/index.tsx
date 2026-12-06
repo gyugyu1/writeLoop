@@ -26,7 +26,7 @@ import type { LobbyMenuId, LobbyProfileMenuItem } from "@/components/lobby3d/lob
 import LaunchLoading, { afterNextPaint, LobbyStartupReady } from "@/components/launch-loading";
 import type { MarkId } from "@/lib/lobby3d/engine";
 import type { LearningStatus } from "@/lib/lobby3d/lobby-greeting";
-import { setShopOwner } from "@/lib/lobby3d/shop";
+import { invalidateShopLoads, setShopOwner } from "@/lib/lobby3d/shop";
 import { activeStorageOwnerScopeNow } from "@/lib/storage-owner";
 import { styles } from "@/components/home/home-styles";
 import {
@@ -53,6 +53,7 @@ import { readForHome } from "@/lib/api/home-read-cache";
 import { currentAuthGeneration } from "@/lib/auth-expiry";
 import { playSfx } from "@/lib/audio/sfx";
 import { refreshItemCatalog } from "@/lib/item-catalog";
+import { preloadVillageDialoguePack } from "@/lib/village-dialogue-pack";
 import { useItemCatalog } from "@/lib/item-catalog-store";
 import { retryFailedItemFiles } from "@/lib/item-files";
 import { useVillageRoamingNeighbors } from "@/lib/lobby3d/village-roaming-schedule";
@@ -154,6 +155,10 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   const postcard = useVillagePostcard(homeUserId);
   const openPostcard = postcard.open;
   useEffect(() => setNpcReaction(undefined), [homeUserId]);
+  // 상점 한마디·이웃 재방문 인사 대사 팩을 한 번 받아 둔다(로그인 여부와 무관, 기다리지 않는다). 실패하면 앱에 내장한 대사를 쓴다
+  useEffect(() => {
+    void preloadVillageDialoguePack();
+  }, []);
   // 홈이 보일 때 아이템 목록(이름·설명·분류)을 서울 날짜로 하루 한 번 받는다. 로그인했으면 기기에 저장한다(손님은 기기에 적지 않는다)
   useFocusEffect(
     useCallback(() => {
@@ -264,6 +269,20 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       setLoopBalance(result.balance);
       if (result.layout) applyLobbyLayoutForHome(result.layout);
       return result.shop;
+    },
+    [applyLobbyLayoutForHome]
+  );
+  // 이웃에게 옷을 선물하면 서버가 보관함의 옷을 소모한다: 응답의 옷장으로 가진 옷·입은 옷을 바로 맞춘다(불러오는 중이던 앞 응답은 버린다)
+  const handleNpcGiftWardrobe = useCallback((wardrobe: Wardrobe) => {
+    wardrobeRequest.current += 1;
+    setLobbyEquipped({ value: wardrobe.equipped });
+    setLobbyOwned(wardrobe.items.map((item) => item.type));
+  }, []);
+  // 가구를 선물하면 보관함의 가구가 소모된다: 응답의 배치를 바로 적용하고, 구매 전에 받은 가구점 진열 응답은 버려 다음에 다시 받게 한다
+  const handleNpcGiftLayout = useCallback(
+    (layout: Parameters<typeof applyLobbyLayoutForHome>[0]) => {
+      invalidateShopLoads();
+      applyLobbyLayoutForHome(layout);
     },
     [applyLobbyLayoutForHome]
   );
@@ -625,6 +644,8 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       userId={homeUserId}
       onClose={() => setMissionNpc(null)}
       onBalance={handleShopBalance}
+      onWardrobeChange={handleNpcGiftWardrobe}
+      onLayoutChange={handleNpcGiftLayout}
       onSession={petDialogue.remember}
       onReaction={(clip) => {
         if (missionNpc) setNpcReaction({ npcId: missionNpc, clip, sequence: ++reactionSequence.current });

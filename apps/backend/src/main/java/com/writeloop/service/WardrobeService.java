@@ -46,6 +46,7 @@ public class WardrobeService {
     private final WardrobeItemRepository itemRepository;
     private final WardrobeOutfitRepository outfitRepository;
     private final UserRepository userRepository;
+    private final LoopPointService points;
 
     /** 착용 아이템 종류인지(홈쇼핑이 옷 주문을 가구 주문과 가른다). */
     public static boolean isWearable(String type) {
@@ -84,6 +85,8 @@ public class WardrobeService {
      */
     @Transactional
     public WardrobeDto saveEquipped(Long userId, WardrobeDto.Equipped requested) {
+        points.ensureAccount(userId);
+        points.lockAccount(userId);
         WardrobeDto.Equipped equipped = requested == null ? new WardrobeDto.Equipped(null, null, null, null, null, null, null) : requested;
         List<WardrobeItemEntity> items = itemRepository.findAllByUserIdOrderByAcquiredAtAscIdAsc(userId);
         Set<String> owned = items.stream().map(WardrobeItemEntity::getItemType).collect(Collectors.toSet());
@@ -107,7 +110,7 @@ public class WardrobeService {
         return toDto(items, outfit, gogglesAcquiredAt(userId));
     }
 
-    private static Map<String, String> asMap(WardrobeDto.Equipped equipped) {
+    static Map<String, String> asMap(WardrobeDto.Equipped equipped) {
         Map<String, String> bySlot = new LinkedHashMap<>();
         bySlot.put("hat", equipped.hat());
         bySlot.put("top", equipped.top());

@@ -1,14 +1,25 @@
 import { DEFAULT_APPEARANCE, type AppearanceValue } from "./appearance";
+import type { ShopFamiliarityTier } from "./shop-familiarity";
+import { villageShopChatterPool } from "../village-dialogue-pack";
 
 // 마을 상점 NPC 넷(가구점 아서, 옷집 클로이, 미용실 레오, 메이크업 숍 셀린)이 가게에 들어오거나 가까이 갈 때 하는 영어+한국어 한마디.
-// 눈에 보이는 것(입은 옷, 외모, 방 가구 수)과 폰 시각만 읽는다. 서버 요청도 LLM 호출도 없고 그리기에도 부담이 없다.
+// 눈에 보이는 것(마을 날씨, 입은 옷과 방 가구의 이름, 외모, 입은 칸 수·가구 수)과 폰 시각만 읽는다. 서버 요청도 LLM 호출도 없고 그리기에도 부담이 없다.
 // NPC는 플레이어와 지내며 서서히 알아 가는 이웃이다: 학습 통계·연속 일수·오늘 쓰기 완료 여부 같은 앱 기록은 알지도 말하지도 않는다(2026-12-05 사용자 결정).
 // 상태를 모르면(null) 그 말은 건너뛰고, 아무것도 모르면 NPC마다 정해 둔 기본 인사로 돌아간다.
+// 같은 가게에 자주 들를수록 호칭·인사·말투가 한결 가까워진다(1 첫 만남 → 2 종종 들르는 손님 → 3 친숙한 단골). 몇 번째인지 같은 숫자는 말하지 않는다.
 
 export type ShopNpcId = "arthur" | "chloe" | "leo" | "celine";
 export type ShopDayTime = "morning" | "afternoon" | "evening" | "night";
 
+export type ShopWeather = "clear" | "cloudy" | "rain" | "snow";
+
 export interface ShopLine {
+  en: string;
+  ko: string;
+}
+
+/** 대사에서 콕 집어 말할 아이템 이름: 영어 말에 넣는 이름과 한국어 말에 넣는 이름(화면 이름). */
+export interface ShopItemName {
   en: string;
   ko: string;
 }
@@ -17,18 +28,48 @@ export interface ShopLine {
 export interface ShopChatterState {
   /** 폰의 지금 시(0~23) */
   hour: number | null;
+  /** 지금 마을 날씨(맑음·흐림·비·눈). 모르면 null이라 날씨 말을 건너뛴다 */
+  weather: ShopWeather | null;
   /** 지금 입은 칸 수(모자·상의·하의·신발·얼굴·등·소품) */
   wornCount: number | null;
+  /** 지금 입은 옷의 이름들(영어 이름을 아는 것만, 부위 순서). 모르거나 하나도 없으면 null이라 이름을 집는 말을 건너뛴다 */
+  wornItemNames: ShopItemName[] | null;
   /** 지금 외모(머리·눈·코·입·피부·머리색). null이면 모르는 것으로 보고 외모 말을 건너뛴다. 정하지 않은 사람은 부르는 쪽이 DEFAULT_APPEARANCE로 채워 넘긴다 */
   appearance: AppearanceValue | null;
   /** 방에 놓인 가구 수(고정 가구 포함) */
   furnitureCount: number | null;
+  /** 방에 둔 가구의 이름들(종류마다 한 번, 영어 이름을 알고 치울 수 있는 것만). 모르거나 하나도 없으면 null */
+  furnitureNames: ShopItemName[] | null;
 }
 
 /** 아무 상태도 모를 때 쓰는 빈 상태. */
 export const UNKNOWN_SHOP_CHATTER: ShopChatterState = {
-  hour: null, wornCount: null, appearance: null, furnitureCount: null
+  hour: null, weather: null, wornCount: null, wornItemNames: null,
+  appearance: null, furnitureCount: null, furnitureNames: null
 };
+
+/**
+ * 앱이 아는 옷·가구의 영어 이름(id → 영어 말에 넣는 이름). 영어 이름을 모르는 아이템(서버 목록에만 새로 든 것 등)은 말에서 집지 않고 건너뛴다.
+ * 이름에는 단수(bed)도 복수(goggles, navy shorts, brown sneakers, books)도 있다. 그래서 말 틀은 이름 뒤에 is/are/has/gives처럼
+ * 수에 따라 달라지는 동사를 붙이지 않는 것만 쓴다(I love your {name}!, Seeing your {name} gives me…).
+ */
+const ITEM_NAMES_EN: Readonly<Record<string, string>> = {
+  capOrange: "orange cap", capBlue: "blue cap", capGreen: "green cap",
+  tshirtOrange: "orange T-shirt", tshirtWhite: "white T-shirt", tshirtYellow: "yellow T-shirt",
+  shortsNavy: "navy shorts", shortsBrown: "brown shorts", shortsRed: "red shorts",
+  shoesBrown: "brown sneakers", shoesRed: "red sneakers", shoesWhite: "white sneakers",
+  goggles: "goggles", sunglassesBlack: "black sunglasses", backpackRed: "red backpack",
+  mufflerRed: "red scarf", necklaceGold: "gold necklace",
+  wardrobe: "wardrobe", rug: "rug", lamp: "desk lamp", bed: "bed", nightstand: "nightstand",
+  floorLamp: "floor lamp", plant: "plant", smallPlant: "little plant", books: "books", frame: "picture frame"
+};
+
+/** 말에서 집을 수 있는 아이템 이름(영어 이름을 알아야 한다). 모르는 아이템이거나 한국어 이름이 비면 null. */
+export function shopItemName(id: string, ko: string | null | undefined): ShopItemName | null {
+  const en = Object.prototype.hasOwnProperty.call(ITEM_NAMES_EN, id) ? ITEM_NAMES_EN[id] : undefined;
+  const name = ko?.trim();
+  return en && name ? { en, ko: name } : null;
+}
 
 const NAMES: Record<ShopNpcId, string> = { arthur: "아서", chloe: "클로이", leo: "레오", celine: "셀린" };
 
@@ -59,12 +100,39 @@ export function shopDayTime(hour: number): ShopDayTime {
 
 const line = (en: string, ko: string): ShopLine => ({ en, ko });
 
+/**
+ * 서버 대사 팩(앱을 열 때 받아 둔 것)에 이 NPC·슬롯의 유효 대사가 있으면 그 풀에서 index번째를, 없으면 내장 대사(fallback)를 바로 돌려준다.
+ * 풀이 비면 네트워크를 기다리지 않고 즉시 내장 대사로 돌아간다. 아이템 이름을 끼우는 대사(namedLine)는 풀에 두지 않는다.
+ */
+function packedLine(npc: ShopNpcId, slot: string, fallback: ShopLine, index = 0): ShopLine {
+  const pool = villageShopChatterPool(npc, slot);
+  if (pool.length === 0) return fallback;
+  const picked = pool[((Math.trunc(index) % pool.length) + pool.length) % pool.length];
+  return line(picked.en, picked.ko);
+}
+
 /** 아무것도 모를 때의 기본 인사. */
 const DEFAULT_LINES: Record<ShopNpcId, ShopLine> = {
   arthur: line("Welcome! Take your time and look around.", "어서 와! 천천히 둘러봐."),
   chloe: line("Welcome! Feel free to try anything on.", "어서 와! 마음껏 입어 봐."),
   leo: line("Welcome! Take a seat. What style today?", "어서 와! 앉아 봐. 오늘은 어떤 스타일?"),
   celine: line("Welcome! Let's find a look you love.", "어서 와! 마음에 드는 모습을 찾아보자.")
+};
+
+/** 단골이 된 뒤의 인사(2단계·3단계). 1단계는 DEFAULT_LINES. */
+const FAMILIAR_GREETINGS: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNpcId, ShopLine>> = {
+  2: {
+    arthur: line("Oh, you're back! Come in, make yourself at home.", "어, 또 왔네! 들어와, 편하게 있어."),
+    chloe: line("Back again! I picked out a few things I thought you'd like.", "또 왔네! 네 취향일 만한 걸 몇 개 골라 뒀어."),
+    leo: line("Hey, welcome back! Take a seat, I'll warm up the chair.", "어서 와, 또 왔네! 앉아, 의자 데워 놨어."),
+    celine: line("Welcome back! Come, let me show you a new shade.", "어서 와, 또 왔네! 새로 나온 색 보여 줄게.")
+  },
+  3: {
+    arthur: line("There you are! Your favorite corner's all ready.", "왔구나! 네가 좋아하는 자리 비워 뒀어."),
+    chloe: line("My favorite customer! Your fitting room is free.", "우리 단골 왔다! 네 피팅룸 비어 있어."),
+    leo: line("Look who's here! Your chair's waiting, as always.", "누가 왔나 했더니! 네 의자 늘 그대로 기다리고 있어."),
+    celine: line("Oh, there you are! I was hoping you'd stop by.", "아, 왔구나! 네가 들르길 기다렸어.")
+  }
 };
 
 const TIME_LINES: Record<ShopNpcId, Record<ShopDayTime, ShopLine>> = {
@@ -94,6 +162,69 @@ const TIME_LINES: Record<ShopNpcId, Record<ShopDayTime, ShopLine>> = {
   }
 };
 
+/** 단골이 된 뒤의 시간대 인사(2단계·3단계). 1단계는 TIME_LINES. */
+const FAMILIAR_TIME_LINES: Record<Exclude<ShopFamiliarityTier, 1>, Record<ShopNpcId, Record<ShopDayTime, ShopLine>>> = {
+  2: {
+    arthur: {
+      morning: line("Morning again! Fresh coffee smell, fresh sofa ideas.", "또 아침이네! 커피 향에 새 소파 구상도 상쾌해."),
+      afternoon: line("Afternoon! Good timing, I just rearranged the chairs.", "오후에 왔네! 마침 의자를 새로 놓았어."),
+      evening: line("Evening! Come see the lamp I just set up.", "저녁이네! 방금 놓은 조명 좀 봐."),
+      night: line("Up late again? Sit a while, the beds are cozy.", "오늘도 늦었네? 잠깐 앉아 있어, 침대가 아늑해.")
+    },
+    chloe: {
+      morning: line("Morning! Ready for another outfit? I have ideas.", "아침이네! 오늘도 새 옷 입어 볼까? 아이디어 있어."),
+      afternoon: line("Afternoon! The new colors suit you, I think.", "오후야! 새로 들어온 색이 너한테 어울릴 것 같아."),
+      evening: line("Evening! Dressing up again? I'm curious!", "저녁이네! 오늘도 멋 내려고? 궁금한데!"),
+      night: line("You again, at night! I like how you take your time.", "밤에 또 왔네! 차분히 고르는 모습이 좋아.")
+    },
+    leo: {
+      morning: line("Morning! Your hair looks good in this light.", "아침이야! 이 빛에 머리가 잘 받네."),
+      afternoon: line("Afternoon! Good timing, no one's waiting.", "오후야! 마침 기다리는 손님도 없어."),
+      evening: line("Evening! Heading out? Let's do something fun.", "저녁이네! 나가려고? 재밌게 해 보자."),
+      night: line("Back late! I'm never too tired for good hair.", "늦게 왔네! 멋진 머리라면 안 피곤해.")
+    },
+    celine: {
+      morning: line("Morning! Your face looks fresh today.", "아침이야! 오늘 얼굴이 산뜻하네."),
+      afternoon: line("Afternoon! Soft colors suit you, don't they?", "오후야! 부드러운 색이 잘 어울리지?"),
+      evening: line("Evening! Shall we try something a little bolder?", "저녁이네! 오늘은 조금 대담하게 해 볼까?"),
+      night: line("Back so late! Let's make you sparkle again.", "밤늦게 또 왔네! 다시 반짝이게 해 줄게.")
+    }
+  },
+  3: {
+    arthur: {
+      morning: line("Morning, friend! I saved you the comfy chair.", "좋은 아침, 친구! 편한 의자 남겨 놨어."),
+      afternoon: line("Hey, my favorite regular! The usual look-around?", "어서 와, 우리 단골! 늘 하던 구경이지?"),
+      evening: line("Evening, old friend! The lamp light suits you tonight.", "저녁이네, 오랜 친구! 오늘 밤 조명이 네게 잘 어울려."),
+      night: line("Late again! Sit down, I'll keep the shop warm for you.", "오늘도 늦었네! 앉아, 가게 따뜻하게 해 둘게.")
+    },
+    chloe: {
+      morning: line("Good morning, you! I set aside something just for you.", "좋은 아침! 널 위해 따로 챙겨 둔 게 있어."),
+      afternoon: line("Hey, my favorite! Come on, tell me what you're looking for.", "어머, 우리 단골! 어서, 뭐 찾는지 말해 봐."),
+      evening: line("Evening, dear friend! I already know what suits you tonight.", "저녁이네, 친구야! 오늘 밤 뭐가 어울릴지 벌써 알겠어."),
+      night: line("Late night again? You know you can always drop by.", "밤인데 또 왔어? 언제든 들러도 돼.")
+    },
+    leo: {
+      morning: line("Morning, buddy! Same as always, or something new?", "좋은 아침, 친구! 늘 하던 걸로, 아니면 새로운 걸로?"),
+      afternoon: line("Hey, my regular! I've got a few ideas for your hair.", "어서 와, 우리 단골! 네 머리 아이디어가 몇 개 있어."),
+      evening: line("Evening, friend! You know I'll make you look great.", "저녁이네, 친구! 근사하게 만들어 줄게."),
+      night: line("Late again! Sit down, friend. The shop's yours tonight.", "또 늦었네! 앉아, 친구. 오늘 밤은 네 가게야.")
+    },
+    celine: {
+      morning: line("Morning, dear! I kept your favorite colors on the table.", "좋은 아침! 네가 좋아하는 색은 따로 꺼내 뒀어."),
+      afternoon: line("Hi, my favorite regular! Sit, we have lots to try.", "어서 와, 우리 단골! 앉아, 해 볼 게 많아."),
+      evening: line("Evening, friend! I know exactly what'll glow on you.", "저녁이네, 친구! 네게 뭐가 빛날지 딱 알아."),
+      night: line("Late night, old friend? Come in, we'll sparkle together.", "밤이야, 오랜 친구? 들어와, 같이 반짝여 보자.")
+    }
+  }
+};
+
+/** 시간대 인사: 1단계는 처음 보는 손님에게 하는 말, 2·3단계는 아는 손님에게 하는 말. */
+function timeLine(npc: ShopNpcId, time: ShopDayTime, tier: ShopFamiliarityTier, cycle = 0): ShopLine {
+  // 서버 슬롯은 단계마다 따로다: time_*(1단계), familiar_2_time_*, familiar_3_time_*
+  if (tier === 1) return packedLine(npc, `time_${time}`, TIME_LINES[npc][time], cycle);
+  return packedLine(npc, `familiar_${tier}_time_${time}`, FAMILIAR_TIME_LINES[tier][npc][time], cycle);
+}
+
 /** 라룹이 외모가 처음 모습에서 바뀌었는지(고른 것 중 하나라도 기본과 다르면 true). 모르면 null. */
 function changedBetween(appearance: AppearanceValue | null, keys: readonly (keyof typeof DEFAULT_APPEARANCE)[]): boolean | null {
   if (!appearance) return null;
@@ -103,8 +234,100 @@ function changedBetween(appearance: AppearanceValue | null, keys: readonly (keyo
   });
 }
 
-/** 이 NPC만의 말: 가구점은 방 가구, 옷집은 입은 옷, 미용실은 머리, 메이크업 숍은 얼굴. 알 수 없으면 null. */
-function personalLine(npc: ShopNpcId, state: ShopChatterState): ShopLine | null {
+/** 날씨마다 가게 특색에 맞춘 한마디(네 명 모두). 어느 단계의 손님에게든 어울리게 인사말투를 쓰지 않는다. */
+const WEATHER_LINES: Record<ShopNpcId, Record<ShopWeather, ShopLine>> = {
+  arthur: {
+    rain: line("Rainy day! Nothing beats a cozy sofa and the sound of rain.", "비 오는 날이야! 아늑한 소파에서 빗소리 듣는 게 최고지."),
+    snow: line("Snow outside! A warm lamp makes the whole room glow.", "밖에 눈이 와! 따뜻한 조명 하나면 방이 환해져."),
+    cloudy: line("Cloudy today. A bright lamp can chase the gray away.", "오늘은 흐리네. 밝은 조명이 우중충함을 날려 줄 거야."),
+    clear: line("Sunny day! Sunlight through a window makes any room lovely.", "맑은 날이야! 창으로 들어온 햇살이 방을 예쁘게 해 줘.")
+  },
+  chloe: {
+    rain: line("Rainy day! Raincoats and boots are all the rage.", "비 오는 날이야! 레인코트에 장화가 요즘 대세야."),
+    snow: line("Snow day! Scarves and warm layers look so cute.", "눈 오는 날이야! 목도리랑 따뜻하게 겹쳐 입은 모습이 참 귀여워."),
+    cloudy: line("Cloudy days are perfect for soft, cozy colors.", "흐린 날엔 부드럽고 포근한 색이 딱이야."),
+    clear: line("Sunshine today! Bright colors will look wonderful on you.", "햇살 좋은 날이야! 밝은 색이 잘 받을 거야.")
+  },
+  leo: {
+    rain: line("Rainy day! Don't worry, I'll keep your hair from frizzing.", "비 오는 날이야! 머리 부스스해지지 않게 해 줄게."),
+    snow: line("Snowy day! A warm chair and a fresh cut, come on in.", "눈 오는 날이야! 따뜻한 의자에서 머리 하자, 어서 와."),
+    cloudy: line("Gray sky today, but fresh hair makes any day brighter.", "하늘은 흐리지만 새 머리면 하루가 환해져."),
+    clear: line("Sunny day! Your hair will shine in this light.", "맑은 날이야! 이 햇살에 네 머리가 반짝일 거야.")
+  },
+  celine: {
+    rain: line("Rainy day! Soft, dewy makeup looks lovely in the rain.", "비 오는 날이야! 촉촉한 화장이 빗속에서 예뻐."),
+    snow: line("Snowflakes outside! Rosy cheeks suit a winter day.", "밖엔 눈송이가 내려! 발그레한 볼이 겨울날에 잘 어울려."),
+    cloudy: line("Cloudy day? A touch of color will light up your face.", "흐린 날이야? 색 하나면 얼굴이 환해져."),
+    clear: line("Bright and clear today! Fresh, light makeup is perfect.", "맑고 환한 날이야! 산뜻하고 가벼운 화장이 딱이야.")
+  }
+};
+
+/**
+ * 해가 진 뒤(저녁·밤)의 맑은 날씨 한마디. 기상청 맑음(CLEAR)은 저녁·밤에도 내려오므로 낮 햇살 말(WEATHER_LINES.clear)을 쓰지 않는다.
+ * 저녁 17시부터 새벽까지 두루 어울리게 "오늘 밤"으로 말하고 해·햇살은 말하지 않는다.
+ */
+const CLEAR_NIGHT_LINES: Record<ShopNpcId, ShopLine> = {
+  arthur: line("Clear sky tonight! A soft lamp makes your room so cozy.", "오늘 밤 하늘이 맑아! 은은한 조명이 방을 아늑하게 해 줘."),
+  chloe: line("Clear sky tonight! Deep colors look lovely after dark.", "오늘 밤 하늘이 맑네! 어두워진 뒤엔 깊은 색이 예뻐."),
+  leo: line("Clear sky tonight! A fresh style will turn heads.", "오늘 밤 하늘이 맑네! 새 스타일이면 눈에 띌 거야."),
+  celine: line("A calm, clear night! Soft, glowy makeup is perfect.", "고요하고 맑은 밤이야! 은은하게 빛나는 화장이 딱이야.")
+};
+
+/** 지금 날씨에 맞는 한마디. 맑음은 저녁·밤이면 밤하늘 말을 쓴다(시각을 모르면 낮 말). */
+function weatherLine(npc: ShopNpcId, weather: ShopWeather, hour: number | null, cycle = 0): ShopLine {
+  if (weather === "clear" && hour !== null && Number.isFinite(hour)) {
+    const time = shopDayTime(hour);
+    if (time === "evening" || time === "night") return packedLine(npc, "weather_clear_night", CLEAR_NIGHT_LINES[npc], cycle);
+  }
+  return packedLine(npc, `weather_${weather}`, WEATHER_LINES[npc][weather], cycle);
+}
+
+/**
+ * 실제 입은 옷(클로이·레오·셀린)과 방에 둔 가구(아서)의 이름을 집는 말. 이름이 없으면 null.
+ * 한국어에는 조사가 붙는 자리에 이름을 놓지 않아(받침에 따라 달라진다) 어떤 이름이 와도 자연스럽다.
+ * seq가 하나 늘 때마다 다른 아이템을 집고, 아이템을 한 바퀴 돌면 다른 말투를 쓴다.
+ */
+function namedLine(npc: ShopNpcId, state: ShopChatterState, seq: number): ShopLine | null {
+  const names = npc === "arthur" ? state.furnitureNames : state.wornItemNames;
+  if (!names || names.length === 0) return null;
+  const item = names[seq % names.length];
+  const variant = Math.floor(seq / names.length) % 2;
+  const { en, ko } = item;
+  if (npc === "arthur") {
+    return variant === 0
+      ? line(`Enjoying the ${en} in your room? Lovely spot, I bet!`, `방에 둔 ${ko}, 잘 쓰고 있어? 자리가 참 좋을 것 같아!`)
+      : line(`Love the ${en} you chose! Great taste.`, `방에 놓은 ${ko} 정말 마음에 들어! 취향 좋네.`);
+  }
+  if (npc === "chloe") {
+    return variant === 0
+      ? line(`I love your ${en}! Such a good pick.`, `${ko} 너무 예쁘다! 정말 잘 골랐어.`)
+      : line(`Nice ${en}! You have an eye for style.`, `${ko} 센스 있다! 보는 눈이 있네.`);
+  }
+  if (npc === "leo") {
+    return variant === 0
+      ? line(`Want a new hairstyle to match your ${en}?`, `${ko}에 맞춰 머리를 새로 해 볼까?`)
+      : line(`Seeing your ${en} gives me great styling ideas!`, `${ko} 보니까 머리 손질 아이디어가 막 떠올라!`);
+  }
+  return variant === 0
+    ? line(`Your ${en} would suit a soft makeup look!`, `${ko}에는 부드러운 화장이 잘 어울릴 것 같아!`)
+    : line(`Let's match your makeup to your ${en}!`, `${ko}에 어울리는 화장 색을 골라 보자!`);
+}
+
+/**
+ * 이 NPC만의 말: 가구점은 방 가구, 옷집은 입은 옷, 미용실은 머리, 메이크업 숍은 얼굴. 알 수 없으면 null.
+ * 아서·클로이는 실제 아이템 이름을 알면 이름을 집는 말을 한다(칸 수·가구 수 말은 이름을 모를 때의 말).
+ * 레오·셀린은 머리·얼굴 말이 본업이라 이름을 집는 말과 번갈아 한다.
+ * cycle은 말 순서(이 NPC만의 말 → 이웃 안부 → …)를 몇 바퀴 돌았는지다. 바퀴마다 집는 아이템과 말투가 바뀐다.
+ */
+function personalLine(npc: ShopNpcId, state: ShopChatterState, cycle = 0): ShopLine | null {
+  const ownsNames = npc === "arthur" || npc === "chloe";
+  const named = namedLine(npc, state, ownsNames ? cycle : Math.floor(cycle / 2));
+  const base = basePersonalLine(npc, state);
+  if (named && (ownsNames || cycle % 2 === 1 || base === null)) return named;
+  return base;
+}
+
+function basePersonalLine(npc: ShopNpcId, state: ShopChatterState): ShopLine | null {
   if (npc === "arthur") {
     const count = state.furnitureCount;
     if (count === null) return null;
@@ -157,30 +380,45 @@ function neighborLines(npc: ShopNpcId): ShopLine[] {
       line("Arthur says my shop smells like spring.", "아서가 내 가게에서 봄 냄새가 난대.")
     ]
   };
-  return pool[npc];
+  const packed = villageShopChatterPool(npc, "neighbor");
+  return packed.length > 0 ? packed.map((item) => line(item.en, item.ko)) : pool[npc];
 }
 
 /**
  * 이번에 할 말. turn은 지금까지 한 말의 수(0부터, 가게에 들어오거나 가까이 갈 때마다 하나씩 는다).
- * 이 NPC만의 말 → 이웃 안부 → 시간대 순서로 돌고, 알 수 없는 말은 건너뛴다. 아무것도 없으면 기본 인사다.
+ * tier는 이 가게를 얼마나 자주 들렀는지(1 첫 만남 · 2 종종 들르는 손님 · 3 친숙한 단골). 모르면 1이다.
+ * 이 NPC만의 말 → 날씨 → 이웃 안부 → 시간대 순서로 돌고(2단계부터는 반가운 인사가 맨 앞에 선다. 첫 마디 우선순위는 그대로다), 알 수 없는 말은 건너뛴다. 아무것도 없으면 기본 인사다.
+ * 날씨를 모르면 날씨 자리 자체가 없어서 순서가 예전과 같다.
  */
-export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null | undefined, turn = 0): ShopLine {
+export function shopChatterLine(npc: ShopNpcId, state: ShopChatterState | null | undefined, turn = 0, tier: ShopFamiliarityTier = 1): ShopLine {
   const known = state ?? UNKNOWN_SHOP_CHATTER;
   const neighbors = neighborLines(npc);
   const neighbor = () => neighbors[Math.floor(Math.max(turn, 0) / 4) % neighbors.length];
-  // 상태를 하나도 모르면 기본 인사와 이웃 안부만 번갈아 한다
+  const greetingAt = (index: number) =>
+    tier === 1
+      ? packedLine(npc, "default", DEFAULT_LINES[npc], index)
+      : packedLine(npc, `familiar_${tier}`, FAMILIAR_GREETINGS[tier][npc], index);
+  // 상태를 하나도 모르면 인사와 이웃 안부만 번갈아 한다
   if (Object.values(known).every((value) => value === null)) {
-    return Math.floor(Math.max(turn, 0)) % 2 === 0 ? DEFAULT_LINES[npc] : neighbor();
+    const safeTurn = Math.floor(Math.max(turn, 0));
+    return safeTurn % 2 === 0 ? greetingAt(Math.floor(safeTurn / 2)) : neighbor();
   }
-  const slots: (() => ShopLine | null)[] = [
-    () => personalLine(npc, known),
+  const weather = known.weather;
+  // 말 자리: (2단계부터 인사) · 이 NPC만의 말 · (날씨를 알면 날씨) · 이웃 안부 · 시간대
+  const slotCount = 3 + (tier > 1 ? 1 : 0) + (weather !== null ? 1 : 0);
+  const cycle = Math.floor(Math.max(Math.floor(turn), 0) / slotCount); // 말 순서를 몇 바퀴 돌았는지
+  const slots: (() => ShopLine | null)[] = [];
+  if (tier > 1) slots.push(() => greetingAt(cycle));
+  slots.push(() => personalLine(npc, known, cycle));
+  if (weather !== null) slots.push(() => weatherLine(npc, weather, known.hour, cycle));
+  slots.push(
     neighbor,
-    () => (known.hour !== null && Number.isFinite(known.hour) ? TIME_LINES[npc][shopDayTime(known.hour)] : null)
-  ];
+    () => (known.hour !== null && Number.isFinite(known.hour) ? timeLine(npc, shopDayTime(known.hour), tier, cycle) : null)
+  );
   const start = Math.max(Math.floor(turn), 0) % slots.length;
   for (let i = 0; i < slots.length; i += 1) {
     const found = slots[(start + i) % slots.length]();
     if (found) return found;
   }
-  return DEFAULT_LINES[npc];
+  return greetingAt(cycle);
 }

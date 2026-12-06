@@ -21,6 +21,9 @@ import { isBgmEnabled, subscribeSoundSettings } from "./sound-settings";
 //   폭우·천둥은 거센 빗소리다. 빗소리(비·폭우)는 방·가게·이웃집에 들어가도 끄지 않고 작게(실내 볼륨) 낮춰 창밖 빗소리처럼 남긴다.
 //   바람은 마을 밖에서만 들린다. 날씨·하루의 때가 바뀌면 약 1.5초 겹쳐 바꾸고, 영작 화면·백그라운드에서는 끈다.
 // - 번개가 치면(scheduleVillageThunder) 0.3~1.2초 뒤 천둥을 한 번 튼다(실내는 작게). 영작 화면·백그라운드·로비를 떠나면 기다리던 천둥도 버린다.
+// - 바다 파도소리(2026-12-06): 마을 밖에서 해안에 가까울수록(setVillageOceanProximity 0..1, lobby3d/coast-proximity) 파도소리 레이어를 키운다. 마을 안쪽은 0이라 틀지 않는다.
+//   맑음·구름·흐림·안개·눈은 가장 클 때 0.4, 비·폭우·천둥은 빗소리와 겹치지 않게 0.23이다. 방·가게·이웃집 안으로 들어가면 1.5초에 걸쳐 0으로 줄이고 멈춘다(플레이어는 하나를 만들어 다시 쓴다).
+//   걸을 때의 볼륨 갱신은 120ms 간격·0.015 이상 변할 때만 하고, 0이 되면 멈춘다. 영작 화면·로비 밖이면 줄여 놓고, 백그라운드에서는 바로 놓는다. 배경음악 스위치를 따른다.
 // 재생 모듈(expo-audio)은 처음 틀 때 불러온다. 불러오거나 틀지 못하면 소리만 없다.
 
 /** 배경음악이 나오는 로비 구역. 방은 하루의 때·날씨 없이 방 곡 하나다. */
@@ -169,6 +172,19 @@ export function villageWeatherAmbienceOf(condition: WeatherCondition | null): We
   return null;
 }
 
+/** 바다 파도소리 파일(처음 틀 때 불러온다). */
+export const OCEAN_AUDIO_SOURCE = (): number => require("../../../assets/audio/ambience-ocean.m4a") as number;
+/** 파도소리 볼륨: 해안 근접도가 1일 때(가장 클 때). 비·폭우·천둥은 빗소리와 겹치지 않게 낮춘다. 파일은 -20 LUFS로 맞춰 두었다. */
+export const VILLAGE_OCEAN_VOLUMES = { calm: 0.4, rain: 0.23 } as const;
+/** 네이티브 볼륨을 바꾸는 가장 짧은 간격(ms)과 가장 작은 변화량(걸을 때 매 프레임 호출을 막는다). 이보다 작은 볼륨은 0으로 보고 멈춘다. */
+export const OCEAN_VOLUME_MIN_INTERVAL_MS = 120;
+export const OCEAN_VOLUME_MIN_DELTA = 0.015;
+
+/** 날씨에 따른 파도소리 가장 큰 볼륨(비·폭우·천둥은 낮게). */
+export function villageOceanMaxVolumeOf(condition: WeatherCondition | null): number {
+  return condition === "RAIN" || condition === "THUNDERSTORM" ? VILLAGE_OCEAN_VOLUMES.rain : VILLAGE_OCEAN_VOLUMES.calm;
+}
+
 function ambienceSource(id: AmbienceId): number | null {
   if (id === "day") return require("../../../assets/audio/village_ambience_day.m4a") as number;
   if (id === "night") return require("../../../assets/audio/village_ambience_night.m4a") as number;
@@ -195,6 +211,12 @@ let ambienceFading: Ambience | null = null;
 /** 천둥 플레이어(한 번 트는 소리. 번개마다 새로 만들지 않고 처음으로 되감아 다시 쓴다)와 번개 뒤 기다리는 천둥 타이머. */
 let thunder: Voice | null = null;
 let thunderTimer: ReturnType<typeof setTimeout> | null = null;
+/** 바다 파도소리 플레이어(하나를 만들어 다시 쓴다), 멈춰 있는지, 알려 둔 해안 근접도(0..1), 마지막 볼륨 갱신 시각과 뒤따라 갱신할 타이머. */
+let ocean: Voice | null = null;
+let oceanPaused = false;
+let oceanProximity = 0;
+let oceanAppliedAt = 0;
+let oceanTrailing: ReturnType<typeof setTimeout> | null = null;
 let leaveTimer: ReturnType<typeof setTimeout> | null = null;
 /** 시작할 때마다 늘린다. 준비를 기다린 시작이 끝났을 때 번호가 다르면 그 사이 다른 일이 있었던 것이라 버린다. */
 let startToken = 0;
@@ -431,6 +453,156 @@ function stopThunder() {
   thunder = null;
 }
 
+/** 지금 틀어야 할 파도소리 볼륨(0이면 없음): 배경음악이 켜져 있고 앞에 있는 앱의 마을 밖에서, 날씨별 가장 큰 볼륨 × 해안 근접도. 작으면 0으로 본다. */
+function wantedOceanVolume(): number {
+  if (!isBgmEnabled() || !state.appActive || whereNow() !== "outdoor") return 0;
+  const volume = villageOceanMaxVolumeOf(state.weather) * oceanProximity;
+  return volume < OCEAN_VOLUME_MIN_DELTA ? 0 : volume;
+}
+
+function cancelOceanTrailing() {
+  if (oceanTrailing) clearTimeout(oceanTrailing);
+  oceanTrailing = null;
+}
+
+function stopOcean() {
+  cancelOceanTrailing();
+  release(ocean);
+  ocean = null;
+  oceanPaused = false;
+}
+
+function pauseOcean(item: Voice) {
+  try {
+    item.player.pause();
+  } catch (error) {
+    console.warn("[bgm] 파도소리를 멈추지 못했습니다", error);
+  }
+  oceanPaused = true;
+}
+
+function resumeOcean(item: Voice) {
+  try {
+    item.player.play();
+  } catch (error) {
+    console.warn("[bgm] 파도소리를 다시 틀지 못했습니다", error);
+  }
+  oceanPaused = false;
+}
+
+/** 파도소리 플레이어를 처음 만들어 볼륨 0으로 되풀이해 튼다(없으면 null). */
+function startOcean(): Voice | null {
+  const module = audioModule();
+  if (!module) return null;
+  let player: Player;
+  try {
+    player = module.createAudioPlayer(OCEAN_AUDIO_SOURCE());
+  } catch (error) {
+    console.warn("[bgm] 파도소리 플레이어를 만들지 못했습니다", error);
+    return null;
+  }
+  const item: Voice = { player, volume: 0, ramp: null };
+  try {
+    player.loop = true;
+    player.volume = 0;
+    player.play();
+  } catch (error) {
+    console.warn("[bgm] 파도소리를 틀지 못했습니다", error);
+    release(item);
+    return null;
+  }
+  return item;
+}
+
+/** 줄이는 일이 끝난 뒤(또는 걸음이 멈춘 뒤) 지금 있어야 할 볼륨에 맞춘다: 로비를 떠났으면 놓고, 0이면 멈추고, 어긋나 있으면 맞춘다. */
+function settleOcean(item: Voice) {
+  if (ocean !== item) return;
+  const wanted = wantedOceanVolume();
+  if (wanted === 0 && item.volume < OCEAN_VOLUME_MIN_DELTA) {
+    setVolume(item, 0);
+    if (whereNow() === null || !isBgmEnabled() || !state.appActive) stopOcean();
+    else if (!oceanPaused) pauseOcean(item);
+    return;
+  }
+  if (Math.abs(wanted - item.volume) >= OCEAN_VOLUME_MIN_DELTA) applyOceanVolume(item, wanted);
+}
+
+/** 걸음에 따라 파도소리 볼륨을 바로 바꾼다(120ms·0.015 이하의 변화는 모아서). 0이면 멈춘다. */
+function applyOceanVolume(item: Voice, wanted: number) {
+  stopRamp(item);
+  oceanAppliedAt = Date.now();
+  if (wanted === 0) {
+    setVolume(item, 0);
+    if (!oceanPaused) pauseOcean(item);
+    return;
+  }
+  if (oceanPaused) resumeOcean(item);
+  setVolume(item, wanted);
+}
+
+/** 해안 근접도가 바뀔 때(걸을 때마다): 만들 필요가 있으면 만들고, 있으면 가볍게 볼륨만 맞춘다. */
+function trackOcean() {
+  const wanted = wantedOceanVolume();
+  if (!ocean) {
+    if (wanted > 0) fadeOceanTo(wanted);
+    return;
+  }
+  const item = ocean;
+  // 부드럽게 줄이거나 키우는 중이면 끝났을 때 맞춘다(settleOcean)
+  if (item.ramp) return;
+  const stillZero = wanted === 0 && oceanPaused;
+  if (stillZero || (wanted > 0 && Math.abs(wanted - item.volume) < OCEAN_VOLUME_MIN_DELTA && !oceanPaused)) return;
+  const wait = OCEAN_VOLUME_MIN_INTERVAL_MS - (Date.now() - oceanAppliedAt);
+  if (wait > 0) {
+    // 너무 잦다: 간격이 지난 뒤 한 번만 맞춘다(걸음이 멈춰도 마지막 값이 반영되게)
+    if (!oceanTrailing) {
+      oceanTrailing = setTimeout(() => {
+        oceanTrailing = null;
+        if (ocean === item) trackOcean();
+      }, wait);
+    }
+    return;
+  }
+  applyOceanVolume(item, wanted);
+}
+
+/** 파도소리를 wanted로 겹쳐 바꾼다(없으면 만들고, 멈춰 있으면 다시 튼다). 0이면 줄이고 멈춘다(로비를 떠났으면 놓는다). */
+function fadeOceanTo(wanted: number) {
+  if (!ocean) {
+    if (wanted === 0) return;
+    ocean = startOcean();
+    if (!ocean) return;
+    oceanPaused = false;
+  }
+  const item = ocean;
+  const needsPause = wanted === 0 && !oceanPaused;
+  const needsResume = wanted > 0 && oceanPaused;
+  if (!item.ramp && !needsPause && !needsResume && Math.abs(item.volume - wanted) < OCEAN_VOLUME_MIN_DELTA) return;
+  cancelOceanTrailing();
+  if (needsResume) resumeOcean(item);
+  oceanAppliedAt = Date.now();
+  rampTo(item, wanted, VILLAGE_BGM_CROSSFADE_MS, () => settleOcean(item));
+}
+
+/** 파도소리를 지금 상태(구역·날씨·앱·배경음악 스위치)에 맞춘다. 백그라운드·배경음악 끔이면 바로 놓고, 마을 밖이 아니면 줄여 멈춘다. */
+function updateOcean() {
+  if (!state.appActive || !isBgmEnabled()) {
+    stopOcean();
+    return;
+  }
+  const wanted = wantedOceanVolume();
+  if (!ocean) {
+    if (wanted > 0) fadeOceanTo(wanted);
+    return;
+  }
+  // 이미 멈춰 있는데 로비를 떠났으면 놓는다
+  if (wanted === 0 && oceanPaused && whereNow() === null) {
+    stopOcean();
+    return;
+  }
+  fadeOceanTo(wanted);
+}
+
 function stopAll() {
   startToken += 1;
   release(fading);
@@ -513,6 +685,7 @@ function shouldPlay(): boolean {
 function evaluate() {
   evaluateMusic();
   updateAmbience();
+  updateOcean();
   // 영작 화면·백그라운드·로비 밖·배경음악 끔이면 기다리던 천둥과 울리던 천둥을 버린다
   if (!state.appActive || whereNow() === null || !isBgmEnabled()) stopThunder();
 }
@@ -576,6 +749,18 @@ export function setVillageBgmWeather(condition: WeatherCondition | null): void {
   state.weather = condition;
   // 날씨 곡이 바뀔 수 있으니 배경음악도 다시 판단한다(곡이 그대로면 아무 일도 없다)
   evaluate();
+}
+
+/**
+ * 플레이어가 선 곳의 해안 근접도(0..1, lobby3d/coast-proximity). 마을 안쪽은 0, 물가는 1이다. 걸을 때마다 불러도 되고(거의 같은 값은 무시한다),
+ * 파도소리는 마을 밖에서 근접도가 0보다 클 때만 튼다. 구역을 떠나거나 영작 화면을 열면 근접도와 관계없이 줄여 멈춘다.
+ */
+export function setVillageOceanProximity(proximity: number): void {
+  const next = Number.isFinite(proximity) ? Math.max(0, Math.min(1, proximity)) : 0;
+  // 0·1 끝은 정확히 받고, 그 사이의 아주 작은 변화(걸음마다 생기는)는 무시한다
+  if (next === oceanProximity || (next !== 0 && next !== 1 && Math.abs(next - oceanProximity) < 0.004)) return;
+  oceanProximity = next;
+  trackOcean();
 }
 
 /** 지금 알려 둔 마을 날씨(테스트·디버그용). */
@@ -657,6 +842,9 @@ export function resetVillageBgmForTest(): void {
   stopAll();
   stopAmbience();
   stopThunder();
+  stopOcean();
+  oceanProximity = 0;
+  oceanAppliedAt = 0;
   if (leaveTimer) clearTimeout(leaveTimer);
   leaveTimer = null;
   appStateSubscription?.remove();

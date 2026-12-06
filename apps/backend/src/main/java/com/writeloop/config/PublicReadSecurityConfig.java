@@ -12,28 +12,30 @@ import org.springframework.security.web.context.AbstractSecurityWebApplicationIn
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 @Configuration(proxyBeanMethods = false)
-class WeatherSecurityConfig {
-    private static final String PATH = "/api/weather";
-    private static final RequestMatcher WEATHER_PATH = request ->
-            request.getRequestURI().equals(request.getContextPath() + PATH);
-    static final RequestMatcher PUBLIC_WEATHER = request ->
-            "GET".equals(request.getMethod()) && WEATHER_PATH.matches(request);
+class PublicReadSecurityConfig {
+    private static final String WEATHER = "/api/weather";
+    private static final String DIALOGUE_PACK = "/api/village/dialogue-pack";
+    private static final RequestMatcher PUBLIC_PATH = request ->
+            request.getRequestURI().equals(request.getContextPath() + WEATHER)
+                    || request.getRequestURI().equals(request.getContextPath() + DIALOGUE_PACK);
+    static final RequestMatcher PUBLIC_GET = request ->
+            "GET".equals(request.getMethod()) && PUBLIC_PATH.matches(request);
 
-    // 기본 전역 등록 대신 날씨 URL에만 Spring Security 서블릿 필터를 연결한다.
+    // 공개 읽기 경로에만 Spring Security 서블릿 필터를 연결한다.
     @Bean
-    DelegatingFilterProxyRegistrationBean weatherFilterRegistration(SecurityProperties properties) {
+    DelegatingFilterProxyRegistrationBean publicReadFilterRegistration(SecurityProperties properties) {
         var registration = new DelegatingFilterProxyRegistrationBean(
                 AbstractSecurityWebApplicationInitializer.DEFAULT_FILTER_NAME);
-        registration.addUrlPatterns(PATH);
+        registration.addUrlPatterns(WEATHER, DIALOGUE_PACK);
         registration.setOrder(properties.getFilter().getOrder());
         return registration;
     }
 
     @Bean
-    SecurityFilterChain weatherSecurityFilterChain(HttpSecurity http) throws Exception {
-        return http.securityMatcher(WEATHER_PATH)
+    SecurityFilterChain publicReadSecurityFilterChain(HttpSecurity http) throws Exception {
+        return http.securityMatcher(PUBLIC_PATH)
                 .cors(Customizer.withDefaults())
-                .authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_WEATHER).permitAll().anyRequest().denyAll())
+                .authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_GET).permitAll().anyRequest().denyAll())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .build();
     }

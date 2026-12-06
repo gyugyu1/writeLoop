@@ -44,6 +44,7 @@ import { isRainy } from "@/lib/lobby3d/weather";
 import { awayHouses as awayHousesOf, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
 import { nextChatter } from "@/lib/lobby3d/village-npc-chatter";
 import { DEFAULT_VILLAGE_DATA } from "@/lib/lobby3d/village";
+import { SUGGESTION_BOARD_PLACE, SuggestionBoardVisit, createSuggestionBoardCue, nearSuggestionBoard } from "@/lib/lobby3d/suggestion-board";
 import { CLOTHING_FITTING_ROOMS, CLOTHING_NODES, clothingFittingFloorOf, setClothingCurtainClosed } from "@/lib/lobby3d/clothing-shop";
 import { SHOP_NODES, SHOP_SPAWN_HEADING, addSlotToFurnitureCart, shopSlotIndex } from "@/lib/lobby3d/shop";
 import { retryShopFiles } from "@/lib/lobby3d/shop-files";
@@ -146,6 +147,8 @@ export default function Lobby3dScreen({
   roamingNeighbors = NO_ROAMERS,
   onOpenPostcard,
   postcardUnopened = false,
+  onOpenSuggestionBoard,
+  suggestionBoardHasActivity = false,
   signedIn = true,
   ownedItems = null,
   onSaveLook,
@@ -267,6 +270,11 @@ export default function Lobby3dScreen({
   // 산책 이웃을 누른 누르기와, 그 이웃에게 말을 걸러 가는 중(walk → 곁에 서서 마주 봄 → 인사 → 대화창 열기)
   const roamerDown = useRef<NeighborId | null>(null);
   const roamVisit = useRef<{ id: NeighborId; phase: "walk" | "face" | "greet" | "opened"; at: number } | null>(null);
+  // 시청 건의 게시판: 3D 단서가 매 프레임 읽는 상태(객체 하나에 값만 바꾼다)와, 누르기 → 게시판 앞으로 걸어가기 → 도착하면 열기 흐름
+  const [boardCue] = useState(createSuggestionBoardCue);
+  boardCue.hasActivity = suggestionBoardHasActivity;
+  const [boardVisit] = useState(() => new SuggestionBoardVisit());
+  const openSuggestionBoardRef = useRef<() => void>(() => {});
   const missionNpcRef = useRef(missionNpc);
   missionNpcRef.current = missionNpc;
   /** 산책 이웃에게 말을 걸던 것(엿들으러 가던 것 포함)을 거둔다(이웃은 잠깐 쉬었다 산책을 이어 간다). */
@@ -378,6 +386,11 @@ export default function Lobby3dScreen({
   const travelRef = useRef<(next: LobbyArea, after?: () => void) => void>(() => undefined);
 
   const { toast, purchasedItem, showToast } = useLobbyToast();
+  openSuggestionBoardRef.current = () => {
+    sim.pointerCancel();
+    if (onOpenSuggestionBoard) onOpenSuggestionBoard();
+    else showToast("건의 게시판을 준비하고 있어요");
+  };
   const { cameraDistance, cameraOpen, setCameraOpen } = useLobbyCamera();
   const [toon, setToon] = useState<ToonSettings>(HOME_TOON);
   const [speed, setSpeed] = useState(sim.settings.speed);
@@ -391,7 +404,9 @@ export default function Lobby3dScreen({
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   // 마을 시청(1단계) 준비 중 안내 카드: 시청 현관 앞 '안내 보기'로 열고, 닫기·구역 이동·시청 앞을 떠나면 닫는다
   const [townHallNotice, setTownHallNotice] = useState(false);
-  const { nextShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout });
+  // 지금 마을 날씨 4분류: 개발 화면에서 고른 날씨가 먼저, 아니면 기상청(KMA) 실황만 믿는다(받지 못해 기본값을 쓰는 중이면 모른다)
+  const villageWeather = scanWeather(weatherOverride ?? (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null));
+  const { nextShopLine } = useShopChatter({ clock, devPanel, testLook, lookProp, layout, weather: villageWeather });
   const {
     shopVacant,
     fittingLook,
@@ -1098,7 +1113,7 @@ export default function Lobby3dScreen({
     today, area, status: petStatus, data: petDialogue, balance: shopBalance,
     postcard: onOpenPostcard && postcardDate === today ? (postcardUnopened ? "unopened" : "opened") : null,
     furniture: layoutReady && layout ? layout.items.length : null,
-    weather: scanWeather(weatherOverride ?? (liveWeather.source?.toUpperCase() === "KMA" ? liveWeather.condition : null)),
+    weather: villageWeather,
     hour: clock.getHours()
   }, sim, pet, villageData, baseLook, paused || !roomShown || showRoomCover || returning || !petShown ||
     petQuiet || inputBlocked || editing || talking || Boolean(missionNpc) || cartOpen || fittingShown ||
@@ -1114,6 +1129,11 @@ export default function Lobby3dScreen({
       const snap = sim.snapshot(Date.now());
       const pendingVisit = visit.current;
       const here = areaRef.current;
+      // 건의 게시판을 눌러 걸어가던 중 게시판 앞에 도착해 멈추면 연다(입력이 막혔거나 마을을 떠났으면 거둔다)
+      if (boardVisit.walking) {
+        if (here !== "village" || inputBlockedRef.current || travelingRef.current || talkingRef.current) boardVisit.cancel();
+        else if (boardVisit.frame(snap.arrived, sim.walking) === "open") openSuggestionBoardRef.current();
+      }
       if (isMirrorRoom(here) && !paused && !inputBlockedRef.current && !travelingRef.current && !talkingRef.current) {
         const room = MIRROR_ROOMS[here];
         const distance = Math.hypot(sim.x - room.stand.x, sim.z - room.stand.z);
@@ -1204,7 +1224,7 @@ export default function Lobby3dScreen({
       activity.set(mode);
       mapFrame.current?.();
     },
-    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout]
+    [sim, pet, petLeader, syncView, applyOverlay, cueNpcGreet, onNeighborGreeted, paused, reactClerk, activity, viewStore, scout, boardVisit]
   );
 
   // 판을 닫았거나 기록 화면에서 돌아와 로비를 다시 누를 수 있게 되면, '들어가기' 동작을 마치고 제자리로 돌아온다
@@ -1216,11 +1236,12 @@ export default function Lobby3dScreen({
       visit.current = null;
       neighborDown.current = null;
       roamerDown.current = null;
+      boardVisit.cancel();
       // 대화창을 연 뒤(opened)라면 그대로 둔다(창이 열려 입력이 막힌 것이다)
       if (roamVisit.current?.phase !== "opened") cancelRoamTalk();
     }
     if (interactive && sim.scene?.phase === "hold") sim.endScene();
-  }, [interactive, sim, cancelRoamTalk]);
+  }, [interactive, sim, cancelRoamTalk, boardVisit]);
   // 들어가는 동작 중에 다른 화면으로 가면 들어가기를 거두고 원래 자리에 선다(돌아와 남은 동작이 끝나며 판이 열리지 않게)
   useEffect(() => {
     if (paused && sim.scene?.phase === "in") sim.cancelScene();
@@ -1269,6 +1290,8 @@ export default function Lobby3dScreen({
         // 새로 누르면 산책 이웃에게 가던 것은 거둔다. 산책 이웃을 눌렀으면 톡으로 끝날 때 그 이웃 곁으로 간다
         cancelRoamTalk();
         roamerDown.current = here === "village" && hit?.roamer && roaming.roamer(hit.roamer) ? hit.roamer : null;
+        // 건의 게시판(누르기 상자·떠 있는 표시)을 눌렀는지 기억한다. 다른 곳을 누르면 게시판으로 가던 것은 거둔다
+        boardVisit.down(here === "village" ? hit : null);
         productDownRef.current = hit?.product ?? null;
         // 펫이 아닌 곳을 누르면 펫 말풍선을 거둔다. 라룹이 대화(확대 구도) 중이면 대화도 바로 끝내 이 누르기로 걸어갈 수 있게 한다
         petDownRef.current = hit?.onPet === true;
@@ -1297,6 +1320,13 @@ export default function Lobby3dScreen({
         } else if (tapped && result !== "drag-end" && result !== "poke" && result !== "pet") {
           walkToRoamTalk(tapped, now);
         }
+        // 건의 게시판을 톡: 짧게 튀어 오르며 빛나고, 가까우면 바로 열고 아니면 게시판 앞으로 걸어가 도착하면 연다
+        const boardTap = boardVisit.up(result, () => nearSuggestionBoard({ x: sim.x, z: sim.z }, markInfo(SUGGESTION_BOARD_PLACE)?.approach[0]));
+        if (boardTap) {
+          boardCue.tappedAt = now;
+          playSfx("postcardOpen");
+        }
+        if (boardTap === "open") openSuggestionBoardRef.current();
         pendingProductRef.current = result === "walk" ? productDownRef.current : null;
         productDownRef.current = null;
         petDownRef.current = false;
@@ -1308,11 +1338,12 @@ export default function Lobby3dScreen({
       } else {
         productDownRef.current = null;
         petDownRef.current = false;
+        boardVisit.cancel();
         sim.pointerCancel();
       }
       syncView();
     },
-    [sim, pet, syncView, showToast, refreshEdit, scout, walkToRoamTalk]
+    [sim, pet, syncView, showToast, refreshEdit, scout, walkToRoamTalk, boardVisit, boardCue]
   );
 
   const handleProjection = useCallback(
@@ -1356,6 +1387,11 @@ export default function Lobby3dScreen({
     if (id === "townHall") {
       sim.pointerCancel();
       setTownHallNotice(true);
+      return;
+    }
+    // 시청 건의 게시판 앞 말풍선의 '게시판 보기': 건의 게시판 시트를 연다(없으면 준비 중 안내)
+    if (id === SUGGESTION_BOARD_PLACE) {
+      openSuggestionBoardRef.current();
       return;
     }
     // 마을 올리버 집 앞 우체통의 '엽서 열기': 홈의 오늘의 엽서 창을 연다(로비 우체통 버튼과 같은 창)
@@ -1674,6 +1710,7 @@ export default function Lobby3dScreen({
         onNeighborGreeted={onNeighborGreeted}
         roaming={roaming}
         awayHouses={awayHouses}
+        suggestionBoard={boardCue}
         onClothingReady={onInteriorReady}
         onClothingFailed={onClothingFailed}
         clothingSelected={clothingSelected}

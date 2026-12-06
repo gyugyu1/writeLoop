@@ -1,11 +1,21 @@
 import type { NeighborId } from "../lobby3d/neighbor-house";
+import type { LobbyLayout } from "../lobby3d/lobby-layout";
 import type { LoopPointsReward } from "./common";
+import type { Wardrobe } from "./lobby";
 
 /** NPC 답장이 추천하는 표현. 원탭으로 내 표현함에 저장한다. */
 export interface NpcSuggestedExpression {
   expression: string;
   meaningKo: string;
   exampleEn: string;
+  /** 예문의 한국어 번역. 옛 서버 응답에는 없다. */
+  exampleKo?: string | null;
+}
+
+/** 답장 쓰기 표현 칩의 한국어 뜻 */
+export interface NpcSuggestedPhraseHint {
+  phraseEn: string;
+  meaningKo: string;
 }
 
 /** 올리버의 아침 우체통 엽서. 하루 1통이고 발신자는 이웃들이 번갈아 맡는다(서울 날짜 기준). */
@@ -28,6 +38,33 @@ export interface VillagePostcardOpenResponse {
   stampCollectionReward?: LoopPointsReward | null;
 }
 
+/** 이웃이 단짝이 된 사람에게 건넨 애장품. 이웃 수첩에 기념 카드로 간직한다. receivedDate는 서울 YYYY-MM-DD */
+export interface NpcKeepsake {
+  key: string;
+  nameKo: string;
+  nameEn: string;
+  descriptionKo: string;
+  receivedDate: string;
+  /** 나중에 방 가구로 놓을 때 쓸 예약 값. 지금은 쓰지 않는다 */
+  futureFurnitureItemId: string | null;
+}
+
+/** 에피소드에서 겪은 장면 한 줄 기록(추억 노트 한 칸). date는 서울 YYYY-MM-DD */
+export interface VillageNotebookEpisodeEntry {
+  date: string;
+  sceneTitleKo: string;
+  note: string;
+}
+
+/** 이웃과 겪은 에피소드. entries는 옛 서버 응답에는 없다(없으면 제목·상태만 보인다) */
+export interface VillageNotebookEpisode {
+  key: string;
+  titleKo: string;
+  clearedDays: number;
+  completed: boolean;
+  entries?: VillageNotebookEpisodeEntry[];
+}
+
 /** 이웃 수첩의 이웃 한 명(올리버·헤이즐·아서·클로이·레오·셀린 순). 상점 이웃은 friendship null·두 카운트 0·episodes 빈 배열이다 */
 export interface VillageNotebookNeighbor {
   id: string;
@@ -40,7 +77,9 @@ export interface VillageNotebookNeighbor {
   friendship: { level: number; titleKo: string; points: number; nextLevelPoints: number | null } | null;
   clearedMissionCount: number;
   practicedExpressionCount: number;
-  episodes: { key: string; titleKo: string; clearedDays: number; completed: boolean }[];
+  episodes: VillageNotebookEpisode[];
+  /** 단짝이 되어 받은 이웃의 애장품. 아직 못 받았거나 옛 서버 응답이면 null/없음(빈 슬롯을 그리지 않는다) */
+  keepsake?: NpcKeepsake | null;
 }
 
 export interface VillageNotebookStamp {
@@ -108,6 +147,8 @@ export interface NpcMissionSession {
   openingEn: string;
   openingKo: string;
   suggestedPhrases: string[];
+  /** 추천 표현 칩의 한국어 뜻(꾹 눌러 보기). 옛 서버 응답에는 없다(빈 배열로 읽는다). */
+  suggestedPhraseHints?: NpcSuggestedPhraseHint[];
   status: "ACTIVE" | "CLEARED";
   clearReasonKo: string | null;
   rewardPoints: number;
@@ -128,10 +169,43 @@ export interface NpcMissionSession {
   episode?: NpcEpisode | null;
   /** 이 세션에서 적립한 종류별 룹 합계. 옛 서버 응답에는 없다(rewardPoints + practiceBonusPoints로 대신한다). */
   rewards?: NpcSessionRewards | null;
+  /** 오늘의 가벼운 스몰톡(영작 없이 2지선다). 옛 서버·미지원·비로그인 응답은 null/없음. */
+  smalltalk?: NpcSmalltalkPrompt | null;
+  /** 오늘 이 이웃에게 선물을 이미 건넸는지. 옛 서버 응답에는 없다(없으면 건넬 수 있는 것으로 본다). */
+  giftGivenToday?: boolean;
+  /** 이 응답에서 단짝 애장품을 처음 받았을 때만 있다. 그 밖에는 null/없음. */
+  grantedKeepsake?: NpcKeepsake | null;
   /** 오늘 이 이웃에게 보낸 내 답장 수. 옛 서버 응답에는 없다(USER 턴 수로 대신한다). */
   userTurnCount?: number;
   /** 하루에 이 이웃과 나눌 수 있는 내 답장 수(하루 3턴). 옛 서버 응답에는 없다(3으로 대신한다). */
   maxUserTurns?: number;
+}
+
+export interface NpcSmalltalkOption {
+  key: string;
+  labelKo: string;
+  labelEn: string;
+}
+
+export interface NpcSmalltalkPrompt {
+  key: string;
+  promptEn: string;
+  promptKo: string;
+  /** 오늘 이 스몰톡을 이미 마쳤는지. */
+  completed: boolean;
+  options: NpcSmalltalkOption[];
+}
+
+/** 스몰톡 선택에 대한 이웃의 반응. rewarded·leveledUp은 이번 선택에서 새로 받은 답례·가까워진 변화가 있을 때만 true다. */
+export interface NpcSmalltalkReplyResponse {
+  replyEn: string;
+  replyKo: string;
+  /** smalltalk.completed가 true로 바뀐 갱신된 세션. */
+  session: NpcMissionSession;
+  /** 이번 선택 뒤 룹 잔액. 지급이 없었으면 null일 수 있다. */
+  balance?: number | null;
+  rewarded: boolean;
+  leveledUp: boolean;
 }
 
 export interface NpcFriendship {
@@ -180,4 +254,34 @@ export interface NpcMissionReplyResponse {
   episodeReward?: LoopPointsReward | null;
   /** 이번 답장에서 지급한 우정 레벨업 마일스톤 보상(레벨 오름차순). 없으면 빈 배열. */
   milestoneRewards?: NpcMilestoneReward[];
+}
+
+/** 이웃에게 건넬 수 있는 보관 중인 옷·가구 한 개. wearable의 itemId는 옷 종류, furniture의 itemId는 보관함 가구 한 개의 id다. */
+export interface NpcGiftCandidate {
+  kind: "wearable" | "furniture";
+  itemType: string;
+  itemId: string;
+  nameKo: string;
+}
+
+/** GET /api/npc-missions/{npc}/gift-candidates */
+export interface NpcGiftCandidatesResponse {
+  giftGivenToday: boolean;
+  candidates: NpcGiftCandidate[];
+}
+
+/**
+ * POST /api/npc-missions/{npc}/today/gift 응답. reactionTier(FAVORITE/LIKED/NORMAL)는 취향 등급이라 화면에 이름을 내지 않고 리액션만 가른다.
+ * 옷을 건넸으면 wardrobe, 가구를 건넸으면 layout이 갱신된 값으로 온다.
+ */
+export interface NpcGiftReplyResponse {
+  replyEn: string;
+  replyKo: string;
+  reactionTier?: "FAVORITE" | "LIKED" | "NORMAL" | string | null;
+  session: NpcMissionSession;
+  balance?: number | null;
+  leveledUp?: boolean;
+  grantedKeepsake?: NpcKeepsake | null;
+  wardrobe?: Wardrobe | null;
+  layout?: LobbyLayout | null;
 }

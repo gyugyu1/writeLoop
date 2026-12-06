@@ -13,9 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -82,18 +80,12 @@ public class VillagePostcardService {
                 select expression, meaning_ko, example_en from saved_expressions
                 where user_id = ? and expression regexp '[A-Za-z]' order by last_saved_at desc, id desc limit 1
                 """, (rs, row) -> expression(rs), userId);
-        var weekStart = Timestamp.from(date.minusDays(6).atStartOfDay(ZoneId.of("Asia/Seoul")).toInstant());
-        boolean wrote = Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists(select 1 from diary_entries where user_id = ? and is_draft = 0 and updated_at >= ?)
-                    or exists(select 1 from answer_attempts a join answer_sessions s on s.id = a.session_id
-                              where s.user_id = ? and a.created_at >= ?)
-                """, Boolean.class, userId, weekStart, userId, weekStart));
         int pointsWithClosestNeighbor = jdbc.queryForObject("""
                 select coalesce(max(f.points), 0) from (select sum(friendship_points) as points
                     from npc_mission_sessions where user_id = ? group by npc_id) f
                 """, Integer.class, userId);
-        var friendship = NpcFriendship.state(pointsWithClosestNeighbor, 0);
-        return VillagePostcardSender.on(date).write(date, saved.isEmpty() ? null : saved.getFirst(), wrote, friendship.level());
+        var friendship = NpcFriendship.from(NpcFriendship.state(pointsWithClosestNeighbor, 0));
+        return VillagePostcardSender.on(date).write(date, saved.isEmpty() ? null : saved.getFirst(), friendship);
     }
 
     private static SuggestedExpression expression(ResultSet rs) throws SQLException {

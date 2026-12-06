@@ -12,6 +12,16 @@ import static org.mockito.Mockito.*;
 
 class VillageNotebookServiceTest {
     @Test
+    void readsTheRememberedWordsWithoutRemovingDashesInsideTheRemark() {
+        assertThat(VillageNotebookService.memoryLine("별 모양 문패", "별  모양 문패 — I saw\na star — right there."))
+                .isEqualTo("I saw a star — right there.");
+        assertThat(VillageNotebookService.memoryLine("별 모양 문패", "Look — a star!")).isEqualTo("Look — a star!");
+        assertThat(VillageNotebookService.memoryLine("별 모양 문패", "별 모양 문패 — ")).isEmpty();
+        assertThat(VillageNotebookService.memoryLine("별 모양 문패", " \n ")).isEmpty();
+        assertThat(VillageNotebookService.memoryLine("별 모양 문패", null)).isEmpty();
+    }
+
+    @Test
     void buildsNineProfilesAndCountsOnlyStampsFromCatalogSenders() {
         var stamps = mock(VillageStampService.class);
         var points = mock(LoopPointService.class);
@@ -20,7 +30,8 @@ class VillageNotebookServiceTest {
         var opened = new VillageStampService.Opened(2, date);
         when(stamps.openedBySender(17L)).thenReturn(Map.of("arthur", opened, "unknown", opened));
 
-        var book = new VillageNotebookService(mock(JdbcTemplate.class), stamps, postcards, points).notebook(17L, 0);
+        var book = new VillageNotebookService(mock(JdbcTemplate.class), stamps, postcards, points,
+                mock(NpcKeepsakeService.class)).notebook(17L, 0);
 
         assertThat(book.neighbors()).extracting(Neighbor::id).containsExactly("oliver", "hazel", "arthur", "chloe", "leo", "celine", "milo", "luna", "kyle");
         assertThat(book.neighbors()).extracting(Neighbor::nameKo).containsExactly("올리버", "헤이즐", "아서", "클로이", "레오", "셀린", "마일로", "루나", "카일");
@@ -31,7 +42,7 @@ class VillageNotebookServiceTest {
         assertThat(book.neighbors()).filteredOn(n -> List.of("oliver", "hazel", "milo", "luna", "kyle").contains(n.id())).allSatisfy(n -> {
             assertThat(n.hasDialogue()).isTrue();
             assertThat(n.friendship()).isEqualTo(new Friendship(1, "낯선 이웃", 0, 3));
-            assertThat(n.episodes()).hasSize(2).allMatch(e -> e.clearedDays() == 0 && !e.completed());
+            assertThat(n.episodes()).hasSize(2).allMatch(e -> e.clearedDays() == 0 && !e.completed() && e.entries().isEmpty());
         });
         assertThat(book.neighbors().subList(2, 6)).allSatisfy(n -> {
             assertThat(n.hasDialogue()).isFalse();

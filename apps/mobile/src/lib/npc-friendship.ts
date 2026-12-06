@@ -1,26 +1,24 @@
-import type { LoopPointsReward, NpcMissionReplyResponse, NpcMissionSession } from "./types";
+import type { LoopPointsReward, NpcGiftReplyResponse, NpcKeepsake, NpcMissionReplyResponse, NpcMissionSession, NpcSmalltalkReplyResponse } from "./types";
 
-/** 서버 응답에 칭호가 없을 때(다단계 레벨업의 중간 레벨) 쓰는 우정 레벨 칭호. 서버와 같은 값이다. */
-const LEVEL_TITLES: Record<number, string> = {
-  1: "낯선 이웃", 2: "인사하는 사이", 3: "단골 말벗", 4: "속마음 친구", 5: "베스트 프렌드"
+// 점수·게이지·보상 숫자는 화면에 내지 않는다(서버는 그대로 적립한다). 친밀도는 말의 온도와 은은한 답례로만 비친다.
+
+const RELATION_IMPRESSIONS: Record<number, string> = {
+  1: "아직은 서로 낯을 익히는 중이에요.",
+  2: "마주치면 반갑게 인사하는 사이예요.",
+  3: "함께 이야기 나누는 일이 편안해졌어요.",
+  4: "속마음도 슬쩍 꺼내 놓는 사이예요.",
+  5: "말하지 않아도 마음이 통하는 오랜 친구 같아요."
 };
 
-export const EPISODE_DAYS = 3;
-
-export function friendshipLevelTitle(level: number, fallback?: string | null) {
-  return LEVEL_TITLES[level] ?? fallback ?? "";
-}
-
-/** 기록별 총 적립 룹. 새 응답은 rewards 네 값의 합, 옛 응답은 rewardPoints + practiceBonusPoints다. */
-export function npcSessionTotalPoints(session: NpcMissionSession) {
-  const { rewards } = session;
-  if (rewards) return rewards.missionPoints + rewards.practicePoints + rewards.episodePoints + rewards.milestonePoints;
-  return session.rewardPoints + (session.practiceBonusPoints ?? 0);
+/** 우정 단계(1~5)를 숫자 없이 관계 인상 한 줄로 바꾼다. 범위를 벗어난 값은 가까운 단계로 본다. */
+export function npcRelationImpression(level: number): string {
+  const step = Math.min(5, Math.max(1, Math.round(Number.isFinite(level) ? level : 1)));
+  return RELATION_IMPRESSIONS[step];
 }
 
 const earnedOf = (reward: LoopPointsReward | null | undefined) => (reward && reward.earned > 0 ? reward.earned : 0);
 
-/** 이번 답장에서 새로 적립한 룹 전체(기본·실전·완주·마일스톤). */
+/** 이번 답장에서 새로 적립한 룹 전체(기본·실전·완주·마일스톤). 화면에는 쓰지 않고 답례가 있었는지만 가른다. */
 export function npcReplyEarned(response: NpcMissionReplyResponse) {
   return earnedOf(response.loopReward) + earnedOf(response.bonusReward) + earnedOf(response.episodeReward)
     + (response.milestoneRewards ?? []).reduce((sum, item) => sum + earnedOf(item.reward), 0);
@@ -36,46 +34,98 @@ export function npcReplyBalance(response: NpcMissionReplyResponse): number | nul
   return reward ? reward.balance : null;
 }
 
-export type NpcCelebration = { title: string; detail: string | null; lines: string[] };
+/** 답장 뒤에 대화창에 잠깐 비치는 이웃의 답례·관계 여운. 숫자와 보상 이름은 담지 않는다. */
+export type NpcCelebration = { line: string; detail: string | null };
 
-/** 이번 답장에서 새로 적립한 것이 있을 때만 축하 배너 내용을 만든다. 없으면 null. */
+/** 이번 답장에서 새로 받은 답례나 가까워진 변화가 있을 때만 은은한 여운 한 줄을 만든다. 없으면 null. */
 export function buildNpcCelebration(response: NpcMissionReplyResponse): NpcCelebration | null {
-  const { session, loopReward, bonusReward, episodeReward } = response;
+  return withKeepsake(buildBaseCelebration(response), response.session);
+}
+
+function buildBaseCelebration(response: NpcMissionReplyResponse): NpcCelebration | null {
+  const { session, loopReward } = response;
   const milestones = (response.milestoneRewards ?? []).filter((item) => earnedOf(item.reward) > 0);
-  const base = earnedOf(loopReward);
-  const bonus = earnedOf(bonusReward);
-  const episode = earnedOf(episodeReward);
-  const total = npcReplyEarned(response);
-  if (total <= 0) return null;
-  const friendship = session.friendship;
-  const gain = friendship && friendship.gainedPoints > 0 ? `우정 +${friendship.gainedPoints}` : null;
-  if (episode === 0 && milestones.length === 0) {
-    // 기본·실전 활용만: 기존 문구를 유지한다.
-    const detail = base > 0 ? session.clearReasonKo : null;
-    const title = bonus > 0 ? (base > 0 ? `+${base}룹 + 실전 활용 보너스 +${bonus}룹!` : `실전 활용 성공! +${bonus}룹 보너스!`) : `+${total}룹 적립!`;
-    return { title, detail, lines: gain ? [gain] : [] };
-  }
-  const lines: string[] = [];
-  if (base > 0) lines.push(`기본 미션 +${base}룹`);
-  if (bonus > 0) lines.push(`실전 활용 +${bonus}룹`);
-  if (episode > 0) lines.push(`에피소드 완주 +${episode}룹`);
-  for (const { level, reward } of milestones) {
-    lines.push(`우정 Lv.${level} ${friendshipLevelTitle(level, level === friendship?.level ? friendship.titleKo : null)} +${reward.earned}룹`);
-  }
-  if (gain) lines.push(gain);
-  const headline = episode > 0 && milestones.length > 0 ? "에피소드 완주 · 우정 레벨업!"
-    : episode > 0 ? "에피소드 완주!" : "우정 레벨업!";
-  return { title: `${headline} 총 +${total}룹`, detail: base > 0 ? session.clearReasonKo : null, lines };
+  const episode = earnedOf(response.episodeReward) > 0;
+  const closer = milestones.length > 0 || Boolean(session.friendship?.leveledUp);
+  const gift = npcReplyEarned(response) > 0;
+  if (!gift && !closer) return null;
+  const closerLine = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
+  const giftLine = "이웃이 작은 답례를 건넸어요.";
+  const line = closer ? (gift ? `${closerLine} ${giftLine}` : closerLine)
+    : episode ? `이어지던 이야기를 함께 마무리했어요. ${giftLine}`
+    : giftLine;
+  return { line, detail: earnedOf(loopReward) > 0 ? session.clearReasonKo : null };
+}
+
+/**
+ * 스몰톡 반응 뒤에 비치는 은은한 한 줄. 받은 답례·가까워진 변화가 있을 때만 만들고 숫자·보상 이름은 담지 않는다.
+ * (서버가 처음 마친 선택에만 rewarded를 주므로, 같은 날 다시 열어도 한 줄은 다시 뜨지 않는다.)
+ */
+export function buildNpcSmalltalkCelebration(
+  response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp"> & Partial<Pick<NpcSmalltalkReplyResponse, "session">>
+): NpcCelebration | null {
+  return withKeepsake(buildBaseSmalltalkCelebration(response), response.session);
+}
+
+function buildBaseSmalltalkCelebration(response: Pick<NpcSmalltalkReplyResponse, "rewarded" | "leveledUp">): NpcCelebration | null {
+  const { rewarded, leveledUp } = response;
+  if (!rewarded && !leveledUp) return null;
+  const closerLine = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
+  const giftLine = "가벼운 수다 끝에 이웃이 작은 답례를 건넸어요.";
+  const line = leveledUp ? (rewarded ? `${closerLine} 이웃이 작은 답례도 건넸어요.` : closerLine) : giftLine;
+  return { line, detail: null };
+}
+
+/** 스몰톡에서 놀라는 리액션을 보여 줄지(가까워진 변화가 있을 때만). 그 밖에는 일반 대화 리액션이다. */
+export function isNpcSmalltalkReaction(response: Pick<NpcSmalltalkReplyResponse, "leveledUp"> & Partial<Pick<NpcSmalltalkReplyResponse, "session">>) {
+  return Boolean(response.leveledUp) || Boolean(response.session?.grantedKeepsake);
 }
 
 /** 이번 답장에서 놀라는 리액션을 보여 줄지. */
 export function isNpcCelebrationReaction(response: NpcMissionReplyResponse) {
   const { session, loopReward, bonusReward, episodeReward } = response;
-  return earnedOf(bonusReward) > 0 || earnedOf(episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0)
+  return Boolean(session.grantedKeepsake) || earnedOf(bonusReward) > 0 || earnedOf(episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0)
     || Boolean(session.friendship?.leveledUp) || (loopReward != null && session.status === "CLEARED");
 }
 
-/** 이번 답장이 우정 레벨업·에피소드 완주 팡파르를 울릴 때인지(새로 적립한 에피소드 보상이나 우정 단계 보상이 있을 때). */
-export function isNpcFanfareMoment(response: NpcMissionReplyResponse) {
-  return earnedOf(response.episodeReward) > 0 || (response.milestoneRewards ?? []).some((item) => earnedOf(item.reward) > 0);
+// ── 선물과 단짝 애장품 ──────────────────────────────────────────────────────────────
+
+const CLOSER_LINE = "이야기를 나눌수록 한결 가까워진 느낌이에요.";
+
+/** 마지막 글자에 받침이 있는지(한글이 아니면 없는 것으로 본다). 조사를 고를 때 쓴다. */
+function hasFinalConsonant(word: string): boolean {
+  const code = word.trim().slice(-1).charCodeAt(0) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 !== 0;
+}
+
+/** 단어에 받침에 맞는 조사를 붙인다. 예: withParticle("올리버", "이", "가") → "올리버가" */
+export function withParticle(word: string, withFinal: string, withoutFinal: string): string {
+  return `${word}${hasFinalConsonant(word) ? withFinal : withoutFinal}`;
+}
+
+/** 이웃이 단짝에게 애장품을 건넨 순간의 한 줄. 점수·레벨 없이 이름만 비춘다. */
+export function npcKeepsakeLine(npcName: string, keepsake: Pick<NpcKeepsake, "nameKo">): string {
+  // 따옴표 안 이름의 마지막 글자로 조사를 고른다('…나침반' + 을)
+  const particle = withParticle(keepsake.nameKo, "을", "를").slice(keepsake.nameKo.length);
+  return `${withParticle(npcName, "이", "가")} 소중한 애장품 '${keepsake.nameKo}'${particle} 건네줬어요!`;
+}
+
+/** 애장품을 처음 받은 응답이면 그 한 줄을 맨 위에 두고, 원래 여운은 아래 줄로 내린다. 아니면 그대로다. */
+function withKeepsake(celebration: NpcCelebration | null, session: NpcMissionSession | undefined): NpcCelebration | null {
+  const keepsake = session?.grantedKeepsake;
+  if (!keepsake) return celebration;
+  return { line: npcKeepsakeLine(session.npcName, keepsake), detail: celebration ? celebration.line : null };
+}
+
+/** 선물을 건넨 뒤 대화창에 비치는 숫자 없는 여운. 애장품을 받았거나 더 가까워졌을 때만 있고, 그 밖에는 null이다(이웃의 대사만 말한다). */
+export function buildNpcGiftCelebration(response: Pick<NpcGiftReplyResponse, "session" | "leveledUp" | "grantedKeepsake">): NpcCelebration | null {
+  const keepsake = response.grantedKeepsake ?? response.session.grantedKeepsake ?? null;
+  const closer = Boolean(response.leveledUp);
+  if (keepsake) return { line: npcKeepsakeLine(response.session.npcName, keepsake), detail: closer ? CLOSER_LINE : null };
+  return closer ? { line: CLOSER_LINE, detail: null } : null;
+}
+
+/** 선물에 놀라는 리액션을 보일지: 가장 좋아하는 선물이거나 더 가까워졌거나 애장품을 건넸을 때만이다. */
+export function isNpcGiftReaction(response: Pick<NpcGiftReplyResponse, "reactionTier" | "leveledUp" | "grantedKeepsake">) {
+  return response.reactionTier === "FAVORITE" || Boolean(response.leveledUp) || response.grantedKeepsake != null;
 }

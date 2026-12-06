@@ -16,6 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Slf4j
@@ -25,8 +28,12 @@ class NpcMissionOpeningService {
     private final NpcMissionSessionRepository sessions;
     private final NpcMissionTurnRepository turns;
     private final NpcLearningContext learning;
+    private final NpcSceneContext scene;
     private final OpenAiNpcMissionClient client;
     private final TransactionTemplate transaction;
+    private final NpcUserFactService facts;
+    private final NpcNeighborActivity neighborActivity;
+    private final NpcSmalltalkCatalogService smalltalkCatalog;
 
     private record Claim(NpcMissionSessionEntity session, NpcLearningContext.Material material) {}
 
@@ -44,18 +51,20 @@ class NpcMissionOpeningService {
         if (claim.material() != null) {
             var material = claim.material();
             var memories = memories(userId, npc.id, date);
+            var candidates = callbackFacts(userId, npc.id, date);
             var friendship = NpcFriendship.state(sessions.friendshipPoints(userId, npc.id), 0);
             var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
             OpenAiNpcMissionClient.Opening opening = null;
             try {
                 opening = LlmRequestDeadline.within(OpenAiNpcMissionClient.OPENING_DEADLINE,
-                        () -> client.opening(npc, material, memories, neighborNews(userId, npc, date),
-                                friendship, episode, session.getMissionGuideKo(),
+                        () -> client.opening(npc, material, memories,
+                                candidates.stream().map(NpcUserFactService.CallbackFact::factText).toList(), neighborNews(userId, npc, date),
+                                scene.load(userId), friendship, episode, session.getMissionGuideKo(),
                                 session.getOpeningEn()));
             } catch (RuntimeException failure) {
                 log.warn("Using fixed NPC mission for session {} ({})", session.getId(), failure.getClass().getSimpleName());
             }
-            finish(session.getId(), opening);
+            finish(session.getId(), opening, candidates);
         } else {
             awaitOpening(session);
         }
@@ -69,6 +78,7 @@ class NpcMissionOpeningService {
         var session = new NpcMissionSessionEntity(userId, npc.id, date, mission.key(), mission.titleKo(),
                 mission.guideKo(), mission.openingEn(), mission.openingKo(), mission.phrases(), now);
         if (episode != null) session.assignEpisode(episode.story().key, episode.day());
+        session.assignSmalltalk(smalltalkCatalog.forDate(npc, date).key());
         var material = learning.load(userId);
         if (!material.isEmpty()) session.reserveOpening(now.plus(OpenAiNpcMissionClient.OPENING_DEADLINE).plusSeconds(1));
         sessions.saveAndFlush(session);
@@ -92,7 +102,7 @@ class NpcMissionOpeningService {
         while (session.getOpeningReservedUntil() != null) {
             if (!session.getOpeningReservedUntil().isAfter(Instant.now())) {
                 // 생성 서버가 중단됐더라도 다음 요청이 고정 오프닝을 한 번만 확정한다.
-                finish(id, null);
+                finish(id, null, List.of());
                 return;
             }
             try {
@@ -105,15 +115,27 @@ class NpcMissionOpeningService {
         }
     }
 
-    private void finish(long id, OpenAiNpcMissionClient.Opening opening) {
+    private void finish(long id, OpenAiNpcMissionClient.Opening opening, List<NpcUserFactService.CallbackFact> candidates) {
         transaction.executeWithoutResult(tx -> {
             var session = sessions.lockById(id).orElseThrow();
             if (session.getOpeningReservedUntil() == null) return;
-            if (opening != null) session.personalize(opening.titleKo(), opening.guideKo(),
-                    opening.openingEn(), opening.openingKo(), opening.targets());
+            if (opening != null) {
+                session.personalize(opening.titleKo(), opening.guideKo(), opening.openingEn(), opening.openingKo(),
+                        opening.targets(), opening.nextSuggestions());
+                facts.markMentioned(candidates.stream().map(NpcUserFactService.CallbackFact::id).toList(), session.getMissionDate());
+            }
             session.reserveOpening(null);
             addOpening(session);
         });
+    }
+
+    private List<NpcUserFactService.CallbackFact> callbackFacts(long userId, String npcId, LocalDate date) {
+        try {
+            return facts.pickCallbackFacts(userId, npcId, date, 2);
+        } catch (DataAccessException failure) {
+            log.warn("NPC callback facts unavailable ({})", failure.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     private void addOpening(NpcMissionSessionEntity session) {
@@ -130,31 +152,65 @@ class NpcMissionOpeningService {
         }
     }
 
+    private record News(String npcId, LocalDate day, LocalDateTime time, String text) {
+        static final Comparator<News> BY_TIME = Comparator.comparing(News::day).thenComparing(News::time);
+    }
+
     String neighborNews(long userId, NpcMissionCatalog npc, LocalDate date) {
-        var latest = PageRequest.of(0, 1);
         try {
-            var ids = sessions.recentNeighborIds(userId, npc.id, date, latest);
-            if (ids.isEmpty()) return "";
-            var neighbor = NpcMissionCatalog.fromId(ids.getFirst());
-            // 상대 이웃과 오늘 먼저 나눈 대화도 소식에 포함한다.
-            var memories = sessions.recentMemories(userId, neighbor.id, date.plusDays(1), latest);
-            var episodes = sessions.recentEpisodes(userId, neighbor.id, date, latest);
-            if (memories.isEmpty() && episodes.isEmpty()) return "";
-            String news = neighbor.nameKo;
-            if (!memories.isEmpty()) news += " · " + memories.getFirst().replaceAll("(?U)\\s+", " ").strip();
-            if (!episodes.isEmpty()) {
-                var session = episodes.getFirst();
-                var episode = NpcEpisode.metadata(session.getEpisodeKey(), session.getEpisodeDay(), false);
-                if (episode != null) {
-                    news += " · %s %d/3일차 %s".formatted(episode.titleKo(), episode.day(),
-                            session.getClearedAt() == null ? "진행 중" : "완료");
-                }
+            var since = date.minusDays(6);
+            var candidates = new ArrayList<News>();
+            for (var gift : neighborActivity.gifts(userId, npc.id, since, date)) {
+                var item = ItemCatalog.DEFAULT.find(gift.itemType());
+                if (item == null) continue;
+                String reaction = "FAVORITE".equals(gift.reactionTier()) ? "아주 기뻐했대." : "고마워했대.";
+                candidates.add(new News(gift.npcId(), gift.giftDate(), gift.createdAt(),
+                        "네가 건넨 " + item.name() + " 선물을 받고 " + reaction));
+                break;
             }
-            return news;
+            neighborActivity.latestFact(userId, npc.id, since, date).ifPresent(fact ->
+                    candidates.add(new News(fact.npcId(), fact.sourceDate(), fact.updatedAt(),
+                            "너에 관해 이런 얘기를 들려줬어. “" + fact.factText() + "”")));
+
+            var conversations = neighborActivity.conversations(userId, npc.id, since, date);
+            var sessionNews = new ArrayList<News>();
+            conversations.stream().map(s -> new News(s.npcId(), s.missionDate(), s.createdAt(),
+                            NpcEpisode.newsKo(s.episodeKey(), s.episodeDay())))
+                    .filter(n -> !n.text().isBlank()).max(News.BY_TIME).ifPresent(sessionNews::add);
+            conversations.stream().filter(s -> s.memorySummary() != null)
+                    .map(s -> new News(s.npcId(), s.missionDate(), s.updatedAt(), memoryNews(s.memorySummary())))
+                    .filter(n -> !n.text().isBlank()).max(News.BY_TIME).ifPresent(sessionNews::add);
+            // 다른 출처가 있으면 대화에서는 한 건만, 없으면 예전처럼 장면과 기억을 함께 전한다.
+            if (candidates.isEmpty()) candidates.addAll(sessionNews);
+            else sessionNews.stream().max(News.BY_TIME).ifPresent(candidates::add);
+
+            return tellNews(candidates);
         } catch (RuntimeException failure) {
             // 이웃 소식은 선택 보조 맥락이다. 어떤 오류든 본 오프닝·대화를 막지 않는다.
             log.warn("Neighbor news unavailable ({})", failure.getClass().getSimpleName());
             return "";
         }
+    }
+
+    private static String tellNews(List<News> candidates) {
+        var news = new StringBuilder();
+        String previous = null;
+        for (var story : candidates.stream().sorted(News.BY_TIME.reversed()).limit(2).toList()) {
+            if (!news.isEmpty()) news.append(' ');
+            if (!story.npcId().equals(previous)) {
+                news.append(NpcMissionCatalog.fromId(story.npcId()).nameKo)
+                        .append(previous == null ? " 소식이야. " : " 소식도 있어. ");
+            }
+            news.append(story.text());
+            previous = story.npcId();
+        }
+        return news.toString();
+    }
+
+    private static String memoryNews(String summary) {
+        String memory = summary.replaceAll("(?U)\\s+", " ").strip();
+        int separator = memory.indexOf(" — ");
+        String remark = separator < 0 ? memory : memory.substring(separator + " — ".length());
+        return remark.isBlank() ? "" : "이런 말도 오갔대. “" + remark + "”";
     }
 }

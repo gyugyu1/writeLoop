@@ -13,6 +13,10 @@ public interface NpcMissionSessionRepository extends JpaRepository<NpcMissionSes
     Optional<NpcMissionSessionEntity> findByUserIdAndNpcIdAndMissionDate(Long userId, String npcId, LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from NpcMissionSessionEntity s where s.userId = :userId and s.npcId = :npcId and s.missionDate = :date")
+    Optional<NpcMissionSessionEntity> lockForDate(Long userId, String npcId, LocalDate date);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from NpcMissionSessionEntity s where s.id = :id")
     Optional<NpcMissionSessionEntity> lockById(Long id);
 
@@ -33,16 +37,6 @@ public interface NpcMissionSessionRepository extends JpaRepository<NpcMissionSes
     @Query("select s.memorySummary from NpcMissionSessionEntity s where s.userId = :userId and s.npcId = :npcId " +
             "and s.missionDate < :date and s.memorySummary is not null order by s.missionDate desc")
     List<String> recentMemories(Long userId, String npcId, LocalDate date, Pageable page);
-
-    @Query("select s.npcId from NpcMissionSessionEntity s where s.userId = :userId and s.npcId <> :npcId "
-            + "and s.missionDate <= :date and s.openingReservedUntil is null "
-            + "and (s.memorySummary is not null or s.episodeKey is not null) order by s.updatedAt desc, s.id desc")
-    List<String> recentNeighborIds(Long userId, String npcId, LocalDate date, Pageable page);
-
-    @Query("select s from NpcMissionSessionEntity s where s.userId = :userId and s.npcId = :npcId "
-            + "and s.missionDate <= :date and s.episodeKey is not null and s.openingReservedUntil is null "
-            + "order by s.missionDate desc")
-    List<NpcMissionSessionEntity> recentEpisodes(Long userId, String npcId, LocalDate date, Pageable page);
 
     @Modifying
     @Query("delete from NpcMissionSessionEntity s where s.userId = :userId")

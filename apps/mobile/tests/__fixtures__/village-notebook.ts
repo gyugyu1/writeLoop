@@ -14,6 +14,7 @@ export function notebook(overrides: Partial<VillageNotebook> = {}): VillageNoteb
         openedPostcardCount: 3, stampCollected: true,
         friendship: { level: 2, titleKo: "단골 손님", points: 30, nextLevelPoints: 60 },
         clearedMissionCount: 4, practicedExpressionCount: 7,
+        personalityLabelKo: "다정한 사색가", personalitySummaryKo: "하늘과 바람을 천천히 살피며 따뜻한 시선으로 이야기를 건네는 이웃",
         episodes: [
           {
             key: "oliver-lost-letter", titleKo: "사라진 편지", clearedDays: 2, completed: false,

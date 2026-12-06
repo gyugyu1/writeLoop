@@ -1,6 +1,6 @@
 import {
   buildNpcCelebration, buildNpcGiftCelebration, buildNpcSmalltalkCelebration, isNpcCelebrationReaction, isNpcGiftReaction,
-  isNpcSmalltalkReaction, npcKeepsakeLine, npcRelationImpression, npcReplyBalance, npcReplyEarned, withParticle
+  isNpcSmalltalkReaction, npcKeepsakeLine, npcNeighborGiftLine, npcRelationImpression, npcReplyBalance, npcReplyEarned, withParticle
 } from "@/lib/npc-friendship";
 import { cleared, episodeFinale, firstClear, multiLevelUp, personalizedDoubleReward, rewardOf } from "../__fixtures__/npc-mission";
 
@@ -124,5 +124,29 @@ describe("선물·애장품 여운", () => {
     expect(isNpcSmalltalkReaction(chat)).toBe(true);
     expect(buildNpcSmalltalkCelebration({ rewarded: false, leveledUp: false })).toBeNull();
     expect(isNpcSmalltalkReaction({ leveledUp: false })).toBe(false);
+  });
+});
+
+describe("이웃이 먼저 건넨 선물 수령 안내", () => {
+  test("옷은 옷장, 가구는 보관함 안내이고 이름·이웃 받침에 맞춰 조사를 고른다", () => {
+    expect(npcNeighborGiftLine("올리버", { kind: "wearable", nameKo: "주황 야구모자" }))
+      .toBe("올리버가 '주황 야구모자'를 건네줬어요! 옷장에 넣어두었어요.");
+    expect(npcNeighborGiftLine("루나", { kind: "furniture", nameKo: "호두 침대" }))
+      .toBe("루나가 '호두 침대'를 건네줬어요! 보관함에 넣어두었어요.");
+    expect(npcNeighborGiftLine("카일", { kind: "furniture", nameKo: "나무 책상" }))
+      .toBe("카일이 '나무 책상'을 건네줬어요! 보관함에 넣어두었어요.");
+    expect(npcNeighborGiftLine("헤이즐", { kind: "wearable", nameKo: "밀짚모자" }))
+      .toBe("헤이즐이 '밀짚모자'를 건네줬어요! 옷장에 넣어두었어요.");
+  });
+
+  test("확률·쿨다운·레벨·숫자 같은 메타 문구가 없다", () => {
+    const line = npcNeighborGiftLine("마일로", { kind: "wearable", nameKo: "빵 모자" });
+    expect(line).not.toMatch(/\d|확률|쿨다운|주 1회|일주일|Lv|레벨|룹|우정/);
+  });
+
+  test("neighborGift가 있는 답장은 놀라는 리액션이다", () => {
+    const gift = { kind: "wearable" as const, itemType: "cap", itemId: "cap", nameKo: "모자", nameEn: "Cap" };
+    expect(isNpcCelebrationReaction({ session: cleared, loopReward: null })).toBe(false);
+    expect(isNpcCelebrationReaction({ session: cleared, loopReward: null, neighborGift: gift })).toBe(true);
   });
 });

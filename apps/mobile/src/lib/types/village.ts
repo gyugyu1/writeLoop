@@ -80,6 +80,10 @@ export interface VillageNotebookNeighbor {
   episodes: VillageNotebookEpisode[];
   /** 단짝이 되어 받은 이웃의 애장품. 아직 못 받았거나 옛 서버 응답이면 null/없음(빈 슬롯을 그리지 않는다) */
   keepsake?: NpcKeepsake | null;
+  /** 이웃의 성격 라벨(예: 다정한 사색가). 옛 서버 응답이나 상점 이웃에는 없다(없으면 표시하지 않는다) */
+  personalityLabelKo?: string | null;
+  /** 이웃의 성격 한 줄 소개. 옛 서버 응답이나 상점 이웃에는 없다 */
+  personalitySummaryKo?: string | null;
 }
 
 export interface VillageNotebookStamp {
@@ -254,6 +258,21 @@ export interface NpcMissionReplyResponse {
   episodeReward?: LoopPointsReward | null;
   /** 이번 답장에서 지급한 우정 레벨업 마일스톤 보상(레벨 오름차순). 없으면 빈 배열. */
   milestoneRewards?: NpcMilestoneReward[];
+  /** 우정 Lv.2+ 이웃이 먼저 건넨 실제 상점 옷·가구. 이번 답장에서 새로 받았을 때만 있다(옛 서버 응답에는 없다). */
+  neighborGift?: NpcNeighborGift | null;
+  /** 옷을 받았을 때 갱신된 옷장. 아니면 없거나 null */
+  wardrobe?: Wardrobe | null;
+  /** 가구를 받았을 때 갱신된 방 배치(보관함). 아니면 없거나 null */
+  layout?: LobbyLayout | null;
+}
+
+/** 이웃이 먼저 건넨 실제 아이템 한 개. wearable은 옷장으로, furniture는 가구 보관함으로 들어간다. */
+export interface NpcNeighborGift {
+  kind: "wearable" | "furniture";
+  itemType: string;
+  itemId: string;
+  nameKo: string;
+  nameEn: string;
 }
 
 /** 이웃에게 건넬 수 있는 보관 중인 옷·가구 한 개. wearable의 itemId는 옷 종류, furniture의 itemId는 보관함 가구 한 개의 id다. */

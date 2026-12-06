@@ -46,6 +46,20 @@ test("열면 수첩을 한 번 조회하고 이웃 도감·우표북·받은 엽
   expect(screen.getByRole("tab", { name: "이웃 도감" })).toBeSelected();
 });
 
+test("이웃 카드에 성격 라벨·한 줄 소개를 보이고, 없는 이웃(옛 서버 응답·상점 이웃)은 자연스럽게 생략한다", async () => {
+  await render(sheet());
+  await screen.findByTestId("notebook-neighbors");
+  expect(screen.getByTestId("notebook-neighbor-personality-oliver")).toHaveTextContent("다정한 사색가");
+  expect(screen.getByTestId("notebook-neighbor-personality-summary-oliver"))
+    .toHaveTextContent("하늘과 바람을 천천히 살피며 따뜻한 시선으로 이야기를 건네는 이웃");
+  // 헤이즐·상점 이웃은 성격 필드가 없다: 카드는 그대로 그려지고 성격 줄만 없다
+  expect(screen.getByTestId("notebook-neighbor-hazel")).toBeOnTheScreen();
+  expect(screen.queryByTestId("notebook-neighbor-personality-hazel")).toBeNull();
+  expect(screen.queryByTestId("notebook-neighbor-personality-summary-hazel")).toBeNull();
+  expect(screen.queryByTestId("notebook-neighbor-personality-arthur")).toBeNull();
+  expect(screen.getByText("버섯을 길러요.")).toBeOnTheScreen();
+});
+
 /** 엽서함 카드마다 접어 둔 '표현 힌트'를 모두 연다(위에서부터) */
 async function openAllHints() {
   for (let i = 0; i < 4 && screen.queryAllByRole("button", { name: "표현 힌트 펼치기" }).length > 0; i += 1) {

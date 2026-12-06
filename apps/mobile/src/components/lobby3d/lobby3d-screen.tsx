@@ -795,8 +795,9 @@ export default function Lobby3dScreen({
       const building = isResidentInterior(from) ? from : from === "shop" ? "furnitureShop" : clothingFloorOf(from) ? "clothingShop" : "home";
       sim.placeAt(villageData.places[building].approach[0], villageData.start.heading, nowMs);
     } else if (isResidentInterior(next)) {
-      const { spawn } = RESIDENT_INTERIORS[next];
-      sim.placeAt(spawn, spawn.heading, nowMs);
+      // 문 안쪽 입장 자리(주인과 몸이 겹쳐 보이지 않게 옆으로 비킨 자리)
+      const { entry } = RESIDENT_INTERIORS[next];
+      sim.placeAt(entry, entry.heading, nowMs);
     } else if (next === "shop") sim.placeAt(SHOP_NODES.playerSpawn, SHOP_SPAWN_HEADING, nowMs);
     else if (next === "clothing1") {
       // 2층에서 내려오면 계단 아래, 그 밖(마을·시험판)은 출입문 안쪽 입장 자리

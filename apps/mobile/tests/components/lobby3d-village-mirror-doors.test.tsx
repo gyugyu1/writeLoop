@@ -110,12 +110,13 @@ it.each(["oliverHouse", "hazelHouse", "miloHouse", "lunaHouse", "kyleHouse"] as 
   await frames(1.2 + DOOR_ENTER_SECONDS);
   const house = NEIGHBOR_HOUSES[id];
   expect(area()).toBe(id);
-  expect(dist(pos(), house.spawn)).toBeLessThan(0.01);
-  expect(angleGap(sim().heading, house.spawn.heading)).toBeLessThan(0.01);
+  // 입장 자리는 주인과 몸이 겹쳐 보이지 않게 옆으로 비킨 자리(entry)다(2026-12-06 실기기 QA)
+  expect(dist(pos(), house.entry)).toBeLessThan(0.01);
+  expect(angleGap(sim().heading, house.entry.heading)).toBeLessThan(0.01);
   // 들어선 자리에서는 '나가기'가 뜨지 않는다(출구 통로 안에 들어서야 뜬다. 2026-12-06 출구 통로)
   expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
 
-  await walkTo({ x: house.spawn.x, z: house.spawn.z - 0.4 }, null);
+  await walkTo({ x: house.entry.x, z: house.entry.z - 0.4 }, null);
   expect(mission).not.toHaveBeenCalled();
   const greets = sim().npcGreets;
   await walkTo(house.interact, house.id);
@@ -212,7 +213,7 @@ it.each([
   await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe(areaId);
   const room = MIRROR_ROOMS[areaId];
-  expect(pos()).toEqual({ x: room.spawn.x, z: room.spawn.z });
+  expect(pos()).toEqual({ x: room.entry.x, z: room.entry.z });
   expect(open).not.toHaveBeenCalled();
   const entryGreets = sim().npcGreets;
   expect(entryGreets).toBeGreaterThan(0);
@@ -252,7 +253,7 @@ it.each([
     await tap(room.door, room.exit.id);
   } else {
     // 들어선 자리(방 안)에서는 '나가기'가 없고, 출구 통로 안 바닥을 눌러 걸어 들어가면 뜬다(2026-12-06 출구 통로)
-    await walkTo(room.spawn, null);
+    await walkTo(room.entry, null);
     expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
     await walkTo(room.exit.approach[0], null);
     await press("나가기");
@@ -272,7 +273,7 @@ it("interiorShop 출구 통로 안에서 말풍선 '나가기'를 누르면 마�
   await frames(1.2 + DOOR_ENTER_SECONDS);
   expect(area()).toBe("interiorShop");
   const room = INTERIOR_SHOP_ROOM;
-  expect(pos()).toEqual({ x: room.spawn.x, z: room.spawn.z });
+  expect(pos()).toEqual({ x: room.entry.x, z: room.entry.z });
   expect(screen.queryByRole("button", { name: "나가기" })).toBeNull();
   // 통로 안 바닥을 눌러 걸어 들어간다(문을 누르면 도착하자마자 나가므로 말풍선을 보려고 바닥을 누른다)
   await walkTo(room.exit.approach[0], null);

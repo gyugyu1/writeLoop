@@ -42,6 +42,18 @@ export const BENCH_SEAT = {
   forward: 0.04
 } as const;
 
+/**
+ * 벤치(가운데 x·z, 정면 heading 라디안)에 앉은 이웃의 실제 바닥 자리(엉덩이)와 정면 방향. 산책 상태의 자리(roamer.x·z)는
+ * 벤치 앞 서는 자리(ROAM.benchApproach 1.3칸 앞)라, 대화 카메라·마주 보기는 이 자리를 써야 앉은 이웃이 화면에 담긴다.
+ */
+export function benchSeatPoint(bench: { x: number; z: number; heading: number }): { x: number; z: number; facing: number } {
+  return {
+    x: bench.x + Math.sin(bench.heading) * BENCH_SEAT.forward,
+    z: bench.z + Math.cos(bench.heading) * BENCH_SEAT.forward,
+    facing: bench.heading
+  };
+}
+
 const TWO_PI = Math.PI * 2;
 const wave = (t: number, period: number, phase = 0) => Math.sin((t / period) * TWO_PI + phase);
 /** 0~1 사이를 부드럽게(양 끝에서 천천히). */

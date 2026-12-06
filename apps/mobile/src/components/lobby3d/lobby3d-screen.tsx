@@ -42,6 +42,7 @@ import {
 } from "@/lib/lobby3d/engine";
 import { placeInteractionItem, type FurnitureInteractionKind } from "@/lib/lobby3d/furniture-interactions";
 import { ROAM, VillageRoaming } from "@/lib/lobby3d/village-roaming";
+import { benchSeatPoint } from "./lobby3d-npc-pose";
 import { homeNpcVisit, npcVisitActivity, villageNpcVisit, type NpcVisitActivity } from "@/lib/npc-visit-context";
 import { isRainy } from "@/lib/lobby3d/weather";
 import { awayHouses as awayHousesOf, villageRoamingForWeather } from "@/lib/lobby3d/village-roaming-schedule";
@@ -579,6 +580,9 @@ export default function Lobby3dScreen({
   }, [townHallNotice, viewStore]);
   // 마을 야외: 산책 이웃과의 대화도 집 안과 같은 대화 카메라·대화창을 쓴다(이웃은 대화하는 동안 제자리에 서 있다)
   const roamPartner = missionNpc && area === "village" && roaming.talkTarget === missionNpc ? roaming.roamer(missionNpc) : undefined;
+  // 벤치에 앉은 이웃은 산책 자리(벤치 앞 서는 자리)가 아니라 실제 앉은 좌석과 벤치 정면으로 비춘다(벤치가 가리거나 화면 밖으로 잘리지 않게)
+  const roamBench = roamPartner?.state === "sit" ? roaming.benchOf(roamPartner.bench) : undefined;
+  const roamTalkPoint: DialoguePerson | null = roamPartner ? (roamBench ? benchSeatPoint(roamBench) : { x: roamPartner.x, z: roamPartner.z }) : null;
   // 수다 엿듣기: 누른 이웃을 대화 상대로, 그 상대 이웃을 함께 담아 셋을 비춘다
   const chatterTapped = chatter && area === "village" ? roaming.roamer(chatter.tapped) : undefined;
   const chatterPartner = chatter && area === "village" ? roaming.roamer(chatter.partner) : undefined;
@@ -588,7 +592,7 @@ export default function Lobby3dScreen({
   );
   const missionPartner = missionNpc && isNeighborHouse(area) && NEIGHBOR_HOUSES[area].id === missionNpc
     ? NEIGHBOR_HOUSES[area].stand
-    : roamPartner ? { x: roamPartner.x, z: roamPartner.z }
+    : roamPartner ? roamTalkPoint
     : chatterTapped && chatterPartner ? { x: chatterTapped.x, z: chatterTapped.z } : null;
   const talkOthers = !roamPartner && chatterTapped && chatterPartner && missionPartner ? chatterOthers : NO_OTHERS;
   const shopPartner = shopTalk || talkHold ? shopNpcSpot(area) : null;
@@ -610,7 +614,7 @@ export default function Lobby3dScreen({
     syncView();
     // 상대의 자리가 바뀔 때만 다시 시작한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sim, syncView, talkPartner?.x, talkPartner?.z, talkPartner?.pet, talkOthers, monologue?.faceTo.x, monologue?.faceTo.z]);
+  }, [sim, syncView, talkPartner?.x, talkPartner?.z, talkPartner?.pet, talkPartner?.facing, talkOthers, monologue?.faceTo.x, monologue?.faceTo.z]);
   useEffect(() => () => sim.endDialogue(Date.now()), [sim]);
   /** 가게 NPC와 대화를 시작한다(지금 상태에 맞는 한마디와 주 버튼). */
   const openShopTalk = useCallback((npc: ShopNpcId, actionLabel: string | null) => {

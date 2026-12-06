@@ -67,6 +67,8 @@ export {
   cameraPose,
   clampViewWidth,
   dialogueCameraDirection,
+  seatedDialogueDirection,
+  SEATED_FRONT_MAX_DEG,
   dialogueDirectionCandidates,
   dialogueSightBlockers,
   DIALOGUE_AVOID_MAX_OFF_PERP_DEG,

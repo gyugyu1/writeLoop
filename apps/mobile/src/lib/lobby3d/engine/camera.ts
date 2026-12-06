@@ -236,6 +236,49 @@ export const PET_TALK_COVER = DIALOGUE_SHEET_COVER;
 /** 대화 카메라가 비추는 사람의 바닥 자리. pet이면 라룹이 펫 몸(DIALOGUE_PET_BODY)으로 잰다. */
 export interface DialoguePerson extends FloorPoint {
   pet?: boolean;
+  /**
+   * 벤치에 앉은 이웃이면 벤치 정면 방향(heading 라디안, 바닥 방향 (sin, cos)). 주면 대화 카메라가 벤치 앞쪽
+   * (SEATED_FRONT_MAX_DEG 안)에서만 보아 등받이가 앉은 이웃을 가리지 않는다. x·z는 실제 앉은 좌석 자리다.
+   */
+  facing?: number;
+}
+
+/** 앉은 이웃 대화 카메라가 벤치 정면에서 옆으로 돌 수 있는 최대 각도. 넘으면 등받이·팔걸이가 앉은 몸을 가린다. */
+export const SEATED_FRONT_MAX_DEG = 70;
+
+/** u(바닥 방향)가 앉은 사람의 벤치 앞쪽(SEATED_FRONT_MAX_DEG 안)인지. 앉지 않았으면 늘 true. */
+function inFrontOfSeat(u: { x: number; z: number }, seated: DialoguePerson): boolean {
+  if (seated.facing === undefined) return true;
+  return u.x * Math.sin(seated.facing) + u.z * Math.cos(seated.facing) >= Math.cos((SEATED_FRONT_MAX_DEG * Math.PI) / 180) - 1e-6;
+}
+
+/**
+ * 앉은 이웃(facing)과의 대화 카메라 바닥 방향: 기본 방향(두 사람을 잇는 선의 수직)이 벤치 앞쪽이 아니면, 벤치 앞쪽이면서
+ * 두 사람이 겹쳐 보이지 않는(선의 수직에서 DIALOGUE_AVOID_MAX_OFF_PERP_DEG 안) 방향 가운데 기본 방향에 가장 가까운 쪽을 고른다.
+ * 앞(+z) maxSideDeg 안을 먼저 보고, 없으면 그 제한 없이 고른다. 그래도 없으면 벤치 정면이다.
+ */
+export function seatedDialogueDirection(player: FloorPoint, seated: DialoguePerson): { x: number; z: number } {
+  const base = dialogueCameraDirection(player, seated);
+  if (seated.facing === undefined || inFrontOfSeat(base, seated)) return base;
+  const dx = seated.x - player.x;
+  const dz = seated.z - player.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const maxOff = Math.sin((DIALOGUE_AVOID_MAX_OFF_PERP_DEG * Math.PI) / 180) + 1e-6;
+  const maxSide = (DIALOGUE_VIEW.maxSideDeg * Math.PI) / 180;
+  let best: { x: number; z: number } | null = null;
+  let bestScore = -Infinity;
+  for (let deg = 0; deg < 360; deg += 5) {
+    const a = (deg * Math.PI) / 180;
+    const u = { x: Math.sin(a), z: Math.cos(a) };
+    if (!inFrontOfSeat(u, seated) || Math.abs((u.x * dx + u.z * dz) / len) > maxOff) continue;
+    // 앞(+z) 제한 안이면 크게 더해 먼저 고르고, 같은 쪽이면 기본 방향에 가까운 쪽
+    const score = (Math.abs(Math.atan2(u.x, u.z)) <= maxSide + 1e-6 ? 10 : 0) + (u.x * base.x + u.z * base.z);
+    if (score > bestScore) {
+      best = u;
+      bestScore = score;
+    }
+  }
+  return best ?? { x: Math.sin(seated.facing), z: Math.cos(seated.facing) };
 }
 
 interface DialogueBody {
@@ -389,7 +432,8 @@ function solveDialoguePose(
   const npcCenter = group
     ? { x: group.reduce((sum, p) => sum + p.x, 0) / group.length, z: group.reduce((sum, p) => sum + p.z, 0) / group.length }
     : npc;
-  const base = dialogueCameraDirection(player, npcCenter);
+  // 벤치에 앉은 이웃(facing)은 벤치 앞쪽에서만 본다(등받이가 앉은 몸을 가리지 않게)
+  const base = group ? dialogueCameraDirection(player, npcCenter) : seatedDialogueDirection(player, npc);
   // 두 사람 가운데: 두 사람을 잇는 선 위에서 바깥 어깨 끝 사이의 가운데(몸 폭이 다르면(라룹이 펫) 좁은 쪽으로 옮겨 가로 가운데에 균형 있게 둔다)
   const gap = Math.hypot(npc.x - player.x, npc.z - player.z);
   const shift = gap > 1e-4 ? (bodyOf(npc).halfWidth - bodyOf(player).halfWidth) / (2 * gap) : 0;
@@ -415,7 +459,7 @@ function solveDialoguePose(
   let bestTurn = 0;
   for (const u of dialogueDirectionCandidates(player, npcCenter)) {
     const turn = Math.acos(Math.max(-1, Math.min(1, u.x * base.x + u.z * base.z)));
-    if (turn < 1e-3) continue;
+    if (turn < 1e-3 || !inFrontOfSeat(u, npc)) continue;
     const pose = frameDialoguePeople(u, mid, people, aspect, cover, openGround);
     const score = dialogueSightBlockers(pose, people, nearby);
     if (score < bestScore || (score === bestScore && turn < bestTurn)) {
@@ -644,7 +688,7 @@ export function dialogueCameraPose(
   obstacles: readonly DialogueObstacle[] = NO_OBSTACLES
 ): CameraPose & { near: number } {
   const others = extra.map((p) => `${p.x.toFixed(3)},${p.z.toFixed(3)},${p.pet ? 1 : 0}`).join(";");
-  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}|${others}|${obstacleKey(obstacles)}`;
+  const key = `${player.x.toFixed(3)},${player.z.toFixed(3)},${npc.x.toFixed(3)},${npc.z.toFixed(3)},${npc.pet ? 1 : 0},${npc.facing?.toFixed(3) ?? "-"},${aspect.toFixed(4)},${cover},${openGround ? 1 : 0}|${others}|${obstacleKey(obstacles)}`;
   if (dialogueView?.key !== key) dialogueView = { key, pose: solveDialoguePose(player, npc, aspect, cover, openGround, extra, obstacles) };
   return dialogueView.pose;
 }

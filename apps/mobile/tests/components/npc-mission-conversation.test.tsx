@@ -113,6 +113,17 @@ describe("써 볼 표현 칩: 꾹 눌러 한국어 뜻 보기", () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
+  test("뜻이 없는 칩은 onLongPress가 없어 꾹 누름 뒤에도 탭이 막히지 않아 입력창에 들어간다 (뜻이 있는 칩만 꾹 누름을 가로챈다)", async () => {
+    const onPick = await openChips();
+    const withoutMeaning = screen.getByRole("button", { name: "look forward to" });
+    // 뜻이 없는 칩은 onLongPress가 없다: 꾹 누름 이벤트가 와도 반응하지 않아, 이어지는 탭(onPress)이 막히지 않는다
+    await fireEvent(withoutMeaning, "pressIn");
+    await fireEvent(withoutMeaning, "longPress");
+    await fireEvent(withoutMeaning, "pressOut");
+    await fireEvent.press(withoutMeaning);
+    expect(onPick).toHaveBeenCalledWith("look forward to");
+  });
+
   test("뜻은 서버 칩 뜻(suggestedPhraseHints)을 먼저, 없으면 NPC 턴의 추천 표현 뜻을 쓰고 옛 서버 응답도 안전하다", () => {
     const base = personalizedDoubleReward.session;
     expect(npcExpressionMeanings({ ...base, suggestedPhraseHints: undefined })[normalizeExpressionKey("keep in touch")]).toBe("연락을 이어가다");
@@ -137,6 +148,9 @@ describe("추천 표현 카드: 꾹 눌러 한국어 보기", () => {
     expect(screen.getByText("Let's keep in touch.")).toBeOnTheScreen();
     expect(screen.queryByText("연락을 이어가다")).toBeNull();
     const hold = screen.getByTestId("npc-suggestion-hold");
+    // 화면 읽기 사용자는 꾹 누르지 않아도 한국어 뜻을 들을 수 있다
+    expect(hold.props.accessibilityLabel).toContain("연락을 이어가다");
+    expect(hold.props.accessibilityLabel).toContain("우리 계속 연락하자.");
     await fireEvent(hold, "longPress");
     expect(screen.getByText("연락을 이어가다")).toBeOnTheScreen();
     expect(screen.getByText("우리 계속 연락하자.")).toBeOnTheScreen();

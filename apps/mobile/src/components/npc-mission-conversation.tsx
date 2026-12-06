@@ -91,33 +91,40 @@ export function NpcExpressionHints({ hints, onPick, disabled = false, strip = fa
   const meaningOf = (hint: string) => meanings?.[normalizeExpressionKey(hint)] ?? "";
   const anyMeaning = Boolean(onPick) && hints.some((hint) => meaningOf(hint));
   const holdingMeaning = holding ? meaningOf(holding) : "";
-  const chips = hints.map((hint) => onPick ? (
-    <Pressable key={hint} accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }}
-      accessibilityLabel={hint}
-      accessibilityHint={meaningOf(hint) ? "누르면 답장 칸에 넣고, 꾹 누르면 한국어 뜻이 보여요" : "누르면 답장 칸에 넣어요"}
-      delayLongPress={CHIP_HOLD_DELAY_MS}
-      style={[styles.targetChip, disabled && styles.chipDisabled]}
-      onPressIn={() => { longPressed.current = false; }}
-      onLongPress={() => {
-        // 꾹 누름이면 입력창에 넣지 않고, 뜻이 있을 때만 보인다
-        longPressed.current = true;
-        if (meaningOf(hint)) setHolding(hint);
-      }}
-      onPressOut={() => setHolding(null)}
-      onPress={() => {
-        if (longPressed.current) {
-          longPressed.current = false;
-          return;
-        }
-        onPick(hint);
-      }}>
-      <Text style={styles.target}>{hint}</Text>
-    </Pressable>
-  ) : (
-    <View key={hint} accessible accessibilityLabel={hint} style={styles.targetChip}>
-      <Text style={styles.target}>{hint}</Text>
-    </View>
-  ));
+  const chips = hints.map((hint) => {
+    if (!onPick) {
+      return (
+        <View key={hint} accessible accessibilityLabel={hint} style={styles.targetChip}>
+          <Text style={styles.target}>{hint}</Text>
+        </View>
+      );
+    }
+    const hasMeaning = Boolean(meaningOf(hint));
+    return (
+      <Pressable key={hint} accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }}
+        accessibilityLabel={hint}
+        accessibilityHint={hasMeaning ? "누르면 답장 칸에 넣고, 꾹 누르면 한국어 뜻이 보여요" : "누르면 답장 칸에 넣어요"}
+        // 뜻이 없는 칩은 꾹 누름을 걸지 않아, 천천히 눌러도 짧게 누른 것처럼 입력창에 들어간다
+        delayLongPress={hasMeaning ? CHIP_HOLD_DELAY_MS : undefined}
+        style={[styles.targetChip, disabled && styles.chipDisabled]}
+        onPressIn={() => { longPressed.current = false; }}
+        onLongPress={hasMeaning ? () => {
+          // 꾹 누름이면 입력창에 넣지 않고 뜻을 보인다
+          longPressed.current = true;
+          setHolding(hint);
+        } : undefined}
+        onPressOut={() => setHolding(null)}
+        onPress={() => {
+          if (longPressed.current) {
+            longPressed.current = false;
+            return;
+          }
+          onPick(hint);
+        }}>
+        <Text style={styles.target}>{hint}</Text>
+      </Pressable>
+    );
+  });
   const banner = holding && holdingMeaning ? (
     <HoldRevealBubble key={holding} testID="npc-hint-meaning">
       <HoldMeaningText expression={holding} meaning={holdingMeaning} />
@@ -177,6 +184,8 @@ export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
   const meaningKo = suggestion.meaningKo?.trim() ?? "";
   const exampleKo = suggestion.exampleKo?.trim() ?? "";
   const hidesKo = holdToReveal && Boolean(meaningKo || exampleKo);
+  // 화면 읽기 사용자는 꾹 누르지 않아도 한국어 뜻을 들을 수 있게 라벨에 함께 담는다
+  const holdA11yLabel = [suggestion.expression, suggestion.exampleEn, meaningKo, exampleKo].filter(Boolean).join(". ");
   const expressionBlock = (
     <>
       <Text style={styles.suggestionExpression}>{suggestion.expression}</Text>
@@ -192,7 +201,8 @@ export function NpcSuggestionCard({ suggestion, saves, holdToReveal = false }: {
       </View>
       {hidesKo ? (
         <>
-          <Pressable testID="npc-suggestion-hold" accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={CARD_HOLD_DELAY_MS}
+          <Pressable testID="npc-suggestion-hold" accessible accessibilityLabel={holdA11yLabel}
+            accessibilityHint="꾹 누르면 한국어 뜻이 보여요" delayLongPress={CARD_HOLD_DELAY_MS}
             style={styles.suggestionBody} onPressIn={hold.onPressIn} onLongPress={hold.onLongPress} onPressOut={hold.onPressOut}>
             {expressionBlock}
           </Pressable>

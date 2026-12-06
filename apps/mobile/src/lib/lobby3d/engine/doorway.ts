@@ -104,13 +104,13 @@ const DOOR_SWING_SECONDS = 0.3;
 const ARM_REACH_SECONDS = 0.16;
 
 /** 노크할 때 팔을 문 높이로 드는 동안(초). */
-export const KNOCK_RAISE_SECONDS = 0.1;
-/** 노크 한 번(손을 문에 대고 떼는 한 주기, 초). 주기의 가운데가 문에 닿는 때다. */
-export const KNOCK_TAP_SECONDS = 0.13;
+export const KNOCK_RAISE_SECONDS = 0.08;
+/** 노크 한 번(손을 문에 대고 떼는 한 주기, 초). 주기의 가운데가 문에 닿는 때다. 노크 소리 파일(door-knock*.wav)의 타격 간격(0.16초)과 같아야 소리와 손이 맞는다. */
+export const KNOCK_TAP_SECONDS = 0.16;
 /** 마지막 노크 뒤 팔을 든 채 잠깐 멈추는 동안(초, 집에 있는 이웃: 이어서 문을 민다). */
 export const KNOCK_HOLD_SECONDS = 0.1;
 /** 마지막 노크 뒤 팔을 내리는 동안(초, 외출 중인 이웃: 문은 열리지 않는다). */
-export const KNOCK_LOWER_SECONDS = 0.2;
+export const KNOCK_LOWER_SECONDS = 0.16;
 /** 집에 있는 이웃 집 문을 열기 전 짧은 노크 수(똑·똑). */
 export const DOOR_KNOCK_TAPS = 2;
 /** 외출 중인 이웃 집 문을 두드리는 수(똑·똑·똑). */

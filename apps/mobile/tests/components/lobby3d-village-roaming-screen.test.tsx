@@ -13,7 +13,7 @@ import {
   isAwayNeighborHouse, markInfo, type FloorPoint, type PointerHit
 } from "@/lib/lobby3d/engine";
 import { AWAY_KNOCK_SILENCE_MS } from "@/components/lobby3d/lobby3d-screen";
-import { playSfx } from "@/lib/audio/sfx";
+import { playSfx, preloadSfx } from "@/lib/audio/sfx";
 import type { NeighborId } from "@/lib/lobby3d/neighbor-house";
 import { ROAM, roamerFree, roamingActivitySpots, roamingBenches, roamingWaypoints, type Roamer } from "@/lib/lobby3d/village-roaming";
 import { chatterEpisodes, resetChatterRotationForTest } from "@/lib/lobby3d/village-npc-chatter";
@@ -30,7 +30,7 @@ jest.mock("@/lib/lobby3d/use-village-weather", () => ({
   useVillageWeather: () => ({ ...jest.requireActual<typeof import("@/lib/lobby3d/weather")>("@/lib/lobby3d/weather").FALLBACK_WEATHER, condition: mockWeather.condition })
 }));
 
-jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"), playSfx: jest.fn() }));
+jest.mock("@/lib/audio/sfx", () => ({ ...jest.requireActual<typeof import("@/lib/audio/sfx")>("@/lib/audio/sfx"), playSfx: jest.fn(), preloadSfx: jest.fn() }));
 jest.mock("@/lib/audio/npc-voice", () => ({
   ...jest.requireActual<typeof import("@/lib/audio/npc-voice")>("@/lib/audio/npc-voice"),
   playNpcCharBlip: jest.fn(),
@@ -190,8 +190,11 @@ describe("외출 중인 집", () => {
     expect(doorwayPose(door, Date.now()).doorAngle).toBe(0);
     expect(sim().snapshot(Date.now()).bubbleText).toBe("");
     await knockUntilMonologue();
-    // 노크 소리 셋(문 여는 소리는 없다), 문은 끝내 열리지 않았고 들어가지 않았다
-    expect(jest.mocked(playSfx).mock.calls.map(([id]) => id)).toEqual(["doorClose", "doorClose", "doorClose"]);
+    // 똑·똑·똑 3연타 노크 소리 한 번(문 여는 소리는 없다), 문은 끝내 열리지 않았고 들어가지 않았다
+    expect(jest.mocked(playSfx).mock.calls.map(([id]) => id)).toEqual(["doorKnock"]);
+    // 마을에 들어설 때 노크 소리 플레이어를 미리 만들어 뒀다
+    expect(jest.mocked(preloadSfx)).toHaveBeenCalledWith("doorKnock");
+    expect(jest.mocked(preloadSfx)).toHaveBeenCalledWith("doorKnock2");
     expect(area()).toBe("village");
     expect(sim().doorway).toBeNull();
     // 플레이어 한 사람 클로즈업(혼잣말 카메라)과 이름표 없는 아래 대화창
@@ -239,7 +242,7 @@ describe("외출 중인 집", () => {
     expect(sim().doorway).toBeNull();
     expect(screen.getByTestId("away-house-monologue")).toBeTruthy();
     expect(screen.getByLabelText("지금은 루나가 집에 없나 봐... 마을을 산책하고 있을지도 몰라!")).toBeTruthy();
-    expect(jest.mocked(playSfx)).not.toHaveBeenCalledWith("doorClose");
+    expect(jest.mocked(playSfx)).not.toHaveBeenCalledWith("doorKnock");
     expect(area()).toBe("village");
   });
 
@@ -252,10 +255,10 @@ describe("외출 중인 집", () => {
     await fireEvent.press(screen.getByRole("button", { name: "들어가기" }));
     const door = sim().doorway!;
     expect(door).toMatchObject({ kind: "enter", building: "miloHouse", knockTaps: 2 });
-    // 노크하는 동안 문은 닫혀 있고, 노크 소리 둘 뒤에 문 여는 소리가 난다
+    // 노크하는 동안 문은 닫혀 있고, 똑·똑 노크 소리 뒤에 문 여는 소리가 난다
     expect(doorwayPose(door, Date.now() + 100).phase).toBe("knock");
     await frames(DOOR_KNOCK_SECONDS + 0.1);
-    expect(jest.mocked(playSfx).mock.calls.map(([id]) => id)).toEqual(["doorClose", "doorClose", "doorOpen"]);
+    expect(jest.mocked(playSfx).mock.calls.map(([id]) => id)).toEqual(["doorKnock2", "doorOpen"]);
     await settle();
     expect(area()).toBe("miloHouse");
   });

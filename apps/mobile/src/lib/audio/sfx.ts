@@ -2,7 +2,7 @@ import { APP_AUDIO_MODE } from "./audio-mode";
 import { isSfxEnabled } from "./sound-settings";
 
 // 앱 효과음(한 번 울리는 짧은 소리).
-// - 로비: 문 열기·닫기(방↔마을, 마을↔가게), 옷가게 계단 오르기·내리기, 피팅룸 커튼 닫기·열기.
+// - 로비: 문 열기·닫기(방↔마을, 마을↔가게), 이웃 집 문 두드리기(똑·똑·똑 3연타 doorKnock, 집에 있는 이웃 앞은 똑·똑 doorKnock2), 옷가게 계단 오르기·내리기, 피팅룸 커튼 닫기·열기.
 // - 구매(옷가게 계산대, 홈쇼핑 주문이 끝났을 때. 새 옷·가구가 생기는 때와 같다), 룹 적립(완료 응답에 적립한 룹이 있을 때).
 // - 엽서 열기, 내 표현함 저장, 영작 피드백 도착, 방 가구 놓기·돌리기·치우기, 미용실·메이크업 저장, 옷 갈아입기, 상점 NPC·이웃 말풍선.
 // - 우정 레벨업·3일 연작 에피소드 완주 축하 팡파르(M4A, 4.6초). 팡파르가 울리는 동안은 룹 적립 소리를 내지 않는다(playFriendshipFanfareSfx).
@@ -17,6 +17,8 @@ import { isSfxEnabled } from "./sound-settings";
 export type SfxId =
   | "doorOpen"
   | "doorClose"
+  | "doorKnock"
+  | "doorKnock2"
   | "stairsUp"
   | "stairsDown"
   | "curtainClose"
@@ -38,10 +40,14 @@ export type SfxId =
 
 /** 효과음 볼륨(배경음악은 1, 발소리는 0.48). 파일은 RMS -21~-27dBFS로 맞춰 두었다. */
 export const SFX_VOLUME = 0.7;
+/** 효과음 볼륨 예외. 문 두드리기(똑똑똑)는 파일이 소리 나는 부분 RMS -12dBFS·피크 -1.2dBFS로 이미 크게 만들어져 있어, 폰 스피커에서 BGM(-20 LUFS) 위로 또렷하게 들리도록 1.0으로 튼다. */
+export const SFX_VOLUME_OVERRIDES: Partial<Record<SfxId, number>> = { doorKnock: 1, doorKnock2: 1 };
 
 const SOURCES: Record<SfxId, number> = {
   doorOpen: require("../../../assets/audio/sfx/door-open.wav"),
   doorClose: require("../../../assets/audio/sfx/door-close.wav"),
+  doorKnock: require("../../../assets/audio/sfx/door-knock.wav"),
+  doorKnock2: require("../../../assets/audio/sfx/door-knock-2.wav"),
   stairsUp: require("../../../assets/audio/sfx/stairs-up.wav"),
   stairsDown: require("../../../assets/audio/sfx/stairs-down.wav"),
   curtainClose: require("../../../assets/audio/sfx/curtain-close.wav"),
@@ -131,6 +137,19 @@ let feedbackReadyAt = Number.NEGATIVE_INFINITY;
 let fanfareAt = Number.NEGATIVE_INFINITY;
 let pendingPoints: ReturnType<typeof setTimeout> | null = null;
 
+/** 효과음 플레이어를 미리 만들어 둔다(소리는 내지 않는다). 처음 낼 때 만들기·준비 지연으로 첫 소리가 늦거나 빠지지 않게 한다(문 두드리기: 마을에 들어설 때). 효과음이 꺼져 있거나 모듈이 없으면 아무것도 하지 않는다. */
+export function preloadSfx(id: SfxId): void {
+  if (!isSfxEnabled()) return;
+  const module = audioModule();
+  if (!module || players.has(id)) return;
+  try {
+    players.set(id, module.createAudioPlayer(SOURCES[id]));
+  } catch (error) {
+    console.warn("[sfx] 플레이어를 만들지 못했습니다", error);
+    players.set(id, null);
+  }
+}
+
 /** 효과음 하나를 처음부터 낸다. 쿨다운 안에 다시 부르면 내지 않는다. */
 export function playSfx(id: SfxId): void {
   if (!isSfxEnabled()) return;
@@ -159,7 +178,7 @@ export function playSfx(id: SfxId): void {
   }
   if (!player) return;
   try {
-    player.volume = SFX_VOLUME;
+    player.volume = SFX_VOLUME_OVERRIDES[id] ?? SFX_VOLUME;
     Promise.resolve(player.seekTo(0)).catch(() => undefined);
     player.play();
   } catch (error) {

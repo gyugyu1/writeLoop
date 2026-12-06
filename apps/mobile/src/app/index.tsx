@@ -9,6 +9,8 @@ import QuestionCardContent from "@/components/home/question-card-content";
 import LobbySheet from "@/components/home/lobby-sheet";
 import NpcMissionSheet from "@/components/home/npc-mission-sheet";
 import PostcardModal from "@/components/home/postcard-modal";
+import SuggestionBoardSheet from "@/components/suggestion-board/suggestion-board-sheet";
+import { useSuggestionBoard } from "@/components/suggestion-board/use-suggestion-board";
 import { useVillagePostcard } from "@/components/home/use-village-postcard";
 import { usePetDialogue } from "@/components/home/use-pet-dialogue";
 import { postcardUnopened } from "@/lib/village-postcard";
@@ -154,6 +156,8 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
   // 오늘의 엽서: 로비 우체통 버튼과 마을 올리버 집 앞 우체통이 같은 창을 연다
   const postcard = useVillagePostcard(homeUserId);
   const openPostcard = postcard.open;
+  // 시청 앞 건의 게시판: 마을 게시판을 누르면 같은 로비 위에 창이 열리고, 글이 있으면 마을 게시판에 새 소식 표시가 켜진다
+  const suggestionBoard = useSuggestionBoard(homeUserId);
   useEffect(() => setNpcReaction(undefined), [homeUserId]);
   // 상점 한마디·이웃 재방문 인사 대사 팩을 한 번 받아 둔다(로그인 여부와 무관, 기다리지 않는다). 실패하면 앱에 내장한 대사를 쓴다
   useEffect(() => {
@@ -464,7 +468,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
     currentUser,
     isFeaturedRecommendationLoading,
     isInitialHomeLoadComplete,
-    isOverlayOpen: isCalendarOpen || openSheet !== null || missionNpc !== null || postcard.isOpen,
+    isOverlayOpen: isCalendarOpen || openSheet !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen,
     projection: tutorialProjection,
     windowHeight,
     windowWidth
@@ -718,7 +722,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           petDialogue={petDialogue.data}
           petQuiet={isHomeTutorialVisible || appUpdateNoticePhase === "visible"}
           postcardDate={postcard.postcard?.postcardDate}
-          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null || postcard.isOpen}
+          inputBlocked={openSheet !== null || isCalendarOpen || isShopOpen || isClosetOpen || mirror !== null || missionNpc !== null || postcard.isOpen || suggestionBoard.isOpen}
           onProjection={handleProjection}
           paused={!isFocused || isShopOpen || isClosetOpen || mirror !== null}
           layout={lobbyLayout}
@@ -741,6 +745,8 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
           missionNpc={isFocused ? missionNpc : null}
           onOpenPostcard={openPostcard}
           postcardUnopened={postcardUnopened(postcard.postcard)}
+          onOpenSuggestionBoard={suggestionBoard.open}
+          suggestionBoardHasActivity={suggestionBoard.hasActivity}
           npcReaction={missionNpc === npcReaction?.npcId ? npcReaction : undefined}
           roamingNeighbors={roamingNeighbors}
           signedIn={currentUser !== null}
@@ -757,6 +763,7 @@ function SessionHome({ session }: { session: ReturnType<typeof useSession> }) {
       {missionSheet}
       <PostcardModal visible={isFocused && postcard.isOpen} userId={homeUserId} onClose={postcard.close}
         onBalance={handleShopBalance} onOpened={postcard.onOpened} />
+      <SuggestionBoardSheet visible={isFocused && suggestionBoard.isOpen} userId={homeUserId} onClose={suggestionBoard.close} onChanged={suggestionBoard.refresh} />
       <ClosetSheet visible={isFocused && isClosetOpen} onClose={handleClosetClose} onSaved={handleClosetSaved} />
 
       <MirrorSheet visible={isFocused && mirror !== null} shop={mirror?.shop ?? "salon"} balance={loopBalance} onClose={() => setMirror(null)} onApplied={mirror?.onApplied} onBalance={handleMirrorBalance} />

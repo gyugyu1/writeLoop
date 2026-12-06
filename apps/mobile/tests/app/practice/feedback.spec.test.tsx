@@ -104,6 +104,11 @@ jest.mock("@/lib/writing-drafts", () => ({
   getLocalWritingDraft: jest.fn(),
   saveLocalWritingDraft: jest.fn()
 }));
+// 저장 시각 문구는 실행 환경의 시간대·ICU(Windows KST는 "AM 09:00", Linux UTC는 "오전 12:00")에 따라 달라지므로, 스냅샷에는 고정 문구를 쓴다
+jest.mock("@/components/practice-write/write-helpers", () => ({
+  ...jest.requireActual("@/components/practice-write/write-helpers"),
+  formatDraftSavedAt: () => "오전 9:00"
+}));
 jest.mock("@/lib/practice-feedback-state", () => ({
   ...jest.requireActual("@/lib/practice-feedback-state"),
   hydratePracticeFeedbackState: jest.fn()

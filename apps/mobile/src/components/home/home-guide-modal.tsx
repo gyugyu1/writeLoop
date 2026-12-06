@@ -3,7 +3,7 @@ import ModalSafeAreaView from "@/components/modal-safe-area-view";
 import { HOME_GUIDE_STEPS } from "./home-helpers";
 import { styles } from "./home-styles";
 
-// 학습 가이드. 옛 홈의 "가이드 보기"가 열던 창이고, 홈이 로비로 바뀐 뒤에는 내정보에서 연다.
+// 홈과 내 정보에서 여는 학습 가이드.
 // 홈 칸 묶음(home-sections)은 기기 저장소를 쓰는 모듈까지 불러와서, 내정보가 이 창만 따로 불러오게 떼어 두었다.
 
 interface HomeGuideModalProps {

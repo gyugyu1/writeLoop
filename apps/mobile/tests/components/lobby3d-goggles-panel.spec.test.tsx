@@ -9,7 +9,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated } from "react-native";
-import DevLobby3dRoute from "@/app/dev/lobby-3d";
+import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import { applyArea } from "@/lib/lobby3d/engine";
 import { currentItemCatalog, parseItemCatalog, setItemCatalog } from "@/lib/item-catalog-store";
@@ -98,7 +98,7 @@ async function press(name: string) {
 
 async function renderDevWithPanel() {
   devGlobal.__DEV__ = true;
-  await render(<DevLobby3dRoute />);
+  await render(<Lobby3dScreen />);
   await flushAsync();
   await press("시험판 펴기");
 }

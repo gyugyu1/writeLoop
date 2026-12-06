@@ -8,7 +8,6 @@
 // 시계는 가짜 시계(2026-06-21 12:30)이고, 프레임은 0.05초씩 시계와 함께 넣는다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
 import {
@@ -82,7 +81,7 @@ function sim() {
 
 async function renderDev() {
   devGlobal.__DEV__ = true;
-  await render(<DevLobby3dRoute />);
+  await render(<Lobby3dScreen />);
   await flushAsync();
 }
 

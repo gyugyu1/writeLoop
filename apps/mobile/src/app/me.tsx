@@ -18,7 +18,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { KeyboardFrame } from "@/components/keyboard-frame";
 import MobileNavBar, { MOBILE_NAV_BOTTOM_SPACING } from "@/components/mobile-nav-bar";
 import MobileScreenHeader from "@/components/mobile-screen-header";
-import DevLobbyEntry from "@/components/lobby3d/dev-lobby-entry";
 import { HomeGuideModal } from "@/components/home/home-guide-modal";
 import { deleteAccount, updateProfile } from "@/lib/api";
 import { requestHomeTutorialReplay } from "@/lib/home-tutorial";
@@ -61,7 +60,6 @@ export default function MeScreen() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isOpeningHomeTutorial, setIsOpeningHomeTutorial] = useState(false);
   const [homeTutorialError, setHomeTutorialError] = useState("");
-  // 학습 가이드(옛 홈의 "가이드 보기")는 홈이 로비로 바뀐 뒤 여기서 연다.
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   useEffect(() => {
@@ -239,7 +237,6 @@ export default function MeScreen() {
         <View style={styles.screen}>
           <View style={styles.loadingState}>
             <ActivityIndicator color="#E38B12" />
-            <DevLobbyEntry />
           </View>
           <MobileNavBar activeTab="me" />
         </View>
@@ -537,7 +534,6 @@ export default function MeScreen() {
             )}
 
             <Text style={styles.appVersionText}>버전 {APP_VERSION}</Text>
-            <DevLobbyEntry />
           </ScrollView>
         </KeyboardFrame>
 

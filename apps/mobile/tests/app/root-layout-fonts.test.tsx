@@ -102,6 +102,7 @@ test("글꼴을 불러오면 화면을 그리고 스플래시를 닫는다", asy
   expect(screen.getByText("화면 묶음")).toBeTruthy();
   expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
   expect(Notifications.addNotificationResponseReceivedListener).toHaveBeenCalledTimes(1);
+  expect(preloadLobbyModels).not.toHaveBeenCalled();
 });
 
 

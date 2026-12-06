@@ -13,7 +13,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import type { TestInstance } from "test-renderer";
-import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
 import { MARKS, applyArea, applyLobbyLayout, markInfo, roomPlaceIds, setClosetSignedIn, type PlaceId } from "@/lib/lobby3d/engine";
@@ -330,7 +329,7 @@ describe("[spec] 089-③ 03 결정 B9: 개발 화면(/dev/lobby-3d)에서는 옷
     "B9: 개발 화면에서 이름표 '옷장'이 보이고, 도착하면 옷장 말풍선과 '들어가기'가 보이며, 눌러도 라우터로 가지 않고 꾸미기 화면(제목 '옷장')이 열리지 않는다",
     async () => {
       devGlobal.__DEV__ = true;
-      await render(<DevLobby3dRoute />);
+      await render(<Lobby3dScreen />);
       await act(async () => {
         await Promise.resolve();
       });

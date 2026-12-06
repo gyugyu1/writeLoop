@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { ActivityIndicator, Image, Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ModalSafeAreaView from "@/components/modal-safe-area-view";
@@ -32,6 +33,7 @@ type NowInEnglishSectionContentProps = Pick<
   | "nowInEnglishReminderEnabled"
   | "nowInEnglishTodayCount"
 >;
+type QuestionSectionHeaderProps = Pick<HomeScreenValues, "setIsGuideOpen">;
 type FeaturedRecommendationContentProps = Pick<
   HomeScreenValues,
   | "featuredDifficultyMeta"
@@ -72,6 +74,7 @@ type MonthCalendarModalProps = Pick<
   | "monthCalendar"
   | "nowInEnglishDateKeys"
 >;
+
 // 세션 확인 중 표시
 export function HomeLoadingState() {
   return (
@@ -86,6 +89,32 @@ export function HomeLoadingState() {
 }
 
 // 머리 줄: 의견 보내기
+export function HomeUtilityRow() {
+  return (
+    <View style={styles.homeUtilityRow}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="라이트루프에 의견 보내기"
+        onPress={() =>
+          router.push({
+            pathname: "/support-feedback",
+            params: { source: "home" }
+          } as never)
+        }
+        style={styles.feedbackEntryButton}
+      >
+        <SymbolView
+          name={{ ios: "bubble.left", android: "chat_bubble", web: "chat_bubble" }}
+          size={17}
+          weight="semibold"
+          tintColor="#352D26"
+        />
+        <Text style={styles.feedbackEntryButtonText}>의견 보내기</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 // 학습 일지 카드: 마스코트·연속 배지·통계, 요일 줄, 이어 쓰기 줄
 export function HomeStatusPanel({
   diaryStreakBadgeLabel,
@@ -210,6 +239,23 @@ export function NowInEnglishSectionContent({
 }
 
 // 질문 답하기 머리와 가이드 보기
+export function QuestionSectionHeader({
+  setIsGuideOpen
+}: QuestionSectionHeaderProps) {
+  return (
+    <View style={styles.difficultySectionHeader}>
+      <MobileScreenHeader
+        title="질문 답하기"
+        rightAccessory={
+          <Pressable style={styles.guideButton} onPress={() => setIsGuideOpen(true)}>
+            <Text style={styles.guideButtonText}>가이드 보기</Text>
+          </Pressable>
+        }
+      />
+    </View>
+  );
+}
+
 // 오늘의 추천 질문 안쪽(바깥 View는 튜토리얼 측정 대상)
 export function FeaturedRecommendationContent({
   featuredDifficultyMeta,
@@ -603,5 +649,3 @@ export function MonthCalendarModal({
     </Modal>
   );
 }
-
-// 학습 가이드 창

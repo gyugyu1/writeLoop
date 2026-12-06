@@ -25,7 +25,6 @@ import { Suspense, useEffect, type MutableRefObject, type ReactElement } from "r
 import { StyleSheet } from "react-native";
 import * as THREE from "three";
 import type { TestInstance } from "test-renderer";
-import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import { Character, CharacterErrorBoundary, type CharacterHandle, type ToonKit } from "@/components/lobby3d/lobby3d-character";
 import Lobby3dScreen from "@/components/lobby3d/lobby3d-screen";
@@ -1005,7 +1004,7 @@ describe("[spec] 착용 모델을 읽는 때와 못 읽을 때(결정 4·5, F1)"
 describe("[spec] 화면 단위: 개발 화면에서 입고 벗기(F1·F2, 결정 2·4·5, T1, W7)", () => {
   async function openDev() {
     devGlobal.__DEV__ = true;
-    await render(<DevLobby3dRoute />);
+    await render(<Lobby3dScreen />);
     await flushAsync();
   }
 

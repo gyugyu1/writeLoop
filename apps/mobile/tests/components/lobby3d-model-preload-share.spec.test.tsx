@@ -1,35 +1,8 @@
-// [spec] qa 테스트(작업 078, 기능 변경, 모바일): 로비 세 모델을 앱 시작 직후부터 미리 읽어 두기 — 로비가 미리 읽은 모델을 쓰는 쪽과 실패.
-// 기대값은 명세(private 작업 폴더 078-2026-11-11-로비-세-모델-미리-불러오기/01-main-spec.md)에서만 가져온다.
-// 테스트마다 이름 앞에 [바뀔]·[그대로]를 붙였다(02-qa-tests.md의 분류와 같다).
-//
-// 명세 "바뀌는 동작": 미리 읽은 모델은 로비가 쓰는 것과 같은 곳(앱 전체에서 한 번만 두는 불러온 모델)에 둔다. 그래서
-//   - 로비가 열릴 때 이미 다 읽혔으면 다시 읽지 않고 바로 쓴다.
-//   - 아직 읽는 중이면 그 읽기가 끝나기를 기다린다(같은 파일을 두 번 읽지 않는다).
-// 명세 "그대로여야 할 동작": 모델 하나를 읽지 못하면 로비에서 그 부분만 지금처럼 대신 그린다(코드로 지은 방 껍데기·가구·라룹이).
-//   미리 읽기가 실패해도 앱 시작과 다른 화면은 멈추거나 오류를 내지 않는다.
-//
-// 어떻게 보나(구현 전이라 구현 이름을 모른다. 지금 코드는 부르는 방법을 알려고만 읽었다):
-// - "앱이 시작된다"는 앱 틀(src/app/_layout.tsx의 기본 내보내기)을 그리고 가짜 시계를 1초까지 돌리는 것으로 본다.
-// - "로비가 열린다"는 앱 틀을 그대로 둔 채 그 화면 묶음(expo-router Stack 가짜) 안에 로비의 세 부분을 지금 3D 그리기
-//   (lobby3d-canvas.tsx 끝부분)와 같은 모양(각 부분의 오류 경계 > Suspense > 부분)으로 그리는 것으로 본다.
-//   방 껍데기(BakedRoom), 가구 묶음(BakedFurniture), 라룹이(Character)는 진짜다.
-// - "모델을 읽는다"는 GLTFLoader의 load(또는 loadAsync)가 그 파일로 불리는 것으로 보고, 가짜 GLTFLoader가 부른 횟수를 센다.
-//   읽기를 끝내는 때(성공·실패)는 테스트가 정한다.
-// - "부분이 모델로 그려졌다": 방 껍데기·가구는 코드로 지은 대체 모양(fallback)이 숨는다(visible false). 라룹이는 handleRef가 채워진다.
-//   "대신 그린다(지금처럼)": 방 껍데기·가구는 대체 모양이 보이는 채로 남는다. 라룹이는 지금 코드에서 오류 경계가 아무것도 그리지 않으므로
-//   handleRef가 비어 있다(지금 동작을 그대로 적었다).
-// - react-three-fiber는 진짜(useLoader와 그 캐시)를 쓴다. Jest에서 돌지 않는 Canvas·useFrame·useThree만 가짜로 둔다.
-// - 구현이 "한 번만 시작" 같은 모듈 상태를 둘 수 있고 useLoader 캐시도 모듈에 있으므로, 테스트마다 모듈을 새로 읽는다(jest.resetModules).
+// 앱이 시작될 때 모델 요청이 없는지, 개별 3D 부품은 파일을 읽지 못할 때 대체 모양으로 그리는지 확인한다.
 // 테스트마다 모듈을 새로 읽어야 해서(jest.resetModules) require로 읽는다.
 /* eslint-disable @typescript-eslint/no-require-imports */
 import type { ComponentType, MutableRefObject, ReactNode } from "react";
 
-// 088 ② 03 결정 1(사용자, 2026-11-13 "qa가 새 동작에 맞게 고침"): 앱이 미리 읽는 모델은 마을(lobby-village.glb)을 더한 넷이다.
-// 이 목록과 마을 모델 파일을 이름 문자열로 바꾸는 가짜만 더했고, 단언은 그대로다.
-// 090-② 05 결정 3(사용자, 2026-11-13 "qa가 새 동작에 맞게 고침"): 가구 묶음(lobby-furniture.glb) 대신 앱에 든 처음 방 가구 일곱의
-// 파일(assets/models/furniture/<id>.glb)을 읽는다. 이 목록과 일곱 파일을 이름 문자열로 바꾸는 가짜만 바꿨고, 단언은 그대로다.
-// 작업 089 ⑤ 24-main-decision.md(사용자 결정 "qa가 새 동작에 맞게 고침", 답 1: 앱 시작 때 고글 모델도 미리 읽는다): 앱에 든 라룹이 고글
-// 모델(assets/models/wear-goggles.glb)을 이 목록에 더하고 그 파일을 이름 문자열로 바꾸는 가짜를 더했다. 단언은 그대로다.
 const MODEL_FILES = [
   "furniture/board.glb",
   "furniture/bookcase.glb",
@@ -299,48 +272,11 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-describe("[spec] 로비는 미리 읽은 모델을 같은 곳에서 쓴다(078 명세 바뀌는 동작 2)", () => {
-  test("[바뀔] 앱 시작 뒤 미리 읽기가 다 끝났으면, 로비를 열 때 다시 읽지 않고 세 부분을 여는 즉시 모델로 그린다", async () => {
-    const m = loadModules();
-    await startApp(m);
-    await settleLoads(m);
-    // 로비를 열기 전에 세 파일이 한 번씩 읽혔다
-    expect(loadedFiles()).toEqual(MODEL_FILES);
-
-    const parts = lobbyParts(m);
-    await openLobby(m, parts.node);
-    // 여는 순간(읽기를 기다리지 않고) 세 부분이 모델로 그려졌다
-    expect(parts.roomFallback.visible).toBe(false);
-    expect(parts.furnitureFallback.visible).toBe(false);
-    expect(parts.handleRef.current).not.toBeNull();
-    // 로비가 열린 뒤에도 더 읽지 않았다
-    await flush(m.lib);
-    expect(loadedFiles()).toEqual(MODEL_FILES);
-  });
-
-  test("[바뀔] 미리 읽기가 아직 끝나지 않았을 때 로비를 열면, 같은 파일을 다시 읽지 않고 그 읽기가 끝나기를 기다렸다가 모델로 그린다", async () => {
-    const m = loadModules();
-    await startApp(m);
-    // 앱 시작 뒤 세 파일 읽기가 시작됐고 아직 끝나지 않았다
-    expect(loadedFiles()).toEqual(MODEL_FILES);
-
-    const parts = lobbyParts(m);
-    await openLobby(m, parts.node);
-    await flush(m.lib);
-    // 같은 파일을 두 번 읽지 않았다
-    expect(loadedFiles()).toEqual(MODEL_FILES);
-    // 읽는 중이라 아직 모델로 그리지 않았다(대체 모양이 보인다)
-    expect(parts.roomFallback.visible).toBe(true);
-    expect(parts.furnitureFallback.visible).toBe(true);
-    expect(parts.handleRef.current).toBeNull();
-
-    // 미리 읽기가 끝나면 로비가 그 결과로 그린다
-    await settleLoads(m);
-    expect(parts.roomFallback.visible).toBe(false);
-    expect(parts.furnitureFallback.visible).toBe(false);
-    expect(parts.handleRef.current).not.toBeNull();
-    expect(loadedFiles()).toEqual(MODEL_FILES);
-  });
+test("앱이 첫 화면을 그린 뒤에도 3D 모델을 읽지 않는다", async () => {
+  const m = loadModules();
+  await startApp(m);
+  expect(m.lib.screen.getByText("화면 묶음")).toBeTruthy();
+  expect(loadedFiles()).toEqual([]);
 });
 
 describe("[spec] 모델을 읽지 못해도 앱은 멈추지 않고 로비는 그 부분만 지금처럼 대신 그린다(078 명세 그대로여야 할 동작 2)", () => {

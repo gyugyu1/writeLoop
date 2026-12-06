@@ -14,7 +14,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
-import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
 import { MARKS, applyArea, isFree, type FloorPoint, type PointerHit } from "@/lib/lobby3d/engine";
@@ -129,7 +128,7 @@ async function setReduceMotion(enabled: boolean) {
 
 async function renderDev() {
   devGlobal.__DEV__ = true;
-  await render(<DevLobby3dRoute />);
+  await render(<Lobby3dScreen />);
   await flushAsync();
 }
 

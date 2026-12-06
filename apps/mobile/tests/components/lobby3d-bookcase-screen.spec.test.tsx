@@ -1,7 +1,7 @@
 // [spec] qa 테스트(작업 062, 기능 변경: 모바일 홈 로비에 책장 장소 "학습 기록"과 아래 메뉴 '학습 기록' 버튼을 더함).
 // 기대값은 명세(private 작업 폴더 062-2026-11-08-모바일-로비-책장-학습기록/01-main-spec.md)에서만 가져온다.
 // 구현 코드는 부르는 방법(Lobby3dScreen의 속성, 3D 그리기에 넘기는 sim·onFrame·onPointer, 아래 메뉴의 accessibilityState.selected,
-// 짧은 안내의 accessibilityRole "alert", 개발 화면 DevLobby3dRoute)을 알려고만 읽었다.
+// 짧은 안내의 accessibilityRole "alert", 개발 화면 Lobby3dScreen)을 알려고만 읽었다.
 // 3D 그리기(lobby3d-canvas)는 Jest에서 돌지 않으므로 가짜로 바꾸고, 받은 속성으로 장소·바닥을 누르고 프레임을 진행한다(061 화면 테스트와 같은 방법).
 // 03 결정(사용자, 2026-11-08: 명세 2에서 "이름표를 누르면"을 뺌. 책장은 가구를 누를 때만 그 앞으로 걸어가고,
 // 이름표는 다른 장소처럼 누르기를 받지 않는다)을 C2와 K3에 반영했다.
@@ -23,7 +23,6 @@ import { StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import type { TestInstance } from "test-renderer";
-import DevLobby3dRoute from "@/app/dev/lobby-3d";
 import type { Lobby3dCanvasProps } from "@/components/lobby3d/lobby3d-canvas";
 import Lobby3dScreen, { type Lobby3dScreenProps } from "@/components/lobby3d/lobby3d-screen";
 import { MARKS, isFree, type FloorPoint, type MarkId, type MarkInfo } from "@/lib/lobby3d/engine";
@@ -461,7 +460,7 @@ describe("[spec] 작업 062 바뀔 동작: 개발 화면(/dev/lobby-3d)에서는
 
   async function enterDev() {
     devGlobal.__DEV__ = true;
-    await render(<DevLobby3dRoute />);
+    await render(<Lobby3dScreen />);
     await act(async () => {
       await Promise.resolve();
     });
